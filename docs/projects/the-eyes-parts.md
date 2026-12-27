@@ -37,14 +37,18 @@ program has no choice to make.
 ## Turning the head
 
 **The head's driver is written, but the program doesn't use it yet.** `HeadDriver` runs in the tests alone, over pretend
-motors, pretend probes and a pretend switch. The device service has no way to pick it, so an aim there reaches
-`PretendCamera`, or `CameraDriver`, which refuses it. The real adapters are written: one for a motor's pulse, one for
+motors, pretend probes and a pretend switch. The device service has no way to pick it, so an aim there only ever reaches
+`PretendCamera`. The real adapters are written: one for a motor's pulse, one for
 the angle reader, one for a probe, and one for each of the switch's two wires. None has run on the board, and nothing in
 the program makes any of them.
 
+**The service can also run an Eye without motors.** With `Composition:Head` set to `None` its head reads as not fitted,
+which is no fault, and it never turns. Its camera is `PretendCamera.WithoutMotors()`, or the real one, `CameraDriver`,
+which runs only that way. The real one has run so in the tests alone, over pretend camera hardware.
+
 | Part, as bought | What it does | Pins or bus | Driver, port, adapter | Pretend twin | Setting | Data sheet, wiring | How far |
 |---|---|---|---|---|---|---|---|
-| DFRobot SER0047 servo with angle feedback, two (ordered) | turn and nod the camera | [GPIO12 turns, GPIO13 nods][pins] | `HeadDriver`, over `IPulseOutput` for each motor's pulse, filled by `PwmPulseOutput`, and over `IVoltageInput` for its angle, the next row; health `head_position`, which reads as a hardware fault while the real camera runs, since `CameraDriver` has no motor | the aim of `PretendCamera`; under the real driver, in the tests alone, `PretendServo` | `Composition:Camera` picks the aim of `PretendCamera` or `CameraDriver`'s refusal; none picks `HeadDriver` | [sheets][ds-m]; [motor kit][kit] | not proved |
+| DFRobot SER0047 servo with angle feedback, two (ordered) | turn and nod the camera | [GPIO12 turns, GPIO13 nods][pins] | `HeadDriver`, over `IPulseOutput` for each motor's pulse, filled by `PwmPulseOutput`, and over `IVoltageInput` for its angle, the next row; health `head_position`, which reads as not fitted while the real camera runs, since that is an Eye without motors | the aim of `PretendCamera`; under the real driver, in the tests alone, `PretendServo` | `Composition:Head` picks the aim of `PretendCamera`, or at `None` leaves the head out, as the real camera needs; none picks `HeadDriver` | [sheets][ds-m]; [motor kit][kit] | not proved |
 | ADS1115 angle reader (ordered) | reads both motors' angles, and later the mute switch | [I2C 0x48][i2c]; [the motors' angles on AIN0 and AIN1][ain] | `HeadDriver`, over `IVoltageInput`, one for each motor, filled by an input of `Ads1115`; nothing reads the mute switch yet | the angle wire of `PretendServo`, in the tests alone | none | [sheets][ds-b]; [motor kit][kit] | not proved |
 | The motors' switch, our own circuit (not built) | cuts the motors' 5 V when the head's driver stops | [GPIO8 taps it, GPIO25 reads it back][pins] | `HeadDriver`, over `IHeartbeatLine`, which taps it, filled by `GpioHeartbeatLine`, and `ISupplySense`, which reads it back, filled by `GpioSupplySense`, both on pins `GpioLines` owns; health `servo_supply`, which the device service doesn't watch yet | `PretendSupplySwitch`, in the tests alone | none | [sheets][ds-s]; [the switch][sw] | not proved |
 | TowerPro MG90S servo, two (ordered) | nothing our software uses | none | none, on purpose: it reports no angle, and [record 0004][r4] lets our software turn only a motor whose angle it can read | none | none | [sheets][ds-m]; [why not][kit-may] | no driver |

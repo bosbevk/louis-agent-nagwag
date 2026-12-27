@@ -5,24 +5,25 @@ using Nagwag.Bench.Testing.Model;
 namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Asked;
 
 /// <summary>
-/// The bench's voice tells the model which tool to call by its name. A name that is no tool of the chat's would have
-/// the model call something that isn't there, and nothing else would say so.
+/// The bench's voice tells the model which tool to call by its name, and so may the guide after it on an Eye without
+/// motors. A name that is no tool of the chat's would have the model call something that isn't there, and nothing else
+/// would say so.
 /// </summary>
 [Category("Integration")]
 [NonParallelizable]
 public class VoiceToolsTests
 {
     /// <summary>
-    /// Every name the voice writes as a tool's is one the model is really offered. The two ways to a picture are both
-    /// named, beside the one that has a picture read and the one that says how warm the Eye is.
+    /// Every name written as a tool's is one the model is really offered, on either kind of Eye. The two ways to a
+    /// picture are both named, beside the one that has a picture read and the one that says how warm the Eye is.
     /// </summary>
     [Test]
-    public async Task EveryToolTheVoiceNames_IsOneTheModelIsOffered()
+    public async Task EveryToolTheVoiceNames_IsOneTheModelIsOffered([Values] bool hasNoMotors)
     {
-        await using var eye = await PretendEye.StartAsync();
+        await using var eye = await PretendEye.StartAsync(hasNoMotors: hasNoMotors);
         var model = new ScriptedModel();
 
-        await BenchChat.TypeAsync(model, "Go on.");
+        await BenchChat.TypeOnAsync(model, hasNoMotors, "Go on.");
 
         // The framework's own principles come before the voice, and name no tool.
         var prompt = model.Requests.All.Single().Parts["system prompt"].Split("# Nagwag's bench agent");

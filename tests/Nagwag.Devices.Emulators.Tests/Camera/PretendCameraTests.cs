@@ -1,4 +1,5 @@
 using Nagwag.Devices.Contract.Aim;
+using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Camera.Pictures.Reported;
 using Nagwag.Devices.Contract.Camera.Pictures.Settings;
@@ -200,6 +201,25 @@ public class PretendCameraTests
 
         Assert.That((refused.Reason, refused.Beside),
             Is.EqualTo((PartReason.ProtectionLockout, PartReason.PositionLost)));
+    }
+
+    /// <summary>
+    /// A camera with motors whose head is lost isn't one without: its reach still says that it turns, and its health
+    /// still names the head.
+    /// </summary>
+    [Test]
+    public async Task AMovingCamera_ThatLostItsHead_IsNeverTakenForAFixedOne()
+    {
+        var camera = new PretendCamera();
+        camera.Answer(new PartHealth(DevicePart.HeadPosition, PartCondition.Unavailable, PartReason.PositionLost));
+
+        var health = await camera.CheckHealthAsync(CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(camera.Reach.IsFixed, Is.False);
+            Assert.That(health.Select(part => part.Part), Is.EqualTo(ICamera.Parts));
+        });
     }
 
     /// <summary>A camera whose module alone has failed still aims: an aim needs only its head.</summary>

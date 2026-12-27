@@ -13,6 +13,7 @@ public sealed class ContractCasesTests
     [TestCase(typeof(CameraContract))]
     [TestCase(typeof(CameraFaultContract))]
     [TestCase(typeof(CameraFocusContract))]
+    [TestCase(typeof(FixedCameraContract))]
     [TestCase(typeof(AimMountContract))]
     [TestCase(typeof(PresenceSensorContract))]
     [TestCase(typeof(PresenceFaultContract))]

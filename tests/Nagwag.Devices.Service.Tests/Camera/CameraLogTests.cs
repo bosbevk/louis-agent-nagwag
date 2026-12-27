@@ -21,7 +21,6 @@ public sealed class CameraLogTests
         {
             [CameraFinding.StillFailed] = LogLevel.Warning,
             [CameraFinding.ModuleProvedAgain] = LogLevel.Information,
-            [CameraFinding.HeadHasNoMotor] = LogLevel.Warning,
             [CameraFinding.ChildOutlivedStop] = LogLevel.Error,
             [CameraFinding.SensorTimeMissing] = LogLevel.Warning,
             [CameraFinding.SensorTimeOutsideCall] = LogLevel.Warning,
@@ -99,18 +98,6 @@ public sealed class CameraLogTests
         var lines = LinesOf(new CameraNote(DevicePart.CameraModule, CameraFinding.StillFailed));
 
         Assert.That(lines, Is.EqualTo(new[] { (LogLevel.Warning, MessageText.Template(CameraMessage.StillFailed)) }));
-    }
-
-    /// <summary>
-    /// The head with no motor is told in words that say its two ranges aren't used, so nobody tunes them in vain.
-    /// </summary>
-    [Test]
-    public void AHeadWithNoMotor_IsToldWithTheRangesItDoesntUse()
-    {
-        var lines = LinesOf(new CameraNote(DevicePart.HeadPosition, CameraFinding.HeadHasNoMotor));
-
-        Assert.That(lines.Select(line => line.Text), Has.One
-            .Contains("has no motor").And.Contains("Camera:Pan").And.Contains("Camera:Tilt"));
     }
 
     /// <summary>What the camera's program said follows the failed still's own words, on one clean line.</summary>

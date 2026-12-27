@@ -1,4 +1,5 @@
 using ModelContextProtocol.Protocol;
+using Nagwag.Devices.Contract.Tools;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Failures;
 
@@ -98,6 +99,38 @@ public sealed class TakenPictureTests
 
         Assert.That(FailureOf(() => TakenPicture.Of(answer, PhotoLimits.Default))?.Why,
             Is.EqualTo(PhotoFailure.Refused));
+    }
+
+    /// <summary>
+    /// A refusal whose code says that the Eye's state changed is a cut-off, and none of the Eye's words come with it.
+    /// </summary>
+    [Test]
+    public void ARefusalByAChangeOfState_IsACutOff()
+    {
+        var answer = Refusal("The camera's state changed while this call ran; ask again.");
+        answer.Meta = RefusalNote.MetaOf(ToolRefusal.StateChanged);
+
+        var failure = FailureOf(() => TakenPicture.Of(answer, PhotoLimits.Default));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(TakenPicture.WasCutOff(answer), Is.True);
+            Assert.That(failure?.Why, Is.EqualTo(PhotoFailure.CutOff));
+            Assert.That(failure?.Said, Is.Null);
+        });
+    }
+
+    /// <summary>The code beside a picture that was taken changes nothing, and the photo stays.</summary>
+    [Test]
+    public void ACodeBesideAPicture_ChangesNothing()
+    {
+        var answer = Taken(Link(Jpeg.Length));
+        answer.Meta = RefusalNote.MetaOf(ToolRefusal.StateChanged);
+
+        var photo = TakenPicture.Of(answer, PhotoLimits.Default).ReadPhoto(Fetched(Picture(Jpeg)));
+
+        Assert.That(TakenPicture.WasCutOff(answer), Is.False);
+        Assert.That(photo.Jpeg.ToArray(), Is.EqualTo(Jpeg));
     }
 
     /// <summary>

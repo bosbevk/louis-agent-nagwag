@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Devices.Service.Messages.Camera.Holes;
+using Nagwag.Devices.Service.Messages.Camera.Holes.WithoutMotors;
 
 namespace Nagwag.Devices.Service.Messages.Camera;
 
@@ -51,5 +52,9 @@ public enum CameraToolMessage
 
     [Description("Taken at {TakenAtUtc}, facing pan {PanDegrees} and tilt {TiltDegrees} degrees.")]
     [Holes(typeof(FrameTakenHoles))]
-    FrameTaken
+    FrameTaken,
+
+    [Description("Taken at {TakenAtUtc}, by a camera that can't turn.")]
+    [Holes(typeof(FrameTakenFixedHoles))]
+    FrameTakenFixed
 }

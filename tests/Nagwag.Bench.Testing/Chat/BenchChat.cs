@@ -135,8 +135,19 @@ public sealed class BenchChat
     /// The same, with these settings laid over the committed ones, and his photos kept and opened here when there is a
     /// place for them.
     /// </summary>
-    public static async Task<string> TypeAsync(ScriptedModel model, Dictionary<string, string?> settings,
-        PretendPhotos? photos, params IReadOnlyList<string> typed)
+    public static Task<string> TypeAsync(ScriptedModel model, Dictionary<string, string?> settings,
+        PretendPhotos? photos, params IReadOnlyList<string> typed) =>
+        TypeInTerminalAsync(model, hasNoMotors: false, settings, photos, typed);
+
+    /// <summary>
+    /// The same, with the agent the program makes for this kind of Eye, which must be the one running.
+    /// </summary>
+    public static Task<string> TypeOnAsync(ScriptedModel model, bool hasNoMotors,
+        params IReadOnlyList<string> typed) => TypeInTerminalAsync(model, hasNoMotors, [], photos: null, typed);
+
+    /// <summary>A chat at the terminal from its first line to his leaving it.</summary>
+    private static async Task<string> TypeInTerminalAsync(ScriptedModel model, bool hasNoMotors,
+        Dictionary<string, string?> settings, PretendPhotos? photos, IReadOnlyList<string> typed)
     {
         var (input, output) = (Console.In, Console.Out);
         var shown = new StringWriter();
@@ -150,7 +161,7 @@ public sealed class BenchChat
             Console.SetOut(shown);
             await RunHostAsync(model, settings,
                 host => host.RunCliAsync([], BenchComposition.Toolsets, "A pretend Eye.", ChatLook.Of(eye)),
-                photos: photos, notes: shown);
+                photos: photos, notes: shown, hasNoMotors: hasNoMotors);
         }
         finally
         {
@@ -164,17 +175,18 @@ public sealed class BenchChat
     /// <summary>
     /// Runs a host with this model and these settings laid over the committed ones, in a folder of its own that goes
     /// afterwards. Unless they are given here, the bench's own rule says what waits for a yes, the photos go with the
-    /// folder, and what the program would tell the person is written nowhere.
+    /// folder, and what the program would tell the person is written nowhere. Unless it says so, the Eye has motors.
     /// </summary>
     private static async Task RunHostAsync(ScriptedModel model, Dictionary<string, string?> settings,
-        Func<IHost, Task> run, IApprovalPolicy? policy = null, PretendPhotos? photos = null, TextWriter? notes = null)
+        Func<IHost, Task> run, IApprovalPolicy? policy = null, PretendPhotos? photos = null, TextWriter? notes = null,
+        bool hasNoMotors = false)
     {
         using var itsOwn = photos is null ? new PretendPhotos() : null;
         var folder = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
         try
         {
             await run(await ComposeAsync(folder, settings, model, policy, (photos ?? itsOwn)!,
-                notes ?? TextWriter.Null));
+                notes ?? TextWriter.Null, hasNoMotors));
         }
         catch (ToolsetException unusable)
         {
@@ -280,7 +292,7 @@ public sealed class BenchChat
     /// logs and its working folder in the test's.
     /// </summary>
     private static async Task<IHost> ComposeAsync(string folder, Dictionary<string, string?> settings,
-        ScriptedModel model, IApprovalPolicy? policy, PretendPhotos photos, TextWriter notes)
+        ScriptedModel model, IApprovalPolicy? policy, PretendPhotos photos, TextWriter notes, bool hasNoMotors)
     {
         var workspace = Path.Combine(folder, "workspace");
         Directory.CreateDirectory(workspace);
@@ -302,8 +314,7 @@ public sealed class BenchChat
             // Blank, so no exchange rates are fetched from the network.
             ["Agent:RatesUrl"] = "",
             ["Llm:Profiles:anthropic:Provider"] = ScriptedProvider.ProviderName,
-            [McpServersOptions.KeyOf(BenchComposition.Eye, nameof(McpServerOptions.Hash))] =
-                await AcceptAsync(builder.Configuration)
+            [EyeTools.HashSettingFor(hasNoMotors)] = await AcceptAsync(builder.Configuration, hasNoMotors)
         };
         builder.Configuration.AddInMemoryCollection(forThisTest).AddInMemoryCollection(settings);
 
@@ -313,17 +324,17 @@ public sealed class BenchChat
             agent.Provider(new ScriptedProvider(model));
             // The rule named last is the one that counts.
             if (policy is not null) agent.Approvals(policy);
-        });
+        }, hasNoMotors);
         return builder.Build();
     }
 
     /// <summary>Accepts the tools the settings name as the running Eye words them now, as a person would.</summary>
-    private static Task<string> AcceptAsync(IConfiguration settings)
+    private static Task<string> AcceptAsync(IConfiguration settings, bool hasNoMotors)
     {
-        var eye = settings.GetSection(McpServersOptions.KeyOf(BenchComposition.Eye)).Get<McpServerOptions>();
+        var eye = BenchComposition.FindAddressToAsk(settings);
 
-        Assert.That(eye?.Address, Is.Not.Null,
+        Assert.That(eye, Is.Not.Null,
             $"The committed settings give no address for the server {BenchComposition.Eye}.");
-        return PretendEye.HashOfAsync(new Uri(eye!.Address!), eye.Tools);
+        return PretendEye.HashOfAsync(eye!, EyeTools.FindNames(settings, hasNoMotors));
     }
 }

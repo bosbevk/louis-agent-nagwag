@@ -107,13 +107,13 @@ public class PicturesInWatchingTests
     }
 
     /// <summary>
-    /// The real camera's head has no motor, so the switch holds on it as it does on the pretend one.
+    /// The real camera has no motors, so the switch holds on it as it does on the pretend one.
     /// </summary>
     [Test]
-    public async Task OnTheRealCamera_WhoseHeadHasNoMotor_ItIsOn()
+    public async Task OnTheRealCamera_WhichHasNoMotors_ItIsOn()
     {
         // Built and never started, over pretend camera hardware, so nothing reaches for a board's camera.
-        var args = CompleteCamera.Arguments(["--Composition:Camera=Real", SwitchOn]);
+        var args = CompleteCamera.Arguments(["--Composition:Camera=Real", "--Composition:Head=None", SwitchOn]);
         var builder = CameraComposition.Compose(args, new PretendEventFlow())
             .WithCameraHardware(() => new PretendCameraHardware());
         await using var service = CompositionTests.Built(builder, out _);

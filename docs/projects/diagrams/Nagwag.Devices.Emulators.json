@@ -43,7 +43,7 @@
             "id": "camera",
             "icon": "play",
             "title": "PretendCamera",
-            "text": "Turns at once within -35 to 35, and takes the picture a test shows from its folder."
+            "text": "Turns at once within -35 to 35, or is made without motors, and takes the picture a test shows from its folder."
           },
           {
             "id": "presence",

@@ -11,8 +11,9 @@ The device service is the program that runs on the Eye, Nagwag's camera device. 
 folder you get already holds .NET. You don't install .NET on the Pi.
 
 The service has run on a Pi Zero 2 W with the real camera, and then with the real PIR beside it. The PIR read `true`
-for about 2.4 seconds after a movement. The radar wasn't wired, so no radar reading has been seen there. The head had
-no motor, so the state was `fault`. What else this page says about real parts comes from the code and its tests.
+for about 2.4 seconds after a movement. The radar wasn't wired, so no radar reading has been seen there. That run was
+made before an Eye without motors was a kind of its own: the head it didn't have held it in `fault`. Such an Eye now
+watches, and that hasn't run on the Pi. What else this page says about real parts comes from the code and its tests.
 
 ## Before you start
 
@@ -102,12 +103,17 @@ Before you pull the Pi's plug, type `sudo shutdown -h now` and wait until the gr
 
 ## Choose the real parts
 
-Every part is pretend unless the start line asks for the real one. There are two choices today, and you may give both.
+Every part is pretend unless the start line asks for the real one. You can choose two real parts today, and you may
+give both.
 
 | Add to the start line | What becomes real | Left out |
 |---|---|---|
 | `--Composition:Presence=Real` | The radar and the PIR | Both are pretend, and never notice anyone |
-| `--Composition:Camera=Real` | The camera | The camera is pretend |
+| `--Composition:Camera=Real --Composition:Head=None` | The camera, on an Eye without motors | The camera and its head are pretend |
+
+The real camera has no motors to drive, so it needs `Composition:Head=None` beside it. Without it the service doesn't
+start, and says why. An Eye without motors is ready and watches, and it lists no turning tools. A watching Eye refuses
+a photo unless [its photo switch](set-the-camera-on-the-bench.md#allow-a-picture-while-the-eye-watches) is on.
 
 A real part that fails is never swapped for its pretend one. It is marked down instead, and the log says so. The real
 PIR is read on GPIO 23, the radar's OUT on GPIO 24, and the radar's reports on `/dev/serial0`. Those are the defaults
@@ -115,12 +121,13 @@ under `PresenceWiring`, and they match the wiring guide.
 
 ## See that it runs
 
-Three things in the log tell you:
+The log tells you:
 
 | Look for | What it means |
 |---|---|
 | `Now listening on: http://127.0.0.1:5100` | It is listening, on the Pi alone. It answers once its parts are proved, at most 15 seconds later |
 | `The device service is starting with these parts pretend: …` | The parts that are **not** real. With the real PIR and radar, `radar` and `heat_sensor` (the PIR) are missing from it. With the real camera, `camera_module` and `head_position` are |
+| `This Eye has no motors, so it offers no turning.` | It was started with `Composition:Head=None`, as the real camera must be |
 | `The radar sent enough good frames in a row` | The real radar is talking |
 
 `The lights are locked out` is normal: no folder is named for their protection history.
@@ -165,7 +172,7 @@ To ask from the PC, you need a tunnel. [The Eye on the bench](ask-the-eye-from-a
 | `Address already in use` | Something already uses port 5100, most likely another copy. `pgrep -af Nagwag.Devices.Service` finds one. Stop it with Ctrl+C in its window |
 | `The setting … would give the device service an address of its own` | Remove that setting, the environment variable too. It listens on the Pi alone, by [decision record 0007](../adr/0007-a-tool-call-carries-a-short-lived-token.md) |
 
-The camera's own refusals are in
+The camera's own refusals, and those of `Composition:Head`, are in
 [its settings guide](set-the-camera-on-the-bench.md#if-it-wont-start).
 
 ---

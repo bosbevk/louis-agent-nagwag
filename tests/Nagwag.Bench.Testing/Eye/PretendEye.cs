@@ -11,6 +11,7 @@ using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Drivers.Board.Heat.Hardware;
+using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Emulators.Events;
 using Nagwag.Devices.Emulators.Speech;
 using Nagwag.Devices.Service.Health;
@@ -41,12 +42,19 @@ public sealed class PretendEye : IAsyncDisposable
         "--Controller:SweepDwell=01:00:00",
         "--Composition:Camera=Pretend",
         "--Composition:Presence=Pretend",
+        "--Composition:Head=Pretend",
         "--Bench:PicturesInWatching=False",
         // Only what is wrong with it is worth a line among those of whoever holds it, and a start that failed is told
         // in plain words below, not in the host's own.
         "--Logging:LogLevel:Default=Warning",
         "--Logging:LogLevel:Microsoft.Extensions.Hosting.Internal.Host=None"
     ];
+
+    /// <summary>The setting that makes it an Eye without motors.</summary>
+    private const string NoHead = "--Composition:Head=None";
+
+    /// <summary>The bench's own switch for a picture while the camera watches, turned on.</summary>
+    private const string PicturesInWatching = "--Bench:PicturesInWatching=True";
 
     /// <summary>What a radar that doesn't answer says of itself.</summary>
     private static readonly PartHealth BrokenRadar =
@@ -59,10 +67,19 @@ public sealed class PretendEye : IAsyncDisposable
     private AlertRequestId _alert;
 
     /// <summary>An Eye put together and not started yet.</summary>
-    private PretendEye(EyeScene? scene, bool keepsItsOwnLights, TimeProvider clock, IPiThermometer? thermometer)
+    private PretendEye(EyeScene? scene, bool keepsItsOwnLights, bool hasNoMotors, bool picturesInWatching,
+        TimeProvider clock, IPiThermometer? thermometer)
     {
         Scene = scene;
         _keepsItsOwnLights = keepsItsOwnLights;
+        Camera = new CountedCamera(hasNoMotors ? PretendCamera.WithoutMotors() : new PretendCamera());
+        // Of a setting that stands there twice, .NET takes the last.
+        string[] settings =
+        [
+            .. Settings,
+            .. hasNoMotors ? [NoHead] : Array.Empty<string>(),
+            .. picturesInWatching ? [PicturesInWatching] : Array.Empty<string>()
+        ];
 
         // Broken before the start: the Eye checks its parts then, and not again for half a minute.
         if (scene == EyeScene.RadarDown) Presence.Answer(BrokenRadar);
@@ -71,7 +88,7 @@ public sealed class PretendEye : IAsyncDisposable
         // The part fitted last wins, so these take the place of the composition's own. The clock and the thermometer
         // given first stay. A stop key is left to the program that holds the Eye, or the Eye would break off before
         // the program knows why.
-        var fitted = CameraComposition.Compose(Settings, _flow)
+        var fitted = CameraComposition.Compose(settings, _flow)
             .WithWebHost(web => web.ConfigureServices(services =>
             {
                 services.AddSingleton(clock).AddSingleton<IHostLifetime, KeylessLifetime>();
@@ -88,7 +105,7 @@ public sealed class PretendEye : IAsyncDisposable
     public EyeScene? Scene { get; }
 
     /// <summary>Its camera.</summary>
-    public CountedCamera Camera { get; } = new();
+    public CountedCamera Camera { get; }
 
     /// <summary>Its radar and heat sensor.</summary>
     public CountedPresence Presence { get; } = new();
@@ -127,10 +144,14 @@ public sealed class PretendEye : IAsyncDisposable
     /// <param name="thermometer">
     /// What says how warm its chip is. With none it is the real one, which finds no chip on an ordinary computer.
     /// </param>
+    /// <param name="hasNoMotors">Whether it is an Eye without motors, whose camera can't turn.</param>
+    /// <param name="picturesInWatching">Whether it takes a caller's picture while it only watches too.</param>
     public static async Task<PretendEye> StartAsync(EyeScene? scene = null, bool keepsItsOwnLights = false,
-        TimeProvider? clock = null, IPiThermometer? thermometer = null)
+        TimeProvider? clock = null, IPiThermometer? thermometer = null, bool hasNoMotors = false,
+        bool picturesInWatching = false)
     {
-        var eye = new PretendEye(scene, keepsItsOwnLights, clock ?? TimeProvider.System, thermometer);
+        var eye = new PretendEye(scene, keepsItsOwnLights, hasNoMotors, picturesInWatching,
+            clock ?? TimeProvider.System, thermometer);
         try
         {
             await eye.StartServiceAsync();

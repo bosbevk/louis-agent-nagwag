@@ -159,15 +159,11 @@ public sealed class NotedLossTests
         await bench.AssertLostAsync();
     }
 
-    /// <summary>What was noted, but for the head with no motor, which every start notes.</summary>
-    private static IReadOnlyList<CameraNote> NotesOf(FeedBench bench) =>
-        [.. bench.Journal.Notes.Where(note => note.Finding is not CameraFinding.HeadHasNoMotor)];
-
-    /// <summary>The finding of each of those notes.</summary>
+    /// <summary>The finding of each note, in order.</summary>
     private static IReadOnlyList<CameraFinding> FindingsOf(FeedBench bench) =>
-        [.. NotesOf(bench).Select(note => note.Finding)];
+        [.. bench.Journal.Notes.Select(note => note.Finding)];
 
-    /// <summary>Each of those notes' finding with the cause it brought.</summary>
+    /// <summary>Each note's finding with the cause it brought.</summary>
     private static IReadOnlyList<(CameraFinding Finding, CameraCause? Cause)> CausesOf(FeedBench bench) =>
-        [.. NotesOf(bench).Select(note => (note.Finding, note.Failure?.Cause))];
+        [.. bench.Journal.Notes.Select(note => (note.Finding, note.Failure?.Cause))];
 }

@@ -371,9 +371,9 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <tspan class="note-rest">One machine. The service listens on the loopback address only, so a client on the same machine reaches it and no other machine can. The thermal sensor and the speaker are the pretend ones, in the same process, and so is the lights' hardware, behind the lights' protecting driver. The camera</tspan>
   </text>
   <text class="notes" x="38" y="689">
-    <tspan class="note-rest">is the pretend one by default, or, with Composition:Camera set to Real, the real driver over the board's own camera, one child of the still utility for each picture. The radar and the heat sensor run on the pretend presence sensor by default, or, with Composition:Presence set to Real, on the</tspan>
+    <tspan class="note-rest">is the pretend one by default, one that can't turn with Composition:Head set to None, or, with Composition:Camera set to Real, the real driver over the board's own camera, one child of the still utility for each picture. The radar and the heat sensor run on the pretend presence sensor by</tspan>
   </text>
   <text class="notes" x="38" y="706">
-    <tspan class="note-rest">real driver over the board's own pins and serial port.</tspan>
+    <tspan class="note-rest">default, or, with Composition:Presence set to Real, on the real driver over the board's own pins and serial port.</tspan>
   </text>
 </svg>

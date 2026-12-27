@@ -87,6 +87,7 @@ public class SpeechToolsTests
         {
             Assert.That(result.IsError, Is.True);
             Assert.That(TextOf(result), Is.EqualTo(MessageText.Template(SpeechToolMessage.StateChanged)));
+            Assert.That(RefusalNote.FindIn(result.Meta), Is.Null, "speech never carries a code");
             Assert.That(speaker.Said, Is.Empty);
         });
     }

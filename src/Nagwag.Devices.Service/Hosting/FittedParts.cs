@@ -11,7 +11,6 @@ using Nagwag.Devices.Contract.Qualification;
 using Nagwag.Devices.Contract.Speech;
 using Nagwag.Devices.Contract.Stopping;
 using Nagwag.Devices.Contract.Thermal;
-using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.InfraredLights;
 using Nagwag.Devices.Drivers.Presence;
 using Nagwag.Devices.Emulators.Events;
@@ -36,11 +35,11 @@ using Nagwag.Devices.Service.Tools;
 namespace Nagwag.Devices.Service.Hosting;
 
 /// <summary>
-/// The parts fitted to this device, as the builder was given them, and what each brings to the service: its tools,
-/// its settings, its store and its health.
+/// The parts fitted to a device of this profile, as the builder was given them, and what each brings to the service:
+/// its tools, its settings, its store and its health.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0137-a-host-composes-through-one-builder.md">the framework's ADR 0137: the shape of a builder</seealso>
-internal sealed class FittedParts
+internal sealed class FittedParts(DeviceProfile profile)
 {
     private FittedDriver? _camera;
     private FittedDriver? _presence;
@@ -68,14 +67,8 @@ internal sealed class FittedParts
     /// Whether a driver of this type turns the head with a real motor, which any driver in the drivers' project that
     /// answers for the head is taken to do.
     /// </summary>
-    internal static bool TurnsAHead(Type driver, IReadOnlyList<DevicePart> parts)
-    {
-        // This camera answers for its head and has no motor to turn it.
-        if (driver == typeof(CameraDriver))
-            return false;
-
-        return RunsARealPart(driver) && parts.Contains(DevicePart.HeadPosition);
-    }
+    internal static bool TurnsAHead(Type driver, IReadOnlyList<DevicePart> parts) =>
+        RunsARealPart(driver) && parts.Contains(DevicePart.HeadPosition);
 
     /// <summary>
     /// Finds the real parts fitted beside a flow that isn't the pretend one, and says which they are, so what a real
@@ -101,8 +94,8 @@ internal sealed class FittedParts
     }
 
     /// <summary>
-    /// Fits the camera as it was given, with its module and its head, and the store the service keeps its pictures in.
-    /// The container never lets it go.
+    /// Fits the camera as it was given, with its module and any head it has, and the store the service keeps its
+    /// pictures in. The container never lets it go.
     /// </summary>
     public void FitCamera(ICamera camera) => _camera = new(ServiceDescriptor.Singleton(camera), camera.GetType());
 
@@ -145,19 +138,19 @@ internal sealed class FittedParts
     /// Registers what each fitted part brings, each only when it was fitted, and the health of all of them, kept by
     /// this device's profile and served beside the parts it runs as pretend.
     /// </summary>
-    public void Register(IServiceCollection services, DeviceProfile profile, IReadOnlyList<DevicePart> pretendParts)
+    public void Register(IServiceCollection services, IReadOnlyList<DevicePart> pretendParts)
     {
         if (_camera is { } camera)
-            FittedCamera.AddCamera(services, camera.Service);
+            FittedCamera.AddCamera(services, camera.Service, profile);
         if (_camera is not null && _flow is { } flow)
-            FittedCamera.AddController(services, flow);
+            FittedCamera.AddController(services, flow, profile);
         if (_presence is not null || _thermal is not null)
             FittedSensors.Register(services, _presence?.Service, _thermal);
         if (_speaker is { } speaker)
             AddSpeaker(services, speaker);
         if (_lights is { } lights)
             FittedLights.Register(services, lights.Service);
-        AddHealth(services, profile, pretendParts);
+        AddHealth(services, pretendParts);
         StartAndStop.Register(services, QualifyingIn, StoppingIn);
     }
 
@@ -199,7 +192,7 @@ internal sealed class FittedParts
     /// every call reaches a driver, and the health served for reading, with the parts the device runs as pretend, how
     /// the bench's picture switch stands, the newest event, none on a device with no camera, and the device's warmth.
     /// </summary>
-    private void AddHealth(IServiceCollection services, DeviceProfile profile, IReadOnlyList<DevicePart> pretendParts)
+    private void AddHealth(IServiceCollection services, IReadOnlyList<DevicePart> pretendParts)
     {
         services.AddSingleton(provider =>
             new HealthRegister(profile, SourcesOf(provider), provider.GetRequiredService<ILogger<HealthRegister>>()));
@@ -249,7 +242,7 @@ internal sealed class FittedParts
     {
         Fitting[] all =
         [
-            new(_camera?.Driver, services => services.GetRequiredService<ICamera>(), ICamera.Parts),
+            new(_camera?.Driver, services => services.GetRequiredService<ICamera>(), profile.CameraParts),
             new(_camera is null ? null : typeof(FrameStore), services => services.GetRequiredService<FrameStore>(),
                 [DevicePart.FrameStore]),
             new(_presence?.Driver, services => services.GetRequiredService<IPresenceSensor>(), IPresenceSensor.Parts),

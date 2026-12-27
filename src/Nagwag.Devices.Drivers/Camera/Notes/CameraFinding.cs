@@ -4,8 +4,8 @@ namespace Nagwag.Devices.Drivers.Camera.Notes;
 
 /// <summary>
 /// What the camera's driver found, as a code the program can log in its own words: a still that failed or came back
-/// after one, an open camera that was lost, a head with no motor, a child the stop couldn't see gone, and a sensor time
-/// missing or outside the call.
+/// after one, an open camera that was lost, a child the stop couldn't see gone, and a sensor time missing or outside
+/// the call.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0024-choices-are-enums.md">the framework's ADR 0024: choices are enums</seealso>
 public enum CameraFinding
@@ -15,9 +15,6 @@ public enum CameraFinding
 
     /// <summary>A still came back after one had failed, so the module proved itself again.</summary>
     [WireName("module_proved_again")] ModuleProvedAgain,
-
-    /// <summary>The head has no motor, so it stays at home and refuses every aim.</summary>
-    [WireName("head_has_no_motor")] HeadHasNoMotor,
 
     /// <summary>The stop's deadline passed with a still's child not seen gone.</summary>
     [WireName("child_outlived_stop")] ChildOutlivedStop,

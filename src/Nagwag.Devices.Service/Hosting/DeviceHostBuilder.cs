@@ -61,7 +61,7 @@ public sealed class DeviceHostBuilder
     private readonly WebApplicationBuilder _web;
     private readonly DeviceProfile _profile;
     private readonly List<Action<IWebHostBuilder>> _webHostChanges = [];
-    private readonly FittedParts _parts = new();
+    private readonly FittedParts _parts;
     private Func<DurableWriter> _historyWriter = DurableWriter.Create;
     private Func<ISensorLines> _presenceLines = GpioLines.Create;
     private Func<string, IRadarSerialPort> _radarPort = name => new SerialRadarPort(name);
@@ -72,13 +72,27 @@ public sealed class DeviceHostBuilder
     {
         _web = web;
         _profile = profile;
+        _parts = new FittedParts(profile);
     }
 
     /// <summary>Starts putting together a device of this profile, with the program's arguments.</summary>
     public static DeviceHostBuilder Create(DeviceProfile profile, string[] args) =>
         new(WebApplication.CreateBuilder(args), profile);
 
-    /// <summary>The settings the service will run with, for its composition to choose its parts from.</summary>
+    /// <summary>
+    /// Starts putting together the kind of device its own settings choose, with the program's arguments, and hands
+    /// back what they chose, for its composition to fit the parts by.
+    /// </summary>
+    internal static DeviceHostBuilder Create(string[] args, out CompositionOptions chosen)
+    {
+        // The choices are read once, from the very settings the service runs with, so what it composes is what it
+        // says; a word or a key the settings don't know stops it here, before anything is built.
+        var web = WebApplication.CreateBuilder(args);
+        chosen = CompositionOptions.From(web.Configuration);
+        return new DeviceHostBuilder(web, chosen.ToProfile());
+    }
+
+    /// <summary>The settings the service will run with, for a test to give its own before Build.</summary>
     internal IConfiguration Configuration => _web.Configuration;
 
     /// <summary>
@@ -285,7 +299,7 @@ public sealed class DeviceHostBuilder
         _web.Services.AddSingleton<ISensorLines>(_ => presenceLines());
         // The composition is handed down as a value, never put in the container: health serves its pretend parts, and
         // a device put together by hand has none.
-        _parts.Register(_web.Services, _profile, _composition?.PretendParts ?? []);
+        _parts.Register(_web.Services, _composition?.PretendParts ?? []);
 
         // Every tool call and every resource read passes a gate first, set by the parts the builder ends with.
         CallGates.Register(_web.Services, _web.Configuration, _parts);
@@ -307,7 +321,7 @@ public sealed class DeviceHostBuilder
         app.UseMiddleware<StartupGate>();
         app.UseMiddleware<OriginGuard>(LoopbackHosts, Port);
         app.MapMcp(McpPath);
-        return new DeviceHost(app, _composition);
+        return new DeviceHost(app, _profile, _composition);
     }
 
     /// <summary>

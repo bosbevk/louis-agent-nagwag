@@ -23,14 +23,17 @@ namespace Nagwag.Devices.Service.Hosting;
 public sealed class DeviceHost : IAsyncDisposable
 {
     private readonly WebApplication _app;
+    private readonly DeviceProfile _profile;
     private readonly FittedComposition? _composition;
 
     /// <summary>
-    /// The host around the web app its builder made, and how the device was put together, when its builder was told.
+    /// The host around the web app its builder made, for a device of this kind, and how it was put together, when its
+    /// builder was told.
     /// </summary>
-    internal DeviceHost(WebApplication app, FittedComposition? composition)
+    internal DeviceHost(WebApplication app, DeviceProfile profile, FittedComposition? composition)
     {
         _app = app;
+        _profile = profile;
         _composition = composition;
     }
 
@@ -63,6 +66,7 @@ public sealed class DeviceHost : IAsyncDisposable
             // together by hand, with no composition, says nothing of it.
             if (_composition is { } composition)
                 LogPretendParts(composition);
+            LogNoMotors();
             LogPictureSwitch();
             await QualifyAsync(start.Token);
             _app.Services.GetRequiredService<StartupSignal>().Open();
@@ -123,6 +127,16 @@ public sealed class DeviceHost : IAsyncDisposable
 
         var pretend = new PartsPretendHoles(HealthLines.Named(composition.PretendParts));
         logger.LogInformation("{Started}", MessageText.Format(DeviceServiceStartMessage.PartsPretend, pretend));
+    }
+
+    /// <summary>Tells whoever runs a device without motors, once, that it offers no turning.</summary>
+    private void LogNoMotors()
+    {
+        if (_profile.Turns)
+            return;
+
+        var logger = _app.Services.GetRequiredService<ILogger<DeviceHost>>();
+        logger.LogInformation("{Started}", MessageText.Template(DeviceServiceStartMessage.NoMotors));
     }
 
     /// <summary>

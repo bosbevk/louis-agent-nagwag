@@ -7,6 +7,7 @@ using LouisAgent.Core.Logging;
 using LouisAgent.Core.Mcp;
 using LouisAgent.Core.Pricing.Prices;
 using Microsoft.Extensions.Configuration;
+using Nagwag.Bench.Cli.Starting;
 using Nagwag.Devices.Contract.Tools;
 using Nagwag.Testing;
 
@@ -52,18 +53,24 @@ public sealed class BenchSettingsTests
         });
     }
 
-    /// <summary>Every tool a device can offer is one the agent may have, or is left out with a reason.</summary>
+    /// <summary>
+    /// Every tool a device can offer is one the agent may have, on every Eye or on one with motors, or is left out with
+    /// a reason.
+    /// </summary>
     [Test]
     public void EveryDeviceTool_IsAllowed_OrLeftOutWithAReason()
     {
-        var allowed = ReadServers().GetValueOrDefault(Eye)?.Tools ?? [];
+        var allowed = EyeTools.FindNames(Settings, hasNoMotors: false);
 
         var expected = Enum.GetValues<DeviceTool>().Where(tool => !LeftOut.ContainsKey(tool))
             .Select(tool => tool.Wire());
 
         Assert.That(allowed, Is.EquivalentTo(expected),
-            $"Put the new tool on Tools in {Folder}/appsettings.json, or on this test's left-out list with a reason, " +
-            "in the change that adds it.");
+            $"""
+            Put the new tool in {Folder}/appsettings.json, under {EyeTools.EveryEyesSetting} when every Eye has it or
+            {EyeTools.TurningSetting} when only one with motors does, or on this test's left-out list with a reason, in
+            the change that adds it.
+            """);
     }
 
     /// <summary>No key, token or accepted hash is committed: each belongs in a person's own secrets.</summary>

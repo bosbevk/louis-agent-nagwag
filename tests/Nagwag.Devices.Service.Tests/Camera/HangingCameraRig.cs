@@ -82,10 +82,12 @@ internal sealed class HangingCameraRig : IAsyncDisposable
         var parts = Parts.Create();
 
         // The tools as the service's factory makes them, from the settings' ranges and deadlines.
-        var tools = new CameraTools(DefaultSettings.Within(parts.Camera.Reach), parts.Camera, parts.Frames,
-            new FrameAddress("camera"), parts.Work, parts.Calls, captureDeadline: DefaultSettings.CaptureDeadline,
-            aimDeadline: DefaultSettings.AimDeadline);
-        var mcp = await InMemoryMcp.StartAsync(tools.ServerTools, [], filters: Admitting.Now(parts.States));
+        var head = new HeadTools(DefaultSettings.Within(parts.Camera.Reach), parts.Camera, parts.Work, parts.Calls,
+            DefaultSettings.AimDeadline);
+        var tools = new CameraTools(parts.Camera, parts.Frames, new FrameAddress("camera"), parts.Work, parts.Calls,
+            DefaultSettings.CaptureDeadline, turns: true);
+        var mcp = await InMemoryMcp.StartAsync([.. head.ServerTools, .. tools.ServerTools], [],
+            filters: Admitting.Now(parts.States));
         return new HangingCameraRig(parts, mcp);
     }
 

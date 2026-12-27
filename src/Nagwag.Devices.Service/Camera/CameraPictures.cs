@@ -3,6 +3,7 @@ using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Health.TimedOut;
 using Nagwag.Devices.Service.Messages.Camera;
@@ -27,7 +28,7 @@ internal sealed class CameraPictures(ICamera camera, CameraWork work, PartCalls 
     {
         // In a state left since the call was let in, or while the camera is busy, the camera isn't asked.
         if (!work.TryTake(CameraJob.Capture, ticket, cancellationToken, out var joined, out var notNow))
-            return new Taking.Refused(notNow);
+            return new Taking.Refused(notNow.Words, notNow.Code);
 
         // The joined token goes on to the camera, a fault the module reports, or a picture past its deadline, marks it
         // down, and the angle is read while the camera is still held, so no pan can move it between the picture and
@@ -46,7 +47,7 @@ internal sealed class CameraPictures(ICamera camera, CameraWork work, PartCalls 
         {
             // A call cancelled, or a state ended, meanwhile is answered as that, before the camera being busy.
             joined.Token.ThrowIfCancellationRequested();
-            return new Taking.Refused(MessageText.Template(CameraToolMessage.ModuleBusy));
+            return new Taking.Refused(MessageText.Template(CameraToolMessage.ModuleBusy), Code: null);
         }
         finally
         {
@@ -66,7 +67,9 @@ internal sealed class CameraPictures(ICamera camera, CameraWork work, PartCalls 
         /// <summary>The picture, and where the camera faced as it was taken.</summary>
         public sealed record Taken(CameraFrame Frame, AimAngles Aim) : Taking;
 
-        /// <summary>No picture was taken, and why, in the words the caller reads.</summary>
-        public sealed record Refused(string Why) : Taking;
+        /// <summary>
+        /// No picture was taken, and why, in the words the caller reads, with its code when a program may act on it.
+        /// </summary>
+        public sealed record Refused(string Why, ToolRefusal? Code) : Taking;
     }
 }

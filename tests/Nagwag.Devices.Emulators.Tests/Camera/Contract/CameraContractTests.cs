@@ -5,9 +5,11 @@ using Nagwag.Devices.Emulators.Tests.Camera.Rigs;
 namespace Nagwag.Devices.Emulators.Tests.Camera.Contract;
 
 /// <summary>
-/// The camera's contract, held by the pretend camera and by the real driver over the pretend hardware.
+/// The camera's contract, held by the pretend camera, with its motors and without, and by the real driver over the
+/// pretend hardware.
 /// </summary>
 [TestFixture(typeof(PretendCameraRig))]
+[TestFixture(typeof(FixedPretendCameraRig))]
 [TestFixture(typeof(CameraDriverRig))]
 public sealed class CameraContractTests<TRig> where TRig : ICameraRig, new()
 {

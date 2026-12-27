@@ -1,15 +1,13 @@
-using LouisAgent.Abstractions.Messages;
 using LouisAgent.Choices;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
-using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Drivers.Camera;
@@ -18,24 +16,22 @@ using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Emulators.Events;
 using Nagwag.Devices.Emulators.Presence;
-using Nagwag.Devices.Service.Camera;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Hosting;
 using Nagwag.Devices.Service.Hosting.Composition;
-using Nagwag.Devices.Service.Messages.Camera;
-using Nagwag.Devices.Service.Messages.Gate;
-using Nagwag.Devices.Service.Messages.Gate.Holes;
 using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tests.Control;
+using Nagwag.Devices.Service.Tests.Control.Presence.Unnoticed;
 using Nagwag.Devices.Service.Tests.Gate.Failures;
 using Nagwag.Devices.Service.Tests.Hosting.Fitting;
+using Nagwag.Devices.Service.Tests.Hosting.WithoutMotors;
 
 namespace Nagwag.Devices.Service.Tests.Hosting.Composition;
 
 /// <summary>
 /// The camera's driver as its setting picks it: the pretend one unless it names the real one, which runs over the
-/// board's camera, or here over the pretend hardware, and never falls back to the twin. Its head has no motor, so the
-/// device sits in Fault, where a picture may still be asked for and a turn may not.
+/// board's camera, or here over the pretend hardware, and never falls back to the twin. It has no motors, and the
+/// device it makes is ready and watches without them.
 /// </summary>
 [NonParallelizable]
 public sealed class RealCameraCompositionTests
@@ -43,19 +39,23 @@ public sealed class RealCameraCompositionTests
     /// <summary>How long a start, a connection or a call may take before the test gives up on it.</summary>
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
 
-    /// <summary>The setting that composes the camera with its real driver.</summary>
-    private const string RealCameraArgument = "--Composition:Camera=Real";
+    /// <summary>The settings that compose the camera with its real driver, which has no head.</summary>
+    private static readonly string[] RealCameraArguments = ["--Composition:Camera=Real", FixedEye.NoHead];
 
     /// <summary>The environment variable a shell sets the camera's driver with.</summary>
     private const string CameraVariable = "Composition__Camera";
 
-    /// <summary>The pretend parts under a real camera: all but its module and its head, in the enum's order.</summary>
+    /// <summary>The pretend parts under a real camera: all but its module, in the enum's order.</summary>
     private static readonly string[] AllButTheCamera =
         ["radar", "heat_sensor", "thermal_sensor", "infrared_lights", "speaker", "board_link"];
 
     /// <summary>The pretend parts with the camera and presence both real, in the enum's order.</summary>
     private static readonly string[] AllButTheCameraAndPresence =
         ["thermal_sensor", "infrared_lights", "speaker", "board_link"];
+
+    /// <summary>What the device says of the head it was put together without.</summary>
+    private static readonly PartHealth HeadNotFitted =
+        new(DevicePart.HeadPosition, PartCondition.NotFitted, PartReason.NotFitted);
 
     private PretendCameraHardware _hardware = null!;
 
@@ -82,7 +82,7 @@ public sealed class RealCameraCompositionTests
     public async Task RealCamera_OverTheBoardsOwnHardware_IsMadeAndLetGo_WithoutAStart()
     {
         await using var service = CompositionTests.Built(
-            CameraComposition.Compose(CompleteCamera.Arguments([RealCameraArgument]), new PretendEventFlow()), out _);
+            CameraComposition.Compose(CompleteCamera.Arguments(RealCameraArguments), new PretendEventFlow()), out _);
 
         Assert.Multiple(() =>
         {
@@ -99,7 +99,7 @@ public sealed class RealCameraCompositionTests
     public async Task TheBoardsOwnHardware_HasTheTwoFocusTimes_TheSettingsGive()
     {
         string[] arguments = CompleteCamera.Arguments(
-            [RealCameraArgument, "--CameraStill:FocusSettle=00:00:02", "--CameraStill:FocusTimeout=00:00:06"]);
+            [.. RealCameraArguments, "--CameraStill:FocusSettle=00:00:02", "--CameraStill:FocusTimeout=00:00:06"]);
         await using var service = CompositionTests.Built(
             CameraComposition.Compose(arguments, new PretendEventFlow()), out _);
 
@@ -110,7 +110,7 @@ public sealed class RealCameraCompositionTests
     }
 
     /// <summary>
-    /// Under a real camera, the device's health names every other part pretend, and neither of its own.
+    /// Under a real camera, the device's health names every other part pretend, and never its own.
     /// </summary>
     [Test]
     public async Task RealCamera_LeavesTheOtherSixPartsPretend()
@@ -173,65 +173,67 @@ public sealed class RealCameraCompositionTests
 
         var thrown = await RealPresenceTests.RunThenStopAsync(service, async () =>
         {
-            // The head alone already brings Fault, so the module's own reason is waited for first.
-            await ControllerRig.UntilAsync(() => register.Parts.Contains(Faulty(DevicePart.CameraModule)),
-                "The module's hardware fault");
             await ControllerRig.UntilAsync(() => states.Current == OperatingState.Fault, "The device's Fault");
             cameraParts = [.. register.Parts.Where(health => ICamera.Parts.Contains(health.Part))];
+        });
+
+        // The head isn't fitted, which is no fault, so the module alone brought the device to Fault.
+        Assert.Multiple(() =>
+        {
+            Assert.That(thrown, Is.Null);
+            Assert.That(service.Services.GetRequiredService<ICamera>(), Is.InstanceOf<CameraDriver>());
+            Assert.That(cameraParts, Is.EquivalentTo(new[]
+            {
+                new PartHealth(DevicePart.CameraModule, PartCondition.Unavailable, PartReason.HardwareFault),
+                HeadNotFitted
+            }));
+        });
+    }
+
+    /// <summary>
+    /// The real camera with no head is ready and watches by itself, with the head not fitted rather than broken. No
+    /// turning tool is offered, a picture is refused while it watches, and it stops clean from there.
+    /// </summary>
+    [Test]
+    public async Task CameraReal_WithNoHead_IsReady_AndWatches()
+    {
+        await using var service = CompositionTests.Built(RealCamera(), out var server);
+        var states = service.Services.GetRequiredService<CameraStates>();
+        HealthReply? page = null;
+        string[] tools = [];
+        CallToolResult? picture = null;
+
+        var thrown = await RealPresenceTests.RunThenStopAsync(service, async () =>
+        {
+            await ControllerRig.UntilAsync(() => states.Current == OperatingState.Watching, "The device's watch");
+            await using var client = await InMemoryDeviceHost.ConnectAsync(server).WaitAsync(Patience);
+            page = await UncountedDrive.ReadPageAsync(client).WaitAsync(Patience);
+            var listed = await client.ListToolsAsync().AsTask().WaitAsync(Patience);
+            tools = [.. listed.Select(tool => tool.Name)];
+            picture = await client.CallToolAsync(DeviceTool.CameraCaptureFrame.Wire()).AsTask().WaitAsync(Patience);
         });
 
         Assert.Multiple(() =>
         {
             Assert.That(thrown, Is.Null);
             Assert.That(service.Services.GetRequiredService<ICamera>(), Is.InstanceOf<CameraDriver>());
-            Assert.That(cameraParts,
-                Is.EquivalentTo(new[] { Faulty(DevicePart.CameraModule), Faulty(DevicePart.HeadPosition) }));
+            Assert.That((page?.State, page?.Readiness), Is.EqualTo((OperatingState.Watching, Readiness.Ready)));
+            Assert.That(page?.Parts, Does.Contain(PartHealth.Ok(DevicePart.CameraModule)));
+            Assert.That(page?.Parts, Does.Contain(HeadNotFitted));
+            Assert.That(tools, Does.Contain("camera_capture_frame"));
+            Assert.That(tools, Has.None.EqualTo("camera_set_pan").And.None.EqualTo("camera_set_tilt"));
+            Assert.That(picture?.Content.OfType<TextContentBlock>().Single().Text, Is.EqualTo(
+                "camera_capture_frame isn't allowed while the camera is in Watching, so nothing was asked."));
+            Assert.That(_hardware.StillsStarted, Is.EqualTo(1), "the start's own still alone");
         });
     }
 
     /// <summary>
-    /// A camera whose head has no motor says the head is down as a hardware fault, so the device sits in Fault: a
-    /// picture is still let in there, while a turn is refused for the state and the head stays at home.
+    /// On the settings the program ships, whose ranges ask for more than a camera without motors can do, the real
+    /// camera starts, and the log says once that it turns nowhere, however many pictures are taken after.
     /// </summary>
     [Test]
-    public async Task CameraReal_HeadHasNoMotor_IsHardwareFault_AndTheDeviceSitsInFault_WhereACaptureIsLetIn()
-    {
-        await using var service = CompositionTests.Built(RealCamera(), out var server);
-        var states = service.Services.GetRequiredService<CameraStates>();
-        var register = service.Services.GetRequiredService<HealthRegister>();
-        var notNow = new StateRefusedHoles(DeviceTool.CameraSetPan.Wire(), OperatingState.Fault);
-        var pan = new Dictionary<string, object?> { ["degrees"] = 0 };
-        PartHealth? head = null;
-        CallToolResult? picture = null;
-        CallToolResult? turn = null;
-
-        var thrown = await RealPresenceTests.RunThenStopAsync(service, async () =>
-        {
-            await ControllerRig.UntilAsync(() => states.Current == OperatingState.Fault, "The device's Fault");
-            head = register.Parts.Single(health => health.Part == DevicePart.HeadPosition);
-            await using var client = await InMemoryDeviceHost.ConnectAsync(server).WaitAsync(Patience);
-            picture = await CallAsync(client, DeviceTool.CameraCaptureFrame);
-            turn = await CallAsync(client, DeviceTool.CameraSetPan, pan);
-        });
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(thrown, Is.Null);
-            Assert.That(head, Is.EqualTo(Faulty(DevicePart.HeadPosition)));
-            Assert.That(picture?.Content.OfType<ResourceLinkBlock>().SingleOrDefault()?.Uri,
-                Does.StartWith("nagwag://"));
-            Assert.That(turn?.Content.OfType<TextContentBlock>().Single().Text,
-                Is.EqualTo(MessageText.Format(GateToolMessage.StateRefused, notNow)));
-            Assert.That(service.Services.GetRequiredService<ICamera>().Aim, Is.EqualTo(AimAngles.Home));
-        });
-    }
-
-    /// <summary>
-    /// On the settings the program ships, whose ranges ask for more than a head with no motor can do, the real camera
-    /// starts, and its log says once that the head has no motor, however many pictures are taken after.
-    /// </summary>
-    [Test]
-    public async Task CameraReal_OnTheShippedSettings_Starts_AndSaysOnceThatItsHeadHasNoMotor()
+    public async Task CameraReal_OnTheShippedSettings_Starts_AndSaysOnceThatItHasNoMotors()
     {
         using var logs = new RecordingLogs();
         var builder = RealCamera().WithWebHost(web =>
@@ -245,14 +247,18 @@ public sealed class RealCameraCompositionTests
             await camera.CaptureAsync(PictureRequest.Usual, CancellationToken.None).WaitAsync(Patience);
         });
 
-        var said = logs.Entries.Where(entry => entry.Category == typeof(CameraLog).FullName)
-            .Select(entry => entry.Text)
-            .Where(line => line == MessageText.Template(CameraMessage.HeadHasNoMotor));
+        // Any line on motors counts, so a second one in other words is found too.
+        var said = logs.Entries.Where(entry => entry.Text.Contains("motor", StringComparison.OrdinalIgnoreCase))
+            .Select(entry => (entry.Category, entry.Level, entry.Text));
         Assert.Multiple(() =>
         {
             Assert.That(thrown, Is.Null);
             Assert.That(_hardware.StillsStarted, Is.EqualTo(3), "the start's own still and the two after");
-            Assert.That(said.Count(), Is.EqualTo(1));
+            Assert.That(said, Is.EqualTo(new[]
+            {
+                (typeof(DeviceHost).FullName, LogLevel.Information,
+                    "This Eye has no motors, so it offers no turning.")
+            }));
         });
     }
 
@@ -261,12 +267,8 @@ public sealed class RealCameraCompositionTests
     /// arguments, so no test starts it over a real camera.
     /// </summary>
     private DeviceHostBuilder RealCamera(params string[] args) =>
-        CameraComposition.Compose(CompleteCamera.Arguments([RealCameraArgument, .. args]), new PretendEventFlow())
+        CameraComposition.Compose(CompleteCamera.Arguments([.. RealCameraArguments, .. args]), new PretendEventFlow())
             .WithCameraHardware(() => _hardware);
-
-    /// <summary>This part, down for a hardware fault.</summary>
-    private static PartHealth Faulty(DevicePart part) =>
-        new(part, PartCondition.Unavailable, PartReason.HardwareFault);
 
     /// <summary>Runs the service, reads the pretend parts its health names, and stops it.</summary>
     private static async Task<string?[]?> PretendPartsOfARunAsync(DeviceHost service, TestServer server)
@@ -281,9 +283,4 @@ public sealed class RealCameraCompositionTests
         Assert.That(thrown, Is.Null);
         return pretend;
     }
-
-    /// <summary>Calls this tool as an agent would; a call that never answers fails the test.</summary>
-    private static async Task<CallToolResult> CallAsync(
-        McpClient client, DeviceTool tool, Dictionary<string, object?>? arguments = null) =>
-        await client.CallToolAsync(tool.Wire(), arguments).AsTask().WaitAsync(Patience);
 }

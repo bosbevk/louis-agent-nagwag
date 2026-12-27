@@ -255,7 +255,7 @@ and wait. **Only the limit decides.** One scene is one start.
 | Two presence cases (P-S1) | under 30 s | 3 minutes |
 | Two camera cases, the stopped still included (P-S2) | under 1 minute | 3 minutes |
 | One scene's eight presence cases | under 1 minute, or up to 2 with a silent radar | 7 minutes |
-| The camera's ten cases | 1 to 3 minutes | 11 minutes |
+| The camera's thirteen cases | 1 to 3 minutes | 13 minutes |
 | Any other number of cases | not worked out | 60 s, plus 45 s for each presence case and 55 s for each camera case, rounded up to whole minutes |
 
 The normal lengths are estimates, since no start on the Pi has been timed.

@@ -379,10 +379,18 @@ public sealed class BenchCameraRigTests
     public async Task WhatTheDriverNotes_CarriesTheRigsTime()
     {
         _scene.Clock.SetUtcNow(new DateTimeOffset(2026, 12, 22, 18, 30, 0, TimeSpan.Zero));
+        var camera = new PretendCameraHardware();
+        camera.SetSensorTime(null);
+        StagedCameraRig.Current = new Stage
+        {
+            Time = _scene.Clock,
+            MakeDriver = (_, time) => WireUp(camera, time)
+        };
 
-        var result = await _scene.RunAsync<StagedCameraRig>();
+        var result = await _scene.RunAsync<StagedCameraRig>(token =>
+            Around.Rig!.Camera.CaptureAsync(PictureRequest.Usual, token));
 
-        Assert.That(result.Output, Does.Contain("2026-12-22T18:30:00.0000000Z head_position head_has_no_motor"));
+        Assert.That(result.Output, Does.Contain("2026-12-22T18:30:00.0000000Z camera_module sensor_time_missing"));
     }
 
     /// <summary>A sensor's time that the driver notes is written as the note's own is, in UTC with a Z.</summary>
@@ -406,11 +414,12 @@ public sealed class BenchCameraRigTests
     }
 
     /// <summary>
-    /// The contract holds on a rig like the real one, its driver and its adapter over children that each give a still.
+    /// Both contracts hold on a rig like the real one, its driver and its adapter over children that each give a still.
     /// Every child is let go.
     /// </summary>
     [TestCaseSource(typeof(CameraContract), nameof(CameraContract.Cases))]
-    public async Task TheContract_HoldsOverAScriptedCamera(Func<ICameraRig, Task> check)
+    [TestCaseSource(typeof(FixedCameraContract), nameof(FixedCameraContract.Cases))]
+    public async Task TheContracts_HoldOverAScriptedCamera(Func<ICameraRig, Task> check)
     {
         StagedCameraRig.Current = new Stage { Time = TimeProvider.System };
 
@@ -444,7 +453,9 @@ public sealed class BenchCameraRigTests
         Assert.That(ending, Is.InstanceOf<IgnoreException>());
     }
 
-    /// <summary>Each of the ten cases has a name of its own that says its rig, and that the run's file takes.</summary>
+    /// <summary>
+    /// Each of the thirteen cases has a name of its own that says its rig, and that the run's file takes.
+    /// </summary>
     [Test]
     public void EachBenchCase_HasANameOfItsOwn()
     {
@@ -453,7 +464,7 @@ public sealed class BenchCameraRigTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(names, Has.Length.EqualTo(10).And.Unique);
+            Assert.That(names, Has.Length.EqualTo(13).And.Unique);
             Assert.That(names, Has.All.Contains(nameof(BenchCameraRig)));
             foreach (string name in names)
                 Assert.That(new MeasurementRow(name, 0, default, "check", "ms").WriteAsLine, Throws.Nothing);
