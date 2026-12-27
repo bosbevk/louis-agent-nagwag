@@ -1,0 +1,25 @@
+100 cm. Before: no camera program, sensor suspended, Pi 44.5 C
+photo 1 usual: 1.72 s, sharpness 11502.0, lens 1.0, focus state 0, 13895.0 us at gain 1.122807, 592.214233 lux, camera 34.0 C, Pi 45.6 C
+photo 2 search: 3.68 s, sharpness 11192.0, lens 1.008222, focus state 2, 13975.0 us at gain 1.122807, 579.017151 lux, camera 38.0 C, Pi 46.2 C
+the search found 1.008222; by the tape it is 1.00
+photo 3 away: 1.62 s, sharpness 7025.0, lens 2.31, focus state 0, 14482.0 us at gain 1.122807, 568.375305 lux, camera 38.0 C, Pi 46.2 C
+photo 4 moved: 1.12 s, sharpness 11482.0, lens 1.01, focus state 0, 14162.0 us at gain 1.122807, 582.649292 lux, camera 38.0 C, Pi 46.2 C
+photo 5 at-rest: 3.68 s, sharpness 11495.0, lens 1.01, focus state 0, 14055.0 us at gain 1.122807, 586.720581 lux, camera 40.0 C, Pi 46.2 C
+photo 6 away: 1.62 s, sharpness 6990.0, lens 2.31, focus state 0, 14295.0 us at gain 1.122807, 574.314575 lux, camera 40.0 C, Pi 46.2 C
+photo 7 moved: 1.12 s, sharpness 11508.0, lens 1.01, focus state 0, 14028.0 us at gain 1.122807, 587.783813 lux, camera 40.0 C, Pi 46.2 C
+photo 8 at-rest: 3.68 s, sharpness 11556.0, lens 1.01, focus state 0, 14028.0 us at gain 1.122807, 589.111145 lux, camera 42.0 C, Pi 46.2 C
+photo 9 away: 1.62 s, sharpness 6972.0, lens 2.31, focus state 0, 14215.0 us at gain 1.122807, 576.63501 lux, camera 42.0 C, Pi 46.7 C
+photo 10 moved: 1.12 s, sharpness 11524.0, lens 1.01, focus state 0, 13975.0 us at gain 1.122807, 590.531555 lux, camera 41.0 C, Pi 47.2 C
+photo 11 at-rest: 3.68 s, sharpness 11549.0, lens 1.01, focus state 0, 13948.0 us at gain 1.122807, 591.981567 lux, camera 43.0 C, Pi 46.7 C
+photo 12 away: 1.62 s, sharpness 7013.0, lens 2.31, focus state 0, 14135.0 us at gain 1.122807, 580.731995 lux, camera 43.0 C, Pi 46.2 C
+photo 13 moved: 1.12 s, sharpness 11538.0, lens 1.01, focus state 0, 13895.0 us at gain 1.122807, 592.758728 lux, camera 42.0 C, Pi 47.2 C
+photo 14 at-rest: 3.68 s, sharpness 11541.0, lens 1.01, focus state 0, 13841.0 us at gain 1.122807, 594.382141 lux, camera 44.0 C, Pi 46.7 C
+photo 15 away: 1.62 s, sharpness 7039.0, lens 2.31, focus state 0, 14082.0 us at gain 1.122807, 582.169434 lux, camera 44.0 C, Pi 46.7 C
+photo 16 moved: 1.12 s, sharpness 11570.0, lens 1.01, focus state 0, 13841.0 us at gain 1.122807, 596.153259 lux, camera 44.0 C, Pi 46.2 C
+photo 17 at-rest: 3.68 s, sharpness 11595.0, lens 1.01, focus state 0, 13788.0 us at gain 1.122807, 598.093567 lux, camera 45.0 C, Pi 46.2 C
+photo 18 turned: 1.62 s, sharpness 11737.0, lens 1.01, focus state 0, 13708.0 us at gain 1.122807, 601.584961 lux, camera 45.0 C, Pi 47.2 C
+after the last photo: no camera program left, sensor suspended, after 6.0 s; Pi 45.1 C
+middle sharpness: at rest 11549, moved 11524 (-0%), away 7013 (-39%)
+RESULT at 100 cm: PASSES, the least sharp moved one -1%
+18 photos, 46 s in all
+ENDED WELL
