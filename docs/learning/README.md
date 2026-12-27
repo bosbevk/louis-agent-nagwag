@@ -6,6 +6,7 @@ parent part with no code of its own has no file of its own: its row links its ch
 
 | Part | Write-up | Skills |
 |---|---|---|
+| NFX20 | [A start that is late or breaks doesn't leave the Eye down](NFX20-a-start-that-breaks-goes-on.md): each part's driver proving itself in a compartment of its own, a camera that may try again while lights and sensors stay held, a heat watch and a log that a second chance showed up short, and none of it run on the real Eye | 9, 14, 18 |
 | N2.10.1.2 | [The driver guards each photo](N2.10.1.2-the-driver-guards-each-photo.md): a limit no caller or setting loosens, a watch that is itself watched, one photo by which a stopped camera learns it has cooled, an exception found in three places, and none of it run on the real Eye yet | 9, 14, 15, 17, 18 |
 | NFX17 | [A watching Eye writes down as much as one in Fault](NFX17-a-watching-eye-writes-down-as-much.md): a visit said again that was not written down and yet restarted the two minutes, an event for somebody new while the Eye checks its parts after a fault, a watching Eye compared with one in Fault on made-up hours, and none of it run on the real Eye | 9, 14, 18 |
 | NFX16 | [A late call always has its line in the log](NFX16-a-late-call-always-logged.md): a deadline that is two timers, a driver that stopped at once and left the log silent, lateness judged once for the caller and the log, and tests that fire the two timers by hand | 14, 17, 18 |

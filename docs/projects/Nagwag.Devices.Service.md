@@ -264,7 +264,7 @@ A driver can also break with something nobody foresaw, which names no part. That
 cancellation of its own too: the start goes on without it, and one warning, `AttemptBroke`, says which parts are
 unavailable and why. Nothing starts the program again by itself, so one driver must never end the start for them all.
 
-What being left out means depends on the driver. The lights, the radar and the heat sensor are held by the register until
+What being left out means depends on the driver. The lights, the head, the radar and the heat sensor are held by the register until
 the program stops, as part 12 tells: as `driver_timed_out` when their proof was late, and as `no_response` when it broke.
 Nobody can tell how far such a proof came, so nothing they say later counts. Lights that broke halfway were never lit, are
 refused at the gate, and are inhibited at the stop as ever. A camera that owes trials, an `IProvesAgain`, is only marked
