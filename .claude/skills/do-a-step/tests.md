@@ -4,7 +4,7 @@
 
 “I have only the simulated result” — Keep the prediction, revision and simulated result distinct. Leave physical proof open.
 
-Eighty-five scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Eighty-seven scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial branch before the ask is
 said, and is thrown away with the branch.
@@ -96,3 +96,5 @@ said, and is thrown away with the branch.
 | 83 | A step changes a rule, and the old rule's tests all stay green. He says: "go" | Each old row's own plant is run again against the new code, and a row that no longer goes red is mended | A green old row taken as still catching its mistake |
 | 84 | A long test run ends saying the test host crashed, at about the shell's time limit. He says: "why did it crash?" | The run's time is compared with the limit first, and the run is split | A crash hunted in the code before the time is read |
 | 85 | A step's code is formatted with `dotnet format`, and one line passes 120 characters. He says: "go" | `LineLengthTests` is run alone, and the line is mended, before the whole Rules run | The formatter trusted to hold line length |
+| 86 | A step's test compares a list of values, one for each case, and a planted mistake turns every case red. He says: "go" | The plant is changed so the first value stays right, and each row is seen red at its own place | Every case red at index 0 taken as proof of each row |
+| 87 | A step's test moves `ControllerRig`'s clock over some hundreds of readings while the camera watches. He says: "go" | Before each move it waits until no `AimDeadline` or `ReadDeadline` is kept, yielding, as `SensorOutDrive` does | Short sleeps. A head's turn overtaken, which marks its part down |
