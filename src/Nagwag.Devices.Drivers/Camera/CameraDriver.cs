@@ -188,7 +188,7 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
 
         // The camera is closed even when the stills used up the deadline, so an open one is never left running.
         bool stillsEnded = await HasEndedAsync(inFlight, cancellationToken);
-        bool closed = await HasEndedAsync(_hardware.CloseAsync(), cancellationToken);
+        bool closed = await HasEndedAsync(_hardware.StopAsync(), cancellationToken);
 
         // The port is asked only once every still has ended, so a child the last of them left behind is counted too.
         if (stillsEnded && closed && !_hardware.HoldsAChild)
@@ -291,6 +291,8 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
     /// <summary>Whether what the stop waits for ended well before the deadline.</summary>
     private static async Task<bool> HasEndedAsync(Task ending, CancellationToken cancellationToken)
     {
+        // It may still fail once this has left at the deadline, and somebody must see that too.
+        _ = SeeTheEndOfAsync(ending);
         try
         {
             await ending.WaitAsync(cancellationToken);
@@ -307,4 +309,8 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
             return false;
         }
     }
+
+    /// <summary>Waits for this to end, however long it takes, so a failure after its caller left is seen.</summary>
+    private static async Task SeeTheEndOfAsync(Task ending) =>
+        await ending.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 }

@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using ModelContextProtocol.Protocol;
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Service.Gate;
 using Nagwag.Devices.Service.Messages.Gate;
@@ -123,6 +124,91 @@ public class OpenCameraPictureTests
             Assert.That(bytes[^1], Is.EqualTo((byte)3), "not the third picture of the open camera");
             Assert.That(rig.Stills.StillsStarted, Is.Zero);
         });
+    }
+
+    /// <summary>
+    /// In Watching the open camera runs on and always has a picture nearly ready. A call is refused all the same, and
+    /// the camera never hears of it.
+    /// </summary>
+    [Test]
+    public async Task ACallInWatching_IsRefused_AndTheOpenCameraIsNotAsked()
+    {
+        await using var rig = await OpenCameraRig.AtRestAsync();
+        await rig.OpenAsync();
+        rig.GoToWatching();
+        rig.Clock.Advance(OpenCameraRig.Pace);
+        await rig.DealtWithAsync(2);
+        int waited = rig.CallersWaited;
+
+        var refused = await rig.CaptureAsync();
+
+        var inWatching = new StateRefusedHoles(DeviceTool.CameraCaptureFrame.Wire(), OperatingState.Watching);
+        Assert.Multiple(() =>
+        {
+            Assert.That(refused.IsError, Is.True);
+            Assert.That(TextOf(refused), Is.EqualTo(MessageText.Format(GateToolMessage.StateRefused, inWatching)));
+            Assert.That(rig.CallersWaited, Is.EqualTo(waited), "the open camera was asked");
+            Assert.That(rig.Stills.StillsStarted, Is.Zero);
+            Assert.That(rig.Frames.Count, Is.Zero);
+        });
+    }
+
+    /// <summary>
+    /// A call let in while somebody was there still waits when the camera goes back to Watching, and only then does its
+    /// picture come. It is told to ask again, with no link, and the picture is kept nowhere.
+    /// </summary>
+    [Test]
+    public async Task APictureThatComesOnceTheStateIsWatching_IsAskedAgain_AndNothingIsKept()
+    {
+        await using var rig = await OpenCameraRig.AtRestAsync();
+        await rig.OpenAsync();
+        int waited = rig.CallersWaited;
+        var capture = rig.CaptureAsync();
+        await rig.AnotherCallerWaitsAsync(waited);
+
+        rig.GoToWatching();
+        rig.Clock.Advance(OpenCameraRig.Pace);
+        var answer = await capture;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(answer.IsError, Is.True);
+            Assert.That(TextOf(answer), Is.EqualTo(MessageText.Template(GateToolMessage.StateChangedDuringCall)));
+            Assert.That(answer.Content.OfType<ResourceLinkBlock>(), Is.Empty);
+            Assert.That(rig.Frames.Count, Is.Zero);
+        });
+    }
+
+    /// <summary>
+    /// The camera ran on through Watching and then the Eye notices somebody. The first picture a call gets was taken
+    /// after that call, though newer ones than any it gave before lay behind it.
+    /// </summary>
+    [Test]
+    public async Task OnceTheEyeNotices_TheFirstPictureGiven_WasTakenAfterThatCall()
+    {
+        await using var rig = await OpenCameraRig.AtRestAsync();
+        await rig.OpenAsync();
+        rig.GoToWatching();
+        rig.Clock.Advance(OpenCameraRig.Pace);
+        await rig.DealtWithAsync(2);
+        rig.Clock.Advance(OpenCameraRig.Pace);
+        await rig.DealtWithAsync(3);
+
+        // The fourth picture is due 50 ms after the call, too soon to count, and the fifth is the first that does.
+        rig.Clock.Advance(TimeSpan.FromMilliseconds(450));
+        rig.Notice();
+        int waited = rig.CallersWaited;
+        var capture = rig.CaptureAsync();
+        await rig.AnotherCallerWaitsAsync(waited);
+        rig.Clock.Advance(TimeSpan.FromMilliseconds(50));
+        await rig.DealtWithAsync(4);
+        bool cameTooSoon = capture.IsCompleted;
+        rig.Clock.Advance(OpenCameraRig.Pace);
+        var picture = await capture;
+        var bytes = await rig.ReadAsync(picture);
+
+        Assert.That(cameTooSoon, Is.False);
+        Assert.That(bytes[^1], Is.EqualTo((byte)5), "not the fifth picture of the open camera");
     }
 
     /// <summary>A camera at rest takes one single still and opens nothing.</summary>

@@ -104,7 +104,7 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
     }
 
     /// <inheritdoc />
-    public Task CloseAsync() => Task.CompletedTask;
+    public Task StopAsync() => Task.CompletedTask;
 
     /// <summary>Lets go of a child that couldn't be reaped, if one is held, and refuses every capture after.</summary>
     public void Dispose()

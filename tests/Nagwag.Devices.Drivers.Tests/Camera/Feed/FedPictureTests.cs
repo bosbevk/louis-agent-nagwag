@@ -79,6 +79,27 @@ public sealed class FedPictureTests
     }
 
     /// <summary>
+    /// While only a check has the camera, that same picture isn't the caller's mistake but too early. It hears that the
+    /// camera is busy, and once the check is over it is a single still with its own settings.
+    /// </summary>
+    [TestCaseSource(nameof(PicturesOfTheirOwn))]
+    public async Task APictureWithSettingsOfItsOwn_DuringACheck_HearsBusy(PictureFocus focus)
+    {
+        var bench = new FeedBench();
+        var request = new PictureRequest { Focus = focus };
+        var proving = bench.Hardware.ProveAsync(CancellationToken.None);
+        await bench.FeedAsync(1);
+
+        var during = await CameraBench.OutcomeOfAsync(
+            bench.Hardware.CaptureStillAsync(request, CancellationToken.None));
+        await bench.FinishOpeningAsync(proving, opening: 1);
+        await FeedBench.StillOfAsync(bench.Hardware.CaptureStillAsync(request, CancellationToken.None));
+
+        Assert.That(during, Is.TypeOf<CameraBusyException>());
+        Assert.That(bench.Stills.Requests, Is.EqualTo(new[] { request }));
+    }
+
+    /// <summary>
     /// One that asks for the held lens in so many words is the usual picture, so it is given, and it says nothing of
     /// its lens, since the open camera didn't either.
     /// </summary>

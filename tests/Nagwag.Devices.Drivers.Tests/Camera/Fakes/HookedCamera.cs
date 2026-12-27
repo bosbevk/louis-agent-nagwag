@@ -37,5 +37,5 @@ internal sealed class HookedCamera(ICameraHardware camera) : ICameraHardware
     }
 
     /// <inheritdoc />
-    public Task CloseAsync() => camera.CloseAsync();
+    public Task StopAsync() => camera.StopAsync();
 }

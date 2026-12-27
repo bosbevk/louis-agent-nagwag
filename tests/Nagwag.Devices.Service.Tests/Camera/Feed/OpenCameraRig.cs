@@ -122,6 +122,21 @@ internal sealed class OpenCameraRig : IAsyncDisposable
     public Task AnotherCallerWaitsAsync(int before) =>
         ControllerRig.UntilAsync(() => CallersWaited > before, "The caller's wait on the open camera");
 
+    /// <summary>Nobody is there any more, and the camera goes back to Watching by way of Recovery.</summary>
+    public void GoToWatching()
+    {
+        States.TryChange(StateInput.PresenceGone(drivingEventAccepted: false), out _);
+        States.TryChange(StateInput.ClearPeriodEnded(), out _);
+        Assert.That(States.Current, Is.EqualTo(OperatingState.Watching), "the rig didn't reach Watching");
+    }
+
+    /// <summary>The Eye notices somebody, and the camera goes from Watching to Detection.</summary>
+    public void Notice()
+    {
+        States.TryChange(StateInput.PresenceSensed(), out _);
+        Assert.That(States.Current, Is.EqualTo(OperatingState.Detection), "the rig didn't reach Detection");
+    }
+
     /// <summary>Asks for a picture over MCP; a call that never answers fails the test.</summary>
     public async Task<CallToolResult> CaptureAsync() =>
         await _mcp.Client.CallToolAsync(DeviceTool.CameraCaptureFrame.Wire()).AsTask().WaitAsync(Patience);
@@ -164,8 +179,7 @@ internal sealed class OpenCameraRig : IAsyncDisposable
         await rig.Register.RefreshAsync(CancellationToken.None);
 
         rig.States.TryChange(StateInput.PartsReady(afterFirstCheck: true), out _);
-        rig.States.TryChange(StateInput.PresenceSensed(), out _);
-        Assert.That(rig.States.Current, Is.EqualTo(OperatingState.Detection), "the rig didn't reach Detection");
+        rig.Notice();
 
         await rig.ServeAsync(gated ? rig.Gate() : Admitting.Now(rig.States));
         return rig;

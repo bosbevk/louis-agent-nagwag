@@ -2242,9 +2242,11 @@ pretend single stills, behind the real gate. `OpenCameraPictureTests` holds that
 camera closes is answered as busy without waiting, and that the next one is a single still once its program is gone. It
 holds that a busy answer marks nothing down, and that an open camera gives the first picture taken late enough after the
 call, with no single still. A camera at rest takes one still and opens nothing, and one lost under a caller is the gate's
-fixed failure, the next call refused for that part. With no gate, it holds a turn refused while an open camera gives a
-picture. `BusyAnswerTests` holds the busy words, and that a call cancelled, or whose state ended, is answered as that
-though the camera then says it is busy.
+fixed failure, the next call refused for that part. In Watching the open camera runs on, but a call is refused and the
+camera never hears of it. A call let in before is told to ask again, with nothing kept, and once the Eye notices somebody
+again the first picture given was taken after the call that asked for it. With no gate, it holds a turn refused while an
+open camera gives a picture. `BusyAnswerTests` holds the busy words, and that a call cancelled, or whose state ended, is
+answered as that though the camera then says it is busy.
 
 `FrameStoreTests` holds the store's limits on a clock the test moves: the twenty-first picture pushes out the
 first, one that would pass 16 MiB pushes out the oldest until it fits, one larger than the whole is refused, a picture

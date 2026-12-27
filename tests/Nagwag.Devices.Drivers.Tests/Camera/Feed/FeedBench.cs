@@ -4,6 +4,7 @@ using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Feed;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Hardware.Feed;
+using Nagwag.Devices.Drivers.Tests.Camera.Feed.Bench;
 using Nagwag.Devices.Drivers.Tests.Camera.Feed.Resting;
 using Nagwag.Devices.Drivers.Tests.Camera.Notes;
 using Nagwag.Devices.Drivers.Tests.Clocks;
@@ -148,6 +149,14 @@ internal sealed class FeedBench
     /// <summary>Asks the camera itself for a usual picture.</summary>
     public Task<CameraStill> AskAsync(CancellationToken cancellationToken = default) =>
         Hardware.CaptureStillAsync(PictureRequest.Usual, cancellationToken);
+
+    /// <summary>Asks this of the camera itself.</summary>
+    public Task<CameraStill> AskAsync(Question question) => question switch
+    {
+        Question.Proof => Hardware.ProveAsync(CancellationToken.None),
+        Question.Opening => Hardware.OpenAsync(CancellationToken.None),
+        _ => AskAsync()
+    };
 
     /// <summary>What the driver says of the module now.</summary>
     public async Task<PartHealth> ModuleAsync()

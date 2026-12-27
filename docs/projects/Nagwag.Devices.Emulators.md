@@ -264,7 +264,7 @@ token already cancelled starts nothing, as the real port's doesn't, and `StillsS
 started. `Requests` keeps the request each of those was started with, in order, so a test can see what the driver asked
 for. `Fail` makes every still from then on fail with a cause the real port names, until `Mend` makes them work again. This
 hardware keeps nothing open. So the driver's proof at the start, `ProveAsync`, is a usual still like any other here, and
-`CloseAsync` has nothing to close.
+`StopAsync` has nothing to close.
 
 Each still carries a reading of its lens too, from a `PretendLens` of its own, `Lens`, which a test sets as it does the
 pretend camera's in part 4. This port takes any distance a lens is sent to, since it is the driver that refuses one past

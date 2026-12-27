@@ -37,5 +37,5 @@ internal sealed class LateCallOffHardware(CancellationTokenSource caller) : ICam
     }
 
     /// <inheritdoc />
-    public Task CloseAsync() => _hardware.CloseAsync();
+    public Task StopAsync() => _hardware.StopAsync();
 }
