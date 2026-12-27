@@ -12,7 +12,7 @@
         { "id": "c3", "icon": "exchange", "title": "Going back", "text": "Take the line out and use a new window." }
       ] },
       { "cards": [
-        { "id": "c4", "icon": "terminal", "title": "The chat's numbers", "text": "For reading a picture. Never in eye.env." }
+        { "id": "c4", "icon": "terminal", "title": "The chat's numbers", "text": "For photos, health and reading. Never in eye.env." }
       ] }
     ],
     "links": [ { "from": "top", "to": "c0" }, { "from": "top", "to": "c1" }, { "from": "top", "to": "c2" }, { "from": "top", "to": "c3" } ]

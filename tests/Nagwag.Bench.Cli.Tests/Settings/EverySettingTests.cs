@@ -6,7 +6,6 @@ using Microsoft.Extensions.Options;
 using Nagwag.Bench.Cli.Photos;
 using Nagwag.Bench.Cli.Photos.Viewing;
 using Nagwag.Bench.Cli.Starting;
-using Nagwag.Bench.Cli.Starting.Sections;
 using Nagwag.Testing;
 
 namespace Nagwag.Bench.Cli.Tests.Settings;
@@ -223,12 +222,12 @@ public sealed class EverySettingTests
         BenchComposition.HasModel(builder.Configuration);
         BenchComposition.FindMissingKey(builder.Configuration);
         BenchComposition.FindAddressToAsk(builder.Configuration);
-        var reading = PictureReadingOptions.ReadFrom(builder.Configuration).ToLimits();
+        var limits = ChatLimits.ReadFrom(builder.Configuration);
         var picturesGoToClaude = PictureConsent.IsGiven(builder.Configuration);
         // With no place for them no folder is made or cleared.
         using var photos = PhotoFolder.Open(null, leavesItsPhotos: false, TimeProvider.System);
         BenchComposition.AddTo(builder, photos, new WindowsPhotoViewer(), () => TextWriter.Null, picturesGoToClaude,
-            reading, hasNoMotors: hasNoMotors);
+            limits, hasNoMotors: hasNoMotors);
 
         using var host = builder.Build();
         return ReadEveryOption(builder.Services, host.Services);

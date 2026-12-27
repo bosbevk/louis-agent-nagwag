@@ -7,7 +7,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Nagwag.Bench.Checks.Pretend;
 using Nagwag.Bench.Cli;
-using Nagwag.Bench.Cli.Starting.Sections;
+using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Testing.Evals;
 using Nagwag.Bench.Testing.Eye;
 using Nagwag.Bench.Testing.Photos;
@@ -45,7 +45,8 @@ public sealed class LiveBench(ILlmProvider? standIn = null)
         bool picturesGoToClaude = false, CancellationToken stopping = default)
     {
         // Before there is an agent at all, so nothing real can be ordered by one.
-        await PretendCheck.RequireAsync(eye.Address);
+        var builder = EvalsSettings.CreateBuilder(out var limits);
+        await PretendCheck.RequireAsync(eye.Address, limits.Health);
 
         // No agent is made for a run that was stopped while its Eye started.
         stopping.ThrowIfCancellationRequested();
@@ -56,13 +57,14 @@ public sealed class LiveBench(ILlmProvider? standIn = null)
         var ended = false;
         try
         {
-            await Build(workspace, eye, photos, picturesGoToClaude).RunAgentAsync(async (context, hostStopping) =>
+            var host = Build(builder, workspace, eye, photos, picturesGoToClaude, limits);
+            await host.RunAgentAsync(async (context, hostStopping) =>
             {
                 using var ending = CancellationTokenSource.CreateLinkedTokenSource(stopping, hostStopping);
                 var engine = context.Engines.GetOrCreate(BenchComposition.Toolsets);
                 // Another Eye can take the address after the check above, so the player asks again before each yes.
                 var player = new EvalPlayer(engine, eye, photos.Viewer,
-                    () => PretendCheck.RequireAsync(eye.Address));
+                    () => PretendCheck.RequireAsync(eye.Address, limits.Health));
                 await run(player, context, ending.Token);
                 ended = true;
             });
@@ -83,9 +85,9 @@ public sealed class LiveBench(ILlmProvider? standIn = null)
     /// this Eye in place of any other, and short waits for one that never answers a turn. Its photos go where they are
     /// told to here.
     /// </summary>
-    private IHost Build(string workspace, PretendEye eye, PretendPhotos photos, bool picturesGoToClaude)
+    private IHost Build(HostApplicationBuilder builder, string workspace, PretendEye eye, PretendPhotos photos,
+        bool picturesGoToClaude, ChatLimits limits)
     {
-        var builder = EvalsSettings.CreateBuilder();
         var forAPlay = new Dictionary<string, string?>
         {
             ["Agent:WorkspaceRoot"] = workspace,
@@ -99,8 +101,7 @@ public sealed class LiveBench(ILlmProvider? standIn = null)
         // Whether a picture is read is the run's to say, whatever the person's own settings hold, so a run costs what
         // it was priced at. No person sits at these chats, so what the program would tell one goes nowhere.
         var nowhere = TextWriter.Null;
-        var reading = PictureReadingOptions.ReadFrom(builder.Configuration).ToLimits();
-        BenchComposition.AddTo(builder, photos.Folder, photos.Viewer, () => nowhere, picturesGoToClaude, reading,
+        BenchComposition.AddTo(builder, photos.Folder, photos.Viewer, () => nowhere, picturesGoToClaude, limits,
             agent =>
         {
             if (standIn is not null) agent.Provider(standIn);

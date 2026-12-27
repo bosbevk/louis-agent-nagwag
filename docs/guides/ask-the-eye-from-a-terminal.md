@@ -140,14 +140,15 @@ Sometimes you get this instead, with another word in the brackets:
 I couldn't read which parts of this Eye are pretend (HttpRequestException). Don't count its answers as the bench's.
 ```
 
-The program asked the Eye how it is, and got no answer it could use within five seconds. The word in the brackets is
+The program asked the Eye how it is, and got no answer it could use within five seconds,
+[unless set](the-settings.md#the-chats-numbers). The word in the brackets is
 .NET's name for what went wrong. You'll mostly see one of these three:
 
 | In the brackets | What it usually means |
 |---|---|
 | `HttpRequestException` | No Eye is there, its reply is too big, or a server answers that offers no resources |
 | `JsonException` | It answered something this program doesn't know, such as an Eye from another commit |
-| `TimeoutException` | It took longer than five seconds |
+| `TimeoutException` | It took longer than five seconds, unless set |
 
 If the Eye still doesn't answer a moment later, no chat opens, and you get the stop under *When it stops*.
 
@@ -167,8 +168,8 @@ It was closed, or another one took its place. What you just typed was not run.
 Start the program again, and it says which Eye you have.
 ```
 
-When the Eye doesn't answer, that check can hold each line you type for up to five seconds. `exit` is a line too, so
-typed after the Eye has gone, it ends with "This chat is over" as well.
+When the Eye doesn't answer, that check can hold each line you type for up to five seconds, unless set. `exit` is a
+line too, so typed after the Eye has gone, it ends with "This chat is over" as well.
 
 It can't tell two pretend Eyes of one kind apart while their photo switches stand the same, since both name the same
 parts. With the switch off, the plain one and the one with an alert on further down are such a pair. So start the
@@ -665,10 +666,10 @@ Each stop at the start ends the program, before any model is asked.
 | `Put your whole question inside quotes` | You typed a question or an order after `--` without quotes | Type it as the stop shows, or `dotnet run` alone for a chat |
 | `What stands in that file isn't shown here` | A settings file, such as your `secrets.json`, can't be read any more, often after a change by hand. The stop names it | Mend or delete that file, before you run `dotnet user-secrets` again. If you deleted `secrets.json`, set the key and the hash again |
 | `A setting holds something it doesn't take` | A setting under `Agent`, `Llm` or `Limits` holds a value that doesn't fit, perhaps a key kept under the wrong name. The stop names the setting where it can, never the value | Take it away where you set it. In your user secrets, from `src/Nagwag.Bench.Cli`: `dotnet user-secrets remove "<the setting>"` |
-| `… is outside its range: it may be from … to …` | A number for reading a picture, under `PictureReading`, is outside [its range](the-settings.md#the-chats-numbers). The line names the setting, never the value | Mend it, or take it away, wherever you set it |
-| `… can't be read. It may be from … to …` | A `PictureReading` setting is blank, or holds something that isn't a number or a time | Mend it, or take it away, wherever you set it |
-| `No setting takes …` | A name under `PictureReading` is one no setting has, often a misspelling | Take it away, wherever you set it |
-| `… holds no group of settings` | Something stands where the `PictureReading` group of settings belongs | Take it away, wherever you set it |
+| `… is outside its range: it may be from … to …` | A `PictureReading`, `EyePhotos` or `EyeHealth` setting is outside [its range](the-settings.md#the-chats-numbers). The line names the setting, never the value | Mend it, or take it away, wherever you set it |
+| `… can't be read. It may be from … to …` | One of those settings is blank, or holds something that isn't a number or a time | Mend it, or take it away, wherever you set it |
+| `No setting takes …` | A name under one of those three groups is one no setting has, often a misspelling | Take it away, wherever you set it |
+| `… holds no group of settings` | Something stands where one of those three groups of settings belongs | Take it away, wherever you set it |
 | `There is no appsettings.json in …` | You started it from another folder | `cd src/Nagwag.Bench.Cli`, from the repository's root |
 | `No model is chosen` | `Llm:Profile` is set to a blank | Take the blank away wherever you set it, or name a profile of your own there |
 | `There is no Anthropic key` | The model profile you chose has no key, or a blank one. The stop names its setting | Run the command it shows, and paste your key when it asks |

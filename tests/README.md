@@ -1522,7 +1522,8 @@ what becomes of a line you type, the card a chat opens with, and the opening lin
 in `Starting/`, holds that the error for a damaged settings file names that file and has no key in it, and that a file
 that turns wrong once it was read ends nothing, and
 `PictureConsentTests` that only the word `true` lets a picture go to Claude. `PictureReadingOptionsTests`, in
-`Starting/Sections/`, holds each number for having a picture read to its range, and refuses anything else by name.
+`Starting/Sections/`, holds each number for having a picture read to its range, and refuses anything else by name, and
+holds that the committed numbers for a photo and for the Eye's health are the code's own.
 `ChatOpeningTests`, in `Opening/`, holds that the chat then says so before your first question. `VoiceProfilesFileTests`
 holds that a settings file listing one of the watch pack's voices twice is refused. The tests in `Photos/` hold which
 photos are kept, and which are deleted and when, in a temporary folder. Those in `Photos/Viewing/` hold how Windows is

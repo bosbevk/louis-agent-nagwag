@@ -11,6 +11,7 @@ using Nagwag.Bench.Testing.Warmth;
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Drivers.Board.Heat.Hardware.Sysfs;
 using Nagwag.Devices.Emulators.Board;
+using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Warmth;
 
 namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Warmth;
@@ -167,7 +168,8 @@ public class EyeTemperaturesTests
     /// <summary>Settings that name no Eye have nobody to ask, and the model hears that nobody can say.</summary>
     [Test]
     public async Task WithNoEyeNamed_NobodyCanSay() =>
-        Assert.That(await new WarmthTools(eye: null).ReadEyeTemperatures(CancellationToken.None),
+        Assert.That(await new WarmthTools(eye: null, EyeHealthLimits.Default)
+                .ReadEyeTemperatures(CancellationToken.None),
             Is.EqualTo(NoAnswer));
 
     /// <summary>
@@ -181,7 +183,7 @@ public class EyeTemperaturesTests
         eye.FallSilent();
         using var leaving = new CancellationTokenSource();
 
-        var asking = new WarmthTools(eye.Address).ReadEyeTemperatures(leaving.Token);
+        var asking = new WarmthTools(eye.Address, EyeHealthLimits.Default).ReadEyeTemperatures(leaving.Token);
         await eye.KeepsSomebodyWaiting.WaitAsync(OneRead);
         await leaving.CancelAsync();
 

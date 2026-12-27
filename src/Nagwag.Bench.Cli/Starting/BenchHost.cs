@@ -3,7 +3,6 @@ using LouisAgent.Core.Hosting.Builder.ProgramFiles;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Nagwag.Bench.Cli.Messages.Holes;
-using Nagwag.Bench.Cli.Starting.Sections;
 
 namespace Nagwag.Bench.Cli.Starting;
 
@@ -23,14 +22,15 @@ public static class BenchHost
     private const string FollowsChanges = "hostBuilder:reloadConfigOnChange";
 
     /// <summary>
-    /// .NET's usual builder with these settings of its own, or with none. Its files are read as it is made, and never
-    /// again, so a file changed later counts from the next start.
+    /// .NET's usual builder with these settings of its own, or with none, and the chat's limits read with it. Its files
+    /// are read as it is made, and never again, so a file changed later counts from the next start.
     /// </summary>
     /// <exception cref="DamagedSettingsException">
     /// One of those files can't be read as settings, the program's own isn't there, or a setting of the model, the
-    /// agent, its limits or the reading of a picture holds something it doesn't take.
+    /// agent or the chat's limits holds something it doesn't take.
     /// </exception>
-    public static HostApplicationBuilder CreateBuilder(HostApplicationBuilderSettings? settings = null)
+    public static HostApplicationBuilder CreateBuilder(out ChatLimits limits,
+        HostApplicationBuilderSettings? settings = null)
     {
         var readOnce = ReadingFilesOnce(settings ?? new HostApplicationBuilderSettings());
         HostApplicationBuilder builder;
@@ -47,7 +47,7 @@ public static class BenchHost
         RequireFile(builder.Environment);
         RequireReadable(builder.Configuration);
         // Our own sections too, so a wrong number is told before anything is asked of the Eye.
-        PictureReadingOptions.ReadFrom(builder.Configuration);
+        limits = ChatLimits.ReadFrom(builder.Configuration);
         return builder;
     }
 
