@@ -62,8 +62,7 @@ public sealed class OneReaderTests
     public async Task AfterAMinuteWithNobodyAsking_TheNextCaller_GetsOneTakenAfterItsCall()
     {
         var (bench, _) = await FeedBench.OpenAsync();
-        bench.Clock.Advance(TimeSpan.FromMinutes(1));
-        await FeedBench.AssertBecomesAsync(() => bench.Port.HasDealtWith(121), "the reader stopped reading");
+        await bench.RunOnAsync(TimeSpan.FromMinutes(1));
 
         var asked = bench.AskAsync();
         bench.Clock.Advance(FeedBench.Pace);

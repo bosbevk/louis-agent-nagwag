@@ -71,10 +71,11 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
     }
 
     /// <summary>
-    /// Whether a trial still may be taken now: a still failed after a good start, and the camera has rested since. Ask
-    /// it in every state, since asking while a still's program is held is what starts the rest again.
+    /// Whether a trial still may be taken now: a still failed after a good start, or the open camera was lost, and the
+    /// camera has rested since. Ask it in every state, since asking while a program is held is what starts the rest
+    /// again.
     /// </summary>
-    public bool IsTrialDue => _state.IsTrialDue(_hardware.HoldsAChild);
+    public bool IsTrialDue => _state.IsTrialDue(_hardware.HoldsAChild, _hardware.Lost);
 
     /// <summary>
     /// Takes one usual still and lets it go, when a trial is due. One that comes back makes the module ok again, one
@@ -85,6 +86,9 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
         cancellationToken.ThrowIfCancellationRequested();
         if (!IsTrialDue)
             return;
+
+        // The port forgets a loss at the first good picture, which comes before this trial has come back.
+        _state.KeepLoss(_hardware.Lost);
 
         // Never through the refusal a capture meets: the module is down, and this still is the only way out of that.
         await TakeStillAsync(_hardware.ProveAsync, cancellationToken);
@@ -104,7 +108,7 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
     public async Task<CameraFrame> CaptureAsync(PictureRequest request, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        _state.ThrowUnlessOk(_hardware.HoldsAChild);
+        _state.ThrowUnlessOk(_hardware.HoldsAChild, _hardware.Lost);
 
         // Past its limits the driver refuses on its own: the still utility sends the lens anywhere without a word.
         if (!Limits.Allows(request))
@@ -127,7 +131,7 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
     public async Task<SceneLight> ReadSceneLightAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        _state.ThrowUnlessOk(_hardware.HoldsAChild);
+        _state.ThrowUnlessOk(_hardware.HoldsAChild, _hardware.Lost);
         try
         {
             await TakeStillAsync(calledOff => _hardware.CaptureStillAsync(PictureRequest.Usual, calledOff),
@@ -147,8 +151,8 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
         if (cancellationToken.IsCancellationRequested)
             return Task.FromCanceled<IReadOnlyList<PartHealth>>(cancellationToken);
 
-        IReadOnlyList<PartHealth> health = [_state.Health(_hardware.HoldsAChild), HeadWithoutMotor];
-        return Task.FromResult(health);
+        var module = _state.Health(_hardware.HoldsAChild, _hardware.Lost);
+        return Task.FromResult<IReadOnlyList<PartHealth>>([module, HeadWithoutMotor]);
     }
 
     /// <summary>

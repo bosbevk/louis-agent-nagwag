@@ -133,7 +133,7 @@ public sealed class OpeningTests
         await bench.FinishOpeningAsync(bench.Hardware.OpenAsync(callOff.Token), opening: 1);
 
         await callOff.CancelAsync();
-        bench.Clock.Advance(TimeSpan.FromMinutes(1));
+        await bench.RunOnAsync(TimeSpan.FromMinutes(1));
         var asked = bench.AskAsync();
         bench.Clock.Advance(FeedBench.Pace);
         await FeedBench.StillOfAsync(asked);

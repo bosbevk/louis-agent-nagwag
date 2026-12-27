@@ -12,6 +12,9 @@ public sealed class FeedRaceTests
     /// <summary>How long real time is given for everyone to come to the meeting.</summary>
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(5);
 
+    /// <summary>How long real time is given for a picture before it counts as one no camera sent.</summary>
+    private static readonly TimeSpan FoundNoCamera = TimeSpan.FromMilliseconds(50);
+
     /// <summary>
     /// Five proofs at once share one opening. All five get its picture, and no program is left after them.
     /// </summary>
@@ -145,7 +148,8 @@ public sealed class FeedRaceTests
     }
 
     /// <summary>
-    /// Lets picture after picture come until this call has ended, since nobody can tell which one it waits for.
+    /// Lets picture after picture come until this call has ended, since nobody can tell which one it waits for. Each is
+    /// read before the next, but for one that found no camera to send it, or the camera would look quiet.
     /// </summary>
     private static async Task SendPicturesUntilAsync(Task ended, FeedBench bench)
     {
@@ -153,7 +157,11 @@ public sealed class FeedRaceTests
         while (!ended.IsCompleted && !patience.IsCancellationRequested)
         {
             await Task.WhenAny(ended, Task.Delay(TimeSpan.FromMilliseconds(1)));
+            int read = bench.Port.PicturesRead;
             bench.Clock.Advance(FeedBench.Pace);
+            SpinWait.SpinUntil(
+                () => ended.IsCompleted || bench.Port.Programs == 0 || bench.Port.PicturesRead > read,
+                FoundNoCamera);
         }
     }
 

@@ -14,6 +14,9 @@ internal sealed class WatchedStills(ICameraHardware stills, WatchedFeedPort port
     /// <inheritdoc />
     public bool HoldsAChild => stills.HoldsAChild;
 
+    /// <inheritdoc />
+    public CameraLoss? Lost => stills.Lost;
+
     /// <summary>Whether a still ever ran while the camera's other program was there.</summary>
     public bool MetTheFeed => _metTheFeed;
 

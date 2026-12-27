@@ -85,13 +85,15 @@ public sealed class PretendCameraFeedTests
     }
 
     /// <summary>
-    /// Too big, broken, dead and refusing to end each give their own cause, and no two of them the same one.
+    /// Too big, broken, without its time, dead and refusing to end each give their own cause, and no two of them the
+    /// same one.
     /// </summary>
     [Test]
     public async Task EachFault_ShowsAsItsOwnCause()
     {
         var oversized = await CauseAfterAsync(feed => feed.SendOversized());
         var broken = await CauseAfterAsync(feed => feed.SendBroken());
+        var timeless = await CauseAfterAsync(feed => feed.SendWithoutTime());
         var dead = await CauseAfterAsync(feed => feed.Die());
         _feed.RefuseToEnd();
         await _feed.DisposeAsync();
@@ -101,6 +103,7 @@ public sealed class PretendCameraFeedTests
         {
             Assert.That(oversized, Is.EqualTo(CameraCause.JpegOversized));
             Assert.That(broken, Is.EqualTo(CameraCause.JpegInvalid));
+            Assert.That(timeless, Is.EqualTo(CameraCause.TimeInvalid));
             Assert.That(dead, Is.EqualTo(CameraCause.ExitFailed));
             Assert.That(refusing, Is.EqualTo(CameraCause.Unreapable));
         });
@@ -286,6 +289,20 @@ public sealed class PretendCameraFeedTests
             Assert.That(_port.HoldsAChild, Is.True);
             Assert.That(_port.OpenedAsync(2).IsCompleted, Is.False);
         });
+    }
+
+    /// <summary>A program that refused to end and goes after all is held no more, and the next one opens.</summary>
+    [Test]
+    public async Task AFeedThatEndsAtLast_IsHeldNoMore_AndTheNextOneOpens()
+    {
+        _feed.RefuseToEnd();
+        await _feed.DisposeAsync();
+
+        _feed.EndAtLast();
+        var opening = await CauseOfAsync(_port.OpenAsync(CancellationToken.None));
+
+        Assert.That(_port.HoldsAChild, Is.False);
+        Assert.That(opening, Is.Null);
     }
 
     /// <summary>An open already called off starts no program.</summary>

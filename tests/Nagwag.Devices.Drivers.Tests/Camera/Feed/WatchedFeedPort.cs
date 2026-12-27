@@ -41,6 +41,9 @@ internal sealed class WatchedFeedPort(TimeProvider clock) : ICameraFeedPort
     /// <summary>The most reads that ever waited at once, on any of its feeds.</summary>
     public int MostReads => Read(ref _mostReads);
 
+    /// <summary>How many pictures were read, on all of its feeds.</summary>
+    public int PicturesRead => Read(ref _picturesRead);
+
     /// <summary>Done once an opening has begun.</summary>
     public Task OpeningReached => _openingReached.Task;
 
@@ -62,6 +65,13 @@ internal sealed class WatchedFeedPort(TimeProvider clock) : ICameraFeedPort
 
     /// <summary>Lets the held closings go.</summary>
     public void LetClosingsGo() => _heldClosing?.TrySetResult();
+
+    /// <summary>Lets the program of a closed feed that refused to end go after all.</summary>
+    public void LetStuckProgramGo(PretendCameraFeed feed)
+    {
+        feed.EndAtLast();
+        EndProgram();
+    }
 
     /// <summary>Makes every closing from now on throw this at its end, which no real port may do.</summary>
     public void BreakClosings(Exception fault) => _closingFault = fault;

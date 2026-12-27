@@ -129,7 +129,9 @@ public sealed class FeedStopTests
         using var deadline = new CancellationTokenSource(Deadline, bench.Clock);
         var stopping = driver.StopAsync(deadline.Token);
 
-        bench.Clock.Advance(Deadline);
+        // The camera goes on sending until the deadline, so it is the stop that ends it and never a quiet.
+        await bench.RunOnAsync(Deadline - FeedBench.Pace);
+        bench.Clock.Advance(FeedBench.Pace);
         var stop = await CameraBench.OutcomeOfAsync(stopping);
 
         await FeedBench.AssertBecomesAsync(() => bench.Port.Programs == 0, "the program was left running");
@@ -137,6 +139,7 @@ public sealed class FeedStopTests
         {
             Assert.That(stop, CameraBench.FailedAsTheModule(PartReason.HardwareFault));
             Assert.That(stuck.IsCompleted, Is.False, "the still had ended, so it used up nothing");
+            Assert.That(bench.Hardware.Lost, Is.Null, "the camera ended by itself, so the stop closed nothing");
         });
     }
 
@@ -219,6 +222,9 @@ public sealed class FeedStopTests
     {
         /// <inheritdoc />
         public bool HoldsAChild => camera.HoldsAChild;
+
+        /// <inheritdoc />
+        public CameraLoss? Lost => camera.Lost;
 
         /// <inheritdoc />
         public Task<CameraStill> ProveAsync(CancellationToken cancellationToken) =>

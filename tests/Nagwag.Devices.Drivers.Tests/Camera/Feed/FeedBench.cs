@@ -91,6 +91,24 @@ internal sealed class FeedBench
         return feed;
     }
 
+    /// <summary>
+    /// Lets this much time pass over an open camera, a picture at a time and each one read before the next, since a
+    /// clock that runs ahead of the reader makes a camera that sends look quiet.
+    /// </summary>
+    public async Task RunOnAsync(TimeSpan time)
+    {
+        int read = Port.PicturesRead;
+        for (var passed = Pace; passed <= time; passed += Pace)
+        {
+            Clock.Advance(Pace);
+            read++;
+            await AssertBecomesAsync(() => Port.HasDealtWith(read), "the reader stopped reading");
+        }
+    }
+
+    /// <summary>Waits until the camera is lost, failing when it isn't in real time.</summary>
+    public Task AssertLostAsync() => AssertBecomesAsync(() => Hardware.Lost is not null, "the loss was never kept");
+
     /// <summary>The pretend feed that opening gave, failing if none comes in real time.</summary>
     public async Task<PretendCameraFeed> FeedAsync(int opening)
     {

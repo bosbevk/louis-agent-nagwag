@@ -17,6 +17,12 @@ public interface ICameraHardware
     bool HoldsAChild { get; }
 
     /// <summary>
+    /// Why and when a camera that was kept open was lost, until it gives a good picture again, or none. It answers at
+    /// once and starts nothing.
+    /// </summary>
+    CameraLoss? Lost { get; }
+
+    /// <summary>
     /// Takes one usual still to prove the module, for its start and its trials alone. Where the camera can be kept
     /// open, this opens it and closes it again, unless something else keeps it open.
     /// </summary>

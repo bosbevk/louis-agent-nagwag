@@ -19,7 +19,7 @@ public sealed class FedCameraHardware(ICameraFeedPort port, ICameraHardware stil
     TimeProvider clock) : ICameraHardware
 {
     private readonly Lock _gate = new();
-    private readonly FeedReader _reader = new(port, clock);
+    private readonly FeedReader _reader = new(port, limits, clock);
 
     // A run and a single still are never there together.
     private readonly StillTurn _turn = new();
@@ -29,7 +29,7 @@ public sealed class FedCameraHardware(ICameraFeedPort port, ICameraHardware stil
     /// <inheritdoc />
     public bool HoldsAChild => port.HoldsAChild || stills.HoldsAChild;
 
-    /// <summary>Why and when the camera was lost, until a new opening gives its first good picture.</summary>
+    /// <inheritdoc />
     public CameraLoss? Lost
     {
         get
@@ -244,13 +244,16 @@ public sealed class FedCameraHardware(ICameraFeedPort port, ICameraHardware stil
     });
 
     /// <summary>
-    /// Every good picture passes here, whether or not anyone waits, and the first one of a run clears a loss.
+    /// Every good picture passes here, whether or not anyone waits, and the one that opens the camera clears a loss. It
+    /// answers whether the camera is open with it.
     /// </summary>
-    private void Take(FeedRun run, FeedPicture picture, CameraStill still)
+    private bool Take(FeedRun run, FeedPicture picture, CameraStill still)
     {
         lock (_gate)
         {
-            if (run.Take(picture, still)) _lost = null;
+            bool isOpen = run.Take(picture, still);
+            if (isOpen) _lost = null;
+            return isOpen;
         }
     }
 

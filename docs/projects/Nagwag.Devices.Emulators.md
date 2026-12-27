@@ -386,11 +386,11 @@ picture is a copy of the first night picture, which the reader owns, and it carr
 timestamp of that same clock. Pictures nobody read wait in their order, each with its own moment and not the moment it
 was read. A read that is called off ends only its own wait, and the next read gets the picture.
 
-A real camera can't be told to break on time, but this one can. `SendOversized`, `SendBroken` and `Die` each end the
-feed after the pictures already sent, and every read from then on throws a `CaptureFailedException` with its own cause,
-`JpegOversized`, `JpegInvalid` or `ExitFailed`. If more than one goes wrong, the first cause stays. `RefuseToEnd` shows
-only once the feed is closed: the port's `HoldsAChild` then says so, and every later open is refused as `Unreapable`,
-with no feed started.
+A real camera can't be told to break on time, but this one can. `SendOversized`, `SendBroken`, `SendWithoutTime` and `Die`
+each end the feed after the pictures already sent, and every read from then on throws a `CaptureFailedException` with its
+own cause, `JpegOversized`, `JpegInvalid`, `TimeInvalid` or `ExitFailed`. If more than one goes wrong, the first cause
+stays. `RefuseToEnd` shows only once the feed is closed: the port's `HoldsAChild` then says so, and every later open is
+refused as `Unreapable`, with no feed started. `EndAtLast` lets such a program go after all, and then the next one opens.
 
 The other two are no failure of the feed, so they carry no cause. After `GoQuiet` a read just waits, however long, and
 whoever reads must decide how long is too long. `SendEvery(pace)` sends as fast as a test likes, and every picture still
@@ -429,8 +429,8 @@ This is the place to look things up.
 | `Lights/PretendLightsHardware.cs` | The lights' hardware with no LEDs, filling `ILightsHardware`: dark and at 25 °C at first; `Warm(celsius)`, `Draw(amps)`, `StopMeasuringTemperature()`, `StopMeasuringCurrent()` and `MeasureCurrentAgain()`; `StickOn()`, an output stuck on until the inhibit, and `Leak(amps)`, current while off; `IsLit` and `IsInhibited`; `Hold(call)` and `Fail(call)`; `Limits`, the drivers' `LightsLimits.Provisional` |
 | `Lights/HeldCall.cs` | One held call: `Reached`, once the call waits at the hold, and `Release()` |
 | `Lights/LightsCall.cs` | `Switch`, `ReadOutput` or `Read`, the calls a test may hold or fail |
-| `Camera/PretendCameraFeedPort.cs` | The open camera's port with no camera, filling the drivers' `ICameraFeedPort`: each `OpenAsync` a fresh feed on the clock it was given; `OpenedAsync(number)`; `HoldsAChild`, once a feed that refuses to end is closed, each open refused from then on |
-| `Camera/PretendCameraFeed.cs` | One pretend open camera, filling `ICameraFeed`: a picture every half second with its timestamp, or as often as `SendEvery(pace)` says; `SendTakenAt(timestamp)`, one more by hand, taken whenever the test says; `GoQuiet()`, `SendOversized()`, `SendBroken()`, `Die()` and `RefuseToEnd()`; closing it fails a waiting read |
+| `Camera/PretendCameraFeedPort.cs` | The open camera's port with no camera, filling the drivers' `ICameraFeedPort`: each `OpenAsync` a fresh feed on the clock it was given; `OpenedAsync(number)`; `HoldsAChild`, once a feed that refuses to end is closed, each open refused until its program ends at last |
+| `Camera/PretendCameraFeed.cs` | One pretend open camera, filling `ICameraFeed`: a picture every half second with its timestamp, or as often as `SendEvery(pace)` says; `SendTakenAt(timestamp)`, one more by hand, taken whenever the test says; `GoQuiet()`, `SendOversized()`, `SendBroken()`, `SendWithoutTime()`, `Die()`, `RefuseToEnd()` and `EndAtLast()`; closing it fails a waiting read |
 | `Camera/PretendCameraHardware.cs` | The camera module's hardware with no camera, filling the drivers' `ICameraHardware`: each still a copy of the first night picture by name, with the sensor time `SetSensorTime(at)` gave, none by default, and the reading its `Lens`, a `PretendLens`, gives; `Fail(cause)` until `Mend()`; `HoldsAChild`, from a still that failed as unreapable until `Mend()`, each still refused meanwhile; `Hold()`, which a call-off ends at once, and `HoldPastItsCallOff()`, which only the test ends, as a real photo runs on; a still called off gives no picture; `StillsStarted`, and `Requests`, what each of them was asked for with |
 | `Camera/HeldCapture.cs` | One held still: `Reached`, once it waits at the hold, `Release()`, which gives the still unless it was called off, and `Fail(cause)` |
 | `Head/PretendServo.cs` | One motor of the head and its angle wire, filling the drivers' `IPulseOutput` and `IVoltageInput`: turns to its pulse on the given clock, by the given calibration; `TakePowerFrom(supply, wireWakesAfter)`, from when on it turns only with that switch's power and its wire reads 0.02 V without it; `Freeze()`, `JamAt(degrees)`, `StartLateBy(delay)`, `LandOffBy(degrees)`, `DriftBy(degrees)`, `TurnByHandTo(degrees)`, `SagWhenLimpBy(degreesPerSecond)`, `Wander(degrees)`, `StickWireAt(volts)`, `FailReads()`, `FailWrites()` and `FailPulses()` until `Mend()`; `MisreadOnceAs(degrees)` for one reading; `HangRead()` and `HangWrite()`, each a `HungCall`; `Degrees`, `Pulse`, `Writes`, `Stops` and `AnsweredReads` |
@@ -473,12 +473,12 @@ still that was refused or already called off. A proof is one usual still, and a 
 
 `PretendCameraFeedTests` runs the camera that is kept open on a clock the test moves. It holds that three pictures come
 half a second apart, not a millisecond sooner, each whole and with its own timestamp, and that pictures read late keep
-their order, their moments and their own bytes. It holds that too big, broken, dead and refusing to end each show as
-their own cause, that a waiting read hears of a fault at once and later reads hear the first one, and that a picture sent
-before a fault is still given. A quiet feed keeps a read waiting for an hour, a read called off loses no picture, and a
-hundred pictures sent in one second all come. A feed that ended lets the next one open, one that refused to is held only
-once it is closed and no other opens, and an open already called off starts nothing. A picture sent by hand keeps the
-moment the test gave it, and none comes after a fault.
+their order, their moments and their own bytes. It holds that too big, broken, without its time, dead and refusing to end
+each show as their own cause, that a waiting read hears of a fault at once and later reads hear the first one, and that a
+picture sent before a fault is still given. A quiet feed keeps a read waiting for an hour, a read called off loses no
+picture, and a hundred pictures sent in one second all come. A feed that ended lets the next one open. One that refused to
+is held only once it is closed, and no other opens until it ends at last. An open already called off starts nothing. A
+picture sent by hand keeps the moment the test gave it, and none comes after a fault.
 
 `PicturesManifestTests` reads `pictures.json` through records of its own, from the copy beside the tests. It holds
 that every picture has exactly one entry and every entry its picture, that each entry names its scene, author,

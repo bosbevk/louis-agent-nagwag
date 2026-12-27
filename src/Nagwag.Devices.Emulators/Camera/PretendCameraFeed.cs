@@ -6,7 +6,7 @@ namespace Nagwag.Devices.Emulators.Camera;
 /// <summary>
 /// One open camera with no camera behind it: a picture every half second on the clock it is given, each a copy of the
 /// pretend camera's first night picture with the moment it was taken. A test makes it send faster, go quiet, send a
-/// picture taken when it likes, too big or broken, die, or refuse to end.
+/// picture taken when it likes, too big, broken or without its time, die, or refuse to end.
 /// </summary>
 /// <remarks>
 /// Fowler's fake, at the open camera's port: whatever reads the real feed reads this one unchanged, so each way the
@@ -84,6 +84,9 @@ public sealed class PretendCameraFeed : ICameraFeed
     /// <summary>Sends a picture that isn't whole, which ends the feed.</summary>
     public void SendBroken() => Fail(CameraCause.JpegInvalid);
 
+    /// <summary>Sends a picture that doesn't say when it was taken, which ends the feed.</summary>
+    public void SendWithoutTime() => Fail(CameraCause.TimeInvalid);
+
     /// <summary>Ends its program by itself, as one that crashed.</summary>
     public void Die() => Fail(CameraCause.ExitFailed);
 
@@ -92,6 +95,13 @@ public sealed class PretendCameraFeed : ICameraFeed
     {
         lock (_gate)
             _refusesToEnd = true;
+    }
+
+    /// <summary>Lets a program that refused to end go after all, as a stuck one may much later.</summary>
+    public void EndAtLast()
+    {
+        lock (_gate)
+            _refusesToEnd = false;
     }
 
     /// <inheritdoc />

@@ -891,8 +891,9 @@ capture that can't start, ends badly, finds the camera held, can't be read or ca
 still that is invalid, too big or whose own time can't be right gives bad readings; one out of time gives no response. A
 time that can't be right, `TimeInvalid`, is the open camera's cause alone: the utility's own time never fails a still.
 
-The port answers one question besides, `HoldsAChild`: whether a program that couldn't be ended may still hold the
-camera. It answers at once and starts nothing, so a health check may ask it each time.
+The port answers two questions besides. `HoldsAChild` says whether a program that couldn't be ended may still hold the
+camera. `Lost` says why and when a camera that was kept open was lost, and the still utility, which keeps none open, always
+says none. Both answer at once and start nothing, so a health check may ask them each time.
 
 `RpicamCameraHardware`, in `Camera/Hardware/Rpicam/`, is the one adapter. For each still it starts one child, the
 utility at its fixed path on the board, `/usr/bin/rpicam-still`. The path is never a setting, since a setting could
@@ -1048,8 +1049,8 @@ pretend camera does, and proves itself at the start through `IQualifies`. It is 
 so the pretend camera hardware and the still utility on the board run the same driver. What it holds about the module,
 whether it qualified or stopped, the stills in flight, the last failure and when it came, and whether the sensor's
 time was last seen, lives in `CameraModuleState`, beside it, under one lock, and the driver keeps the flow. Whether a
-child is still held is the port's to know, so the driver keeps no copy of it: it asks the port each time, before it
-takes that lock.
+child is still held and whether an open camera was lost are the port's to know, so the driver asks the port each time,
+before it takes that lock.
 
 Nothing is let in before the module has proved itself. Its qualification first notes that the head has no motor,
 once, before its still, so the log says why the head refuses whether or not the still works. Then it takes one still
@@ -1097,17 +1098,26 @@ held down as no response. A failure held already keeps its own reason, which say
 off, so one that comes back whole after it proves nothing, and only a trial clears the failure. Told of a call for the
 head alone, the driver changes nothing.
 
+A camera that is kept open can be lost while nobody asks for a picture (section 35), and that is a failure too, with no
+still to tell of it. The port's `Lost` tells the driver. The very next health check gives the loss's reason, and a capture
+or a scene read is refused for it before it reaches the port. So nobody who goes on asking can put the trial off. A failure
+the driver holds itself is told first, since a trial that failed after the loss knows the newest reason.
+
 The way back is a trial: one still, taken through the port's `ProveAsync` only to see whether the camera works, whose
 picture nobody is given. The driver offers it through the contract's `IProvesAgain`. `IsTrialDue` says whether one may be
 taken now, and `TakeTrialAsync` takes it. A trial is due `FailureHoldOff` after the camera was last in use, 30 s on the
 monotonic clock, provisional until the bench measures it. It is never under 10 s, because the sensor's kernel driver
-sets the sensor up afresh only once it has been unused for 5. The rest counts from the end of the last still, and it is
-the same after every failure. While a still is in flight no trial is due.
+sets the sensor up afresh only once it has been unused for 5. The rest counts from the end of the last still, or from when
+a lost camera's program was gone if that came later, and it is the same after every failure. While a still is in flight no
+trial is due.
 
-A trial that comes back clears the failure and is noted as the module proving itself again. One that fails holds the
-module down for its own reason. One called off leaves the module as it was, and only the rest starts again. Asked for
-when none is due, a trial takes no still and ends well. The driver never starts one by itself, and a health check never
-takes a still. Whoever holds the driver picks the moment, as
+A trial that comes back clears the failure and is noted as the module proving itself again. After a loss the driver takes
+the loss over as its own failure when the trial begins, since the port forgets it at the first good picture. So the module
+stays down until the trial itself has come back.
+
+A trial that fails holds the module down for its own reason. One called off leaves the module as it was, and only the
+rest starts again. Asked for when none is due, a trial takes no still and ends well. The driver never starts one by
+itself, and a health check never takes a still. Whoever holds the driver picks the moment, as
 [the device service](Nagwag.Devices.Service.md) does. A capture its caller called off is no failure, so it leaves the
 module ok and owes no trial.
 
@@ -1945,10 +1955,11 @@ Each picture is a `FeedPicture`: its JPEG's bytes, and when the sensor took it. 
 device's own `TimeProvider`, the count that runs from the board's boot, and not a time of day. The board's clock is
 corrected now and then, and a picture's age mustn't change when that happens.
 
-A picture too big or broken, or a program that died, throws the same `CaptureFailedException` a still does, with its
-`CameraCause`, at that read and at every read after. A camera that has gone quiet throws nothing: the read waits, and
-whoever reads decides how long is too long. Closing a feed ends its program. One that couldn't be ended may still hold
-the camera, so the port says so in `HoldsAChild`, as the still's port does, and refuses to open another while it is held.
+A picture too big, broken or without its time, or a program that died, throws the same `CaptureFailedException` a still
+does, with its `CameraCause`, at that read and at every read after. A camera that has gone quiet throws nothing: the read
+waits, and whoever reads decides how long is too long. Closing a feed ends its program. One that couldn't be ended may
+still hold the camera, so the port says so in `HoldsAChild`, as the still's port does, and refuses to open another while it
+is held.
 
 `FedCameraHardware`, in `Camera/Feed/`, stands on that port and answers as `ICameraHardware`, the port the camera's driver
 already has. So the same `CameraDriver` runs over it, and its health, its rest after a failure, its notes and its stop all
@@ -2005,8 +2016,20 @@ is called off changes nothing. A program that won't go makes the loss an `Unreap
 program said goes with it. A camera that was closed on purpose isn't lost, it rests. A picture that still waited then hears
 that the camera is busy, and one asked for later is a single still.
 
-**A camera that goes quiet isn't noticed here yet.** One that says it failed is ended, but one that only stops sending leaves
-its callers waiting, each until its own time is up. The driver hears of a loss only when somebody next asks for a picture.
+**A camera that goes quiet has failed too.** While it is open the reader gives it 2 s for each picture, and every picture
+starts that time again. When it is over the program is ended and the camera is lost, with the cause `TimedOut`. A camera
+that sends too fast is no failure: every picture is read all the same.
+
+The first picture of an opening has a longer limit of its own, 7 s from the moment the program is started. That picture is
+the one that opens the camera, so an old one from before the call doesn't count and gives no more time. An opening without
+it in time is ended as `TimedOut` too, and only who waited for it hears so. It is no loss, since the camera was never open.
+All these numbers stand in `FeedLimits`, which refuses a quiet no longer than an exposure and an opening no longer than a
+quiet.
+
+Nobody has to ask for a picture to learn of a loss. The driver asks the port for `Lost` at each health check, before each
+picture and when a trial may be due, so the module is down from then on, and part 25 tells how a trial brings it back.
+**A loss itself writes no note yet.** The log hears of it from a failed still, when somebody was waiting, or from the trial
+that mends it.
 
 Nothing fills `ICameraFeedPort` on the board yet, and the device service doesn't make `FedCameraHardware`. It has run only
 over pretend hardware, for the camera kept open and for the single stills, which is in
@@ -2074,7 +2097,7 @@ over pretend hardware, for the camera kept open and for the single stills, which
 | `Presence/Notes/PresenceCause.cs` | What a watch found: the heat sensor's `HeatSensorStuckHigh`, `HeatSensorRecovered`, `HeatSensorLockedOut` or `HeatSensorLineUnreadable`, and the radar's `RadarSilent`, `RadarFramesRefused`, `RadarNoiseDetection`, `RadarCrossCheckFailed`, `RadarLineUnreadable`, `RadarLineLost`, `RadarLinkLost` or `RadarRecovered` |
 | `Presence/Notes/PresenceNote.cs` | A `Part`, a `Cause` and the `Failure` behind it, if any |
 | `Presence/Notes/IPresenceJournal.cs` | `Write(note)`, where the program keeps what the watch found |
-| `Camera/Hardware/ICameraHardware.cs` | The camera's port: `ProveAsync(token)`, one usual still that shows whether the camera works, a camera that can be kept open opened for it and closed again unless something else keeps it open; `CaptureStillAsync(request, token)`, one still, as the contract's `PictureRequest` asks, as a `CameraStill`; a request it can't follow is refused, and a camera taken by something else may say it is busy, neither a failure of the module; a sensor time or a lens that is missing or can't be read never fails it; `CloseAsync()`, which closes a camera kept open and has nothing to do where none is; `HoldsAChild`, whether a program that couldn't be ended may still hold the camera, answered at once |
+| `Camera/Hardware/ICameraHardware.cs` | The camera's port: `ProveAsync(token)`, one usual still that shows whether the camera works, a camera that can be kept open opened for it and closed again unless something else keeps it open; `CaptureStillAsync(request, token)`, one still, as the contract's `PictureRequest` asks, as a `CameraStill`; a request it can't follow is refused, and a camera taken by something else may say it is busy, neither a failure of the module; a sensor time or a lens that is missing or can't be read never fails it; `CloseAsync()`, which closes a camera kept open and has nothing to do where none is; `HoldsAChild`, whether a program that couldn't be ended may still hold the camera, and `Lost`, why and when a camera kept open was lost, both answered at once |
 | `Camera/Hardware/CameraStill.cs` | One still: its `Jpeg` bytes, read and never changed, `SensorTimeUtc`, when its sensor says the first row was exposed, if it said, `IsTimeProven`, whether that time stands though the clock was corrected during the call, and `Reading`, the contract's `PictureReading` |
 | `Camera/Hardware/CameraCause.cs` | Why a capture failed: `StartFailed`, `ExitFailed`, `HeldElsewhere`, `JpegInvalid`, `JpegOversized`, `TimeInvalid`, `TimedOut`, `ReadFailed` or `Unreapable` |
 | `Camera/Hardware/CameraLoss.cs` | Why an open camera was lost, its `Failure`, and when, on the device's `TimeProvider` |
@@ -2082,9 +2105,9 @@ over pretend hardware, for the camera kept open and for the single stills, which
 | `Camera/Hardware/Feed/ICameraFeedPort.cs` | The port of a camera kept open: `OpenAsync(token)`, a fresh feed its caller owns; `HoldsAChild`, whether a closed feed's program couldn't be ended, no other opened while it is held |
 | `Camera/Hardware/Feed/ICameraFeed.cs` | One open camera: `ReadAsync(token)`, the next picture, or the feed's failure at every read from then on; `DisposeAsync()` ends its program |
 | `Camera/Hardware/Feed/FeedPicture.cs` | One picture: its `Jpeg` bytes, read and never changed, and `SensorTimestamp`, when its sensor took it, on the device's `TimeProvider` |
-| `Camera/Hardware/Feed/FeedLimits.cs` | The open camera's limits, which no setting reaches: `LongestExposure`, how long after a call a picture must be taken to count, none or less refused; `Provisional`, 120 ms |
+| `Camera/Hardware/Feed/FeedLimits.cs` | The open camera's limits, which no setting reaches: `LongestExposure`, how long after a call a picture must be taken to count, none or less refused; `LongestQuiet`, how long an open camera may send nothing, longer than an exposure; `LongestOpening`, how long an opening may take to its first picture, longer than a quiet; `Provisional`, 120 ms, 2 s and 7 s |
 | `Camera/Feed/FedCameraHardware.cs` | The camera at rest and kept open, filling `ICameraHardware` over the feed's port and another `ICameraHardware` for its single stills: `OpenAsync(token)`, which opens it to stay open; `ProveAsync`, which opens it when it is closed and closes it again unless somebody keeps it open; `CaptureStillAsync`, one single still at rest, the first usual picture taken after the call while it is open, and a `CameraBusyException` when it is taken, never opening it; `CloseAsync`; `Lost`, why and when it was lost, until a new opening's first good picture |
-| `Camera/Feed/FeedReader.cs` | The one reader: `ReadUntilItEndsAsync(hand, closing)` opens the camera, hands over every good picture with its time worked out as it arrives, and gives why the program ended once it is gone |
+| `Camera/Feed/FeedReader.cs` | The one reader: `ReadUntilItEndsAsync(hand, closing)` opens the camera, hands over every good picture with its time worked out as it arrives, ends a camera that was quiet too long or whose first picture never came, and gives why the program ended once it is gone |
 | `Camera/Feed/FeedRun.cs` | One opening with everyone waiting on it, read and changed only under `FedCameraHardware`'s lock: `Join`, `Take`, which gives a picture to each caller it counts for, `GiveUp`, `IsOpen`, `IsHeld`, whether somebody keeps it open or waits to, `IsClosing` and `Ended` |
 | `Camera/Feed/PictureWait.cs` | One caller's wait: `Counts(picture)`, whether that picture was taken late enough after the call, and `Still`, the still it was given, a failure, or none when the camera was closed on purpose |
 | `Camera/Feed/StillTurn.cs` | Whose turn it is while the camera isn't open, read and changed only under the same lock: `BeginStill`, `EndStill` and `StillEnded` for the single still that runs, `CountOpeners` for whoever waits to open it, and `IsFree`, whether a new still may begin |
@@ -2102,8 +2125,8 @@ over pretend hardware, for the camera kept open and for the single stills, which
 | `Camera/Hardware/Rpicam/Running/CameraPrograms.cs` | `FindRunning()`: the first program on the system's list whose name starts as a camera program's does, or none; `OnTheBoard`, the look for the board's own, `rpicam-` and `libcamera-` |
 | `Camera/Hardware/Rpicam/Running/RunningProgram.cs` | A program that runs on this machine: its number and its name |
 | `Camera/Hardware/Rpicam/Running/VacancyCheck.cs` | `EnsureVacantAsync`: a still refused while another camera program runs or nobody can tell, the first one only after a wait for it to end |
-| `Camera/CameraDriver.cs` | The camera over its port: `QualifyAsync`, the head's note and one still; `Limits`, the contract's `PictureLimits.Provisional`; `CaptureAsync(request, token)`, a request past them refused, any other handed to the port as it came, with the still's own reading, stamped with the sensor's time when it is proven or within the call, else the reading before; `ReadSceneLightAsync`, one still and `Unknown`, which a busy camera answers with no still; `IsTrialDue`, `TakeTrialAsync` and `KeepTimeout(parts)`, the contract's `IProvesAgain`, one still to see whether a module that failed works again, and a missed deadline kept as its failure; `CheckHealthAsync`, the module, down after a failed still until a trial comes back and while the port holds a child, and the head with no motor; `AimAtAsync`, the head's fault; `StopAsync(token)`, the contract's `IStops`, which calls off a still in flight, waits for it to run to its end, closes a camera kept open and fails as the module's fault for a program that won't go; `Reach`, home alone, and `Aim`, home |
-| `Camera/CameraModuleState.cs` | What the driver holds of the module, under one lock: `Health(childHeld)` and `ThrowUnlessOk(childHeld)`, one rule, told each time whether the port holds a child; the stills in flight, which `TakeTheStop` hands the stop, the failure no still has cleared, which `KeepTimeout` sets only when none is held, when the camera was last in use, the qualification, the stop and a child it couldn't see gone; whether a sensor time was last seen; `IsTrialDue(childHeld)`, a failure after a good start with the camera rested for `FailureHoldOff`, 30 s |
+| `Camera/CameraDriver.cs` | The camera over its port: `QualifyAsync`, the head's note and one still; `Limits`, the contract's `PictureLimits.Provisional`; `CaptureAsync(request, token)`, a request past them refused, any other handed to the port as it came, with the still's own reading, stamped with the sensor's time when it is proven or within the call, else the reading before; `ReadSceneLightAsync`, one still and `Unknown`, which a busy camera answers with no still; `IsTrialDue`, `TakeTrialAsync` and `KeepTimeout(parts)`, the contract's `IProvesAgain`, one still to see whether a module that failed works again, and a missed deadline kept as its failure; `CheckHealthAsync`, the module, down after a failed still or a lost camera until a trial comes back and while the port holds a child, and the head with no motor; `AimAtAsync`, the head's fault; `StopAsync(token)`, the contract's `IStops`, which calls off a still in flight, waits for it to run to its end, closes a camera kept open and fails as the module's fault for a program that won't go; `Reach`, home alone, and `Aim`, home |
+| `Camera/CameraModuleState.cs` | What the driver holds of the module, under one lock: `Health(childHeld, lost)` and `ThrowUnlessOk(childHeld, lost)`, one rule, told each time whether the port holds a child and what open camera it lost; the stills in flight, which `TakeTheStop` hands the stop, the failure no still has cleared, which `KeepTimeout`, and `KeepLoss` for a trial, set only when none is held, when the camera was last in use, the qualification, the stop and a child it couldn't see gone; whether a sensor time was last seen; `IsTrialDue(childHeld, lost)`, a failure or a loss after a good start with the camera rested for `FailureHoldOff`, 30 s |
 | `Camera/Notes/CameraFinding.cs` | What the driver found: `StillFailed`, `ModuleProvedAgain`, `HeadHasNoMotor`, `ChildOutlivedStop`, `SensorTimeMissing` or `SensorTimeOutsideCall` |
 | `Camera/Notes/CameraNote.cs` | A `Part`, a `Finding`, the port's `Failure` for a failed still, and the `SensorTimeUtc` for one outside the call |
 | `Camera/Notes/ICameraJournal.cs` | `Write(note)`, where the program keeps what the camera's driver found |
@@ -2591,10 +2614,20 @@ port promises never happens, and nobody is left waiting. `BusyFeedTests` runs a 
 call-off, and it is closed all the same. `FeedStopTests` is the driver's stop over an open camera, with a program that won't
 go, a deadline that comes first and a still that never ends among its cases.
 
+In `Failing/`, `QuietCameraTests` holds that a quiet camera is lost at its 2 s and not a tick before, that one whose
+pictures come just in time stays open, and that one that sends far too fast does too. `LateOpeningTests` holds the first
+picture's own 7 s, whether the program never starts, never sends or sends only old pictures, and that such an opening is no
+loss. `LossInTheHealthTests` runs the driver over a camera that was lost with nobody asking. The next health check says so
+for each cause, whoever asks is refused for it and puts no trial off, and the trial is due 30 s after the program went, an
+hour late too. A trial mends the module only once it has come back, a good picture from just before the loss hides nothing,
+and after twenty losses and twenty trials there is one program and one reader. `HookedCamera`, in `Camera/Fakes/`, lets a
+test act just before or just after a still.
+
 `FeedRaceTests`, back in `Camera/Feed/`, makes two threads meet 200 times over: five proofs at once, a call-off and the
 first picture, a proof's closing and an opening, the stop and the start's check, and a call and the loss. Where one side
 would always come first, the other comes a little later each round, so the rounds pass over the moment they meet.
-`FeedLimitsTests`, in `Camera/Hardware/Feed/`, holds that an exposure of no time is refused.
+`FeedLimitsTests`, in `Camera/Hardware/Feed/`, holds the provisional numbers, and that an exposure of no time, a quiet no
+longer than an exposure and an opening no longer than a quiet are each refused.
 
 The head's tests start with what its driver stands on, the voltage input, the angle chip, the pulse, the calibration and
 the limits. Then come the parts of it that only think, and the driver itself.
@@ -2938,8 +2971,8 @@ is recommissioned with a durable commit and stops in order. Every limit the pret
 part 7 picks the LED and its driver at a South African shop and measures them. The presence sensor's driver reads
 both lines and the radar's serial port with its two loops, and answers reads and health from its watches. The camera's
 driver takes its stills through its adapter over the still utility. It runs over a camera that is kept open too, but only
-over the pretend one: no adapter opens the real camera to stay open, a camera that goes quiet isn't noticed there yet, and
-the 120 ms in `FeedLimits` is provisional until the bench measures it.
+over the pretend one: no adapter opens the real camera to stay open, a loss writes no note of its own yet, and the 120 ms,
+2 s and 7 s in `FeedLimits` are provisional until the bench measures them.
 
 The head's driver, `HeadDriver`, turns the head, trims a motor that stands beside its aim, holds the head when a turn is
 cut short, lets go of a motor that has stalled, is too warm or can't be read for its warmth, and turns no more after three

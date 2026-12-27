@@ -66,6 +66,9 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
     /// <inheritdoc />
     public bool HoldsAChild => _reaper.HoldsAChild;
 
+    /// <summary>None: it keeps no camera open, so there is none to lose.</summary>
+    public CameraLoss? Lost => null;
+
     /// <inheritdoc />
     public Task<CameraStill> ProveAsync(CancellationToken cancellationToken) =>
         CaptureStillAsync(PictureRequest.Usual, cancellationToken);

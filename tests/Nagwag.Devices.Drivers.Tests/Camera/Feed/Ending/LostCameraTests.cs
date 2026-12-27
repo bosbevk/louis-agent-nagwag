@@ -1,7 +1,9 @@
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware;
+using Nagwag.Devices.Drivers.Tests.Camera.Fakes;
 using Nagwag.Devices.Emulators.Camera;
 
 namespace Nagwag.Devices.Drivers.Tests.Camera.Feed.Ending;
@@ -50,10 +52,12 @@ public sealed class LostCameraTests
     {
         Action<PretendCameraFeed> oversized = feed => feed.SendOversized();
         Action<PretendCameraFeed> broken = feed => feed.SendBroken();
+        Action<PretendCameraFeed> timeless = feed => feed.SendWithoutTime();
         Action<PretendCameraFeed> dead = feed => feed.Die();
 
         yield return new TestCaseData(oversized, CameraCause.JpegOversized).SetArgDisplayNames("too big");
         yield return new TestCaseData(broken, CameraCause.JpegInvalid).SetArgDisplayNames("broken");
+        yield return new TestCaseData(timeless, CameraCause.TimeInvalid).SetArgDisplayNames("without its time");
         yield return new TestCaseData(dead, CameraCause.ExitFailed).SetArgDisplayNames("dead");
     }
 
@@ -120,20 +124,34 @@ public sealed class LostCameraTests
     [Test]
     public async Task ACallLetInJustBeforeTheLoss_HearsWhy_AndOpensNothing([Values] bool looksAtTheLight)
     {
-        var (bench, feed) = await FeedBench.QualifiedAsync();
-        feed.Die();
-        await FeedBench.AssertBecomesAsync(() => bench.Hardware.Lost is not null, "the loss was never kept");
-
-        // Nobody has told the driver of the loss yet, so it lets this call in, as it would one from just before.
-        Task call = looksAtTheLight
-            ? bench.Driver.ReadSceneLightAsync(CancellationToken.None)
-            : bench.Driver.CaptureAsync(PictureRequest.Usual, CancellationToken.None);
-        var outcome = await CameraBench.OutcomeOfAsync(call);
-
-        await Assert.MultipleAsync(async () =>
+        var (bench, feed) = await FeedBench.OpenAsync();
+        var letIn = false;
+        var camera = new HookedCamera(bench.Hardware)
         {
+            BeforeAStill = () =>
+            {
+                letIn = true;
+                feed.Die();
+                return bench.AssertLostAsync();
+            }
+        };
+        var driver = new CameraDriver(camera, bench.Journal, bench.Clock);
+        var qualifying = driver.QualifyAsync(CancellationToken.None);
+        bench.Clock.Advance(FeedBench.Pace);
+        await CameraBench.OutcomeOfAsync(qualifying);
+
+        Task call = looksAtTheLight
+            ? driver.ReadSceneLightAsync(CancellationToken.None)
+            : driver.CaptureAsync(PictureRequest.Usual, CancellationToken.None);
+        var outcome = await CameraBench.OutcomeOfAsync(call);
+        var health = await driver.CheckHealthAsync(CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(letIn, Is.True, "the driver refused the call itself");
             Assert.That(outcome, CameraBench.FailedAsTheModule(PartReason.HardwareFault));
-            Assert.That((await bench.ModuleAsync()).Reason, Is.EqualTo(PartReason.HardwareFault));
+            Assert.That(health.Single(answer => answer.Part is DevicePart.CameraModule).Reason,
+                Is.EqualTo(PartReason.HardwareFault));
             Assert.That((bench.Port.Openings, bench.Port.Programs), Is.EqualTo((1, 0)));
         });
     }

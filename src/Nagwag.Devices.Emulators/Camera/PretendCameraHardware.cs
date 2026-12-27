@@ -37,6 +37,9 @@ public sealed class PretendCameraHardware : ICameraHardware
         }
     }
 
+    /// <summary>None: it keeps no camera open, so there is none to lose.</summary>
+    public CameraLoss? Lost => null;
+
     /// <summary>How many stills were started, each asked with a token not yet cancelled.</summary>
     public int StillsStarted
     {

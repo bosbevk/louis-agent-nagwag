@@ -6,28 +6,37 @@ namespace Nagwag.Devices.Drivers.Camera.Feed;
 
 /// <summary>
 /// The only one who opens, reads and closes the camera's program: it takes every picture as it comes, whether or not
-/// anyone waits, and says why the program ended once it is gone.
+/// anyone waits, gives up on a camera that sends none for too long, and says why the program ended once it is gone.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
-internal sealed class FeedReader(ICameraFeedPort port, TimeProvider clock)
+internal sealed class FeedReader(ICameraFeedPort port, FeedLimits limits, TimeProvider clock)
 {
     /// <summary>
-    /// Opens the camera and hands over each good picture until it fails or is told to close. It never throws, and gives
-    /// the failure, or none when it was closed as told, only once the program is gone or can't be ended.
+    /// Opens the camera and hands over each good picture, hearing back whether the camera is open with it, until it
+    /// fails or is told to close. It never throws, and gives the failure, or none when it was closed as told, only once
+    /// the program is gone or can't be ended.
     /// </summary>
-    public async Task<CaptureFailedException?> ReadUntilItEndsAsync(Action<FeedPicture, CameraStill> hand,
+    public async Task<CaptureFailedException?> ReadUntilItEndsAsync(Func<FeedPicture, CameraStill, bool> hand,
         CancellationToken closing)
     {
         ICameraFeed? feed = null;
         CaptureFailedException? failure = null;
+
+        // The opening has one limit from here to the picture that opens the camera, the start of the program in it.
+        using var overdue = new CancellationTokenSource(limits.LongestOpening, clock);
+        using var ending = CancellationTokenSource.CreateLinkedTokenSource(closing, overdue.Token);
         try
         {
-            feed = await port.OpenAsync(closing);
-            await ReadAsync(feed, hand, closing);
+            feed = await port.OpenAsync(ending.Token);
+            await ReadAsync(feed, hand, overdue, ending.Token);
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)
         {
             // Told to close, which is no failure of the camera.
+        }
+        catch (OperationCanceledException) when (overdue.IsCancellationRequested)
+        {
+            failure = new CaptureFailedException(CameraCause.TimedOut);
         }
         catch (CaptureFailedException failed)
         {
@@ -64,14 +73,21 @@ internal sealed class FeedReader(ICameraFeedPort port, TimeProvider clock)
         return new CaptureFailedException(CameraCause.Unreapable, failure?.Detail, underneath);
     }
 
-    /// <summary>Reads every picture as it comes, and hands each good one over.</summary>
-    private async Task ReadAsync(ICameraFeed feed, Action<FeedPicture, CameraStill> hand, CancellationToken closing)
+    /// <summary>
+    /// Reads every picture as it comes and hands each good one over, until it is called off: told to close, or because
+    /// no picture came in time.
+    /// </summary>
+    private async Task ReadAsync(ICameraFeed feed, Func<FeedPicture, CameraStill, bool> hand,
+        CancellationTokenSource overdue, CancellationToken ending)
     {
-        // Asked each time, since a feed that always has a picture ready never gets to look at the call-off itself.
-        while (!closing.IsCancellationRequested)
+        while (true)
         {
-            var picture = await feed.ReadAsync(closing);
-            hand(picture, StillOf(picture));
+            // Asked each time, since a feed that always has a picture ready never gets to look at the call-off itself.
+            ending.ThrowIfCancellationRequested();
+            var picture = await feed.ReadAsync(ending);
+
+            // Each picture of an open camera starts its time again. One that opened nothing leaves the opening's own.
+            if (hand(picture, StillOf(picture))) overdue.CancelAfter(limits.LongestQuiet);
         }
     }
 
