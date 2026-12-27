@@ -24,6 +24,11 @@ public sealed class HeatLimitsTests
         });
     }
 
+    /// <summary>Too warm ends only after 2 minutes of being cool, or of rest.</summary>
+    [Test]
+    public void TheWayBack_TakesTwoMinutes() =>
+        Assert.That(HeatLimits.CoolingTime, Is.EqualTo(TimeSpan.FromMinutes(2)));
+
     /// <summary>
     /// The camera's chip can be anywhere from 1 °C to 127, both included. One that says it is colder or hotter than
     /// that has said nothing.

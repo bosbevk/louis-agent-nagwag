@@ -21,6 +21,12 @@ public sealed record HeatLimits
     /// <summary>How long a read of the camera's power may take. One that is still out by then has no answer.</summary>
     public static TimeSpan PowerReadDeadline { get; } = TimeSpan.FromSeconds(2);
 
+    /// <summary>
+    /// How long a chip that was too warm must stay cool before that counts. A rest this long counts the same for the
+    /// camera, which says nothing while it rests.
+    /// </summary>
+    public static TimeSpan CoolingTime { get; } = TimeSpan.FromMinutes(2);
+
     /// <summary>What the chip in the Eye's small computer is held to.</summary>
     public ChipLimits Pi { get; }
 

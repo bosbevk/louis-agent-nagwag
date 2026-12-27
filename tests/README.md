@@ -879,8 +879,10 @@ gives no still, and a failure is told whoever left.
 
 In `Camera/Heat/` they hold what a warm camera goes by. `HeatLimitsTests` has the six limits as digits, and which numbers the
 camera's chip can give. `HeatRuleTests` holds the rule over them: which of the two chips counts, from which number, and that
-a missing or impossible number is never cool. `CameraReadingsTests` holds what the camera says of itself, the temperature of
-each photo and whether it has its power, over the pretend camera behind a rig, so the real readers can run the same cases.
+a missing or impossible number is never cool. `HeatRuleReturnTests`, `HeatRuleRestTests` and `HeatRuleLostReadingTests` hold
+it over time: the 2 minutes back from too warm, a camera at rest, and a reading that is lost. The time is only counted, so
+nothing there waits. `CameraReadingsTests` holds what the camera says of itself, the temperature of each photo and whether it
+has its power, over the pretend camera behind a rig, so the real readers can run the same cases.
 
 Its `Presence/` tests hold the presence sensor's driver over the pretend lines and the pretend radar. Each line and the
 radar's frames are read into their own half of the answer, and a part that turns faulty is thrown once, at the next read.

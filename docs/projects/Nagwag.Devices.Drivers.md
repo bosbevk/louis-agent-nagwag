@@ -2098,19 +2098,40 @@ doesn't read the camera's temperature either, and no real reader of its power is
 | Too hot, so no photos | from 75 °C | from 50 °C |
 | Cool enough again | under 65 °C | under 45 °C |
 | A number it can give at all | from 10 °C, and under 100 | from 1 °C to 127 |
+| How old its last number may get | 32 seconds | any age while it rests |
 
-`HeatLimits`, in `Camera/Heat/`, holds the six limits and the camera's range. The Pi's range is the contract's
-`ThermometerRange`. All of them are in code, and only `HeatLimits` can make a set of limits, so no setting reaches them.
+`HeatLimits`, in `Camera/Heat/`, holds the six limits, the camera's range and the 2 minutes of the way back. The Pi's range
+is the contract's `ThermometerRange`, and its 32 seconds are those of part 34. All of them are in code, and only
+`HeatLimits` can make a set of limits, so no setting reaches them.
 
 `HeatRule` is handed one reading after another, with `JudgePi` and `JudgeCamera`, and answers with a `HeatStage`: `Normal`,
-`Warm` or `Stopped`. Each limit counts from its very number, so 70 is too warm and 69.999 isn't. One reading is enough to
-make it worse. Getting better takes both chips, each under its own lower number, since a camera that opened again right
-under 48 would soon close again. A stop doesn't end because the chips are cool: the rule stays at `Stopped`.
+`Warm` or `Stopped`. It has no clock of its own. Whoever hands it a reading says when that was. Each limit counts from its
+very number, so 70 is too warm and 69.999 isn't, and one reading is enough to make it worse.
+
+**The way back is longer than the way in.** Both chips must be under their own lower number, and each for 2 minutes by its
+own readings, since a camera that opened again right under 48 would soon close again. One number that isn't cool enough
+starts those 2 minutes anew. A stop doesn't end because the chips are cool: the rule stays at `Stopped`.
 
 **A number that is missing, or that no such chip can have, is never cool.** A camera that says 0, -20 or 250 has said
-nothing, so too warm stays too warm. A camera at rest is the one exception, because it can't say anything before its first
-photo. Until then the Pi's chip decides alone, and that photo's number decides after it. While nobody can say how warm the
-Pi is, the rule gives no stage at all, and nobody may take that for `Normal`. The rule doesn't ask how old a number is.
+nothing, so too warm stays too warm. When nothing was too warm, a lost reading takes the stage away: the rule then answers
+with none, and nobody may take that for `Normal`. The Pi's reading is lost once its last good one is more than 32 seconds
+old, counted from the start of that read, so two reads that fail between good ones lose nothing. When it can be read again
+it goes the way back as if it had been too warm, since nobody saw what it did meanwhile. A start whose first read of the Pi
+fails goes the same way.
+
+**A photo that comes without a number is a lost reading too.** The next number the camera can have ends that at once: up to
+47 it is `Normal`, and from 48 it is judged by the limits. Resting doesn't end it. A camera nobody has asked yet is another
+matter, for it can't say anything before its first photo. Until then the Pi's chip decides alone.
+
+**A camera at rest is never lost, however long it rests.** What it said before the rest says nothing of it now, though, as
+it still warms up from the Pi, the day and the sun. So after too warm the first number of its next photo is asked for. If
+the camera had rested for at least 2 minutes, that one number under 45 is enough. After a shorter rest it only starts the 2
+minutes, and a later number has to be cool too.
+
+A rest is counted by `CameraRest`, in `Camera/Heat/Power/`, from looks at the camera, handed in with `TakeLook`. It begins
+with the first look that finds the camera's program gone and its power off, never with the program's own end, since the power
+goes off seconds later. Any look that finds the power on, or can't tell, begins it anew. `WakeCamera` ends it, just before a
+program of the camera begins. `RestAt` says how long it has lasted.
 
 The camera's temperature is `SensorCelsius` on a `CameraStill` and on a `FeedPicture`, just as the camera gave it. A photo
 without one says so, and never repeats the one before.
@@ -2220,10 +2241,12 @@ hangs is `NotKnown`, never `Off`, because that camera may well be on. While a re
 | `Camera/Notes/CameraFinding.cs` | What the driver found: `StillFailed`, `ModuleProvedAgain`, `HeadHasNoMotor`, `ChildOutlivedStop`, `SensorTimeMissing`, `SensorTimeOutsideCall` or `CameraLost` |
 | `Camera/Notes/CameraNote.cs` | A `Part`, a `Finding`, the port's `Failure` for a failed still or a lost camera, and the `SensorTimeUtc` for one outside the call |
 | `Camera/Notes/ICameraJournal.cs` | `Write(note)`, where the program keeps what the camera's driver found |
-| `Camera/Heat/HeatLimits.cs` | How warm the two chips may get, in code: `Highest`, the six limits as `Pi` and `Camera`; `CameraCanGive(celsius)`, the range of the camera's chip; and `PowerReadDeadline`, 2 seconds |
+| `Camera/Heat/HeatLimits.cs` | How warm the two chips may get, in code: `Highest`, the six limits as `Pi` and `Camera`; `CameraCanGive(celsius)`, the range of the camera's chip; `CoolingTime`, the 2 minutes of the way back; and `PowerReadDeadline`, 2 seconds |
 | `Camera/Heat/ChipLimits.cs` | One chip's three limits in °C: `Back`, `Warm` and `Stop` |
-| `Camera/Heat/HeatRule.cs` | How much a warm camera may do: `JudgePi(celsius)` and `JudgeCamera(celsius)`, one more reading or none, each answering with the `Stage`, which is none while nobody can say how warm the Pi's chip is |
+| `Camera/Heat/HeatRule.cs` | How much a warm camera may do: `JudgePi(readBeganAt, celsius)` and `JudgeCamera(at, celsius)`, one more reading or none, and `JudgeAt(now)`, each answering with the `Stage`, which is none while one of the two can't be read and the other isn't too warm; `TakeLook(at, power, isProgramGone)`, `WakeCamera(at)` and `RestAt(now)`, the camera's rest |
+| `Camera/Heat/CoolSpell.cs` | How long one chip has been cool enough, by its numbers alone: `Take`, `AskAgain`, `End` and `HasLasted` |
 | `Camera/Heat/HeatStage.cs` | `Normal`, `Warm` or `Stopped`, from the best to the worst |
+| `Camera/Heat/Power/CameraRest.cs` | How long the camera has rested, counted from the first look that finds it off: `TakeLook`, `LengthAt(now)` and `End` |
 | `Camera/Heat/Power/CameraPowerReader.cs` | Whether the camera has its power, for whoever asks: `ReadStatusAsync(token)`, at most 2 seconds, never two reads at once |
 | `Camera/Heat/Hardware/ICameraPower.cs` | The switch of the camera's power, as a port that only looks: `ReadStatusAsync(token)`, which may hold its caller's thread |
 | `Camera/Heat/Hardware/CameraPowerStatus.cs` | `NotKnown`, `On` or `Off` |
@@ -2749,11 +2772,18 @@ longer than an exposure, and an opening or a wait no longer than a quiet are eac
 What a warm camera goes by has its tests in `Camera/Heat/`. `HeatLimitsTests` writes the six limits out as digits, and
 holds which numbers the camera's chip can give, at both ends and just past them. `HeatRuleTests` holds that each limit counts
 from its very number, that the worse of the two chips decides whichever was read last, that a number neither chip can have
-never ends too warm, that both must be under their lower number to end it, that one reading that is too hot stops and cool
-ones after it don't end that, and that a start goes by the Pi alone until the first photo. `CameraReadingsTests` holds what
-the camera itself says: a photo without a temperature gives none after one that had it, and the power is on, off, or not
-known when the switch refuses, throws or hangs past 2 seconds. It runs behind a rig in `Rigs/`, over the pretend camera and
-its pretend switch alone, since the real readers aren't written.
+never ends too warm, that one reading that is too hot stops and cool ones after it don't end that, and that a start goes by
+the Pi alone until the first photo.
+
+Three more hold the rule over time, with `StagedHeatWatch` in `Rigs/`, which only counts its time, so a night of eight hours
+takes none. `HeatRuleReturnTests` holds the way back: 2 minutes for each chip, begun anew by one number that
+isn't cool enough, never by silence, and an hour around a limit is one change. `HeatRuleRestTests` holds when a rest begins
+and ends, and what the first number after a long and a short one is worth. `HeatRuleLostReadingTests` holds when a reading
+is lost, the Pi's at a moment past 32 seconds and the camera's with a photo that has no number, and how each is had back.
+
+`CameraReadingsTests` holds what the camera itself says: a photo without a temperature gives none after one that had it, and
+the power is on, off, or not known when the switch refuses, throws or hangs past 2 seconds. It runs behind a rig in `Rigs/`,
+over the pretend camera and its pretend switch alone, since the real readers aren't written.
 
 The head's tests start with what its driver stands on, the voltage input, the angle chip, the pulse, the calibration and
 the limits. Then come the parts of it that only think, and the driver itself.

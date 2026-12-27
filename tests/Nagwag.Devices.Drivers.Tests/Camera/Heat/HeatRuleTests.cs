@@ -1,22 +1,31 @@
 using Nagwag.Devices.Drivers.Camera.Heat;
+using Nagwag.Devices.Drivers.Tests.Camera.Heat.Rigs;
 
 namespace Nagwag.Devices.Drivers.Tests.Camera.Heat;
 
 /// <summary>
 /// The rule that says how much a warm camera may do, handed one reading after another: where each limit begins, which
-/// of the two chips counts, and what it takes to be cool again.
+/// numbers count, and which of the two chips.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0006-what-nagwag-may-do-alone.md">decision record 0006: what Nagwag may do alone</seealso>
 public sealed class HeatRuleTests
 {
     /// <summary>A temperature at which either chip is cool.</summary>
-    private const double Cool = 40;
+    private const double Cool = StagedHeatWatch.Cool;
 
+    /// <summary>Long enough for a cool number to end too warm, one round over 2 minutes.</summary>
+    private static readonly TimeSpan LongEnough = TimeSpan.FromSeconds(130);
+
+    private StagedHeatWatch _watch = null!;
     private HeatRule _rule = null!;
 
     /// <summary>A rule that has been handed nothing.</summary>
     [SetUp]
-    public void Begin() => _rule = new HeatRule(HeatLimits.Highest);
+    public void Begin()
+    {
+        _watch = new StagedHeatWatch();
+        _rule = _watch.Rule;
+    }
 
     /// <summary>The Pi's chip is too warm from 70 °C and too hot from 75, those very numbers included.</summary>
     [TestCase(69.999, HeatStage.Normal)]
@@ -25,9 +34,9 @@ public sealed class HeatRuleTests
     [TestCase(75, HeatStage.Stopped)]
     public void EachLimit_CountsFromItsVeryNumber_ForThePi(double celsius, object stage)
     {
-        _rule.JudgeCamera(Cool);
+        _rule.JudgeCamera(TimeSpan.Zero, Cool);
 
-        Assert.That(_rule.JudgePi(celsius), Is.EqualTo(stage));
+        Assert.That(_rule.JudgePi(TimeSpan.Zero, celsius), Is.EqualTo(stage));
     }
 
     /// <summary>
@@ -39,9 +48,9 @@ public sealed class HeatRuleTests
     [TestCase(50, HeatStage.Stopped)]
     public void EachLimit_CountsFromItsVeryNumber_ForTheCamera(double celsius, object stage)
     {
-        _rule.JudgePi(Cool);
+        _rule.JudgePi(TimeSpan.Zero, Cool);
 
-        Assert.That(_rule.JudgeCamera(celsius), Is.EqualTo(stage));
+        Assert.That(_rule.JudgeCamera(TimeSpan.Zero, celsius), Is.EqualTo(stage));
     }
 
     /// <summary>
@@ -55,10 +64,9 @@ public sealed class HeatRuleTests
     [TestCase(100, HeatStage.Warm)]
     public void ANumberThePiCannotHave_IsNeverCool(double? celsius, object stage)
     {
-        _rule.JudgeCamera(Cool);
-        Assert.That(_rule.JudgePi(70), Is.EqualTo(HeatStage.Warm), "too warm first");
+        Assert.That(_rule.JudgePi(TimeSpan.Zero, 70), Is.EqualTo(HeatStage.Warm), "too warm first");
 
-        Assert.That(_rule.JudgePi(celsius), Is.EqualTo(stage));
+        Assert.That(_watch.Photograph(LongEnough, celsius, Cool)[^1], Is.EqualTo(stage));
     }
 
     /// <summary>
@@ -76,10 +84,10 @@ public sealed class HeatRuleTests
     [TestCase(250, HeatStage.Warm)]
     public void ANumberTheCameraCannotHave_IsNeverCool(double? celsius, object stage)
     {
-        _rule.JudgePi(Cool);
-        Assert.That(_rule.JudgeCamera(48), Is.EqualTo(HeatStage.Warm), "too warm first");
+        _rule.JudgePi(TimeSpan.Zero, Cool);
+        Assert.That(_watch.TakePhoto(48), Is.EqualTo(HeatStage.Warm), "too warm first");
 
-        Assert.That(_rule.JudgeCamera(celsius), Is.EqualTo(stage));
+        Assert.That(_watch.Photograph(LongEnough, Cool, celsius)[^1], Is.EqualTo(stage));
     }
 
     /// <summary>The worse of the two decides, whichever of them that is and whichever was read last.</summary>
@@ -97,42 +105,24 @@ public sealed class HeatRuleTests
         HeatStage? StageAt(double pi, double camera)
         {
             var rule = new HeatRule(HeatLimits.Highest);
-            if (thePiComesLast) rule.JudgeCamera(camera);
-            rule.JudgePi(pi);
-            if (!thePiComesLast) rule.JudgeCamera(camera);
+            if (thePiComesLast) rule.JudgeCamera(TimeSpan.Zero, camera);
+            rule.JudgePi(TimeSpan.Zero, pi);
+            if (!thePiComesLast) rule.JudgeCamera(TimeSpan.Zero, camera);
 
             return rule.Stage;
         }
-    }
-
-    /// <summary>
-    /// Too warm ends only once both chips are under 65 and 45 °C. At those very numbers, or with only one of the two
-    /// under its own, it goes on.
-    /// </summary>
-    [TestCase(65, 45, HeatStage.Warm)]
-    [TestCase(65, 30, HeatStage.Warm)]
-    [TestCase(50, 45, HeatStage.Warm)]
-    [TestCase(64.999, 44, HeatStage.Normal)]
-    public void TooWarm_EndsOnlyOnceBothAreCoolEnough(double pi, double camera, object stage)
-    {
-        _rule.JudgePi(70);
-        Assert.That(_rule.JudgeCamera(48), Is.EqualTo(HeatStage.Warm), "too warm first");
-
-        _rule.JudgePi(pi);
-
-        Assert.That(_rule.JudgeCamera(camera), Is.EqualTo(stage));
     }
 
     /// <summary>One reading that is too hot is enough to stop, and cool ones after it don't end that.</summary>
     [Test]
     public void OneReadingThatIsTooHot_Stops()
     {
-        _rule.JudgeCamera(Cool);
-        _rule.JudgePi(60);
+        _rule.JudgeCamera(TimeSpan.Zero, Cool);
+        _rule.JudgePi(TimeSpan.Zero, 60);
 
-        Assert.That(_rule.JudgePi(75), Is.EqualTo(HeatStage.Stopped), "at that one");
-        Assert.That(_rule.JudgePi(60), Is.EqualTo(HeatStage.Stopped), "at the next one");
-        Assert.That(_rule.JudgeCamera(Cool), Is.EqualTo(HeatStage.Stopped), "with both cool");
+        Assert.That(_rule.JudgePi(TimeSpan.FromSeconds(10), 75), Is.EqualTo(HeatStage.Stopped), "at that one");
+        Assert.That(_rule.JudgePi(TimeSpan.FromSeconds(20), 60), Is.EqualTo(HeatStage.Stopped), "at the next one");
+        Assert.That(_rule.JudgeCamera(TimeSpan.FromSeconds(20), Cool), Is.EqualTo(HeatStage.Stopped), "with both cool");
     }
 
     /// <summary>
@@ -145,9 +135,9 @@ public sealed class HeatRuleTests
     [TestCase(69.999, 50, HeatStage.Stopped)]
     public void AStart_GoesByThePi_AndThenByTheFirstPhoto(double pi, double firstPhoto, object stage)
     {
-        Assert.That(_rule.JudgePi(pi), Is.EqualTo(HeatStage.Normal), "before the first photo");
+        Assert.That(_rule.JudgePi(TimeSpan.Zero, pi), Is.EqualTo(HeatStage.Normal), "before the first photo");
 
-        Assert.That(_rule.JudgeCamera(firstPhoto), Is.EqualTo(stage));
+        Assert.That(_rule.JudgeCamera(TimeSpan.Zero, firstPhoto), Is.EqualTo(stage));
     }
 
     /// <summary>
@@ -157,10 +147,7 @@ public sealed class HeatRuleTests
     public void APiNobodyCanRead_IsNeverNormal()
     {
         Assert.That(_rule.Stage, Is.Null, "with nothing read");
-        Assert.That(_rule.JudgeCamera(Cool), Is.Null, "with a cool camera");
-        Assert.That(_rule.JudgePi(100), Is.Null, "with a number it can't have");
-
-        Assert.That(_rule.JudgePi(60), Is.EqualTo(HeatStage.Normal), "once it is read");
-        Assert.That(_rule.JudgePi(null), Is.Null, "once it can't be read any more");
+        Assert.That(_rule.JudgeCamera(TimeSpan.Zero, Cool), Is.Null, "with a cool camera");
+        Assert.That(_rule.JudgePi(TimeSpan.Zero, 100), Is.Null, "with a number it can't have");
     }
 }
