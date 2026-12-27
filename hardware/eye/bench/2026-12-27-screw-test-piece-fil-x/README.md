@@ -22,7 +22,7 @@ A first try of steel screws that cut their own thread in ASA, on [the screw test
 | Settings | nozzle 260 °C and bed 105 °C in all layers, flow limit 9 mm³/s, flow ratio 0.98, fans 10 to 20 per cent and off for the first 2 layers, overhang and support fans 20, 0.2 mm layers, 3 walls, 20 per cent infill, 5 mm outer brim, no supports |
 | Where the settings come from | **read in the sliced file before the print; the printer's own values were not read.** The file's heater commands are M109 S260, and M140 and M190 S105; its highest fan order is S51, 20 per cent. Two earlier slices, with bed 60, flow limit 18 and fans at 80, were thrown away before the print |
 | Sliced | 23 min 10 s, 5.33 g |
-| The ball's front half beside it | its sliced file, read at 09:52 the same day before its print, has the same settings but for supports, which are on, from the plate only |
+| The ball's front half beside it | its sliced file, read at 09:52 the same day before its print, has the same settings but for supports, which are on, from the plate only. At about 10:20, while it was printing, the printer's screen was read: nozzle 260 °C and bed 105 °C, as in its sliced file |
 | Screws | M2.5 x 8 and M2.5 x 6, black, a cross in a low round head, from an assortment box. The lengths are by name, not measured. The head is about 5 mm wide, a rough estimate from a photo, at about three quarters of the post's width. Its height is not measured |
 | Real radar our driver ran over | none |
 
@@ -62,7 +62,7 @@ None. Nothing was measured. The screws were turned by hand, and the strip was pu
 - No size: not the holes as printed, nor the screws' length, nor their heads.
 - How hard the screws were turned.
 - Heat, and months of holding. One day says nothing about either.
-- The printer's own heat and fan values while it printed. Only the sliced file was read.
+- The printer's own values while it printed the test piece. Only the sliced file was read, not the screen. Flow and fans were not read off the printer for the front half either.
 - Any other screw, filament or print setting. The result counts for this kind of screw, this filament and these settings.
 
 Draft 0.1 is the revision to try again for every case above that isn't Passed.

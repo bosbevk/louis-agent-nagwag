@@ -222,6 +222,8 @@ head about 5 mm wide, which is a rough estimate from a photo:
 This came by photo and by word, not seen by the writer. The photos show nothing odd round the two holes, but a photo can't
 show a hairline crack. The print's settings were read in the sliced file before the print; the printer's own values were not
 read. The ball's front half was sliced with the same settings but for its supports, so what the rows show counts for it too.
+While that half was printing, the printer's screen showed nozzle 260 and bed 105, as in its file. Flow and fans weren't read
+off the printer for either print.
 
 **So the camera's carrier and its cover may be printed.** Before a screw goes into the real parts, put row D's screw in and
 out twice more, and look closely at the plastic round B and D. Before the ball is closed, row C must be good.
