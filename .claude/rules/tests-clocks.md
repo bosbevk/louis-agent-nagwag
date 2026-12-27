@@ -24,6 +24,9 @@ the code is right.
   deadlines are still kept: wait until `Runs(…)`, given the device's own `CheckDeadline`, says no. It knows a deadline
   by its length alone. So a pause of the same length, or a call the test holds on purpose, looks the same to it, and
   the wait then never ends by itself.
+- **A test that moves the clock over reads that should finish uses `ControllerRig`'s `ReadOnceAsync` or `ReadForAsync`,
+  never `PassTimeAsync`,** which can overtake a slow read and make a sensor fault nobody planted. `CameraScenario` has
+  neither, and its clock is a `DeadlineClock`: before each move, wait until it keeps no `ReadDeadline`.
 - **A test that moves `ControllerRig`'s clock over many readings in Watching or Recovery waits for the head too**, since
   the camera turns it there by itself. Before each move, wait until no `AimDeadline` or `ReadDeadline` is still kept,
   with `Task.Yield`, never short sleeps, as `SensorOutDrive` does.

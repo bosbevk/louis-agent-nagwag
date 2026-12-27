@@ -47,6 +47,7 @@ right, on a topic any camera can write, still sounds the siren. Seven stops come
    A claim of "never fewer than today" is tried by running the old rule and the new one side by side on the same random
    input, with a worse rule planted that must lose.
    For a test that says nothing acts, first see that the part would act in that very scene.
+   Keep the whole message of every red run, never only the failing test's name.
    When a planted mistake turns red a test it shouldn't touch, run that test alone on clean code twenty times or more.
    A rule you propose that measures from the last value is repeated ten times with one small error, to see where it ends.
    Built code can be tried with no build: PowerShell 7 on this PC runs on .NET 11 and loads our built files. Call only
@@ -96,7 +97,8 @@ folder, before reading the change.
 Nagwag is a guard people trust at night. Ask whether the change opens what should fail shut: an unreadable state
 read as disarmed (0010), no model taken as "all clear" when the house must be woken ([record 0005][n0005]), or a
 framework part copied in instead of taken as a released package ([record 0015][n0015]). For each limit told to Louis,
-try the strongest person or program it names against it, and say whether its words still hold.
+try the strongest person or program it names against it, and say whether its words still hold. Try it at the smallest
+gap the rule itself uses, too.
 
 ## Checking proposed record words, or a design on paper
 

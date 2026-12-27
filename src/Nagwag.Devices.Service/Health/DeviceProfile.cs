@@ -111,6 +111,18 @@ public sealed class DeviceProfile
             HasFailed(part) || parts[part].Condition == PartCondition.NotFitted;
     }
 
+    /// <summary>
+    /// The readiness the device says: what its parts answered, but only ready while each capability also has a part
+    /// whose word counts now, ok and seen in every way it is watched.
+    /// </summary>
+    public Readiness SaidReadinessOf(IReadOnlyDictionary<DevicePart, PartHealth> parts,
+        IReadOnlySet<DevicePart> answered, Func<DevicePart, bool> sees)
+    {
+        var answers = ReadinessOf(parts, answered);
+        var canDoItsJob = Capabilities.All(rule => rule.AnyOf.Any(part => PartTrust.Counts(parts[part], sees(part))));
+        return answers == Readiness.Ready && !canDoItsJob ? Readiness.Waiting : answers;
+    }
+
     /// <summary>Finds the first thing the device needs that these parts don't give, and says what it is.</summary>
     public bool TryFindMissing(IReadOnlySet<DevicePart> fitted, [NotNullWhen(true)] out string? refusal)
     {

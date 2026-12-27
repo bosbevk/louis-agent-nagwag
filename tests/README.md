@@ -55,9 +55,10 @@ inhibit. The camera's and the presence sensor's contracts run here too, on the p
 pretend hardware, so a twin and its real driver can't drift apart. The camera's contract has four parts. The three about
 pictures, a picture's focus and a failing module run on the real camera's driver, and the one about aiming on the head's,
 `HeadDriver`, over two pretend motors. The presence contract meets the real driver in three scenes: an empty room, someone
-there, and a radar that never sends a frame. The checks of both live in `Nagwag.Devices.Contract.Testing`, a library that
-holds no tests, and the fixtures and rigs that run them stay here. `ContractCasesTests` holds that each of those contracts
-lists every one of its checks once, under the check's own name.
+there, and a radar that never sends a frame. Its fault contract, for one of the two sensors broken for good, meets the
+driver with someone there: it may cost one read at most, and the other sensor still answers. The checks of both live in
+`Nagwag.Devices.Contract.Testing`, a library that holds no tests, and the fixtures and rigs that run them stay here.
+`ContractCasesTests` holds that each of those contracts lists every one of its checks once, under the check's own name.
 `HeadDriverRigTests` holds that the rig behind the head's driver is ready as soon as it is made, though that driver
 needs time to go by first. `PretendCameraHardwareTests` holds that a child the pretend camera hardware couldn't end is
 held, and every still refused for it, until the test mends it. It holds too that what each still was asked for with is
@@ -223,13 +224,19 @@ and of two checks under way at once the later one's answer stands, whichever ans
 driver is asked or a listener is told. Held work holds too: a new register holds none, held work is kept apart
 from the parts and moves neither the readiness nor its revision, and cleared it is gone. A way of watching that fails
 is reported beside the parts' last health, which stays as it was, each part it can't see on its own, until it sees
-them again. Asked about one need, the
+them again, and with neither sensor seen the device waits meanwhile. Asked about one need, the
 register says presence is met while either sensor is ok, and unmet with both down, naming each with its own reason;
 a degraded speaker never meets a need, nor does a part not checked yet, not fitted or not monitored. A mark-down answers
 whether it changed the part. `Trust/PartDutyTests` holds that of every part degraded in turn only the camera's module
 does its job, and `Trust/SlowedCameraTests` that on the whole service a degraded camera takes an ordinary photo, judges
 the light and leaves the Eye ready, that somebody who moves still opens an event that drives, and that a camera that is
 unavailable is refused, a degraded motion sensor alone loses the Eye and a degraded radar isn't believed.
+`Health/Saying/SaidReadinessTests` holds what the device says of itself while a part can't be seen, in its report and as
+.NET's health alike. It says it waits, degraded, while neither sensor is seen, by either way of watching, or while one is
+down and the other unseen, and says ready again once they are seen. It stays ready while one sensor is unseen and the
+other fine, or while the camera's module, the head, the speaker or the thermal sensor is unseen, and a lost speaker stays
+lost. Meanwhile the controller hears nothing: when the sensors' check throws, or sampling is marked failing, no change is
+announced, and a refresh answers ready with the revision it had.
 `HealthRegisterBesideTests` holds that a fault with a second reason is reported with both, from a call
 and from a health check. `PartCallsTests` holds that a fault for the call's part marks it down at once with its code and
 still reaches the caller, that the mark-down is logged once, the driver's words cleaned onto one line, that a
@@ -281,7 +288,7 @@ holds that the camera its program makes has the real thermometer, and watches on
 `HealthRefresherTests`, beside the resource's tests, holds that no driver is asked before the start signal opens, that
 the first refresh comes one period after it and each further period brings one more, and that a stop ends the wait and
 the timer cleanly, on `WatchedClock`, a test clock that says when a timer is made, over `CountingHealthDriver`.
-`RegisterHealthCheckTests` holds the readiness read as .NET's health and that a read asks no driver, and
+`RegisterHealthCheckTests` holds the readiness the device says read as .NET's health and that a read asks no driver, and
 `HealthOptionsValidatorTests` holds the refresh period within the clock's range.
 `Tools/DriverFaultTests` fails a part the register holds ok while its tool's call is under way, through the whole
 service: the camera module during a picture, the thermal sensor during a search and the speaker during an utterance
@@ -435,13 +442,28 @@ more after the last event, with the radar out too; and whoever stays in view has
 `NightsWithABoardTests`, beside it, plays four hundred nights with a board that answers every event, half of them of
 visitors at the door, and holds that an event opens at every reading where a camera that notes people only in Watching
 and Recovery opens one. `SamplingFailureTests`,
-over `FailingPresence`, holds that readings failing with no part at fault wake nothing, end no visit before a whole
-window after they come back, and leave the controller running; a streak is logged once, cleaned, as it starts and once
-as it ends, and three in a row report presence sampling failing until a reading clears it, while a part's own fault is
-the part's alone.
+over `FailingPresence`, holds that failing readings wake nothing, end no visit before a whole window after they come
+back, and leave the controller running; a streak is logged once, cleaned, as it starts and once as it ends, and three
+in a row report presence sampling failing until a reading clears it. A read that faults one sensor counts as one of
+those: three of them report sampling failing with one warning, two and then an error naming no part do too, and one
+and then such an error warns at that second sample. One alone, or one after every five good reads, says nothing of
+sampling, nor does one late read alone, and a second streak is warned again. `OverdueSampleTests`, beside it, holds
+that a read that hangs counts too: sampling is listed with one warning, stays listed after a good health check, and
+clears with the next reading in time.
 `UnseenPresenceTests`, over `FailingPresence` with its health check failing, holds that sensors the check can't see,
 reading nobody, never end a visit, nor do sensors whose check fails and answers again during each read, and that once it
-sees them again a visit ends a whole window later. `CameraControllerTests` drives the controller through
+sees them again a visit ends a whole window later.
+`Control/Presence/Unnoticed/SaysItCantNoticeTests` holds, on the whole service, that an Eye which can get nobody written
+down says it waits, degraded, never ready: with the sensors' check failing, with every sample failing, with a check or
+every read faulting one sensor, and then somebody who walks past opens no event. A visit under way stays as it is, its
+event driving, and a camera in Fault for the speaker still watches again. Its `UncountedDrive` moves the clock a sample
+at a time, never past a health check, a turn of the head or a read still at work, which `CameraScenario`'s clock knows.
+Beside it, `OneSensorBrokenTests` runs the real driver on the real clock with one sensor broken for good, each in turn,
+and holds that the page says ready all along and that the other sensor's sighting is written down. `FlappingCheckTests`
+holds what a check that keeps failing and answering costs: somebody who stays is written down again every two and a half
+minutes at 25 seconds each way and only once at 5, visitors in the seen stretches get an event each, and the first good
+reading counts after failed samples.
+`CameraControllerTests` drives the controller through
 `ControllerRig`, which puts it together by hand over the pretend parts and flow, on a clock the test moves; its
 `WakeAsync` waits for the event that wakes the camera itself, never only for the state, since the controller opens the
 event a moment after the state turns. It holds nothing checked before the start signal, Boot's check bringing Watching,
@@ -1296,6 +1318,8 @@ case's name:
 | `BenchEmptyRoomRig` | Nobody is in front of the sensors |
 | `BenchSomeoneThereRig` | Someone stands in front of them |
 | `BenchUnheardRadarRig` | Someone stands there and the radar's data wire is off, so only its output line speaks |
+
+The presence sensors' fault contract doesn't run on the bench, since nobody can break a real sensor on cue.
 
 No test can see whether the scene is really there, so run one scene at a time, with
 `--filter "Category=Bench&FullyQualifiedName~BenchEmptyRoomRig"`. The built program takes no notice of `--filter` when it

@@ -41,8 +41,8 @@ None. Nothing was measured. The screws were turned by hand, and the strip was pu
 | B2 | the same screw, three times in all | it gets firm again each time | in and out twice more and still tight, as understood from a short yes | `what-was-told.md` | Inconclusive |
 | B3 | the plastic round the hole | no crack, no white line | nothing odd on a photo, which can't show a hairline crack. No close look yet | `what-was-told.md` | Inconclusive |
 | D1 | row D, hole 0, the x 6 through the strip's step AD | it goes in by hand, and the strip stays put when pulled and twisted | the head sat flat on the strip and the strip stayed put, "a good fit". Before that the screw had been partly in once without the strip | `what-was-told.md` | Passed |
-| D2 | the same screw, three times in all | it gets firm again each time | in and out only once | none | Not run |
-| D3 | the plastic round the hole | no crack, no white line | nothing odd on a photo, which can't show a hairline crack. No close look yet | `what-was-told.md` | Inconclusive |
+| D2 | the same screw, three times in all | it gets firm again each time | in and out twice more, and it still gets firm each time | `what-was-told.md` | Passed |
+| D3 | the plastic round the hole | no crack, no white line | nothing odd on a photo from before the last two turns, which can't show a hairline crack. After them nothing was reported on cracks or white lines | `what-was-told.md` | Inconclusive |
 | C1 | row C | all the page's marks | not tried | none | Not run |
 | A1 | row A | all the page's marks, ten times | not tried | none | Not run |
 | E1 | row E | all the page's marks | not tried; there are no M2 screws yet | none | Not run |
@@ -54,7 +54,7 @@ None. Nothing was measured. The screws were turned by hand, and the strip was pu
 | --- | --- |
 | Using rows B and D for the ball's front half as sliced | yes. Its print settings are the same, so what they show counts for it. Row B is the front half's own hole; row D is the carrier's, and counts for the carrier when that is sliced the same |
 | Printing the camera's carrier and its cover | yes, after B1 and D1 |
-| A screw in the real parts | not before row D's screw has been in and out twice more, and the plastic round B and D has been looked at closely |
+| A screw in the real parts | row D's screw has now been in and out twice more. The close look at the plastic round B and D is still open. [The fit with the broken camera](../2026-12-27-front-half-and-camera-fit/README.md) was done the same day without a report of it |
 | Closing the ball | not before row C is good |
 
 ## Not measured

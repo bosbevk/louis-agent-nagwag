@@ -1,0 +1,6 @@
+photo 1-1.00: FocusFoM=9587 LensPosition=1.000000 Lux=80.508865 ExposureTime=52640 AnalogueGain=2.000000 SensorTemperature=34.000000 
+photo 2-0.50: FocusFoM=8905 LensPosition=0.500000 Lux=81.150726 ExposureTime=51705 AnalogueGain=2.000000 SensorTemperature=36.000000 
+photo 3-0.33: FocusFoM=8336 LensPosition=0.330000 Lux=81.249634 ExposureTime=51304 AnalogueGain=2.000000 SensorTemperature=38.000000 
+photo 4-0.33: FocusFoM=8454 LensPosition=0.330000 Lux=81.351242 ExposureTime=51598 AnalogueGain=2.000000 SensorTemperature=39.000000 
+photo 5-0.50: FocusFoM=8926 LensPosition=0.500000 Lux=80.576729 ExposureTime=51679 AnalogueGain=2.000000 SensorTemperature=39.000000 
+photo 6-1.00: FocusFoM=9336 LensPosition=1.000000 Lux=79.271797 ExposureTime=52667 AnalogueGain=2.000000 SensorTemperature=40.000000 

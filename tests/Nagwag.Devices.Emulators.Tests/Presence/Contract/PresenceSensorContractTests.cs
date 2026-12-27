@@ -2,7 +2,7 @@ using Nagwag.Devices.Contract.Testing.Presence;
 using Nagwag.Devices.Contract.Testing.Presence.Rigs;
 using Nagwag.Devices.Emulators.Tests.Presence.Rigs;
 
-namespace Nagwag.Devices.Emulators.Tests.Presence;
+namespace Nagwag.Devices.Emulators.Tests.Presence.Contract;
 
 /// <summary>
 /// The pretend presence sensor and the real driver over the pretend lines and radar both keep the presence sensor's
