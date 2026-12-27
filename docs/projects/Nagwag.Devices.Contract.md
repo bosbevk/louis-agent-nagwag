@@ -182,6 +182,11 @@ sample, and it is no hardware failure: asking again gives a fresh reading. Healt
 are different things, so one sensor can be in more than one list. Which sensors are working, which their check can
 see and whose trust changed is the device service's to say, from its health register.
 
+One of the two sensors can break while the other works. `ReadAsync` throws the broken one's fault once at most, as it
+begins, and after that both still answer, so one that is down doesn't cost the other's reading. The real driver throws
+it that once, and the pretend sensor never does. A shared check holds them to it, as
+[the pretend devices' doc](Nagwag.Devices.Emulators.md) tells.
+
 The sensor also says how far its radar can sense at all, `RadarReachMetres`, as its maker declares it, the way a pan
 mount states its own `Reach`. It's a maximum, never a promise that everyone that far off is seen. So no setting may
 ask the radar to judge further than that, and the device service refuses an interaction distance past it. A reading

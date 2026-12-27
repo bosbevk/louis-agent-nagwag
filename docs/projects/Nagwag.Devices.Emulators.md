@@ -521,10 +521,10 @@ the same checks run on the pretend sensor and on the real driver. It lives in `P
 with a device to check takes the checks from there. The contract is a class of checks with its list of them, `Cases`,
 and each check asks for an `IPresenceRig`, which gives it the sensor and says whether the radar's frames reach it.
 
-Here, in `Presence/`, one generic fixture, `PresenceSensorContractTests`, runs that list on a new rig for every check,
-and lets the rig go when the check ends, so a driver's loops stop. The rigs live in `Presence/Rigs/`, and there are
-five. `PretendEmptyRoomRig` is the pretend sensor as it is made, and `PretendSomeoneThereRig` the pretend sensor sensing
-someone three and a half metres off and warm.
+Here, in `Presence/Contract/`, one generic fixture, `PresenceSensorContractTests`, runs that list on a new rig for
+every check, and lets the rig go when the check ends, so a driver's loops stop. The rigs live in `Presence/Rigs/`, and
+there are five. `PretendEmptyRoomRig` is the pretend sensor as it is made, and `PretendSomeoneThereRig` the pretend
+sensor sensing someone three and a half metres off and warm.
 
 The other three are the drivers' real `PresenceSensorDriver`, each in a `PresenceSensorDriverScene`: the driver over
 two pretend lines and the pretend radar port, started as the device service starts it, within the provisional limits
@@ -550,6 +550,16 @@ which the pretend radar and the real one both are.
 Those two waits are the contract's own, the same for every presence sensor, pretend or real. The device service waits
 just as long by default, and a test of its own keeps it from waiting any less, as
 [its doc](Nagwag.Devices.Service.md) tells.
+
+A presence sensor has a second list, `PresenceFaultContract`, for the day one of its two sensors breaks for good. Its
+rig is an `IPresenceFaultRig`, which is an `IPresenceRig` that can also break a sensor, and both rigs with someone
+there are of that kind. The pretend one has the broken sensor answer that it can't be reached. The driver's one stops
+the radar's frames, or makes the heat sensor's line unreadable. Once both sensors have answered ok, one breaks, and the
+sensors are read every 50 ms for 3 s with no health check in between. At most one read may fail, naming the broken
+sensor. Every other read still senses someone by the good one, and the health check at the end shows the broken one is
+not ok. A driver that threw at every read would lose the good sensor's half too, which is what this rules out.
+`PresenceFaultContractTests`, beside the first fixture, runs the list on both rigs. It has no bench case, since nobody
+can break a real sensor on cue.
 
 The camera has a contract of its own, written against the contract's `ICamera` and `IAimMount` alone, and its checks
 live in the same library. It is split into four, `CameraContract`, `CameraFaultContract`, `CameraFocusContract` and

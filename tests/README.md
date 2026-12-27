@@ -54,9 +54,10 @@ inhibit. The camera's and the presence sensor's contracts run here too, on the p
 pretend hardware, so a twin and its real driver can't drift apart. The camera's contract has four parts. The three about
 pictures, a picture's focus and a failing module run on the real camera's driver, and the one about aiming on the head's,
 `HeadDriver`, over two pretend motors. The presence contract meets the real driver in three scenes: an empty room, someone
-there, and a radar that never sends a frame. The checks of both live in `Nagwag.Devices.Contract.Testing`, a library that
-holds no tests, and the fixtures and rigs that run them stay here. `ContractCasesTests` holds that each of those contracts
-lists every one of its checks once, under the check's own name.
+there, and a radar that never sends a frame. Its fault contract, for one of the two sensors broken for good, meets the
+driver with someone there: it may cost one read at most, and the other sensor still answers. The checks of both live in
+`Nagwag.Devices.Contract.Testing`, a library that holds no tests, and the fixtures and rigs that run them stay here.
+`ContractCasesTests` holds that each of those contracts lists every one of its checks once, under the check's own name.
 `HeadDriverRigTests` holds that the rig behind the head's driver is ready as soon as it is made, though that driver
 needs time to go by first. `PretendCameraHardwareTests` holds that a child the pretend camera hardware couldn't end is
 held, and every still refused for it, until the test mends it. It holds too that what each still was asked for with is
@@ -1257,6 +1258,8 @@ case's name:
 | `BenchEmptyRoomRig` | Nobody is in front of the sensors |
 | `BenchSomeoneThereRig` | Someone stands in front of them |
 | `BenchUnheardRadarRig` | Someone stands there and the radar's data wire is off, so only its output line speaks |
+
+The presence sensors' fault contract doesn't run on the bench, since nobody can break a real sensor on cue.
 
 No test can see whether the scene is really there, so run one scene at a time, with
 `--filter "Category=Bench&FullyQualifiedName~BenchEmptyRoomRig"`. The built program takes no notice of `--filter` when it
