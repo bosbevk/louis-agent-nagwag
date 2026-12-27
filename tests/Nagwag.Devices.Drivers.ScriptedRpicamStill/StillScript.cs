@@ -18,8 +18,8 @@ public static class StillScript
     public const string CueFileVariable = "NAGWAG_RPICAM_CUE_FILE";
 
     /// <summary>
-    /// The line a still on cue adds below its process id as its last act, so a test can tell one that finished from one
-    /// that was ended.
+    /// The line a stand-in leaves as its last act, so a test can tell one that finished from one that was ended. A
+    /// still on cue adds it below its process id, and one that ends when it is asked writes it on its output.
     /// </summary>
     public const string FinishedMark = "finished";
 
@@ -72,6 +72,7 @@ public static class StillScript
                     ScriptedMetadata.Short(ScriptedMetadata.WallClock)),
             RpicamScenario.LongMetadata => await WriteAsync(output, ScriptedJpeg.Bytes, ScriptedMetadata.Long()),
             RpicamScenario.JpegOnCue => await WriteOnCueAsync(output),
+            RpicamScenario.EndsWhenAsked => await EndWhenAskedAsync(output),
             _ => UnknownScenarioExit
         };
     }
@@ -105,6 +106,27 @@ public static class StillScript
         int exitCode = await WriteAsync(output, ScriptedJpeg.Bytes);
         if (idFile is not null) await File.AppendAllTextAsync(idFile, $"{FinishedMark}\n");
         return exitCode;
+    }
+
+    /// <summary>
+    /// Reads its input a whole line at a time, as the camera's open program does, until a line asks it to end. Then it
+    /// writes back the very bytes of that line and says that it finished. An input that closes first is no asking.
+    /// </summary>
+    private static async Task<int> EndWhenAskedAsync(Stream output)
+    {
+        await using var input = Console.OpenStandardInput();
+        var lastAct = System.Text.Encoding.ASCII.GetBytes($"{FinishedMark}\n");
+        var line = new List<byte>();
+        var next = new byte[1];
+        while (await input.ReadAsync(next) > 0)
+        {
+            line.Add(next[0]);
+            if (next[0] != '\n') continue;
+            if (line[0] == 'x') return await WriteAsync(output, line, lastAct);
+            line.Clear();
+        }
+
+        return await HangAsync();
     }
 
     /// <summary>Writes the error as one line, and fails as the utility does.</summary>

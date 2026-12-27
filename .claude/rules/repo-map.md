@@ -64,9 +64,9 @@ src/Nagwag.Devices.Drivers     # the drivers that protect a device's hardware, e
                                # Camera/Hardware/, port ICameraHardware, one CameraStill a call, its proof and its closing,
                                # with CameraCause, CaptureFailedException and CameraLoss, why and when an open camera was
                                # lost, and in Rpicam/ the adapter RpicamCameraHardware, one child of rpicam-still for each
-                               # still, its metadata after it, bounded and drained, ended or kept by ChildReaper, Running/
-                               # (CameraPrograms, VacancyCheck), with RpicamLimits, StillSettings, Arguments/StillArguments
-                               # and the child's port IStillChild over ProcessStillChild, and in Output/ StderrTail,
+                               # still, its metadata after it, bounded and drained; Children/ (ICameraChild, ChildReaper,
+                               # which asks it to end or kills it), Running/ (CameraPrograms, VacancyCheck), RpicamLimits,
+                               # StillSettings, Arguments/StillArguments and, in Output/, StderrTail,
                                # StillOutput, which splits the output at the JPEG's last end marker after the header, and
                                # StillMetadata, which reads the sensor's time, lens, focus and its score; Camera/Feed/, on
                                # pretend hardware alone: FedCameraHardware, one still at rest, else one program and one

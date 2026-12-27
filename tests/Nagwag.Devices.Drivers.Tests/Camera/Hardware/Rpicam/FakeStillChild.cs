@@ -1,13 +1,14 @@
 using System.Threading.Channels;
-using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
+using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam.Children;
 
 namespace Nagwag.Devices.Drivers.Tests.Camera.Hardware.Rpicam;
 
 /// <summary>
 /// A still utility a test plays by hand: it writes and ends when told, says when it was killed, and can be made to
-/// shrug off a kill or to keep its output open after it ends, which no real child can be made to do on cue.
+/// shrug off a kill or to keep its output open after it ends, which no real child can be made to do on cue. Given an
+/// input, it plays a program that can be asked to end.
 /// </summary>
-internal sealed class FakeStillChild : IStillChild
+internal sealed class FakeStillChild : ICameraChild
 {
     /// <summary>The exit code a killed child gives, as a process ended by SIGKILL does.</summary>
     public const int KilledExit = 137;
@@ -75,6 +76,9 @@ internal sealed class FakeStillChild : IStillChild
     /// <summary>What a wait for its end throws, when the system can't say whether it ended.</summary>
     public Exception? WaitFailure { get; set; }
 
+    /// <summary>What the question whether it has ended throws, when the system can't answer it.</summary>
+    public Exception? HasExitedFailure { get; set; }
+
     /// <summary>Done once the adapter has killed it.</summary>
     public Task Killed => _killed.Task;
 
@@ -87,6 +91,9 @@ internal sealed class FakeStillChild : IStillChild
     /// <summary>Whether the adapter has let it go.</summary>
     public bool IsDisposed { get; private set; }
 
+    /// <summary>Where it is asked to end; none unless a test gives it one, as a still's program has none.</summary>
+    public Stream? Input { get; set; }
+
     /// <inheritdoc />
     public Stream Output => _output;
 
@@ -94,14 +101,14 @@ internal sealed class FakeStillChild : IStillChild
     public Stream Errors => _errors;
 
     /// <inheritdoc />
-    public bool HasExited => _exited.Task.IsCompleted;
+    public bool HasExited => HasExitedFailure is null ? _exited.Task.IsCompleted : throw HasExitedFailure;
 
     /// <summary>Its exit code, refused while it still runs, as a real process refuses it.</summary>
     /// <exception cref="InvalidOperationException">The child hasn't ended.</exception>
     public int ExitCode => HasExited ? _exited.Task.Result : throw new InvalidOperationException();
 
     /// <summary>A start that hands out a new fake child each time and keeps them in order in this list.</summary>
-    public static Func<IReadOnlyList<string>, IStillChild> StartingInto(List<FakeStillChild> started) =>
+    public static Func<IReadOnlyList<string>, ICameraChild> StartingInto(List<FakeStillChild> started) =>
         arguments =>
         {
             var child = new FakeStillChild(arguments);
@@ -174,6 +181,7 @@ internal sealed class FakeStillChild : IStillChild
     public void Dispose()
     {
         IsDisposed = true;
+        Input?.Dispose();
         _output.Close();
         if (!KeepsErrorsOpen) _errors.Close();
     }

@@ -10,6 +10,7 @@ using Nagwag.Devices.Contract.Qualification;
 using Nagwag.Devices.Contract.Stopping;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
+using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam.Children;
 using Nagwag.Devices.Drivers.IntegrationTests.Bench.Fakes;
 using Nagwag.Devices.Drivers.ScriptedRpicamStill;
 
@@ -96,7 +97,7 @@ public sealed class StagedCameraRig : BenchCameraRig
     }
 
     /// <summary>A still's child that is no process, and does only what its script says.</summary>
-    internal sealed class ScriptedChild : IStillChild
+    internal sealed class ScriptedChild : ICameraChild
     {
         private const int KilledExit = 137;
 

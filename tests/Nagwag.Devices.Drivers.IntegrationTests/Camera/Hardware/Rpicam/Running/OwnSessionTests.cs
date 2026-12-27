@@ -1,5 +1,5 @@
 using System.Globalization;
-using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
+using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam.Children;
 using Nagwag.Devices.Drivers.ScriptedRpicamStill;
 
 namespace Nagwag.Devices.Drivers.IntegrationTests.Camera.Hardware.Rpicam.Running;
@@ -26,7 +26,7 @@ public sealed class OwnSessionTests
         }
 
         using var standIn = new StandInStill(RpicamScenario.Hang);
-        using var child = new ProcessStillChild(StandInStill.ProgramFile, []);
+        using var child = new ProcessCameraChild(StandInStill.ProgramFile, []);
         int id = await standIn.ReadIdAsync();
 
         var (group, session) = await ReadBelongingAsync(id);

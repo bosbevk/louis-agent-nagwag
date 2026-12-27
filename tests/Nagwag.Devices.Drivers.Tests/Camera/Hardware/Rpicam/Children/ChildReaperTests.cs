@@ -1,7 +1,8 @@
 using Microsoft.Extensions.Time.Testing;
 using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
+using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam.Children;
 
-namespace Nagwag.Devices.Drivers.Tests.Camera.Hardware.Rpicam;
+namespace Nagwag.Devices.Drivers.Tests.Camera.Hardware.Rpicam.Children;
 
 /// <summary>
 /// The reaper over a child the test plays by hand: whatever goes wrong while a child is ended, it is never lost, only
@@ -13,12 +14,12 @@ public sealed class ChildReaperTests
     private ChildReaper _reaper = null!;
     private FakeStillChild _child = null!;
 
-    /// <summary>A reaper on the camera's own bound, and one running child.</summary>
+    /// <summary>A reaper on the camera's own limits, and one running child.</summary>
     [SetUp]
     public void MakeTheReaper()
     {
         _clock = new FakeTimeProvider();
-        _reaper = new ChildReaper(RpicamLimits.Provisional.ReapBound, _clock);
+        _reaper = new ChildReaper(RpicamLimits.Provisional, _clock);
 
         var started = new List<FakeStillChild>();
         FakeStillChild.StartingInto(started)([]);

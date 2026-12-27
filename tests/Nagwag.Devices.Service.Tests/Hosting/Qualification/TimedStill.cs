@@ -1,10 +1,11 @@
 using System.IO.Pipelines;
 using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
+using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam.Children;
 
 namespace Nagwag.Devices.Service.Tests.Hosting.Qualification;
 
 /// <summary>A still's program that is no process: it gives its picture and ends when the test says so.</summary>
-internal sealed class TimedStill : IStillChild
+internal sealed class TimedStill : ICameraChild
 {
     /// <summary>The exit code of a program that was killed.</summary>
     private const int KilledExit = 137;

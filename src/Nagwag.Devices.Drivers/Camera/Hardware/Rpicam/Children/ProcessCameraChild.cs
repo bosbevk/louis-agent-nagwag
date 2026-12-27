@@ -1,22 +1,26 @@
 using System.ComponentModel;
 using System.Diagnostics;
 
-namespace Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
+namespace Nagwag.Devices.Drivers.Camera.Hardware.Rpicam.Children;
 
 /// <summary>
-/// The still utility as a real child process, started from a fixed path with its arguments passed one by one as data,
+/// A camera program as a real child process, started from a fixed path with its arguments passed one by one as data,
 /// never through a shell, and its output and errors read by the adapter.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0004-arguments-as-data.md">the framework's ADR 0004: arguments as data</seealso>
-internal sealed class ProcessStillChild : IStillChild
+internal sealed class ProcessCameraChild : ICameraChild
 {
     private readonly Process _process;
 
-    /// <summary>Starts the program at this path with these arguments, or throws why it couldn't.</summary>
-    public ProcessStillChild(string path, IReadOnlyList<string> arguments)
+    /// <summary>
+    /// Starts the program at this path with these arguments, or throws why it couldn't. One that can be asked to end
+    /// has its input open for that.
+    /// </summary>
+    public ProcessCameraChild(string path, IReadOnlyList<string> arguments, bool canBeAsked = false)
     {
         var start = new ProcessStartInfo(path)
         {
+            RedirectStandardInput = canBeAsked,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             UseShellExecute = false,
@@ -39,7 +43,12 @@ internal sealed class ProcessStillChild : IStillChild
             _process.Dispose();
             throw;
         }
+
+        if (canBeAsked) Input = _process.StandardInput.BaseStream;
     }
+
+    /// <inheritdoc />
+    public Stream? Input { get; }
 
     /// <inheritdoc />
     public Stream Output => _process.StandardOutput.BaseStream;
@@ -72,5 +81,10 @@ internal sealed class ProcessStillChild : IStillChild
     }
 
     /// <inheritdoc />
-    public void Dispose() => _process.Dispose();
+    public void Dispose()
+    {
+        // A process leaves an input open once somebody has taken it, so it is closed here.
+        Input?.Dispose();
+        _process.Dispose();
+    }
 }

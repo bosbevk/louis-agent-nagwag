@@ -988,11 +988,19 @@ A child stopped at its time or its cap may have explained itself first, so what 
 failure. Its errors end a moment after it does, so they are waited for, but only within what the ending left of the
 reap bound. Errors that don't end by then are left out, and the failure goes on without them.
 
-The killing is `ChildReaper`'s, beside the adapter. It starts the bound, kills the child and waits, and answers
+The killing is `ChildReaper`'s, in `Children/`. It starts the bound, kills the child and waits, and answers
 whether the child was seen gone. Anything else, a kill or a wait that throws too, counts as not gone, since nobody saw
 it go. Such a child is kept, and every capture fails as unreapable at once until it is gone, so no second child ever
 meets the first on the camera. The adapter asks the reaper before each capture, and passes its answer on as the port's
-`HoldsAChild`. A kept child that has ended by the time anyone asks is let go.
+`HoldsAChild`. A kept child that has ended by the time anyone asks is let go. When the system can't say whether it has
+ended, it counts as still there, so the camera's health and its stop always get an answer.
+
+A single still can't be asked to end, so it is killed at once when its time or its cap is over. The reaper also knows a
+gentler way, for a program that can be asked. It writes `x` and a line end to that program's input, once, and gives it 3
+seconds to end by itself. Only then does it kill it, and the 2 seconds to be seen gone count from that kill, so an ending
+takes 5 seconds at the worst. An input that is broken, or that never takes the words, counts as asked, since the program
+behind it may be healthy. It stays open until the program has gone or is given up on for good. No program that can be
+asked is started yet.
 
 What comes back is judged last. A failing exit code is a held camera when the utility's words say it failed to
 acquire the camera, and an exit failure otherwise. An exit of zero proves nothing until the still itself is checked.
@@ -1033,10 +1041,10 @@ would print the same after a search that never began. So the state is read besid
 
 It all reads with plain string methods, never a regular expression.
 
-The child itself sits behind `IStillChild`, and `ProcessStillChild` is its only real implementation, a thin wrapper
-over a process. It starts the child in a session of its own (`StartDetached`). Ctrl+C and a closed window reach every
-program in the terminal's own session, and they would otherwise end the camera's program too, in the middle of the very
-photo the stop is waiting for.
+The child itself sits behind `ICameraChild`, and `ProcessCameraChild` is its only real implementation, a thin wrapper
+over a process, with an input of ours only for a program that can be asked to end. It starts the child in a session of
+its own (`StartDetached`). Ctrl+C and a closed window reach every program in the terminal's own session, and they would
+otherwise end the camera's program too, in the middle of the very photo the stop is waiting for.
 
 Since the child sits behind that interface, every rule above is tested on a double, among them a child no kill ends and
 an output that stays open after its child has gone. Only this folder, and its two mirrors in the tests, writes the
@@ -2135,14 +2143,14 @@ over pretend hardware, for the camera kept open and for the single stills, which
 | `Camera/Feed/WaitPurpose.cs` | What a caller waits for: a `Picture`, a `Proof` or an `Opening` |
 | `Camera/Hardware/Rpicam/RpicamCameraHardware.cs` | The adapter: `CaptureStillAsync`, a distance past the lens's reach refused with no child started, a still beside another camera program refused too, one child for each still, its metadata asked for after it, bounded, drained and gone before it returns, a capture called off running on to its child's own end or its own time and then ending as cancelled, the JPEG part alone judged, and a still that failed kept as that failure whenever its caller left; `ProveAsync`, a usual still like any other, and `CloseAsync`, which has nothing to close; `HoldsAChild`, as its reaper says; `Settings`, the working numbers it was made with; `Dispose` lets go of a child that couldn't be reaped and refuses every capture after |
 | `Camera/Hardware/Rpicam/Arguments/StillArguments.cs` | `For(request)`, what the utility is started with for one picture: held as the settings say, sent to a distance, or searching for focus within a settle of its own |
-| `Camera/Hardware/Rpicam/ChildReaper.cs` | `EndAsync(child)`: a child killed and waited for within the reap bound, true once it is gone, or kept; `HoldsAChild`, whether a kept child may still run, letting go of one that has ended; `Dispose` lets go of a kept one |
-| `Camera/Hardware/Rpicam/RpicamLimits.cs` | The camera's limits, refused when they don't hold together; `FindSettingOutside`, `Allows(request)`, whether the lens can be sent where a picture asks, `IsWholeJpeg`, `LeftoverWait`, how long the first still waits for an older camera program, `LongestCapture`, `LongestFirstCapture`, the same with that wait before it, and `Provisional`, the values until the bench |
+| `Camera/Hardware/Rpicam/Children/ICameraChild.cs` | One running camera program: its `Input`, where it is asked to end, none for a single still, its two streams, whether and how it ended, a wait for its end and a kill |
+| `Camera/Hardware/Rpicam/Children/ProcessCameraChild.cs` | The child as a real process, started from a fixed path with its arguments as data, in a session of its own, its input open only when it can be asked to end |
+| `Camera/Hardware/Rpicam/Children/ChildReaper.cs` | `EndAsync(child)`: a child that can be asked is asked once and given the ask bound to go, and then, or at once when it can't be asked, killed and waited for within the reap bound; true once it is gone, or kept; `EndsByItselfAsync(child, itsTime)`, a wait for its own end or the end of its time; `HoldsAChild`, whether a kept child may still run, letting go of one that has ended, and yes while nobody can tell; `Dispose` lets go of a kept one |
+| `Camera/Hardware/Rpicam/RpicamLimits.cs` | The camera's limits, refused when they don't hold together; `FindSettingOutside`, `Allows(request)`, whether the lens can be sent where a picture asks, `IsWholeJpeg`, `AskBound`, 3 s, how long a program asked to end may take, and `ReapBound`, 2 s, how long a killed one may, `LeftoverWait`, how long the first still waits for an older camera program, `LongestCapture`, `LongestFirstCapture`, the same with that wait before it, and `Provisional`, the values until the bench |
 | `Camera/Hardware/Rpicam/StillSettings.cs` | A still's working numbers: size, quality, cap, warm and cold timeouts, settle and lens position, and the settle and timeout of a still that looks for focus |
 | `Camera/Hardware/Rpicam/Output/StderrTail.cs` | The end of the utility's errors, and how much it said in all, read to the end, or as far as it came when the still's time ran out |
 | `Camera/Hardware/Rpicam/Output/StillOutput.cs` | `Split(written, asked)`: the output split at the JPEG's last end marker after its header, none when there is no such marker, with what the text after it says |
 | `Camera/Hardware/Rpicam/Output/StillMetadata.cs` | The text after the JPEG: `SensorTimeUtc`, and `ReadingFor(asked)`, the lens, what came of focus and its score, read beside the focus the picture was asked for with; each value none or not said when its line is missing, bad, there twice or cut off |
-| `Camera/Hardware/Rpicam/IStillChild.cs` | One running child: its two streams, whether and how it ended, a wait for its end and a kill |
-| `Camera/Hardware/Rpicam/ProcessStillChild.cs` | The child as a real process, started from a fixed path with its arguments as data, in a session of its own |
 | `Camera/Hardware/Rpicam/Running/CameraPrograms.cs` | `FindRunning()`: the first program on the system's list whose name starts as a camera program's does, or none; `OnTheBoard`, the look for the board's own, `rpicam-` and `libcamera-` |
 | `Camera/Hardware/Rpicam/Running/RunningProgram.cs` | A program that runs on this machine: its number and its name |
 | `Camera/Hardware/Rpicam/Running/VacancyCheck.cs` | `EnsureVacantAsync`: a still refused while another camera program runs or nobody can tell, the first one only after a wait for it to end |
@@ -2517,9 +2525,13 @@ read has its child ended and reaped before the camera is freed, and is unreapabl
 failure, and a still past its own time or its cap, stay what they are when the caller leaves while the child is being
 ended. A child stopped at its time or its cap carries what it had said, its errors waited for no longer than the reap
 bound. And it holds that the port says it holds a child from the reap bound until that child is seen gone, with no
-capture asked in between. `ChildReaperTests` holds that a child whose kill or whose wait throws is kept until it is seen
-gone, and that one left after the reaper was let go is let go at once; a
-child reaped in time and one that isn't are held by the adapter's own file. The cold first capture's file also holds
+capture asked in between. In `Children/`, `ChildReaperTests` holds that a child whose kill or whose wait throws is kept
+until it is seen gone, and that one left after the reaper was let go is let go at once; a
+child reaped in time and one that isn't are held by the adapter's own file. `AskedToEndTests` holds a program that can be
+asked: asked once, not killed a tick before its 3 seconds, given up on at 5 and not sooner, and treated the same when its
+input is broken or nobody can wait for it. A single photo that hangs is still killed at the end of its own time, at once.
+`KeptProgramTests` holds that the camera's health and its stop come back while the system can't say whether a kept
+program has gone. The cold first capture's file also holds
 that a still that fails after a good one leaves the camera warm, its next capture still on the warm timeout.
 `PhotoRunsToItsEndTests`, in `Endings/`, holds what becomes of a photo that is called off. Its program isn't killed while
 it works, and its caller hears of it once that program is gone. The next caller gets a photo of their own. One that hangs
@@ -2552,11 +2564,13 @@ metadata than a pipe holds, which is read whole under a roomy cap and killed as 
 scenario more, the stand-in waits for the test before it writes its still, and says in a file that it finished. So a
 capture is called off before anything was written, and the child still finishes by itself, with nobody ending it. Those
 tests see the child killed and gone, which a double can't show, and each fails naming its scenario if a child it
-started is still running after it. In `Running/`, `CameraProgramsTests` holds the real look at the machine's own list. It
-finds a stand-in the test started, until that one has ended, and two photos right after each other both come. The camera
-as the device makes it is refused beside a stand-in with a camera program's name. `OwnSessionTests` holds that the child
-leads a session and a group of its own, and that a test still knows it as its own. It reads the session and the group
-where only Linux tells them, so it is skipped on Windows and says so.
+started is still running after it. In `Children/`, `AskedToEndTests` asks a real program to end. The stand-in then reads
+whole lines, writes back the very line it got and ends by itself, and one that ignores its input is killed and gone. A
+photo's program has no input of ours. In `Running/`, `CameraProgramsTests` holds the real look at the machine's own
+list. It finds a stand-in the test started, until that one has ended, and two photos right after each other both come.
+The camera as the device makes it is refused beside a stand-in with a camera program's name. `OwnSessionTests` holds
+that the child leads a session and a group of its own, and that a test still knows it as its own. It reads the session
+and the group where only Linux tells them, so it is skipped on Windows and says so.
 
 A test ends only a stand-in it started itself. The number the stand-in wrote down isn't enough, since a system gives a
 number out again once its owner has ended. The program must also have the stand-in's name, and have started after the

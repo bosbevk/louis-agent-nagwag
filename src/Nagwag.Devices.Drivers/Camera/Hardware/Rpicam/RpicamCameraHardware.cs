@@ -1,5 +1,6 @@
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam.Arguments;
+using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam.Children;
 using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam.Output;
 using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam.Running;
 
@@ -25,7 +26,7 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
 
     private readonly RpicamLimits _limits;
     private readonly TimeProvider _clock;
-    private readonly Func<IReadOnlyList<string>, IStillChild> _start;
+    private readonly Func<IReadOnlyList<string>, ICameraChild> _start;
     private readonly StillArguments _arguments;
     private readonly ChildReaper _reaper;
     private readonly VacancyCheck _vacancy;
@@ -36,7 +37,7 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
 
     /// <summary>The camera on the board, through the installed utility.</summary>
     public RpicamCameraHardware(StillSettings settings, RpicamLimits limits, TimeProvider clock)
-        : this(settings, limits, clock, arguments => new ProcessStillChild(Executable, arguments),
+        : this(settings, limits, clock, arguments => new ProcessCameraChild(Executable, arguments),
             CameraPrograms.OnTheBoard.FindRunning)
     {
     }
@@ -46,7 +47,7 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
     /// program running.
     /// </summary>
     internal RpicamCameraHardware(StillSettings settings, RpicamLimits limits, TimeProvider clock,
-        Func<IReadOnlyList<string>, IStillChild> start, Func<RunningProgram?> findRunning)
+        Func<IReadOnlyList<string>, ICameraChild> start, Func<RunningProgram?> findRunning)
     {
         string? outside = limits.FindSettingOutside(settings);
         if (outside is not null) throw new ArgumentOutOfRangeException(outside);
@@ -56,7 +57,7 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
         _clock = clock;
         _start = start;
         _arguments = new StillArguments(settings);
-        _reaper = new ChildReaper(limits.ReapBound, clock);
+        _reaper = new ChildReaper(limits, clock);
         _vacancy = new VacancyCheck(findRunning, limits.LeftoverWait, clock);
     }
 
@@ -157,7 +158,7 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
             // So it runs on to its own end or its own time, and only then is it ended below.
             cause = CameraCause.ReadFailed;
             unforeseen = failure;
-            await WaitForItsOwnEndAsync(child, timer.Token);
+            await ChildReaper.EndsByItselfAsync(child, timer.Token);
         }
 
         if (ended is not { } whole) return await EndEarlyAsync(child, cause, unforeseen, errors);
@@ -166,26 +167,11 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
         return Judge(whole.Written, asked, whole.ExitCode, whole.Said);
     }
 
-    /// <summary>Waits until this child has ended by itself or its time is over, whichever comes first.</summary>
-    private static async Task WaitForItsOwnEndAsync(IStillChild child, CancellationToken itsTime)
-    {
-        try
-        {
-            await child.WaitForExitAsync(itsTime);
-        }
-        catch (Exception)
-        {
-            // Its time is over, or nobody can say whether it has ended: then the rest of its time goes by.
-            var over = Task.Delay(Timeout.InfiniteTimeSpan, itsTime);
-            await over.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
-        }
-    }
-
     /// <summary>
     /// Ends a child that ran out of time or of room, or that nobody could read, then throws why: this cause, with the
     /// failure underneath if there was one, unless the child wouldn't go.
     /// </summary>
-    private async Task<CameraStill> EndEarlyAsync(IStillChild child, CameraCause cause, Exception? unforeseen,
+    private async Task<CameraStill> EndEarlyAsync(ICameraChild child, CameraCause cause, Exception? unforeseen,
         Task<StderrTail>? errors)
     {
         long since = _clock.GetTimestamp();
@@ -253,7 +239,7 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
     }
 
     /// <summary>Starts the child, or fails the capture as a start failure carrying why.</summary>
-    private IStillChild Start(IReadOnlyList<string> arguments)
+    private ICameraChild Start(IReadOnlyList<string> arguments)
     {
         try
         {

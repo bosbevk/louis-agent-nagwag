@@ -849,8 +849,10 @@ before each photo: beside one nothing is started, the first photo waits up to fi
 fails counts as "can't tell". In `Output/`, `StillMetadataTests`
 holds what the camera says after a picture: when it was taken, where its lens was, what came of its focus and its score. It
 reads two real texts from the Eye, kept in `Output/Measured/`, and no line that is bad, doubled or cut off ever gives a
-wrong value. `ChildReaperTests` holds that a child whose kill or whose wait throws is kept until it is seen gone, and that
-one left after the reaper was let go is let go at once.
+wrong value. In `Children/` they hold how a camera program is ended. A child whose kill or whose wait throws is kept until
+it is seen gone, and one left after the reaper was let go is let go at once. A program that can be asked to end is asked
+once, killed only after 3 seconds, and given up on after 2 more. While nobody can tell whether a kept one has gone, the
+camera's health and its stop still answer.
 
 In `Camera/Feed/` they hold the camera that is kept open, over the pretend feed, with the camera's own driver on top of it
 in `FeedBench`. There is one program and one reader however many ask, and each caller gets the first picture taken after its
@@ -953,9 +955,11 @@ tests, the camera's and the presence sensor's hold, file by file, is in
 The seventh is `Nagwag.Devices.Drivers.IntegrationTests`, which runs the camera's adapter against a real child process,
 so its class carries the `Integration` category too. The child is `Nagwag.Devices.Drivers.ScriptedRpicamStill`, which
 plays the utility's scenarios: a still, one with its metadata after it, a failing exit, a camera another process holds,
-no output, junk, too much, a hang, a flood of errors and a still it writes only when the test says so. They hold what a
+no output, junk, too much, a hang, a flood of errors, a still it writes only when the test says so and an end when it is
+asked for one. They hold what a
 double can't show: that a still bigger than a pipe comes back whole, that a flood of errors never stalls it, that a child
-past its time or its cap is killed and really gone, and that one that is called off finishes by itself. They also hold
+past its time or its cap is killed and really gone, and that one that is called off finishes by itself. A program that is
+asked to end gets the very words and ends by itself, and one that ignores them is killed. They also hold
 that the look before a photo finds a camera program that really runs, and on Linux alone that the child has a session of
 its own, which keeps a terminal's Ctrl+C from it. And they hold that a test ends only a stand-in it started itself, told
 by its number, its name and its start. Only the camera's bench cases, told further down, would run the real utility, and

@@ -20,11 +20,21 @@ public sealed class RpicamLimitsTests
             Assert.That(Limits.JpegCeilingBytes, Is.EqualTo(8 * 1024 * 1024));
             Assert.That(Limits.SmallestJpegBytes, Is.EqualTo(1024));
             Assert.That(Limits.StderrKeptBytes, Is.EqualTo(16 * 1024));
+            Assert.That(Limits.AskBound, Is.EqualTo(TimeSpan.FromSeconds(3)));
             Assert.That(Limits.ReapBound, Is.EqualTo(TimeSpan.FromSeconds(2)));
             Assert.That(Limits.LeftoverWait, Is.EqualTo(TimeSpan.FromSeconds(5)));
             Assert.That(Limits.TimeoutMargin, Is.EqualTo(TimeSpan.FromSeconds(4)));
         });
     }
+
+    /// <summary>
+    /// Asking a program to end and then killing it takes no longer than a photo at its worst, even with the shortest
+    /// time a setting may give one, so whatever has room for a photo has room for an ending.
+    /// </summary>
+    [Test]
+    public void AnEndingAtItsWorst_TakesNoLongerThanAPhotoAtItsWorst() =>
+        Assert.That(Limits.AskBound + Limits.ReapBound,
+            Is.LessThanOrEqualTo(Limits.LongestCapture(Limits.TimeoutMargin)));
 
     /// <summary>
     /// A capture allowed 7 s may hold its caller for 9, and the first one since the program started for 14, since it
@@ -55,6 +65,7 @@ public sealed class RpicamLimitsTests
     [TestCase(nameof(RpicamLimits.LongestSettle), 9)]
     [TestCase(nameof(RpicamLimits.NearestLensDioptres), 10)]
     [TestCase(nameof(RpicamLimits.LeftoverWait), 11)]
+    [TestCase(nameof(RpicamLimits.AskBound), 12)]
     public void LimitsThatDoNotHoldTogether_AreRefused_NamingTheOneAtFault(string named, int broken)
     {
         // Each case breaks one limit against the provisional rest: a ceiling under the smallest cap, a smallest cap
@@ -232,6 +243,7 @@ public sealed class RpicamLimitsTests
             longestTimeout: broken == 8 ? TimeSpan.Zero : p.LongestTimeout,
             longestSettle: broken == 9 ? p.LongestTimeout : p.LongestSettle,
             nearestLensDioptres: broken == 10 ? 0 : p.NearestLensDioptres,
-            leftoverWait: broken == 11 ? TimeSpan.Zero : p.LeftoverWait);
+            leftoverWait: broken == 11 ? TimeSpan.Zero : p.LeftoverWait,
+            askBound: broken == 12 ? TimeSpan.Zero : p.AskBound);
     }
 }
