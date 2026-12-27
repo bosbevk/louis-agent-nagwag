@@ -82,14 +82,16 @@ public class OverdueSampleTests
         var taken = _rig.Presence.Taken;
         _rig.Presence.Reads.LetGo();
         await UntilAsync(() => _rig.Presence.Taken > taken, "The hung read's end");
-        _rig.Presence.Sense(Nobody());
 
         // The clock stands still, so no sample is taken between the check and the look.
         await _rig.Register.RefreshAsync(CancellationToken.None);
         var listed = SamplingFaults().ToList();
         var radar = ReasonOf(DevicePart.Radar);
         var heatSensor = ReasonOf(DevicePart.HeatSensor);
-        await _rig.PassTimeUntilAsync(() => !SamplingFaults().Any(), "A reading in time", Patience);
+
+        // One sample period, its read ended before anything moves the clock again, so it isn't overtaken.
+        await _rig.ReadOnceAsync(Nobody());
+        await UntilAsync(() => !SamplingFaults().Any(), "A reading in time");
 
         Assert.Multiple(() =>
         {

@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.Health.Reporting.Switches;
+using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Service.Diagnostics;
 using Nagwag.Devices.Service.Messages.Control;
 using Nagwag.Devices.Service.Messages.Control.Holes;
@@ -43,8 +44,7 @@ public class SamplingFailureTests
         await _rig.StartWatchingAsync();
 
         _rig.Presence.FailWith(new IOException(Leaky));
-        _rig.Presence.Sense(Radar(1));
-        await _rig.PassTimeAsync(TimeSpan.FromSeconds(5));
+        await _rig.ReadForAsync(Radar(1), TimeSpan.FromSeconds(5));
 
         Assert.Multiple(() =>
         {
@@ -62,13 +62,13 @@ public class SamplingFailureTests
     public async Task AStretchOfFailedSamples_IsNoAbsence_TheWindowStartsAgainAfterIt()
     {
         await _rig.StartWatchingAsync();
-        await _rig.SenseUntilAsync(Radar(4), Detection);
+        await ReadUntilAsync(Radar(4), () => _rig.States.Current == Detection, "Detection", Patience);
 
         _rig.Presence.FailWith(new IOException(Leaky));
-        await _rig.PassTimeAsync(TimeSpan.FromSeconds(15));
-        _rig.Presence.Sense(Nobody());
+        await _rig.ReadForAsync(Radar(4), TimeSpan.FromSeconds(15));
         _rig.Presence.StopFailing();
-        var gone = await _rig.PassTimeUntilAsync(Recovery, TimeSpan.FromSeconds(20));
+        var gone = await ReadUntilAsync(
+            Nobody(), () => _rig.States.Current == Recovery, "Recovery", TimeSpan.FromSeconds(20));
 
         Assert.That(gone, Is.InRange(TimeSpan.FromSeconds(9.5), TimeSpan.FromSeconds(11)));
     }
@@ -84,9 +84,9 @@ public class SamplingFailureTests
         await _rig.StartWatchingAsync();
 
         _rig.Presence.FailWith(failure);
-        await _rig.PassTimeAsync(TimeSpan.FromSeconds(3));
+        await _rig.ReadForAsync(Nobody(), TimeSpan.FromSeconds(3));
         _rig.Presence.StopFailing();
-        await _rig.PassTimeAsync(TimeSpan.FromSeconds(1));
+        await _rig.ReadForAsync(Nobody(), TimeSpan.FromSeconds(1));
 
         var failing = new PresenceSamplingFailedHoles(DiagnosticText.From(failure));
         Assert.Multiple(() =>
@@ -111,11 +111,11 @@ public class SamplingFailureTests
         await _rig.StartWatchingAsync();
 
         _rig.Presence.FailWith(new IOException(Leaky));
-        var reported = await _rig.PassTimeUntilAsync(() => Monitoring().Count > 0, "Sampling failing", Patience);
+        var reported = await ReadUntilAsync(Nobody(), () => Monitoring().Count > 0, "Sampling failing", Patience);
         var fault = Monitoring().Single();
         var radar = _rig.Register.Parts.Single(health => health.Part == DevicePart.Radar);
         _rig.Presence.StopFailing();
-        await _rig.PassTimeUntilAsync(() => Monitoring().Count == 0, "Sampling seen again", Patience);
+        await ReadUntilAsync(Nobody(), () => Monitoring().Count == 0, "Sampling seen again", Patience);
 
         Assert.Multiple(() =>
         {
@@ -136,7 +136,7 @@ public class SamplingFailureTests
         await _rig.StartWatchingAsync();
 
         _rig.Presence.FailWith(new OperationCanceledException(Leaky));
-        await _rig.PassTimeAsync(TimeSpan.FromSeconds(2));
+        await _rig.ReadForAsync(Nobody(), TimeSpan.FromSeconds(2));
 
         Assert.Multiple(() =>
         {
@@ -261,8 +261,8 @@ public class SamplingFailureTests
         await _rig.StartWatchingAsync();
 
         _rig.Presence.FailWith(new PartFailedException(DevicePart.Speaker, PartReason.NoResponse, Leaky));
-        await _rig.PassTimeUntilAsync(() => Monitoring().Count > 0, "Sampling failing", Patience);
-        await _rig.PassTimeAsync(TimeSpan.FromSeconds(3));
+        await ReadUntilAsync(Nobody(), () => Monitoring().Count > 0, "Sampling failing", Patience);
+        await _rig.ReadForAsync(Nobody(), TimeSpan.FromSeconds(3));
 
         Assert.Multiple(() =>
         {
@@ -282,11 +282,10 @@ public class SamplingFailureTests
     public async Task AStretchOfFaultsForAPartNotSampled_IsNoAbsence()
     {
         await _rig.StartWatchingAsync();
-        await _rig.SenseUntilAsync(Radar(4), Detection);
+        await ReadUntilAsync(Radar(4), () => _rig.States.Current == Detection, "Detection", Patience);
 
         _rig.Presence.FailWith(new PartFailedException(DevicePart.Speaker, PartReason.NoResponse));
-        _rig.Presence.Sense(Nobody());
-        await _rig.PassTimeAsync(TimeSpan.FromSeconds(15));
+        await _rig.ReadForAsync(Nobody(), TimeSpan.FromSeconds(15));
 
         Assert.That(_rig.States.Current, Is.EqualTo(Detection));
     }
@@ -303,6 +302,25 @@ public class SamplingFailureTests
 
     /// <summary>Waits, in real time and without moving the clock, for the sampler to say or report it.</summary>
     private static Task UntilAsync(Func<bool> holds, string what) => ControllerRig.UntilAsync(holds, what);
+
+    /// <summary>
+    /// The sensors read this a sample at a time, each read ended before the clock moves on, until this holds, and
+    /// answers how much of the clock's time that took.
+    /// </summary>
+    private async Task<TimeSpan> ReadUntilAsync(PresenceReading reading, Func<bool> holds, string what, TimeSpan most)
+    {
+        var from = _rig.Clock.GetUtcNow();
+        while (!holds())
+        {
+            Assert.That(_rig.Clock.GetUtcNow() - from, Is.LessThanOrEqualTo(most), $"{what} never came.");
+            await _rig.ReadOnceAsync(reading);
+
+            // What a reading says is heard a moment after the read ends.
+            await Task.Delay(TimeSpan.FromMilliseconds(5), CancellationToken.None);
+        }
+
+        return _rig.Clock.GetUtcNow() - from;
+    }
 
     /// <summary>
     /// One sample for each of these, failing with it or reading nobody where there is none, each read before the next.
