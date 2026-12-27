@@ -258,7 +258,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-name" x="596" y="247" text-anchor="start">Sighting</text>
       <text class="pic-note" x="596" y="263" text-anchor="start">record</text>
       <path class="cls-divide" d="M558 283H866" />
-      <text class="cls-member" x="558" y="301" text-anchor="start">NoticedAtUtc, NoticedBy</text>
+      <text class="cls-member" x="558" y="301" text-anchor="start">NoticedAtUtc, NoticedBy, Visit</text>
       <rect class="cls-cover" x="544" y="396" width="336" height="110" rx="14" />
       <rect class="mrq-glass" x="544" y="396" width="336" height="110" rx="14" />
       <rect class="mrq-edge" x="568" y="395.5" width="288" height="1.6" rx="0" />

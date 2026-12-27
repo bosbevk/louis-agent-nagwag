@@ -32,7 +32,7 @@
         "name": "Sighting",
         "kind": "record",
         "members": [
-          "+NoticedAtUtc, NoticedBy"
+          "+NoticedAtUtc, NoticedBy, Visit"
         ]
       },
       {

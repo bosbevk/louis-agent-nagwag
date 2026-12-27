@@ -377,7 +377,8 @@ later, and in Alert presence finishes no event and releases no cause. `NewVisitT
 holds when somebody who comes in the same state is a new visit: only once the last one was said to be gone, with the
 motion sensor broken too; and with the radar broken, when nobody is ever said to be gone, by time, so a movement every
 minute is said every second minute. A clock set back or forward then hides nobody, and neither does a window set to five
-minutes.
+minutes. `VisitNumberTests`, beside it, holds the number each visit gets: up with somebody new, and never with a change
+of state, a stretch nobody read or a quiet nothing can prove, and carried by the very sighting the sampler queues.
 `SecondSightingTests`, beside it, holds through the controller that someone felt a second time, three minutes on, in
 Detection, Verification, Tracking, Interaction or Alert is said on the log and changes neither the state nor the driving
 or the newest event, that somebody who passes twice a minute apart in Verification or Alert is on the log as sensed and

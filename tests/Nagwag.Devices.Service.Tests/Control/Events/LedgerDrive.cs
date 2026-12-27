@@ -21,6 +21,9 @@ internal sealed class LedgerDrive : IDisposable
     /// <summary>The area every event of this camera is made in.</summary>
     public const string Area = "front-yard";
 
+    /// <summary>How often somebody woke the camera, each a visit of their own.</summary>
+    private long _wakes;
+
     /// <summary>
     /// A camera in Boot with an empty ledger, over this store of closed requests or a new one. Its lines are kept in
     /// <see cref="Logger" /> when the test gives no logger of its own.
@@ -58,12 +61,14 @@ internal sealed class LedgerDrive : IDisposable
     }
 
     /// <summary>
-    /// Someone is sensed, by the radar at nine at night when the test doesn't say, and the new event that wakes the
+    /// Someone new is sensed, by the radar at nine at night when the test doesn't say, and the new event that wakes the
     /// camera is its id.
     /// </summary>
     public DeviceEventId Wake(Sighting? sighting = null)
     {
-        Feed(StateInput.PresenceSensed(), sighting ?? new Sighting(ControllerRig.NineAtNight, [DevicePart.Radar]));
+        _wakes++;
+        Feed(StateInput.PresenceSensed(),
+            sighting ?? new Sighting(ControllerRig.NineAtNight, [DevicePart.Radar], Visit: _wakes));
 
         Assert.That(Ledger.Driving, Is.Not.Null, "The wake opened no driving event.");
         return Ledger.Driving!.Value;

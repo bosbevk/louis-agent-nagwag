@@ -161,7 +161,7 @@ public sealed class SecondSightingTests
         if (state is not Interaction)
             return;
 
-        var close = new Sighting(_rig.Clock.GetUtcNow(), [DevicePart.Radar]);
+        var close = new Sighting(_rig.Clock.GetUtcNow(), [DevicePart.Radar], Visit: 1);
         _rig.Queue.Write(new ControlInput.Sensed(PresenceChange.InZone, _rig.States.Ticket, close));
         await _rig.UntilAsync(Interaction);
     }

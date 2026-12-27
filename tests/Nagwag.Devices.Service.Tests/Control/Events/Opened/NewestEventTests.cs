@@ -95,7 +95,7 @@ public sealed class NewestEventTests
     {
         var older = _drive.Wake();
         LoseIt();
-        var newest = _drive.Wake(new Sighting(AMinuteLater, [DevicePart.HeatSensor]));
+        var newest = _drive.Wake(new Sighting(AMinuteLater, [DevicePart.HeatSensor], Visit: 2));
         var whenOpened = _drive.Newest;
         LoseIt();
         _drive.Feed(StateInput.ClearPeriodEnded());

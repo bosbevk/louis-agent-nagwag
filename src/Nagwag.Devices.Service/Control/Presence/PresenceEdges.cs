@@ -28,6 +28,9 @@ public sealed class PresenceEdges(ControllerOptions options)
     private readonly Edge _zone = new(PresenceChange.InZone, PresenceChange.Left, newVisitAfter: null);
     private long _generation;
 
+    /// <summary>The number of the visit, which goes up with each new one and never with a change of state.</summary>
+    public long Visit => _presence.Visits;
+
     /// <summary>
     /// The changes this reading makes, its untrusted halves already left out, taken in the state this ticket names, at
     /// this time.
@@ -98,12 +101,20 @@ public sealed class PresenceEdges(ControllerOptions options)
     {
         private DateTimeOffset _lastSeen;
         private DateTimeOffset _lastSaid;
+        private DateTimeOffset _quietSince;
+        private DateTimeOffset _readAt;
         private DateTimeOffset _missingSince;
         private DateTimeOffset _lastRead;
+        private bool _over = true; // nobody has come yet
         private bool _risen;
         private bool _fallen;
 
-        /// <summary>Forgets what was said, as a new state begins at this time.</summary>
+        /// <summary>How many visits there were, the one now the last of them.</summary>
+        public long Visits { get; private set; }
+
+        /// <summary>
+        /// Forgets what was said, as a new state begins at this time. The visit and its own quiet go on.
+        /// </summary>
         public void Rearm(DateTimeOffset since)
         {
             _missingSince = since;
@@ -117,25 +128,40 @@ public sealed class PresenceEdges(ControllerOptions options)
         {
             var gap = now - _lastRead;
             _lastRead = now;
+            var unread = now - _readAt;
+            _readAt = now;
 
             // The clock was set back, so nothing tells how long ago anyone was sighted or said: the next sighting is a
-            // new visit. The quiet so far keeps its length: it moves back with the clock.
+            // new visit. The quiet so far keeps its length: it moves back with the clock. The visit's own times are
+            // held against the last reading, whatever the state, since a new state's start, taken after the clock was
+            // set back, would hide it.
             if (gap < TimeSpan.Zero)
+                _missingSince += gap;
+            if (unread < TimeSpan.Zero)
             {
                 _lastSeen = default;
                 _lastSaid = default;
-                _missingSince += gap;
+                _quietSince += unread;
             }
+
+            // The visit is over after a window in which every reading counted and showed nobody, through a change of
+            // state too: unknown and a stretch no reading covered are not quiet.
+            if (evidence != Evidence.NotSeen || unread > longestGap)
+                _quietSince = now;
+            else if (now - _quietSince >= window)
+                _over = true;
 
             // A sighting counts at once, however late its reading came.
             if (evidence == Evidence.Seen)
             {
                 if (IsNewVisit(now, window))
                 {
+                    Visits++;
                     _risen = false;
                     _fallen = false;
                 }
 
+                _over = false;
                 _lastSeen = now;
                 _missingSince = now;
                 if (!_risen)
@@ -151,17 +177,21 @@ public sealed class PresenceEdges(ControllerOptions options)
                 return null;
             }
 
-            return now - _missingSince >= window ? Said(ref _fallen, falls) : null;
+            if (now - _missingSince < window)
+                return null;
+
+            _over = true;
+            return Said(ref _fallen, falls);
         }
 
         /// <summary>
-        /// Whether a sighting now begins a new visit: the last one was said to have fallen, or time ended it.
+        /// Whether a sighting now begins a new visit: the last one is over, or time ended it.
         /// </summary>
         private bool IsNewVisit(DateTimeOffset now, TimeSpan window)
         {
             if (newVisitAfter is not { } longest)
                 return false;
-            if (_fallen)
+            if (_over)
                 return true;
 
             // A stretch that couldn't be read never says gone, but it may not hide who comes after it. So time counts

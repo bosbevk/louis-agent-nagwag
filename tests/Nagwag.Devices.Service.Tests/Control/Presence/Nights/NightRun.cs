@@ -62,8 +62,9 @@ internal sealed class NightRun : IDisposable
         var ticket = _states.Ticket;
         var before = NewestId();
         var takenAt = _clock.GetUtcNow();
-        var sighting = Sighting.SightingOf(reading.Kept, takenAt);
-        foreach (var change in _edges.Observe(ticket, takenAt, reading.Kept))
+        var changes = _edges.Observe(ticket, takenAt, reading.Kept);
+        var sighting = Sighting.SightingOf(reading.Kept, takenAt, _edges.Visit);
+        foreach (var change in changes)
         {
             // As in the controller, a change counts only in the state its reading was taken in.
             if (ticket.Generation == _states.Ticket.Generation)

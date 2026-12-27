@@ -70,7 +70,7 @@ public sealed class KeptStateTests
         var newest = drive.Newest;
 
         // A sighting comes with it here, so a ledger that would open an event has all it needs to.
-        var sighting = new Sighting(ControllerRig.NineAtNight, [DevicePart.Radar]);
+        var sighting = new Sighting(ControllerRig.NineAtNight, [DevicePart.Radar], Visit: 2);
         var answered = drive.Ledger.Follow(input, kept, sighting);
 
         Assert.Multiple(() =>

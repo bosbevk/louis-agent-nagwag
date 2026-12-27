@@ -211,7 +211,7 @@ public sealed class WalksOnThePageTests
         var before = await _page.ReadEventAsync();
         var lines = _rig.LedgerLogger.Lines.Count;
 
-        var late = new Sighting(_rig.Clock.GetUtcNow(), [DevicePart.HeatSensor]);
+        var late = new Sighting(_rig.Clock.GetUtcNow(), [DevicePart.HeatSensor], Visit: 2);
         _rig.Queue.Write(new ControlInput.Sensed(PresenceChange.Sensed, over, late));
         await ControllerRig.UntilAsync(() => _rig.Logger.Lines.Any(line => line.Text.Contains(Dropped)) ||
             _rig.States.Current == Detection, "The controller's word on the late reading");
