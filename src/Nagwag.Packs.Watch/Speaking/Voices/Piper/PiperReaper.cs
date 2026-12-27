@@ -1,3 +1,5 @@
+using System.ComponentModel;
+
 namespace Nagwag.Packs.Watch.Speaking.Voices.Piper;
 
 /// <summary>Ends a Piper and sees it gone, or keeps one that won't go, so no other is started beside it.</summary>
@@ -15,7 +17,16 @@ internal sealed class PiperReaper(TimeSpan reapBound, TimeProvider clock) : IDis
         {
             lock (_gate)
             {
-                if (_kept is not { HasExited: true }) return _kept is not null;
+                if (_kept is null) return false;
+                try
+                {
+                    if (!_kept.HasExited) return true;
+                }
+                catch (Exception ex) when (ex is InvalidOperationException or Win32Exception or NotSupportedException)
+                {
+                    // The system couldn't confirm its exit, so another Piper must wait.
+                    return true;
+                }
 
                 _kept.Dispose();
                 _kept = null;

@@ -53,6 +53,9 @@ internal sealed class FakePiper : IPiperChild
     /// <summary>What waiting for its end throws, or none.</summary>
     public Exception? WaitFailure { get; init; }
 
+    /// <summary>What asking whether it has ended throws, or none.</summary>
+    public Exception? ExitCheckFailure { get; set; }
+
     /// <summary>Done once it was ended from outside.</summary>
     public Task Killed => _killed.Task;
 
@@ -69,7 +72,7 @@ internal sealed class FakePiper : IPiperChild
     public Stream Errors { get; } = new MemoryStream("It can't say: a marked sentence"u8.ToArray());
 
     /// <inheritdoc />
-    public bool HasExited => _exited.Task.IsCompleted;
+    public bool HasExited => ExitCheckFailure is { } failure ? throw failure : _exited.Task.IsCompleted;
 
     /// <summary>How it ended. Asking too soon is a mistake, as it is with a real program.</summary>
     public int ExitCode => HasExited ? _exitCode : throw new InvalidOperationException();
