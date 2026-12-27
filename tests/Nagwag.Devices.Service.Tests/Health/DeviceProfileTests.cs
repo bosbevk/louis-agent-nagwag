@@ -47,6 +47,29 @@ public class DeviceProfileTests
     public void TheCamera_DoesNotMonitorIt(DevicePart part) =>
         Assert.That(DeviceProfile.Camera.PolicyOf(part), Is.EqualTo(PartPolicy.NotMonitored));
 
+    /// <summary>
+    /// The camera without motors differs from the moving one in its head alone, which is optional there, so its
+    /// camera answers for the module by itself.
+    /// </summary>
+    [Test]
+    public void TheFixedCamera_DiffersInItsHeadAlone()
+    {
+        var differing = Enum.GetValues<DevicePart>()
+            .Where(part => DeviceProfile.FixedCamera.PolicyOf(part) != DeviceProfile.Camera.PolicyOf(part));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(differing, Is.EqualTo(new[] { DevicePart.HeadPosition }));
+            Assert.That(DeviceProfile.FixedCamera.PolicyOf(DevicePart.HeadPosition), Is.EqualTo(PartPolicy.Optional));
+            Assert.That(DeviceProfile.FixedCamera.Capabilities.Single().AnyOf,
+                Is.EqualTo(DeviceProfile.Camera.Capabilities.Single().AnyOf));
+            Assert.That((DeviceProfile.Camera.Turns, DeviceProfile.FixedCamera.Turns), Is.EqualTo((true, false)));
+            Assert.That(DeviceProfile.Camera.CameraParts,
+                Is.EqualTo(new[] { DevicePart.CameraModule, DevicePart.HeadPosition }));
+            Assert.That(DeviceProfile.FixedCamera.CameraParts, Is.EqualTo(new[] { DevicePart.CameraModule }));
+        });
+    }
+
     /// <summary>Presence is the camera's one capability: the radar or the heat sensor.</summary>
     [Test]
     public void TheCamerasPresence_IsTheRadarOrTheHeatSensor()

@@ -58,7 +58,7 @@ An Eye may also be fitted with no motors at all, and `PretendCamera.WithoutMotor
 one. Its reach is home alone, 0 on both axes, so its `Reach.IsFixed` is true. It answers for its camera module and for no
 head, and a test that sets its head's health is refused, as for any part it doesn't have. It refuses every aim, home too,
 with a `NotSupportedException`, and goes on facing home. It takes pictures and judges the scene's light just as the
-other one does. The device service still makes only the camera that turns.
+other one does. The device service makes this one when `Composition:Head` is `None`, and the camera that turns otherwise.
 
 ### 3. A caller that has already given up
 

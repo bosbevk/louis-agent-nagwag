@@ -636,6 +636,13 @@ MCP: refused while the camera watches, and let in once a real sensor's sighting 
 `Hosting/Logging/`, `FullLogTests` holds that a full log drops lines whatever the settings say, that a setting can
 make its queue shorter but never longer, and that the log's form and time are still settings.
 
+Its `Hosting/WithoutMotors/` tests are about an Eye without motors. `HeadSettingTests` holds its setting: the Eye turns
+unless `Composition:Head` is `None`, and a blank or unknown word, the real camera beside `None`, or a camera that turns
+after all is refused. `FixedEyeTests` runs the whole pretend Eye through minutes of a clock the test moves, and holds
+that it is ready, wakes, rests and goes to Fault as any other, while its camera is never asked to aim, by the Eye itself
+or by a caller. `FixedEye` is what it runs on. It waits for each check and each reading to end before it moves the clock,
+and it fails at once when the Eye tries to turn.
+
 The start and the stop have tests of their own, and some of them take the durable write's fake,
 `Nagwag.Storage.Testing`, for the lights' history. In `Hosting/Qualification/` they hold that each driver proves itself
 within a deadline before the gate opens, and in `Hosting/Stopping/` that the stop darkens the lights first, then ends

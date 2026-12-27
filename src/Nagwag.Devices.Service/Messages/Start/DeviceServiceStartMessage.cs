@@ -102,6 +102,24 @@ public enum DeviceServiceStartMessage
     PresenceSettingBlank,
 
     [Description("""
+        The setting Composition:Head is there but blank, so it doesn't say what head the camera sits on and the device
+        service did not start. Give Pretend or None, or leave the setting out for Pretend.
+        """)]
+    HeadSettingBlank,
+
+    [Description("""
+        Composition:Camera is Real and Composition:Head is None, and the real camera can't run without a head yet, so
+        the device service did not start. Set Composition:Head to Pretend, or Composition:Camera to Pretend.
+        """)]
+    RealCameraWithoutAHead,
+
+    [Description("""
+        The device was put together without motors, as Composition:Head at None asks, but its camera can turn, so the
+        device service did not start. Give it a camera without motors, or set Composition:Head to Pretend.
+        """)]
+    TurningCameraWithoutAHead,
+
+    [Description("""
         The setting CameraStill:Mounting is there but blank, so it does not say how the camera sits and the device
         service did not start. Give Upright or UpsideDown, or leave the setting out for Upright.
         """)]

@@ -6,6 +6,7 @@ using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Motors;
 using Nagwag.Devices.Drivers.Presence;
 using Nagwag.Devices.Emulators.Camera;
+using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Hosting;
 
 namespace Nagwag.Devices.Service.Tests.Hosting.Fitting;
@@ -38,7 +39,7 @@ public class FittedMotorTests
     [Test]
     public void TheRealCameraAndSensors_HaveNoMotor()
     {
-        var parts = new FittedParts();
+        var parts = new FittedParts(DeviceProfile.Camera);
 
         // Only the drivers' types are asked here, so neither is ever made.
         parts.FitCamera<CameraDriver>(_ => throw new UnreachableException());

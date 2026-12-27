@@ -25,12 +25,15 @@ internal static class CompleteCamera
     private const string AreaArgument = "--Device:Area=front-yard";
 
     /// <summary>
-    /// The pretend drivers and the bench's picture switch off, named on every test's command line, which outranks the
-    /// environment, so a setting a shell on the bench left behind never puts a test's device on the board's own camera,
-    /// pins or port, nor lets a picture in where a test expects it refused.
+    /// The pretend drivers, the pretend head and the bench's picture switch off, named on every test's command line,
+    /// which outranks the environment, so a setting a shell on the bench left behind never puts a test's device on the
+    /// board's own camera, pins or port, takes its head away, or lets a picture in where a test expects it refused.
     /// </summary>
     private static readonly string[] PretendArguments =
-        ["--Composition:Camera=Pretend", "--Composition:Presence=Pretend", "--Bench:PicturesInWatching=False"];
+    [
+        "--Composition:Camera=Pretend", "--Composition:Presence=Pretend", "--Composition:Head=Pretend",
+        "--Bench:PicturesInWatching=False"
+    ];
 
     /// <summary>
     /// A builder for the camera's profile, with these arguments, given this camera and the other parts.

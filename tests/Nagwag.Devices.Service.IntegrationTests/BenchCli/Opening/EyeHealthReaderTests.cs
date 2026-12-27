@@ -57,8 +57,13 @@ public class EyeHealthReaderTests
     private const string EveryPartPretend =
         $"Pretend on this Eye: {EveryPart}. An order to one of those does nothing real. The Eye is in watching.";
 
-    /// <summary>The settings that choose a part's driver, as a terminal may hold them after a bench run.</summary>
-    private static readonly string[] DriverVariables = ["Composition__Camera", "Composition__Presence"];
+    /// <summary>The settings that choose a part's driver or the head, as a terminal may hold them.</summary>
+    private static readonly Dictionary<string, string> DriverVariables = new()
+    {
+        ["Composition__Camera"] = "Real",
+        ["Composition__Presence"] = "Real",
+        ["Composition__Head"] = "None"
+    };
 
     /// <summary>
     /// Of the plain pretend Eye the line is, word for word, the one the how-to tells a person to expect: every part
@@ -86,16 +91,17 @@ public class EyeHealthReaderTests
     }
 
     /// <summary>
-    /// The Eye the tests start is pretend and says so, even from a terminal that still chooses the real drivers.
+    /// The Eye the tests start is pretend and says so, its head too, even from a terminal that still chooses the real
+    /// drivers and no head.
     /// </summary>
     [Test]
     public async Task TheTestsEye_IsPretend_WhateverTheTerminalHolds()
     {
-        var before = DriverVariables.ToDictionary(name => name, Environment.GetEnvironmentVariable);
+        var before = DriverVariables.Keys.ToDictionary(name => name, Environment.GetEnvironmentVariable);
         try
         {
-            foreach (var name in DriverVariables)
-                Environment.SetEnvironmentVariable(name, "Real");
+            foreach (var (name, word) in DriverVariables)
+                Environment.SetEnvironmentVariable(name, word);
             await using var eye = await PretendEye.StartAsync();
 
             Assert.That(await ReadLineAsync(CommittedAddress()), Is.EqualTo(EveryPartPretend));

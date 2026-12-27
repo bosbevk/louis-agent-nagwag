@@ -41,6 +41,7 @@ public sealed class PretendEye : IAsyncDisposable
         "--Controller:SweepDwell=01:00:00",
         "--Composition:Camera=Pretend",
         "--Composition:Presence=Pretend",
+        "--Composition:Head=Pretend",
         "--Bench:PicturesInWatching=False",
         // Only what is wrong with it is worth a line among those of whoever holds it, and a start that failed is told
         // in plain words below, not in the host's own.

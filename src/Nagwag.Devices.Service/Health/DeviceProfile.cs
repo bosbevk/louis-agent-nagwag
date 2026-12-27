@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using LouisAgent.Abstractions.Messages;
 using LouisAgent.Choices;
+using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.Presence;
@@ -41,12 +42,27 @@ public sealed class DeviceProfile
     /// the radar or the heat sensor, the thermal sensor and the infrared lights welcome, and the parts no driver
     /// answers for yet named.
     /// </summary>
-    public static DeviceProfile Camera { get; } = new(
+    public static DeviceProfile Camera { get; } = CameraWith(head: PartPolicy.Required);
+
+    /// <summary>The same camera without motors, whose head is optional, so having none is no fault.</summary>
+    public static DeviceProfile FixedCamera { get; } = CameraWith(head: PartPolicy.Optional);
+
+    /// <summary>What the device needs that any one of several parts gives.</summary>
+    public IReadOnlyList<CapabilityRule> Capabilities { get; }
+
+    /// <summary>Whether this kind of device turns its camera: one that needs its head's position does.</summary>
+    public bool Turns => PolicyOf(DevicePart.HeadPosition) == PartPolicy.Required;
+
+    /// <summary>The parts this kind of device's camera answers for: its module, and its head when it turns.</summary>
+    public IReadOnlyList<DevicePart> CameraParts => Turns ? ICamera.Parts : ICamera.FixedParts;
+
+    /// <summary>The camera of Rev L with this policy for its head, every other part as both kinds have it.</summary>
+    private static DeviceProfile CameraWith(PartPolicy head) => new(
         new Dictionary<DevicePart, PartPolicy>
         {
             [DevicePart.CameraModule] = PartPolicy.Required,
             [DevicePart.FrameStore] = PartPolicy.Required,
-            [DevicePart.HeadPosition] = PartPolicy.Required,
+            [DevicePart.HeadPosition] = head,
             [DevicePart.ServoSupply] = PartPolicy.NotMonitored,
             [DevicePart.CoreSupply] = PartPolicy.NotMonitored,
             [DevicePart.Radar] = PartPolicy.Optional,
@@ -58,9 +74,6 @@ public sealed class DeviceProfile
             [DevicePart.Speaker] = PartPolicy.Required,
             [DevicePart.BoardLink] = PartPolicy.NotMonitored
         }, [new CapabilityRule(IPresenceSensor.Parts)]);
-
-    /// <summary>What the device needs that any one of several parts gives.</summary>
-    public IReadOnlyList<CapabilityRule> Capabilities { get; }
 
     /// <summary>What the profile says of this part.</summary>
     public PartPolicy PolicyOf(DevicePart part) => _policies[part];

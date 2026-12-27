@@ -77,6 +77,8 @@
         "members": [
           "+Camera: DriverSource, Pretend by default",
           "+Presence: DriverSource, Pretend by default",
+          "+Head: HeadSource, Pretend, or None",
+          "+ToProfile(): the kind of device",
           "+From(configuration): a word or key it",
           "  doesn't know is refused, naming the key"
         ]
