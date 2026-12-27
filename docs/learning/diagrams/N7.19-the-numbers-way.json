@@ -1,0 +1,22 @@
+{
+  "kind": "sequence",
+  "title": "The number's way to the model",
+  "caption": "Here the chip gives nothing this once, so the last number stands, with both of the Eye's times on it.",
+  "sequence": {
+    "participants": [
+      { "id": "C", "icon": "chip", "tone": "amber", "label": "The chip, by the kernel's file" },
+      { "id": "E", "icon": "server", "tone": "green", "label": "The Eye" },
+      { "id": "T", "icon": "message", "tone": "green", "label": "The chat's tool" },
+      { "id": "M", "icon": "cloud", "tone": "red", "label": "The model" }
+    ],
+    "steps": [
+      { "step": "message", "from": "M", "to": "T", "text": "how warm is the Eye?" },
+      { "step": "message", "from": "T", "to": "E", "text": "reads the health (5 s at most)" },
+      { "step": "message", "from": "E", "to": "C", "text": "asks, holding nothing (2 s at most)" },
+      { "step": "reply", "from": "C", "to": "E", "text": "no number this time" },
+      { "step": "message", "from": "E", "to": "E", "text": "the last one stands (up to 32 s old)" },
+      { "step": "reply", "from": "E", "to": "T", "text": "58.532, read 18:00:01, answered 18:00:07" },
+      { "step": "reply", "from": "T", "to": "M", "text": "58 °C, read 6 s ago, not judged" }
+    ]
+  }
+}
