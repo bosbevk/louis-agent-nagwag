@@ -55,6 +55,26 @@ internal static class RandomNight
     }
 
     /// <summary>
+    /// Every reading, half a second apart, of an hour in which only the motion sensor works and nothing goes wrong.
+    /// Most movements are short, and the next comes within a minute or after some minutes.
+    /// </summary>
+    public static IReadOnlyList<NightReading> ReadingsWithMotionAloneOf(int number)
+    {
+        var random = new Random(number);
+        const int length = 7200;
+
+        // Now and then somebody goes on moving for up to five minutes.
+        var passes = Stretches(random, length, longestStay: 10, longestGap: 120, farGap: 600);
+        var lingers = Stretches(random, length, longestStay: 600, longestGap: 1800, farGap: 6000);
+        return
+        [
+            .. passes.Zip(lingers, (isPassing, isLingering) => new NightReading(
+                new PresenceReply(null, new HeatReading(isPassing || isLingering), [], [], []),
+                HasFailed: false, TimeSpan.Zero))
+        ];
+    }
+
+    /// <summary>
     /// Every reading, half a second apart, of ten minutes of visitors: two in three stand at the door for a while and
     /// step back from it, and most are followed within twelve seconds. One night in three the camera can fail.
     /// </summary>

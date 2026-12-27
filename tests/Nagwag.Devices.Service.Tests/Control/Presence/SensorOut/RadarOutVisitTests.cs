@@ -128,6 +128,25 @@ public sealed class RadarOutVisitTests
     }
 
     /// <summary>
+    /// Somebody wakes the camera and moves once more 110 seconds later. Whoever comes 125 seconds after the wake is an
+    /// event of their own all the same, and the first still drives.
+    /// </summary>
+    [Test]
+    public async Task SomebodyTwoMinutesAfterTheEvent_IsAnEvent_ThoughSomebodyMovedInBetween()
+    {
+        await _eye.BreakAsync(DevicePart.Radar);
+        await _eye.Rig.StartWatchingAsync();
+
+        await _eye.StayAsync(OneReading);
+        await _eye.QuietAsync(TimeSpan.FromSeconds(110) - OneReading);
+        await _eye.StayAsync(OneReading);
+        await _eye.QuietAsync(TimeSpan.FromSeconds(15) - OneReading);
+        await _eye.StayAsync(OneReading);
+
+        AssertOpened(2, drives: 0);
+    }
+
+    /// <summary>
     /// After three visits the health page says the camera is ready with its radar unavailable, and that the newest
     /// event is the third, which doesn't drive it.
     /// </summary>

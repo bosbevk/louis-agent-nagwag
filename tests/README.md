@@ -415,7 +415,8 @@ broken too; and with the radar broken, when nobody is ever said to be gone, by t
 minute is said every second minute. A clock set back or forward then hides nobody, and neither does a window set to five
 minutes. `VisitNumberTests`, beside it, holds the number each visit gets: up with somebody new, and never with a change
 of state, a stretch nobody read or a quiet nothing can prove, and carried by the very sighting the sampler queues. With
-the radar broken, five minutes of movements nine seconds apart are one visit, and ten seconds apart three.
+the radar broken, five minutes of movements nine seconds apart are one visit, and ten seconds apart three; and a visit's
+time counts from when it was last written down, so a repeat in Detection puts nobody off, and one in Fault does.
 `SecondSightingTests`, beside it, holds through the controller that someone felt a second time, three minutes on, in
 Detection, Verification, Tracking, Interaction or Alert is said on the log and opens an event that waits, with the state
 and the driving event as they were, that somebody who passes twice a minute apart in Verification or Alert is on the log
@@ -431,8 +432,9 @@ event more, never two.
 `Control/Presence/SensorOut/` plays people who come and go through the whole controller while a sensor is broken, over
 `SensorOutDrive`, whose clock waits for each call still at work. `RadarOutVisitTests` holds that with the radar out
 whoever passes three minutes after the last is an event of their own, wherever the camera stood when the radar broke;
-that one person who stays is one event, and one who moves every fifty seconds is an event about every two minutes; and
-that the health page then says ready, the radar unavailable, and tells of the third event of three, which doesn't drive.
+that one person who stays is one event, and one who moves every fifty seconds is an event about every two minutes; that
+whoever comes 125 seconds after the wake has an event of their own though somebody moved 15 seconds before; and that the
+health page then says ready, the radar unavailable, and tells of the third event of three, which doesn't drive.
 `FreshLookTests` holds with the radar out that whoever is sighted after the camera began to look afresh is a new visit,
 however soon they come: after a short fault, after the board took back an event it had accepted, and after one cause of
 the alert ended; that somebody who stays is then one event more; and that "not confirmed" of an event never accepted
@@ -449,12 +451,14 @@ quiet seconds has an event at once, a clock set back among them or not; in Fault
 more after the last event, with the radar out too; and whoever stays in view has no second one in the same state.
 `NightsWithABoardTests`, beside it, plays four hundred nights with a board that answers every event, half of them of
 visitors at the door, and holds that an event opens at every reading where a camera that notes people only in Watching
-and Recovery opens one. `SamplingFailureTests`,
-over `FailingPresence`, holds that failing readings wake nothing, end no visit before a whole window after they come
-back, and leave the controller running; a streak is logged once, cleaned, as it starts and once as it ends, and three
-in a row report presence sampling failing until a reading clears it. A read that faults one sensor counts as one of
-those: three of them report sampling failing with one warning, two and then an error naming no part do too, and one
-and then such an error warns at that second sample. One alone, or one after every five good reads, says nothing of
+and Recovery opens one. `WatchingAndFaultTests`, in `MotionAlone/` beneath them, holds over two hundred made-up hours
+with the motion sensor alone and no faults that a camera that watches and one that stays in Fault open their events at
+the same readings, with a board and without, and that an hour of movements ten seconds apart is thirty events.
+`SamplingFailureTests`, over `FailingPresence`, holds that failing readings wake nothing, end no visit before a whole
+window after they come back, and leave the controller running; a streak is logged once, cleaned, as it starts and once
+as it ends, and three in a row report presence sampling failing until a reading clears it. A read that faults one sensor
+counts as one of those: three of them report sampling failing with one warning, two and then an error naming no part do
+too, and one and then such an error warns at that second sample. One alone, or one after every five good reads, says nothing of
 sampling, nor does one late read alone, and a second streak is warned again. `OverdueSampleTests`, beside it, holds
 that a read that hangs counts too: sampling is listed with one warning, stays listed after a good health check, and
 clears with the next reading in time.

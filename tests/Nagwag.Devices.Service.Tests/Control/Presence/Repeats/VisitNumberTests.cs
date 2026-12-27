@@ -160,11 +160,50 @@ public sealed class VisitNumberTests
     }
 
     /// <summary>
-    /// With the radar out, a new state fifty seconds after the first movement says the next one again, and the two
-    /// minutes count from there: the movement at two minutes is still the same visit, and the one at three is new.
+    /// With the radar out, somebody wakes the camera at ten seconds and is said again in Detection at two minutes,
+    /// which writes nothing down. So whoever comes 125 seconds after the wake is a new visit.
     /// </summary>
     [Test]
-    public void WithTheRadarOut_TheTwoMinutesCountFromWhenSomebodyWasLastSaid()
+    public void WithTheRadarOut_ARepeatThatIsNotWrittenDown_DoesNotPutTheNextVisitOff()
+    {
+        var woken = VisitAt(First, 10, Motion(felt: true));
+        var busy = NewState(3, OperatingState.Detection, 10);
+        Readings(_edges, busy, 10.5, 119.5, Motion(felt: false));
+        var again = VisitAt(busy, 120, Motion(felt: true));
+        Readings(_edges, busy, 120.5, 134.5, Motion(felt: false));
+        var next = VisitAt(busy, 135, Motion(felt: true));
+
+        Assert.That(new[] { woken, again, next }, Is.EqualTo(new long[] { 1, 1, 2 }));
+    }
+
+    /// <summary>
+    /// With the radar out, somebody who woke the camera is written down once more in Fault, a minute later, and the two
+    /// minutes count from there: the movement at 130 seconds is still the same visit, and the one at 181 is new.
+    /// </summary>
+    [Test]
+    public void WithTheRadarOut_ARepeatWrittenDownInFault_StartsTheTwoMinutesAgain()
+    {
+        var fault = NewState(3, OperatingState.Fault, 50);
+        var visits = new List<long> { VisitAt(First, 0.5, Motion(felt: true)) };
+        Readings(_edges, First, 1, 50, Motion(felt: false));
+        for (var seconds = 50.5; seconds <= 181; seconds += 0.5)
+        {
+            var isMovement = seconds is 60.5 or 130 or 181;
+            var visit = VisitAt(fault, seconds, Motion(isMovement));
+            if (isMovement)
+                visits.Add(visit);
+        }
+
+        Assert.That(visits, Is.EqualTo(new long[] { 1, 1, 1, 2 }));
+    }
+
+    /// <summary>
+    /// With the radar out and a movement every minute, a new state fifty seconds after the first says the next one
+    /// again, and the two minutes still count from the first, which was written down: the movement at two minutes is
+    /// new.
+    /// </summary>
+    [Test]
+    public void WithTheRadarOut_TheTwoMinutesCountFromWhenSomebodyWasLastWrittenDown()
     {
         var next = NewState(3, OperatingState.Detection, 50);
         var visits = new List<long>();
@@ -176,7 +215,7 @@ public sealed class VisitNumberTests
                 visits.Add(visit);
         }
 
-        Assert.That(visits, Is.EqualTo(new long[] { 1, 1, 1, 2 }));
+        Assert.That(visits, Is.EqualTo(new long[] { 1, 1, 2, 2 }));
     }
 
     /// <summary>
