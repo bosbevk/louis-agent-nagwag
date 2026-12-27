@@ -16,7 +16,7 @@ var M = new Dictionary<string, Mesh>();
 Mesh Get(string n) { lock (M) { if (!M.TryGetValue(n, out var m)) { m = Mesh.Load(exports.PathOf(n), n); M[n] = m; } return m; } }
 
 // every result carries the source's hash, so a result can always be matched to the model it came from; each run keeps the source it read, under runs/, by its hash
-Console.WriteLine($"## source pipe.scad sha256 {exports.PipeHash}, the ball's sources {exports.BallHash}, the version {(exports.NoInsert ? "WITHOUT" : "with")} brass inserts; checker {ExportSet.Short(typeof(Mesh).Assembly.Location)}; run {DateTime.UtcNow:yyyy-MM-dd HH:mm:ss}Z; jobs {string.Join(" ", args.Skip(2))}");
+Console.WriteLine($"## source pipe.scad sha256 {exports.PipeHash}, the ball's sources {exports.BallHash}, the version {(exports.NoInsert ? "WITHOUT" : "with")} brass inserts; checker {ExportSet.Short(typeof(Mesh).Assembly.Location)}; run {DateTime.UtcNow:yyyy-MM-dd HH:mm:ss}Z; jobs {string.Join(" ", args.Skip(2).Select(j => j.StartsWith("files:") ? "files:" + Path.GetFileName(j.TrimEnd('/')) : j))}");   // the folder's name alone: a kept run holds no path of a person's computer
 { var rd = Path.GetFullPath(Path.Combine(dir, "..", "runs")); Directory.CreateDirectory(rd); var kp = Path.Combine(rd, exports.PipeHash[..16] + ".scad"); if (!File.Exists(kp)) File.Copy(exports.Source, kp); }
 foreach (var s in swaps) Console.WriteLine($"## A TEST OF THE CHECKER, NOT OF THE PARTS: this run reads {s.Split('=')[1]} in the place of {s.Split('=')[0]}");
 string[] SOFT = { "felt", "mic_seals", "pad_felt", "gland" };    // felt, foam and the TPU gland (N14 d): a squeeze is how they work, never a fault
@@ -364,7 +364,8 @@ if (filesJob != null)
     foreach (var (n, lo, hi) in new[] { ("camera_board", new Vector3(-12.5f, -14.4f, 2.4f), new Vector3(12.5f, 9.462f, 3.5f)), ("camera_block", new Vector3(-5.4f, -5.4f, 3.5f), new Vector3(5.4f, 5.4f, 8.36f)), ("camera_plug", new Vector3(-9.8f, 3.75f, -0.4f), new Vector3(9.8f, 9.45f, 2.35f)) })
     { lock (M) M[n] = PrintFiles.Box(n, lo, hi); place[n] = seat; }
     var holders = new[] { "ballcam_carrier", "ballcam_cover", "ballair_holder" }; var inBall = BALL.Concat(holders).Concat(new[] { "camera_board", "camera_block", "camera_plug" }).ToArray();
-    bool Redrawn(string a, string b) => a == "ball4" && (b is "ballcam_carrier" or "ballcam_cover" || b.StartsWith("camera_")) || a == "ball18" && b == "ballair_holder";
+    bool Redrawn(string a, string b) => a == "ball4" && (b is "ballcam_carrier" or "ballcam_cover" || b.StartsWith("camera_")) || a == "ball18" && b == "ballair_holder"
+        || a == "ball12" && b == "ball17";     // the blank closes the thermal sensor's hole until the sensor comes, so the two are never in the ball together
     var near = new List<(string A, string B)>(); var prints = PRINTED.Concat(BALL_PRINTED).ToHashSet();
     foreach (var set in new[] { FIXED.Concat(PAN).ToArray(), inBall }) for (int i = 0; i < set.Length; i++) for (int j = i + 1; j < set.Length; j++)
         if ((prints.Contains(set[i]) || prints.Contains(set[j])) && !Redrawn(set[i], set[j]) && !Redrawn(set[j], set[i]) && BoxesNear(set[i], place.GetValueOrDefault(set[i], I), set[j], place.GetValueOrDefault(set[j], I), 1)) near.Add((set[i], set[j]));

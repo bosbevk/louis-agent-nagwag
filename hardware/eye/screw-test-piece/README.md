@@ -67,7 +67,7 @@ its own profile's 105; we keep the profile's. Air the room and don't sit beside 
 piece cool with the door shut, then peel the brim off. Don't drill or file the holes.
 
 Sliced with these settings and the brim, the piece weighs 4.68 g and takes 19 min 32 s, and the strip 0.72 g and 3 min
-20 s.
+20 s. Together on one plate they weigh 5.33 g and take 22 min 28 s.
 
 ## What you need
 
@@ -183,7 +183,7 @@ https://forum.bambulab.com/t/how-to-design-screw-holes-for-3d-printing/217352 , 
 and DIN 84's table, https://fasten.it/Norms/Norm/DIN_84 , for the screws' heads. No source was found for a machine screw
 in printed ASA, for how often one can go in and out, or for how much a screw's length may be out. The 0.1 mm steps, the
 0.24 mm, the three and ten times and the eighth of a turn are ours. The real holes were read from the housing's exported
-pieces, draft 0.15.
+pieces, draft 0.15, the camera carrier's after its file was put right.
 
 ---
 [Docs index](../../../docs/README.md) · Related: [the housing](../housing.md), [mechanical parts](../parts.md), [the bench runs](../bench/README.md)

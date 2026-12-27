@@ -105,6 +105,16 @@ one line of a 0.4 mm nozzle. In the ball, the front half's three closing posts s
 them joined nothing and would have been printed in the air, and the camera carrier's two ears stood 0.34 mm clear of
 its body. The posts now run up to the wall, and the ears reach back into the body.
 
+The review of draft 0.15 then found that the camera carrier's print file held two carriers. The name `cam_carrier` was
+answered twice, by the carrier in use and by draft 0.2's, which `eye-draft.scad` still drew, and OpenSCAD joined them. The
+old one brought a block for an air sensor that ran 2.59 mm into the thermal board, and it closed the far ends of the
+cover's two screw holes. Every check had read the carrier as the ball draws it, which was right, so none saw the file.
+Three ways out were weighed. Exporting it under the older name `cam3c` would have changed no source, but it would have left
+the trap for the next export. Renaming the carrier in use would have left the old one answering to the name everyone
+knows. The pick was to take the name away from draft 0.2's carrier and cover, so that only today's answer. The shapes of
+all the other pieces stayed the same, corner for corner. The wrong files are kept in `draft-0.15/` as the checker's
+known-bad case, and must not be printed.
+
 The checker had counted the pipe's pieces but never the ball's, which is why it never named the loose ones. It now
 counts the ball's ten too, and calls any piece that isn't one solid a fault. `draft-0.15/` keeps `pipe.scad`, the
 ball's sources and the seven files that changed. Draft 0.14's shapes of them are in `draft-0.12/` and `draft-0.13/`,

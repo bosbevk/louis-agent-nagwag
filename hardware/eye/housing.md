@@ -150,7 +150,7 @@ Every number on this page is read from the model, `pipe.scad`, from the checker'
 source. Each exported STL in `cut/` has a stamp beside it, a `.src` file holding the SHA-256 of the `pipe.scad` it
 came from, and every one of the 54 exports is stamped from the source here, whose hash starts `740c7021`. The ball's
 exports in `b7/` are stamped the same way, with one hash over the ball's five sources joined together, which starts
-`76cb79ab`.
+`19b704cd`.
 
 The checker, in `tools/checker/`, reads those STLs and writes both hashes and its own at the top of every run. If an
 export is missing, or its stamp doesn't match the source beside it, the checker names it and stops before it checks
@@ -178,6 +178,14 @@ a clean line says that the hole matches the page, and only a printed one shows t
 the boards' screws are written in the checker itself, apart from the drawing, so a mistake in a hole isn't copied into
 what it is checked against.
 
+**The print files themselves are read too.** A source can hold two drawings that answer to one name, and then its export
+holds both. So every print file, the stands' and the bench holders' too, is compared with its piece drawn again alone, by
+calling the piece's own module. The file must be one closed body, of the same size and volume, with no corner more than
+0.005 mm from the other's surface. Then each piece of the pipe and the ball is set in its place among its neighbours, and
+a piece that runs more than 0.02 mm into another is a fault. For the camera's carrier, its cover and the air sensor's
+holder, the files themselves are what is set there. `tools/ex.sh` guards the other end: it refuses to export a name that
+has no drawing or more than one.
+
 It doesn't follow the wall's six screws in their plugs, the screws of the motors' horns, whose holes are still to be
 measured, or the bolts through the ball's metal, which hold no printed thread. The checker's blind spot is still a
 wrong drawing of a bought part: a holder that fits the drawing passes, whatever the real part's size. So the PIR, its
@@ -199,8 +207,12 @@ A servo's screws are often made for plastic, and then these sizes don't apply to
 of the two screws that go through its ears, not the small one that holds the horn: across the outside of its thread,
 its length under the head, and whether its tip is pointed or flat.
 
-**The runs.** `runs/checks-0.15.txt` and `runs/checks-0.15-no-insert.txt` ran on the sources as they stand, one for each
-version. They hold every export's hash, the pieces, the fixed parts against each other, the screws and their holes, the
+**The runs.** `runs/checks-0.15-files.txt` and `runs/checks-0.15-no-insert-files.txt` ran on the files as they stand, one
+for each version, and hold the print files, the pieces, and the screws and their holes. `runs/checks-0.15-files-known-bad.txt`
+reads an earlier file of the camera's carrier, kept in `history/draft-0.15/`, which held two carriers in one, to show that
+the check finds it. `runs/checks-0.15.txt` and `runs/checks-0.15-no-insert.txt` ran just before that file was put right,
+when the ball's sources hashed to `76cb79ab`. No other shape has changed since, and they read the carrier as the ball draws
+it, not from that file, for all but its size and its cover's screws. They hold every export's hash, the pieces, the fixed parts against each other, the screws and their holes, the
 stands, the way each part slides out and the radar's and the PIR's views. `runs/checks-0.15-sweep.txt` has the turning
 sweep of the version with inserts, and `runs/checks-0.15-no-insert-sweep.txt` that of the version without, with the same
 answers. `runs/checks-0.15-known-bad.txt` and `runs/checks-0.15-no-insert-known-bad.txt` counted the solids in draft
@@ -210,7 +222,7 @@ source, `6725b6d4`. The probe's lead, its board and the turning parts haven't ch
 
 Each run names the build of the checker that made it, by the first digits of its dll's SHA-256: `2aae01dd` for draft
 0.10's runs, `9a9f46df` for draft 0.11's and 0.12's, `9c428e48` for the two that end in `holes` on drafts 0.13 and 0.14,
-`cf0a9462` for draft 0.15's, and `acd7b4de` for draft 0.13's other four and for the two named `checks-0.12-holes` and `checks-0.12-no-insert-holes`, which
+`cf0a9462` for draft 0.15's, `0d6f1003` for the three whose names end in `files` or `files-known-bad`, and `acd7b4de` for draft 0.13's other four and for the two named `checks-0.12-holes` and `checks-0.12-no-insert-holes`, which
 read draft 0.12's holes with a newer checker. The source of each build is in `tools/builds/`. The dll's hash holds the
 path of the folder it was built in, so the same source built in another folder or on another machine gives another
 hash; the source, not the hash, is what repeats.
@@ -470,7 +482,7 @@ pieces.
 | Pi standoffs x4 | upright | 2.45 | 4.3, for a male end 6 long | 1.4 | 1.8 |
 | Closing the ball x3 | upright | 2.45 | 4.2 | 1.1 | 1.8 |
 | Camera carrier x2 | upright | 2.45 | 4.7 | 0.8 | 2.5 |
-| Camera cover x2 | upright | 2.45 | COVER_THREAD | goes right through | 2.0 |
+| Camera cover x2 | upright | 2.45 | 3.6 | goes right through | 2.0 |
 | Thermal holder x4 | upright | 2.45 | 3.3 | 1.0 | 2.5 |
 | Air sensor x1 | upright | 2.45 | 4.9 | 0.6 | 2.5 |
 | Cable comb x1 | upright | 2.45 | 4.7 | 0.8 | 2.5 |
@@ -718,10 +730,12 @@ This is the place to look things up. Everything here is in `hardware/eye/`.
 | `ball/` | the ball's OpenSCAD sources, `eye6-draft.scad` and the four files it builds on; `b7/` is exported from it with `part="p6"`, `item` set to the piece's number and `pad=7.4`. Only that part renders from here: the files' other parts import solids from `stl/`, `stl3/`, `stl4/` and `../work/b6/`, which are not beside them, so they are kept to be read, not run |
 | `history/` | [how the housing was drawn](history/README.md), kept as a record; `history/draft-0.15/` holds a copy of this source, the ball's sources and the seven files that changed, `history/draft-0.14/` draft 0.14's source and two pieces, `history/draft-0.13/` draft 0.13's four and the ball's sources, and `history/draft-0.12/` the pieces older than that |
 | `runs/` | the checker's runs, each with the copy of the source it read, named by its hash |
-| `tools/ex.sh` | `all` exports every piece to `cut/` with its stamp, `no-insert` the other version's to `no-insert/`, and `ball` the ball's pieces to `b7/`; it runs OpenSCAD at `C:\Program Files\OpenSCAD`, one export at a time unless `JOBS` says how many |
+| `tools/ex.sh` | `all` exports every piece to `cut/` with its stamp, `no-insert` the other version's to `no-insert/`, and `ball` the ball's pieces to `b7/`; it runs OpenSCAD at `C:\Program Files\OpenSCAD`, one export at a time unless `JOBS` says how many. It refuses a name with no drawing or more than one, and `names` checks them all without exporting |
+| `tools/print-files.txt` | every print file, with the module that draws its piece alone |
+| `tools/alone.sh` | draws each of those pieces alone into a folder outside the repository, for the checker's `files` job |
 | `tools/pic.sh` | renders the plain pictures to `pictures/` |
 | `tools/checker/` | the checker's C# source, its project and `build.sh`; it is not part of the solution, and its route check reads `electronics/order-list.md` beside the folder it checks |
-| `tools/builds/` | the source of each checker build, by the first 16 hex digits of its dll's SHA-256: `2aae01dd0636a0cf`, `9a9f46df38b3a8b2`, `acd7b4dee7e404c7`, `9c428e487b7f84c7` and `cf0a94622c6eacb0`, all built on Louis's Windows machine |
+| `tools/builds/` | the source of each checker build, by the first 16 hex digits of its dll's SHA-256: `2aae01dd0636a0cf`, `9a9f46df38b3a8b2`, `acd7b4dee7e404c7`, `9c428e487b7f84c7`, `cf0a94622c6eacb0` and `0d6f10034054b445`, all built on Louis's Windows machine |
 | `pictures/` | the look pictures and the plain renders |
 | `screw-test-piece/` | test print S10, the small piece that shows whether screws hold in ASA, [with its own source, print files and checks](screw-test-piece/README.md) |
 | `motor-probe-clip/` | the bench clip that holds a temperature probe against each SER0047, [with its own source, print file and checks](motor-probe-clip/README.md) |
@@ -730,7 +744,8 @@ This is the place to look things up. Everything here is in `hardware/eye/`.
 
 The checker runs as `check <the cut folder> <the b7 folder> <jobs>`, where the jobs are any of `manifest`, `solids`,
 `static`, `fasteners`, `holes`, `stands`, `sweep`, `slide`, `rays`, `gears`, `route`, `boxes` and `heat`, or
-`gap:<piece>:<piece>` for the least gap at rest between two pieces, read up to 6 mm. The word `no-insert` among them
+`gap:<piece>:<piece>` for the least gap at rest between two pieces, read up to 6 mm. `files:<folder>` reads the print files against the drawings
+`tools/alone.sh` put in that folder. `use:<file>=<another>` reads another file in one's place, to see a wrong one caught. The word `no-insert` among them
 reads the version without inserts, by its own file names, and `stale-ok` lets a stale export through. It finds
 `pipe.scad`, `ball/`, `no-insert/` and `runs/` beside the folder it reads.
 
