@@ -18,6 +18,9 @@ public sealed class BenchCompositionTests
     /// <summary>Where a model of the person's own takes its key from.</summary>
     private const string OwnKey = "Llm:Profiles:mine:ApiKey";
 
+    /// <summary>Where the settings say the Eye answers.</summary>
+    private const string AddressSetting = "McpServers:Servers:eye:Address";
+
     /// <summary>
     /// The key is looked for where the chosen model takes it from, and that setting is the one named when it is
     /// missing or blank. Another model's key doesn't count.
@@ -64,18 +67,41 @@ public sealed class BenchCompositionTests
             .Build();
         var moved = new ConfigurationBuilder()
             .AddConfiguration(committed)
-            .AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["McpServers:Servers:eye:Address"] = "http://127.0.0.1:6200/mcp"
-            })
+            .AddInMemoryCollection(new Dictionary<string, string?> { [AddressSetting] = "http://127.0.0.1:6200/mcp" })
             .Build();
 
         Assert.Multiple(() =>
         {
-            Assert.That(BenchComposition.EyeAddress(committed), Is.EqualTo(FrameworksAddress(committed)));
-            Assert.That(BenchComposition.EyeAddress(moved), Is.EqualTo(new Uri("http://127.0.0.1:6200/mcp")));
+            Assert.That(BenchComposition.FindAddressToAsk(committed), Is.EqualTo(FrameworksAddress(committed)));
+            Assert.That(BenchComposition.FindAddressToAsk(moved), Is.EqualTo(new Uri("http://127.0.0.1:6200/mcp")));
             Assert.That(FrameworksAddress(moved), Is.EqualTo(new Uri("http://127.0.0.1:6200/mcp")));
         });
+    }
+
+    /// <summary>
+    /// The Eye is asked how it is before the framework has checked its address, so only at one that is safe to ask: a
+    /// whole one with no user or password in it, on this computer or over https.
+    /// </summary>
+    /// <param name="address">What a person's settings give, or nothing when they name no Eye.</param>
+    /// <param name="asked">Whether the Eye there is asked.</param>
+    [TestCase("http://localhost:5100/mcp", true)]
+    [TestCase("http://[::1]:5100/mcp", true)]
+    [TestCase("https://eye.example/mcp", true)]
+    [TestCase("http://eye.example/mcp", false, TestName = "PlainHttp_ToAnotherMachine_IsNeverAsked")]
+    [TestCase("http://someone:word@127.0.0.1:5100/mcp", false, TestName = "AnAddressWithAPassword_IsNeverAsked")]
+    [TestCase("https://someone@eye.example/mcp", false, TestName = "AnAddressWithAUser_IsNeverAsked")]
+    [TestCase("ftp://127.0.0.1/mcp", false)]
+    [TestCase("127.0.0.1:5100/mcp", false)]
+    [TestCase("/mcp", false)]
+    [TestCase("", false)]
+    [TestCase(null, false)]
+    public void TheEye_IsAsked_OnlyAtAnAddressThatIsSafe(string? address, bool asked)
+    {
+        var settings = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { [AddressSetting] = address })
+            .Build();
+
+        Assert.That(BenchComposition.FindAddressToAsk(settings), Is.EqualTo(asked ? new Uri(address!) : null));
     }
 
     /// <summary>

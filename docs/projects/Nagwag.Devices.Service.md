@@ -629,7 +629,9 @@ collector frees the memory later; the bytes aren't wiped first.
 The answer is two parts. The first is a `resource_link`, MCP's way of pointing at a resource without sending it, to
 `nagwag://camera/{deviceId}/frames/{captureId}`. It carries the type `image/jpeg` and the picture's size in bytes.
 The second is a line of text: "Taken at 2026-12-06T21:30:05Z, facing pan 20 and tilt -5 degrees.", the time in UTC
-as ISO 8601 to the second, and both angles, read while the camera is still held.
+as ISO 8601 to the second, and both angles, read while the camera is still held. An Eye without motors has no angle to
+tell of, so its line is "Taken at 2026-12-06T21:30:05Z, by a camera that can't turn." The kind of device decides which
+of the two it is, never how far the camera reaches.
 
 The picture itself never travels in the tool's answer. Whoever needs it reads it through the link, so a caller that
 only needs to know a picture was taken doesn't pay for moving its bytes. The address names a picture and grants
@@ -1022,8 +1024,9 @@ After it stands `newestEvent`, the newest event the camera opened. It is null be
 after a restart. Otherwise it holds four values: `eventId`; `noticedAtUtc`, when the sensors were read; `noticedBy`,
 which of `radar` and `heat_sensor` noticed something, the radar first; and `isDriving`.
 
-The page also names the newest event the Eye opened, and `isDriving` says whether that event is the one moving the Eye
-at the moment you read it. A no doesn't mean that nobody is there, that the area is quiet or that the event is over.
+The page also names the newest event the Eye opened, and `isDriving` says whether that event is the one that sets the
+Eye's state at the moment you read it, on an Eye that can't turn too. A no doesn't mean that nobody is
+there, that the area is quiet or that the event is over.
 The Eye may be in Alert or in Fault, where no event drives it, an older event may have its turn, or this one may be
 waiting for its own and read yes later. An event noticed in Fault, or while the Eye is busy with an earlier visit, is on
 the page like any other, and its first word is always a no. A yes doesn't mean that somebody is still there: with the
@@ -1971,7 +1974,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `State/InputKind.cs` | The eighteen kinds of input, from the health register, the sensors, the clock, the events, the event ledger and the camera's own work |
 | `State/StateTicket.cs` | What a call was admitted under: the generation of the camera's state, the state itself, `Since`, when the state began, its lease, a token cancelled when that state ends, `Look`, how many times the camera began to look afresh, and `HasConfirmed`, whether the board has confirmed anybody since the service started; and `IsEndedBy`, whether a failure is that state's end, its lease cancelled or a cancellation on that lease |
 | `State/CameraStates.cs` | The camera's state now, starting in Boot on the device's clock, with the state, its generation, lease, start and look, and whether the board has confirmed anybody, read together under its lock as `Ticket`; `TryChange`, which swaps the first four by the table, cancels the ended lease, and counts one look more on entering Watching or Recovery; `LookAfresh()`, which counts one look more and keeps the state, its generation and its lease; `NoteConfirmed()`, which notes for as long as the service runs that the board has confirmed somebody; and `Hold()`, the gate, through the nested guard `Held`, which alone asks `IsCurrent(ticket)` |
-| `Tools/CameraTools.cs` | `camera_capture_frame`, its title, hints and description, a call with no ticket thrown for the gate, a picture asked of `CameraPictures`, kept and answered as a link and a line, and a picture too large refused |
+| `Tools/CameraTools.cs` | `camera_capture_frame`, its title, hints and description, a call with no ticket thrown for the gate, a picture asked of `CameraPictures`, kept and answered as a link and a line, which names the two angles only on a device that turns, and a picture too large refused |
 | `Tools/HeadTools.cs` | `camera_set_pan` and `camera_set_tilt`, served only on a profile that turns, with their titles, hints and descriptions, a call with no ticket thrown for the gate, the two moves over one private move given the axis, each answering both angles, a move's refusal past its axis's range, the camera taken for a move under the call's ticket and the head asked through `PartCalls` within `Camera:AimDeadline`, held to the call's end |
 | `Camera/CameraPictures.cs` | A caller's picture: the camera taken under the call's ticket, the module asked through `PartCalls` within `Camera:CaptureDeadline` and held to the call's end, the angle read while the camera is held, the camera freed, and the picture with its angle handed back, or why there is none, a camera that says it is busy among the reasons |
 | `Camera/CameraWork.cs` | The job the camera is busy with, so one job reaches it at a time, refused at once otherwise, kept under the gate of `CameraStates`; every take brings a ticket, a job from an earlier state is refused, and a taken one hands back the call's token joined to the lease; `TakeWhenFreeAsync`, the controller's take and a trial's, waits for a caller's job instead, until its state changes or the service stops; `Free` wakes it |
@@ -2022,8 +2025,8 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Messages/Settings/SettingsMessage.cs` | Why a setting the options check was refused: an axis's camera range backwards, leaving out its home angle 0 or past the camera's reach, each naming the axis and its keys, a still's setting outside the camera's own limits, naming its key, a deadline a real camera's still may outlast, naming both keys, a start's deadline its first still may outlast, naming both keys and the wait for an older camera program, a stop's deadline a stuck still may outlast, naming its key, an id that isn't a plain name, no area, and an area that isn't a plain name |
 | `Messages/Settings/Holes/` | One record for each settings text's holes, such as `CameraRangeBeyondReachHoles`, `DeviceIdNotPlainHoles` and `AreaNotPlainHoles`; and in `Holes/Stills/`, `StillSettingOutsideLimitsHoles`, the key, and `StillOutlastsDeadlineHoles`, `FirstStillOutlastsStartHoles` and `StillOutlastsStopHoles`, what a capture's, a start's and a stop's deadline too short are refused with |
 | `Messages/Camera/CameraMessage.cs` | What the log says of the camera's driver: one line for each `CameraFinding`, a failed still's by each `CameraCause`, and `NoteFailed`, the same line with what came with the failure; and `TrialBroke` and `LookBroke`, which the service writes itself, for a trial that broke with no part at fault and for the first of a streak of looks that broke |
-| `Messages/Camera/CameraToolMessage.cs` | What the camera's tools and resource answer a caller in words: past an axis's limit, where the head now faces, still turning, taking a picture, a camera that says it is busy itself, the state changed since the call was let in, a picture too large, and when and where one was taken |
-| `Messages/Camera/Holes/` | One record for each camera text's holes, such as `CameraTurningHoles`, a caller's axis and angle, `CameraAimingHoles`, the controller's pan and tilt, and `FrameTakenHoles`; and in `Holes/Notes/`, the driver's log lines' `NoteFailedHoles` and `SensorTimeOutsideCallHoles`, the sensor's time in UTC to the millisecond, `CameraLostHoles`, why an open camera was lost, and a broken trial's `TrialBrokeHoles` and a broken look's `LookBrokeHoles`, each the failure's clean word |
+| `Messages/Camera/CameraToolMessage.cs` | What the camera's tools and resource answer a caller in words: past an axis's limit, where the head now faces, still turning, taking a picture, a camera that says it is busy itself, the state changed since the call was let in, a picture too large, when and where one was taken, and when one was taken by a camera that can't turn |
+| `Messages/Camera/Holes/` | One record for each camera text's holes, such as `CameraTurningHoles`, a caller's axis and angle, `CameraAimingHoles`, the controller's pan and tilt, and `FrameTakenHoles`; in `Holes/WithoutMotors/`, `FrameTakenFixedHoles`, the time alone; and in `Holes/Notes/`, the driver's log lines' `NoteFailedHoles` and `SensorTimeOutsideCallHoles`, the sensor's time in UTC to the millisecond, `CameraLostHoles`, why an open camera was lost, and a broken trial's `TrialBrokeHoles` and a broken look's `LookBrokeHoles`, each the failure's clean word |
 | `Messages/Speech/SpeechToolMessage.cs` | What the speaker's tool answers a caller in words: too long, blank, not plain, a control character, speaking, the state changed since the call was let in, resting, cut off, cut off as the state changed, and said in full |
 | `Messages/Speech/Holes/` | One record for each speech text's holes: `TooLongHoles`, `CoolingDownHoles` and `CutOffHoles` |
 | `Messages/Health/HealthMessage.cs` | What the log says of a part's health: a part marked down by a call's fault with its code, with or without its driver's words, the warning for a fault named for a part the call didn't hold, and a part whose driver answers a new condition, with or without its reason |
@@ -2335,7 +2338,8 @@ was asked, in order, and a test can fail the aim under way with any error, the h
 and the other test doubles, `HeldSensor`, `HeldSpeaker`, `ReusingCamera` and `FailingCamera`, a camera whose every turn
 fails with an error that isn't a part's fault, sit apart from the tests in `Tools/Fakes/`, with `Admitting`.
 `CaptureFrameTests` calls the picture tool the same way. It holds the listing and its hints, the link and the line, that
-the camera is asked for its usual picture, that reading the link gives the picture the pretend camera showed, and that a
+a device that turns names both angles even when its camera reaches home alone, that the camera is asked for its usual
+picture, that reading the link gives the picture the pretend camera showed, and that a
 picture is its own when `ReusingCamera` writes every picture into one buffer. It holds the refusal of a picture too
 large, a picture refused mid-turn, a pan and a second picture refused mid-picture, and a cancelled picture that frees the
 camera. It holds a picture under way stopped at the camera when its state ends, answered as an error with nothing kept.
@@ -3189,10 +3193,11 @@ switch lets a picture be taken cuts that picture off: its caller is told to ask 
 picture works. Once the board accepts the event, an Eye whose lights work looks at the light with one still, which the
 driver can't judge, and its module stays ok. `FixedEyeTests` runs the pretend Eye without motors as a whole, in memory, on
 `FixedEye`, over a camera that keeps every aim it is asked for. With the radar or the heat sensor broken it is ready and
-watches for five quiet minutes, and a picture taken each minute is never refused as busy. It comes back to
-Watching after an event with no turn home. Its head reads `not_fitted`. The server holds no turning tool, and a caller's
-pan and tilt by name, even home, are refused in each of the nine states, with no aim asked, the camera left free and the health page still read. One sensor gone still
-wakes it, both gone is Fault until one is back, and a camera whose picture fails takes
+watches for five quiet minutes, and a picture taken each minute is never refused as busy. Its picture says
+that the camera can't turn, and names no angle. It comes back to Watching after an event with no
+turn home. Its head reads `not_fitted`. The server holds no turning tool, and a caller's pan and tilt by name, even home,
+are refused in each of the nine states, with no aim asked, the camera left free and the health page still
+read. One sensor gone still wakes it, both gone is Fault until one is back, and a camera whose picture fails takes
 it to Fault, and it watches again once the module answers. The heat sensor alone never says that they left, through ten
 quiet minutes. Beside it, an Eye with motors that loses its head still goes to Fault and lists its turning tools.
 `BenchPathTests` holds how an agent gets a picture on the bench: under real presence with the radar never heard, a

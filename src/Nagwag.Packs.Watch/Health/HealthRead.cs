@@ -1,3 +1,4 @@
+using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
 
 namespace Nagwag.Packs.Watch.Health;
@@ -8,6 +9,10 @@ namespace Nagwag.Packs.Watch.Health;
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0123-ask-the-type.md">the framework's ADR 0123: ask the type</seealso>
 public sealed record HealthRead
 {
+    /// <summary>What an Eye without motors says of its head.</summary>
+    private static readonly PartHealth NoHead =
+        new(DevicePart.HeadPosition, PartCondition.NotFitted, PartReason.NotFitted);
+
     /// <summary>A read with one of the two in it, never both.</summary>
     private HealthRead(HealthReply? health, string? failure)
     {
@@ -21,6 +26,13 @@ public sealed record HealthRead
     /// <summary>The kind of failure, by its type's name; none when the health was read.</summary>
     public string? Failure { get; }
 
+    /// <summary>
+    /// Whether the Eye itself says that it can't turn: its head, named once, isn't fitted. A health that couldn't be
+    /// read, one with no head in it and a head that is down in any way all count as an Eye with motors.
+    /// </summary>
+    public bool HasNoMotors =>
+        Health?.Parts.Where(part => part.Part == DevicePart.HeadPosition).ToList() is [var head] && head == NoHead;
+
     /// <summary>A read that brought this health.</summary>
     public static HealthRead Of(HealthReply health) => new(health, null);
 
@@ -30,14 +42,15 @@ public sealed record HealthRead
     public static HealthRead Unread(Exception failure) => new(null, failure.GetType().Name);
 
     /// <summary>
-    /// Whether this may be the Eye of an earlier read: both name the same pretend parts and the same picture switch, or
-    /// neither could be read. Its state, its parts' conditions and its warmth change by themselves, so they tell
-    /// nothing.
+    /// Whether this may be the Eye of an earlier read: both can turn or neither can, and both name the same pretend
+    /// parts and the same picture switch, or neither could be read. Its state, its parts' conditions and its warmth
+    /// change by themselves, so they tell nothing.
     /// </summary>
     public bool IsSameEyeAs(HealthRead earlier) => (Health, earlier.Health) switch
     {
         (null, null) => true,
-        ({ } now, { } then) => now.PicturesInWatching == then.PicturesInWatching &&
+        ({ } now, { } then) => HasNoMotors == earlier.HasNoMotors &&
+                               now.PicturesInWatching == then.PicturesInWatching &&
                                now.PretendParts.SequenceEqual(then.PretendParts),
         _ => false
     };

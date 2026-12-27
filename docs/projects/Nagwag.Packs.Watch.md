@@ -102,20 +102,26 @@ does that.
 ### 3. Is it still the same Eye
 
 The same address can answer with another Eye a minute later. So a `HealthRead` can be held against an earlier one, with
-`IsSameEyeAs`. It compares which parts are pretend and how the picture switch stands, since an Eye reads both only as it
-starts. It compares nothing else, since an Eye's state, its parts' health and its warmth change by themselves. Two reads
-that both failed count as the same, because they tell nothing new. When only one of them failed, it isn't the same.
+`IsSameEyeAs`. It compares whether the Eye has motors, which parts are pretend and how the picture switch stands, since
+those stay as they are while an Eye runs. It compares nothing else, since an Eye's state, its parts' health and its
+warmth change by themselves. Two reads that both failed count as the same, because they tell nothing new. When only one
+of them failed, it isn't the same.
 
-Two Eyes with the same pretend parts and the same switch look the same to it, so it can't tell one pretend Eye from
-another.
+`HasNoMotors` is what says that an Eye can't turn. It is yes only when the health names the head once and says it is
+`not_fitted`. A head that is down in any other way is still a head, so then it is no, and so it is when no head is named
+or when the health couldn't be read. An Eye that only seems to have no motors is never taken for one that has none.
+
+Two Eyes of one kind with the same pretend parts and the same switch look the same to it, so it can't tell one pretend
+Eye from another.
 
 ### 4. Taking a photo
 
 ![Taking one photo: the caller asks EyePhotographer, which opens a connection to the Eye and calls its picture tool; the Eye gives a link with the picture's size and a sentence about it; EyePhotographer fetches the picture at that link, checks that it is that one and a whole JPEG, and gives the caller the photo with the Eye's sentence](diagrams/Nagwag.Packs.Watch-photo.svg)
 
 The Eye never sends a picture along with its answer. It says it took one, how many bytes it has and where to fetch it, and
-adds a sentence such as "Taken at 2026-12-24T20:15:00Z, facing pan -17 and tilt 4 degrees." So getting a photo takes two
-requests, and `EyePhotographer.TakeAsync` does both over one connection. It has the Eye take a picture, and then fetches
+adds a sentence such as "Taken at 2026-12-24T20:15:00Z, facing pan -17 and tilt 4 degrees." An Eye without motors says
+"by a camera that can't turn" in place of the two angles. So getting a photo takes two requests, and
+`EyePhotographer.TakeAsync` does both over one connection. It has the Eye take a picture, and then fetches
 the one at the link in that very answer. It remembers no link from before, so you never get an older photo by mistake.
 
 What you get is an `EyePhoto`, the JPEG's bytes and the Eye's sentence. Before that the picture is looked at. There has
@@ -554,7 +560,7 @@ What asks the Eye is in `Connection/`, `Health/`, `Photos/` and `Warmth/`, and w
 | `Connection/EyeConnection.cs` | The pack's own, one open connection to an Eye: `OpenAsync(address, replyBytes, patience, cancellationToken)`, the MCP `Client` on it, and `DisposeAsync` |
 | `Connection/CappedReplyHandler.cs` | Gives up on a reply that is too big, for that one connection |
 | `Health/EyeHealthReader.cs` | Reads an Eye's health: `ReadAsync(address)` |
-| `Health/HealthRead.cs` | What one read brought, the `Health` or the kind of `Failure`, and `IsSameEyeAs`, whether two reads may be of the same Eye |
+| `Health/HealthRead.cs` | What one read brought, the `Health` or the kind of `Failure`; `HasNoMotors`, whether the Eye says it can't turn; and `IsSameEyeAs`, whether two reads may be of the same Eye |
 | `Photos/EyePhotographer.cs` | Takes one photo and fetches it: `TakeAsync(cancellationToken)`, for the address and the limits it was made with |
 | `Photos/EyePhoto.cs` | The photo: `Jpeg` and the Eye's sentence, `Said` |
 | `Photos/PhotoLimits.cs` | How much one reply may hold, how long it all may take and how many of the Eye's letters are kept: `Default` has 16 MiB, 30 seconds and 500 |
@@ -693,7 +699,8 @@ the five states no event drives in. A yes is read in the four others, and a no i
 the same of the warmth. A number is read with both its times, and a chip that can't be read with its reason. A page with
 no word on it, a list with a hole in it, without the Pi's chip or with it twice, a name the contract doesn't have, a
 number that is said to be missing, one the Pi's chip can't have, a time that isn't in UTC and a number read after the
-answer are each unread. `HealthReadTests` holds what a read may hold, and when two of them may be of the same Eye.
+answer are each unread. `HealthReadTests` holds what a read may hold, that only a head
+that isn't fitted means an Eye without motors, and when two reads may be of the same Eye.
 
 `WarmthWordsTests`, in `Warmth/`, holds what the agent hears of such a read, written out. A number comes with its age and
 the line that nothing judges it, and a chip that can't be read without that line. Five numbers are cut to whole degrees,

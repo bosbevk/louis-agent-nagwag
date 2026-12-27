@@ -1,9 +1,8 @@
 using System.Diagnostics;
-using LouisAgent.Core.Mcp;
 using LouisAgent.SessionStream.Wire.Requests.Approvals;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
-using Nagwag.Bench.Cli;
+using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Testing;
 using Nagwag.Bench.Testing.Chat;
 using Nagwag.Bench.Testing.Eye;
@@ -359,15 +358,15 @@ public class EyeTemperaturesTests
     /// <summary>The settings of a person who accepted these tools of the Eye's besides the committed ones.</summary>
     private static async Task<Dictionary<string, string?>> AcceptBesidesAsync(WarmthTellingEye eye, string[] besides)
     {
-        var tools = McpServersOptions.KeyOf(BenchComposition.Eye, nameof(McpServerOptions.Tools));
-        var committed = new ConfigurationBuilder().AddJsonFile(BenchProgram.PathOf("appsettings.json")).Build()
-            .GetSection(tools).Get<string[]>()!;
-        string[] all = [.. committed, .. besides];
-
-        var settings = all.Index().ToDictionary(named => ConfigurationPath.Combine(tools, $"{named.Index}"),
+        var file = new ConfigurationBuilder().AddJsonFile(BenchProgram.PathOf("appsettings.json")).Build();
+        // The list every Eye has, then theirs. The turns stand in a list of their own, which stays as it is.
+        var ofEveryEye = file.GetSection(EyeTools.EveryEyesSetting).Get<string[]>()!;
+        var settings = ofEveryEye.Concat(besides).Index().ToDictionary(
+            named => ConfigurationPath.Combine(EyeTools.EveryEyesSetting, $"{named.Index}"),
             string? (named) => named.Item);
-        settings[McpServersOptions.KeyOf(BenchComposition.Eye, nameof(McpServerOptions.Hash))] =
-            await PretendEye.HashOfAsync(eye.Address, all);
+
+        string[] all = [.. EyeTools.FindNames(file, hasNoMotors: false), .. besides];
+        settings[EyeTools.MovingHashSetting] = await PretendEye.HashOfAsync(eye.Address, all);
         return settings;
     }
 }

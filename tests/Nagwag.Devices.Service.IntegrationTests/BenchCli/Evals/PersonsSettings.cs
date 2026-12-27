@@ -1,7 +1,6 @@
 using System.Text.Json;
-using LouisAgent.Core.Mcp;
 using Microsoft.Extensions.Configuration;
-using Nagwag.Bench.Cli;
+using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Testing;
 using Nagwag.Bench.Testing.Eye;
 using Nagwag.Bench.Testing.Model;
@@ -22,8 +21,7 @@ internal sealed class PersonsSettings : IDisposable
     public const string KeySetting = "Llm:Profiles:anthropic:ApiKey";
 
     /// <summary>The setting that holds the hash of the tools a person accepted.</summary>
-    public static readonly string HashSetting =
-        McpServersOptions.KeyOf(BenchComposition.Eye, nameof(McpServerOptions.Hash));
+    public static readonly string HashSetting = EyeTools.MovingHashSetting;
 
     /// <summary>Where the system looks for user secrets, as a variable of the process.</summary>
     private const string SecretsRoot = "APPDATA";
@@ -38,7 +36,10 @@ internal sealed class PersonsSettings : IDisposable
     /// The settings a machine may hold for a real run, by how their variables start. .NET reads either form of a name.
     /// </summary>
     private static readonly string[] SettingPrefixes =
-        ["Agent__", "Agent:", "Llm__", "Llm:", "McpServers__", "McpServers:"];
+    [
+        "Agent__", "Agent:", "Llm__", "Llm:", "McpServers__", "McpServers:", "EyeWithMotors__", "EyeWithMotors:",
+        "EyeWithoutMotors__", "EyeWithoutMotors:"
+    ];
 
     private readonly Dictionary<string, string?> _before = [];
 
@@ -84,8 +85,7 @@ internal sealed class PersonsSettings : IDisposable
     public static Task<string> HashOfAsync(PretendEye eye)
     {
         var committed = new ConfigurationBuilder().AddJsonFile(BenchProgram.PathOf("appsettings.json")).Build();
-        var tools = committed.GetSection(McpServersOptions.KeyOf(BenchComposition.Eye)).Get<McpServerOptions>()!.Tools;
-        return PretendEye.HashOfAsync(eye.Address, tools);
+        return PretendEye.HashOfAsync(eye.Address, EyeTools.FindNames(committed, hasNoMotors: false));
     }
 
     /// <summary>Every kept record of a run, oldest first.</summary>

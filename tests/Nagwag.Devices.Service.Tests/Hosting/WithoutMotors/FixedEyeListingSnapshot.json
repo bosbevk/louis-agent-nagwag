@@ -342,7 +342,7 @@
       "title": "device.health",
       "uri": "nagwag://health",
       "mimeType": "application/json",
-      "description": "How the device is doing now: its state, whether it is ready, each part's health and its held work.\nIt also says how warm the chip in its small computer is, and which parts are pretend.\nnewestEvent is the last event the device opened since it started, or null. Its isDriving says only whether\nthat event steers the camera now. None of this says whether anyone is there: ask motion_get_presence for\nthat."
+      "description": "How the device is doing now: its state, whether it is ready, each part's health and its held work.\nIt also says how warm the chip in its small computer is, and which parts are pretend.\nnewestEvent is the last event the device opened since it started, or null. Its isDriving says only whether\nthat event sets the device's state now. None of this says whether anyone is there: ask motion_get_presence\nfor that."
     }
   ],
   "resourceTemplates": [

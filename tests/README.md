@@ -101,8 +101,8 @@ against a range of -10 to 10, is brought to that range's nearest end in the same
 
 Its `Tools/CaptureFrameTests` call `camera_capture_frame` the same way. They hold that it's listed with its title and
 four hints; that a picture answers a link to `nagwag://camera/{id}/frames/` and a 22-character id, of type `image/jpeg`
-and the picture's size, with a line saying when, in UTC, and at what pan and tilt it was taken; that the camera is asked
-for its usual picture, with no focus of its own; and that reading the link gives the very picture the pretend camera
+and the picture's size, with a line saying when, in UTC, and at what pan and tilt it was taken, also on a device that
+turns whose camera reaches home alone; that the camera is asked for its usual picture, with no focus of its own; and that reading the link gives the very picture the pretend camera
 showed. With `ReusingCamera`, a camera that writes every picture into one buffer, the first link still reads the first
 picture. A picture over 16 MiB is refused with its size and the cap, and nothing is kept. With `HeldCamera` held
 mid-turn, a picture is refused naming the turn and the camera isn't asked; held mid-picture, a pan and a second picture
@@ -646,8 +646,9 @@ round. `RealCameraEyeTests` runs the Eye on the real camera's driver over preten
 it watches, and the other wakes it. A picture cut off by waking is told to ask again, and the next one works. Its look at
 the light in Verification takes one still. `FixedEyeTests` runs the whole pretend Eye through minutes of a clock the test
 moves, and holds that it is ready, wakes, rests and goes to Fault as any other, while its camera is never asked to aim,
-by the Eye itself or by a caller. Its server holds no turning tool, and a caller who asks for one by name is refused in every state, each
-state set in the table the gate reads, past the controller. `FixedEye` is what it runs on. It waits for each check and
+by the Eye itself or by a caller. Its picture says that the camera can't turn, and names no angle. Its
+server holds no turning tool, and a caller who asks for one by name is refused in every state, each state set in
+the table the gate reads, past the controller. `FixedEye` is what it runs on. It waits for each check and
 each reading to end before it moves the clock, and it fails at once when the Eye tries to turn.
 
 The start and the stop have tests of their own, and some of them take the durable write's fake,
@@ -744,12 +745,17 @@ Its `BenchCli/` tests are the bench's command line against a pretend Eye, and no
 you've answered, and `BenchYesTests` how far a yes reaches. It reaches one call and no other, a yes for the whole chat is
 refused and the call still waits, and a call the program's rule refuses by the time it would run doesn't run, whatever
 you answered. `BenchStartTests` starts the built program as a process of its own, and holds what it says with something
-missing or nothing missing. In `Starting/`, `DamagedSettingsTests` starts that program, and `Nagwag.Bench.Checks` too, on
+missing or nothing missing. In `Starting/`, `ChatProgram` is that process as those tests start it, with nobody's secrets
+and no model, and `DamagedSettingsTests` starts that program, and `Nagwag.Bench.Checks` too, on
 user secrets damaged by hand or with a key kept under another setting's name, and holds that neither prints a key. In
-`Opening/`, `EyeHealthReaderTests` asks an Eye how it is. In `Typing/`, `TypedAnswerTests` types the answer at the
-framework's own question, and holds that the same turn ordered again is asked about again. `TypedCommandTests` types
-`/tools` and `/help`, which no model is asked about, and holds that each tool is listed under what the program really
-does with a call to it. In `Asked/`, `FirstRequestSnapshotTests` holds all the model is sent with a chat's first line to
+`Opening/`, `EyeHealthReaderTests` asks an Eye how it is. `EyeKindTests`, beside it, starts the program on an Eye with
+motors and on one without, and holds that each opens on a yes of its own, that an Eye which only lost its turning tools is
+refused, and that the other kind taking its place ends the chat. `PretendEye` starts as either kind, by `hasNoMotors`,
+and `AnsweringEye`, a small server, says whatever a test wants of its health and lists the tools it is given. In
+`Typing/`, `TypedAnswerTests` types the answer at the framework's own question, and holds that the
+same turn ordered again is asked about again. `TypedCommandTests` types `/tools` and `/help`, which
+no model is asked about, and holds that each tool is listed under what the program really does with a call to it. In
+`Asked/`, `FirstRequestSnapshotTests` holds all the model is sent with a chat's first line to
 a golden file, `FirstRequestSnapshot.md`, and `VoiceToolsTests` holds that every tool the voice names is one the model is
 offered. In `Showing/`, `ShowPhotoTests` asks for a picture, and holds that the one just taken opens and that the model
 never gets it. `DescribeViewTests` asks what the camera sees, and holds that no picture leaves unless the setting says
@@ -1394,8 +1400,9 @@ The tenth is `Nagwag.Packs.Watch.Tests`, the watch pack's, offline. Its `EyeHeal
 is read whole, in the contract's own words, or not at all, and that a failed read gives the kind of failure and never its
 message. Its `NoticedEventReadTests` hold the same of the newest event, and that a page with no word on it, or one that
 contradicts itself, is unread, and its `EyeWarmthReadTests` the same of how warm the Eye is. Its `HealthReadTests` hold
-when two reads may be of the same Eye. In `Warmth/`, its `WarmthWordsTests` hold what the agent hears of the Eye's
-warmth: whole degrees and whole seconds, never rounded up, and by the Eye's clock alone. In `Photos/`, its
+that only a head that isn't fitted means an Eye without motors, and when two reads may be of the same Eye. In
+`Warmth/`, its `WarmthWordsTests` hold what the agent hears of the Eye's warmth: whole degrees and whole seconds,
+never rounded up, and by the Eye's clock alone. In `Photos/`, its
 `TakenPictureTests` hold that only the one picture that was taken, whole, is a photo, and that the Eye's words are cut
 and cleaned. Its `EyePhotoTests` hold that a photo's own text has none of those words, its `PhotoLimitsTests` how large
 and how slow one may be, and its `EyePhotographerTests` that with no address the Eye is lost. In `Describing/`, its

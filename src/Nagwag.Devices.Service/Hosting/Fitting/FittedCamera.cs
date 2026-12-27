@@ -74,7 +74,7 @@ internal static class FittedCamera
         // Ahead of the picture's tool, so a camera that turns lists its turns first.
         if (profile.Turns)
             AddHeadTools(services);
-        services.AddSingleton(CreateCameraTools);
+        services.AddSingleton(provider => CreateCameraTools(provider, profile));
         services.AddOptions<McpServerOptions>()
             .Configure<CameraTools>((server, cameraTools) => FittedParts.AddTools(server, cameraTools.ServerTools));
         services.AddOptions<McpServerOptions>().Configure<FrameResource>(FittedParts.AddResource);
@@ -168,8 +168,10 @@ internal static class FittedCamera
         return new HeadTools(settings.Within(camera.Reach), camera, work, calls, settings.AimDeadline);
     }
 
-    /// <summary>The camera's picture tool, within the deadline its checked settings give.</summary>
-    private static CameraTools CreateCameraTools(IServiceProvider services)
+    /// <summary>
+    /// The camera's picture tool, within the deadline its checked settings give, for this kind of device.
+    /// </summary>
+    private static CameraTools CreateCameraTools(IServiceProvider services, DeviceProfile profile)
     {
         var settings = services.GetRequiredService<IOptions<CameraOptions>>().Value;
         var camera = services.GetRequiredService<ICamera>();
@@ -177,7 +179,7 @@ internal static class FittedCamera
         var address = services.GetRequiredService<FrameAddress>();
         var work = services.GetRequiredService<CameraWork>();
         var calls = services.GetRequiredService<PartCalls>();
-        return new CameraTools(camera, store, address, work, calls, settings.CaptureDeadline);
+        return new CameraTools(camera, store, address, work, calls, settings.CaptureDeadline, profile.Turns);
     }
 
     /// <summary>What takes the camera's trials. The pretend camera owes none, so then it has nothing to ask.</summary>

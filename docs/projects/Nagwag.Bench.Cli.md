@@ -221,6 +221,22 @@ and `ReadEyeTemperatures`, which says how warm the Eye's small computer is. One 
 called `GetToday`. The Eye's seventh, which switches the infrared lights, never reaches it, and asking for it by name
 anyway comes back as a tool that isn't found.
 
+An Eye without motors is another kind. It can't turn, so it offers neither `camera_set_pan` nor `camera_set_tilt`, and
+the agent gets the other four of the six. Which kind it is comes from the Eye itself. Before the agent is made, the
+program asks how the Eye is, and only a head that the Eye says is `not_fitted` makes it one without motors. Everything
+else counts as an Eye that turns: a head that failed, one not checked yet, a health that says nothing of a head and one
+that can't be read. So an Eye that merely lost its turning tools doesn't get in as the other kind. The framework finds
+that two tools you accepted are gone, and the program stops.
+
+The health is asked for before anything is accepted, so the program looks at the address first.
+`BenchComposition.FindAddressToAsk` gives one only when it is whole, has no user or password in it, and is on this
+computer or over `https`. At any other address nothing is asked, and the framework then refuses it.
+
+The names stand in two lists in `appsettings.json`: `McpServers:Servers:eye:Tools`, what every Eye offers, and
+`EyeWithMotors:Tools`, what only one with motors has. `EyeTools` joins them for the Eye at hand, in alphabetical order,
+and lays the result over the one list the framework reads. It has to be a list to add to and never one to take away
+from, since .NET merges two lists place by place and no setting can make a list shorter.
+
 The program also has to say that it wants the `eye` tools, the `photos` ones, the `view` ones and the `warmth` ones, and
 no others. The framework gives a program that names nothing every set of tools it has, one that runs scripts among them.
 `BenchComposition.Toolsets` is the list it hands over, with those four names in it, and `BenchComposition.Eye` is the
@@ -236,6 +252,12 @@ dotnet user-secrets set "McpServers:Servers:eye:Hash" "<the hash>"
 ```
 
 If the Eye's words change later, the hash no longer fits. The program stops again and you read them again.
+
+Each kind of Eye has a yes of its own, since each offers its own tools. For an Eye without motors the hash goes in
+`EyeWithoutMotors:Hash`, and the stop names that setting in its reason and in the command it shows. The framework knows
+one setting for a hash, so its log lines still name the other one, and the stop tells you to go by the name below them.
+So you accept each kind once, and can then go from one to the other with no new question. A yes to one kind is never
+used for the other: with none for this kind, the program stops.
 
 The committed settings keep the log's ordinary lines off your screen, since a chat is easier to follow without them. Only
 warnings and errors still show. The framework logs an unaccepted tool's words as a warning, so you always get to read
@@ -285,8 +307,11 @@ fitted or not monitored isn't named there. The plain pretend Eye, started with t
 does name one: "infrared_lights (protection_lockout)". Its settings name no folder for the lights' protection history,
 and with that history missing it keeps its lights locked out.
 
+An Eye without motors says so right after its state: "This Eye has no motors, so it can't turn." It is said once, and
+never under "Not ok", since nothing is wrong with it.
+
 An Eye whose [picture switch](../guides/set-the-camera-on-the-bench.md#allow-a-picture-while-the-eye-watches) is on says
-one thing more, right after its state: "Its photo switch is on, so you can ask for a photo while it watches." With the
+one thing more, before what isn't ok: "Its photo switch is on, so you can ask for a photo while it watches." With the
 switch off, for whatever reason, the line doesn't mention it. When somebody turned it on and it still opens nothing, or
 when it can't be read, the Eye's own log says why.
 
@@ -582,12 +607,13 @@ purpose `tool`. You aren't asked for a yes, since you just asked what can be see
 
 | File | What it is |
 |---|---|
-| `Program.cs` | The start: it looks for what is wrong, builds the host, asks which Eye this is, runs the chat with the Eye's tools, and gives the exit code |
-| `BenchComposition.cs` | The agent's parts, the three sets of tools it is given, the model that may read a photo, the Eye's address, whether a model is chosen, and the setting of a key that is missing |
+| `Program.cs` | The start: it looks for what is wrong, asks which Eye this is, builds the host for that kind of Eye, runs the chat with the Eye's tools, and gives the exit code |
+| `BenchComposition.cs` | The agent's parts, the four sets of tools it is given, the model that may read a photo, the Eye's address when it is one that may be asked, whether a model is chosen, and the setting of a key that is missing |
 | `Starting/BenchHost.cs` | Makes the host builder, which reads the settings, for this program and for the evals' one |
 | `Starting/DamagedSettingsException.cs` | A settings file that is missing or can't be read, or a setting that holds something it doesn't take, in words that hold nothing of what stands there |
 | `Starting/SingleQuestion.cs` | Whether the program was started for one question, whose photo stays, or for a chat |
 | `Starting/PictureConsent.cs` | Whether your settings let a picture go to Claude: `IsGiven(settings)`, off for anything but `true` |
+| `Starting/EyeTools.cs` | Which of the Eye's tools the agent may have, for an Eye with motors and for one without, and which setting holds your yes to each: `FindNames` joins the lists, and `LayOver` lays them and the yes over what the framework reads |
 | `Approvals/AskBeforeActing.cs` | What waits for your yes: every tool but the three reads, the two photo tools, how warm the Eye is and the clock |
 | `Approvals/OneReadingAMessage.cs` | One picture read for each message you type: `TryTake()`, asked before each |
 | `Opening/ChatOpening.cs` | All that is said before your first question: which Eye this is, and that a picture may go to Claude when it may |
@@ -602,7 +628,7 @@ purpose `tool`. You aren't asked for a yes, since you just asked what can be see
 | `Photos/Viewing/WindowsPhotoViewer.cs` | The program Windows opens a picture with; on any other system it opens nothing |
 | `Messages/BenchToolMessage.cs` | What the AI reads when this computer can't show a photo |
 | `Messages/BenchUserText.cs` | What the program says to you: the card's words, which Eye this is, why there is no chat, why something you typed didn't count, or that a photo doesn't show whether anybody is in it |
-| `Messages/Holes/` | What fills the texts of a stop: the framework's reason, the folder that holds no settings, the setting a key is missing from, which settings file can't be read and why, and which settings hold something they don't take |
+| `Messages/Holes/` | What fills the texts of a stop: the framework's reason with the setting this kind of Eye's hash goes in, the folder that holds no settings, the setting a key is missing from, which settings file can't be read and why, and which settings hold something they don't take |
 | `Messages/Holes/Opening/` | What fills the opening line: the pretend parts with the state, the state alone, the parts that aren't ok, the parts it can't see, and the kind of failure |
 | `Identity/BenchIdentity.cs` | Who the agent is: its name, its default voice, the one source of its prompts, and Nagwag's own pack |
 | `agents/bench/voice.md` | The voice: its header, then the words the model reads |
@@ -618,10 +644,10 @@ the device service, the drivers or the pretend devices, straight or through anot
 
 ## Configuration
 
-The committed settings hold no secret. Your Anthropic key and the tools' hash live in .NET's user secrets, a file in
-your own user profile, under the id `nagwag-bench-cli`. .NET reads that file only in the Development environment,
-which is why the launch profile sets it. The key goes in under `Llm:Profiles:anthropic:ApiKey`, from the program's own
-folder, in PowerShell 7.1 or newer:
+The committed settings hold no secret. Your Anthropic key and the hashes of the tools you accepted live in .NET's user
+secrets, a file in your own user profile, under the id `nagwag-bench-cli`. .NET reads that file only in the Development
+environment, which is why the launch profile sets it. The key goes in under `Llm:Profiles:anthropic:ApiKey`,
+from the program's own folder, in PowerShell 7.1 or newer:
 
 ```powershell
 dotnet user-secrets set "Llm:Profiles:anthropic:ApiKey" (Read-Host "Paste your key" -MaskInput)
@@ -645,7 +671,8 @@ same command when the key is missing.
 | `Agent:ReplayDirectory` | empty | Where recordings are kept for a replay; empty keeps none |
 | `Llm:Profiles:anthropic` | `claude-haiku-5-5`, `medium` | The model and how hard it thinks, at Anthropic's own address |
 | `Pictures:GoToClaude` | `false` | Whether a picture goes to Claude when you ask what the camera sees; only `true` turns it on, best in your own user secrets, where it isn't committed |
-| `McpServers:Servers:eye` | `http://127.0.0.1:5100/mcp` | Where the Eye is, the six tools, and that its word on what only reads is trusted, which reaches the audit record and never decides what asks you |
+| `McpServers:Servers:eye` | `http://127.0.0.1:5100/mcp` | Where the Eye is, the four tools every Eye has, and that its word on what only reads is trusted, which reaches the audit record and never decides what asks you |
+| `EyeWithMotors:Tools` | `camera_set_pan`, `camera_set_tilt` | The tools only an Eye with motors has, which join the four on such an Eye |
 
 `ReadsLinks` is `false` for the Eye, so the agent gets no tool that follows a link the Eye answers with. A picture's
 answer holds such a link, and the agent can't open it.
@@ -657,8 +684,9 @@ for. It doesn't list the Eye's `Pins`, which would name the certificates the Eye
 answers over plain `http` here. A setting left at nothing is there as `""`, `[]` or `{}`, and the chat reads it as if it
 weren't there.
 
-Some keys are never in the file, not even empty. Your key, `Llm:Profiles:anthropic:ApiKey`, and the hash you accepted,
-`McpServers:Servers:eye:Hash`, live in your user secrets, and the framework's other secrets stay out the same way.
+Some keys are never in the file, not even empty. Your key, `Llm:Profiles:anthropic:ApiKey`, and the hashes you accepted,
+`McpServers:Servers:eye:Hash` for an Eye with motors and `EyeWithoutMotors:Hash` for one without, live in your user
+secrets, and the framework's other secrets stay out the same way.
 `McpServers:Servers:eye:CarriesToken` is only a yes or no, but its name ends in `Token`, which no committed key may, so
 it stays out too and reads `false`. A few names aren't settings of ours at all. .NET reads `DOTNET_ENVIRONMENT`, which
 the launch profile sets, and its own `Logging` settings. `LOCALAPPDATA` is Windows's own, and says where your photos go.
@@ -675,10 +703,11 @@ the coloured screen, and none of our own code uses it.
 
 ## Extending it
 
-To give the agent another of the Eye's tools, add its name to `Tools` in `appsettings.json` and take it off the
-left-out list in `BenchSettingsTests`. A new tool on the Eye fails that test until it is on one or the other. The hash
-no longer fits after that, so you read the tools' words and accept them again. The new tool waits for your yes until you
-also add it to the reads in `AskBeforeActing`, so add only one that reads.
+To give the agent another of the Eye's tools, add its name in `appsettings.json` and take it off the left-out list in
+`BenchSettingsTests`. It goes in the Eye's own `Tools` when every Eye has it, and in `EyeWithMotors:Tools` when only an
+Eye with motors does. A new tool on the Eye fails that test until it is in one of the three. The hash no longer fits
+after that, for either kind when every Eye has the tool, so you read the tools' words and accept them again. The
+new tool waits for your yes until you also add it to the reads in `AskBeforeActing`, so add only one that reads.
 
 A tool that does something on your own computer goes in [the watch pack](Nagwag.Packs.Watch.md), never in the bench.
 `PackPlacementTests`, in `tests/Nagwag.Rules.Tests`, holds that the bench has no pack of its own.
@@ -697,14 +726,16 @@ tool a device can serve is either allowed or left out with a reason, that no key
 has a price, that only the log's warnings reach the screen while all of it is kept, and that the one environment variable
 the launch profile sets is the environment's name. `BenchCompositionTests` holds that a missing or blank key counts as
 none, that it is looked for in the profile the settings choose, that the health is read from the address the framework
-calls the Eye's tools at, and that the agent's host is registered once.
-`EverySettingTests`, in `Settings/`, puts the chat together over the committed file with one more source on top, which
-holds nothing and writes down each key it is asked for. So a setting the chat asks for and the file lacks turns it red, a
-new one in a newer package of the framework's too, and so does a key in the file that nothing asks for. It tells a secret
-by its name and holds the list of those it skipped, and each other key it leaves out stands there with why. It can't see
-a setting that would be read only once the chat is running, or one `Program.cs` would read by itself and the test doesn't.
-It also takes out, one at a time, each value that isn't on its list of our own choices, and holds that the chat binds the
-same without it. So a value we copied from the framework can't quietly hold back a new default of the framework's.
+calls the Eye's tools at, never at an address with a user or a password in it or over plain `http` on another machine,
+and that the agent's host is registered once.
+`EverySettingTests`, in `Settings/`, puts the chat together over the committed file, once for each kind of Eye, with one
+more source on top, which holds nothing and writes down each key it is asked for. So a setting the chat asks
+for and the file lacks turns it red, a new one in a newer package of the framework's too, and so does a key in the file
+that nothing asks for. It tells a secret by its name and holds the list of those it skipped, and each other key it leaves
+out stands there with why. It can't see a setting that would be read only once the chat is running, or one
+`Program.cs` would read by itself and the test doesn't. It also takes out, one at a time, each value that isn't
+on its list of our own choices, and holds that the chat binds the same without it. So a value we copied
+from the framework can't quietly hold back a new default of the framework's.
 `BenchHostTests`, in `Starting/`, damages a settings file in seven ways and holds that the error names the file and has
 no key in it, not even when all of the error is printed. It holds the same of a made-up key kept under four settings that
 aren't a key's, where the error names the setting. With the committed file in its folder, it holds that a wrong blank or
@@ -713,12 +744,16 @@ told before any setting is.
 `SingleQuestionTests`, beside it, holds that no question and a blank one both count as a chat. `PictureConsentTests` holds
 that only the word `true` lets a picture go to Claude, that nothing else in that setting stops the program, and that it
 is committed as off.
+`EyeToolsTests`, beside them, holds each kind's tools in the one order and on its own yes, that a yes to one kind never
+serves the other, that a name in both lists stays twice so the framework refuses it, and that settings that name no Eye
+still name none afterwards.
 `VoiceProfilesFileTests` holds that .NET's own reader refuses a settings file that lists one voice twice, in any mix of
 capitals, and names it. It is here for the voices in [Nagwag.Packs.Watch](Nagwag.Packs.Watch.md). This program uses that
 pack to read how the Eye is, and not for its voices yet.
 
-`OpeningLineTests` holds the opening line for each kind of read: what is pretend, the photo switch only when it is on,
-what isn't ok, what the Eye can't see, and a read that failed. What an answer of the Eye's is read as is held in
+`OpeningLineTests` holds the opening line for each kind of read: what is pretend, once that an Eye without motors can't
+turn, the photo switch only when it is on, what isn't ok, what the Eye can't see, and a read that
+failed. What an answer of the Eye's is read as is held in
 [the watch pack's own tests](Nagwag.Packs.Watch.md#tests). `ChatLookTests` holds the card's words and the camera's row:
 one for each health it can have, a pretend camera called pretend, one that isn't fitted or watched never called real,
 and no row for a camera nobody knows about. `ChatOpeningTests` holds that a picture may go to Claude is said after the
@@ -779,6 +814,15 @@ before it asks for a question is which Eye this is. One waits for that question,
 port and types an order, and then does it all again with `/tools`: each time the program ends, no model is asked and no
 tool is listed. The last lets pictures go to Claude, and holds that the program says so before it asks for a question.
 With a word there that it can't read, it says nothing of it.
+
+`EyeKindTests`, in `BenchCli/Opening/`, starts the program on each kind of Eye. A person who accepted both opens on an
+Eye with motors, one without and the first kind again, with no new question, and `/tools` lists the turns only where
+there are motors. An Eye without motors nobody accepted yet doesn't open on the yes to the other kind, and the stop names
+its own setting. A small server lists the four tools and says what a test wants of its head. It opens as an Eye without
+motors only when the head isn't fitted, and is refused when the head works, has failed, isn't checked yet or isn't
+named, or when the health can't be read. And when the other kind takes the Eye's place, with the same parts pretend, the
+next line you type ends the chat. `ChatProgram`, in `BenchCli/Starting/`, is what these tests and `BenchStartTests` start
+the program with.
 
 `EyeHealthReaderTests`, in `BenchCli/Opening/`, reads the opening line over a real connection: from the plain
 pretend Eye, word for word as the how-to has it, from one whose lights work, from one whose answer is too big or holds

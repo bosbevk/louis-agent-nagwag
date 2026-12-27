@@ -58,6 +58,23 @@ public sealed class FixedEyeTests
     }
 
     /// <summary>
+    /// Its picture comes with when it was taken and that the camera can't turn. It names no angle, since a model that
+    /// reads one may offer to change it.
+    /// </summary>
+    [Test]
+    public async Task AFixedEyesPicture_SaysItCantTurn_AndNamesNoAngle()
+    {
+        await using var eye = new FixedEye();
+        await eye.StartAsync();
+
+        var picture = await eye.CallAsync(DeviceTool.CameraCaptureFrame);
+
+        // The words around the time, which the camera's own clock gives.
+        Assert.That(TextOf(picture),
+            Does.Match(@"^Taken at \d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ, by a camera that can't turn\.\z"));
+    }
+
+    /// <summary>
     /// Once somebody has left it recovers and watches again, with no turn home past the time a head would have
     /// started one, and no work held as failed.
     /// </summary>

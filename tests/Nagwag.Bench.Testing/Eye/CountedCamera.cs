@@ -11,9 +11,10 @@ namespace Nagwag.Bench.Testing.Eye;
 /// The pretend camera, keeping every order to turn it was given and every picture it took, so a test can see that one
 /// never reached it, or reached it twice.
 /// </summary>
-public sealed class CountedCamera : ICamera
+/// <param name="pretend">The pretend camera, with motors or without.</param>
+public sealed class CountedCamera(PretendCamera pretend) : ICamera
 {
-    private readonly PretendCamera _pretend = new();
+    private readonly PretendCamera _pretend = pretend;
     private readonly Lock _gate = new();
     private readonly List<AimAngles> _orders = [];
     private readonly List<CameraFrame> _taken = [];

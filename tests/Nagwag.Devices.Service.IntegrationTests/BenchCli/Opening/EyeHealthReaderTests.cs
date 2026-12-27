@@ -232,7 +232,7 @@ public class EyeHealthReaderTests
     }
 
     /// <summary>The Eye's address in the settings the program is committed with.</summary>
-    private static Uri? CommittedAddress() => BenchComposition.EyeAddress(
+    private static Uri? CommittedAddress() => BenchComposition.FindAddressToAsk(
         new ConfigurationBuilder().AddJsonFile(BenchProgram.PathOf("appsettings.json")).Build());
 
     /// <summary>What the person is told of the Eye at this address.</summary>

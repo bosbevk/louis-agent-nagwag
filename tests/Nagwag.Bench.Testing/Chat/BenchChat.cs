@@ -320,10 +320,10 @@ public sealed class BenchChat
     /// <summary>Accepts the tools the settings name as the running Eye words them now, as a person would.</summary>
     private static Task<string> AcceptAsync(IConfiguration settings)
     {
-        var eye = settings.GetSection(McpServersOptions.KeyOf(BenchComposition.Eye)).Get<McpServerOptions>();
+        var eye = BenchComposition.FindAddressToAsk(settings);
 
-        Assert.That(eye?.Address, Is.Not.Null,
+        Assert.That(eye, Is.Not.Null,
             $"The committed settings give no address for the server {BenchComposition.Eye}.");
-        return PretendEye.HashOfAsync(new Uri(eye!.Address!), eye.Tools);
+        return PretendEye.HashOfAsync(eye!, EyeTools.FindNames(settings, hasNoMotors: false));
     }
 }

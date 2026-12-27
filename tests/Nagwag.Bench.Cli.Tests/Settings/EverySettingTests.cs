@@ -55,7 +55,8 @@ public sealed class EverySettingTests
         "McpServers:Servers:eye:Address",
         "McpServers:Servers:eye:Trusted",
         "McpServers:Servers:eye:Tools",
-        "McpServers:Servers:eye:ReadsLinks"
+        "McpServers:Servers:eye:ReadsLinks",
+        "EyeWithMotors:Tools"
     ];
 
     /// <summary>The maps with no entry, which stand in the file as an empty object.</summary>
@@ -124,7 +125,8 @@ public sealed class EverySettingTests
             "Agent:TavilyApiKey",
             "Llm:Profiles:anthropic:ApiKey",
             "McpServers:Servers:eye:CarriesToken",
-            "McpServers:Servers:eye:Hash"
+            "McpServers:Servers:eye:Hash",
+            "EyeWithoutMotors:Hash"
         }));
     }
 
@@ -184,7 +186,12 @@ public sealed class EverySettingTests
         // Added last, so it is asked first for every key, one that stands nowhere too.
         var recorded = new RecordedSettings();
         PutTheChatTogether(settings => settings.AddJsonFile(SettingsFile).Add(recorded));
-        return recorded.Asked;
+
+        // An Eye without motors has a yes of its own, asked for only when the chat is with one.
+        var recordedWithoutMotors = new RecordedSettings();
+        PutTheChatTogether(settings => settings.AddJsonFile(SettingsFile).Add(recordedWithoutMotors),
+            hasNoMotors: true);
+        return recorded.Asked.Union(recordedWithoutMotors.Asked, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
     /// <summary>Everything the chat binds its settings into, over these, as one text to compare.</summary>
@@ -201,7 +208,7 @@ public sealed class EverySettingTests
     /// Puts the chat together over these settings, as the program does, and gives each options object it bound. None
     /// of .NET's own sources are read, so nothing of this machine's is, and its Logging settings are never asked for.
     /// </summary>
-    private static List<object> PutTheChatTogether(Action<IConfigurationBuilder> addSettings)
+    private static List<object> PutTheChatTogether(Action<IConfigurationBuilder> addSettings, bool hasNoMotors = false)
     {
         var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
         addSettings(builder.Configuration);
@@ -209,11 +216,12 @@ public sealed class EverySettingTests
         // What Program.cs reads for itself, in its order, around the agent it adds.
         BenchComposition.HasModel(builder.Configuration);
         BenchComposition.FindMissingKey(builder.Configuration);
+        BenchComposition.FindAddressToAsk(builder.Configuration);
         var picturesGoToClaude = PictureConsent.IsGiven(builder.Configuration);
         // With no place for them no folder is made or cleared.
         using var photos = PhotoFolder.Open(null, leavesItsPhotos: false, TimeProvider.System);
-        BenchComposition.AddTo(builder, photos, new WindowsPhotoViewer(), () => TextWriter.Null, picturesGoToClaude);
-        BenchComposition.EyeAddress(builder.Configuration);
+        BenchComposition.AddTo(builder, photos, new WindowsPhotoViewer(), () => TextWriter.Null, picturesGoToClaude,
+            hasNoMotors: hasNoMotors);
 
         using var host = builder.Build();
         return ReadEveryOption(builder.Services, host.Services);

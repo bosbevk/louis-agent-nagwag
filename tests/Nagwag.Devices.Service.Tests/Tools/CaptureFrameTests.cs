@@ -21,6 +21,7 @@ using Nagwag.Devices.Service.Messages.Camera.Holes;
 using Nagwag.Devices.Service.Messages.Gate;
 using Nagwag.Devices.Service.Settings;
 using Nagwag.Devices.Service.State;
+using Nagwag.Devices.Service.Tests.Camera;
 using Nagwag.Devices.Service.Tests.Gate.Fakes;
 using Nagwag.Devices.Service.Tests.Health.Fakes;
 using Nagwag.Devices.Service.Tests.Tools.Fakes;
@@ -117,6 +118,20 @@ public class CaptureFrameTests
             Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(CameraToolMessage.FrameTaken, taken)));
             Assert.That(TextOf(result), Does.Contain("2026-12-06T21:30:05Z").And.Contain("20"));
         });
+    }
+
+    /// <summary>
+    /// A device that turns says where its camera faced, even when its head reaches nowhere but home: its kind decides
+    /// the words, never the reach.
+    /// </summary>
+    [Test]
+    public async Task APictureOfADeviceThatTurns_SaysWhereItFaced_EvenWhenItReachesHomeAlone()
+    {
+        await using var mcp = await ServedAsync(new CameraWithReach(CameraWithReach.HomeAlone));
+
+        var result = await CaptureAsync(mcp.Client);
+
+        Assert.That(TextOf(result), Does.EndWith(", facing pan 0 and tilt 0 degrees."));
     }
 
     /// <summary>The tool asks for the camera's usual picture, with no focus of its own.</summary>
@@ -441,7 +456,8 @@ public class CaptureFrameTests
         var work = new CameraWork(_states);
         var calls = LonePartCalls.Create();
         var head = new HeadTools(EyeRanges, camera, work, calls, DefaultSettings.AimDeadline);
-        var tools = new CameraTools(camera, _store, GateCamera, work, calls, DefaultSettings.CaptureDeadline);
+        var tools = new CameraTools(camera, _store, GateCamera, work, calls, DefaultSettings.CaptureDeadline,
+            turns: true);
         return InMemoryMcp.StartAsync([.. head.ServerTools, .. tools.ServerTools],
             [new FrameResource(_store, GateCamera)], filters: filters);
     }

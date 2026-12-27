@@ -12,6 +12,7 @@ using Nagwag.Devices.Service.Gate;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Messages.Camera;
 using Nagwag.Devices.Service.Messages.Camera.Holes;
+using Nagwag.Devices.Service.Messages.Camera.Holes.WithoutMotors;
 using Nagwag.Devices.Service.State;
 
 namespace Nagwag.Devices.Service.Tools;
@@ -26,16 +27,19 @@ public sealed class CameraTools
     private readonly FrameStore _store;
     private readonly FrameAddress _address;
     private readonly CameraPictures _pictures;
+    private readonly bool _turns;
 
     /// <summary>
     /// The picture's tool, for a camera that keeps its pictures here, does one job at a time by the work it is given,
-    /// and is asked only through the calls that mark a failed part down, a picture within its deadline.
+    /// and is asked only through the calls that mark a failed part down, a picture within its deadline. Whether the
+    /// device turns is for its kind to say, never for how far the camera reaches, which may be nowhere on motors too.
     /// </summary>
     public CameraTools(ICamera camera, FrameStore store, FrameAddress address, CameraWork work, PartCalls calls,
-        TimeSpan captureDeadline)
+        TimeSpan captureDeadline, bool turns)
     {
         _store = store;
         _address = address;
+        _turns = turns;
         _pictures = new CameraPictures(camera, work, calls, captureDeadline);
 
         // A picture only looks, so it changes and destroys nothing, but each one is a new picture of the world
@@ -99,9 +103,22 @@ public sealed class CameraTools
             MimeType = FrameResource.MimeType,
             Size = frame.Jpeg.Length
         };
-        var taken = FrameTakenHoles.Of(frame, aim);
-        var line = new TextContentBlock { Text = MessageText.Format(CameraToolMessage.FrameTaken, taken) };
+        var line = new TextContentBlock { Text = _turns ? DescribeAimed(frame, aim) : DescribeFixed(frame) };
         return new CallToolResult { Content = [link, line] };
+    }
+
+    /// <summary>When this picture was taken, and both angles the camera faced.</summary>
+    private static string DescribeAimed(CameraFrame frame, AimAngles aim)
+    {
+        var taken = FrameTakenHoles.Of(frame, aim);
+        return MessageText.Format(CameraToolMessage.FrameTaken, taken);
+    }
+
+    /// <summary>When this picture was taken, by a camera that has no angle to tell of.</summary>
+    private static string DescribeFixed(CameraFrame frame)
+    {
+        var taken = FrameTakenFixedHoles.HolesOf(frame);
+        return MessageText.Format(CameraToolMessage.FrameTakenFixed, taken);
     }
 
     /// <summary>A tool's answer in words, marked as an error when the camera did not do what was asked.</summary>
