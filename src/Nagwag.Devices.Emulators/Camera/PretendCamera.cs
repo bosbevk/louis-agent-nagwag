@@ -109,7 +109,7 @@ public sealed class PretendCamera : ICamera
         cancellationToken.ThrowIfCancellationRequested();
 
         // A module a test failed takes no picture: the capture fails as a real driver's does, naming the module.
-        if (_health.FaultOf(DevicePart.CameraModule) is { } moduleFault)
+        if (ModuleFault() is { } moduleFault)
             throw moduleFault;
 
         // Past its limits the camera refuses on its own, whatever was checked before it was asked.
@@ -135,12 +135,21 @@ public sealed class PretendCamera : ICamera
             return Task.FromCanceled<SceneLight>(cancellationToken);
 
         // A module a test failed gives no frame to judge: the read fails as a capture does, naming the module.
-        if (_health.FaultOf(DevicePart.CameraModule) is { } moduleFault)
+        if (ModuleFault() is { } moduleFault)
             return Task.FromException<SceneLight>(moduleFault);
 
         Interlocked.Increment(ref _sceneReads);
         return Task.FromResult(Scene);
     }
+
+    /// <summary>
+    /// The fault that keeps the module from giving a picture, or none while it is ok or only degraded, since a slowed
+    /// camera still works.
+    /// </summary>
+    private PartFailedException? ModuleFault() =>
+        _health.Of(DevicePart.CameraModule).Condition == PartCondition.Degraded
+            ? null
+            : _health.FaultOf(DevicePart.CameraModule);
 
     /// <summary>Keeps what a picture was asked for with.</summary>
     private void Keep(PictureRequest request)

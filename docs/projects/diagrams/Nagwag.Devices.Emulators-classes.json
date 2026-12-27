@@ -369,6 +369,24 @@
         ]
       },
       {
+        "id": "ppower",
+        "name": "PretendCameraPower",
+        "kind": "class",
+        "members": [
+          "+Show(status), FailReads()",
+          "+HangRead(): HungCall",
+          "+StartedReads"
+        ]
+      },
+      {
+        "id": "power",
+        "name": "ICameraPower",
+        "kind": "interface",
+        "members": [
+          "+ReadStatusAsync(token): on, off or not known"
+        ]
+      },
+      {
         "id": "pflow",
         "name": "PretendEventFlow",
         "kind": "class",
@@ -430,7 +448,9 @@
       { "from": "pswitch", "to": "sense", "kind": "implements" },
       { "from": "ptree", "to": "tree", "kind": "implements" },
       { "from": "ppithermometer", "to": "pithermometer", "kind": "implements" },
-      { "from": "ppithermometer", "to": "hung", "kind": "holds" }
+      { "from": "ppithermometer", "to": "hung", "kind": "holds" },
+      { "from": "ppower", "to": "power", "kind": "implements" },
+      { "from": "ppower", "to": "hung", "kind": "holds" }
     ]
   }
 }

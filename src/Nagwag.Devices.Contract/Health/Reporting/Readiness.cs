@@ -12,9 +12,14 @@ public enum Readiness
     /// <summary>Nothing needed has failed, but something needed hasn't answered yet.</summary>
     [WireName("waiting")] Waiting,
 
-    /// <summary>Every required part answered ok, and every required capability has a part that did.</summary>
+    /// <summary>
+    /// Every required part answered that it does its job, and every required capability has a part that did. A part
+    /// that is ok does its job, and so does a camera module that is only degraded.
+    /// </summary>
     [WireName("ready")] Ready,
 
-    /// <summary>A required part answered that it isn't ok, or every part of a required capability did.</summary>
+    /// <summary>
+    /// A required part answered that it doesn't do its job, or every part of a required capability did or is missing.
+    /// </summary>
     [WireName("lost")] Lost
 }

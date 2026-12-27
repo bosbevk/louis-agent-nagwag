@@ -151,7 +151,8 @@ No test can hold every rule. The rules left to judgement, which every review che
   in `Motors/Hardware/Pwm/` and its mirror, and the path for the 1-Wire probes, `/sys/bus/w1`, only in
   `Motors/Hardware/OneWire/` and its mirror, and the kernel's list of the board's hardware, `/proc/device-tree`,
   only in `Board/Hardware/Proc/` and its mirror, and the kernel's folder for what it measures the warmth of,
-  `/sys/class/thermal`, only in `Board/Heat/Hardware/Sysfs/` and its mirror. `GuardedStringsTests` holds these, in a
+  `/sys/class/thermal`, only in `Board/Heat/Hardware/Sysfs/` and its mirror, and the kernel's folder for the camera's
+  chip, `/sys/bus/i2c`, only in `Camera/Heat/Hardware/Power/` and its mirror. `GuardedStringsTests` holds these, in a
   table where each string has its own folders. It reads the text of every string token, all literals, raw and UTF-8
   ones too, and an interpolation's text, so a comment or a name never counts.
 - **A part's driver lives where the device can tell it is real.** The device knows a real driver by its project, so any

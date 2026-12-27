@@ -113,11 +113,11 @@ public sealed class HealthRegister
             pretendParts, pictures, newestEvent, warmth));
 
     /// <summary>
-    /// Whether a need is met now, by any one of its parts being ok; when it isn't, each of its parts as it stands,
-    /// with why.
+    /// Whether a need is met now, by any one of its parts doing its job; when it isn't, each of its parts as it
+    /// stands, with why.
     /// </summary>
     public CapabilityCheck Check(CapabilityRule rule) =>
-        Locked(() => rule.AnyOf.Any(_known.IsOk)
+        Locked(() => rule.AnyOf.Any(_known.DoesItsJob)
             ? new CapabilityCheck(true, [])
             : new CapabilityCheck(false, [.. rule.AnyOf.Select(part => _known[part])]));
 
