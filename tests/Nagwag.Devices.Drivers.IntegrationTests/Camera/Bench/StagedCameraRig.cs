@@ -12,6 +12,8 @@ using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
 using Nagwag.Devices.Drivers.IntegrationTests.Bench.Fakes;
 using Nagwag.Devices.Drivers.ScriptedRpicamStill;
+using Nagwag.Devices.Emulators.Board;
+using Nagwag.Devices.Emulators.Camera.Heat;
 
 namespace Nagwag.Devices.Drivers.IntegrationTests.Camera.Bench;
 
@@ -27,7 +29,7 @@ public sealed class StagedCameraRig : BenchCameraRig
     /// <summary>What a still's child does.</summary>
     internal enum ChildScript
     {
-        /// <summary>It writes a whole still and ends well.</summary>
+        /// <summary>It writes a whole still, says that the camera is cool, and ends well.</summary>
         GivesAStill,
 
         /// <summary>It writes nothing and runs until it is killed.</summary>
@@ -39,6 +41,10 @@ public sealed class StagedCameraRig : BenchCameraRig
 
     /// <summary>The stage of every rig built from now on. A bench case can hand nothing to the rig it builds.</summary>
     internal static Stage Current { get; set; } = new();
+
+    /// <summary>The real rig's driver beside a pretend Pi that is cool, and a camera that is off at rest.</summary>
+    internal static DriverRoles WireUpBesideAPretendPi(ICameraHardware hardware, TimeProvider time) =>
+        WireUp(hardware, time, new PretendPiThermometer(), new PretendCameraPower());
 
     /// <summary>What stands around a rig: the real driver and a working camera, unless a test says otherwise.</summary>
     internal sealed class Stage
@@ -52,7 +58,8 @@ public sealed class StagedCameraRig : BenchCameraRig
         public Func<int, ChildScript> Script { get; set; } = _ => ChildScript.GivesAStill;
 
         /// <summary>How the driver is made over the rig's hardware.</summary>
-        public Func<ICameraHardware, TimeProvider, DriverRoles> MakeDriver { get; init; } = WireUp;
+        public Func<ICameraHardware, TimeProvider, DriverRoles> MakeDriver { get; init; } =
+            WireUpBesideAPretendPi;
 
         /// <summary>Every child a rig started, in order.</summary>
         public ConcurrentQueue<ScriptedChild> Children { get; } = [];
@@ -110,7 +117,9 @@ public sealed class StagedCameraRig : BenchCameraRig
         {
             _script = script;
             bool givesAStill = script == ChildScript.GivesAStill;
-            Output = givesAStill ? new MemoryStream([.. ScriptedJpeg.Bytes]) : _output.Reader.AsStream();
+            Output = givesAStill
+                ? new MemoryStream([.. ScriptedJpeg.Bytes, .. "SensorTemperature=40.000000\n"u8])
+                : _output.Reader.AsStream();
             Errors = _errors.Reader.AsStream();
             if (givesAStill) End(exitCode: 0);
         }

@@ -2,6 +2,7 @@ using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Notes;
 using Nagwag.Devices.Drivers.Tests.Camera.Feed;
+using Nagwag.Devices.Drivers.Tests.Camera.Feed.Bench;
 using Nagwag.Devices.Drivers.Tests.Camera.Pace;
 
 namespace Nagwag.Devices.Drivers.Tests.Camera.Cooling;
@@ -12,7 +13,9 @@ namespace Nagwag.Devices.Drivers.Tests.Camera.Cooling;
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0006-what-nagwag-may-do-alone.md">decision record 0006: what Nagwag may do alone</seealso>
-public sealed class CoolingPhotoTests
+[TestFixture(DrivenCamera.ThatCanStayOpen)]
+[TestFixture(DrivenCamera.OfSingleStills)]
+public sealed class CoolingPhotoTests(DrivenCamera camera)
 {
     /// <summary>When a photo is under way that must not end the stop.</summary>
     public enum UnderWay
@@ -191,13 +194,14 @@ public sealed class CoolingPhotoTests
     }
 
     /// <summary>A stopped camera that has rested its ten minutes beside a cool Pi.</summary>
-    private static async Task<FeedBench> RestedAsync()
+    private async Task<FeedBench> RestedAsync()
     {
-        var bench = await StoppedCamera.StoppedByThePiAsync();
+        var bench = await StoppedCamera.StoppedByThePiAsync(camera);
         StoppedCamera.LetItRest(bench, StoppedCamera.Rest);
         return bench;
     }
 
     /// <summary>A stopped camera that has rested, or one that is well.</summary>
-    private static Task<FeedBench> RestedUnlessAsync(bool isWell) => isWell ? FeedBench.RestingAsync() : RestedAsync();
+    private Task<FeedBench> RestedUnlessAsync(bool isWell) =>
+        isWell ? FeedBench.RestingAsync(camera) : RestedAsync();
 }

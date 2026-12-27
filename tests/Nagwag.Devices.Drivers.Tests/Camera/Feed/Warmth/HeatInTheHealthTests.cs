@@ -2,6 +2,7 @@ using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware;
+using Nagwag.Devices.Drivers.Tests.Camera.Feed.Bench;
 using Nagwag.Devices.Drivers.Tests.Camera.Pace;
 
 namespace Nagwag.Devices.Drivers.Tests.Camera.Feed.Warmth;
@@ -92,21 +93,21 @@ public sealed class HeatInTheHealthTests
     }
 
     /// <summary>
-    /// A camera that can only take single stills, as the Eye's is today, has nobody who reads the Pi's chip for it
-    /// yet, so it takes its photos and says it is well. Once somebody does, turn this round on purpose: it must then
-    /// obey the heat, and say so when the chip can't be read.
+    /// A camera that can only take single stills, as the Eye's is, obeys the heat too. While nobody can read the Pi's
+    /// chip it says so, and its photos come one in ten seconds.
     /// </summary>
     [Test]
-    public async Task ACameraOfSingleStills_WithNoReadingOfThePi_TakesItsPhoto_UntilItsThermometerIsWiredIn()
+    public async Task ACameraOfSingleStills_WithNoReadingOfThePi_IsSlowed_AndSaysSo()
     {
-        var bench = await CameraBench.QualifiedAsync();
-        Assert.That(bench.Heat.JudgeNow(), Is.Null, "somebody reads the Pi's chip after all");
+        var bench = new FeedBench(DrivenCamera.OfSingleStills);
+        bench.Pi.StopAnswering();
+        bench.Clock.Advance(LongAfter);
+        await bench.ProveAsync(bench.Driver.QualifyAsync(CancellationToken.None), opening: 1);
 
-        var photo = await bench.OutcomeOfAPictureAsync();
-
-        Assert.That(photo, Is.Null);
-        Assert.That(await bench.HealthOfAsync(DevicePart.CameraModule),
-            Is.EqualTo(PartHealth.Ok(DevicePart.CameraModule)));
+        Assert.That(await bench.ModuleAsync(), Is.EqualTo(SlowedPhotos.Degraded(PartReason.HeatUnread)));
+        await SlowedPhotos.AssertRefusedAsync(bench, secondsLeft: 10);
+        bench.Clock.Advance(SlowedPhotos.Rest);
+        await SlowedPhotos.AssertTakenAsync(bench, "ten seconds after the start's");
     }
 
     /// <summary>What a photo asked of the driver heard, or none when it came.</summary>

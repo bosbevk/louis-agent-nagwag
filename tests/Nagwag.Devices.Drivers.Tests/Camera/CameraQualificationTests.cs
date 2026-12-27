@@ -3,7 +3,6 @@ using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware;
-using Nagwag.Devices.Drivers.Camera.Heat;
 using Nagwag.Devices.Drivers.Camera.Notes;
 using Nagwag.Devices.Drivers.Tests.Camera.Fakes;
 using Nagwag.Devices.Drivers.Tests.Camera.Notes;
@@ -191,7 +190,7 @@ public sealed class CameraQualificationTests
         using var callOff = new CancellationTokenSource();
         var hardware = new LateCallOffHardware(callOff) { CallerLeaves = true };
         var clock = new FakeTimeProvider();
-        var watch = QuietWatch.BuildOver(new CameraHeat(HeatLimits.Highest, clock));
+        var watch = QuietWatch.BuildBesideACoolPi(clock);
         var driver = new CameraDriver(hardware, watch, new RecordingCameraJournal(), clock);
 
         var qualification = await CameraBench.OutcomeOfAsync(driver.QualifyAsync(callOff.Token));

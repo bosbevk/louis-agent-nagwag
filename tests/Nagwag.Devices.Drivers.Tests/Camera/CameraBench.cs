@@ -3,7 +3,9 @@ using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Heat;
+using Nagwag.Devices.Drivers.Camera.Heat.Hardware;
 using Nagwag.Devices.Drivers.Tests.Camera.Fakes;
+using Nagwag.Devices.Drivers.Tests.Camera.Heat.Rigs;
 using Nagwag.Devices.Drivers.Tests.Camera.Notes;
 using Nagwag.Devices.Emulators.Camera;
 using NUnit.Framework.Constraints;
@@ -11,8 +13,8 @@ using NUnit.Framework.Constraints;
 namespace Nagwag.Devices.Drivers.Tests.Camera;
 
 /// <summary>
-/// The camera's driver over the pretend camera hardware, on a fake clock, as each of its tests sets it up: qualified
-/// already, or not yet.
+/// The camera's driver over the pretend camera hardware, on a fake clock and beside a cool Pi, as each of its tests
+/// sets it up: qualified already, or not yet.
 /// </summary>
 internal sealed class CameraBench
 {
@@ -23,6 +25,7 @@ internal sealed class CameraBench
     public CameraBench()
     {
         Heat = new CameraHeat(HeatLimits.Highest, Clock);
+        Pi = new SteadyPi(Heat, Clock);
         Driver = new CameraDriver(Hardware, QuietWatch.BuildOver(Heat), Journal, Clock);
     }
 
@@ -34,6 +37,9 @@ internal sealed class CameraBench
 
     /// <summary>What the driver's stills told of that camera's heat.</summary>
     public CameraHeat Heat { get; }
+
+    /// <summary>The Pi beside it, cool until a test says otherwise.</summary>
+    public SteadyPi Pi { get; }
 
     /// <summary>Every note the driver sent, in order.</summary>
     public RecordingCameraJournal Journal { get; } = new();
@@ -48,6 +54,9 @@ internal sealed class CameraBench
         await bench.Driver.QualifyAsync(CancellationToken.None);
         return bench;
     }
+
+    /// <summary>The watch's round looks at the camera's power now and finds this.</summary>
+    public void LookAtThePower(CameraPowerStatus power) => Driver.TakeRound(Heat.BeginLook(), power);
 
     /// <summary>What the driver's health says of one of its parts now, if it says anything.</summary>
     public async Task<PartHealth?> HealthOfAsync(DevicePart part)

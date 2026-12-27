@@ -2,6 +2,7 @@ using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Heat;
 using Nagwag.Devices.Drivers.Tests.Camera.Feed;
+using Nagwag.Devices.Drivers.Tests.Camera.Feed.Bench;
 using Nagwag.Devices.Drivers.Tests.Camera.Pace;
 
 namespace Nagwag.Devices.Drivers.Tests.Camera.Cooling;
@@ -11,7 +12,9 @@ namespace Nagwag.Devices.Drivers.Tests.Camera.Cooling;
 /// whose first photo failed stays down until the next start, hot or not.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
-public sealed class HotStartTests
+[TestFixture(DrivenCamera.ThatCanStayOpen)]
+[TestFixture(DrivenCamera.OfSingleStills)]
+public sealed class HotStartTests(DrivenCamera camera)
 {
     /// <summary>The first photo there can be: the first look comes a round after the start.</summary>
     private static readonly TimeSpan FirstPhoto = StoppedCamera.Round + StoppedCamera.Rest;
@@ -58,16 +61,21 @@ public sealed class HotStartTests
     [Test]
     public async Task AStartWhosePhotoFailed_IsOwedNothing([Values] bool getsTooHotLater)
     {
-        var bench = new FeedBench();
+        // The two cameras prove themselves each in its own way, and both ways fail here.
+        var bench = new FeedBench(camera);
         bench.Port.FailOpenings(new CaptureFailedException(CameraCause.ExitFailed));
+        bench.Stills.Fail(CameraCause.ExitFailed);
         var start = await CameraBench.OutcomeOfAsync(bench.Driver.QualifyAsync(CancellationToken.None));
         bench.Port.FailOpenings(null);
+        bench.Stills.Mend();
+        var (stills, openings) = bench.Started;
         if (getsTooHotLater) await StoppedCamera.StopAsync(bench);
 
-        var stills = await StoppedCamera.WatchAsync(bench, TimeSpan.FromHours(1));
+        await StoppedCamera.WatchAsync(bench, TimeSpan.FromHours(1));
 
         Assert.That(start, CameraBench.FailedAsTheModule(PartReason.HardwareFault));
-        Assert.That((stills.Count, bench.Port.Openings), Is.EqualTo((0, 1)), "only the start's own");
+        Assert.That(stills + openings, Is.EqualTo(1), "the start's own proof");
+        Assert.That(bench.Started, Is.EqualTo((stills, openings)), "in the hour after it");
     }
 
     /// <summary>
@@ -77,7 +85,7 @@ public sealed class HotStartTests
     [Test]
     public async Task StartedWithNeitherRead_ItComesBackByItself()
     {
-        var bench = new FeedBench();
+        var bench = new FeedBench(camera);
         bench.Pi.StopAnswering();
         bench.Clock.Advance(TimeSpan.FromSeconds(50));
         bench.Stills.SetSensorCelsius(null);
@@ -94,15 +102,15 @@ public sealed class HotStartTests
     }
 
     /// <summary>A camera whose start came to nothing beside a Pi that was too hot, and is cool from now on.</summary>
-    private static async Task<FeedBench> StartedTooHotAsync()
+    private async Task<FeedBench> StartedTooHotAsync()
     {
-        var bench = new FeedBench();
+        var bench = new FeedBench(camera);
         bench.Pi.Say(HeatLimits.Highest.Pi.Stop);
         var start = await CameraBench.OutcomeOfAsync(bench.Driver.QualifyAsync(CancellationToken.None));
         bench.Pi.Say(64);
 
         Assert.That(start, CameraBench.FailedAsTheModule(PartReason.Overheated));
-        Assert.That((bench.Stills.StillsStarted, bench.Port.Openings), Is.EqualTo((0, 0)), "nothing at the start");
+        Assert.That(bench.Started, Is.EqualTo((0, 0)), "nothing at the start");
         return bench;
     }
 }

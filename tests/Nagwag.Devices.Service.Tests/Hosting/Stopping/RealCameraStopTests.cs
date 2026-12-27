@@ -48,7 +48,7 @@ public sealed class RealCameraStopTests
     public void SetUp()
     {
         _hardware = new PretendCameraHardware();
-        var watch = QuietWatch.BuildOver(new CameraHeat(HeatLimits.Highest, TimeProvider.System));
+        var watch = QuietWatch.BuildBesideACoolPi(TimeProvider.System);
         _driver = new CameraDriver(_hardware, watch, new CameraLog(NullLogger<CameraLog>.Instance),
             TimeProvider.System);
     }

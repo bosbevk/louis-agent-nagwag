@@ -5,11 +5,13 @@ using Nagwag.Devices.Contract.Qualification;
 using Nagwag.Devices.Contract.Stopping;
 using Nagwag.Devices.Contract.Testing.Camera.Rigs;
 using Nagwag.Devices.Drivers.Board.Heat;
+using Nagwag.Devices.Drivers.Board.Heat.Hardware;
 using Nagwag.Devices.Drivers.Board.Heat.Hardware.Sysfs;
 using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
 using Nagwag.Devices.Drivers.Camera.Heat;
+using Nagwag.Devices.Drivers.Camera.Heat.Hardware;
 using Nagwag.Devices.Drivers.Camera.Heat.Hardware.Power;
 using Nagwag.Devices.Drivers.Camera.Heat.Watch;
 using Nagwag.Devices.Drivers.Camera.Notes;
@@ -138,10 +140,15 @@ public class BenchCameraRig : IBenchRig, ICameraRig
     /// The driver as the device service makes it, its heat watched by what the board itself says of the Pi's chip and
     /// the camera's power, but its notes go in the case's own output.
     /// </summary>
-    internal static DriverRoles WireUp(ICameraHardware hardware, TimeProvider time)
+    internal static DriverRoles WireUp(ICameraHardware hardware, TimeProvider time) =>
+        WireUp(hardware, time, new SysfsPiThermometer(), new SysfsCameraPower());
+
+    /// <summary>The same driver, its heat watched by these two.</summary>
+    internal static DriverRoles WireUp(
+        ICameraHardware hardware, TimeProvider time, IPiThermometer thermometer, ICameraPower power)
     {
-        var pi = new PiTemperatureReader(new SysfsPiThermometer(), time);
-        var watch = new HeatWatch(new CameraHeat(HeatLimits.Highest, time), pi, new SysfsCameraPower(), time);
+        var pi = new PiTemperatureReader(thermometer, time);
+        var watch = new HeatWatch(new CameraHeat(HeatLimits.Highest, time), pi, power, time);
         return DriverRoles.Of(new CameraDriver(hardware, watch, new OutputJournal(TestContext.Out, time), time));
     }
 

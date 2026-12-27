@@ -2,6 +2,7 @@ using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Camera.Heat;
 using Nagwag.Devices.Drivers.Camera.Heat.Hardware;
 using Nagwag.Devices.Drivers.Tests.Camera.Feed;
+using Nagwag.Devices.Drivers.Tests.Camera.Feed.Bench;
 
 namespace Nagwag.Devices.Drivers.Tests.Camera.Cooling;
 
@@ -51,9 +52,9 @@ internal static class StoppedCamera
     /// A camera at rest that was well, and was stopped just now by one reading of the Pi's chip, which is cool again
     /// at once. Nobody has looked at its power yet.
     /// </summary>
-    public static async Task<FeedBench> StoppedByThePiAsync()
+    public static async Task<FeedBench> StoppedByThePiAsync(DrivenCamera camera = DrivenCamera.ThatCanStayOpen)
     {
-        var bench = await FeedBench.RestingAsync();
+        var bench = await FeedBench.RestingAsync(camera);
         await StopAsync(bench);
         return bench;
     }
@@ -106,12 +107,12 @@ internal static class StoppedCamera
     /// <summary>Takes the trial that is due now, and sees it come back by one single still and no opening.</summary>
     public static async Task TakeTheCoolingPhotoAsync(FeedBench bench)
     {
-        var (stills, openings) = (bench.Stills.StillsStarted, bench.Port.Openings);
+        var (stills, openings) = bench.Started;
         Assert.That(bench.Driver.IsTrialDue, Is.True, "the cooling photo is due");
 
         Assert.That(await CameraBench.OutcomeOfAsync(bench.Driver.TakeTrialAsync(CancellationToken.None)), Is.Null);
 
-        Assert.That((bench.Stills.StillsStarted, bench.Port.Openings), Is.EqualTo((stills + 1, openings)));
+        Assert.That(bench.Started, Is.EqualTo((stills + 1, openings)));
     }
 
     /// <summary>
@@ -119,11 +120,11 @@ internal static class StoppedCamera
     /// </summary>
     public static async Task AssertNoneIsDueAsync(FeedBench bench, string when)
     {
-        var (stills, openings) = (bench.Stills.StillsStarted, bench.Port.Openings);
+        var before = bench.Started;
 
         Assert.That(bench.Driver.IsTrialDue, Is.False, when);
         await CameraBench.OutcomeOfAsync(bench.Driver.TakeTrialAsync(CancellationToken.None));
 
-        Assert.That((bench.Stills.StillsStarted, bench.Port.Openings), Is.EqualTo((stills, openings)), when);
+        Assert.That(bench.Started, Is.EqualTo(before), when);
     }
 }

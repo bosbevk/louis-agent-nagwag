@@ -4,20 +4,20 @@ using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Heat;
 using Nagwag.Devices.Drivers.Camera.Heat.Hardware;
 using Nagwag.Devices.Drivers.Tests.Camera.Feed;
+using Nagwag.Devices.Drivers.Tests.Camera.Feed.Bench;
+using Nagwag.Devices.Drivers.Tests.Camera.Heat.Rigs;
 
 namespace Nagwag.Devices.Drivers.Tests.Camera.Cooling;
 
 /// <summary>
 /// A camera that got too hot takes no photo for anybody. Once it has rested ten minutes beside a cool Pi it owes one
-/// for itself, and not a moment before.
+/// for itself, and not a moment before. A camera that can stay open and one of single stills alone are the same here.
 /// </summary>
-/// <remarks>
-/// All of this runs on a camera that can stay open. One of single stills alone, as the Eye's is today, doesn't obey its
-/// heat until somebody reads the Pi's chip for it.
-/// </remarks>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0006-what-nagwag-may-do-alone.md">decision record 0006: what Nagwag may do alone</seealso>
-public sealed class StoppedForHeatTests
+[TestFixture(DrivenCamera.ThatCanStayOpen)]
+[TestFixture(DrivenCamera.OfSingleStills)]
+public sealed class StoppedForHeatTests(DrivenCamera camera)
 {
     /// <summary>What the Pi's chip says at the end of the rest.</summary>
     public enum PiThen
@@ -39,7 +39,7 @@ public sealed class StoppedForHeatTests
     [Test]
     public async Task AFailureHeld_AndTheHeatStopOn_OwesNoTrial_OnceTheThirtySecondRestIsOver()
     {
-        var bench = await FeedBench.RestingAsync();
+        var bench = await FeedBench.RestingAsync(camera);
         bench.Stills.Fail(CameraCause.ExitFailed);
         Assert.That(await bench.OutcomeOfAPhotoAsync(), CameraBench.FailedAsTheModule(PartReason.HardwareFault));
         bench.Stills.Mend();
@@ -57,7 +57,8 @@ public sealed class StoppedForHeatTests
     [Test]
     public async Task WhoeverAsks_IsRefused_AlsoOnceItMayTakeItsOwn([Values(1, 10)] int minutes)
     {
-        var bench = await StoppedCamera.StoppedByThePiAsync();
+        var bench = await StoppedCamera.StoppedByThePiAsync(camera);
+        var before = bench.Started;
         StoppedCamera.LetItRest(bench, TimeSpan.FromMinutes(minutes));
 
         var photo = await bench.OutcomeOfAPhotoAsync();
@@ -65,7 +66,7 @@ public sealed class StoppedForHeatTests
 
         Assert.That(photo, CameraBench.FailedAsTheModule(PartReason.Overheated), "a photo");
         Assert.That(scene, CameraBench.FailedAsTheModule(PartReason.Overheated), "a scene read");
-        Assert.That((bench.Stills.StillsStarted, bench.Port.Openings), Is.EqualTo((0, 1)));
+        Assert.That(bench.Started, Is.EqualTo(before));
     }
 
     /// <summary>
@@ -75,7 +76,7 @@ public sealed class StoppedForHeatTests
     [Test]
     public async Task TheTenMinutes_AreCountedToTheTick_WhateverTheTimeOfDayDoes([Values(-1, 0, 1)] int hours)
     {
-        var bench = await StoppedCamera.StoppedByThePiAsync();
+        var bench = await StoppedCamera.StoppedByThePiAsync(camera);
         bench.Clock.Advance(TimeSpan.FromSeconds(7));
         StoppedCamera.LetItRest(bench, StoppedCamera.Rest / 2);
         bench.Clock.Jump(TimeSpan.FromHours(hours));
@@ -94,7 +95,7 @@ public sealed class StoppedForHeatTests
     [Test]
     public async Task AfterTheRest_ThePiDecides([Values] PiThen pi)
     {
-        var bench = await StoppedCamera.StoppedByThePiAsync();
+        var bench = await StoppedCamera.StoppedByThePiAsync(camera);
         StoppedCamera.LetItRest(bench, StoppedCamera.Rest - TimeSpan.FromMinutes(1));
         if (pi is PiThen.CantBeRead) bench.Pi.StopAnswering();
         else bench.Pi.Say(HeatLimits.Highest.Pi.Back - (pi is PiThen.JustUnder ? 0.001 : 0));
@@ -106,13 +107,38 @@ public sealed class StoppedForHeatTests
     }
 
     /// <summary>
+    /// The camera has rested its ten minutes beside a cool Pi, and then the watch over its heat hangs in its look for
+    /// somebody else's program. The photo may still come 32 seconds after the last round that ended. A tick more and
+    /// none does, until a round ends again.
+    /// </summary>
+    [Test]
+    public async Task WhileTheWatchHangs_NoneComes_UntilARoundEndsAgain([Values] bool isATickMore)
+    {
+        var bench = await StoppedCamera.StoppedByThePiAsync(camera);
+        StoppedCamera.LetItRest(bench, StoppedCamera.Rest);
+        long lastRound = bench.Heat.LastRoundEndedAt ?? 0;
+
+        // The hung round has read the Pi already, so its cool number is still young and only the watch is old.
+        bench.Pi.GetStuck(StuckRound.AfterItsReading);
+        bench.Clock.Advance(TimeSpan.FromSeconds(32) - bench.Clock.GetElapsedTime(lastRound));
+        if (isATickMore)
+        {
+            bench.Clock.Advance(StoppedCamera.Tick);
+            await StoppedCamera.AssertNoneIsDueAsync(bench, "nobody watches it any more");
+            bench.Pi.ComeLoose();
+        }
+
+        await StoppedCamera.TakeTheCoolingPhotoAsync(bench);
+    }
+
+    /// <summary>
     /// A camera that had rested for an hour when the Pi stopped it rests ten minutes more, so one cool reading of the
     /// Pi right after a hot one brings no photo.
     /// </summary>
     [Test]
     public async Task ACameraAtRestWhenItIsStopped_RestsTenMinutesFromThere()
     {
-        var bench = await FeedBench.RestingAsync();
+        var bench = await FeedBench.RestingAsync(camera);
         StoppedCamera.LetItRest(bench, TimeSpan.FromHours(1));
         await StoppedCamera.StopAsync(bench);
 
@@ -131,11 +157,12 @@ public sealed class StoppedForHeatTests
     public async Task ACameraNobodySawOff_TakesNoPhoto(
         [Values(CameraPowerStatus.NotKnown, CameraPowerStatus.On)] CameraPowerStatus power)
     {
-        var bench = await StoppedCamera.StoppedByThePiAsync();
+        var bench = await StoppedCamera.StoppedByThePiAsync(camera);
+        var before = bench.Started;
 
-        var stills = await StoppedCamera.WatchAsync(bench, TimeSpan.FromHours(1), power);
+        await StoppedCamera.WatchAsync(bench, TimeSpan.FromHours(1), power);
 
-        Assert.That((stills.Count, bench.Port.Openings), Is.EqualTo((0, 1)));
+        Assert.That(bench.Started, Is.EqualTo(before));
     }
 
     /// <summary>
@@ -145,8 +172,9 @@ public sealed class StoppedForHeatTests
     [Test]
     public async Task TheServiceEndsDuringThatPhoto_AndNoneComesAfter()
     {
-        var bench = await StoppedCamera.StoppedByThePiAsync();
+        var bench = await StoppedCamera.StoppedByThePiAsync(camera);
         StoppedCamera.LetItRest(bench, StoppedCamera.Rest);
+        var (stills, openings) = bench.Started;
         var held = bench.Stills.Hold();
         var photo = bench.Driver.TakeTrialAsync(CancellationToken.None);
         await CameraBench.ReachedAsync(held);
@@ -158,6 +186,6 @@ public sealed class StoppedForHeatTests
         Assert.That(stopping, Is.Null, "the stop");
         Assert.That(calledOff, Is.InstanceOf<OperationCanceledException>(), "the photo");
         await StoppedCamera.AssertNoneIsDueAsync(bench, "an hour after the stop");
-        Assert.That(bench.Stills.StillsStarted, Is.EqualTo(1));
+        Assert.That(bench.Started, Is.EqualTo((stills + 1, openings)), "that photo alone");
     }
 }

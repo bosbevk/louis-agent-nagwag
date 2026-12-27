@@ -213,26 +213,29 @@ public sealed class CameraHeat(HeatLimits limits, TimeProvider clock)
 
     /// <summary>
     /// Whether a camera that was stopped, too hot or with nobody able to tell, may take one photo now, to read how warm
-    /// it is and for nobody else.
+    /// it is and for nobody else. It never may while nobody watches its heat.
     /// </summary>
     internal bool IsCoolingPhotoDue
     {
         get
         {
             lock (_gate)
-                return _rule.IsCoolingPhotoDueAt(Now());
+                return IsWatched && _rule.IsCoolingPhotoDueAt(Now());
         }
     }
 
     /// <summary>
-    /// What the rule said, but none in place of cool once the heat watch has finished no round for too long, or never
-    /// did: a cool answer that nobody keeps up is not known.
+    /// Whether the heat watch finished a round lately, asked under the lock. One that is stuck, gone or never began
+    /// doesn't watch.
     /// </summary>
-    private HeatStage? WhileWatched(HeatStage? stage)
-    {
-        bool isWatched = _roundEndedAt is { } ended && clock.GetElapsedTime(ended) <= HeatLimits.LongestUnwatched;
-        return stage is HeatStage.Normal && !isWatched ? null : stage;
-    }
+    private bool IsWatched =>
+        _roundEndedAt is { } ended && clock.GetElapsedTime(ended) <= HeatLimits.LongestUnwatched;
+
+    /// <summary>
+    /// What the rule said, but none in place of cool while nobody watches: a cool answer that nobody keeps up is not
+    /// known.
+    /// </summary>
+    private HeatStage? WhileWatched(HeatStage? stage) => stage is HeatStage.Normal && !IsWatched ? null : stage;
 
     /// <summary>This moment as the rule counts it, taken under the lock.</summary>
     private TimeSpan Now() => TimeAt(clock.GetTimestamp());

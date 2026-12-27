@@ -48,7 +48,7 @@ public sealed class FittedHeatWatchTests
     [Test]
     public async Task WithNothingGiven_BothAreTheKernelsFiles()
     {
-        await using var service = CompositionTests.Built(RealCamera(), out _);
+        await using var service = CompositionTests.BuiltOnThisComputer(RealCamera(), out _);
 
         Assert.Multiple(() =>
         {

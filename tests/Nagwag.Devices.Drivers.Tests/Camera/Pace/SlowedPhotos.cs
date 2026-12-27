@@ -2,6 +2,7 @@ using Nagwag.Devices.Contract.Camera.HeldBack;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Camera.Heat;
 using Nagwag.Devices.Drivers.Tests.Camera.Feed;
+using Nagwag.Devices.Drivers.Tests.Camera.Feed.Bench;
 using NUnit.Framework.Constraints;
 
 namespace Nagwag.Devices.Drivers.Tests.Camera.Pace;
@@ -19,18 +20,18 @@ internal static class SlowedPhotos
     public static PartHealth Degraded(PartReason reason) =>
         new(DevicePart.CameraModule, PartCondition.Degraded, reason);
 
-    /// <summary>A camera at rest, qualified by its start's one opening just now, that is too warm to be open.</summary>
-    public static async Task<FeedBench> TooWarmAsync()
+    /// <summary>A camera at rest, qualified by its start's own photo just now, that is too warm to be open.</summary>
+    public static async Task<FeedBench> TooWarmAsync(DrivenCamera camera = DrivenCamera.ThatCanStayOpen)
     {
-        var bench = await FeedBench.RestingAsync();
+        var bench = await FeedBench.RestingAsync(camera);
         bench.Pi.Say(HeatLimits.Highest.Pi.Warm);
         return bench;
     }
 
     /// <summary>A camera that is too warm to be open and may take its photo now.</summary>
-    public static async Task<FeedBench> TooWarmAndRestedAsync()
+    public static async Task<FeedBench> TooWarmAndRestedAsync(DrivenCamera camera = DrivenCamera.ThatCanStayOpen)
     {
-        var bench = await TooWarmAsync();
+        var bench = await TooWarmAsync(camera);
         bench.Clock.Advance(Rest);
         return bench;
     }

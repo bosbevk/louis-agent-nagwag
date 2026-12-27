@@ -9,10 +9,6 @@ namespace Nagwag.Devices.Drivers.Tests.Camera.Pace;
 /// Single photos of a camera at rest beside a cool Pi, where one comes without saying how warm the camera is. Nothing
 /// follows a single photo, so that counts as a lost reading at once.
 /// </summary>
-/// <remarks>
-/// These run on a camera that can stay open and is never opened for a caller, since one of single stills alone doesn't
-/// obey its heat until somebody reads the Pi's chip for it.
-/// </remarks>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 public sealed class PhotosWithoutANumberTests
 {

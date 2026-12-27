@@ -53,6 +53,13 @@ internal sealed class SteadyPi
     /// </summary>
     public void GetStuck(StuckRound where) => _getsStuck = where;
 
+    /// <summary>The round that was stuck ends now, and the watch goes round again from here.</summary>
+    public void ComeLoose()
+    {
+        (_getsStuck, _isStuck) = (null, false);
+        Read(_clock.GetTimestamp());
+    }
+
     /// <summary>
     /// Goes through each round that has gone by, as of the moment of that round, since one move of a test's clock can
     /// pass over many.

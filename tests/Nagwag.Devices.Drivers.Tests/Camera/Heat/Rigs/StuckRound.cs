@@ -1,6 +1,6 @@
 namespace Nagwag.Devices.Drivers.Tests.Camera.Heat.Rigs;
 
-/// <summary>How far a round of the heat watch gets before it hangs for good.</summary>
+/// <summary>How far a round of the heat watch gets before it hangs.</summary>
 public enum StuckRound
 {
     /// <summary>It hangs before it has read the Pi's chip.</summary>

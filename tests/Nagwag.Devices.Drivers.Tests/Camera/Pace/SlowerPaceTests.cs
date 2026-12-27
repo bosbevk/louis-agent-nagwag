@@ -6,6 +6,7 @@ using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Heat.Hardware;
 using Nagwag.Devices.Drivers.Tests.Camera.Fakes;
 using Nagwag.Devices.Drivers.Tests.Camera.Feed;
+using Nagwag.Devices.Drivers.Tests.Camera.Feed.Bench;
 using Nagwag.Devices.Drivers.Tests.Camera.Feed.Warmth;
 
 namespace Nagwag.Devices.Drivers.Tests.Camera.Pace;
@@ -14,10 +15,6 @@ namespace Nagwag.Devices.Drivers.Tests.Camera.Pace;
 /// A camera that is too warm, or whose warmth nobody can tell, takes one photo in ten seconds, whoever asks. Who comes
 /// earlier hears how long is left, and nothing is held against the camera for that.
 /// </summary>
-/// <remarks>
-/// All of this runs on a camera that can stay open. One of single stills alone, as the Eye's is today, doesn't obey its
-/// heat until somebody reads the Pi's chip for it.
-/// </remarks>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0006-what-nagwag-may-do-alone.md">decision record 0006: what Nagwag may do alone</seealso>
 public sealed class SlowerPaceTests
@@ -40,9 +37,10 @@ public sealed class SlowerPaceTests
     /// gets no still, the camera is as well as before, and at 10 seconds the photo comes.
     /// </summary>
     [Test]
-    public async Task ASecondPhotoInsideTenSeconds_IsRefused_WhoeverTookTheFirst([Values] First first)
+    public async Task ASecondPhotoInsideTenSeconds_IsRefused_WhoeverTookTheFirst([Values] DrivenCamera camera,
+        [Values] First first)
     {
-        var bench = await AfterAPhotoAsync(first);
+        var bench = await AfterAPhotoAsync(camera, first);
         bench.Clock.Advance(SlowedPhotos.Rest - SlowedPhotos.Second);
 
         await SlowedPhotos.AssertRefusedAsync(bench, secondsLeft: 1);
@@ -135,17 +133,18 @@ public sealed class SlowerPaceTests
     /// busy, and one still is taken in all.
     /// </summary>
     [Test]
-    public async Task OnePhotoUnderWay_AndTwoMoreAsked_IsOneStillInAll()
+    public async Task OnePhotoUnderWay_AndTwoMoreAsked_IsOneStillInAll([Values] DrivenCamera camera)
     {
-        var bench = await FeedBench.RestingAsync();
+        var bench = await FeedBench.RestingAsync(camera);
         var letIn = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         Queue<Task> before = new([letIn.Task]);
-        var hooked = new HookedCamera(bench.Hardware)
+        var hooked = new HookedCamera(camera is DrivenCamera.OfSingleStills ? bench.Stills : bench.Hardware)
         {
             BeforeAStill = () => before.TryDequeue(out var held) ? held : Task.CompletedTask
         };
         var driver = new CameraDriver(hooked, QuietWatch.BuildOver(bench.Heat), bench.Journal, bench.Clock);
-        await bench.FinishOpeningAsync(driver.QualifyAsync(CancellationToken.None), opening: 2);
+        await bench.ProveAsync(driver.QualifyAsync(CancellationToken.None), opening: 2);
+        int stills = bench.Stills.StillsStarted;
         bench.Pi.Say(70);
         bench.Clock.Advance(SlowedPhotos.Rest);
 
@@ -162,7 +161,7 @@ public sealed class SlowerPaceTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(bench.Stills.StillsStarted, Is.EqualTo(1));
+            Assert.That(bench.Stills.StillsStarted, Is.EqualTo(stills + 1));
             Assert.That(others, Is.All.TypeOf<CameraBusyException>());
             Assert.That(taken, Is.Null, "the first photo");
             Assert.That(after, SlowedPhotos.TooSoon(10), "asked as it came");
@@ -224,11 +223,12 @@ public sealed class SlowerPaceTests
     }
 
     /// <summary>A camera that is too warm to be open, just as this photo has ended.</summary>
-    private static async Task<FeedBench> AfterAPhotoAsync(First first)
+    private static async Task<FeedBench> AfterAPhotoAsync(DrivenCamera camera, First first)
     {
-        if (first is First.Start) return await SlowedPhotos.TooWarmAsync();
+        if (first is First.Start) return await SlowedPhotos.TooWarmAsync(camera);
 
-        var bench = await SlowedPhotos.TooWarmAndRestedAsync();
+        var bench = await SlowedPhotos.TooWarmAndRestedAsync(camera);
+        int stills = bench.Stills.StillsStarted;
         if (first is First.Caller)
         {
             await SlowedPhotos.AssertTakenAsync(bench, "the first photo");
@@ -240,7 +240,7 @@ public sealed class SlowerPaceTests
         bench.Stills.Mend();
         bench.Clock.Advance(CameraModuleState.FailureHoldOff);
         Assert.That(await CameraBench.OutcomeOfAsync(bench.Driver.TakeTrialAsync(CancellationToken.None)), Is.Null);
-        Assert.That(bench.Stills.StillsStarted, Is.EqualTo(2), "the failed still and its trial");
+        Assert.That(bench.Stills.StillsStarted, Is.EqualTo(stills + 2), "the failed still and its trial");
         return bench;
     }
 }

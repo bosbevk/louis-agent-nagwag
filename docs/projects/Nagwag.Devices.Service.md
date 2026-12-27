@@ -117,8 +117,9 @@ keeps asking could then take the photo meant for a person who just moved, since 
 `MovementPhotoValidator` looks as the service starts, and refuses in words that say so, before anything is touched: no
 photo, no pin and no port. It asks the camera itself, by `MayKeepItsModuleOpen`, and never a setting, so nothing switches
 it off. It is there for every camera, one handed in too. A camera that doesn't say counts as one that can stay open, and
-any sensors but `PretendPresenceSensor` count as real. The real camera of today takes single stills, so it passes. A camera
-that can stay open passes beside the pretend sensors, for a short try, but then the Eye notices nobody.
+any sensors but `PretendPresenceSensor` count as real. The real camera of today takes single stills, so it passes, though
+its heat slows it just the same: the Eye takes no photo of a movement by itself today. A camera that can stay open passes
+beside the pretend sensors, for a short try, but then the Eye notices nobody.
 
 `ChatPhotoTests`, in `tests/Nagwag.Rules.Tests`, holds the chat to the same. For as long as that check stands, the chat's
 `appsettings.json` may not turn `Pictures:OpenByThemselves` on, a key it doesn't have today. `DriverPlacementTests` holds
@@ -128,10 +129,10 @@ itself whether it can stay open.
 A real driver chosen never falls back to its twin. One whose lines or port fail leaves the radar and the heat sensor
 down and the device in Fault, and a camera whose first still fails leaves its module down for that reason, and the
 device in Fault until it is started again. Three starts come back by a trial of their own instead: one that met another
-program at the camera, one whose camera couldn't be closed, and, for a camera that can stay open, one too hot for its
-first photo. With a good first still the Eye is ready and watches, so a picture is refused then as on any other Eye that
-watches, unless the bench's switch of part 18 is on. A camera that started well and fails later stays down until a trial
-still comes back. The service takes that trial itself while in Fault, as part 17 tells.
+program at the camera, one whose camera couldn't be closed, and one too hot for its first photo. With a good first still
+the Eye is ready and watches, so a picture is refused then as on any other Eye that watches, unless the bench's switch of
+part 18 is on. A camera that started well and fails later stays down until a trial still comes back. The service takes
+that trial itself while in Fault, as part 17 tells.
 
 The composition also tells the builder which parts it runs as pretend, through the internal `WithComposition`, as a
 `FittedComposition` in `Hosting/Composition/`. The thermal sensor, the speaker, the lights, whose driver is real but
@@ -1672,7 +1673,8 @@ A camera that was stopped over its heat comes back the same way. It is down as `
 nobody could tell how warm it was, so the device is in Fault, and once it has rested for ten minutes beside a cool Pi its
 driver says that a trial is due. The runner needs to know nothing of heat for that. The still is taken to hear how warm the
 camera is, nobody gets the picture, and the log has one line about it, as information. An Eye that was too hot at its start
-gets out of Fault by it too. Today only a camera that can stay open is ever stopped so, and the real one can't yet.
+gets out of Fault by it too. The real camera is stopped so as well. Meanwhile its sensors go on noticing, and a call for a
+picture is refused at the gate, naming the part and why: `camera_module is unavailable, overheated`.
 
 Once the start signal opens it looks once a second. It asks the driver first whether a trial is due, whatever the state.
 A program the driver couldn't end counts as the camera in use only when the driver is asked, so the rest after it is
@@ -2509,8 +2511,16 @@ rounds make the same events with a rest and without one.
 
 `StoppedCameraInFaultTests`, in `Camera/Cooling/`, starts the whole service beside a Pi that is too hot. The device sits in
 Fault for ten minutes less half a second and takes nothing. Then one still comes, told once in the log and kept nowhere,
-and the device leaves Fault with nobody asking. `HotStartScenario` builds it, over a pretend camera that can stay open,
-and takes the looks at the camera's power itself, since nothing in the service does so today.
+and the device leaves Fault with nobody asking. `HotStartScenario` builds it, over a pretend camera that can stay open and
+a `QuietWatch`, so it takes the looks at the camera's power itself.
+
+`EyeObeysItsHeatTests`, beside it, does this with the Eye as its program puts it together: the real camera's driver over
+pretend single stills, no motors, and the watch that really goes round, beside a pretend Pi and a pretend switch of the
+camera's power. With both chips cool its photos come as fast as they are asked for. With a Pi that can't be read they come
+one in ten seconds, and the Eye watches on. At 75 no photo comes though somebody moves, and they are still noticed. Then it
+comes back by itself after ten minutes, as it does from a start beside a hot Pi, and another program at the camera makes
+those ten minutes begin again. A camera that stays on for a while after each photo is never a fault. `EyeBesideAPi`, in
+`Rigs/`, builds it, and `DeviceSteps` moves the clock of a whole device half a second at a time.
 
 `DriverFaultTests`, in `Tools/`,
 fails a part the register holds ok while its tool's call is under way, through the whole service that `CameraScenario`
@@ -2865,7 +2875,10 @@ the real one, the health says `unreadable`, the camera watches, and the list of 
 switch: the watch goes round, every read of the thermometer is one of the device's one reader, and with neither given both
 are the kernel's files. `QuietWatch`, in `Camera/Cooling/`, is the watch the other tests here give a driver they make by
 hand: the real one, stuck in a round. It has said that its first round is over, so a start waits for nothing. After that
-it says nothing and sets nothing on a test's clock.
+it says nothing and sets nothing on a test's clock. A camera nobody goes round for is slowed after 32 seconds, so
+`TrialRig`, which runs longer, has a `CoolPi` from `Rigs/` say every 10 seconds that the Pi is cool. A device a test builds
+from its settings or from its parts gets a pretend Pi and a pretend switch from `CompleteCamera.BesideAPretendPi`, or a real
+camera's driver would be slowed on any computer that isn't a Pi.
 
 `HealthRefresherTests`, beside the resource's tests, holds the refresher over a counting driver,
 `CountingHealthDriver`, on `WatchedClock`, the tests' clock that says when a timer is made on it. Before the signal

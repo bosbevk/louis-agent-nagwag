@@ -168,7 +168,7 @@ public sealed class LeftOverProgramTests
 
     /// <summary>
     /// Beside it, the same late start whose photo comes after 6.9 seconds. That is inside the photo's own 7, which
-    /// begin with its program and with nothing before it, and the camera works.
+    /// begin with its program and with nothing before it. The camera works, slowed, since nobody has read the Pi yet.
     /// </summary>
     [Test]
     public async Task EverythingLateButThePhoto_AndTheCameraWorks()
@@ -180,7 +180,8 @@ public sealed class LeftOverProgramTests
         await using var device = await starting;
 
         Assert.That(Passed, Is.EqualTo(TimeSpan.FromSeconds(13.9)), "when the start ended");
-        Assert.That(ModuleOf(device), Is.EqualTo(PartHealth.Ok(DevicePart.CameraModule)));
+        Assert.That(ModuleOf(device), Is.EqualTo(
+            new PartHealth(DevicePart.CameraModule, PartCondition.Degraded, PartReason.HeatUnread)));
     }
 
     /// <summary>

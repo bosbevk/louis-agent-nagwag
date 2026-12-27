@@ -2,6 +2,7 @@ using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware;
+using Nagwag.Devices.Drivers.Camera.Heat.Hardware;
 using Nagwag.Devices.Drivers.Camera.Notes;
 
 namespace Nagwag.Devices.Drivers.Tests.Camera;
@@ -175,8 +176,8 @@ public sealed class CameraStopTests
     }
 
     /// <summary>
-    /// A trial that comes back after a still whose child couldn't be reaped proves that child gone, so a stop after it
-    /// ends well.
+    /// A child that couldn't be reaped is gone at last and the camera is seen off. The trial after that comes back, so
+    /// a stop after it ends well.
     /// </summary>
     [Test]
     public async Task AStopAfterALaterStillCameBack_EndsClean()
@@ -184,8 +185,9 @@ public sealed class CameraStopTests
         var bench = await CameraBench.QualifiedAsync();
         bench.Hardware.Fail(CameraCause.Unreapable);
         await bench.OutcomeOfAPictureAsync();
-        bench.Clock.Advance(CameraModuleState.FailureHoldOff);
         bench.Hardware.Mend();
+        bench.LookAtThePower(CameraPowerStatus.Off);
+        bench.Clock.Advance(CameraModuleState.FailureHoldOff);
         var later = await CameraBench.OutcomeOfAsync(bench.Driver.TakeTrialAsync(CancellationToken.None));
         var afterTheTrial = await bench.HealthOfAsync(DevicePart.CameraModule);
 

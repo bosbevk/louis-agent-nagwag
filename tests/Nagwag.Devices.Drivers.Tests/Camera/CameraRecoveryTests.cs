@@ -2,6 +2,7 @@ using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware;
+using Nagwag.Devices.Drivers.Camera.Heat.Hardware;
 using Nagwag.Devices.Drivers.Camera.Notes;
 
 namespace Nagwag.Devices.Drivers.Tests.Camera;
@@ -191,20 +192,24 @@ public sealed class CameraRecoveryTests
     }
 
     /// <summary>
-    /// While a child that couldn't be ended is held no trial is due, and the hold-off counts from the last time the
-    /// driver heard it was still there. The module stays down until the trial after that comes back.
+    /// While a child that couldn't be ended is held no trial is due, though the camera looks off, and its end alone
+    /// isn't enough. The hold-off counts from the last time the driver heard that the camera couldn't be closed, before
+    /// it was seen off, and the module stays down until the trial after that comes back.
     /// </summary>
     [Test]
-    public async Task AHeldChild_OwesNoTrial_UntilThirtySecondsAfterItIsGone()
+    public async Task AHeldChild_OwesNoTrial_UntilThirtySecondsAfterItWasSeenOff()
     {
         var bench = await FailedOnceAsync(CameraCause.Unreapable);
         bench.Clock.Advance(TimeSpan.FromHours(1));
+        bench.LookAtThePower(CameraPowerStatus.Off);
         var anHourOn = bench.Driver.IsTrialDue;
 
-        // Asked once more a while later, straight before the child goes, so only this last answer sets the wait.
-        bench.Clock.Advance(TimeSpan.FromSeconds(20));
-        var justBeforeItGoes = bench.Driver.IsTrialDue;
+        // Asked once more a while later, straight before the camera is seen off, so only this last answer sets the
+        // wait.
         bench.Hardware.Mend();
+        bench.Clock.Advance(TimeSpan.FromSeconds(40));
+        var justBeforeItIsOff = bench.Driver.IsTrialDue;
+        bench.LookAtThePower(CameraPowerStatus.Off);
         var onceGone = await bench.HealthOfAsync(DevicePart.CameraModule);
         var due = DueAroundTheHoldOffsEnd(bench);
         var stillDown = await bench.HealthOfAsync(DevicePart.CameraModule);
@@ -213,7 +218,7 @@ public sealed class CameraRecoveryTests
         await Assert.MultipleAsync(async () =>
         {
             Assert.That(anHourOn, Is.False);
-            Assert.That(justBeforeItGoes, Is.False);
+            Assert.That(justBeforeItIsOff, Is.False);
             Assert.That(onceGone?.Reason, Is.EqualTo(PartReason.CannotClose));
             Assert.That(due, Is.EqualTo((false, true)));
             Assert.That(stillDown?.Reason, Is.EqualTo(PartReason.CannotClose));
@@ -272,8 +277,8 @@ public sealed class CameraRecoveryTests
     }
 
     /// <summary>
-    /// A child that couldn't be ended keeps the module down long past the hold-off, a capture and a scene read refused
-    /// without reaching the port.
+    /// A child that couldn't be ended keeps the module down long past the hold-off, though the camera looks off, a
+    /// capture and a scene read refused without reaching the port.
     /// </summary>
     [Test]
     public async Task AnUnreapedChild_KeepsTheModuleDown_PastTheHoldOff_WithNoCallReachingThePort()
@@ -284,6 +289,7 @@ public sealed class CameraRecoveryTests
 
         // Health is asked first, so it can't lean on what a refused capture found out.
         bench.Clock.Advance(CameraModuleState.FailureHoldOff + TimeSpan.FromMinutes(1));
+        bench.LookAtThePower(CameraPowerStatus.Off);
         var whileHeld = await bench.HealthOfAsync(DevicePart.CameraModule);
         var capture = await bench.OutcomeOfAPictureAsync();
         var scene = await CameraBench.OutcomeOfAsync(bench.Driver.ReadSceneLightAsync(CancellationToken.None));

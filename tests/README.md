@@ -140,10 +140,14 @@ at most 21 events, since it rests before each trial. It runs on the real driver 
 `TrialInFaultTests` needs a device that stays in Fault whatever its camera does, so it runs on `DriverOnAPretendHead`:
 the real driver for the pictures and the trials, and the pretend camera for a head that is broken for good. In
 `Camera/Cooling/`, `StoppedCameraInFaultTests` starts the whole service with its camera too hot, and holds that after ten
-minutes it takes one photo that nobody gets and leaves Fault. `HotStartScenario` builds that service. In
-`Camera/Endings/`, `PhotoOfAnEndedStateTests` holds that the Eye's own look at the light waits for a photo that runs on
-after its state ended. In `Camera/Asking/`, `OnlyTheseMayAskTheCameraTests` holds the list of the service's types that
-have something a photo can be had from, so a new one is put there on purpose. `HolderScan`, in `Scanning/`, finds them.
+minutes it takes one photo that nobody gets and leaves Fault. `HotStartScenario` builds that service.
+`EyeObeysItsHeatTests` does it with the Eye as the program puts it together: the real driver over pretend single stills,
+beside a pretend Pi and a pretend switch of the camera's power. It holds that a cool Eye is never slowed, that one whose Pi
+can't be read takes one photo in ten seconds, and that one that got too hot goes on noticing people, takes none, and comes
+back by itself. `Rigs/` holds what builds it and moves its clock. In `Camera/Endings/`, `PhotoOfAnEndedStateTests` holds
+that the Eye's own look at the light waits for a photo that runs on after its state ended. In `Camera/Asking/`,
+`OnlyTheseMayAskTheCameraTests` holds the list of the service's types that have something a photo can be had from,
+so a new one is put there on purpose. `HolderScan`, in `Scanning/`, finds them.
 
 Its `Camera/Feed/` tests call `camera_capture_frame` on the real camera driver over a camera that can be kept open, fed
 by the pretend feed and the pretend single stills, behind the real gate. While the open camera closes, a caller is told
@@ -977,20 +981,24 @@ is one single still over the pretend stills. One that finds the camera taken hea
 waits for the still and goes first. `Warmth/` holds what heat does to it: it is closed when it is too warm or nobody can
 tell how warm it is, nothing starts beside its program, whoever waited hears why, and it goes on in single stills or stops.
 `Closing/` holds a camera that can't be closed: nothing is taken until it was seen off and a trial came back.
-`Checking/` holds the check it makes of itself once a second, from the start of its opening. A stuck heat watch closes it,
-pictures without a number and no pictures at all have each their own reason, and whoever waits as the Pi gets too hot hears
-so within a second. Its `CheckedCamera` moves the clock a tenth of a second at a time, and never past an unread picture.
+`DrivenCamera`, in `Bench/`, says which camera `FeedBench` drives, one that can stay open or one of single stills as the
+Eye's is, so what holds for both is run on both. `Checking/` holds the check an open camera makes of itself once a second,
+from the start of its opening. A stuck heat watch closes it, pictures without a number and no pictures at all have each
+their own reason, and whoever waits as the Pi gets too hot hears so within a second. Its `CheckedCamera` moves the
+clock a tenth of a second at a time, and never past an unread picture.
 
 `Camera/Pace/` runs on the same bench, and holds that a slowed camera takes one photo in ten seconds, whoever asks. Its
 `SlowedPhotos` has the camera that is too warm, and the refusal with its seconds left that the tests in `Warmth/` and
-`Closing/` look for too. A camera of single stills alone doesn't obey its heat yet, so none of this runs on one.
+`Closing/` look for too. The pace itself is held on a camera of single stills as well.
 
 `Camera/Cooling/` runs on that bench too, and holds how a camera that got too hot stops and comes back.
 `StoppedForHeatTests` has the stop and its ten minutes of rest, `CoolingPhotoTests` the one photo that may end it, and
-`HotStartTests` a camera that was too hot at its start. `ReasonsAtOnceTests` puts two troubles at it at once and reads
-which one its health names. `StoppedCamera` stops the camera, takes a look at its power every 10 seconds, and asks each
-second whether a trial is due, as the device does. `Unread/` holds the other stop, when neither the Pi nor the camera can be
-read: `BothLostStopTests` how long it lasts, and `AfterBothLostTests` how the camera goes on. `Hours/` runs the same rig for
+`HotStartTests` a camera that was too hot at its start. These three run on both kinds of camera. `HeatInTheMiddleTests`
+runs on one of single stills, and there the heat changes while a photo or a trial is under way. `ReasonsAtOnceTests` puts
+two troubles at it at once and reads which one its health names. `StoppedCamera` stops the camera, takes a look at its
+power every 10 seconds, and asks each second whether a trial is due, as the device does. `Unread/` holds the other stop,
+when neither the Pi nor the camera can be read: `BothLostStopTests` how long it lasts, and `AfterBothLostTests` how the camera
+goes on. `Hours/` runs the same rig for
 hours of its clock, in a second or so: `HeatCirclesTests` warms and cools it fifteen times, and `StoppedForHoursTests`
 leaves the Pi a degree too warm all night.
 
@@ -1442,6 +1450,8 @@ to a file.
 
 `BenchCameraRigTests` holds that with no Pi and no process. Its `StagedCameraRig` is the same rig with the real driver
 and adapter over children that a test scripts: one gives a still, one hangs until it is killed, and one ignores its kill.
+It stands beside a pretend Pi and a pretend switch of the camera's power, or its camera would be slowed on any computer
+that can't say how warm it is.
 
 A test that drives a real part carries the `Bench` category beside `Integration`, and only in an integration project.
 `IntegrationPlacementTests` holds both. The check on GitHub leaves that category out of this project's step, with

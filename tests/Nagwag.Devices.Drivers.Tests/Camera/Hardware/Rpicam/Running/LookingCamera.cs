@@ -76,7 +76,7 @@ internal sealed class LookingCamera : IDisposable
     {
         // A still that was refused starts nothing, so its own failure is what the test then says.
         await UntilAsync(() => Starts == starts || asked.IsFaulted, "the camera's child was never started");
-        if (!asked.IsFaulted) _started[^1].Exit(0, FakeStillChild.Jpeg);
+        if (!asked.IsFaulted) _started[^1].Exit(0, FakeStillChild.CoolStill);
         Assert.That(await FakeStillChild.OutcomeOfAsync(asked), Is.Null);
     }
 

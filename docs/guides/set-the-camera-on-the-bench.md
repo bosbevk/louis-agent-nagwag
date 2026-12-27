@@ -285,8 +285,11 @@ camera, the health can say `in_use`, and the log can name that program, though y
 starts `A look at the camera's power` means that one such look went wrong. The next look comes all the same, and the
 line comes once until a look has ended well.
 
-If `camera_module` reads `heat_unread` right from the start and stays so, the Eye couldn't start watching how warm the
-camera is, so it takes no photo. Start the service again.
+If `camera_module` is `unavailable` with `heat_unread` right from the start and stays so, the Eye couldn't start
+watching how warm the camera is, so it takes no photo. Start the service again. If it is `degraded` with `heat_unread`,
+the Eye can't read how warm the Pi or the camera is, and takes one photo in ten seconds until it can. With `overheated`
+it is too warm: `degraded` means one photo in ten seconds, and `unavailable` none at all until it has been off for ten
+minutes beside a cool Pi. It then tries one by itself.
 
 **Pull the motors' 24 V plug, where motors are wired, before you touch the camera or its cable.** The service turns
 none with a real camera, but another program on the bench can, and the Eye tries the camera by itself. Before the cable

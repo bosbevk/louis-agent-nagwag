@@ -386,7 +386,7 @@ public sealed class BenchCameraRigTests
         StagedCameraRig.Current = new Stage
         {
             Time = _scene.Clock,
-            MakeDriver = (_, time) => WireUp(camera, time)
+            MakeDriver = (_, time) => WireUpBesideAPretendPi(camera, time)
         };
 
         var result = await _scene.RunAsync<StagedCameraRig>(token =>
@@ -405,7 +405,7 @@ public sealed class BenchCameraRigTests
         StagedCameraRig.Current = new Stage
         {
             Time = _scene.Clock,
-            MakeDriver = (_, time) => WireUp(camera, time)
+            MakeDriver = (_, time) => WireUpBesideAPretendPi(camera, time)
         };
 
         var result = await _scene.RunAsync<StagedCameraRig>(token =>

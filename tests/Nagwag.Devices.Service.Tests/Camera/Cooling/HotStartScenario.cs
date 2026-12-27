@@ -1,8 +1,6 @@
-using System.Diagnostics;
 using LouisAgent.Abstractions.Messages;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Drivers.Board.Heat;
@@ -19,14 +17,11 @@ using Nagwag.Devices.Emulators.Thermal;
 using Nagwag.Devices.Service.Camera;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Health;
-using Nagwag.Devices.Service.Health.Reporting;
 using Nagwag.Devices.Service.Messages.Camera;
-using Nagwag.Devices.Service.Presence;
-using Nagwag.Devices.Service.Settings;
 using Nagwag.Devices.Service.State;
+using Nagwag.Devices.Service.Tests.Camera.Cooling.Rigs;
 using Nagwag.Devices.Service.Tests.Camera.Trials;
 using Nagwag.Devices.Service.Tests.Camera.Trials.Returns;
-using Nagwag.Devices.Service.Tests.Control;
 using Nagwag.Devices.Service.Tests.Health.Fakes;
 using Nagwag.Devices.Service.Tests.Hosting;
 using Nagwag.Testing.Clocks;
@@ -39,18 +34,12 @@ namespace Nagwag.Devices.Service.Tests.Camera.Cooling;
 /// </summary>
 internal sealed class HotStartScenario : IAsyncDisposable
 {
-    /// <summary>How far the clock moves at a time: one sample period of the sensors.</summary>
-    private static readonly TimeSpan SamplePeriod = TimeSpan.FromMilliseconds(500);
-
-    /// <summary>How far apart the Pi's readings are, and the looks at the camera's power.</summary>
-    private static readonly TimeSpan Round = TimeSpan.FromSeconds(10);
-
     private readonly RecordingLogger<CameraLog> _log = new();
     private readonly CameraHeat _heat;
     private readonly PretendCameraFeedPort _port;
     private CameraDriver _driver = null!;
     private InMemoryDeviceHost _device = null!;
-    private TimeSpan _passed;
+    private DeviceSteps _steps = null!;
 
     /// <summary>A scenario not started yet, whose Pi is too hot.</summary>
     private HotStartScenario()
@@ -98,6 +87,7 @@ internal sealed class HotStartScenario : IAsyncDisposable
             .WithWebHost(web => web.ConfigureServices(services => services
                 .AddSingleton<TimeProvider>(scenario.Clock)
                 .AddSingleton<ILogger<CameraLog>>(scenario._log))));
+        scenario._steps = new DeviceSteps(scenario.Clock, scenario._device.Services);
 
         await TrialRig.UntilAsync(() => scenario.State == OperatingState.Fault, "The device's Fault");
         Assert.That(scenario.Module, Is.EqualTo(TrialRig.Down(PartReason.Overheated)), "it is too hot at the start");
@@ -106,40 +96,16 @@ internal sealed class HotStartScenario : IAsyncDisposable
     }
 
     /// <summary>
-    /// Lets this much time pass, a sample period at a time and a round of the heat's every 10 seconds, and waits for
-    /// each reading of the sensors, each health check and a trial under way before the clock moves on.
+    /// Lets this much time pass in the device's steps, with a round of the heat's every 10 seconds.
     /// </summary>
     public async Task PassTimeAsync(TimeSpan time)
     {
-        var readDeadline = Part<IOptions<PresenceOptions>>().Value.ReadDeadline;
-        var checkDeadline = Part<IOptions<HealthOptions>>().Value.CheckDeadline;
-        var trialDeadline = Part<IOptions<CameraOptions>>().Value.CaptureDeadline;
-        for (var end = _passed + time; _passed < end;)
-        {
-            await ControllerRig.UntilTimersRanAsync(Clock);
-            int read = Clock.CountSet(readDeadline);
-            Clock.Advance(SamplePeriod);
-            _passed += SamplePeriod;
-            if (_passed.Ticks % Round.Ticks == 0) GoRound();
-
-            await BecomesAsync(() => Clock.CountSet(readDeadline) > read && !Clock.Runs(readDeadline),
-                "The sensors' next reading");
-            await BecomesAsync(() => !Clock.Runs(checkDeadline), "The end of the health checks");
-            await BecomesAsync(() => !Clock.Runs(trialDeadline), "The end of the camera's trial");
-        }
-    }
-
-    /// <summary>
-    /// Waits until this holds, in real time. It yields instead of sleeping, since ten minutes are hundreds of steps.
-    /// </summary>
-    private static async Task BecomesAsync(Func<bool> holds, string what)
-    {
-        var waited = Stopwatch.StartNew();
-        while (!holds())
-        {
-            Assert.That(waited.Elapsed, Is.LessThan(TrialRig.Patience), $"{what} never came.");
-            await Task.Yield();
-        }
+        for (var passed = TimeSpan.Zero; passed < time; passed += DeviceSteps.Length)
+            await _steps.TakeAsync(() =>
+            {
+                if (_steps.IsARoundDue) GoRound();
+                return Task.CompletedTask;
+            });
     }
 
     /// <summary>Closes the client, then stops the service.</summary>

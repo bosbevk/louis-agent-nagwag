@@ -57,33 +57,38 @@ public sealed class CameraThatWontCloseTests
     /// photo makes it so. Then photos come again.
     /// </summary>
     [Test]
-    public async Task SeenOff_ItOwesOneTrial_AndOnlyThatClearsIt([Values] bool theProgramWasStuck)
+    public async Task SeenOff_ItOwesOneTrial_AndOnlyThatClearsIt([Values] DrivenCamera camera,
+        [Values] bool theProgramWasStuck)
     {
-        var bench = theProgramWasStuck ? await StuckAndGoneAsync() : await LeftOnAsync();
+        var bench = theProgramWasStuck ? await StuckAndGoneAsync(camera) : await LeftOnAsync(camera);
         Assert.That(await bench.ModuleAsync(), Is.EqualTo(WontClose));
+        var (stills, openings) = bench.Started;
 
         bench.LookAtThePower(CameraPowerStatus.Off);
         var early = bench.Driver.IsTrialDue;
         bench.Clock.Advance(CameraModuleState.FailureHoldOff);
         Assert.That((early, await bench.ModuleAsync()), Is.EqualTo((false, WontClose)), "off, and not tried yet");
 
-        await bench.FinishOpeningAsync(bench.Driver.TakeTrialAsync(CancellationToken.None), opening: 2);
+        await bench.ProveAsync(bench.Driver.TakeTrialAsync(CancellationToken.None), openings + 1);
 
+        // One of the two is what the trial took, and the other camera's way isn't touched.
+        Assert.That(bench.Started, Is.EqualTo(camera is DrivenCamera.OfSingleStills
+            ? (stills + 1, openings)
+            : (stills, openings + 1)), "the trial");
         Assert.That(await bench.ModuleAsync(), Is.EqualTo(PartHealth.Ok(DevicePart.CameraModule)));
         Assert.That(await bench.OutcomeOfAPhotoAsync(), Is.Null);
-        Assert.That((bench.Port.Openings, bench.Stills.StillsStarted), Is.EqualTo((2, 1)));
     }
 
     /// <summary>
     /// Its program goes at last and the camera stays on, or nobody can tell, or nobody looks. It is not closed, so ten
     /// minutes later no trial was taken.
     /// </summary>
-    [TestCase(CameraPowerStatus.On)]
-    [TestCase(CameraPowerStatus.NotKnown)]
-    [TestCase(null)]
-    public async Task TheProgramsEnd_IsntEnough(CameraPowerStatus? seen)
+    [Test]
+    public async Task TheProgramsEnd_IsntEnough([Values] DrivenCamera camera,
+        [Values(CameraPowerStatus.On, CameraPowerStatus.NotKnown, null)] CameraPowerStatus? seen)
     {
-        var bench = await StuckAndGoneAsync();
+        var bench = await StuckAndGoneAsync(camera);
+        var before = bench.Started;
         for (var passed = Round; passed <= TimeSpan.FromMinutes(10); passed += Round)
         {
             bench.Clock.Advance(Round);
@@ -92,7 +97,7 @@ public sealed class CameraThatWontCloseTests
         }
 
         Assert.That(await bench.ModuleAsync(), Is.EqualTo(WontClose));
-        Assert.That((bench.Port.Openings, bench.Stills.StillsStarted), Is.EqualTo((1, 0)));
+        Assert.That(bench.Started, Is.EqualTo(before));
         Assert.That(bench.Journal.Findings.Count(finding => finding is CameraFinding.StaysOn),
             Is.EqualTo(seen is CameraPowerStatus.On ? 1 : 0));
     }
@@ -176,20 +181,40 @@ public sealed class CameraThatWontCloseTests
         return (bench, feed);
     }
 
-    /// <summary>A cool camera that was closed on purpose, its program gone only five minutes later.</summary>
-    private static async Task<FeedBench> StuckAndGoneAsync()
+    /// <summary>
+    /// A cool camera that was closed on purpose, or that took one photo, its program gone only five minutes later.
+    /// </summary>
+    private static async Task<FeedBench> StuckAndGoneAsync(DrivenCamera camera)
     {
-        var (bench, feed) = await StuckAsync(isTooWarm: false);
+        var (bench, letItGo) = camera is DrivenCamera.OfSingleStills
+            ? await PhotoThatStaysAsync()
+            : await OpenedToStayAsync();
         bench.Clock.Advance(TimeSpan.FromMinutes(5));
         Assert.That(await bench.ModuleAsync(), Is.EqualTo(WontClose), "while it is there");
-        bench.Port.LetStuckProgramGo(feed);
+        letItGo();
         return bench;
     }
 
-    /// <summary>A camera whose program ended well, and that is still on 10 seconds later.</summary>
-    private static async Task<FeedBench> LeftOnAsync()
+    /// <summary>A camera kept open whose program won't end, and what lets that program go.</summary>
+    private static async Task<(FeedBench Bench, Action LetItGo)> OpenedToStayAsync()
     {
-        var bench = await FeedBench.RestingAsync();
+        var (bench, feed) = await StuckAsync(isTooWarm: false);
+        return (bench, () => bench.Port.LetStuckProgramGo(feed));
+    }
+
+    /// <summary>A camera of single stills whose photo's program won't end, and what lets that program go.</summary>
+    private static async Task<(FeedBench Bench, Action LetItGo)> PhotoThatStaysAsync()
+    {
+        var bench = await FeedBench.RestingAsync(DrivenCamera.OfSingleStills);
+        bench.Stills.Fail(CameraCause.Unreapable);
+        Assert.That(await bench.OutcomeOfAPhotoAsync(), CameraBench.FailedAsTheModule(PartReason.CannotClose));
+        return (bench, bench.Stills.Mend);
+    }
+
+    /// <summary>A camera whose program ended well, and that is still on 10 seconds later.</summary>
+    private static async Task<FeedBench> LeftOnAsync(DrivenCamera camera = DrivenCamera.ThatCanStayOpen)
+    {
+        var bench = await FeedBench.RestingAsync(camera);
         bench.Clock.Advance(Round);
         bench.LookAtThePower(CameraPowerStatus.On);
         Assert.That(await bench.ModuleAsync(), Is.EqualTo(WontClose), "10 seconds after its program");

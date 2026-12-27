@@ -385,8 +385,14 @@ public class CompositionTests
             .WithPresenceLines(() => lines)
             .WithRadarPort(_ => port);
 
-    /// <summary>The service this builder makes, served in memory on the loopback addresses, and its server.</summary>
-    internal static DeviceHost Built(DeviceHostBuilder builder, out TestServer server)
+    /// <summary>
+    /// The service this builder makes beside a pretend Pi, served in memory on the loopback addresses, and its server.
+    /// </summary>
+    internal static DeviceHost Built(DeviceHostBuilder builder, out TestServer server) =>
+        BuiltOnThisComputer(CompleteCamera.BesideAPretendPi(builder), out server);
+
+    /// <summary>The same with nothing pretend added, so it reads this computer's own files.</summary>
+    internal static DeviceHost BuiltOnThisComputer(DeviceHostBuilder builder, out TestServer server)
     {
         var service = builder.WithWebHost(web => web.UseTestServer()).Build();
         server = InMemoryDeviceHost.TellAddresses(service, InMemoryDeviceHost.LoopbackAddresses);
