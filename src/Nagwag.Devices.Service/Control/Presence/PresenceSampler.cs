@@ -124,8 +124,8 @@ public sealed class PresenceSampler(
         if (_failedInARow == FailingAfter)
             register.MarkMonitoringFailed(MonitoringKind.PresenceSampling, IPresenceSensor.Parts);
 
-        // A part's own fault has its line already, and a late read nearly always has, so here either gets one only once
-        // it makes sampling fail.
+        // A part's own fault has its line already, a read that missed its deadline always has, and a read refused while
+        // an earlier call runs late goes by that call's, so here each gets one only once it makes sampling fail.
         var isToldElsewhere =
             failure is PartFailedException or DriverTimedOutException && _failedInARow < FailingAfter;
         if (_isSaid || isToldElsewhere)

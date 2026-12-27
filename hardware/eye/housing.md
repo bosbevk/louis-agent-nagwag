@@ -5,7 +5,7 @@
 This is a reference for the Eye's housing as it is drawn today, draft 0.16 of the pipe with a ball. It answers what
 the housing is, how every piece fits and is held, how it comes apart for service, which small test prints prove each
 fit, and which sizes are still to be measured. It is a proposal. Three pieces have been printed in PLA and found right, and [the table of them](#printed-and-validated)
-says which. No other fit below is proved: a check of the model only shows that the model agrees with itself, and the
+says which. A few have since been printed in ASA and partly tried, and the text under that table says how far that goes. No other fit below is proved: a check of the model only shows that the model agrees with itself, and the
 test prints S1 to S10 are what will show whether a printed part fits. Nothing has been measured with a caliper. When a
 piece is printed and tried, its record goes in [the bench folder](bench/README.md), and this page changes to match.
 
@@ -41,6 +41,12 @@ changes, the row no longer holds. The eight characters are the start of the STL'
 | PIR holder, inner holes 28.4 apart | `cut/pir_holder.stl` | `53ff916a` | PLA | 2026-12-22 | Passed | [bench run](bench/2026-12-22-pir-holder-pla/README.md) |
 | Pi bracket, without inserts | `no-insert/pi_bracket-no-insert.stl` | `74add900` | PLA | 2026-12-22 | Passed | [bench run](bench/2026-12-22-pi-bracket-and-stand-pla/README.md) |
 | Pi's bench stand | `cut/bench_pi.stl` | `c92ac28a` | PLA | 2026-12-22 | Passed | [bench run](bench/2026-12-22-pi-bracket-and-stand-pla/README.md) |
+
+**The first two are printed in ASA too,** from the same files, and they aren't validated in it. Both came out whole on the
+photos and flat by hand and eye. The bracket's sizes and screws haven't been tried. The holder's two inner holes took two
+screws through a real board, but the holder sits the wrong way round on that board and stays so as a trial piece, so a new
+one is printed when the pipe's front is built. [The bench record](bench/2026-12-27-camera-stand-and-holders/README.md) has
+both. The ball's front half with the camera's carrier and cover, also in ASA, are [told below](#the-balls-front-half-and-the-cameras-carrier).
 
 ## What the housing is
 
@@ -100,12 +106,16 @@ shell's two posts and turn the two M2.5 x 6 through the outer holes into them.
 
 The two inner holes are drawn 28.4 mm apart, centre to centre, and 1.95 mm wide. PiShop's page puts the board's holes
 28 apart, and the holder first printed, drawn that way, didn't line up with the board. Louis first asked for 28.2, then
-for 28.4, and the holder printed at 28.4 was right on the real board in PLA. It is their fit and not a measured size,
-and it is not known whether it still lines up in ASA. ASA shrinks more than PLA as it cools, which would draw the two holes closer together
-than a PLA print of the same file, by an amount no source read here gives. The holder is small enough to be its own
-test piece. At 28.4 the M2's head, 3.8 across, also ends only 0.07 mm inside the board's edge. **That head is too wide
-for the board's back:** in bare metal it may be 3.3 mm at most, as [the table for the white Eye](#for-the-white-eye)
-says.
+for 28.4, and the holder printed at 28.4 was right on the real board in PLA. It is their fit and not a measured size.
+In ASA it lines up too: two screws of unknown kind went through a second HC-SR501 into
+[a holder printed in ASA](bench/2026-12-27-camera-stand-and-holders/README.md). ASA shrinks more than PLA as it cools, which
+would draw the two holes closer together than in a PLA print, but not so far that those screws didn't go in. At 28.4 the M2's
+head, 3.8 across, also ends only 0.07 mm inside the board's edge. **That head is too wide for the board's back:** in bare
+metal it may be 3.3 mm at most, as [the screws](#the-screws) tell, and the right screw isn't chosen yet.
+
+**Mind the way round.** The holder's flat side lies on the board, and its two blocks point forward beside the dome. The other
+way round it can be screwed on just as well, but by the drawing the board then sits 2.4 mm too far back: its plug is in the
+turning gear's way, and the dome comes 2.2 mm out of the front instead of 4.6.
 
 Fit the board with its pins up. The two pots are then at the bottom, where a small screwdriver reaches them from below
 once the front shell is off, and the wires leave upward, toward the sensors' board. The turning gear passes 0.73 mm
@@ -478,7 +488,8 @@ the flow limit was set to 9 mm³/s, so those pieces may take longer than it says
 way through. Three walls at 0.4 mm on each side don't fill that by themselves, so set 100 per cent infill for the flat's
 band in the slicer, and look at a layer there before printing. The radar's coupon (S5) prints solid too.
 
-The supports in the table below are judgements from the shapes, and no print has shown them yet.
+The supports in the table below are judgements from the shapes. Only the pieces with [a bench record](bench/README.md) have
+been printed.
 
 ![Every printed piece laid out flat](pictures/pipe-parts-plate.png)
 
@@ -486,7 +497,7 @@ The supports in the table below are judgements from the shapes, and no print has
 |---|---|---|
 | Front and back shells | standing, 202 tall, seam faces vertical | under the horizontal posts, up to 39 long, but **kept out of the sideways screw holes**, the eight round the two openings too: block them there, since a scrap left in a 2.2 mm hole stops its screw. The two openings need none, so block them as well: their tops bridge 17.8 and 13.4 mm between corners cut at 45°. The pads, the tie points and the probe's clip stand on 45° feet and need none. The speaker slots' 30° roofs bridge (S8) |
 | Cap | its top | none |
-| Turning end | its top ring | in the pin bores and the side caps' pockets (S6) |
+| Turning end | **not settled, so don't print it yet.** It can't lie on its top ring, since its hub stands 51 mm above that ring | not settled either; they follow from how it lies. The pin bores and the side caps' pockets are the fits to mind (S6) |
 | Turning plate | flat, the boss up | none |
 | Hub gear | the boss's bottom face, the thrust face | tree supports under the tooth ring, faces cleaned after (S4); the two screw pads print as short horizontal cylinders and need a touch of support |
 | Pinion | its horn plate | none |
@@ -591,7 +602,7 @@ its outline is a placeholder.
 | Light board | 90 x 74, tallest part 24.6 (ours) | light tray | back shell, z 186 to 276, the tray's screws at z 203 and 253 | bench_board_light |
 | Power board | 80 x 60, tallest part 21.6 (ours) | power tray | z 190 to 270, the tray's screws at z 193 and 267 | bench_board_power |
 | LD2450, with its copper tape behind | 15 x 44 (Hi-Link's manual V1.00); its thickness and back parts MEASURE | radar holder | behind the flat, z 124 to 168 | bench_radar, the S5 coupon |
-| HC-SR501 | 32.34 x 24.03, 24.66 high with its lens, lens 23 across, two 2 mm holes, drawn 28.4 apart (PiShop's page says 28; 28.4 is Louis's fit, right in PLA; MEASURE in ASA); the lens's base 24 square and 3.4 thick and the dome 15 off the board, scaled off a drawing without those figures, MEASURE; its back parts placed from photos, MEASURE | PIR holder, 47.8 x 29.6 x 4.6, in front of the board | the dome's middle at z 100, the part z 88 to 112, the holder's screws at z 100 | bench_pir, its window, hole, ring and posts the shell's own |
+| HC-SR501 | 32.34 x 24.03, 24.66 high with its lens, lens 23 across, two 2 mm holes, drawn 28.4 apart (PiShop's page says 28; 28.4 is a fit by trying, right in PLA and in ASA, not measured); the lens's base 24 square and 3.4 thick and the dome 15 off the board, scaled off a drawing without those figures, MEASURE; its back parts placed from photos, MEASURE | PIR holder, 47.8 x 29.6 x 4.6, in front of the board | the dome's middle at z 100, the part z 88 to 112, the holder's screws at z 100 | bench_pir, its window, hole, ring and posts the shell's own |
 | Speaker | 100 x 45 x 21 (PiShop's page) | speaker holder | z 186 to 286, the holder's ears at z 200 and 250 | its own holder stands on the bench |
 | Mute switch, 8011PCB-SH toggle | body 12.7 x 11.43, nut 9.5, bush 6 (Communica's listing); every size MEASURE | mute plate | centred at z 230, the plate z 219 to 241, lever to the wall | its own plate |
 | 24 V socket, 2.1 mm with screw terminals, Communica CCTV-ADPT-MJ077 | 12 x 12 x 36 drawn; every size MEASURE | a collar from the back shell's wall, and a cable tie round its lower end | back shell, upright behind the light board, z 180 to 216, the collar z 190 to 204 | none |
@@ -777,8 +788,9 @@ both are marked MEASURE. Here is what they rest on.
 
 **The M2 screw's head is too wide as drawn.** The design's M2 x 6 has a head 3.8 mm across. On the back of the board,
 the regulator's metal tab is about 0.6 mm from a 3.2 mm head by a photo, which is good to about 0.4 mm either way. So a
-bare metal head may be 3.3 mm at most, and no ordinary washer goes under it. This is judged from photos of one HC-SR501,
-not measured. The drawing still has the 3.8 head; [the table for the white Eye](#for-the-white-eye) carries the change.
+bare metal head may be 3.3 mm at most, and no ordinary washer goes under it. The other screw's head may lie on a track of the
+board, so look there too before that board gets power. This is judged from photos of one HC-SR501, not measured. The right
+screw isn't chosen yet. The drawing still has the 3.8 head; [the table for the white Eye](#for-the-white-eye) carries the change.
 
 No source was found for a machine screw in printed ASA. Two come close. TR Fastenings, which makes screws for plastic,
 gives the finished hole in ASA as 0.78 of the screw's width: 1.56 mm for an M2 and 1.95 for an M2.5. Its screws have
@@ -815,8 +827,8 @@ the model yet. The next draft draws them as M3 x 10 and names both.
 
 With inserts, the pipe takes 40 of M2.5 x 6 (the 32 in the table and 8 for the boards on their two trays), 4 of x 8, 4
 of x 10 and 3 of x 20, with 51 inserts: the table's 39, the trays' 8 and the Pi bracket's 4. Without them it takes 38
-of x 6, 6 of x 8, 4 of x 10, 3 of x 20, two M2.5 nuts and no insert. Either way the PIR's board takes 2 of M2 x 6,
-which PiShop had 686 of on 22 December 2026, and the ball's bench stand adds 4 of x 6.
+of x 6, 6 of x 8, 4 of x 10, 3 of x 20, two M2.5 nuts and no insert. Either way the PIR's board takes 2
+small screws, drawn as M2 x 6 and still to be chosen, and the ball's bench stand adds 4 of M2.5 x 6.
 
 ## Taking it apart for service
 
@@ -905,7 +917,7 @@ page, as that list says. Each is measured on the real part, and the model change
 | The HC-SR501's dome, 23 across and 15 off the board assumed | the PIR's hole and bead, and how far the dome shows |
 | The PIR's four pilots as they print, 1.95 upright in the holder and 2.2 sideways in the posts | whether each screw grips without cracking its boss, in ASA (S10) |
 | The bare board round each of the HC-SR501's two holes, front and back | in front the holder's pad needs 3.2 up and down from the hole's middle; behind, the M2 head is drawn 3.8 across and, at 28.4, ends 0.07 inside the board's edge; a bare metal head may be [3.3 at most](#for-the-white-eye) |
-| The space between the HC-SR501's two holes, drawn 28.4 | whether both M2 screws go in square; the page's 28 didn't fit a PLA print and 28.4 did; ASA is not yet printed |
+| The space between the HC-SR501's two holes, drawn 28.4 | whether both M2 screws go in square; the page's 28 didn't fit a PLA print. 28.4 did, and in ASA it took two screws of unknown kind |
 | The speaker's fixing holes | its holder |
 | The ReSpeaker's microphones' places | the microphone seals |
 | The 40-pin socket's height | the standoffs' 11 mm |
@@ -931,7 +943,7 @@ holds what the prototype teaches for the white one, and it grows as more is lear
 
 | What was learned | What changes in the white one | How sure |
 |---|---|---|
-| The PIR's M2 x 6, with a head 3.8 across, is too wide: on the back of the board the regulator's metal tab is about 0.6 mm from a 3.2 mm head, by a photo good to about 0.4 mm either way | a bare metal head 3.3 mm at most, and no ordinary washer | judged from photos of one HC-SR501, not measured |
+| The PIR's M2 x 6, with a head 3.8 across, is too wide: on the back of the board the regulator's metal tab is about 0.6 mm from a 3.2 mm head, by a photo good to about 0.4 mm either way. The other screw's head may lie on a track | a bare metal head 3.3 mm at most, and no ordinary washer; a look at the track before the board gets power | judged from photos of one HC-SR501, not measured |
 | The camera and its light share the ball, so its inside must stay dark | both halves of the ball in black ASA, painted white on the outside only | a lamp behind a white test piece of 1 to 4 mm may change it; the piece isn't drawn, and the paint isn't tried |
 | White takes in less of the sun than black, as [the heat sums](#how-heat-builds-up) say | the pipe's outside pieces in white ASA | sums, not measured |
 | The radar looks through the front shell's flat | its test window, S5, from the same white roll as the shells, 3.9 mm, printed solid, no paint | white isn't expected to do worse than black before the radar, but no measured figure was found; S5 isn't printed |

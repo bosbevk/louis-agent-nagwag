@@ -5,8 +5,12 @@ real housing and looks out through its real window, long before the motors, the 
 
 ![The camera's stand at a glance: the parts, how it holds, how it prints and what isn't known yet](diagrams/camera-stand-overview.svg)
 
-**It is draft 0.1, and nothing here has been printed or tried.** It is for indoors. The back stays open, so that the
-camera can keep cool until the heat has been measured.
+**It is draft 0.1, printed once, in PETG.** Both pieces came out whole. The front half, with a broken camera in it and no
+ribbon, stands in them upright, its closing post down in the stop's side fork, and it is firm when pushed from the side.
+[The bench record](../bench/2026-12-27-camera-stand-and-holders/README.md) says what was seen. Nothing was measured, and no
+ribbon or working camera has been tried in it.
+
+The stand is for indoors. The back stays open, so that the camera can keep cool until the heat has been measured.
 
 ![The camera in the ball's front half, on its stand, with the ribbon leaving through the open back](pictures/camera-on-its-stand.png)
 
@@ -54,10 +58,13 @@ Trim the brim off the front half with a knife until its edge is flush. The botto
 which leave 0.4 mm of room, and behind the lip, which leaves 0.5. If you turn the half over later, its top edge sits
 there, so trim that too.
 
-Then drop the stop into its slot. It must go in by hand; sand its faces if it is tight. Set the empty half in and push at
-its sides. It mustn't rock. If it does, look for a bit of brim or support on the round outside first.
+Then drop the stop into its slot, the right way round: **seen from the back, the fork that isn't in the middle is on the
+right.** The stop fits both ways and nothing on it shows which is right. By the drawing, the half's lower post stands on the
+stop when it is the wrong way round, so the half stays about 8.5 mm too high.
 
-The Eye's earlier prints say nothing about this fit. The [PIR's holder](../bench/2026-12-22-pir-holder-pla/README.md) and the
+The stop must go in by hand; sand its faces if it is tight. Set the empty half in and push at its sides. It mustn't rock. If it does, look for a bit of brim or support on the round outside first.
+
+The Eye's prints before this one say nothing about this fit. The [PIR's holder](../bench/2026-12-22-pir-holder-pla/README.md) and the
 [Pi's bracket and stand](../bench/2026-12-22-pi-bracket-and-stand-pla/README.md), both of 22 December, are flat pieces in PLA, and
 this is a round one in ASA lying in PETG.
 
@@ -79,8 +86,10 @@ Switch the Pi off and pull its power lead out first.
    Hold the ribbon aside, away from the screwdriver, and turn in the two M2.5 x 8.
 7. Stick the stand's foot down with double-sided tape, its front at the table's edge. The lens stands about 66 mm above the
    table, and farther back on it the camera sees the table from about 175 mm in front of the lens.
-8. Drop the stop into its slot in the stand, the fork open to the top.
-9. Lower the front half straight down, the flat face just behind the lip, until the post at the lower back sits in the fork.
+8. Drop the stop into its slot in the stand, its two forks open to the top. Seen from the back, the fork that isn't in the
+   middle is on the right.
+9. Lower the front half straight down, the flat face just behind the lip, until the post at the lower back sits in that
+   right-hand fork.
 10. Put the Pi about 50 mm behind the foot. At 100 mm the ribbon would be taut: the straight way there is 169 mm, and about
    170 of its 200 are left outside the half. Plug the narrow end of the ribbon in, and tape the ribbon to the table.
    [The bench guide](../guides/connect-the-bench-camera.md) shows which way round.
@@ -94,8 +103,8 @@ When Nagwag takes the pictures, do one of these two things, never both, or the p
 - Use Nagwag's setting for it, `CameraStill:Mounting` with the value `UpsideDown`.
   [Set the camera on the bench](../../../docs/guides/set-the-camera-on-the-bench.md) shows how. It works once a version of
   Nagwag that has the setting is on the Eye.
-- With an older version, turn the half the other way up in the stand: lift it out, turn it and set it back. The stop has a
-  second fork for the post that is then at the bottom.
+- With an older version, turn the half the other way up in the stand: lift it out, turn it and set it back. The stop's
+  middle fork takes the post that is then at the bottom.
 
 **With the whole ball.** Lift the half out, pull the stop out, and the closed ball fits in the same rails, resting against
 the lip. It only rests there well with the light's metal in its back. Without the metal the closed ball is still heavier in
@@ -124,10 +133,33 @@ picture shake, but mark its place if you want to compare pictures.
 
 - Whether the half sits still in the rails when the ribbon pulls at it. A stiff ribbon is the likeliest thing to move it. If
   it does, tape the ribbon to the table behind the stand.
-- Whether the first print of the half is round enough to touch all the rails. There is 0.4 mm of room.
+- Whether the first print of the half is round enough to touch all the rails. There is 0.4 mm of room. The half went in and
+  is firm from the side, but nobody has looked at each rail.
+- Whether it stays put when pushed from the front or the back, and how level it stands. It looks level on a photo.
 - The ribbon's own height in its socket, and how tightly it may be bent. The model bends it on a radius of 5 mm.
 - How warm the camera gets in here. [The guide's rules on heat](../guides/put-the-camera-in-its-housing.md#mind-the-heat) hold until
   that is measured.
+
+## For the next draft
+
+The stop fits its slot both ways round, only one way is right, and on the first print it went in wrong first. **The next
+draft gives the stop a third fork, at x 22, the mirror of the one at x -22. Then it is right either way round.** Nothing is
+printed again for this now. The stop that is printed works once it is turned the right way.
+
+| Option | Its pattern | In the print | Strength | Verdict |
+|---|---|---|---|---|
+| A sunk word on the side that faces back | a sign: the piece tells you | only the stop again, flat, no supports. A raised word could jam, since the slot leaves 0.2 mm each side | next to nothing lost | left out: it only helps whoever reads it, and the stop still goes in wrong |
+| A tongue off the middle, and a slot to match | mistake-proofing by a key: the wrong way doesn't go in | the stop and the stand again, 53.79 g and 1 h 53 min, since the slot is in the stand | the tongue or a rail gets narrower | left out: it costs a new stand, and the person still has to find the way that goes |
+| A third fork, mirrored | mistake-proofing by symmetry: there is no wrong way | only the stop again, flat, no supports, about 0.3 g lighter. It fits the stand that is printed | 12 mm of the stop is left under the new fork, as under the one it mirrors, and 15 mm between it and the middle one | **the pick** |
+
+The half's posts allow it. They are at (-22, -43.5), (33, -33) and (0, 48.5), and nothing else of the half reaches back
+into the stop. The new fork ends at x 25.4 and the post at 33 starts at x 30, so they stay clear. The half's back edge is
+also still held all along: in the exported half it lies between y -51.4 and -49.2 at x 22, and the new fork's floor is
+at -47.3. These are sums from the source and the export. The new stop isn't drawn.
+
+The draft that draws it has two things to show. The checks must run with the stop both ways round and the half both ways
+up, and today's stop, turned the wrong way, must be caught as a known-bad case. And the stand's export must keep its
+shape, since both pieces come from one source.
 
 ## The files
 
@@ -153,6 +185,9 @@ and its stiff end of 6.3 mm; its change notice PCN 36, which makes newer cables 
 and the turn by 180 degrees. The first two are linked from its
 [design files](https://pip.raspberrypi.com/categories/1207-design-files). For the bend: Axon tests flat cable on a radius of 5 mm, read through a
 search, and a common rule is ten times the cable's thickness, about 1.4 mm here. No bend figure was found for this very cable.
+For the stop's next shape: two guides to design for assembly, [Five Flute's](https://fiveflute.com/guide/design-for-assembly-dfa-best-practices)
+and [the University of Arkansas's](https://uark.pressbooks.pub/mechanicaldesign/chapter/design-for-assembly-principles/). The
+first says to make a part symmetric where that can be done, and plainly lopsided where it can't.
 
 ---
 [Docs index](../../../docs/README.md) · Related: [put the camera in its housing](../guides/put-the-camera-in-its-housing.md), [the housing](../housing.md), [the screw test piece](../screw-test-piece/README.md), [connect the bench camera](../guides/connect-the-bench-camera.md)

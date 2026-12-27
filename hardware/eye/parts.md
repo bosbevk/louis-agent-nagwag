@@ -29,7 +29,8 @@ about 530 g before supports, and with the radar's stand about 567 g of ASA, so o
 He has none of the screws and nuts on [the PiShop list kept for
 him](electronics/order-list.md#the-pishop-list-kept-for-louis) from that list: it was not ordered, 24 December 2026. It
 holds 60 screws M2.5 x 6, 20 of M2.5 x 8, 10 of M2.5 x 10, 10 of M2.5 x 20, 20 of M2 x 6 and 4 nuts M2.5, R106.06
-before delivery, at the prices read on 23 December.
+before delivery, at the prices read on 23 December. The M2 x 6 on it don't suit the PIR's board, whose screw
+[isn't chosen yet](#useful-whatever-the-look).
 
 ## What it all comes to
 
@@ -69,7 +70,7 @@ These are what the housing needs whatever its outside, so they were the first gr
 |---|---|---|---|---|---|---|
 | Brass inserts M2.5, 4 mm long, 3.5 mm wide | 70 | metal threads for the holders: 66 with the pipe and the ball, 51 and 15, so 4 are over to practise on. The version without inserts takes none | 420-piece M2 to M5 kit, R959, CPT and JHB; its number of M2.5 isn't given https://www.takealot.com/x/PLID103206818 | PiShop https://www.pishop.co.za/store/brass-heat-threaded-inserts-embedment-nut-m25xl4xod35loose | **PiShop**, R245.00 | 80 |
 | Screws M2.5 x 6, steel, slotted | 80 | every holder to its spot and the boards to their trays: 62 with the pipe (its 40, the ball's 18 and the ball's bench stand's 4), and 54 without inserts (38, 12 and 4); the rest spare | 300-piece laptop screw kit, R149, DBN; lengths not given https://www.takealot.com/x/PLID95276149 | PiShop https://www.pishop.co.za/store/machine-screw-cheese-head-slot-m25x6-stst-304 | **PiShop**, R72.00. Not ordered, 24 December 2026 | 524 |
-| Screws M2 x 6, steel, slotted | 20 | the PIR's board 2, the joint board 2, the motors' ears 4 and the turning motor's horn into its gear 2; 10 spare, 2 of them for [the screw test piece](screw-test-piece/README.md). The nodding motor's horn has only its own centre screw in the model. The horns' real holes are MEASURE, so M2 may not fit them | in the M2, M3, M4 kit, R359, CPT, DBN and JHB; lengths not given https://www.takealot.com/x/PLID99944408 | PiShop https://www.pishop.co.za/store/machine-screw-cheese-head-slot-m2x6-stst-304 | **PiShop**, R14.00. Not ordered, 24 December 2026 | 686 |
+| Screws M2 x 6, steel, slotted | 20 | the joint board 2, the motors' ears 4 and the turning motor's horn into its gear 2; 12 over, 2 of them for [the screw test piece](screw-test-piece/README.md). **Not for the PIR's board:** this screw's head is 3.8 mm wide, and [there a bare metal head may be 3.3 at most](housing.md#the-screws), so the PIR's 2 screws aren't chosen yet and have no row here. The nodding motor's horn has only its own centre screw in the model. The horns' real holes are MEASURE, so M2 may not fit them | in the M2, M3, M4 kit, R359, CPT, DBN and JHB; lengths not given https://www.takealot.com/x/PLID99944408 | PiShop https://www.pishop.co.za/store/machine-screw-cheese-head-slot-m2x6-stst-304 | **PiShop**, R14.00. Not ordered, 24 December 2026 | 686 |
 | Plastic screws M3 x 15, pack of 10 | 1 | 2 hold the LED to its metal without touching its copper | none found in stock | Make https://make.net.za/product/9me6300/ | **Make**, R6.90 | 11 |
 | Plastic nuts M3, pack of 10 | 1 | the same 2 screws | none found in stock | Make https://make.net.za/product/9me6600/ | **Make**, R5.60 | 13 |
 | Heat paste, 10 g | 1 | LED to metal, and the 60 °C switch to metal | HY510 10 g, R119, JHB https://www.takealot.com/x/PLID70980349 | Communica WLP10G https://www.communica.co.za/products/wlp10g | **Communica**, R36.80 | available |
@@ -79,7 +80,7 @@ These are what the housing needs whatever its outside, so they were the first gr
 | Foam strip, 3 mm thick, 5 m, sticky | 1 | seals round the microphones, the PIR, the speaker and the heat sensor's lens | Camco, R99, JHB https://www.takealot.com/x/PLID103876244 , or 12 mm wide, R159, CPT and DBN https://www.takealot.com/x/PLID90804405 | none found | **Takealot**, R99.00 | JHB |
 | Fine metal mesh: a 33 cm kitchen splatter screen, cut up with scissors | 1 | keeps insects out of the speaker's slots, the microphone holes, the four drains and [the two openings in the back](housing.md#the-openings-in-the-back-and-their-covers), which take a piece of 33 x 29.2 mm and one of 28.6 x 46.2. **Its hole size isn't given.** Never in front of the radar | R98, JHB https://www.takealot.com/x/PLID90460356 | none found | **Takealot**, R98.00 | JHB |
 | Silicone paste, 100 g | 1 | the turning parts and the printed gears | Spanjaard, R149, CPT, DBN and JHB https://www.takealot.com/x/PLID42433531 | Communica, says suitable for plastic bearings https://www.communica.co.za/products/silicon-paste | **Communica**, R120.75 | available |
-| ASA filament, black, 1 kg | 1 | the housing: draft 0.6 needed about 0.9 kg, and the pipe's pieces about 530 g by the model's volume, 567 g with the radar's bench stand, the other six stands being PETG | FIL X, R456, CPT https://www.takealot.com/x/PLID98948770 | Filament Factory, R600, 1 left https://filamentfactory.co.za/product/filament-factory-asa/ | **Takealot**, R456.00 | CPT |
+| ASA filament, black, 1 kg | 1 | the housing of the first whole Eye, a black prototype for the bench and indoors. The one after it, for outside, is [white](housing.md#for-the-white-eye). Draft 0.6 needed about 0.9 kg, and the pipe's pieces about 530 g by the model's volume, 567 g with the radar's bench stand, the other six stands being PETG | FIL X, R456, CPT https://www.takealot.com/x/PLID98948770 | Filament Factory, R600, 1 left https://filamentfactory.co.za/product/filament-factory-asa/ | **Takealot**, R456.00 | CPT |
 
 PiShop has 80 inserts and this takes 70. No shop read has a special tip for pressing them in; the iron's plain cone
 tip does it, and a printed sample is the place to practise first.
@@ -148,8 +149,8 @@ the last column says where each stands with the pipe and the ball.
 | Small stick-on heat sink 14 x 14 x 7 | 1 | the Pi's chip | not searched there | PiShop https://www.pishop.co.za/store/raspberry-pi-cpu-heatsink-7mm | **PiShop**, R5.90 | 2106 | waits for the same height: it needs more than 8 mm |
 | The light's metal: two aluminium discs and one bent strip | 1 set | carries the light's heat out of the ball | none found | Sheetmetal Solutions, below | **no price yet** | by quote | waits for his yes to a quote |
 
-The PiShop screws, nuts and washers in this table come to about R44 together. ASA in another colour
-would be one more row, if the colour he picks isn't black.
+The PiShop screws, nuts and washers in this table come to about R44 together. White ASA, for the
+Eye after the black prototype, would be one more row. It isn't listed or priced yet.
 
 ## Tools: tick off what he has
 
