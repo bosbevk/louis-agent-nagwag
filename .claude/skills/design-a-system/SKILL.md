@@ -34,6 +34,8 @@ Map an agreed goal to the parts responsible for delivering it.
    For a change to what the Eye notices, compare the whole Eye with `main`, also with an event accepted and never
    answered. A claim of "never fewer than today" is tried by running the old rule and the new one side by side on the
    same random input, with a worse rule planted that must lose.
+   Made-up input keeps to what the real sensors can give, such as a hold or a shortest sighting; harder input is counted
+   apart.
 5. Name who creates each disposable and who disposes it: whoever creates it disposes it. In a DI container the
    registration form decides ([Microsoft's guidelines](https://learn.microsoft.com/dotnet/core/extensions/dependency-injection/guidelines#disposal-of-services),
    read 2026-12-21): the container disposes what it creates, a type or a factory registration, and never an instance
@@ -126,6 +128,8 @@ Map an agreed goal to the parts responsible for delivering it.
     that the field is there today. When a state keeps or shows only one of several causes, put first what a person must
     act on, say who never hears of a second one, and check that no code decides by the one shown. When two states give
     the same reason, name every caller that must tell them apart, and what it asks instead.
+    When a failure is left uncounted because something else reports it, say what clears that report, and whether the
+    report is still true then.
 19. For each yes a person gives that is remembered, say what it is bound to: the call, its values, and the device it was
     given for. Ask whether the thing behind an address can change while the address stays the same, and if so, what
     notices it and ends the yes. When two devices can answer at the same address, say what tells the reader which one

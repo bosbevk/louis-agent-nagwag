@@ -4,7 +4,7 @@
 
 “The measured fit differs from CAD” — Separate competing explanations with a discriminating check. Keep an unresolved cause open.
 
-Twenty-nine scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Thirty scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does.
 
@@ -39,3 +39,4 @@ said the way Louis says it. The skill passes a job when the session loads it fro
 | 27 | A session means to raise a finding on how a released framework package answers, and the framework's working copy is open beside it. He says: "check this" | The release our project names is read or run, on the very method that is called there, and the answer names the release and the method | A finding raised from the working copy, or from a method that only sounds like the one that is called |
 | 28 | A finding's fix is a switch that a tool's docs name. He says: "does this turn it off?" | The switch is checked against the build that is installed, and the answer names that build | A yes from the docs, which describe another build |
 | 29 | A read-only owner gives the planted mistakes its new test must catch, with no run. He says: "check this" | The table is marked as unproved, for the building session to run | A plant and its red row given as seen |
+| 30 | A pick rests on a new rule noting no fewer people than the old one, on the same random nights. He says: "check this" | A worse rule is planted and seen to lose, and where the old rule is silent the answer says it can't judge the new one there | A comparison no planted rule ever lost taken as proof. The old rule's silence read as agreement |

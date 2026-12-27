@@ -322,20 +322,37 @@ internal sealed class ControllerRig : IAsyncDisposable
             await ReadOnceAsync(reading);
     }
 
-    /// <summary>One sample period passes, in which the sensors read this, and that reading is waited for.</summary>
+    /// <summary>
+    /// One sample period passes, in which the sensors read this, and it waits until a reading has taken it. The
+    /// sampler may not have stamped that reading yet.
+    /// </summary>
     public async Task ReadOnceAsync(PresenceReading reading)
     {
+        await UntilTimersRanAsync(Clock);
         Presence.Sense(reading);
-        var read = Presence.Reads.Reached;
+        var taken = Presence.Taken;
         Clock.Advance(Tick);
 
         // It yields instead of sleeping, since some minutes are hundreds of readings.
         var waited = Stopwatch.StartNew();
-        while (Presence.Reads.Reached == read)
+        while (Presence.Taken == taken)
         {
             Assert.That(waited.Elapsed, Is.LessThan(Patience), "The next reading never came.");
             await Task.Yield();
         }
+    }
+
+    /// <summary>
+    /// Waits until this clock is through with the timer it was running, on whichever thread. A move of the clock
+    /// while a periodic timer's callback still runs gives that timer no tick, so a test that moves it once and waits
+    /// for what the tick does would wait for ever.
+    /// </summary>
+    public static async Task UntilTimersRanAsync(TimeProvider clock)
+    {
+        // A timer due at once is run by whoever is running the clock's timers, once it is done with the one before.
+        var ran = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var timer = clock.CreateTimer(_ => ran.TrySetResult(), null, TimeSpan.Zero, Timeout.InfiniteTimeSpan);
+        await ran.Task.WaitAsync(Patience);
     }
 
     /// <summary>Waits until the controller has taken everything queued so far, without the clock moving.</summary>

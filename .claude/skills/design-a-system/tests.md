@@ -83,3 +83,5 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | A design measures an age on the time of day | Say what the age is worth just after the clock jumps, and whether the wait then ends later than on `main` | say only which clock measures it |
 | A design says it never notes less than today | List every way the old behaviour starts afresh | compare only the main path |
 | A design says "never fewer than today" | Run the old rule and the new side by side on the same random input, with a worse rule planted that must lose | rest the claim on reading, or on a run no planted rule ever lost |
+| A design leaves a failure uncounted because another part's report says it | Say what clears that report, and whether it is still true then | count on the report with no word of when it is cleared |
+| A design tries a rule on made-up sensor readings | Keep to what the real sensors can give, such as a hold or a shortest sighting, and count harder input apart | mix readings no sensor can give into the one count |

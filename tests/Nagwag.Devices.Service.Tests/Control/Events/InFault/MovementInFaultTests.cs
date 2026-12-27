@@ -57,6 +57,32 @@ public sealed class MovementInFaultTests
     }
 
     /// <summary>
+    /// Ten visitors of ten seconds, each fifty seconds after the one before was last seen, are ten events with an id of
+    /// their own, and Fault is never left.
+    /// </summary>
+    [Test]
+    public async Task TenVisitors_FiftySecondsApart_AreTenEvents()
+    {
+        var fault = await FailTheCameraAsync();
+
+        for (var visitor = 0; visitor < 10; visitor++)
+        {
+            await _rig.ReadForAsync(Radar(4), TimeSpan.FromSeconds(10));
+            await _rig.ReadForAsync(Nobody(), TimeSpan.FromSeconds(50));
+        }
+
+        await _rig.SettleAsync();
+
+        var ids = OpenedEvents.LinesIn(_rig.LedgerLogger).Select(OpenedEvents.IdIn).ToList();
+        Assert.Multiple(() =>
+        {
+            Assert.That(ids, Has.Count.EqualTo(10));
+            Assert.That(ids, Is.Unique);
+            Assert.That(_rig.States.Ticket, Is.EqualTo(fault), "Fault all along.");
+        });
+    }
+
+    /// <summary>
     /// Work that runs in Fault, such as a trial's picture, goes on when somebody is noticed: exactly one event opens,
     /// and the ticket the work holds is still the current one.
     /// </summary>
