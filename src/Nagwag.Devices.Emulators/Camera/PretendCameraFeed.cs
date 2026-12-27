@@ -19,13 +19,14 @@ public sealed class PretendCameraFeed : ICameraFeed
     private static readonly TimeSpan UsualPace = TimeSpan.FromMilliseconds(500);
 
     private readonly Lock _gate = new();
-    private readonly Queue<long> _sent = [];
+    private readonly Queue<(long At, double? Celsius)> _sent = [];
     private readonly byte[] _picture;
     private readonly TimeProvider _clock;
     private readonly ITimer _camera;
     private TaskCompletionSource _change = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private TimeSpan _pace = UsualPace;
     private long _next;
+    private double? _sensorCelsius;
     private int _picturesSent;
     private CameraCause? _failed;
     private bool _refusesToEnd;
@@ -70,6 +71,16 @@ public sealed class PretendCameraFeed : ICameraFeed
             _next = _clock.GetTimestamp() + CountOf(pace);
             _camera.Change(pace, pace);
         }
+    }
+
+    /// <summary>
+    /// Makes every picture it sends from now on say that the camera's chip is this warm, or say nothing of it. One that
+    /// was sent before keeps its own.
+    /// </summary>
+    public void SetSensorCelsius(double? celsius)
+    {
+        lock (_gate)
+            _sensorCelsius = celsius;
     }
 
     /// <summary>Sends nothing more from now on, though its program still runs.</summary>
@@ -120,7 +131,7 @@ public sealed class PretendCameraFeed : ICameraFeed
         while (true)
         {
             if (TryTake(out var change) is { } taken)
-                return new FeedPicture([.. _picture], taken);
+                return new FeedPicture([.. _picture], taken.At) { SensorCelsius = taken.Celsius };
 
             await change.WaitAsync(cancellationToken);
         }
@@ -134,16 +145,16 @@ public sealed class PretendCameraFeed : ICameraFeed
     }
 
     /// <summary>
-    /// Gives a read the moment of the next picture sent, or the failure after the last one; or nothing yet, with the
-    /// change to wait for.
+    /// Gives a read the moment of the next picture sent and how warm its chip was, or the failure after the last one;
+    /// or nothing yet, with the change to wait for.
     /// </summary>
-    private long? TryTake(out Task change)
+    private (long At, double? Celsius)? TryTake(out Task change)
     {
         lock (_gate)
         {
             change = _change.Task;
             ObjectDisposedException.ThrowIf(_disposed, this);
-            if (_sent.TryDequeue(out long taken)) return taken;
+            if (_sent.TryDequeue(out var taken)) return taken;
             if (_failed is { } cause) throw new CaptureFailedException(cause);
 
             return null;
@@ -163,10 +174,10 @@ public sealed class PretendCameraFeed : ICameraFeed
         }
     }
 
-    /// <summary>Sends a picture taken at this timestamp, under the lock.</summary>
+    /// <summary>Sends a picture taken at this timestamp, with the chip as warm as it is now, under the lock.</summary>
     private void Send(long takenAt)
     {
-        _sent.Enqueue(takenAt);
+        _sent.Enqueue((takenAt, _sensorCelsius));
         _picturesSent++;
         Signal();
     }

@@ -50,7 +50,7 @@ src/Nagwag.Devices.Emulators   # the same tools with no hardware (part 2); today
                                # open that a test paces, breaks or stops; Head/, the pretend motors, their shaft,
                                # temperature probe and PretendSupplySwitch; Health/PretendHealth; and Board/,
                                # PretendDeviceTree, which fills the port for the kernel's list of the board, and
-                               # PretendPiThermometer, the thermometer in the Pi's chip
+                               # PretendPiThermometer, the one in the Pi's chip; and Camera/Heat/, PretendCameraPower
 src/Nagwag.Devices.Drivers     # the drivers that protect a device's hardware, each over a small port, referencing the
                                # contract and Nagwag.Storage (N2.2.1.2.3); today Presence/, the presence sensors' drivers:
                                # PresenceSensorDriver, LinesLoop, PartOnset, HeatSensor/, Radar/ (its watch, Loop/,
@@ -71,9 +71,9 @@ src/Nagwag.Devices.Drivers     # the drivers that protect a device's hardware, e
                                # StillMetadata, which reads the sensor's time, lens, focus and its score; Camera/Feed/, on
                                # pretend hardware alone: FedCameraHardware, one still at rest, else one program and one
                                # FeedReader, each caller given the first picture taken after its call, or told it is busy;
-                               # Camera/Hardware/Feed/, its port ICameraFeedPort, with ICameraFeed, FeedPicture and
-                               # FeedLimits; InfraredLights/Hardware/, the lights' port ILightsHardware with its
-                               # LightsLimits, over the contract's LightsReading and LightsOutput; and the lights' driver,
+                               # Camera/Hardware/Feed/, its port ICameraFeedPort, ICameraFeed, FeedPicture and FeedLimits;
+                               # Camera/Heat/, how warm it may get: HeatLimits, HeatRule, asked by nothing yet, Power/ and
+                               # port ICameraPower; InfraredLights/Hardware/, ILightsHardware, LightsLimits; its driver,
                                # InfraredLightsDriver (the Eye's lights are only proposals, and the code still has this
                                # infrared one), with its sealed history (History/), its notes (Notes/), its safety loop and
                                # watchdog (Loop/), the time the loop watched (Time/), its trips (Protection/) and its

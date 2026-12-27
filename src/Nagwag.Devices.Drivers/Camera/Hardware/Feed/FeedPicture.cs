@@ -5,4 +5,11 @@ namespace Nagwag.Devices.Drivers.Camera.Hardware.Feed;
 /// timestamp of the device's own <see cref="TimeProvider"/>. That count runs from the board's boot and never jumps when
 /// its clock is corrected, so a picture's age, or whether it came after a call, is asked of it alone.
 /// </summary>
-public sealed record FeedPicture(byte[] Jpeg, long SensorTimestamp);
+public sealed record FeedPicture(byte[] Jpeg, long SensorTimestamp)
+{
+    /// <summary>
+    /// How warm the camera's own chip said it was with this picture, in °C and just as it was given, or none when it
+    /// didn't say.
+    /// </summary>
+    public double? SensorCelsius { get; init; }
+}

@@ -13,4 +13,10 @@ public sealed record CameraStill(byte[] Jpeg, DateTimeOffset? SensorTimeUtc, Pic
     /// so it is right even when the clock was corrected during the call. Off, the driver checks the time itself.
     /// </summary>
     public bool IsTimeProven { get; init; }
+
+    /// <summary>
+    /// How warm the camera's own chip said it was with this still, in °C and just as it was given, or none when it
+    /// didn't say.
+    /// </summary>
+    public double? SensorCelsius { get; init; }
 }

@@ -1,0 +1,45 @@
+using Nagwag.Devices.Drivers.Camera.Heat;
+
+namespace Nagwag.Devices.Drivers.Tests.Camera.Heat;
+
+/// <summary>
+/// The numbers the heat is held to, written out as digits this one time, so none of them changes unseen.
+/// </summary>
+/// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
+public sealed class HeatLimitsTests
+{
+    private static readonly HeatLimits Limits = HeatLimits.Highest;
+
+    /// <summary>The Pi's chip and the camera's each go back below where they are too warm, and stop above it.</summary>
+    [Test]
+    public void TheSixLimits_AreTheNumbersAgreed()
+    {
+        double[] pi = [Limits.Pi.Back, Limits.Pi.Warm, Limits.Pi.Stop];
+        double[] camera = [Limits.Camera.Back, Limits.Camera.Warm, Limits.Camera.Stop];
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(pi, Is.EqualTo(new double[] { 65, 70, 75 }), "the Pi's");
+            Assert.That(camera, Is.EqualTo(new double[] { 45, 48, 50 }), "the camera's");
+        });
+    }
+
+    /// <summary>
+    /// The camera's chip can be anywhere from 1 °C to 127, both included. One that says it is colder or hotter than
+    /// that has said nothing.
+    /// </summary>
+    [TestCase(-20, false)]
+    [TestCase(0, false)]
+    [TestCase(0.999, false)]
+    [TestCase(1, true)]
+    [TestCase(46, true)]
+    [TestCase(80, true)]
+    [TestCase(81, true)]
+    [TestCase(127, true)]
+    [TestCase(127.001, false)]
+    [TestCase(128, false)]
+    [TestCase(250, false)]
+    [TestCase(double.NaN, false)]
+    public void TheCamera_CanGiveOnlyTheseNumbers(double celsius, bool canGive) =>
+        Assert.That(HeatLimits.CameraCanGive(celsius), Is.EqualTo(canGive));
+}

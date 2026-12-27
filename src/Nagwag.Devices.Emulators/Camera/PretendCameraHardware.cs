@@ -5,8 +5,9 @@ namespace Nagwag.Devices.Emulators.Camera;
 
 /// <summary>
 /// The camera module's hardware with no camera behind it: each still is the first of the pretend camera's own night
-/// pictures, given as a copy of its own, with no sensor time unless a test sets one. A test fails every still from
-/// a moment on with a cause, mends them, holds the next still so it won't end, and sees what each was asked for with.
+/// pictures, given as a copy of its own, with no sensor time and no temperature unless a test sets one. A test fails
+/// every still from a moment on with a cause, mends them, holds the next still so it won't end, and sees what each was
+/// asked for with.
 /// </summary>
 /// <remarks>
 /// Fowler's fake, at the camera driver's port: the driver that will run on the bench runs over it unchanged, so its
@@ -22,6 +23,7 @@ public sealed class PretendCameraHardware : ICameraHardware
     private CameraCause? _failing;
     private HeldCapture? _hold;
     private DateTimeOffset? _sensorTime;
+    private double? _sensorCelsius;
     private bool _holdsAChild;
 
     /// <summary>
@@ -98,6 +100,16 @@ public sealed class PretendCameraHardware : ICameraHardware
             _sensorTime = at;
     }
 
+    /// <summary>
+    /// Makes every still from now on say that the camera's chip is this warm, or say nothing of it. Any number is
+    /// taken, one that no camera can have too, since refusing that is the reader's work.
+    /// </summary>
+    public void SetSensorCelsius(double? celsius)
+    {
+        lock (_gate)
+            _sensorCelsius = celsius;
+    }
+
     /// <inheritdoc />
     public Task<CameraStill> ProveAsync(CancellationToken cancellationToken) =>
         CaptureStillAsync(PictureRequest.Usual, cancellationToken);
@@ -106,7 +118,7 @@ public sealed class PretendCameraHardware : ICameraHardware
     public async Task<CameraStill> CaptureStillAsync(PictureRequest request, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var (hold, failing, sensorTime) = Start(request);
+        var (hold, failing, sensorTime, sensorCelsius) = Start(request);
         try
         {
             if (hold is not null)
@@ -125,7 +137,10 @@ public sealed class PretendCameraHardware : ICameraHardware
         cancellationToken.ThrowIfCancellationRequested();
 
         // Any distance is taken: the limits are the driver's to keep, and a check here would hide a driver without one.
-        return new CameraStill([.. _still.Value], sensorTime, Lens.Read(request.Focus));
+        return new CameraStill([.. _still.Value], sensorTime, Lens.Read(request.Focus))
+        {
+            SensorCelsius = sensorCelsius
+        };
     }
 
     /// <inheritdoc />
@@ -152,10 +167,11 @@ public sealed class PretendCameraHardware : ICameraHardware
     }
 
     /// <summary>
-    /// Keeps what a still is started with, and takes the hold set on it, the failure that holds now and the sensor time
-    /// it carries; while a child is held it refuses the still, starting none.
+    /// Keeps what a still is started with, and takes the hold set on it, the failure that holds now, and the sensor
+    /// time and the temperature it carries; while a child is held it refuses the still, starting none.
     /// </summary>
-    private (HeldCapture? Hold, CameraCause? Failing, DateTimeOffset? SensorTime) Start(PictureRequest request)
+    private (HeldCapture? Hold, CameraCause? Failing, DateTimeOffset? SensorTime, double? SensorCelsius) Start(
+        PictureRequest request)
     {
         lock (_gate)
         {
@@ -164,7 +180,7 @@ public sealed class PretendCameraHardware : ICameraHardware
             _requests.Add(request);
             var hold = _hold;
             _hold = null;
-            return (hold, _failing, _sensorTime);
+            return (hold, _failing, _sensorTime, _sensorCelsius);
         }
     }
 

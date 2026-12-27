@@ -68,7 +68,9 @@ closes at an edge and opens by itself once they stop, that it can be slow, stuck
 it turns, and says where it stands, only with its power. `PretendDeviceTreeTests` holds that the pretend list of a board's
 hardware has only its top until a test puts something in it, and gives that back as it was put.
 `PretendPiThermometerTests` holds that the pretend thermometer of the Pi's chip says what a test shows it, and each way a
-test can make it go wrong. `ClockPumpTests` holds that the pump, which moves a test's clock while a call needs time to go
+test can make it go wrong. `PretendCameraPowerTests` holds the same of the pretend switch of the camera's power, and
+`PretendFeedHeatTests` that each picture of the pretend open camera keeps the temperature it was sent with.
+`ClockPumpTests` holds that the pump, which moves a test's clock while a call needs time to go
 by, moves it no further than the call needs and never ahead of the loop. Run them with
 `dotnet test tests/Nagwag.Devices.Emulators.Tests`.
 
@@ -874,6 +876,11 @@ lose or always win, and `Resting/` has one such race of its own. Many of these w
 something that must not happen, so the folder takes about 26 seconds. `CalledOffCaptureTests`, in `Camera/Hardware/`, asks
 one thing of all that fill the camera's port, the pretend stills, the real adapter and this camera: a call that is called off
 gives no still, and a failure is told whoever left.
+
+In `Camera/Heat/` they hold what a warm camera goes by. `HeatLimitsTests` has the six limits as digits, and which numbers the
+camera's chip can give. `HeatRuleTests` holds the rule over them: which of the two chips counts, from which number, and that
+a missing or impossible number is never cool. `CameraReadingsTests` holds what the camera says of itself, the temperature of
+each photo and whether it has its power, over the pretend camera behind a rig, so the real readers can run the same cases.
 
 Its `Presence/` tests hold the presence sensor's driver over the pretend lines and the pretend radar. Each line and the
 radar's frames are read into their own half of the answer, and a part that turns faulty is thrown once, at the next read.
