@@ -173,9 +173,9 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
         <path d="M7 12l5 5l10 -10" />
         <path d="M2 12l5 5m5 -5l5 -5" />
       </g>
-      <text class="pic-name" x="64" y="31" text-anchor="start">Camera tests done,</text>
-      <text class="pic-name" x="64" y="47" text-anchor="start">screw test piece</text>
-      <text class="pic-name" x="64" y="63" text-anchor="start">tried</text>
+      <text class="pic-name" x="64" y="31" text-anchor="start">Camera tries done,</text>
+      <text class="pic-name" x="64" y="47" text-anchor="start">screw rows B and D</text>
+      <text class="pic-name" x="64" y="63" text-anchor="start">came out good</text>
       <rect class="pic-panel" x="9.6" y="144" width="225.6" height="84" rx="10" />
       <rect class="pic-fill tone-green" x="25.6" y="172" width="28" height="28" rx="9" />
       <g class="pic-badge-icon" transform="translate(31.6 178) scale(0.6667)">

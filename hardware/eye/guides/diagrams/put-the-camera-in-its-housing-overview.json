@@ -8,7 +8,7 @@
       { "cards": [
         { "id": "c0", "icon": "box", "title": "Printed pieces", "text": "Front half, carrier, cover, stand and stop." },
         { "id": "c1", "icon": "tag", "title": "Bought", "text": "Four M2.5 screws, the camera and its ribbon." },
-        { "id": "c2", "icon": "settings", "title": "Tools", "text": "Screwdriver, tweezers, scraper or knife, tapes." },
+        { "id": "c2", "icon": "settings", "title": "Tools", "text": "Screw key or driver, tweezers, knife, tapes." },
         { "id": "c3", "icon": "checks", "title": "The finished set", "text": "Two test pictures, then mind the heat." }
       ] }
     ],

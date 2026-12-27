@@ -1,7 +1,7 @@
 # Put the camera in its housing
 
 > **How-to.** How to fit the camera alone into the front half of the ball and stand it on a table. It is for someone who
-> can use a small screwdriver and a Raspberry Pi. **Elsewhere:** printing the ball's pieces is in
+> can turn a small screw and use a Raspberry Pi. **Elsewhere:** printing the ball's pieces is in
 > [the housing doc](../housing.md#printing), and the stand is in [its own page](../camera-stand/README.md).
 
 ![The first set at a glance: the printed pieces, what you buy, your tools and the finished set](diagrams/put-the-camera-in-its-housing-overview.svg)
@@ -17,12 +17,22 @@ places are in the pipe, and the pipe isn't ready.
 
 | What | Which |
 |---|---|
-| Printed, without brass inserts | the ball's front half, `no-insert/ball_front-no-insert.stl` |
-| Printed, without brass inserts | the camera's carrier with the 20.4 mm notch, `no-insert/ball_camera_carrier-no-insert.stl`, and its cover, `b7/cam_cover.stl` |
-| Printed | the camera's stand, `camera-stand/cut/camera_stand.stl`, and its loose stop, `camera-stand/cut/camera_stop.stl` |
+| Printed, without brass inserts | the print "ball front": the ball's front half, `no-insert/ball_front-no-insert.stl` |
+| Printed, without brass inserts | the plate "camera carrier and small pieces", or "camera carrier and cover": the camera's carrier with the 20.4 mm notch, `no-insert/ball_camera_carrier-no-insert.stl`, and its cover, `b7/cam_cover.stl` |
+| Printed, PETG | the plate "camera stand": the camera's stand, `camera-stand/cut/camera_stand.stl`, and its loose stop, `camera-stand/cut/camera_stop.stl` |
 | Bought | 2 screws M2.5 x 8 and 2 screws M2.5 x 6 |
 | Bought | the Camera Module 3 with the standard lens, and its 200 mm ribbon, 22 pins to 15 |
-| Tools | a small screwdriver, tweezers, a scraper or knife, double-sided tape and plain tape |
+| Tools | the key or screwdriver that fits your screws, tweezers, a scraper or knife, double-sided tape and plain tape |
+
+The names in quotes are those of the prepared print files. The plate "camera carrier and small pieces" also holds the
+right pin, the joint board's carrier, the cable comb, a blank cap and the air sensor's holder. None of them is needed
+here, so put them away.
+
+**The screws.** Their length is measured from under the head. The head must be flat underneath: a cylinder head, a low
+dome or a slotted cheese head. Don't use a cone-shaped (countersunk) head, which can split the plastic, or a head wider
+than 5 mm. Don't use washers or any other length. A cylinder head takes a 2 mm key, a dome a 1.5 mm key, and a slotted
+head a small slotted screwdriver. Wipe any oil off the screws. Black steel screws will do for this indoor set, but not
+for the outdoor Eye, because they resist rust only a little.
 
 You also need the Pi Zero 2 WH with its card and supply, set up as in
 [connect the bench camera](connect-the-bench-camera.md). That guide also shows which way round the ribbon goes.
@@ -33,8 +43,8 @@ You also need the Pi Zero 2 WH with its card and supply, set up as in
 
 1. Leave the camera on its present bench stand until it has had three tries there: a printed page read at 25 cm, 1 m and
    3 m, ten photos in the dark, and opening the camera ten times.
-2. Print [the screw test piece](../screw-test-piece/README.md) and try it. It shows whether these screws hold in the
-   plastic you use.
+2. Print [the screw test piece](../screw-test-piece/README.md) and try rows B and D with these same screws. Both must
+   come out good. If one doesn't, stop: the hole's width has to change first.
 
 ## Clean the pieces
 
@@ -55,32 +65,37 @@ You also need the Pi Zero 2 WH with its card and supply, set up as in
 ## Put the camera in the carrier
 
 12. Shut the Pi down, wait for it to finish, and pull its power lead out.
-13. Plug the wide end of the ribbon into the camera, its metal contacts toward the camera's board.
-14. Close the camera's locking strip. The ribbon can't go in once the camera is in the carrier.
-15. Lay the camera and ribbon together into the carrier from the back, the lens through the opening and the ribbon out
+13. Touch earthed bare metal before you pick up the bare camera board, and hold the board by its edges. The outside of an
+    undamaged appliance with a three-pin plug will do, plugged in and switched off. Never touch anything inside a socket
+    or a plug. Do the same each time you come back to the board.
+14. Plug the wide end of the ribbon into the camera, its metal contacts toward the camera's board.
+15. Close the camera's locking strip. The ribbon can't go in once the camera is in the carrier.
+16. Lay the camera and ribbon together into the carrier from the back, the lens through the opening and the ribbon out
     through the notch. Let the ribbon bend in a round curve, never a sharp fold.
-16. Hold the board in with a finger, turn the carrier lens up, and set it on a clean, dry table that doesn't conduct.
-17. Plug the narrow end of the ribbon into the Pi.
-18. Plug in the Pi's supply.
-19. Take a test picture with `rpicam-still -n -o test.jpg`, and open `test.jpg`. Don't touch the camera or ribbon while
+17. Hold the board in with a finger, turn the carrier lens up, and set it on a clean, dry table that doesn't conduct.
+18. Plug the narrow end of the ribbon into the Pi.
+19. Plug in the Pi's supply.
+20. Take a test picture with `rpicam-still -n -o test.jpg`, and open `test.jpg`. Don't touch the camera or ribbon while
     the Pi has power.
-20. Shut the Pi down and pull its power lead out.
-21. Open the Pi's locking strip and pull the ribbon out of the Pi.
+21. Shut the Pi down and pull its power lead out.
+22. Open the Pi's locking strip and pull the ribbon out of the Pi.
 
-If the Pi found no camera, check both ends of the ribbon now, with the Pi unplugged, and go back to step 17. On the
+If the Pi found no camera, check both ends of the ribbon now, with the Pi unplugged, and go back to step 18. On the
 bench, on 24 December 2026, the Pi found the camera only
 [after its ribbon was seated again](../bench/2026-12-24-camera-pir-radar/README.md). This is the easy moment for it,
 while the camera can still come out.
 
-22. Hold the board in with a finger as you turn the carrier over, because nothing else holds it.
-23. Lay the cover on the back of the camera, its four small posts down.
-24. Turn in the two M2.5 x 6. Stop when each head touches, because the plastic is the thread.
+23. Hold the board in with a finger as you turn the carrier over, because nothing else holds it.
+24. Lay the cover on the back of the camera, its four small posts down.
+25. Turn in the two M2.5 x 6. Put the key fully in, without play, with its long arm in the screw's head. Twist that arm
+    with two fingertips. Never use it as a lever: it is far too strong for plastic, and it would sweep into the ribbon.
+    Stop when each head touches, with no extra turn, because the plastic is the thread.
 
 ## Fit the carrier in the front half
 
-25. Hold the carrier in the front half, its two ears and the ribbon at the top, the lens in the middle of its window hole.
-26. Hold the ribbon aside, away from the screwdriver.
-27. Turn the two M2.5 x 8 through the ears into the two posts. Stop when each head touches.
+26. Hold the carrier in the front half, its two ears and the ribbon at the top, the lens in the middle of its window hole.
+27. Hold the ribbon aside, away from your key or screwdriver.
+28. Turn the two M2.5 x 8 through the ears into the two posts, the same gentle way. Stop when each head touches.
 
     ![The carrier screwed into the front half, with the ribbon leaving over the camera's top edge](pictures/carrier-in-the-front-half.png)
 
@@ -88,19 +103,19 @@ The ribbon now bends back over the camera's top edge and leaves through the open
 
 ## Stand it on the table
 
-28. Stick the stand's foot down with double-sided tape, the front of the foot at the table's edge. The camera sees the
+29. Stick the stand's foot down with double-sided tape, the front of the foot at the table's edge. The camera sees the
     table from about 175 mm ahead, and a pull on the cable can carry a loose stand off.
-29. Drop the stop into its slot, its fork open to the top.
-30. Lower the front half straight down, its flat face just behind the lip, until the post at the lower back sits in the
+30. Drop the stop into its slot, its fork open to the top.
+31. Lower the front half straight down, its flat face just behind the lip, until the post at the lower back sits in the
     fork. Nothing is screwed here.
 
     ![The front half standing in the camera's stand, the ribbon leaving through the open back](pictures/camera-on-its-stand.png)
 
-31. Stand the Pi flat about 50 mm behind the stand's foot. Much further, and the ribbon is taut and pulls on the half.
-32. Tape the ribbon to the table behind the stand with plain tape, leaving its bend loose.
-33. Plug the narrow end of the ribbon into the Pi.
-34. Plug in the Pi's supply.
-35. Take a second test picture, the same way as the first.
+32. Stand the Pi flat about 50 mm behind the stand's foot. Much further, and the ribbon is taut and pulls on the half.
+33. Tape the ribbon to the table behind the stand with plain tape, leaving its bend loose.
+34. Plug the narrow end of the ribbon into the Pi.
+35. Plug in the Pi's supply.
+36. Take a second test picture, the same way as the first.
 
 If the Pi finds no camera now, shut it down, pull the power lead and check the Pi's end first. Seating the camera's end
 again means lifting the half out and taking the camera out of its carrier. When a screw goes back into a hole it has

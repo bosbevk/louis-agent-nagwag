@@ -6,7 +6,7 @@
   "flow": {
     "direction": "down",
     "nodes": [
-      { "id": "start", "label": "Camera tests done,\nscrew test piece\ntried", "icon": "checks", "tone": "blue", "shape": "terminal" },
+      { "id": "start", "label": "Camera tries done,\nscrew rows B and D\ncame out good", "icon": "checks", "tone": "blue", "shape": "terminal" },
       { "id": "clean", "label": "Clean the pieces, try\nthe empty half\non the stand", "icon": "settings", "tone": "green" },
       { "id": "in", "label": "Ribbon into camera,\ncamera into carrier", "icon": "box", "tone": "green" },
       { "id": "one", "label": "Test picture:\nis the camera found?", "icon": "terminal", "tone": "green", "shape": "decision" },
