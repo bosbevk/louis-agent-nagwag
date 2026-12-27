@@ -937,6 +937,9 @@ is one single still over the pretend stills. One that finds the camera taken hea
 waits for the still and goes first. `Warmth/` holds what heat does to it: it is closed when it is too warm or nobody can
 tell how warm it is, nothing starts beside its program, whoever waited hears why, and it goes on in single stills or stops.
 `Closing/` holds a camera that can't be closed: nothing is taken until it was seen off and a trial came back.
+`Checking/` holds the check it makes of itself once a second, from the start of its opening. A stuck heat watch closes it,
+pictures without a number and no pictures at all have each their own reason, and whoever waits as the Pi gets too hot hears
+so within a second. Its `CheckedCamera` moves the clock a tenth of a second at a time, and never past an unread picture.
 
 `Camera/Pace/` runs on the same bench, and holds that a slowed camera takes one photo in ten seconds, whoever asks. Its
 `SlowedPhotos` has the camera that is too warm, and the refusal with its seconds left that the tests in `Warmth/` and
@@ -978,6 +981,8 @@ what each word there means: only one word is off, and no such chip, or two, is n
 `HeatWatchTests` holds that a read that hangs for an hour costs only its own answer, and that a stuck watch is told by when
 its last round ended. `KeptNumberTests` holds that the Pi's last number lets the camera go on while reads fail, but counts as
 no new reading. `HeatWatchStopTests` holds its second start, its stop and a start after that. `WatchBench` is their rig.
+A cool camera counts as cool only while rounds of that watch end, so a rig that tells the heat of the Pi with no watch
+there, as `SteadyPi` does, tells it of a round's end as well.
 
 In `Sharing/` below it many tell of the camera's heat and ask about it at once. `HeatAskedByManyTests` holds that each has its
 turn whole, and that a look at the camera's power from before a photo says nothing of it after. `ProgramsEndTheRestTests`

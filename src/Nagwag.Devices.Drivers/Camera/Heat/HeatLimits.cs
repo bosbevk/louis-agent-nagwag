@@ -1,3 +1,5 @@
+using Nagwag.Devices.Drivers.Board.Heat;
+
 namespace Nagwag.Devices.Drivers.Camera.Heat;
 
 /// <summary>
@@ -26,6 +28,15 @@ public sealed record HeatLimits
     /// read are how old the Pi's last number may get.
     /// </summary>
     public static TimeSpan WatchPeriod { get; } = TimeSpan.FromSeconds(10);
+
+    /// <summary>
+    /// How long after the heat watch's last finished round the camera still counts as watched: three of its rounds and
+    /// one read, as long as the Pi's last number counts.
+    /// </summary>
+    public static TimeSpan LongestUnwatched { get; } = 3 * WatchPeriod + PiTemperatureLimits.ReadDeadline;
+
+    /// <summary>How often an open camera checks whether it may stay open, from the moment its opening begins.</summary>
+    public static TimeSpan OpenCameraCheckPeriod { get; } = TimeSpan.FromSeconds(1);
 
     /// <summary>How long the heat watch's stop waits for a round that is under way.</summary>
     public static TimeSpan WatchStopDeadline { get; } = TimeSpan.FromSeconds(2);

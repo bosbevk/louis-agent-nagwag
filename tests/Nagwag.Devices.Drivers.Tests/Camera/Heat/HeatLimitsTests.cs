@@ -53,6 +53,14 @@ public sealed class HeatLimitsTests
             Is.EqualTo(3 * HeatLimits.WatchPeriod + PiTemperatureLimits.ReadDeadline));
 
     /// <summary>
+    /// A watch that is stuck counts as gone after the same 32 seconds, and an open camera asks for that every second.
+    /// </summary>
+    [Test]
+    public void AStuckWatch_CountsAsGoneAfter32Seconds_AndAnOpenCameraAsksEverySecond() =>
+        Assert.That((HeatLimits.LongestUnwatched, HeatLimits.OpenCameraCheckPeriod),
+            Is.EqualTo((TimeSpan.FromSeconds(32), TimeSpan.FromSeconds(1))));
+
+    /// <summary>
     /// The camera's chip can be anywhere from 1 °C to 127, both included. One that says it is colder or hotter than
     /// that has said nothing.
     /// </summary>

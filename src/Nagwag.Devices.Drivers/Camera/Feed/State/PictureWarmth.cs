@@ -11,20 +11,29 @@ internal sealed class PictureWarmth(CameraHeat heat, TimeProvider clock)
     // The first picture, or the last one with a number that counts.
     private long? _knownSince;
 
+    // Whether the last picture came without a number. While no picture comes at all this stays as it was, since a
+    // camera that sends nothing has failed, which is another trouble than its heat.
+    private bool _isMissing;
+
     /// <summary>Takes what a picture that has just come said, and says what the camera may do.</summary>
     public HeatStage? Judge(double? celsius)
     {
         long now = clock.GetTimestamp();
-        if (celsius is { } said && HeatLimits.CameraCanGive(said))
+        _isMissing = !(celsius is { } given && HeatLimits.CameraCanGive(given));
+        if (!_isMissing)
         {
             _knownSince = now;
-            return heat.JudgeCamera(said);
+            return heat.JudgeCamera(celsius);
         }
 
         // A number no camera can have is worth no more than none, so it doesn't begin the time anew.
         _knownSince ??= now;
-        return clock.GetElapsedTime(_knownSince.Value, now) >= HeatLimits.LongestWithoutNumber
+        return JudgeNow();
+    }
+
+    /// <summary>What the camera may do now, between two pictures or before the first.</summary>
+    public HeatStage? JudgeNow() =>
+        _isMissing && _knownSince is { } since && clock.GetElapsedTime(since) >= HeatLimits.LongestWithoutNumber
             ? heat.JudgeCamera(null)
             : heat.JudgeNow();
-    }
 }

@@ -1,6 +1,6 @@
-using Nagwag.Devices.Contract.Camera.Pictures.Reported;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Hardware.Feed;
+using Nagwag.Devices.Drivers.Camera.Heat;
 
 namespace Nagwag.Devices.Drivers.Camera.Feed;
 
@@ -12,11 +12,11 @@ namespace Nagwag.Devices.Drivers.Camera.Feed;
 internal sealed class FeedReader(ICameraFeedPort port, FeedLimits limits, TimeProvider clock)
 {
     /// <summary>
-    /// Opens the camera and hands over each good picture, hearing back whether the camera is open with it, until it
-    /// fails or is told to close. It never throws, and gives the failure, or none when it was closed as told, only once
-    /// the program is gone or can't be ended.
+    /// Opens the camera and hands over each picture, hearing back whether the camera is open with it, with the check
+    /// made once a second beside that, until it fails or is told to close. It never throws, and gives the failure, or
+    /// none when it was closed as told, only once the program is gone or can't be ended.
     /// </summary>
-    public async Task<CaptureFailedException?> ReadUntilItEndsAsync(Func<FeedPicture, CameraStill, bool> hand,
+    public async Task<CaptureFailedException?> ReadUntilItEndsAsync(Func<FeedPicture, bool> hand, Action check,
         CancellationToken closing)
     {
         ICameraFeed? feed = null;
@@ -27,8 +27,20 @@ internal sealed class FeedReader(ICameraFeedPort port, FeedLimits limits, TimePr
         using var ending = CancellationTokenSource.CreateLinkedTokenSource(closing, overdue.Token);
         try
         {
-            feed = await port.OpenAsync(ending.Token);
-            await ReadAsync(feed, hand, overdue, ending.Token);
+            using var beat = new PeriodicTimer(HeatLimits.OpenCameraCheckPeriod, clock);
+            var checks = CheckAtEachBeatAsync(beat, check, ending);
+            try
+            {
+                feed = await port.OpenAsync(ending.Token);
+                await ReadAsync(feed, hand, overdue, ending.Token);
+            }
+            finally
+            {
+                // The last check is over before the program is ended, since one that is ending sends nothing and says
+                // nothing of its heat. A check that broke throws here, in place of the call-off it caused.
+                beat.Dispose();
+                await checks;
+            }
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)
         {
@@ -74,11 +86,28 @@ internal sealed class FeedReader(ICameraFeedPort port, FeedLimits limits, TimePr
     }
 
     /// <summary>
-    /// Reads every picture as it comes and hands each good one over, until it is called off: told to close, or because
-    /// no picture came in time.
+    /// Makes the check at each beat, beside whatever read is under way and never one of its own. A check that breaks
+    /// calls the reading off, since a camera nobody checks may not stay open.
     /// </summary>
-    private async Task ReadAsync(ICameraFeed feed, Func<FeedPicture, CameraStill, bool> hand,
-        CancellationTokenSource overdue, CancellationToken ending)
+    private static async Task CheckAtEachBeatAsync(PeriodicTimer beat, Action check, CancellationTokenSource ending)
+    {
+        try
+        {
+            while (await beat.WaitForNextTickAsync()) check();
+        }
+        catch
+        {
+            await ending.CancelAsync();
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Reads every picture as it comes and hands each one over, until it is called off: told to close, or because no
+    /// picture came in time.
+    /// </summary>
+    private async Task ReadAsync(ICameraFeed feed, Func<FeedPicture, bool> hand, CancellationTokenSource overdue,
+        CancellationToken ending)
     {
         while (true)
         {
@@ -87,23 +116,7 @@ internal sealed class FeedReader(ICameraFeedPort port, FeedLimits limits, TimePr
             var picture = await feed.ReadAsync(ending);
 
             // Each picture of an open camera starts its time again. One that opened nothing leaves the opening's own.
-            if (hand(picture, StillOf(picture))) overdue.CancelAfter(limits.LongestQuiet);
+            if (hand(picture)) overdue.CancelAfter(limits.LongestQuiet);
         }
-    }
-
-    /// <summary>
-    /// The still this picture is, with its time worked out as it arrives: the time now less the picture's age. One
-    /// from later than now can't be trusted, so it is a broken one.
-    /// </summary>
-    private CameraStill StillOf(FeedPicture picture)
-    {
-        var age = clock.GetElapsedTime(picture.SensorTimestamp);
-        if (age < TimeSpan.Zero) throw new CaptureFailedException(CameraCause.TimeInvalid);
-
-        return new CameraStill(picture.Jpeg, clock.GetUtcNow() - age, PictureReading.NotSaid)
-        {
-            IsTimeProven = true,
-            SensorCelsius = picture.SensorCelsius
-        };
     }
 }

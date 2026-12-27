@@ -1,5 +1,6 @@
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Camera.Pictures;
+using Nagwag.Devices.Drivers.Board.Heat;
 using Nagwag.Devices.Drivers.Camera.Feed;
 using Nagwag.Devices.Drivers.Camera.Hardware.Feed;
 using Nagwag.Devices.Drivers.Camera.Heat;
@@ -48,6 +49,34 @@ public sealed class BusyFeedTests
 
         Assert.That(await CameraBench.OutcomeOfAsync(closing), Is.Null);
         Assert.That(heard, Is.TypeOf<CameraBusyException>());
+    }
+
+    /// <summary>
+    /// The Pi beside it gets too warm while a read is stuck that takes no notice of its close. It is closed once: the
+    /// checks that follow and the picture that comes in the end don't make that moment any later, and the camera, which
+    /// works, is no loss.
+    /// </summary>
+    [Test]
+    public async Task AClosingForHeat_CountsFromItsDecision_HoweverLateTheReaderHearsOfIt()
+    {
+        var (clock, port, hardware) = await OpenAsync();
+        port.HoldReads();
+        await FeedBench.AssertComesAsync(port.ReadHeld, "no read ever waited");
+        var heat = hardware.OwnHeat;
+
+        heat.JudgePi(new PiTemperature(70, clock.GetTimestamp()));
+        clock.Advance(TimeSpan.FromSeconds(1));
+        long decidedAt = clock.GetTimestamp();
+        long? closedAt = heat.ClosedForHeatAt;
+        clock.Advance(TimeSpan.FromSeconds(3));
+        long? afterMoreChecks = heat.ClosedForHeatAt;
+        port.LetReadsGo();
+        var closed = await CameraBench.OutcomeOfAsync(hardware.CloseAsync());
+
+        Assert.That(closed, Is.Null);
+        Assert.That((closedAt, afterMoreChecks, heat.ClosedForHeatAt),
+            Is.EqualTo(((long?)decidedAt, (long?)decidedAt, (long?)decidedAt)));
+        Assert.That(hardware.Lost, Is.Null);
     }
 
     /// <summary>A camera kept open over a busy feed, with its clock and its port.</summary>

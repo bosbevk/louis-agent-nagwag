@@ -147,7 +147,7 @@ public sealed class ProgramsEndHeardTests
     {
         var (open, single) = (new FeedBench(), new CameraBench());
         var heat = silence is Silence.ProofOfAnOpenCamera ? open.Heat : single.Heat;
-        heat.JudgePi(silence is Silence.ProofOfAnOpenCamera ? CoolPiOn(open.Clock) : CoolPiOn(single.Clock));
+        GoRoundBesideACoolPi(heat, silence is Silence.ProofOfAnOpenCamera ? open.Clock : single.Clock);
         Assert.That(heat.JudgeNow(), Is.EqualTo(HeatStage.Normal));
 
         await (silence switch
@@ -170,7 +170,7 @@ public sealed class ProgramsEndHeardTests
     {
         var (fed, single) = (new FeedBench(), new CameraBench());
         var heat = isOpenedForIt ? fed.Heat : single.Heat;
-        heat.JudgePi(isOpenedForIt ? CoolPiOn(fed.Clock) : CoolPiOn(single.Clock));
+        GoRoundBesideACoolPi(heat, isOpenedForIt ? fed.Clock : single.Clock);
         single.Hardware.SetSensorCelsius(null);
 
         await (isOpenedForIt ? ProveWithoutANumberAsync(fed) : TakeStillAsync(single, StillsEnd.GivesAPicture));
@@ -291,6 +291,10 @@ public sealed class ProgramsEndHeardTests
         return heat.RestNow();
     }
 
-    /// <summary>A cool reading of the Pi's chip that begins now.</summary>
-    private static PiTemperature CoolPiOn(TimeProvider clock) => new(40, clock.GetTimestamp());
+    /// <summary>Tells the heat of one round of its watch now, which finds the Pi's chip cool.</summary>
+    private static void GoRoundBesideACoolPi(CameraHeat heat, TimeProvider clock)
+    {
+        heat.JudgePi(new PiTemperature(40, clock.GetTimestamp()));
+        heat.HearOfARoundsEnd();
+    }
 }

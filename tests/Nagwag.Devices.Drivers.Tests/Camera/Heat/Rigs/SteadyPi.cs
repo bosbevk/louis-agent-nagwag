@@ -4,8 +4,8 @@ using Nagwag.Devices.Drivers.Camera.Heat;
 namespace Nagwag.Devices.Drivers.Tests.Camera.Heat.Rigs;
 
 /// <summary>
-/// The Pi's chip as a watch would read it, every 10 seconds from the start on, told to the camera's heat: cool until a
-/// test says otherwise.
+/// The Pi's chip as a watch would read it, every 10 seconds from the start on, told to the camera's heat with the end
+/// of each round: cool until a test says otherwise. A test can make that watch stuck too.
 /// </summary>
 internal sealed class SteadyPi
 {
@@ -20,6 +20,10 @@ internal sealed class SteadyPi
     private double? _celsius = 40;
     private long _readAt;
     private int _reads;
+
+    // Where its next round gets stuck, or none while it goes round, and whether it is stuck there already.
+    private StuckRound? _getsStuck;
+    private bool _isStuck;
 
     /// <summary>
     /// Whether one of its reads in twenty fails by itself, the tenth of each twenty, though the chip answers.
@@ -45,20 +49,33 @@ internal sealed class SteadyPi
     public void StopAnswering() => _celsius = null;
 
     /// <summary>
-    /// Reads it once for each round that has gone by, as of the moment of that round, since one move of a test's
-    /// clock can pass over many.
+    /// The watch hangs in its next round, which so never ends, and no other round comes after it.
+    /// </summary>
+    public void GetStuck(StuckRound where) => _getsStuck = where;
+
+    /// <summary>
+    /// Goes through each round that has gone by, as of the moment of that round, since one move of a test's clock can
+    /// pass over many.
     /// </summary>
     private void CatchUp()
     {
-        while (_clock.GetElapsedTime(_readAt) >= Round)
+        while (!_isStuck && _clock.GetElapsedTime(_readAt) >= Round)
+        {
+            _isStuck = _getsStuck is not null;
+            if (_getsStuck is StuckRound.BeforeItsReading) return;
+
             Read(_readAt + (long)(Round.TotalSeconds * _clock.TimestampFrequency));
+        }
     }
 
-    /// <summary>Tells the heat of a read that began at this moment.</summary>
+    /// <summary>
+    /// Tells the heat of a read that began at this moment, and of its round's end unless that is stuck.
+    /// </summary>
     private void Read(long at)
     {
         _readAt = at;
         bool isMissed = MissesOneInTwenty && ++_reads % 20 == 10;
         _heat.JudgePi(_celsius is { } celsius && !isMissed ? new PiTemperature(celsius, at) : null);
+        if (!_isStuck) _heat.HearOfARoundsEnd();
     }
 }

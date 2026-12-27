@@ -145,11 +145,14 @@ internal sealed class HotStartScenario : IAsyncDisposable
     /// <summary>Closes the client, then stops the service.</summary>
     public async ValueTask DisposeAsync() => await _device.DisposeAsync();
 
-    /// <summary>Reads the Pi's chip, which is cool, and looks at the camera's power, which is off.</summary>
+    /// <summary>
+    /// Goes through one round of the heat's watch: the Pi's chip is cool, and the camera's power is off.
+    /// </summary>
     private void GoRound()
     {
         ReadThePi(celsius: 40);
         _driver.TakeRound(_heat.BeginLook(), CameraPowerStatus.Off);
+        _heat.HearOfARoundsEnd();
     }
 
     /// <summary>Tells the camera's heat how warm the Pi's chip is now.</summary>

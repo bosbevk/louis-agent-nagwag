@@ -1,5 +1,6 @@
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Camera.Pictures;
+using Nagwag.Devices.Contract.Camera.Pictures.Reported;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Hardware.Feed;
 using Nagwag.Devices.Drivers.Camera.Heat;
@@ -53,7 +54,8 @@ internal sealed class FedCameraState(ICameraFeedPort port, ICameraHardware still
             var ending = _turn.StillEnded ?? (_run is { IsClosing: true } closing ? closing.Ended : null);
             if (ending is not null) return CameraEntry.WaitUntil(ending);
 
-            // One that is open though it no longer may be closes at its next picture, and then this one asks again.
+            // One that is open though it no longer may be closes at its next picture or check, and then this one asks
+            // again.
             if (_run is { } open) return CameraEntry.Join(open, open.Join(NewWait(purpose)));
 
             if (!allowed.MayStayOpen)
@@ -206,35 +208,75 @@ internal sealed class FedCameraState(ICameraFeedPort port, ICameraHardware still
     private void Start(FeedRun run) => Task.Run(async () =>
     {
         var warmth = new PictureWarmth(heat, clock);
-        var failure = await _reader.ReadUntilItEndsAsync((picture, still) => Take(run, warmth, picture, still),
-            run.Closing);
+        var failure = await _reader.ReadUntilItEndsAsync(picture => Take(run, warmth, picture),
+            () => Check(run, warmth), run.Closing);
         End(run, failure);
     });
 
     /// <summary>
-    /// Every good picture passes here, whether or not anyone waits. The heat hears it first and may end the run by it,
-    /// and the one that opens the camera clears a loss. It answers whether the camera is open with it.
+    /// Every picture passes here, whether or not anyone waits. The heat hears it first and may end the run by it, and
+    /// the one that opens the camera clears a loss. It answers whether the camera is open with it.
     /// </summary>
-    private bool Take(FeedRun run, PictureWarmth warmth, FeedPicture picture, CameraStill still)
+    private bool Take(FeedRun run, PictureWarmth warmth, FeedPicture picture)
     {
         lock (_gate)
         {
-            var allowed = HeatAllowance.ForStage(warmth.Judge(picture.SensorCelsius));
-            if (allowed.MayStayOpen)
+            if (KeepOrClose(run, warmth.Judge(picture.SensorCelsius)))
             {
-                bool isOpen = run.Take(picture, still);
+                // Only now, since a picture whose time is broken still said how warm the camera is.
+                bool isOpen = run.Take(picture, StillOf(picture));
                 if (isOpen) _lost = null;
                 return isOpen;
             }
-
-            // Told first, so whoever hears the refusal finds the moment there.
-            heat.HearOfAClosingForHeat();
-            run.CloseForHeat(allowed.Refusal());
         }
 
         // Closed on purpose, so it is no loss, and its reader begins no other read.
         run.CallOff();
         return false;
+    }
+
+    /// <summary>
+    /// Asks between the pictures, and before the first one, whether the run may stay open, and ends it when it may not.
+    /// </summary>
+    private void Check(FeedRun run, PictureWarmth warmth)
+    {
+        lock (_gate)
+            if (KeepOrClose(run, warmth.JudgeNow()))
+                return;
+
+        run.CallOff();
+    }
+
+    /// <summary>
+    /// Whether a run may stay open at this stage of the heat. One that may not is closed for everyone who waits, once,
+    /// and its caller then calls it off outside the lock.
+    /// </summary>
+    private bool KeepOrClose(FeedRun run, HeatStage? stage)
+    {
+        var allowed = HeatAllowance.ForStage(stage);
+        if (allowed.MayStayOpen) return true;
+        if (run.IsClosedForHeat) return false;
+
+        // Told first, so whoever hears the refusal finds the moment there.
+        heat.HearOfAClosingForHeat();
+        run.CloseForHeat(allowed.Refusal());
+        return false;
+    }
+
+    /// <summary>
+    /// The still this picture is, with its time worked out as it arrives: the time now less the picture's age. One
+    /// from later than now can't be trusted, so it is a broken one.
+    /// </summary>
+    private CameraStill StillOf(FeedPicture picture)
+    {
+        var age = clock.GetElapsedTime(picture.SensorTimestamp);
+        if (age < TimeSpan.Zero) throw new CaptureFailedException(CameraCause.TimeInvalid);
+
+        return new CameraStill(picture.Jpeg, clock.GetUtcNow() - age, PictureReading.NotSaid)
+        {
+            IsTimeProven = true,
+            SensorCelsius = picture.SensorCelsius
+        };
     }
 
     /// <summary>

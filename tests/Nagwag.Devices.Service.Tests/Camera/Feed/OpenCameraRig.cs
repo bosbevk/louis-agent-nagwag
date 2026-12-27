@@ -206,8 +206,12 @@ internal sealed class OpenCameraRig : IAsyncDisposable
         return rig;
     }
 
-    /// <summary>Tells the camera's heat how warm the Pi's chip is now.</summary>
-    private void ReadThePi() => _heat.JudgePi(new PiTemperature(_piCelsius, Clock.GetTimestamp()));
+    /// <summary>Tells the camera's heat how warm the Pi's chip is now, as one round of its watch.</summary>
+    private void ReadThePi()
+    {
+        _heat.JudgePi(new PiTemperature(_piCelsius, Clock.GetTimestamp()));
+        _heat.HearOfARoundsEnd();
+    }
 
     /// <summary>The real gate in front of the tools, with the camera's own permissions.</summary>
     private Action<McpRequestFilters> Gate()

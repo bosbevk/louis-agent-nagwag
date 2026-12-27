@@ -26,6 +26,9 @@ internal sealed class FeedRun
     /// <summary>Whether it was told to end, so its pictures count for nobody.</summary>
     public bool IsClosing { get; private set; }
 
+    /// <summary>Whether its heat ended it, which is decided once however often it is found too warm.</summary>
+    public bool IsClosedForHeat { get; private set; }
+
     /// <summary>That it gave a caller no picture in time, once that is why it ends.</summary>
     public CaptureFailedException? Overdue { get; private set; }
 
@@ -109,6 +112,7 @@ internal sealed class FeedRun
     /// </summary>
     public void CloseForHeat(Exception refusal)
     {
+        IsClosedForHeat = true;
         MarkClosing();
         var refused = _waits.FindAll(wait => wait.Purpose is not WaitPurpose.Proof);
         foreach (var wait in refused) wait.End(refusal);
@@ -116,8 +120,8 @@ internal sealed class FeedRun
     }
 
     /// <summary>
-    /// Ends it from its own reader, between two reads. Every token is called off when this comes back, so no other read
-    /// begins.
+    /// Ends it from its own reader or from the check beside that. Every token is called off when this comes back, so no
+    /// other read begins. Outside the lock, since this may wake others.
     /// </summary>
     public void CallOff() => _closing.Cancel();
 

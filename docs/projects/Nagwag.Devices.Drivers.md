@@ -2136,7 +2136,8 @@ nothing starts it yet.
 | How old its last number may get | 32 seconds | any age while it rests |
 
 `HeatLimits`, in `Camera/Heat/`, holds the six limits, the camera's range, the 2 minutes of the way back, the 10
-minutes of rest after a stop, and the 10 seconds between two rounds of the watch told of below. The Pi's range is the
+minutes of rest after a stop, the 10 seconds between two rounds of the watch told of below, the 32 seconds its last round
+counts, and the second between two checks of an open camera. The Pi's range is the
 contract's `ThermometerRange`, and its 32 seconds are those of part 34. All of them are in code, and only `HeatLimits` can
 make a set of limits, so no setting reaches them.
 
@@ -2263,7 +2264,7 @@ the driver ask it, so what the camera does and what its health says can't drift 
 |---|---|---|---|
 | `Normal` | yes | yes | ok |
 | `Warm` | no | yes | degraded, `overheated` |
-| none, one of the two can't be read | no | yes | degraded, `heat_unread` |
+| none, one of the two can't be read, or nobody watches | no | yes | degraded, `heat_unread` |
 | `BothLost` | no | no, but for the cooling photo | unavailable, `heat_unread` |
 | `Stopped` | no | no, but for the cooling photo | unavailable, `overheated` |
 
@@ -2277,8 +2278,8 @@ and whoever waited for a picture, or to open it, hears at once that it is held b
 module is down. A proof waits on until the program is gone, and then takes one single still if it may. While the program
 is still there nothing starts beside it, and the camera itself answers whoever asks for a picture that it is busy, or
 that the module is down where no still is allowed. Nothing failed, so no loss is kept, nothing is noted and the 30
-seconds of rest before a trial don't begin. The heat is asked at every picture, so it doesn't matter which of the two
-chips it was.
+seconds of rest before a trial don't begin. The heat is asked at every picture and once a second beside that, so it doesn't
+matter which of the two chips it was.
 
 **A slowed camera takes one photo in ten seconds,** whoever asks for it. That is every camera in the table that may take a
 single still and may not stay open. The driver holds that pace, in `CameraModuleState`, so it counts a caller's photo, a
@@ -2299,11 +2300,26 @@ a picture hears `TooSoon` from the driver, with the ten seconds that are left, t
 `KeptClosed`. Only who asks the camera itself to open hears that. A camera that was closed for any other reason begins no
 ten seconds. A trial comes only once the ten seconds are over as well, or it would be refused.
 
+**An open camera also checks itself once a second,** from the moment its program is started. A picture may not come for a
+while, and the Pi may get too hot just then, so the heat is asked between the pictures and before the first one too. The
+check is a beat of its own beside the reader, `HeatLimits.OpenCameraCheckPeriod`, and never a second read. A camera that
+may no longer be open is told to close there and then, exactly as at a picture, and whoever waits hears the same. That is
+decided once. The checks and pictures that still come while its program goes don't move that moment, so the ten seconds
+count from the first. The last check is over before the program is ended. Should the check itself break, the camera is
+closed as one that failed, since a camera nobody checks may not stay open.
+
+Every picture says how warm the camera is, also one that nobody may have: one from before the call as the camera opens,
+or one whose time is broken.
+
 One picture of an open camera without a number is no lost reading, since the next comes soon after. `PictureWarmth`, in
 `Camera/Feed/State/`, keeps the time. When 5 seconds have gone by since the last number, or since the first picture when
-none had one, the reading is lost and the camera closes. A number no camera can have doesn't begin those seconds anew.
-A single still has no next picture, and neither has a proof that closes the camera behind it, so one without a number is
-lost at once.
+none had one, the reading is lost and the camera closes, at that picture or at the next check. A number no camera can have
+doesn't begin those seconds anew. A single still has no next picture, and neither has a proof that closes the camera behind
+it, so one without a number is lost at once.
+
+A camera that sends no picture at all is another trouble, and has another reason. It is lost after its 2 seconds of quiet,
+as part 35 tells, its health says `no_response`, and it owes its trial 30 seconds later. Its silence is never taken for a
+missing number, not when the Pi can't be read either, or it would rest for ten minutes as a camera nobody can read.
 
 While it may not be open, an opening is refused the same way and starts nothing, and a proof or a trial takes one single
 still, which clears an older loss when it is good. A camera that may take no still owes no trial until its cooling photo
@@ -2357,7 +2373,11 @@ they know whether another program is at the camera. If that fails, the watch tel
 the camera's rest, and goes on. It writes no note of that.
 
 A loop that is stuck looks just like one that has nothing to say. So `CameraHeat` keeps when the last round ended, in
-`LastRoundEndedAt`, and never when one began. If that is long ago, nobody is watching any more. Nothing asks it yet.
+`LastRoundEndedAt`, and never when one began. Once that is more than 32 seconds ago, `HeatLimits.LongestUnwatched`, nobody
+is watching any more, and `CameraHeat` answers "not known" where it would have said `Normal`. The same holds before the
+first round has ended, since an answer that is missing is never a cool one. So an open camera closes within a second after
+those 32, however cool its own pictures say it is, and from then on it takes single stills, slowed, with `heat_unread` in
+its health. What was too warm or stopped stays so. And a camera can be opened only once a first round has ended.
 
 A second start does nothing. Its stop begins no other round and waits for the one under way, for 2 seconds at most. A look
 that comes back once the stop was asked for goes to nobody. A watch that was stopped can't start again, and says so by
@@ -2439,11 +2459,11 @@ throwing.
 | `Camera/Hardware/Feed/FeedPicture.cs` | One picture: its `Jpeg` bytes, read and never changed, `SensorTimestamp`, when its sensor took it, on the device's `TimeProvider`, and `SensorCelsius`, how warm the camera's chip said it was, if it said |
 | `Camera/Hardware/Feed/FeedLimits.cs` | The open camera's limits, which no setting reaches: `LongestExposure`, how long after a call a picture must be taken to count, none or less refused; `LongestQuiet`, how long an open camera may send nothing, longer than an exposure; `LongestOpening`, how long an opening may take to its first picture, longer than a quiet; `LongestWait`, how long a caller waits for a picture, longer than a quiet; `Provisional`, 120 ms, 2 s, 7 s and 4 s |
 | `Camera/Feed/FedCameraHardware.cs` | The camera at rest and kept open, filling `ICameraHardware` over the feed's port and another `ICameraHardware` for its single stills: `OpenAsync(token)`, which opens it to stay open; `ProveAsync`, which opens it when it is closed and closes it again unless somebody keeps it open; `CaptureStillAsync`, one single still at rest, the first usual picture taken after the call while it is open, and a `CameraBusyException` when it is taken, never opening it; `CloseAsync`, after which it may be opened again; `StopAsync`, after which whoever asks is refused; `Lost`, as its state keeps it. It takes its single stills through `MeasuredStills`, a proof's too while the heat allows no opening, and names its `CameraHeat` in `OwnHeat`. It does the waiting, and asks `FedCameraState` for each step |
-| `Camera/Feed/State/FedCameraState.cs` | Who has the module now, the last loss and the stop, all under one lock that nobody waits under: `JoinOrOpen` and `JoinOrTakeTheRest`, which let a caller in or say why not, `Stop`, `TakeRunToClose`, `CloseUnlessHeld`, `GiveUp`, `RunOutOfTime`, `CountOpeners`, `EndSingleStill` and `Lost`, why and when the camera was lost, until a new opening's first good picture. Every picture and every program's end pass through it too. It tells `CameraHeat` of each program as it starts and once it is over, asks it before it lets anyone in, and closes the camera at the first picture after it may no longer be open |
+| `Camera/Feed/State/FedCameraState.cs` | Who has the module now, the last loss and the stop, all under one lock that nobody waits under: `JoinOrOpen` and `JoinOrTakeTheRest`, which let a caller in or say why not, `Stop`, `TakeRunToClose`, `CloseUnlessHeld`, `GiveUp`, `RunOutOfTime`, `CountOpeners`, `EndSingleStill` and `Lost`, why and when the camera was lost, until a new opening's first good picture. Every picture and every program's end pass through it too. It tells `CameraHeat` of each program as it starts and once it is over, asks it before it lets anyone in, and closes the camera, once, at the first picture or check after it may no longer be open. It works out each picture's time as it arrives |
 | `Camera/Feed/State/CameraEntry.cs` | How a proof or an opening gets in: `Joined`, the run it waits on; `InTheWay`, what must end first; or `SingleStill`, the module for one single still |
-| `Camera/Feed/State/PictureWarmth.cs` | `Judge(celsius)`: what one opening's pictures say of the camera's warmth, told to `CameraHeat`, with none counted as lost only after `HeatLimits.LongestWithoutNumber` |
-| `Camera/Feed/FeedReader.cs` | The one reader: `ReadUntilItEndsAsync(hand, closing)` opens the camera, hands over every good picture with its time worked out as it arrives, ends a camera that was quiet too long or whose first picture never came, and gives why the program ended once it is gone |
-| `Camera/Feed/FeedRun.cs` | One opening with everyone waiting on it, read and changed only under `FedCameraState`'s lock: `Join`, `Take`, which gives a picture to each caller it counts for and, as the camera opens, starts the longest wait of a proof or an opening it doesn't count for, `GiveUp`, `RunOutOfTime`, which ends the run for a caller who waited its longest, and keeps that in `Overdue`, or lets a picture that joined an opening leave as from a busy camera, `IsOpen`, `IsHeld`, whether somebody keeps it open or waits to, `IsClosing` and `Ended`; `CloseForHeat(refusal)`, which tells everyone but a proof at once, and `CallOff`, which its own reader calls after it |
+| `Camera/Feed/State/PictureWarmth.cs` | `Judge(celsius)`: what one opening's pictures say of the camera's warmth, told to `CameraHeat`, with none counted as lost only after `HeatLimits.LongestWithoutNumber`; and `JudgeNow()`, the same between two pictures, where a camera that sends nothing never counts as one without a number |
+| `Camera/Feed/FeedReader.cs` | The one reader: `ReadUntilItEndsAsync(hand, check, closing)` opens the camera, hands over every picture as it comes, makes the check once a second beside that until the program is to end, ends a camera that was quiet too long or whose first picture never came, and gives why the program ended once it is gone |
+| `Camera/Feed/FeedRun.cs` | One opening with everyone waiting on it, read and changed only under `FedCameraState`'s lock: `Join`, `Take`, which gives a picture to each caller it counts for and, as the camera opens, starts the longest wait of a proof or an opening it doesn't count for, `GiveUp`, `RunOutOfTime`, which ends the run for a caller who waited its longest, and keeps that in `Overdue`, or lets a picture that joined an opening leave as from a busy camera, `IsOpen`, `IsHeld`, whether somebody keeps it open or waits to, `IsClosing` and `Ended`; `CloseForHeat(refusal)`, which tells everyone but a proof at once, with `IsClosedForHeat`, and `CallOff`, which its own reader or the check beside it calls after that |
 | `Camera/Feed/PictureWait.cs` | One caller's wait: `Counts(picture)`, whether that picture was taken late enough after the call; `FoundOpen`, whether the camera was open when it asked; `IsOverdueAsync(token)`, which waits and answers whether it waited its longest; `BeginLongestWait`, which starts that for a proof or an opening as the camera it joined opens; and `Still`, the still it was given, a failure, or none when the camera was closed on purpose |
 | `Camera/Feed/StillTurn.cs` | Whose turn it is while the camera isn't open, read and changed only under the same lock: `BeginStill`, `EndStill` and `StillEnded` for the single still that runs, `CountOpeners` for whoever waits to open it, and `IsFree`, whether a new still may begin |
 | `Camera/Feed/WaitPurpose.cs` | What a caller waits for: a `Picture`, a `Proof` or an `Opening` |
@@ -2473,10 +2493,10 @@ throwing.
 | `Camera/Searching/AnotherProgramSearch.cs` | The look for another program: `Look()`, which a trial begins with; `TakeRound(look, power)`, a round of the watch, which looks only while the sensor is on and no program of its own is there; and `HearIfItCantClose(failed)` |
 | `Camera/Notes/CameraNote.cs` | A `Part`, a `Finding`, the port's `Failure` for a failed still or a lost camera, and the `SensorTimeUtc` for one outside the call |
 | `Camera/Notes/ICameraJournal.cs` | `Write(note)`, where the program keeps what the camera's driver found |
-| `Camera/Heat/CameraHeat.cs` | The one place that knows of the camera's heat, asked by many, each call one step under its lock: `JudgeNow()`, `JudgePi(read)` and `JudgeCamera(celsius)`, which answer with the stage; `BeginProgram()` and `EndProgram()`; `BeginLook()`, `HasBeenIdleSince(look)`, whether no program of the camera's own ran since then, and `TakeLook(look, power, holdsAChild, isSomebodyElses)`; `RestNow()`; `IsCoolingPhotoDue`, whether a stopped camera may take its one photo now; and `WontClose` and `IsLeftOn`, whether the camera can't be closed, with `HearOfAHeldProgram()`; `ClosedForHeatAt`, when the heat last closed an open camera, told by `HearOfAClosingForHeat()`; and `LastRoundEndedAt`, when the heat watch last finished a round, or none, told by `HearOfARoundsEnd()` |
+| `Camera/Heat/CameraHeat.cs` | The one place that knows of the camera's heat, asked by many, each call one step under its lock: `JudgeNow()`, `JudgePi(read)` and `JudgeCamera(celsius)`, which answer with the stage, and with none in place of `Normal` while nobody watches; `BeginProgram()` and `EndProgram()`; `BeginLook()`, `HasBeenIdleSince(look)`, whether no program of the camera's own ran since then, and `TakeLook(look, power, holdsAChild, isSomebodyElses)`; `RestNow()`; `IsCoolingPhotoDue`, whether a stopped camera may take its one photo now; and `WontClose` and `IsLeftOn`, whether the camera can't be closed, with `HearOfAHeldProgram()`; `ClosedForHeatAt`, when the heat last closed an open camera, told by `HearOfAClosingForHeat()`; and `LastRoundEndedAt`, when the heat watch last finished a round, or none, told by `HearOfARoundsEnd()` |
 | `Camera/Heat/Watch/HeatWatch.cs` | The loop that keeps an eye on the heat every 10 seconds, started by nothing yet: `Start(takeLook)`, which hands each look at the power to whoever started it, and `StopAsync()`, at most 2 seconds |
 | `Camera/Heat/Power/CameraLook.cs` | A look at the camera's power that is under way: how many beginnings and ends of programs had been heard before it |
-| `Camera/Heat/HeatLimits.cs` | How warm the two chips may get, in code: `Highest`, the six limits as `Pi` and `Camera`; `CameraCanGive(celsius)`, the range of the camera's chip; `CoolingTime`, the 2 minutes of the way back; `LongestWithoutNumber`, the 5 seconds an open camera's pictures may come without one; `LongestLeftOn`, the 10 seconds it may stay on after its program; `RestBetweenSlowedPhotos`, the 10 seconds a slowed camera rests between two photos; `RestAfterStop`, the 10 minutes a stopped one rests before its cooling photo; `PowerReadDeadline`, 2 seconds; and the heat watch's `WatchPeriod`, 10 seconds from one round to the next, and `WatchStopDeadline`, the 2 seconds its stop may take |
+| `Camera/Heat/HeatLimits.cs` | How warm the two chips may get, in code: `Highest`, the six limits as `Pi` and `Camera`; `CameraCanGive(celsius)`, the range of the camera's chip; `CoolingTime`, the 2 minutes of the way back; `LongestWithoutNumber`, the 5 seconds an open camera's pictures may come without one; `LongestLeftOn`, the 10 seconds it may stay on after its program; `RestBetweenSlowedPhotos`, the 10 seconds a slowed camera rests between two photos; `RestAfterStop`, the 10 minutes a stopped one rests before its cooling photo; `PowerReadDeadline`, 2 seconds; and the heat watch's `WatchPeriod`, 10 seconds from one round to the next, `LongestUnwatched`, the 32 seconds its last finished round counts, and `WatchStopDeadline`, the 2 seconds its stop may take; and `OpenCameraCheckPeriod`, the second between two checks of an open camera |
 | `Camera/Heat/Allowing/HeatAllowance.cs` | What one stage allows, in one table: `ForStage(stage)`, `ReadFrom(heat)`, which adds whether the cooling photo is due now, and `NothingWhileItWontClose`, with `MayStayOpen`, `MayTakeStills`, `IsCoolingPhotoDue`, `MayProveItself`, which a start or a trial goes by, `RestBetweenPhotos` and `Health`, and `Refusal()`, what whoever asked for more hears |
 | `Camera/Heat/ChipLimits.cs` | One chip's three limits in °C: `Back`, `Warm` and `Stop` |
 | `Camera/Heat/HeatRule.cs` | How much a warm camera may do: `JudgePi(readBeganAt, celsius)` and `JudgeCamera(at, celsius)`, one more reading or none, and `JudgeAt(now)`, each answering with the `Stage`, which is none while one of the two can't be read, or the Pi's chip isn't trusted again yet, and nothing was too warm; `TakeLook(at, power, isProgramGone)`, `WakeCamera(at)` and `RestAt(now)`, the camera's rest; and `IsCoolingPhotoDueAt(now)`, whether a camera that was stopped, read too hot or with both lost, has rested for long enough beside a cool Pi |
@@ -3023,7 +3043,8 @@ longer than an exposure, and an opening or a wait no longer than a quiet are eac
 
 What a warm camera goes by has its tests in `Camera/Heat/`. `HeatLimitsTests` writes the six limits out as digits, and the
 10 minutes a stopped camera rests, and holds which numbers the camera's chip can give, at both ends and just past them. It
-holds the two times of the heat watch as well, and that the Pi's 32 seconds are three of its rounds and one read.
+holds the two times of the heat watch as well, that the Pi's 32 seconds are three of its rounds and one read, that a stuck
+watch counts as gone after the same 32, and that an open camera checks every second.
 `HeatRuleTests` holds that each limit counts from its very number, that the worse of the two chips decides whichever was
 read last, that a number neither chip can have never ends too warm, that one reading that is too hot stops and cool ones
 after it don't end that, and that a start goes by the Pi alone until the first photo.
@@ -3064,6 +3085,16 @@ beside its program, that whoever waited hears why, and that a cool one stays ope
 `PicturesWithoutANumberTests` holds the 5 seconds, `SlowedCameraTests` the single stills of a camera that may not open,
 and `HeatInTheHealthTests` which reason its health says. One test there is to be turned round on purpose: a camera of
 single stills, whose Pi nobody reads yet, takes its photo and says that it is well.
+
+`Camera/Feed/Checking/` holds the check an open camera makes of itself, with the clock moved a tenth of a second at a time
+by `CheckedCamera`. `StuckWatchTests` hangs the watch before and after it has read the Pi, and the camera closes between 32
+and 33 seconds after the last whole round. It also holds that a camera nobody has watched yet isn't opened.
+`NumbersAndPicturesTests` keeps the two troubles apart: pictures 1.6 s apart without a number close it by the sixth second,
+and one that sends nothing fails after 2 s with its trial 30 s later, beside a silent Pi too. `WaitersAsItStopsTests` has
+somebody wait for a picture or an opening as the Pi gets too hot, and they hear so within a second with nothing started.
+`OpeningIsCheckedTests` does the same before the first picture, holds that a picture nobody may have still says how warm
+the camera is, and breaks the check itself. `BusyFeedTests` holds, too, that a closing for heat counts from its decision,
+however late the reader hears of it.
 
 `Camera/Pace/` holds the slower pace, on a camera that can stay open, since one of single stills doesn't obey its heat yet.
 `SlowerPaceTests` holds the ten seconds to the tick whoever took the first photo, with the time of day jumping an hour each

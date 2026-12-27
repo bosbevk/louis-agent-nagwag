@@ -34,18 +34,20 @@ public sealed class CameraHeat(HeatLimits limits, TimeProvider clock)
     // When the heat watch last finished a round, as a timestamp of the clock's, or none before its first.
     private long? _roundEndedAt;
 
-    /// <summary>What the camera may do now, or none while nobody can tell how warm it is.</summary>
+    /// <summary>
+    /// What the camera may do now, or none while nobody can tell how warm it is, or nobody watches its heat.
+    /// </summary>
     internal HeatStage? JudgeNow()
     {
         lock (_gate)
-            return _rule.JudgeAt(Now());
+            return WhileWatched(_rule.JudgeAt(Now()));
     }
 
     /// <summary>Takes one more reading of the Pi's chip, or none, and says what the camera may do.</summary>
     internal HeatStage? JudgePi(PiTemperature? read)
     {
         lock (_gate)
-            return _rule.JudgePi(read is null ? Now() : TimeAt(read.ReadBeganAt), read?.Celsius);
+            return WhileWatched(_rule.JudgePi(read is null ? Now() : TimeAt(read.ReadBeganAt), read?.Celsius));
     }
 
     /// <summary>
@@ -55,7 +57,7 @@ public sealed class CameraHeat(HeatLimits limits, TimeProvider clock)
     internal HeatStage? JudgeCamera(double? celsius)
     {
         lock (_gate)
-            return _rule.JudgeCamera(Now(), celsius);
+            return WhileWatched(_rule.JudgeCamera(Now(), celsius));
     }
 
     /// <summary>Hears that a program of the camera is about to begin, for a photo or to stay open.</summary>
@@ -211,6 +213,16 @@ public sealed class CameraHeat(HeatLimits limits, TimeProvider clock)
             lock (_gate)
                 return _rule.IsCoolingPhotoDueAt(Now());
         }
+    }
+
+    /// <summary>
+    /// What the rule said, but none in place of cool once the heat watch has finished no round for too long, or never
+    /// did: a cool answer that nobody keeps up is not known.
+    /// </summary>
+    private HeatStage? WhileWatched(HeatStage? stage)
+    {
+        bool isWatched = _roundEndedAt is { } ended && clock.GetElapsedTime(ended) <= HeatLimits.LongestUnwatched;
+        return stage is HeatStage.Normal && !isWatched ? null : stage;
     }
 
     /// <summary>This moment as the rule counts it, taken under the lock.</summary>

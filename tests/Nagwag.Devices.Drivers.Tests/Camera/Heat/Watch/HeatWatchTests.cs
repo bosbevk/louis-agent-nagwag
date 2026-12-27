@@ -81,6 +81,8 @@ public sealed class HeatWatchTests
     [Test]
     public async Task AReadOfThePowerStuckForAnHour_CostsOnlyTheRest()
     {
+        // As if a round had ended just before, since a cool Pi counts for nothing while nobody has gone round yet.
+        _bench.Heat.HearOfARoundsEnd();
         var stuck = _bench.HangThePower();
         _bench.Watch.Start(_bench.TakeLook);
         await WatchBench.ReachAsync(stuck);

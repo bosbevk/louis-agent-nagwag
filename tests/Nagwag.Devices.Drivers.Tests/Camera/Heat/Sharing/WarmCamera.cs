@@ -125,8 +125,12 @@ internal sealed class WarmCamera
         _seen.Clear();
     }
 
-    /// <summary>Reads the Pi's chip once, which is cool.</summary>
-    private void ReadTheCoolPi() => Heat.JudgePi(new PiTemperature(40, _clock.GetTimestamp()));
+    /// <summary>Goes through one round of the heat watch, which finds the Pi's chip cool.</summary>
+    private void ReadTheCoolPi()
+    {
+        Heat.JudgePi(new PiTemperature(40, _clock.GetTimestamp()));
+        Heat.HearOfARoundsEnd();
+    }
 
     /// <summary>Looks at its power once, and finds it off.</summary>
     private void LookAtItsPower() =>
