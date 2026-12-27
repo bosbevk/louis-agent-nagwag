@@ -71,23 +71,4 @@ public sealed class HeatLimitsTests
     public void AStuckWatch_CountsAsGoneAfter32Seconds_AndAnOpenCameraAsksEverySecond() =>
         Assert.That((HeatLimits.LongestUnwatched, HeatLimits.OpenCameraCheckPeriod),
             Is.EqualTo((TimeSpan.FromSeconds(32), TimeSpan.FromSeconds(1))));
-
-    /// <summary>
-    /// The camera's chip can be anywhere from 1 °C to 127, both included. One that says it is colder or hotter than
-    /// that has said nothing.
-    /// </summary>
-    [TestCase(-20, false)]
-    [TestCase(0, false)]
-    [TestCase(0.999, false)]
-    [TestCase(1, true)]
-    [TestCase(46, true)]
-    [TestCase(80, true)]
-    [TestCase(81, true)]
-    [TestCase(127, true)]
-    [TestCase(127.001, false)]
-    [TestCase(128, false)]
-    [TestCase(250, false)]
-    [TestCase(double.NaN, false)]
-    public void TheCamera_CanGiveOnlyTheseNumbers(double celsius, bool canGive) =>
-        Assert.That(HeatLimits.CameraCanGive(celsius), Is.EqualTo(canGive));
 }

@@ -1,5 +1,6 @@
 using LouisAgent.Choices;
 using Nagwag.Devices.Contract.Health.Reporting.Temperatures;
+using Nagwag.Devices.Contract.Health.Reporting.Temperatures.Camera;
 using Nagwag.Devices.Contract.Measuring;
 using static Nagwag.Devices.Contract.Health.Reporting.Temperatures.MissingTemperature;
 using static Nagwag.Devices.Contract.Health.Reporting.Temperatures.Thermometer;
@@ -20,8 +21,8 @@ public sealed class TemperatureReplyTests
     [Test]
     public void ANumberWithItsTime_AndAReason_AreMade()
     {
-        var read = new TemperatureReply(PiChip, Number, ReadAt, missing: null);
-        var missing = new TemperatureReply(PiChip, NoNumber, readAtUtc: null, Unreadable);
+        var read = Make(PiChip, Number, ReadAt, missing: null);
+        var missing = Make(PiChip, NoNumber, readAtUtc: null, Unreadable);
 
         Assert.Multiple(() =>
         {
@@ -37,8 +38,8 @@ public sealed class TemperatureReplyTests
     public void AReason_StandsOnlyWhereNoNumberDoes() =>
         Assert.Multiple(() =>
         {
-            Assert.That(() => new TemperatureReply(PiChip, Number, ReadAt, Unreadable), Refuses("missing"));
-            Assert.That(() => new TemperatureReply(PiChip, NoNumber, null, null), Refuses("missing"));
+            Assert.That(() => Make(PiChip, Number, ReadAt, Unreadable), Refuses("missing"));
+            Assert.That(() => Make(PiChip, NoNumber, null, null), Refuses("missing"));
         });
 
     /// <summary>A number with no time is refused, and so is a time with no number.</summary>
@@ -46,8 +47,8 @@ public sealed class TemperatureReplyTests
     public void ATime_StandsOnlyBesideANumber() =>
         Assert.Multiple(() =>
         {
-            Assert.That(() => new TemperatureReply(PiChip, Number, null, null), Refuses("readAtUtc"));
-            Assert.That(() => new TemperatureReply(PiChip, NoNumber, ReadAt, Unreadable), Refuses("readAtUtc"));
+            Assert.That(() => Make(PiChip, Number, null, null), Refuses("readAtUtc"));
+            Assert.That(() => Make(PiChip, NoNumber, ReadAt, Unreadable), Refuses("readAtUtc"));
         });
 
     /// <summary>A thermometer and a reason the contract has no name for are refused.</summary>
@@ -55,21 +56,21 @@ public sealed class TemperatureReplyTests
     public void WhatTheContractHasNoNameFor_IsRefused() =>
         Assert.Multiple(() =>
         {
-            Assert.That(() => new TemperatureReply((Thermometer)99, Number, ReadAt, null), Refuses("of"));
-            Assert.That(() => new TemperatureReply(PiChip, NoNumber, null, (MissingTemperature)99),
+            Assert.That(() => Make((Thermometer)99, Number, ReadAt, null), Refuses("of"));
+            Assert.That(() => Make(PiChip, NoNumber, null, (MissingTemperature)99),
                 Refuses("missing"));
         });
 
     /// <summary>A number the Pi's chip can't have is refused, too low or too high, by a little or by far.</summary>
     [Test]
     public void ANumberNoSuchChipCanHave_IsRefused([Values(9.999, 100, 250, -300, 1e300)] double celsius) =>
-        Assert.That(() => new TemperatureReply(PiChip, new MeasurementReply(true, celsius), ReadAt, null),
+        Assert.That(() => Make(PiChip, new MeasurementReply(true, celsius), ReadAt, null),
             Refuses("celsius"));
 
     /// <summary>The lowest and the highest number it can have are made as they are.</summary>
     [Test]
     public void ANumberAtTheEdge_IsMade([Values(10, 99.999)] double celsius) =>
-        Assert.That(new TemperatureReply(PiChip, new MeasurementReply(true, celsius), ReadAt, null).Celsius.Value,
+        Assert.That(Make(PiChip, new MeasurementReply(true, celsius), ReadAt, null).Celsius.Value,
             Is.EqualTo(celsius));
 
     /// <summary>
@@ -83,17 +84,43 @@ public sealed class TemperatureReplyTests
             Is.Empty);
 
     /// <summary>
-    /// The Pi's chip is the only thermometer there is, and not being readable the only reason, so a second of either
-    /// must be named here too.
+    /// The camera's chip can be anywhere from 1 °C to 127, both included. One that says it is colder or hotter than
+    /// that has said nothing.
+    /// </summary>
+    [TestCase(-20, false)]
+    [TestCase(0, false)]
+    [TestCase(0.999, false)]
+    [TestCase(1, true)]
+    [TestCase(46, true)]
+    [TestCase(80, true)]
+    [TestCase(81, true)]
+    [TestCase(127, true)]
+    [TestCase(127.001, false)]
+    [TestCase(128, false)]
+    [TestCase(250, false)]
+    [TestCase(double.NaN, false)]
+    public void TheCamera_CanGiveOnlyTheseNumbers(double celsius, bool canGive) =>
+        Assert.That(ThermometerRange.Includes(CameraChip, celsius), Is.EqualTo(canGive));
+
+    /// <summary>
+    /// These are all the names there are of a thermometer, a reason and a stage of the heat, so one more of any must be
+    /// named here too.
     /// </summary>
     [Test]
-    public void TheNames_AreOneEach() =>
+    public void TheNames_AreTheseAlone() =>
         Assert.Multiple(() =>
         {
-            Assert.That(Enum.GetValues<Thermometer>().Select(of => of.Wire()), Is.EqualTo(new[] { "pi_chip" }));
+            Assert.That(Enum.GetValues<Thermometer>().Select(of => of.Wire()),
+                Is.EqualTo(new[] { "pi_chip", "camera_chip" }));
             Assert.That(Enum.GetValues<MissingTemperature>().Select(missing => missing.Wire()),
-                Is.EqualTo(new[] { "unreadable" }));
+                Is.EqualTo(new[] { "unreadable", "resting", "not_read_yet" }));
+            Assert.That(Enum.GetValues<WarmthStage>().Select(stage => stage.Wire()),
+                Is.EqualTo(new[] { "normal", "slowed", "stopped" }));
         });
+
+    /// <summary>One temperature with no limits beside it, which say nothing of the rest.</summary>
+    private static TemperatureReply Make(Thermometer of, MeasurementReply celsius, DateTimeOffset? readAtUtc,
+        MissingTemperature? missing) => new(of, celsius, readAtUtc, missing, limits: null);
 
     /// <summary>A refusal that names what was wrong.</summary>
     private static NUnit.Framework.Constraints.Constraint Refuses(string what) =>

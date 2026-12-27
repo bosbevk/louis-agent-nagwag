@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text;
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Camera.Pictures.Reported;
-using Nagwag.Devices.Drivers.Camera.Heat;
+using Nagwag.Devices.Contract.Health.Reporting.Temperatures;
 
 namespace Nagwag.Devices.Drivers.Camera.Hardware.Rpicam.Output;
 
@@ -63,7 +63,9 @@ internal sealed class StillMetadata
     /// </summary>
     // A chip that is far too hot is printed as -20, so taken at its word it would be the coolest of all.
     public double? SensorCelsius =>
-        ReadNumber(TemperatureKey) is { } celsius && HeatLimits.CameraCanGive(celsius) ? celsius : null;
+        ReadNumber(TemperatureKey) is { } celsius && ThermometerRange.Includes(Thermometer.CameraChip, celsius)
+            ? celsius
+            : null;
 
     /// <summary>What the camera says of its lens, read beside the focus this picture was asked for with.</summary>
     public PictureReading ReadingFor(PictureFocus asked) =>

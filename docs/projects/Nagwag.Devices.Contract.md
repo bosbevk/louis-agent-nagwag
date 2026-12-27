@@ -344,7 +344,7 @@ its head's position, and the presence sensor for its radar and its heat sensor a
 the other holds. A check only asks: it never takes a picture or turns the head to find out. A mount's head is ok only
 once it knows where its calibrated 0 is.
 
-![Each part's health: IAimMount, IPresenceSensor, IThermalSensor, ISpeaker and IInfraredLights inherit IReportsHealth, which answers PartHealth records holding a DevicePart, a PartCondition, a PartReason code and, beside it, a second one it would hide, and PartFailedException names a DevicePart and the same two codes; HealthReply holds the device's Readiness, every PartHealth, any HeldWork, which holds a WorkFailure code, and a MonitoringFault for each failing way of watching, which holds a MonitoringKind and the DevicePart it can't see, and a WarmthReply, which holds a TemperatureReply for each Thermometer](diagrams/Nagwag.Devices.Contract-health.svg)
+![Each part's health: IAimMount, IPresenceSensor, IThermalSensor, ISpeaker and IInfraredLights inherit IReportsHealth, which answers PartHealth records holding a DevicePart, a PartCondition, a PartReason code and, beside it, a second one it would hide, and PartFailedException names a DevicePart and the same two codes; HealthReply holds the device's Readiness, every PartHealth, any HeldWork, which holds a WorkFailure code, and a MonitoringFault for each failing way of watching, which holds a MonitoringKind and the DevicePart it can't see, and a WarmthReply, which holds a TemperatureReply for each Thermometer, with the LimitsReply of its chip, and a CameraHeatReply, which holds the last CameraStop](diagrams/Nagwag.Devices.Contract-health.svg)
 
 A `PartHealth` names the part, its condition and why. The part is a `DevicePart`, and the parts are the camera's
 whole hardware, whether or not a driver answers for each yet: the camera module, the frame store, the head's position,
@@ -429,18 +429,37 @@ its small computer was 58.532 °C six seconds before you got the page. Then the 
 `readAtUtc`, when it was read, and `answeredAtUtc`, when the Eye answered. Take the one from the other and you have the
 number's age, whatever your own clock says.
 
-An Eye that can't read the chip doesn't leave it out, and never says 0. It says that nothing was measured, with no number
-and no time, and gives the reason in `missing`, `unreadable`, the only one there is. So each `TemperatureReply` is a number
-with its time, or a reason with neither, and one that is anything in between can't be made. A `WarmthReply` can't be made
-without a word on the Pi's chip, with one thermometer twice, or with a number read after the answer. That chip,
-`pi_chip`, is the only `Thermometer` an Eye tells of.
+An Eye that can't read a chip doesn't leave it out, and never says 0. It says that nothing was measured, with no number
+and no time, and gives the reason in `missing`. There are three. `unreadable` means that it should have a number and
+hasn't. `resting` is the camera's alone: it was seen switched off, and its chip says nothing then. And `not_read_yet`
+means that a number may still be on its way. So each `TemperatureReply` is a number with its time, or a reason with
+neither, and one that is anything in between can't be made. A `WarmthReply` can't be made without a word on the Pi's chip,
+with one thermometer twice, or with a number read after the answer. The Pi's chip travels as `pi_chip`, and the one in
+the camera as `camera_chip`.
 
 A number can also be one that no such chip gives, say 250 °C. That is a fault, never a reading. `ThermometerRange` says
-which numbers each thermometer can give: the Pi's chip from 10 °C on, and under 100. Far too low is as wrong as far too
-high, since it would call a hot chip cool. A `TemperatureReply` with a number outside the range can't be made, so the Eye
-can't send one, and whoever reads a page with one in it can't take it for a temperature.
+which numbers each thermometer can give: the Pi's chip from 10 °C on, and under 100, and the camera's from 1 °C to 127,
+both included. Far too low is as wrong as far too high, since it would call a hot chip cool. A `TemperatureReply` with a
+number outside the range can't be made, so the Eye can't send one, and whoever reads a page with one in it can't take it
+for a temperature.
 
-How warm the chip is says nothing of how warm the room is, and the page gives no limit beside it.
+A number says little on its own. Is 58 °C a lot? So each temperature has a place for its `Limits`, a `LimitsReply`:
+from where on the chip is too warm, from where on it stops the camera, and under what it is cool again. And the numbers
+together don't say what the camera may do either. After it was too hot it takes no photo for a while, however cool both
+chips are again. So nobody works that out. The Eye says it, in `Camera`, a `CameraHeatReply`. Its `Stage` is `normal`,
+`slowed` or `stopped`, and its `Reason` says why it isn't normal. `LastStop` is the newest time the heat allowed no photos,
+a `CameraStop` with its beginning and, once it is over, its end. `SeesTheCameraOff` says whether the Eye can see if the
+camera is switched off. It is no word on whether it is off: only a switch that can't be read makes it a no.
+
+All of that comes together or not at all. A `WarmthReply` with a camera's heat but without the camera's chip, or without
+the limits of either chip, can't be made, and nor can one with any of those and no camera's heat. Limits that are out of
+order can't be made either. They only tell: whoever changes one on the page changes nothing in the Eye.
+
+Whoever knows all this answers `IReportsWarmth`, whose `ReadWarmth()` gives one `WarmthReply` of one moment. Today the
+camera's driver does, and nobody serves it yet: the health a device sends has the Pi's chip alone, with `limits` and
+`camera` both null.
+
+How warm a chip is says nothing of how warm the room is.
 
 A part's last health can be old news when the device can't watch it any more, so the reply also carries `Monitoring`,
 a list of each way of watching that is failing now. Each entry is a `MonitoringFault`: a `MonitoringKind` and the
@@ -565,11 +584,16 @@ This is the place to look things up.
 | `Health/Reasons/PartReasonOwner.cs` | `Register` or `Driver`, the two owners a reason can have |
 | `Health/Reporting/HealthReply.cs` | How a device is doing, as one snapshot: its `State`, its `Readiness`, every part's health in `Parts`, its `HeldWork`, if any, each way of watching that fails, in `Monitoring`, the parts it runs as pretend, in `PretendParts`, how the bench's picture switch stands, in `PicturesInWatching`, the newest event the camera opened, in `NewestEvent`, none before the first, and how warm the Eye is, in `Warmth`; and `Address`, `nagwag://health`, the one address every device serves it at |
 | `Health/Reporting/Noticed/NoticedEvent.cs` | The newest event the Eye opened: `EventId`, `NoticedAtUtc`, written with a `Z`, `NoticedBy`, the parts that noticed it, and `IsDriving`, whether it drives the camera at the moment of the read |
-| `Health/Reporting/Temperatures/WarmthReply.cs` | How warm the Eye is: `AnsweredAtUtc`, when it answered, and `Temperatures`, one word on each thermometer, the Pi's chip always among them |
-| `Health/Reporting/Temperatures/TemperatureReply.cs` | One temperature: `Of`, what it is of, `Celsius`, a `MeasurementReply`, `ReadAtUtc`, when a number was read, and `Missing`, why there is none |
-| `Health/Reporting/Temperatures/Thermometer.cs` | What an Eye can take the temperature of: `PiChip`, travelling as `pi_chip` |
-| `Health/Reporting/Temperatures/ThermometerRange.cs` | Which temperatures each thermometer can give at all: `Includes(of, celsius)`, for the Pi's chip from 10 °C on and under 100 |
-| `Health/Reporting/Temperatures/MissingTemperature.cs` | Why there is no number: `Unreadable`, travelling as `unreadable` |
+| `Health/Reporting/Temperatures/WarmthReply.cs` | How warm the Eye is: `AnsweredAtUtc`, when it answered, `Temperatures`, one word on each thermometer, the Pi's chip always among them, and `Camera`, what the heat lets the camera do, or none; the camera's heat, its chip and both chips' limits are there together or not at all |
+| `Health/Reporting/Temperatures/TemperatureReply.cs` | One temperature: `Of`, what it is of, `Celsius`, a `MeasurementReply`, `ReadAtUtc`, when a number was read, `Missing`, why there is none, and `Limits`, what the chip is held to, or none |
+| `Health/Reporting/Temperatures/LimitsReply.cs` | One chip's three limits in °C, to be told and never to be set: `WarmFrom`, `StopFrom` and `CoolUnder`, refused when they are out of order |
+| `Health/Reporting/Temperatures/Thermometer.cs` | What an Eye can take the temperature of: `PiChip` and `CameraChip`, travelling as `pi_chip` and `camera_chip` |
+| `Health/Reporting/Temperatures/ThermometerRange.cs` | Which temperatures each thermometer can give at all: `Includes(of, celsius)`, for the Pi's chip from 10 °C on and under 100, and for the camera's from 1 °C to 127, both included |
+| `Health/Reporting/Temperatures/MissingTemperature.cs` | Why there is no number: `Unreadable`, `Resting` or `NotReadYet`, travelling as `unreadable`, `resting` and `not_read_yet` |
+| `Health/Reporting/Temperatures/Camera/CameraHeatReply.cs` | What the heat lets the camera do: its `Stage`, the `Reason` it isn't normal, the `LastStop`, or none, and `SeesTheCameraOff`, whether the Eye can see if the camera is switched off |
+| `Health/Reporting/Temperatures/Camera/WarmthStage.cs` | `Normal`, `Slowed` or `Stopped`, each with the name it travels by |
+| `Health/Reporting/Temperatures/Camera/CameraStop.cs` | A time in which the heat allowed no photos: `BeganAtUtc`, and `EndedAtUtc`, none while it lasts, both written with a `Z` |
+| `Health/Reporting/Temperatures/Camera/IReportsWarmth.cs` | Whoever knows how warm the Eye is and what that lets the camera do: `ReadWarmth()`, a `WarmthReply` of one moment |
 | `Health/Reporting/Readiness.cs` | Whether everything the device needs works: `Waiting`, `Ready` or `Lost`, each with the name it travels by |
 | `Health/Reporting/HeldWork.cs` | Work the controller stopped trying: the `State` it was held in and its `Error`, the `WorkFailure` code of where it failed |
 | `Health/Reporting/WorkFailure.cs` | Where held work failed: `CameraOperationFailed` or `ControllerWorkFailed`, each with the name it travels by |
@@ -685,11 +709,13 @@ five states, each with its own name, and that one nobody set is off. `NoticedEve
 how the newest event travels: its id as text, its time in UTC with a `Z`, the sensors by their wire names and a yes or
 no.
 In `Temperatures/` there, `TemperatureReplyTests` holds that a number with its time is kept, and so is a reason alone,
-that anything in between is refused, naming what was wrong, and that the one thermometer and the one reason travel as
-`pi_chip` and `unreadable`. It holds too that a number the Pi's chip can't have is refused, 9.999 and 100 among them,
-that 10 and 99.999 are made, and that every thermometer has some number it can give. `WarmthReplyTests` holds that a
-number read at the very moment of the answer is kept, and that a warmth with no word on the Pi's chip, with two, or with a
-number read a moment after the answer is refused.
+that anything in between is refused, naming what was wrong, and by which names the two thermometers, the three reasons
+and the three stages travel. It holds too that a number the Pi's chip can't have is refused, 9.999 and 100 among them,
+that 10 and 99.999 are made, which numbers the camera's chip can give, at both ends and just past them, and that every
+thermometer has some number it can give. `WarmthReplyTests` holds that a number read at the very moment of the answer is
+kept, and that a warmth with no word on the Pi's chip, with two, or with a number read a moment after the answer is
+refused. It holds that the camera's heat, the camera's chip and the limits of both chips are made together, that each one
+without the others is refused, and so are limits that are out of order.
 `OperatingStateTests`, in `State/`, holds that the states are Rev L's nine, in its order, each with the name written on
 it, and `DrivingStatesTests`, beside it, that an event drives in four of them and no other.
 

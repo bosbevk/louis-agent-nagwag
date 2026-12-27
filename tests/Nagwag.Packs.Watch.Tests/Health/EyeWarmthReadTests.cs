@@ -13,16 +13,19 @@ public sealed class EyeWarmthReadTests
     private const string Chip =
         """
         {"of":"pi_chip","celsius":{"measured":true,"value":58.532},"readAtUtc":"2027-01-10T18:00:01Z",
-        "missing":null}
+        "missing":null,"limits":null}
         """;
 
     /// <summary>The same thermometer with no number to give.</summary>
     private const string NoChip =
-        """{"of":"pi_chip","celsius":{"measured":false,"value":null},"readAtUtc":null,"missing":"unreadable"}""";
+        """
+        {"of":"pi_chip","celsius":{"measured":false,"value":null},"readAtUtc":null,"missing":"unreadable",
+        "limits":null}
+        """;
 
     /// <summary>The whole of what the page says of the warmth, which an older Eye leaves out.</summary>
     private const string Warmth =
-        $$""","warmth":{"answeredAtUtc":"2027-01-10T18:00:07Z","temperatures":[{{Chip}}]}""";
+        $$""","warmth":{"answeredAtUtc":"2027-01-10T18:00:07Z","temperatures":[{{Chip}}],"camera":null}""";
 
     /// <summary>A whole health with a number in it, for a test to change one thing in.</summary>
     private const string Whole =
@@ -65,8 +68,8 @@ public sealed class EyeWarmthReadTests
     public async Task AWrongList_IsUnread(string right, string wrong) => await AssertIsUnreadAsync(right, wrong);
 
     /// <summary>
-    /// A thermometer the contract has no name for is refused, the camera's own chip among them, and so is a number in
-    /// place of a name.
+    /// A thermometer the contract has no name for is refused, and so is a number in place of a name. The camera's chip
+    /// has a name, but it can't stand in for the Pi's.
     /// </summary>
     [TestCase("\"pi_chip\"", "\"wheels\"", TestName = "UnreadWarmth_AnUnknownThermometer")]
     [TestCase("\"pi_chip\"", "\"camera_chip\"", TestName = "UnreadWarmth_TheCamerasChip")]
@@ -76,20 +79,19 @@ public sealed class EyeWarmthReadTests
     public async Task AThermometerTheContractDoesntHave_IsUnread(string right, string wrong) =>
         await AssertIsUnreadAsync(right, wrong);
 
-    /// <summary>A chip that can't be read is said to be unreadable, by that name and no other.</summary>
-    [TestCase("\"unreadable\"", true, TestName = "AReason_IsRead")]
-    [TestCase("\"tired\"", false, TestName = "UnreadWarmth_AnUnknownReason")]
-    [TestCase("\"resting\"", false, TestName = "UnreadWarmth_AReasonOfACameraAtRest")]
-    [TestCase("\"not_read_yet\"", false, TestName = "UnreadWarmth_AReasonOfACameraNotReadYet")]
-    [TestCase("0", false, TestName = "UnreadWarmth_AReasonByNumber")]
-    [TestCase("null", false, TestName = "UnreadWarmth_NoNumberAndNoReason")]
-    public async Task AReason_IsTheContractsOwn(string reason, bool isRead)
+    /// <summary>Why a chip has no number is read by the contract's own names for it, and by no other.</summary>
+    [TestCase("\"unreadable\"", MissingTemperature.Unreadable, TestName = "AReason_IsRead")]
+    [TestCase("\"resting\"", MissingTemperature.Resting, TestName = "AReason_OfAChipAtRest_IsRead")]
+    [TestCase("\"not_read_yet\"", MissingTemperature.NotReadYet, TestName = "AReason_OfAChipNotReadYet_IsRead")]
+    [TestCase("\"tired\"", null, TestName = "UnreadWarmth_AnUnknownReason")]
+    [TestCase("0", null, TestName = "UnreadWarmth_AReasonByNumber")]
+    [TestCase("null", null, TestName = "UnreadWarmth_NoNumberAndNoReason")]
+    public async Task AReason_IsTheContractsOwn(string reason, MissingTemperature? expected)
     {
         var read = await ReadAsync(Whole.Replace(Chip, NoChip).Replace("\"unreadable\"", reason));
 
-        Assert.That(read.Health?.Warmth.Temperatures.Single().Missing,
-            Is.EqualTo(isRead ? MissingTemperature.Unreadable : (MissingTemperature?)null), read.Failure);
-        Assert.That(read.Health is not null, Is.EqualTo(isRead));
+        Assert.That(read.Health?.Warmth.Temperatures.Single().Missing, Is.EqualTo(expected), read.Failure);
+        Assert.That(read.Health is not null, Is.EqualTo(expected is not null));
     }
 
     /// <summary>A number, its time and the reason must fit each other, and each must be there.</summary>

@@ -26,7 +26,8 @@ public sealed class EyeHealthReaderTests
         "parts":[{"part":"radar","condition":"degraded","reason":"bad_readings"}],
         "heldWork":null,"monitoring":[],"pretendParts":["speaker"],"picturesInWatching":"off",
         "newestEvent":null,"warmth":{"answeredAtUtc":"2027-01-10T18:00:07Z","temperatures":[
-        {"of":"pi_chip","celsius":{"measured":false,"value":null},"readAtUtc":null,"missing":"unreadable"}]}}
+        {"of":"pi_chip","celsius":{"measured":false,"value":null},"readAtUtc":null,"missing":"unreadable",
+        "limits":null}],"camera":null}}
         """;
 
     /// <summary>The health the cases below change is read as it stands, so only their one change is tested.</summary>

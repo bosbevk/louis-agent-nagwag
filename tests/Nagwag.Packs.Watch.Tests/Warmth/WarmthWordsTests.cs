@@ -68,8 +68,8 @@ public sealed class WarmthWordsTests
         var warmth = new WarmthReply(answeredAt,
         [
             new TemperatureReply(Thermometer.PiChip, new MeasurementReply(true, 52), answeredAt.AddSeconds(-6.9),
-                missing: null)
-        ]);
+                missing: null, limits: null)
+        ], camera: null);
 
         Assert.That(WarmthWords.Tell(ReadOf(warmth)), Does.Contain(", read 6 s ago."));
     }
@@ -81,8 +81,9 @@ public sealed class WarmthWordsTests
         var answeredAt = new DateTimeOffset(2027, 1, 10, 18, 0, 7, TimeSpan.Zero);
         var warmth = new WarmthReply(answeredAt,
         [
-            new TemperatureReply(Thermometer.PiChip, new MeasurementReply(true, 52), answeredAt, missing: null)
-        ]);
+            new TemperatureReply(Thermometer.PiChip, new MeasurementReply(true, 52), answeredAt, missing: null,
+                limits: null)
+        ], camera: null);
 
         Assert.That(WarmthWords.Tell(ReadOf(warmth)), Does.Contain(", read 0 s ago."));
     }

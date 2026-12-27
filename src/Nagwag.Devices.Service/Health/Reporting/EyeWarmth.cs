@@ -17,7 +17,7 @@ public sealed class EyeWarmth(PiTemperatureReader pi, TimeProvider clock)
     {
         var read = await pi.ReadAsync(cancellationToken);
         var answeredAt = clock.GetUtcNow();
-        return new WarmthReply(answeredAt, [PiChipOf(read, answeredAt)]);
+        return new WarmthReply(answeredAt, [PiChipOf(read, answeredAt)], camera: null);
     }
 
     /// <summary>The Pi's chip as it travels: the number with the time it was read, or that it can't be read.</summary>
@@ -25,12 +25,12 @@ public sealed class EyeWarmth(PiTemperatureReader pi, TimeProvider clock)
     {
         if (read is null)
             return new TemperatureReply(Thermometer.PiChip, new MeasurementReply(false, null), readAtUtc: null,
-                MissingTemperature.Unreadable);
+                MissingTemperature.Unreadable, limits: null);
 
         // The time is worked back from the answer by the number's steady age. So a clock set right in between, by an
         // hour or by years, changes neither the age nor which of the two came first.
         var readAt = answeredAt - read.AgeOn(clock);
         return new TemperatureReply(Thermometer.PiChip, new MeasurementReply(true, read.Celsius), readAt,
-            missing: null);
+            missing: null, limits: null);
     }
 }

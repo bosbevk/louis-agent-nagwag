@@ -32,7 +32,7 @@ default id or a blank area. And it holds that a finished sound is a whole WAV in
 header right to the byte, that a WAV with anything else about it isn't read, and that a sound whose end is missing is
 told from an answer that is no sound. It holds that an event's id travels as its text and nothing else is read as one,
 how the newest event travels in a health, that a temperature in one is a number with its time or a reason with neither,
-and that an event drives the camera in four states alone. Its tests run offline, on NUnit, with
+that what the heat lets the camera do stands beside the camera's chip and both chips' limits or not at all, and that an event drives the camera in four states alone. Its tests run offline, on NUnit, with
 `dotnet test tests/Nagwag.Devices.Contract.Tests`.
 
 The second is `Nagwag.Devices.Emulators.Tests`. It holds that each pretend device does what its real twin would, through
@@ -1039,9 +1039,8 @@ one thing of all that fill the camera's port, the pretend stills, the real adapt
 ends once its program is gone, and a failure is told whoever left. The first two then give a whole still all the same, for
 the heat it tells of, and this camera, which has told its own, gives none.
 
-In `Camera/Heat/` they hold what a warm camera goes by. `HeatLimitsTests` has the six limits as digits, the ten
-minutes a stopped camera rests, and which numbers the camera's chip can give. `HeatRuleTests` holds the rule over them:
-which of the two chips counts, from which number, and that a missing or impossible number is never cool.
+In `Camera/Heat/` they hold what a warm camera goes by. `HeatLimitsTests` has the six limits as digits and the ten
+minutes a stopped camera rests. `HeatRuleTests` holds the rule over them: which of the two chips counts, from which number, and that a missing or impossible number is never cool.
 `HeatRuleReturnTests`, `HeatRuleRestTests` and `HeatRuleLostReadingTests` hold it over time: the 2 minutes back
 from too warm, a camera at rest, and a reading that is lost, or both. The time is only counted, so nothing there waits.
 `CameraReadingsTests` holds what the camera says of itself, the temperature of each photo
@@ -1076,6 +1075,11 @@ In `Sharing/` below it many tell of the camera's heat and ask about it at once. 
 turn whole, and that a look at the camera's power from before a photo says nothing of it after. `ProgramsEndTheRestTests`
 holds that each of the six ways to start the camera ends its rest first, and `ProgramsEndHeardTests` that each program's end
 is heard once, however it came.
+
+In `Telling/` below it they hold what a person is told of that heat, on the rig `ToldWarmth`. `CameraWithoutANumberTests`
+and `PiWithoutANumberTests` hold how long a number stands, and why there is none after that: a camera that may be on is
+never said to rest. `LastStopTests` holds when the last stop began and ended, and `OneMomentTests` that all of it is of
+one moment, by reading it over and over while the Pi gets too hot.
 
 Its `Presence/` tests hold the presence sensor's driver over the pretend lines and the pretend radar. Each line and the
 radar's frames are read into their own half of the answer, and a part that turns faulty is thrown once, at the next read.

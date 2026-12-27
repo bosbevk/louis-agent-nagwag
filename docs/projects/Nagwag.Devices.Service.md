@@ -1098,7 +1098,7 @@ empties it.
 
 The last field is `warmth`, how warm the Pi's own chip is, and it is there in every state, Fault above all. Ask an Eye at
 six in the evening and this is what stands there:
-`{"answeredAtUtc":"2027-01-10T18:00:07Z","temperatures":[{"of":"pi_chip","celsius":{"measured":true,"value":58.532},"readAtUtc":"2027-01-10T18:00:01Z","missing":null}]}`.
+`{"answeredAtUtc":"2027-01-10T18:00:07Z","temperatures":[{"of":"pi_chip","celsius":{"measured":true,"value":58.532},"readAtUtc":"2027-01-10T18:00:01Z","missing":null,"limits":null}],"camera":null}`.
 The number is 58.532 °C, just as it was read, and it was six seconds old when the Eye answered. Usually it is as good as
 new, since each read of the page asks the thermometer again. When no newer number comes, the last one stands in for up to
 32 seconds, always with its own time. After that, and on a computer with no such chip, there is none: nothing measured,
@@ -1107,9 +1107,10 @@ no number, no time, and `unreadable` as the reason. It is never a 0.
 `readAtUtc` is worked back from the answer by the number's age on the clock that only runs forward. So the two times
 always differ by the true age, even when somebody set the Pi's clock an hour forward in between.
 
-The page says no more than that. It gives no limit to hold the number against, and the service itself does nothing
-because of it. A real camera's driver does: its heat watch reads the same thermometer, and slows or stops the camera by
-what it says, or when it can't be read, as part 1 tells. A chip that can't be read is still no part that is down, since
+The page says no more than that. It gives no limit to hold the number against, and says nothing of the camera's heat, so
+`limits` and `camera` are always null. The service itself does nothing because of the number. A real camera's driver does:
+its heat watch reads the same thermometer, and slows or stops the camera by what it says, or when it can't be read, as
+part 1 tells. A chip that can't be read is still no part that is down, since
 the thermometer is no part of the device's profile. So it isn't among the parts, and the camera goes
 on watching. For the same reason `pretendParts` never names it:
 a test that wants a pretend thermometer gives its own, and any other device has the real one. Decision record 0004 lets
