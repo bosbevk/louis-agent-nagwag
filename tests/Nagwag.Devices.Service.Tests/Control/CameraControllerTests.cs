@@ -130,7 +130,8 @@ public class CameraControllerTests
         await _rig.StartWatchingAsync();
 
         _rig.Queue.Write(new ControlInput.Made(StateInput.TargetLeft(), _rig.States.Ticket));
-        await _rig.PassTimeAsync(TimeSpan.FromSeconds(1));
+        await _rig.ReadForAsync(Nobody(), TimeSpan.FromSeconds(1));
+        await _rig.SettleAsync();
 
         var refused = new InputRefusedHoles(Watching, InputKind.TargetLeft);
         var refusedLine = (LogLevel.Information, MessageText.Format(ControllerMessage.InputRefused, refused));
@@ -147,7 +148,8 @@ public class CameraControllerTests
     {
         await _rig.StartWatchingAsync();
 
-        await _rig.PassTimeAsync(TimeSpan.FromSeconds(1));
+        await _rig.ReadForAsync(Nobody(), TimeSpan.FromSeconds(1));
+        await _rig.SettleAsync();
 
         var cleared = new InputRefusedHoles(Watching, InputKind.FaultCleared);
         var clearedLine = (LogLevel.Information, MessageText.Format(ControllerMessage.InputRefused, cleared));
@@ -165,7 +167,8 @@ public class CameraControllerTests
 
         _rig.Queue.Write(new ControlInput.HealthChanged(new HealthRegister.ReadinessReport(Readiness.Ready, 51)));
         _rig.Queue.Write(new ControlInput.HealthChanged(new HealthRegister.ReadinessReport(Readiness.Lost, 50)));
-        await _rig.PassTimeAsync(TimeSpan.FromSeconds(1));
+        await _rig.ReadForAsync(Nobody(), TimeSpan.FromSeconds(1));
+        await _rig.SettleAsync();
 
         Assert.That(_rig.States.Current, Is.EqualTo(Watching));
     }
@@ -179,7 +182,8 @@ public class CameraControllerTests
         await _rig.StartWatchingAsync();
 
         _rig.Queue.Write(new ControlInput.HealthChanged(new HealthRegister.ReadinessReport(Readiness.Lost, 0)));
-        await _rig.PassTimeAsync(TimeSpan.FromSeconds(1));
+        await _rig.ReadForAsync(Nobody(), TimeSpan.FromSeconds(1));
+        await _rig.SettleAsync();
 
         Assert.That(_rig.States.Current, Is.EqualTo(Watching));
     }
@@ -197,7 +201,9 @@ public class CameraControllerTests
         _rig.Register.MarkDown(DevicePart.CameraModule, PartReason.NoResponse);
         await _rig.UntilAsync(Fault);
         _rig.Flow.Send(new FlowInput.EventOutcome(visit, Area, OutcomeKind.DangerConfirmed));
-        await _rig.PassTimeAsync(TimeSpan.FromSeconds(1));
+        await _rig.ReadForAsync(Radar(4), TimeSpan.FromSeconds(1));
+        await UntilAsync(() => _rig.Ledger.Causes.Holds(visit), "The danger confirmed in Fault");
+        await _rig.SettleAsync();
         var heldInFault = _rig.States.Current;
         await _rig.Register.RefreshAsync(CancellationToken.None);
 
