@@ -5,7 +5,7 @@ namespace Nagwag.Devices.Contract.Tests.Aim;
 
 /// <summary>
 /// A head's reach is a pan range and a tilt range: an aim is allowed only inside both, and each axis answers its own
-/// range. Home is both axes at 0, and each axis travels by its own name.
+/// range. A reach with no travel says it is fixed, home is both axes at 0, and each axis travels by its own name.
 /// </summary>
 public class AimReachTests
 {
@@ -38,6 +38,18 @@ public class AimReachTests
             Assert.That(Reach.For(AimAxis.Pan), Is.EqualTo(new AngleRange(-30, 20)));
             Assert.That(Reach.For(AimAxis.Tilt), Is.EqualTo(new AngleRange(-10, 25)));
         });
+    }
+
+    /// <summary>A reach is fixed only when neither axis can turn: one that can is enough to move the view.</summary>
+    [TestCase(0, 0, true)]
+    [TestCase(35, 35, false)]
+    [TestCase(35, 0, false)]
+    [TestCase(0, 35, false)]
+    public void AReach_IsFixed_OnlyWhenNeitherAxisCanTurn(int panEnd, int tiltEnd, bool isFixed)
+    {
+        var reach = new AimReach(new AngleRange(-panEnd, panEnd), new AngleRange(-tiltEnd, tiltEnd));
+
+        Assert.That(reach.IsFixed, Is.EqualTo(isFixed));
     }
 
     /// <summary>Home faces 0 on both axes.</summary>

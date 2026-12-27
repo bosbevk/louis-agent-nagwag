@@ -61,8 +61,9 @@ Three more values sit beside it, for a head that moves on two axes. `AimAngles` 
 tilt together. A pan's 0 is straight ahead and negative is left. A tilt's 0 is the installed home viewing angle,
 which isn't necessarily level, and negative is down. Its `Home` is both at 0. `AimReach` is a pan range and a tilt
 range, each checked on its own ends with no symmetry assumed. It allows an aim only when both axes are inside, and
-`For(axis)` answers one axis's range. `AimAxis` names one of the two axes, `Pan` or `Tilt`, each with the name it
-travels by, `pan` and `tilt`. The mount below is aimed with them.
+`For(axis)` answers one axis's range. It says of itself, as `IsFixed`, whether neither axis can turn at all. That is how
+you tell a camera without motors, as part 4 says. `AimAxis` names one of the two axes, `Pan` or `Tilt`, each with the
+name it travels by, `pan` and `tilt`. The mount below is aimed with them.
 
 The values are records because they're values, and the question is asked of them rather than worked out by each
 caller. Those are [the framework's ADR 0040](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md)
@@ -98,11 +99,12 @@ what the camera can do. That a device's limits live in the device is
 
 ### 4. A camera that takes pictures, and a picture that is its own
 
-`ICamera` is a camera on a two-axis mount that takes pictures. It extends `IAimMount`, so one camera object does both,
-and adds `CaptureAsync`, which takes one picture while the caller waits. A capture completes only once the picture is
-taken, the way an aim completes only once the motor has stopped. `ReadSceneLightAsync` judges how lit the scene is from
-one frame, while the caller waits, and answers a `SceneLight`: dark, light, or unknown. A frame it can't judge answers
-unknown, never an exception; only a module that can't give a frame fails, as a capture does.
+`ICamera` is a camera that takes pictures, on a two-axis mount or, as told further down, without motors. It extends
+`IAimMount`, so one camera object does both, and adds `CaptureAsync`, which takes one picture while the caller waits. A
+capture completes only once the picture is taken, the way an aim completes only once the motor has stopped.
+`ReadSceneLightAsync` judges how lit the scene is from one frame, while the caller waits, and answers a `SceneLight`:
+dark, light, or unknown. A frame it can't judge answers unknown, never an exception; only a module that can't give a
+frame fails, as a capture does.
 
 Whoever asks for a picture hands over a `PictureRequest`, in `Camera/Pictures/`. It says what that one picture is asked
 for with, so nothing it asks carries over to the next. Today it asks for one thing, where the picture is to be sharp. A
@@ -128,6 +130,18 @@ request past its limits by itself, whatever was checked before it was asked, as
 Which parts a camera answers for in its health is said once, on the interface itself, as it is for the presence
 sensor: `ICamera.Parts` is the camera module and the head's position, in that order, as a list no reader can change.
 The service's fitting and the camera's shared tests ask it rather than writing the pair out.
+
+Some cameras have no motors, and that is a kind of camera, never a fault. Such a camera says so by its reach, whose
+`IsFixed` is true, and it always faces home. It has no head, so it answers for `ICamera.FixedParts`, the camera module
+alone. Ask it to aim and it refuses with a `NotSupportedException`, whatever the aim, home too: an answer that it is
+there already would sound like a head that turned. The refusal is never a `PartFailedException`, since that says a part
+is broken, and a part that isn't there can't break. .NET's streams tell you what they can do in the same way, with
+[a property you ask first](https://learn.microsoft.com/dotnet/api/system.io.stream.canseek).
+
+The kind comes from the reach, which a camera has from its start, and never from how its head is doing. So a camera with
+motors that loses its head still says that it turns, and its lost head is still a fault. Today only the pretend camera
+can be made without motors. The real camera's driver says that its reach is fixed, but it still answers for a head, as a
+hardware fault, and refuses an aim with that fault, so don't work out its parts from its reach yet.
 
 The picture comes back as a `CameraFrame`: the JPEG's bytes, `TakenAtUtc`, the moment it was taken, and its `Reading`. A
 real driver may write its next picture into the same buffer it used for the last. So the frame copies the bytes into an
@@ -437,10 +451,10 @@ This is the place to look things up.
 | `Tools/DeviceResource.cs` | The resources a device serves for reading, each with the name it is listed under: `camera_frame`, `health` and `infrared` |
 | `Aim/AngleRange.cs` | One axis's range of angles, from `MinDegrees` to `MaxDegrees`, that answers `Allows(degrees)`, `Nearest(degrees)` and `IsFixed`, whether the two are the same angle |
 | `Aim/AimAngles.cs` | Where a head faces: `PanDegrees` and `TiltDegrees`, `Home`, both at 0 |
-| `Aim/AimReach.cs` | A head's `Pan` and `Tilt` ranges, which answer `Allows(aim)` and `For(axis)` |
+| `Aim/AimReach.cs` | A head's `Pan` and `Tilt` ranges, which answer `Allows(aim)`, `For(axis)` and `IsFixed`, whether neither can turn |
 | `Aim/AimAxis.cs` | A head's two axes, `Pan` and `Tilt`, travelling as `pan` and `tilt` |
 | `Aim/IAimMount.cs` | A mount that aims what it carries on two axes: `Aim`, where it last stopped, kept in memory, `Reach`, an `AimReach`, and `AimAtAsync(aim, cancellationToken)`, which ends once the motor has stopped and throws the head's `PositionLost` when it can't say where, which every refusal then says until it knows again, with its health through `IReportsHealth` |
-| `Camera/ICamera.cs` | A camera on a two-axis mount that takes pictures: `IAimMount`, `Parts` (the camera module and the head's position), `Limits`, the `PictureLimits` it keeps by itself, `CaptureAsync(request, cancellationToken)` and `ReadSceneLightAsync(cancellationToken)` |
+| `Camera/ICamera.cs` | A camera that takes pictures, on a two-axis mount or without motors: `IAimMount`, `Parts` (the camera module and the head's position), `FixedParts`, what one without motors answers for (the camera module alone), `Limits`, the `PictureLimits` it keeps by itself, `CaptureAsync(request, cancellationToken)` and `ReadSceneLightAsync(cancellationToken)` |
 | `Camera/Pictures/PictureRequest.cs` | What one picture is asked for with, for that picture alone: `Focus`, a `PictureFocus`, held unless set, and `Usual`, the camera's own usual picture |
 | `Camera/Pictures/PictureFocus.cs` | Where one picture is to be sharp, one of three: `Held`, `Automatic(Range, Speed)` with an optional `Window`, or `AtDistance(LensDioptres)` |
 | `Camera/Pictures/FocusRange.cs` | How near and far a search for focus looks: `Normal`, `Macro` or `Full` |
@@ -534,13 +548,13 @@ are allowed, and that one degree past either end is refused. It holds that a bac
 that a range of one angle is fixed, and that one with travel isn't, a single degree too.
 `AimReachTests`, beside it, works on a reach of pan -30 to 20 and tilt -10 to 25, lopsided so an axis read as the
 other would show. It holds that each corner and home are allowed, that one degree past each of the four ends is
-refused, and that each axis answers its own range. It also holds that `Home` is 0 on both axes, and that the pan
-travels as `pan` and the tilt as `tilt`.
+refused, and that each axis answers its own range. A reach is fixed when neither axis can turn, and isn't when one or
+both can. It also holds that `Home` is 0 on both axes, and that the pan travels as `pan` and the tilt as `tilt`.
 
 `CameraFrameTests` holds that a frame of no bytes is refused, that changing the driver's buffer after a frame is made
 leaves the frame's bytes as they were, and that the bytes are handed out only as read-only memory. `CameraPartsTests`
-holds that a camera's parts are the camera module and the head's position, in that order, and that no reader can
-change them.
+holds that a camera's parts are the camera module and the head's position, in that order, that those of a camera without
+motors are the camera module alone, and that no reader can change either list.
 
 What a picture is asked for with is tested in `Camera/Pictures/`. `PictureRequestTests` holds that a request that sets
 nothing holds the lens. `ViewAreaTests` holds that an area at each edge, the whole view and one of a hundredth each way

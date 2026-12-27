@@ -26,7 +26,7 @@ and last the kernel's list. The table after it is the place to look things up.
 
 ## How it works
 
-![One aim of the pretend camera: a token already cancelled gives no aim, a failed head fails every aim naming itself, an aim past its reach on either axis is refused, and any other aim is faced at once](diagrams/Nagwag.Devices.Emulators-flow.svg)
+![One aim of the pretend camera: a token already cancelled gives no aim, a camera without motors refuses every aim, a failed head fails every aim naming itself, an aim past its reach on either axis is refused, and any other aim is faced at once](diagrams/Nagwag.Devices.Emulators-flow.svg)
 
 ### 1. A camera with no motor
 
@@ -51,6 +51,12 @@ before it was asked.
 That's [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md): a device's limits live in the
 device, and a pretend device enforces the same limits as the real one. The device service also reads this reach when
 it starts, to make sure its own pan range never reaches past the pan's reach.
+
+An Eye may also be fitted with no motors at all, and `PretendCamera.WithoutMotors()` makes the pretend camera for that
+one. Its reach is home alone, 0 on both axes, so its `Reach.IsFixed` is true. It answers for its camera module and for no
+head, and a test that sets its head's health is refused, as for any part it doesn't have. It refuses every aim, home too,
+with a `NotSupportedException`, and goes on facing home. It takes pictures and judges the scene's light just as the
+other one does. The device service still makes only the camera that turns.
 
 ### 3. A caller that has already given up
 
@@ -367,7 +373,7 @@ This is the place to look things up.
 
 | File | What it is |
 |---|---|
-| `Camera/PretendCamera.cs` | A camera with no hardware: starts at 0, turns at once, reach -35 to 35, no turn for a token already cancelled; takes the shown picture from `PicturesFolder`, stamped by `Clock`; `Show(fileName)`; its camera module and head's position ok until `Answer(health)`; with its head failed a pan fails naming the head, and with its module failed a picture fails naming the module; `Limits`, the contract's `PictureLimits.Provisional`, a picture past them refused; `Lens`, a `PretendLens`; `Requests`, what each picture it began was asked for with; `Scene`, what a scene read answers, and `SceneReads` |
+| `Camera/PretendCamera.cs` | A camera with no hardware: starts at 0, turns at once, reach -35 to 35, no turn for a token already cancelled; `WithoutMotors()`, one that never turns, refuses every aim and has only its camera module; takes the shown picture from `PicturesFolder`, stamped by `Clock`; `Show(fileName)`; its camera module and head's position ok until `Answer(health)`; with its head failed a pan fails naming the head, and with its module failed a picture fails naming the module; `Limits`, the contract's `PictureLimits.Provisional`, a picture past them refused; `Lens`, a `PretendLens`; `Requests`, what each picture it began was asked for with; `Scene`, what a scene read answers, and `SceneReads` |
 | `Camera/PretendLens.cs` | What a pretend camera says of its lens: held at `HeldAtDioptres`, 1; a search found at 2 dioptres until `EndSearches(result, lensDioptres)`; sent to a distance, held there; no score until `SetFocusScore(score)` |
 | `Camera/Pictures/` | Ten night pictures, `night-001.jpg` to `night-010.jpg`, with `pictures.json`, their scenes, expected observations and licences, and `CREDITS.md` |
 | `Presence/PretendPresenceSensor.cs` | Nothing sensed at first; a radar reach of 5 metres; `Sense(reading)`, then `ReadAsync` answers it; its radar and heat sensor ok, each until `Answer(health)` |
@@ -447,10 +453,11 @@ one plays is refused, while the first plays on and ends whole.
 
 For health, `PretendCameraTests` holds that a failure set for the head is answered while the camera module stays ok,
 and that the radar's health given to the camera is refused naming `health`. A head set lost beside a lockout refuses an
-aim with both reasons. With only its module failed an aim still turns, and with only its head failed a picture is still
-taken. `PretendCameraSceneTests` holds the scene's light: a
-new camera can't judge it, a scene set is what a read answers and changes the next answer when set again, each read is
-counted, a read already cancelled isn't counted, and with only its head failed a read still answers.
+aim with both reasons. A camera with motors that lost its head still says it can turn and still answers for that head, so
+it is never taken for one without. With only its module failed an aim still turns, and with only its head failed a
+picture is still taken. `PretendCameraSceneTests` holds the scene's light: a new camera can't judge it, a scene set is
+what a read answers and changes the next answer when set again, each read is counted, a read already cancelled isn't
+counted, and with only its head failed a read still answers.
 `PretendPresenceSensorTests`
 holds that a new sensor answers the radar and the heat sensor ok, that the radar failed leaves the heat sensor ok, and
 that the speaker's health is refused. It also holds that a reading past the radar's reach is still read as it was set.
@@ -495,25 +502,28 @@ just as long by default, and a test of its own keeps it from waiting any less, a
 [its doc](Nagwag.Devices.Service.md) tells.
 
 The camera has a contract of its own, written against the contract's `ICamera` and `IAimMount` alone, and its checks
-live in the same library. It is split into four, `CameraContract`, `CameraFaultContract`, `CameraFocusContract` and
-`AimMountContract`, because not every camera can do everything. Each is a class of checks in `Camera/Contract/`, with its
-list of them, `Cases`, and each asks for a rig in the role it needs.
+live in the same library. It is split into five, `CameraContract`, `CameraFaultContract`, `CameraFocusContract`,
+`AimMountContract` and `FixedCameraContract`, because not every camera can do everything. Each is a class of checks in
+`Camera/Contract/`, with its list of them, `Cases`, and each asks for a rig in the role it needs.
 
 The roles are interfaces in the library's `Camera/Rigs/`. An `ICameraRig` gives the camera, the clock it stamps its
-pictures with, and the light of the scene in front of it. An `ICameraFaultRig` can also make the camera module stop
-giving frames. An `ICameraFocusRig` can say what comes of each picture's focus and its score, and sees what each picture
-that was begun was asked for with. No real lens can be told to find nothing, so the camera on the bench never plays it. An
+pictures with, the light of the scene in front of it, and the `Parts` the camera answers for, which are `ICamera.Parts`
+unless the rig says otherwise. An `ICameraFaultRig` can also make the camera module stop giving frames. An
+`ICameraFocusRig` can say what comes of each picture's focus and its score, and sees what each picture that was begun
+was asked for with. No real lens can be told to find nothing, so the camera on the bench never plays it. An
 `IAimMountRig` gives a mount with a head that turns and says where that head rests, and it can make the head fail or lose
 where it is.
 
 Here, in `Camera/Contract/`, one generic fixture for each contract runs its list on a new rig for every check. A rig is
 listed only on the fixtures it can serve, so no case is ever skipped. `ContractCasesTests` holds that each list, the
 presence sensor's too, has every check of its contract once, under the check's own name, since a check left out would
-compile and never run. There are three rigs, in `Camera/Rigs/`.
+compile and never run. There are four rigs, in `Camera/Rigs/`.
 
 `PretendCameraRig` is the pretend camera with its own night pictures, in a lit scene, on a clock fixed at 22:15 UTC on
 6 December 2026. It plays every role, failing its module as not answering, its head as a hardware fault and its position
-as lost, each through the health a test sets. `CameraDriverRig` is the real camera driver from
+as lost, each through the health a test sets. `FixedPretendCameraRig` is the pretend camera made without motors, in a lit
+scene, on the real clock. It names `ICamera.FixedParts` as its parts, and it is a camera rig, a fault rig and a focus rig,
+so all three of those contracts run on it whole. It is never an aim rig. `CameraDriverRig` is the real camera driver from
 [Nagwag.Devices.Drivers](Nagwag.Devices.Drivers.md) over `PretendCameraHardware`, qualified as the device service
 qualifies it, on a clock fixed at 21:00 UTC on 22 December 2026, with a journal nobody reads, since the contract asks
 nothing of what the driver notes. It judges no scene, so its scene is `Unknown`, and it fails its module as a port
@@ -521,7 +531,7 @@ that stopped answering in time. Its head has no motor, so it is a camera rig, a 
 rig. Only the clock's time of day is fixed, and its monotonic clock runs in real time. The fault contract doesn't lean on
 that time, since a failed still keeps the module down until a trial comes back, and nothing there takes one.
 
-The third, `HeadDriverRig`, is the head's real driver over two `PretendServo`s, two pretend probes that stay cool and the
+The last, `HeadDriverRig`, is the head's real driver over two `PretendServo`s, two pretend probes that stay cool and the
 pretend switch, which gives both motors their power and which no test asks here. It runs within the provisional limits,
 qualified before a test gets it, so the driver has proved the switch by then, with a journal nobody reads. It takes no pictures, so it is an aim rig alone. Its head rests at pan 7 and tilt -4, so a driver that
 only ever says home, or one with its two motors swapped, is caught. Each motor lands 0.3 degrees beside its pulse's angle,
@@ -533,7 +543,7 @@ its loop to end. Its motors take time to turn, so its clock has to move, and how
 picture by default, with a whole JPEG, from its FF D8 marker to its FF D9, stamped in UTC at a moment of the camera's
 clock between asking and answering. A capture whose caller has already given up ends as a cancellation, and the next
 capture still answers. A scene read answers the rig's scene, and one already cancelled ends as a cancellation. A
-health check answers within five seconds for exactly the parts `ICamera.Parts` names, each once and in that order. It
+health check answers within five seconds for exactly the parts its rig names, each once and in that order. It
 never says a part is not fitted or not monitored, nor gives a reason only the device's health register may give, and a
 new camera's module is ok. A check already cancelled ends as a cancellation. `CameraFaultContract` holds that, with its
 module failed, a capture and a scene read each fail naming the module, for the reason its health gives, which isn't
@@ -555,6 +565,12 @@ it each fail naming the head, for the reason its health gives, and neither axis 
 every aim as `PositionLost`, at home, inside the reach and past it, moves neither axis, and goes on answering
 `PositionLost`. An aim that hasn't ended after 15 s of real time fails its test, and so does a rig that isn't ready by then,
 so a mount that never answers is named and doesn't hang the run.
+
+`FixedCameraContract` is for a camera without motors, and runs on `FixedPretendCameraRig` alone today. Such a camera says
+its reach is fixed and answers for its camera module and nothing else, still ok after it was asked to turn. An aim any
+other camera could reach and one far past every reach are refused in the same way, with a `NotSupportedException`,
+and it still faces home. An aim at home is refused too. An aim already cancelled ends as a cancellation, not as a refusal.
+The real `CameraDriver` doesn't run it yet, since it still answers for a head it doesn't have.
 
 `PretendSensorLineTests`, in `Presence/`, holds that a held read blocks its thread until it is let go and then answers
 the line's level, and that reads after that pass at once.

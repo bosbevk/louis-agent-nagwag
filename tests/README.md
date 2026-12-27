@@ -50,10 +50,12 @@ whose token is already cancelled switches nothing, that a second hold of a kind 
 while one already reached may be followed by another, that a stopped current or a stopped temperature is read by no read
 while the other still is, that a current measured again is read again, and that a leak keeps its current past the
 inhibit. The camera's and the presence sensor's contracts run here too, on the pretend parts and on the real drivers over
-pretend hardware, so a twin and its real driver can't drift apart. The camera's contract has four parts. The three about
+pretend hardware, so a twin and its real driver can't drift apart. The camera's contract has five parts. The three about
 pictures, a picture's focus and a failing module run on the real camera's driver, and the one about aiming on the head's,
-`HeadDriver`, over two pretend motors. The presence contract meets the real driver in three scenes: an empty room, someone
-there, and a radar that never sends a frame. The checks of both live in `Nagwag.Devices.Contract.Testing`, a library that
+`HeadDriver`, over two pretend motors. The fifth is about a camera without motors, which answers for its module alone and
+refuses every aim. It runs on the pretend one alone so far, and the three about pictures run on that camera too. The
+presence contract meets the real driver in three scenes: an empty room, someone there, and a radar that never sends a
+frame. The checks of both live in `Nagwag.Devices.Contract.Testing`, a library that
 holds no tests, and the fixtures and rigs that run them stay here. `ContractCasesTests` holds that each of those contracts
 lists every one of its checks once, under the check's own name.
 `HeadDriverRigTests` holds that the rig behind the head's driver is ready as soon as it is made, though that driver
@@ -1172,9 +1174,10 @@ a bench case behind the shut gate builds nothing. One of its tests makes a symbo
 `WhoeverHasTheFileBehindThePort_KeepsTheDriverFromBeingBuilt`.
 
 The camera has its own rig, `BenchCameraRig`, in `Camera/Bench/`. `BenchCameraContractTests` runs the ten checks of
-`CameraContract` on it, the same ones the pretend camera passes, and needs no scene set up. The camera has two more
-contracts, which don't run on the bench and are written down as *Not run*: nobody can make a real module fail on cue, and
-the head has no motor to aim.
+`CameraContract` on it, the same ones the pretend camera passes, and needs no scene set up. Two more of the camera's
+contracts don't run on the bench and are written down as *Not run*: nobody can make a real module fail on cue, and the
+head has no motor to aim. The contract of a camera without motors doesn't run there yet either, since the real driver
+still answers for a head.
 
 The rig is the real driver over the adapter that starts the board's still program. Its picture size, its quality and its
 deadlines are the device service's own settings, and its limits are the driver's own. A picture or a look at the light
