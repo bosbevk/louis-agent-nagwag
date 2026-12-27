@@ -21,8 +21,8 @@ namespace Nagwag.Devices.Service.Control.Presence;
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0017-the-camera-keeps-its-own-operating-state.md">decision record 0017: the camera keeps its own operating state</seealso>
 public sealed class PresenceEdges(ControllerOptions options)
 {
-    // How long after somebody was last said the next sighting may be a new visit, though nobody was said to be gone. It
-    // is no setting, since a longer time would make the camera notice less.
+    // How long after somebody was last written down the next sighting may be a new visit, though nobody was said to be
+    // gone. It is no setting, since a longer time would make the camera notice less.
     private static readonly TimeSpan NewVisitAfter = TimeSpan.FromMinutes(2);
 
     private readonly Edge _presence = new(PresenceChange.Sensed, PresenceChange.Gone, NewVisitAfter);
@@ -56,6 +56,10 @@ public sealed class PresenceEdges(ControllerOptions options)
             _presence.EndVisit();
         }
 
+        // Whether somebody said again in this state is written down as an event again. Only the table knows that.
+        var again = StateInput.PresenceSensed(isNewVisit: false);
+        var writesRepeats = TransitionTable.TryFind(ticket.State, again, out _);
+
         // Each says a sighting at once, and an absence only once the window has passed with readings all through it:
         // a reading later than one missed sample means a stretch no reading covered.
         var window = options.CorroborationWindow;
@@ -63,8 +67,8 @@ public sealed class PresenceEdges(ControllerOptions options)
         var wasClose = _zone.IsGoingOn;
         PresenceChange?[] said =
         [
-            _presence.Read(Sensed(reading), now, window, longestGap),
-            _zone.Read(InZone(reading), now, window, longestGap)
+            _presence.Read(Sensed(reading), now, window, longestGap, writesRepeats),
+            _zone.Read(InZone(reading), now, window, longestGap, writesRepeats: false)
         ];
 
         // Whoever was at the door has left it, so whoever is in view at the next reading is a new visit. It is asked
@@ -118,7 +122,7 @@ public sealed class PresenceEdges(ControllerOptions options)
     private sealed class Edge(PresenceChange rises, PresenceChange falls, TimeSpan? newVisitAfter)
     {
         private DateTimeOffset _lastSeen;
-        private DateTimeOffset _lastSaid;
+        private DateTimeOffset _lastWritten;
         private DateTimeOffset _quietSince;
         private DateTimeOffset _readAt;
         private DateTimeOffset _missingSince;
@@ -147,24 +151,28 @@ public sealed class PresenceEdges(ControllerOptions options)
             _fallen = false;
         }
 
-        /// <summary>The change this reading makes to the condition, if it makes one.</summary>
-        public PresenceChange? Read(Evidence evidence, DateTimeOffset now, TimeSpan window, TimeSpan longestGap)
+        /// <summary>
+        /// The change this reading makes to the condition, if it makes one, in a state that writes a visit's repeat
+        /// down or doesn't.
+        /// </summary>
+        public PresenceChange? Read(
+            Evidence evidence, DateTimeOffset now, TimeSpan window, TimeSpan longestGap, bool writesRepeats)
         {
             var gap = now - _lastRead;
             _lastRead = now;
             var unread = now - _readAt;
             _readAt = now;
 
-            // The clock was set back, so nothing tells how long ago anyone was sighted or said: the next sighting is a
-            // new visit. The quiet so far keeps its length: it moves back with the clock. The visit's own times are
-            // held against the last reading, whatever the state, since a new state's start, taken after the clock was
-            // set back, would hide it.
+            // The clock was set back, so nothing tells how long ago anyone was sighted or written down: the next
+            // sighting is a new visit. The quiet so far keeps its length: it moves back with the clock. The visit's own
+            // times are held against the last reading, whatever the state, since a new state's start, taken after the
+            // clock was set back, would hide it.
             if (gap < TimeSpan.Zero)
                 _missingSince += gap;
             if (unread < TimeSpan.Zero)
             {
                 _lastSeen = default;
-                _lastSaid = default;
+                _lastWritten = default;
                 _quietSince += unread;
             }
 
@@ -178,18 +186,22 @@ public sealed class PresenceEdges(ControllerOptions options)
             // A sighting counts at once, however late its reading came.
             if (evidence == Evidence.Seen)
             {
-                if (IsNewVisit(now, window))
+                var isNew = IsNewVisit(now, window);
+                if (isNew)
                 {
                     Visits++;
                     _risen = false;
                     _fallen = false;
                 }
 
+                // The time starts again with a new visit, and with a repeat only where the state writes it down. Any
+                // other repeat leaves it alone, or a new state would put off whoever comes next.
+                if (isNew || (!_risen && writesRepeats))
+                    _lastWritten = now;
+
                 _over = false;
                 _lastSeen = now;
                 _missingSince = now;
-                if (!_risen)
-                    _lastSaid = now;
                 return Said(ref _risen, rises);
             }
 
@@ -219,10 +231,10 @@ public sealed class PresenceEdges(ControllerOptions options)
                 return true;
 
             // A stretch that couldn't be read never says gone, but it may not hide who comes after it. So time counts
-            // from when somebody was last said, which steady sightings can't put off, and only somebody who was out of
-            // view for a while is new, never one who just stays.
+            // from when somebody was last written down, which steady sightings can't put off, and only somebody who was
+            // out of view for a while is new, never one who just stays.
             var sinceSeen = now - _lastSeen;
-            return now - _lastSaid >= longest && (sinceSeen >= window || sinceSeen >= longest);
+            return now - _lastWritten >= longest && (sinceSeen >= window || sinceSeen >= longest);
         }
 
         /// <summary>The change when it wasn't said yet, and nothing when it was.</summary>

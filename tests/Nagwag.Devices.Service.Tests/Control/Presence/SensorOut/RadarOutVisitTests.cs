@@ -111,6 +111,8 @@ public sealed class RadarOutVisitTests
         await _eye.BreakAsync(DevicePart.Radar);
         await _eye.Rig.StartWatchingAsync();
         await _eye.StayAsync(OneReading);
+        // The sampler may stamp a single reading only after the controller has settled.
+        await _eye.Rig.UntilAsync(Detection);
         var inDetection = _eye.Rig.States.Ticket;
 
         for (var movement = 0; movement < 7; movement++)
@@ -125,6 +127,25 @@ public sealed class RadarOutVisitTests
             Assert.That(_eye.Rig.States.Ticket, Is.EqualTo(inDetection), "One Detection all along.");
             Assert.That(_eye.Rig.SamplerLogger.Lines.Select(line => line.Text), Has.None.Contains(": gone,"));
         });
+    }
+
+    /// <summary>
+    /// Somebody wakes the camera and moves once more 110 seconds later. Whoever comes 125 seconds after the wake is an
+    /// event of their own all the same, and the first still drives.
+    /// </summary>
+    [Test]
+    public async Task SomebodyTwoMinutesAfterTheEvent_IsAnEvent_ThoughSomebodyMovedInBetween()
+    {
+        await _eye.BreakAsync(DevicePart.Radar);
+        await _eye.Rig.StartWatchingAsync();
+
+        await _eye.StayAsync(OneReading);
+        await _eye.QuietAsync(TimeSpan.FromSeconds(110) - OneReading);
+        await _eye.StayAsync(OneReading);
+        await _eye.QuietAsync(TimeSpan.FromSeconds(15) - OneReading);
+        await _eye.StayAsync(OneReading);
+
+        AssertOpened(2, drives: 0);
     }
 
     /// <summary>

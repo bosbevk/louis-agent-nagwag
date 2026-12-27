@@ -67,6 +67,7 @@ public class TransitionTableTests
         }
 
         yield return Row(25, Fault, StateInput.PresenceSensed(isNewVisit: false), Fault);
+        yield return Row(26, Boot, StateInput.PresenceSensed(isNewVisit: true), Boot);
         foreach (var state in Busy)
             yield return Row(26, state, StateInput.PresenceSensed(isNewVisit: true), state);
     }
@@ -103,6 +104,8 @@ public class TransitionTableTests
             "24, danger in Fault for no open event", Fault, StateInput.DangerConfirmed(forOpenEvent: false));
         yield return Refused(
             "24, a request in Boot seen before", Boot, StateInput.AlertRequested(isNewRequest: false));
+        yield return Refused(
+            "26, the same visit heard again in Boot", Boot, StateInput.PresenceSensed(isNewVisit: false));
         foreach (var state in Busy)
             yield return Refused(
                 $"26, the same visit heard again in {state}", state, StateInput.PresenceSensed(isNewVisit: false));
@@ -111,7 +114,6 @@ public class TransitionTableTests
     /// <summary>An input no row takes from the state, its guard's fact met where it has one.</summary>
     private static IEnumerable<TestCaseData> NoRow()
     {
-        yield return Refused("presence in Boot", Boot, StateInput.PresenceSensed(isNewVisit: true));
         yield return Refused("a part lost in Fault", Fault, StateInput.RequiredLost(afterFirstCheck: true));
         yield return Refused("an alert standing in Boot", Boot, StateInput.AlertStanding(hasOpenCause: true));
         yield return Refused(

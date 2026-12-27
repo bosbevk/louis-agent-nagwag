@@ -8,6 +8,9 @@ namespace Nagwag.Devices.Service.Tests.Control.Presence.Nights;
 /// </summary>
 internal sealed record NightReading(PresenceReply Kept, bool HasFailed, TimeSpan SetBack)
 {
+    /// <summary>Whether the check of its parts still runs, so an Eye that has just mended is still in Boot.</summary>
+    public bool IsBeingChecked { get; init; }
+
     /// <summary>Whether the radar counts, so its nobody is really nobody.</summary>
     public bool RadarCounts => Kept.Radar is not null;
 
