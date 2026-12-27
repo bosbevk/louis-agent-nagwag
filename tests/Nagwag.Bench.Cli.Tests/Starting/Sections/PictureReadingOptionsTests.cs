@@ -4,6 +4,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Time.Testing;
 using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Cli.Starting.Sections;
+using Nagwag.Packs.Watch.Health;
+using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Reading;
 using Nagwag.Testing;
 
@@ -44,6 +46,8 @@ public sealed class PictureReadingOptionsTests
     {
         Assert.That(PictureReadingOptions.ReadFrom(Committed), Is.EqualTo(new PictureReadingOptions()));
         Assert.That(PictureReadingOptions.ReadFrom(Committed).ToLimits(), Is.EqualTo(ReadingLimits.Default));
+        Assert.That(EyePhotosOptions.ReadFrom(Committed).ToLimits(), Is.EqualTo(PhotoLimits.Default));
+        Assert.That(EyeHealthOptions.ReadFrom(Committed).ToLimits(), Is.EqualTo(EyeHealthLimits.Default));
     });
 
     /// <summary>Each setting fills its own limit and no other.</summary>

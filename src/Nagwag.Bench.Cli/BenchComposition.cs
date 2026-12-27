@@ -16,6 +16,7 @@ using Nagwag.Bench.Cli.Photos;
 using Nagwag.Bench.Cli.Photos.Viewing;
 using Nagwag.Bench.Cli.Starting;
 using Nagwag.Packs.Watch;
+using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Reading;
 
@@ -83,14 +84,16 @@ public static class BenchComposition
     /// <param name="reading">
     /// How having a picture read is limited, as the person's settings said when the program started.
     /// </param>
+    /// <param name="photoLimits">The limits for taking a photo, read at the start.</param>
+    /// <param name="health">The limits for asking how the Eye is, read at the start.</param>
     /// <param name="besides">What a test names besides, such as a model of its own.</param>
     /// <param name="hasNoMotors">
     /// Whether the Eye itself says that it can't turn, which the AI is told too. Left out it has motors, so an Eye that
     /// doesn't list the turning tools is refused, never let in.
     /// </param>
     public static void AddTo(IHostApplicationBuilder builder, PhotoFolder photos, IPhotoViewer viewer,
-        Func<TextWriter> notes, bool picturesGoToClaude, ReadingLimits reading,
-        Action<LouisAgentBuilder>? besides = null, bool hasNoMotors = false)
+        Func<TextWriter> notes, bool picturesGoToClaude, ReadingLimits reading, PhotoLimits photoLimits,
+        EyeHealthLimits health, Action<LouisAgentBuilder>? besides = null, bool hasNoMotors = false)
     {
         EyeTools.LayOver(builder.Configuration, hasNoMotors);
 
@@ -98,7 +101,8 @@ public static class BenchComposition
         builder.AddLouisAgent(agent =>
         {
             var screen = new ViewerPhotoScreen(photos, viewer, notes);
-            Compose(agent, screen, picturesGoToClaude ? () => counted! : null, reading, hasNoMotors);
+            Compose(agent, screen, picturesGoToClaude ? () => counted! : null, reading, photoLimits, health,
+                hasNoMotors);
             besides?.Invoke(agent);
         });
 
@@ -113,7 +117,7 @@ public static class BenchComposition
 
     /// <summary>Names the agent's parts on the framework's builder.</summary>
     private static void Compose(LouisAgentBuilder agent, ViewerPhotoScreen screen, Func<IChatClient>? readingModel,
-        ReadingLimits readingLimits, bool hasNoMotors)
+        ReadingLimits readingLimits, PhotoLimits photoLimits, EyeHealthLimits health, bool hasNoMotors)
     {
         agent
             .Anthropic()
@@ -126,7 +130,7 @@ public static class BenchComposition
         // no Eye. There is none too for this computer's number written with a closing dot, which the framework takes
         // and we don't ask.
         var eye = FindAddressToAsk(agent.Configuration);
-        agent.AddPack(new WatchPack(eye, PhotoLimits.Default, screen, readingModel, readingLimits,
+        agent.AddPack(new WatchPack(eye, photoLimits, screen, readingModel, readingLimits, health,
             new OneReadingAMessage().TryTake, hasNoMotors));
     }
 }

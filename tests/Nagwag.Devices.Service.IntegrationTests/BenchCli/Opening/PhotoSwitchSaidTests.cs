@@ -64,7 +64,8 @@ public class PhotoSwitchSaidTests
             .Build();
 
         await eye.StartAsync();
-        var health = await EyeHealthReader.ReadAsync(new Uri($"{RealCamera.LoopbackAddresses[0]}/mcp"));
+        var health = await EyeHealthReader.ReadAsync(new Uri($"{RealCamera.LoopbackAddresses[0]}/mcp"),
+            EyeHealthLimits.Default);
 
         return new Said(warnings.Kept, health);
     }

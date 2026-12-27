@@ -321,7 +321,10 @@ public sealed class BenchChat
 
         var picturesGoToClaude = PictureConsent.IsGiven(builder.Configuration);
         var reading = PictureReadingOptions.ReadFrom(builder.Configuration).ToLimits();
-        BenchComposition.AddTo(builder, photos.Folder, photos.Viewer, () => notes, picturesGoToClaude, reading, agent =>
+        var photoLimits = EyePhotosOptions.ReadFrom(builder.Configuration).ToLimits();
+        var health = EyeHealthOptions.ReadFrom(builder.Configuration).ToLimits();
+        BenchComposition.AddTo(builder, photos.Folder, photos.Viewer, () => notes, picturesGoToClaude, reading,
+            photoLimits, health, agent =>
         {
             agent.Provider(new ScriptedProvider(model));
             // The rule named last is the one that counts.

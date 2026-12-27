@@ -8,6 +8,8 @@ using Nagwag.Devices.Service.Health.Reporting;
 using Nagwag.Devices.Service.Presence;
 using Nagwag.Devices.Service.Presence.Driver;
 using Nagwag.Devices.Service.Settings.Retries;
+using Nagwag.Packs.Watch.Health;
+using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Reading;
 
 namespace Nagwag.Rules.Tests.Docs.Guides;
@@ -80,7 +82,12 @@ public sealed class SettingsPageTests
         ["PictureReading:ToldLines"] = ReadFrom(ReadingLimits.ToldLinesRange),
         ["PictureReading:ToldLetters"] = ReadFrom(ReadingLimits.ToldLettersRange),
         ["PictureReading:HeldLines"] = ReadFrom(ReadingLimits.HeldLinesRange),
-        ["PictureReading:HeldLetters"] = ReadFrom(ReadingLimits.HeldLettersRange)
+        ["PictureReading:HeldLetters"] = ReadFrom(ReadingLimits.HeldLettersRange),
+        ["EyePhotos:Time"] = ReadFrom(PhotoLimits.TimeRange),
+        ["EyePhotos:ReplyBytes"] = ReadFrom(PhotoLimits.ReplyBytesRange),
+        ["EyePhotos:SaidLetters"] = ReadFrom(PhotoLimits.SaidLettersRange),
+        ["EyeHealth:Patience"] = ReadFrom(EyeHealthLimits.PatienceRange),
+        ["EyeHealth:ReplyBytes"] = ReadFrom(EyeHealthLimits.ReplyBytesRange)
     };
 
     private static readonly Table EyesTable = new(EyesHeading, SettingsFile, Ranges);

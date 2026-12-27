@@ -4,10 +4,12 @@ using System.Net.Sockets;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using Nagwag.Bench.Cli;
 using Nagwag.Bench.Cli.Opening;
+using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Testing;
 using Nagwag.Bench.Testing.Eye;
 using Nagwag.Devices.Contract.Events;
@@ -127,6 +129,25 @@ public class EyeHealthReaderTests
         Assert.That(await ReadLineAsync(eye.Address), Does.Match(expected));
     }
 
+    /// <summary>A reply larger than the usual limit fits the one set at the start, even after a change.</summary>
+    [Test]
+    public async Task TheReader_KeepsTheReplySizeSetAtTheStart()
+    {
+        var here = new HostApplicationBuilderSettings
+        {
+            ContentRootPath = BenchProgram.Folder,
+            EnvironmentName = Environments.Production,
+            Args = ["--EyeHealth:ReplyBytes=32768"]
+        };
+        using var settings = BenchHost.CreateBuilder(out _, out _, out var health, here).Configuration;
+        settings["EyeHealth:ReplyBytes"] = "8192";
+        await using var eye = await AnsweringEye.StartAsync($"{NonePretend}{new string(' ', 20 * 1024)}");
+
+        var read = await EyeHealthReader.ReadAsync(eye.Address, health);
+
+        Assert.That(read.Health?.State, Is.EqualTo(OperatingState.Watching), read.Failure);
+    }
+
     /// <summary>
     /// The longest health an Eye could write is still read: every part unwell for the longest reasons there are, seen
     /// by no check, and the newest event, its times and its temperature written as long as they come.
@@ -149,7 +170,7 @@ public class EyeHealthReaderTests
         await using var eye =
             await AnsweringEye.StartAsync(JsonSerializer.Serialize(longest, McpJsonUtilities.DefaultOptions));
 
-        var read = await EyeHealthReader.ReadAsync(eye.Address);
+        var read = await EyeHealthReader.ReadAsync(eye.Address, EyeHealthLimits.Default);
 
         Assert.That(read.Health?.Parts, Is.EqualTo(unwell), read.Failure);
     }
@@ -237,5 +258,5 @@ public class EyeHealthReaderTests
 
     /// <summary>What the person is told of the Eye at this address.</summary>
     private static async Task<string> ReadLineAsync(Uri? address) =>
-        OpeningLine.Of(await EyeHealthReader.ReadAsync(address));
+        OpeningLine.Of(await EyeHealthReader.ReadAsync(address, EyeHealthLimits.Default));
 }

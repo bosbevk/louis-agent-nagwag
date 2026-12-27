@@ -218,6 +218,23 @@ public sealed class BenchHostTests
             "Mend it, or take it away, wherever you set it."));
     }
 
+    /// <summary>A bad Eye setting stops the start, naming only the key and never its value.</summary>
+    /// <param name="file">The settings as written.</param>
+    /// <param name="key">The setting to mend.</param>
+    /// <param name="value">What the error must leave out.</param>
+    [TestCase("""{ "EyePhotos": { "Time": null } }""", "EyePhotos:Time", "null")]
+    [TestCase("""{ "EyeHealth": { "Extra": "hidden" } }""", "EyeHealth:Extra", "hidden")]
+    [TestCase("""{ "EyeHealth": { "Patience": "00:00:16" } }""", "EyeHealth:Patience", "00:00:16")]
+    [TestCase("""{ "EyePhotos": { "SaidLetters": 99 } }""", "EyePhotos:SaidLetters", "99")]
+    public void ABadEyeSetting_StopsTheStart(string file, string key, string value)
+    {
+        File.WriteAllText(SettingsFile, file);
+
+        var stopped = Assert.Throws<DamagedSettingsException>(() => CreateBuilder())!;
+
+        Assert.That(stopped.Message, Does.Contain(key).And.Not.Contain(value));
+    }
+
     /// <summary>A file with nothing wrong is read as ever.</summary>
     [Test]
     public void AWholeFile_IsRead()
@@ -260,6 +277,6 @@ public sealed class BenchHostTests
             ContentRootPath = _folder,
             EnvironmentName = Environments.Production
         };
-        return BenchHost.CreateBuilder(here);
+        return BenchHost.CreateBuilder(out _, out _, out _, here);
     }
 }

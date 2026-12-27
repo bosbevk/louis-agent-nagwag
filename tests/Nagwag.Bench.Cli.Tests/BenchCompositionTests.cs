@@ -5,6 +5,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Nagwag.Bench.Cli.Photos;
 using Nagwag.Bench.Cli.Photos.Viewing;
+using Nagwag.Packs.Watch.Health;
+using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Reading;
 using Nagwag.Testing;
 
@@ -123,13 +125,13 @@ public sealed class BenchCompositionTests
         using var photos = PhotoFolder.Open(null, leavesItsPhotos: false, TimeProvider.System);
 
         BenchComposition.AddTo(builder, photos, new WindowsPhotoViewer(), () => TextWriter.Null, picturesGoToClaude,
-            ReadingLimits.Default);
+            ReadingLimits.Default, PhotoLimits.Default, EyeHealthLimits.Default);
 
         Assert.That(builder.Services.Count(service => service.ServiceType == typeof(AgentHostContext)), Is.EqualTo(1));
     }
 
     /// <summary>
-    /// The limits of having a picture read are read as the chat starts and handed on. So a file that turns wrong while
+    /// The chat's limits are read as the chat starts and handed on. So a file that turns wrong while
     /// the Eye is being asked how it is never ends the chat in a crash.
     /// </summary>
     [Test]
@@ -137,12 +139,18 @@ public sealed class BenchCompositionTests
     {
         var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
         builder.Configuration.AddJsonFile(RepositoryFolder.PathOf("src/Nagwag.Bench.Cli/appsettings.json"));
-        var changedSince = new Dictionary<string, string?> { ["PictureReading:ToldLines"] = "99" };
+        var changedSince = new Dictionary<string, string?>
+        {
+            ["PictureReading:ToldLines"] = "99",
+            ["EyePhotos:ReplyBytes"] = "1",
+            ["EyeHealth:ReplyBytes"] = "1"
+        };
         builder.Configuration.AddInMemoryCollection(changedSince);
         using var photos = PhotoFolder.Open(null, leavesItsPhotos: false, TimeProvider.System);
 
         Assert.DoesNotThrow(() => BenchComposition.AddTo(builder, photos, new WindowsPhotoViewer(),
-            () => TextWriter.Null, picturesGoToClaude: true, ReadingLimits.Default));
+            () => TextWriter.Null, picturesGoToClaude: true, ReadingLimits.Default, PhotoLimits.Default,
+            EyeHealthLimits.Default));
     }
 
     /// <summary>The Eye's address as the framework binds it, under the name its toolset is asked for by.</summary>

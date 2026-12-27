@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using LouisAgent.Abstractions.Messages;
+using Nagwag.Bench.Checks.Evals;
 using Nagwag.Bench.Checks.Evals.Records;
 using Nagwag.Bench.Checks.Messages;
 using Nagwag.Bench.Checks.Messages.Holes.Typed.Stops;
@@ -59,7 +60,8 @@ public sealed class TypedRun(TextWriter screen, TimeSpan? perLine = null, Action
         try
         {
             // Before there is a program at all, so nothing real can be ordered by one.
-            await PretendCheck.RequireAsync(eye.Address);
+            using var settings = EvalsSettings.CreateBuilder(out _, out _, out var health).Configuration;
+            await PretendCheck.RequireAsync(eye.Address, health);
             stopping.ThrowIfCancellationRequested();
             await eye.NoticeSomeoneAsync();
             await eye.Camera.FaceAsync(TypedSteps.Facing);
@@ -69,7 +71,7 @@ public sealed class TypedRun(TextWriter screen, TimeSpan? perLine = null, Action
             await OpenAsync(program, stopping);
             // Another Eye can take the address while the program starts. From here on the program itself ends the chat
             // when the Eye it opened with is no longer the one that answers.
-            await PretendCheck.RequireAsync(eye.Address);
+            await PretendCheck.RequireAsync(eye.Address, health);
             report.TellStart(_perLine);
             var broke = await TypeEachAsync(program, eye, steps, report, stopping);
 

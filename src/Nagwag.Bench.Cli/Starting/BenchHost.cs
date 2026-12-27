@@ -4,6 +4,9 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Nagwag.Bench.Cli.Messages.Holes;
 using Nagwag.Bench.Cli.Starting.Sections;
+using Nagwag.Packs.Watch.Health;
+using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Reading;
 
 namespace Nagwag.Bench.Cli.Starting;
 
@@ -19,13 +22,14 @@ namespace Nagwag.Bench.Cli.Starting;
 public static class BenchHost
 {
     /// <summary>
-    /// .NET's usual builder with these settings of its own, or with none. Its files are read as it is made.
+    /// .NET's usual builder and the chat's limits, read together before anything is asked of the Eye.
     /// </summary>
     /// <exception cref="DamagedSettingsException">
     /// One of those files can't be read as settings, the program's own isn't there, or a setting of the model, the
-    /// agent, its limits or the reading of a picture holds something it doesn't take.
+    /// agent or the chat's limits holds something it doesn't take.
     /// </exception>
-    public static HostApplicationBuilder CreateBuilder(HostApplicationBuilderSettings? settings = null)
+    public static HostApplicationBuilder CreateBuilder(out ReadingLimits reading, out PhotoLimits photos,
+        out EyeHealthLimits health, HostApplicationBuilderSettings? settings = null)
     {
         HostApplicationBuilder builder;
         try
@@ -41,7 +45,9 @@ public static class BenchHost
         RequireFile(builder.Environment);
         RequireReadable(builder.Configuration);
         // Our own sections too, so a wrong number is told before anything is asked of the Eye.
-        PictureReadingOptions.ReadFrom(builder.Configuration);
+        reading = PictureReadingOptions.ReadFrom(builder.Configuration).ToLimits();
+        photos = EyePhotosOptions.ReadFrom(builder.Configuration).ToLimits();
+        health = EyeHealthOptions.ReadFrom(builder.Configuration).ToLimits();
         return builder;
     }
 

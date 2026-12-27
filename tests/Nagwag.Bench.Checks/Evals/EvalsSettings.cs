@@ -9,6 +9,9 @@ using Nagwag.Bench.Cli;
 using Nagwag.Bench.Cli.Messages;
 using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Testing;
+using Nagwag.Packs.Watch.Health;
+using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Reading;
 
 namespace Nagwag.Bench.Checks.Evals;
 
@@ -57,7 +60,11 @@ public static class EvalsSettings
     /// The command line's own host builder, wherever this program was started: its folder holds the settings and its
     /// name finds the user secrets, which .NET reads only in Development.
     /// </summary>
-    public static HostApplicationBuilder CreateBuilder()
+    public static HostApplicationBuilder CreateBuilder() => CreateBuilder(out _, out _, out _);
+
+    /// <summary>The same builder with the chat's limits, read as the program starts.</summary>
+    internal static HostApplicationBuilder CreateBuilder(out ReadingLimits reading, out PhotoLimits photos,
+        out EyeHealthLimits health)
     {
         var asTheCommandLine = new HostApplicationBuilderSettings
         {
@@ -65,7 +72,7 @@ public static class EvalsSettings
             ContentRootPath = BenchProgram.Folder,
             EnvironmentName = Environments.Development
         };
-        var builder = BenchHost.CreateBuilder(asTheCommandLine);
+        var builder = BenchHost.CreateBuilder(out reading, out photos, out health, asTheCommandLine);
         var given = builder.Configuration[LogDirectory];
         // Left blank it would be the command line's own folder, where git takes every file.
         var folder = Path.Combine(PathFrom(string.IsNullOrWhiteSpace(given) ? UsualLogs : given), Name);

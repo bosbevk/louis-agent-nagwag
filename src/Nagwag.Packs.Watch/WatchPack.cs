@@ -1,6 +1,7 @@
 using LouisAgent.Abstractions.Packs;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.FileProviders;
+using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Describing;
 using Nagwag.Packs.Watch.Photos.Showing;
@@ -45,13 +46,14 @@ public sealed class WatchPack : IAgentPack
     /// Gives the model that reads a photo, asked for once the tools are made; none while no photo may go to a model.
     /// </param>
     /// <param name="readingLimits">How long reading a photo may take, how much is sent and how much answered.</param>
+    /// <param name="healthLimits">How long the Eye may take to give its health and how much it may answer.</param>
     /// <param name="tryTakeReading">
     /// Asked right before each picture whether one may be read now, which uses up what it allows. How many that is, and
     /// for what, is the program's own rule.
     /// </param>
     /// <param name="hasNoMotors">Whether the Eye can't turn, which the agent is then told.</param>
     public WatchPack(Uri? eye, PhotoLimits limits, IPhotoScreen screen, Func<IChatClient>? readingModel,
-        ReadingLimits readingLimits, Func<bool> tryTakeReading, bool hasNoMotors)
+        ReadingLimits readingLimits, EyeHealthLimits healthLimits, Func<bool> tryTakeReading, bool hasNoMotors)
     {
         var photographer = new EyePhotographer(eye, limits);
         Toolsets =
@@ -65,7 +67,8 @@ public sealed class WatchPack : IAgentPack
                     [new ViewTools(photographer, screen, ReaderWith(readingModel, readingLimits), tryTakeReading)],
                 ToolTypes: [typeof(ViewTools)]),
             new PackToolset(Warmth, "Says how warm the Eye's own small computer is", Skill: null,
-                MissingSettings: _ => [], CreateTools: _ => [new WarmthTools(eye)], ToolTypes: [typeof(WarmthTools)])
+                MissingSettings: _ => [], CreateTools: _ => [new WarmthTools(eye, healthLimits)],
+                ToolTypes: [typeof(WarmthTools)])
         ];
     }
 

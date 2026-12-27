@@ -10,9 +10,9 @@ using Nagwag.Bench.Cli.Opening;
 using Nagwag.Bench.Cli.Photos;
 using Nagwag.Bench.Cli.Photos.Viewing;
 using Nagwag.Bench.Cli.Starting;
-using Nagwag.Bench.Cli.Starting.Sections;
 using Nagwag.Bench.Cli.Typing;
 using Nagwag.Packs.Watch.Health;
+using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Reading;
 
 // Usage: dotnet run [-- "one question"], from this folder, which holds the settings. With no question it opens a chat.
@@ -28,11 +28,12 @@ using var photos = PhotoFolder.Open(Environment.GetEnvironmentVariable("LOCALAPP
 // The builder gets no arguments: they are what the person asks, never the program's settings.
 HostApplicationBuilder builder;
 ReadingLimits reading;
+PhotoLimits photoLimits;
+EyeHealthLimits health;
 try
 {
-    builder = BenchHost.CreateBuilder();
     // Read here and handed on: a file changed while the Eye is asked how it is can then never end the chat in a crash.
-    reading = PictureReadingOptions.ReadFrom(builder.Configuration).ToLimits();
+    builder = BenchHost.CreateBuilder(out reading, out photoLimits, out health);
 }
 catch (DamagedSettingsException damaged)
 {
@@ -45,7 +46,7 @@ if (FindWhatIsMissing(builder) is { } missing) return Stop(missing);
 // agent may have. It is read before the agent is made, so only at an address that is safe to ask. The agent never
 // sees the health, but is told in our own words when the Eye can't turn.
 var eye = BenchComposition.FindAddressToAsk(builder.Configuration);
-var opening = await EyeHealthReader.ReadAsync(eye);
+var opening = await EyeHealthReader.ReadAsync(eye, health);
 
 try
 {
@@ -53,10 +54,10 @@ try
     var picturesGoToClaude = PictureConsent.IsGiven(builder.Configuration);
     // The console's error stream is looked up at each note, since the chat may have put its own in place by then.
     BenchComposition.AddTo(builder, photos, new WindowsPhotoViewer(), () => Console.Error, picturesGoToClaude,
-        reading, hasNoMotors: opening.HasNoMotors);
+        reading, photoLimits, health, hasNoMotors: opening.HasNoMotors);
 
     // The chat reads what a person types from the console, so each line passes here first.
-    using var lines = new TypedLines(Console.In, opening, () => EyeHealthReader.ReadAsync(eye));
+    using var lines = new TypedLines(Console.In, opening, () => EyeHealthReader.ReadAsync(eye, health));
     Console.SetIn(lines);
     var said = ChatOpening.Describe(opening, picturesGoToClaude);
     await builder.Build().RunCliAsync(args, BenchComposition.Toolsets, said, ChatLook.Of(opening));
