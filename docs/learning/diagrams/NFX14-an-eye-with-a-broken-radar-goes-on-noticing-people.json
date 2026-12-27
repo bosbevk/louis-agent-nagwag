@@ -1,0 +1,54 @@
+{
+  "kind": "cards",
+  "title": "NFX14 at a glance",
+  "caption": "An Eye with a broken radar goes on writing down who comes.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "book",
+            "title": "NFX14, broken radar",
+            "look": "highlight",
+            "text": "Skills 9, 14 and 18."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "number",
+            "icon": "tag",
+            "title": "A visit's number",
+            "text": "It goes up only for somebody new."
+          },
+          {
+            "id": "busy",
+            "icon": "file",
+            "title": "Busy, still noted",
+            "text": "A new visit gets an event that waits."
+          },
+          {
+            "id": "fresh",
+            "icon": "search",
+            "title": "A fresh look",
+            "text": "Whoever is sighted next is new."
+          },
+          {
+            "id": "door",
+            "icon": "home",
+            "title": "Leaving the door",
+            "text": "Ends a visit, once the board confirmed somebody."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "number" },
+      { "from": "top", "to": "busy" },
+      { "from": "top", "to": "fresh" },
+      { "from": "top", "to": "door" }
+    ]
+  }
+}

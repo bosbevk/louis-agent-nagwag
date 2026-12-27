@@ -81,7 +81,7 @@ public sealed class LightsHealthTests
             out var refusal);
         joined?.Dispose();
 
-        Assert.That(taken, Is.True, refusal);
+        Assert.That(taken, Is.True, refusal?.Words);
     }
 
     /// <summary>

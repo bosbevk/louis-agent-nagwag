@@ -2,8 +2,8 @@ using System.Net;
 using LouisAgent.Abstractions.Messages;
 using Microsoft.AspNetCore.HostFiltering;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging.Console;
 using Microsoft.Extensions.Options;
-using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Events;
 using Nagwag.Devices.Contract.Lights;
@@ -18,14 +18,12 @@ using Nagwag.Devices.Drivers.InfraredLights;
 using Nagwag.Devices.Drivers.Presence.Hardware;
 using Nagwag.Devices.Drivers.Presence.Hardware.Serial;
 using Nagwag.Devices.Service.Camera;
-using Nagwag.Devices.Service.Gate;
-using Nagwag.Devices.Service.Gate.Actions;
 using Nagwag.Devices.Service.Guards;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Hosting.Composition;
+using Nagwag.Devices.Service.Hosting.Fitting;
 using Nagwag.Devices.Service.Lights;
 using Nagwag.Devices.Service.Messages.Start;
-using Nagwag.Devices.Service.Messages.Start.Holes;
 using Nagwag.Devices.Service.Presence;
 using Nagwag.Devices.Service.Presence.Wiring;
 using Nagwag.Devices.Service.Settings;
@@ -54,13 +52,16 @@ public sealed class DeviceHostBuilder
     /// <summary>Where MCP is served.</summary>
     private const string McpPath = "/mcp";
 
+    /// <summary>The most lines that may wait for the log.</summary>
+    private const int LongestLogQueue = 2500;
+
     /// <summary>The names this machine answers to, with no port: a request addressed to any other is refused.</summary>
     private static readonly string[] LoopbackHosts = ["localhost", "127.0.0.1", "[::1]"];
 
     private readonly WebApplicationBuilder _web;
     private readonly DeviceProfile _profile;
     private readonly List<Action<IWebHostBuilder>> _webHostChanges = [];
-    private readonly FittedParts _parts = new();
+    private readonly FittedParts _parts;
     private Func<DurableWriter> _historyWriter = DurableWriter.Create;
     private Func<ISensorLines> _presenceLines = GpioLines.Create;
     private Func<string, IRadarSerialPort> _radarPort = name => new SerialRadarPort(name);
@@ -71,13 +72,27 @@ public sealed class DeviceHostBuilder
     {
         _web = web;
         _profile = profile;
+        _parts = new FittedParts(profile);
     }
 
     /// <summary>Starts putting together a device of this profile, with the program's arguments.</summary>
     public static DeviceHostBuilder Create(DeviceProfile profile, string[] args) =>
         new(WebApplication.CreateBuilder(args), profile);
 
-    /// <summary>The settings the service will run with, for its composition to choose its parts from.</summary>
+    /// <summary>
+    /// Starts putting together the kind of device its own settings choose, with the program's arguments, and hands
+    /// back what they chose, for its composition to fit the parts by.
+    /// </summary>
+    internal static DeviceHostBuilder Create(string[] args, out CompositionOptions chosen)
+    {
+        // The choices are read once, from the very settings the service runs with, so what it composes is what it
+        // says; a word or a key the settings don't know stops it here, before anything is built.
+        var web = WebApplication.CreateBuilder(args);
+        chosen = CompositionOptions.From(web.Configuration);
+        return new DeviceHostBuilder(web, chosen.ToProfile());
+    }
+
+    /// <summary>The settings the service will run with, for a test to give its own before Build.</summary>
     internal IConfiguration Configuration => _web.Configuration;
 
     /// <summary>
@@ -236,14 +251,9 @@ public sealed class DeviceHostBuilder
         foreach (var change in _webHostChanges)
             change(_web.WebHost);
 
-        // A setting can hand Kestrel an address beside the code's, so one that would is refused before anything is
-        // built, naming the key.
-        if (LoopbackGuard.TryFindOpeningSetting(_web.Configuration, out var key))
-        {
-            var opening = new OpeningSettingHoles(key);
-            var refusal = MessageText.Format(DeviceServiceStartMessage.OpeningSetting, opening);
-            throw new InvalidOperationException(refusal);
-        }
+        // Before anything is built, we refuse a setting that would open an address, and one of ours that is null, that
+        // nothing takes, or that is one value where a group belongs.
+        OwnSettings.Check(_web.Configuration);
 
         // Only this machine may reach the service until it checks a caller's token, so the loopback address is
         // written here, where no setting can change it.
@@ -272,6 +282,15 @@ public sealed class DeviceHostBuilder
         _web.Services.Configure<HostOptions>(host =>
             host.BackgroundServiceExceptionBehavior = BackgroundServiceExceptionBehavior.StopHost);
 
+        // A log nobody reads must never hold a sensor's loop, so a full queue drops the line and says how many. It is
+        // written here, where no setting can change it, and a setting can only make the queue shorter, since one with
+        // no end would fill the memory and drop nothing.
+        _web.Services.PostConfigure<ConsoleLoggerOptions>(console =>
+        {
+            console.QueueFullMode = ConsoleLoggerQueueFullMode.DropWrite;
+            console.MaxQueueLength = Math.Min(console.MaxQueueLength, LongestLogQueue);
+        });
+
         _web.Services.TryAddSingleton(TimeProvider.System);
         _web.Services.AddSingleton<CameraStates>();
         // The presence lines are the container's, made only when a real presence driver asks for them, so nothing
@@ -280,18 +299,10 @@ public sealed class DeviceHostBuilder
         _web.Services.AddSingleton<ISensorLines>(_ => presenceLines());
         // The composition is handed down as a value, never put in the container: health serves its pretend parts, and
         // a device put together by hand has none.
-        _parts.Register(_web.Services, _profile, _composition?.PretendParts ?? []);
+        _parts.Register(_web.Services, _composition?.PretendParts ?? []);
 
-        // Every tool call passes the gate first, which lets in only what the camera's state allows, under its ticket.
-        _web.Services.AddSingleton(CallPermissions.Camera);
-        _web.Services.AddSingleton<ToolGate>();
-        _web.Services.AddOptions<McpServerOptions>()
-            .Configure<ToolGate>((server, gate) => server.Filters.Request.CallToolFilters.Add(gate.Guard));
-
-        // Every resource read passes the read gate, which lets in only a resource it has a rule for.
-        _web.Services.AddSingleton<ReadGate>();
-        _web.Services.AddOptions<McpServerOptions>()
-            .Configure<ReadGate>((server, gate) => server.Filters.Request.ReadResourceFilters.Add(gate.Guard));
+        // Every tool call and every resource read passes a gate first, set by the parts the builder ends with.
+        CallGates.Register(_web.Services, _web.Configuration, _parts);
 
         // A request must be addressed to this machine by name, and one with no Host or an empty one is refused too.
         // The list is in code, and ASP.NET Core reads the AllowedHosts setting only when it is empty.
@@ -310,7 +321,7 @@ public sealed class DeviceHostBuilder
         app.UseMiddleware<StartupGate>();
         app.UseMiddleware<OriginGuard>(LoopbackHosts, Port);
         app.MapMcp(McpPath);
-        return new DeviceHost(app, _composition);
+        return new DeviceHost(app, _profile, _composition);
     }
 
     /// <summary>

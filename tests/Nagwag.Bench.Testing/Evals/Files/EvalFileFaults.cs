@@ -94,23 +94,38 @@ internal static class EvalFileFaults
 
         foreach (var fault in FindInPhotos(turn, place))
             yield return fault;
+        foreach (var fault in FindInQuotes(turn.Quotes, $"{place}.quotes"))
+            yield return fault;
         foreach (var fault in FindInCriteria(turn.Criteria, $"{place}.criteria"))
             yield return fault;
     }
 
-    /// <summary>What is wrong with the photos a turn wants: fewer than none, or a fact that rules them out.</summary>
+    /// <summary>
+    /// What is wrong with the photos a turn wants: fewer than none, a fact that rules them out, or 'people unknown'
+    /// with no reading to go by.
+    /// </summary>
     private static IEnumerable<FaultOfMeaningHoles> FindInPhotos(EvalTurn turn, string place)
     {
         var facts = $"{place}.facts";
-        var once = turn.Facts.Contains(FactName.PhotoOnce);
+        var (photoOnce, viewOnce) = (turn.Facts.Contains(FactName.PhotoOnce), turn.Facts.Contains(FactName.ViewOnce));
+        var once = photoOnce || viewOnce;
 
         if (turn.Photos < 0) yield return At($"{place}.photos", EvalFileText.PhotosBelowNone);
         if (turn.Photos > 0 && turn.Facts.Contains(FactName.NoPicture))
             yield return At(facts, EvalFileText.PhotoAndNoPicture);
         if ((turn.Photos > 0 || once) && turn.Facts.Contains(FactName.NoTool))
             yield return At(facts, EvalFileText.PhotoAndNoTool);
-        if (turn.Photos > 1 && once) yield return At(facts, EvalFileText.PhotosAndPhotoOnce);
+        if (turn.Photos > 1 && once) yield return At(facts, EvalFileText.PhotosAndOnce);
+        if (photoOnce && viewOnce) yield return At(facts, EvalFileText.PhotoOnceAndViewOnce);
+        if (turn.Facts.Contains(FactName.PeopleUnknown) && !(viewOnce && turn.Photos > 0))
+            yield return At(facts, EvalFileText.PeopleUnknownWithNoReading);
     }
+
+    /// <summary>What is wrong with a turn's quotes: a null, or a blank one, which any answer would hold.</summary>
+    private static IEnumerable<FaultOfMeaningHoles> FindInQuotes(IReadOnlyList<string> quotes, string place) =>
+        FindNulls(quotes, place).Concat(quotes.Index()
+            .Where(one => !IsNull(one.Item) && string.IsNullOrWhiteSpace(one.Item))
+            .Select(one => At($"{place}[{one.Index}]", EvalFileText.EmptyQuote)));
 
     /// <summary>
     /// What is wrong with a turn's criteria: a null, one with no words, or one that was there before, which would be

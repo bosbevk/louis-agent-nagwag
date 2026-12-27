@@ -6,6 +6,7 @@ using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Contract.Tools;
@@ -20,6 +21,7 @@ using Nagwag.Devices.Service.Messages.Camera.Holes;
 using Nagwag.Devices.Service.Messages.Gate;
 using Nagwag.Devices.Service.Settings;
 using Nagwag.Devices.Service.State;
+using Nagwag.Devices.Service.Tests.Camera;
 using Nagwag.Devices.Service.Tests.Gate.Fakes;
 using Nagwag.Devices.Service.Tests.Health.Fakes;
 using Nagwag.Devices.Service.Tests.Tools.Fakes;
@@ -119,6 +121,32 @@ public class CaptureFrameTests
     }
 
     /// <summary>
+    /// A device that turns says where its camera faced, even when its head reaches nowhere but home: its kind decides
+    /// the words, never the reach.
+    /// </summary>
+    [Test]
+    public async Task APictureOfADeviceThatTurns_SaysWhereItFaced_EvenWhenItReachesHomeAlone()
+    {
+        await using var mcp = await ServedAsync(new CameraWithReach(CameraWithReach.HomeAlone));
+
+        var result = await CaptureAsync(mcp.Client);
+
+        Assert.That(TextOf(result), Does.EndWith(", facing pan 0 and tilt 0 degrees."));
+    }
+
+    /// <summary>The tool asks for the camera's usual picture, with no focus of its own.</summary>
+    [Test]
+    public async Task APicture_IsAskedForAsTheUsualOne()
+    {
+        var camera = new PretendCamera();
+        await using var mcp = await ServedAsync(camera);
+
+        await CaptureAsync(mcp.Client);
+
+        Assert.That(camera.Requests.Single(), Is.SameAs(PictureRequest.Usual));
+    }
+
+    /// <summary>
     /// The picture is kept with the state and the generation of the ticket its call was let in under, and the stamp
     /// stays when the camera moves on.
     /// </summary>
@@ -126,7 +154,7 @@ public class CaptureFrameTests
     public async Task APicture_IsStamped_WithTheTicketItWasLetInUnder()
     {
         _states.TryChange(StateInput.PartsReady(afterFirstCheck: true), out _);
-        _states.TryChange(StateInput.PresenceSensed(), out _);
+        _states.TryChange(StateInput.PresenceSensed(isNewVisit: true), out _);
         var inDetection = _states.Ticket;
         await using var mcp = await ServedAsync(new PretendCamera());
 
@@ -234,6 +262,7 @@ public class CaptureFrameTests
         {
             Assert.That(result.IsError, Is.True);
             Assert.That(TextOf(result), Is.EqualTo(MessageText.Template(CameraToolMessage.StateChanged)));
+            Assert.That(RefusalNote.FindIn(result.Meta), Is.EqualTo(ToolRefusal.StateChanged));
             Assert.That(camera.CapturesAsked, Is.Zero);
             Assert.That(_store.Count, Is.Zero);
         });
@@ -364,6 +393,42 @@ public class CaptureFrameTests
     }
 
     /// <summary>
+    /// While a photo that was called off still runs, the next caller hears that the camera is taking a picture. Once it
+    /// has ended they get their own, and the one nobody waits for is never kept.
+    /// </summary>
+    [Test]
+    public async Task APhotoCalledOffThatRunsOn_KeepsTheCameraBusy_AndIsNeverKept()
+    {
+        var camera = new HeldCamera(stopsAt: new AimAngles(12, 0), deaf: true);
+        await using var mcp = await ServedAsync(camera);
+        using var leave = new CancellationTokenSource();
+        var left = CaptureAsync(mcp.Client, leave.Token);
+        await camera.Capturing.WaitAsync(Patience);
+        await leave.CancelAsync();
+        Assert.That(async () => await left, Throws.InstanceOf<OperationCanceledException>());
+        await camera.CalledOff.WaitAsync(Patience);
+
+        var whileItRuns = await CaptureAsync(mcp.Client);
+        var askedWhileItRan = camera.CapturesAsked;
+        camera.LetGo();
+        await PanOnceFreeAsync(mcp.Client, 20);
+        var keptOfIt = _store.Count;
+        var own = await CaptureAsync(mcp.Client);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(whileItRuns.IsError, Is.True);
+            Assert.That(TextOf(whileItRuns),
+                Is.EqualTo("The camera is taking a picture. Ask again once it has taken it."));
+            Assert.That(askedWhileItRan, Is.EqualTo(1), "a second picture was asked for beside the first");
+            Assert.That(keptOfIt, Is.Zero, "the picture nobody waits for was kept");
+            Assert.That(own.IsError, Is.Not.True);
+            Assert.That(camera.CapturesAsked, Is.EqualTo(2));
+            Assert.That(_store.Count, Is.EqualTo(1));
+        });
+    }
+
+    /// <summary>
     /// Asks until the camera no longer says it is taking a picture, since it is freed on the server's side a moment
     /// after the cancelled picture stops, and answers the first other answer.
     /// </summary>
@@ -389,9 +454,13 @@ public class CaptureFrameTests
     /// <summary>The same server, its calls let in, or not, by these filters.</summary>
     private Task<InMemoryMcp> ServedAsync(ICamera camera, Action<McpRequestFilters>? filters)
     {
-        var tools = new CameraTools(EyeRanges, camera, _store, GateCamera, new CameraWork(_states),
-            LonePartCalls.Create(), DefaultSettings.CaptureDeadline, DefaultSettings.AimDeadline);
-        return InMemoryMcp.StartAsync(tools.ServerTools, [new FrameResource(_store, GateCamera)], filters: filters);
+        var work = new CameraWork(_states);
+        var calls = LonePartCalls.Create();
+        var head = new HeadTools(EyeRanges, camera, work, calls, DefaultSettings.AimDeadline);
+        var tools = new CameraTools(camera, _store, GateCamera, work, calls, DefaultSettings.CaptureDeadline,
+            turns: true);
+        return InMemoryMcp.StartAsync([.. head.ServerTools, .. tools.ServerTools],
+            [new FrameResource(_store, GateCamera)], filters: filters);
     }
 
     /// <summary>Asks for a picture, as the brain will; a call that never answers fails the test.</summary>

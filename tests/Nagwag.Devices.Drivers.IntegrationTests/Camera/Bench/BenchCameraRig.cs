@@ -1,11 +1,19 @@
 using LouisAgent.Choices;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Qualification;
 using Nagwag.Devices.Contract.Stopping;
 using Nagwag.Devices.Contract.Testing.Camera.Rigs;
+using Nagwag.Devices.Drivers.Board.Heat;
+using Nagwag.Devices.Drivers.Board.Heat.Hardware;
+using Nagwag.Devices.Drivers.Board.Heat.Hardware.Sysfs;
 using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
+using Nagwag.Devices.Drivers.Camera.Heat;
+using Nagwag.Devices.Drivers.Camera.Heat.Hardware;
+using Nagwag.Devices.Drivers.Camera.Heat.Hardware.Power;
+using Nagwag.Devices.Drivers.Camera.Heat.Watch;
 using Nagwag.Devices.Drivers.Camera.Notes;
 using Nagwag.Devices.Drivers.IntegrationTests.Bench;
 using Nagwag.Devices.Drivers.IntegrationTests.Bench.Bounds;
@@ -87,6 +95,9 @@ public class BenchCameraRig : IBenchRig, ICameraRig
     /// <inheritdoc />
     public TimeProvider Clock { get; }
 
+    /// <summary>The camera has no motors, so it answers for its module alone.</summary>
+    public IReadOnlyList<DevicePart> Parts => ICamera.FixedParts;
+
     /// <summary>The driver judges no scene yet, so it can't tell, whatever stands in front of the camera.</summary>
     public SceneLight JudgedScene => SceneLight.Unknown;
 
@@ -125,9 +136,21 @@ public class BenchCameraRig : IBenchRig, ICameraRig
         GC.SuppressFinalize(this);
     }
 
-    /// <summary>The driver as the device service makes it, but its notes go in the case's own output.</summary>
+    /// <summary>
+    /// The driver as the device service makes it, its heat watched by what the board itself says of the Pi's chip and
+    /// the camera's power, but its notes go in the case's own output.
+    /// </summary>
     internal static DriverRoles WireUp(ICameraHardware hardware, TimeProvider time) =>
-        DriverRoles.Of(new CameraDriver(hardware, new OutputJournal(TestContext.Out, time), time));
+        WireUp(hardware, time, new SysfsPiThermometer(), new SysfsCameraPower());
+
+    /// <summary>The same driver, its heat watched by these two.</summary>
+    internal static DriverRoles WireUp(
+        ICameraHardware hardware, TimeProvider time, IPiThermometer thermometer, ICameraPower power)
+    {
+        var pi = new PiTemperatureReader(thermometer, time);
+        var watch = new HeatWatch(new CameraHeat(HeatLimits.Highest, time), pi, power, time);
+        return DriverRoles.Of(new CameraDriver(hardware, watch, new OutputJournal(TestContext.Out, time), time));
+    }
 
     /// <summary>One driver in each of the three roles a rig has for it. The rig stops it.</summary>
     internal sealed record DriverRoles(ICamera Camera, IQualifies Start, IStops End)

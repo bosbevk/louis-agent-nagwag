@@ -1,6 +1,6 @@
 # 0016. Camera captures are returned by reference, not inline
 
-**Status:** Accepted · **Date:** 2026-12-06 · **Recorded:** 2026-12-06 (Louis, closing N2.2.1: "This is no longer just an implementation detail. It establishes how Nagwag's camera, Brain and MCP resource reader exchange image data. Both N2.4 and N2.5 depend on it.") · **Amended:** 2026-12-20
+**Status:** Accepted · **Date:** 2026-12-06 · **Recorded:** 2026-12-06 (Louis, closing N2.2.1: "This is no longer just an implementation detail. It establishes how Nagwag's camera, Brain and MCP resource reader exchange image data. Both N2.4 and N2.5 depend on it.") · **Amended:** 2026-12-20, 2026-12-24
 
 ![0016 at a glance: a capture tool answers a nagwag:// reference, the picture is read through resources/read, the address grants nothing, and pictures are held in bounded memory](diagrams/0016-camera-captures-are-returned-by-reference.svg)
 
@@ -21,6 +21,7 @@ Louis, 6 December 2026, on why the brain gains from it: the brain "can decide wh
 - **Authentication and authorisation apply to `resources/read` exactly as they apply to tool calls.** The token check of [record 0007](0007-a-tool-call-carries-a-short-lived-token.md) guards a read too.
 - **N2.5 defines the longer-term policy** for keeping pictures and for reading them into records.
 - **A live view is never kept, linked or logged, and it passes the same state gate** (Louis: "take all recommendations", 20 December 2026).
+- **A question on the bench may send one picture to Claude** (Louis, 24 December 2026: "yes and yes", then "yes go" for this wording). On the bench, when Louis asks what the camera sees, that one new picture is given to Claude in a call of its own, which has no tools, and the chat's own AI gets only its answer. This works only while a setting is on that Louis alone turns on. It is off by default, and off while missing or unreadable, no tool of ours can change it, and the program says at its start when it is on.
 
 ## What it costs
 
@@ -32,6 +33,7 @@ A caller that does want the picture makes a second request, and reading it still
 - [Record 0017](0017-the-camera-keeps-its-own-operating-state.md), the camera's operating state, where the state gate a live view passes lives
 - [The device service](../projects/Nagwag.Devices.Service.md), how the capture, the frame store and the frame resource work today
 - [N2.2.1's write-up](../learning/N2.2.1-the-cameras-night-tools.md), where it was first built
+- [N1.9.2's write-up](../learning/N1.9.2-what-do-you-see.md), the bench question that sends one picture to Claude
 - MCP, [Tools](https://modelcontextprotocol.io/specification/2025-11-25/server/tools), a tool result's `resource_link`, and [Resources](https://modelcontextprotocol.io/specification/2025-11-25/server/resources), `resources/read`
 
 ---

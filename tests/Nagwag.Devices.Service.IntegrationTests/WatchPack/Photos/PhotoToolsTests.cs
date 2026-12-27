@@ -100,7 +100,12 @@ public class PhotoToolsTests
         });
     }
 
-    /// <summary>Any other failure is told in our own words alone, and the screen is never given anything.</summary>
+    /// <summary>
+    /// Any other failure is told in our own words alone, and the screen is never given anything. Only a photo that was
+    /// cut off was asked for twice, and both of those were.
+    /// </summary>
+    [TestCase(PhotoFailure.CutOff,
+        "No photo was opened. It was cut off, because the Eye's state changed while it was taken.")]
     [TestCase(PhotoFailure.EyeLost,
         "No photo was opened. The Eye broke off or couldn't be reached. Whether it took a picture isn't known.")]
     [TestCase(PhotoFailure.Gone,
@@ -122,7 +127,8 @@ public class PhotoToolsTests
         {
             Assert.That(read, Is.EqualTo(expected));
             Assert.That(screen.Shown, Is.Empty);
-            Assert.That(eye.CountOf(RequestMethods.ToolsCall), Is.EqualTo(1), "it isn't tried again");
+            Assert.That(eye.CountOf(RequestMethods.ToolsCall), Is.EqualTo(why == PhotoFailure.CutOff ? 2 : 1),
+                "how often it was asked for");
         });
     }
 
@@ -155,6 +161,7 @@ public class PhotoToolsTests
         };
         var eye = await StagedEye.StartAsync(picture);
         eye.HasLetGo = why == PhotoFailure.Gone;
+        if (why == PhotoFailure.CutOff) eye.CutOffEveryPicture();
         if (why == PhotoFailure.EyeLost) eye.Stage(RequestMethods.ToolsCall, BreakOffAsync);
         if (why == PhotoFailure.TimedOut) eye.Stage(RequestMethods.ToolsCall, StagedEye.NeverAnswerAsync);
         return eye;
@@ -207,5 +214,8 @@ public class PhotoToolsTests
             Shown.Add(photo);
             return Task.FromResult(Failure);
         }
+
+        /// <inheritdoc />
+        public void ShowPeopleUnknown() => throw new InvalidOperationException("This tool has no photo read.");
     }
 }

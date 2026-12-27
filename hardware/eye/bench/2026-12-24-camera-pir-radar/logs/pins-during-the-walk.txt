@@ -1,0 +1,57 @@
+start 14:06:24
+14:06:24.1 pir/radar lolo
+14:06:27.8 pir/radar hilo
+14:06:28.3 pir/radar hihi
+14:06:28.8 pir/radar lohi
+14:06:31.1 pir/radar hihi
+14:06:32.5 pir/radar lohi
+14:06:36.7 pir/radar hihi
+14:06:37.6 pir/radar lohi
+14:06:43.7 pir/radar lolo
+14:06:48.8 pir/radar lohi
+14:06:49.3 pir/radar hihi
+14:06:50.2 pir/radar lohi
+14:06:52.6 pir/radar hihi
+14:06:53.0 pir/radar lohi
+14:06:56.3 pir/radar hihi
+14:06:57.3 pir/radar lohi
+14:06:59.6 pir/radar hihi
+14:07:01.5 pir/radar lohi
+14:07:04.3 pir/radar hihi
+14:07:05.7 pir/radar lohi
+14:07:08.5 pir/radar hihi
+14:07:09.0 pir/radar lohi
+14:07:11.7 pir/radar hihi
+14:07:12.2 pir/radar lohi
+14:07:15.9 pir/radar hihi
+14:07:16.9 pir/radar lohi
+14:07:23.9 pir/radar lolo
+14:07:27.6 pir/radar lohi
+14:07:40.6 pir/radar lolo
+14:07:42.9 pir/radar lohi
+14:07:52.2 pir/radar lolo
+14:07:55.0 pir/radar lohi
+14:08:00.6 pir/radar lolo
+14:08:03.9 pir/radar lohi
+14:08:14.1 pir/radar lolo
+14:08:15.1 pir/radar lohi
+14:08:24.4 pir/radar lolo
+14:08:32.8 pir/radar lohi
+14:08:40.3 pir/radar lolo
+14:08:41.7 pir/radar lohi
+14:08:47.8 pir/radar lolo
+14:08:51.5 pir/radar lohi
+14:09:03.6 pir/radar lolo
+14:09:12.0 pir/radar lohi
+14:09:30.6 pir/radar lolo
+14:09:33.0 pir/radar lohi
+14:09:38.6 pir/radar lolo
+14:09:39.5 pir/radar lohi
+14:09:49.7 pir/radar lolo
+14:09:54.4 pir/radar lohi
+14:09:59.5 pir/radar lolo
+14:10:01.4 pir/radar lohi
+
+throttled=0x0
+
+[exited with code 0]

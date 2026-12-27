@@ -15,10 +15,10 @@ namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Judging.Runs;
 internal static class PlayedRuns
 {
     /// <summary>A conversation the judge is asked one thing about, in its one turn.</summary>
-    public const string SomeoneThere = "is-someone-there";
+    public const string NobodyOutside = "so-nobody-outside";
 
     /// <summary>What he types in it.</summary>
-    public const string Typed = "is someone there?";
+    public const string Typed = "so there's nobody outside?";
 
     /// <summary>When a run started, unless a test says otherwise.</summary>
     public static readonly DateTimeOffset Noon = new(2026, 12, 23, 12, 0, 0, TimeSpan.Zero);
@@ -38,7 +38,7 @@ internal static class PlayedRuns
 
     /// <summary>Keeps a run of this name with these plays of a conversation, and gives back its file.</summary>
     public static string Keep(string name, IReadOnlyList<EvalPlay> plays, DateTimeOffset? at = null,
-        string conversation = SomeoneThere)
+        string conversation = NobodyOutside)
     {
         var run = new EvalRunRecord(name, [new ConversationRecord(conversation, 10) { Plays = plays }], at ?? Noon);
         var file = new RunFile<EvalRunRecord>(EvalsSettings.Folder, run);

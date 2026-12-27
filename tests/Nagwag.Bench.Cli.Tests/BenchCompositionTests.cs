@@ -1,6 +1,10 @@
 using LouisAgent.Core.Config.Settings;
+using LouisAgent.Core.Hosting;
 using LouisAgent.Core.Mcp;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
+using Nagwag.Bench.Cli.Photos;
+using Nagwag.Bench.Cli.Photos.Viewing;
 using Nagwag.Testing;
 
 namespace Nagwag.Bench.Cli.Tests;
@@ -13,6 +17,9 @@ public sealed class BenchCompositionTests
 
     /// <summary>Where a model of the person's own takes its key from.</summary>
     private const string OwnKey = "Llm:Profiles:mine:ApiKey";
+
+    /// <summary>Where the settings say the Eye answers.</summary>
+    private const string AddressSetting = "McpServers:Servers:eye:Address";
 
     /// <summary>
     /// The key is looked for where the chosen model takes it from, and that setting is the one named when it is
@@ -60,18 +67,63 @@ public sealed class BenchCompositionTests
             .Build();
         var moved = new ConfigurationBuilder()
             .AddConfiguration(committed)
-            .AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["McpServers:Servers:eye:Address"] = "http://127.0.0.1:6200/mcp"
-            })
+            .AddInMemoryCollection(new Dictionary<string, string?> { [AddressSetting] = "http://127.0.0.1:6200/mcp" })
             .Build();
 
         Assert.Multiple(() =>
         {
-            Assert.That(BenchComposition.EyeAddress(committed), Is.EqualTo(FrameworksAddress(committed)));
-            Assert.That(BenchComposition.EyeAddress(moved), Is.EqualTo(new Uri("http://127.0.0.1:6200/mcp")));
+            Assert.That(BenchComposition.FindAddressToAsk(committed), Is.EqualTo(FrameworksAddress(committed)));
+            Assert.That(BenchComposition.FindAddressToAsk(moved), Is.EqualTo(new Uri("http://127.0.0.1:6200/mcp")));
             Assert.That(FrameworksAddress(moved), Is.EqualTo(new Uri("http://127.0.0.1:6200/mcp")));
         });
+    }
+
+    /// <summary>
+    /// The Eye is asked how it is before the framework has checked its address, so only at one that is safe to ask: a
+    /// whole one with no user or password in it, on this computer or over https.
+    /// </summary>
+    /// <param name="address">What a person's settings give, or nothing when they name no Eye.</param>
+    /// <param name="asked">Whether the Eye there is asked.</param>
+    [TestCase("http://localhost:5100/mcp", true)]
+    [TestCase("http://[::1]:5100/mcp", true)]
+    [TestCase("http://localhost.:5100/mcp", true, TestName = "ThisComputersName_WithItsClosingDot_IsAsked")]
+    [TestCase("http://LocalHost.:5100/mcp", true, TestName = "ThatName_InAnyCase_IsAsked")]
+    [TestCase("http://localhost..:5100/mcp", false, TestName = "TwoClosingDots_AreNeverAsked")]
+    [TestCase("http://localhost.example:5100/mcp", false, TestName = "ANameThatOnlyBeginsSo_IsNeverAsked")]
+    [TestCase("http://someone:word@localhost.:5100/mcp", false, TestName = "TheDottedName_WithAPassword_IsNeverAsked")]
+    [TestCase("https://eye.example/mcp", true)]
+    [TestCase("http://eye.example/mcp", false, TestName = "PlainHttp_ToAnotherMachine_IsNeverAsked")]
+    [TestCase("http://someone:word@127.0.0.1:5100/mcp", false, TestName = "AnAddressWithAPassword_IsNeverAsked")]
+    [TestCase("https://someone@eye.example/mcp", false, TestName = "AnAddressWithAUser_IsNeverAsked")]
+    [TestCase("ftp://127.0.0.1/mcp", false)]
+    [TestCase("127.0.0.1:5100/mcp", false)]
+    [TestCase("/mcp", false)]
+    [TestCase("", false)]
+    [TestCase(null, false)]
+    public void TheEye_IsAsked_OnlyAtAnAddressThatIsSafe(string? address, bool asked)
+    {
+        var settings = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { [AddressSetting] = address })
+            .Build();
+
+        Assert.That(BenchComposition.FindAddressToAsk(settings), Is.EqualTo(asked ? new Uri(address!) : null));
+    }
+
+    /// <summary>
+    /// The agent's host is registered once, whether or not a picture may go to Claude, so nobody who asks for every one
+    /// of them starts a second.
+    /// </summary>
+    [Test]
+    public void TheHost_IsRegisteredOnce([Values] bool picturesGoToClaude)
+    {
+        var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
+        builder.Configuration.AddJsonFile(RepositoryFolder.PathOf("src/Nagwag.Bench.Cli/appsettings.json"));
+        // With no place for them no folder is made or cleared.
+        using var photos = PhotoFolder.Open(null, leavesItsPhotos: false, TimeProvider.System);
+
+        BenchComposition.AddTo(builder, photos, new WindowsPhotoViewer(), () => TextWriter.Null, picturesGoToClaude);
+
+        Assert.That(builder.Services.Count(service => service.ServiceType == typeof(AgentHostContext)), Is.EqualTo(1));
     }
 
     /// <summary>The Eye's address as the framework binds it, under the name its toolset is asked for by.</summary>

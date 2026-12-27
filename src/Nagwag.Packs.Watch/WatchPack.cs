@@ -1,7 +1,11 @@
 using LouisAgent.Abstractions.Packs;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.FileProviders;
 using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Photos.Describing;
 using Nagwag.Packs.Watch.Photos.Showing;
+using Nagwag.Packs.Watch.Reading;
+using Nagwag.Packs.Watch.Warmth;
 
 namespace Nagwag.Packs.Watch;
 
@@ -18,24 +22,48 @@ public sealed class WatchPack : IAgentPack
     /// <summary>The toolset that takes a photo and shows it to the person.</summary>
     public const string Photos = "photos";
 
+    /// <summary>The toolset that says what the camera sees. Unlike a shown photo, that one goes to a model.</summary>
+    public const string View = "view";
+
+    /// <summary>The toolset that says how warm the Eye is.</summary>
+    public const string Warmth = "warmth";
+
+    /// <summary>The guide that tells an agent its Eye can't turn.</summary>
+    private const string CantTurnGuide = "eye-that-cant-turn";
+
     /// <summary>
-    /// None, and one for the whole process: once the framework has read a process's prompts, it refuses a source it
-    /// hasn't seen.
+    /// The prompts built into this pack, one source for the whole process: once the framework has read a process's
+    /// prompts, it refuses a source it hasn't seen.
     /// </summary>
-    private static readonly IFileProvider NoPrompts = new NullFileProvider();
+    private static readonly IFileProvider SharedPrompts = EmbeddedPrompts.Of(typeof(WatchPack).Assembly);
 
     /// <summary>The tools for this Eye.</summary>
     /// <param name="eye">Where the Eye answers, or none when the settings name no Eye.</param>
     /// <param name="limits">How large a photo may be and how long it may take.</param>
     /// <param name="screen">Where the person sees a photo.</param>
-    public WatchPack(Uri? eye, PhotoLimits limits, IPhotoScreen screen)
+    /// <param name="readingModel">
+    /// Gives the model that reads a photo, asked for once the tools are made; none while no photo may go to a model.
+    /// </param>
+    /// <param name="tryTakeReading">
+    /// Asked right before each picture whether one may be read now, which uses up what it allows. How many that is, and
+    /// for what, is the program's own rule.
+    /// </param>
+    /// <param name="hasNoMotors">Whether the Eye can't turn, which the agent is then told.</param>
+    public WatchPack(Uri? eye, PhotoLimits limits, IPhotoScreen screen, Func<IChatClient>? readingModel,
+        Func<bool> tryTakeReading, bool hasNoMotors)
     {
         var photographer = new EyePhotographer(eye, limits);
         Toolsets =
         [
-            new PackToolset(Photos, "Takes a photo with the Eye and shows it to the person", Skill: null,
-                MissingSettings: _ => [], CreateTools: _ => [new PhotoTools(photographer, screen)],
-                ToolTypes: [typeof(PhotoTools)])
+            new PackToolset(Photos, "Takes a photo with the Eye and shows it to the person",
+                Skill: hasNoMotors ? CantTurnGuide : null, MissingSettings: _ => [],
+                CreateTools: _ => [new PhotoTools(photographer, screen)], ToolTypes: [typeof(PhotoTools)]),
+            new PackToolset(View, "Takes a photo with the Eye, shows it to the person and says what it shows",
+                Skill: null, MissingSettings: _ => [],
+                CreateTools: _ => [new ViewTools(photographer, screen, ReaderWith(readingModel), tryTakeReading)],
+                ToolTypes: [typeof(ViewTools)]),
+            new PackToolset(Warmth, "Says how warm the Eye's own small computer is", Skill: null,
+                MissingSettings: _ => [], CreateTools: _ => [new WarmthTools(eye)], ToolTypes: [typeof(WarmthTools)])
         ];
     }
 
@@ -46,8 +74,19 @@ public sealed class WatchPack : IAgentPack
     public IReadOnlyList<PackToolset> Toolsets { get; }
 
     /// <inheritdoc />
-    public IFileProvider Prompts => NoPrompts;
+    public IFileProvider Prompts => SharedPrompts;
 
     /// <inheritdoc />
     public IReadOnlyList<string> Requires => [];
+
+    /// <summary>What reads a photo with this model, or nothing when there is none.</summary>
+    private static PictureReader? ReaderWith(Func<IChatClient>? model)
+    {
+        if (model is null) return null;
+
+        var reading = model();
+        // Told as the tools are made, or a photo would be taken and shown before anybody heard of it.
+        ArgumentNullException.ThrowIfNull(reading);
+        return new PictureReader(reading, ReadingLimits.Default, TimeProvider.System);
+    }
 }

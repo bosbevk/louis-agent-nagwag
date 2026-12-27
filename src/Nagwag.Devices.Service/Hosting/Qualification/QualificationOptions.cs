@@ -11,5 +11,5 @@ public sealed record QualificationOptions
     public const string DeadlineKey = $"{Section}:{nameof(Deadline)}";
 
     /// <summary>How long one driver's qualification may take before the start walks away from it.</summary>
-    public TimeSpan Deadline { get; init; } = TimeSpan.FromSeconds(10);
+    public TimeSpan Deadline { get; init; } = TimeSpan.FromSeconds(17);
 }

@@ -1,13 +1,16 @@
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.Pictures;
+using Nagwag.Devices.Contract.Camera.Pictures.Settings;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Emulators.Health;
 
 namespace Nagwag.Devices.Emulators.Camera;
 
 /// <summary>
-/// A camera with no hardware behind it: it aims at once within its reach of -35 to 35 on each axis, and takes its
-/// pictures from a folder. A test sets its failures and the scene's light, and can count each scene read.
+/// A camera with no hardware behind it: it aims at once within its reach of -35 to 35 on each axis, unless it is made
+/// without motors, and takes its pictures from a folder. A test sets its failures, the scene's light and what comes of
+/// focus, and sees what each picture was asked for with.
 /// </summary>
 /// <remarks>
 /// Fowler's fake: a working object that takes a shortcut, here an aim kept in memory instead of a motor and a
@@ -21,14 +24,36 @@ public sealed class PretendCamera : ICamera
     /// <summary>The only kind of picture the camera takes.</summary>
     private const string JpegExtension = ".jpg";
 
+    /// <summary>How far the head turns on its motors.</summary>
+    private static readonly AimReach Turning = new(new AngleRange(-35, 35), new AngleRange(-35, 35));
+
+    /// <summary>All a camera without motors can face.</summary>
+    private static readonly AimReach HomeAlone = new(new AngleRange(0, 0), new AngleRange(0, 0));
+
     private readonly Lock _gate = new();
-    private readonly PretendHealth _health = new(DevicePart.CameraModule, DevicePart.HeadPosition);
+    private readonly PretendHealth _health;
     private readonly Lazy<IReadOnlyList<string>> _pictures;
+    private readonly List<PictureRequest> _requests = [];
     private string? _shown;
     private int _sceneReads;
 
-    /// <summary>A camera that faces home and shows the first of its pictures.</summary>
-    public PretendCamera() => _pictures = new Lazy<IReadOnlyList<string>>(ListPictures);
+    /// <summary>A camera with motors, that faces home and shows the first of its pictures.</summary>
+    public PretendCamera() : this(Turning, ICamera.Parts)
+    {
+    }
+
+    /// <summary>A camera with this reach, which answers for these parts.</summary>
+    private PretendCamera(AimReach reach, IReadOnlyList<DevicePart> parts)
+    {
+        Reach = reach;
+        _health = new PretendHealth([.. parts]);
+        _pictures = new Lazy<IReadOnlyList<string>>(ListPictures);
+    }
+
+    /// <summary>
+    /// A camera without motors: it takes its pictures as any other, answers for its module alone and refuses every aim.
+    /// </summary>
+    public static PretendCamera WithoutMotors() => new(HomeAlone, ICamera.FixedParts);
 
     /// <summary>The folder it takes its pictures from: its own night pictures beside the program, unless set.</summary>
     public string PicturesFolder { get; init; } = Path.Combine(AppContext.BaseDirectory, "Camera", "Pictures");
@@ -40,7 +65,26 @@ public sealed class PretendCamera : ICamera
     public AimAngles Aim { get; private set; } = AimAngles.Home;
 
     /// <inheritdoc />
-    public AimReach Reach { get; } = new(new AngleRange(-35, 35), new AngleRange(-35, 35));
+    public AimReach Reach { get; }
+
+    /// <summary>The Eye's own limits, as the real camera's driver keeps them.</summary>
+    public PictureLimits Limits => PictureLimits.Provisional;
+
+    /// <summary>No: it has no module to keep open.</summary>
+    public bool MayKeepItsModuleOpen => false;
+
+    /// <summary>The lens, which a test tells what comes of each picture's focus.</summary>
+    public PretendLens Lens { get; } = new();
+
+    /// <summary>What each picture it began was asked for with, in order; one it refused isn't kept.</summary>
+    public IReadOnlyList<PictureRequest> Requests
+    {
+        get
+        {
+            lock (_gate)
+                return [.. _requests];
+        }
+    }
 
     /// <summary>
     /// Shows this picture from the folder at the next capture. Only the exact name of one of its pictures is taken.
@@ -55,7 +99,7 @@ public sealed class PretendCamera : ICamera
             _shown = fileName;
     }
 
-    /// <summary>Makes the camera module or the head's position answer this health from now on.</summary>
+    /// <summary>Makes one of the parts this camera answers for answer this health from now on.</summary>
     public void Answer(PartHealth health) => _health.Answer(health);
 
     /// <inheritdoc />
@@ -68,6 +112,10 @@ public sealed class PretendCamera : ICamera
         // A caller that has already given up gets no aim: the camera stays where it is.
         if (cancellationToken.IsCancellationRequested)
             return Task.FromCanceled(cancellationToken);
+
+        // Without motors there is no head to turn or to fail, so even home is refused, and no part is called at fault.
+        if (Reach.IsFixed)
+            return Task.FromException(new NotSupportedException());
 
         // A head a test failed can't move: every aim fails as a real driver's does, naming the head and why, a lost
         // position too, before its reach is asked, and the health a test set goes on being answered.
@@ -84,16 +132,21 @@ public sealed class PretendCamera : ICamera
     }
 
     /// <inheritdoc />
-    public async Task<CameraFrame> CaptureAsync(CancellationToken cancellationToken)
+    public async Task<CameraFrame> CaptureAsync(PictureRequest request, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
         // A module a test failed takes no picture: the capture fails as a real driver's does, naming the module.
-        if (_health.FaultOf(DevicePart.CameraModule) is { } moduleFault)
+        if (ModuleFault() is { } moduleFault)
             throw moduleFault;
 
+        // Past its limits the camera refuses on its own, whatever was checked before it was asked.
+        if (!Limits.Allows(request))
+            throw new ArgumentOutOfRangeException(nameof(request), request, null);
+
+        Keep(request);
         var jpeg = await File.ReadAllBytesAsync(Path.Combine(PicturesFolder, Shown()), cancellationToken);
-        return new CameraFrame(jpeg, Clock.GetUtcNow());
+        return new CameraFrame(jpeg, Clock.GetUtcNow(), Lens.Read(request.Focus));
     }
 
     /// <summary>How lit the scene is, as the camera answers it: what a test sets, unknown until then.</summary>
@@ -110,11 +163,27 @@ public sealed class PretendCamera : ICamera
             return Task.FromCanceled<SceneLight>(cancellationToken);
 
         // A module a test failed gives no frame to judge: the read fails as a capture does, naming the module.
-        if (_health.FaultOf(DevicePart.CameraModule) is { } moduleFault)
+        if (ModuleFault() is { } moduleFault)
             return Task.FromException<SceneLight>(moduleFault);
 
         Interlocked.Increment(ref _sceneReads);
         return Task.FromResult(Scene);
+    }
+
+    /// <summary>
+    /// The fault that keeps the module from giving a picture, or none while it is ok or only degraded, since a slowed
+    /// camera still works.
+    /// </summary>
+    private PartFailedException? ModuleFault() =>
+        _health.Of(DevicePart.CameraModule).Condition == PartCondition.Degraded
+            ? null
+            : _health.FaultOf(DevicePart.CameraModule);
+
+    /// <summary>Keeps what a picture was asked for with.</summary>
+    private void Keep(PictureRequest request)
+    {
+        lock (_gate)
+            _requests.Add(request);
     }
 
     /// <summary>

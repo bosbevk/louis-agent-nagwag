@@ -371,7 +371,7 @@ public class SweepTests
         {
             Assert.That(taken, Is.False);
             Assert.That(joined, Is.Null);
-            Assert.That(refusal, Is.EqualTo(MessageText.Format(CameraToolMessage.CameraAiming, aiming)));
+            Assert.That(refusal?.Words, Is.EqualTo(MessageText.Format(CameraToolMessage.CameraAiming, aiming)));
         });
     }
 

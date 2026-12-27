@@ -1,9 +1,17 @@
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.Pictures;
+using Nagwag.Devices.Contract.Camera.Pictures.Reported;
+using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Testing.Camera.Rigs;
+using Nagwag.Devices.Drivers.Board.Heat;
 using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware;
+using Nagwag.Devices.Drivers.Camera.Heat;
+using Nagwag.Devices.Drivers.Camera.Heat.Watch;
 using Nagwag.Devices.Drivers.Camera.Notes;
+using Nagwag.Devices.Emulators.Board;
 using Nagwag.Devices.Emulators.Camera;
+using Nagwag.Devices.Emulators.Camera.Heat;
 
 namespace Nagwag.Devices.Emulators.Tests.Camera.Rigs;
 
@@ -12,7 +20,7 @@ namespace Nagwag.Devices.Emulators.Tests.Camera.Rigs;
 /// that never moves. It judges no scene, so a scene read must answer that it can't tell, and its module fails as a
 /// port that stopped answering.
 /// </summary>
-public sealed class CameraDriverRig : ICameraFaultRig
+public sealed class CameraDriverRig : ICameraFaultRig, ICameraFocusRig
 {
     /// <summary>When every picture is taken, on the rig's clock.</summary>
     private static readonly DateTimeOffset Taken = new(2026, 12, 22, 21, 0, 0, TimeSpan.Zero);
@@ -24,9 +32,12 @@ public sealed class CameraDriverRig : ICameraFaultRig
     public CameraDriverRig()
     {
         Clock = new FixedClock(Taken);
-        _driver = new CameraDriver(_hardware, new UnreadJournal(), Clock);
+        var pi = new PiTemperatureReader(new PretendPiThermometer(), Clock);
+        var watch = new HeatWatch(new CameraHeat(HeatLimits.Highest, Clock), pi, new PretendCameraPower(), Clock);
+        _driver = new CameraDriver(_hardware, watch, new UnreadJournal(), Clock);
 
-        // The pretend hardware answers at once, so the qualification has already ended when it returns.
+        // It waits for the watch's first round, which goes round on another thread and is over in a moment, since
+        // everything pretend answers at once.
         _driver.QualifyAsync(CancellationToken.None).GetAwaiter().GetResult();
     }
 
@@ -36,11 +47,24 @@ public sealed class CameraDriverRig : ICameraFaultRig
     /// <inheritdoc />
     public TimeProvider Clock { get; }
 
+    /// <summary>The driver has no motors, so it answers for its module alone.</summary>
+    public IReadOnlyList<DevicePart> Parts => ICamera.FixedParts;
+
     /// <summary>No scene is judged for this camera yet, so it can't tell.</summary>
     public SceneLight JudgedScene => SceneLight.Unknown;
 
     /// <summary>The module's port stops answering in time.</summary>
     public void FailModule() => _hardware.Fail(CameraCause.TimedOut);
+
+    /// <summary>What the port heard, the qualification's still first.</summary>
+    public IReadOnlyList<PictureRequest> Asked => _hardware.Requests;
+
+    /// <inheritdoc />
+    public void EndSearches(FocusResult result, double? lensDioptres) =>
+        _hardware.Lens.EndSearches(result, lensDioptres);
+
+    /// <inheritdoc />
+    public void SetFocusScore(int? score) => _hardware.Lens.SetFocusScore(score);
 
     /// <summary>Stops the driver, so no still is left running.</summary>
     public ValueTask DisposeAsync() => new(_driver.StopAsync(CancellationToken.None));

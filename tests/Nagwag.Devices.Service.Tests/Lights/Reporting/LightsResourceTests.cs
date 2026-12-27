@@ -9,6 +9,7 @@ using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Lights;
+using Nagwag.Devices.Contract.Measuring;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Emulators.Events;
 using Nagwag.Devices.Emulators.Lights;

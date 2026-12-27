@@ -1,12 +1,13 @@
 using System.ComponentModel;
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Devices.Service.Messages.Camera.Holes.Notes;
+using Nagwag.Devices.Service.Messages.Camera.Holes.Programs;
 
 namespace Nagwag.Devices.Service.Messages.Camera;
 
 /// <summary>
-/// What the device logs about the camera's driver: a line for each thing it finds, a failed still told by its cause,
-/// alone or with what came with the failure.
+/// What the device logs about the camera's driver: a line for each thing it finds, a failed still and a lost camera
+/// told by the cause, alone or with what came with the failure.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0009-message-text-as-enum-templates.md">the framework's ADR 0009: message text as enum templates</seealso>
 public enum CameraMessage
@@ -29,10 +30,16 @@ public enum CameraMessage
     [Description("A still failed: it passed the most a still may weigh, so it was stopped.")]
     StillOversized,
 
+    [Description("""
+        A still failed: the camera gave a picture whose own time is missing or can't be right, so nobody can say
+        when it was taken.
+        """)]
+    StillTimeInvalid,
+
     [Description("A still failed: it ran past its time, so it was stopped.")]
     StillTimedOut,
 
-    [Description("A still failed: something went wrong while it was read, so the program that takes it was stopped.")]
+    [Description("A still failed: something went wrong while it was read. The program that takes it is gone.")]
     StillReadFailed,
 
     [Description("""
@@ -45,10 +52,16 @@ public enum CameraMessage
     ModuleProvedAgain,
 
     [Description("""
-        The camera's head has no motor, so it stays at home and refuses every move. The ranges under Camera:Pan and
-        Camera:Tilt aren't used.
+        The camera was stopped, too hot or with nobody able to tell how warm it was. It has rested, so it took one
+        picture by itself to read that. Nobody gets that picture.
         """)]
-    HeadHasNoMotor,
+    CoolingPhotoTaken,
+
+    [Description("""
+        A look at the camera's power, one of those that watch its heat every 10 seconds, broke, so nobody knows what
+        it found. The next one comes all the same. This is said once, until a look has ended well.
+        """)]
+    RoundBroke,
 
     [Description("""
         The camera's stop ended with the program that takes a still not seen gone, so it may still hold the camera.
@@ -67,6 +80,35 @@ public enum CameraMessage
         """)]
     [Holes(typeof(SensorTimeOutsideCallHoles))]
     SensorTimeOutsideCall,
+
+    [Description("""
+        The open camera is lost: {Cause}. Every picture is refused until the camera has proved itself again.
+        """)]
+    [Holes(typeof(CameraLostHoles))]
+    CameraLost,
+
+    [Description("""
+        The camera stays switched on, though its program is gone. Every picture is refused until it is seen off and
+        a trial picture has come back.
+        """)]
+    CameraStaysOn,
+
+    [Description("""
+        A camera program is still there: {Program}, number {Pid}, its memory {FirstBytes}, then {SecondBytes}. No
+        picture is taken while it is there.
+        """)]
+    [Holes(typeof(ProgramHoldsCameraHoles))]
+    ProgramHoldsCamera,
+
+    [Description("""
+        The camera can't be closed: {Program}, number {Pid}, holds no memory in two looks and can't end. No picture is
+        taken. Restart the whole Pi, not only the service.
+        """)]
+    [Holes(typeof(ProgramWontEndHoles))]
+    ProgramWontEnd,
+
+    [Description("unknown")]
+    MemoryUnknown,
 
     [Description("{Line} The failure: {Error}")]
     [Holes(typeof(NoteFailedHoles))]

@@ -48,12 +48,19 @@ internal sealed class InMemoryDeviceHost : IAsyncDisposable
         StartAsync(parts => CompleteCamera.Give(parts, camera), args);
 
     /// <summary>
-    /// Builds the service with the parts this gives it and these arguments, serves it in memory, and connects.
+    /// Builds a service that turns, with the parts this gives it and these arguments, serves it in memory, and
+    /// connects.
     /// </summary>
+    public static Task<InMemoryDeviceHost> StartAsync(
+        Func<DeviceHostBuilder, DeviceHostBuilder> giveParts, params string[] args) =>
+        StartAsync(DeviceProfile.Camera, giveParts, args);
+
+    /// <summary>The same for a device of this kind, such as one without motors.</summary>
     public static async Task<InMemoryDeviceHost> StartAsync(
-        Func<DeviceHostBuilder, DeviceHostBuilder> giveParts, params string[] args)
+        DeviceProfile profile, Func<DeviceHostBuilder, DeviceHostBuilder> giveParts, params string[] args)
     {
-        var service = giveParts(DeviceHostBuilder.Create(DeviceProfile.Camera, CompleteCamera.Arguments(args)))
+        var given = giveParts(DeviceHostBuilder.Create(profile, CompleteCamera.Arguments(args)));
+        var service = CompleteCamera.BesideAPretendPi(given)
             .WithWebHost(web => web.UseTestServer())
             .Build();
         var server = TellAddresses(service, LoopbackAddresses);

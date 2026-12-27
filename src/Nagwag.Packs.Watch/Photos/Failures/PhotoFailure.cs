@@ -7,6 +7,9 @@ public enum PhotoFailure
     /// <summary>The Eye's picture tool said no, or failed, in its own words.</summary>
     Refused,
 
+    /// <summary>The Eye's state changed while the picture was taken, and that cut it off.</summary>
+    CutOff,
+
     /// <summary>The Eye took the picture and no longer had it when it was fetched.</summary>
     Gone,
 

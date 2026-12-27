@@ -1,5 +1,7 @@
 using LouisAgent.Abstractions.Messages;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
 using Nagwag.Devices.Emulators.Camera;
@@ -31,6 +33,27 @@ public sealed class CameraStillOptionsValidatorTests
         yield return Outside(nameof(CameraStillOptions.Settle),
             new CameraStillOptions { Settle = TimeSpan.FromSeconds(4) });
         yield return Outside(nameof(CameraStillOptions.LensDioptres), new CameraStillOptions { LensDioptres = 11 });
+        yield return Outside(nameof(CameraStillOptions.FocusSettle),
+            new CameraStillOptions { FocusSettle = TimeSpan.FromSeconds(4) });
+        yield return Outside(nameof(CameraStillOptions.FocusTimeout),
+            new CameraStillOptions { FocusTimeout = TimeSpan.FromSeconds(4) });
+    }
+
+    /// <summary>
+    /// A time for the search left as <c>null</c> in a settings file is read as none, which finds nothing, so it is
+    /// refused naming its key.
+    /// </summary>
+    [Test]
+    public void ANullFocusSettle_IsRefused_NamingItsKey()
+    {
+        using var file = new MemoryStream("""{ "CameraStill": { "FocusSettle": null } }"""u8.ToArray());
+        var configuration = new ConfigurationBuilder().AddJsonStream(file).Build();
+        var services = new ServiceCollection();
+        services.AddSingleton<IConfiguration>(configuration);
+        CameraStillOptions.AddTo(services);
+        var options = services.BuildServiceProvider().GetRequiredService<IOptions<CameraStillOptions>>().Value;
+
+        Assert.That(Validate(options).Failures, Is.EqualTo(new[] { RefusalOf("CameraStill:FocusSettle") }));
     }
 
     /// <summary>A setting outside the camera's limits is refused, naming its key.</summary>
@@ -66,7 +89,13 @@ public sealed class CameraStillOptionsValidatorTests
     /// A still's setting stops the start when it is outside the limits or misspelt, naming it.
     /// </summary>
     [TestCase("--CameraStill:Width=4609", "CameraStill:Width")]
-    [TestCase("--CameraStill:Widht=1536", "Widht")]
+    [TestCase("--CameraStill:Widht=1536", "CameraStill:Widht")]
+    [TestCase("--CameraStill:Mounting=Sideways", "CameraStill:Mounting")]
+    [TestCase("--CameraStill:Mounting=0", "CameraStill:Mounting")]
+    [TestCase("--CameraStill:Mounting=1", "CameraStill:Mounting")]
+    [TestCase("--CameraStill:Mounting=7", "CameraStill:Mounting")]
+    [TestCase("--CameraStill:Mounting=", "CameraStill:Mounting")]
+    [TestCase("--CameraStill:Mounting=  ", "CameraStill:Mounting")]
     public async Task ABadStillSetting_StopsTheStart_NamingIt(string argument, string named) =>
         Assert.That(await RefusalOfAStartAsync(argument), Does.Contain(named));
 
@@ -76,7 +105,7 @@ public sealed class CameraStillOptionsValidatorTests
     /// </summary>
     [Test]
     public async Task AStillSettingUnderCamera_StopsTheStart_NamingTheKey() =>
-        Assert.That(await RefusalOfAStartAsync("--Camera:Still:Width=1"), Does.Contain("'Still'"));
+        Assert.That(await RefusalOfAStartAsync("--Camera:Still:Width=1"), Does.Contain("Camera:Still"));
 
     /// <summary>Beside the refusals: a still's setting inside the limits starts the service.</summary>
     [Test]

@@ -11,8 +11,8 @@ public sealed record OrderlyStopOptions
     public const string DeadlineKey = $"{Section}:{nameof(Deadline)}";
 
     /// <summary>
-    /// How long the lights' stop, the drivers' stops and the abandoned attempts are waited for, together, and no
-    /// longer.
+    /// How long the whole stop may take and no longer: the lights held dark, then every part's own stop side by side,
+    /// then the abandoned attempts.
     /// </summary>
-    public TimeSpan Deadline { get; init; } = TimeSpan.FromSeconds(10);
+    public TimeSpan Deadline { get; init; } = TimeSpan.FromSeconds(12);
 }

@@ -23,6 +23,7 @@ using Nagwag.Devices.Service.Messages.Camera;
 using Nagwag.Devices.Service.Messages.Camera.Holes;
 using Nagwag.Devices.Service.Messages.ControllerSettings;
 using Nagwag.Devices.Service.Messages.ControllerSettings.Holes;
+using Nagwag.Devices.Service.Messages.ControllerSettings.Holes.Sampling;
 using Nagwag.Devices.Service.Messages.HealthSettings;
 using Nagwag.Devices.Service.Messages.HealthSettings.Holes;
 using Nagwag.Devices.Service.Messages.Settings;
@@ -231,12 +232,12 @@ public class DeviceHostBuilderTests
     /// <summary>
     /// A key under Camera: that no setting has stops the start, an old key that once set the range, a misspelt one on
     /// an axis, and one under a range the settings only work out, alike, so a narrowed range can't silently widen back
-    /// to the camera's reach. The refusal is .NET's own, naming the key.
+    /// to the camera's reach. The refusal names the key as far as the first name no setting has.
     /// </summary>
-    [TestCase("--Camera:MinDegrees=-20", "'MinDegrees'")]
-    [TestCase("--Camera:Tilt:Bogus=1", "'Bogus'")]
-    [TestCase("--Camera:Ranges:Tilt:MinDegrees=-5", "'Ranges'")]
-    [TestCase("--Camera:Pan:Range:MaxDegrees=10", "'Range'")]
+    [TestCase("--Camera:MinDegrees=-20", "Camera:MinDegrees")]
+    [TestCase("--Camera:Tilt:Bogus=1", "Camera:Tilt:Bogus")]
+    [TestCase("--Camera:Ranges:Tilt:MinDegrees=-5", "Camera:Ranges")]
+    [TestCase("--Camera:Pan:Range:MaxDegrees=10", "Camera:Pan:Range")]
     public void AKeyUnderCameraThatNoSettingHas_StopsTheStart(string argument, string named)
     {
         var refusal = Assert.ThrowsAsync<InvalidOperationException>(async () =>
@@ -458,6 +459,21 @@ public class DeviceHostBuilderTests
         var refusal = MessageText.Format(ControllerSettingsMessage.InteractionPastRadarReach, past);
 
         var failures = await RefusalsAsync(["--Controller:InteractionDistanceMetres=6"], new PretendCamera());
+
+        Assert.That(failures, Is.EqualTo(new[] { refusal }));
+    }
+
+    /// <summary>
+    /// A sample period too slow for the motion sensor's hold stops the start, under the pretend sensor too, and the
+    /// refusal names the period and the hold.
+    /// </summary>
+    [Test]
+    public async Task ASamplePeriodPastTheMotionSensorsHold_IsRefused()
+    {
+        var pastTheHold = new SamplePeriodPastTheHoldHoles(TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(2));
+        var refusal = MessageText.Format(ControllerSettingsMessage.SamplePeriodPastTheHold, pastTheHold);
+
+        var failures = await RefusalsAsync(["--Controller:PresenceSamplePeriod=00:00:01"], new PretendCamera());
 
         Assert.That(failures, Is.EqualTo(new[] { refusal }));
     }

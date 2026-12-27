@@ -11,9 +11,10 @@ public sealed record FrameTakenHoles(string TakenAtUtc, int PanDegrees, int Tilt
     private const string Iso8601Utc = "yyyy-MM-dd'T'HH:mm:ss'Z'";
 
     /// <summary>The holes of this picture, taken facing this aim.</summary>
-    public static FrameTakenHoles Of(CameraFrame frame, AimAngles aim)
-    {
-        var takenAtUtc = frame.TakenAtUtc.UtcDateTime.ToString(Iso8601Utc, CultureInfo.InvariantCulture);
-        return new FrameTakenHoles(takenAtUtc, aim.PanDegrees, aim.TiltDegrees);
-    }
+    public static FrameTakenHoles Of(CameraFrame frame, AimAngles aim) =>
+        new(WriteTime(frame), aim.PanDegrees, aim.TiltDegrees);
+
+    /// <summary>When this picture was taken, as every answer about a picture writes it.</summary>
+    internal static string WriteTime(CameraFrame frame) =>
+        frame.TakenAtUtc.UtcDateTime.ToString(Iso8601Utc, CultureInfo.InvariantCulture);
 }

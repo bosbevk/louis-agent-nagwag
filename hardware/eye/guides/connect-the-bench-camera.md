@@ -41,7 +41,8 @@ supply. You can take a first picture before printing the case.
    can't fall or touch metal. Don't touch the camera or its ribbon while it has power. Plug the micro-USB lead into PWR
    IN and switch on the Pi supply. Pull the plug at once if anything smells or is too hot to keep a finger on. The Pi's
    own square chip getting warm is normal.
-5. **Check the picture.** In a terminal on the Pi, run `rpicam-hello --list-cameras`. The list must show `imx708`. If
+5. **Check the picture.** If the Eye's service is running, stop it first. Only one program can use the camera at a time.
+   In a terminal on the Pi, run `rpicam-hello --list-cameras`. The list must show `imx708`. If
    the name also has `wide` or `noir` in it, it is the wrong camera, so stop. Then run `rpicam-still -n -o test.jpg` and
    open `test.jpg`. If no camera appears, shut down the Pi, wait for shutdown to finish and unplug it before checking
    both ribbon ends. Do the same before removing the camera. Open the strips before pulling the ribbon.

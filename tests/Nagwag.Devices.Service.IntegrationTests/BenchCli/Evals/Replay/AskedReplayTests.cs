@@ -16,16 +16,16 @@ public class AskedReplayTests
     public void TheNewestRun_IsTaken_WithAllItsPlays()
     {
         using var settings = new PersonsSettings([]);
-        Keep(SomeoneThere, Three);
+        Keep(NobodyOutside, Three);
         var newest = Keep("all", [Play("One."), Play("Two.")], Noon.AddHours(1));
 
-        var asked = AskedReplay.From([SomeoneThere]);
+        var asked = AskedReplay.From([NobodyOutside]);
 
         Assert.That(asked.Plays, Is.Not.Null, asked.WhyNone);
         Assert.Multiple(() =>
         {
             Assert.That(asked.Plays!.File, Is.EqualTo(newest));
-            Assert.That(asked.Plays.Conversation.Id, Is.EqualTo(SomeoneThere));
+            Assert.That(asked.Plays.Conversation.Id, Is.EqualTo(NobodyOutside));
             Assert.That(asked.Plays.Plays.Select(play => play.Turns.Single().Played.Said.Single()),
                 Is.EqualTo(new[] { "One.", "Two." }));
             Assert.That(asked.WhyNone, Is.Null);
@@ -38,10 +38,10 @@ public class AskedReplayTests
     {
         using var settings = new PersonsSettings([]);
 
-        var why = WhyNone(SomeoneThere);
+        var why = WhyNone(NobodyOutside);
 
-        Assert.That(why, Does.Contain($"There is no kept run of \"{SomeoneThere}\""));
-        Assert.That(why, Does.Contain($"asks the real model and costs a little: evals {SomeoneThere}"));
+        Assert.That(why, Does.Contain($"There is no kept run of \"{NobodyOutside}\""));
+        Assert.That(why, Does.Contain($"asks the real model and costs a little: evals {NobodyOutside}"));
         Assert.That(why, Does.Contain(EvalsSettings.Folder));
     }
 
@@ -53,10 +53,10 @@ public class AskedReplayTests
     public void ARunThatNeverCameToIt_IsRefused()
     {
         using var settings = new PersonsSettings([]);
-        Keep(SomeoneThere, Three);
+        Keep(NobodyOutside, Three);
         var newest = Keep("all", Three, Noon.AddHours(1), conversation: "pan-to-15");
 
-        var why = WhyNone(SomeoneThere);
+        var why = WhyNone(NobodyOutside);
 
         Assert.That(why, Does.Contain($"holds no play of it, so nothing was played back. It is {newest}"));
     }
@@ -66,10 +66,10 @@ public class AskedReplayTests
     public void ARunThatCantBeRead_IsRefused()
     {
         using var settings = new PersonsSettings([]);
-        var file = Keep(SomeoneThere, Three);
+        var file = Keep(NobodyOutside, Three);
         File.WriteAllText(file, "{}");
 
-        var why = WhyNone(SomeoneThere);
+        var why = WhyNone(NobodyOutside);
 
         Assert.That(why, Does.Contain($"can't be read, so nothing was played back. It is {file}"));
     }

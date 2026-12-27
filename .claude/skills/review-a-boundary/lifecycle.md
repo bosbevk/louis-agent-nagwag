@@ -32,5 +32,10 @@ back as a setting, or in another order.
 **A part that may now fail alone.** When one part may fail while the rest runs on, ask what still says that it works: a
 page, a health reply, a light, the last line in a window or a log.
 
+**A change of pace.** When a loop, a read or a retry runs faster or slower, ask of each fault: how often can this happen
+in a minute, what does each time cost the other parts, and which faults were found only because of the old pace? NFX8
+read a sensor's line five times as often. A loose wire's brief touches then kept it from ever being called stuck, and
+most single failed reads were over before anybody asked.
+
 [n0009]: ../../../docs/adr/0009-an-event-is-written-down-before-it-is-answered.md
 [n0012]: ../../../docs/adr/0012-the-sirens-board-restarts-itself-in-three-layers.md

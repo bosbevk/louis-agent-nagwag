@@ -22,7 +22,9 @@ public enum PresenceMessage
         """)]
     HeatSensorLockedOut,
 
-    [Description("The heat sensor's line couldn't be read, so it gives no response until a read works again.")]
+    [Description("""
+        The heat sensor's line couldn't be read, so the heat sensor is left out until a health check finds it ok.
+        """)]
     HeatSensorLineUnreadable,
 
     [Description("The radar sent no good frame within its stale age, and nothing it sent was refused.")]

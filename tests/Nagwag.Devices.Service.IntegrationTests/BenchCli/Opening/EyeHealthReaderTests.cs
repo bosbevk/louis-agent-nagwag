@@ -1,13 +1,24 @@
 using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
+using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
+using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using Nagwag.Bench.Cli;
 using Nagwag.Bench.Cli.Opening;
 using Nagwag.Bench.Testing;
 using Nagwag.Bench.Testing.Eye;
+using Nagwag.Devices.Contract.Events;
+using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.Health.Reporting;
+using Nagwag.Devices.Contract.Health.Reporting.Noticed;
+using Nagwag.Devices.Contract.Health.Reporting.Switches;
+using Nagwag.Devices.Contract.Health.Reporting.Temperatures;
+using Nagwag.Devices.Contract.Measuring;
+using Nagwag.Devices.Contract.Presence;
+using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Service.IntegrationTests.WatchPack.Photos;
 using Nagwag.Packs.Watch.Health;
 
@@ -33,7 +44,10 @@ public class EyeHealthReaderTests
 
     /// <summary>A true health of an Eye with nothing pretend, as it travels.</summary>
     private const string NonePretend =
-        """{"state":"watching","readiness":"ready","parts":[],"heldWork":null,"monitoring":[],"pretendParts":[]}""";
+        $$"""
+        {"state":"watching","readiness":"ready","parts":[],"heldWork":null,"monitoring":[],"pretendParts":[],
+        "picturesInWatching":"off","newestEvent":null,{{AnsweringEye.UnreadWarmth}}}
+        """;
 
     /// <summary>Every part of the device service, as the line names them when all of them are pretend.</summary>
     private const string EveryPart =
@@ -43,8 +57,13 @@ public class EyeHealthReaderTests
     private const string EveryPartPretend =
         $"Pretend on this Eye: {EveryPart}. An order to one of those does nothing real. The Eye is in watching.";
 
-    /// <summary>The settings that choose a part's driver, as a terminal may hold them after a bench run.</summary>
-    private static readonly string[] DriverVariables = ["Composition__Camera", "Composition__Presence"];
+    /// <summary>The settings that choose a part's driver or the head, as a terminal may hold them.</summary>
+    private static readonly Dictionary<string, string> DriverVariables = new()
+    {
+        ["Composition__Camera"] = "Real",
+        ["Composition__Presence"] = "Real",
+        ["Composition__Head"] = "None"
+    };
 
     /// <summary>
     /// Of the plain pretend Eye the line is, word for word, the one the how-to tells a person to expect: every part
@@ -72,16 +91,17 @@ public class EyeHealthReaderTests
     }
 
     /// <summary>
-    /// The Eye the tests start is pretend and says so, even from a terminal that still chooses the real drivers.
+    /// The Eye the tests start is pretend and says so, its head too, even from a terminal that still chooses the real
+    /// drivers and no head.
     /// </summary>
     [Test]
     public async Task TheTestsEye_IsPretend_WhateverTheTerminalHolds()
     {
-        var before = DriverVariables.ToDictionary(name => name, Environment.GetEnvironmentVariable);
+        var before = DriverVariables.Keys.ToDictionary(name => name, Environment.GetEnvironmentVariable);
         try
         {
-            foreach (var name in DriverVariables)
-                Environment.SetEnvironmentVariable(name, "Real");
+            foreach (var (name, word) in DriverVariables)
+                Environment.SetEnvironmentVariable(name, word);
             await using var eye = await PretendEye.StartAsync();
 
             Assert.That(await ReadLineAsync(CommittedAddress()), Is.EqualTo(EveryPartPretend));
@@ -105,6 +125,33 @@ public class EyeHealthReaderTests
         await using var eye = await AnsweringEye.StartAsync($"{NonePretend}{new string(' ', blanks)}");
 
         Assert.That(await ReadLineAsync(eye.Address), Does.Match(expected));
+    }
+
+    /// <summary>
+    /// The longest health an Eye could write is still read: every part unwell for the longest reasons there are, seen
+    /// by no check, and the newest event, its times and its temperature written as long as they come.
+    /// </summary>
+    [Test]
+    public async Task TheLongestHealth_IsRead()
+    {
+        var parts = Enum.GetValues<DevicePart>();
+        var now = new DateTimeOffset(2027, 12, 31, 23, 59, 59, TimeSpan.Zero).AddTicks(9_999_999);
+        PartHealth[] unwell = [.. parts.Select(part => new PartHealth(part, PartCondition.NotMonitored,
+            PartReason.ProtectionLockout, PartReason.HardwareFault))];
+        MonitoringFault[] faults =
+            [.. Enum.GetValues<MonitoringKind>().Select(kind => new MonitoringFault(kind, parts))];
+        var held = new HeldWork(OperatingState.Verification, WorkFailure.CameraOperationFailed);
+        var noticed = new NoticedEvent(DeviceEventId.New(), now, [.. IPresenceSensor.Parts], IsDriving: false);
+        var number = new MeasurementReply(true, 12.345600000000001);
+        var warmth = new WarmthReply(now, [new TemperatureReply(Thermometer.PiChip, number, now, missing: null)]);
+        var longest = new HealthReply(OperatingState.Verification, Readiness.Waiting, unwell, held, faults, parts,
+            SwitchState.OffBesideThisFlow, noticed, warmth);
+        await using var eye =
+            await AnsweringEye.StartAsync(JsonSerializer.Serialize(longest, McpJsonUtilities.DefaultOptions));
+
+        var read = await EyeHealthReader.ReadAsync(eye.Address);
+
+        Assert.That(read.Health?.Parts, Is.EqualTo(unwell), read.Failure);
     }
 
     /// <summary>Text of the Eye's own that would drive the terminal gets no further than the read.</summary>
@@ -185,7 +232,7 @@ public class EyeHealthReaderTests
     }
 
     /// <summary>The Eye's address in the settings the program is committed with.</summary>
-    private static Uri? CommittedAddress() => BenchComposition.EyeAddress(
+    private static Uri? CommittedAddress() => BenchComposition.FindAddressToAsk(
         new ConfigurationBuilder().AddJsonFile(BenchProgram.PathOf("appsettings.json")).Build());
 
     /// <summary>What the person is told of the Eye at this address.</summary>

@@ -1,4 +1,4 @@
-<svg viewBox="-24 -24 1959 2030" width="1959" height="2030" role="img" aria-label="Nagwag.Devices.Service: the camera's controller" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="-24 -24 2048 2030" width="2048" height="2030" role="img" aria-label="Nagwag.Devices.Service: the camera's controller" xmlns="http://www.w3.org/2000/svg">
   <title>Nagwag.Devices.Service: the camera's controller</title>
   <style>svg {
   --ground: #ffffff; --line: #d9dce0; --text: #15171a; --quiet: #5f656d; --chip: #eceef1; --accent: #3b6fc4; --blue-fill: #e3ecfa; --blue-line: #3b78e7; --blue-ink: #1d4ea6; --green-fill: #e2f3e7; --green-line: #2fa354; --green-ink: #17703a; --violet-fill: #e2dfff; --violet-line: #6b4dff; --violet-ink: #3a22c4; --teal-fill: #def2ef; --teal-line: #22a596; --teal-ink: #116f64; --red-fill: #f9e1e6; --red-line: #e2456c; --red-ink: #a51d42; --amber-fill: #fbeedd; --amber-line: #ef9a2d; --amber-ink: #a35d0c;
@@ -201,65 +201,69 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <stop class="mrq-glass-1" offset="1" />
     </linearGradient>
   </defs>
-  <rect class="ground" x="-24" y="-24" width="1959" height="2030" rx="14" />
+  <rect class="ground" x="-24" y="-24" width="2048" height="2030" rx="14" />
   <g class="drawing" transform="translate(0 0)">
-    <path class="mrq-light" d="M-24 74a979.5 190 0 1 0 1959 0a979.5 190 0 1 0 -1959 0Z" />
+    <path class="mrq-light" d="M-24 74a1024 190 0 1 0 2048 0a1024 190 0 1 0 -2048 0Z" />
     <text class="mrq-title" x="16" y="14" text-anchor="start">Nagwag.Devices.Service: the camera's controller</text>
-    <text class="pic-group" x="1895" y="14" text-anchor="end">Class diagram</text>
-    <rect class="mrq-rule" x="0" y="26" width="1911" height="1" rx="0" />
+    <text class="pic-group" x="1984" y="14" text-anchor="end">Class diagram</text>
+    <rect class="mrq-rule" x="0" y="26" width="2000" height="1" rx="0" />
     <g class="cls-drawing" transform="translate(0 44)">
       <path class="cls-line uses" d="M322 733L334 733Q346 733 346 721L346 121Q346 97 370 97L402 97" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M703 521L751 521Q775 521 775 497L775 324Q775 300 799 300L835 300" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M703 521L835 521L1157 521L1271 521" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M322 733L402 733L703 733L835 733L1157 733L1205 733Q1229 733 1229 709L1229 560Q1229 539 1250 539L1271 539" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M703 945L769 945Q793 945 793 921L793 339Q793 318 814 318L835 318" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M703 945L769 945Q793 945 793 969L793 1542Q793 1563 814 1563L835 1563" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M1157 945L1223 945Q1247 945 1247 921L1247 754Q1247 742 1259 742L1271 742" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M1157 945L1271 945" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M1157 945L1223 945Q1247 945 1247 921L1247 569Q1247 557 1259 557L1271 557" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M703 1157L787 1157Q811 1157 811 1133L811 348Q811 336 823 336L835 336" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M703 1157L787 1157Q811 1157 811 1181L811 1357Q811 1369 823 1369L835 1369" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M703 1157L787 1157Q811 1157 811 1181L811 1569Q811 1581 823 1581L835 1581" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M322 1369L334 1369Q346 1369 346 1381L346 1575Q346 1599 370 1599L402 1599L703 1599L835 1599" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M703 521L769 521Q793 521 793 497L793 112Q793 88 817 88L871 88" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M703 521L871 521L1193 521L1307 521" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M322 733L402 733L703 733L823 733Q847 733 847 709L847 551Q847 539 859 539L871 539L1193 539L1307 539" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M703 945L787 945Q811 945 811 921L811 130Q811 106 835 106L871 106" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M703 945L787 945Q811 945 811 969L811 1539Q811 1563 835 1563L871 1563" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M1193 733L1307 733" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M1193 733L1259 733Q1283 733 1283 757L1283 924Q1283 936 1295 936L1307 936" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M1193 733L1259 733Q1283 733 1283 709L1283 569Q1283 557 1295 557L1307 557" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M703 1157L805 1157Q829 1157 829 1133L829 145Q829 124 850 124L871 124" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M703 1157L871 1157" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M703 1157L805 1157Q829 1157 829 1181L829 1560Q829 1581 850 1581L871 1581" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M322 1369L334 1369Q346 1369 346 1381L346 1575Q346 1599 370 1599L402 1599L703 1599L871 1599" marker-end="url(#open)" />
       <path class="cls-line uses" d="M322 1369L402 1369" marker-end="url(#open)" />
-      <path class="cls-line creates" d="M703 1157L835 1157" marker-end="url(#arrow-blue)" />
-      <path class="pic-march" d="M703 1157L835 1157" />
-      <path class="cls-line creates" d="M1157 1157L1271 1157L1621 1157L1653 1157Q1677 1157 1677 1133L1677 754Q1677 742 1689 742L1701 742" marker-end="url(#arrow-blue)" />
-      <path class="pic-march" d="M1157 1157L1271 1157L1621 1157L1653 1157Q1677 1157 1677 1133L1677 754Q1677 742 1689 742L1701 742" />
-      <path class="cls-line holds" d="M322 733L334 733Q346 733 346 721L346 306Q346 282 370 282L402 282L703 282L835 282" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M322 733L334 733Q346 733 346 721L346 306Q346 282 370 282L402 282L703 282L835 282" />
+      <path class="cls-line creates" d="M703 1157L805 1157Q829 1157 829 1133L829 856.5Q829 835.5 850 835.5L871 835.5L1193 835.5L1307 835.5L1657 835.5L1689 835.5Q1713 835.5 1713 811.5L1713 763Q1713 742 1734 742L1755 742" marker-end="url(#arrow-blue)" />
+      <path class="pic-march" d="M703 1157L805 1157Q829 1157 829 1133L829 856.5Q829 835.5 850 835.5L871 835.5L1193 835.5L1307 835.5L1657 835.5L1689 835.5Q1713 835.5 1713 811.5L1713 763Q1713 742 1734 742L1755 742" />
+      <path class="cls-line creates" d="M703 1157L805 1157Q829 1157 829 1133L829 975Q829 954 850 954L871 954" marker-end="url(#arrow-blue)" />
+      <path class="pic-march" d="M703 1157L805 1157Q829 1157 829 1133L829 975Q829 954 850 954L871 954" />
+      <path class="cls-line creates" d="M1193 945L1241 945Q1265 945 1265 921L1265 651.5Q1265 630.5 1286 630.5L1307 630.5L1657 630.5L1689 630.5Q1713 630.5 1713 606.5L1713 551Q1713 530 1734 530L1755 530" marker-end="url(#arrow-blue)" />
+      <path class="pic-march" d="M1193 945L1241 945Q1265 945 1265 921L1265 651.5Q1265 630.5 1286 630.5L1307 630.5L1657 630.5L1689 630.5Q1713 630.5 1713 606.5L1713 551Q1713 530 1734 530L1755 530" />
+      <path class="cls-line holds" d="M322 733L402 733L703 733L751 733Q775 733 775 709L775 94Q775 70 799 70L871 70" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M322 733L402 733L703 733L751 733Q775 733 775 709L775 94Q775 70 799 70L871 70" />
       <path class="cls-line holds" d="M322 733L334 733Q346 733 346 745L346 921Q346 945 370 945L402 945" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
       <path class="pic-march" d="M322 733L334 733Q346 733 346 745L346 921Q346 945 370 945L402 945" />
       <path class="cls-line holds" d="M322 733L334 733Q346 733 346 745L346 1133Q346 1157 370 1157L402 1157" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
       <path class="pic-march" d="M322 733L334 733Q346 733 346 745L346 1133Q346 1157 370 1157L402 1157" />
       <path class="cls-line holds" d="M322 733L334 733Q346 733 346 721L346 545Q346 521 370 521L402 521" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
       <path class="pic-march" d="M322 733L334 733Q346 733 346 721L346 545Q346 521 370 521L402 521" />
-      <path class="cls-line holds" d="M1157 309L1271 309" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M1157 309L1271 309" />
-      <path class="cls-line holds" d="M1621 309L1701 309" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M1621 309L1701 309" />
-      <path class="cls-line holds" d="M1621 309L1653 309Q1677 309 1677 333L1677 712Q1677 724 1689 724L1701 724" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M1621 309L1653 309Q1677 309 1677 333L1677 712Q1677 724 1689 724L1701 724" />
-      <path class="cls-line holds" d="M703 945L835 945" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M703 945L835 945" />
+      <path class="cls-line holds" d="M1193 97L1307 97" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M1193 97L1307 97" />
+      <path class="cls-line holds" d="M1657 97L1755 97" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M1657 97L1755 97" />
+      <path class="cls-line holds" d="M1657 97L1707 97Q1731 97 1731 121L1731 500Q1731 512 1743 512L1755 512" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M1657 97L1707 97Q1731 97 1731 121L1731 500Q1731 512 1743 512L1755 512" />
+      <path class="cls-line holds" d="M1657 97L1707 97Q1731 97 1731 121L1731 712Q1731 724 1743 724L1755 724" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M1657 97L1707 97Q1731 97 1731 121L1731 712Q1731 724 1743 724L1755 724" />
+      <path class="cls-line holds" d="M703 945L787 945Q811 945 811 921L811 766Q811 742 835 742L871 742" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M703 945L787 945Q811 945 811 921L811 766Q811 742 835 742L871 742" />
       <rect class="pic-pill cls-chip uses" x="356" y="88" width="36" height="18" rx="9" />
       <text class="pic-pill-word cls-word quiet" x="374" y="100" text-anchor="middle">uses</text>
-      <rect class="pic-pill cls-chip holds" x="352.5" y="273" width="43" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="374" y="285" text-anchor="middle">holds</text>
-      <rect class="pic-pill cls-chip uses" x="721" y="512" width="36" height="18" rx="9" />
-      <text class="pic-pill-word cls-word quiet" x="739" y="524" text-anchor="middle">uses</text>
-      <rect class="pic-pill cls-chip holds" x="1175" y="300" width="43" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="1196.5" y="312" text-anchor="middle">holds</text>
-      <rect class="pic-pill cls-chip holds" x="1639" y="300" width="43" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="1660.5" y="312" text-anchor="middle">holds</text>
-      <rect class="pic-pill cls-chip holds" x="726.5" y="936" width="43" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="748" y="948" text-anchor="middle">holds</text>
-      <rect class="pic-pill cls-chip uses" x="1184" y="936" width="36" height="18" rx="9" />
-      <text class="pic-pill-word cls-word quiet" x="1202" y="948" text-anchor="middle">uses</text>
-      <rect class="pic-pill cls-chip creates" x="728.5" y="1148" width="57" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="757" y="1160" text-anchor="middle">creates</text>
-      <rect class="pic-pill cls-chip creates" x="1164.5" y="1148" width="57" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="1193" y="1160" text-anchor="middle">creates</text>
+      <rect class="pic-pill cls-chip holds" x="352.5" y="724" width="43" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="374" y="736" text-anchor="middle">holds</text>
+      <rect class="pic-pill cls-chip uses" x="730" y="512" width="36" height="18" rx="9" />
+      <text class="pic-pill-word cls-word quiet" x="748" y="524" text-anchor="middle">uses</text>
+      <rect class="pic-pill cls-chip holds" x="1211" y="88" width="43" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="1232.5" y="100" text-anchor="middle">holds</text>
+      <rect class="pic-pill cls-chip holds" x="1675" y="88" width="43" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="1696.5" y="100" text-anchor="middle">holds</text>
+      <rect class="pic-pill cls-chip creates" x="737.5" y="1148" width="57" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="766" y="1160" text-anchor="middle">creates</text>
+      <rect class="pic-pill cls-chip holds" x="735.5" y="936" width="43" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="757" y="948" text-anchor="middle">holds</text>
+      <rect class="pic-pill cls-chip uses" x="1220" y="724" width="36" height="18" rx="9" />
+      <text class="pic-pill-word cls-word quiet" x="1238" y="736" text-anchor="middle">uses</text>
+      <rect class="pic-pill cls-chip creates" x="1200.5" y="936" width="57" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="1229" y="948" text-anchor="middle">creates</text>
       <rect class="cls-cover" x="0" y="636" width="322" height="194" rx="14" />
       <rect class="mrq-glass" x="0" y="636" width="322" height="194" rx="14" />
       <rect class="cls-badge tone-green" x="14" y="654" width="28" height="28" rx="9" />
@@ -340,125 +344,137 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="cls-member" x="416" y="1389" text-anchor="start">Shortest: 1 ms</text>
       <text class="cls-member" x="416" y="1403" text-anchor="start">Longest: 4294967294 ms</text>
       <text class="cls-member" x="416" y="1417" text-anchor="start">Allows(duration)</text>
-      <rect class="cls-cover" x="835" y="254" width="322" height="110" rx="14" />
-      <rect class="mrq-glass" x="835" y="254" width="322" height="110" rx="14" />
-      <rect class="cls-badge tone-green" x="849" y="272" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="863" y="290.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="887" y="282" text-anchor="start">ControlQueue</text>
-      <text class="pic-note" x="887" y="298" text-anchor="start">class</text>
-      <path class="cls-divide" d="M849 318H1143" />
-      <text class="cls-member" x="849" y="336" text-anchor="start">Write(input)</text>
-      <text class="cls-member" x="849" y="350" text-anchor="start">ReadAllAsync(token): one reader</text>
-      <rect class="cls-cover" x="835" y="869" width="322" height="152" rx="14" />
-      <rect class="mrq-glass" x="835" y="869" width="322" height="152" rx="14" />
-      <rect class="cls-badge tone-green" x="849" y="887" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="863" y="905.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="887" y="897" text-anchor="start">ControllerLights</text>
-      <text class="pic-note" x="887" y="913" text-anchor="start">class</text>
-      <path class="cls-divide" d="M849 933H1143" />
-      <text class="cls-member" x="849" y="951" text-anchor="start">Enter(state, ticket, token)</text>
-      <text class="cls-member" x="849" y="965" text-anchor="start">Watching: off, on the stop alone</text>
-      <text class="cls-member" x="849" y="979" text-anchor="start">Verification: the register's check, the</text>
-      <text class="cls-member" x="849" y="993" text-anchor="start">read-back, the scene once, on only on dark</text>
-      <text class="cls-member" x="849" y="1007" text-anchor="start">each state's work chained after the last</text>
-      <rect class="cls-cover" x="835" y="1095" width="322" height="124" rx="14" />
-      <rect class="mrq-glass" x="835" y="1095" width="322" height="124" rx="14" />
-      <rect class="cls-badge tone-green" x="849" y="1113" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="863" y="1131.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="887" y="1123" text-anchor="start">PresenceEdges</text>
-      <text class="pic-note" x="887" y="1139" text-anchor="start">class</text>
-      <path class="cls-divide" d="M849 1159H1143" />
-      <text class="cls-member" x="849" y="1177" text-anchor="start">Observe(ticket, now, reading)</text>
-      <text class="cls-member" x="849" y="1191" text-anchor="start">each change once in a state</text>
-      <text class="cls-member" x="849" y="1205" text-anchor="start">no half that counts: nothing said</text>
-      <rect class="cls-cover" x="835" y="1307" width="322" height="124" rx="14" />
-      <rect class="mrq-glass" x="835" y="1307" width="322" height="124" rx="14" />
-      <rect class="cls-badge tone-green" x="849" y="1325" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="863" y="1343.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="887" y="1335" text-anchor="start">PresenceEvidence</text>
-      <text class="pic-note" x="887" y="1351" text-anchor="start">class</text>
-      <path class="cls-divide" d="M849 1371H1143" />
-      <text class="cls-member" x="849" y="1389" text-anchor="start">KeepTrustedHalves(before, reading)</text>
-      <text class="cls-member" x="849" y="1403" text-anchor="start">a half not trusted through the read</text>
-      <text class="cls-member" x="849" y="1417" text-anchor="start">is no evidence</text>
-      <rect class="cls-cover" x="835" y="1505" width="322" height="152" rx="14" />
-      <rect class="mrq-glass" x="835" y="1505" width="322" height="152" rx="14" />
-      <rect class="mrq-edge" x="859" y="1504.5" width="274" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="849" y="1523" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="863" y="1541.5" text-anchor="middle">R</text>
-      <text class="pic-name" x="887" y="1533" text-anchor="start">ControllerOptions</text>
-      <text class="pic-note" x="887" y="1549" text-anchor="start">record</text>
-      <path class="cls-divide" d="M849 1569H1143" />
-      <text class="cls-member" x="849" y="1587" text-anchor="start">CorroborationWindow, ClearPeriod</text>
-      <text class="cls-member" x="849" y="1601" text-anchor="start">InteractionDistanceMetres</text>
-      <text class="cls-member" x="849" y="1615" text-anchor="start">PresenceSamplePeriod</text>
-      <text class="cls-member" x="849" y="1629" text-anchor="start">SweepStepDegrees, SweepDwell</text>
-      <text class="cls-member" x="849" y="1643" text-anchor="start">RecoveryObserveTime</text>
-      <rect class="cls-cover" x="1271" y="240" width="350" height="138" rx="14" />
-      <rect class="mrq-glass" x="1271" y="240" width="350" height="138" rx="14" />
-      <rect class="cls-badge tone-green" x="1285" y="258" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="1299" y="276.5" text-anchor="middle">A</text>
-      <text class="pic-name" x="1323" y="268" text-anchor="start">ControlInput</text>
-      <text class="pic-note" x="1323" y="284" text-anchor="start">abstract</text>
-      <path class="cls-divide" d="M1285 304H1607" />
-      <text class="cls-member" x="1285" y="322" text-anchor="start">Made(input, ticket)</text>
-      <text class="cls-member" x="1285" y="336" text-anchor="start">Sensed(change, ticket)</text>
-      <text class="cls-member" x="1285" y="350" text-anchor="start">FromFlow(input)</text>
-      <text class="cls-member" x="1285" y="364" text-anchor="start">HealthChanged(report)</text>
-      <rect class="cls-cover" x="1271" y="452" width="350" height="138" rx="14" />
-      <rect class="mrq-glass" x="1271" y="452" width="350" height="138" rx="14" />
-      <rect class="mrq-edge" x="1295" y="451.5" width="302" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="1285" y="470" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="1299" y="488.5" text-anchor="middle">E</text>
-      <text class="pic-name" x="1323" y="480" text-anchor="start">ControllerMessage</text>
-      <text class="pic-note" x="1323" y="496" text-anchor="start">enum</text>
-      <path class="cls-divide" d="M1285 516H1607" />
-      <text class="cls-member" x="1285" y="534" text-anchor="start">InputRefused, StaleInputDropped</text>
-      <text class="cls-member" x="1285" y="548" text-anchor="start">WorkFailed, WorkHeld</text>
-      <text class="cls-member" x="1285" y="562" text-anchor="start">PresenceSamplingFailed, ...Recovered</text>
-      <text class="cls-member" x="1285" y="576" text-anchor="start">EventFlowLost, ...Recovered, ...Ended</text>
-      <rect class="cls-cover" x="1271" y="671" width="350" height="124" rx="14" />
-      <rect class="mrq-glass" x="1271" y="671" width="350" height="124" rx="14" />
-      <rect class="cls-badge tone-green" x="1285" y="689" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="1299" y="707.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="1323" y="699" text-anchor="start">SceneReads</text>
-      <text class="pic-note" x="1323" y="715" text-anchor="start">class</text>
-      <path class="cls-divide" d="M1285 735H1607" />
-      <text class="cls-member" x="1285" y="753" text-anchor="start">ReadAsync(ticket, token)</text>
-      <text class="cls-member" x="1285" y="767" text-anchor="start">takes the camera once it is free, and</text>
-      <text class="cls-member" x="1285" y="781" text-anchor="start">frees it and reports once at the read's end</text>
-      <rect class="cls-cover" x="1271" y="876" width="350" height="138" rx="14" />
-      <rect class="mrq-glass" x="1271" y="876" width="350" height="138" rx="14" />
-      <rect class="cls-badge tone-green" x="1285" y="894" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="1299" y="912.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="1323" y="904" text-anchor="start">LightsTurn</text>
-      <text class="pic-note" x="1323" y="920" text-anchor="start">class</text>
-      <path class="cls-divide" d="M1285 940H1607" />
-      <text class="cls-member" x="1285" y="958" text-anchor="start">SwitchAsync(requester, output, ticket, token)</text>
-      <text class="cls-member" x="1285" y="972" text-anchor="start">TryTurnOnAsync(ticket, token)</text>
-      <text class="cls-member" x="1285" y="986" text-anchor="start">TryReadOutputAsync(ticket, token)</text>
-      <text class="cls-member" x="1285" y="1000" text-anchor="start">held back after a caller's switch</text>
-      <rect class="cls-cover" x="1701" y="261" width="210" height="96" rx="14" />
-      <rect class="mrq-glass" x="1701" y="261" width="210" height="96" rx="14" />
-      <rect class="mrq-edge" x="1725" y="260.5" width="162" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="1715" y="279" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="1729" y="297.5" text-anchor="middle">R</text>
-      <text class="pic-name" x="1753" y="289" text-anchor="start">StateTicket</text>
-      <text class="pic-note" x="1753" y="305" text-anchor="start">record</text>
-      <path class="cls-divide" d="M1715 325H1897" />
-      <text class="cls-member" x="1715" y="343" text-anchor="start">Generation, Lease, Since</text>
-      <rect class="cls-cover" x="1701" y="685" width="210" height="96" rx="14" />
-      <rect class="mrq-glass" x="1701" y="685" width="210" height="96" rx="14" />
-      <rect class="mrq-edge" x="1725" y="684.5" width="162" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="1715" y="703" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="1729" y="721.5" text-anchor="middle">E</text>
-      <text class="pic-name" x="1753" y="713" text-anchor="start">PresenceChange</text>
-      <text class="pic-note" x="1753" y="729" text-anchor="start">enum</text>
-      <path class="cls-divide" d="M1715 749H1897" />
-      <text class="cls-member" x="1715" y="767" text-anchor="start">Sensed, Gone, InZone, Left</text>
+      <rect class="cls-cover" x="871" y="42" width="322" height="110" rx="14" />
+      <rect class="mrq-glass" x="871" y="42" width="322" height="110" rx="14" />
+      <rect class="cls-badge tone-green" x="885" y="60" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="899" y="78.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="923" y="70" text-anchor="start">ControlQueue</text>
+      <text class="pic-note" x="923" y="86" text-anchor="start">class</text>
+      <path class="cls-divide" d="M885 106H1179" />
+      <text class="cls-member" x="885" y="124" text-anchor="start">Write(input)</text>
+      <text class="cls-member" x="885" y="138" text-anchor="start">ReadAllAsync(token): one reader</text>
+      <rect class="cls-cover" x="871" y="657" width="322" height="152" rx="14" />
+      <rect class="mrq-glass" x="871" y="657" width="322" height="152" rx="14" />
+      <rect class="cls-badge tone-green" x="885" y="675" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="899" y="693.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="923" y="685" text-anchor="start">ControllerLights</text>
+      <text class="pic-note" x="923" y="701" text-anchor="start">class</text>
+      <path class="cls-divide" d="M885 721H1179" />
+      <text class="cls-member" x="885" y="739" text-anchor="start">Enter(state, ticket, token)</text>
+      <text class="cls-member" x="885" y="753" text-anchor="start">Watching: off, on the stop alone</text>
+      <text class="cls-member" x="885" y="767" text-anchor="start">Verification: the register's check, the</text>
+      <text class="cls-member" x="885" y="781" text-anchor="start">read-back, the scene once, on only on dark</text>
+      <text class="cls-member" x="885" y="795" text-anchor="start">each state's work chained after the last</text>
+      <rect class="cls-cover" x="871" y="862" width="322" height="166" rx="14" />
+      <rect class="mrq-glass" x="871" y="862" width="322" height="166" rx="14" />
+      <rect class="cls-badge tone-green" x="885" y="880" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="899" y="898.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="923" y="890" text-anchor="start">PresenceEdges</text>
+      <text class="pic-note" x="923" y="906" text-anchor="start">class</text>
+      <path class="cls-divide" d="M885 926H1179" />
+      <text class="cls-member" x="885" y="944" text-anchor="start">Observe(ticket, now, reading)</text>
+      <text class="cls-member" x="885" y="958" text-anchor="start">zone and left once in a state,</text>
+      <text class="cls-member" x="885" y="972" text-anchor="start">sensed and gone once a visit</text>
+      <text class="cls-member" x="885" y="986" text-anchor="start">a new visit: after gone, or by time</text>
+      <text class="cls-member" x="885" y="1000" text-anchor="start">no half that counts: nothing said</text>
+      <text class="cls-member" x="885" y="1014" text-anchor="start">Visit: the number of the visit</text>
+      <rect class="cls-cover" x="871" y="1095" width="322" height="124" rx="14" />
+      <rect class="mrq-glass" x="871" y="1095" width="322" height="124" rx="14" />
+      <rect class="cls-badge tone-green" x="885" y="1113" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="899" y="1131.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="923" y="1123" text-anchor="start">PresenceEvidence</text>
+      <text class="pic-note" x="923" y="1139" text-anchor="start">class</text>
+      <path class="cls-divide" d="M885 1159H1179" />
+      <text class="cls-member" x="885" y="1177" text-anchor="start">KeepTrustedHalves(before, reading)</text>
+      <text class="cls-member" x="885" y="1191" text-anchor="start">a half not trusted through the read</text>
+      <text class="cls-member" x="885" y="1205" text-anchor="start">is no evidence</text>
+      <rect class="cls-cover" x="871" y="1505" width="322" height="152" rx="14" />
+      <rect class="mrq-glass" x="871" y="1505" width="322" height="152" rx="14" />
+      <rect class="mrq-edge" x="895" y="1504.5" width="274" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="885" y="1523" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="899" y="1541.5" text-anchor="middle">R</text>
+      <text class="pic-name" x="923" y="1533" text-anchor="start">ControllerOptions</text>
+      <text class="pic-note" x="923" y="1549" text-anchor="start">record</text>
+      <path class="cls-divide" d="M885 1569H1179" />
+      <text class="cls-member" x="885" y="1587" text-anchor="start">CorroborationWindow, ClearPeriod</text>
+      <text class="cls-member" x="885" y="1601" text-anchor="start">InteractionDistanceMetres</text>
+      <text class="cls-member" x="885" y="1615" text-anchor="start">PresenceSamplePeriod</text>
+      <text class="cls-member" x="885" y="1629" text-anchor="start">SweepStepDegrees, SweepDwell</text>
+      <text class="cls-member" x="885" y="1643" text-anchor="start">RecoveryObserveTime</text>
+      <rect class="cls-cover" x="1307" y="28" width="350" height="138" rx="14" />
+      <rect class="mrq-glass" x="1307" y="28" width="350" height="138" rx="14" />
+      <rect class="cls-badge tone-green" x="1321" y="46" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1335" y="64.5" text-anchor="middle">A</text>
+      <text class="pic-name" x="1359" y="56" text-anchor="start">ControlInput</text>
+      <text class="pic-note" x="1359" y="72" text-anchor="start">abstract</text>
+      <path class="cls-divide" d="M1321 92H1643" />
+      <text class="cls-member" x="1321" y="110" text-anchor="start">Made(input, ticket)</text>
+      <text class="cls-member" x="1321" y="124" text-anchor="start">Sensed(change, ticket, sighting)</text>
+      <text class="cls-member" x="1321" y="138" text-anchor="start">FromFlow(input)</text>
+      <text class="cls-member" x="1321" y="152" text-anchor="start">HealthChanged(report)</text>
+      <rect class="cls-cover" x="1307" y="452" width="350" height="138" rx="14" />
+      <rect class="mrq-glass" x="1307" y="452" width="350" height="138" rx="14" />
+      <rect class="mrq-edge" x="1331" y="451.5" width="302" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="1321" y="470" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1335" y="488.5" text-anchor="middle">E</text>
+      <text class="pic-name" x="1359" y="480" text-anchor="start">ControllerMessage</text>
+      <text class="pic-note" x="1359" y="496" text-anchor="start">enum</text>
+      <path class="cls-divide" d="M1321 516H1643" />
+      <text class="cls-member" x="1321" y="534" text-anchor="start">InputRefused, StaleInputDropped</text>
+      <text class="cls-member" x="1321" y="548" text-anchor="start">WorkFailed, WorkHeld</text>
+      <text class="cls-member" x="1321" y="562" text-anchor="start">PresenceSamplingFailed, ...Recovered</text>
+      <text class="cls-member" x="1321" y="576" text-anchor="start">EventFlowLost, ...Recovered, ...Ended</text>
+      <rect class="cls-cover" x="1307" y="671" width="350" height="124" rx="14" />
+      <rect class="mrq-glass" x="1307" y="671" width="350" height="124" rx="14" />
+      <rect class="cls-badge tone-green" x="1321" y="689" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1335" y="707.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="1359" y="699" text-anchor="start">SceneReads</text>
+      <text class="pic-note" x="1359" y="715" text-anchor="start">class</text>
+      <path class="cls-divide" d="M1321 735H1643" />
+      <text class="cls-member" x="1321" y="753" text-anchor="start">ReadAsync(ticket, token)</text>
+      <text class="cls-member" x="1321" y="767" text-anchor="start">takes the camera once it is free, and</text>
+      <text class="cls-member" x="1321" y="781" text-anchor="start">frees it and reports once at the read's end</text>
+      <rect class="cls-cover" x="1307" y="876" width="350" height="138" rx="14" />
+      <rect class="mrq-glass" x="1307" y="876" width="350" height="138" rx="14" />
+      <rect class="cls-badge tone-green" x="1321" y="894" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1335" y="912.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="1359" y="904" text-anchor="start">LightsTurn</text>
+      <text class="pic-note" x="1359" y="920" text-anchor="start">class</text>
+      <path class="cls-divide" d="M1321 940H1643" />
+      <text class="cls-member" x="1321" y="958" text-anchor="start">SwitchAsync(requester, output, ticket, token)</text>
+      <text class="cls-member" x="1321" y="972" text-anchor="start">TryTurnOnAsync(ticket, token)</text>
+      <text class="cls-member" x="1321" y="986" text-anchor="start">TryReadOutputAsync(ticket, token)</text>
+      <text class="cls-member" x="1321" y="1000" text-anchor="start">held back after a caller's switch</text>
+      <rect class="cls-cover" x="1755" y="49" width="245" height="96" rx="14" />
+      <rect class="mrq-glass" x="1755" y="49" width="245" height="96" rx="14" />
+      <rect class="mrq-edge" x="1779" y="48.5" width="197" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="1769" y="67" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1783" y="85.5" text-anchor="middle">R</text>
+      <text class="pic-name" x="1807" y="77" text-anchor="start">StateTicket</text>
+      <text class="pic-note" x="1807" y="93" text-anchor="start">record</text>
+      <path class="cls-divide" d="M1769 113H1986" />
+      <text class="cls-member" x="1769" y="131" text-anchor="start">Generation, Lease, Since</text>
+      <rect class="cls-cover" x="1755" y="473" width="245" height="96" rx="14" />
+      <rect class="mrq-glass" x="1755" y="473" width="245" height="96" rx="14" />
+      <rect class="mrq-edge" x="1779" y="472.5" width="197" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="1769" y="491" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1783" y="509.5" text-anchor="middle">E</text>
+      <text class="pic-name" x="1807" y="501" text-anchor="start">PresenceChange</text>
+      <text class="pic-note" x="1807" y="517" text-anchor="start">enum</text>
+      <path class="cls-divide" d="M1769 537H1986" />
+      <text class="cls-member" x="1769" y="555" text-anchor="start">Sensed, Gone, InZone, Left</text>
+      <rect class="cls-cover" x="1755" y="685" width="245" height="96" rx="14" />
+      <rect class="mrq-glass" x="1755" y="685" width="245" height="96" rx="14" />
+      <rect class="mrq-edge" x="1779" y="684.5" width="197" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="1769" y="703" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1783" y="721.5" text-anchor="middle">R</text>
+      <text class="pic-name" x="1807" y="713" text-anchor="start">Sighting</text>
+      <text class="pic-note" x="1807" y="729" text-anchor="start">record</text>
+      <path class="cls-divide" d="M1769 749H1986" />
+      <text class="cls-member" x="1769" y="767" text-anchor="start">NoticedAtUtc, NoticedBy, Visit</text>
     </g>
     <g class="cls-legend" transform="translate(0 1748)">
-      <rect class="mrq-rule" x="0" y="0" width="1911" height="1" rx="0" />
+      <rect class="mrq-rule" x="0" y="0" width="2000" height="1" rx="0" />
       <text class="pic-group" x="0" y="22" text-anchor="start">How to read it</text>
       <rect class="cls-badge tone-green" x="0" y="39" width="18" height="18" rx="6" />
       <text class="pic-means" x="28" y="52.5" text-anchor="start">this project</text>
@@ -487,38 +503,38 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-means" x="1177.4" y="52.5" text-anchor="start">uses</text>
     </g>
     <g class="pic-brand" transform="translate(0 0)">
-      <text class="pic-name" x="1895" y="1770" text-anchor="end" aria-label="louis-agent">l<tspan class="pic-mark" dy="1.5">•</tspan><tspan dy="-1.5">uis-agent</tspan></text>
+      <text class="pic-name" x="1984" y="1770" text-anchor="end" aria-label="louis-agent">l<tspan class="pic-mark" dy="1.5">•</tspan><tspan dy="-1.5">uis-agent</tspan></text>
     </g>
   </g>
-  <rect class="notebar" x="0" y="1826" width="1911" height="156" rx="8" />
+  <rect class="notebar" x="0" y="1826" width="2000" height="156" rx="8" />
   <g class="note-icon" transform="translate(12 1836) scale(0.6667)">
     <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" />
     <path d="M12 9h.01" />
     <path d="M11 12h1v4h1" />
   </g>
   <text class="notes" x="38" y="1848">
-    <tspan class="note-head">CameraController waits for StartupSignal, runs Boot's check through ControllerActions, then reads every input from its one ControlQueue and takes each change to its end, watching Recovery's clear period, the timer ControllerActions starts, as one of its own</tspan>
+    <tspan class="note-head">CameraController waits for StartupSignal, runs Boot's check through ControllerActions, then reads every input from its one ControlQueue and takes each change to its end, watching Recovery's clear period, the timer ControllerActions starts, as one of its own tasks, so a</tspan>
   </text>
   <text class="notes" x="38" y="1865">
-    <tspan class="note-head">tasks, so a timer's failure ends it at once. With lights fitted, ControllerActions also starts ControllerLights' work as Watching and Verification begin, watched the same way:</tspan>
-    <tspan class="note-rest">Watching switches the lights off through LightsTurn, and Verification asks the</tspan>
+    <tspan class="note-head">timer's failure ends it at once. With lights fitted, ControllerActions also starts ControllerLights' work as Watching and Verification begin, watched the same way:</tspan>
+    <tspan class="note-rest">Watching switches the lights off through LightsTurn, and Verification asks the register what the lights' on</tspan>
   </text>
   <text class="notes" x="38" y="1882">
-    <tspan class="note-rest">register what the lights' on needs, reads the output back and, through SceneReads, the scene once, and switches on only on dark, its read-back and its on held back inside the turn after a caller's switch in that Verification. FlowReader opens the event flow</tspan>
+    <tspan class="note-rest">needs, reads the output back and, through SceneReads, the scene once, and switches on only on dark, its read-back and its on held back inside the turn after a caller's switch in that Verification. FlowReader opens the event flow and opens it again after each loss, one,</tspan>
   </text>
   <text class="notes" x="38" y="1899">
-    <tspan class="note-rest">and opens it again after each loss, one, two, then every four seconds, while any other failure, or a flow that ends, ends the controller. FlowReader, PresenceSampler, the health register and ControllerActions only write into the queue: an input from the flow</tspan>
+    <tspan class="note-rest">two, then every four seconds, while any other failure, or a flow that ends, ends the controller. FlowReader, PresenceSampler, the health register and ControllerActions only write into the queue: an input from the flow or a change of readiness as it is, an input the</tspan>
   </text>
   <text class="notes" x="38" y="1916">
-    <tspan class="note-rest">or a change of readiness as it is, an input the controller's own work made stamped with the StateTicket of the state that made it, which counts only in that state. PresenceSampler reads the two presence sensors every sample period and keeps only the halves</tspan>
+    <tspan class="note-rest">controller's own work made stamped with the StateTicket of the state that made it, which counts only in that state. A change the sampler queues carries a Sighting too, when its reading was taken and which sensors noticed something, and the number of its visit, for the</tspan>
   </text>
   <text class="notes" x="38" y="1933">
-    <tspan class="note-rest">PresenceEvidence finds trusted from before the read to after it, ok and seen by the health check with no change of trust between, and PresenceEdges turns them into the changes the table hears, saying nothing when no half counts. A reading that fails with no</tspan>
+    <tspan class="note-rest">ledger to open an event from. PresenceSampler reads the two presence sensors every sample period and keeps only the halves PresenceEvidence finds trusted from before the read to after it, ok and seen by the health check with no change of trust between, and PresenceEdges</tspan>
   </text>
   <text class="notes" x="38" y="1950">
-    <tspan class="note-rest">part at fault is nothing read, so it can never make anyone gone, and three in a row mark presence sampling failing on the health register until a reading comes back. ControllerOptions holds the numbers they run by, checked by ControllerOptionsValidator as</tspan>
+    <tspan class="note-rest">turns them into the changes the table hears, saying nothing when no half counts. A reading that fails is nothing read, so it can never make anyone gone, and three in a row mark presence sampling failing on the health register until a reading comes back. ControllerOptions</tspan>
   </text>
   <text class="notes" x="38" y="1967">
-    <tspan class="note-rest">the service starts, each wait within the WaitLimits the device's clock can make. After a change and the new state's entry, the state's own work starts, as the next picture shows.</tspan>
+    <tspan class="note-rest">holds the numbers they run by, checked by ControllerOptionsValidator as the service starts, each wait within the WaitLimits the device's clock can make. After a change and the new state's entry, the state's own work starts, as the next picture shows.</tspan>
   </text>
 </svg>

@@ -1,5 +1,7 @@
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.Pictures;
+using Nagwag.Devices.Contract.Camera.Pictures.Settings;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Emulators.Camera;
 
@@ -9,13 +11,20 @@ namespace Nagwag.Bench.Testing.Eye;
 /// The pretend camera, keeping every order to turn it was given and every picture it took, so a test can see that one
 /// never reached it, or reached it twice.
 /// </summary>
-public sealed class CountedCamera : ICamera
+/// <param name="pretend">The pretend camera, with motors or without.</param>
+public sealed class CountedCamera(PretendCamera pretend) : ICamera
 {
-    private readonly PretendCamera _pretend = new();
+    private readonly PretendCamera _pretend = pretend;
     private readonly Lock _gate = new();
     private readonly List<AimAngles> _orders = [];
     private readonly List<CameraFrame> _taken = [];
+    private readonly TaskCompletionSource _firstOrder = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private byte[]? _shown;
+    private int _picturesAsked;
+    private TaskCompletionSource? _held;
+
+    /// <summary>How many pictures it was asked for, those that were cut off too.</summary>
+    public int PicturesAsked => Volatile.Read(ref _picturesAsked);
 
     /// <summary>Every order to turn it was given, in order, whatever came of it.</summary>
     public IReadOnlyList<AimAngles> Orders
@@ -26,6 +35,9 @@ public sealed class CountedCamera : ICamera
                 return [.. _orders];
         }
     }
+
+    /// <summary>Done once it was given its first order to turn.</summary>
+    public Task FirstOrder => _firstOrder.Task;
 
     /// <summary>Every picture taken, in order.</summary>
     public IReadOnlyList<CameraFrame> Taken
@@ -49,6 +61,12 @@ public sealed class CountedCamera : ICamera
     /// <inheritdoc />
     public AimReach Reach => _pretend.Reach;
 
+    /// <inheritdoc />
+    public PictureLimits Limits => _pretend.Limits;
+
+    /// <summary>No: it has no module to keep open.</summary>
+    public bool MayKeepItsModuleOpen => false;
+
     /// <summary>Turns the head by hand, which is nobody's order.</summary>
     public Task FaceAsync(AimAngles aim) => _pretend.AimAtAsync(aim, CancellationToken.None);
 
@@ -61,6 +79,17 @@ public sealed class CountedCamera : ICamera
             _shown = picture;
     }
 
+    /// <summary>
+    /// Has the next picture never come: it holds on until whoever asked gives up, and the one after it comes as ever.
+    /// What this gives back is done once that picture was asked for.
+    /// </summary>
+    public Task HoldNextPicture()
+    {
+        var held = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Volatile.Write(ref _held, held);
+        return held.Task;
+    }
+
     /// <inheritdoc />
     public Task<IReadOnlyList<PartHealth>> CheckHealthAsync(CancellationToken cancellationToken) =>
         _pretend.CheckHealthAsync(cancellationToken);
@@ -69,6 +98,7 @@ public sealed class CountedCamera : ICamera
     public async Task AimAtAsync(AimAngles aim, CancellationToken cancellationToken)
     {
         Keep(_orders, aim);
+        _firstOrder.TrySetResult();
         await _pretend.AimAtAsync(StopsAt ?? aim, cancellationToken);
 
         if (KeepsTurnsUnanswered)
@@ -76,9 +106,16 @@ public sealed class CountedCamera : ICamera
     }
 
     /// <inheritdoc />
-    public async Task<CameraFrame> CaptureAsync(CancellationToken cancellationToken)
+    public async Task<CameraFrame> CaptureAsync(PictureRequest request, CancellationToken cancellationToken)
     {
-        var frame = InPlaceOf(await _pretend.CaptureAsync(cancellationToken));
+        Interlocked.Increment(ref _picturesAsked);
+        if (Interlocked.Exchange(ref _held, null) is { } held)
+        {
+            held.SetResult();
+            await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+        }
+
+        var frame = InPlaceOf(await _pretend.CaptureAsync(request, cancellationToken));
         Keep(_taken, frame);
         return frame;
     }
@@ -91,7 +128,7 @@ public sealed class CountedCamera : ICamera
     private CameraFrame InPlaceOf(CameraFrame own)
     {
         lock (_gate)
-            return _shown is null ? own : new CameraFrame(_shown, own.TakenAtUtc);
+            return _shown is null ? own : new CameraFrame(_shown, own.TakenAtUtc, own.Reading);
     }
 
     /// <summary>Keeps one more of what a test counts.</summary>

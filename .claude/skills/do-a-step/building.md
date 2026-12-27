@@ -26,6 +26,38 @@ A step that moves tests lists their cases before and after, with `--list-tests -
 
 A `FullyQualifiedName~X` filter also matches a set-up fixture named `X`, and then runs its whole project.
 
+## A builder who only drafts
+
+A builder briefed to draft, and to write nothing in the checkout, still sees red and green. It tries them in a scratch
+copy of `src`, `tests` and the root build files, without `bin` or `obj`. It puts its drafts over that copy, and takes the
+copy away at the end. Before it hands back, it compares each drafted file's base with the checkout, and names the files
+to merge and not copy.
+
+## Running a built integration test on Linux
+
+A step that changes how a program starts, stops or writes its output is run on Linux too before it is pushed. With
+Docker Desktop running, copy the test project's `bin/Debug/net11.0` into a folder in the scratchpad. Copy it with
+`tar -C <out> -cf - . | tar -C <folder> -xf -`, and list the folder before starting the container. Put `Nagwag.slnx`
+one level up from the copy. Mount that in `mcr.microsoft.com/dotnet/sdk:11.0`, with `--rm` and a `timeout`; in Git Bash
+set `MSYS_NO_PATHCONV=1`. Inside, `unset ASPNETCORE_HTTP_PORTS`, which the image sets and the service's address guard
+refuses, then `dotnet test <the dll> --filter …`. Each container has its own port 5100, so several run side by side. A
+script stops a program it started in the background with TERM, since bash starts it with Ctrl+C ignored. A test that
+needs a tool the image lacks isn't covered.
+
+That copy is enough only for tests that start the device service. A test that starts the bench's command line finds it
+by climbing to the folder that holds `Nagwag.slnx`, so also copy `src/Nagwag.Bench.Cli/bin/Debug/net11.0` and
+`src/Nagwag.Bench.Cli/appsettings.json`, and put the test project's output at its own repository path too, each at its
+own path under that folder.
+
+A Windows build holds no Linux launcher for `ScriptedRpicamStill`, the stand-in for the camera's still utility, so the
+camera adapter's integration tests fail in that copy. Publish
+`tests/Nagwag.Devices.Drivers.ScriptedRpicamStill` with `-r linux-x64 --self-contained false` and `-o` naming a folder
+in the scratchpad. Take the stand-in's `.exe` out of the copy, and copy the published launcher, the file with no ending,
+into it.
+
+When a test races, run the container with `--cpuset-cpus 0-3`. It stands in for GitHub's small runner, which has
+[4 CPUs for a public repository](https://docs.github.com/en/actions/reference/runners/github-hosted-runners).
+
 ## The last build
 
 The step's last clean build comes after the formatter's changes are settled. A change after it makes the built copies
@@ -40,6 +72,8 @@ and its unit tests just under one, so give those their time before you stop them
 Give a run a limit longer than it takes. To see that it moves, add `--logger "console;verbosity=normal"`, which shows
 each case as it passes. A run that a time limit cut off still prints `Passed!`, so that word in its log is no result.
 Compare the total with the one you expect.
+
+A run cut by the shell's time limit reports a crashed test host; check the time first, and split the run.
 
 ## When code moves together with its tests
 
@@ -58,14 +92,19 @@ Build and test with `-m:3 -nodeReuse:false`, which this laptop's whole runs have
 `-m:1` while another session runs too. Start one build at a time, the other sessions' counted, then use `--no-build`.
 `dotnet run` doesn't pass those switches on and leaves MSBuild processes behind, so build first and start it with
 `dotnet run --no-build`
-([MSBuild's switches](https://learn.microsoft.com/visualstudio/msbuild/msbuild-command-line-reference)).
+([MSBuild's switches](https://learn.microsoft.com/visualstudio/msbuild/msbuild-command-line-reference)). When memory
+is shorter still, add `-p:UseSharedCompilation=false` and build one project a call.
+
+While a program from the same checkout is running, what works is a Debug build only, with
+`--no-restore -m:1 -nodeReuse:false -p:UseSharedCompilation=false`, so no build process stays behind.
 
 ## While builds are paused
 
 Write the rows, the shapes, the stubs, the tests and the docs' drafts first, and leave the red run for later. No body is
 filled in until its test has been seen red, and code already drafted waits in the scratchpad. When the stubs and tests
 are written and the build slot hasn't come, hand back saying that nothing ran, that the docs are ahead of the code, and
-which page runs ahead.
+which page runs ahead. When the tests compile but can't run yet, hand back the exact cases that must fail, each with
+what it should show.
 
 A fault in code that is already built can still be proved: run that built program on made-up input, and keep what it
 says. It proves the code as it was built, not what you changed since.
@@ -90,7 +129,8 @@ winpty can stop at once with "Assertion failed" about `cols` and `rows`.
 
 ## After changing a project file or the solution
 
-Check the file's line endings with `git ls-files --eol <file>`, run on its own. On a Windows checkout a project file and
+Check the file's line endings with `git ls-files --eol <file>`, run on its own, never with `grep`, which on Windows
+can't be trusted to see them. On a Windows checkout a project file and
 `Nagwag.slnx` say `w/crlf`. When one says `w/lf`, run `unix2dos` on that one file, by its name, and check again. A file
 that `.gitattributes` keeps at LF and that got CRLF goes back the same way with `dos2unix`.
 

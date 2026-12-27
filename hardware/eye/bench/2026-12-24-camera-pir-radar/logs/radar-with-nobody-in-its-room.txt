@@ -1,0 +1,15 @@
+14:29:25.7 pir/radar lolo
+14:29:29 "radar":{"detected":false,"metres":0},"heat":{"detected":false},"leftOut
+14:29:30.3 pir/radar lohi
+14:29:33 "radar":{"detected":true,"metres":0},"heat":{"detected":false},"leftOut
+14:29:37 "radar":{"detected":true,"metres":0},"heat":{"detected":false},"leftOut
+14:29:42 "radar":{"detected":true,"metres":0},"heat":{"detected":false},"leftOut
+14:29:46 "radar":{"detected":true,"metres":0},"heat":{"detected":false},"leftOut
+14:29:50 "radar":{"detected":true,"metres":0},"heat":{"detected":false},"leftOut
+14:29:54.6 pir/radar lolo
+14:29:54 "radar":{"detected":false,"metres":0},"heat":{"detected":false},"leftOut
+14:29:55.9 pir/radar lohi
+14:29:58 "radar":{"detected":true,"metres":0},"heat":{"detected":false},"leftOut
+14:30:03 "radar":{"detected":true,"metres":0},"heat":{"detected":false},"leftOut
+
+[exited with code 0]

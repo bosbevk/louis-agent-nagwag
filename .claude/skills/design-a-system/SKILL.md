@@ -31,6 +31,11 @@ Map an agreed goal to the parts responsible for delivering it.
    record, look for what writes or lists its fields. Name every reply that holds a changed record, found by a search,
    not only the obvious one.
 4. Match each requirement to a verification case and an observable acceptance condition.
+   For a change to what the Eye notices, compare the whole Eye with `main`, also with an event accepted and never
+   answered. A claim of "never fewer than today" is tried by running the old rule and the new one side by side on the
+   same random input, with a worse rule planted that must lose.
+   Made-up input keeps to what the real sensors can give, such as a hold or a shortest sighting; harder input is counted
+   apart.
 5. Name who creates each disposable and who disposes it: whoever creates it disposes it. In a DI container the
    registration form decides ([Microsoft's guidelines](https://learn.microsoft.com/dotnet/core/extensions/dependency-injection/guidelines#disposal-of-services),
    read 2026-12-21): the container disposes what it creates, a type or a factory registration, and never an instance
@@ -39,14 +44,15 @@ Map an agreed goal to the parts responsible for delivering it.
    power cut mid-save, on a machine that can't save safely, on a disk that no longer takes writes, and with a file an
    older version wrote. Each answer says whether the state is kept, reset or refused, who sees it, and what test proves
    it. For every setting, say what a blank, a null, and text where a number belongs read as. For a choice, say it for a
-   list and a number too, and put the safest member first. When saved values are refused, say how a person gets out, and
-   check that the natural way out doesn't raise the same fault. When a file is trusted or refused as a whole, check
-   every later plan that adds a value to it. When a package keeps the state, say what the package does when its store is
-   gone: fail, or make an empty one without a word. Name the package's own setting that decides what a power cut does to
-   a save, and the test that goes red when a new version changes that setting's default. For every option handed to a
-   package, say whether it is filled from settings, and whether a setting may switch it on. For each check on settings or
-   input, say what the code behind it does when a caller skipped the check, and whether that error repeats the value. When
-   one part refuses input so that another can use it, a test runs both over the same values.
+   list and a number too, and put the safest member first. Before a guard covers every setting, search the records for
+   "missing or unreadable", and let through each one a record gives a value. When saved values are refused, say how a
+   person gets out, and check that the natural way out doesn't raise the same fault. When a file is trusted or refused as
+   a whole, check every later plan that adds a value to it. When a package keeps the state, say what the package does
+   when its store is gone: fail, or make an empty one without a word. Name the package's own setting that decides what a
+   power cut does to a save, and the test that goes red when a new version changes that setting's default. For every
+   option handed to a package, say whether it is filled from settings, and whether a setting may switch it on. For each
+   check on settings or input, say what the code behind it does when a caller skipped the check, and whether that error
+   repeats the value. When one part refuses input so that another can use it, a test runs both over the same values.
    For every name a program gives itself, say who else reads it: its secrets, its keys, its settings files, and the log's
    filter.
    When a setting that decides how long something is kept changes, say what happens to what is already there. For every
@@ -67,6 +73,10 @@ Map an agreed goal to the parts responsible for delivering it.
    build that is installed. For a program, say too from which folder it loads code, what it inherits from us (variables,
    open files and pipes, the folder it works in), and what ends it when we crash.
 7. For every age or deadline, say which clock measures it, since the time of day can jump.
+   For each age that is measured, say what it is worth just after the clock jumps, and whether the wait then ends later
+   than on `main`. For a claim of never less than today, list every way the old behaviour starts afresh.
+   For a time counted from the last of something, try a steady run of that thing just inside the limit, and say what
+   ends it.
    Say from which moment an age counts, before or after the act. When a time is compared with a limit, say on which
    side of the call it is taken, and which way it can be wrong.
    When a wait is added, say which check and which act it sits between.
@@ -100,7 +110,8 @@ Map an agreed goal to the parts responsible for delivering it.
 13. For every angle, speed or distance, say which thing it's measured on, and what sits between that and the motor or
     sensor: gears, a lever, a direction. For a rule that sets a motor's pulse, say where the nearest physical stop is.
 14. For each thing held down or refused, name who can lift it, and check that the hold doesn't refuse them too. For each
-    gate, say how its own cure gets through, such as the update that mends what the gate stops on. For each
+    gate, say how its own cure gets through, such as the update that mends what the gate stops on. For each new check at
+    the start, which combination that starts today does it stop, and which tests build that combination? For each
     thing that waits for another part's word or signal, a hold too, say who gives it in every composition, the pretend
     one too, and what happens when that one is stuck or already gone, or the wait never ends. An optional argument that guards something fails shut when it is left out. When something may pass a
     limit, ask whether its failures pass too.
@@ -117,6 +128,8 @@ Map an agreed goal to the parts responsible for delivering it.
     that the field is there today. When a state keeps or shows only one of several causes, put first what a person must
     act on, say who never hears of a second one, and check that no code decides by the one shown. When two states give
     the same reason, name every caller that must tell them apart, and what it asks instead.
+    When a failure is left uncounted because something else reports it, say what clears that report, and whether the
+    report is still true then.
 19. For each yes a person gives that is remembered, say what it is bound to: the call, its values, and the device it was
     given for. Ask whether the thing behind an address can change while the address stays the same, and if so, what
     notices it and ends the yes. When two devices can answer at the same address, say what tells the reader which one

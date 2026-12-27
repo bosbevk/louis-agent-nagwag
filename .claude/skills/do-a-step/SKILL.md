@@ -17,8 +17,8 @@ A step is one commit with its test, small enough for Louis to review in about te
 4. **Code changes by editing the file, never by a script.** A rename goes through Rider's rename, which follows
    every reference ([the framework's ADR 0052][f0052]). A pure move may copy whole line ranges, proved
    byte-identical ([the framework's ADR 0054][f0054]).
-5. **A step that can reach the siren, a relay or the armed state stops for its boundary review**, on the same push
-   as the code review, as [the hard stops](../../../docs/CLAUDE.md#hard-stops) say.
+5. **A step that can reach the siren, a relay or the armed state stops for its boundary review**, as
+   [the hard stops](../../../docs/CLAUDE.md#hard-stops) say.
 6. **Nothing is bought.** A part the step needs that isn't on the bench is said, with its South African shop's
    page, and never ordered ([the hard stops](../../../docs/CLAUDE.md#hard-stops)).
 
@@ -35,8 +35,11 @@ Capture this in the step's existing record without adding a reporting task.
   what is missing. Never make up a stand-in to work on.
 - **The code the step touches**, and how the repo solved the nearest problem.
 - **Everything that reads a name you change.** Search the whole repo for the old name, with Rider's `search_text`,
-  before the change, and change every reader in the same step.
+  before the change, and change every reader in the same step. Before a constructor gains a parameter, search for
+  `new X(`, `=> new(` and `= new(`, since a shorthand call never names the type.
 - **The tests that will run against it.** *Which tests to run while you build*, below, says how to find them.
+- **A new tool for an agent** also changes the first request's golden file, `BenchReadsTests`, `TypedCommandTests` and the
+  approval list (`AskBeforeActing`), so the same step changes all four.
 - **What the step fits.** When a step fits something, search the docs, their pictures' JSON and their alt texts for
   "yet", "nothing makes", "today", "pretend" and "only" beside its name. A text that names a doc names one there now.
   When the step adds a value to an enum, search the tests and docs for "each way", "every" and counts beside it too,
@@ -86,6 +89,7 @@ A step that changes behaviour starts with its test ([the framework's ADR 0014][f
    cases that must stay quiet pass on the red run, so the step names them. Keep the output. Read each red test's
    message: a failure the stub itself threw is no red, and neither is a stub in `src/` that doesn't compile. A new test
    that is green before the code, such as a cross-check, a contract or a pin, is proved by a mistake planted on purpose.
+   When the plan's first test is green from the start, plant what it guards against and show that failure as the red.
    Before you plant one, or write a test that waits, runs on its own thread, starts a real program or walls off a
    method, read [planted-mistakes.md](planted-mistakes.md).
    Words settled before the code go into the golden file by hand first. That is the red run, and no update variable is
@@ -94,14 +98,15 @@ A step that changes behaviour starts with its test ([the framework's ADR 0014][f
    under test hides what that code drops, so assert the field itself. A pick's pasted code is checked for 120 characters
    at its real indent.
 3. **Write the code until it passes.** When a step has several parts, fill the first part, see the rest red on their own
-   assertions, then fill the second. Right after writing C#, run `LineLengthTests`, in `tests/Nagwag.Rules.Tests`, which
-   fails on a line over 120 characters. Right after the first green, before any planted mistake or doc, run the whole
-   test folder of the changed type. Then run the project's whole suite, not only the filter, and tidy with
+   assertions, then fill the second. Right after writing C#, and after `dotnet format`, which doesn't check line length,
+   run `LineLengthTests` alone, in `tests/Nagwag.Rules.Tests`, before the whole Rules run; it fails on a line over 120
+   characters. Right after the first green, before any planted mistake or doc, run the whole test folder of the changed
+   type. Then run the project's whole suite, not only the filter, and tidy with
    everything green. A new test that mixes a fake clock with real waits is run at least 20 times before the hand-back,
-   and a flake's cause is proved by widening its gap. After adding cases to a shell suite, such as a hook's, say the
-   rise its count should show and why, and check it did: the git guard's suite counts each case, then one more for each
-   new passing Bash case that spells git with no operator in it and for each passing heredoc into the agent's own
-   folder.
+   one on the real clock alone at least 5, and a flake's cause is proved by widening its gap. After adding cases to a
+   shell suite, such as a hook's, say the rise its count should show and why, and check it did: the git guard's suite
+   counts each case, then one more for each new passing Bash case that spells git with no operator in it and for each
+   passing heredoc into the agent's own folder.
 
 **A device tool is tested on its pretend twin first** ([decision record 0001][n0001], and
 [tests.md](../../rules/tests.md)). The test is written against the shared contract in `Nagwag.Devices.Contract`,
@@ -114,7 +119,8 @@ real device, in the part that brings it, and every place the two differ is writt
 checks it ran. A test of a refusal asserts the words that name its reason, not only that it stopped: a non-zero exit
 or a thrown error is what every refusal gives, so a check that refuses for another reason turns the test green with
 the code broken. A case that must pass sits beside each one, to prove the comparison was made. A device that refuses a
-request past its limit is the first place this matters ([decision record 0004][n0004]).
+request past its limit is the first place this matters ([decision record 0004][n0004]). When a spec proposes how a
+check reads something, build it that way first and run the cases it must refuse, since words in the data can fake it.
 
 A test that looks for a secret in something it didn't make names only what it looks for when it fails, never the whole
 text, since a failure prints what it names.

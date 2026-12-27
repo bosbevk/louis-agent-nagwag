@@ -12,8 +12,11 @@ public sealed class ContractCasesTests
     /// <summary>A contract's cases run each of its checks once, under the check's own name, and nothing else.</summary>
     [TestCase(typeof(CameraContract))]
     [TestCase(typeof(CameraFaultContract))]
+    [TestCase(typeof(CameraFocusContract))]
+    [TestCase(typeof(FixedCameraContract))]
     [TestCase(typeof(AimMountContract))]
     [TestCase(typeof(PresenceSensorContract))]
+    [TestCase(typeof(PresenceFaultContract))]
     public void TheCases_NameEveryCheck(Type contract)
     {
         var cases = CasesOf(contract).Select(each => (Runs: CheckOf(each).Name, As: each.TestName));

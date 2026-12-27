@@ -1,0 +1,17 @@
+start 14:31:51
+throttled=0x0
+14:31:51.4 pir/radar lohi
+14:31:55 "radar":{"detected":true,"metres":2.62},"heat":{"detected":false},"leftOut":[],"unseen
+14:31:59 "radar":{"detected":true,"metres":2.62},"heat":{"detected":false},"leftOut":[],"unseen
+14:32:02.4 pir/radar lolo
+14:32:04 "radar":{"detected":false,"metres":0},"heat":{"detected":false},"leftOut":[],"unseen
+14:32:08 "radar":{"detected":false,"metres":0},"heat":{"detected":false},"leftOut":[],"unseen
+14:32:12.3 pir/radar lohi
+14:32:13 "radar":{"detected":true,"metres":2.68},"heat":{"detected":false},"leftOut":[],"unseen
+14:32:13.9 pir/radar hihi
+14:32:15.3 pir/radar lohi
+14:32:17 "radar":{"detected":true,"metres":5.23},"heat":{"detected":false},"leftOut":[],"unseen
+14:32:21.6 pir/radar lolo
+14:32:21 "radar":{"detected":false,"metres":0},"heat":{"detected":false},"leftOut":[],"unseen
+14:32:26 "radar":{"detected":false,"metres":0},"heat":{"detected":false},"leftOut":[],"unseen
+radar high in 55 of 100 reads, end 14:32:28

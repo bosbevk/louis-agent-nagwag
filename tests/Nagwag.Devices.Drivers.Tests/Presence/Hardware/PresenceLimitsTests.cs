@@ -1,4 +1,5 @@
 using Nagwag.Devices.Drivers.Presence.Hardware;
+using static Nagwag.Devices.Drivers.Tests.Presence.Hardware.SampleLimits;
 
 namespace Nagwag.Devices.Drivers.Tests.Presence.Hardware;
 
@@ -35,7 +36,8 @@ public sealed class PresenceLimitsTests
             Assert.That(Limits(staleAge: Period + Tick).StaleAge, Is.EqualTo(Period + Tick));
             Assert.That(() => Limits(crossCheckBound: Period),
                 Throws.TypeOf<ArgumentOutOfRangeException>().With.Property("ParamName").EqualTo("crossCheckBound"));
-            Assert.That(Limits(crossCheckBound: Period + Tick).CrossCheckBound, Is.EqualTo(Period + Tick));
+            Assert.That(Limits(crossCheckBound: Period + Tick, noOneDuration: TimeSpan.Zero).CrossCheckBound,
+                Is.EqualTo(Period + Tick));
         });
 
     /// <summary>
@@ -49,6 +51,63 @@ public sealed class PresenceLimitsTests
             Assert.That(() => Limits(heatLineStaleAge: Period * 2),
                 Throws.TypeOf<ArgumentOutOfRangeException>().With.Property("ParamName").EqualTo("heatLineStaleAge"));
             Assert.That(Limits(heatLineStaleAge: Period * 2 + Tick).HeatLineStaleAge, Is.EqualTo(Period * 2 + Tick));
+        });
+
+    /// <summary>
+    /// A sighting held no longer than one read of the lines would end by the next one, so such a hold is refused, while
+    /// one just over it is kept.
+    /// </summary>
+    [Test]
+    public void ASightingHoldOfOnePeriodOrLess_IsRefused() =>
+        Assert.Multiple(() =>
+        {
+            Assert.That(() => Limits(sightingHold: Period),
+                Throws.TypeOf<ArgumentOutOfRangeException>().With.Property("ParamName").EqualTo("sightingHold"));
+            Assert.That(Limits(sightingHold: Period + Tick).SightingHold, Is.EqualTo(Period + Tick));
+        });
+
+    /// <summary>
+    /// A stuck line that clears by the time its sighting ends could be trusted while it still says the fault's
+    /// sighting, so a clearing hold no longer than the sighting's is refused, while one just over it is kept.
+    /// </summary>
+    [Test]
+    public void AClearingHoldAtOrUnderTheSightingHold_IsRefused() =>
+        Assert.Multiple(() =>
+        {
+            Assert.That(() => Limits(clearingHold: TimeSpan.FromSeconds(3), sightingHold: TimeSpan.FromSeconds(3)),
+                Throws.TypeOf<ArgumentOutOfRangeException>().With.Property("ParamName").EqualTo("clearingHold"));
+            Assert.That(
+                Limits(clearingHold: TimeSpan.FromSeconds(3) + Tick, sightingHold: TimeSpan.FromSeconds(3))
+                    .ClearingHold,
+                Is.EqualTo(TimeSpan.FromSeconds(3) + Tick));
+        });
+
+    /// <summary>
+    /// A low that lasts after one read would count every touch of a loose wire, so a lasting low of one period or less
+    /// is refused, while one just over it is kept.
+    /// </summary>
+    [Test]
+    public void ALastingLowOfOnePeriodOrLess_IsRefused() =>
+        Assert.Multiple(() =>
+        {
+            Assert.That(() => Limits(lastingLow: Period),
+                Throws.TypeOf<ArgumentOutOfRangeException>().With.Property("ParamName").EqualTo("lastingLow"));
+            Assert.That(Limits(lastingLow: Period + Tick).LastingLow, Is.EqualTo(Period + Tick));
+        });
+
+    /// <summary>
+    /// A low as long as the stuck bound could never save a working line from being called stuck, so it is refused,
+    /// while one just under it is kept.
+    /// </summary>
+    [Test]
+    public void ALastingLowAtOrOverTheStuckBound_IsRefused() =>
+        Assert.Multiple(() =>
+        {
+            Assert.That(() => Limits(stuckHighBound: TimeSpan.FromSeconds(4), lastingLow: TimeSpan.FromSeconds(4)),
+                Throws.TypeOf<ArgumentOutOfRangeException>().With.Property("ParamName").EqualTo("lastingLow"));
+            Assert.That(
+                Limits(stuckHighBound: TimeSpan.FromSeconds(4), lastingLow: TimeSpan.FromSeconds(4) - Tick).LastingLow,
+                Is.EqualTo(TimeSpan.FromSeconds(4) - Tick));
         });
 
     /// <summary>
@@ -114,6 +173,8 @@ public sealed class PresenceLimitsTests
                 Throws.TypeOf<ArgumentOutOfRangeException>().With.Property("ParamName").EqualTo("faultsToLatch"));
             Assert.That(() => Limits(faultWindow: TimeSpan.Zero),
                 Throws.TypeOf<ArgumentOutOfRangeException>().With.Property("ParamName").EqualTo("faultWindow"));
+            Assert.That(() => Limits(unreadableNoteGap: TimeSpan.Zero),
+                Throws.TypeOf<ArgumentOutOfRangeException>().With.Property("ParamName").EqualTo("unreadableNoteGap"));
             Assert.That(() => Limits(refusedRunToFault: 0),
                 Throws.TypeOf<ArgumentOutOfRangeException>().With.Property("ParamName").EqualTo("refusedRunToFault"));
             Assert.That(() => Limits(goodFramesToRecover: 0),
@@ -137,21 +198,13 @@ public sealed class PresenceLimitsTests
                 provisional.ReopenFirstDelay > TimeSpan.Zero,
                 provisional.ReopenMaxDelay >= provisional.ReopenFirstDelay,
                 provisional.HeatLineStaleAge > provisional.LinesPeriod * 2,
-                provisional.LinkSilenceBound > provisional.StaleAge
+                provisional.LinkSilenceBound > provisional.StaleAge,
+                provisional.SightingHold > provisional.LinesPeriod,
+                provisional.ClearingHold > provisional.SightingHold,
+                provisional.LastingLow > provisional.LinesPeriod,
+                provisional.LastingLow < provisional.StuckHighBound,
+                provisional.UnreadableNoteGap > TimeSpan.Zero
             },
             Is.All.True);
     }
-
-    /// <summary>Limits with one value changed from a set that holds.</summary>
-    private static PresenceLimits Limits(TimeSpan? linesPeriod = null, TimeSpan? stuckHighBound = null,
-        TimeSpan? clearingHold = null, int faultsToLatch = 3, TimeSpan? faultWindow = null, TimeSpan? staleAge = null,
-        int refusedRunToFault = 5, int goodFramesToRecover = 3, TimeSpan? crossCheckBound = null,
-        TimeSpan? noOneDuration = null, TimeSpan? reopenFirstDelay = null, TimeSpan? reopenMaxDelay = null,
-        TimeSpan? heatLineStaleAge = null, TimeSpan? linkSilenceBound = null) =>
-        new(linesPeriod ?? Period, stuckHighBound ?? TimeSpan.FromSeconds(10),
-            clearingHold ?? TimeSpan.FromSeconds(30), faultsToLatch, faultWindow ?? TimeSpan.FromHours(24),
-            staleAge ?? TimeSpan.FromSeconds(2), refusedRunToFault, goodFramesToRecover,
-            crossCheckBound ?? TimeSpan.FromSeconds(8), noOneDuration ?? TimeSpan.Zero,
-            reopenFirstDelay ?? Period, reopenMaxDelay ?? TimeSpan.FromSeconds(10),
-            heatLineStaleAge ?? TimeSpan.FromSeconds(2), linkSilenceBound ?? TimeSpan.FromSeconds(6));
 }

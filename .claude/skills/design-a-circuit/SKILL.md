@@ -40,6 +40,8 @@ The electronics engineer drafts a circuit proposal for the approved part.
    For a part plugged in live, estimate the inrush with its ringing, and weigh a series resistor before reaching for a switch.
    An eye-exposure sum uses the brightest sheet figure, the coldest night and the top of the current range, never a
    typical figure set against a limit. A reach sum uses the sheet's minimum.
+   A stand-in load is worked out for the driver's current: its ohms, its volts and its watts.
+   Try a light first by holding a weaker one closer, since lux falls with the distance squared.
    Give each housing part its heat budget, at rest and at worst, with the sun counted separately.
 5. Compare alternatives against fit, heat, serviceability and available evidence. Identify mechanical constraints
    and firmware assumptions for the other specialists. Send unresolved decisions to the orchestrator.
@@ -49,6 +51,10 @@ The electronics engineer drafts a circuit proposal for the approved part.
    For every protection that can clear by itself (a thermal switch, a watchdog, a self-resetting fuse), say what keeps
    the load off until a new command, and where it is read. If nothing does, the load comes back on its own, which
    breaks [decision record 0004][n0004], so the design is changed.
+   For a switch that must open in time, give a table of its switch-off time with each part loose in turn. Follow the
+   gate and the rail together, since the switch goes on feeding the rail while both fall.
+   Before a review, make the reviewer's own two lists: each leg of each transistor without contact, and what empties
+   each capacitor when each resistor or wire is loose.
    Say what a single fault takes down, such as one shared 1-Wire line that three protections read.
    A protection's temperature sensor reads the part it protects. A bench offset from a sensor elsewhere is used only
    across a heat source with one load, where the offset was measured.
@@ -106,7 +112,7 @@ Record exceptions. A clean drawing does not establish physical performance.
 
 - Say of every figure whether it is a least, a most or a typical.
 - Say which check finds a fault that was there from the first day.
-- When a review corrects a figure, rework every row that used it.
+- When a figure is corrected, rework every row that used it, and every row that used the same level.
 - When a check lifts a link, name everything else that link feeds.
 - For a small revision, compare the two netlists, and show that taking the new part out gives the old one.
 - Never name a check like a part.

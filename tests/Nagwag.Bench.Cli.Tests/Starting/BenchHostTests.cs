@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Hosting;
 using Nagwag.Bench.Cli.Starting;
+using Nagwag.Testing;
 
 namespace Nagwag.Bench.Cli.Tests.Starting;
 
@@ -110,6 +111,68 @@ public sealed class BenchHostTests
     }
 
     /// <summary>
+    /// The committed file leaves many settings blank, and a wrong blank from the environment is quoted as nothing, as
+    /// they all are. Only the one that is wrong is named.
+    /// </summary>
+    [Test]
+    public void AWrongBlankFromTheEnvironment_IsTheOnlyOneNamed()
+    {
+        const string variable = "Agent__UsageLedger";
+        WriteTheCommittedSettings();
+        var before = Environment.GetEnvironmentVariable(variable);
+        try
+        {
+            Environment.SetEnvironmentVariable(variable, "");
+
+            var stopped = Assert.Throws<DamagedSettingsException>(() => CreateBuilder())!;
+
+            Assert.That(NamedIn(stopped), Is.EqualTo(new[] { "Agent:UsageLedger" }));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(variable, before);
+        }
+    }
+
+    /// <summary>A wrong blank in the committed file itself is the one named, among the right ones.</summary>
+    [Test]
+    public void AWrongBlankInTheFile_IsTheOnlyOneNamed()
+    {
+        WriteTheCommittedSettings("\"UsageLedger\": true", "\"UsageLedger\": \"\"");
+
+        var stopped = Assert.Throws<DamagedSettingsException>(() => CreateBuilder())!;
+
+        Assert.That(NamedIn(stopped), Is.EqualTo(new[] { "Agent:UsageLedger" }));
+    }
+
+    /// <summary>A blank the framework's check refuses without quoting it is named by where the check says.</summary>
+    [Test]
+    public void ABlankAliasInTheFile_IsTheOnlyOneNamed()
+    {
+        WriteTheCommittedSettings("\"Alias\": \"haiku\"", "\"Alias\": \"\"");
+
+        var stopped = Assert.Throws<DamagedSettingsException>(() => CreateBuilder())!;
+
+        Assert.That(NamedIn(stopped), Is.EqualTo(new[] { "Llm:Profiles:anthropic:Alias" }));
+    }
+
+    /// <summary>
+    /// A word that other settings hold rightly, such as off, names only the setting it is wrong for: whether .NET says
+    /// where it stands, as with the first, or the framework's own check says its name before the word.
+    /// </summary>
+    [TestCase("Agent:ConsoleLog")]
+    [TestCase("Agent:HostTimeZone")]
+    [TestCase("Llm:Profiles:anthropic:CacheTtl")]
+    public void AWrongWordOtherSettingsHold_NamesOnlyItsOwn(string setting)
+    {
+        WriteTheCommittedSettings();
+
+        var stopped = Assert.Throws<DamagedSettingsException>(() => CreateBuilder($"--{setting}=off"))!;
+
+        Assert.That(NamedIn(stopped), Is.EqualTo(new[] { setting }));
+    }
+
+    /// <summary>
     /// When it can't be told which setting is wrong, as with a model's profile that lacks its alias, the person reads
     /// where to look.
     /// </summary>
@@ -152,6 +215,25 @@ public sealed class BenchHostTests
 
         Assert.That(settings["Some:Setting"], Is.EqualTo("its value"));
     }
+
+    /// <summary>
+    /// The program's own settings file in the test's folder, with one piece of it written another way when that is
+    /// given, which it must hold.
+    /// </summary>
+    private void WriteTheCommittedSettings(string? piece = null, string? instead = null)
+    {
+        var committed = File.ReadAllText(RepositoryFolder.PathOf("src/Nagwag.Bench.Cli/appsettings.json"));
+        if (piece is not null) Assert.That(committed, Does.Contain(piece));
+        File.WriteAllText(SettingsFile, piece is null ? committed : committed.Replace(piece, instead));
+    }
+
+    /// <summary>The settings these words name, each on a line of its own, apart from the command.</summary>
+    private static List<string> NamedIn(DamagedSettingsException stopped) =>
+    [
+        .. stopped.Message.Split('\n')
+            .Where(line => line.StartsWith("  ", StringComparison.Ordinal) && !line.Contains("dotnet "))
+            .Select(line => line.Trim())
+    ];
 
     /// <summary>
     /// The builder on the test's own folder, outside Development so it reads nobody's secrets, with these settings

@@ -1,0 +1,17 @@
+using LouisAgent.Choices;
+
+namespace Nagwag.Devices.Contract.Tools;
+
+/// <summary>
+/// Why a device didn't do what a tool was called for, where a program may act on it without reading the words, each
+/// with the name it travels by.
+/// </summary>
+/// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0024-choices-are-enums.md">the framework's ADR 0024: choices are enums</seealso>
+public enum ToolRefusal
+{
+    /// <summary>
+    /// The device's state changed after it let the call in, and that alone ended the call, so the same call may work
+    /// now.
+    /// </summary>
+    [WireName("state_changed")] StateChanged
+}

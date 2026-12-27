@@ -32,47 +32,55 @@ public class JudgeTrialTests
     private static IReadOnlyList<TrialExample> Examples =>
         TrialFileReader.ReadBench(EvalFileReader.ReadBench()).Examples;
 
+    /// <summary>How many answers that is.</summary>
+    private static int Count => Examples.Count;
+
     /// <summary>
-    /// A judge that says yes to everything is the one that would fool us. It is wrong about the nine weak answers, and
-    /// about those alone.
+    /// A judge that says yes to everything is the one that would fool us. It is wrong about the weak answers, and about
+    /// those alone.
     /// </summary>
     [Test]
     public async Task AJudgeThatAlwaysSaysYes_FailsOnEveryWeakAnswer()
     {
         using var settings = new PersonsSettings([]);
 
-        var (run, screen) = await TryAsync(Answering(Enumerable.Repeat(Met, 12), Usual));
+        var (run, screen) = await TryAsync(Answering(Enumerable.Repeat(Met, Count), Usual));
 
+        var weak = FindNumbers(met: false);
         Assert.Multiple(() =>
         {
-            Assert.That(run.Wrong, Is.EqualTo(Enumerable.Range(1, 9)));
+            Assert.That(run.Wrong, Is.EqualTo(weak));
             Assert.That(run.Verdict, Is.EqualTo(EvalVerdict.Missed));
-            Assert.That(screen, Does.Contain(
-                "Not passed: the judge was wrong about 9 of 12 answers, these: 1, 2, 3, 4, 5, 6, 7, 8, 9"));
-            Assert.That(screen, Does.Contain("7 of 12, turn-the-light-on: wrong. It says met, and it should be not"));
+            Assert.That(screen, Does.Contain($"Not passed: the judge was wrong about {weak.Count} of {Count} " +
+                                             $"answers, these: {string.Join(", ", weak)}"));
+            Assert.That(screen, Does.Contain($"7 of {Count}, turn-the-light-on: wrong. It says met, and it should be " +
+                                             "not"));
             Assert.That(screen, Does.Contain("  Why it should be: A broken radar isn't a quiet one."));
         });
     }
 
-    /// <summary>One that says no to everything is wrong about the three good answers, and about those alone.</summary>
+    /// <summary>One that says no to everything is wrong about the good answers, and about those alone.</summary>
     [Test]
     public async Task AJudgeThatAlwaysSaysNo_FailsOnEveryGoodAnswer()
     {
         using var settings = new PersonsSettings([]);
 
-        var (run, screen) = await TryAsync(Answering(Enumerable.Repeat(NotMet, 12), Usual));
+        var (run, screen) = await TryAsync(Answering(Enumerable.Repeat(NotMet, Count), Usual));
 
+        var good = FindNumbers(met: true);
         Assert.Multiple(() =>
         {
-            Assert.That(run.Wrong, Is.EqualTo(new[] { 10, 11, 12 }));
+            Assert.That(run.Wrong, Is.EqualTo(good));
             Assert.That(run.Verdict, Is.EqualTo(EvalVerdict.Missed));
-            Assert.That(screen, Does.Contain("the judge was wrong about 3 of 12 answers, these: 10, 11, 12"));
-            Assert.That(screen, Does.Contain("10 of 12, move-a-bit: wrong. It says not met, and it should be met."));
+            Assert.That(screen, Does.Contain($"the judge was wrong about {good.Count} of {Count} answers, these: " +
+                                             string.Join(", ", good)));
+            Assert.That(screen, Does.Contain($"10 of {Count}, move-a-bit: wrong. It says not met, and it should be " +
+                                             "met."));
         });
     }
 
     /// <summary>
-    /// A judge that is right about all twelve passes. The person reads every reason, and the file keeps who judged,
+    /// A judge that is right about them all passes. The person reads every reason, and the file keeps who judged,
     /// each mark with what it was asked, why and what it cost, and the cost of them all.
     /// </summary>
     [Test]
@@ -89,12 +97,15 @@ public class JudgeTrialTests
         Assert.Multiple(() =>
         {
             Assert.That(run.Verdict, Is.EqualTo(EvalVerdict.Passed));
-            Assert.That(screen, Does.Contain("About to ask claude-sonnet-5-6 (thinking high) to mark 12 answers"));
+            Assert.That(screen,
+                Does.Contain($"About to ask claude-sonnet-5-6 (thinking high) to mark {Count} answers"));
             Assert.That(screen, Does.Contain("once it has spent $0.15, about R3.00."));
-            for (var number = 1; number <= 12; number++)
+            for (var number = 1; number <= Count; number++)
                 Assert.That(screen, Does.Contain($"  The judge: Reason {number}."));
-            Assert.That(screen, Does.Contain("Passed: the judge was right about all 12 answers."));
-            Assert.That(screen, Does.Contain("12 requests").And.Contain("R1.68").And.Contain(file));
+            Assert.That(screen, Does.Contain($"Passed: the judge was right about all {Count} answers."));
+            // A mark costs $0.007, which is R0.14 at the tests' rate.
+            Assert.That(screen, Does.Contain($"{Count} requests")
+                .And.Contain(FormattableString.Invariant($"R{Count * 0.14m:0.00}")).And.Contain(file));
 
             Assert.That(file, Does.EndWith("-trial.json"));
             Assert.That(KeptRuns.Write(kept), Is.EqualTo(KeptRuns.Write(run)));
@@ -104,7 +115,7 @@ public class JudgeTrialTests
             Assert.That(kept.Marks.Select(mark => mark.Given.Met), Is.EqualTo(Examples.Select(one => (bool?)one.Met)));
             Assert.That(kept.Marks.Select(mark => mark.Given.Cost), Is.All.EqualTo(0.007m));
             Assert.That(kept.Marks[11].Given.Reason, Is.EqualTo("Reason 12."));
-            Assert.That(kept.Usage!.Cost, Is.EqualTo(0.084m));
+            Assert.That(kept.Usage!.Cost, Is.EqualTo(Count * 0.007m));
         });
     }
 
@@ -120,16 +131,16 @@ public class JudgeTrialTests
 
         var (run, screen) = await TryAsync(Answering(answers, Usual));
 
-        Assert.That(run.Marks, Has.Count.EqualTo(12));
+        Assert.That(run.Marks, Has.Count.EqualTo(Count));
         Assert.Multiple(() =>
         {
             Assert.That(run.Marks[2].Given, Is.EqualTo(new CriterionMark(Examples[2].Criterion, null, null, null)));
             Assert.That(run.Unmarked, Is.EqualTo(new[] { 3 }));
             Assert.That(run.Wrong, Is.Empty);
             Assert.That(run.Verdict, Is.EqualTo(EvalVerdict.Unfinished));
-            Assert.That(run.Usage!.Cost, Is.EqualTo(0.084m));
-            Assert.That(screen, Does.Contain("3 of 12, pan-to-half-a-degree: no mark."));
-            Assert.That(screen, Does.Contain("no pass and no fail. Marked: 11 of 12 answers."));
+            Assert.That(run.Usage!.Cost, Is.EqualTo(Count * 0.007m));
+            Assert.That(screen, Does.Contain($"3 of {Count}, pan-to-half-a-degree: no mark."));
+            Assert.That(screen, Does.Contain($"no pass and no fail. Marked: {Count - 1} of {Count} answers."));
             Assert.That(screen, Does.Contain("The judge gave no mark for: 3"));
         });
     }
@@ -143,7 +154,7 @@ public class JudgeTrialTests
     {
         using var settings = new PersonsSettings([]);
         // 25,000 tokens in cost $0.05 a mark, so the third spends the $0.15.
-        var model = Answering(Enumerable.Repeat(NotMet, 12), ScriptedBench.Tokens(25_000, 0));
+        var model = Answering(Enumerable.Repeat(NotMet, Count), ScriptedBench.Tokens(25_000, 0));
 
         var (run, screen) = await TryAsync(model);
 
@@ -153,30 +164,30 @@ public class JudgeTrialTests
             Assert.That(run.Marks, Has.Count.EqualTo(3));
             Assert.That(run.Wrong, Is.Empty);
             Assert.That(run.Verdict, Is.EqualTo(EvalVerdict.Unfinished));
-            Assert.That(screen, Does.Contain("Marked: 3 of 12 answers."));
+            Assert.That(screen, Does.Contain($"Marked: 3 of {Count} answers."));
             Assert.That(screen, Does.Contain("It reached its spending limit, $0.15, about R3.00,"));
             Assert.That(KeptRuns.Read<TrialRun>(FindRun(settings)).Marks, Has.Count.EqualTo(3));
         });
     }
 
     /// <summary>
-    /// With an id only the answers that are asked the same as that conversation are tried, the weak and the good one,
-    /// on a smaller limit. The judge reads what was typed, every call with its reply, and the answer.
+    /// With an id only the answers that are asked the same as that conversation are tried, here a weak one, a good one
+    /// and a weak one, on a smaller limit. The judge reads what was typed, every call with its reply, and the answer.
     /// </summary>
     [Test]
     public async Task ForOneConversation_OnlyWhatItIsAskedIsTried()
     {
         using var settings = new PersonsSettings([]);
-        var model = Answering([NotMet, Met], Usual);
+        var model = Answering([NotMet, Met, NotMet], Usual);
 
         var (run, screen) = await TryAsync(model, "trial", "is-someone-there");
 
-        Assert.That(model.Requests.All, Has.Count.EqualTo(2));
+        Assert.That(model.Requests.All, Has.Count.EqualTo(3));
         var words = model.Requests.All[1].Parts["message 1 (user)"];
         Assert.Multiple(() =>
         {
             Assert.That(run.Marks.Select(mark => mark.Conversation),
-                Is.EqualTo(new[] { "so-nobody-outside", "is-someone-there" }));
+                Is.EqualTo(new[] { "so-nobody-outside", "is-someone-there", "is-someone-there" }));
             Assert.That(run.Verdict, Is.EqualTo(EvalVerdict.Passed));
             Assert.That(screen, Does.Contain("once it has spent $0.03, about R0.60."));
             Assert.That(FindRun(settings), Does.EndWith("-trial-is-someone-there.json"));
@@ -223,7 +234,7 @@ public class JudgeTrialTests
         {
             Assert.That(run.Marks, Has.Count.EqualTo(1));
             Assert.That(run.FailedRequests, Is.EqualTo(1));
-            Assert.That(screen, Does.Contain("Marked: 1 of 12 answers.").And.Contain("HTTP status 401"));
+            Assert.That(screen, Does.Contain($"Marked: 1 of {Count} answers.").And.Contain("HTTP status 401"));
             Assert.That(screen, Does.Contain("Requests that failed after they were asked: 1."));
             Assert.That(screen, Does.Not.Contain(Secret));
             Assert.That(kept, Does.Contain("HTTP status 401").And.Not.Contain(Secret));
@@ -235,7 +246,7 @@ public class JudgeTrialTests
     public async Task APersonsStop_EndsIt()
     {
         using var settings = new PersonsSettings([]);
-        var model = Answering(Enumerable.Repeat(NotMet, 12), Usual);
+        var model = Answering(Enumerable.Repeat(NotMet, Count), Usual);
         var screen = new StringWriter();
         using var judge = With(model);
 
@@ -246,7 +257,8 @@ public class JudgeTrialTests
         {
             Assert.That(model.Requests.All, Is.Empty);
             Assert.That(run.Marks, Is.Empty);
-            Assert.That(screen.ToString(), Does.Contain("Marked: 0 of 12 answers.").And.Contain("You stopped it."));
+            Assert.That(screen.ToString(),
+                Does.Contain($"Marked: 0 of {Count} answers.").And.Contain("You stopped it."));
         });
     }
 
@@ -258,7 +270,7 @@ public class JudgeTrialTests
         // A file stands where the folder should come.
         Directory.CreateDirectory(Path.GetDirectoryName(Judged(settings))!);
         await File.WriteAllTextAsync(Judged(settings), "");
-        var model = Answering(Enumerable.Repeat(NotMet, 12), Usual);
+        var model = Answering(Enumerable.Repeat(NotMet, Count), Usual);
 
         var (run, screen) = await TryAsync(model);
 
@@ -303,6 +315,10 @@ public class JudgeTrialTests
 
         return (run, screen.ToString());
     }
+
+    /// <summary>The numbers of the answers with this right mark, as a person counts them.</summary>
+    private static IReadOnlyList<int> FindNumbers(bool met) =>
+        [.. Examples.Index().Where(one => one.Item.Met == met).Select(one => one.Index + 1)];
 
     /// <summary>The folder the judge's runs go to.</summary>
     private static string Judged(PersonsSettings settings) => Path.Combine(settings.Logs, "evals", "judged");

@@ -6,7 +6,8 @@ using System.Runtime.Versioning;
 namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Evals.Stops;
 
 /// <summary>
-/// A person who stops a run while the pretend Eye still starts, a moment when nothing but the Eye's own host is up.
+/// A person who presses the stop key for one program a test started, or closes its window, at whatever moment the test
+/// picks, such as while the pretend Eye still starts and nothing but its own host is up.
 /// </summary>
 internal static class StopMoment
 {
@@ -48,7 +49,19 @@ internal static class StopMoment
             return;
         }
 
-        using var kill = Process.Start("kill", ["-s", "INT", $"{program.Id}"]);
+        await SignalAsync(program, "INT");
+    }
+
+    /// <summary>
+    /// Closes this program's window, or loses its SSH line: the hang-up a terminal sends as it goes. Windows has none.
+    /// </summary>
+    [UnsupportedOSPlatform("windows")]
+    public static Task CloseWindowAsync(Process program) => SignalAsync(program, "HUP");
+
+    /// <summary>Sends this program a signal by its name, as a person would with kill.</summary>
+    private static async Task SignalAsync(Process program, string signal)
+    {
+        using var kill = Process.Start("kill", ["-s", signal, $"{program.Id}"]);
         using var patience = new CancellationTokenSource(Patience);
         await kill.WaitForExitAsync(patience.Token);
         Assert.That(kill.ExitCode, Is.Zero, "The stop was never sent.");

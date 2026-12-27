@@ -22,6 +22,21 @@ Design or correct a printed part and verify fit. Record the result in the existi
    validated and merge").
 6. A file for Louis to print is saved in the project, never only in a scratchpad.
 
+## Use earlier prints
+
+Before drawing or changing a part, read its write-up and search `hardware/<device>/bench/` for the part,
+mating hardware and similar features. Check individual cases even in runs marked Passed. Compare the printer,
+material, orientation and settings. Cite the relevant case paths and say what changes in this design. If no case
+applies, say what you searched and propose the smallest fit test. Treat missing settings as unknown.
+
+When Louis reports a failed print or a correction, the builder records it in the device's bench records and links
+it from the part write-up, even if a fix is still pending. Keep earlier failures visible after a successful retry.
+Record the part revision, printer, nozzle, filament, slicer profile, orientation, supports and settings that matter
+when known. Separate what Louis observed from suspected causes. Record the change and its observed result,
+or mark the retest pending. Keep photos or measurements with the case when available. Follow the existing bench
+format and evidence checks. Only claim a fit for the combination tried. A change in hole spacing on one holder
+does not establish a printer-wide correction.
+
 ## Steps
 
 1. Read current maker drawings and filament guidance online. Record links, dates, installation conditions and material limits. Exclude PLA outdoors.

@@ -1,0 +1,47 @@
+{
+  "kind": "cards",
+  "title": "NFX13 at a glance",
+  "caption": "The camera's tests are as strict as a real process, and they end a program only when it is one of their own.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "checks",
+            "title": "NFX13, only their own child",
+            "look": "highlight",
+            "text": "One small fix. Skills 14 and 18."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "strict",
+            "icon": "code",
+            "title": "A stricter pretend child",
+            "text": "No exit code while it still runs."
+          },
+          {
+            "id": "wait",
+            "icon": "clock",
+            "title": "The wait is tested",
+            "text": "An adapter that doesn't wait for the end is caught."
+          },
+          {
+            "id": "whose",
+            "icon": "shield",
+            "title": "Checked before it is ended",
+            "text": "Its number, its name and its start must all fit."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "strict" },
+      { "from": "top", "to": "wait" },
+      { "from": "top", "to": "whose" }
+    ]
+  }
+}

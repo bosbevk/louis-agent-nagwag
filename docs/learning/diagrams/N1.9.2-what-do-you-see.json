@@ -1,0 +1,17 @@
+{
+  "kind": "cards",
+  "title": "N1.9.2 at a glance",
+  "caption": "Asking what the camera sees takes one new photo, and another call of the model says what is in it.",
+  "cards": {
+    "rows": [
+      { "cards": [ { "id": "top", "icon": "search", "title": "What do you see?", "look": "highlight", "text": "DescribeView takes one new photo and opens it on your screen." } ] },
+      { "cards": [
+        { "id": "c0", "icon": "box", "title": "A call of its own", "text": "The reader gets the picture and fixed words, and no tools." },
+        { "id": "c1", "icon": "message", "title": "Only words back", "text": "The chat's AI never gets the picture." },
+        { "id": "c2", "icon": "shield", "title": "Your switch", "text": "Off unless you turn it on." },
+        { "id": "c3", "icon": "checks", "title": "On the real model", "text": "40 plays met their marks, which missed a fault in the words." }
+      ] }
+    ],
+    "links": [ { "from": "top", "to": "c0" }, { "from": "top", "to": "c1" }, { "from": "top", "to": "c2" }, { "from": "top", "to": "c3" } ]
+  }
+}

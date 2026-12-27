@@ -236,7 +236,7 @@ public class OngoingWorkTests
         await using var rig = new ControllerRig();
         await rig.Camera.AimAtAsync(new AimAngles(10, 0), CancellationToken.None);
         using var lease = new CancellationTokenSource();
-        var ticket = new StateTicket(rig.States.Ticket.Generation, Watching, NineAtNight, lease.Token);
+        var ticket = new StateTicket(rig.States.Ticket.Generation, Watching, NineAtNight, lease.Token, Look: 1);
         rig.States.TryChange(StateInput.PartsReady(afterFirstCheck: true), out _);
         var work = WorkOutsideTheController(rig);
 
@@ -246,6 +246,30 @@ public class OngoingWorkTests
 
         Assert.Multiple(() =>
         {
+            Assert.That(rig.WorkLogger.Lines, Is.Empty);
+            Assert.That(queued, Is.Empty);
+        });
+    }
+
+    /// <summary>
+    /// On a device without motors, with neither a sweep nor a way home, no state has work: it has ended as it starts,
+    /// with nothing logged and nothing queued.
+    /// </summary>
+    [TestCase(Watching)]
+    [TestCase(Recovery)]
+    public async Task WithNoHeadToTurn_NoStateHasWork(Contract.State.OperatingState state)
+    {
+        await using var rig = new ControllerRig();
+        using var lease = new CancellationTokenSource();
+        var ticket = new StateTicket(rig.States.Ticket.Generation, state, NineAtNight, lease.Token, Look: 1);
+        var work = new OngoingWork(sweep: null, recoveryReturn: null, rig.Queue, rig.Clock, rig.WorkLogger);
+
+        work.Start(state, ticket, CancellationToken.None);
+
+        var queued = await QueuedAsync(rig.Queue);
+        Assert.Multiple(() =>
+        {
+            Assert.That(work.WaitUntilEndedAsync().IsCompletedSuccessfully, Is.True);
             Assert.That(rig.WorkLogger.Lines, Is.Empty);
             Assert.That(queued, Is.Empty);
         });

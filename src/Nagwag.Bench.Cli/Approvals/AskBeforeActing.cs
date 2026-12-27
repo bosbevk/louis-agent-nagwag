@@ -5,13 +5,16 @@ using LouisAgent.Core.Agent.EngineTools.Clock;
 using LouisAgent.Core.Agent.Tools;
 using LouisAgent.Core.Mcp;
 using Nagwag.Devices.Contract.Tools;
+using Nagwag.Packs.Watch.Photos.Describing;
 using Nagwag.Packs.Watch.Photos.Showing;
+using Nagwag.Packs.Watch.Warmth;
 
 namespace Nagwag.Bench.Cli.Approvals;
 
 /// <summary>
-/// The bench's rule for what waits for a person's yes: the Eye's three reads, the photo they asked for and the
-/// framework's clock run, and anything else is asked about, whatever the Eye says of it.
+/// The bench's rule for what waits for a person's yes: the Eye's three reads, how warm it is, the photo they asked
+/// for, their question what the camera sees and the framework's clock run, and anything else is asked about, whatever
+/// the Eye says of it. For that question their yes is a setting, which they turned on before the program started.
 /// </summary>
 /// <remarks>
 /// Strategy (Gang of Four), this program's own for the framework's <see cref="IApprovalPolicy"/>. The framework's
@@ -29,11 +32,16 @@ internal sealed class AskBeforeActing(string server) : IApprovalPolicy
     /// <summary>The tools that run without a yes, by the names the model calls them by.</summary>
     private readonly HashSet<string> _runs =
     [
-        nameof(ClockTools.GetToday), nameof(PhotoTools.ShowPhoto),
+        nameof(ClockTools.GetToday), nameof(PhotoTools.ShowPhoto), nameof(ViewTools.DescribeView),
+        nameof(WarmthTools.ReadEyeTemperatures),
         .. Reads.Select(tool => ServerToolName.Of(server, tool.Wire()))
     ];
 
-    /// <summary>Runs a tool on the list, and asks about any other.</summary>
+    /// <summary>
+    /// Runs a tool on the list, and asks about any other every time, so no yes to an act reaches further than its one
+    /// call. A reading the model asks for beside an act is asked about too, by the framework and not by this rule, and
+    /// there a yes may count for the rest of the chat.
+    /// </summary>
     public ToolApproval Decide(ToolEffect effect, string tool, TurnIdentity? identity) =>
-        _runs.Contains(tool) ? ToolApproval.Run : ToolApproval.Ask;
+        _runs.Contains(tool) ? ToolApproval.Run : ToolApproval.AskEachTime;
 }

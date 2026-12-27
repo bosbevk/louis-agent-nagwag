@@ -1,4 +1,5 @@
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Health;
 
 namespace Nagwag.Devices.Contract.Testing.Camera.Rigs;
 
@@ -16,4 +17,9 @@ public interface ICameraRig : IAsyncDisposable
 
     /// <summary>How lit the scene in front of the camera is, so what a scene read must answer here.</summary>
     SceneLight JudgedScene { get; }
+
+    /// <summary>
+    /// The parts the camera must answer for, its module and its head's position unless its rig says otherwise.
+    /// </summary>
+    IReadOnlyList<DevicePart> Parts => ICamera.Parts;
 }

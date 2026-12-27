@@ -1,6 +1,11 @@
+using Microsoft.Extensions.Time.Testing;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Notes;
+using Nagwag.Devices.Drivers.Tests.Camera.Fakes;
+using Nagwag.Devices.Drivers.Tests.Camera.Notes;
 
 namespace Nagwag.Devices.Drivers.Tests.Camera;
 
@@ -105,26 +110,27 @@ public sealed class CameraStampTests
     }
 
     /// <summary>
-    /// A capture its caller called off, whose still the port gave anyway, gives no picture and notes nothing.
+    /// A capture its caller called off in the moment the port gave its still gives no picture and notes nothing.
     /// </summary>
     [Test]
     public async Task ACaptureCalledOffAfterThePortGaveItsStill_GivesNoFrame_AndNotesNothing()
     {
-        var bench = await CameraBench.QualifiedAsync();
-        var held = bench.Hardware.HoldPastItsCallOff();
         using var callOff = new CancellationTokenSource();
-        var notesBefore = bench.Journal.Notes.Count;
-        var capture = bench.Driver.CaptureAsync(callOff.Token);
-        await CameraBench.ReachedAsync(held);
+        var hardware = new LateCallOffHardware(callOff);
+        var journal = new RecordingCameraJournal();
+        var clock = new FakeTimeProvider();
+        var watch = QuietWatch.BuildBesideACoolPi(clock);
+        var driver = new CameraDriver(hardware, watch, journal, clock);
+        await driver.QualifyAsync(CancellationToken.None);
+        var notesBefore = journal.Notes.Count;
 
-        await callOff.CancelAsync();
-        held.Release();
-        var outcome = await CameraBench.OutcomeOfAsync(capture);
+        hardware.CallerLeaves = true;
+        var outcome = await CameraBench.OutcomeOfAsync(driver.CaptureAsync(PictureRequest.Usual, callOff.Token));
 
         Assert.Multiple(() =>
         {
             Assert.That(outcome, Is.InstanceOf<OperationCanceledException>());
-            Assert.That(bench.Journal.Notes, Has.Count.EqualTo(notesBefore));
+            Assert.That(journal.Notes, Has.Count.EqualTo(notesBefore));
         });
     }
 
@@ -150,7 +156,7 @@ public sealed class CameraStampTests
     private static async Task<CameraFrame?> CaptureTakingAsync(CameraBench bench)
     {
         var held = bench.Hardware.Hold();
-        var capture = bench.Driver.CaptureAsync(CancellationToken.None);
+        var capture = bench.Driver.CaptureAsync(PictureRequest.Usual, CancellationToken.None);
         await CameraBench.ReachedAsync(held);
 
         bench.Clock.Advance(StillTakes);

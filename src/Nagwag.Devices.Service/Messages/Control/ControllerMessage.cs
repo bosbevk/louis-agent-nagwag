@@ -14,7 +14,7 @@ namespace Nagwag.Devices.Service.Messages.Control;
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0009-message-text-as-enum-templates.md">the framework's ADR 0009: message text as enum templates</seealso>
 public enum ControllerMessage
 {
-    [Description("The camera in {State} has no row for {Input}, so its state stays as it is.")]
+    [Description("No row took {Input} in {State}, so the camera's state stays as it is.")]
     [Holes(typeof(InputRefusedHoles))]
     InputRefused,
 
@@ -38,7 +38,7 @@ public enum ControllerMessage
     WorkHeld,
 
     [Description("""
-        Presence sampling failed with no part at fault ({Error}); each sample is no evidence until one reads again.
+        Presence sampling failed ({Error}); each sample is no evidence until one reads again.
         """)]
     [Holes(typeof(PresenceSamplingFailedHoles))]
     PresenceSamplingFailed,

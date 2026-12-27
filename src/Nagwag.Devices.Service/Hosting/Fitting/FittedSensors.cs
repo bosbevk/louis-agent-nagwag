@@ -2,6 +2,7 @@ using Microsoft.Extensions.Options;
 using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Contract.Thermal;
+using Nagwag.Devices.Drivers.Presence.Hardware;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Presence;
 using Nagwag.Devices.Service.Presence.Wiring;
@@ -38,12 +39,16 @@ internal static class FittedSensors
 
     /// <summary>
     /// Holds the presence sensor for whoever else reads it, as the controller checks its numbers against its reach
-    /// and its sampler reads it, with the log its driver's notes go to.
+    /// and its sampler reads it, with its driver's limits and the log its driver's notes go to.
     /// </summary>
     private static void AddPresence(IServiceCollection services, ServiceDescriptor presence)
     {
         services.Add(presence);
         services.AddSingleton<PresenceLog>();
+
+        // The controller's sample period is checked against the real driver's hold, under a pretend sensor too, so a
+        // period too slow for the real one is found long before the bench.
+        services.AddSingleton(PresenceLimits.Provisional);
 
         // The wiring is checked as the service starts, under a pretend sensor too, so a misspelt pin is found long
         // before the bench.

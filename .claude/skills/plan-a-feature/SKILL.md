@@ -49,9 +49,10 @@ Each design choice a part raises goes to its owner on its own with `/put-a-findi
 and reported to Louis; only a hard stop, or a tool, an agent file or a hook changed, goes to him on a card, by rule
 10 of [docs/CLAUDE.md](../../../docs/CLAUDE.md); the model table follows its rule 3 and its model line under "The main session orchestrates".
 
-The agents are read-only and hand text back, and none dispatches another. Each is started with a model and an
-effort, and the model hook refuses a domain owner without both. The product manager fits the parts to the picks, and the
-main session saves each draft in the planning repository (stop 1).
+The agents are read-only and hand text back, and none dispatches another. Each is started with a model and an effort,
+both passed on the call, as [docs/CLAUDE.md](../../../docs/CLAUDE.md) says under *The main session orchestrates*. The
+product manager fits the parts to the picks, and the main session saves each draft in the planning repository (stop 1).
+Whoever mends a plan after its review gets the review's whole report as a file.
 
 ## A draft that isn't yours, and a parent's extra parts
 
@@ -89,9 +90,9 @@ Do this first, and write the plan from what you found. Each writer does it for i
   dependencies in `src/`, which `SiblingFoldersTests` holds, and the file counts at the end of each step, not only the
   last, most of all where a type lives only between two steps, since a cycle or a seventh file fails that step's
   commit. Count the code lines of each file the plan grows against its 200 (a test file 400), which `FileSizeTests`
-  holds. For a new project ask what the docs' rules want: its design doc in `docs/projects/`, which
-  `DesignDocTests` holds once the project has code. For each rule the plan leans on, name the part that built it, or
-  the one that will.
+  holds, and give a table of each step's files with the room left in each. For a new project ask what the docs' rules
+  want: its design doc in `docs/projects/`, which `DesignDocTests` holds once the project has code. For each rule the
+  plan leans on, name the part that built it, or the one that will.
 - **Nagwag's own questions**, each answered in the plan. Read [questions.md](questions.md) before you write the
   steps, and answer every one that reaches the work.
 - **The patterns that fit**, read on the web that day: Refactoring.Guru, the Gang of Four, Fowler, Microsoft's
@@ -129,7 +130,8 @@ The sections [docs.md](../../rules/docs.md) names, in this order.
 2. **Design.** What changes and why, with its pictures, its namespace map and what is reused. Read
    [design-section.md](design-section.md) before you write or review it.
 3. **Steps.** One commit each, with its test, written first and seen failing; a device tool's pretend twin's test
-   before the real device's. A new power and its lock land in the same step ([parents.md](parents.md)). A step with
+   before the real device's. A new power and its lock land in the same step ([parents.md](parents.md)). A step that
+   widens what a field holds asks whether its name still says it. A step with
    more than about ten test rows is split, or says why not. When a pick adds test rows to a step, count them again;
    past about ten, the step's owner says again why it isn't split. A review stop after each. Each step has a *Docs*
    line, even one that says none, and names members and sentences, never line numbers or "seven become eight". A count
@@ -156,8 +158,9 @@ repository's `nagwag/docs/diagrams/`, drawn from Nagwag's checkout with
 `dotnet run --project src/Nagwag.DocDiagrams -- --docs ../louis-planning/nagwag/docs` and checked with `--check`
 after it, and are linked from the plan. Give reviewers the page URL, revision time, complete text and pictures.
 
-Every plan this one delays or makes out of date has a dated line saying so. If the plan saves anything about a
-person, Louis's page says every case where it stays.
+Every plan this one delays or makes out of date has a dated line saying so. When a drawing gets a new revision, search
+the other plans for the old one's letter. If the plan saves anything about a person, Louis's page says every case where
+it stays.
 
 ## When the work is done
 

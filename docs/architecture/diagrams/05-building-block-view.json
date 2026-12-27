@@ -2,7 +2,7 @@
   "kind": "flow",
   "type": "component",
   "title": "The projects, and what each is built on",
-  "caption": "Green is Nagwag's own programs and what they are made of. Teal is a library they share. Violet is the framework. Amber proves the watcher. Built so far: the contract, the pretend devices, the drivers, the device service, the durable state storage and the drawing tool. The bench's command line is begun: it reads the Eye, opens a photo on your screen, and after a yes turns and tilts its camera or speaks. It can't switch a light yet. The agent's own tools are begun too. The first shows a person a new photo, and the bench uses it and the read of an Eye's health. No program uses the start of its voices yet.",
+  "caption": "Green is Nagwag's own programs and what they are made of. Teal is a library they share. Violet is the framework. Amber proves the watcher. Built so far: the contract, the pretend devices, the drivers, the device service, the durable state storage and the drawing tool. The bench's command line is begun: it reads the Eye, opens a photo on your screen, and after a yes turns and tilts its camera or speaks. It can't switch a light yet. The agent's own tools are begun too. One shows a person a new photo, another also has a model say what it shows, and the bench uses both and the read of an Eye's health. No program uses the start of its voices yet.",
   "flow": {
     "direction": "right",
     "nodes": [

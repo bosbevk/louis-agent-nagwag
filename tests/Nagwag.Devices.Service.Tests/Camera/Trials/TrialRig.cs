@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Contract.Qualification;
@@ -10,11 +11,13 @@ using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware;
+using Nagwag.Devices.Drivers.Camera.Heat;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Emulators.Presence;
 using Nagwag.Devices.Emulators.Speech;
 using Nagwag.Devices.Service.Camera;
 using Nagwag.Devices.Service.Camera.Trials;
+using Nagwag.Devices.Service.Control.Lights;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Guards;
 using Nagwag.Devices.Service.Health;
@@ -22,6 +25,8 @@ using Nagwag.Devices.Service.Health.Failures;
 using Nagwag.Devices.Service.Health.TimedOut;
 using Nagwag.Devices.Service.Settings;
 using Nagwag.Devices.Service.State;
+using Nagwag.Devices.Service.Tests.Camera.Cooling;
+using Nagwag.Devices.Service.Tests.Camera.Cooling.Rigs;
 using Nagwag.Devices.Service.Tests.Health.Fakes;
 using Nagwag.Devices.Service.Tests.Health.Reporting;
 using Nagwag.Devices.Service.Tests.Tools.Fakes;
@@ -30,8 +35,9 @@ using Nagwag.Devices.Service.Tools;
 namespace Nagwag.Devices.Service.Tests.Camera.Trials;
 
 /// <summary>
-/// The trials' runner beside a real camera's driver over the pretend hardware, on a clock that moves only when a test
-/// moves it. Nothing else runs: the test sets the device's state, and only it and the runner ask for a health check.
+/// The trials' runner beside a real camera's driver over the pretend hardware and a cool Pi, on a clock that moves only
+/// when a test moves it. Nothing else runs: the test sets the device's state, and only it and the runner ask for a
+/// health check.
 /// </summary>
 internal sealed class TrialRig : IDisposable
 {
@@ -50,6 +56,7 @@ internal sealed class TrialRig : IDisposable
     /// <summary>The camera's settings at their defaults, its deadlines among them.</summary>
     private static readonly CameraOptions DefaultSettings = new();
 
+    private readonly CoolPi _pi;
     private readonly PartCalls _calls;
     private readonly FrameStore _frames;
     private readonly StartupSignal _signal = new();
@@ -58,7 +65,12 @@ internal sealed class TrialRig : IDisposable
     /// <summary>A camera nobody has qualified yet, in Boot, with the runner not started.</summary>
     private TrialRig()
     {
-        Driver = new CameraDriver(Hardware, new CameraLog(NullLogger<CameraLog>.Instance), Clock);
+        // A quiet watch sets no timer on this clock, so none of its own is ever taken for the runner's. The Pi's one is
+        // made here, before any other.
+        var heat = new CameraHeat(HeatLimits.Highest, Clock);
+        _pi = new CoolPi(heat, Clock);
+        Driver = new CameraDriver(Hardware, QuietWatch.BuildOver(heat), new CameraLog(NullLogger<CameraLog>.Instance),
+            Clock);
         Trials = new CountedTrials(Driver);
         _frames = new FrameStore(FrameLimits.Default, Clock);
         _states = new CameraStates(Clock);
@@ -67,12 +79,12 @@ internal sealed class TrialRig : IDisposable
         // The driver answers for its own health, with no deadline round it, so a check always reads what it holds.
         HealthRegister.Source[] sources =
         [
-            new(Driver, ICamera.Parts),
+            new(Driver, ICamera.FixedParts),
             new(_frames, [DevicePart.FrameStore]),
             new(new PretendPresenceSensor(), IPresenceSensor.Parts),
             new(new PretendSpeaker(), [DevicePart.Speaker])
         ];
-        Register = new HealthRegister(DeviceProfile.Camera, sources, NullLogger<HealthRegister>.Instance);
+        Register = new HealthRegister(DeviceProfile.FixedCamera, sources, NullLogger<HealthRegister>.Instance);
         _calls = new PartCalls(Register, new OverdueCalls(Clock, NullLogger<OverdueCalls>.Instance), Driver);
     }
 
@@ -117,7 +129,8 @@ internal sealed class TrialRig : IDisposable
     {
         var rig = new TrialRig();
 
-        // The picture store makes a timer of its own, counted here so it is never taken for the runner's.
+        // The Pi and the picture store make a timer of their own each, counted here so none is taken for the runner's.
+        Assert.That(await rig.Clock.NextTimerMadeAsync(Patience), Is.True, "the Pi's timer");
         Assert.That(await rig.Clock.NextTimerMadeAsync(Patience), Is.True, "the store's timer");
         await rig.Driver.QualifyAsync(CancellationToken.None);
         await rig.Register.RefreshAsync(CancellationToken.None);
@@ -132,8 +145,8 @@ internal sealed class TrialRig : IDisposable
     public static async Task<TrialRig> BrokenAsync()
     {
         var rig = await WorkingAsync();
-        rig.Hardware.Fail(CameraCause.HeldElsewhere);
-        await Assert.ThatAsync(() => rig.Driver.CaptureAsync(CancellationToken.None),
+        rig.Hardware.Fail(CameraCause.ExitFailed);
+        await Assert.ThatAsync(() => rig.Driver.CaptureAsync(PictureRequest.Usual, CancellationToken.None),
             Throws.TypeOf<PartFailedException>());
         await rig.Register.RefreshAsync(CancellationToken.None);
         Assert.That(rig.Module, Is.EqualTo(Down(PartReason.HardwareFault)), "the module is down first");
@@ -241,11 +254,19 @@ internal sealed class TrialRig : IDisposable
     /// </summary>
     public async Task<string> AskForAPictureAsync()
     {
-        var tools = new CameraTools(DefaultSettings.Within(Driver.Reach), Driver, _frames, new FrameAddress("camera"),
-            Work, _calls, captureDeadline: DefaultSettings.CaptureDeadline, aimDeadline: DefaultSettings.AimDeadline);
+        var tools = new CameraTools(Driver, _frames, new FrameAddress("camera"), Work, _calls,
+            DefaultSettings.CaptureDeadline, turns: true);
         await using var mcp = await InMemoryMcp.StartAsync(tools.ServerTools, [], filters: Admitting.Now(_states));
         var answer = await mcp.Client.CallToolAsync(DeviceTool.CameraCaptureFrame.Wire()).AsTask().WaitAsync(Patience);
         return string.Concat(answer.Content.OfType<TextContentBlock>().Select(block => block.Text));
+    }
+
+    /// <summary>The Eye's own look at how lit the scene is, for the state the device is in now.</summary>
+    public Task<SceneLight> LookAtTheLightAsync()
+    {
+        var looks = new SceneReads(Driver, Work, _calls, Options.Create(DefaultSettings),
+            NullLogger<SceneReads>.Instance);
+        return looks.ReadAsync(Ticket, CancellationToken.None, CancellationToken.None);
     }
 
     /// <summary>
@@ -272,6 +293,7 @@ internal sealed class TrialRig : IDisposable
     public void Dispose()
     {
         Runner?.Dispose();
+        _pi.Dispose();
         _frames.Dispose();
         _states.Dispose();
     }

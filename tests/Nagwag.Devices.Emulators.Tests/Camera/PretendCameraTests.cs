@@ -1,4 +1,8 @@
 using Nagwag.Devices.Contract.Aim;
+using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.Pictures;
+using Nagwag.Devices.Contract.Camera.Pictures.Reported;
+using Nagwag.Devices.Contract.Camera.Pictures.Settings;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Emulators.Camera;
 
@@ -34,6 +38,27 @@ public class PretendCameraTests
     /// <summary>A pretend camera just made faces home.</summary>
     [Test]
     public void ANewPretendCamera_FacesHome() => Assert.That(new PretendCamera().Aim, Is.EqualTo(AimAngles.Home));
+
+    /// <summary>
+    /// A pretend camera just made keeps the Eye's own limits, and finds focus at 50 cm, away from where it holds its
+    /// lens, so a picture that looked for focus shows.
+    /// </summary>
+    [Test]
+    public async Task ANewPretendCamera_KeepsTheEyesLimits_AndFindsFocusAtHalfAMetre()
+    {
+        var camera = new PretendCamera();
+        var search = new PictureRequest { Focus = new PictureFocus.Automatic(FocusRange.Normal, FocusSpeed.Normal) };
+
+        var held = await camera.CaptureAsync(PictureRequest.Usual, CancellationToken.None);
+        var found = await camera.CaptureAsync(search, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(camera.Limits, Is.EqualTo(PictureLimits.Provisional));
+            Assert.That(held.Reading, Is.EqualTo(new PictureReading(1, FocusResult.Held, null)));
+            Assert.That(found.Reading, Is.EqualTo(new PictureReading(2, FocusResult.Found, null)));
+        });
+    }
 
     /// <summary>
     /// A tilt of -10 is down: the camera says so as a tilt of -10, the direction and not only the range.
@@ -85,7 +110,7 @@ public class PretendCameraTests
     {
         var camera = new PretendCamera { PicturesFolder = _folder };
 
-        var frame = await camera.CaptureAsync(CancellationToken.None);
+        var frame = await camera.CaptureAsync(PictureRequest.Usual, CancellationToken.None);
 
         Assert.That(frame.Jpeg.ToArray(), Is.EqualTo(PictureA));
     }
@@ -97,7 +122,7 @@ public class PretendCameraTests
         var camera = new PretendCamera { PicturesFolder = _folder };
 
         camera.Show("b.jpg");
-        var frame = await camera.CaptureAsync(CancellationToken.None);
+        var frame = await camera.CaptureAsync(PictureRequest.Usual, CancellationToken.None);
 
         Assert.That(frame.Jpeg.ToArray(), Is.EqualTo(PictureB));
     }
@@ -114,7 +139,7 @@ public class PretendCameraTests
         var camera = new PretendCamera { PicturesFolder = _folder };
 
         Assert.Throws<ArgumentException>(() => camera.Show(fileName));
-        var frame = await camera.CaptureAsync(CancellationToken.None);
+        var frame = await camera.CaptureAsync(PictureRequest.Usual, CancellationToken.None);
 
         Assert.That(frame.Jpeg.ToArray(), Is.EqualTo(PictureA));
     }
@@ -128,7 +153,7 @@ public class PretendCameraTests
 
         try
         {
-            Assert.That(async () => await camera.CaptureAsync(CancellationToken.None),
+            Assert.That(async () => await camera.CaptureAsync(PictureRequest.Usual, CancellationToken.None),
                 Throws.InstanceOf<InvalidOperationException>());
         }
         finally
@@ -143,7 +168,7 @@ public class PretendCameraTests
     {
         var own = Path.Combine(AppContext.BaseDirectory, "Camera", "Pictures", "night-001.jpg");
 
-        var frame = await new PretendCamera().CaptureAsync(CancellationToken.None);
+        var frame = await new PretendCamera().CaptureAsync(PictureRequest.Usual, CancellationToken.None);
 
         Assert.That(frame.Jpeg.ToArray(), Is.EqualTo(File.ReadAllBytes(own)));
     }
@@ -178,6 +203,25 @@ public class PretendCameraTests
             Is.EqualTo((PartReason.ProtectionLockout, PartReason.PositionLost)));
     }
 
+    /// <summary>
+    /// A camera with motors whose head is lost isn't one without: its reach still says that it turns, and its health
+    /// still names the head.
+    /// </summary>
+    [Test]
+    public async Task AMovingCamera_ThatLostItsHead_IsNeverTakenForAFixedOne()
+    {
+        var camera = new PretendCamera();
+        camera.Answer(new PartHealth(DevicePart.HeadPosition, PartCondition.Unavailable, PartReason.PositionLost));
+
+        var health = await camera.CheckHealthAsync(CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(camera.Reach.IsFixed, Is.False);
+            Assert.That(health.Select(part => part.Part), Is.EqualTo(ICamera.Parts));
+        });
+    }
+
     /// <summary>A camera whose module alone has failed still aims: an aim needs only its head.</summary>
     [Test]
     public async Task WithOnlyItsModuleFailed_AnAimStillTurns()
@@ -190,6 +234,22 @@ public class PretendCameraTests
         Assert.That(camera.Aim, Is.EqualTo(new AimAngles(20, -10)));
     }
 
+    /// <summary>
+    /// A camera whose module has failed says so before it asks its limits, as a real camera's driver does.
+    /// </summary>
+    [Test]
+    public void WithItsModuleFailed_APicturePastItsLimits_FailsAsTheModule()
+    {
+        var camera = new PretendCamera();
+        camera.Answer(new PartHealth(DevicePart.CameraModule, PartCondition.Unavailable, PartReason.NoResponse));
+        var tooNear = new PictureRequest { Focus = new PictureFocus.AtDistance(11) };
+
+        var refused = Assert.ThrowsAsync<PartFailedException>(() =>
+            camera.CaptureAsync(tooNear, CancellationToken.None));
+
+        Assert.That(refused.Part, Is.EqualTo(DevicePart.CameraModule));
+    }
+
     /// <summary>A camera whose head alone has failed still takes a picture: a capture needs only its module.</summary>
     [Test]
     public async Task WithOnlyItsHeadFailed_ACaptureStillAnswers()
@@ -197,7 +257,7 @@ public class PretendCameraTests
         var stuck = new PretendCamera();
         stuck.Answer(new PartHealth(DevicePart.HeadPosition, PartCondition.Unavailable, PartReason.HardwareFault));
 
-        var frame = await stuck.CaptureAsync(CancellationToken.None);
+        var frame = await stuck.CaptureAsync(PictureRequest.Usual, CancellationToken.None);
 
         Assert.That(frame.Jpeg.IsEmpty, Is.False);
     }

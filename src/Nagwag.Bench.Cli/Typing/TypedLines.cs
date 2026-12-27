@@ -1,12 +1,10 @@
-using LouisAgent.Abstractions.Messages;
-using Nagwag.Bench.Cli.Messages;
 using Nagwag.Packs.Watch.Health;
 
 namespace Nagwag.Bench.Cli.Typing;
 
 /// <summary>
-/// The lines a person types, each looked at before the chat gets it. A yes for the whole chat never counts as one, and
-/// the lines end once the Eye is no longer the one the chat opened with.
+/// The lines a person types, each looked at before the chat gets it. They end once the Eye is no longer the one the
+/// chat opened with.
 /// </summary>
 /// <remarks>
 /// Decorator over the console's own reader. Every question, order and answer reaches the framework's chat through that
@@ -15,17 +13,9 @@ namespace Nagwag.Bench.Cli.Typing;
 /// <param name="typed">Where the person types. It stays its owner's to close.</param>
 /// <param name="opening">The read of the Eye's health the chat opened with.</param>
 /// <param name="readHealth">Reads the Eye's health now.</param>
-/// <param name="notes">Where the person is told that a yes for the whole chat didn't count.</param>
 /// <seealso href="https://refactoring.guru/design-patterns/decorator">Decorator</seealso>
-internal sealed class TypedLines(
-    TextReader typed,
-    HealthRead opening,
-    Func<Task<HealthRead>> readHealth,
-    TextWriter notes) : TextReader
+internal sealed class TypedLines(TextReader typed, HealthRead opening, Func<Task<HealthRead>> readHealth) : TextReader
 {
-    /// <summary>What the framework's question takes as a yes for the rest of the chat, in any case.</summary>
-    private static readonly string[] YesForTheChat = ["a", "ForThisChat"];
-
     /// <summary>Whether the lines ended because another Eye, or none, answers now.</summary>
     public bool HasEnded { get; private set; }
 
@@ -33,12 +23,6 @@ internal sealed class TypedLines(
     public override string? ReadLine()
     {
         if (HasEnded || typed.ReadLine() is not { } line) return null;
-        if (YesForTheChat.Contains(line.Trim(), StringComparer.OrdinalIgnoreCase))
-        {
-            notes.WriteLine(MessageText.Format(BenchUserText.NoYesForTheChat));
-            return "";
-        }
-
         if (string.IsNullOrWhiteSpace(line)) return line;
 
         // The chat's own read blocks its thread too, so there is nothing to await for.

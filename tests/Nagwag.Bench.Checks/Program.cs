@@ -34,8 +34,8 @@ catch (DamagedSettingsException damaged)
     return Stop(damaged.Message);
 }
 
-// Each of these gives the exit code that says how it went. The stop is heard here for the whole run: the hosts beneath
-// it come and go with every play, and each hears one only while it is up.
+// Each of these gives the exit code that says how it went. The stop is heard here for the whole run: the pretend Eye
+// never hears one, and the agent's host comes and goes with every play and hears one only while it is up.
 static async Task<int> PlayAsync(string[] words)
 {
     var asked = AskedEvals.From(words);

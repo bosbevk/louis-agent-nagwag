@@ -92,7 +92,7 @@ public class PartDownDuringCallTests
         await _reached.Task.WaitAsync(Patience);
 
         _register.MarkDown(DevicePart.ThermalSensor, reason);
-        _states.TryChange(StateInput.PresenceSensed(), out _);
+        _states.TryChange(StateInput.PresenceSensed(isNewVisit: true), out _);
         _letGo.SetResult();
         var result = await call.WaitAsync(Patience);
 
@@ -110,7 +110,7 @@ public class PartDownDuringCallTests
         await _reached.Task.WaitAsync(Patience);
 
         _register.MarkDown(DevicePart.Speaker, PartReason.HardwareFault);
-        _states.TryChange(StateInput.PresenceSensed(), out _);
+        _states.TryChange(StateInput.PresenceSensed(isNewVisit: true), out _);
         _letGo.SetResult();
         var result = await call.WaitAsync(Patience);
 

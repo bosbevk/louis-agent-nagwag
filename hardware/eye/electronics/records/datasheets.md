@@ -44,7 +44,12 @@ Read 22 December 2026.
 - Its supply is 5 to 20 V on page 1 but 4.5 to 20 V on page 2. The sheet contradicts itself on draw too: 65 mA on
   page 1 and under 50 µA at rest on page 2, so the work uses 65 mA as the worst case.
 - Its jumper sets the trigger: L doesn't retrigger, H does (page 1, and items 4 and 5 on page 2).
-- After its output falls it ignores motion for a set time, 2.5 s by default (item 7, page 2).
+- After its output falls it ignores motion for a set time, 2.5 s by default (item 7, page 2), though page 1 calls a
+  "lock time" 0.2 s.
+- Its picture of the board's back (page 1) labels the dial on the regulator's side "Time Delay Adjust" and the other
+  "Sensitivity Adjust". Clockwise lengthens the delay to 300 s and anticlockwise shortens it to 5 s; clockwise on the
+  other dial raises the range from about 3 to 7 m (page 1). Which dial is which on our own board is read from photos,
+  not tested. Read as a page image, 27 December 2026.
 
 **HC-SR501 motion sensor, Handson Technology's user guide.** Source: not recorded. It is likely
 https://handsontec.com/dataspecs/sensor/PIR%20SR501%20Motion%20Sensor.pdf. Read 20 December 2026.
@@ -72,6 +77,10 @@ regulator.
 - The HT7133-1 gives 3.3 V and delivers 20 mA at least and 30 mA typically, with a quiescent current of 2.5 µA typical
   and 4.0 µA at most (page 5). Its input may reach 30 V (page 5) and its absolute maximum is 33 V (page 2).
 - Its basic circuit puts 10 µF at the input and 10 µF at the output (page 8).
+- Its SOT89 pins run GND, VIN, VOUT, so the input is the middle one (*Pin Assignment*, read again 27 December 2026). The
+  sheet's text doesn't say what the metal tab joins. A tab joined to the middle pin is usual for this case, so the tab
+  on our board [probably carries the input](../connect-the-pir-and-radar.md#before-you-start-the-pirs-screws-jumper-and-dials).
+  The regulator's maker and case were not read off our board.
 
 ## The Pi, its sound board and the bus
 
@@ -261,6 +270,8 @@ https://www.ti.com/lit/ds/symlink/cd74hct4538.pdf.
 - An HCT input reads low up to 0.8 V and high from 2 V, on a 4.5 to 5.5 V supply.
 - The time is K × R × C. At 5 V, K is 0.63 to 0.77 at 25 °C and 0.602 to 0.798 from −40 to 85 °C.
 - With a timing capacitor of 0.5 µF or more, a 1 A diode goes from the timing pin to the supply (page 10, figure 12).
+- While a half's reset is low, its output stays low. The truth table names no pulse for the reset being let go (page 2). The two halves of
+  one chip match within about 1% (page 7, a typical figure). Noise may reach a timing pin above 1 MΩ (page 4, note 4). Read 26 December 2026.
 - Read again on 24 December 2026, with figures 1 and 2 as pictures: the reset at power-up comes from a capacitor inside the chip (page 3,
   figure 2). The sheet gives it no supply rise time, and says nothing of an input that is already high. An input is allowed from
   0 V to the supply, and ±20 mA into its diodes at most (page 4).
@@ -306,6 +317,15 @@ https://hitano.com.tw/wp-content/uploads/doc/MONO-100V_20250218.pdf. Read 23 Dec
 - Its efficiency, both typical at 25 °C, 12 V in and 3 A: 80% for the fixed 5 V version (section 7.6), and 73% for the
   adjustable version set to 3 V out (section 7.8). The adjustable one is ours. No row is given for 24 V in and 5 V out.
   Read 23 December 2026.
+
+**BusBoard Prototype Systems BB400, Rev 7.** Source:
+https://www.busboard.com/documents/datasheets/BPS-DAT-(BB400)-Datasheet.pdf. Read 24 December 2026. **It isn't our breadboard.** Ours is
+Communica's BMT board, and no maker's sheet was found for it, so BB400 only shows what a board of this kind takes.
+- It takes solid wire of 21 to 26 AWG, 0.4 to 0.7 mm, and is rated 36 V and 2 A. It is 8.5 mm thick.
+
+**The network cable, Communica's CAB04PR UTP SOLID COPPER.** Source:
+http://archive.communica.co.za/Content/Catalog/Documents/D3937925654.pdf. Read by the electronics reviewer on 24 December 2026.
+- Solid bare copper, 24 AWG, 0.511 mm. The sheet gives no voltage rating.
 
 ## The infrared parts, not used
 

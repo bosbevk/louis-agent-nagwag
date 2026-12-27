@@ -1,9 +1,12 @@
+using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam.Arguments;
+
 namespace Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
 
 /// <summary>
 /// The working numbers of one still: its size and quality, the most it may weigh, how long a capture may take warm
-/// and cold, how long the light settles first, and where the lens is held. Each may be tuned only inside the camera's
-/// <see cref="RpicamLimits"/>, and every value is provisional until the bench measures it.
+/// and cold, how long the light settles first, where the lens is held, and the two times of a still that looks for
+/// focus, with how the camera sits beside them. Each number may be tuned only inside the camera's
+/// <see cref="RpicamLimits"/>, and is provisional until the bench measures it.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 public sealed record StillSettings
@@ -21,7 +24,7 @@ public sealed record StillSettings
     public int JpegCapBytes { get; init; } = 3 * 1024 * 1024;
 
     /// <summary>How long a capture may take once the camera has given a good still.</summary>
-    public TimeSpan WarmTimeout { get; init; } = TimeSpan.FromSeconds(5);
+    public TimeSpan WarmTimeout { get; init; } = TimeSpan.FromSeconds(7);
 
     /// <summary>
     /// How long a capture may take until the camera's first good still, which pays for loading the camera's stack.
@@ -35,4 +38,16 @@ public sealed record StillSettings
 
     /// <summary>Where the lens is held, in dioptres; none holds it at the lens's own hyperfocal position.</summary>
     public double? LensDioptres { get; init; }
+
+    /// <summary>
+    /// How long the camera may look for focus before a still that asks for it, in whole milliseconds. The still is
+    /// taken when it ends, found or not.
+    /// </summary>
+    public TimeSpan FocusSettle { get; init; } = TimeSpan.FromSeconds(3);
+
+    /// <summary>How long a capture that looks for focus may take, in place of the warm or the cold time.</summary>
+    public TimeSpan FocusTimeout { get; init; } = TimeSpan.FromSeconds(7);
+
+    /// <summary>How the camera sits in its housing, so that every picture comes out the right way up.</summary>
+    public CameraMounting Mounting { get; init; } = CameraMounting.Upright;
 }

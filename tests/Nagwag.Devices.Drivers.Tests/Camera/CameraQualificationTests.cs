@@ -1,14 +1,18 @@
+using Microsoft.Extensions.Time.Testing;
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Notes;
+using Nagwag.Devices.Drivers.Tests.Camera.Fakes;
+using Nagwag.Devices.Drivers.Tests.Camera.Notes;
 
 namespace Nagwag.Devices.Drivers.Tests.Camera;
 
 /// <summary>
 /// The camera driver's qualification over the pretend hardware: one still proves the module, and only a qualification
-/// that finished in time lets a capture in. A failed one leaves the module down for the reason it failed, until a
-/// restart, and each notes the head's lack of a motor first.
+/// that finished in time lets a capture in. A failed one leaves the module down for the reason it failed, until a trial
+/// has come back, and only a failed one notes anything.
 /// </summary>
 public sealed class CameraQualificationTests
 {
@@ -20,7 +24,7 @@ public sealed class CameraQualificationTests
     {
         var bench = new CameraBench();
 
-        var capture = await CameraBench.OutcomeOfAsync(bench.Driver.CaptureAsync(CancellationToken.None));
+        var capture = await bench.OutcomeOfAPictureAsync();
         var scene = await CameraBench.OutcomeOfAsync(bench.Driver.ReadSceneLightAsync(CancellationToken.None));
 
         await Assert.MultipleAsync(async () =>
@@ -41,7 +45,7 @@ public sealed class CameraQualificationTests
 
         await bench.Driver.QualifyAsync(CancellationToken.None);
         var stillsOfTheQualification = bench.Hardware.StillsStarted;
-        var capture = await CameraBench.OutcomeOfAsync(bench.Driver.CaptureAsync(CancellationToken.None));
+        var capture = await bench.OutcomeOfAPictureAsync();
 
         await Assert.MultipleAsync(async () =>
         {
@@ -64,20 +68,20 @@ public sealed class CameraQualificationTests
         var qualification = await CameraBench.OutcomeOfAsync(bench.Driver.QualifyAsync(CancellationToken.None));
 
         bench.Hardware.Mend();
-        var capture = await CameraBench.OutcomeOfAsync(bench.Driver.CaptureAsync(CancellationToken.None));
+        var capture = await bench.OutcomeOfAPictureAsync();
 
         await Assert.MultipleAsync(async () =>
         {
-            Assert.That(qualification, CameraBench.FailedAsTheModule(PartReason.HardwareFault));
-            Assert.That(capture, CameraBench.FailedAsTheModule(PartReason.HardwareFault));
-            Assert.That((await bench.HealthOfAsync(DevicePart.CameraModule))?.Reason,
-                Is.EqualTo(PartReason.HardwareFault));
+            Assert.That(qualification, CameraBench.FailedAsTheModule(PartReason.InUse));
+            Assert.That(capture, CameraBench.FailedAsTheModule(PartReason.InUse));
+            Assert.That((await bench.HealthOfAsync(DevicePart.CameraModule))?.Reason, Is.EqualTo(PartReason.InUse));
             Assert.That(bench.Hardware.StillsStarted, Is.EqualTo(1));
         });
     }
 
     /// <summary>
-    /// A failed qualification stays down past the hold-off a failed capture has: only a restart brings the module back.
+    /// Time alone never brings a failed qualification back: past the hold-off, and with no trial taken, the module is
+    /// still down.
     /// </summary>
     [Test]
     public async Task AFailedQualification_StaysDown_PastTheHoldOff()
@@ -88,7 +92,7 @@ public sealed class CameraQualificationTests
         bench.Hardware.Mend();
 
         bench.Clock.Advance(CameraModuleState.FailureHoldOff + TimeSpan.FromMinutes(1));
-        var capture = await CameraBench.OutcomeOfAsync(bench.Driver.CaptureAsync(CancellationToken.None));
+        var capture = await bench.OutcomeOfAPictureAsync();
 
         await Assert.MultipleAsync(async () =>
         {
@@ -100,10 +104,11 @@ public sealed class CameraQualificationTests
     }
 
     /// <summary>
-    /// A qualification notes once, before its still, that the head has no motor, and only that while its still runs.
+    /// A qualification that goes well notes nothing, while its still runs or after it: a camera without motors is no
+    /// finding.
     /// </summary>
     [Test]
-    public async Task AQualification_NotesTheHeadHasNoMotor_Once_BeforeItsStill()
+    public async Task AGoodQualification_NotesNothing()
     {
         var bench = new CameraBench();
         var held = bench.Hardware.Hold();
@@ -112,27 +117,26 @@ public sealed class CameraQualificationTests
         var whileTheStillRuns = bench.Journal.Notes;
 
         held.Release();
-        await CameraBench.OutcomeOfAsync(qualifying);
+        var outcome = await CameraBench.OutcomeOfAsync(qualifying);
 
-        var headNote = new CameraNote(DevicePart.HeadPosition, CameraFinding.HeadHasNoMotor);
         Assert.Multiple(() =>
         {
-            Assert.That(whileTheStillRuns, Is.EqualTo(new[] { headNote }));
-            Assert.That(bench.Journal.Notes, Is.EqualTo(new[] { headNote }));
+            Assert.That(outcome, Is.Null, "the qualification went well");
+            Assert.That(whileTheStillRuns, Is.Empty);
+            Assert.That(bench.Journal.Notes, Is.Empty);
         });
     }
 
-    /// <summary>A qualification whose still fails still notes the head first, then the failed still.</summary>
+    /// <summary>A qualification whose still fails notes the failed still, and nothing else.</summary>
     [Test]
-    public async Task AFailedQualification_NotesTheHeadFirst_ThenTheFailedStill()
+    public async Task AFailedQualification_NotesTheFailedStillAlone()
     {
         var bench = new CameraBench();
         bench.Hardware.Fail(CameraCause.HeldElsewhere);
 
         await CameraBench.OutcomeOfAsync(bench.Driver.QualifyAsync(CancellationToken.None));
 
-        Assert.That(bench.Journal.Findings,
-            Is.EqualTo(new[] { CameraFinding.HeadHasNoMotor, CameraFinding.StillFailed }));
+        Assert.That(bench.Journal.Findings, Is.EqualTo(new[] { CameraFinding.StillFailed }));
     }
 
     /// <summary>A qualification its caller had already given up takes no still, and lets no capture in.</summary>
@@ -143,7 +147,7 @@ public sealed class CameraQualificationTests
 
         var qualification =
             await CameraBench.OutcomeOfAsync(bench.Driver.QualifyAsync(new CancellationToken(canceled: true)));
-        var capture = await CameraBench.OutcomeOfAsync(bench.Driver.CaptureAsync(CancellationToken.None));
+        var capture = await bench.OutcomeOfAPictureAsync();
 
         Assert.Multiple(() =>
         {
@@ -167,7 +171,7 @@ public sealed class CameraQualificationTests
 
         await callOff.CancelAsync();
         var qualification = await CameraBench.OutcomeOfAsync(qualifying);
-        var capture = await CameraBench.OutcomeOfAsync(bench.Driver.CaptureAsync(CancellationToken.None));
+        var capture = await bench.OutcomeOfAPictureAsync();
 
         Assert.Multiple(() =>
         {
@@ -178,28 +182,27 @@ public sealed class CameraQualificationTests
     }
 
     /// <summary>
-    /// A still that comes back only after the qualification was called off counts for nothing: the qualification ends
-    /// as a cancellation, and no capture is let in.
+    /// A qualification called off in the moment its still has come back counts for nothing: it ends as a cancellation,
+    /// and no capture is let in.
     /// </summary>
     [Test]
-    public async Task ALateQualification_WhoseStillComesAfterItsCallOff_LetsNoCaptureIn()
+    public async Task ALateQualification_WhoseStillHadComeBack_LetsNoCaptureIn()
     {
-        var bench = new CameraBench();
-        var held = bench.Hardware.HoldPastItsCallOff();
         using var callOff = new CancellationTokenSource();
-        var qualifying = bench.Driver.QualifyAsync(callOff.Token);
-        await CameraBench.ReachedAsync(held);
+        var hardware = new LateCallOffHardware(callOff) { CallerLeaves = true };
+        var clock = new FakeTimeProvider();
+        var watch = QuietWatch.BuildBesideACoolPi(clock);
+        var driver = new CameraDriver(hardware, watch, new RecordingCameraJournal(), clock);
 
-        await callOff.CancelAsync();
-        held.Release();
-        var qualification = await CameraBench.OutcomeOfAsync(qualifying);
-        var capture = await CameraBench.OutcomeOfAsync(bench.Driver.CaptureAsync(CancellationToken.None));
+        var qualification = await CameraBench.OutcomeOfAsync(driver.QualifyAsync(callOff.Token));
+        var capture = await CameraBench.OutcomeOfAsync(
+            driver.CaptureAsync(PictureRequest.Usual, CancellationToken.None));
 
         Assert.Multiple(() =>
         {
             Assert.That(qualification, Is.InstanceOf<OperationCanceledException>());
             Assert.That(capture, CameraBench.FailedAsTheModule(PartReason.NoResponse));
-            Assert.That(bench.Hardware.StillsStarted, Is.EqualTo(1));
+            Assert.That(hardware.StillsStarted, Is.EqualTo(1));
         });
     }
 }

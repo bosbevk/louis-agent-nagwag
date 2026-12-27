@@ -19,6 +19,9 @@ internal sealed class LinesLoop(
     IPresenceJournal journal,
     TimeProvider time)
 {
+    // When each line's failed read was last noted, by its cause.
+    private readonly Dictionary<PresenceCause, long> _unreadableNotedAt = [];
+
     /// <summary>Reads both lines now.</summary>
     public void ReadOnce()
     {
@@ -85,13 +88,16 @@ internal sealed class LinesLoop(
 
     /// <summary>
     /// Sends the journal each change a watch gave for this part, the note that its line couldn't be read carrying the
-    /// failed read's failure.
+    /// failed read's failure and left out while the same line's last one is fresh.
     /// </summary>
     private void Note(DevicePart part, IReadOnlyList<PresenceCause> changes, Exception? failure = null)
     {
         foreach (var cause in changes)
         {
-            var note = new PresenceNote(part, cause, IsLineUnreadable(cause) ? failure : null);
+            var isUnreadable = IsLineUnreadable(cause);
+            if (isUnreadable && !TryStartTheGap(cause)) continue;
+
+            var note = new PresenceNote(part, cause, isUnreadable ? failure : null);
             try
             {
                 journal.Write(note);
@@ -101,6 +107,20 @@ internal sealed class LinesLoop(
                 // The journal is the program's; whatever it does wrong, the lines are still read.
             }
         }
+    }
+
+    /// <summary>
+    /// Whether this line's failed read may be noted now, which starts its gap again; not while the last gap runs.
+    /// </summary>
+    private bool TryStartTheGap(PresenceCause cause)
+    {
+        var now = time.GetTimestamp();
+        if (_unreadableNotedAt.TryGetValue(cause, out var notedAt)
+            && time.GetElapsedTime(notedAt, now) < limits.UnreadableNoteGap)
+            return false;
+
+        _unreadableNotedAt[cause] = now;
+        return true;
     }
 
     /// <summary>Whether the cause is a line that couldn't be read, whose note the read's failure explains.</summary>

@@ -32,8 +32,8 @@
           {
             "id": "hardware",
             "icon": "chip",
-            "title": "Eight kinds of hardware",
-            "text": "The two rows under the parts, and PretendDeviceTree: each fills a hardware port of the drivers' library."
+            "title": "Ten kinds of hardware",
+            "text": "The two rows under the parts, PretendDeviceTree and PretendPiThermometer: each fills a hardware port of the drivers' library."
           }
         ]
       },
@@ -43,7 +43,7 @@
             "id": "camera",
             "icon": "play",
             "title": "PretendCamera",
-            "text": "Turns at once within -35 to 35, and takes the picture a test shows from its folder."
+            "text": "Turns at once within -35 to 35, or is made without motors, and takes the picture a test shows from its folder."
           },
           {
             "id": "presence",
@@ -78,6 +78,12 @@
             "icon": "box",
             "title": "PretendCameraHardware",
             "text": "The camera's port with no camera: each still a night picture, held or failed by a test, and a child it couldn't end held until mended."
+          },
+          {
+            "id": "feedport",
+            "icon": "box",
+            "title": "PretendCameraFeedPort",
+            "text": "The port of a camera kept open with no camera: a picture every half second, or as a test sends them, until it breaks, dies or refuses to end."
           },
           {
             "id": "probe",
@@ -124,6 +130,22 @@
             "text": "The kernel's list of a board's hardware with no board: empty but for its top until a test puts something in it, or makes its reads fail."
           },
           {
+            "id": "pithermometer",
+            "icon": "box",
+            "title": "PretendPiThermometer",
+            "text": "The thermometer in the Pi's chip with no Pi: 50 degrees until a test shows it another, or makes it refuse, fail or hang."
+          },
+          {
+            "id": "power",
+            "icon": "box",
+            "title": "PretendCameraPower",
+            "text": "The switch of the camera's power with no camera: off until a test shows it on or not known, or makes its reads fail or hang."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
             "id": "pictures",
             "icon": "folder",
             "title": "Ten night pictures",
@@ -133,7 +155,7 @@
             "id": "contract",
             "icon": "book",
             "title": "The contract",
-            "text": "ICamera, IPresenceSensor, IThermalSensor, ISpeaker and IEventFlow, and the drivers' ILightsHardware, IRadarSerialPort, ISensorLine, ICameraHardware, IPulseOutput, IVoltageInput, ITemperatureProbe, IHeartbeatLine, ISupplySense and IDeviceTree."
+            "text": "ICamera, IPresenceSensor, IThermalSensor, ISpeaker and IEventFlow, and the drivers' ILightsHardware, IRadarSerialPort, ISensorLine, ICameraHardware, ICameraFeedPort, IPulseOutput, IVoltageInput, ITemperatureProbe, IHeartbeatLine, ISupplySense, IDeviceTree, IPiThermometer and ICameraPower."
           }
         ]
       }

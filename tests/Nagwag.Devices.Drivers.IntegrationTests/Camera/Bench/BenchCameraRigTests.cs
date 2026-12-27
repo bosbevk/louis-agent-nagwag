@@ -1,6 +1,7 @@
 using System.Reflection;
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Testing.Camera.Contract;
 using Nagwag.Devices.Contract.Testing.Camera.Rigs;
@@ -39,6 +40,9 @@ public sealed class BenchCameraRigTests
     /// <summary>A short real wait, in which something that nothing held would have ended.</summary>
     private static readonly TimeSpan Moment = TimeSpan.FromMilliseconds(100);
 
+    /// <summary>How long a usual still may take, the first of a start and any after it alike.</summary>
+    private static readonly TimeSpan StillTime = TimeSpan.FromSeconds(7);
+
     /// <summary>How long a killed child gets to go.</summary>
     private static readonly TimeSpan Reap = TimeSpan.FromSeconds(2);
 
@@ -46,7 +50,7 @@ public sealed class BenchCameraRigTests
     private static readonly Dictionary<string, (TimeSpan Deadline, Func<ICamera, Task> Ask)> Calls = new()
     {
         [nameof(ICamera.CaptureAsync)] =
-            (TimeSpan.FromSeconds(10), camera => camera.CaptureAsync(CancellationToken.None)),
+            (TimeSpan.FromSeconds(10), camera => camera.CaptureAsync(PictureRequest.Usual, CancellationToken.None)),
         [nameof(ICamera.ReadSceneLightAsync)] =
             (TimeSpan.FromSeconds(10), camera => camera.ReadSceneLightAsync(CancellationToken.None)),
         [nameof(ICamera.AimAtAsync)] =
@@ -54,7 +58,10 @@ public sealed class BenchCameraRigTests
         [nameof(ICamera.CheckHealthAsync)] =
             (TimeSpan.FromSeconds(5), camera => camera.CheckHealthAsync(CancellationToken.None)),
         [nameof(ICamera.Aim)] = (TimeSpan.FromSeconds(5), camera => Task.Run(() => camera.Aim)),
-        [nameof(ICamera.Reach)] = (TimeSpan.FromSeconds(5), camera => Task.Run(() => camera.Reach))
+        [nameof(ICamera.Reach)] = (TimeSpan.FromSeconds(5), camera => Task.Run(() => camera.Reach)),
+        [nameof(ICamera.Limits)] = (TimeSpan.FromSeconds(5), camera => Task.Run(() => camera.Limits)),
+        [nameof(ICamera.MayKeepItsModuleOpen)] =
+            (TimeSpan.FromSeconds(5), camera => Task.Run(() => camera.MayKeepItsModuleOpen))
     };
 
     private BenchCaseScene _scene = null!;
@@ -161,25 +168,31 @@ public sealed class BenchCameraRigTests
     }
 
     /// <summary>
-    /// A still that is under way when the rig is stopped is called off, and its child is dead and gone before the stop
-    /// comes back.
+    /// A still that hangs when the rig is stopped keeps its own time: its child is killed once that is over and not
+    /// before, and the stop comes back only when it is gone.
     /// </summary>
     [Test]
-    public async Task AStillUnderWay_IsEndedByTheStop()
+    public async Task AStillThatHangs_IsWaitedForByTheStop_UntilItsOwnTimeIsOver()
     {
         Around.Script = started => started == 1 ? ChildScript.GivesAStill : ChildScript.EndsAtItsKill;
         var rig = new StagedCameraRig();
         await AssertItEndsAsync(rig.QualifyAsync(CancellationToken.None), "the rig is ready");
-        var still = rig.Camera.CaptureAsync(CancellationToken.None);
+        await _scene.Clock.UntilWaitedForAsync(StillTime);
+        var still = rig.Camera.CaptureAsync(PictureRequest.Usual, CancellationToken.None);
         Assert.That(() => Around.Children.Count, Is.EqualTo(2).After(5000, 5), "children started");
         Assert.That(rig.HasCallsRunning, "the still is under way");
-
-        await AssertItEndsAsync(rig.StopAsync(CancellationToken.None), "the rig stops");
-
         var child = Around.Children.Last();
+
+        var stopping = rig.StopAsync(CancellationToken.None);
+        await Task.WhenAny(stopping, Task.Delay(Moment));
+        Assert.That((child.WasKilled, stopping.IsCompleted), Is.EqualTo((false, false)), "while it has time");
+        await _scene.Clock.LetPassAsync(StillTime);
+        await AssertItEndsAsync(stopping, "the rig stops");
+
         Assert.That((child.WasKilled, child.HasExited, child.IsLetGo), Is.EqualTo((true, true, true)));
         await AssertItEndsAsync(Task.WhenAny(still), "the still ends");
-        Assert.That(still.IsCanceled);
+        Assert.That((still.Exception?.InnerException as PartFailedException)?.Reason,
+            Is.EqualTo(PartReason.NoResponse));
         Assert.That(() => rig.HasCallsRunning, Is.False.After(5000, 5), "the still has ended");
     }
 
@@ -194,7 +207,8 @@ public sealed class BenchCameraRigTests
 
         await Task.WhenAny(stopping, Task.Delay(Moment));
         Assert.That(stopping.IsCompleted, Is.False);
-        await AssertItEndsAsync(Around.Hardware!.CaptureStillAsync(CancellationToken.None), "it isn't let go yet");
+        await AssertItEndsAsync(Around.Hardware!.CaptureStillAsync(PictureRequest.Usual, CancellationToken.None),
+            "it isn't let go yet");
 
         _held.SetResult();
         await AssertItEndsAsync(stopping, "the rig stops");
@@ -222,7 +236,7 @@ public sealed class BenchCameraRigTests
         var rig = RigOver(new ScriptedCamera { Stop = _ => _held.Task });
         var going = rig.DisposeAsync().AsTask();
 
-        await _scene.Clock.LetPassAsync(TimeSpan.FromSeconds(10));
+        await _scene.Clock.LetPassAsync(StopDeadline);
 
         await AssertItEndsAsync(Task.WhenAny(going), "the wait ends");
         Assert.That(going.Exception?.InnerException, Is.InstanceOf<TimeoutException>());
@@ -315,14 +329,14 @@ public sealed class BenchCameraRigTests
     /// A child that no kill can end fails its case with both failures, the check's or the qualification's and the
     /// stop's, and the camera runs no more in this run. Another part still does.
     /// </summary>
-    [TestCase(1, 7, null)]
-    [TestCase(2, 5, PartReason.HardwareFault)]
-    public async Task ACameraChildThatIgnoresItsKill_FailsTheCase_ThenTheCameraIsNotRun(int still, int seconds,
+    [TestCase(1, null)]
+    [TestCase(2, PartReason.CannotClose)]
+    public async Task ACameraChildThatIgnoresItsKill_FailsTheCase_ThenTheCameraIsNotRun(int still,
         PartReason? checksReason)
     {
         Around.Script = started => started == still ? ChildScript.OutlivesItsKill : ChildScript.GivesAStill;
         var running = StartACapture();
-        await _scene.Clock.LetPassAsync(TimeSpan.FromSeconds(seconds));
+        await LetTheStillsTimePassAsync(still);
         await _scene.Clock.LetPassAsync(Reap);
 
         var result = await _scene.InTimeAsync(running);
@@ -343,14 +357,14 @@ public sealed class BenchCameraRigTests
     /// A child that hangs but does end at its kill fails its case all the same, and the next camera case runs: a child
     /// that was seen gone never spends the camera.
     /// </summary>
-    [TestCase(1, 7, null)]
-    [TestCase(2, 5, PartReason.NoResponse)]
-    public async Task ACameraChildThatEndsAtItsKill_FailsTheCase_ButTheCameraRunsOn(int still, int seconds,
+    [TestCase(1, null)]
+    [TestCase(2, PartReason.NoResponse)]
+    public async Task ACameraChildThatEndsAtItsKill_FailsTheCase_ButTheCameraRunsOn(int still,
         PartReason? checksReason)
     {
         Around.Script = started => started == still ? ChildScript.EndsAtItsKill : ChildScript.GivesAStill;
         var running = StartACapture();
-        await _scene.Clock.LetPassAsync(TimeSpan.FromSeconds(seconds));
+        await LetTheStillsTimePassAsync(still);
 
         var result = await _scene.InTimeAsync(running);
 
@@ -367,10 +381,18 @@ public sealed class BenchCameraRigTests
     public async Task WhatTheDriverNotes_CarriesTheRigsTime()
     {
         _scene.Clock.SetUtcNow(new DateTimeOffset(2026, 12, 22, 18, 30, 0, TimeSpan.Zero));
+        var camera = new PretendCameraHardware();
+        camera.SetSensorTime(null);
+        StagedCameraRig.Current = new Stage
+        {
+            Time = _scene.Clock,
+            MakeDriver = (_, time) => WireUpBesideAPretendPi(camera, time)
+        };
 
-        var result = await _scene.RunAsync<StagedCameraRig>();
+        var result = await _scene.RunAsync<StagedCameraRig>(token =>
+            Around.Rig!.Camera.CaptureAsync(PictureRequest.Usual, token));
 
-        Assert.That(result.Output, Does.Contain("2026-12-22T18:30:00.0000000Z head_position head_has_no_motor"));
+        Assert.That(result.Output, Does.Contain("2026-12-22T18:30:00.0000000Z camera_module sensor_time_missing"));
     }
 
     /// <summary>A sensor's time that the driver notes is written as the note's own is, in UTC with a Z.</summary>
@@ -383,21 +405,23 @@ public sealed class BenchCameraRigTests
         StagedCameraRig.Current = new Stage
         {
             Time = _scene.Clock,
-            MakeDriver = (_, time) => WireUp(camera, time)
+            MakeDriver = (_, time) => WireUpBesideAPretendPi(camera, time)
         };
 
-        var result = await _scene.RunAsync<StagedCameraRig>(token => Around.Rig!.Camera.CaptureAsync(token));
+        var result = await _scene.RunAsync<StagedCameraRig>(token =>
+            Around.Rig!.Camera.CaptureAsync(PictureRequest.Usual, token));
 
         Assert.That(result.Output,
             Does.Contain("sensor_time_outside_call").And.Contain("2026-12-22T18:29:59.0000000Z"));
     }
 
     /// <summary>
-    /// The contract holds on a rig like the real one, its driver and its adapter over children that each give a still.
+    /// Both contracts hold on a rig like the real one, its driver and its adapter over children that each give a still.
     /// Every child is let go.
     /// </summary>
     [TestCaseSource(typeof(CameraContract), nameof(CameraContract.Cases))]
-    public async Task TheContract_HoldsOverAScriptedCamera(Func<ICameraRig, Task> check)
+    [TestCaseSource(typeof(FixedCameraContract), nameof(FixedCameraContract.Cases))]
+    public async Task TheContracts_HoldOverAScriptedCamera(Func<ICameraRig, Task> check)
     {
         StagedCameraRig.Current = new Stage { Time = TimeProvider.System };
 
@@ -431,7 +455,9 @@ public sealed class BenchCameraRigTests
         Assert.That(ending, Is.InstanceOf<IgnoreException>());
     }
 
-    /// <summary>Each of the ten cases has a name of its own that says its rig, and that the run's file takes.</summary>
+    /// <summary>
+    /// Each of the thirteen cases has a name of its own that says its rig, and that the run's file takes.
+    /// </summary>
     [Test]
     public void EachBenchCase_HasANameOfItsOwn()
     {
@@ -440,7 +466,7 @@ public sealed class BenchCameraRigTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(names, Has.Length.EqualTo(10).And.Unique);
+            Assert.That(names, Has.Length.EqualTo(13).And.Unique);
             Assert.That(names, Has.All.Contains(nameof(BenchCameraRig)));
             foreach (string name in names)
                 Assert.That(new MeasurementRow(name, 0, default, "check", "ms").WriteAsLine, Throws.Nothing);
@@ -456,6 +482,15 @@ public sealed class BenchCameraRigTests
             MakeDriver = (_, _) => DriverRoles.Of(driver)
         };
         return new StagedCameraRig();
+    }
+
+    /// <summary>Lets the time of this still pass, by its place in the order they are started in, from 1.</summary>
+    private async Task LetTheStillsTimePassAsync(int still)
+    {
+        // Every still has the same time, so the ones before it are taken notice of first, or theirs would pass instead.
+        for (int before = 1; before < still; before++)
+            await _scene.Clock.UntilWaitedForAsync(StillTime).ConfigureAwait(false);
+        await _scene.Clock.LetPassAsync(StillTime).ConfigureAwait(false);
     }
 
     /// <summary>Starts a case that takes one picture, and keeps the camera's own failure if it can't.</summary>
@@ -474,7 +509,7 @@ public sealed class BenchCameraRigTests
 
     /// <summary>Holds that the last rig's hardware takes no still any more, since its rig let it go.</summary>
     private static void AssertTheHardwareIsLetGo() =>
-        Assert.That(() => Around.Hardware!.CaptureStillAsync(CancellationToken.None),
+        Assert.That(() => Around.Hardware!.CaptureStillAsync(PictureRequest.Usual, CancellationToken.None),
             Throws.InstanceOf<ObjectDisposedException>());
 
     /// <summary>Every case below this test, as NUnit would run them.</summary>

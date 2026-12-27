@@ -109,7 +109,8 @@ picture: a run of `-- --check` that ends "0 stale, 0 that can't be drawn".
 
 ## Limits and plans
 
-It draws only under `docs/`, or under the folder given with `--docs`, and only JSON in a folder named `diagrams`. Whether a cloud thread can restore from the
+It draws only under `docs/`, or under the folder given with `--docs`, and only JSON in a folder named `diagrams`.
+Whether a cloud thread can restore from the
 framework's feed hasn't been tried yet. What comes next is in [the work log](../work-log.md).
 
 ## Related docs

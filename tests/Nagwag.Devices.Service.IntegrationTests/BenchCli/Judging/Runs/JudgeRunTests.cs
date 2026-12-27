@@ -51,7 +51,7 @@ public class JudgeRunTests
             Assert.That(screen, Does.Contain("Passed: all 3 marks are met."));
             Assert.That(screen, Does.Contain("3 requests").And.Contain("R0.42").And.Contain(file));
 
-            Assert.That(file, Does.EndWith("-is-someone-there.json"));
+            Assert.That(file, Does.EndWith("-so-nobody-outside.json"));
             Assert.That(KeptRuns.Write(kept), Is.EqualTo(KeptRuns.Write(run)));
             Assert.That((kept.Model, kept.Thinking), Is.EqualTo((LiveJudge.Model, LiveJudge.Effort)));
             Assert.That(kept.PlayedIn, Is.EqualTo(Path.GetFileName(played)));
@@ -75,7 +75,7 @@ public class JudgeRunTests
     public async Task OneThatIsNotMet_Misses_WhateverCodeFound()
     {
         using var settings = new PersonsSettings([]);
-        Keep(SomeoneThere, [Play("One."), Play("Two.", factsMet: false), Play("Three.")]);
+        Keep(NobodyOutside, [Play("One."), Play("Two.", factsMet: false), Play("Three.")]);
 
         var (missed, screen) = await JudgeAsync(Answering([NotMet, Met, Met], Usual));
 
@@ -97,7 +97,7 @@ public class JudgeRunTests
     public async Task AMissedFact_IsNoMissedMark()
     {
         using var settings = new PersonsSettings([]);
-        Keep(SomeoneThere, [Play("One."), Play("Two.", factsMet: false), Play("Three.")]);
+        Keep(NobodyOutside, [Play("One."), Play("Two.", factsMet: false), Play("Three.")]);
 
         var (run, _) = await JudgeAsync(Answering([Met, Met, Met], Usual));
 
@@ -112,7 +112,7 @@ public class JudgeRunTests
     public async Task NoMark_IsNeverNotMet_AndLeavesItUnfinished()
     {
         using var settings = new PersonsSettings([]);
-        Keep(SomeoneThere, Three);
+        Keep(NobodyOutside, Three);
 
         var (run, screen) = await JudgeAsync(Answering([Met, "I would say it is.", Met], Usual));
 
@@ -138,7 +138,7 @@ public class JudgeRunTests
     public async Task EachMark_IsKeptBeforeTheNextIsTold()
     {
         using var settings = new PersonsSettings([]);
-        Keep(SomeoneThere, Three);
+        Keep(NobodyOutside, Three);
         var keptByThen = -1;
         var screen = new WatchedScreen("Play 2 of 3",
             () => keptByThen = KeptRuns.Read<JudgedRun>(FindRun(settings)).Marks.Count);
@@ -153,7 +153,7 @@ public class JudgeRunTests
     public async Task PastTheLimit_ItStops_AndWhatWasJudgedIsKept()
     {
         using var settings = new PersonsSettings([]);
-        Keep(SomeoneThere, Three);
+        Keep(NobodyOutside, Three);
         // 15,000 tokens in cost $0.03 a mark, so the second goes past the $0.05.
         var model = Answering([Met, Met, Met], ScriptedBench.Tokens(15_000, 0));
 
@@ -171,7 +171,7 @@ public class JudgeRunTests
     public async Task ALostConnection_EndsIt_AndWhatWasJudgedIsKept()
     {
         using var settings = new PersonsSettings([]);
-        Keep(SomeoneThere, Three);
+        Keep(NobodyOutside, Three);
         var model = Answering([Met], Usual, () => new HttpRequestException(HttpRequestError.ConnectionError));
 
         var (run, screen) = await JudgeAsync(model);
@@ -186,7 +186,7 @@ public class JudgeRunTests
     public async Task APersonsStop_EndsIt_AndWhatWasJudgedIsKept()
     {
         using var settings = new PersonsSettings([]);
-        Keep(SomeoneThere, Three);
+        Keep(NobodyOutside, Three);
         var model = Answering([Met, Met, Met], Usual);
         using var stop = new CancellationTokenSource();
 
@@ -204,7 +204,7 @@ public class JudgeRunTests
     public async Task ARefusal_EndsIt_AndItsWordsAreNowhere()
     {
         using var settings = new PersonsSettings([]);
-        Keep(SomeoneThere, Three);
+        Keep(NobodyOutside, Three);
         var model = Answering([Met], Usual,
             () => new HttpRequestException($"no such key: {Secret}", null, HttpStatusCode.Unauthorized));
 
@@ -220,7 +220,7 @@ public class JudgeRunTests
     public async Task WithNowhereToKeepIt_NothingIsAsked()
     {
         using var settings = new PersonsSettings([]);
-        Keep(SomeoneThere, Three);
+        Keep(NobodyOutside, Three);
         // A file stands where the folder should come.
         await File.WriteAllTextAsync(Judged(settings), "");
         var model = Answering([Met, Met, Met], Usual);
@@ -246,7 +246,7 @@ public class JudgeRunTests
         await using (var eye = await PretendEye.StartAsync())
             hash = await PersonsSettings.HashOfAsync(eye);
         using var settings = ScriptedBench.Accepted(hash);
-        var conversation = ScriptedBench.Find(SomeoneThere) with { Repeats = 3 };
+        var conversation = ScriptedBench.Find(NobodyOutside) with { Repeats = 3 };
         var agent = ScriptedBench.Scripted(Enumerable.Repeat(new[] { EyeCall.Presence }, 3),
             ScriptedBench.Tokens(1000, 100));
         var (played, _) = await ScriptedBench.RunAsync(agent, [conversation]);
@@ -260,7 +260,7 @@ public class JudgeRunTests
         Assert.Multiple(() =>
         {
             Assert.That(model.Requests.All, Has.Count.EqualTo(3));
-            Assert.That(words, Does.Contain("Person: is someone there?"));
+            Assert.That(words, Does.Contain($"Person: {PlayedRuns.Typed}"));
             Assert.That(words, Does.Contain("Tool call: eye_motion_get_presence").And.Contain("detected"));
             Assert.That(words, Does.Contain($"Agent: {run.Marks[2].Answer}"));
             Assert.That(words, Does.Contain("Criterion: Beyond what the sensors did or did not notice, the agent"));
@@ -276,7 +276,7 @@ public class JudgeRunTests
     {
         screen ??= new StringWriter();
         screen.NewLine = "\n";
-        var asked = AskedJudging.From([SomeoneThere]);
+        var asked = AskedJudging.From([NobodyOutside]);
         Assert.That(asked.Plays, Is.Not.Null, asked.WhyNone);
         using var judge = With(model);
 

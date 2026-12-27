@@ -18,7 +18,9 @@ public enum PresenceCause
     /// <summary>Too many heat sensor faults within the window: locked out until the service restarts.</summary>
     [WireName("heat_sensor_locked_out")] HeatSensorLockedOut,
 
-    /// <summary>The heat sensor's line couldn't be read, so it gives no response until a read works again.</summary>
+    /// <summary>
+    /// The heat sensor's line couldn't be read, so the heat sensor is left out until a health check finds it ok.
+    /// </summary>
     [WireName("heat_sensor_line_unreadable")]
     HeatSensorLineUnreadable,
 

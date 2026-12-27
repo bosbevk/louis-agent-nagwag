@@ -16,10 +16,13 @@ using Nagwag.Devices.Drivers.Presence;
 using Nagwag.Devices.Emulators.Events;
 using Nagwag.Devices.Service.Camera;
 using Nagwag.Devices.Service.Frames;
+using Nagwag.Devices.Service.Gate.Actions;
 using Nagwag.Devices.Service.Health;
+using Nagwag.Devices.Service.Health.Noticed;
 using Nagwag.Devices.Service.Health.Reporting;
 using Nagwag.Devices.Service.Health.TimedOut;
 using Nagwag.Devices.Service.Hosting.Fitting;
+using Nagwag.Devices.Service.Hosting.Fitting.Warmth;
 using Nagwag.Devices.Service.Hosting.Qualification;
 using Nagwag.Devices.Service.Hosting.Stopping;
 using Nagwag.Devices.Service.Messages.Start;
@@ -32,11 +35,11 @@ using Nagwag.Devices.Service.Tools;
 namespace Nagwag.Devices.Service.Hosting;
 
 /// <summary>
-/// The parts fitted to this device, as the builder was given them, and what each brings to the service: its tools,
-/// its settings, its store and its health.
+/// The parts fitted to a device of this profile, as the builder was given them, and what each brings to the service:
+/// its tools, its settings, its store and its health.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0137-a-host-composes-through-one-builder.md">the framework's ADR 0137: the shape of a builder</seealso>
-internal sealed class FittedParts
+internal sealed class FittedParts(DeviceProfile profile)
 {
     private FittedDriver? _camera;
     private FittedDriver? _presence;
@@ -56,6 +59,17 @@ internal sealed class FittedParts
     /// <summary>Whether the board's flow is the pretend one; a device given no flow has none that is.</summary>
     public bool FlowIsPretend => _flow is PretendEventFlow;
 
+    /// <summary>Whether any driver given turns the head with a real motor.</summary>
+    public bool HasARealMotor =>
+        Fittings().Any(fitting => fitting.Driver is { } driver && TurnsAHead(driver, fitting.Parts));
+
+    /// <summary>
+    /// Whether a driver of this type turns the head with a real motor, which any driver in the drivers' project that
+    /// answers for the head is taken to do.
+    /// </summary>
+    internal static bool TurnsAHead(Type driver, IReadOnlyList<DevicePart> parts) =>
+        RunsARealPart(driver) && parts.Contains(DevicePart.HeadPosition);
+
     /// <summary>
     /// Finds the real parts fitted beside a flow that isn't the pretend one, and says which they are, so what a real
     /// part says, or fails to say, never reaches a house.
@@ -63,7 +77,11 @@ internal sealed class FittedParts
     public bool TryFindRealPartsBesideAnotherFlow([NotNullWhen(true)] out string? refusal)
     {
         IReadOnlyList<DevicePart> real =
-            [.. Fittings().Where(fitting => fitting.RunsARealPart).SelectMany(fitting => fitting.Parts)];
+        [
+            .. Fittings()
+                .Where(fitting => fitting.Driver is { } driver && RunsARealPart(driver))
+                .SelectMany(fitting => fitting.Parts)
+        ];
         if (FlowIsPretend || real.Count == 0)
         {
             refusal = null;
@@ -76,8 +94,8 @@ internal sealed class FittedParts
     }
 
     /// <summary>
-    /// Fits the camera as it was given, with its module and its head, and the store the service keeps its pictures in.
-    /// The container never lets it go.
+    /// Fits the camera as it was given, with its module and any head it has, and the store the service keeps its
+    /// pictures in. The container never lets it go.
     /// </summary>
     public void FitCamera(ICamera camera) => _camera = new(ServiceDescriptor.Singleton(camera), camera.GetType());
 
@@ -120,19 +138,19 @@ internal sealed class FittedParts
     /// Registers what each fitted part brings, each only when it was fitted, and the health of all of them, kept by
     /// this device's profile and served beside the parts it runs as pretend.
     /// </summary>
-    public void Register(IServiceCollection services, DeviceProfile profile, IReadOnlyList<DevicePart> pretendParts)
+    public void Register(IServiceCollection services, IReadOnlyList<DevicePart> pretendParts)
     {
         if (_camera is { } camera)
-            FittedCamera.AddCamera(services, camera.Service);
+            FittedCamera.AddCamera(services, camera.Service, profile);
         if (_camera is not null && _flow is { } flow)
-            FittedCamera.AddController(services, flow);
+            FittedCamera.AddController(services, flow, profile);
         if (_presence is not null || _thermal is not null)
             FittedSensors.Register(services, _presence?.Service, _thermal);
         if (_speaker is { } speaker)
             AddSpeaker(services, speaker);
         if (_lights is { } lights)
             FittedLights.Register(services, lights.Service);
-        AddHealth(services, profile, pretendParts);
+        AddHealth(services, pretendParts);
         StartAndStop.Register(services, QualifyingIn, StoppingIn);
     }
 
@@ -171,17 +189,21 @@ internal sealed class FittedParts
 
     /// <summary>
     /// Keeps the device's health: a register of the parts given, each answered for by its own driver, the one way
-    /// every call reaches a driver, and the health served for reading, with the parts the device runs as pretend.
+    /// every call reaches a driver, and the health served for reading, with the parts the device runs as pretend, how
+    /// the bench's picture switch stands, the newest event, none on a device with no camera, and the device's warmth.
     /// </summary>
-    private void AddHealth(IServiceCollection services, DeviceProfile profile, IReadOnlyList<DevicePart> pretendParts)
+    private void AddHealth(IServiceCollection services, IReadOnlyList<DevicePart> pretendParts)
     {
         services.AddSingleton(provider =>
             new HealthRegister(profile, SourcesOf(provider), provider.GetRequiredService<ILogger<HealthRegister>>()));
         services.AddSingleton<OverdueCalls>();
         services.AddSingleton(provider => new PartCalls(provider.GetRequiredService<HealthRegister>(),
             provider.GetRequiredService<OverdueCalls>(), FittedCamera.ProvingIn(provider)));
+        services.AddSingleton<NewestEvent>();
+        FittedThermometer.Register(services);
         services.AddSingleton(provider => new HealthResource(provider.GetRequiredService<HealthRegister>(),
-            provider.GetRequiredService<CameraStates>(), pretendParts));
+            provider.GetRequiredService<CameraStates>(), provider.GetRequiredService<NewestEvent>(), pretendParts,
+            provider.GetRequiredService<PictureSwitch>().State, provider.GetRequiredService<EyeWarmth>()));
         services.AddOptions<McpServerOptions>().Configure<HealthResource>(AddResource);
 
         // The register is checked again every refresh period on the device's clock, a period the clock can make, and
@@ -220,7 +242,7 @@ internal sealed class FittedParts
     {
         Fitting[] all =
         [
-            new(_camera?.Driver, services => services.GetRequiredService<ICamera>(), ICamera.Parts),
+            new(_camera?.Driver, services => services.GetRequiredService<ICamera>(), profile.CameraParts),
             new(_camera is null ? null : typeof(FrameStore), services => services.GetRequiredService<FrameStore>(),
                 [DevicePart.FrameStore]),
             new(_presence?.Driver, services => services.GetRequiredService<IPresenceSensor>(), IPresenceSensor.Parts),
@@ -230,6 +252,16 @@ internal sealed class FittedParts
                 [DevicePart.InfraredLights])
         ];
         return all.Where(fitting => fitting.IsGiven);
+    }
+
+    /// <summary>Whether a driver of this type runs real hardware, as every one in the drivers' project does.</summary>
+    private static bool RunsARealPart(Type driver)
+    {
+        // The lights' driver is let off alone, while the only hardware there is for it is pretend.
+        if (driver == typeof(InfraredLightsDriver))
+            return false;
+
+        return driver.Assembly == typeof(PresenceSensorDriver).Assembly;
     }
 
     /// <summary>Puts a resource in the list the MCP server offers, beside any other.</summary>
@@ -261,10 +293,5 @@ internal sealed class FittedParts
     {
         /// <summary>Whether the device was given this driver.</summary>
         public bool IsGiven => Driver is not null;
-
-        /// <summary>Whether the driver runs real hardware, as every one in the drivers' project does.</summary>
-        // The lights' driver is let off alone, while the only hardware there is for it is pretend.
-        public bool RunsARealPart =>
-            Driver?.Assembly == typeof(PresenceSensorDriver).Assembly && Driver != typeof(InfraredLightsDriver);
     }
 }

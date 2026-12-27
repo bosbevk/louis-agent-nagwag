@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
+using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam.Arguments;
 using Nagwag.Devices.Service.Settings.Stills;
 
 namespace Nagwag.Devices.Service.Tests.Settings.Stills;
@@ -28,10 +29,13 @@ public sealed class CameraStillOptionsTests
             ["CameraStill:Height"] = "864",
             ["CameraStill:Quality"] = "80",
             ["CameraStill:JpegCapBytes"] = "2000000",
-            ["CameraStill:WarmTimeout"] = "00:00:04",
+            ["CameraStill:WarmTimeout"] = "00:00:05",
             ["CameraStill:ColdTimeout"] = "00:00:06",
             ["CameraStill:Settle"] = "00:00:00.500",
-            ["CameraStill:LensDioptres"] = "0.2"
+            ["CameraStill:LensDioptres"] = "0.2",
+            ["CameraStill:FocusSettle"] = "00:00:02",
+            ["CameraStill:FocusTimeout"] = "00:00:06.500",
+            ["CameraStill:Mounting"] = "UpsideDown"
         };
 
         var settings = BoundFrom(keys).ToSettings();
@@ -42,10 +46,13 @@ public sealed class CameraStillOptionsTests
             Height = 864,
             Quality = 80,
             JpegCapBytes = 2_000_000,
-            WarmTimeout = TimeSpan.FromSeconds(4),
+            WarmTimeout = TimeSpan.FromSeconds(5),
             ColdTimeout = TimeSpan.FromSeconds(6),
             Settle = TimeSpan.FromMilliseconds(500),
-            LensDioptres = 0.2
+            LensDioptres = 0.2,
+            FocusSettle = TimeSpan.FromSeconds(2),
+            FocusTimeout = TimeSpan.FromSeconds(6.5),
+            Mounting = CameraMounting.UpsideDown
         };
         Assert.Multiple(() =>
         {
@@ -54,6 +61,16 @@ public sealed class CameraStillOptionsTests
                 Is.EquivalentTo(NamesIn(typeof(StillSettings)).Select(CameraStillOptions.KeyOf)),
                 "a setting the driver gains needs a key here");
         });
+    }
+
+    /// <summary>The camera's way of sitting is read in any letter case, as every choice of ours is.</summary>
+    [TestCase("upsidedown")]
+    [TestCase("UPSIDEDOWN")]
+    public void TheMounting_IsRead_InAnyLetterCase(string word)
+    {
+        var keys = new Dictionary<string, string?> { ["CameraStill:Mounting"] = word };
+
+        Assert.That(BoundFrom(keys).ToSettings().Mounting, Is.EqualTo(CameraMounting.UpsideDown));
     }
 
     /// <summary>A lens position left blank, as the shipped settings leave it, holds the lens where it was.</summary>

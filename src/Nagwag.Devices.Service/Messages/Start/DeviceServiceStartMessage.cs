@@ -63,6 +63,27 @@ public enum DeviceServiceStartMessage
     [Description("The device service is starting with no part pretend.")]
     NoPartsPretend,
 
+    [Description("This Eye has no motors, so it offers no turning.")]
+    NoMotors,
+
+    [Description("""
+        Bench:PicturesInWatching is on: any caller, the AI too, may take a picture while the camera watches, until it is
+        turned off and the service restarted.
+        """)]
+    PicturesInWatchingOn,
+
+    [Description("Bench:PicturesInWatching is on, but a real motor is fitted, so it opens nothing.")]
+    PicturesInWatchingWithAMotor,
+
+    [Description("Bench:PicturesInWatching is on, but the event flow isn't the pretend one, so it opens nothing.")]
+    PicturesInWatchingBesideThisFlow,
+
+    [Description("""
+        Bench:PicturesInWatching can't be read as true or false, or a setting gives a value, a null or an empty object
+        where the whole Bench section belongs, so it counts as off.
+        """)]
+    PicturesInWatchingUnreadable,
+
     [Description("""
         The device service was given real drivers for these parts: {Parts}, with an event flow that isn't the pretend
         one. Until N2.2.1.8, a real part runs only beside the pretend flow, where nothing it says, or fails to say,
@@ -70,6 +91,13 @@ public enum DeviceServiceStartMessage
         """)]
     [Holes(typeof(RealPartsWithoutPretendFlowHoles))]
     RealPartsWithoutPretendFlow,
+
+    [Description("""
+        The device service was given a camera that can stay open, together with the real sensors. Until N2.10's step 6g,
+        somebody who keeps asking for photos could take the one meant for a person who just moved, so it did not start.
+        Set the camera to single photos. For a short try the sensors may be pretend, but then the Eye notices nobody.
+        """)]
+    OpenCameraBesideRealSensors,
 
     [Description("""
         The setting Composition:Camera is there but blank, so it names no camera driver and the device service did not
@@ -81,5 +109,35 @@ public enum DeviceServiceStartMessage
         The setting Composition:Presence is there but blank, so it names no presence driver and the device service did
         not start. Give Pretend or Real, or leave the setting out for Pretend.
         """)]
-    PresenceSettingBlank
+    PresenceSettingBlank,
+
+    [Description("""
+        The setting Composition:Head is there but blank, so it doesn't say what head the camera sits on and the device
+        service did not start. Give Pretend or None, or leave the setting out for Pretend.
+        """)]
+    HeadSettingBlank,
+
+    [Description("""
+        Composition:Camera is Real, and the real camera has no motors, but Composition:Head is Pretend, which it also is
+        when it is left out. So the device service did not start. Set Composition:Head to None.
+        """)]
+    RealCameraWithAHead,
+
+    [Description("""
+        The device was put together without motors, as Composition:Head at None asks, but its camera can turn, so the
+        device service did not start. Give it a camera without motors, or set Composition:Head to Pretend.
+        """)]
+    TurningCameraWithoutAHead,
+
+    [Description("""
+        The device was put together to turn, as Composition:Head at Pretend asks, but its camera has no motors, so the
+        device service did not start. Give it a camera that turns, or set Composition:Head to None.
+        """)]
+    FixedCameraWithAHead,
+
+    [Description("""
+        The setting CameraStill:Mounting is there but blank, so it does not say how the camera sits and the device
+        service did not start. Give Upright or UpsideDown, or leave the setting out for Upright.
+        """)]
+    MountingSettingBlank
 }

@@ -42,6 +42,9 @@ public sealed class PresenceSampler(
 
     private int _failedInARow;
 
+    // Whether the streak under way has its line, so it is said once and ended once. Only the sampler's loop touches it.
+    private bool _isSaid;
+
     /// <summary>Samples until it is stopped.</summary>
     public async Task RunAsync(CancellationToken cancellationToken)
     {
@@ -53,9 +56,16 @@ public sealed class PresenceSampler(
             // in.
             var ticket = states.Ticket;
             var kept = await SampleAsync(cancellationToken);
-            foreach (var change in edges.Observe(ticket, clock.GetUtcNow(), kept))
+
+            // A reading carries no time of its own, so it is taken here, once, for the changes and for the sighting.
+            var takenAt = clock.GetUtcNow();
+
+            // The edges read it first, so the sighting carries the number of its own visit.
+            var changes = edges.Observe(ticket, takenAt, kept);
+            var sighting = Sighting.SightingOf(kept, takenAt, edges.Visit);
+            foreach (var change in changes)
             {
-                queue.Write(new ControlInput.Sensed(change, ticket));
+                queue.Write(new ControlInput.Sensed(change, ticket, sighting));
                 NoteChange(change, ticket, kept);
             }
         }
@@ -85,12 +95,6 @@ public sealed class PresenceSampler(
             reading = await calls.RunAsync(IPresenceSensor.Parts, presence.ReadAsync, deadline,
                 CallerRelease.OnCancellation, cancellationToken);
         }
-        catch (Exception marked) when (marked is PartFailedException or DriverTimedOutException)
-        {
-            // The parts are marked down already, a read past its deadline too, and their health speaks for them; the
-            // next sample asks again.
-            return NothingRead;
-        }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             // Only the service's own stop ends the sampler.
@@ -98,7 +102,8 @@ public sealed class PresenceSampler(
         }
         catch (Exception failure)
         {
-            // An error that names no part, a driver's own cancellation too, fails this sample alone.
+            // Whatever went wrong, neither half was read: a part's own fault and a read past its deadline cost the
+            // sample too.
             NoteFailure(failure);
             return NothingRead;
         }
@@ -110,22 +115,30 @@ public sealed class PresenceSampler(
     }
 
     /// <summary>
-    /// Counts a failed sample: says so as a streak of them starts, and reports sampling failing once the streak is
-    /// long enough to be more than a stumble.
+    /// Counts a failed sample: reports sampling failing once a streak is long enough to be more than a stumble, and
+    /// says so once for each streak.
     /// </summary>
     private void NoteFailure(Exception failure)
     {
         _failedInARow++;
         if (_failedInARow == FailingAfter)
             register.MarkMonitoringFailed(MonitoringKind.PresenceSampling, IPresenceSensor.Parts);
-        if (_failedInARow != 1)
+
+        // A part's own fault has its line already, a read that missed its deadline always has, and a read refused while
+        // an earlier call runs late goes by that call's, so here each gets one only once it makes sampling fail.
+        var isToldElsewhere =
+            failure is PartFailedException or DriverTimedOutException && _failedInARow < FailingAfter;
+        if (_isSaid || isToldElsewhere)
             return;
 
+        _isSaid = true;
         var failing = new PresenceSamplingFailedHoles(DiagnosticText.From(failure));
         logger.LogWarning("{Failing}", MessageText.Format(ControllerMessage.PresenceSamplingFailed, failing));
     }
 
-    /// <summary>Ends a streak of failed samples, if there was one: sampling is seen again, and says so.</summary>
+    /// <summary>
+    /// Ends a streak of failed samples, if there was one: sampling is seen again, and says so if the streak was said.
+    /// </summary>
     private void NoteRead()
     {
         if (_failedInARow == 0)
@@ -133,6 +146,10 @@ public sealed class PresenceSampler(
 
         _failedInARow = 0;
         register.ClearMonitoringFailed(MonitoringKind.PresenceSampling, IPresenceSensor.Parts);
+        if (!_isSaid)
+            return;
+
+        _isSaid = false;
         logger.LogInformation("{Recovered}", MessageText.Template(ControllerMessage.PresenceSamplingRecovered));
     }
 }

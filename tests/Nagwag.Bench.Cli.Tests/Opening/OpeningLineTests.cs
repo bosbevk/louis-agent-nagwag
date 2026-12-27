@@ -1,6 +1,7 @@
 using Nagwag.Bench.Cli.Opening;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
+using Nagwag.Devices.Contract.Health.Reporting.Switches;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Packs.Watch.Health;
 
@@ -15,6 +16,16 @@ public sealed class OpeningLineTests
     /// <summary>What it means for a person that a part is pretend.</summary>
     private const string WhatItMeans = "An order to one of those does nothing real.";
 
+    /// <summary>What is said of an Eye that takes a photo while it watches too.</summary>
+    private const string TakesPhotos = "Its photo switch is on, so you can ask for a photo while it watches.";
+
+    /// <summary>What is said of an Eye whose head isn't fitted.</summary>
+    private const string CantTurn = "This Eye has no motors, so it can't turn.";
+
+    /// <summary>What an Eye without motors says of its head.</summary>
+    private static readonly PartHealth NoHead =
+        new(DevicePart.HeadPosition, PartCondition.NotFitted, PartReason.NotFitted);
+
     /// <summary>One part in each condition a part can be in, and what the line gains for it.</summary>
     private static readonly TestCaseData[] Conditions =
     [
@@ -23,7 +34,8 @@ public sealed class OpeningLineTests
             " Not ok: head_position (bad_readings)."),
         new(new PartHealth(DevicePart.HeadPosition, PartCondition.Unavailable, PartReason.HardwareFault),
             " Not ok: head_position (hardware_fault)."),
-        new(new PartHealth(DevicePart.HeadPosition, PartCondition.NotFitted, PartReason.NotFitted), ""),
+        new(NoHead, $" {CantTurn}"),
+        new(new PartHealth(DevicePart.ThermalSensor, PartCondition.NotFitted, PartReason.NotFitted), ""),
         new(new PartHealth(DevicePart.HeadPosition, PartCondition.NotMonitored, PartReason.NoDriver), "")
     ];
 
@@ -41,6 +53,25 @@ public sealed class OpeningLineTests
     [Test]
     public void AnEmptyList_SaysNoneIsPretend() => Assert.That(Describe(), Is.EqualTo(NonePretend));
 
+    /// <summary>The photo switch is told only when it is on: in every other case it opens nothing.</summary>
+    [Test]
+    public void ThePhotoSwitch_IsTold_OnlyWhenItIsOn([Values] SwitchState pictures)
+    {
+        var gained = pictures == SwitchState.On ? $" {TakesPhotos}" : "";
+
+        Assert.That(Describe(pictures: pictures), Is.EqualTo($"{NonePretend}{gained}"));
+    }
+
+    /// <summary>The photo switch comes right after the state, so before what isn't ok.</summary>
+    [Test]
+    public void ThePhotoSwitch_IsTold_BeforeWhatIsntOk()
+    {
+        var radar = new PartHealth(DevicePart.Radar, PartCondition.Degraded, PartReason.BadReadings);
+
+        Assert.That(Describe([radar], pictures: SwitchState.On),
+            Is.EqualTo($"{NonePretend} {TakesPhotos} Not ok: radar (bad_readings)."));
+    }
+
     /// <summary>A part that is worse than it should be is named with its reason, and no other is.</summary>
     [TestCaseSource(nameof(Conditions))]
     public void APart_IsNamedAsNotOk_OnlyWhenItIsDegradedOrUnavailable(PartHealth part, string gained) =>
@@ -49,8 +80,29 @@ public sealed class OpeningLineTests
     /// <summary>The cases above hold every condition a part can be in, so a new one has to get its words.</summary>
     [Test]
     public void EveryCondition_HasItsCase() =>
-        Assert.That(Conditions.Select(row => ((PartHealth)row.Arguments[0]!).Condition),
+        Assert.That(Conditions.Select(row => ((PartHealth)row.Arguments[0]!).Condition).Distinct(),
             Is.EquivalentTo(Enum.GetValues<PartCondition>()));
+
+    /// <summary>
+    /// That an Eye can't turn is said once, right after its state and never as something that isn't ok, whatever parts
+    /// of it are pretend. A pretend part says nothing of motors.
+    /// </summary>
+    [Test]
+    public void ItSaysThisEyeHasNoMotors_Once()
+    {
+        var radar = new PartHealth(DevicePart.Radar, PartCondition.Degraded, PartReason.BadReadings);
+        const string notOk = "Not ok: radar (bad_readings).";
+        const string pretend = $"Pretend on this Eye: speaker. {WhatItMeans} The Eye is in watching.";
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Describe([NoHead, radar], pictures: SwitchState.On),
+                Is.EqualTo($"{NonePretend} {CantTurn} {TakesPhotos} {notOk}"));
+            Assert.That(Describe([NoHead], [DevicePart.Speaker]), Is.EqualTo($"{pretend} {CantTurn}"));
+            Assert.That(Describe([PartHealth.Ok(DevicePart.HeadPosition)], [DevicePart.Speaker]),
+                Is.EqualTo(pretend), "a head that isn't pretend is still a head");
+        });
+    }
 
     /// <summary>Before its first check a part isn't known to work, so it is named too, beside the others.</summary>
     [Test]
@@ -94,7 +146,8 @@ public sealed class OpeningLineTests
             new(MonitoringKind.PresenceSampling, [DevicePart.Radar, DevicePart.HeatSensor]),
             new(MonitoringKind.HealthCheck, [DevicePart.CameraModule])
         ];
-        var reply = new HealthReply(OperatingState.Watching, Readiness.Ready, parts, held, faults, []);
+        var reply = new HealthReply(OperatingState.Watching, Readiness.Ready, parts, held, faults, [],
+            SwitchState.Off, NewestEvent: null, PiWarmth.Unread);
 
         const string notSampled = "radar (presence_sampling_failed), heat_sensor (presence_sampling_failed)";
         const string notChecked = "camera_module (health_check_failed)";
@@ -115,10 +168,14 @@ public sealed class OpeningLineTests
         Assert.That(OpeningLine.Of(failed), Is.EqualTo($"{unread} Don't count its answers as the bench's."));
     }
 
-    /// <summary>What the person is told of a watching Eye with these parts, and these of them pretend.</summary>
-    private static string Describe(IReadOnlyList<PartHealth>? parts = null, IReadOnlyList<DevicePart>? pretend = null)
+    /// <summary>
+    /// What the person is told of a watching Eye with these parts, these of them pretend, and its photo switch so.
+    /// </summary>
+    private static string Describe(IReadOnlyList<PartHealth>? parts = null, IReadOnlyList<DevicePart>? pretend = null,
+        SwitchState pictures = SwitchState.Off)
     {
-        var health = new HealthReply(OperatingState.Watching, Readiness.Ready, parts ?? [], null, [], pretend ?? []);
+        var health = new HealthReply(OperatingState.Watching, Readiness.Ready, parts ?? [], null, [], pretend ?? [],
+            pictures, NewestEvent: null, PiWarmth.Unread);
         return OpeningLine.Of(HealthRead.Of(health));
     }
 }

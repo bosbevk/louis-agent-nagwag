@@ -1,9 +1,9 @@
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Time.Testing;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Camera;
@@ -12,6 +12,8 @@ using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Contract.Speech;
 using Nagwag.Devices.Contract.State;
+using Nagwag.Devices.Drivers.Board.Heat.Hardware;
+using Nagwag.Devices.Emulators.Board;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Emulators.Events;
 using Nagwag.Devices.Emulators.Speech;
@@ -24,6 +26,7 @@ using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tests.Control.Presence;
 using Nagwag.Devices.Service.Tests.Hosting;
 using Nagwag.Devices.Service.Tests.Hosting.Fakes;
+using Nagwag.Testing.Clocks;
 
 namespace Nagwag.Devices.Service.Tests.State;
 
@@ -60,13 +63,15 @@ internal sealed class CameraScenario : IAsyncDisposable
     {
         Camera = camera;
 
-        // The clock and the hold are given before the builder registers anything, so the clock is the device's.
+        // The clock, the thermometer and the hold are given before the builder registers anything, so they are the
+        // device's.
         _service = CompleteCamera.Create(camera, Presence, Thermal, speaker ?? Speaker, Flow, args)
             .WithWebHost(web => web
                 .UseTestServer()
                 .ConfigureServices(services =>
                 {
                     services.AddSingleton<TimeProvider>(Clock);
+                    services.AddSingleton<IPiThermometer>(Thermometer);
                     services.AddSingleton<IHostedService>(Held);
                     more(services);
                 }))
@@ -88,8 +93,8 @@ internal sealed class CameraScenario : IAsyncDisposable
     public static CameraScenario Logged(ICamera camera, ISpeaker speaker, ILoggerProvider logs) =>
         new(camera, speaker, services => services.AddSingleton(logs), []);
 
-    /// <summary>The clock the whole device runs on.</summary>
-    public FakeTimeProvider Clock { get; } = new(new DateTimeOffset(2026, 12, 7, 21, 0, 0, TimeSpan.Zero));
+    /// <summary>The clock the whole device runs on, which knows the calls still at work.</summary>
+    public DeadlineClock Clock { get; } = new(new DateTimeOffset(2026, 12, 7, 21, 0, 0, TimeSpan.Zero));
 
     /// <summary>The camera the service turns.</summary>
     public ICamera Camera { get; }
@@ -103,6 +108,9 @@ internal sealed class CameraScenario : IAsyncDisposable
     /// <summary>The pretend speaker, which a test may fail.</summary>
     public PretendSpeaker Speaker { get; } = new();
 
+    /// <summary>The pretend thermometer in the Pi's chip, which a test may fail or hang.</summary>
+    public PretendPiThermometer Thermometer { get; } = new();
+
     /// <summary>The pretend event flow, which the test speaks through for the brain.</summary>
     public PretendEventFlow Flow { get; } = new();
 
@@ -114,6 +122,9 @@ internal sealed class CameraScenario : IAsyncDisposable
 
     /// <summary>The work that holds the service's start before its address check.</summary>
     public HeldStart Held { get; } = new();
+
+    /// <summary>The settings the service runs with, which a test may change while it runs.</summary>
+    public IConfiguration Settings => _service.Services.GetRequiredService<IConfiguration>();
 
     /// <summary>The camera's state, as the service keeps it.</summary>
     public CameraStates States => _service.Services.GetRequiredService<CameraStates>();

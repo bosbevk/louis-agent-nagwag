@@ -21,6 +21,24 @@ public sealed class RpicamLimitsTests
             Assert.That(Limits.SmallestJpegBytes, Is.EqualTo(1024));
             Assert.That(Limits.StderrKeptBytes, Is.EqualTo(16 * 1024));
             Assert.That(Limits.ReapBound, Is.EqualTo(TimeSpan.FromSeconds(2)));
+            Assert.That(Limits.LeftoverWait, Is.EqualTo(TimeSpan.FromSeconds(5)));
+            Assert.That(Limits.TimeoutMargin, Is.EqualTo(TimeSpan.FromSeconds(4)));
+        });
+    }
+
+    /// <summary>
+    /// A capture allowed 7 s may hold its caller for 9, and the first one since the program started for 14, since it
+    /// may wait for an older camera program first.
+    /// </summary>
+    [Test]
+    public void TheFirstCapture_MayTakeTheWaitForAnOlderProgramToo()
+    {
+        var timeout = TimeSpan.FromSeconds(7);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Limits.LongestCapture(timeout), Is.EqualTo(TimeSpan.FromSeconds(9)));
+            Assert.That(Limits.LongestFirstCapture(timeout), Is.EqualTo(TimeSpan.FromSeconds(14)));
         });
     }
 
@@ -36,6 +54,7 @@ public sealed class RpicamLimitsTests
     [TestCase(nameof(RpicamLimits.LongestTimeout), 8)]
     [TestCase(nameof(RpicamLimits.LongestSettle), 9)]
     [TestCase(nameof(RpicamLimits.NearestLensDioptres), 10)]
+    [TestCase(nameof(RpicamLimits.LeftoverWait), 11)]
     public void LimitsThatDoNotHoldTogether_AreRefused_NamingTheOneAtFault(string named, int broken)
     {
         // Each case breaks one limit against the provisional rest: a ceiling under the smallest cap, a smallest cap
@@ -63,6 +82,44 @@ public sealed class RpicamLimitsTests
         {
             Assert.That(Limits.FindSettingOutside(outside), Is.EqualTo(named));
             Assert.That(Limits.FindSettingOutside(edge), Is.Null);
+        });
+    }
+
+    /// <summary>
+    /// No setting brings the kill into a healthy photo, of which the slowest measured took 4.1 s with a settle of 1 s:
+    /// a photo gets 4 s beyond its settle, one with no settle too, and beyond its search for focus.
+    /// </summary>
+    [TestCase(1, 5)]
+    [TestCase(0, 4)]
+    public void APhotosTime_IsAtLeastFourSecondsBeyondItsSettle(int settle, int shortest)
+    {
+        var at = new StillSettings { Settle = TimeSpan.FromSeconds(settle) };
+        var allowed = TimeSpan.FromSeconds(shortest);
+        var tooShort = allowed - TimeSpan.FromTicks(1);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Limits.FindSettingOutside(at with { WarmTimeout = tooShort }), Is.EqualTo("WarmTimeout"));
+            Assert.That(Limits.FindSettingOutside(at with { WarmTimeout = allowed }), Is.Null);
+            Assert.That(Limits.FindSettingOutside(at with { ColdTimeout = tooShort }), Is.EqualTo("ColdTimeout"));
+            Assert.That(Limits.FindSettingOutside(at with { ColdTimeout = allowed }), Is.Null);
+        });
+    }
+
+    /// <summary>
+    /// A photo that searches 3 s for focus gets at least 7 s, which are the ones it has unless a setting says more.
+    /// </summary>
+    [Test]
+    public void AFocusPhotosTime_IsAtLeastFourSecondsBeyondItsSearch()
+    {
+        var at = new StillSettings { FocusSettle = TimeSpan.FromSeconds(3) };
+        var allowed = TimeSpan.FromSeconds(7);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Limits.FindSettingOutside(at with { FocusTimeout = allowed - TimeSpan.FromTicks(1) }),
+                Is.EqualTo("FocusTimeout"));
+            Assert.That(Limits.FindSettingOutside(at with { FocusTimeout = allowed }), Is.Null);
         });
     }
 
@@ -140,6 +197,19 @@ public sealed class RpicamLimitsTests
             at with { LensDioptres = Limits.NearestLensDioptres }, nameof(StillSettings.LensDioptres));
         yield return Edge(at with { LensDioptres = double.NaN }, at with { LensDioptres = null },
             nameof(StillSettings.LensDioptres));
+
+        // A search with no time finds nothing, so none is refused here, though the exposure's own settle may be none.
+        var searched = at.FocusSettle + Limits.TimeoutMargin;
+        yield return Edge(at with { FocusSettle = TimeSpan.Zero },
+            at with { FocusSettle = TimeSpan.FromMilliseconds(1) }, nameof(StillSettings.FocusSettle));
+        yield return Edge(at with { FocusSettle = Limits.LongestSettle + TimeSpan.FromMilliseconds(1) },
+            at with { FocusSettle = Limits.LongestSettle }, nameof(StillSettings.FocusSettle));
+        yield return Edge(at with { FocusSettle = TimeSpan.FromMilliseconds(1.5) },
+            at with { FocusSettle = TimeSpan.FromMilliseconds(2) }, nameof(StillSettings.FocusSettle));
+        yield return Edge(at with { FocusTimeout = searched - TimeSpan.FromTicks(1) },
+            at with { FocusTimeout = searched }, nameof(StillSettings.FocusTimeout));
+        yield return Edge(at with { FocusTimeout = Limits.LongestTimeout + TimeSpan.FromTicks(1) },
+            at with { FocusTimeout = Limits.LongestTimeout }, nameof(StillSettings.FocusTimeout));
     }
 
     /// <summary>One case: a setting outside, the same at its edge, and the name the first is refused by.</summary>
@@ -161,6 +231,7 @@ public sealed class RpicamLimitsTests
             timeoutMargin: broken == 7 ? TimeSpan.Zero : p.TimeoutMargin,
             longestTimeout: broken == 8 ? TimeSpan.Zero : p.LongestTimeout,
             longestSettle: broken == 9 ? p.LongestTimeout : p.LongestSettle,
-            nearestLensDioptres: broken == 10 ? 0 : p.NearestLensDioptres);
+            nearestLensDioptres: broken == 10 ? 0 : p.NearestLensDioptres,
+            leftoverWait: broken == 11 ? TimeSpan.Zero : p.LeftoverWait);
     }
 }

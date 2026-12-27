@@ -2,7 +2,7 @@
 
 ![How the pipe with a ball was drawn: drafts 0.2 to 0.6, the look study, drafts 0.7 to 0.9, draft 0.10's tables and the reviews](diagrams/history-overview.svg)
 
-This folder is a record. It keeps every step on the way to [the housing in use](../housing.md), draft 0.14, so that
+This folder is a record. It keeps every step on the way to [the housing in use](../housing.md), draft 0.16, so that
 any number in it can be traced back to the draft and the review it came from. Nothing here is measured or
 proved, and nothing here should be printed: the current files are one folder up. Two shapes in here were printed, in PLA, on 22 December 2026: the
 PIR holder of drafts 0.11 to 0.13, whose holes didn't line up with the board, and draft 0.14's, which was right. Each draft is in its own folder
@@ -87,12 +87,64 @@ early, so its pilots now go right through the carrier, 1.95 wide. The thermal bo
 showed how tight it is, or an insert, which the version without them couldn't use. The last eight, in the motors'
 ears, wait for the motors' own screws to be measured.
 
-**Draft 0.14** is the one in use, so its files are one folder up. It changed the PIR alone. The holder was printed in
+**Draft 0.14** changed the PIR alone. The holder was printed in
 PLA from draft 0.13's files, and its two inner holes didn't line up with the real board ([the
 record](../bench/2026-12-22-pir-holder-pla/README.md)). Louis first asked for them 28.2 apart, then 28.4, so they are
 drawn 28.4 apart in place of the 28 on the shop's page, still 1.95 wide, and nothing else on the holder moved.
 `draft-0.14/` keeps `pipe.scad` and the two pieces that changed shape, the holder and the module's drawing. No caliper
 reading stands behind the 28.4; the holder printed at that size was right in PLA, and ASA is not yet printed.
+
+**Draft 0.15** closed what an audit found. The audit of every file for printing, on 26 December
+2026, named three faults in the shapes, each in both versions, and none of them had been printed. The front shell's
+flat stopped at z 262 while the round wall began again further out, which left a slot into the pipe under the collar.
+No draft or review ever asked for an opening there. Three ways to close it were weighed. A level ledge would have
+closed it, but it would hang in the air over 40 mm while printing. A deeper collar would only have hidden it. The pick
+was to lean the wall out at 45 degrees until it meets the round, which prints standing up and sheds rain. A skin 0.30
+mm thick beside the turning plate's groove, at z 86 to 90, was taken away in the same change, since it is thinner than
+one line of a 0.4 mm nozzle. In the ball, the front half's three closing posts stopped short of its wall, so two of
+them joined nothing and would have been printed in the air, and the camera carrier's two ears stood 0.34 mm clear of
+its body. The posts now run up to the wall, and the ears reach back into the body.
+
+The review of draft 0.15 then found that the camera carrier's print file held two carriers. The name `cam_carrier` was
+answered twice, by the carrier in use and by draft 0.2's, which `eye-draft.scad` still drew, and OpenSCAD joined them. The
+old one brought a block for an air sensor that ran 2.59 mm into the thermal board, and it closed the far ends of the
+cover's two screw holes. Every check had read the carrier as the ball draws it, which was right, so none saw the file.
+Three ways out were weighed. Exporting it under the older name `cam3c` would have changed no source, but it would have left
+the trap for the next export. Renaming the carrier in use would have left the old one answering to the name everyone
+knows. The pick was to take the name away from draft 0.2's carrier and cover, so that only today's answer. The shapes of
+all the other pieces stayed the same, corner for corner. The wrong files are kept in `draft-0.15/` as the checker's
+known-bad case, and must not be printed.
+
+The checker had counted the pipe's pieces but never the ball's, which is why it never named the loose ones. It now
+counts the ball's ten too, and calls any piece that isn't one solid a fault. `draft-0.15/` keeps `pipe.scad`, the
+ball's sources and the seven files that changed. Draft 0.14's shapes of them are in `draft-0.12/` and `draft-0.13/`,
+all but the camera's two in the version with inserts, which are in `draft-0.14/b7/`.
+
+**Draft 0.16** is the one being drawn, and its back is unfinished. It hasn't been reviewed or printed. The turning sweep, the slide-outs, the sensors' views and the bench stands haven't been checked on it, and its USB lead goes to the Pi's short edge while the real socket is on the long one. No pipe shell may be printed from it. Its files
+are one folder up, and `draft-0.16/` keeps a copy of its source. It opens the back. The heat sums had shown that the shut pipe runs warm, and the drafts since 0.10 had only marked
+where two openings might go. A fan was weighed against bigger openings and against less heat inside, and the openings were
+picked, since a fan would turn behind the radar. The upper one's place was limited by the wall arm, which slopes down over
+the pipe's back: a square cover touched it, so the cover's top is rounded and clears the arm by nearly 1 mm however the
+pipe is turned in its collar. Slots that fall 30 degrees were tried on paper and dropped for 45, which prints without
+support and hides more of the opening from rain. The body's probe moved up to the back shell, where it reads the air and not
+the turning motor, and the leads got their tie points. The seam's lip, 0.25 mm thick behind the collar's groove, now ends below it.
+
+Four mistakes were caught on the way, and each left something behind. The USB lead and the probe's lead first ran through a tray's
+post, the Pi's plug and a tie block, because no lead had been drawn there before; both leads through the gland are in
+the model now. OpenSCAD drew a piece with an undefined place in it and only warned, so an export with a warning gets no
+stamp any more. The checker read long thin triangles in single precision and saw covers 0.03 mm inside the shell where they only
+touched, so it reads them in double precision. And ending both of the seam's lips at one height left the front shell's
+wall open just above them, about 0.25 mm thick at its thinnest, so the inner lip ends 1.4 mm lower than the outer.
+
+**The camera's carrier in 0.16.** The carrier of draft 0.15 shut the camera's ribbon in: the ribbon leaves over the top edge
+of the board, and a whole wall stood there. No check saw it, because neither the ribbon nor its latch had been drawn. The
+first notch was 17.2 mm wide, for the ribbon alone, and the review before the print found it narrower than the socket,
+whose ends and latch it covered. The one in use is 20.4 mm wide. The ribbon's end and the latch's room are solids in the
+model now, and both older carriers are kept here because the checker must refuse them: the one without a notch in
+`draft-0.15/`, ending in `-no-notch`, and the narrow one in `draft-0.16/no-insert/`.
+
+The ball's exports failed once on the way too. The export script overwrote a piece's name and asked for a part named "1",
+and OpenSCAD refused the empty drawing. `ex.sh names` now checks that every export asks for its part by its name.
 
 **The reviews** (`reviews/`) are the mechanical reviewer's three: of drafts 0.7, 0.8 and 0.9, the last with what draft
 0.10 resolved. `reviews/probes/` holds the reviewer's own exports of the hub gear and the radar board, made while

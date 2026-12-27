@@ -119,6 +119,20 @@ once, or when getting it wrong costs a lot.
 - **Nagwag's decisions by number, the framework's by name.** Nagwag's own are "decision record 0001", linked. One
   of the framework's is always "the framework's ADR 0052", linked to louis-agent.
 
+## How a tool's words are written
+
+A tool's description, refusals and answers are read by an AI, much as a skill is, so they are written with the same
+care. These rules come from the words of the Eye's picture with settings of its own.
+
+- **True in every state.** A sentence must hold however the call ends and whatever else is under way. Where one reason
+  covers several causes, write one sentence that is true of each.
+- **Each refusal names its limit.** It says what was wrong and what is allowed, such as the nearest distance, since the
+  caller may see the limit nowhere else.
+- **Units an AI gets right.** Name the unit in the argument. For one people don't use, give the sum, two worked examples
+  and the unit never to send. An answer's sentence speaks in a person's unit.
+- **Know what the schema shows and what only a refusal can.** The schema tells the caller names and values before it
+  calls. A rule between two fields, or a limit that depends on the device, shows only in a refusal.
+
 ## An example
 
 Anthropic's guide says examples show the style and the level of detail more clearly than a description of them does. So

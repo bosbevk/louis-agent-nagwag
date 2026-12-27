@@ -98,7 +98,7 @@ public sealed class ToolGate(
         {
             tool = null;
             var notATool = new NotAToolHoles(name);
-            refused = Refusal(MessageText.Format(GateToolMessage.NotATool, notATool));
+            refused = RefusedAnswer.Create(MessageText.Format(GateToolMessage.NotATool, notATool), code: null);
             return false;
         }
 
@@ -111,7 +111,7 @@ public sealed class ToolGate(
             // as one action is refused here, so no permission is ever given to a tool's name alone.
             if (!ToolActions.TryResolve(known, call.Params.Arguments, out resolved, out var unreadable))
             {
-                refused = Refusal(unreadable);
+                refused = RefusedAnswer.Create(unreadable, code: null);
                 return false;
             }
 
@@ -159,7 +159,8 @@ public sealed class ToolGate(
             var notRead = new ArgumentsNotReadHoles(tool.Wire(), DiagnosticText.From(failure));
             logger.LogInformation("{NotRead}", MessageText.Format(GateLogMessage.ArgumentsNotRead, notRead));
             var unreadable = new ArgumentsUnreadableHoles(tool.Wire());
-            return Refusal(MessageText.Format(GateToolMessage.ArgumentsUnreadable, unreadable));
+            var words = MessageText.Format(GateToolMessage.ArgumentsUnreadable, unreadable);
+            return RefusedAnswer.Create(words, code: null);
         }
 
         // The camera left the state the call was let in under, and the caller still waits for an answer. Only an action
@@ -173,7 +174,9 @@ public sealed class ToolGate(
         {
             var cutOff = new CallCutOffHoles(tool.Wire(), ticket.State);
             logger.LogInformation("{CutOff}", MessageText.Format(GateLogMessage.CallCutOff, cutOff));
-            return Refusal(MessageText.Template(GateToolMessage.StateChangedDuringCall));
+            // Speech never has the code, since part of it was heard already and no program may say it again.
+            ToolRefusal? code = tool == DeviceTool.AudioSpeak ? null : ToolRefusal.StateChanged;
+            return RefusedAnswer.Create(MessageText.Template(GateToolMessage.StateChangedDuringCall), code);
         }
 
         logger.LogWarning("{Failed}", FailureInWords(tool, failure, down));
@@ -220,7 +223,7 @@ public sealed class ToolGate(
         if (!permissions.Allows(state, action))
         {
             var notNow = new StateRefusedHoles(tool.Wire(), state);
-            return Refusal(MessageText.Format(GateToolMessage.StateRefused, notNow));
+            return RefusedAnswer.Create(MessageText.Format(GateToolMessage.StateRefused, notNow), code: null);
         }
 
         var failing = FailingPartsOf(action);
@@ -228,7 +231,7 @@ public sealed class ToolGate(
             return null;
 
         var notOk = new PartsNotOkHoles(tool.Wire(), PartsInWords(failing));
-        return Refusal(MessageText.Format(GateToolMessage.PartsNotOk, notOk));
+        return RefusedAnswer.Create(MessageText.Format(GateToolMessage.PartsNotOk, notOk), code: null);
     }
 
     /// <summary>
@@ -251,16 +254,5 @@ public sealed class ToolGate(
         // The contract gives every part that isn't ok its reason.
         var part = new PartNotOkHoles(health.Part.Wire(), health.Condition.Wire(), health.Reason!.Value.Wire());
         return MessageText.Format(GateToolMessage.PartNotOk, part);
-    }
-
-    /// <summary>A refusal the caller reads as the tool's error.</summary>
-    private static CallToolResult Refusal(string text)
-    {
-        var reason = new TextContentBlock { Text = text };
-        return new CallToolResult
-        {
-            IsError = true,
-            Content = [reason]
-        };
     }
 }

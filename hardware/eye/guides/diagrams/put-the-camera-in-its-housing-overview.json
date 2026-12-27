@@ -1,0 +1,17 @@
+{
+  "kind": "cards",
+  "title": "The camera in its housing at a glance",
+  "caption": "The camera alone, standing still in the ball's front half, open at the back and indoors. Done once with real parts. The ribbon's pull and a long run's heat aren't measured.",
+  "cards": {
+    "rows": [
+      { "cards": [ { "id": "top", "icon": "book", "title": "The camera in its housing", "look": "highlight", "text": "How-to: the first set, on a table." } ] },
+      { "cards": [
+        { "id": "c0", "icon": "box", "title": "Printed pieces", "text": "Front half, carrier, cover, stand and stop." },
+        { "id": "c1", "icon": "tag", "title": "Bought", "text": "Four M2.5 screws, the camera and its ribbon." },
+        { "id": "c2", "icon": "settings", "title": "Tools", "text": "Screw key or driver, tweezers, knife, tapes." },
+        { "id": "c3", "icon": "checks", "title": "The finished set", "text": "Two test pictures, then mind the heat." }
+      ] }
+    ],
+    "links": [ { "from": "top", "to": "c0" }, { "from": "top", "to": "c1" }, { "from": "top", "to": "c2" }, { "from": "top", "to": "c3" } ]
+  }
+}

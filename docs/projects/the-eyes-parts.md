@@ -4,7 +4,7 @@
 > **Elsewhere:** how a driver works is in [the drivers' page](Nagwag.Devices.Drivers.md), and every pin, for the
 > finished Eye and for the bench, is in [the pin plan](../../hardware/eye/electronics/pins.md).
 
-![The Eye's parts at a glance: nothing is proved on the bench yet; the camera, the PIR, the LD2410C radar, the head's motors with their switch, the angle reader and the motors' two probes have real adapters with no bench run; the speaker, the thermal sensor and the white light with its current sensor run only as pretend; and the LD2450 radar, the ReSpeaker, the mute switch, the top light and the rest have no driver](diagrams/the-eyes-parts.svg)
+![The Eye's parts at a glance: nothing is proved on the bench yet; the camera, the PIR and the LD2410C radar have real adapters and one bench run; the head's motors with their switch, the angle reader and the motors' two probes have real adapters with no bench run; the speaker, the thermal sensor and the white light with its current sensor run only as pretend; and the LD2450 radar, the ReSpeaker, the mute switch, the top light and the rest have no driver](diagrams/the-eyes-parts.svg)
 
 Find the part in your hand in the first column, or a name from the code in the fourth. A driver is the class that runs a
 part and protects it. Its port is the small interface it reaches the hardware through, its adapter is the class that
@@ -15,9 +15,13 @@ arrived, and **not bought** means what it says. A part with neither is one Louis
 beside it. The pins are the pin plan's, so that page is right if the two ever differ.
 
 "How far" is one of four. **Proved** is real code shown to work on the bench. **Not proved** is a part with a real
-adapter that no bench run has tried, even where no program makes it yet. **Pretend only** is a part with a pretend twin
+adapter that no bench run has proved, even where no program makes it yet. **Pretend only** is a part with a pretend twin
 and no real adapter, so only the twin can stand for it. **No driver** is a part no code of ours touches. No part is
-proved yet: [the bench's index](../../hardware/eye/bench/README.md) holds no run with a driver of ours.
+proved yet. The camera, the PIR and the LD2410C have had [one run with our drivers][run24], which left many of their
+cases open. A script, [not our driver][waves24], has timed the PIR's highs and lows.
+The camera has since taken photos [from inside the printed front half][half27], with the Pi's own program, and a
+script saw both sensors still answer; no driver of ours ran.
+[The bench's index](../../hardware/eye/bench/README.md) lists every run.
 
 A setting is one of the device service's, written as its section and its key. Where it says "none, always pretend", the
 program has no choice to make.
@@ -26,23 +30,27 @@ program has no choice to make.
 
 | Part, as bought | What it does | Pins or bus | Driver, port, adapter | Pretend twin | Setting | Data sheet, wiring | How far |
 |---|---|---|---|---|---|---|---|
-| Raspberry Pi Camera Module 3, standard, 76° (ordered) | takes the pictures | the camera's ribbon, no header pin | `CameraDriver`, over `ICameraHardware`, filled by `RpicamCameraHardware`; health `camera_module` | `PretendCamera`; under the real driver, `PretendCameraHardware` | `Composition:Camera` picks real or pretend; the `CameraStill` section has the picture's numbers | no sheet listed; [camera guide][cam] | not proved |
-| HC-SR501 PIR (Louis has one, and a second is ordered) | notices warm movement | [GPIO23][pins] | `PresenceSensorDriver`, with `HeatSensorWatch`, over `ISensorLine`, each line handed out by `GpioLines`, which fills `ISensorLines`; health `heat_sensor` | `PretendPresenceSensor`; under the real driver, `PretendSensorLine` | `Composition:Presence`; `PresenceWiring:HeatSensorPin` | [sheets][ds-r]; [wiring][pir] | not proved |
-| Hi-Link LD2410C radar, on the bench until the LD2450 takes its place | says someone is there, and how far away | [GPIO24 for its OUT line, GPIO15 for its reports][pins] | `PresenceSensorDriver`, with `RadarWatch`, over `ISensorLine`, each line handed out by `GpioLines`, which fills `ISensorLines`, and over `IRadarSerialPort`, filled by `SerialRadarPort`; health `radar` | `PretendPresenceSensor`; under the real driver, `PretendSensorLine` and `PretendRadarPort` | `Composition:Presence`; `PresenceWiring:RadarOutPin` and `PresenceWiring:RadarPortName` | [sheets][ds-r]; [wiring][pir] | not proved |
+| Raspberry Pi Camera Module 3, standard, 76° | takes the pictures | the camera's ribbon, no header pin | `CameraDriver`, over `ICameraHardware`, filled by `RpicamCameraHardware`; health `camera_module`; a second port, `ICameraFeedPort`, for a camera kept open, has no adapter yet, so `FedCameraHardware`, which fills `ICameraHardware` over it, runs over the pretend one alone; a third, `ICameraPower`, whether it has its power, is filled by `SysfsCameraPower`, which the driver's `HeatWatch` asks every 10 seconds | `PretendCamera`; under the real driver, `PretendCameraHardware`; for the camera kept open, `PretendCameraFeedPort`; for its power, `PretendCameraPower`, in the tests alone | `Composition:Camera` picks real or pretend; the `CameraStill` section has the picture's numbers, and `Mounting`, for a camera that sits upside down | no sheet listed; [camera guide][cam] | not proved; [first run][run24] |
+| HC-SR501 PIR (Louis has one, and a second is ordered) | notices warm movement | [GPIO23][pins] | `PresenceSensorDriver`, with `HeatSensorWatch`, over `ISensorLine`, each line handed out by `GpioLines`, which fills `ISensorLines`; health `heat_sensor` | `PretendPresenceSensor`; under the real driver, `PretendSensorLine` | `Composition:Presence`; `PresenceWiring:HeatSensorPin` | [sheets][ds-r]; [wiring][pir] | not proved; [first run][run24] |
+| Hi-Link LD2410C radar, on the bench until the LD2450 takes its place | says someone is there, and how far away | [GPIO24 for its OUT line, GPIO15 for its reports][pins] | `PresenceSensorDriver`, with `RadarWatch`, over `ISensorLine`, each line handed out by `GpioLines`, which fills `ISensorLines`, and over `IRadarSerialPort`, filled by `SerialRadarPort`; health `radar` | `PretendPresenceSensor`; under the real driver, `PretendSensorLine` and `PretendRadarPort` | `Composition:Presence`; `PresenceWiring:RadarOutPin` and `PresenceWiring:RadarPortName` | [sheets][ds-r]; [wiring][pir] | not proved; [first run][run24] |
 | Hi-Link LD2450 tracking radar (ordered) | says where someone is, so the camera can turn there | [GPIO14 and 15][pins] | none yet, it is N7.11; it has no OUT line, which today's radar driver reads | none | none | [sheets][ds-r]; no wiring guide yet | no driver |
 | Thermal sensor, 80 by 62 (not bought; our pick, which Louis hasn't confirmed) | sees warmth as a grid | [SPI on GPIO7, 9, 10 and 11, ready on 5, reset on 16; I2C 0x40][pins] | none; its contract is `IThermalSensor`, whose grid is 32 by 24, so this sensor doesn't fit it yet; health `thermal_sensor` | `PretendThermalSensor` | none, always pretend | no sheet listed; no wiring guide yet | pretend only |
 
 ## Turning the head
 
 **The head's driver is written, but the program doesn't use it yet.** `HeadDriver` runs in the tests alone, over pretend
-motors, pretend probes and a pretend switch. The device service has no way to pick it, so an aim there reaches
-`PretendCamera`, or `CameraDriver`, which refuses it. The real adapters are written: one for a motor's pulse, one for
+motors, pretend probes and a pretend switch. The device service has no way to pick it, so an aim there only ever reaches
+`PretendCamera`. The real adapters are written: one for a motor's pulse, one for
 the angle reader, one for a probe, and one for each of the switch's two wires. None has run on the board, and nothing in
 the program makes any of them.
 
+**The service can also run an Eye without motors.** With `Composition:Head` set to `None` its head reads as not fitted,
+which is no fault, and it never turns. Its camera is `PretendCamera.WithoutMotors()`, or the real one, `CameraDriver`,
+which runs only that way. The real one has run so in the tests alone, over pretend camera hardware.
+
 | Part, as bought | What it does | Pins or bus | Driver, port, adapter | Pretend twin | Setting | Data sheet, wiring | How far |
 |---|---|---|---|---|---|---|---|
-| DFRobot SER0047 servo with angle feedback, two (ordered) | turn and nod the camera | [GPIO12 turns, GPIO13 nods][pins] | `HeadDriver`, over `IPulseOutput` for each motor's pulse, filled by `PwmPulseOutput`, and over `IVoltageInput` for its angle, the next row; health `head_position`, which reads as a hardware fault while the real camera runs, since `CameraDriver` has no motor | the aim of `PretendCamera`; under the real driver, in the tests alone, `PretendServo` | `Composition:Camera` picks the aim of `PretendCamera` or `CameraDriver`'s refusal; none picks `HeadDriver` | [sheets][ds-m]; [motor kit][kit] | not proved |
+| DFRobot SER0047 servo with angle feedback, two (ordered) | turn and nod the camera | [GPIO12 turns, GPIO13 nods][pins] | `HeadDriver`, over `IPulseOutput` for each motor's pulse, filled by `PwmPulseOutput`, and over `IVoltageInput` for its angle, the next row; health `head_position`, which reads as not fitted while the real camera runs, since that is an Eye without motors | the aim of `PretendCamera`; under the real driver, in the tests alone, `PretendServo` | `Composition:Head` picks the aim of `PretendCamera`, or at `None` leaves the head out, as the real camera needs; none picks `HeadDriver` | [sheets][ds-m]; [motor kit][kit] | not proved |
 | ADS1115 angle reader (ordered) | reads both motors' angles, and later the mute switch | [I2C 0x48][i2c]; [the motors' angles on AIN0 and AIN1][ain] | `HeadDriver`, over `IVoltageInput`, one for each motor, filled by an input of `Ads1115`; nothing reads the mute switch yet | the angle wire of `PretendServo`, in the tests alone | none | [sheets][ds-b]; [motor kit][kit] | not proved |
 | The motors' switch, our own circuit (not built) | cuts the motors' 5 V when the head's driver stops | [GPIO8 taps it, GPIO25 reads it back][pins] | `HeadDriver`, over `IHeartbeatLine`, which taps it, filled by `GpioHeartbeatLine`, and `ISupplySense`, which reads it back, filled by `GpioSupplySense`, both on pins `GpioLines` owns; health `servo_supply`, which the device service doesn't watch yet | `PretendSupplySwitch`, in the tests alone | none | [sheets][ds-s]; [the switch][sw] | not proved |
 | TowerPro MG90S servo, two (ordered) | nothing our software uses | none | none, on purpose: it reports no angle, and [record 0004][r4] lets our software turn only a motor whose angle it can read | none | none | [sheets][ds-m]; [why not][kit-may] | no driver |
@@ -81,7 +89,10 @@ doesn't fit the ReSpeaker's 2-pin socket. The Eye uses one box, and how it is jo
 | A second ADS1115 (not bought) | reads back each light's latch and 24 V switch | [I2C 0x49][i2c]; [the ball light on AIN0 and AIN1, the top light on AIN2 and AIN3][ain] | none yet | none | none | [sheets][ds-b]; no wiring guide yet | no driver |
 
 The Pi, the supplies, the converter, the cables and the resistors need no driver, so they have no row. They are in
-[the parts list](../../hardware/eye/electronics/parts.md) and [the order list][order].
+[the parts list](../../hardware/eye/electronics/parts.md) and [the order list][order]. The Pi's chip has a
+thermometer in it, which needs no wire. `PiTemperatureReader` reads that over `IPiThermometer`, filled by
+`SysfsPiThermometer`, with `PretendPiThermometer` as its pretend twin. The device's health says what it reads, at
+`nagwag://health`, and the real camera's driver has it read every 10 seconds. It isn't proved on a Pi.
 
 ---
 [Docs index](../README.md) · Related: [The drivers](Nagwag.Devices.Drivers.md) · [The pretend devices](Nagwag.Devices.Emulators.md) · [The device service](Nagwag.Devices.Service.md) · [Projects](README.md)
@@ -95,6 +106,9 @@ The Pi, the supplies, the converter, the cables and the resistors need no driver
 [order]: ../../hardware/eye/electronics/order-list.md
 [cam]: ../../hardware/eye/guides/connect-the-bench-camera.md
 [pir]: ../../hardware/eye/electronics/connect-the-pir-and-radar.md
+[run24]: ../../hardware/eye/bench/2026-12-24-camera-pir-radar/README.md
+[waves24]: ../../hardware/eye/bench/2026-12-24-pir-highs-and-lows/README.md
+[half27]: ../../hardware/eye/bench/2026-12-27-camera-in-the-front-half/README.md
 [kit]: ../../hardware/eye/electronics/bench-motor-kit.md
 [kit-may]: ../../hardware/eye/electronics/bench-motor-kit.md#what-may-turn-a-motor-here
 [sw]: ../../hardware/eye/electronics/motor-switch/README.md

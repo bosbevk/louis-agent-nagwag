@@ -21,10 +21,14 @@ public sealed class CameraLogTests
         {
             [CameraFinding.StillFailed] = LogLevel.Warning,
             [CameraFinding.ModuleProvedAgain] = LogLevel.Information,
-            [CameraFinding.HeadHasNoMotor] = LogLevel.Warning,
             [CameraFinding.ChildOutlivedStop] = LogLevel.Error,
             [CameraFinding.SensorTimeMissing] = LogLevel.Warning,
-            [CameraFinding.SensorTimeOutsideCall] = LogLevel.Warning
+            [CameraFinding.SensorTimeOutsideCall] = LogLevel.Warning,
+            [CameraFinding.CameraLost] = LogLevel.Warning,
+            [CameraFinding.StaysOn] = LogLevel.Error,
+            [CameraFinding.AnotherProgram] = LogLevel.Warning,
+            [CameraFinding.CoolingPhotoTaken] = LogLevel.Information,
+            [CameraFinding.RoundBroke] = LogLevel.Warning
         };
 
     /// <summary>Each cause of a failed still, with its own line and level.</summary>
@@ -36,6 +40,7 @@ public sealed class CameraLogTests
             [CameraCause.HeldElsewhere] = (LogLevel.Warning, CameraMessage.CameraHeldElsewhere),
             [CameraCause.JpegInvalid] = (LogLevel.Warning, CameraMessage.StillNotWhole),
             [CameraCause.JpegOversized] = (LogLevel.Warning, CameraMessage.StillOversized),
+            [CameraCause.TimeInvalid] = (LogLevel.Warning, CameraMessage.StillTimeInvalid),
             [CameraCause.TimedOut] = (LogLevel.Warning, CameraMessage.StillTimedOut),
             [CameraCause.ReadFailed] = (LogLevel.Warning, CameraMessage.StillReadFailed),
             [CameraCause.Unreapable] = (LogLevel.Error, CameraMessage.StillUnreapable)
@@ -74,6 +79,22 @@ public sealed class CameraLogTests
         Assert.That(lines, Is.EqualTo(new[] { (level, MessageText.Template(message)) }));
     }
 
+    /// <summary>
+    /// A picture whose own time can't be right is told as just that, never as a torn picture, which would send
+    /// somebody to look at the camera's cable.
+    /// </summary>
+    [Test]
+    public void APictureWithNoRightTime_IsToldByItsTime()
+    {
+        var lines = LinesOf(FailedStill(new CaptureFailedException(CameraCause.TimeInvalid)));
+
+        const string words = """
+            A still failed: the camera gave a picture whose own time is missing or can't be right, so nobody can say
+            when it was taken.
+            """;
+        Assert.That(lines, Is.EqualTo(new[] { (LogLevel.Warning, words) }));
+    }
+
     /// <summary>A failed still that brought no failure is told so, never by a cause nobody named.</summary>
     [Test]
     public void AFailedStill_WithNoFailure_NamesNoCause()
@@ -84,15 +105,37 @@ public sealed class CameraLogTests
     }
 
     /// <summary>
-    /// The head with no motor is told in words that say its two ranges aren't used, so nobody tunes them in vain.
+    /// The photo of a camera that has cooled down is told as the camera's own, so nobody who finds the line looks for
+    /// that photo or for who asked for it.
     /// </summary>
     [Test]
-    public void AHeadWithNoMotor_IsToldWithTheRangesItDoesntUse()
+    public void TheCoolingPhoto_IsToldAsTheCamerasOwn()
     {
-        var lines = LinesOf(new CameraNote(DevicePart.HeadPosition, CameraFinding.HeadHasNoMotor));
+        var lines = LinesOf(new CameraNote(DevicePart.CameraModule, CameraFinding.CoolingPhotoTaken));
 
-        Assert.That(lines.Select(line => line.Text), Has.One
-            .Contains("has no motor").And.Contains("Camera:Pan").And.Contains("Camera:Tilt"));
+        const string words = """
+            The camera was stopped, too hot or with nobody able to tell how warm it was. It has rested, so it took one
+            picture by itself to read that. Nobody gets that picture.
+            """;
+        Assert.That(lines, Is.EqualTo(new[] { (LogLevel.Information, words) }));
+    }
+
+    /// <summary>
+    /// A round of the heat's watch that broke is told in words that say the watch goes on and that this comes once, and
+    /// with what broke it.
+    /// </summary>
+    [Test]
+    public void ARoundThatBroke_IsToldWithWhatBrokeIt()
+    {
+        var broke = new CaptureFailedException(CameraCause.ReadFailed, null, new IOException("the look broke"));
+        var lines = LinesOf(new CameraNote(DevicePart.CameraModule, CameraFinding.RoundBroke, broke));
+
+        const string words = """
+            A look at the camera's power, one of those that watch its heat every 10 seconds, broke, so nobody knows what
+            it found. The next one comes all the same. This is said once, until a look has ended well.
+            """;
+        Assert.That(lines.Select(line => line.Level), Is.EqualTo(new[] { LogLevel.Warning }));
+        Assert.That(lines.Single().Text, Does.StartWith(words).And.Contains("the look broke"));
     }
 
     /// <summary>What the camera's program said follows the failed still's own words, on one clean line.</summary>
@@ -135,16 +178,16 @@ public sealed class CameraLogTests
     }
 
     /// <summary>
-    /// A still that couldn't be read says its program was stopped, with the failure nobody foresaw on the same line.
+    /// A still that couldn't be read says its program is gone, with the failure nobody foresaw on the same line.
     /// </summary>
     [Test]
-    public void AStillThatCouldntBeRead_SaysItsProgramWasStopped_AndWhy()
+    public void AStillThatCouldntBeRead_SaysItsProgramIsGone_AndWhy()
     {
         var unforeseen = new NotSupportedException("no such read");
         var lines = LinesOf(FailedStill(new CaptureFailedException(CameraCause.ReadFailed, null, unforeseen)));
 
         const string words =
-            "A still failed: something went wrong while it was read, so the program that takes it was stopped.";
+            "A still failed: something went wrong while it was read. The program that takes it is gone.";
         Assert.That(lines,
             Is.EqualTo(new[] { (LogLevel.Warning, $"{words} The failure: NotSupportedException: no such read") }));
     }
@@ -163,6 +206,40 @@ public sealed class CameraLogTests
             refused at least until it is gone.
             """;
         Assert.That(lines, Is.EqualTo(new[] { (LogLevel.Error, words) }));
+    }
+
+    /// <summary>
+    /// A camera that stays on with no program there has a line of its own, apart from a program that couldn't be ended,
+    /// and it says what ends the wait.
+    /// </summary>
+    [Test]
+    public void ACameraThatStaysOn_IsToldInItsOwnWords()
+    {
+        var lines = LinesOf(new CameraNote(DevicePart.CameraModule, CameraFinding.StaysOn));
+
+        const string words = """
+            The camera stays switched on, though its program is gone. Every picture is refused until it is seen off and
+            a trial picture has come back.
+            """;
+        Assert.That(lines, Is.EqualTo(new[] { (LogLevel.Error, words) }));
+    }
+
+    /// <summary>
+    /// A lost open camera is told as that, never as a still that failed, with the code of its cause and what came with
+    /// it. One whose program may still hold the camera is an error, as such a still is.
+    /// </summary>
+    [TestCase(CameraCause.TimedOut, "timed_out", LogLevel.Warning)]
+    [TestCase(CameraCause.Unreapable, "unreapable", LogLevel.Error)]
+    public void ALostCamera_IsToldWithItsCause(CameraCause cause, string code, LogLevel level)
+    {
+        var lost = new CaptureFailedException(cause, "it went\nsilent");
+        var lines = LinesOf(new CameraNote(DevicePart.CameraModule, CameraFinding.CameraLost, lost));
+
+        const string rest = "Every picture is refused until the camera has proved itself again.";
+        Assert.That(lines, Is.EqualTo(new[]
+        {
+            (level, $"The open camera is lost: {code}. {rest} The failure: it went silent")
+        }));
     }
 
     /// <summary>A sensor time outside its call is written in UTC, whatever offset it came with.</summary>

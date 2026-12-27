@@ -45,7 +45,7 @@ join this list when Louis picks what the app and the wall display show.
 - Folders are split by concern, a namespace follows its folder, a file holds one top-level type and at most 200 lines of
   code, a test file 400. In this repository `FileSizeTests`, in `tests/Nagwag.Rules.Tests`, holds the file's limit:
   [the framework's ADR 0010][f0010] and [ADR 0044][f0044].
-- A step's tests are written and seen failing before its code: [the framework's ADR 0014][f0014].
+- Tests come first, seen failing ([ADR 0014][f0014]). Few, but all where safety or noticing people needs it (`tests.md`).
 - While coding, run the tests of what was touched, then the whole suite once built: [the framework's ADR 0075][f0075].
 - A choice, and a name used more than once, is an enum, never a loose string: [the framework's ADR 0024][f0024] and
   [ADR 0043][f0043].
@@ -77,13 +77,12 @@ join this list when Louis picks what the app and the wall display show.
   twin built first; OpenSCAD `.scad` files are CAD source for printed parts, written by the mechanical engineer and
   never run by our software, and every tool that draws the docs stays C#: [record 0001][n0001].
 - Tools travel over MCP and events over MQTT 5, through a broker of ours on the siren's board: [record 0002][n0002].
-- Our own devices run one C# device service, the camera first, and another maker's device sits behind a C# gateway
-  of ours: [record 0003][n0003].
+- Our devices run one C# service, the camera first; another maker's sits behind our C# gateway: [record 0003][n0003].
 - A device enforces its own limits in its own code, whatever the model asks, and every call to its driver is bounded;
   the service holds the operational limits, and a part's driver, with its hardware, protects it from heat and current
   whoever asked and whether or not the service runs; the Eye's light goes dark a set time after it was last asked for,
-  and a working number may be a setting inside a limit in code, a protection never; before N2.2.1.8, a real driver is
-  wired in only on the Pi bench, by seven exceptions, each with its own conditions: [record 0004][n0004].
+  and a working number may be a setting inside a limit in code, a protection only a stricter one; before N2.2.1.8, a
+  real driver is wired in only on the Pi bench, by eight exceptions, each with its own conditions: [record 0004][n0004].
 - A filter in code, by the camera's own wake rule, runs before the agent judges, and with no model every event that
   passed wakes the house: [record 0005][n0005].
 - The agent first only looks, turning the camera and lighting its own light included, gives a verdict code checks and
@@ -91,17 +90,17 @@ join this list when Louis picks what the app and the wall display show.
   by default; it and a change that makes the Eye notice less are Louis's alone, never while armed or in an event; too
   warm, for that one reason, which no caller or AI can ask for, the camera itself, even armed and in an event, takes
   fewer pictures (about one in 10 s at slowest), keeps pointing where its radar last saw someone, tells Louis and stops
-  at its limit as a fault, after a part's protection: a motor too warm or unreadable holds until a reading shows it
-  cool, then turns only for a new request; none means nobody is there; sensors wake the house, never keep it asleep;
-  radar and PIR show only movement: "nothing" never leaves an armed area asleep, and "an animal" only if the radar works
-  and counts, gives directions, noticed something and was never full, each place it pointed and the PIR's whole field as
-  fitted, once the PIR noticed or while it can't be counted, is in two clear pictures a few seconds apart, every picture
-  the camera reported in the event is read alone, each clear, none a person, the animal in two, and no working thermal
-  sensor (in the ball, never the PIR) sees a person, which only adds reasons to wake; the board checks every term in
-  code, what each reading says too, plus the pictures' camera, event, bounded gap and light, from the camera's report,
-  never the brain's word, and only looking at a picture is a model's; movement after the last picture is a new event;
-  only Louis changes the PIR's field; a board setting, on once his set-up writes it, off and said while missing or
-  unreadable, set-up and changes his alone too: [record 0006][n0006].
+  at its limit as a fault, never taking an unread temperature for cool, after a part's protection: a motor too warm or
+  unreadable holds until a reading shows it cool, then turns only for a new request; none means nobody is there; sensors
+  wake the house, never keep it asleep; radar and PIR show only movement: "nothing" never leaves an armed area asleep,
+  and "an animal" only if the radar works and counts, gives directions, noticed something and was never full, each place
+  it pointed and the PIR's whole field as fitted, once the PIR noticed or while it can't be counted, is in two clear
+  pictures a few seconds apart, every picture the camera reported in the event is read alone, each clear, none a person,
+  the animal in two, and no working thermal sensor (in the ball, never the PIR) sees a person, which only adds reasons
+  to wake; the board checks every term in code, what each reading says too, plus the pictures' camera, event, bounded
+  gap and light, from the camera's report, never the brain's word, and only looking at a picture is a model's; movement
+  after the last picture is a new event; only Louis changes the PIR's field; a board setting, on once his set-up writes
+  it, off and said while missing or unreadable, set-up and changes his alone too: [record 0006][n0006].
 - Every tool call to a device carries a short-lived token from the brain's token server, saying whether Louis or the AI
   calls, but for two exceptions, on loopback only, until N2.4: [record 0007][n0007].
 - A device proves itself to the broker by its own name and key; no key is ever in the repository: [record 0008][n0008].
@@ -116,10 +115,11 @@ join this list when Louis picks what the app and the wall display show.
   event keeps the board's settings, any that could wake the house less taking its waking value while missing or
   unreadable; "too dark to tell" is the one way of not judging with a setting, on by default; off, it sends Louis a
   message, not the siren, and changes nothing else: [record 0014][n0014].
-- The framework is taken only as released packages, never its source; a framework fix is made in louis-agent and
-  released as a new version first: [record 0015][n0015].
-- A camera's capture answers a `nagwag://` reference, never the picture; the bytes are read through
-  `resources/read`, which is checked like a tool call, and the address grants nothing: [record 0016][n0016].
+- The framework is taken only as released packages, never its source, and fixed in louis-agent: [record 0015][n0015].
+- A camera's capture answers a `nagwag://` reference, never the picture; the bytes are read through `resources/read`,
+  checked like a tool call, and the address grants nothing; on the bench, when Louis asks what the camera sees, that one
+  new picture goes to Claude in a call with no tools, and the chat's AI gets only the answer, while a setting he alone
+  turns on is on: off if missing or unreadable, changed by no tool of ours, and said at the start: [record 0016][n0016].
 - The camera keeps its own nine operating states and the siren's board the farm's safety state; a caller asks through
   one `Allows(state, action)` the controller's own actions never widen, and the fail-safe alarm is decided per event
   from its stamp, a board in Fault stamped assumed armed; a presence reading counts only while its sensor is healthy
@@ -128,7 +128,7 @@ join this list when Louis picks what the app and the wall display show.
   picture, a direction saying where to look and never who is there, and once a picture has found a person only a
   picture ends the visit, never a quiet sensor, and too dark, no answer or a camera that can't turn is not out of
   sight; on the Pi bench, with a pretend event flow, a switch only Louis sets lets a caller turn, take a picture, speak
-  and light in Watching too, until N2.4; the switch isn't built yet: [record 0017][n0017].
+  and light in Watching too, until N2.4; only a picture's own switch is built, off with a real motor: [record 0017][n0017].
 - Raw audio never leaves the camera by default: bounded windows the device owns, only events and transcripts out, and
   a physical mute over every request: [record 0018][n0018].
 - Every package Nagwag uses is one line of `Directory.Packages.props`, a new line waits for Louis's yes, and

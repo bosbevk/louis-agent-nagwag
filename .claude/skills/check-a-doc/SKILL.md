@@ -30,6 +30,8 @@ the way it is? It only reports. How a doc reads, and every rewrite, is `/write-t
    tool, a topic, a setting, a type, a number, a limit, an order, what a failure does. Leave out the doc's own
    framing.
 4. **Find where each lives** (the next part), and open it. Write the file and line, or the record and its part.
+   A count, such as how many conversations an eval holds, is counted again in the file that holds them, even when no
+   name in the sentence changed.
 5. **Find the test that holds it.** Search the tests for the type, the setting or the behaviour, and name the test.
    When no test holds it, the cell says "none".
 6. **Give each row its verdict** (the table below), and write the claims table. Keep the count of each verdict, held
@@ -38,6 +40,9 @@ the way it is? It only reports. How a doc reads, and every rewrite, is `/write-t
 
 For words that wait for a step, say which step makes them true, what could make them untrue before the next change, and
 whether they leave out a limit the plan holds.
+
+For a planted mistake's result that you can't run yourself, say whose measure it is. Follow the mistake through the code
+to each test said to fail, and check the reason given for each as well as the count.
 
 ## Where a claim is checked
 

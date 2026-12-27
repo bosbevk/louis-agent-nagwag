@@ -13,7 +13,9 @@ the code is, and says what is wrong and what is missing. Five stops come first.
 2. **Nothing from memory.** A name of code is opened in the code, a fact about a tool in its own docs on the web
    that day, a part in its maker's data sheet, a pick in Louis's words. What could not be checked is said plainly,
    with what would check it.
-3. **Not your own plan, alone.** A plan reviewed by the thread that wrote it misses what that thread assumed. The
+3. **One review, and not your own plan, alone.** `boundary-reviewer` reviews a plan that touches a boundary, else
+   `plan-reviewer` ([rule 3](../../../docs/CLAUDE.md#how-to-work-with-louis)).
+   A second review needs Louis's word. A plan reviewed by the thread that wrote it misses what that thread assumed. The
    main session never writes a plan ([`/plan-a-feature`](../plan-a-feature/SKILL.md), *Who writes which part*), but
    it saves the owners' drafts and files the plan, so it starts the reviewer, never reviews alone. **Before every start,
    or before you review your own thread's plan, read
@@ -43,7 +45,8 @@ or unsupported physical claim. A target rating alone never justifies another ste
    looking it up. A doubtful name is a finding (Louis, 2026-11-23, of `Tally`: "tally of what?"). For a name found only
    on an unmerged branch, the brief says whether it counts as existing.
 4. **Pass two, gaps.** Walk the main case end to end as the person it is for, then the cross-cutting concerns
-   (*What pass two asks*), then run the pre-mortem.
+   (*What pass two asks*), then run the pre-mortem. A claim of "never fewer than today" is tried by running the old rule
+   and the new one side by side on the same random input, with a worse rule planted that must lose.
 5. **Research each gap**: what we found with its source, three ways to close it with the pattern each follows, and
    the one recommended with why (`/put-a-finding`'s shape). A gap that rests on a claim already in the plan is
    checked as [`/investigate-a-finding`](../investigate-a-finding/SKILL.md) checks one.
@@ -60,6 +63,7 @@ Each finding names where it is (section or line) and what is true instead.
 | A name that doesn't match the code | A class the plan calls existing that isn't in `origin/main` |
 | A part named for a job it doesn't do | A test helper that turns out to stand in for something else; a planned tool used as built |
 | A choice called open that is settled, or settled that is open | "Which package: to be decided" after his pick |
+| A number resting on a plan not yet merged | Give it for both cases, merged and not, or say that the plan waits |
 | A step without a test written first, or bigger than about ten minutes to review | "Step 6: the sender, the retries and the deploy" |
 | More than about ten steps, or no review stop | Split into dotted children (`/plan-a-feature`) |
 | A missing part of the shape | One of the sections [docs.md](../../rules/docs.md) names, no overview, or one of the four pictures neither drawn nor named with why it is left out |

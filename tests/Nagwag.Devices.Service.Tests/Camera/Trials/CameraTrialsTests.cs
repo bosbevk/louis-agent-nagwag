@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Qualification;
 using Nagwag.Devices.Contract.State;
@@ -14,16 +15,6 @@ namespace Nagwag.Devices.Service.Tests.Camera.Trials;
 /// </summary>
 public sealed class CameraTrialsTests
 {
-    /// <summary>What a caller asks of the camera's module, each taking one still.</summary>
-    public enum ModuleCall
-    {
-        /// <summary>A picture.</summary>
-        Picture,
-
-        /// <summary>A read of how lit the scene is.</summary>
-        SceneRead
-    }
-
     /// <summary>
     /// A camera that works again is let in again with nobody asking, after five trials that failed, each no later than
     /// the one before.
@@ -281,16 +272,15 @@ public sealed class CameraTrialsTests
     }
 
     /// <summary>
-    /// A picture or a scene read that missed its deadline keeps the module down past the next health check, and only
-    /// the trial after the camera's rest lets it in again.
+    /// A picture that missed its deadline keeps the module down past the next health check, and only the trial after
+    /// the camera's rest lets it in again.
     /// </summary>
     [Test]
-    public async Task APictureThatMissedItsDeadline_KeepsTheModuleDown_UntilATrialComesBack(
-        [Values] ModuleCall asked)
+    public async Task APictureThatMissedItsDeadline_KeepsTheModuleDown_UntilATrialComesBack()
     {
         using var rig = await TrialRig.WorkingAsync();
         rig.Enter(OperatingState.Fault);
-        var running = await rig.MissTheDeadlineAsync(rig.Hardware.Hold(), CallOf(rig, asked));
+        var running = await rig.MissTheDeadlineAsync(rig.Hardware.Hold(), PictureOf(rig));
         await Task.WhenAny(running).WaitAsync(TrialRig.Patience);
         var before = rig.Hardware.StillsStarted;
 
@@ -314,25 +304,29 @@ public sealed class CameraTrialsTests
         Assert.That(rig.Hardware.StillsStarted, Is.EqualTo(before + 1), "the trial's still alone");
     }
 
-    /// <summary>A still that comes back whole after its deadline proves the camera, so no trial is owed.</summary>
+    /// <summary>
+    /// A still that comes back whole after its deadline was called off by then, so it proves nothing: the module stays
+    /// down, and a trial is owed once the camera has rested.
+    /// </summary>
     [Test]
-    public async Task AStillThatComesBackAfterItsDeadline_ProvesTheCamera()
+    public async Task AStillThatComesBackAfterItsDeadline_ProvesNothing()
     {
         using var rig = await TrialRig.WorkingAsync();
         var held = rig.Hardware.HoldPastItsCallOff();
-        var running = await rig.MissTheDeadlineAsync(held, CallOf(rig, ModuleCall.SceneRead));
+        var running = await rig.MissTheDeadlineAsync(held, PictureOf(rig));
         await rig.Register.RefreshAsync(CancellationToken.None);
         Assert.That(rig.Module, Is.EqualTo(TrialRig.Down(PartReason.NoResponse)), "while the late still runs");
 
         held.Release();
-        await running.WaitAsync(TrialRig.Patience);
+        await Task.WhenAny(running).WaitAsync(TrialRig.Patience);
         await rig.Register.RefreshAsync(CancellationToken.None);
         rig.Clock.Advance(TrialRig.Rest);
 
         Assert.Multiple(() =>
         {
-            Assert.That(rig.Module, Is.EqualTo(PartHealth.Ok(DevicePart.CameraModule)));
-            Assert.That(rig.Driver.IsTrialDue, Is.False);
+            Assert.That(running.IsCanceled, Is.True);
+            Assert.That(rig.Module, Is.EqualTo(TrialRig.Down(PartReason.NoResponse)));
+            Assert.That(rig.Driver.IsTrialDue, Is.True);
         });
     }
 
@@ -434,13 +428,9 @@ public sealed class CameraTrialsTests
         Assert.That(rig.CameraIsFree(), Is.True);
     });
 
-    /// <summary>The driver's own call behind what was asked.</summary>
-    private static Func<CancellationToken, Task> CallOf(TrialRig rig, ModuleCall asked) => asked switch
-    {
-        ModuleCall.Picture => rig.Driver.CaptureAsync,
-        ModuleCall.SceneRead => rig.Driver.ReadSceneLightAsync,
-        _ => throw new ArgumentOutOfRangeException(nameof(asked), asked, null)
-    };
+    /// <summary>The driver's own call behind a picture.</summary>
+    private static Func<CancellationToken, Task> PictureOf(TrialRig rig) =>
+        token => rig.Driver.CaptureAsync(PictureRequest.Usual, token);
 
     /// <summary>
     /// A camera whose question breaks for three looks, owes a trial at the fourth, breaks once more at the fifth and

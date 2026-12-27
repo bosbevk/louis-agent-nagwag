@@ -42,6 +42,12 @@ public class CompositionTests
     /// <summary>The environment variable a shell sets the presence driver with.</summary>
     private const string PresenceVariable = "Composition__Presence";
 
+    /// <summary>The variable the bench runner reads its board's mark from.</summary>
+    private const string MarkVariable = "Composition__BenchBoard";
+
+    /// <summary>A made-up number in the shape of a Pi's serial number.</summary>
+    private const string MadeUpMark = "00000000c0ffee42";
+
     /// <summary>Where the wiring's own defaults put the two lines.</summary>
     private static readonly PresenceWiringOptions Wiring = new();
 
@@ -153,6 +159,34 @@ public class CompositionTests
             CameraComposition.Compose(CompleteCamera.Arguments([argument]), new PretendEventFlow()));
 
         Assert.That(refusal?.Message, Does.Contain(key));
+    }
+
+    /// <summary>
+    /// The bench runner's mark in the environment, as a settings file loaded for the Eye would leave it, stops the
+    /// composition. The refusal names the key and never shows the number.
+    /// </summary>
+    [Test]
+    public void TheBenchRunnersMark_StopsTheEye_NamingTheKey_NeverTheMark()
+    {
+        var left = Environment.GetEnvironmentVariable(MarkVariable);
+        Environment.SetEnvironmentVariable(MarkVariable, MadeUpMark);
+        try
+        {
+            var refusal = Assert.Throws<InvalidOperationException>(() =>
+                CameraComposition.Compose(CompleteCamera.Arguments([]), new PretendEventFlow()));
+
+            // Asked as a yes or no, so a failure never prints the number it found.
+            var shown = refusal?.ToString().Contains(MadeUpMark, StringComparison.OrdinalIgnoreCase);
+            Assert.Multiple(() =>
+            {
+                Assert.That(refusal?.Message, Does.Contain("BenchBoard"));
+                Assert.That(shown, Is.False, "the refusal shows the mark's number");
+            });
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(MarkVariable, left);
+        }
     }
 
     /// <summary>
@@ -342,16 +376,23 @@ public class CompositionTests
     }
 
     /// <summary>
-    /// The camera composed with real presence, over these pretend lines and port in place of the board's, so no test
-    /// starts it over real pins or a real serial port.
+    /// The camera composed with real presence and these arguments, over these pretend lines and port in place of the
+    /// board's, so no test starts it over real pins or a real serial port.
     /// </summary>
-    internal static DeviceHostBuilder RealPresence(PretendSensorLines lines, PretendRadarPort port) =>
-        CameraComposition.Compose(CompleteCamera.Arguments([RealPresenceArgument]), new PretendEventFlow())
+    internal static DeviceHostBuilder RealPresence(
+        PretendSensorLines lines, PretendRadarPort port, params string[] args) =>
+        CameraComposition.Compose(CompleteCamera.Arguments([RealPresenceArgument, .. args]), new PretendEventFlow())
             .WithPresenceLines(() => lines)
             .WithRadarPort(_ => port);
 
-    /// <summary>The service this builder makes, served in memory on the loopback addresses, and its server.</summary>
-    internal static DeviceHost Built(DeviceHostBuilder builder, out TestServer server)
+    /// <summary>
+    /// The service this builder makes beside a pretend Pi, served in memory on the loopback addresses, and its server.
+    /// </summary>
+    internal static DeviceHost Built(DeviceHostBuilder builder, out TestServer server) =>
+        BuiltOnThisComputer(CompleteCamera.BesideAPretendPi(builder), out server);
+
+    /// <summary>The same with nothing pretend added, so it reads this computer's own files.</summary>
+    internal static DeviceHost BuiltOnThisComputer(DeviceHostBuilder builder, out TestServer server)
     {
         var service = builder.WithWebHost(web => web.UseTestServer()).Build();
         server = InMemoryDeviceHost.TellAddresses(service, InMemoryDeviceHost.LoopbackAddresses);

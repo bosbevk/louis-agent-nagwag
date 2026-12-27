@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO.Pipes;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nagwag.Devices.Contract.Speech;
@@ -45,6 +46,43 @@ public class PiperProcessTests
 
         Assert.That(async () => await making.WaitAsync(Patience), Throws.InstanceOf<OperationCanceledException>());
         Assert.That(piper.IsRunning, Is.False, "the program still runs");
+    }
+
+    /// <summary>
+    /// A running program that has the written number, but doesn't fit by its name or by when it started, isn't taken
+    /// for Piper's stand-in, so letting the stand-in go never ends it. The test starts it, and ends it itself.
+    /// </summary>
+    [TestCase(false, 0, Description = "The stand-in run through dotnet, so a process of another name")]
+    [TestCase(true, -60, Description = "A stand-in that started after the number was written")]
+    public void AProgramThatDoesNotFit_IsLeftRunning(bool hasItsName, int writtenIn)
+    {
+        var piper = new ScriptedPiper(RpicamScenario.Hang);
+        string idFile = Environment.GetEnvironmentVariable(StillScript.IdFileVariable)!;
+        var start = hasItsName
+            ? new ProcessStartInfo(piper.Options.Program)
+            : new ProcessStartInfo("dotnet", [typeof(StillScript).Assembly.Location]);
+        start.RedirectStandardError = true;
+        start.Environment.Remove(StillScript.IdFileVariable);
+        using var program = Process.Start(start)!;
+        try
+        {
+            File.WriteAllText(idFile, $"{program.Id}\n");
+            File.SetLastWriteTimeUtc(idFile, TimeProvider.System.GetUtcNow().AddSeconds(writtenIn).UtcDateTime);
+
+            bool taken = piper.IsRunning;
+            piper.Dispose();
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(taken, Is.False, "it was taken for Piper's stand-in");
+                Assert.That(program.HasExited, Is.False, "letting the stand-in go ended it");
+            });
+        }
+        finally
+        {
+            program.Kill(entireProcessTree: true);
+            program.WaitForExit(Patience);
+        }
     }
 
     /// <summary>A program that says it failed gives no sound, and its own words aren't passed on.</summary>

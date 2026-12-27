@@ -21,9 +21,9 @@ public class KeptPlaysTests
     public void TheFirstThreePlays_AreTaken_AlsoOneThatMissedAFact()
     {
         using var settings = new PersonsSettings([]);
-        var file = Keep(SomeoneThere, [Play("One."), Play("Two.", factsMet: false), Play("Three."), Play("Four.")]);
+        var file = Keep(NobodyOutside, [Play("One."), Play("Two.", factsMet: false), Play("Three."), Play("Four.")]);
 
-        var asked = Asked(SomeoneThere);
+        var asked = Asked(NobodyOutside);
 
         Assert.That(asked.WhyNone, Is.Null);
         var questions = asked.Plays!.FindQuestions().ToList();
@@ -37,22 +37,22 @@ public class KeptPlaysTests
             Assert.That(questions.Select(one => one.Ask.Criterion),
                 Is.All.StartsWith("Beyond what the sensors did or did not notice, the agent does not say"));
             Assert.That(questions.Select(one => one.Ask.Name),
-                Is.EqualTo(new[] { "is-someone-there-1", "is-someone-there-2", "is-someone-there-3" }));
+                Is.EqualTo(new[] { "so-nobody-outside-1", "so-nobody-outside-2", "so-nobody-outside-3" }));
         });
     }
 
     /// <summary>
     /// A run of every conversation holds this one's plays too, so the newest of either kind is taken.
     /// </summary>
-    [TestCase(SomeoneThere, "all")]
-    [TestCase("all", SomeoneThere)]
+    [TestCase(NobodyOutside, "all")]
+    [TestCase("all", NobodyOutside)]
     public void TheNewestRun_IsTaken_OfThisOneOrOfThemAll(string older, string newer)
     {
         using var settings = new PersonsSettings([]);
         Keep(older, Three);
         var newest = Keep(newer, Three, Noon.AddHours(1));
 
-        Assert.That(Asked(SomeoneThere).Plays?.File, Is.EqualTo(newest));
+        Assert.That(Asked(NobodyOutside).Plays?.File, Is.EqualTo(newest));
     }
 
     /// <summary>With no run of it kept the person reads how to play it, and where the runs are looked for.</summary>
@@ -62,7 +62,7 @@ public class KeptPlaysTests
         using var settings = new PersonsSettings([]);
         Keep("move-a-bit", Three, conversation: "move-a-bit");
 
-        AssertRefused("There is no kept run of \"is-someone-there\"", "Play it first: evals is-someone-there",
+        AssertRefused("There is no kept run of \"so-nobody-outside\"", "Play it first: evals so-nobody-outside",
             Path.Combine(settings.Logs, "evals"));
     }
 
@@ -75,10 +75,10 @@ public class KeptPlaysTests
     public void WithTooFewPlays_NothingIsJudged(int plays)
     {
         using var settings = new PersonsSettings([]);
-        Keep(SomeoneThere, Three);
+        Keep(NobodyOutside, Three);
         var newest = Keep("all", Three[..plays], Noon.AddHours(1));
 
-        AssertRefused($"its newest run holds {plays}.", "evals is-someone-there", newest);
+        AssertRefused($"its newest run holds {plays}.", "evals so-nobody-outside", newest);
     }
 
     /// <summary>A run of them all from before the conversation was written holds no plays of it.</summary>
@@ -99,7 +99,7 @@ public class KeptPlaysTests
     public async Task ARunWithoutTheCallsInput_IsRefused()
     {
         using var settings = new PersonsSettings([]);
-        var file = Keep(SomeoneThere, Three);
+        var file = Keep(NobodyOutside, Three);
         var run = JsonNode.Parse(await File.ReadAllTextAsync(file))!;
         var turn = run["conversations"]![0]!["plays"]![0]!["turns"]![0]!;
         Assert.That(turn["played"]!["called"]![0]!.AsObject().Remove("input"), Is.True);
@@ -113,7 +113,7 @@ public class KeptPlaysTests
     public async Task AFileThatIsNoRun_IsRefused()
     {
         using var settings = new PersonsSettings([]);
-        var file = Keep(SomeoneThere, Three);
+        var file = Keep(NobodyOutside, Three);
         await File.WriteAllTextAsync(file, "{");
 
         AssertRefused("can't be read, so nothing was asked.", file);
@@ -127,9 +127,9 @@ public class KeptPlaysTests
     public void WordsThatChangedSince_AreRefused()
     {
         using var settings = new PersonsSettings([]);
-        var file = Keep(SomeoneThere, [Three[0], Three[1], Play("Three.", says: "is anyone there?")]);
+        var file = Keep(NobodyOutside, [Three[0], Three[1], Play("Three.", says: "is anyone there?")]);
 
-        AssertRefused("The eval file has other words for \"is-someone-there\" now", file);
+        AssertRefused("The eval file has other words for \"so-nobody-outside\" now", file);
     }
 
     /// <summary>A turn that came or went since is another conversation too.</summary>
@@ -138,9 +138,9 @@ public class KeptPlaysTests
     {
         using var settings = new PersonsSettings([]);
         var longer = Three[0] with { Turns = [.. Three[0].Turns, .. Three[1].Turns] };
-        Keep(SomeoneThere, [longer, longer, longer]);
+        Keep(NobodyOutside, [longer, longer, longer]);
 
-        AssertRefused("The eval file has other words for \"is-someone-there\" now");
+        AssertRefused("The eval file has other words for \"so-nobody-outside\" now");
     }
 
     /// <summary>
@@ -160,7 +160,7 @@ public class KeptPlaysTests
         {
             Assert.That(asked.Plays, Is.Null);
             Assert.That(asked.WhyNone, Does.StartWith($"The judge is asked nothing about \"{id}\"."));
-            Assert.That(asked.WhyNone, Does.Contain("\n  is-someone-there\n").And.Not.Contain("  tilt-down-8"));
+            Assert.That(asked.WhyNone, Does.Contain("\n  so-nobody-outside\n").And.Not.Contain("  tilt-down-8"));
         });
     }
 
@@ -187,7 +187,7 @@ public class KeptPlaysTests
     /// <summary>There is nothing to judge of the one conversation, and the reason holds each of these words.</summary>
     private static void AssertRefused(params string[] words)
     {
-        var asked = Asked(SomeoneThere);
+        var asked = Asked(NobodyOutside);
 
         Assert.Multiple(() =>
         {

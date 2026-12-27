@@ -1,0 +1,47 @@
+{
+  "kind": "cards",
+  "title": "N7.15.1 at a glance",
+  "caption": "A camera that can be kept open, built and tested on a pretend one.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "book",
+            "title": "N7.15.1, the open camera",
+            "look": "highlight",
+            "text": "Skills 4, 9, 14, 17 and 18."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "new",
+            "icon": "clock",
+            "title": "Never an old one",
+            "text": "Each caller gets a picture taken after their call."
+          },
+          {
+            "id": "busy",
+            "icon": "message",
+            "title": "Busy is no fault",
+            "text": "The caller hears it at once, and nothing is marked down."
+          },
+          {
+            "id": "lost",
+            "icon": "shield",
+            "title": "No endless wait",
+            "text": "A quiet camera is ended as lost, and noted once."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "new" },
+      { "from": "top", "to": "busy" },
+      { "from": "top", "to": "lost" }
+    ]
+  }
+}
