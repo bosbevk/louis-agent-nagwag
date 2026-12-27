@@ -18,7 +18,13 @@ public sealed class CountedCamera(PretendCamera pretend) : ICamera
     private readonly Lock _gate = new();
     private readonly List<AimAngles> _orders = [];
     private readonly List<CameraFrame> _taken = [];
+    private readonly TaskCompletionSource _firstOrder = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private byte[]? _shown;
+    private int _picturesAsked;
+    private TaskCompletionSource? _held;
+
+    /// <summary>How many pictures it was asked for, those that were cut off too.</summary>
+    public int PicturesAsked => Volatile.Read(ref _picturesAsked);
 
     /// <summary>Every order to turn it was given, in order, whatever came of it.</summary>
     public IReadOnlyList<AimAngles> Orders
@@ -29,6 +35,9 @@ public sealed class CountedCamera(PretendCamera pretend) : ICamera
                 return [.. _orders];
         }
     }
+
+    /// <summary>Done once it was given its first order to turn.</summary>
+    public Task FirstOrder => _firstOrder.Task;
 
     /// <summary>Every picture taken, in order.</summary>
     public IReadOnlyList<CameraFrame> Taken
@@ -67,6 +76,17 @@ public sealed class CountedCamera(PretendCamera pretend) : ICamera
             _shown = picture;
     }
 
+    /// <summary>
+    /// Has the next picture never come: it holds on until whoever asked gives up, and the one after it comes as ever.
+    /// What this gives back is done once that picture was asked for.
+    /// </summary>
+    public Task HoldNextPicture()
+    {
+        var held = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Volatile.Write(ref _held, held);
+        return held.Task;
+    }
+
     /// <inheritdoc />
     public Task<IReadOnlyList<PartHealth>> CheckHealthAsync(CancellationToken cancellationToken) =>
         _pretend.CheckHealthAsync(cancellationToken);
@@ -75,6 +95,7 @@ public sealed class CountedCamera(PretendCamera pretend) : ICamera
     public async Task AimAtAsync(AimAngles aim, CancellationToken cancellationToken)
     {
         Keep(_orders, aim);
+        _firstOrder.TrySetResult();
         await _pretend.AimAtAsync(StopsAt ?? aim, cancellationToken);
 
         if (KeepsTurnsUnanswered)
@@ -84,6 +105,13 @@ public sealed class CountedCamera(PretendCamera pretend) : ICamera
     /// <inheritdoc />
     public async Task<CameraFrame> CaptureAsync(PictureRequest request, CancellationToken cancellationToken)
     {
+        Interlocked.Increment(ref _picturesAsked);
+        if (Interlocked.Exchange(ref _held, null) is { } held)
+        {
+            held.SetResult();
+            await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+        }
+
         var frame = InPlaceOf(await _pretend.CaptureAsync(request, cancellationToken));
         Keep(_taken, frame);
         return frame;

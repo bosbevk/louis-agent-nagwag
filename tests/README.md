@@ -12,7 +12,8 @@ command line.
 
 The first is `Nagwag.Devices.Contract.Tests`. It holds that every device tool travels by a name an MCP client and
 every model provider accept, so a tool is checked the moment it is named, and every resource a device serves by a
-name that keeps the same rule, a camera's picture as `camera_frame` and its health as `health`. A device's
+name that keeps the same rule, a camera's picture as `camera_frame` and its health as `health`. The code beside a
+refusal is written in one exact form, and anything else that is read there is no code. A device's
 readiness travels as `waiting`, `ready` or `lost`, and those three are all there are, and held work's failure as
 `camera_operation_failed` or `controller_work_failed`, the only two. A way of watching that fails travels as
 `presence_sampling_failed` or `health_check_failed`, the only two, and its fault refuses a kind or a part that isn't
@@ -356,6 +357,12 @@ as a failure, and the caller's own cancellation still wins. `ToolFamilyFailureTe
 and fails each of the six tools in its driver, the motor failing a pan and a tilt alike, the speaker with
 `FailingSpeaker` and the radar with a reading that can't be, holding the same for each. An angle the SDK can't read as a
 whole number, or none, never reaches the camera, and its caller is asked to check its arguments.
+
+Its `Gate/Codes/` tests hold the code that stands beside a refusal, for a program to act on. `RefusalCodeTests` runs the
+whole service, and finds the code beside a picture and a pan that an alert cut off, and beside nothing else: not a pan
+whose head went down as its state ended, not a call the gate refuses, not an angle past its limit, not a busy camera.
+Speech never has it. `StoppedSpeaker` plays until it is told to stop, and then stops or breaks, and either way the
+sentence was asked for once.
 
 Its `Gate/Failures/PartsDown/` tests hold a part that goes down while a call runs. Asking again only helps when the
 parts the call needs still work, so that is what they pin, each holding its call until the part is down and the state
@@ -744,9 +751,10 @@ Its `BenchCli/` tests are the bench's command line against a pretend Eye, and no
 `BenchReadsTests` asks a running Eye over the real connection, `BenchOrdersTests` holds what becomes of an order once
 you've answered, and `BenchYesTests` how far a yes reaches. It reaches one call and no other, a yes for the whole chat is
 refused and the call still waits, and a call the program's rule refuses by the time it would run doesn't run, whatever
-you answered. `BenchStartTests` starts the built program as a process of its own, and holds what it says with something
-missing or nothing missing. In `Starting/`, `ChatProgram` is that process as those tests start it, with nobody's secrets
-and no model, and `DamagedSettingsTests` starts that program, and `Nagwag.Bench.Checks` too, on
+you answered. A turn you said yes to that an alert cuts off is never given a second time, and the model reads the Eye's
+words and not the code beside them. `BenchStartTests` starts the built program as a process of its own, and holds what
+it says with something missing or nothing missing. In `Starting/`, `ChatProgram` is that process as those tests start it,
+with nobody's secrets and no model, and `DamagedSettingsTests` starts that program, and `Nagwag.Bench.Checks` too, on
 user secrets damaged by hand or with a key kept under another setting's name, and holds that neither prints a key. In
 `Opening/`, `EyeHealthReaderTests` asks an Eye how it is. `EyeKindTests`, beside it, starts the program on an Eye with
 motors and on one without, and holds that each opens on a yes of its own, that an Eye which only lost its turning tools is
@@ -844,6 +852,9 @@ name.
 The third, in `WatchPack/Photos/`, takes photos over a real connection. `EyePhotographerTests` holds that each photo is
 the one just taken, that the largest one, 8 MiB, comes back whole, and what every way to get none comes to.
 `PhotoConnectionTests` holds that closing the connection holds nobody up, and how many lines may be open at once.
+`CutOffPhotoTests` holds that a photo cut off because the Eye's state changed is asked for once more and never a third
+time, that nothing else is asked twice, and that both asks share one time and one stop. For it `PretendEye` starts with
+its photo switch on, by `picturesInWatching`, and its camera holds the next picture until somebody is noticed.
 `PhotoToolsTests` holds what the agent reads after a photo, and after each way to get none, and `ViewToolsTests` what it
 reads after one that a model read, and after each way it wasn't read, and that the person's screen is told once, and only
 then, when the reader couldn't tell whether anybody is in it. The true answers come from the pretend Eye, on port 5100.
@@ -1403,12 +1414,13 @@ contradicts itself, is unread, and its `EyeWarmthReadTests` the same of how warm
 that only a head that isn't fitted means an Eye without motors, and when two reads may be of the same Eye. In
 `Warmth/`, its `WarmthWordsTests` hold what the agent hears of the Eye's warmth: whole degrees and whole seconds,
 never rounded up, and by the Eye's clock alone. In `Photos/`, its
-`TakenPictureTests` hold that only the one picture that was taken, whole, is a photo, and that the Eye's words are cut
-and cleaned. Its `EyePhotoTests` hold that a photo's own text has none of those words, its `PhotoLimitsTests` how large
-and how slow one may be, and its `EyePhotographerTests` that with no address the Eye is lost. In `Describing/`, its
-`ReadingWordsTests` hold that the person is told a reader couldn't tell whether anybody is in a photo just when the agent
-is, for every answer the form has and for one it hasn't. `EyeConnectionTests`, in `Connection/`, holds that the pack's
-connection can't be used from outside it. `WatchPackTests` holds that no tool is made with a model that is missing.
+`TakenPictureTests` hold that only the one picture that was taken, whole, is a photo, that a refusal by a change of state
+is told from any other, and that the Eye's words are cut and cleaned. Its `EyePhotoTests` hold that a photo's own text
+has none of those words, its `PhotoLimitsTests` how large and how slow one may be, and its `EyePhotographerTests` that
+with no address the Eye is lost. In `Describing/`, its `ReadingWordsTests` hold that the person is told a reader
+couldn't tell whether anybody is in a photo just when the agent is, for every answer the form has and for one it hasn't.
+`EyeConnectionTests`, in `Connection/`, holds that the pack's connection can't be used from outside it. `WatchPackTests`
+holds that no tool is made with a model that is missing.
 
 Those in `Reading/` have pictures read by a model the test plays. `PictureReaderTests` holds what goes out: the pictures
 in their order, no tools, and nothing that leads the model to an answer. `ReadingRequestSnapshotTests` holds our own

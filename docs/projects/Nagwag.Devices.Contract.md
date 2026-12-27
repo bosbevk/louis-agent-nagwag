@@ -46,6 +46,17 @@ A resource a device serves for reading travels by its name too, and its names si
 health, `Health`, as `health`, and the infrared lights' latest reading, `Infrared`, as `infrared`. The device registers the resource under that name, and its read gate knows the
 resource by it, so the two can't drift apart. The tests hold every resource's name to the same rule as a tool's.
 
+A tool that says no says it in words, for a person or a model to read. A program shouldn't have to read those words to
+know what to do next, since a changed sentence would then change what it does. So a refusal can carry a code too, a
+member of the enum `ToolRefusal`. Today there is one, `StateChanged`, which travels as `state_changed`: the device's
+state changed after it let the call in, and that alone ended the call, so the same call may work now.
+
+The code travels as a `RefusalNote` in the answer's own `_meta`, the field MCP has for metadata, beside the words and not
+among them: `{"nagwag/refusal":{"code":"state_changed"}}`. `RefusalNote.MetaOf(why)` writes it and
+`RefusalNote.FindIn(meta)` reads it back, so both sides share one form. What is read comes from outside, so only the
+exact form counts. A code nobody knows, one in capitals, a name too many or a note of another shape is no code, and
+reading it never fails. A refusal without a code tells a program only that the answer was no.
+
 ### 2. A range of angles that answers for itself
 
 A mount turns each of its axes only so far either way. `AngleRange` is that range for one axis, in whole degrees
@@ -480,6 +491,8 @@ This is the place to look things up.
 |---|---|
 | `Tools/DeviceTool.cs` | The tools a device offers, each with the name it travels by: `camera_set_pan`, `camera_set_tilt`, `camera_capture_frame`, `motion_get_presence`, `thermal_get_hotspots`, `audio_speak` and `infrared_set_illumination` |
 | `Tools/DeviceResource.cs` | The resources a device serves for reading, each with the name it is listed under: `camera_frame`, `health` and `infrared` |
+| `Tools/ToolRefusal.cs` | Why a call was refused, where a program may act on it: `state_changed`, the only one |
+| `Tools/RefusalNote.cs` | That code as it travels beside a refusal's words, under `nagwag/refusal` in the answer's `_meta`: `MetaOf(why)` writes it, and `FindIn(meta)` reads it or gives none |
 | `Aim/AngleRange.cs` | One axis's range of angles, from `MinDegrees` to `MaxDegrees`, that answers `Allows(degrees)`, `Nearest(degrees)` and `IsFixed`, whether the two are the same angle |
 | `Aim/AimAngles.cs` | Where a head faces: `PanDegrees` and `TiltDegrees`, `Home`, both at 0 |
 | `Aim/AimReach.cs` | A head's `Pan` and `Tilt` ranges, which answer `Allows(aim)`, `For(axis)` and `IsFixed`, whether neither can turn |
@@ -578,7 +591,8 @@ sample keeps both numbers, a reading not taken and the time, and reads back from
 `DeviceToolTests` holds that every tool has a wire name that keeps the name rule, and that each of the seven travels by
 its own name, turning the camera as `camera_set_pan` and tilting it as `camera_set_tilt` among them. `DeviceResourceTests` holds the same of every
 resource, and that a camera's picture is listed as `camera_frame`, a device's health as `health` and the lights'
-reading as `infrared`.
+reading as `infrared`. `RefusalNoteTests`, in `Tools/` as those two are, holds the note beside a refusal to its exact
+JSON, reads it back, also from beside another note, and holds that each of eighteen forms that aren't it is no code.
 `AngleRangeTests`, in `Aim/`, works on the camera eye's range, -35 to 35. It holds that both ends and the home angle
 are allowed, and that one degree past either end is refused. It holds that a backwards range can't be made, and that
 `Nearest` keeps an angle inside the range and brings one past an end, by one degree or by many, to that end. It holds

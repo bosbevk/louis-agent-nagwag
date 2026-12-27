@@ -30,7 +30,7 @@ public sealed class ViewTools(EyePhotographer photographer, IPhotoScreen screen,
 
     // The method's name is the tool's, and the AI knows it by that, so it has no Async at its end.
 
-    /// <summary>Takes one new picture, shows it and has it read. It never tries any of that again by itself.</summary>
+    /// <summary>Takes one new picture, shows it and has it read. A picture is never shown or read twice.</summary>
     [Description("""
         Takes a new picture where the camera faces now, opens it on the person's own screen, and has another model say
         in words what it shows. Call it once when they ask what you or the camera can see now, or whether anybody is in

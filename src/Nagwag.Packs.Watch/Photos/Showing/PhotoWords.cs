@@ -31,6 +31,7 @@ internal sealed class PhotoWords(string tool)
     public string TellFailure(PhotoFailedException failure) => failure.Why switch
     {
         PhotoFailure.Refused => TellRefusal(failure.Said),
+        PhotoFailure.CutOff => MessageText.Format(PhotoToolMessage.CutOff),
         PhotoFailure.Gone => MessageText.Format(PhotoToolMessage.Gone),
         PhotoFailure.TimedOut => MessageText.Format(PhotoToolMessage.TimedOut),
         PhotoFailure.TooBig => MessageText.Format(PhotoToolMessage.TooBig),

@@ -1823,9 +1823,18 @@ state it brings can end the lease, so whoever sees the lease ended by that fault
 the part down, whichever thread was first. Asked the other way round, a part that went down between the two questions
 would be missed.
 
+That "ask again" carries a code beside its words, `state_changed`, in the answer's `_meta`, so a program can ask again
+without reading the sentence. [The contract](Nagwag.Devices.Contract.md) has its form. The camera's take, which refuses a
+picture or a turn let in just before the state changed, gives the same code. No other refusal has one: not what a state
+or a part doesn't allow, not a busy camera, not an angle past its limit. The code only says why. The device never does
+anything twice by itself, and whether to ask again is for whoever reads it. Speech never carries it, even when its
+speaker breaks as the state ends and the gate answers for it, because some of the sentence was already heard. Every
+refusal of the gate and the camera's tools is made by `RefusedAnswer`, which has to be told the code or that there is
+none.
+
 An action that isn't bound, failing after the state changed, failed on its own, so it takes the path below too. An
 utterance cut off by its state never reaches this far: the speaker's tool answers that cut-off in its own words, as
-part 11 tells. A speaker that fails does reach it, and is answered as failed, never "ask again".
+part 11 tells. A speaker whose part goes down does reach it, and is answered as failed, never "ask again".
 
 Anything else, once the tool began, is a failure, a driver's own cancellation with neither token cancelled too. The
 gate logs it at Warning in the device's own words. A part's failure is logged by its code alone:
@@ -1946,6 +1955,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Control/Presence/PresenceChange.cs` | The four changes the sensors make: `Sensed`, `Gone`, `InZone` and `Left`, written on the log as `sensed`, `gone`, `in_zone` and `left` |
 | `Control/Presence/HalfEvidence.cs`, `Control/Presence/HalfEvidences.cs` | What one half of a presence reading said, as a presence change's log line names it: `seen`, `not_seen`, or `not_counted` for a half that wasn't kept; and `HalfEvidences.Of`, which reads it from the radar's or the heat sensor's kept reading, seen when it detected someone, not seen when it didn't, and not counted when there is no reading |
 | `Gate/ToolGate.cs` | The call filter in front of every tool call: a name that isn't exactly one of the device's tools' served names refused, then the camera's ticket read once and the call's action resolved by `ToolActions`; an action always allowed let in; otherwise an action its state doesn't allow refused `isError` naming the tool and the state, then one with a need the register calls unmet refused naming each failing part, how it is and why, in words `PartsInWords` gives the controller's lights too; and an allowed call admitted with the ticket and the action and handed on, the action kept for its settling. A call let in that throws is settled in order: the caller's cancellation a fresh one on the caller's token; before its tool began, the SDK's `McpProtocolException` thrown on as it was, and any other failure `isError` "check each one and call again" by the tool's name, with one Information line, cleaned; a cut-off lease of an action bound to it, with the action's needs still met by the register, asked after the lease, `isError` "ask again" with one Information line; anything else logged at Warning, a part's failure by its code, a missed deadline as `driver_timed_out`, a cancellation whose part went down by the codes of the parts down, and any other cleaned, then `ToolFailedException` |
+| `Gate/RefusedAnswer.cs` | `Create(words, code)`, a refusal as its caller gets it: the words, marked `isError`, and the contract's `RefusalNote` beside them when there is a code. The gate, `CameraTools` and `HeadTools` make every refusal with it |
 | `Gate/Failures/ReadFailedException.cs` | A read's failure as it leaves the device: an `McpException` whose message is the fixed `ReadToolMessage.ReadFailed`, with no inner exception |
 | `Gate/Failures/ToolFailedException.cs` | A tool's failure as it leaves the device: an `McpException` whose message is the fixed `GateToolMessage.ToolFailed`, with no inner exception and nothing of the failure |
 | `Gate/Actions/DeviceAction.cs` | What a call does once its arguments are read: one action for each tool whose name says it all, and the lights' on and off |
@@ -1977,7 +1987,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Tools/CameraTools.cs` | `camera_capture_frame`, its title, hints and description, a call with no ticket thrown for the gate, a picture asked of `CameraPictures`, kept and answered as a link and a line, which names the two angles only on a device that turns, and a picture too large refused |
 | `Tools/HeadTools.cs` | `camera_set_pan` and `camera_set_tilt`, served only on a profile that turns, with their titles, hints and descriptions, a call with no ticket thrown for the gate, the two moves over one private move given the axis, each answering both angles, a move's refusal past its axis's range, the camera taken for a move under the call's ticket and the head asked through `PartCalls` within `Camera:AimDeadline`, held to the call's end |
 | `Camera/CameraPictures.cs` | A caller's picture: the camera taken under the call's ticket, the module asked through `PartCalls` within `Camera:CaptureDeadline` and held to the call's end, the angle read while the camera is held, the camera freed, and the picture with its angle handed back, or why there is none, a camera that says it is busy among the reasons |
-| `Camera/CameraWork.cs` | The job the camera is busy with, so one job reaches it at a time, refused at once otherwise, kept under the gate of `CameraStates`; every take brings a ticket, a job from an earlier state is refused, and a taken one hands back the call's token joined to the lease; `TakeWhenFreeAsync`, the controller's take and a trial's, waits for a caller's job instead, until its state changes or the service stops; `Free` wakes it |
+| `Camera/CameraWork.cs` | The job the camera is busy with, so one job reaches it at a time, refused at once otherwise, kept under the gate of `CameraStates`; every take brings a ticket, a job from an earlier state is refused, the one `Refusal` with a code, and a taken one hands back the call's token joined to the lease; `TakeWhenFreeAsync`, the controller's take and a trial's, waits for a caller's job instead, until its state changes or the service stops; `Free` wakes it |
 | `Camera/CameraJob.cs` | One job for the camera, a closed set of four records made by the controller's `AimAt(aim)`, a caller's `Move(axis, degrees)`, `Capture`, a picture, or `ReadScene`, the controller's read of the scene's light: `Aiming`, `Moving`, `Capturing` and `ReadingScene` |
 | `Camera/CameraBusy.cs` | The job under way, which says why the next one is refused |
 | `Camera/CameraLog.cs` | The camera driver's `ICameraJournal`: each `CameraNote` written as one line in the program's own words, a failed still told by its `CameraCause`, an open camera that was lost told with that cause's name, a child that may still hold the camera an error, the camera proving itself again information, and the rest a warning, with the end of what the camera's program said, or else the failure underneath, through `DiagnosticText` on the same line, registered only for a camera the container makes and handed to its driver in its `CameraInputs` |
@@ -3124,6 +3134,11 @@ thermal sensor's part and the speaker in turn, holding the same for all six tool
 speaker, the motor failing a pan and a tilt alike. An angle of 1.5, 1e400, `"NaN"`, `null`, a word holding a secret, or
 none, never reaches the camera: its caller is asked to check its arguments, and the SDK logs no error and nothing it
 held.
+
+`Gate/Codes/` holds the code beside a refusal, on the whole service. `RefusalCodeTests` holds that a picture and a pan
+cut off by an alert carry it, the pan having reached the head once. A pan whose head went down has none, though its state
+ended too, and neither has a call the gate refuses, an angle past its limit or a busy camera. Speech cut off by its state
+has none and is said once, also when `StoppedSpeaker` breaks as it stops and the gate answers for it.
 
 `Gate/Failures/PartsDown/` holds a part that goes down while a call runs. `PartDownDuringCallTests` holds a probe
 behind the camera's own gate, let in while watching, until its part is down and its state has ended: whether it then

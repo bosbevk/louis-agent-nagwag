@@ -9,7 +9,8 @@ using Nagwag.Packs.Watch.Photos.Failures;
 namespace Nagwag.Packs.Watch.Photos;
 
 /// <summary>
-/// Takes one new picture with the Eye at this address and fetches that same one. It never tries again by itself.
+/// Takes one new picture with the Eye at this address and fetches that same one. A picture cut off because the Eye's
+/// state changed is asked for once more, and nothing else is ever tried again.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0016-camera-captures-are-returned-by-reference.md">decision record 0016: camera captures are returned by reference</seealso>
 public sealed class EyePhotographer(Uri? address, PhotoLimits limits)
@@ -50,10 +51,18 @@ public sealed class EyePhotographer(Uri? address, PhotoLimits limits)
         if (address is null) throw new PhotoFailedException(PhotoFailure.EyeLost);
 
         await using var eye = await EyeConnection.OpenAsync(address, limits.ReplyBytes, limits.Time, ending);
-        var answer = await eye.Client.CallToolAsync(DeviceTool.CameraCaptureFrame.Wire(), cancellationToken: ending);
+        var answer = await AskAsync(eye.Client, ending);
+        // The Eye let the first one in and then left the state it was in, as it does when it wakes. Whatever comes of
+        // the second ask is the answer, a second cut-off too.
+        if (TakenPicture.WasCutOff(answer)) answer = await AskAsync(eye.Client, ending);
+
         var taken = TakenPicture.Of(answer, limits);
         return taken.ReadPhoto(await FetchAsync(eye.Client, taken, ending));
     }
+
+    /// <summary>Asks the Eye to take a picture, once.</summary>
+    private static ValueTask<CallToolResult> AskAsync(McpClient eye, CancellationToken ending) =>
+        eye.CallToolAsync(DeviceTool.CameraCaptureFrame.Wire(), cancellationToken: ending);
 
     /// <summary>What the Eye gives for the picture it just took, or a failure when it no longer has it.</summary>
     private static async Task<ReadResourceResult> FetchAsync(McpClient eye, TakenPicture taken,

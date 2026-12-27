@@ -80,7 +80,7 @@ public sealed class CameraTools
         return taking switch
         {
             CameraPictures.Taking.Taken taken => KeepAndLink(taken.Frame, taken.Aim, ticket),
-            CameraPictures.Taking.Refused refused => Answer(refused.Why, isError: true),
+            CameraPictures.Taking.Refused refused => RefusedAnswer.Create(refused.Why, refused.Code),
             _ => throw new ArgumentOutOfRangeException(nameof(taking), taking, null)
         };
     }
@@ -93,7 +93,7 @@ public sealed class CameraTools
         if (!_store.TryKeep(frame, stamp, out var id))
         {
             var tooLarge = new FrameTooLargeHoles(frame.Jpeg.Length, _store.Limits.MaxBytes);
-            return Answer(MessageText.Format(CameraToolMessage.FrameTooLarge, tooLarge), isError: true);
+            return RefusedAnswer.Create(MessageText.Format(CameraToolMessage.FrameTooLarge, tooLarge), code: null);
         }
 
         var link = new ResourceLinkBlock
@@ -120,12 +120,4 @@ public sealed class CameraTools
         var taken = FrameTakenFixedHoles.HolesOf(frame);
         return MessageText.Format(CameraToolMessage.FrameTakenFixed, taken);
     }
-
-    /// <summary>A tool's answer in words, marked as an error when the camera did not do what was asked.</summary>
-    internal static CallToolResult Answer(string text, bool isError) =>
-        new()
-        {
-            Content = [new TextContentBlock { Text = text }],
-            IsError = isError
-        };
 }

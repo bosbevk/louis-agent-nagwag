@@ -196,7 +196,7 @@ public sealed class SceneReadTests
         Assert.Multiple(() =>
         {
             Assert.That(refused, Is.True);
-            Assert.That(refusal, Is.EqualTo(MessageText.Template(CameraToolMessage.CameraReadingScene)));
+            Assert.That(refusal?.Words, Is.EqualTo(MessageText.Template(CameraToolMessage.CameraReadingScene)));
             Assert.That(rig.Lights!.Hardware.IsLit, Is.False);
         });
     }

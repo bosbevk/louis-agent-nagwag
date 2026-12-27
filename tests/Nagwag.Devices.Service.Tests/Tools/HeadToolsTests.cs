@@ -187,6 +187,7 @@ public class HeadToolsTests(AimAxis axis)
         {
             Assert.That(result.IsError, Is.True);
             Assert.That(TextOf(result), Is.EqualTo(MessageText.Template(CameraToolMessage.StateChanged)));
+            Assert.That(RefusalNote.FindIn(result.Meta), Is.EqualTo(ToolRefusal.StateChanged));
             Assert.That(camera.AimReads, Is.Zero);
             Assert.That(camera.Asked, Is.Zero);
         });

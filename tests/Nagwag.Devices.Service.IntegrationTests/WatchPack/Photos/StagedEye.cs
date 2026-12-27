@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using LouisAgent.Choices;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -72,6 +73,9 @@ internal sealed class StagedEye : IAsyncDisposable
     /// <summary>What it says when it refuses to take a picture, or none while it takes one.</summary>
     public string? Refusal { get; set; }
 
+    /// <summary>What it puts beside the words of its refusal, in the answer's <c>_meta</c>, or none.</summary>
+    public JsonObject? RefusalMeta { get; set; }
+
     /// <summary>Starts a server with this picture.</summary>
     public static async Task<StagedEye> StartAsync(byte[] picture)
     {
@@ -85,6 +89,13 @@ internal sealed class StagedEye : IAsyncDisposable
 
     /// <summary>Has this happen when it is asked for this. It may still go on to the true answer.</summary>
     public void Stage(string method, Func<HttpContext, RequestDelegate, Task> happens) => _staged[method] = happens;
+
+    /// <summary>Has it refuse every picture as the device does when its state changed under the call.</summary>
+    public void CutOffEveryPicture()
+    {
+        Refusal = "The camera's state changed while this call ran; ask again.";
+        RefusalMeta = RefusalNote.MetaOf(ToolRefusal.StateChanged);
+    }
 
     /// <summary>Holds a request for as long as whoever asked still waits.</summary>
     public static Task NeverAnswerAsync(HttpContext context, RequestDelegate next) =>
@@ -173,7 +184,8 @@ internal sealed class StagedEye : IAsyncDisposable
             return new CallToolResult
             {
                 IsError = true,
-                Content = [new TextContentBlock { Text = said }]
+                Content = [new TextContentBlock { Text = said }],
+                Meta = RefusalMeta
             };
 
         var link = new ResourceLinkBlock

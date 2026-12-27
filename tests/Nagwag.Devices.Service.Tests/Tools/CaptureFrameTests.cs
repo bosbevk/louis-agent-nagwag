@@ -262,6 +262,7 @@ public class CaptureFrameTests
         {
             Assert.That(result.IsError, Is.True);
             Assert.That(TextOf(result), Is.EqualTo(MessageText.Template(CameraToolMessage.StateChanged)));
+            Assert.That(RefusalNote.FindIn(result.Meta), Is.EqualTo(ToolRefusal.StateChanged));
             Assert.That(camera.CapturesAsked, Is.Zero);
             Assert.That(_store.Count, Is.Zero);
         });

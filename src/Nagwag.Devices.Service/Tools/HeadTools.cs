@@ -122,14 +122,14 @@ public sealed class HeadTools
         {
             var pastLimit = new AimPastLimitHoles(axis.Wire(), degrees, range.MinDegrees, range.MaxDegrees);
             var refusal = MessageText.Format(CameraToolMessage.AimPastLimit, pastLimit);
-            return CameraTools.Answer(refusal, isError: true);
+            return RefusedAnswer.Create(refusal, code: null);
         }
 
         // In a state left since the call was let in, or while the camera is busy, the move is refused, saying why,
         // and the camera isn't asked.
         var move = CameraJob.Move(axis, degrees);
         if (!_work.TryTake(move, ticket, cancellationToken, out var joined, out var notNow))
-            return CameraTools.Answer(notNow, isError: true);
+            return RefusedAnswer.Create(notNow.Words, notNow.Code);
 
         // The call's token, joined to the state's lease, goes on to the camera, so a cancelled call or a state that
         // ends stops the motor, and a fault the head reports, or a move past the aim's deadline, marks it down;
@@ -158,6 +158,11 @@ public sealed class HeadTools
         }
 
         var aimed = CameraAimedHoles.Of(reached);
-        return CameraTools.Answer(MessageText.Format(CameraToolMessage.CameraAimed, aimed), isError: false);
+        var facing = new TextContentBlock { Text = MessageText.Format(CameraToolMessage.CameraAimed, aimed) };
+        return new CallToolResult
+        {
+            Content = [facing],
+            IsError = false
+        };
     }
 }
