@@ -5,12 +5,12 @@ hold in ASA before the parts of the Eye that need them are printed.
 
 ![The screw test piece at a glance: what it copies, how it prints, what to do with it, and what it can't show](diagrams/screw-test-piece-overview.svg)
 
-**It is draft 0.1. It has been printed once, and no screw has been tried in it yet.** That print was made on 27 December
-2026 in ASA by Fil-X, a South African maker, and from a photo its look was judged good. A photo can't show whether a screw
-holds, and there is no bench record yet.
+**It is draft 0.1. It has been printed once, and one of its five rows has been tried.** That print was made on 27 December
+2026 in ASA by Fil-X, a South African maker, and from a photo its look was judged good. [What the screws
+showed](#what-the-screws-showed) is further down. There is no bench record yet.
 
 The Eye is built without brass inserts, so nearly every screw cuts its own thread straight into the plastic. Nobody has
-shown yet that this works in ASA on this printer. The two prints with a bench record, [the PIR's
+shown yet that this works for all of these holes in ASA on this printer. The two prints with a bench record, [the PIR's
 holder](../bench/2026-12-22-pir-holder-pla/README.md) and [the Pi's bracket and
 stand](../bench/2026-12-22-pi-bracket-and-stand-pla/README.md), were PLA, and how their screws gripped wasn't written
 down. So this piece comes first.
@@ -110,18 +110,24 @@ your thumb, the one in column **-**. It should stay firm. If it snaps between tw
 
 You also need the screwdriver or the key that fits, and a ruler. Nothing here measures torque.
 
-**The first try uses black M2.5 screws with an Allen socket**, a six-sided hole for a key, from an assortment box. There is no
-M2 x 6 yet, **so row E waits.** The model is drawn for the slotted ones of [the Eye's own list](../parts.md). Every head in
-this table fits the strip and the real joints of rows B and D, by sums from the model and not by a measurement:
+**Any steel screw will do whose head is at most 6 mm wide and 3 mm high, and flat underneath.** Measure it with the ruler.
+The head's type doesn't matter then. A wider head comes too close to the camera's ribbon where the carrier is screwed into
+the ball: at 6 mm there is 1.5 mm left, and on the strip 1 mm to each side. A higher one takes the room behind the camera's
+cover once the ball is closed: at 3 mm there is 1.1 mm left to the motor's holder. These are sums from the model, not
+measurements. The model itself is drawn for the slotted screws of [the Eye's own list](../parts.md).
 
 | Head, M2.5 | Widest | High | Turned with |
 |---|---|---|---|
 | Slotted, a cheese head | 4.5 mm | 1.6 mm | a small slotted screwdriver |
+| Cross, a round pan head | 5.0 mm | 2.0 to 2.1 mm, by maker | a PH1 screwdriver |
+| Cross, a low and wide truss head | 5.7 mm | 1.6 mm | a PH1 screwdriver |
 | Allen, a tall round cap | 4.5 mm smooth, 4.68 ribbed | 2.5 mm | a 2 mm key |
 | Allen, a low rounded button | 4.5 to 4.7 mm, by maker | 1.5 mm | a 1.5 mm key |
 
 **Never use a cone-shaped head**, the kind that sinks into the surface. It wedges the hole open and can split the plastic.
 Its length is also counted with the head, so it bites less deep than its number says. Use no washer either.
+
+There is no M2 x 6 yet, **so row E waits.**
 
 **Measure one screw of each length with the ruler, from under the head to the tip.** It must be 8 mm or 6 mm. In row D
 only 0.3 mm is left past the tip, so a longer screw pushes against the closed end. Then wipe any oil off the screws, since it
@@ -145,6 +151,11 @@ of those rows. Without the strip a screw is too long for rows A and D, and pushe
 Use the holes in column **0**: rows B and D first, for the camera, then C, then E once there is an M2 x 6, and row A last.
 Touch the - and + holes only when 0 isn't right.
 
+**Holding a cross screwdriver.** The bit must fill the cross without play. PH1 is the size for the two cross heads in the
+table; a screw from a laptop may need a smaller one. Lay the piece on a folded cloth, press firmly and straight down the
+screw, and turn slowly. If the bit starts to climb out, stop, and press harder before you turn on, because a slipping bit
+ruins the cross.
+
 **Holding an Allen key.** Put its **long arm** in the socket, straight and all the way in, and twist that arm between two
 fingertips. Never turn it by the short arm as a lever: that is far too strong for plastic, and in the ball the long arm would
 sweep into the camera's ribbon. If the key has play in the socket, it is the wrong size.
@@ -164,6 +175,9 @@ sweep into the camera's ribbon. If the key has play in the socket, it is the wro
    C, D and E, and ten times for row A**, with step 5 after the last.
 
 ![The same piece from below: rows D and E](pictures/piece-from-below.png)
+
+**Too hard** is a push you can't keep up with your fingers, any push sideways, or plastic that turns white. Then the hole is
+too narrow: stop, and try **+**. No source gives a safe force for ASA, so this is our own judgement.
 
 ## What counts as good
 
@@ -187,6 +201,18 @@ One more question can be answered with the same plastic. When row A's 0 hole has
 now through the step marked **B**. It then has 2.7 mm to bite, a little less than the 3.0 of the screws that hold the
 ball's pins. If it still gets firm, those are good too. If it doesn't, write that down, because the pins' screws then
 need a closer look.
+
+## What the screws showed
+
+On 27 December 2026, in the print of that day, each in column **0**:
+
+| Row | Screw | What was seen |
+|---|---|---|
+| **B** | M2.5 x 8, its head's type not written down yet | it went in well, and the strip didn't move when it was pulled and twisted. The screw then went in and out twice more |
+| **C, D, A, E** | | not tried yet |
+
+This was passed on by word, without a photo or a measurement. Whether the plastic round the hole stayed free of cracks and
+white lines wasn't said, so look at that before row B is called good.
 
 ## What to do with the answer
 
@@ -230,8 +256,8 @@ engineer changes that number and exports the parts again, before they are printe
 
 The checks ask, for all fifteen holes, whether the tip of a screw 0.24 mm too long still stays inside its hole and
 whether the strip, the screw's head and the driver have room, and whether all fifteen screws could be in at once. Two
-known-bad cases have to be caught. They use the slotted head, 4.5 wide and 1.6 high. The Allen heads were worked out by hand
-from the same numbers. All of it proves the model, not the thread.
+known-bad cases have to be caught. They use the slotted head, 4.5 wide and 1.6 high. The Allen and cross heads, and the limit
+of 6 by 3 mm, were worked out by hand from the same numbers. All of it proves the model, not the thread.
 
 ## Sources
 
@@ -249,7 +275,11 @@ profile for a Bambu P1S, linked from https://www.3dfox.co.za/filx/blprofiles.htm
 DIN 912, https://fasten.it/Norms/Norm/DIN_912 , and ISO 4762, https://engineersedge.com/iso_socket_head_screw.htm , for the
 cap head; Accu, https://accu-components.com/au/socket-button-screws/8089-SSB-M2-5-3-A2 , and Westfield Fasteners,
 https://www.westfieldfasteners.co.uk/Standards/ScrewBolt-SHBtn-M.pdf , for the button head, whose standard leaves M2.5
-out; and McMaster-Carr, https://www.mcmaster.com/product/91290A115/ , for black oxide and rust.
+out; the tables of DIN 7985, https://fasten.it/Norms/Norm/DIN_7985 , and ISO 7045,
+https://fasten.it/Norms/Norm/DIN_EN_ISO_7045 , for the pan head and its cross; Zoro,
+https://www.zoro.com/zoro-select-m25x045-x-6-mm-phillips-truss-machine-screw-passivated-stainless-steel-100-pk-1-mpt-25-6/i/G616461506/ ,
+for the truss head; iFixit's guide to bits, https://www.ifixit.com/Guide/Choosing+the+Right+Screwdriver+Bit/93991 , for how one
+must fit; and McMaster-Carr, https://www.mcmaster.com/product/91290A115/ , for black oxide and rust.
 
 ---
 [Docs index](../../../docs/README.md) · Related: [the housing](../housing.md), [mechanical parts](../parts.md), [the bench runs](../bench/README.md)
