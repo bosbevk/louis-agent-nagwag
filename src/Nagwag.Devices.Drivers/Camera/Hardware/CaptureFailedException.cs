@@ -23,18 +23,34 @@ public sealed class CaptureFailedException : Exception
     /// <summary>What the camera's program said, for the device's own log alone.</summary>
     public string? Detail { get; }
 
+    /// <summary>
+    /// The other camera program in the way, when one was seen, for the device's own log alone, or none.
+    /// </summary>
+    public SeenProgram? Program { get; init; }
+
+    /// <summary>What the camera said of its own warmth in °C before the capture failed, or none.</summary>
+    public double? SensorCelsius { get; init; }
+
+    /// <summary>
+    /// Whether somebody else's program was in the way, by a look or by the camera's own word, so nothing was tried.
+    /// </summary>
+    public bool IsSomebodyElses => Program is not null || Cause is CameraCause.HeldElsewhere;
+
+    /// <summary>Whether its own program ran at the camera, which was on then and may have got warm.</summary>
+    public bool HadTheCamera => !IsSomebodyElses && Cause is not CameraCause.StartFailed;
+
     /// <summary>The camera module's health this failure gives.</summary>
     public PartReason Reason => Cause switch
     {
         CameraCause.StartFailed => PartReason.HardwareFault,
         CameraCause.ExitFailed => PartReason.HardwareFault,
-        CameraCause.HeldElsewhere => PartReason.HardwareFault,
+        CameraCause.HeldElsewhere => PartReason.InUse,
         CameraCause.JpegInvalid => PartReason.BadReadings,
         CameraCause.JpegOversized => PartReason.BadReadings,
         CameraCause.TimeInvalid => PartReason.BadReadings,
         CameraCause.TimedOut => PartReason.NoResponse,
         CameraCause.ReadFailed => PartReason.HardwareFault,
-        CameraCause.Unreapable => PartReason.HardwareFault,
+        CameraCause.Unreapable => PartReason.CannotClose,
         _ => throw new ArgumentOutOfRangeException(nameof(Cause), Cause, null)
     };
 }

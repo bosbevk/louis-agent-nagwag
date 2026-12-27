@@ -11,6 +11,7 @@ internal sealed class TimedStill : IStillChild
 
     private readonly Pipe _output = new();
     private readonly TaskCompletionSource<int> _exit = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private volatile bool _isKilled;
 
     /// <summary>A program that has just started.</summary>
     public TimedStill() => Output = _output.Reader.AsStream();
@@ -27,13 +28,16 @@ internal sealed class TimedStill : IStillChild
     /// <inheritdoc />
     public int ExitCode => _exit.Task.Result;
 
-    /// <summary>Gives the smallest picture that counts as whole, and ends well, unless it was ended before.</summary>
+    /// <summary>
+    /// Gives the smallest picture that counts as whole, which says that the camera is cool, and ends well, unless it
+    /// was ended before.
+    /// </summary>
     public async Task FinishAsync()
     {
         Assert.That(HasExited, Is.False, "the program was ended before it could give its picture");
         int filling = RpicamLimits.Provisional.SmallestJpegBytes - 4;
-        await _output.Writer.WriteAsync(new byte[] { 0xFF, 0xD8 }.Concat(new byte[filling]).Concat<byte>([0xFF, 0xD9])
-            .ToArray());
+        byte[] picture = [0xFF, 0xD8, .. new byte[filling], 0xFF, 0xD9, .. "SensorTemperature=40.000000\n"u8];
+        await _output.Writer.WriteAsync(picture);
         End(exitCode: 0);
     }
 
@@ -41,7 +45,20 @@ internal sealed class TimedStill : IStillChild
     public Task WaitForExitAsync(CancellationToken cancellationToken) => _exit.Task.WaitAsync(cancellationToken);
 
     /// <inheritdoc />
-    public void Kill() => End(KilledExit);
+    public void Kill()
+    {
+        _isKilled = true;
+        if (!LingersOnceKilled) End(KilledExit);
+    }
+
+    /// <summary>Whether it stays on for a while once it is killed, as one the kernel still holds does.</summary>
+    public bool LingersOnceKilled { get; set; }
+
+    /// <summary>Whether it was killed, though it may not be gone yet.</summary>
+    public bool IsKilled => _isKilled;
+
+    /// <summary>Has a killed program that stayed on go after all.</summary>
+    public void GoAtLast() => End(KilledExit);
 
     /// <inheritdoc />
     public void Dispose() => Output.Dispose();

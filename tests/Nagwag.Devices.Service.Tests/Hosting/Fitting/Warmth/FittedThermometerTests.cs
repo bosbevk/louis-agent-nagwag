@@ -32,7 +32,7 @@ public sealed class FittedThermometerTests
         // Asked of a real one of the test's own, so a device fitted with another can't talk the test out of looking.
         var chip = await new SysfsPiThermometer().ReadCelsiusAsync(CancellationToken.None);
         Assume.That(chip, Is.Null, "This computer has such a chip.");
-        await using var service = CompositionTests.Built(
+        await using var service = CompositionTests.BuiltOnThisComputer(
             CameraComposition.Compose(CompleteCamera.Arguments([]), new PretendEventFlow()), out var server);
         var thermometer = service.Services.GetRequiredService<IPiThermometer>();
 

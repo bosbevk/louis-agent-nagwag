@@ -7,7 +7,7 @@ namespace Nagwag.Devices.Drivers.Tests.Camera.Hardware.Rpicam.Endings;
 
 /// <summary>
 /// A photo that is called off isn't cut short: its program runs on until it ends by itself or its own time is over,
-/// and only then is it killed. Whoever called it off gets no picture, and hears so once the program is gone.
+/// and only then is it killed. One that came whole is given all the same, for the heat it tells of.
 /// </summary>
 public sealed class PhotoRunsToItsEndTests
 {
@@ -48,8 +48,8 @@ public sealed class PhotoRunsToItsEndTests
     }
 
     /// <summary>
-    /// A photo called off at once runs on to its end at 4.1 s, and its caller hears then that it was called off. The
-    /// next caller gets a photo of their own.
+    /// A photo called off at once runs on to its end at 4.1 s, and only then is it given. The next caller gets a photo
+    /// of their own.
     /// </summary>
     [Test]
     public async Task APhotoCalledOff_IsNeverKilledWhileItWorks()
@@ -71,7 +71,7 @@ public sealed class PhotoRunsToItsEndTests
         {
             Assert.That(killsWhileItWorked, Is.Zero, "the program was killed while it worked");
             Assert.That(endedBeforeItsProgram, Is.False, "the caller heard back before the program was gone");
-            Assert.That(outcome, Is.InstanceOf<OperationCanceledException>());
+            Assert.That(outcome, Is.Null, "the photo never came");
             Assert.That(program.IsDisposed, Is.True);
             Assert.That(_started, Has.Count.EqualTo(2));
         });
@@ -161,7 +161,7 @@ public sealed class PhotoRunsToItsEndTests
         var first = _camera.CaptureStillAsync(PictureRequest.Usual, _callOff.Token);
         await _callOff.CancelAsync();
         _started.Single().Exit(0, FakeStillChild.Jpeg);
-        Assert.That(await FakeStillChild.OutcomeOfAsync(first), Is.InstanceOf<OperationCanceledException>());
+        Assert.That(await FakeStillChild.OutcomeOfAsync(first), Is.Null);
 
         var hanging = _camera.CaptureStillAsync(PictureRequest.Usual, CancellationToken.None);
         _clock.Advance(Settings.WarmTimeout - Tick);
@@ -204,7 +204,7 @@ public sealed class PhotoRunsToItsEndTests
         Assert.That(await FakeStillChild.OutcomeOfAsync(photo), Is.Null, $"the photo that took {after}");
     }
 
-    /// <summary>Why this photo failed, or none when it came or was only called off.</summary>
+    /// <summary>Why this photo failed, or none when it came.</summary>
     private static async Task<CameraCause?> CauseOfAsync(Task photo) =>
         (await FakeStillChild.OutcomeOfAsync(photo) as CaptureFailedException)?.Cause;
 

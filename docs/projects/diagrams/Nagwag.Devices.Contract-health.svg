@@ -453,20 +453,21 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <path class="cls-divide" d="M875 2014H1204" />
       <text class="cls-member" x="875" y="2032" text-anchor="start">CameraOperationFailed = camera_operation_failed</text>
       <text class="cls-member" x="875" y="2046" text-anchor="start">ControllerWorkFailed = controller_work_failed</text>
-      <rect class="cls-cover" x="1316" y="14" width="301" height="166" rx="14" />
-      <rect class="mrq-glass" x="1316" y="14" width="301" height="166" rx="14" />
-      <rect class="mrq-edge" x="1340" y="13.5" width="253" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="1330" y="32" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="1344" y="50.5" text-anchor="middle">E</text>
-      <text class="pic-name" x="1368" y="42" text-anchor="start">PartReason</text>
-      <text class="pic-note" x="1368" y="58" text-anchor="start">enum</text>
-      <path class="cls-divide" d="M1330 78H1603" />
-      <text class="cls-member" x="1330" y="96" text-anchor="start">NotCheckedYet, NotFitted</text>
-      <text class="cls-member" x="1330" y="110" text-anchor="start">NotMonitored, NoDriver</text>
-      <text class="cls-member" x="1330" y="124" text-anchor="start">NoResponse, BadReadings</text>
-      <text class="cls-member" x="1330" y="138" text-anchor="start">PositionLost, Overheated</text>
-      <text class="cls-member" x="1330" y="152" text-anchor="start">HardwareFault, OverCurrent</text>
-      <text class="cls-member" x="1330" y="166" text-anchor="start">ProtectionLockout, DriverTimedOut</text>
+      <rect class="cls-cover" x="1316" y="7" width="301" height="180" rx="14" />
+      <rect class="mrq-glass" x="1316" y="7" width="301" height="180" rx="14" />
+      <rect class="mrq-edge" x="1340" y="6.5" width="253" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="1330" y="25" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1344" y="43.5" text-anchor="middle">E</text>
+      <text class="pic-name" x="1368" y="35" text-anchor="start">PartReason</text>
+      <text class="pic-note" x="1368" y="51" text-anchor="start">enum</text>
+      <path class="cls-divide" d="M1330 71H1603" />
+      <text class="cls-member" x="1330" y="89" text-anchor="start">NotCheckedYet, NotFitted</text>
+      <text class="cls-member" x="1330" y="103" text-anchor="start">NotMonitored, NoDriver</text>
+      <text class="cls-member" x="1330" y="117" text-anchor="start">NoResponse, BadReadings</text>
+      <text class="cls-member" x="1330" y="131" text-anchor="start">PositionLost, Overheated</text>
+      <text class="cls-member" x="1330" y="145" text-anchor="start">HeatUnread, CannotClose, InUse</text>
+      <text class="cls-member" x="1330" y="159" text-anchor="start">HardwareFault, OverCurrent</text>
+      <text class="cls-member" x="1330" y="173" text-anchor="start">ProtectionLockout, DriverTimedOut</text>
       <rect class="cls-cover" x="1316" y="254" width="301" height="110" rx="14" />
       <rect class="mrq-glass" x="1316" y="254" width="301" height="110" rx="14" />
       <rect class="mrq-edge" x="1340" y="253.5" width="253" height="1.6" rx="0" />
@@ -530,7 +531,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <tspan class="note-head">Every part's interface reports its health through IReportsHealth, one PartHealth for each part it holds. A part is one of the camera's thirteen, whether or not a driver answers for it yet, and a condition that isn't</tspan>
   </text>
   <text class="notes" x="38" y="2289">
-    <tspan class="note-head">ok always carries its reason, one of the twelve PartReason codes, never a driver's words. When that reason would hide something else, such as a lost position, a second code stands beside it. A driver throws</tspan>
+    <tspan class="note-head">ok always carries its reason, one of the fifteen PartReason codes, never a driver's words. When that reason would hide something else, such as a lost position, a second code stands beside it. A driver throws</tspan>
   </text>
   <text class="notes" x="38" y="2306">
     <tspan class="note-head">PartFailedException, naming the part and the codes, with its own words for the log alone, for a hardware fault and nothing else. How the whole device is doing travels as one HealthReply, in Health/Reporting/:</tspan>

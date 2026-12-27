@@ -1,8 +1,13 @@
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Events;
 using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Contract.Speech;
 using Nagwag.Devices.Contract.Thermal;
+using Nagwag.Devices.Drivers.Board.Heat.Hardware;
+using Nagwag.Devices.Drivers.Camera.Heat.Hardware;
+using Nagwag.Devices.Emulators.Board;
+using Nagwag.Devices.Emulators.Camera.Heat;
 using Nagwag.Devices.Emulators.Events;
 using Nagwag.Devices.Emulators.Presence;
 using Nagwag.Devices.Emulators.Speech;
@@ -67,6 +72,17 @@ internal static class CompleteCamera
     public static DeviceHostBuilder Give(DeviceHostBuilder builder, ICamera camera) =>
         Give(builder, camera, new PretendPresenceSensor(), new PretendThermalSensor(), new PretendSpeaker(),
             new PretendEventFlow());
+
+    /// <summary>
+    /// The same builder beside a pretend Pi that is cool, with a pretend switch of the camera's power, so a real
+    /// camera's driver isn't slowed on a computer that has neither. What a test gave of its own before this stays.
+    /// </summary>
+    public static DeviceHostBuilder BesideAPretendPi(DeviceHostBuilder builder) =>
+        builder.WithWebHost(web => web.ConfigureServices(services =>
+        {
+            services.TryAddSingleton<IPiThermometer>(_ => new PretendPiThermometer());
+            services.TryAddSingleton<ICameraPower>(_ => new PretendCameraPower());
+        }));
 
     /// <summary>The same parts, with these other parts and event flow.</summary>
     private static DeviceHostBuilder Give(

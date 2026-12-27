@@ -1,6 +1,7 @@
 using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam.Running;
+using Nagwag.Devices.Drivers.Tests.Camera.Fakes;
 using Nagwag.Devices.Drivers.Tests.Camera.Notes;
 
 namespace Nagwag.Devices.Drivers.Tests.Camera.Hardware.Rpicam.Running;
@@ -85,13 +86,41 @@ public sealed class FirstLookTests
     }
 
     /// <summary>
+    /// A program that can't end holds no memory at any look, and the first look, in a program that has only just
+    /// started, takes a second longer than the last. It is still called stuck, and not a camera in use.
+    /// </summary>
+    [Test]
+    public async Task WhenTheFirstLookIsSlow_AStuckProgramIsStillSaidToBeStuck()
+    {
+        var stuck = LeftOver with
+        {
+            StartedAtUtc = new DateTime(2026, 12, 22, 20, 0, 0, DateTimeKind.Utc),
+            MemoryBytes = 0
+        };
+        _camera.Answer = look =>
+        {
+            if (look == 1) _camera.Clock.Advance(TimeSpan.FromSeconds(1));
+            return stuck;
+        };
+
+        var asked = _camera.AskAsync();
+        while (await _camera.WaitsForAnotherLookAsync(asked))
+            await _camera.MoveToTheNextLookAsync();
+
+        Assert.That(await _camera.RefusalOfAsync(asked, startsBefore: 0),
+            Is.TypeOf<CaptureFailedException>().With.Property(nameof(CaptureFailedException.Cause))
+                .EqualTo(CameraCause.Unreapable));
+    }
+
+    /// <summary>
     /// A stop during the wait ends it at once, with nothing started and no child held, though the program still runs.
     /// </summary>
     [Test]
     public async Task AStopDuringTheWait_EndsItAtOnce()
     {
         _camera.Answer = _ => LeftOver;
-        var driver = new CameraDriver(_camera.Hardware, new RecordingCameraJournal(), _camera.Clock);
+        var watch = QuietWatch.BuildBesideACoolPi(_camera.Clock);
+        var driver = new CameraDriver(_camera.Hardware, watch, new RecordingCameraJournal(), _camera.Clock);
         var qualifying = driver.QualifyAsync(CancellationToken.None);
         await _camera.MoveOverLooksAsync(8);
 

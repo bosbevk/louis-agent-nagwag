@@ -98,8 +98,11 @@
         "members": [
           "+Hardware: the board's camera,",
           "  or a test's own",
+          "+Pi: the device's one reader",
+          "+Power: the camera's switch",
           "+Journal: the CameraLog",
-          "+Time"
+          "+Time",
+          "+BuildWatch(heat): HeatWatch"
         ]
       },
       {
@@ -439,6 +442,7 @@
         "kind": "interface",
         "members": [
           "extends IAimMount: Aim, Reach, AimAtAsync",
+          "+MayKeepItsModuleOpen",
           "+CaptureAsync(request, token)",
           "+ReadSceneLightAsync(token)"
         ]

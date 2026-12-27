@@ -3,6 +3,7 @@ using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Drivers.Camera.Feed.State;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Hardware.Feed;
+using Nagwag.Devices.Drivers.Camera.Heat;
 
 namespace Nagwag.Devices.Drivers.Camera.Feed;
 
@@ -16,26 +17,39 @@ namespace Nagwag.Devices.Drivers.Camera.Feed;
 /// its notes hold for an open camera without a second driver.
 /// </remarks>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
-public sealed class FedCameraHardware(ICameraFeedPort port, ICameraHardware stills, FeedLimits limits,
+public sealed class FedCameraHardware(ICameraFeedPort port, ICameraHardware stills, CameraHeat heat, FeedLimits limits,
     TimeProvider clock) : ICameraHardware
 {
-    private readonly FedCameraState _state = new(port, stills, limits, clock);
+    private readonly MeasuredStills _stills = new(stills, heat);
+    private readonly FedCameraState _state = new(port, stills, heat, limits, clock);
+
+    /// <summary>Yes: a proof or an opening opens it.</summary>
+    public bool CanStayOpen => true;
+
+    /// <summary>The one it was made with, which it tells of every program and asks before each.</summary>
+    public CameraHeat OwnHeat => heat;
 
     /// <inheritdoc />
-    public bool HoldsAChild => port.HoldsAChild || stills.HoldsAChild;
+    public bool HoldsAChild => port.HoldsAChild || _stills.HoldsAChild;
 
     /// <inheritdoc />
     public CameraLoss? Lost => _state.Lost;
 
+    /// <inheritdoc />
+    public CaptureFailedException? FindAnotherProgram() => _stills.FindAnotherProgram();
+
     /// <summary>
     /// Gives the first picture taken after this call, opening the camera for it if need be, and closes the camera again
-    /// unless somebody keeps it open. It comes back only once that program is gone, and fails if it won't go.
+    /// unless somebody keeps it open, or gives a single still while the heat allows no opening. It comes back only once
+    /// that program is gone, and fails if it won't go.
     /// </summary>
     public async Task<CameraStill> ProveAsync(CancellationToken cancellationToken)
     {
         var (run, still) = await JoinUntilGivenAsync(WaitPurpose.Proof, cancellationToken);
-        if (_state.CloseUnlessHeld(run))
+        if (run is not null && _state.CloseUnlessHeld(run))
         {
+            // No other picture follows it, so its number counts as a single still's does, and a missing one too.
+            heat.JudgeCamera(still.SensorCelsius);
             await run.CallOffAsync();
             if (await run.Ended is { } failure) throw failure;
         }
@@ -47,7 +61,8 @@ public sealed class FedCameraHardware(ICameraFeedPort port, ICameraHardware stil
 
     /// <summary>
     /// Opens the camera to stay open and gives its first good picture, or the next one when it is open already. Called
-    /// off before that picture, it leaves open only what somebody else opened.
+    /// off before that picture, it leaves open only what somebody else opened. While the heat allows no opening it is
+    /// refused, which is no failure.
     /// </summary>
     public async Task<CameraStill> OpenAsync(CancellationToken cancellationToken)
     {
@@ -63,7 +78,7 @@ public sealed class FedCameraHardware(ICameraFeedPort port, ICameraHardware stil
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (_state.JoinOrTakeTheRest(request) is not { } joined)
-            return await TakeSingleStillAsync(request, cancellationToken);
+            return await TakeSingleStillAsync(() => _stills.CaptureStillAsync(request, cancellationToken));
 
         var still = await WaitAsync(joined.Run, joined.Wait, cancellationToken);
 
@@ -102,9 +117,10 @@ public sealed class FedCameraHardware(ICameraFeedPort port, ICameraHardware stil
 
     /// <summary>
     /// Waits on the camera until it gives this proof or opening a picture, opening it if need be and again each time it
-    /// is closed on purpose under it, unless that was the stop, and says which run gave it.
+    /// is closed on purpose under it, unless that was the stop, and says which run gave it, or none for a proof that
+    /// took a single still.
     /// </summary>
-    private async Task<(FeedRun Run, CameraStill Still)> JoinUntilGivenAsync(WaitPurpose purpose,
+    private async Task<(FeedRun? Run, CameraStill Still)> JoinUntilGivenAsync(WaitPurpose purpose,
         CancellationToken cancellationToken)
     {
         // From here until it leaves no new single still goes before it.
@@ -114,8 +130,12 @@ public sealed class FedCameraHardware(ICameraFeedPort port, ICameraHardware stil
             while (true)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (_state.JoinOrOpen(purpose, out var inTheWay) is not { } joined)
+                var entry = _state.JoinOrOpen(purpose);
+                if (entry.InTheWay is { } inTheWay)
                     await inTheWay.WaitAsync(cancellationToken);
+                else if (entry.Joined is not { } joined)
+                    return (null, await TakeSingleStillAsync(() => _stills.ProveAsync(cancellationToken),
+                        isProof: true));
                 else if (await WaitAsync(joined.Run, joined.Wait, cancellationToken) is { } still)
                     return (joined.Run, still);
             }
@@ -130,15 +150,18 @@ public sealed class FedCameraHardware(ICameraFeedPort port, ICameraHardware stil
     /// Takes the single still this caller has the module for, and lets the module go only once that still's program is
     /// gone, however it ended and whoever left.
     /// </summary>
-    private async Task<CameraStill> TakeSingleStillAsync(PictureRequest request, CancellationToken cancellationToken)
+    private async Task<CameraStill> TakeSingleStillAsync(Func<Task<CameraStill>> takeAsync, bool isProof = false)
     {
+        bool provedTheCamera = false;
         try
         {
-            return await stills.CaptureStillAsync(request, cancellationToken);
+            var still = await takeAsync();
+            provedTheCamera = isProof;
+            return still;
         }
         finally
         {
-            _state.EndSingleStill();
+            _state.EndSingleStill(provedTheCamera);
         }
     }
 

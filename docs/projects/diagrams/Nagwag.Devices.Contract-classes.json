@@ -46,6 +46,7 @@
           "+Parts: camera module, head's position",
           "+FixedParts: camera module alone",
           "+Limits: PictureLimits",
+          "+MayKeepItsModuleOpen: yes unless it says no",
           "+CaptureAsync(request, token): CameraFrame",
           "  completes once the picture is taken",
           "+ReadSceneLightAsync(token): SceneLight"

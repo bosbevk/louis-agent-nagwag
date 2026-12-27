@@ -3,8 +3,8 @@ using Nagwag.Devices.Contract.Health;
 namespace Nagwag.Devices.Contract.Qualification;
 
 /// <summary>
-/// A driver whose part stays down after a failure until a trial shows it works again. The driver knows when the next
-/// trial may come, and takes one only when it is asked to.
+/// A driver whose part stays down after a failure, or after it got too hot, until a trial shows it works again. The
+/// driver knows when the next trial may come, and takes one only when it is asked to.
 /// </summary>
 /// <remarks>
 /// Circuit Breaker, its half-open try: a part that failed is never let back in because time went by, only because one

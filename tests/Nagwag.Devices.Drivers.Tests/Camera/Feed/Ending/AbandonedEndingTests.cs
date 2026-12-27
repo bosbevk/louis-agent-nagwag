@@ -47,7 +47,7 @@ public sealed class AbandonedEndingTests
 
         bench.Clock.Advance(Deadline);
         var stop = await CameraBench.OutcomeOfAsync(stopping);
-        Assert.That(stop, CameraBench.FailedAsTheModule(PartReason.HardwareFault));
+        Assert.That(stop, CameraBench.FailedAsTheModule(PartReason.CannotClose));
         bench.Port.LetClosingsGo();
         await bench.AssertLostAsync();
         return bench.Hardware.Lost!.Failure;

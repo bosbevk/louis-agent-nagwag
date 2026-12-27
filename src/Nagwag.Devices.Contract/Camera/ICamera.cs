@@ -1,4 +1,5 @@
 using Nagwag.Devices.Contract.Aim;
+using Nagwag.Devices.Contract.Camera.HeldBack;
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Camera.Pictures.Settings;
 using Nagwag.Devices.Contract.Health;
@@ -25,16 +26,23 @@ public interface ICamera : IAimMount
     PictureLimits Limits { get; }
 
     /// <summary>
+    /// Whether it may keep a real camera module open between photos. The answer never changes, and a camera that
+    /// doesn't say counts as one that may.
+    /// </summary>
+    bool MayKeepItsModuleOpen => true;
+
+    /// <summary>
     /// Takes one picture as it is asked for, while the caller waits, and completes only once it is taken. The camera
     /// itself refuses a request outside its limits, and throws a <see cref="CameraBusyException"/> while it can't take
-    /// one; it takes none then and stays well.
+    /// one, or a <see cref="CameraHeldBackException"/> with the time left while it takes fewer; it takes none then and
+    /// stays well.
     /// </summary>
     Task<CameraFrame> CaptureAsync(PictureRequest request, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Judges how lit the scene is from one frame, while the caller waits. A frame it can't judge, or a camera too busy
-    /// to give one, answers <see cref="SceneLight.Unknown"/>; only a module that can't give a frame fails, as a capture
-    /// does.
+    /// Judges how lit the scene is from one frame, while the caller waits, and answers <see cref="SceneLight.Unknown"/>
+    /// for a frame it can't judge. A camera that can't judge light takes no picture and answers the same; one already
+    /// known to be down fails, as a capture does.
     /// </summary>
     Task<SceneLight> ReadSceneLightAsync(CancellationToken cancellationToken);
 }

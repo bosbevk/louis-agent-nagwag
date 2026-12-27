@@ -33,7 +33,7 @@
             "id": "camera",
             "icon": "shield",
             "title": "CameraDriver",
-            "text": "The camera, with no motors to turn it: no still until one has proved it at the start, held down after a failed one until a trial still comes back, and a stop that calls off a still in flight and closes a camera kept open."
+            "text": "The camera, with no motors to turn it: no still until one has proved it at the start, held down after a failed one until a trial still comes back, slowed or stopped by its heat, which is watched from before that first still until its last program is gone, and a stop that calls off a still in flight and closes a camera kept open."
           },
           {
             "id": "head",

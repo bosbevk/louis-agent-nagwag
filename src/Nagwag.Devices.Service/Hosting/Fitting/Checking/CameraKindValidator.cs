@@ -5,7 +5,7 @@ using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Messages.Start;
 using Nagwag.Devices.Service.Settings;
 
-namespace Nagwag.Devices.Service.Hosting.Fitting;
+namespace Nagwag.Devices.Service.Hosting.Fitting.Checking;
 
 /// <summary>
 /// Holds a device set up without motors to a camera that can't turn, and one set up to turn to a camera that can, as

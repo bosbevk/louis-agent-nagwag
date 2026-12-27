@@ -3,9 +3,9 @@ using Nagwag.Devices.Drivers.Camera.Hardware;
 namespace Nagwag.Devices.Emulators.Camera;
 
 /// <summary>
-/// One still of the pretend camera hardware held so it won't end, standing for a child that is still running: a test
-/// waits until the still has reached the hold, then ends it with the still or with a failure. Called off, one kind ends
-/// at once, as a child that finished in that very moment would. The other waits for the test, as a real one runs on.
+/// One still of the pretend camera hardware held so it won't end: a test waits until the still has reached the hold,
+/// then ends it with its picture or with a failure. Called off, one kind gives no picture at once, as a still given up
+/// before its program began, and the other waits for the test, as a real program runs on.
 /// </summary>
 public sealed class HeldCapture
 {
@@ -23,7 +23,7 @@ public sealed class HeldCapture
     /// <summary>Done once the still has reached the hold.</summary>
     public Task Reached => _reached.Task;
 
-    /// <summary>Ends the held still as a child that finished: with its picture, unless it was called off.</summary>
+    /// <summary>Ends the held still with its picture, as a program that finished, called off or not.</summary>
     public void Release() => _ended.TrySetResult(null);
 
     /// <summary>Ends the held still with this failure, as the camera's port would name it.</summary>

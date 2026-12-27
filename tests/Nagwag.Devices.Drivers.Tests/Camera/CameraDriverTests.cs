@@ -10,7 +10,7 @@ namespace Nagwag.Devices.Drivers.Tests.Camera;
 
 /// <summary>
 /// The qualified camera driver over the pretend hardware: a picture is asked for as the caller did, and every still of
-/// the driver's own as usual. A failing port is the module's fault, no scene is judged, and it has no head to turn.
+/// the driver's own as usual. A failing port is the module's fault, and it has no head to turn.
 /// </summary>
 public sealed class CameraDriverTests
 {
@@ -59,18 +59,6 @@ public sealed class CameraDriverTests
         });
     }
 
-    /// <summary>A scene read takes a usual still, whatever the picture before it was asked for with.</summary>
-    [Test]
-    public async Task ASceneRead_TakesAUsualStill_WhateverThePictureBeforeItAskedFor()
-    {
-        var bench = await CameraBench.QualifiedAsync();
-        await bench.Driver.CaptureAsync(new PictureRequest(), CancellationToken.None);
-
-        await bench.Driver.ReadSceneLightAsync(CancellationToken.None);
-
-        Assert.That(bench.Hardware.Requests.LastOrDefault(), Is.SameAs(PictureRequest.Usual));
-    }
-
     /// <summary>
     /// The driver lets a lens be sent exactly as near as the adapter's own limits do, so neither takes what the other
     /// refuses.
@@ -108,22 +96,6 @@ public sealed class CameraDriverTests
         var outcome = await bench.OutcomeOfAPictureAsync();
 
         Assert.That(outcome, CameraBench.FailedAsTheModule(new CaptureFailedException(cause).Reason));
-    }
-
-    /// <summary>A scene read takes one still and answers that it can't judge, never a level.</summary>
-    [Test]
-    public async Task ASceneRead_TakesOneStill_AndAnswersUnknown()
-    {
-        var bench = await CameraBench.QualifiedAsync();
-        var before = bench.Hardware.StillsStarted;
-
-        var light = await bench.Driver.ReadSceneLightAsync(CancellationToken.None);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(light, Is.EqualTo(SceneLight.Unknown));
-            Assert.That(bench.Hardware.StillsStarted, Is.EqualTo(before + 1));
-        });
     }
 
     /// <summary>The camera can't turn, so its reach is home alone on both axes, and it faces home.</summary>

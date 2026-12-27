@@ -158,7 +158,8 @@ Do one or the other. With the setting on, the half stays ribbon side up. If you 
 
 ## Mind the heat
 
-**Until the Eye can stop itself when it gets too warm:**
+**Until the bench has shown that the Eye slows down and stops when it gets too warm:** its program does so now, but
+that has only been tried on pretend chips. A photo you take yourself with `rpicam-still` isn't held back by it at all.
 
 - The back stays open, and somebody stays near, never overnight.
 - The Eye's light stays off.

@@ -76,8 +76,15 @@ internal sealed class LookingCamera : IDisposable
     {
         // A still that was refused starts nothing, so its own failure is what the test then says.
         await UntilAsync(() => Starts == starts || asked.IsFaulted, "the camera's child was never started");
-        if (!asked.IsFaulted) _started[^1].Exit(0, FakeStillChild.Jpeg);
+        if (!asked.IsFaulted) _started[^1].Exit(0, FakeStillChild.CoolStill);
         Assert.That(await FakeStillChild.OutcomeOfAsync(asked), Is.Null);
+    }
+
+    /// <summary>Waits for the first child and has it end with this code, having said only this.</summary>
+    public async Task EndAStillAsync(int exitCode, string said)
+    {
+        await UntilAsync(() => Starts == 1, "the camera's child was never started");
+        _started[^1].Exit(exitCode, [], said);
     }
 
     /// <summary>
@@ -99,6 +106,13 @@ internal sealed class LookingCamera : IDisposable
         await UntilAsync(() => Clock.CountSet(LookPeriod) == looks, $"after look {looks} the camera never waited");
         Clock.Advance(LookPeriod);
         await UntilAsync(() => Looks == looks + 1, $"look {looks + 1} never came");
+    }
+
+    /// <summary>Whether this still waits for one more look or is over, once its last look has ended.</summary>
+    public async Task<bool> WaitsForAnotherLookAsync(Task asked)
+    {
+        await UntilAsync(() => asked.IsCompleted || Clock.CountSet(LookPeriod) == Looks, "it neither waits nor ended");
+        return !asked.IsCompleted;
     }
 
     /// <summary>Moves the clock on over this many looks, one at a time.</summary>

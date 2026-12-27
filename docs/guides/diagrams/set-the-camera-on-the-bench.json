@@ -8,7 +8,7 @@
       { "cards": [
         { "id": "c0", "icon": "branch", "title": "Composition:Camera", "text": "Pretend or Real. Real needs Head set to None." },
         { "id": "c1", "icon": "settings", "title": "CameraStill", "text": "Size, quality, settle, timeouts, lens." },
-        { "id": "c2", "icon": "clock", "title": "Three deadlines", "text": "Two above a still plus 2 s, the stop's above 2 s." },
+        { "id": "c2", "icon": "clock", "title": "Three deadlines", "text": "A call's, the start's and the stop's, each above a still's time." },
         { "id": "c3", "icon": "info", "title": "Which is running", "text": "The start's log line and nagwag://health." }
       ] },
       { "cards": [

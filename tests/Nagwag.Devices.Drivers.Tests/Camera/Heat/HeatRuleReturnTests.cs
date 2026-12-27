@@ -75,6 +75,21 @@ public sealed class HeatRuleReturnTests
         Assert.That(before.Concat(between).Concat(after), Is.All.EqualTo(HeatStage.Warm));
     }
 
+    /// <summary>
+    /// A minute of cool numbers, then a photo that fails after saying 46. That isn't cool enough, so 2 minutes after
+    /// the first cool number the camera is too warm still.
+    /// </summary>
+    [Test]
+    public void AFailedPhotoThatSaid46_BeginsTheCoolTimeAnew()
+    {
+        _watch.Photograph(StagedHeatWatch.Round + TimeSpan.FromMinutes(1), 64, 44);
+
+        _watch.Rule.WakeCamera(_watch.Now);
+        _watch.Rule.JudgeFailedPhoto(_watch.Now, 46, hadTheCamera: true);
+
+        Assert.That(_watch.Photograph(TimeSpan.FromMinutes(1), 64, 44), Is.All.EqualTo(HeatStage.Warm));
+    }
+
     /// <summary>A single cool number isn't 2 minutes of them, however long nothing follows it.</summary>
     [Test]
     public void OneCoolNumber_AndThenNone_IsNotEnough([Values] bool thePiFallsSilent)

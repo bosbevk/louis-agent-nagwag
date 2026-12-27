@@ -11,6 +11,7 @@ using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware;
+using Nagwag.Devices.Drivers.Camera.Heat;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Emulators.Presence;
 using Nagwag.Devices.Emulators.Speech;
@@ -24,6 +25,8 @@ using Nagwag.Devices.Service.Health.Failures;
 using Nagwag.Devices.Service.Health.TimedOut;
 using Nagwag.Devices.Service.Settings;
 using Nagwag.Devices.Service.State;
+using Nagwag.Devices.Service.Tests.Camera.Cooling;
+using Nagwag.Devices.Service.Tests.Camera.Cooling.Rigs;
 using Nagwag.Devices.Service.Tests.Health.Fakes;
 using Nagwag.Devices.Service.Tests.Health.Reporting;
 using Nagwag.Devices.Service.Tests.Tools.Fakes;
@@ -32,8 +35,9 @@ using Nagwag.Devices.Service.Tools;
 namespace Nagwag.Devices.Service.Tests.Camera.Trials;
 
 /// <summary>
-/// The trials' runner beside a real camera's driver over the pretend hardware, on a clock that moves only when a test
-/// moves it. Nothing else runs: the test sets the device's state, and only it and the runner ask for a health check.
+/// The trials' runner beside a real camera's driver over the pretend hardware and a cool Pi, on a clock that moves only
+/// when a test moves it. Nothing else runs: the test sets the device's state, and only it and the runner ask for a
+/// health check.
 /// </summary>
 internal sealed class TrialRig : IDisposable
 {
@@ -52,6 +56,7 @@ internal sealed class TrialRig : IDisposable
     /// <summary>The camera's settings at their defaults, its deadlines among them.</summary>
     private static readonly CameraOptions DefaultSettings = new();
 
+    private readonly CoolPi _pi;
     private readonly PartCalls _calls;
     private readonly FrameStore _frames;
     private readonly StartupSignal _signal = new();
@@ -60,7 +65,12 @@ internal sealed class TrialRig : IDisposable
     /// <summary>A camera nobody has qualified yet, in Boot, with the runner not started.</summary>
     private TrialRig()
     {
-        Driver = new CameraDriver(Hardware, new CameraLog(NullLogger<CameraLog>.Instance), Clock);
+        // A quiet watch sets no timer on this clock, so none of its own is ever taken for the runner's. The Pi's one is
+        // made here, before any other.
+        var heat = new CameraHeat(HeatLimits.Highest, Clock);
+        _pi = new CoolPi(heat, Clock);
+        Driver = new CameraDriver(Hardware, QuietWatch.BuildOver(heat), new CameraLog(NullLogger<CameraLog>.Instance),
+            Clock);
         Trials = new CountedTrials(Driver);
         _frames = new FrameStore(FrameLimits.Default, Clock);
         _states = new CameraStates(Clock);
@@ -119,7 +129,8 @@ internal sealed class TrialRig : IDisposable
     {
         var rig = new TrialRig();
 
-        // The picture store makes a timer of its own, counted here so it is never taken for the runner's.
+        // The Pi and the picture store make a timer of their own each, counted here so none is taken for the runner's.
+        Assert.That(await rig.Clock.NextTimerMadeAsync(Patience), Is.True, "the Pi's timer");
         Assert.That(await rig.Clock.NextTimerMadeAsync(Patience), Is.True, "the store's timer");
         await rig.Driver.QualifyAsync(CancellationToken.None);
         await rig.Register.RefreshAsync(CancellationToken.None);
@@ -134,7 +145,7 @@ internal sealed class TrialRig : IDisposable
     public static async Task<TrialRig> BrokenAsync()
     {
         var rig = await WorkingAsync();
-        rig.Hardware.Fail(CameraCause.HeldElsewhere);
+        rig.Hardware.Fail(CameraCause.ExitFailed);
         await Assert.ThatAsync(() => rig.Driver.CaptureAsync(PictureRequest.Usual, CancellationToken.None),
             Throws.TypeOf<PartFailedException>());
         await rig.Register.RefreshAsync(CancellationToken.None);
@@ -282,6 +293,7 @@ internal sealed class TrialRig : IDisposable
     public void Dispose()
     {
         Runner?.Dispose();
+        _pi.Dispose();
         _frames.Dispose();
         _states.Dispose();
     }

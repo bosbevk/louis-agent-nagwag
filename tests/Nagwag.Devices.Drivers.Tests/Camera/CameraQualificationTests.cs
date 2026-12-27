@@ -11,8 +11,8 @@ namespace Nagwag.Devices.Drivers.Tests.Camera;
 
 /// <summary>
 /// The camera driver's qualification over the pretend hardware: one still proves the module, and only a qualification
-/// that finished in time lets a capture in. A failed one leaves the module down for the reason it failed, until a
-/// restart, and only a failed one notes anything.
+/// that finished in time lets a capture in. A failed one leaves the module down for the reason it failed, until a trial
+/// has come back, and only a failed one notes anything.
 /// </summary>
 public sealed class CameraQualificationTests
 {
@@ -72,16 +72,16 @@ public sealed class CameraQualificationTests
 
         await Assert.MultipleAsync(async () =>
         {
-            Assert.That(qualification, CameraBench.FailedAsTheModule(PartReason.HardwareFault));
-            Assert.That(capture, CameraBench.FailedAsTheModule(PartReason.HardwareFault));
-            Assert.That((await bench.HealthOfAsync(DevicePart.CameraModule))?.Reason,
-                Is.EqualTo(PartReason.HardwareFault));
+            Assert.That(qualification, CameraBench.FailedAsTheModule(PartReason.InUse));
+            Assert.That(capture, CameraBench.FailedAsTheModule(PartReason.InUse));
+            Assert.That((await bench.HealthOfAsync(DevicePart.CameraModule))?.Reason, Is.EqualTo(PartReason.InUse));
             Assert.That(bench.Hardware.StillsStarted, Is.EqualTo(1));
         });
     }
 
     /// <summary>
-    /// A failed qualification stays down past the hold-off a failed capture has: only a restart brings the module back.
+    /// Time alone never brings a failed qualification back: past the hold-off, and with no trial taken, the module is
+    /// still down.
     /// </summary>
     [Test]
     public async Task AFailedQualification_StaysDown_PastTheHoldOff()
@@ -190,7 +190,9 @@ public sealed class CameraQualificationTests
     {
         using var callOff = new CancellationTokenSource();
         var hardware = new LateCallOffHardware(callOff) { CallerLeaves = true };
-        var driver = new CameraDriver(hardware, new RecordingCameraJournal(), new FakeTimeProvider());
+        var clock = new FakeTimeProvider();
+        var watch = QuietWatch.BuildBesideACoolPi(clock);
+        var driver = new CameraDriver(hardware, watch, new RecordingCameraJournal(), clock);
 
         var qualification = await CameraBench.OutcomeOfAsync(driver.QualifyAsync(callOff.Token));
         var capture = await CameraBench.OutcomeOfAsync(

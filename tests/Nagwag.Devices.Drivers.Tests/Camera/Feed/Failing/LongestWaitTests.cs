@@ -150,19 +150,17 @@ public sealed class LongestWaitTests
     }
 
     /// <summary>
-    /// A picture and a look at the light join an opening that takes longer than their limit. A tick before it they
-    /// wait, and at it they leave as from a busy camera, with no failure, while the opening goes on and still opens.
+    /// A picture joins an opening that takes longer than its limit. A tick before that it waits, and at it it leaves as
+    /// from a busy camera, with no failure, while the opening goes on and still opens.
     /// </summary>
     [Test]
-    public async Task APictureThatJoinedALateOpening_LeavesAsBusy_AndTheOpeningGoesOn([Values] bool looksAtTheLight)
+    public async Task APictureThatJoinedALateOpening_LeavesAsBusy_AndTheOpeningGoesOn()
     {
         var bench = await FeedBench.RestingAsync();
         var opening = bench.Hardware.OpenAsync(CancellationToken.None);
         var feed = await bench.FeedAsync(2);
         feed.GoQuiet();
-        Task asked = looksAtTheLight
-            ? bench.Driver.ReadSceneLightAsync(CancellationToken.None)
-            : bench.Driver.CaptureAsync(PictureRequest.Usual, CancellationToken.None);
+        var asked = bench.Driver.CaptureAsync(PictureRequest.Usual, CancellationToken.None);
 
         bench.Clock.Advance(LongestWait - Tick);
         bool waited = await CameraBench.IsStillWaitingAsync(asked);
@@ -172,8 +170,7 @@ public sealed class LongestWaitTests
         feed.SendTakenAt(bench.Clock.GetTimestamp());
 
         Assert.That(waited, Is.True, "it left too soon");
-        if (asked is Task<SceneLight> look) Assert.That(await look, Is.EqualTo(SceneLight.Unknown));
-        else Assert.That(outcome, Is.TypeOf<CameraBusyException>());
+        Assert.That(outcome, Is.TypeOf<CameraBusyException>());
         await FeedBench.StillOfAsync(opening);
         await AssertOpenAndWellAsync(bench, openings: 2);
     }

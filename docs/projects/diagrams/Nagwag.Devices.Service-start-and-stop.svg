@@ -298,7 +298,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-name" x="1076" y="205" text-anchor="start">OrderlyStopOptions</text>
       <text class="pic-note" x="1076" y="221" text-anchor="start">record</text>
       <path class="cls-divide" d="M1038 241H1311" />
-      <text class="cls-member" x="1038" y="259" text-anchor="start">Deadline = 10 s, checked by WaitLimits</text>
+      <text class="cls-member" x="1038" y="259" text-anchor="start">Deadline = 12 s, checked by WaitLimits</text>
       <rect class="cls-cover" x="1024" y="482" width="301" height="110" rx="14" />
       <rect class="mrq-glass" x="1024" y="482" width="301" height="110" rx="14" />
       <rect class="cls-badge tone-green" x="1038" y="500" width="28" height="28" rx="9" />
@@ -316,7 +316,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-name" x="1481" y="49" text-anchor="start">QualificationOptions</text>
       <text class="pic-note" x="1481" y="65" text-anchor="start">record</text>
       <path class="cls-divide" d="M1443 85H1730" />
-      <text class="cls-member" x="1443" y="103" text-anchor="start">Deadline = 15 s, checked by WaitLimits</text>
+      <text class="cls-member" x="1443" y="103" text-anchor="start">Deadline = 17 s, checked by WaitLimits</text>
       <rect class="cls-cover" x="1429" y="326" width="315" height="110" rx="14" />
       <rect class="mrq-glass" x="1429" y="326" width="315" height="110" rx="14" />
       <rect class="cls-badge tone-green" x="1443" y="344" width="28" height="28" rx="9" />

@@ -38,6 +38,9 @@ internal sealed class HangingCamera : ICamera, IQualifies, IStops
     /// <inheritdoc />
     public PictureLimits Limits => PictureLimits.Provisional;
 
+    /// <summary>No: it has no module to keep open.</summary>
+    public bool MayKeepItsModuleOpen => false;
+
     /// <summary>Turns the head once the gate lets the aim through.</summary>
     public async Task AimAtAsync(AimAngles aim, CancellationToken cancellationToken)
     {

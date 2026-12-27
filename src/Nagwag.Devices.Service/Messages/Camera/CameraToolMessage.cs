@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Devices.Service.Messages.Camera.Holes;
+using Nagwag.Devices.Service.Messages.Camera.Holes.Pace;
 using Nagwag.Devices.Service.Messages.Camera.Holes.WithoutMotors;
 
 namespace Nagwag.Devices.Service.Messages.Camera;
@@ -40,6 +41,13 @@ public enum CameraToolMessage
         Ask once more in a few seconds; if it is still busy, stop asking and say so.
         """)]
     ModuleBusy,
+
+    [Description("""
+        The camera takes fewer pictures for now: it is too warm, or can't tell how warm it is. No picture was taken.
+        Seconds left before it takes the next one: {SecondsLeft}. If it takes none then either, stop asking and say so.
+        """)]
+    [Holes(typeof(TooSoonHoles))]
+    TooSoon,
 
     [Description("The camera's state changed after this call was let in, so the camera wasn't asked. Ask again.")]
     StateChanged,

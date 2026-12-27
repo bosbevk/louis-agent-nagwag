@@ -7,9 +7,11 @@ using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Contract.Tools;
+using Nagwag.Devices.Drivers.Board.Heat;
 using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Feed;
 using Nagwag.Devices.Drivers.Camera.Hardware.Feed;
+using Nagwag.Devices.Drivers.Camera.Heat;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.Camera;
 using Nagwag.Devices.Service.Frames;
@@ -19,6 +21,7 @@ using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Health.TimedOut;
 using Nagwag.Devices.Service.Settings;
 using Nagwag.Devices.Service.State;
+using Nagwag.Devices.Service.Tests.Camera.Cooling;
 using Nagwag.Devices.Service.Tests.Control;
 using Nagwag.Devices.Service.Tests.Gate.Failures;
 using Nagwag.Devices.Service.Tests.Tools.Fakes;
@@ -41,20 +44,32 @@ internal sealed class OpenCameraRig : IAsyncDisposable
     /// <summary>How long real time is given for something the test has already decided to happen.</summary>
     public static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
 
+    /// <summary>How far apart the readings of the Pi's chip are.</summary>
+    private static readonly TimeSpan PiRound = TimeSpan.FromSeconds(10);
+
     private static readonly AimReach Ranges = new(new AngleRange(-35, 35), new AngleRange(-35, 35));
     private static readonly FrameAddress Address = new("gate-camera");
     private static readonly CameraOptions Settings = new();
 
     private readonly ILoggerFactory _logging;
+    private readonly CameraHeat _heat;
+    private readonly ITimer _piRounds;
     private InMemoryMcp _mcp = null!;
+
+    // The Pi's chip is cool until a test says otherwise, or the camera would never open.
+    private double _piCelsius = 40;
 
     /// <summary>The parts, not yet started, whose lines are all kept in one place.</summary>
     private OpenCameraRig()
     {
         _logging = LoggerFactory.Create(logging => logging.AddProvider(Logs));
         Port = new HeldEndFeedPort(Clock);
-        Hardware = new FedCameraHardware(Port, Stills, FeedLimits.Provisional, Clock);
-        Driver = new CameraDriver(Hardware, new CameraLog(_logging.CreateLogger<CameraLog>()), Clock);
+        _heat = new CameraHeat(HeatLimits.Highest, Clock);
+        ReadThePi();
+        _piRounds = Clock.CreateTimer(_ => ReadThePi(), null, PiRound, PiRound);
+        Hardware = new FedCameraHardware(Port, Stills, _heat, FeedLimits.Provisional, Clock);
+        Driver = new CameraDriver(Hardware, QuietWatch.BuildOver(_heat),
+            new CameraLog(_logging.CreateLogger<CameraLog>()), Clock);
         Frames = new FrameStore(FrameLimits.Default, Clock);
         States = new CameraStates(Clock);
         HealthRegister.Source[] sources =
@@ -103,6 +118,13 @@ internal sealed class OpenCameraRig : IAsyncDisposable
 
     /// <summary>The same with no gate, every call let in, so what the camera itself refuses is heard.</summary>
     public static Task<OpenCameraRig> UngatedAsync() => StartAsync(gated: false);
+
+    /// <summary>The Pi's chip is this warm from now on, and is read as such at once.</summary>
+    public void WarmThePi(double celsius)
+    {
+        _piCelsius = celsius;
+        ReadThePi();
+    }
 
     /// <summary>Opens the camera to stay open, and gives its feed.</summary>
     public async Task<PretendCameraFeed> OpenAsync()
@@ -164,6 +186,7 @@ internal sealed class OpenCameraRig : IAsyncDisposable
         Port.LetEndsGo();
         await _mcp.DisposeAsync();
         await Hardware.CloseAsync().WaitAsync(Patience);
+        await _piRounds.DisposeAsync();
         Frames.Dispose();
         States.Dispose();
         _logging.Dispose();
@@ -184,6 +207,13 @@ internal sealed class OpenCameraRig : IAsyncDisposable
 
         await rig.ServeAsync(gated ? rig.Gate() : Admitting.Now(rig.States));
         return rig;
+    }
+
+    /// <summary>Tells the camera's heat how warm the Pi's chip is now, as one round of its watch.</summary>
+    private void ReadThePi()
+    {
+        _heat.JudgePi(new PiTemperature(_piCelsius, Clock.GetTimestamp()));
+        _heat.HearOfARoundsEnd();
     }
 
     /// <summary>The real gate in front of the tools, with the camera's own permissions.</summary>
