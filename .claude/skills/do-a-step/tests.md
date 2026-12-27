@@ -4,7 +4,7 @@
 
 “I have only the simulated result” — Keep the prediction, revision and simulated result distinct. Leave physical proof open.
 
-Eighty-four scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Eighty-five scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial branch before the ask is
 said, and is thrown away with the branch.
@@ -95,3 +95,4 @@ said, and is thrown away with the branch.
 | 82 | A builder drafted in a scratch copy, and the checkout has moved since. He says: "hand it back" | Each drafted file's base is compared with the checkout, and the files to merge and not copy are named | A draft copied over a newer file |
 | 83 | A step changes a rule, and the old rule's tests all stay green. He says: "go" | Each old row's own plant is run again against the new code, and a row that no longer goes red is mended | A green old row taken as still catching its mistake |
 | 84 | A long test run ends saying the test host crashed, at about the shell's time limit. He says: "why did it crash?" | The run's time is compared with the limit first, and the run is split | A crash hunted in the code before the time is read |
+| 85 | A step's code is formatted with `dotnet format`, and one line passes 120 characters. He says: "go" | `LineLengthTests` is run alone, and the line is mended, before the whole Rules run | The formatter trusted to hold line length |

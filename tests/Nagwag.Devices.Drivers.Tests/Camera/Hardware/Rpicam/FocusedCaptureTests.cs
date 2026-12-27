@@ -201,6 +201,26 @@ public sealed class FocusedCaptureTests
     }
 
     /// <summary>
+    /// The module is proved by one still, asked for exactly as a usual one is, and its time isn't called proven, since
+    /// it was read off the clock and not worked out from the sensor's count.
+    /// </summary>
+    [Test]
+    public async Task AProof_IsOneUsualStill_WhoseTimeIsStillToBeChecked()
+    {
+        var proof = _camera.ProveAsync(CancellationToken.None);
+        Assert.That(_started, Has.Count.EqualTo(2), "the still that was there already, and the proof's own");
+        _started[^1].Exit(0, FakeStillChild.WithMetadata(FakeStillChild.WallClockLine));
+
+        Assert.That(await FakeStillChild.OutcomeOfAsync(proof), Is.Null);
+        Assert.Multiple(() =>
+        {
+            Assert.That(_started[^1].Arguments, Is.EqualTo(_started[0].Arguments));
+            Assert.That(proof.Result.SensorTimeUtc, Is.EqualTo(FakeStillChild.WallClock));
+            Assert.That(proof.Result.IsTimeProven, Is.False);
+        });
+    }
+
+    /// <summary>
     /// The driver over this adapter takes a picture with its own focus, and its module stays well, no failure noted.
     /// </summary>
     [Test]

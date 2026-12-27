@@ -53,3 +53,4 @@ Specialist trial — The real board has a different firmware revision. Identify 
 | A bench page gives Louis lines to paste, one of them with `sudo` | Give that line alone, fill in every value, and say for a step that fails what must stay as it is | one block with a placeholder and a line after the password |
 | A run's README leaves out which radar our driver ran over | Ask, and write `none`, `LD2410C` or `LD2450` under *Unit*, with the five more rows for `LD2410C` | leave the row out because no radar ran, or change an answer to pass the test |
 | A run stopped early, and its `measurements.csv` doesn't end with `vitals ended` | Commit it as `logs/measurements-voided.csv` and name it in the README | add the end row by hand, or call the vitals complete |
+| A program was told to stop, and the next case is about to start | Look that no thread stays in D state and that the part reads as powered down, with a bounded wait | take the stop as proof that the part is off |

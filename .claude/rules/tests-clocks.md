@@ -15,6 +15,7 @@ the code is right.
   continuation on the thread that fires the timer, and under `FakeTimeProvider` that is the thread calling `Advance`.
   So a fake that blocks inside the loop blocks that `Advance`. Run it inside `Task.Run`; a second `Advance` from
   another thread still moves time and returns.
+- **A race test shows that its two sides really met**, by counting which came first.
 - **A test judges a jump of the clock by the clock's time**, since one `Advance` over many periods gives a
   `PeriodicTimer` loop only a few passes. A test that moves a fake clock waits for the code's whole round to end.
 - **A test that moves the clock of a whole device waits for its health checks too**, before each next move. A test can
@@ -23,6 +24,9 @@ the code is right.
   deadlines are still kept: wait until `Runs(…)`, given the device's own `CheckDeadline`, says no. It knows a deadline
   by its length alone. So a pause of the same length, or a call the test holds on purpose, looks the same to it, and
   the wait then never ends by itself.
+- **A fake that reads the clock and then starts a timer is made while the clock stands still**, under a lock the mover
+  shares, or all it sends is stamped one step early. A loop that moves a clock over a reader moves it only once all that
+  was sent has been read, never after a short real wait.
 - **To wait for a loop's next pause, count the deadlines set.** `DeadlineClock.CountSet` says how often a deadline of
   one length was set, those let go included, so a test moves the clock only once the next one is there.
 - **A watch judges the time that passed with its last known input before it takes the new one.** A test that

@@ -248,6 +248,7 @@ which checks who is asking, takes the switch out again.
 | `another process on the board holds the camera` | `hardware_fault` | Stop whatever else is using the camera. When the Eye found a camera program running, the line ends with its number and name |
 | `couldn't be ended` | `hardware_fault` | A still program is still running. Every still is refused at least until it's gone. If reading the still failed first, that failure is at the end of the same line |
 | `no whole picture` | `bad_readings` | What the program said, on the same line |
+| `whose own time is missing or can't be right` | `bad_readings` | Only a camera kept open gives it, which isn't fitted yet |
 | `passed the most a still may weigh` | `bad_readings` | `CameraStill:JpegCapBytes`, or a lower `Quality`. What the program said, if anything, is on the same line |
 | `ran past its time` | `no_response` | What the program said, if anything, on the same line. Then `CameraStill:ColdTimeout`, `WarmTimeout` or `FocusTimeout`, and the deadline above it |
 

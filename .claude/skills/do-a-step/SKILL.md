@@ -98,9 +98,10 @@ A step that changes behaviour starts with its test ([the framework's ADR 0014][f
    under test hides what that code drops, so assert the field itself. A pick's pasted code is checked for 120 characters
    at its real indent.
 3. **Write the code until it passes.** When a step has several parts, fill the first part, see the rest red on their own
-   assertions, then fill the second. Right after writing C#, run `LineLengthTests`, in `tests/Nagwag.Rules.Tests`, which
-   fails on a line over 120 characters. Right after the first green, before any planted mistake or doc, run the whole
-   test folder of the changed type. Then run the project's whole suite, not only the filter, and tidy with
+   assertions, then fill the second. Right after writing C#, and after `dotnet format`, which doesn't check line length,
+   run `LineLengthTests` alone, in `tests/Nagwag.Rules.Tests`, before the whole Rules run; it fails on a line over 120
+   characters. Right after the first green, before any planted mistake or doc, run the whole test folder of the changed
+   type. Then run the project's whole suite, not only the filter, and tidy with
    everything green. A new test that mixes a fake clock with real waits is run at least 20 times before the hand-back,
    and a flake's cause is proved by widening its gap. After adding cases to a shell suite, such as a hook's, say the
    rise its count should show and why, and check it did: the git guard's suite counts each case, then one more for each

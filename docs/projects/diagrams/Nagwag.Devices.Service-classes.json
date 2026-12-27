@@ -248,6 +248,15 @@
         ]
       },
       {
+        "id": "pictures",
+        "name": "CameraPictures",
+        "kind": "class",
+        "members": [
+          "+TakeAsync(ticket, token): Taking",
+          "  Taken(frame, aim) or Refused(why)"
+        ]
+      },
+      {
         "id": "sensors",
         "name": "SensorTools",
         "kind": "class",
@@ -915,6 +924,26 @@
       },
       {
         "from": "tools",
+        "to": "said",
+        "kind": "uses"
+      },
+      {
+        "from": "tools",
+        "to": "pictures",
+        "kind": "creates"
+      },
+      {
+        "from": "pictures",
+        "to": "camera",
+        "kind": "holds"
+      },
+      {
+        "from": "pictures",
+        "to": "motion",
+        "kind": "holds"
+      },
+      {
+        "from": "pictures",
         "to": "said",
         "kind": "uses"
       },
