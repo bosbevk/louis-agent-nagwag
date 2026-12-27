@@ -99,5 +99,11 @@ public enum DeviceServiceStartMessage
         The setting Composition:Presence is there but blank, so it names no presence driver and the device service did
         not start. Give Pretend or Real, or leave the setting out for Pretend.
         """)]
-    PresenceSettingBlank
+    PresenceSettingBlank,
+
+    [Description("""
+        The setting CameraStill:Mounting is there but blank, so it does not say how the camera sits and the device
+        service did not start. Give Upright or UpsideDown, or leave the setting out for Upright.
+        """)]
+    MountingSettingBlank
 }

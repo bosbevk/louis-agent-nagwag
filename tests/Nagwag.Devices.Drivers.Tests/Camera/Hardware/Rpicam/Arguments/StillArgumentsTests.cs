@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Time.Testing;
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
+using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam.Arguments;
 
 namespace Nagwag.Devices.Drivers.Tests.Camera.Hardware.Rpicam.Arguments;
 
@@ -11,8 +12,8 @@ namespace Nagwag.Devices.Drivers.Tests.Camera.Hardware.Rpicam.Arguments;
 public sealed class StillArgumentsTests
 {
     /// <summary>What every still begins with under the default settings.</summary>
-    private static readonly string[] SizeAndQuality =
-        ["--nopreview", "--width", "2304", "--height", "1296", "--quality", "93"];
+    private static readonly string[] SizeQualityAndTurn =
+        ["--nopreview", "--width", "2304", "--height", "1296", "--quality", "93", "--rotation", "0"];
 
     /// <summary>What every still ends with: itself on standard output, its metadata after it as text.</summary>
     private static readonly string[] Outputs = ["-o", "-", "--metadata", "-", "--metadata-format", "txt"];
@@ -30,7 +31,7 @@ public sealed class StillArgumentsTests
     [Test]
     public void AUsualPicture_AsksForExactlyThis_AndSoDoesOneWithTheLensHeld()
     {
-        string[] usual = [.. SizeAndQuality, "-t", "1000", "--lens-position", "default", .. Outputs];
+        string[] usual = [.. SizeQualityAndTurn, "-t", "1000", "--lens-position", "default", .. Outputs];
 
         Assert.Multiple(() =>
         {
@@ -43,7 +44,10 @@ public sealed class StillArgumentsTests
     [Test]
     public void NoSettle_TakesTheFirstFrame_AndNeverAsksForATimeoutOfZero()
     {
-        var arguments = ArgumentsFor(new StillSettings { Settle = TimeSpan.Zero });
+        // Upside down, so the turn isn't a 0 of its own.
+        var settings = new StillSettings { Settle = TimeSpan.Zero, Mounting = CameraMounting.UpsideDown };
+
+        var arguments = ArgumentsFor(settings);
 
         Assert.Multiple(() =>
         {
@@ -89,7 +93,7 @@ public sealed class StillArgumentsTests
         var settings = new StillSettings { Settle = TimeSpan.Zero, LensDioptres = 1 };
         string[] asked =
         [
-            .. SizeAndQuality, "-t", "3000", "--autofocus-mode", "auto", "--autofocus-range", rangeWord,
+            .. SizeQualityAndTurn, "-t", "3000", "--autofocus-mode", "auto", "--autofocus-range", rangeWord,
             "--autofocus-speed", speedWord, .. Outputs
         ];
 
@@ -138,9 +142,49 @@ public sealed class StillArgumentsTests
     public void APictureAtADistance_NamesItsOwn_OverTheSettings()
     {
         var settings = new StillSettings { LensDioptres = 1 };
-        string[] asked = [.. SizeAndQuality, "-t", "1000", "--lens-position", "2.5", .. Outputs];
+        string[] asked = [.. SizeQualityAndTurn, "-t", "1000", "--lens-position", "2.5", .. Outputs];
 
         Assert.That(ArgumentsFor(settings, new PictureFocus.AtDistance(2.5)), Is.EqualTo(asked));
+    }
+
+    /// <summary>
+    /// Every still, held, at a distance or searching, is told once how the camera sits, so the camera itself turns the
+    /// picture of one that sits upside down.
+    /// </summary>
+    [TestCase(CameraMounting.Upright, "0")]
+    [TestCase(CameraMounting.UpsideDown, "180")]
+    public void EveryStill_IsToldOnce_HowTheCameraSits(CameraMounting mounting, string rotation)
+    {
+        var settings = new StillSettings { Mounting = mounting };
+        PictureFocus[] focuses = [new PictureFocus.Held(), new PictureFocus.AtDistance(2.5), Search()];
+
+        Assert.Multiple(() =>
+        {
+            foreach (var focus in focuses)
+            {
+                var arguments = ArgumentsFor(settings, focus);
+                Assert.That(arguments.Count(argument => argument == "--rotation"), Is.EqualTo(1), $"{focus}");
+                Assert.That(ValueOf("--rotation", arguments), Is.EqualTo(rotation), $"{focus}");
+            }
+        });
+    }
+
+    /// <summary>A way of sitting that is none of them is refused before any child starts.</summary>
+    [Test]
+    public void AMountingThatIsNone_IsRefused_BeforeAnyChildStarts()
+    {
+        var settings = new StillSettings { Mounting = (CameraMounting)7 };
+        var started = new List<FakeStillChild>();
+        using var camera = new RpicamCameraHardware(settings, RpicamLimits.Provisional, new FakeTimeProvider(),
+            FakeStillChild.StartingInto(started), () => null);
+
+        var capture = camera.CaptureStillAsync(PictureRequest.Usual, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(capture.Exception?.InnerException, Is.TypeOf<ArgumentOutOfRangeException>());
+            Assert.That(started, Is.Empty);
+        });
     }
 
     /// <summary>
