@@ -959,7 +959,9 @@ A real camera is the one part a check alone doesn't bring back. `PartCalls` hold
 `IProvesAgain`, and tells it of a missed deadline through `KeepTimeout`, before it marks the parts down. The order
 matters. A check begun before the mark is too old to undo it, and one begun after it finds a driver that knows already.
 So once the late still has ended, the check answers `no_response`, and the module stays down until a still comes back. A
-caller who gave up is never told of as a timeout, since that says nothing about the camera.
+caller who gave up is not told of as a timeout when the driver stops before the deadline, since that says nothing about
+the camera. It is when the driver runs on past the deadline: the call missed it, so the module is marked down, and stays
+down until a still comes back.
 
 Boot's check is the first refresh, and `HealthRefresher` keeps the register fresh after it. It's a background service
 of every device that waits for the start signal, so no driver is asked before the service has checked where it
@@ -2618,9 +2620,12 @@ failure with its words cleaned, never once per refusal. `CallEndingsTests`, in `
 way a call can end around its deadline, on `HandFiredClock`, in `Clocks/`, whose timers fire only when a test fires them,
 so both orders of the deadline's two timers are played. It holds that a driver that gives up at its deadline has both
 lines in either order, whichever way its caller waits; that a caller who cancelled and whose driver gives up leaves none,
-and one whose driver runs past the deadline leaves both; that a driver that cancels itself in time, an answer just before
-the wait sees the deadline and a driver's own failure there leave none and come back as they are; and that a driver's own
-failure just after it is logged as a late end. `BoundedHealthCheckTests`, over `HangingDriver`, holds that one
+and one whose driver runs past the deadline leaves both; that a driver that cancels itself in time, an answer just
+before the wait sees the deadline and a driver's own failure there leave none and come back as they are; that a
+driver's own failure just after it is logged as a late end; and that a caller held `WhenTheCallEnds` who cancels once
+the log has said the call was late, before it has heard anything, is still told it timed out, in either order of the
+two timers, its thread held meanwhile by `HeldCallerContext`. `BoundedHealthCheckTests`, over `HangingDriver`, holds
+that one
 hung check ends the refresh at its deadline with every other driver answered and its parts as they stood and unseen, the
 device waiting meanwhile, since those parts are its two sensors, that two hung checks end it at one deadline, not two,
 that the abandoned check's late answer changes nothing, and that a driver still overdue isn't asked again until its

@@ -80,6 +80,33 @@ public class CallEndingsTests
     }
 
     /// <summary>
+    /// Whether a call was late is judged once, so a caller who cancels after the log has said it missed its deadline,
+    /// and before it has heard anything itself, is still told it timed out.
+    /// </summary>
+    [Test]
+    public async Task ACallerWhoCancels_OnceTheLogSaidTheCallWasLate_StillHearsThatItTimedOut(
+        [Values] bool givesUpFirst)
+    {
+        using var caller = new CancellationTokenSource();
+        var thread = new HeldCallerContext();
+        var running = thread.Call(() => RunAsync(GiveUpWithAsync, WhenTheCallEnds, caller.Token));
+
+        _clock.Fire(givesUpFirst ? TokensTimer : WatchsTimer);
+        await thread.SentBack.WaitAsync(Patience);
+        await UntilAsync(() => _log.Lines.Count > 0, "The log never said that the call was late.");
+        await caller.CancelAsync();
+        thread.RunQueued();
+        var told = await FailureOfAsync(running);
+        await UntilTheCallIsLetGoAsync();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(told, Is.TypeOf<DriverTimedOutException>());
+            Assert.That(_log.Lines, Is.EqualTo(new[] { MissedLine(), FinishedLine() }));
+        });
+    }
+
+    /// <summary>
     /// A caller who cancelled missed no deadline, though the driver gives up only as the deadline's own token has ended
     /// too, so it hears its cancellation and the log says nothing.
     /// </summary>
@@ -234,13 +261,19 @@ public class CallEndingsTests
     /// </summary>
     private async Task UntilTheCallIsLetGoAsync()
     {
-        var token = await _token.Task.WaitAsync(Patience);
+        var token = await _token.Task.WaitAsync(Patience).ConfigureAwait(false);
+        await UntilAsync(() => IsLetGo(token), "The call never let go of the driver's token.").ConfigureAwait(false);
+    }
+
+    /// <summary>Waits, in real time, until this has happened, and fails with these words when it never does.</summary>
+    private static async Task UntilAsync(Func<bool> happened, string never)
+    {
         using var patience = new CancellationTokenSource(Patience);
-        while (!IsLetGo(token))
+        while (!happened())
         {
             if (patience.IsCancellationRequested)
-                Assert.Fail("The call never let go of the driver's token.");
-            await Task.Delay(TimeSpan.FromMilliseconds(5), CancellationToken.None);
+                Assert.Fail(never);
+            await Task.Delay(TimeSpan.FromMilliseconds(5), CancellationToken.None).ConfigureAwait(false);
         }
     }
 
