@@ -535,7 +535,10 @@ wide and 2.3 high, held at both ends. If it sags, file it until the ribbon and t
 [reseated](bench/2026-12-24-camera-pir-radar/README.md). Here that means taking the camera out of its carrier again. So
 take one picture before the cover goes on, and one after the carrier is in the ball.
 
-None of this has been printed yet.
+**Printed once.** On 27 December 2026 the front half, the carrier and the cover, all without inserts, were printed in ASA by
+Fil-X. All three came out whole on the photos, and a broken camera was screwed into them.
+[The bench record](bench/2026-12-27-front-half-and-camera-fit/README.md) says what was seen and what is still open: the
+ribbon, the drain hole, the ledges, and a close look at the carrier and round the screws. Nothing was measured.
 
 The other outdoor materials are TPU for the gland, whose life in UV is unverified; sticky acrylic felt about 1 mm
 thick, in two layers, since no 2 mm felt is in local stock; closed-cell foam for the microphone seals; neutral-cure
