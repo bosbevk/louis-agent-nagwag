@@ -319,13 +319,13 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <path d="M11 12h1v4h1" />
   </g>
   <text class="notes" x="38" y="1202">
-    <tspan class="note-head">Every arrow is a row of the transition table that changes the state, named with its input. Six rows keep the state, so the picture draws no arrow for them:</tspan>
-    <tspan class="note-rest">rows 14 and 20 in Alert, DangerConfirmed and AlertRequested and an AlertCleared that leaves another cause; rows 21 and 22 in Watching and Recovery, WorkFailed and RetryWork while their ongoing work is</tspan>
+    <tspan class="note-head">Every arrow is a row of the transition table that changes the state, named with its input. Seven rows keep the state, so the picture draws no arrow for them:</tspan>
+    <tspan class="note-rest">rows 14 and 20 in Alert, DangerConfirmed and AlertRequested and an AlertCleared that leaves another cause; rows 21 and 22 in Watching and Recovery, WorkFailed and RetryWork while their ongoing work</tspan>
   </text>
   <text class="notes" x="38" y="1219">
-    <tspan class="note-rest">retried; row 24 in Boot and Fault, DangerConfirmed, AlertRequested and AlertCleared, which change the alert's causes and never the state; and row 25 in Fault, PresenceSensed, which writes down an event that waits. AlertStanding takes Watching back to Alert while a cause is still open, such as one that outlived Fault. RequiredLost reaches Fault from every</tspan>
+    <tspan class="note-rest">is retried; row 24 in Boot and Fault, DangerConfirmed, AlertRequested and AlertCleared, which change the alert's causes and never the state; row 25 in Fault, PresenceSensed, which writes down an event that waits; and row 26 in Detection, Verification, Tracking, Interaction and Alert, PresenceSensed for a new visit, which does the same. AlertStanding</tspan>
   </text>
   <text class="notes" x="38" y="1236">
-    <tspan class="note-rest">state but Boot and Fault; Boot reaches Fault only after its first check. A promoted event's outcomes, fed again as the kinds they were, take the same arrows, and an input with no row moves nothing.</tspan>
+    <tspan class="note-rest">takes Watching back to Alert while a cause is still open, such as one that outlived Fault. RequiredLost reaches Fault from every state but Boot and Fault; Boot reaches Fault only after its first check. A promoted event's outcomes, fed again as the kinds they were, take the same arrows, and an input with no row moves nothing.</tspan>
   </text>
 </svg>

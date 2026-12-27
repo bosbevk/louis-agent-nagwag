@@ -99,7 +99,7 @@ internal sealed class ControllerRig : IAsyncDisposable
             .. lights is null ? [] : new HealthRegister.Source[] { new(lights.Driver, [DevicePart.InfraredLights]) }
         ];
         Register = new HealthRegister(DeviceProfile.Camera, sources, NullLogger<HealthRegister>.Instance);
-        Ledger = new EventLedger(Area, new ClosedRequests(), NewestEvent, LedgerLogger);
+        Ledger = new EventLedger(Area, new ClosedRequests(), NewestEvent, States, LedgerLogger);
 
         // The controller's own work turns the head through the camera's work, as a caller's job does.
         var options = Options.Create(new ControllerOptions());
@@ -393,7 +393,8 @@ internal sealed class ControllerRig : IAsyncDisposable
     public async Task<DeviceEventId> WakeAsync()
     {
         var before = Ledger.Driving;
-        var sighting = new Sighting(Clock.GetUtcNow(), [DevicePart.Radar]);
+        // Its visit is the first, as the edges number the first real one.
+        var sighting = new Sighting(Clock.GetUtcNow(), [DevicePart.Radar], Visit: 1);
         Queue.Write(new ControlInput.Sensed(PresenceChange.Sensed, States.Ticket, sighting));
         // The state turns before the ledger lets a visit go or opens the next, so this waits until a new event is
         // there.

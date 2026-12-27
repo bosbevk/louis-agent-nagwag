@@ -56,8 +56,11 @@ public sealed class PresenceSampler(
 
             // A reading carries no time of its own, so it is taken here, once, for the changes and for the sighting.
             var takenAt = clock.GetUtcNow();
-            var sighting = Sighting.SightingOf(kept, takenAt);
-            foreach (var change in edges.Observe(ticket, takenAt, kept))
+
+            // The edges read it first, so the sighting carries the number of its own visit.
+            var changes = edges.Observe(ticket, takenAt, kept);
+            var sighting = Sighting.SightingOf(kept, takenAt, edges.Visit);
+            foreach (var change in changes)
             {
                 queue.Write(new ControlInput.Sensed(change, ticket, sighting));
                 NoteChange(change, ticket, kept);

@@ -32,7 +32,7 @@ public class AdmittedCallTests
     public void SetUp()
     {
         _lease = new CancellationTokenSource();
-        _ticket = new StateTicket(7, OperatingState.Detection, DateTimeOffset.UnixEpoch, _lease.Token);
+        _ticket = new StateTicket(7, OperatingState.Detection, DateTimeOffset.UnixEpoch, _lease.Token, Look: 1);
         _reached = false;
         _found = null;
         _foundAction = null;

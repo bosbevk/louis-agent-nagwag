@@ -44,26 +44,26 @@ internal sealed class LightsRig : IAsyncDisposable
     {
         [Boot] = [],
         [Watching] = [StateInput.PartsReady(afterFirstCheck: true)],
-        [Detection] = [StateInput.PartsReady(afterFirstCheck: true), StateInput.PresenceSensed()],
+        [Detection] = [StateInput.PartsReady(afterFirstCheck: true), StateInput.PresenceSensed(isNewVisit: true)],
         [Verification] =
         [
-            StateInput.PartsReady(afterFirstCheck: true), StateInput.PresenceSensed(),
+            StateInput.PartsReady(afterFirstCheck: true), StateInput.PresenceSensed(isNewVisit: true),
             StateInput.Accepted(forDrivingEvent: true)
         ],
         [Tracking] =
         [
-            StateInput.PartsReady(afterFirstCheck: true), StateInput.PresenceSensed(),
+            StateInput.PartsReady(afterFirstCheck: true), StateInput.PresenceSensed(isNewVisit: true),
             StateInput.Accepted(forDrivingEvent: true), StateInput.Confirmed(forDrivingEvent: true)
         ],
         [Interaction] =
         [
-            StateInput.PartsReady(afterFirstCheck: true), StateInput.PresenceSensed(),
+            StateInput.PartsReady(afterFirstCheck: true), StateInput.PresenceSensed(isNewVisit: true),
             StateInput.Accepted(forDrivingEvent: true), StateInput.Confirmed(forDrivingEvent: true),
             StateInput.TargetInZone()
         ],
         [Recovery] =
         [
-            StateInput.PartsReady(afterFirstCheck: true), StateInput.PresenceSensed(),
+            StateInput.PartsReady(afterFirstCheck: true), StateInput.PresenceSensed(isNewVisit: true),
             StateInput.PresenceGone(drivingEventAccepted: false)
         ],
         [Alert] = [StateInput.PartsReady(afterFirstCheck: true), StateInput.AlertRequested(isNewRequest: true)],

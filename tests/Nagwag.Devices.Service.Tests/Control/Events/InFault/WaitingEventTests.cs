@@ -123,7 +123,7 @@ public sealed class WaitingEventTests
         Fail();
         var later = ControllerRig.NineAtNight.AddMinutes(1);
 
-        var noticed = Notice(new Sighting(later, [DevicePart.HeatSensor]));
+        var noticed = Notice(new Sighting(later, [DevicePart.HeatSensor], Visit: 2));
         var inFault = Newest();
         _drive.Feed(StateInput.FaultCleared());
         var inBoot = Newest();
@@ -158,8 +158,8 @@ public sealed class WaitingEventTests
     private DeviceEventId Notice(Sighting? sighting = null)
     {
         var before = OpenedEvents.LinesIn(_drive.Logger).Count;
-        _drive.Feed(StateInput.PresenceSensed(),
-            sighting ?? new Sighting(ControllerRig.NineAtNight, [DevicePart.Radar]));
+        _drive.Feed(StateInput.PresenceSensed(isNewVisit: true),
+            sighting ?? new Sighting(ControllerRig.NineAtNight, [DevicePart.Radar], Visit: before + 1));
 
         var lines = OpenedEvents.LinesIn(_drive.Logger);
         Assert.That(lines, Has.Count.EqualTo(before + 1), "The movement opened one event.");

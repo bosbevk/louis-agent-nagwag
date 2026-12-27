@@ -182,7 +182,8 @@ internal static class FittedCamera
         var area = services.GetRequiredService<IOptions<DeviceOptions>>().Value.Area;
         var closed = services.GetRequiredService<ClosedRequests>();
         var newestEvent = services.GetRequiredService<NewestEvent>();
+        var states = services.GetRequiredService<CameraStates>();
         var logger = services.GetRequiredService<ILogger<EventLedger>>();
-        return new EventLedger(area, closed, newestEvent, logger);
+        return new EventLedger(area, closed, newestEvent, states, logger);
     }
 }

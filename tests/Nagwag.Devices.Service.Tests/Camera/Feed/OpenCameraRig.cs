@@ -133,7 +133,7 @@ internal sealed class OpenCameraRig : IAsyncDisposable
     /// <summary>The Eye notices somebody, and the camera goes from Watching to Detection.</summary>
     public void Notice()
     {
-        States.TryChange(StateInput.PresenceSensed(), out _);
+        States.TryChange(StateInput.PresenceSensed(isNewVisit: true), out _);
         Assert.That(States.Current, Is.EqualTo(OperatingState.Detection), "the rig didn't reach Detection");
     }
 

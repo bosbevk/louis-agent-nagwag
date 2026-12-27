@@ -47,6 +47,9 @@ counts, each item of the list needs a round in which it is the first that differ
 A plant that lets another program's own error escape needs a test that asserts what was thrown. A helper that catches
 only our own exception lets that error through, and it breaks the test off before any assertion.
 
+A plant must also leave the first value of a compared list right, or every case goes red at index 0 and proves nothing
+about its own row.
+
 A new file shows nothing in `git diff`, so keep a copy of it before the first plant. After every round, not only at the
 end, put the clean file back in a call of its own, with full paths, and compare the source with its kept copy byte for
 byte, or by its hash, before the next plant goes in (a failed undo was caught that way in N7.7.2 step 2a). Then compare

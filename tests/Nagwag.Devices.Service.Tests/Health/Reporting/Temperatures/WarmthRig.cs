@@ -104,7 +104,8 @@ internal sealed class WarmthRig : IAsyncDisposable
     {
         OperatingState.Boot => [],
         OperatingState.Watching => [StateInput.PartsReady(afterFirstCheck: true)],
-        OperatingState.Detection => [.. WayTo(OperatingState.Watching), StateInput.PresenceSensed()],
+        OperatingState.Detection =>
+            [.. WayTo(OperatingState.Watching), StateInput.PresenceSensed(isNewVisit: true)],
         OperatingState.Verification => [.. WayTo(OperatingState.Detection), StateInput.Accepted(forDrivingEvent: true)],
         OperatingState.Tracking =>
             [.. WayTo(OperatingState.Verification), StateInput.Confirmed(forDrivingEvent: true)],

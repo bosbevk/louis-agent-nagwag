@@ -17,7 +17,7 @@ public sealed class NewVisitTests
     /// <summary>When the state in each test began.</summary>
     private static readonly DateTimeOffset Start = new(2026, 12, 7, 21, 0, 0, TimeSpan.Zero);
 
-    private static readonly StateTicket State = new(2, OperatingState.Fault, Start, CancellationToken.None);
+    private static readonly StateTicket State = new(2, OperatingState.Fault, Start, CancellationToken.None, Look: 1);
 
     /// <summary>The radar, as the register holds it down.</summary>
     private static readonly PartHealth RadarDown =

@@ -139,7 +139,7 @@ public class CaptureFrameTests
     public async Task APicture_IsStamped_WithTheTicketItWasLetInUnder()
     {
         _states.TryChange(StateInput.PartsReady(afterFirstCheck: true), out _);
-        _states.TryChange(StateInput.PresenceSensed(), out _);
+        _states.TryChange(StateInput.PresenceSensed(isNewVisit: true), out _);
         var inDetection = _states.Ticket;
         await using var mcp = await ServedAsync(new PretendCamera());
 
