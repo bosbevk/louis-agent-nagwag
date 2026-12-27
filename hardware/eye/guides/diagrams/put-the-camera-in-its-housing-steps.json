@@ -1,0 +1,29 @@
+{
+  "kind": "flow",
+  "type": "activity",
+  "title": "The camera in its housing: the steps",
+  "caption": "Clean the pieces and try the empty half on the stand, put the camera and ribbon in the carrier, take a test picture, close the cover, screw the carrier into the front half, stand it, take a second picture and mind the heat.",
+  "flow": {
+    "direction": "down",
+    "nodes": [
+      { "id": "start", "label": "Camera tries done,\nscrew rows B and D\ncame out good", "icon": "checks", "tone": "blue", "shape": "terminal" },
+      { "id": "clean", "label": "Clean the pieces, try\nthe empty half\non the stand", "icon": "settings", "tone": "green" },
+      { "id": "in", "label": "Ribbon into camera,\ncamera into carrier", "icon": "box", "tone": "green" },
+      { "id": "one", "label": "Test picture:\nis the camera found?", "icon": "terminal", "tone": "green", "shape": "decision" },
+      { "id": "cover", "label": "Cover on, then into\nthe front half", "icon": "box", "tone": "green" },
+      { "id": "reseat", "label": "Unplug, seat the\nribbon again", "icon": "search", "tone": "green" },
+      { "id": "stand", "label": "On the stand,\nsecond picture", "icon": "home", "tone": "green" },
+      { "id": "watch", "label": "Mind the heat", "icon": "clock", "tone": "amber", "shape": "terminal" }
+    ],
+    "edges": [
+      { "from": "start", "to": "clean" },
+      { "from": "clean", "to": "in" },
+      { "from": "in", "to": "one" },
+      { "from": "one", "to": "cover", "word": "yes" },
+      { "from": "one", "to": "reseat", "word": "no" },
+      { "from": "reseat", "to": "one" },
+      { "from": "cover", "to": "stand" },
+      { "from": "stand", "to": "watch" }
+    ]
+  }
+}

@@ -136,6 +136,16 @@
             "text": "The thermometer in the Pi's chip with no Pi: 50 degrees until a test shows it another, or makes it refuse, fail or hang."
           },
           {
+            "id": "power",
+            "icon": "box",
+            "title": "PretendCameraPower",
+            "text": "The switch of the camera's power with no camera: off until a test shows it on or not known, or makes its reads fail or hang."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
             "id": "pictures",
             "icon": "folder",
             "title": "Ten night pictures",
@@ -145,7 +155,7 @@
             "id": "contract",
             "icon": "book",
             "title": "The contract",
-            "text": "ICamera, IPresenceSensor, IThermalSensor, ISpeaker and IEventFlow, and the drivers' ILightsHardware, IRadarSerialPort, ISensorLine, ICameraHardware, ICameraFeedPort, IPulseOutput, IVoltageInput, ITemperatureProbe, IHeartbeatLine, ISupplySense, IDeviceTree and IPiThermometer."
+            "text": "ICamera, IPresenceSensor, IThermalSensor, ISpeaker and IEventFlow, and the drivers' ILightsHardware, IRadarSerialPort, ISensorLine, ICameraHardware, ICameraFeedPort, IPulseOutput, IVoltageInput, ITemperatureProbe, IHeartbeatLine, ISupplySense, IDeviceTree, IPiThermometer and ICameraPower."
           }
         ]
       }

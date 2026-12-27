@@ -1,0 +1,89 @@
+## source pipe.scad sha256 740c7021c3fc09b2c8abeb54152f476e70eb8066d87c538707c0b292f964f163, the ball's sources 19b704cd0a7beb99d572cb45d93b28e4808edd15b572c6543fe91c340f16dae6, the version with brass inserts; checker 0d6f10034054; run 2026-12-27 05:55:52Z; jobs files:alone use:b7/cam_carrier.stl=history/draft-0.15/b7/cam_carrier.stl use:no-insert/ball_camera_carrier-no-insert.stl=history/draft-0.15/no-insert/ball_camera_carrier-no-insert.stl
+## A TEST OF THE CHECKER, NOT OF THE PARTS: this run reads history/draft-0.15/b7/cam_carrier.stl in the place of b7/cam_carrier.stl
+## A TEST OF THE CHECKER, NOT OF THE PARTS: this run reads history/draft-0.15/no-insert/ball_camera_carrier-no-insert.stl in the place of no-insert/ball_camera_carrier-no-insert.stl
+## every one of 71 exports and the screws' list is there and stamped from these sources
+== Each print file: one closed body, and the same shape as its piece drawn alone ==
+  cut/shell_front.stl a5f7f6419073: 1 body, closed, 124.00 x 64.99 x 202.00, 114573.9 mm3; drawn alone 124.00 x 64.99 x 202.00, 114573.9 mm3, farthest corner 0.0000
+  cut/shell_back.stl dad40e531517: 1 body, closed, 123.83 x 64.99 x 202.00, 115942.0 mm3; drawn alone 123.83 x 64.99 x 202.00, 115942.0 mm3, farthest corner 0.0000
+  cut/cap.stl 94de96158e37: 1 body, closed, 124.00 x 124.00 x 32.00, 81790.0 mm3; drawn alone 124.00 x 124.00 x 32.00, 81790.0 mm3, farthest corner 0.0000
+  cut/cap_plug.stl 56bd386278ed: 1 body, closed, 6.07 x 6.10 x 5.00, 145.1 mm3; drawn alone 6.07 x 6.10 x 5.00, 145.1 mm3, farthest corner 0.0000
+  cut/seam_plug.stl 3208bdfff474: 1 body, closed, 5.88 x 11.00 x 6.10, 185.8 mm3; drawn alone 5.88 x 11.00 x 6.10, 185.8 mm3, farthest corner 0.0000
+  cut/pan_plate.stl 04c32f4d61e7: 1 body, closed, 116.40 x 85.37 x 28.10, 39197.4 mm3; drawn alone 116.40 x 85.37 x 28.10, 39197.4 mm3, farthest corner 0.0000
+  cut/radar_holder.stl 24894b099f86: 1 body, closed, 92.00 x 13.43 x 52.21, 9063.0 mm3; drawn alone 92.00 x 13.43 x 52.21, 9063.0 mm3, farthest corner 0.0000
+  cut/pir_holder.stl 53ff916a97d6: 1 body, closed, 47.80 x 4.60 x 29.60, 1002.4 mm3; drawn alone 47.80 x 4.60 x 29.60, 1002.4 mm3, farthest corner 0.0000
+  cut/speaker_holder.stl e2f845e9267e: 1 body, closed, 64.40 x 25.60 x 105.20, 17389.4 mm3; drawn alone 64.40 x 25.60 x 105.20, 17389.4 mm3, farthest corner 0.0000
+  cut/light_tray.stl 2705fde3769d: 1 body, closed, 95.40 x 5.00 x 94.00, 8643.8 mm3; drawn alone 95.40 x 5.00 x 94.00, 8643.8 mm3, farthest corner 0.0000
+  cut/power_tray.stl 0b47ac88af64: 1 body, closed, 95.40 x 5.00 x 84.00, 7916.2 mm3; drawn alone 95.40 x 5.00 x 84.00, 7916.2 mm3, farthest corner 0.0000
+  cut/pi_bracket.stl 040624a5e52f: 1 body, closed, 87.40 x 9.00 x 55.36, 5153.7 mm3; drawn alone 87.40 x 9.00 x 55.36, 5153.7 mm3, farthest corner 0.0000
+  cut/mute_holder.stl aed6a91dd993: 1 body, closed, 22.00 x 3.60 x 22.00, 1408.8 mm3; drawn alone 22.00 x 3.60 x 22.00, 1408.8 mm3, farthest corner 0.0000
+  cut/gland.stl fc7c97841c95: 1 body, closed, 17.21 x 14.65 x 16.94, 1117.6 mm3; drawn alone 17.21 x 14.65 x 16.94, 1117.6 mm3, farthest corner 0.0000
+  cut/hood.stl be82b4e8c735: 1 body, closed, 124.00 x 124.00 x 144.10, 277884.0 mm3; drawn alone 124.00 x 124.00 x 144.10, 277884.0 mm3, farthest corner 0.0000
+  cut/pin_r.stl 7c20db6a0299: 1 body, closed, 13.00 x 30.00 x 30.76, 3653.4 mm3; drawn alone 13.00 x 30.00 x 30.76, 3653.4 mm3, farthest corner 0.0000
+  cut/pin_l.stl aefcd2178d29: 1 body, closed, 13.50 x 30.00 x 30.76, 6486.4 mm3; drawn alone 13.50 x 30.00 x 30.76, 6486.4 mm3, farthest corner 0.0000
+  cut/cap_r.stl 05dee7e104ed: 1 body, closed, 6.00 x 39.00 x 62.50, 4674.7 mm3; drawn alone 6.00 x 39.00 x 62.50, 4674.7 mm3, farthest corner 0.0000
+  cut/cap_l.stl c7d6a0e6140d: 1 body, closed, 6.00 x 39.00 x 62.50, 4674.7 mm3; drawn alone 6.00 x 39.00 x 62.50, 4674.7 mm3, farthest corner 0.0000
+  cut/hub_gear.stl db7d2337d5e5: 1 body, closed, 47.49 x 47.49 x 21.00, 9833.4 mm3; drawn alone 47.49 x 47.49 x 21.00, 9833.4 mm3, farthest corner 0.0000
+  cut/pinion.stl a85f13c72d97: 1 body, closed, 24.96 x 24.96 x 8.60, 2525.9 mm3; drawn alone 24.96 x 24.96 x 8.60, 2525.9 mm3, farthest corner 0.0000
+  cut/collar_front.stl 3d278402582a: 1 body, closed, 147.00 x 66.60 x 16.00, 17610.5 mm3; drawn alone 147.00 x 66.60 x 16.00, 17610.5 mm3, farthest corner 0.0000
+  cut/collar_back.stl 3617f25f245a: 1 body, closed, 147.00 x 91.60 x 144.00, 128671.9 mm3; drawn alone 147.00 x 91.60 x 144.00, 128671.9 mm3, farthest corner 0.0000
+  cut/joint_carrier.stl 34561ad01bc0: 1 body, closed, 38.40 x 25.90 x 4.50, 1340.8 mm3; drawn alone 38.40 x 25.90 x 4.50, 1340.8 mm3, farthest corner 0.0000
+  cut/lens_sleeve.stl 37e8a076ddea: 1 body, closed, 23.60 x 23.60 x 15.80, 739.1 mm3; drawn alone 23.60 x 23.60 x 15.80, 739.1 mm3, farthest corner 0.0000
+  cut/plug_strip.stl a2c92a3000e7: 1 body, closed, 6.60 x 28.40 x 11.00, 395.0 mm3; drawn alone 6.60 x 28.40 x 11.00, 395.0 mm3, farthest corner 0.0000
+  cut/bench_board_light.stl c416882a9ef7: 1 body, closed, 104.00 x 72.00 x 21.00, 16163.7 mm3; drawn alone 104.00 x 72.00 x 21.00, 16163.7 mm3, farthest corner 0.0000
+  cut/bench_board_power.stl 6d4f702a983e: 1 body, closed, 104.00 x 90.00 x 21.00, 17675.7 mm3; drawn alone 104.00 x 90.00 x 21.00, 17675.7 mm3, farthest corner 0.0000
+  cut/bench_pi.stl c92ac28a2d90: 1 body, closed, 96.00 x 64.00 x 21.00, 14819.7 mm3; drawn alone 96.00 x 64.00 x 21.00, 14819.7 mm3, farthest corner 0.0000
+  cut/bench_radar.stl ff3321865d0d: 1 body, closed, 100.00 x 64.00 x 83.90, 58616.5 mm3; drawn alone 100.00 x 64.00 x 83.90, 58616.5 mm3, farthest corner 0.0000
+  cut/bench_pir.stl 6bb6dd8c33f1: 1 body, closed, 70.00 x 54.00 x 63.90, 30486.7 mm3; drawn alone 70.00 x 54.00 x 63.90, 30486.7 mm3, farthest corner 0.0000
+  cut/bench_yoke.stl 6fd1b20e5741: 1 body, closed, 136.00 x 70.00 x 89.00, 104566.6 mm3; drawn alone 136.00 x 70.00 x 89.00, 104566.6 mm3, farthest corner 0.0000
+  cut/bench_turn.stl 1939b2646ff4: 1 body, closed, 167.20 x 167.20 x 183.00, 220477.3 mm3; drawn alone 167.20 x 167.20 x 183.00, 220477.3 mm3, farthest corner 0.0000
+  no-insert/shell_front-no-insert.stl 5f3774dd7747: 1 body, closed, 124.00 x 64.99 x 202.00, 114797.8 mm3; drawn alone 124.00 x 64.99 x 202.00, 114797.8 mm3, farthest corner 0.0000
+  no-insert/shell_back-no-insert.stl 9e3c54311b26: 1 body, closed, 123.83 x 64.99 x 202.00, 116191.6 mm3; drawn alone 123.83 x 64.99 x 202.00, 116191.6 mm3, farthest corner 0.0000
+  no-insert/light_tray-no-insert.stl bac0943f39b3: 1 body, closed, 95.40 x 5.00 x 94.00, 8694.3 mm3; drawn alone 95.40 x 5.00 x 94.00, 8694.3 mm3, farthest corner 0.0000
+  no-insert/power_tray-no-insert.stl a83478722366: 1 body, closed, 95.40 x 5.00 x 84.00, 7966.6 mm3; drawn alone 95.40 x 5.00 x 84.00, 7966.6 mm3, farthest corner 0.0000
+  no-insert/pi_bracket-no-insert.stl 74add9005ab5: 1 body, closed, 87.40 x 9.00 x 55.36, 5229.6 mm3; drawn alone 87.40 x 9.00 x 55.36, 5229.6 mm3, farthest corner 0.0000
+  no-insert/hood-no-insert.stl 32cb32dcae7b: 1 body, closed, 124.00 x 124.00 x 144.10, 277952.1 mm3; drawn alone 124.00 x 124.00 x 144.10, 277952.1 mm3, farthest corner 0.0000
+  no-insert/collar_back-no-insert.stl fa6cdf304787: 1 body, closed, 147.00 x 91.60 x 144.00, 128475.2 mm3; drawn alone 147.00 x 91.60 x 144.00, 128475.2 mm3, farthest corner 0.0000
+  b7/0.stl 6eac33cc92ca: 1 body, closed, 109.30 x 111.94 x 37.00, 50231.0 mm3; drawn alone 109.30 x 111.94 x 37.00, 50231.0 mm3, farthest corner 0.0000
+  b7/1.stl 4df64a7a899f: 1 body, closed, 109.31 x 111.94 x 26.80, 34732.3 mm3; drawn alone 109.31 x 111.94 x 26.80, 34732.3 mm3, farthest corner 0.0000
+  b7/6.stl 98b6e30844e2: 1 body, closed, 19.90 x 48.60 x 16.40, 4784.0 mm3; drawn alone 19.90 x 48.60 x 16.40, 4784.0 mm3, farthest corner 0.0000
+  b7/8.stl b8d66309dfb0: 1 body, closed, 7.60 x 18.00 x 8.40, 477.1 mm3; drawn alone 7.60 x 18.00 x 8.40, 477.1 mm3, farthest corner 0.0000
+  b7/13.stl 9658209f4c87: 1 body, closed, 31.00 x 84.00 x 6.00, 2478.9 mm3; drawn alone 31.00 x 84.00 x 6.00, 2478.9 mm3, farthest corner 0.0000
+  b7/16.stl c4a8ba0ef388: 1 body, closed, 10.00 x 17.40 x 11.00, 864.8 mm3; drawn alone 10.00 x 17.40 x 11.00, 864.8 mm3, farthest corner 0.0001
+  b7/17.stl 14882b65e6e5: 1 body, closed, 16.00 x 16.00 x 4.40, 465.2 mm3; drawn alone 16.00 x 16.00 x 4.40, 465.2 mm3, farthest corner 0.0001
+  b7/cam_carrier.stl 5f63021e32c0: 1 body, closed, 38.50 x 40.75 x 6.00, 2052.5 mm3; drawn alone 32.00 x 40.75 x 4.70, 1789.6 mm3, farthest corner 7.9076
+      FAULT  NOT ITS PIECE: the piece drawn alone is 32.00 x 40.75 x 4.70, 1789.6 mm3; the file has 262.9 mm3 more, and a corner of one is 7.91 from the other
+  b7/cam_cover.stl 2ceb3a9ba5c2: 1 body, closed, 29.40 x 24.00 x 4.40, 1301.6 mm3; drawn alone 29.40 x 24.00 x 4.40, 1301.6 mm3, farthest corner 0.0000
+  b7/air_holder.stl 4b0209258644: 1 body, closed, 23.00 x 12.90 x 3.40, 429.8 mm3; drawn alone 23.00 x 12.90 x 3.40, 429.8 mm3, farthest corner 0.0000
+  no-insert/ball_front-no-insert.stl c7f430d69456: 1 body, closed, 109.30 x 111.94 x 37.00, 50378.6 mm3; drawn alone 109.30 x 111.94 x 37.00, 50378.6 mm3, farthest corner 0.0000
+  no-insert/ball_back-no-insert.stl 1c42ded73985: 1 body, closed, 109.31 x 111.94 x 26.80, 34776.7 mm3; drawn alone 109.31 x 111.94 x 26.80, 34776.7 mm3, farthest corner 0.0000
+  no-insert/ball_motor_cradle-no-insert.stl 0680192bfb60: 1 body, closed, 19.90 x 48.60 x 16.40, 4822.2 mm3; drawn alone 19.90 x 48.60 x 16.40, 4822.2 mm3, farthest corner 0.0000
+  no-insert/ball_camera_carrier-no-insert.stl 861a37e47035: 1 body, closed, 38.50 x 40.75 x 6.00, 2079.2 mm3; drawn alone 32.00 x 40.75 x 4.70, 1810.6 mm3, farthest corner 7.9076
+      FAULT  NOT ITS PIECE: the piece drawn alone is 32.00 x 40.75 x 4.70, 1810.6 mm3; the file has 268.5 mm3 more, and a corner of one is 7.91 from the other
+  motor-bench-holder/cut/motor_bench_holder.stl 02786f76ff72: 1 body, closed, 104.00 x 95.02 x 74.32, 87871.6 mm3; drawn alone 104.00 x 95.02 x 74.32, 87871.6 mm3, farthest corner 0.0000; the motor into 0.00; its ear screws 0.04
+  motor-bench-holder/cut/motor_bench_pointer.stl 7e813e7f53fb: 1 body, closed, 14.40 x 51.00 x 8.20, 1385.6 mm3; drawn alone 14.40 x 51.00 x 8.20, 1385.6 mm3, farthest corner 0.0000; the horn as guessed into 0.00
+  motor-bench-holder/cut/motor_bench_sample.stl 322cbc0a7f9d: 1 body, closed, 39.00 x 22.00 x 5.00, 2760.8 mm3; drawn alone 39.00 x 22.00 x 5.00, 2760.8 mm3, farthest corner 0.0000; the motor into 0.00; its ear screws 0.04
+  motor-probe-clip/cut/motor_probe_clip.stl ed2a56d5969e: 1 body, closed, 45.25 x 19.40 x 13.20, 3770.6 mm3; drawn alone 45.25 x 19.40 x 13.20, 3770.6 mm3, farthest corner 0.0000; the motor 0.20; the probe into 0.00
+  screw-test-piece/cut/screw_test_piece.stl 5c42dbc89a60: 1 body, closed, 35.50 x 39.25 x 10.00, 4676.3 mm3; drawn alone 35.50 x 39.25 x 10.00, 4676.3 mm3, farthest corner 0.0000; the strip on row B into 0.01; the strip on row D into 0.00
+  screw-test-piece/cut/screw_test_strip.stl 7258a9f218d5: 1 body, closed, 38.00 x 8.00 x 3.00, 575.2 mm3; drawn alone 38.00 x 8.00 x 3.00, 575.2 mm3, farthest corner 0.0000
+  60 print files read
+== Each printed piece's own file, set in its place among its neighbours ==
+  ball12 ~ ballcam_carrier: INTO 2.59
+      FAULT  ball12 runs 2.59 into ballcam_carrier
+  plug_strip ~ ballcam_carrier: INTO 0.74
+      FAULT  plug_strip runs 0.74 into ballcam_carrier
+  ballcam_carrier ~ camera_board: INTO 0.00
+  ball0 ~ ballair_holder: INTO 0.00
+  ball0 ~ ballcam_carrier: INTO 0.00
+  ballcam_carrier ~ ballcam_cover: 0.10
+  ballcam_cover ~ camera_board: 0.10
+  ballcam_carrier ~ camera_plug: 0.31
+  ballcam_cover ~ camera_plug: 0.75
+  ballcam_carrier ~ camera_block: 1.20
+  ball0 ~ ballcam_cover: 1.67
+  ball13 ~ ballcam_carrier: 5.11
+  177 pairs with a printed piece whose boxes come within 1 mm; the lines above are every overlap over 0.02 and every pair of the three small holders
+== 4 FAULTS, counted by files ==
+  b7/cam_carrier.stl: NOT ITS PIECE: the piece drawn alone is 32.00 x 40.75 x 4.70, 1789.6 mm3; the file has 262.9 mm3 more, and a corner of one is 7.91 from the other
+  ball12: runs 2.59 into ballcam_carrier
+  no-insert/ball_camera_carrier-no-insert.stl: NOT ITS PIECE: the piece drawn alone is 32.00 x 40.75 x 4.70, 1810.6 mm3; the file has 268.5 mm3 more, and a corner of one is 7.91 from the other
+  plug_strip: runs 0.74 into ballcam_carrier

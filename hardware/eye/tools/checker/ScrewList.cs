@@ -29,6 +29,7 @@ static class ScrewList
         "pin flange" => ("hood", at.X > 0 ? "pin_r" : "pin_l"), "hub gear" => ("hood", "hub_gear"), "radar holder" => ("shell_front", "radar_holder"),
         "PIR holder" => ("shell_front", "pir_holder"), "PIR board" => ("pir_holder", "pir_m"), "speaker holder" => ("shell_front", "speaker_holder"),
         "light tray" => ("shell_back", "light_tray"), "power tray" => ("shell_back", "power_tray"), "Pi bracket" => ("shell_back", "pi_bracket"),
+        "low cover" => ("shell_back", "vent_low_mesh"), "upper cover" => ("shell_back", "vent_up_mesh"),
         _ => throw new InvalidDataException($"pipe.scad lists a screw this checker doesn't know: {name}")
     };
     static IEnumerable<Screw> Pipe(ExportSet set)
