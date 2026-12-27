@@ -470,14 +470,16 @@ wall that only a test sends on the pretend event flow: `OnlyATestSendsTests` fin
 the service or in the pretend devices, and no other project of `src` that could make one, and its scan catches a send
 from a lambda and one from an async method in `CaughtCases/`. `Control/Events/Opened/` holds
 what the ledger tells of the newest event it opened: `NewestEventTests`, when it drives the camera, and
-`EventOpenedLineTests`, the one log line for each opened event. `Control/Events/InFault/` holds what a camera in Fault
-writes down. `MovementInFaultTests` holds, through `ControllerRig`, an event for each new movement, for each of ten
-visitors under a minute apart too, and one for somebody who stands there, with Fault never left and its work never
-called off. `WaitingEventTests` holds that such an event drives nothing until it is accepted and has its turn, and
-`KeptStateTests` that no other row that keeps the state opens one. `NothingActsInFaultTests` serves the whole camera in
-a dark scene, with the lights' real driver over the pretend hardware, and holds that a movement in Fault turns,
-lights and says nothing, for a failed camera and for a failed speaker. Its control shows each part acting on the same
-camera outside Fault: the head sweeping, the light coming on in Verification and a caller's words heard in Alert.
+`EventOpenedLineTests`, the one log line for each opened event. `VisitWhileBusyTests`, beside them, holds that a visit
+is new to the ledger only until its event is opened, one that drives or one that waits. `Control/Events/InFault/` holds
+what a camera in Fault writes down. `MovementInFaultTests` holds, through `ControllerRig`, an event for each new
+movement, for each of ten visitors under a minute apart too, and one for somebody who stands there, with Fault never
+left and its work never called off. `WaitingEventTests` holds that such an event drives nothing until it is accepted and
+has its turn, and `KeptStateTests` that no other row that keeps the state opens one. `NothingActsInFaultTests` serves
+the whole camera in a dark scene, with the lights' real driver over the pretend hardware, and holds that a movement in
+Fault turns, lights and says nothing, for a failed camera and for a failed speaker. Its control shows each part acting
+on the same camera outside Fault: the head sweeping, the light coming on in Verification and a caller's words heard in
+Alert.
 `RoundsThroughFaultTests` holds how many events one visit makes when the camera goes into Fault and back three times:
 seven with none accepted, the first of them still open to an outcome, and four when each is accepted, with the one from
 Fault driving after each return. `OpenedEvents` reads the events back from the log.

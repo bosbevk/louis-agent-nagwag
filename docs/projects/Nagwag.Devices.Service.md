@@ -1025,9 +1025,10 @@ confirmed in Verification" is row 7: `Confirmed`, for the event that drives the 
 
 An input is a `StateInput`: what happened, one of eighteen kinds of `InputKind`, and the one fact its row's guard
 reads. Each kind is made by its own method, so an input can't be sent without its fact: `Accepted` says whether it's
-for the driving event, `AlertCleared` whether it clears the last cause, `WorkFailed` whether the work belongs to the
-state the camera is in now. Whoever sends the input knows the fact; the table only reads it. A promoted event's
-recorded outcome is sent again as the same kind it was, so it takes the same row.
+for the driving event, `PresenceSensed` whether its visit has no event yet, `AlertCleared` whether it clears the last
+cause, `WorkFailed` whether the work belongs to the state the camera is in now. Whoever sends the input knows the fact;
+the table only reads it. A promoted event's recorded outcome is sent again as the same kind it was, so it takes the same
+row.
 
 `TryFind` looks up the row an input takes from a state, and answers it as a `Transition`: the row's number, the
 state left and the state entered. Six rows keep the state on purpose. In Alert, a new danger or request joins the
@@ -1848,7 +1849,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `State/TransitionTable.cs` | The twenty-five rows of the camera's states, each with its guard and Rev L's words, and `TryFind`, which answers the row an input takes from a state, or none |
 | `State/Transition.cs` | The change one row allows: the row's number, the state left and the state entered |
 | `State/StateInput.cs` | One thing that happened, with the one fact its row's guard reads, made by a method for each kind |
-| `Control/Events/EventLedger.cs` | What the camera knows of its events: it opens an event from the reading's `Sighting`, one that drives on a wake and one that waits in Fault, reads each outcome and control the flow brings, follows each row the table takes, and answers the inputs the table is fed next; it alone writes `NewestEvent`, and it logs each opened event once; `Driving`, `DrivingAccepted`, `Causes` and `Find(id)` |
+| `Control/Events/EventLedger.cs` | What the camera knows of its events: it opens an event from the reading's `Sighting`, one that drives on a wake and one that waits in Fault, reads each outcome and control the flow brings, follows each row the table takes, and answers the inputs the table is fed next; it alone writes `NewestEvent`, and it logs each opened event once; `Driving`, `DrivingAccepted`, `IsNewVisit(sighting)`, `Causes` and `Find(id)` |
 | `Control/Events/EventRecord.cs` | One event: its id, area and opening order, its outcomes in order, whether it is finished and whether it earned a turn, and `TakeTurn()` |
 | `Control/Events/AlertCauses.cs` | The open reasons to be in Alert, one per danger and one per request, with the oldest danger left as the focus |
 | `Control/Events/ClosedRequests.cs` | The requests the board has cleared, handed to the ledger so a late request can't open Alert; in memory today |
@@ -2657,7 +2658,8 @@ ledger says whether the driving event was accepted. In `Control/Events/Opened/`,
 ledger tells of the newest event: it drives in Detection, Verification, Tracking and Interaction, even once finished,
 never in Alert or Fault, and not while an older event has its turn. A wake with no sighting is refused.
 `EventOpenedLineTests` holds the one information line for each opened event, its state and sensors, none for a later
-turn, and one alone for somebody who stands there a minute.
+turn, and one alone for somebody who stands there a minute. `VisitWhileBusyTests` holds that the ledger calls a visit
+new only until its event is opened, one that drives or one that waits.
 
 `Control/Events/InFault/` holds what a camera in Fault writes down. `MovementInFaultTests` goes through the whole
 controller, over `ControllerRig`: six movements four minutes apart are six events with six ids, each noticed in Fault,
@@ -2743,9 +2745,9 @@ movements two minutes apart are still two visits.
 
 `VisitNumberTests`, beside them, holds the number each visit gets. It stays the same for somebody in view through three
 states, for two movements a minute apart with the radar broken, and after a quiet with five seconds in it that nobody
-read. It goes up once gone was said, or after ten quiet seconds with a new state begun among them; with the radar
-broken, for movements three minutes apart, two minutes after somebody was last said, and after a clock set back. Through
-the sampler, each queued sighting carries the number its own reading gave.
+read. It goes up once gone was said, in a state that began in such a stretch too, or after ten quiet seconds with a new
+state begun among them; with the radar broken, for movements three minutes apart, two minutes after somebody was last
+said, and after a clock set back. Through the sampler, each queued sighting carries the number its own reading gave.
 
 `SecondSightingTests`, beside them, plays a second visit through the whole controller: with the radar down, the heat
 sensor feels someone twice, three minutes apart, in Detection, Verification, Tracking, Interaction and Alert. Both are

@@ -68,7 +68,7 @@ internal sealed class NightRun : IDisposable
         {
             // As in the controller, a change counts only in the state its reading was taken in.
             if (ticket.Generation == _states.Ticket.Generation)
-                Feed(InputOf(change), sighting);
+                Feed(InputOf(change, sighting), sighting);
         }
 
         return new NightMoment(ticket, HasOpened: NewestId() != before);
@@ -100,9 +100,9 @@ internal sealed class NightRun : IDisposable
     }
 
     /// <summary>What the table hears of a change, as the controller tells it.</summary>
-    private StateInput InputOf(PresenceChange change) => change switch
+    private StateInput InputOf(PresenceChange change, Sighting sighting) => change switch
     {
-        PresenceChange.Sensed => StateInput.PresenceSensed(),
+        PresenceChange.Sensed => StateInput.PresenceSensed(_ledger.IsNewVisit(sighting)),
         PresenceChange.Gone => StateInput.PresenceGone(_ledger.DrivingAccepted),
         PresenceChange.InZone => StateInput.TargetInZone(),
         _ => StateInput.TargetLeft()

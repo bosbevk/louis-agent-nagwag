@@ -16,8 +16,9 @@ public sealed class KeptStateTests
     private static readonly StateInput[] Inputs =
     [
         StateInput.PartsReady(afterFirstCheck: true), StateInput.RequiredLost(afterFirstCheck: true),
-        StateInput.FaultCleared(), StateInput.PresenceSensed(), StateInput.PresenceGone(drivingEventAccepted: false),
-        StateInput.TargetInZone(), StateInput.TargetLeft(), StateInput.ClearPeriodEnded(),
+        StateInput.FaultCleared(), StateInput.PresenceSensed(isNewVisit: true),
+        StateInput.PresenceGone(drivingEventAccepted: false), StateInput.TargetInZone(),
+        StateInput.TargetLeft(), StateInput.ClearPeriodEnded(),
         StateInput.PendingWaiting(isEligible: true), StateInput.Accepted(forDrivingEvent: true),
         StateInput.Confirmed(forDrivingEvent: true), StateInput.NotConfirmed(forDrivingEvent: true),
         StateInput.DangerConfirmed(forOpenEvent: true), StateInput.AlertRequested(isNewRequest: true),

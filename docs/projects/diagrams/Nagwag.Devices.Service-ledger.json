@@ -12,6 +12,7 @@
           "+Driving: the event that drives, or none",
           "+Causes",
           "+Find(id)",
+          "+IsNewVisit(sighting)",
           "+Read(input, state): StateInput list",
           "+Follow(input, transition, sighting):",
           "  StateInput list"

@@ -247,7 +247,7 @@ public class EventPromotionTests
         var sighting = new Sighting(ControllerRig.NineAtNight, [DevicePart.Radar], Visit: 2);
 
         var offered = _drive.Ledger.Follow(StateInput.ClearPeriodEnded(), toWatching, sighting: null);
-        _drive.Ledger.Follow(StateInput.PresenceSensed(), toDetection, sighting);
+        _drive.Ledger.Follow(StateInput.PresenceSensed(isNewVisit: true), toDetection, sighting);
 
         Assert.Multiple(() =>
         {

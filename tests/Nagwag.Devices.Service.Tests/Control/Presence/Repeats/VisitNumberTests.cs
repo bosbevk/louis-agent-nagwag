@@ -193,6 +193,29 @@ public sealed class VisitNumberTests
         Assert.That(new[] { first, second }, Is.EqualTo(new long[] { 1, 1 }));
     }
 
+    /// <summary>
+    /// A state that begins near the end of a hole says gone just before the visit's own quiet is ten seconds long, and
+    /// that ends the visit too: somebody who comes at the very next reading is new.
+    /// </summary>
+    [Test]
+    public void GoneSaidSoonAfterAHole_EndsTheVisit()
+    {
+        var first = VisitAt(First, 0.5, Radar(4));
+        Readings(_edges, First, 1, 3, Nobody());
+
+        var next = NewState(3, OperatingState.Verification, 7.4);
+        var before = Readings(_edges, next, 8, 17, Nobody());
+        var atTheLast = _edges.Observe(next, At(17.5), Nobody());
+        var second = VisitAt(next, 18, Radar(4));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(before, Is.Empty);
+            Assert.That(atTheLast, Has.Member(Gone));
+            Assert.That(new[] { first, second }, Is.EqualTo(new long[] { 1, 2 }));
+        });
+    }
+
     /// <summary>The number of the visit after this reading.</summary>
     private long VisitAt(StateTicket ticket, double seconds, PresenceReply reading)
     {

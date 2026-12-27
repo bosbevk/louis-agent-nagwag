@@ -26,7 +26,7 @@ public class TransitionTableTests
     {
         yield return Row(1, Boot, StateInput.PartsReady(afterFirstCheck: true), Watching);
         yield return Row(2, Boot, StateInput.RequiredLost(afterFirstCheck: true), Fault);
-        yield return Row(3, Watching, StateInput.PresenceSensed(), Detection);
+        yield return Row(3, Watching, StateInput.PresenceSensed(isNewVisit: true), Detection);
         yield return Row(4, Watching, StateInput.PendingWaiting(isEligible: true), Detection);
         yield return Row(5, Detection, StateInput.Accepted(forDrivingEvent: true), Verification);
         yield return Row(6, Detection, StateInput.PresenceGone(drivingEventAccepted: false), Recovery);
@@ -43,7 +43,7 @@ public class TransitionTableTests
         yield return Row(14, Alert, StateInput.AlertRequested(isNewRequest: true), Alert);
         yield return Row(15, Alert, StateInput.AlertCleared(clearsLastCause: true), Recovery);
         yield return Row(16, Recovery, StateInput.ClearPeriodEnded(), Watching);
-        yield return Row(17, Recovery, StateInput.PresenceSensed(), Detection);
+        yield return Row(17, Recovery, StateInput.PresenceSensed(isNewVisit: true), Detection);
         foreach (var state in Faultable)
             yield return Row(18, state, StateInput.RequiredLost(afterFirstCheck: true), Fault);
         yield return Row(19, Fault, StateInput.FaultCleared(), Boot);
@@ -60,7 +60,7 @@ public class TransitionTableTests
             yield return Row(24, state, StateInput.AlertCleared(clearsLastCause: true), state);
         }
 
-        yield return Row(25, Fault, StateInput.PresenceSensed(), Fault);
+        yield return Row(25, Fault, StateInput.PresenceSensed(isNewVisit: true), Fault);
     }
 
     /// <summary>A row's own input with its guard unmet: the row is not taken, and no other is.</summary>
@@ -100,7 +100,7 @@ public class TransitionTableTests
     /// <summary>An input no row takes from the state, its guard's fact met where it has one.</summary>
     private static IEnumerable<TestCaseData> NoRow()
     {
-        yield return Refused("presence in Boot", Boot, StateInput.PresenceSensed());
+        yield return Refused("presence in Boot", Boot, StateInput.PresenceSensed(isNewVisit: true));
         yield return Refused("a part lost in Fault", Fault, StateInput.RequiredLost(afterFirstCheck: true));
         yield return Refused("an alert standing in Boot", Boot, StateInput.AlertStanding(hasOpenCause: true));
         yield return Refused(
@@ -111,7 +111,7 @@ public class TransitionTableTests
         yield return Refused("accepted in Watching", Watching, StateInput.Accepted(forDrivingEvent: true));
         yield return Refused("a fault cleared in Watching", Watching, StateInput.FaultCleared());
         yield return Refused("the target in reach in Detection", Detection, StateInput.TargetInZone());
-        yield return Refused("presence in Alert", Alert, StateInput.PresenceSensed());
+        yield return Refused("presence in Alert", Alert, StateInput.PresenceSensed(isNewVisit: true));
         yield return Refused("the clear period in Alert", Alert, StateInput.ClearPeriodEnded());
         yield return Refused(
             "failed work in Interaction", Interaction, StateInput.WorkFailed(isCurrentGeneration: true));

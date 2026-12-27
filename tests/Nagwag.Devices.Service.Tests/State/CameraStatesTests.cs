@@ -101,7 +101,7 @@ public class CameraStatesTests
     {
         var before = _states.Ticket;
 
-        var changed = _states.TryChange(StateInput.PresenceSensed(), out var transition);
+        var changed = _states.TryChange(StateInput.PresenceSensed(isNewVisit: true), out var transition);
 
         Assert.That(changed, Is.False);
         Assert.That(transition, Is.Null);

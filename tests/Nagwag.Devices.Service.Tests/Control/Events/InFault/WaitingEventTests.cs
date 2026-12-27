@@ -158,7 +158,7 @@ public sealed class WaitingEventTests
     private DeviceEventId Notice(Sighting? sighting = null)
     {
         var before = OpenedEvents.LinesIn(_drive.Logger).Count;
-        _drive.Feed(StateInput.PresenceSensed(),
+        _drive.Feed(StateInput.PresenceSensed(isNewVisit: true),
             sighting ?? new Sighting(ControllerRig.NineAtNight, [DevicePart.Radar], Visit: before + 1));
 
         var lines = OpenedEvents.LinesIn(_drive.Logger);

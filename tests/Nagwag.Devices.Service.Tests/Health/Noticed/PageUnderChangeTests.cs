@@ -89,17 +89,17 @@ public sealed class PageUnderChangeTests
     /// </summary>
     private static void LiveThroughThreeEvents(LedgerDrive camera)
     {
-        camera.Feed(StateInput.PresenceSensed(), Verified);
+        camera.Feed(StateInput.PresenceSensed(isNewVisit: true), Verified);
         var visit = camera.Ledger.Driving!.Value;
         camera.Outcome(visit, OutcomeKind.Accepted);
         Thread.SpinWait(StayInVerification);
         camera.Outcome(visit, OutcomeKind.NotConfirmed);
 
-        camera.Feed(StateInput.PresenceSensed(), Lost);
+        camera.Feed(StateInput.PresenceSensed(isNewVisit: true), Lost);
         camera.Feed(StateInput.PresenceGone(drivingEventAccepted: false));
 
         camera.Feed(StateInput.RequiredLost(afterFirstCheck: true));
-        camera.Feed(StateInput.PresenceSensed(), Lost);
+        camera.Feed(StateInput.PresenceSensed(isNewVisit: true), Lost);
         camera.Feed(StateInput.FaultCleared());
         camera.Feed(StateInput.PartsReady(afterFirstCheck: true));
     }

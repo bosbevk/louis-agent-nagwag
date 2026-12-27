@@ -19,7 +19,8 @@ public class ControlQueueTests
     {
         var queue = new ControlQueue();
         var ticket = new StateTicket(1, OperatingState.Recovery, ControllerRig.NineAtNight, CancellationToken.None);
-        ControlInput[] written = [Made(StateInput.ClearPeriodEnded()), Made(StateInput.PresenceSensed())];
+        ControlInput[] written =
+            [Made(StateInput.ClearPeriodEnded()), Made(StateInput.PresenceSensed(isNewVisit: true))];
 
         queue.Write(written[0]);
         var first = await ReadOneAsync(queue);

@@ -67,7 +67,7 @@ internal sealed class LedgerDrive : IDisposable
     public DeviceEventId Wake(Sighting? sighting = null)
     {
         _wakes++;
-        Feed(StateInput.PresenceSensed(),
+        Feed(StateInput.PresenceSensed(isNewVisit: true),
             sighting ?? new Sighting(ControllerRig.NineAtNight, [DevicePart.Radar], Visit: _wakes));
 
         Assert.That(Ledger.Driving, Is.Not.Null, "The wake opened no driving event.");

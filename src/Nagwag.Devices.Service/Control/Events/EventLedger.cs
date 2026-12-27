@@ -28,12 +28,16 @@ public sealed class EventLedger(
 {
     private readonly Dictionary<DeviceEventId, EventRecord> _records = [];
     private long _opened;
+    private long _lastVisit;
 
     /// <summary>The event that drives the camera now, if one does.</summary>
     public DeviceEventId? Driving { get; private set; }
 
     /// <summary>Whether the event that drives the camera now was already accepted for a closer look.</summary>
     public bool DrivingAccepted => Driving is { } id && _records[id].Has(OutcomeKind.Accepted);
+
+    /// <summary>Whether the visit this sighting belongs to has no event yet.</summary>
+    public bool IsNewVisit(Sighting sighting) => sighting.Visit != _lastVisit;
 
     /// <summary>The open reasons to be in Alert.</summary>
     public AlertCauses Causes { get; } = new();
@@ -175,6 +179,7 @@ public sealed class EventLedger(
 
         var noticed = new NoticedEvent(record.Id, sighting.NoticedAtUtc, sighting.NoticedBy, IsDriving: false);
         newestEvent.Open(noticed);
+        _lastVisit = sighting.Visit;
         if (DrivingStates.Includes(transition.To))
             Drive(record.Id);
 
