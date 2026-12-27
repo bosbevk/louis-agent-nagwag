@@ -1,0 +1,17 @@
+{
+  "kind": "cards",
+  "title": "The camera's stand at a glance",
+  "caption": "Draft 0.1: drawn in OpenSCAD and checked as a model. Nothing here has been printed.",
+  "cards": {
+    "rows": [
+      { "cards": [ { "id": "top", "icon": "box", "title": "The camera, standing still", "look": "highlight", "text": "The camera in the ball's real front half, on a table. No motor, no light, no pipe." } ] },
+      { "cards": [
+        { "id": "c0", "icon": "settings", "title": "How it holds", "text": "Two rails, a lip in front and a loose stop behind. The half lies in them; nothing is screwed to the stand." },
+        { "id": "c1", "icon": "chip", "title": "What goes in", "text": "The carrier with its notch, the cover and four small screws. The ribbon leaves through the open back." },
+        { "id": "c2", "icon": "folder", "title": "Print it", "text": "The stand and its stop in PETG, as saved, with no supports." },
+        { "id": "c3", "icon": "checks", "title": "Not known yet", "text": "Whether it sits still when the ribbon pulls, and whether the picture comes out upside down." }
+      ] }
+    ],
+    "links": [ { "from": "top", "to": "c0" }, { "from": "top", "to": "c1" }, { "from": "top", "to": "c2" }, { "from": "top", "to": "c3" } ]
+  }
+}
