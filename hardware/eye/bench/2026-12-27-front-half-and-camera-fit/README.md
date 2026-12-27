@@ -25,7 +25,7 @@ The first pieces of the ball printed in ASA, and a first fit of a camera in them
 | Settings, all three | nozzle 260 °C and bed 105 °C in all layers, flow limit 9 mm³/s, flow ratio 0.98, fans 10 to 20 per cent and off for the first 2 layers, 0.2 mm layers, 3 walls, 20 per cent infill, 5 mm outer brim |
 | Supports | front half: in the two window recesses, blocked at the drain hole. Carrier: in its pocket and notch |
 | Where the settings come from | the sliced files. The printer's screen was read only while the front half printed: nozzle 260 °C, bed 105 °C |
-| Sliced, front half | 1 h 28 min, 41.18 g |
+| Sliced, front half | 1 h 28 min, 41.18 g. Added later: that time is from an older slice. The Fil-X file slices to 1 h 45 min 52 s, with the same weight |
 | Sliced, carrier and cover | 12 min 49 s, 3.52 g |
 | Camera | the broken one, by our records the Camera Module 3 NoIR Wide. On the maker's drawings its board is the standard one's size and its lens stands 1.32 mm further out. It had no power and no ribbon |
 | Screws | two M2.5 x 6 in the cover and two M2.5 x 8 in the carrier's ears, black, a cross in a low round head. The lengths are as the user was told to take them; nobody else read them |
@@ -67,6 +67,6 @@ None. The screws were turned by hand. The one number below was counted in dots o
 - Anything about a picture. The camera is broken, and its lens is the longer, wider one, so the fit says nothing of what the working camera sees.
 - Heat, and months of holding.
 - The printer's own values while it printed the carrier and the cover, and flow and fans for all three.
-- The stand, which isn't printed yet.
+- The stand, which isn't printed yet. Added later: it has been printed since, in [a run of its own](../2026-12-27-camera-stand-and-holders/README.md).
 
 [Bench index](../README.md) · Related: [what was told](what-was-told.md), [twin differences](twin-differences.md), [the housing](../../housing.md)
