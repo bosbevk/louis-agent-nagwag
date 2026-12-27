@@ -29,18 +29,20 @@ Only the coordinating session dispatches. Keep routine status, scheduling and in
    Give every input file's full path and the time it was last changed, and say whether it is final or still being
    written. Start the one who joins several owners' parts last. Copy a file from another session's scratchpad into this
    one's first.
-   Pass an owner or builder opus with high or sonnet with medium, and a reviewer opus with high too (Louis, 2026-12-21:
-   "always pass opus high"); the graphic-designer gets fable with high (Louis, 2026-12-23). The short description
+   Pass every start its model and effort by the rule in `docs/CLAUDE.md`, under *The main session orchestrates*: an
+   owner or builder by how hard the work is, a reviewer opus with high (Louis, 2026-12-21: "always pass opus high"), the
+   graphic-designer fable with high (Louis, 2026-12-23). A light look-up, such as finding or counting, goes to an agent
+   that pins no model, such as Claude Code's `Explore`, since the `investigator`'s file pins Opus at high. Work that
+   comes back wrong goes to a new start one pair up. No hook checks it, so this step does. The short description
    each agent is started with begins with its model and effort, as "Opus high: the judge's trial" or "Fable high: draw
    the parts", since Louis reads it in the list of running agents; the type's own name stays, because the guards know
    it. Every brief's first line names the model and the effort, and why; a reviewer's is
-   "Model and effort: Opus 5.6 at high effort, passed on the start (Louis, 2026-12-21: "always pass opus high")",
-   and the model hook refuses a reviewer started on any other pair.
+   "Model and effort: Opus 5.6 at high effort, passed on the start (Louis, 2026-12-21: "always pass opus high")".
    Before you start any formal reviewer, open [check-in.md](../review-the-code/check-in.md), and for a plan
    [starting-the-plan-reviewer.md](../review-a-plan/starting-the-plan-reviewer.md) too, each time and not from memory:
    they list what its brief holds, and a reviewer whose brief lacks it stops at once. A code or boundary review's brief
    carries the pull request's body and CI's result on its last push as text, since a reviewer's guard
-   refuses `gh`, and says whether a boundary review runs beside it. Ask
+   refuses `gh`; a boundary review's brief asks the code questions too. Ask
    every agent to end its report with *What I found lacking*: each skill, tool or agent file that fell short in
    the work, what it lacked and the change it proposes, or "nothing".
 5. Compare findings against sources and inspect outputs. Resolve overlaps before assigning a writer.
@@ -53,7 +55,10 @@ Only the coordinating session dispatches. Keep routine status, scheduling and in
    is plainly its own work, and the rest goes to Louis.
 6. Give the builder of the craft the approved scope, specialist brief, expected failure and any existing
    reproduction. A software engineer writes and runs the failing test when the step requires one. Apply
-   existing review, approval and shipping rules. Keep a single writer for each file.
+   existing review, approval and shipping rules. Keep a single writer for each file. The path guard lets a builder
+   write only in the checkout the session started in and in its own scratch folder. So builders working side by side
+   share one branch at a time, each on its own files, and work for a second branch is drafted in the scratch folder
+   first.
 7. Hold each small correction until the agent hands back, and send them all in one brief then, since a message in the
    middle can cancel the calls the agent is running. Only what stops the work being done is sent at once: a wrong path,
    a wrong premise, or an input called final that changed again, and that goes to everyone who builds on it. A wording
@@ -74,7 +79,7 @@ Only the coordinating session dispatches. Keep routine status, scheduling and in
 | Models, agent instructions, tool behaviour and evaluations | ai-engineer |
 | Test strategy, evidence gaps and regressions | test-engineer |
 | Guides, explanations and learning material, outside `docs/projects/` | technical-writer |
-| A change to a project doc in `docs/projects/`, or to `tests/README.md` | software-engineer, the builder of that code, since the path guard gives it the folder |
+| A change to a project doc in `docs/projects/`, or to `tests/README.md` | software-engineer, the builder of that code, since the path guard gives it the folder. The technical-writer may be asked for its text as a draft, never to write it there |
 | Skills, rules and agent files | technical-writer |
 | How a product looks: brand sheets, screens' looks, labels, boxes and leaflets, checked by another agent | graphic-designer |
 | Writing a plan: scope, steps and priorities | product-manager, each part drafted by the owner of its craft |
@@ -90,8 +95,8 @@ Electrical installation and consequential sign-off require a qualified human. Se
 and review assignments. Never claim physical proof from a simulated run.
 
 A finding goes to the domain owner above by rule 10 of docs/CLAUDE.md, the investigator when none fits.
-The plan, code and boundary reviews keep their own reviewers: plan-reviewer, code-reviewer and
-boundary-reviewer. For a task outside the table use its existing procedure and report any missing
+A change and a plan each get one review, by plan-reviewer, code-reviewer or boundary-reviewer, as the hard stops
+and rule 3 of docs/CLAUDE.md pick. For a task outside the table use its existing procedure and report any missing
 domain owner. Never ask a subagent to dispatch another.
 
 A brief that has an agent write outside the repository names its own folder, `<scratchpad>/agents/<agent-type>/`, and
@@ -101,9 +106,9 @@ the session makes that folder before it starts the agent. The session keeps its 
 ## A new agent
 
 A new agent file is Louis's word, and it brings its name to every list that must hold it, in the same change: its
-Codex pointer, its row in the Owners table and in `.claude/README.md`, `Nagwag.slnx`, the model hook and its suite,
-and, when it writes only in its scratch folder, the path guard's `writers` with both of its suites. The read-only guard
-takes it only when it may run no code. The hooks and their cases are the software engineer's.
+Codex pointer, its row in the Owners table and in `.claude/README.md`, `Nagwag.slnx`, and, when it writes only in its
+scratch folder, the path guard's `writers` with both of its suites. The read-only guard takes it only when it may run no
+code. The hooks and their cases are the software engineer's.
 
 ## Checks
 

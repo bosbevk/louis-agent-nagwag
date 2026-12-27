@@ -89,7 +89,7 @@ public sealed class CameraStillOptionsValidatorTests
     /// A still's setting stops the start when it is outside the limits or misspelt, naming it.
     /// </summary>
     [TestCase("--CameraStill:Width=4609", "CameraStill:Width")]
-    [TestCase("--CameraStill:Widht=1536", "Widht")]
+    [TestCase("--CameraStill:Widht=1536", "CameraStill:Widht")]
     public async Task ABadStillSetting_StopsTheStart_NamingIt(string argument, string named) =>
         Assert.That(await RefusalOfAStartAsync(argument), Does.Contain(named));
 
@@ -99,7 +99,7 @@ public sealed class CameraStillOptionsValidatorTests
     /// </summary>
     [Test]
     public async Task AStillSettingUnderCamera_StopsTheStart_NamingTheKey() =>
-        Assert.That(await RefusalOfAStartAsync("--Camera:Still:Width=1"), Does.Contain("'Still'"));
+        Assert.That(await RefusalOfAStartAsync("--Camera:Still:Width=1"), Does.Contain("Camera:Still"));
 
     /// <summary>Beside the refusals: a still's setting inside the limits starts the service.</summary>
     [Test]

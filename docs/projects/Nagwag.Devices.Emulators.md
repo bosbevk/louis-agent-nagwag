@@ -4,7 +4,7 @@
 > interface they keep is [Nagwag.Devices.Contract](Nagwag.Devices.Contract.md), and the program that serves them is
 > [Nagwag.Devices.Service](Nagwag.Devices.Service.md).
 
-![Nagwag.Devices.Emulators at a glance: a pretend camera that turns and takes pictures from its folder of ten night pictures, a pretend presence sensor, a pretend thermal sensor, a pretend speaker that plays a sound for as long as it lasts, a pretend event flow, the pretend lights' hardware, which fills the drivers' lights port, the pretend radar port, which fills the drivers' radar serial port, the pretend sensor line, which fills the drivers' line port, the pretend camera hardware, which fills the drivers' camera port, the pretend camera kept open, which fills their port for one, the pretend motor, which fills the drivers' pulse and voltage ports, the pretend probe on a motor's case, which fills their temperature port, the pretend switch in the motors' supply, which fills their heartbeat port and the port that senses the motors' power, and the pretend device tree, which fills their port for the kernel's list of the board, each keeping the contract](diagrams/Nagwag.Devices.Emulators.svg)
+![Nagwag.Devices.Emulators at a glance: a pretend camera that turns and takes pictures from its folder of ten night pictures, a pretend presence sensor, a pretend thermal sensor, a pretend speaker that plays a sound for as long as it lasts, a pretend event flow, the pretend lights' hardware, which fills the drivers' lights port, the pretend radar port, which fills the drivers' radar serial port, the pretend sensor line, which fills the drivers' line port, the pretend camera hardware, which fills the drivers' camera port, the pretend camera kept open, which fills their port for one, the pretend motor, which fills the drivers' pulse and voltage ports, the pretend probe on a motor's case, which fills their temperature port, the pretend switch in the motors' supply, which fills their heartbeat port and the port that senses the motors' power, the pretend device tree, which fills their port for the kernel's list of the board, and the pretend thermometer of the Pi's chip, which fills their port for that, each keeping the contract](diagrams/Nagwag.Devices.Emulators.svg)
 
 It's a library. It references the contract and the drivers, whose hardware ports it fills, and the device service
 references it.
@@ -19,11 +19,12 @@ bought. The same tests later run on the real one.
 Today the library holds four pretend parts, a camera, a presence sensor, a thermal sensor and a speaker, and a pretend
 event flow for the siren's board's word. It also holds pretend hardware, for the drivers' own code to run over: the lights',
 the radar's serial port, the two sensors' output lines, the camera's, a motor of the head with its probe, the switch in
-the motors' supply, and the list the kernel keeps of a board's hardware. A camera that is kept open has a pretend twin
-here too, the only one there is yet. The story below follows one pan of the camera, then a picture it takes, then the
-three others, each set by a test, the health each one answers, the flow, the lights' hardware, the radar's serial port
-with the output lines, the camera's hardware, then the motor, its probe and the switch, then the kernel's list, and last
-the camera that is kept open. The table after it is the place to look things up.
+the motors' supply, the list the kernel keeps of a board's hardware, and the thermometer in the Pi's chip. A camera that
+is kept open has a pretend twin here too, and no real one yet. The story below follows one pan of the camera, then a
+picture it takes, then the three others, each set by a test, the health each one answers, the flow, the lights'
+hardware, the radar's serial port with the output lines, the camera's hardware, then the motor, its probe and the
+switch, then the kernel's list and the chip's thermometer, and last the camera that is kept open. The table after it is
+the place to look things up.
 
 ## How it works
 
@@ -245,9 +246,9 @@ to have read it.
 
 The set of lines is pretended too. The drivers' `ISensorLines` hands out the line on each pin, and
 `PretendSensorLines`, in `Presence/`, fills it with one `PretendSensorLine` a pin, which a test reaches with
-`Line(pin)` whether or not the driver has taken the pin yet. It keeps the board's rules: a negative pin and a pin
-already given are refused, and once the lines are disposed a read throws an `ObjectDisposedException`. `Taken` names
-the pins given in order, `Disposals` counts each dispose, and `ReadsAfterDisposal` counts the reads that came too
+`Line(pin)` whether or not the driver has taken the pin yet. It keeps the board's rules: a pin outside GPIO2 to 27 and
+a pin already given are refused, and once the lines are disposed a read throws an `ObjectDisposedException`. `Taken`
+names the pins given in order, `Disposals` counts each dispose, and `ReadsAfterDisposal` counts the reads that came too
 late, so a test can show that the driver was let go before its lines.
 
 ### 11. The camera's hardware, under the real driver
@@ -275,9 +276,11 @@ every still is refused for it and none is started, so a test can keep the camera
 lets the child go too.
 
 `Hold` makes the next still wait until the test ends it, with the still by `Release` or a failure by `Fail`. Called
-off while it waits, it ends at once as a cancellation, as a child that was killed and reaped does. `HoldPastItsCallOff`
-waits for the test whatever its call-off, as a child stuck in the kernel would, so a test can stage a still that comes
-back after its call-off, or a child the port says it couldn't reap. A second hold before the first is reached is
+off while it waits, it ends at once as a cancellation, as a child that finished in that very moment would.
+`HoldPastItsCallOff` waits for the test whatever its call-off, and that is how the real camera behaves, since a photo
+that is called off runs on to its end. Released after its call-off, such a still ends as a cancellation too and gives no
+picture, and failed after it, it is that failure. So a test can stage a photo that runs on, or a child the port says it
+couldn't reap. A second hold before the first is reached is
 refused. The pretend camera itself, in part 1, is still the camera the device service fits unless `Composition:Camera` is
 set to `Real`, which fits the real driver over the board's own camera. This pretend hardware is for the tests alone.
 
@@ -360,7 +363,18 @@ new one has only its top, so it is a board that says nothing of itself. A test p
 bytes the kernel would give, or with `PutText`, which adds the zero byte the kernel ends a text with. A property nobody put
 there is no answer, and a read of a node nobody made throws, as on the board. `FailReads` makes every read throw from then on.
 
-### 14. A camera that is kept open
+### 14. The thermometer in the Pi's chip
+
+The Pi's chip says how warm it is itself. `PretendPiThermometer`, in `Board/` too, plays its thermometer with no Pi and fills
+the drivers' port for it, `IPiThermometer`. It says 50 °C until a test shows it another temperature with `Show`. It gives any
+number it is shown, one that no Pi can have too, since refusing such a number is the work of the drivers'
+`PiTemperatureReader`. `Refuse` makes it give none, as one that can't be read does. `FailReads` makes every read throw, until
+it is shown a temperature or refuses. `HangRead` makes the next read hang and hands the test a `HungCall`, the same one the
+motor's probe gives. Such a read holds its caller's very thread and ignores its token, as one stuck in the kernel would, and
+once let go it says what it was last shown. `StartedReads` and `AnsweredReads` count the reads that came in and those that
+were answered, one that threw too.
+
+### 15. A camera that is kept open
 
 A camera can also be opened once and left running, giving one picture after another. The drivers have a small port for
 that, `ICameraFeedPort`, and `PretendCameraFeedPort`, in `Camera/`, fills it with no camera behind it. Each open gives a
@@ -384,14 +398,14 @@ comes, in order, with its own moment. `SendTakenAt(timestamp)` sends one picture
 moment the test likes, too early for a caller or even later than now, unless the feed has failed already. Closing the feed
 fails a read still waiting with an `ObjectDisposedException`, as the radar's link does.
 
-The drivers' `FedCameraHardware` runs over this twin, with the camera's real driver on top of it, as part 34 of
+The drivers' `FedCameraHardware` runs over this twin, with the camera's real driver on top of it, as part 35 of
 [their page](Nagwag.Devices.Drivers.md) tells. The device service opens no feed.
 
 ## Structure
 
 This is the place to look things up.
 
-![Nagwag.Devices.Emulators, its types: PretendCamera keeps ICamera, PretendPresenceSensor IPresenceSensor, PretendThermalSensor IThermalSensor, and PretendSpeaker ISpeaker, keeping each Utterance and each PlayedSound and handing out a HeldSound, and each holds a PretendHealth for its parts, PretendLightsHardware fills the drivers' ILightsHardware, and PretendRadarPort fills the drivers' IRadarSerialPort, handing out each PretendRadarConnection, which fills IRadarConnection, PretendSensorLines fills the drivers' ISensorLines, handing out each PretendSensorLine, which fills ISensorLine, PretendCameraHardware fills the drivers' ICameraHardware, handing out each HeldCapture, and both it and PretendCamera hold a PretendLens, and PretendServo fills the drivers' IPulseOutput and IVoltageInput, and PretendTemperatureProbe their ITemperatureProbe, each handing out its HungCalls, and PretendSupplySwitch, from which a PretendServo may take its power, fills their IHeartbeatLine and ISupplySense, and PretendDeviceTree fills their IDeviceTree](diagrams/Nagwag.Devices.Emulators-classes.svg)
+![Nagwag.Devices.Emulators, its types: PretendCamera keeps ICamera, PretendPresenceSensor IPresenceSensor, PretendThermalSensor IThermalSensor, and PretendSpeaker ISpeaker, keeping each Utterance and each PlayedSound and handing out a HeldSound, and each holds a PretendHealth for its parts, PretendLightsHardware fills the drivers' ILightsHardware, and PretendRadarPort fills the drivers' IRadarSerialPort, handing out each PretendRadarConnection, which fills IRadarConnection, PretendSensorLines fills the drivers' ISensorLines, handing out each PretendSensorLine, which fills ISensorLine, PretendCameraHardware fills the drivers' ICameraHardware, handing out each HeldCapture, and both it and PretendCamera hold a PretendLens, and PretendServo fills the drivers' IPulseOutput and IVoltageInput, and PretendTemperatureProbe their ITemperatureProbe, and PretendPiThermometer their IPiThermometer, each handing out its HungCalls, and PretendSupplySwitch, from which a PretendServo may take its power, fills their IHeartbeatLine and ISupplySense, and PretendDeviceTree fills their IDeviceTree](diagrams/Nagwag.Devices.Emulators-classes.svg)
 
 | File | What it is |
 |---|---|
@@ -403,7 +417,7 @@ This is the place to look things up.
 | `Presence/PretendRadarConnection.cs` | One pretend link, filling `IRadarConnection`: `Send(bytes)`, one send to a read; `FailRead()` and `Close()` after the bytes sent; `IgnoreCancellation()`; `Waiting` and `IsDisposed`; closing it fails a waiting read |
 | `Presence/PretendRadarFrames.cs` | The radar's basic report frame as bytes: `Of(report)` and `Garbled(report)`, its check byte wrong |
 | `Presence/PretendSensorLine.cs` | One output line with no sensor, filling the drivers' `ISensorLine`: low at first; `Set(high)`, `FailReads()`, `HoldReads()`, `LetGo()`, `HeldReads` and `Reads` |
-| `Presence/PretendSensorLines.cs` | The set of lines with no board, filling the drivers' `ISensorLines`: one `PretendSensorLine` a pin through `Line(pin)`; refuses a negative pin and a pin already taken; a read after `Dispose` throws; `Taken`, `Disposals` and `ReadsAfterDisposal` |
+| `Presence/PretendSensorLines.cs` | The set of lines with no board, filling the drivers' `ISensorLines`: one `PretendSensorLine` a pin through `Line(pin)`; refuses a pin outside GPIO2 to 27 and a pin already taken; a read after `Dispose` throws; `Taken`, `Disposals` and `ReadsAfterDisposal` |
 | `Thermal/PretendThermalSensor.cs` | No hotspots at first; `Sense(hotspots)`, kept as a copy, then `FindHotspotsAsync` answers them; ok until `Answer(health)`, and failed, a search fails naming the sensor |
 | `Speech/PretendSpeaker.cs` | Words are done at once, a sound takes as long as it lasts on `Clock`; `Said`, a copy of every utterance with its volume, in order; `PlayAsync(sound, volumePercent, cancellationToken)`, one sound at a time and at a volume of 0 to 100, `IsPlaying`, `Played`, a copy of every sound that is over, and `Hold()`, which holds the next one; ok until `Answer(health)`, and failed, an utterance or a sound fails naming the speaker and isn't kept |
 | `Speech/Utterance.cs` | One utterance said, and its volume in percent |
@@ -414,16 +428,17 @@ This is the place to look things up.
 | `Lights/PretendLightsHardware.cs` | The lights' hardware with no LEDs, filling `ILightsHardware`: dark and at 25 °C at first; `Warm(celsius)`, `Draw(amps)`, `StopMeasuringTemperature()`, `StopMeasuringCurrent()` and `MeasureCurrentAgain()`; `StickOn()`, an output stuck on until the inhibit, and `Leak(amps)`, current while off; `IsLit` and `IsInhibited`; `Hold(call)` and `Fail(call)`; `Limits`, the drivers' `LightsLimits.Provisional` |
 | `Lights/HeldCall.cs` | One held call: `Reached`, once the call waits at the hold, and `Release()` |
 | `Lights/LightsCall.cs` | `Switch`, `ReadOutput` or `Read`, the calls a test may hold or fail |
-| `Camera/PretendCameraHardware.cs` | The camera module's hardware with no camera, filling the drivers' `ICameraHardware`: each still a copy of the first night picture by name, with the sensor time `SetSensorTime(at)` gave, none by default, and the reading its `Lens`, a `PretendLens`, gives; `Fail(cause)` until `Mend()`; `HoldsAChild`, from a still that failed as unreapable until `Mend()`, each still refused meanwhile; `Hold()`, which a call-off ends as a reaped child, and `HoldPastItsCallOff()`, which only the test ends; `StillsStarted`, and `Requests`, what each of them was asked for with |
-| `Camera/HeldCapture.cs` | One held still: `Reached`, once it waits at the hold, `Release()`, which gives the still, and `Fail(cause)` |
 | `Camera/PretendCameraFeedPort.cs` | The open camera's port with no camera, filling the drivers' `ICameraFeedPort`: each `OpenAsync` a fresh feed on the clock it was given; `OpenedAsync(number)`; `HoldsAChild`, once a feed that refuses to end is closed, each open refused from then on |
 | `Camera/PretendCameraFeed.cs` | One pretend open camera, filling `ICameraFeed`: a picture every half second with its timestamp, or as often as `SendEvery(pace)` says; `SendTakenAt(timestamp)`, one more by hand, taken whenever the test says; `GoQuiet()`, `SendOversized()`, `SendBroken()`, `Die()` and `RefuseToEnd()`; closing it fails a waiting read |
+| `Camera/PretendCameraHardware.cs` | The camera module's hardware with no camera, filling the drivers' `ICameraHardware`: each still a copy of the first night picture by name, with the sensor time `SetSensorTime(at)` gave, none by default, and the reading its `Lens`, a `PretendLens`, gives; `Fail(cause)` until `Mend()`; `HoldsAChild`, from a still that failed as unreapable until `Mend()`, each still refused meanwhile; `Hold()`, which a call-off ends at once, and `HoldPastItsCallOff()`, which only the test ends, as a real photo runs on; a still called off gives no picture; `StillsStarted`, and `Requests`, what each of them was asked for with |
+| `Camera/HeldCapture.cs` | One held still: `Reached`, once it waits at the hold, `Release()`, which gives the still unless it was called off, and `Fail(cause)` |
 | `Head/PretendServo.cs` | One motor of the head and its angle wire, filling the drivers' `IPulseOutput` and `IVoltageInput`: turns to its pulse on the given clock, by the given calibration; `TakePowerFrom(supply, wireWakesAfter)`, from when on it turns only with that switch's power and its wire reads 0.02 V without it; `Freeze()`, `JamAt(degrees)`, `StartLateBy(delay)`, `LandOffBy(degrees)`, `DriftBy(degrees)`, `TurnByHandTo(degrees)`, `SagWhenLimpBy(degreesPerSecond)`, `Wander(degrees)`, `StickWireAt(volts)`, `FailReads()`, `FailWrites()` and `FailPulses()` until `Mend()`; `MisreadOnceAs(degrees)` for one reading; `HangRead()` and `HangWrite()`, each a `HungCall`; `Degrees`, `Pulse`, `Writes`, `Stops` and `AnsweredReads` |
 | `Head/PretendShaft.cs` | How that motor's shaft moves: `Turn(pulse)` as far as the clock and its power allow, `TakeAPulse(isNew)`, `TakePowerFrom(supply)`, `Degrees`, `Freeze()`, `JamAt(degrees)`, `StartLateBy(delay)`, `LandOffBy(degrees)`, `DriftBy(degrees)`, `TurnByHandTo(degrees)`, `SagWhenLimpBy(degreesPerSecond)` and `Mend()`; reached only through its motor, which holds the lock |
 | `Head/PretendTemperatureProbe.cs` | The probe on one motor's case, filling the drivers' `ITemperatureProbe`: 25 °C at first; `Show(celsius)`, `Refuse(fault)` and `FailReads()`; `HangRead()`, a `HungCall`; `RunBeforeEachAnswer(act)`, inside the read's call; `IsHanging`, `StartedReads` and `AnsweredReads` |
 | `Head/PretendSupplySwitch.cs` | The switch in the motors' supply and the wire that senses their power, filling the drivers' `IHeartbeatLine` and `ISupplySense`: closed by an edge, at once or after the closing time it was given, and open again once the given time has gone by without one; `IsClosed`, `Edges` and `LongestGap`; `StickOpen()` and `StickClosed()` until `Mend()`; `FailTheNextLook()`, `MisreadTheNextLook()`, `HangLook()`, `FailTheNextEdge()`, and `RunBeforeEachEdge(act)` and `RunAfterEachEdge(act)`, inside the edge's call |
 | `Head/HungCall.cs` | One call that hangs: `Reached`, once it is in, and `LetGo()` |
 | `Board/PretendDeviceTree.cs` | The kernel's list of a board's hardware with no board, filling the drivers' `IDeviceTree`: only its top at first; `Put(node, property, value)`, `PutText(node, property, text)` with its zero byte, and `FailReads()` |
+| `Board/PretendPiThermometer.cs` | The thermometer in the Pi's chip with no Pi, filling the drivers' `IPiThermometer`: 50 °C at first; `Show(celsius)`, `Refuse()` and `FailReads()`; `HangRead()`, a `HungCall`; `StartedReads` and `AnsweredReads` |
 
 ## Configuration
 
@@ -451,7 +466,8 @@ and that a camera given no settings takes its own `night-001.jpg`. A new camera 
 
 `PretendCameraHardwareTests` holds that a still that fails as unreapable, by the cause set or at a hold, leaves a
 child held, that every still is refused for it with none started until the test mends it, and that a still that fails
-for another cause holds none. It holds too that the request of each still that started is kept, in order, and none for a
+for another cause holds none. A still held past its call-off and then released ends as a cancellation, and one that fails
+then is that failure. It holds too that the request of each still that started is kept, in order, and none for a
 still that was refused or already called off. A proof is one usual still, and a close has nothing to do.
 
 `PretendCameraFeedTests` runs the camera that is kept open on a clock the test moves. It holds that three pictures come
@@ -567,8 +583,8 @@ which is too little to change a whole degree. It fails its head by making every 
 position by making both angle wires unreadable. When a test lets it go, it mends both motors, stops the driver and waits for
 its loop to end. Its motors take time to turn, so its clock has to move, and how it does is told below.
 
-`CameraContract` holds, for every camera, that a capture answers within ten seconds, the start's qualification
-deadline by default, with a whole JPEG, from its FF D8 marker to its FF D9, stamped in UTC at a moment of the camera's
+`CameraContract` holds, for every camera, that a capture answers within ten seconds, the device's own deadline for a
+picture by default, with a whole JPEG, from its FF D8 marker to its FF D9, stamped in UTC at a moment of the camera's
 clock between asking and answering. A capture whose caller has already given up ends as a cancellation, and the next
 capture still answers. A scene read answers the rig's scene, and one already cancelled ends as a cancellation. A
 health check answers within five seconds for exactly the parts `ICamera.Parts` names, each once and in that order. It
@@ -598,8 +614,8 @@ so a mount that never answers is named and doesn't hang the run.
 the line's level, and that reads after that pass at once.
 
 `PretendSensorLinesTests`, in `Presence/`, holds that a taken line reads what the test set on its pin, that a pin
-taken twice and a negative pin are refused while a free pin and pin zero are not, that `Taken` keeps the order and
-leaves a refused pin out, that a read after disposal throws and is counted, and that each dispose is counted.
+taken twice and one outside GPIO2 to 27 are refused while a free pin is not, 2 and 27 too, that `Taken` keeps the order
+and leaves a refused pin out, that a read after disposal throws and is counted, and that each dispose is counted.
 
 `PretendRadarFramesTests`, in `Presence/`, reads the pretend radar's frames back with the drivers' own
 `RadarFrameReader`. It holds that two reports built into frames are read back whole and in order with nothing refused,
@@ -647,7 +663,9 @@ anyway.
 
 `PretendDeviceTreeTests`, in `Board/`, holds that a new pretend tree has only its top, that a property comes back as it was
 put, a text with its zero byte, that one never put is none, and that a read of a missing node throws, as does every read
-once a test says so.
+once a test says so. `PretendPiThermometerTests`, beside it, holds that the pretend thermometer first gives a temperature a Pi
+can have and then the one a test shows it, that it gives none when it refuses, that its reads throw until it is shown a
+temperature again, and that a read that hangs holds its caller's thread past its token until the test lets it go.
 
 A head with a motor takes time to turn, and the shared tests know no clock. So `Clocks/` holds something that moves it for
 them. `ClockPump` runs a call and moves the test's clock on one pass of the driver's loop at a time, each only once the
@@ -676,8 +694,10 @@ purpose. The device service serves the tools of all four parts, and nothing in t
 pretend radar port, the pretend lines, the pretend camera hardware, the pretend motor, its probe and the switch are used
 by tests alone. The real drivers in [Nagwag.Devices.Drivers](Nagwag.Devices.Drivers.md) run over all six there, and when
 the device service fits one of those drivers in the product, it runs over the board's own hardware. It doesn't fit the
-head's yet. The pretend device tree and the pretend open camera are used by tests alone too, and no driver reads either
-yet. What comes next is in [the work log](../work-log.md).
+head's yet. The pretend open camera is used by tests alone too. The camera's driver runs over it there, and no real one
+fills that port yet. So is the pretend device tree, and no driver reads that list yet. So is the pretend thermometer of
+the Pi's chip: a composed device has the real one, even on a computer with no such chip, and says there that it can't be
+read. What comes next is in [the work log](../work-log.md).
 
 ## Related docs
 

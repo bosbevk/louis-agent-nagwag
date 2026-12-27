@@ -76,7 +76,8 @@ public sealed class ChatLookTests
     {
         var unseen = new MonitoringFault(MonitoringKind.HealthCheck, [DevicePart.CameraModule]);
         var health = new HealthReply(OperatingState.Watching, Readiness.Ready,
-            [PartHealth.Ok(DevicePart.CameraModule)], null, [unseen], [], SwitchState.Off);
+            [PartHealth.Ok(DevicePart.CameraModule)], null, [unseen], [], SwitchState.Off,
+            LastWaking: null, PiWarmth.Unread);
 
         Assert.Multiple(() =>
         {
@@ -93,7 +94,7 @@ public sealed class ChatLookTests
     private static HealthRead Read(IReadOnlyList<DevicePart> pretend, params IReadOnlyList<PartHealth> parts)
     {
         var health = new HealthReply(OperatingState.Watching, Readiness.Ready, parts, null, [], pretend,
-            SwitchState.Off);
+            SwitchState.Off, LastWaking: null, PiWarmth.Unread);
         return HealthRead.Of(health);
     }
 }

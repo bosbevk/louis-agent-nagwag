@@ -22,6 +22,10 @@ You also need an Anthropic key, and PowerShell 7.1 or newer to keep it with the 
 [that added `-MaskInput`](https://learn.microsoft.com/powershell/module/microsoft.powershell.utility/read-host#-maskinput),
 so the older Windows PowerShell 5.1 can't run it. `$PSVersionTable.PSVersion` shows which one you're in.
 
+Every setting the chat can take, but a secret, stands in `src/Nagwag.Bench.Cli/appsettings.json`, at what the chat uses.
+What you set in your user secrets wins over it. The [chat's own page](../projects/Nagwag.Bench.Cli.md#configuration) says
+which keys are never in it.
+
 If the program says a settings file can't be read, mend or delete that file first. `dotnet user-secrets` prints what
 stands in a file it can't read, every key in it.
 
@@ -159,12 +163,19 @@ Now type what you want to know, one line at a time:
 ```text
 do you notice anything?
 is anything warm?
+how warm are you?
 take a picture
 what do you see?
 ```
 
-On the plain Eye the first two are answered, and the picture is refused. *See a photo* below has an Eye that takes one.
-The last one needs *Let Claude say what the camera sees*, further down.
+On the plain Eye the first three are answered, and the picture is refused. *See a photo* below has an Eye that takes
+one. The last one needs *Let Claude say what the camera sees*, further down.
+
+Ask how warm it is, and you get the temperature of the chip in the Eye's small computer, with how many seconds ago it
+was read. It isn't the room's or the air's. Nothing judges the number yet, so the agent is told not to call it high or
+fine. An Eye you started on your own PC has no Pi under it, so there you hear that it can't be read, which doesn't mean
+that it is hot or cool.
+
 To ask one question without a chat, put it on the command:
 
 ```powershell
@@ -187,6 +198,7 @@ Needs your yes before it runs:
 Doesn't need your yes:
 - `DescribeView`: `Takes a new picture where the camera faces now, opens it on...`
 - `GetToday`: `Today's date and the time now where the user is (the host's...`
+- `ReadEyeTemperatures`: `Reads how warm the chip in the Eye's small...`
 - `ShowPhoto`: `Takes a new picture where the camera faces now and opens it...`
 - `eye_camera_capture_frame`: `Takes one picture where the camera faces now.`
 - `eye_motion_get_presence`: `Reads whether anyone is there, as two...`
@@ -353,7 +365,7 @@ under it:
 │ waiting for a yes                   │
 │ Run eye_camera_set_pan degrees=-27? │
 ╰─────────────────────────────────────╯
-  eye_camera_set_pan? [y] yes, [a] yes for this chat, [n] no:
+  eye_camera_set_pan? [y] yes, [n] no:
 ```
 
 Read the angle before you say yes, because the model did the sum. Then answer:
@@ -361,13 +373,11 @@ Read the angle before you say yes, because the model did the sum. Then answer:
 | You type | What happens |
 |---|---|
 | `y` or `yes`, in any case | That one call runs, once |
-| `n` or `no`, anything else such as `ok` or `yes please`, or nothing | Nothing runs |
-| `a` | Nothing runs. In this program it counts as a no |
+| `n` or `no`, anything else such as `ok`, `a` or `yes please`, or nothing | That call doesn't run |
 | Ctrl+C, then Enter | Nothing you were asked about runs. The reply stops, and the chat stays open |
 
-The question is the framework's, so it still shows `[a]`. This program has no such yes, and says so: "This program asks
-before every act, so there is no yes for the whole chat." Order again and answer `y`. Every act asks each time, even the
-same one twice.
+An act has no yes for the whole chat. It asks each time, even the same one twice. If you meant yes and typed something
+else, order again and answer `y`.
 
 After Ctrl+C the screen shows `[stopped]` only once you press Enter. What you typed before that Enter, even a `y`, goes
 nowhere.
@@ -375,8 +385,9 @@ nowhere.
 Ctrl+C while a call is already running is another matter. The order may have run, so look at the Eye before you order
 again.
 
-The model may ask for a reading in the same reply as an order. Then you are asked about the reading too, and one reply
-with two orders asks twice, before either runs.
+The model may ask for a reading in the same reply as an order. Then you are asked about the reading too. That question
+also offers `[a] yes for this chat`. An `a` there lets the same reading run beside a later order without asking. It never
+lets a turn or a sentence run. One reply with two orders asks twice as well, before either runs.
 
 Wait for the question before you type. In a terminal with colours, a key you pressed before it stood there is thrown
 away, so an early `y` answers nothing. That holds for the keyboard alone, so never pipe a `y` in.

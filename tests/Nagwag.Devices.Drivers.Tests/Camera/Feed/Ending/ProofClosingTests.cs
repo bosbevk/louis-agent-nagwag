@@ -1,4 +1,5 @@
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Notes;
 
@@ -145,6 +146,39 @@ public sealed class ProofClosingTests
             Assert.That(programsAfter, Is.EqualTo(1));
             Assert.That(next, Is.Null);
             Assert.That(bench.Port.Openings, Is.EqualTo(1));
+        });
+    }
+
+    /// <summary>
+    /// A trial has its picture, but its program is still being ended when the trial's deadline comes. It hears of the
+    /// call-off once that program is gone, and its picture proves nothing: the module stays down as no response.
+    /// </summary>
+    [Test]
+    public async Task ATrialCalledOffWhileItsProgramEnds_ProvesNothing()
+    {
+        var bench = new FeedBench();
+        await bench.FinishOpeningAsync(bench.Driver.QualifyAsync(CancellationToken.None), opening: 1);
+        bench.Driver.KeepTimeout([DevicePart.CameraModule]);
+        bench.Clock.Advance(CameraModuleState.FailureHoldOff);
+        bench.Port.HoldClosings();
+        using var deadline = new CancellationTokenSource();
+        var trial = bench.Driver.TakeTrialAsync(deadline.Token);
+        await bench.FeedAsync(2);
+        bench.Clock.Advance(FeedBench.Pace);
+        await FeedBench.AssertComesAsync(bench.Port.ClosingReached, "the trial left the camera open");
+
+        await deadline.CancelAsync();
+        bool waited = await CameraBench.IsStillWaitingAsync(trial);
+        bench.Port.LetClosingsGo();
+        var outcome = await CameraBench.OutcomeOfAsync(trial);
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(waited, Is.True, "the trial came back before its program was gone");
+            Assert.That(outcome, Is.InstanceOf<OperationCanceledException>());
+            Assert.That((await bench.ModuleAsync()).Reason, Is.EqualTo(PartReason.NoResponse));
+            Assert.That(bench.Journal.Findings, Does.Not.Contain(CameraFinding.ModuleProvedAgain));
+            Assert.That(bench.Port.Programs, Is.Zero);
         });
     }
 

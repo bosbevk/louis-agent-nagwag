@@ -13,7 +13,9 @@ the code is, and says what is wrong and what is missing. Five stops come first.
 2. **Nothing from memory.** A name of code is opened in the code, a fact about a tool in its own docs on the web
    that day, a part in its maker's data sheet, a pick in Louis's words. What could not be checked is said plainly,
    with what would check it.
-3. **Not your own plan, alone.** A plan reviewed by the thread that wrote it misses what that thread assumed. The
+3. **One review, and not your own plan, alone.** `boundary-reviewer` reviews a plan that touches a boundary, else
+   `plan-reviewer` ([rule 3](../../../docs/CLAUDE.md#how-to-work-with-louis)).
+   A second review needs Louis's word. A plan reviewed by the thread that wrote it misses what that thread assumed. The
    main session never writes a plan ([`/plan-a-feature`](../plan-a-feature/SKILL.md), *Who writes which part*), but
    it saves the owners' drafts and files the plan, so it starts the reviewer, never reviews alone. **Before every start,
    or before you review your own thread's plan, read

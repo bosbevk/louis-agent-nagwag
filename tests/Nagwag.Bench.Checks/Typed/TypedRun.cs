@@ -37,7 +37,8 @@ public sealed class TypedRun(TextWriter screen, TimeSpan? perLine = null, Action
         {
             eye = await PretendEye.StartAsync();
         }
-        // The Eye's own host hears a person's stop too, and then its start breaks off.
+        // The Eye takes no notice of a stop, so its start goes on to its end. One that fails says why, unless a person
+        // has asked for a stop meanwhile.
         catch (Exception broken) when (stopping.IsCancellationRequested || broken is AssertionException)
         {
             return new TypedReport(screen, steps.Count).TellEnd(Explain(broken, stopping));
@@ -112,8 +113,8 @@ public sealed class TypedRun(TextWriter screen, TimeSpan? perLine = null, Action
     {
         foreach (var step in steps)
         {
-            // Only what comes after these is this line's own.
-            var (ordersBefore, notesBefore) = (eye.Camera.Orders.Count, program.Notes.Count);
+            // Only the orders after these are this line's own.
+            var ordersBefore = eye.Camera.Orders.Count;
             var facing = eye.Camera.Aim;
             var given = new GivenAnswers(step);
             await program.TypeAsync(step.Line);
@@ -124,8 +125,7 @@ public sealed class TypedRun(TextWriter screen, TimeSpan? perLine = null, Action
             // Words can look like a question or the prompt to the letter, so only what came of it tells.
             if (!turn.IsReplyTo(step.Line) || !given.Match(turn, facing, orders)) throw OutOfStep(step.Line, turn);
 
-            var wasNoted = step.Note is null || await program.HasNotedAsync(step.Note, notesBefore, stopping);
-            report.TellLine(step.Line, turn, step.FindMisses(turn, orders, wasNoted));
+            report.TellLine(step.Line, turn, step.FindMisses(turn, orders));
         }
 
         return null;

@@ -8,9 +8,9 @@ building the work sent it. Read it before the first step.
 It has no card to post and no Louis to tap one, so its final report is the whole answer, in the same order: the pick,
 why, the claims checked, the three options each with its pro and its con, the paste block, the sources.
 
-Its model and effort are picked by the finding's difficulty and passed as rule 10 of
-[docs/CLAUDE.md](../../../docs/CLAUDE.md) says, and `.claude/hooks/agent-model-by-difficulty.sh` refuses any other start.
-The report's first line names the model it runs on.
+Its model and effort are picked by the finding's difficulty and passed on the start, the `investigator`'s too, as
+[docs/CLAUDE.md](../../../docs/CLAUDE.md) says under *The main session orchestrates*. The report's first line names the
+model it runs on.
 
 A point this agent already answered is named, saying only what the new text changes. Evidence that reaches it after its
 report, such as a run's result, goes back as a short addendum that names the report it extends and says what it settles

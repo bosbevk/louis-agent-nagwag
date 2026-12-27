@@ -41,10 +41,14 @@ public sealed class FedCameraHardware(ICameraFeedPort port, FeedLimits limits, T
     public async Task<CameraStill> ProveAsync(CancellationToken cancellationToken)
     {
         var (run, still) = await JoinUntilGivenAsync(WaitPurpose.Proof, cancellationToken);
-        if (!CloseUnlessHeld(run)) return still;
+        if (CloseUnlessHeld(run))
+        {
+            await run.CallOffAsync();
+            if (await run.Ended is { } failure) throw failure;
+        }
 
-        await run.CallOffAsync();
-        if (await run.Ended is { } failure) throw failure;
+        // The picture of a caller who left meanwhile goes to nobody, and a failure was told before this.
+        cancellationToken.ThrowIfCancellationRequested();
         return still;
     }
 
@@ -71,6 +75,9 @@ public sealed class FedCameraHardware(ICameraFeedPort port, FeedLimits limits, T
         if (request != PictureRequest.Usual) throw new ArgumentOutOfRangeException(nameof(request));
 
         var (_, still) = await JoinUntilGivenAsync(WaitPurpose.Picture, cancellationToken);
+
+        // It may have come just as its caller left, and then it goes to nobody.
+        cancellationToken.ThrowIfCancellationRequested();
         return still;
     }
 
@@ -152,7 +159,8 @@ public sealed class FedCameraHardware(ICameraFeedPort port, FeedLimits limits, T
             if (await run.Ended is { } failure) throw failure;
         }
 
-        // Its picture may have come just before it gave up. It is then given, since the camera is open on it.
+        // Its picture may have come just before it gave up. It is then given, since the camera is open on it, and an
+        // opening must hear that.
         if (wait.Still.IsCompleted) return await wait.Still;
         throw new OperationCanceledException(cancellationToken);
     }

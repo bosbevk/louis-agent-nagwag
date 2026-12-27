@@ -41,6 +41,9 @@ the way it is? It only reports. How a doc reads, and every rewrite, is `/write-t
 For words that wait for a step, say which step makes them true, what could make them untrue before the next change, and
 whether they leave out a limit the plan holds.
 
+For a planted mistake's result that you can't run yourself, say whose measure it is. Follow the mistake through the code
+to each test said to fail, and check the reason given for each as well as the count.
+
 ## Where a claim is checked
 
 | A claim about | Is checked in |

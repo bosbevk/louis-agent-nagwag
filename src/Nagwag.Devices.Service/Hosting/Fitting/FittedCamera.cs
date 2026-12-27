@@ -16,6 +16,7 @@ using Nagwag.Devices.Service.Control.Work;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Guards;
 using Nagwag.Devices.Service.Health;
+using Nagwag.Devices.Service.Health.Waking;
 using Nagwag.Devices.Service.Hosting.Qualification;
 using Nagwag.Devices.Service.Hosting.Stopping;
 using Nagwag.Devices.Service.Settings;
@@ -172,12 +173,16 @@ internal static class FittedCamera
     private static FrameAddress CreateFrameAddress(IServiceProvider services) =>
         new(services.GetRequiredService<IOptions<DeviceOptions>>().Value.Id);
 
-    /// <summary>What the camera knows of its events, for the area its checked settings say it watches.</summary>
+    /// <summary>
+    /// What the camera knows of its events, for the area its checked settings say it watches. The health page hears of
+    /// the newest from it.
+    /// </summary>
     private static EventLedger CreateEventLedger(IServiceProvider services)
     {
         var area = services.GetRequiredService<IOptions<DeviceOptions>>().Value.Area;
         var closed = services.GetRequiredService<ClosedRequests>();
+        var lastWaking = services.GetRequiredService<LastWaking>();
         var logger = services.GetRequiredService<ILogger<EventLedger>>();
-        return new EventLedger(area, closed, logger);
+        return new EventLedger(area, closed, lastWaking, logger);
     }
 }

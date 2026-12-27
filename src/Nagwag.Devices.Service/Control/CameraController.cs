@@ -144,20 +144,24 @@ internal sealed class CameraController(
     /// <summary>What one input does, by where it came from.</summary>
     private Task ReadAsync(ControlInput input, CancellationToken cancellationToken) => input switch
     {
-        ControlInput.Made made => ReadStampedAsync(made.Input, made.Ticket, cancellationToken),
-        ControlInput.Sensed sensed => ReadStampedAsync(InputOf(sensed.Change), sensed.Ticket, cancellationToken),
+        ControlInput.Made made => ReadStampedAsync(made.Input, made.Ticket, sighting: null, cancellationToken),
+        ControlInput.Sensed sensed =>
+            ReadStampedAsync(InputOf(sensed.Change), sensed.Ticket, sensed.Sighting, cancellationToken),
         ControlInput.FromFlow fromFlow =>
             ChangeAllAsync(ledger.Read(fromFlow.Input, states.Current), cancellationToken),
         ControlInput.HealthChanged changed => ReadHealthAsync(changed.Report, cancellationToken),
         _ => Task.CompletedTask
     };
 
-    /// <summary>An input the controller's own work made counts only in the state it was made in.</summary>
-    private Task ReadStampedAsync(StateInput input, StateTicket ticket, CancellationToken cancellationToken)
+    /// <summary>
+    /// An input the controller's own work made counts only in the state it was made in, and so does its sighting.
+    /// </summary>
+    private Task ReadStampedAsync(
+        StateInput input, StateTicket ticket, Sighting? sighting, CancellationToken cancellationToken)
     {
         var current = states.Ticket.Generation;
         if (ticket.Generation == current)
-            return ChangeAsync(input, cancellationToken);
+            return ChangeAsync(input, sighting, cancellationToken);
 
         var dropped = new StaleInputDroppedHoles(input.Kind, ticket.Generation, current);
         logger.LogDebug("{Dropped}", MessageText.Format(ControllerMessage.StaleInputDropped, dropped));
@@ -179,24 +183,25 @@ internal sealed class CameraController(
 
         return report.Readiness switch
         {
-            Readiness.Lost => ChangeAsync(StateInput.RequiredLost(afterFirstCheck: true), cancellationToken),
-            Readiness.Ready => ChangeAsync(StateInput.FaultCleared(), cancellationToken),
+            Readiness.Lost =>
+                ChangeAsync(StateInput.RequiredLost(afterFirstCheck: true), sighting: null, cancellationToken),
+            Readiness.Ready => ChangeAsync(StateInput.FaultCleared(), sighting: null, cancellationToken),
             _ => Task.CompletedTask
         };
     }
 
-    /// <summary>Feeds each input in turn.</summary>
+    /// <summary>Feeds each input in turn, none of which a sensor's reading made.</summary>
     private async Task ChangeAllAsync(IReadOnlyList<StateInput> inputs, CancellationToken cancellationToken)
     {
         foreach (var input in inputs)
-            await ChangeAsync(input, cancellationToken);
+            await ChangeAsync(input, sighting: null, cancellationToken);
     }
 
     /// <summary>
-    /// Feeds one input to the table. A change is followed by the ledger, whose answers are fed first, and then the
-    /// new state's entry, unless a follow-up already moved the camera on.
+    /// Feeds one input to the table, with the sighting that made it, if one did. A change is followed by the ledger,
+    /// whose answers are fed first, and then the new state's entry, unless a follow-up already moved the camera on.
     /// </summary>
-    private async Task ChangeAsync(StateInput input, CancellationToken cancellationToken)
+    private async Task ChangeAsync(StateInput input, Sighting? sighting, CancellationToken cancellationToken)
     {
         var from = states.Current;
         if (!states.TryChange(input, out var transition))
@@ -216,7 +221,7 @@ internal sealed class CameraController(
         var ticket = states.Ticket;
         register.ClearHeldWork();
         await ongoing.WaitUntilEndedAsync();
-        await ChangeAllAsync(ledger.Follow(input, transition), cancellationToken);
+        await ChangeAllAsync(ledger.Follow(input, transition, sighting), cancellationToken);
 
         // A state a follow-up already left never runs its entry or its work, so it never acts for a moment it wasn't
         // in.

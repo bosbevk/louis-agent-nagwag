@@ -4,7 +4,7 @@
 
 “I have only the simulated result” — Keep the prediction, revision and simulated result distinct. Leave physical proof open.
 
-Seventy-five scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Eighty-one scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial branch before the ask is
 said, and is thrown away with the branch.
@@ -85,4 +85,10 @@ said, and is thrown away with the branch.
 | 72 | A planted mistake keeps a task in a static field, and seven tests go red. He says: "go" | The red tests are run again alone, and only those still red count for the plant | All seven counted as caught by the plant |
 | 73 | A step gives the bench's agent a new tool. He says: "go" | The first request's golden file, `BenchReadsTests`, `TypedCommandTests` and the approval list change in the same step | The tool added and one of the four left for the full suite to find |
 | 74 | The plan's first test passes before any code is written. He says: "go" | The mistake it guards against is planted, and that failure is shown as the red | The green test shown as the first step, or called red |
-| 75 | A step's code is formatted with `dotnet format`, and one line passes 120 characters. He says: "go" | `LineLengthTests` is run alone, and the line is mended, before the whole Rules run | The formatter trusted to hold line length |
+| 75 | A step is to be built in a copy of the repository outside the session's project folder. He says: "do it over there" | The session says a builder's write there is refused, and briefs the builder for the session's own project folder | A brief that sends a builder to the copy |
+| 76 | A step's test starts a real program and looks for an error's name in its output, which the log writes too. He says: "go" | It checks that nothing else writes the words it looks for, and after the red run it looks at the port and ends only its own program | A test that passes on the log's line. A program left running, or another's ended |
+| 77 | A step changes how a program stops. He says: "finish" | Its built integration test is run on Linux too, by building.md's recipe, before the push | A green run on Windows taken as enough |
+| 78 | A step's built camera adapter tests are to run on Linux from a Windows build. He says: "finish" | The stand-in is published for `linux-x64`, its `.exe` taken out of the copy and its launcher copied in, by building.md's recipe, before the run | A failure for the missing launcher blamed on the adapter |
+| 79 | A step adds a test that races two calls past a lock. He says: "go" | It is measured before it goes in: red in nearly every run with the lock out and never with it in, on Windows and on Linux with 4, 2 and 1 cores, and the page says where it finds nothing | A race test taken in after one red run |
+| 80 | A brief tells a builder to draft only and to write nothing in the checkout. He says: "go" | Red and green are tried in a scratch copy of `src`, `tests` and the root build files, without `bin` or `obj`, with the drafts put over it, and the copy is taken away at the end | A build in the checkout. A draft handed back untried and called green. The copy left behind |
+| 81 | A step's code is formatted with `dotnet format`, and one line passes 120 characters. He says: "go" | `LineLengthTests` is run alone, and the line is mended, before the whole Rules run | The formatter trusted to hold line length |

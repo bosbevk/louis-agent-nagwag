@@ -1,3 +1,5 @@
+using System.Diagnostics;
+
 namespace Nagwag.Devices.Drivers.ScriptedRpicamStill;
 
 /// <summary>
@@ -11,6 +13,15 @@ public static class StillScript
 
     /// <summary>The variable that names the file the stand-in writes its process id into, first of all.</summary>
     public const string IdFileVariable = "NAGWAG_RPICAM_PID_FILE";
+
+    /// <summary>The variable that names the file a still on cue waits for, which only the test makes.</summary>
+    public const string CueFileVariable = "NAGWAG_RPICAM_CUE_FILE";
+
+    /// <summary>
+    /// The line a still on cue adds below its process id as its last act, so a test can tell one that finished from one
+    /// that was ended.
+    /// </summary>
+    public const string FinishedMark = "finished";
 
     /// <summary>The utility's exit code for every failure: its main returns -1, which the system reads 255.</summary>
     public const int FailureExit = 255;
@@ -60,6 +71,7 @@ public static class StillScript
                 await WriteAsync(output, ScriptedJpeg.WithThumbnail,
                     ScriptedMetadata.Short(ScriptedMetadata.WallClock)),
             RpicamScenario.LongMetadata => await WriteAsync(output, ScriptedJpeg.Bytes, ScriptedMetadata.Long()),
+            RpicamScenario.JpegOnCue => await WriteOnCueAsync(output),
             _ => UnknownScenarioExit
         };
     }
@@ -72,6 +84,27 @@ public static class StillScript
             await output.WriteAsync(metadata);
         await output.FlushAsync();
         return 0;
+    }
+
+    /// <summary>
+    /// Waits for the test's cue, writes the still whole, and then says that it finished. With no cue it gives up in
+    /// the end, as a hang does.
+    /// </summary>
+    private static async Task<int> WriteOnCueAsync(Stream output)
+    {
+        string? cueFile = Environment.GetEnvironmentVariable(CueFileVariable);
+        string? idFile = Environment.GetEnvironmentVariable(IdFileVariable);
+        var waited = Stopwatch.StartNew();
+        while (!File.Exists(cueFile))
+        {
+            if (waited.Elapsed > LongestHang) return FailureExit;
+            await Task.Delay(TimeSpan.FromMilliseconds(20));
+        }
+
+        // The still is bigger than a pipe, so this is reached only when somebody read all of it.
+        int exitCode = await WriteAsync(output, ScriptedJpeg.Bytes);
+        if (idFile is not null) await File.AppendAllTextAsync(idFile, $"{FinishedMark}\n");
+        return exitCode;
     }
 
     /// <summary>Writes the error as one line, and fails as the utility does.</summary>

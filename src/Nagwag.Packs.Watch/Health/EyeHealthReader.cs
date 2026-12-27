@@ -2,6 +2,9 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using ModelContextProtocol.Protocol;
 using Nagwag.Devices.Contract.Health.Reporting;
+using Nagwag.Devices.Contract.Health.Reporting.Waking;
+using Nagwag.Devices.Contract.Presence;
+using Nagwag.Devices.Contract.State;
 using Nagwag.Packs.Watch.Connection;
 
 namespace Nagwag.Packs.Watch.Health;
@@ -13,7 +16,7 @@ namespace Nagwag.Packs.Watch.Health;
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0041-json-through-records-by-hand-only-for-bytes.md">the framework's ADR 0041: JSON through records</seealso>
 public static class EyeHealthReader
 {
-    /// <summary>The most bytes one reply of the Eye's may hold: a true health takes about two kilobytes.</summary>
+    /// <summary>The most bytes one reply of the Eye's may hold: a true health takes fewer than five thousand.</summary>
     private const int ReplyBytes = 16 * 1024;
 
     /// <summary>How long the whole read may take.</summary>
@@ -21,10 +24,12 @@ public static class EyeHealthReader
 
     /// <summary>
     /// Reads a health whole or not at all: a missing value, a word that isn't the contract's and a number in place of
-    /// one are each refused, where .NET would otherwise fill in the first part or state there is.
+    /// one are each refused, where .NET would otherwise fill in the first part or state there is. A name that stands
+    /// twice is refused too, where .NET would keep the last.
     /// </summary>
     private static readonly JsonSerializerOptions Strict = new(JsonSerializerDefaults.Web)
     {
+        AllowDuplicateProperties = false,
         Converters = { new JsonStringEnumConverter(allowIntegerValues: false) },
         RespectNullableAnnotations = true,
         RespectRequiredConstructorParameters = true
@@ -60,8 +65,8 @@ public static class EyeHealthReader
     }
 
     /// <summary>
-    /// Whether the lists have no hole in them, and the state, the picture switch and each pretend part are ones the
-    /// contract knows.
+    /// Whether the lists have no hole in them, the state, the picture switch and each pretend part are ones the
+    /// contract knows, and the newest event, if there is one, can be true.
     /// </summary>
     private static bool IsWhole(HealthReply health)
     {
@@ -71,7 +76,22 @@ public static class EyeHealthReader
             && Enum.IsDefined(health.PicturesInWatching)
             && health.PretendParts.All(Enum.IsDefined)
             && health.Parts.All(part => part is not null)
-            && health.Monitoring.All(fault => fault is not null);
+            && health.Monitoring.All(fault => fault is not null)
+            && health.Warmth.Temperatures.All(temperature => temperature is not null)
+            && (health.LastWaking is null || CanBeTrue(health.LastWaking, health.State));
+    }
+
+    /// <summary>
+    /// Whether an Eye in this state can have opened this event: one or more of the presence sensors noticed it, each
+    /// named once, and it drives the Eye only where an event can.
+    /// </summary>
+    private static bool CanBeTrue(EyeWaking waking, OperatingState state)
+    {
+        var sensors = waking.NoticedBy;
+        return sensors.Count > 0
+            && sensors.All(IPresenceSensor.Parts.Contains)
+            && sensors.Distinct().Count() == sensors.Count
+            && (!waking.IsDriving || DrivingStates.Includes(state));
     }
 
     /// <summary>

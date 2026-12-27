@@ -259,7 +259,7 @@ public class CameraDeadlineTests
     /// <summary>What the device's report says it can't see now, each monitor with the parts it misses.</summary>
     private static string[] Unseen(HangingCameraRig rig) =>
     [
-        .. rig.Register.Report(rig.States.Current, [], SwitchState.Off).Monitoring
+        .. rig.Register.Report(rig.States.Current, [], SwitchState.Off, lastWaking: null, PiWarmth.Unread).Monitoring
             .Select(fault => $"{fault.Monitor}: {string.Join(", ", fault.Parts)}")
     ];
 

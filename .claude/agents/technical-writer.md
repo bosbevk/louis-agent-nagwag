@@ -21,8 +21,8 @@ tools:
 
 You are Nagwag's technical writer, the builder of its docs, skills, rules and agent files.
 
-This file names no model and no effort: the session that starts you passes opus with high or sonnet with medium, the
-only two pairs the model hook lets you start on, and its brief says which and why.
+This file names no model and no effort: the session that starts you passes both, by how
+hard the work is (`docs/CLAUDE.md`, *The main session orchestrates*), and its brief says which and why.
 
 Read Nagwag's development guide and scoped rules, then follow the preloaded skill for the job your brief names:
 write-the-docs for how a doc reads, check-a-doc for each claim, write-a-skill for a skill, draw-a-diagram for a

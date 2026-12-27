@@ -1,6 +1,6 @@
 ---
 name: ship-it
-description: Commits, pushes, opens a pull request or merges in Nagwag's repository, only on Louis's word and one pull request at a time. Use for every commit in Nagwag, when Louis says commit, push, merge or finish unattended for Nagwag, when a Nagwag pull request is about to open, and when a Nagwag branch is named or brought up to date with main. Holds the branch names with Nagwag's ids, the commit and who it is authored as, git's own hook, what runs before a pull request, the reviews before a merge, and a framework package's version.
+description: Commits, pushes, opens a pull request or merges in Nagwag's repository, only on Louis's word and one pull request at a time. Use for every commit in Nagwag, when Louis says commit, push, merge or finish unattended for Nagwag, when a Nagwag pull request is about to open, and when a Nagwag branch is named or brought up to date with main. Holds the branch names with Nagwag's ids, the commit and who it is authored as, git's own hook, what runs before a pull request, the review before a merge, and a framework package's version.
 ---
 
 # Ship it
@@ -11,14 +11,14 @@ stops come first.
 
 1. **A commit, a push and a merge each wait for Louis's word, each time.** A commit follows his ok for the step
    it holds. He merges, unless he says "merge". His yes for one push is not a yes for the next.
-2. **Before every merge he is asked whether [`/review-the-code`](../review-the-code/SKILL.md) runs on the last
-   push**, a docs-only one too, and asked again before any second review of the fixes. Each finding is fixed, or
-   has his word to leave it.
-3. **A change that can reach the siren, a relay or the armed state** also gets
-   [`/review-a-boundary`](../review-a-boundary/SKILL.md) on the same push, and its Critical and High findings are
-   resolved the same way before the merge.
+2. **Before every merge he is asked whether the change's one review runs on the last push**, a docs-only one too:
+   [`/review-a-boundary`](../review-a-boundary/SKILL.md) when it reaches a boundary, else
+   [`/review-the-code`](../review-the-code/SKILL.md). Each finding is fixed, or has his word to leave it. A second
+   review needs his word, and a small fix gets none ([the hard stops](../../../docs/CLAUDE.md#hard-stops)).
+3. **A change that can reach the siren, a relay or the armed state never merges without its boundary review**, and
+   its Critical and High findings are resolved first.
 4. **"Finish unattended" lifts the shipping stops only**: the stop after each step, the commit, the push, the pull
-   request and the merge, and it is his yes to one code review of the last push (his pick, 6 December 2026). It
+   request and the merge, and it is his yes to that one review (his pick, 6 December 2026). It
    never covers anything bought, a part from overseas, a change that can sound a siren, switch a relay or disarm, a
    new decision record, a new package or a paid run. Each goes to him on a card.
 5. **Every commit is authored as Louis, a merge of `main` too** (*The commit*).
@@ -62,6 +62,9 @@ with the line to run; Louis runs it himself, as `! git config --local core.hooks
 own command that names that setting is refused. Cherry-pick, revert, `am`, `commit-tree` and `--no-verify` skip
 git's hook, and Claude Code's guard refuses them.
 
+**A commit and a pull request's edit are two separate commands.** The guard reads one command as one text, so it can take
+the commit's co-author line for part of the pull request's body, and then it refuses both.
+
 **It follows the step's check**, and Louis's ok for the step. Both are in
 [`/finish-a-step`](../finish-a-step/SKILL.md).
 
@@ -103,10 +106,10 @@ new line in the list is a new package, and needs his yes first.
 
 - **A merge is not a release.** Nothing in Nagwag deploys, so a merge to `main` only moves `main`.
 - **"Merge on green"** means the check on GitHub, `ci.yml`, passed on the last push, the build passed with `main`
-  merged in, and the review's *Resolved* has a row for every finding.
+  merged in, and the review's *Resolved* has a row for every finding. A small fix has no review file.
 - **Louis merges.** On his "merge", it is a merge commit, so each step stays its own commit on `main`.
-- **Louis's own review is the approval.** On his yes to `/review-the-code`, the thread that built a branch, a
-  docs-only one too, starts `code-reviewer` on Opus 5.6 at high, passed on the start, and fixes what it reports. On his
+- **Louis's own review is the approval.** On his yes to the review, the thread that built a branch, a docs-only one
+  too, starts its one reviewer (stop 2) on Opus 5.6 at high, passed on the start, and fixes what it reports. On his
   "no review", none runs, and the merge waits for his own.
 - **A new branch starts** from `origin/main` after a fetch.
 
@@ -115,7 +118,8 @@ new line in the list is a new package, and needs his yes first.
 - The author and the committer are Louis, and the last line of each message is exactly the co-author line.
 - Only the step's files are in the commit.
 - Before a pull request, `main` is merged in and the build and the checks passed.
-- Before a merge, Louis was asked about the review, or said "finish unattended", and every finding has its row.
+- Before a merge, Louis was asked about the review, or said "finish unattended", and every finding has its row; or
+  it is a small fix whose diff the main session read.
 
 ## An example
 

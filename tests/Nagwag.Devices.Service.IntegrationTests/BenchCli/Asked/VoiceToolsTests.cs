@@ -13,8 +13,8 @@ namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Asked;
 public class VoiceToolsTests
 {
     /// <summary>
-    /// Every name the voice writes as a tool's is one the model is really offered, and the two ways to a picture are
-    /// both named, beside the one that has a picture read.
+    /// Every name the voice writes as a tool's is one the model is really offered. The two ways to a picture are both
+    /// named, beside the one that has a picture read and the one that says how warm the Eye is.
     /// </summary>
     [Test]
     public async Task EveryToolTheVoiceNames_IsOneTheModelIsOffered()
@@ -28,9 +28,10 @@ public class VoiceToolsTests
         var prompt = model.Requests.All.Single().Parts["system prompt"].Split("# Nagwag's bench agent");
         Assert.That(prompt, Has.Length.EqualTo(2), "the voice's own heading");
         var named = FindNames(prompt[1]);
+        var expected = new[] { "ShowPhoto", "DescribeView", "ReadEyeTemperatures", "eye_camera_capture_frame" };
         Assert.Multiple(() =>
         {
-            Assert.That(named, Is.EquivalentTo(new[] { "ShowPhoto", "DescribeView", "eye_camera_capture_frame" }));
+            Assert.That(named, Is.EquivalentTo(expected));
             Assert.That(named, Is.SubsetOf(model.Offered));
         });
     }

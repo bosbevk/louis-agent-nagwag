@@ -129,6 +129,6 @@ public class OverdueSampleTests
 
     /// <summary>The faults of presence sampling the register holds now.</summary>
     private IEnumerable<MonitoringFault> SamplingFaults() =>
-        _rig.Register.Report(_rig.States.Current, [], SwitchState.Off).Monitoring
+        _rig.Register.Report(_rig.States.Current, [], SwitchState.Off, lastWaking: null, PiWarmth.Unread).Monitoring
             .Where(fault => fault.Monitor == MonitoringKind.PresenceSampling);
 }

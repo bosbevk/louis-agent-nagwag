@@ -13,7 +13,8 @@ the real world; learning matters more than speed. What Nagwag is, part by part, 
    its own plan, branch, pull request to `main`, done-when and write-up, so `main` moves every few days.
 3. **Plan first.** Save Louis's approved plan in the private nagwag/docs folder before step 1 and link it to the Nagwag task.
    Keep the model and effort for each kind of work. Record changes under *Approved during the build*.
-   Move lasting decisions into approved records, project docs or write-ups and mark the plan Done.
+   Move lasting decisions into approved records, project docs or write-ups and mark the plan Done. A plan gets one
+   review: by `boundary-reviewer` where it touches a boundary, else by `plan-reviewer`.
 4. **Explain every change** in plain words, the way a friend would: what it means first, then what changed, why this
    design and not the alternatives, and what to look at closely; say what a term means the first time; name code only
    where Louis needs to find it. This holds for every explanation: a step, a finding, a review, an answer.
@@ -37,10 +38,7 @@ the real world; learning matters more than speed. What Nagwag is, part by part, 
     written as asked, a part that doesn't fit), don't choose. Send each finding to the agent that owns its domain in
     `/route-specialist-work`'s table, the investigator when none fits (Louis, 2026-12-19), on its own, several side by
     side, whatever the work: a plan, a step, a review (Louis, 2026-12-12: "you should always send it for investigation
-    first automatically"), on a model picked by its difficulty (Louis, 2026-12-13): Sonnet medium for wording, naming or
-    a doc's claim; Opus high, both passed to an owner and none to the investigator, for a design choice, a limit, a
-    state, storage, concurrency, a boundary, hardware or a part; Fable for the graphic designer (Louis, 2026-12-23), for
-    any other agent only on his word, each time; named with why in the line that starts it. Take its pick (Louis,
+    first automatically"), its model and effort picked as *The main session orchestrates* says. Take its pick (Louis,
     2026-12-21: "all findings go to specialists and choose their reconmendation"), and tell Louis after what was found,
     picked and changed; a point left open for him goes back to the owner. No owner's pick approves a hard stop or a
     change to a tool, an agent file or a hook: each goes to him by `/put-a-finding` as its stop says, else with three
@@ -90,27 +88,27 @@ command is for what no Rider tool does; *Brave mode* stays off.
 Never without Louis's word, each time. His yes for one is not a yes for the next.
 
 - **A push or a merge.** He merges, unless he says "merge" (rule 7).
-- **A merge without its code review.** Before every merge, a docs-only one too, he is asked whether the code
-  review runs on its last push, and asked again before any second review of the fixes. On his yes each finding is
-  fixed or has his word to leave it. The reviewer only reports, and the thread that built the work fixes. His own
-  review is the approval: on his "no review", none runs, and the merge waits for his.
+- **A merge without its review.** A change gets one review, of code and safety. It is `boundary-reviewer`'s when it
+  reaches a boundary, else `code-reviewer`'s (Louis, 2026-12-26). Before a merge, docs-only too, he is asked whether it
+  runs on the last push. On his "no review" none runs, and the merge waits for his own. The reviewer only reports, and
+  the builder fixes each finding or has his word to leave it. A second review needs his word. A small fix gets none:
+  the main session reads the diff, and it merges on green tests. Never small: the siren, a relay, the armed state,
+  motors, heat, how an act is approved, keys, sign-in, money, a published package, a hook, a 3D part, or any boundary.
 - **A run that spends real money.** A test call of a model is the exception: run it, and report what it cost
   after. Still ask before anything much larger, such as a long eval series.
 - **Anything bought.** Nothing is bought without Louis's yes: no board, sensor, cable, filament, tool, service or
   subscription. A parts list priced at a shop is a proposal, never an order.
-- **A part from anywhere else.** Every part is printed at home or bought in South Africa
-  ([decision record 0001](adr/0001-three-standing-rules.md)). A part that would have to come from overseas is put
-  to Louis as a finding, never ordered.
+- **A part from anywhere else** ([decision record 0001](adr/0001-three-standing-rules.md)). A part that would have to
+  come from overseas is put to Louis as a finding, never ordered.
 - **A change that can sound a siren, switch a relay or disarm, without its boundary review.** Code,
   configuration or a circuit that can reach the siren, a relay or the armed state goes in only after its boundary
-  review, by `/review-a-boundary`, on the same push as the code review, with its findings resolved the same way.
-  A boundary is also a tool, a key, a fetch, a process or an approval. The rules it guards are in decision records
+  review, by `/review-a-boundary`, on the last push, with its findings resolved. A boundary is also a tool, a key, a
+  fetch, a process or an approval. The rules it guards are in decision records
   [0004](adr/0004-a-devices-limits-live-in-the-device.md), [0006](adr/0006-what-nagwag-may-do-alone.md),
   [0010](adr/0010-the-sirens-board-owns-the-armed-state.md) and [0014](adr/0014-only-the-sirens-board-switches-the-house-siren.md).
 - **A new package.** Three options first, with what speaks for and against each.
 - **A new decision record, or a new rule in one.** Propose it in a few lines and wait.
-- **A commit.** Show the step first, and wait for his ok.
-- **The next step.** Stop after each one (rule 5).
+- **A commit, or the next step.** Show the step first and wait for his ok, and stop after each one (rule 5).
 
 **Every commit is Louis's, and one Claude wrote says so in one line.** The author is
 `Louis Marais <84603591+bosbevk@users.noreply.github.com>`, a merge of `main` too. A commit Claude wrote ends with
@@ -120,9 +118,8 @@ a cloud thread saves, `Generated by Claude Code` with its link: a thread cannot 
 thread never writes it itself (Louis's pick, 5 December 2026, as the framework's of 21 November).
 
 **"Finish unattended" lifts the shipping stops only.** For the work he named, it covers the stop after each step,
-the commit, the push, the pull request and the merge, and it is his yes to one code review of the last push, run
-without asking him, with its boundary review beside it where one is needed (Louis's pick, 6 December 2026); a
-second review still waits for his word. It never covers anything bought, a part from overseas, a
+the commit, the push, the pull request and the merge, and it is his yes to the one review of the last push, run
+without asking him (Louis's pick, 6 December 2026). It never covers anything bought, a part from overseas, a
 change that can sound a siren, switch a relay or disarm, a new decision record, a new package or a paid run. Each
 of those goes to him on a card, and the work that doesn't depend on it carries on.
 
@@ -141,10 +138,14 @@ Five more ways of working, in his words:
 - **The main session orchestrates.** It routes the work through `/route-specialist-work` and builds nothing ([record
   0020](adr/0020-each-craft-builds-its-own-files.md)): code, hooks and CI to the software engineer, docs, skills, rules
   and agents to the technical writer, `hardware/` to the mechanical and electronics engineers, drawings to the graphic
-  designer on Fable high; no agent delegates. Pass others Opus high or Sonnet medium, by the plan's *Which model does
-  which work*, else Sonnet for a spelled-out step and Opus for a limit, a state's check, the gate, a driver's
-  protection, storage, concurrency, a boundary or a hard test. A start's description opens with its model and effort, as
-  "Opus high: the judge's trial" (Louis, 2026-12-23). Brief it, check its diff, rerun the touched tests, show the step.
+  designer; no agent delegates. A start's model and effort come from the plan's *Which model does which work*, else the
+  lightest that is enough: Haiku high to find, list, count, check links and names, run tests; Sonnet medium for
+  spelled-out steps, docs, wording, settled findings; Sonnet high for a normal step with thought, a test set, a plain
+  bug; Opus medium in between, no hard choice; Opus high for design, safety, limits, states, heat, hardware, keys,
+  storage, concurrency, races, boundaries, reviews; Fable only on Louis's word, each time, save the graphic designer at
+  high. Wrong work goes one up. Both go on every start and open its description, with why, as "Opus high: the judge's
+  trial" (Louis, 2026-12-23). Nothing enforces this: the session keeps it (Louis, 2026-12-26: "we should make use of
+  sonnet high and haiku high when it is needed"). Brief it, check its diff, rerun the touched tests, show the step.
 - **Name the skills used, live, and why.** Louis, 2026-11-18: "always output the skills you used and why". The line
   that says what you are busy with names the skill as it starts, and every reply about work ends with one line
   naming each skill it followed and what for, or "no skill" when none fit.
@@ -158,11 +159,10 @@ Five more ways of working, in his words:
 
 ## Beside the framework
 
-Keep Nagwag self-contained and consistent with the framework. When both load, use Nagwag's local agents
-and its `louis-agent-nagwag:` skills for Nagwag files.
-Protect the next milestone. Record evidence during planned work. Defer extras, preserving safety and correctness.
-Always read [the map](../.claude/rules/repo-map.md) and [design rules](../.claude/rules/design-rules.md).
-Use [the index](../.claude/README.md) for scoped rules.
+Keep Nagwag self-contained and consistent with the framework. When both load, use Nagwag's local agents and its
+`louis-agent-nagwag:` skills for Nagwag files. Protect the next milestone. Record evidence during planned work. Defer
+extras, preserving safety and correctness. Always read [the map](../.claude/rules/repo-map.md) and
+[design rules](../.claude/rules/design-rules.md). Use [the index](../.claude/README.md) for scoped rules.
 
 ## Skills
 

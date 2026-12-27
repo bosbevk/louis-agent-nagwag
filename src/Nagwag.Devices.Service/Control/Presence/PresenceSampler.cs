@@ -53,9 +53,13 @@ public sealed class PresenceSampler(
             // in.
             var ticket = states.Ticket;
             var kept = await SampleAsync(cancellationToken);
-            foreach (var change in edges.Observe(ticket, clock.GetUtcNow(), kept))
+
+            // A reading carries no time of its own, so it is taken here, once, for the changes and for the sighting.
+            var takenAt = clock.GetUtcNow();
+            var sighting = Sighting.SightingOf(kept, takenAt);
+            foreach (var change in edges.Observe(ticket, takenAt, kept))
             {
-                queue.Write(new ControlInput.Sensed(change, ticket));
+                queue.Write(new ControlInput.Sensed(change, ticket, sighting));
                 NoteChange(change, ticket, kept);
             }
         }

@@ -1,0 +1,47 @@
+{
+  "kind": "cards",
+  "title": "NCL10 at a glance",
+  "caption": "The Eye's chat takes the framework's newest packages, and a yes to an act counts for the one call you read.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "box",
+            "title": "NCL10, the framework's new versions",
+            "look": "highlight",
+            "text": "One cleanup in two steps. Skill 16."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "packages",
+            "icon": "tag",
+            "title": "Newest packages",
+            "text": "The chat says it runs on louis-agent 0.6.0."
+          },
+          {
+            "id": "question",
+            "icon": "user",
+            "title": "Yes or no",
+            "text": "An act offers no yes for the whole chat."
+          },
+          {
+            "id": "one",
+            "icon": "shield",
+            "title": "One yes, one call",
+            "text": "The same act again asks again."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "packages" },
+      { "from": "top", "to": "question" },
+      { "from": "top", "to": "one" }
+    ]
+  }
+}

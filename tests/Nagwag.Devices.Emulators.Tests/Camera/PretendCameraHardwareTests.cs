@@ -39,6 +39,34 @@ public sealed class PretendCameraHardwareTests
         });
     }
 
+    /// <summary>
+    /// A still that finishes after its call-off gives no picture, as the real port gives none, and one that ends badly
+    /// after it gives that failure. Not called off, the same still comes.
+    /// </summary>
+    [TestCase(true, null, null)]
+    [TestCase(true, CameraCause.ExitFailed, CameraCause.ExitFailed)]
+    [TestCase(false, null, null)]
+    public async Task AHeldStill_IsCancelled_OnlyWhenItWasCalledOffAndFinished(bool calledOff, CameraCause? endsWith,
+        CameraCause? failsAs)
+    {
+        var hardware = new PretendCameraHardware();
+        var held = hardware.HoldPastItsCallOff();
+        using var callOff = new CancellationTokenSource();
+        var still = hardware.CaptureStillAsync(PictureRequest.Usual, callOff.Token);
+
+        if (calledOff) await callOff.CancelAsync();
+        if (endsWith is { } cause) held.Fail(cause);
+        else held.Release();
+        await Task.WhenAny(still);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(still.IsCanceled, Is.EqualTo(calledOff && endsWith is null), "called off");
+            Assert.That(still.IsCompletedSuccessfully, Is.EqualTo(!calledOff), "a picture came");
+            Assert.That((still.Exception?.InnerException as CaptureFailedException)?.Cause, Is.EqualTo(failsAs));
+        });
+    }
+
     /// <summary>A still that fails for any other cause saw its child gone, so none is held.</summary>
     [Test]
     public async Task AStillThatFailsForAnotherCause_HoldsNoChild()

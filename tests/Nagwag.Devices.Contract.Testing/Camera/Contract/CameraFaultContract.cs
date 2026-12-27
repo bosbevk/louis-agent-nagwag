@@ -12,7 +12,7 @@ namespace Nagwag.Devices.Contract.Testing.Camera.Contract;
 public static class CameraFaultContract
 {
     /// <summary>
-    /// How long a capture or a scene read may take: the start's qualification deadline, which takes one.
+    /// How long a capture or a scene read may take: the device's own deadline for one, by default.
     /// </summary>
     private static readonly TimeSpan CaptureWait = TimeSpan.FromSeconds(10);
 

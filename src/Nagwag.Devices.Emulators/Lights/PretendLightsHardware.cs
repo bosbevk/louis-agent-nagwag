@@ -1,4 +1,5 @@
 using Nagwag.Devices.Contract.Lights;
+using Nagwag.Devices.Contract.Measuring;
 using Nagwag.Devices.Drivers.InfraredLights.Hardware;
 
 namespace Nagwag.Devices.Emulators.Lights;

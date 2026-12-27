@@ -1,6 +1,6 @@
 ---
 name: review-a-boundary
-description: Reviews a change in Nagwag's repository that touches a boundary, by following it across every layer it crosses (untrusted input, the agent, a tool, the device service, the broker and its topics, the token server, the siren's board and the armed state, the siren and the relays, a device's key, the relay to the app) and what a power cut, a restart or a dead model leaves behind, and reports each finding with its evidence, the decision record it weakens and the test that would hold the fix. Use when a commit, a branch or a pull request in Nagwag can sound the siren, switch a relay, arm or disarm, or changes a tool, a topic, a key, a token, a fetch, a process or an approval, and beside review-the-code for such a change. Holds the stops on gathering evidence, the layers in order, the lifecycle, the guards as Nagwag's records name them, the severity scale and the report. An ordinary code change is review-the-code's alone.
+description: Reviews a change in Nagwag's repository that touches a boundary, by following it across every layer it crosses (untrusted input, the agent, a tool, the device service, the broker and its topics, the token server, the siren's board and the armed state, the siren and the relays, a device's key, the relay to the app) and what a power cut, a restart or a dead model leaves behind, and reports each finding with its evidence, the decision record it weakens and the test that would hold the fix. Use when a commit, a branch or a pull request in Nagwag can sound the siren, switch a relay, arm or disarm, or changes a tool, a topic, a key, a token, a fetch, a process or an approval, as that change's one review, code questions included, or when a plan touches one of them. Holds the stops on gathering evidence, the layers in order, the lifecycle, the guards as Nagwag's records name them, the code questions, the severity scale and the report. An ordinary code change is review-the-code's alone.
 ---
 
 # Review a boundary
@@ -38,7 +38,7 @@ right, on a topic any camera can write, still sounds the siren. Seven stops come
    code too.
 3. **Follow the change across the layers**, in order (*The layers*). At each, ask the four questions of threat
    modelling: what are we working on, what can go wrong, what are we going to do about it, did we do a good job.
-4. **Look at what it leaves behind** ([lifecycle.md](lifecycle.md)).
+4. **Look at what it leaves behind** ([lifecycle.md](lifecycle.md), read every time).
 5. **Hold it to Nagwag's design** (*The second lens*).
 6. **Hold every list to its own parser.** A list of what is allowed or refused, such as a topic's writers or a
    tool's options, is checked against the broker or the tool as it runs, not its docs (*The list it keeps*).
@@ -46,8 +46,10 @@ right, on a topic any camera can write, still sounds the siren. Seven stops come
    run a test against a pretend device, as stop 4 allows. When a sentence says "the file", check that only one file fits.
    A rule you propose that measures from the last value is repeated ten times with one small error, to see where it ends.
    Built code can be tried with no build: PowerShell 7 on this PC runs on .NET 11 and loads our built files. Call only
-   what reaches no network and no real part.
-8. **Write the report** (*The report*), rank each finding, and hand it over.
+   what reaches no network and no real part. Where a text says no test can show a lock, race it with the lock out first.
+8. **Ask the code questions**, since this is the change's one review: [`/review-the-code`](../review-the-code/SKILL.md)'s
+   *What pass one asks*, *What pass two checks* and *What is run*. For a plan, `/review-a-plan`'s two passes.
+9. **Write the report** (*The report*), rank each finding, and hand it over.
 
 ## The guards
 
@@ -86,6 +88,7 @@ the record that owns that part. A new record or rule is Louis's to approve.
 | A check made once, or one that passes | Is it still true when the thing it guards is used, and can an answer land on another question? What does a pass look like with the part unplugged or refused? (A presence check passed over a sensor nobody could read) |
 | A file that holds answers or yeses | Which of the framework's choices can it name, and does each still go through the check before a yes? |
 | The process and the host | What a program runs as, its environment, its settings and their defaults (`hosts.md`), and what a container mounts, where one runs |
+| A program's log | What holds a writer when nobody reads it: the queue, a failed write, and .NET's own last words as the program ends? |
 | An agent guard | For a change to `.claude/hooks/`: what may an agent now run or write, and where; what later runs what it wrote; does it still pass only what [record 0020][n0020] lets that agent do? A file in `.githooks/`, `.claude/hooks/` or `.claude/settings*.json` is run later by git or Claude Code, so a path an agent can write that reaches one is a finding. Which of the agent's allowed programs read a file as a script or a config (`sed -f`, `awk -f`, `curl -K`, `jq -f`, a `.gitconfig`)? There a write into a scratchpad folder turns into code running |
 
 ## The list it keeps
@@ -107,12 +110,6 @@ that narrows or loosens a guard is probed against the old guard's answers, from 
 `printf '\n…'` piped to a shell, PowerShell's `` `n `` and `` `u{…} ``), in every shell the guard judges. The hook
 suites take about ten minutes together, so start them in the background, with their output in a file in your own
 folder, before reading the change.
-
-## The lifecycle
-
-[lifecycle.md](lifecycle.md) has the questions, and every review reads it at step 4: a power cut, a restart or a silent
-model; a fault, a watchdog and a script's end; a trial that can go back, and a person's press; data kept for days; a
-guard that is taken out later; a program put together anew; a part that may now fail alone; and a change of pace.
 
 ## The second lens
 
@@ -137,7 +134,7 @@ Each finding holds, in this order:
 | Severity | One of the four below |
 | Scenario | The attack or the failure, step by step, as it would happen |
 | Evidence | What was seen, and the command or the file that shows it; or *hypothesis*, with what would confirm it |
-| Test | The regression test that would hold the fix, by what it asserts, run on a pretend device |
+| Test | The regression test that would hold the fix, by what it asserts, run on a pretend device, and why it fails on today's code |
 
 | Severity | It is |
 |---|---|
@@ -146,7 +143,9 @@ Each finding holds, in this order:
 | Medium | Harm only under an unlikely condition, or a guard that holds by accident |
 | Low | Hardening: a second wall where one already holds |
 
-A Critical or High finding blocks the merge, as a safety hole does in `/review-the-code`.
+A Critical or High finding blocks the merge, as a safety hole does in `/review-the-code`. A code finding takes that
+skill's rank, and a change's report ends with *Resolved*
+([review-file.md](../review-the-code/review-file.md#before-a-merge)).
 
 In a project thread the report goes in the project's files, `/mnt/project-files/reviews/{id}-boundary-review.md`;
 in Rider where Louis says, and in a subagent it is the reply, or its file in its own folder of the scratchpad,

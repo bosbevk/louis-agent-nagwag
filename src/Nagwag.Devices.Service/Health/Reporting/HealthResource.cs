@@ -6,21 +6,28 @@ using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.Health.Reporting.Switches;
+using Nagwag.Devices.Contract.Health.Reporting.Temperatures;
+using Nagwag.Devices.Contract.Health.Reporting.Waking;
+using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Contract.Tools;
+using Nagwag.Devices.Service.Health.Waking;
 using Nagwag.Devices.Service.State;
 
 namespace Nagwag.Devices.Service.Health.Reporting;
 
 /// <summary>
 /// Serves how the device is doing at nagwag://health, through MCP's resources/read: the camera's state and its health
-/// register, as they stand when it is read, the parts the device runs as pretend, and how the bench's picture switch
-/// stands, which is what holds and not what its setting says. Reading it asks no driver.
+/// register, as they stand when it is read, the parts the device runs as pretend, how the bench's picture switch
+/// stands, which is what holds and not what its setting says, the newest event the camera opened and how warm the
+/// device is. Reading it asks the device's thermometers, and no driver of a part.
 /// </summary>
 public sealed class HealthResource(
     HealthRegister register,
     CameraStates states,
+    LastWaking lastWaking,
     IReadOnlyList<DevicePart> pretendParts,
-    SwitchState pictures) : McpServerResource
+    SwitchState pictures,
+    EyeWarmth eyeWarmth) : McpServerResource
 {
     /// <summary>The one address the device's health is read at.</summary>
     public const string Address = HealthReply.Address;
@@ -37,7 +44,9 @@ public sealed class HealthResource(
         MimeType = MimeType,
         Description = """
             How the device is doing now: its state, whether it is ready, each part's health and its held work.
-            It also says which parts are pretend.
+            It also says how warm the chip in its small computer is, and which parts are pretend.
+            lastWaking is the newest event since the device started, or null. Its isDriving says only whether that
+            event steers the camera now. None of this says whether anyone is there: ask motion_get_presence for that.
             """
     };
 
@@ -48,16 +57,38 @@ public sealed class HealthResource(
     public override bool IsMatch(string uri) => string.Equals(uri, Address, StringComparison.Ordinal);
 
     /// <summary>The device's health now, as one JSON text.</summary>
-    public override ValueTask<ReadResourceResult> ReadAsync(
+    public override async ValueTask<ReadResourceResult> ReadAsync(
         RequestContext<ReadResourceRequestParams> request, CancellationToken cancellationToken = default)
     {
-        var reply = register.Report(states.Current, pretendParts, pictures);
+        // A thermometer may take its 2 seconds, so it is asked first, with nothing held. The rest never waits.
+        var warmth = await eyeWarmth.ReadAsync(cancellationToken);
+        var reply = ReportNow(warmth);
         var health = new TextResourceContents
         {
             Uri = Address,
             MimeType = MimeType,
             Text = JsonSerializer.Serialize(reply, McpJsonUtilities.DefaultOptions)
         };
-        return ValueTask.FromResult(new ReadResourceResult { Contents = [health] });
+        return new ReadResourceResult { Contents = [health] };
+    }
+
+    /// <summary>
+    /// The state and the newest event as they stand together, beside the register's own report and this warmth.
+    /// </summary>
+    private HealthReply ReportNow(WarmthReply warmth)
+    {
+        OperatingState state;
+        EyeWaking? waking;
+
+        // One hold over both reads: the camera can't change its state between them, so a later event, or its yes or no,
+        // never stands beside an earlier state.
+        using (states.Hold())
+        {
+            state = states.Current;
+            waking = lastWaking.In(state);
+        }
+
+        // The hold is let go first, so the camera's states never wait for the register.
+        return register.Report(state, pretendParts, pictures, waking, warmth);
     }
 }

@@ -9,18 +9,20 @@ namespace Nagwag.Devices.Service.Messages.PresenceWiring;
 public enum PresenceWiringMessage
 {
     [Description("""
-        The heat sensor's pin PresenceWiring:HeatSensorPin is {Value}, and a pin number is never below zero, so the
-        device service did not start.
+        The heat sensor's pin PresenceWiring:HeatSensorPin is {Value}, and only the board's GPIO pins 2 to 27 can be
+        used: 0 and 1 are kept for a HAT's memory chip, and the others aren't on the header. So the device service did
+        not start.
         """)]
-    [Holes(typeof(HeatSensorPinNegativeHoles))]
-    HeatSensorPinNegative,
+    [Holes(typeof(HeatSensorPinUnusableHoles))]
+    HeatSensorPinUnusable,
 
     [Description("""
-        The radar's output pin PresenceWiring:RadarOutPin is {Value}, and a pin number is never below zero, so the
-        device service did not start.
+        The radar's output pin PresenceWiring:RadarOutPin is {Value}, and only the board's GPIO pins 2 to 27 can be
+        used: 0 and 1 are kept for a HAT's memory chip, and the others aren't on the header. So the device service did
+        not start.
         """)]
-    [Holes(typeof(RadarOutPinNegativeHoles))]
-    RadarOutPinNegative,
+    [Holes(typeof(RadarOutPinUnusableHoles))]
+    RadarOutPinUnusable,
 
     [Description("""
         The heat sensor and the radar's output line are both set to pin {Pin} in PresenceWiring:HeatSensorPin and

@@ -51,6 +51,10 @@ The electronics engineer drafts a circuit proposal for the approved part.
    For every protection that can clear by itself (a thermal switch, a watchdog, a self-resetting fuse), say what keeps
    the load off until a new command, and where it is read. If nothing does, the load comes back on its own, which
    breaks [decision record 0004][n0004], so the design is changed.
+   For a switch that must open in time, give a table of its switch-off time with each part loose in turn. Follow the
+   gate and the rail together, since the switch goes on feeding the rail while both fall.
+   Before a review, make the reviewer's own two lists: each leg of each transistor without contact, and what empties
+   each capacitor when each resistor or wire is loose.
    Say what a single fault takes down, such as one shared 1-Wire line that three protections read.
    A protection's temperature sensor reads the part it protects. A bench offset from a sensor elsewhere is used only
    across a heat source with one load, where the offset was measured.
@@ -108,7 +112,7 @@ Record exceptions. A clean drawing does not establish physical performance.
 
 - Say of every figure whether it is a least, a most or a typical.
 - Say which check finds a fault that was there from the first day.
-- When a review corrects a figure, rework every row that used it.
+- When a figure is corrected, rework every row that used it, and every row that used the same level.
 - When a check lifts a link, name everything else that link feeds.
 - For a small revision, compare the two netlists, and show that taking the new part out gives the old one.
 - Never name a check like a part.

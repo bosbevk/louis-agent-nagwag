@@ -15,6 +15,9 @@ resume that same agent for a second review. Then *What it does* in a few plain l
 record and rule (pass, finding or does not apply), *What was run* with the numbers, the *Findings* by rank, *Could
 not check*, *The picks* with the date and whose each is, his in his words, and last *Resolved*.
 
+A finding about what a library does is tried on the very type our code uses, before it is written down. A type beside
+it, or a likely method, can behave differently.
+
 ## When the brief says to read in place, with no fetch
 
 When the brief says to read the change in place, with no fetch, the base is the commit's own parent, `<commit>^`, and the review says so in its opening paragraph: the change is the commit's

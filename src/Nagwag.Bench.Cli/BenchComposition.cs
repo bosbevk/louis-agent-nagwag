@@ -30,11 +30,12 @@ public static class BenchComposition
     public const string Eye = "eye";
 
     /// <summary>
-    /// The toolsets the agent is given, by name: the Eye's, the one that shows the person a photo, and the one that
-    /// says what the camera sees. A program that names none gives its agent every toolset the framework has, one that
-    /// runs scripts among them.
+    /// The toolsets the agent is given, by name: the Eye's, the one that shows the person a photo, the one that says
+    /// what the camera sees, and the one that says how warm the Eye is. A program that names none gives its agent every
+    /// toolset the framework has, one that runs scripts among them.
     /// </summary>
-    public static IReadOnlyList<string> Toolsets { get; } = [Eye, WatchPack.Photos, WatchPack.View];
+    public static IReadOnlyList<string> Toolsets { get; } =
+        [Eye, WatchPack.Photos, WatchPack.View, WatchPack.Warmth];
 
     /// <summary>Whether the settings choose a model. With none there is no profile to take a key from.</summary>
     public static bool HasModel(IConfiguration settings) => CoreSettingsBinding.From(settings).Llm.Profile.Length > 0;

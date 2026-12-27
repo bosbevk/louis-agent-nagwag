@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "Nagwag.Devices.Drivers at a glance",
-  "caption": "The drivers that protect or watch a device's hardware, each written once over a small hardware port that the pretend hardware fills too: the lights' driver over its port, and the presence sensor's driver, which joins the watches over the radar and the heat sensor with the loops that read the radar's serial port and both sensors' lines, which the board's real serial port and GPIO pins fill through SerialRadarPort and GpioLines; and the camera's driver over its port, filled on the board by RpicamCameraHardware over Raspberry Pi's still utility, and by FedCameraHardware over a camera that is kept open, which only the pretend one is today; and the head's driver, whose one loop alone tells the two motors anything, over ports that Ads1115, PwmPulseOutput, OneWireTemperatureProbe, GpioHeartbeatLine and GpioSupplySense fill on the board; and what the board's own list says of it, read through ProcDeviceTree.",
+  "caption": "The drivers that protect or watch a device's hardware, each written once over a small hardware port that the pretend hardware fills too: the lights' driver over its port, and the presence sensor's driver, which joins the watches over the radar and the heat sensor with the loops that read the radar's serial port and both sensors' lines, which the board's real serial port and GPIO pins fill through SerialRadarPort and GpioLines; and the camera's driver over its port, filled on the board by RpicamCameraHardware over Raspberry Pi's still utility, and by FedCameraHardware over a camera that is kept open, which only the pretend one is today; and the head's driver, whose one loop alone tells the two motors anything, over ports that Ads1115, PwmPulseOutput, OneWireTemperatureProbe, GpioHeartbeatLine and GpioSupplySense fill on the board; and what the board's own list says of it, read through ProcDeviceTree; and how warm its chip is, read through SysfsPiThermometer.",
   "cards": {
     "rows": [
       {
@@ -101,7 +101,7 @@
             "id": "rpicam",
             "icon": "shield",
             "title": "RpicamCameraHardware",
-            "text": "The port over Raspberry Pi's still utility: one child for each still, told how that picture is focused, bounded in time and size, its errors drained, and killed and reaped before the capture ends."
+            "text": "The port over Raspberry Pi's still utility: one child for each still, told how that picture is focused, bounded in time and size, its errors drained, and gone before the capture ends."
           }
         ]
       },
@@ -174,6 +174,12 @@
             "icon": "chip",
             "title": "SpiChipSelects and BenchBoard",
             "text": "From the kernel's own list of the board, read through ProcDeviceTree: which pins SPI holds, and whether this is the board a mark names. What can't be read is never a yes."
+          },
+          {
+            "id": "chipheat",
+            "icon": "chart",
+            "title": "PiTemperatureReader",
+            "text": "How warm the Pi's own chip is, from the kernel's file through SysfsPiThermometer: one read for all who ask, 2 seconds at most, and none for a number that is too old or can't be true."
           },
           {
             "id": "heartbeat",

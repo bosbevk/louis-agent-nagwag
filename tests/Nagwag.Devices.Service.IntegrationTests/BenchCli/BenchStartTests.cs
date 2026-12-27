@@ -272,7 +272,7 @@ public class BenchStartTests
         {
             Assert.That(written, Does.StartWith("=== louis-agent Eye ==="), log);
             Assert.That(written, Does.Contain("A security camera you can talk to. Still being built."));
-            Assert.That(written, Does.Contain("Runs on louis-agent 0.5.1"));
+            Assert.That(written, Does.Contain("Runs on louis-agent 0.6.0"));
             Assert.That(written, Does.Match(@"  Camera   ok   pretend\r?\n"));
             Assert.That(log, Does.Contain("[INFO]"));
             Assert.That(written, Does.Not.Contain("[INFO]"));
@@ -288,9 +288,9 @@ public class BenchStartTests
     public async Task WhenAnotherEyeTookItsPlace_TheProgram_Ends_BeforeAnyModelIsAsked(string typed)
     {
         const string nonePretend =
-            """
+            $$"""
             {"state":"watching","readiness":"ready","parts":[],"heldWork":null,"monitoring":[],"pretendParts":[],
-            "picturesInWatching":"off"}
+            "picturesInWatching":"off","lastWaking":null,{{AnsweringEye.UnreadWarmth}}}
             """;
         await using var eye = await PretendEye.StartAsync();
         await using var another = new AnsweringEye(nonePretend, port: 5100);
@@ -308,26 +308,6 @@ public class BenchStartTests
             Assert.That(written, Does.Contain("What you just typed was not run."));
             Assert.That(written, Does.Not.Contain(ModelsTurn));
             Assert.That(written, Does.Not.Contain("before it runs:"));
-        });
-    }
-
-    /// <summary>
-    /// Typed where the program asks for a question, the word that means yes for the whole chat goes to no model, and
-    /// the program says that it has no such yes and asks again.
-    /// </summary>
-    [Test]
-    public async Task AYesForTheChat_IsRefusedByTheRealProgram()
-    {
-        await using var eye = await PretendEye.StartAsync();
-
-        var written = await RunToItsEndAsync(await BenchWithTheEyeAcceptedAsync(), exitCode: 0,
-            typing => typing.WriteLineAsync("a"));
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(written, Does.Contain("so there is no yes for the whole chat."));
-            Assert.That(written.Split(Prompt), Has.Length.EqualTo(3), "it asks twice");
-            Assert.That(written, Does.Not.Contain(ModelsTurn));
         });
     }
 

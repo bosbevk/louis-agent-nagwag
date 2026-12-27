@@ -18,10 +18,12 @@ pictures also came through the chat. The radar wasn't wired, so it read `no_resp
 Know two things before you rely on it. The camera and its driver can look for focus, but no tool, chat or person can
 ask them to yet. So every picture you get holds the lens in one place, and things closer than about half a metre come
 out blurred. And a program that a shell without job control puts in the background, as over `ssh`, ignores SIGINT
-from its start. Stop it with Ctrl+C in its own window, or with SIGTERM when you started it in the background.
+from its start. Stop it with Ctrl+C in its own window, or with SIGTERM when you started it in the background. On Linux,
+closing the window or losing the SSH line stops it as Ctrl+C does.
 
-Holding a failed camera down and trying it again has not run on the Pi. What this guide says about that, and about the
-refusals and failures below, comes from the code and its tests.
+Holding a failed camera down and trying it again has not run on the Pi. Nor has letting a photo run to its end, looking
+for another camera program before a photo, or stopping on a closed window. What this guide says about those, and about
+the refusals and failures below, comes from the code and its tests.
 
 ## Before you start
 
@@ -50,7 +52,8 @@ nothing for you to set.
    `--CameraStill:Settle=00:00:02`. A time is written as hours, minutes and seconds. A bare number is read as days.
 3. Start it and read what it says. If it stops, find the words under [*If it won't start*](#if-it-wont-start).
 4. Check [which camera is running](#see-which-camera-is-running).
-5. Stop it with Ctrl+C in its own window. If you started it in the background, send it SIGTERM instead.
+5. Stop it with Ctrl+C in its own window. If you started it in the background, send it SIGTERM instead. A closed
+   window or a lost SSH line stops it too, on Linux, as Ctrl+C does.
 
 ### Give a setting in the environment instead
 
@@ -64,10 +67,11 @@ export CameraStill__Settle=00:00:02
 
 An argument on the command line wins over the environment, and both win over `appsettings.json`
 ([Microsoft's configuration page](https://learn.microsoft.com/aspnet/core/fundamentals/configuration/)). A variable
-left over in your shell still counts, so look before a run:
+left over in your shell still counts, and so can one another program set, such as `DEVICE`. So look before a run. This
+prints the names only, never what they hold, and finds a name with `DOTNET_` or `ASPNETCORE_` in front too:
 
 ```bash
-env | grep -E '^(Composition|CameraStill|Camera|Qualification|OrderlyStop|Device|Bench)__'
+env | grep -oiE '^((ASPNETCORE|DOTNET)_)?(Bench|Camera|CameraStill|Composition|Controller|Device|Health|Lights|OrderlyStop|Presence|PresenceWiring|Qualification)((__|:)[^=]*)?=' | tr -d '='
 ```
 
 ## The still's numbers
@@ -82,28 +86,33 @@ every start, with a pretend camera too, but only a real camera takes a still wit
 | `CameraStill:Quality` | `93` | 1 to 100 |
 | `CameraStill:JpegCapBytes` | `3145728` | 65536 to 8388608 bytes |
 | `CameraStill:Settle` | `00:00:01` | none to 3 seconds, in whole milliseconds |
-| `CameraStill:WarmTimeout` | `00:00:05` | the settle plus 2 seconds, to 30 seconds |
-| `CameraStill:ColdTimeout` | `00:00:07` | the settle plus 2 seconds, to 30 seconds |
+| `CameraStill:WarmTimeout` | `00:00:07` | the settle plus 4 seconds, to 30 seconds |
+| `CameraStill:ColdTimeout` | `00:00:07` | the settle plus 4 seconds, to 30 seconds |
 | `CameraStill:LensDioptres` | blank | 0, which is infinity, to 10; blank is the lens's hyperfocal position |
 | `CameraStill:FocusSettle` | `00:00:03` | 1 millisecond to 3 seconds, in whole milliseconds |
-| `CameraStill:FocusTimeout` | `00:00:07` | the focus settle plus 2 seconds, to 30 seconds |
+| `CameraStill:FocusTimeout` | `00:00:07` | the focus settle plus 4 seconds, to 30 seconds |
 
 `FocusSettle` and `FocusTimeout` are for a still that looks for focus, which nothing can ask for yet. For every other
 still, `ColdTimeout` holds until the first good one, and `WarmTimeout` after it.
 
+The 4 seconds are there so that a healthy photo is never killed at work. With the search at its 3 seconds,
+`FocusTimeout` already stands at its lowest, so shorten `FocusSettle` before you lower it.
+
 ## The three deadlines
 
-The service gives up on a call, and on its own stop, after a deadline. With a real camera, a call's deadline must be
-longer than the still's time plus 2 seconds, which is what a stuck still may take to be cleaned up. The stop's must be
-longer than those 2 seconds alone. Equal isn't enough.
+The service gives up on a call, on the start's proof of its parts and on its own stop, each after a deadline. With a
+real camera, a call's deadline must be longer than the still's time plus 2 seconds, which is what a stuck still may
+take to be cleaned up. The start's must be longer by 5 seconds more, which the first still may wait for an older camera
+program to finish. The stop's must be longer than the longest of the three still times plus those 2 seconds. Equal isn't
+enough.
 
 | Deadline | Default | Must be longer than |
 |---|---|---|
 | `Camera:CaptureDeadline` | `00:00:10` | the longer of `CameraStill:WarmTimeout` and `CameraStill:FocusTimeout`, plus 2 seconds |
-| `Qualification:Deadline` | `00:00:10` | `CameraStill:ColdTimeout` plus 2 seconds |
-| `OrderlyStop:Deadline` | `00:00:10` | 2 seconds, what a stuck still may take to be cleaned up |
+| `Qualification:Deadline` | `00:00:15` | `CameraStill:ColdTimeout` plus 7 seconds: 5 of waiting for an older camera program, and 2 for a stuck still |
+| `OrderlyStop:Deadline` | `00:00:10` | the longest of `CameraStill:WarmTimeout`, `CameraStill:ColdTimeout` and `CameraStill:FocusTimeout`, plus 2 seconds |
 
-So if you raise a still's time to 8 seconds or more, raise its deadline too.
+So if you raise a still's time to 8 seconds or more, raise the deadline above it, and the stop's too.
 
 ## If it won't start
 
@@ -113,10 +122,14 @@ The service stops with an error that carries these words. Fix the setting it nam
 |---|---|
 | `The settings name no area for the camera` | Give `Device:Area` |
 | `The setting Composition:Camera is there but blank` | Give `Pretend` or `Real`, or remove the setting, the environment variable too |
+| `No setting takes Composition:BenchBoard …` | The bench runner's mark reached the Eye. Move it to its own file, as [the runner's guide](../../hardware/eye/guides/run-the-bench-runner.md#the-word-and-the-boards-mark) says, and start the Eye from a new window |
 | `Failed to convert configuration value … at 'Composition:Camera'` | The word isn't `Pretend` or `Real` |
-| `'ErrorOnUnknownConfiguration' was set … not found on the instance of …: 'Widht'` | No setting has the quoted name. Correct its spelling |
+| `No setting takes CameraStill:Widht …` | No setting has that name. Correct its spelling |
+| `One value stands at …, where a group of settings belongs` | Something gives a whole group one value, such as another program's `DEVICE`. `unset` it in this window or take the entry out of the file, or write the setting under it that you meant, as in `Device__Area` |
+| `'ErrorOnUnknownConfiguration' was set … BenchOptions: 'PictureInWatching'` | The photo switch's name is misspelt, and these are .NET's own words. It is `Bench__PicturesInWatching` |
 | `The still's setting CameraStill:… is outside what the camera's own limits allow` | Put that setting inside its range above. A longer `Settle` or `FocusSettle` also raises the lowest its timeouts may be |
 | `The setting … is …, and the real camera may need up to … for one still` | Raise the deadline it names, or lower the timeout it names |
+| `The setting Qualification:Deadline is …, and the real camera may need up to … for its first still` | Raise `Qualification:Deadline`, or lower `CameraStill:ColdTimeout` |
 | `The setting OrderlyStop:Deadline is …, and a real camera's stop may need up to …` | Raise `OrderlyStop:Deadline` |
 | `The camera's wait Camera:CaptureDeadline is …, and a wait must be from …` | Give a time longer than zero and no longer than about 49 days |
 | `The device service was given real drivers for these parts` | A real driver met an event flow that isn't the pretend one. The program as written gives the pretend one, so look at what was changed in `Program.cs` |
@@ -158,8 +171,10 @@ has the rule.
 With the real camera you don't need it today. Its head has no motor, so that Eye is in Fault, where a picture is already
 allowed.
 
-1. On the Pi, put the switch in the Eye's own file, which only an administrator can change. Do this once, since each run
-   adds the line again:
+1. On the Pi, put the switch in the Eye's own file, which only an administrator can change. It holds the Eye's settings
+   and nothing else. The bench runner's mark has
+   [a file of its own](../../hardware/eye/guides/run-the-bench-runner.md#the-word-and-the-boards-mark). Do this once,
+   since each run adds the line again:
 
    ```bash
    sudo mkdir -p /etc/nagwag
@@ -226,10 +241,10 @@ which checks who is asking, takes the switch out again.
 
 | The log says | The module's reason | Where to look |
 |---|---|---|
-| `couldn't start` | `hardware_fault` | Is `/usr/bin/rpicam-still` there and runnable? |
+| `couldn't start` | `hardware_fault` | Is `/usr/bin/rpicam-still` there and runnable? The line also says this when the Eye couldn't look for running programs, and ends with why |
 | `ended with a failure` | `hardware_fault` | What the program said, at the end of the same line |
-| `something went wrong while it was read` | `hardware_fault` | The failure at the end of the same line. The program was stopped, so the next trial may work |
-| `another process on the board holds the camera` | `hardware_fault` | Stop whatever else is using the camera |
+| `something went wrong while it was read` | `hardware_fault` | The failure at the end of the same line. The program is gone, so the next trial may work |
+| `another process on the board holds the camera` | `hardware_fault` | Stop whatever else is using the camera. When the Eye found a camera program running, the line ends with its number and name |
 | `couldn't be ended` | `hardware_fault` | A still program is still running. Every still is refused at least until it's gone. If reading the still failed first, that failure is at the end of the same line |
 | `no whole picture` | `bad_readings` | What the program said, on the same line |
 | `whose own time is missing or can't be right` | `bad_readings` | Only a camera kept open gives it, which isn't fitted yet |

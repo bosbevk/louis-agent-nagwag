@@ -116,6 +116,29 @@ public sealed class FedPictureTests
         });
     }
 
+    /// <summary>
+    /// A picture that comes as its caller is leaving goes to nobody, a proof's too: the call ends as called off, and
+    /// the camera stays open.
+    /// </summary>
+    [Test]
+    public async Task APictureThatComesAsItsCallerLeaves_GoesToNobody([Values] bool isAProof)
+    {
+        var (bench, _) = await FeedBench.OpenAsync();
+        using var callOff = new CancellationTokenSource();
+        var asked = isAProof ? bench.Hardware.ProveAsync(callOff.Token) : bench.AskAsync(callOff.Token);
+
+        // The last to register hears of a call-off first, so the picture is there before the call's own wait hears it.
+        using var comesFirst = callOff.Token.Register(() =>
+        {
+            bench.Clock.Advance(FeedBench.Pace);
+            SpinWait.SpinUntil(() => asked.IsCompleted, TimeSpan.FromSeconds(5));
+        });
+        await callOff.CancelAsync();
+
+        Assert.That(await CameraBench.OutcomeOfAsync(asked), Is.InstanceOf<OperationCanceledException>());
+        Assert.That(bench.Port.Programs, Is.EqualTo(1));
+    }
+
     /// <summary>The picture a call gave, failing when it doesn't come in real time or the call failed.</summary>
     private static async Task<CameraFrame> FrameOfAsync(Task<CameraFrame> call)
     {

@@ -68,7 +68,7 @@ public sealed class EvalRun(LiveBench bench, TextWriter screen)
     {
         try
         {
-            // A stop may have come since the last play, when no host was up to hear it.
+            // A stop may have come since the last play, when the agent's host wasn't up to hear it.
             stopping.ThrowIfCancellationRequested();
             IReadOnlyList<PlayedTurn> played = [];
             var playsBefore = run.Find(conversation.Id).Plays.Count;

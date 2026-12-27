@@ -33,6 +33,9 @@ below is the framework's, linked.
   `Base`; `TypeNameTests`, in `tests/Nagwag.Rules.Tests`, holds it); .NET's endings (`…Exception`, `…Attribute`,
   `…EventArgs`) and ours (`…Holes`, `…Request`, `…Reply`, `…Handlers`, `…Options`, `…Tests`); an interface `I…`; an
   enum singular, plural if `[Flags]`; generics `T…`.
+- **No source folder is named `Logs`**, in any case; `Logging` is fine. `.gitignore` leaves out every `logs/` folder, and
+  on Windows, where git ignores case, `Logs/` too, so its files are never committed and nothing says so. Look for each
+  new file in `git status`.
 - A touched file leaves with every method and type named this way; a rename goes through Rider, a type with its file.
   Rider's rename tool renames the type but leaves its file under the old name, so move the file with `mv` after.
 

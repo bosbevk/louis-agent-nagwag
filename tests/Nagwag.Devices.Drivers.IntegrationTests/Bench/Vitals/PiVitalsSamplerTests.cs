@@ -10,13 +10,17 @@ namespace Nagwag.Devices.Drivers.IntegrationTests.Bench.Vitals;
 /// </summary>
 /// <remarks>
 /// The sampler reads once as it starts, so a whole minute holds twelve readings from its first second on. A test moves
-/// the clock only once the reading before has been taken.
+/// the clock only once the temperature has been read. The first reading of a minute reads the memory after that, so a
+/// test that says when the memory was read waits for its rows too before it moves the clock on.
 /// </remarks>
 [Category("Integration")]
 public sealed class PiVitalsSamplerTests
 {
     /// <summary>A Pi at work, in millidegrees Celsius.</summary>
     private const decimal Warm = 48312m;
+
+    /// <summary>What the last row of each look at the memory is called.</summary>
+    private const string LastOfTheMemory = "Nagwag.Watched VmRSS";
 
     /// <summary>How long a step that should end may take on a slow machine: one period of the sampler.</summary>
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(5);
@@ -25,6 +29,7 @@ public sealed class PiVitalsSamplerTests
     private static readonly DateTimeOffset StartedAt = new(2026, 12, 24, 8, 0, 0, TimeSpan.Zero);
 
     private readonly ConcurrentDictionary<TimeSpan, TaskCompletionSource> _readings = [];
+    private readonly ConcurrentDictionary<DateTimeOffset, TaskCompletionSource> _memoriesKept = [];
     private readonly ConcurrentQueue<MeasurementRow> _rows = [];
     private FakeTimeProvider _clock = new();
     private Func<TimeSpan, decimal?> _temperatureAt = _ => Warm;
@@ -39,6 +44,7 @@ public sealed class PiVitalsSamplerTests
         _clock.SetLocalTimeZone(TimeZoneInfo.CreateCustomTimeZone("two ahead", TimeSpan.FromHours(2), null, null));
         _temperatureAt = _ => Warm;
         _readings.Clear();
+        _memoriesKept.Clear();
         _rows.Clear();
     }
 
@@ -226,6 +232,8 @@ public sealed class PiVitalsSamplerTests
     public async Task TheMemory_IsReadOnceAMinute_UnderItsMinute()
     {
         using var sampler = await StartAsync();
+        await ReadEveryPeriodAsync(until: 60);
+        await AssertTheMemoryIsKeptAsync();
         await ReadEveryPeriodAsync(until: 65);
         await AdvanceAsync(130);
         await StopAsync(sampler);
@@ -245,6 +253,8 @@ public sealed class PiVitalsSamplerTests
     public async Task TheStop_ReadsTheMemoryOnceMore()
     {
         using var sampler = await StartAsync();
+        await ReadEveryPeriodAsync(until: 60);
+        await AssertTheMemoryIsKeptAsync();
         await ReadEveryPeriodAsync(until: 65);
         _clock.Advance(TimeSpan.FromSeconds(2));
         await StopAsync(sampler);
@@ -407,7 +417,7 @@ public sealed class PiVitalsSamplerTests
     /// <summary>A sampler of a pretend Pi that has taken its first reading, its rows kept here or handed on.</summary>
     private async Task<PiVitalsSampler> StartAsync(Action<MeasurementRow>? append = null)
     {
-        var sampler = SamplerOver(append ?? _rows.Enqueue);
+        var sampler = SamplerOver(append ?? Keep);
         sampler.Start();
         await AssertTheReadingIsTakenAsync();
 
@@ -417,6 +427,13 @@ public sealed class PiVitalsSamplerTests
     /// <summary>A sampler of the pretend Pi, not started, which hands its rows on to this.</summary>
     private PiVitalsSampler SamplerOver(Action<MeasurementRow> append) =>
         new(ReadTemperature, ReadMemory, append, _clock);
+
+    /// <summary>Keeps a row, with a word to the test once it was the last of a look at the memory.</summary>
+    private void Keep(MeasurementRow row)
+    {
+        _rows.Enqueue(row);
+        if (row.Instrument == LastOfTheMemory) MemoryKeptAt(row.Utc).TrySetResult();
+    }
 
     /// <summary>The pretend Pi's temperature at this moment, with a word to the test that it was read.</summary>
     private decimal? ReadTemperature()
@@ -455,9 +472,19 @@ public sealed class PiVitalsSamplerTests
     private Task AssertTheReadingIsTakenAsync() =>
         AssertItEndsAsync(ReadingAt(Elapsed).Task, $"the reading at {Elapsed.TotalSeconds} s is taken");
 
+    /// <summary>
+    /// Waits until the reading at the clock's present time has kept what it read of the memory, the last thing it does.
+    /// </summary>
+    private Task AssertTheMemoryIsKeptAsync() =>
+        AssertItEndsAsync(MemoryKeptAt(_clock.GetUtcNow()).Task, $"the memory at {Elapsed.TotalSeconds} s is kept");
+
     /// <summary>What is set once a reading is taken at this time.</summary>
     private TaskCompletionSource ReadingAt(TimeSpan at) =>
         _readings.GetOrAdd(at, _ => new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
+
+    /// <summary>What is set once the rows of the memory read at this time are kept.</summary>
+    private TaskCompletionSource MemoryKeptAt(DateTimeOffset utc) =>
+        _memoriesKept.GetOrAdd(utc, _ => new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
 
     /// <summary>Stops the sampler, whose rows are then all written.</summary>
     private static Task StopAsync(PiVitalsSampler sampler) =>

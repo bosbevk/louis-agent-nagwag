@@ -15,6 +15,7 @@ using Nagwag.Devices.Service.Control.Work.Failures;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Health.Reporting;
+using Nagwag.Devices.Service.Health.Waking;
 using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tests.Health.Fakes;
 using Nagwag.Devices.Service.Tests.State;
@@ -382,11 +383,16 @@ public class HealthResourceTests
     private Task<InMemoryMcp> ServedAsync(HealthRegister register) => ServedAsync(register, []);
 
     /// <summary>
-    /// The same server, its device running these parts as pretend and its picture switch standing like this.
+    /// The same server, its device running these parts as pretend and its picture switch standing like this, with no
+    /// event opened yet.
     /// </summary>
     private Task<InMemoryMcp> ServedAsync(HealthRegister register, IReadOnlyList<DevicePart> pretendParts,
-        SwitchState pictures = SwitchState.Off) =>
-        InMemoryMcp.StartAsync([], [new HealthResource(register, _states, pretendParts, pictures)]);
+        SwitchState pictures = SwitchState.Off)
+    {
+        var health = new HealthResource(register, _states, new LastWaking(), pretendParts, pictures,
+            PiWarmth.Pretend());
+        return InMemoryMcp.StartAsync([], [health]);
+    }
 
     /// <summary>Reads the health, which must be one text.</summary>
     private static async Task<TextResourceContents> ReadTextAsync(McpClient client)

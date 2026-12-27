@@ -21,7 +21,9 @@ using Nagwag.Devices.Service.Gate.Actions;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Health.Reporting;
 using Nagwag.Devices.Service.Health.TimedOut;
+using Nagwag.Devices.Service.Health.Waking;
 using Nagwag.Devices.Service.Hosting.Fitting;
+using Nagwag.Devices.Service.Hosting.Fitting.Warmth;
 using Nagwag.Devices.Service.Hosting.Qualification;
 using Nagwag.Devices.Service.Hosting.Stopping;
 using Nagwag.Devices.Service.Messages.Start;
@@ -194,8 +196,8 @@ internal sealed class FittedParts
 
     /// <summary>
     /// Keeps the device's health: a register of the parts given, each answered for by its own driver, the one way
-    /// every call reaches a driver, and the health served for reading, with the parts the device runs as pretend and
-    /// how the bench's picture switch stands.
+    /// every call reaches a driver, and the health served for reading, with the parts the device runs as pretend, how
+    /// the bench's picture switch stands, the newest event, none on a device with no camera, and the device's warmth.
     /// </summary>
     private void AddHealth(IServiceCollection services, DeviceProfile profile, IReadOnlyList<DevicePart> pretendParts)
     {
@@ -204,9 +206,11 @@ internal sealed class FittedParts
         services.AddSingleton<OverdueCalls>();
         services.AddSingleton(provider => new PartCalls(provider.GetRequiredService<HealthRegister>(),
             provider.GetRequiredService<OverdueCalls>(), FittedCamera.ProvingIn(provider)));
+        services.AddSingleton<LastWaking>();
+        FittedThermometer.Register(services);
         services.AddSingleton(provider => new HealthResource(provider.GetRequiredService<HealthRegister>(),
-            provider.GetRequiredService<CameraStates>(), pretendParts,
-            provider.GetRequiredService<PictureSwitch>().State));
+            provider.GetRequiredService<CameraStates>(), provider.GetRequiredService<LastWaking>(), pretendParts,
+            provider.GetRequiredService<PictureSwitch>().State, provider.GetRequiredService<EyeWarmth>()));
         services.AddOptions<McpServerOptions>().Configure<HealthResource>(AddResource);
 
         // The register is checked again every refresh period on the device's clock, a period the clock can make, and

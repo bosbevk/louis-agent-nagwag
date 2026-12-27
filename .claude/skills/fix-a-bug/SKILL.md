@@ -15,11 +15,14 @@ Six stops come first.
    the fix.
 3. **The cause is proved, not guessed.** Search the web first: the exact error, the issue tracker of the library
    or the tool it comes from, its docs, and for a device the maker's data sheet, since someone may have met it
-   before. What you find is a lead, and the test still proves it. The record says how it was found, with the link.
+   before. What you find is a lead, and the test still proves it. For a test that fails now and then, plant the cause
+   you suspect and see the test go red before you mend it. If it still passes, the guess is wrong, however well it
+   fits (NFX7). Plant it again after the mend: if it still breaks something, a second fault stood behind the first, as
+   NFX7's stop key showed. The record says how it was found, with the link.
 4. **Never rewrite pushed history to move a fix.** If its first commits went onto the wrong branch, ask Louis where
    it goes from here.
-5. **A fix that can reach the siren, a relay or the armed state waits for its boundary review**, on the same push
-   as the code review, as [the hard stops](../../../docs/CLAUDE.md#hard-stops) say.
+5. **A fix that can reach the siren, a relay or the armed state waits for its boundary review**, as
+   [the hard stops](../../../docs/CLAUDE.md#hard-stops) say.
 6. **A fix never needs a part bought without Louis's yes.** A part it would need is said, with its South African
    shop's page, and never ordered ([the hard stops](../../../docs/CLAUDE.md#hard-stops)).
 
@@ -42,6 +45,9 @@ framework's `fix/FX94-96-site-touches` did, and one pull request. Inside it ever
 `NFX` id, its own Nagwag task in GitHub Issues, and its own test.
 
 A fix goes alone when it changes behaviour people depend on, or when it needs its own run on the bench to check.
+
+**A mend for a test that fails now and then goes to `main` soon**, as the next small pull request, never at the end of a
+long branch. Until it is there, every other branch can go red for nothing.
 
 ## Starting it
 

@@ -23,10 +23,12 @@
 
   <!-- The safety loop and its watchdog are the driver's own parts, tested on the fake clock by the driver's tests. The
        camera adapter's child is started through an internal factory, which the unit tests fill with a double and the
-       integration tests with the stand-in program's path. -->
+       integration tests with the stand-in program's path. The device service's unit tests fill it too, for a whole
+       start beside a camera program that was left over. -->
   <ItemGroup>
     <InternalsVisibleTo Include="Nagwag.Devices.Drivers.Tests" />
     <InternalsVisibleTo Include="Nagwag.Devices.Drivers.IntegrationTests" />
+    <InternalsVisibleTo Include="Nagwag.Devices.Service.Tests" />
   </ItemGroup>
 
 </Project>

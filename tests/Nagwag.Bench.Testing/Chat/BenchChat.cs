@@ -143,7 +143,7 @@ public sealed class BenchChat
         // What he types passes the program's own look at each line first. The Eye never changes here.
         var eye = HealthRead.Unread(new TimeoutException());
         using var lines = new TypedLines(new StringReader($"{string.Join('\n', typed)}\nexit\n"), eye,
-            () => Task.FromResult(eye), shown);
+            () => Task.FromResult(eye));
         try
         {
             Console.SetIn(lines);
@@ -223,9 +223,13 @@ public sealed class BenchChat
     }
 
     /// <summary>The person writes, and the model makes all of these calls in one reply.</summary>
-    public Task<CallOutcome> CallTogetherAsync(params IReadOnlyList<EyeCall> calls)
+    public Task<CallOutcome> CallTogetherAsync(params IReadOnlyList<EyeCall> calls) =>
+        CallWrittenAsync(calls.Select(call => call.Written()));
+
+    /// <summary>The person writes, and the model makes these calls in one reply, each to the tool it names.</summary>
+    public Task<CallOutcome> CallWrittenAsync(params IEnumerable<FunctionCallContent> calls)
     {
-        _model.AddReply(calls.Select(call => call.Written()));
+        _model.AddReply(calls);
         return WriteAsync();
     }
 
@@ -241,12 +245,13 @@ public sealed class BenchChat
     public Task<CallOutcome> GoOnAsync() => ReadTurnAsync(_engine.StreamAnswersAsync(_conversation));
 
     /// <summary>The person answers this one call, and the chat waits for the rest.</summary>
-    public void Answer(ApprovalChoice choice, AskedCall asked)
-    {
-        var receipt = _engine.AnswerApproval(_conversation, asked.RequestId, choice);
+    public void Answer(ApprovalChoice choice, AskedCall asked) =>
+        Assert.That(SendAnswer(choice, asked), Is.EqualTo(ApprovalAnswerStatus.Recorded),
+            $"The answer to {asked.Call}");
 
-        Assert.That(receipt.Status, Is.EqualTo(ApprovalAnswerStatus.Recorded), $"The answer to {asked.Call}");
-    }
+    /// <summary>The person answers this one call, and this is whether the framework took the answer.</summary>
+    public ApprovalAnswerStatus SendAnswer(ApprovalChoice choice, AskedCall asked) =>
+        _engine.AnswerApproval(_conversation, asked.RequestId, choice).Status;
 
     /// <summary>The person writes a line, which sets the model going.</summary>
     private Task<CallOutcome> WriteAsync(string line = "Go on.")

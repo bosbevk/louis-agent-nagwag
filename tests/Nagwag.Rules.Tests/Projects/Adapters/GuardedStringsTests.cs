@@ -22,6 +22,9 @@ public sealed class GuardedStringsTests
     /// <summary>The kernel's list of the board's own hardware, built in pieces too.</summary>
     private const string TreePath = $"{"/proc"}/device-tree";
 
+    /// <summary>The kernel's folder for what it measures the warmth of, built in pieces too.</summary>
+    private const string HeatPath = $"{"/sys/class"}/thermal";
+
     /// <summary>
     /// Each guarded string, with the folders where it may be written: the camera's utilities only in their adapter's
     /// folder and both its tests' mirrors, and each of the kernel's paths in its adapter's folder and its mirror.
@@ -31,7 +34,8 @@ public sealed class GuardedStringsTests
         new(Rpicam, [.. Mirrored("Camera/Hardware/Rpicam"), $"{DriversIntegrationTestsFolder}/Camera/Hardware/Rpicam"]),
         new(PulsePath, Mirrored("Motors/Hardware/Pwm")),
         new(ProbePath, Mirrored("Motors/Hardware/OneWire")),
-        new(TreePath, Mirrored("Board/Hardware/Proc"))
+        new(TreePath, Mirrored("Board/Hardware/Proc")),
+        new(HeatPath, Mirrored("Board/Heat/Hardware/Sysfs"))
     ];
 
     /// <summary>The kinds of token that hold a string's text: every literal, and an interpolation's text.</summary>
@@ -59,7 +63,7 @@ public sealed class GuardedStringsTests
 
     /// <summary>
     /// The scan reads the camera adapter's program, the pulse adapter's folder, the probe adapter's with its tests',
-    /// and the board's own list, so it can't pass by reading nothing.
+    /// the board's own list and its thermometer's folder, so it can't pass by reading nothing.
     /// </summary>
     [Test]
     public void TheScan_ReadsTheAdapters()
@@ -74,7 +78,8 @@ public sealed class GuardedStringsTests
                 $"{DriversFolder}/Motors/Hardware/Pwm/SysfsPwmEnable.cs writes {PulsePath}",
                 $"{DriversFolder}/Motors/Hardware/OneWire/OneWireTemperatureProbe.cs writes {ProbePath}",
                 $"{DriversTestsFolder}/Motors/Hardware/OneWire/OneWireTemperatureProbeTests.cs writes {ProbePath}",
-                $"{DriversFolder}/Board/Hardware/Proc/ProcDeviceTree.cs writes {TreePath}"
+                $"{DriversFolder}/Board/Hardware/Proc/ProcDeviceTree.cs writes {TreePath}",
+                $"{DriversFolder}/Board/Heat/Hardware/Sysfs/SysfsPiThermometer.cs writes {HeatPath}"
             }));
     }
 
@@ -125,13 +130,17 @@ public sealed class GuardedStringsTests
         string enable = $"class E {{ string p = \"{PulsePath}/pwmchip0/pwm0/enable\"; }}";
         string slave = $"class W\n{{\n    string M(string rom) => $\"{ProbePath}/devices/{{rom}}/w1_slave\";\n}}";
         string tree = $"class D {{ string p = \"{TreePath}\"; }}";
+        string heat = $"class H {{ string p = \"{HeatPath}\"; }}";
         Plant($"{DriversFolder}/Motors/Hardware/Pwm/Enable.cs", enable);
         Plant($"{DriversTestsFolder}/Motors/Hardware/Pwm/EnableTests.cs", enable);
         Plant($"{DriversFolder}/Motors/Hardware/OneWire/Probe.cs", slave);
         Plant($"{DriversTestsFolder}/Motors/Hardware/OneWire/ProbeTests.cs", slave);
         Plant($"{DriversFolder}/Board/Hardware/Proc/Tree.cs", tree);
         Plant($"{DriversTestsFolder}/Board/Hardware/Proc/TreeTests.cs", tree);
-        Plant($"{DriversFolder}/Motors/Quiet.cs", $"// {PulsePath}, {ProbePath} and {TreePath}\nclass Q {{ }}");
+        Plant($"{DriversFolder}/Board/Heat/Hardware/Sysfs/Heat.cs", heat);
+        Plant($"{DriversTestsFolder}/Board/Heat/Hardware/Sysfs/HeatTests.cs", heat);
+        Plant($"{DriversFolder}/Motors/Quiet.cs",
+            $"// {PulsePath}, {ProbePath}, {TreePath} and {HeatPath}\nclass Q {{ }}");
         Plant("src/Nagwag.Storage/Block.cs", "class K { string p = \"/sys/dev/block\"; }");
         Plant("src/Nagwag.Storage/Major.cs", "class M { string p = \"/proc/devices\"; }");
         Plant("src/Nagwag.Devices.Service/Enable.cs", enable);
@@ -139,6 +148,7 @@ public sealed class GuardedStringsTests
         Plant($"{DriversFolder}/Motors/Hardware/OneWire/Wrong.cs", enable);
         Plant($"{DriversFolder}/Motors/Hardware/Pwm/Wrong.cs", slave);
         Plant($"{DriversFolder}/Board/Wrong.cs", tree);
+        Plant($"{DriversFolder}/Board/Heat/Wrong.cs", heat);
         Plant("tests/Nagwag.Devices.Service.Tests/Bench/Wrong.cs", tree);
 
         var written = FindStringsOutside(CSharpFiles.In(_base));
@@ -146,6 +156,7 @@ public sealed class GuardedStringsTests
         Assert.That(written,
             Is.EqualTo(new[]
             {
+                $"{DriversFolder}/Board/Heat/Wrong.cs:1 writes {HeatPath}",
                 $"{DriversFolder}/Board/Wrong.cs:1 writes {TreePath}",
                 $"{DriversFolder}/Motors/Hardware/OneWire/Wrong.cs:1 writes {PulsePath}",
                 $"{DriversFolder}/Motors/Hardware/Pwm/Wrong.cs:3 writes {ProbePath}",

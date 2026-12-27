@@ -41,6 +41,6 @@ public sealed record TypedAnswer(EyeCall Call, string Typed)
     /// <summary>Only the Enter key, which is no yes.</summary>
     public static TypedAnswer NothingTo(EyeCall call) => new(call, "");
 
-    /// <summary>The yes for the rest of the chat, which the command line refuses.</summary>
+    /// <summary>The framework's yes for the rest of the chat, which no question here offers, so it is a no.</summary>
     public static TypedAnswer YesForTheChatTo(EyeCall call) => new(call, "a");
 }

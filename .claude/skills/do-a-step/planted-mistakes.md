@@ -81,9 +81,18 @@ local zone away from UTC before a test that says a time is UTC.
 When a step moves work to another thread, run the tests once with every such call made late, longer than the tests' own
 short waits. One such run finds what twenty plain runs find by luck.
 
+A race test is measured before it goes in: with the lock out it goes red in nearly every run, and with it in never, on
+Windows and on Linux with 4, 2 and 1 cores ([building.md](building.md#running-a-built-integration-test-on-linux)). First
+look for the sign that needs the fewest changes between the two reads. Say on the page where it finds nothing.
+
 A git read is the only command in its Bash call, since the git guard refuses a chain after it.
 
 ## Tests that start a real program
+
+A test that looks for words in a program's output first checks that nothing else, such as the log, writes the same
+words, or it passes on the other writer's line. A red run that starts a real program may leave it running, so look at
+the port afterwards, and end only your own.
+
 
 A test ends a program by its number only after checking that the number still belongs to a program of that name. A
 stand-in that hangs ends by itself, long after any test waits. A fake of a program's input fails on the flush and the

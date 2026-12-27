@@ -25,13 +25,14 @@ public sealed class PersonsStop : IDisposable
     /// <summary>Hears no more.</summary>
     public void Dispose()
     {
+        // Letting go of these waits for no stop already on its way here, which still cancels the source afterwards. So
+        // the source is left as it is: with no timer and no wait handle it holds nothing to let go.
         foreach (var heard in _heard)
             heard.Dispose();
-        _asked.Dispose();
     }
 
     /// <summary>Passes the stop on, and keeps the system from ending the program itself.</summary>
-    private void OnStopped(PosixSignalContext signal)
+    public void OnStopped(PosixSignalContext signal)
     {
         signal.Cancel = true;
         _asked.Cancel();

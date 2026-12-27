@@ -7,10 +7,11 @@
 The solution `Nagwag.slnx` holds fourteen projects in `src/`, and in `tests/` a test project for each project there
 that has code, with the integration tests of the device service and of the drivers and the test-only programs they
 start, `Nagwag.Devices.Service.FailingHost` and `Nagwag.Devices.Drivers.ScriptedRpicamStill`. Four more are libraries
-that hold no tests: `Nagwag.Storage.Testing`, the durable write's fake, `Nagwag.Testing`, the golden-file helper and
-the climb to the repository's root, `Nagwag.Bench.Testing`, the pretend Eye, the bench's chat and a pretend picture
-viewer, and `Nagwag.Devices.Contract.Testing`, the camera's and presence sensor's contracts as checks a test project runs
-on its own rigs.
+that hold no tests: `Nagwag.Storage.Testing`, the durable write's fake, `Nagwag.Testing`, the golden-file helper, the
+climb to the repository's root and `DeadlineClock`, a test's clock that knows which deadlines are still kept,
+`Nagwag.Bench.Testing`, the pretend Eye, the bench's chat and a pretend picture viewer, and
+`Nagwag.Devices.Contract.Testing`, the camera's and presence sensor's contracts as checks a test project runs on its own
+rigs.
 
 Two more programs are started by hand. `Nagwag.Bench.AlertEye` is a pretend Eye with an alert on, so it takes a picture, a
 turn and a sentence from the chat, until you press Ctrl+C. `Nagwag.Bench.Checks` plays an eval with the real model, types
@@ -24,7 +25,7 @@ planned.
 | `Nagwag.Devices.Contract` | The tools and the events every device agrees on, as C# records and names | Shared by all | 2 |
 | `Nagwag.Devices.Emulators` | What stands in for the hardware, so the same tools run with none | A laptop, the checks | 2 |
 | `Nagwag.Devices.Drivers` | The drivers that protect a device's hardware, each written once over a small port the pretend and the real hardware fill | A camera, the checks | 2, 7 |
-| `Nagwag.Packs.Watch` | The agent's own tools. Two are built. One has the Eye take a new photo and hands it to the person's screen, and the AI reads only words about it. The other does the same, then has a model with no tools read that photo, and the AI reads that model's words, never the picture. That one works only while the person's setting says a picture may go to Claude. The bench's command line uses both tools, and gives them the screen. Under it lies a connection to an Eye, over which a photo is taken and fetched, and the Eye's health read, which the bench uses too. The pack also holds the start of its voices: what makes a sentence into one finished sound, a pretend voice, Azure's and Piper's, the voice chosen for each language, with a check of the settings that choose it, and the stand-in that speaks when that voice can't. No program uses the voices yet. Still to come is the tool that reads the night's pictures and keeps what they show | The main board, and a developer's machine as part of the bench's command line | 1.5, 1.6, 2 |
+| `Nagwag.Packs.Watch` | The agent's own tools. Three are built. One has the Eye take a new photo and hands it to the person's screen, and the AI reads only words about it. The other does the same, then has a model with no tools read that photo, and the AI reads that model's words, never the picture. That one works only while the person's setting says a picture may go to Claude. The third, `ReadEyeTemperatures`, says how warm the Eye's small computer is, with how old that number is. The bench's command line uses all three, and gives the first two the screen. Under it lies a connection to an Eye, over which a photo is taken and fetched, and the Eye's health read, which the bench uses too. The pack also holds the start of its voices: what makes a sentence into one finished sound, a pretend voice, Azure's and Piper's, the voice chosen for each language, with a check of the settings that choose it, and the stand-in that speaks when that voice can't. No program uses the voices yet. Still to come is the tool that reads the night's pictures and keeps what they show | The main board, and a developer's machine as part of the bench's command line | 1.5, 1.6, 2 |
 | `Nagwag.Identities.Watcher` | Who the watcher is, how it speaks, and the rules for each level | The main board | 3, 5 |
 | `Nagwag.Evals` | The nights that are replayed, and what each must show | A laptop, the checks | 3 |
 | `Nagwag.SirenBoard` | The broker, the filter, the event record, the armed state, the keypad and the siren | The siren's board | 4, 6, 13, 15 |

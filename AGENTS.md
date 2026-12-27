@@ -10,6 +10,7 @@ When working with these files, read the linked rules and use the `paths` header 
 | --- | --- |
 | C# | [C#](.claude/rules/csharp.md), [summaries](.claude/rules/csharp-summaries.md), [locks](.claude/rules/csharp-locks.md), [names](.claude/rules/csharp-names.md) |
 | Tests | [Tests](.claude/rules/tests.md) |
+| Tests that move a clock, hold a call or wait for other work | [Clocks, races and held calls](.claude/rules/tests-clocks.md) |
 | Markdown | [Docs](.claude/rules/docs.md) |
 | Source prompts, skills, and tool messages | [Prompts](.claude/rules/prompts.md) |
 | Host projects | [Hosts](.claude/rules/hosts.md) |

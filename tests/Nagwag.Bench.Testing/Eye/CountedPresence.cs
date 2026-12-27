@@ -11,10 +11,19 @@ namespace Nagwag.Bench.Testing.Eye;
 public sealed class CountedPresence : IPresenceSensor
 {
     private readonly PretendPresenceSensor _pretend = new();
+    private int _checks;
     private int _reads;
 
     /// <summary>How many times they were read.</summary>
     public int Reads => Volatile.Read(ref _reads);
+
+    /// <summary>How many of their health checks have ended.</summary>
+    public int Checks => Volatile.Read(ref _checks);
+
+    /// <summary>
+    /// How long each health check takes by the computer's own clock, as on a busy machine. It is no time at first.
+    /// </summary>
+    public TimeSpan CheckTakes { get; set; }
 
     /// <inheritdoc />
     public double RadarReachMetres => _pretend.RadarReachMetres;
@@ -26,8 +35,14 @@ public sealed class CountedPresence : IPresenceSensor
     public void Answer(PartHealth health) => _pretend.Answer(health);
 
     /// <inheritdoc />
-    public Task<IReadOnlyList<PartHealth>> CheckHealthAsync(CancellationToken cancellationToken) =>
-        _pretend.CheckHealthAsync(cancellationToken);
+    public async Task<IReadOnlyList<PartHealth>> CheckHealthAsync(CancellationToken cancellationToken)
+    {
+        // Held whatever the Eye's own deadline says, since a busy machine doesn't let a call go early either.
+        await Task.Delay(CheckTakes, CancellationToken.None).ConfigureAwait(false);
+        var answers = await _pretend.CheckHealthAsync(cancellationToken).ConfigureAwait(false);
+        Interlocked.Increment(ref _checks);
+        return answers;
+    }
 
     /// <inheritdoc />
     public Task<PresenceReading> ReadAsync(CancellationToken cancellationToken)
