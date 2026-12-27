@@ -65,8 +65,8 @@ again before the ball can close.
 
 ## Print it
 
-Print both files together, in ASA. They lie on the bed as they are saved. These are the settings of the print
-file made for the print of 27 December 2026.
+Print both files together, in ASA. They lie on the bed as they are saved. These are the settings of the print of
+27 December 2026, read in the sliced file before it was printed.
 
 | Setting | Value |
 |---|---|
@@ -99,7 +99,7 @@ on the plate, and warm the bed for 15 minutes before starting. The same guide pu
 its own profile's 105; we keep 105, which Fil-X allows. Air the room and don't sit beside it, since ASA gives off fumes. Let the
 piece cool with the door shut, then peel the brim off. Don't drill or file the holes.
 
-Sliced with these settings and the brim, the two together on one plate weigh 5.33 g and take 23 min 9 s.
+Sliced with these settings and the brim, the two together on one plate weigh 5.33 g and take 23 min 10 s.
 
 **The tops look rough, and that is normal.** The letters are cut 0.4 to 0.6 mm deep into very small faces, so the nozzle can
 only lay short, broken lines there. Don't change the heat or the flow to smooth them. Push one post of row C sideways with
@@ -220,7 +220,8 @@ head about 5 mm wide, which is a rough estimate from a photo:
 | **E** | | not tried yet | all of it, once there is an M2 x 6 |
 
 This came by photo and by word, not seen by the writer. The photos show nothing odd round the two holes, but a photo can't
-show a hairline crack. What the printer was really set to wasn't written down either.
+show a hairline crack. The print's settings were read in the sliced file before the print; the printer's own values were not
+read. The ball's front half was sliced with the same settings but for its supports, so what the rows show counts for it too.
 
 **So the camera's carrier and its cover may be printed.** Before a screw goes into the real parts, put row D's screw in and
 out twice more, and look closely at the plastic round B and D. Before the ball is closed, row C must be good.

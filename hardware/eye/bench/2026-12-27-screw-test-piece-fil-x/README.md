@@ -9,7 +9,7 @@ A first try of steel screws that cut their own thread in ASA, on [the screw test
 | Field | Value |
 | --- | --- |
 | Plan step | none, test print S10 of [the housing](../../housing.md) |
-| Date | 27 December 2026; the hours are not recorded |
+| Date | 27 December 2026. The sliced file was read at 08:59, before the print; the hours of the print and the tries are not recorded |
 | Printed and tried by | the user |
 
 ## Unit
@@ -19,9 +19,10 @@ A first try of steel screws that cut their own thread in ASA, on [the screw test
 | Pieces | `screw_test_piece.stl` (SHA-256 starts `5c42dbc8`) and `screw_test_strip.stl` (starts `7258a9f2`), draft 0.1, both on one plate, as saved |
 | Printer | Flashforge Adventurer 5M Pro, 0.4 mm nozzle, textured plate |
 | Filament | Fil-X ASA, black, 1.75 mm. Whether it was dried before the print is not known |
-| Settings in the print file made for it | nozzle 260 °C, bed 105 °C, flow limit 9 mm³/s, fans 10 to 20 per cent and off for the first 2 layers, 0.2 mm layers, 3 walls, 20 per cent infill, 5 mm outer brim, no supports |
-| Sliced | 23 min 9 s, 5.33 g |
-| Settings the printer really used | **not recorded.** The slicer was seen that day to put its own profile back after signing in: bed 60 °C, flow limit 18, two fans at 80. No note says that the sliced file of this print was read before it was printed |
+| Settings | nozzle 260 °C and bed 105 °C in all layers, flow limit 9 mm³/s, flow ratio 0.98, fans 10 to 20 per cent and off for the first 2 layers, overhang and support fans 20, 0.2 mm layers, 3 walls, 20 per cent infill, 5 mm outer brim, no supports |
+| Where the settings come from | **read in the sliced file before the print; the printer's own values were not read.** The file's heater commands are M109 S260, and M140 and M190 S105; its highest fan order is S51, 20 per cent. Two earlier slices, with bed 60, flow limit 18 and fans at 80, were thrown away before the print |
+| Sliced | 23 min 10 s, 5.33 g |
+| The ball's front half beside it | its sliced file, read at 09:52 the same day before its print, has the same settings but for supports, which are on, from the plate only |
 | Screws | M2.5 x 8 and M2.5 x 6, black, a cross in a low round head, from an assortment box. The lengths are by name, not measured. The head is about 5 mm wide, a rough estimate from a photo, at about three quarters of the post's width. Its height is not measured |
 | Real radar our driver ran over | none |
 
@@ -51,6 +52,7 @@ None. Nothing was measured. The screws were turned by hand, and the strip was pu
 
 | What | May it go on? |
 | --- | --- |
+| Using rows B and D for the ball's front half as sliced | yes. Its print settings are the same, so what they show counts for it. Row B is the front half's own hole; row D is the carrier's, and counts for the carrier when that is sliced the same |
 | Printing the camera's carrier and its cover | yes, after B1 and D1 |
 | A screw in the real parts | not before row D's screw has been in and out twice more, and the plastic round B and D has been looked at closely |
 | Closing the ball | not before row C is good |
@@ -60,7 +62,8 @@ None. Nothing was measured. The screws were turned by hand, and the strip was pu
 - No size: not the holes as printed, nor the screws' length, nor their heads.
 - How hard the screws were turned.
 - Heat, and months of holding. One day says nothing about either.
-- Any other screw, filament or print setting. The result counts for this kind of screw and this print, and what the printer was really set to isn't proven.
+- The printer's own heat and fan values while it printed. Only the sliced file was read.
+- Any other screw, filament or print setting. The result counts for this kind of screw, this filament and these settings.
 
 Draft 0.1 is the revision to try again for every case above that isn't Passed.
 
