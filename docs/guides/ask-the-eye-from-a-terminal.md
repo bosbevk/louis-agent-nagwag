@@ -641,7 +641,8 @@ ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:5100:127.0.0.1:5100 nagwag-eye@n
 
 It uses port 5100, as the pretend Eyes do, so close them first. With the option `ExitOnForwardFailure`, ssh should stop
 when it can't have the port, [its manual says](https://man.openbsd.org/ssh_config#ExitOnForwardFailure), instead of
-staying open for nothing.
+staying open for nothing. If you [set another port](the-settings.md#the-numbers) on the Eye, it is the second number
+in that command.
 
 You can ask that Eye for a photo and what its sensors notice. With its real camera it is an Eye without motors, so the
 chat asks for the `EyeWithoutMotors:Hash` yes, and there is no turn to order. It watches, so a photo needs
@@ -672,7 +673,7 @@ Each stop at the start ends the program, before any model is asked.
 | `No model is chosen` | `Llm:Profile` is set to a blank | Take the blank away wherever you set it, or name a profile of your own there |
 | `There is no Anthropic key` | The model profile you chose has no key, or a blank one. The stop names its setting | Run the command it shows, and paste your key when it asks |
 | `Unknown toolset(s): eye` | The settings name no Eye | Put the `eye` server back under `McpServers:Servers` in `appsettings.json` |
-| `The server eye hasn't answered since this host started` | No Eye is on port 5100, or the tunnel is closed | Start an Eye or open the tunnel, then start the program again |
+| `The server eye hasn't answered since this host started` | No Eye is on port 5100, or the port you set, or the tunnel is closed | Start an Eye or open the tunnel, then start the program again. With [another port](the-settings.md#the-numbers), check the tunnel's numbers and the chat's address |
 | `McpServers:Servers:eye:Hash isn't set`, or `EyeWithoutMotors:Hash isn't set` | You haven't accepted the words of this kind of Eye's tools | Read them, set the hash under the name the stop shows, start again |
 | `The tools of the server eye aren't the ones … was set for` | The words changed since you accepted them | Read them again, set the new hash under the name the stop shows |
 | `… which the server eye doesn't list` | This Eye lacks a tool the settings name. An Eye counts as one with motors unless its health says its head isn't fitted | Check that the Eye and the program are from the same commit. Health is only read from an Eye at `http` on this computer, or at `https` |
@@ -683,7 +684,8 @@ because the server couldn't be reached did nothing. One that says it may or may 
 before you order it again. A stop with a long .NET stack trace is something the program doesn't know, such as an address
 that isn't one.
 
-If the pretend Eye itself won't start because port 5100 is taken, another Eye or the tunnel holds it.
+If the pretend Eye itself won't start because port 5100, or the port you set, is taken, another Eye or the tunnel
+may hold it.
 
 ## End it
 
@@ -705,7 +707,7 @@ tell, is built, and hasn't been seen in the coloured terminal or with the real E
 each of nine of its seventeen conversations, not the other eight. On today's words it has marked only three: the dark
 picture, the dog and the empty view. No run has said yes to the photo the agent offers after a sensor question. One real
 run has been played back, the sign's, on words that have changed since. Nobody has typed ahead of a question by hand, or
-tried on Windows whether ssh really stops when port 5100 is taken. Nobody has checked yet whether a photo is gone after a
+tried on Windows whether ssh really stops when its port is taken. Nobody has checked yet whether a photo is gone after a
 chat that ended with the viewer still open. Nor is it known whether Windows keeps a copy of its own. And from this chat
 the real Eye on the bench has never been given an order.
 

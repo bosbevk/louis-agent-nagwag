@@ -11,7 +11,7 @@
             "icon": "server",
             "title": "Nagwag.Devices.Service",
             "look": "highlight",
-            "text": "A program. MCP over Streamable HTTP at /mcp, port 5100."
+            "text": "A program. MCP over Streamable HTTP at /mcp, port 5100 unless set."
           }
         ]
       },

@@ -121,6 +121,8 @@ public enum BenchUserText
           dotnet run --project src/Nagwag.Devices.Service -- --Device:Area=front-yard
         The tunnel to the Eye on the bench:
           ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:5100:127.0.0.1:5100 nagwag-eye@nagwag-eye.local
+        If you set another port, change it there: the first 5100 is the one in this program's address for the Eye,
+        the second is the Eye's own.
 
         If it asks for the hash, first read what the Eye says of its tools, in the lines above.{OtherName}
         Then, from this folder:

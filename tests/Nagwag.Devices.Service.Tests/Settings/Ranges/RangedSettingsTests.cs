@@ -21,6 +21,7 @@ public sealed class RangedSettingsTests
     /// <summary>Each setting with its ends and the nearest value past each, written as a person writes them.</summary>
     private static readonly Ranged[] Settings =
     [
+        new("Connection:Port", "1024", "65535", "1023", "65536"),
         new("Photos:MaxAge", "00:01:00", "01:00:00", "00:00:59.9999999", "01:00:00.0000001"),
         new("Photos:MaxFrames", "2", "100", "1", "101"),
         new("Photos:MaxBytes", "16777216", "67108864", "16777215", "67108865"),

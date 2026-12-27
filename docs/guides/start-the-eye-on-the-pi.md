@@ -165,7 +165,7 @@ under `PresenceWiring`, and they match the wiring guide.
 
 ## See that it runs
 
-The log tells you:
+The log tells you, where `5100` is the port unless you [set another](the-settings.md#the-numbers), here and below:
 
 | Look for | What it means |
 |---|---|
@@ -248,7 +248,7 @@ nothing of yours. About half a minute after your program is gone, it takes a tri
 | `No setting takes …, so the device service did not start` | Correct the name it gives, or take that setting out, the environment variable too |
 | `One value stands at …, where a group of settings belongs` | Something gives a whole group one value, often a variable of that name, such as `DEVICE`. `unset` it in this window, or write the setting under it that you meant |
 | `The setting … holds nothing: it is null or an empty object` | Give the setting it names a value in `appsettings.json`, or take it out there, and it has its default |
-| `Address already in use` | Something already uses port 5100, most likely another copy. `pgrep -af Nagwag.Devices.Service` finds one. Stop it with Ctrl+C in its window |
+| `Address already in use` | Something already uses port 5100, or the port you set, most likely another copy. `pgrep -af Nagwag.Devices.Service` finds one. Stop it with Ctrl+C in its window |
 | `The setting … would give the device service an address of its own` | Remove that setting, the environment variable too. It listens on the Pi alone, by [decision record 0007](../adr/0007-a-tool-call-carries-a-short-lived-token.md) |
 
 The camera's own refusals, and those of `Composition:Head`, are in

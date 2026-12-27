@@ -45,7 +45,8 @@ It needs an Eye to ask. The pretend one will do, started in another terminal wit
 `dotnet run --project src/Nagwag.Devices.Service -- --Device:Area=front-yard`. The Eye on the bench is reached through
 an SSH tunnel to its Pi:
 `ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:5100:127.0.0.1:5100 nagwag-eye@nagwag-eye.local`. Both answer on port
-5100, so only one of them can run at a time.
+5100, so only one of them can run at a time. If you set another port, the first 5100 is the one in this program's own
+`McpServers:Servers:eye:Address`, and the second is the Eye's `Connection:Port`.
 
 When something is wrong, the program tells you in plain words what to do and ends with exit code 1. No model has been
 asked by then, so it has cost nothing. It looks at your question first. If that came in as more than one word, it shows
@@ -72,6 +73,11 @@ later, and stops any error from that. Most of those errors say which setting the
 one. That matters here, because many settings are blank or hold one same word, such as `off`, so the value alone says
 little. Only when an error says no setting does `BenchHost` name each one that holds the value it quotes. And when the
 words give neither, as with a model's profile that lacks its alias, you read only the three sections to look in.
+
+The settings files are read once. .NET would read a changed file again while the program runs, and the framework reads
+its settings only after the Eye has been asked how it is. A file that turned wrong in those seconds would end the
+program in an error that quotes what stands there. So `BenchHost` switches that reading again off, and what you change in
+a file while the program runs counts from the next start.
 
 The numbers for having a picture read, under `PictureReading`, are our own, so `BenchHost` checks them in the same place.
 A number outside its range, something that can't be read as a number, a key no setting takes, or a `null` where the group
@@ -633,7 +639,7 @@ yet, since the chat's one tool that reads sends a single picture.
 |---|---|
 | `Program.cs` | The start: it looks for what is wrong, asks which Eye this is, builds the host for that kind of Eye, runs the chat with the Eye's tools, and gives the exit code |
 | `BenchComposition.cs` | The agent's parts, the four sets of tools it is given, the model that may read a photo, the Eye's address when it is one that may be asked, whether a model is chosen, and the setting of a key that is missing |
-| `Starting/BenchHost.cs` | Makes the host builder, which reads the settings, for this program and for the evals' one |
+| `Starting/BenchHost.cs` | Makes the host builder, which reads the settings files once, for this program and for the evals' one |
 | `Starting/Sections/SettingsSection.cs` | Reads one section of our own settings strictly, and refuses what it doesn't take by name |
 | `Starting/Sections/SettingRule.cs` | One setting of a section: its name, its range, and whether what is written can be read |
 | `Starting/Sections/PictureReadingOptions.cs` | The limits of having a picture read, from `PictureReading`: `ReadFrom(settings)` and `ToLimits()` |
@@ -773,7 +779,8 @@ from the framework can't quietly hold back a new default of the framework's.
 no key in it, not even when all of the error is printed. It holds the same of a made-up key kept under four settings that
 aren't a key's, where the error names the setting. With the committed file in its folder, it holds that a wrong blank or
 a wrong `off` is the only setting named, among all the right ones that look the same. And it holds that a missing file is
-told before any setting is. It holds too that a wrong number in a section of our own stops the start in one line.
+told before any setting is. It holds too that a wrong number in a section of our own stops the start in one line, and
+that a file that turns wrong once it was read ends nothing.
 `PictureReadingOptionsTests`, in `Starting/Sections/`, holds that the committed numbers are the code's own, that each
 setting fills its own limit, that both ends of each range start and one step past either is refused, that nothing you
 wrote is repeated, and that the reader gives up after the time you set.

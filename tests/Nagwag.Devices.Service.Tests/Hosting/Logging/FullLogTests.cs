@@ -47,6 +47,22 @@ public sealed class FullLogTests
         Assert.That(log.MaxQueueLength, Is.EqualTo(held));
     }
 
+    /// <summary>
+    /// A queue with no room for a line stops the start in a line that names the setting, where .NET alone breaks off
+    /// without saying which setting it means.
+    /// </summary>
+    [TestCase("0")]
+    [TestCase("-1")]
+    public void AQueueWithNoRoom_IsRefused_NamingItsKey(string asked)
+    {
+        var builder = CompleteCamera.Create(new PretendCamera(), $"--Logging:Console:MaxQueueLength={asked}");
+
+        var refused = Assert.Catch(() => builder.Build());
+
+        Assert.That(refused?.Message,
+            Is.EqualTo($"Logging:Console:MaxQueueLength is {asked}, and it may be from 1 to 2500."));
+    }
+
     /// <summary>The log's form and the time on each line are still the settings' own.</summary>
     [Test]
     public async Task TheLogsFormAndTime_AreStillSettings()

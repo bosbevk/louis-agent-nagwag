@@ -7,6 +7,7 @@ using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Health.Reporting;
 using Nagwag.Devices.Service.Presence;
 using Nagwag.Devices.Service.Presence.Driver;
+using Nagwag.Devices.Service.Settings.Connection;
 using Nagwag.Devices.Service.Settings.Retries;
 using Nagwag.Packs.Watch.Reading;
 
@@ -66,7 +67,8 @@ public sealed class SettingsPageTests
         ["Retries:BoardLongestWait"] = ReadFrom(RetriesOptions.BoardLongestWaitRange),
         ["Retries:WorkTriesAgain"] = ReadFrom(RetriesOptions.WorkTriesAgainRange),
         ["Retries:CameraLookPeriod"] = ReadFrom(RetriesOptions.CameraLookPeriodRange),
-        ["Retries:LongestPinRelease"] = ReadFrom(RetriesOptions.LongestPinReleaseRange)
+        ["Retries:LongestPinRelease"] = ReadFrom(RetriesOptions.LongestPinReleaseRange),
+        ["Connection:Port"] = ReadFrom(ConnectionOptions.PortRange)
     };
 
     /// <summary>The same for the chat, whose settings file is its own.</summary>

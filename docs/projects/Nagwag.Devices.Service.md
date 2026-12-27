@@ -55,7 +55,7 @@ lighting in part 16 and their tool in part 18. The types and the settings come a
 
 ### 1. Starting on loopback, and shut until it's checked
 
-![Where the device service runs today: one machine, listening on 127.0.0.1 and [::1] at port 5100, with the pretend thermal sensor and speaker, and the lights' driver over the pretend lights' hardware, in the same process and no address another machine can reach; the camera is the pretend one by default or, under Composition:Camera set to Real, the real driver over the board's own camera, and the radar and heat sensor are on the pretend presence sensor by default or, under Composition:Presence set to Real, on the real driver over the board's own pins and serial port](diagrams/Nagwag.Devices.Service-deployment.svg)
+![Where the device service runs today: one machine, listening on 127.0.0.1 and [::1] at port 5100 unless another is set, with the pretend thermal sensor and speaker, and the lights' driver over the pretend lights' hardware, in the same process and no address another machine can reach; the camera is the pretend one by default or, under Composition:Camera set to Real, the real driver over the board's own camera, and the radar and heat sensor are on the pretend presence sensor by default or, under Composition:Presence set to Real, on the real driver over the board's own pins and serial port](diagrams/Nagwag.Devices.Service-deployment.svg)
 
 The camera's service is put together in one place, `CameraComposition.Compose`, which makes the pretend thermal
 sensor and speaker and hands them to `DeviceHostBuilder`, with the lights' protecting driver,
@@ -150,9 +150,11 @@ and once its addresses have passed the loopback check, before any driver is qual
 Information: "The device service is starting with these parts pretend:" and their wire names, or, for a composition
 with none, that it is starting with no part pretend. A device with no composition logs neither. Every device, composed
 or not, then warns once if the bench's picture switch is on, was turned on but opens nothing, or can't be read, as part
-18 tells. The program gives it only the board's flow, then builds what comes back and runs it to its end through
-`DeviceRun`, adding nothing. The failing host the integration tests start does the same with a flow that fails, and
-started that way the two programs differ in that flow alone, so neither can drift from the other. Asked for its
+18 tells. The program gives it only the board's flow, and has `DeviceRun` build what comes back and run it to its end,
+adding nothing. Because the building is in there too, a setting refused while the device is being put together, such as
+a port outside its range, ends the program with its reason and code 1, as a run that fails does, and never as a crash.
+The failing host the integration tests start does the same with a flow that fails, and started that way the
+two programs differ in that flow alone, so neither can drift from the other. Asked for its
 `StuckSensor`, a sensor that fails to stop, the failing host is another matter: it puts a camera together by hand around
 that sensor, since the composition takes none from a program. That second way can drift from the real program, and no
 test would say so. Inside the composition, the service is put together in three moves: `Create` with the device's
@@ -223,7 +225,10 @@ Kestrel's section doesn't cover the host's `urls`, `http_ports` and `https_ports
 Before anything is built, `LoopbackGuard`, in the `Guards` folder, looks for any of those settings: any entry under
 `Kestrel:Endpoints`, a loopback one too, or `urls`, `http_ports` or `https_ports`. A key that's there but empty counts
 as well. If it finds one, the program stops with a message that names the key. Then the builder writes the two
-addresses in code, `127.0.0.1` and `[::1]`, both on port 5100.
+addresses in code, `127.0.0.1` and `[::1]`, both on the port `Connection:Port` gives, 5100 unless set. The port is the
+one thing about them a setting may change, and it is read once, as Kestrel is made. One outside its range is refused
+there, before anything listens. When another program already has the port on either address, the start stops and names
+that address.
 
 The last check comes once the server has started. `DeviceHost` reads back the addresses the server really
 listens on, so an address that came by any way at all is caught. If the list is missing or empty, it proves
@@ -495,7 +500,7 @@ it, to prevent DNS rebinding attacks. A request with no `Origin` goes on, since 
 with an `Origin` goes on only when it holds exactly one value, written character for character as one of the
 service's own three: `http://127.0.0.1:5100`, `http://[::1]:5100` or `http://localhost:5100`. That's the form a
 browser sends, so nothing is parsed or tidied first. The guard builds the three from the same three names and the
-service's port.
+service's port, so with another port set the three carry that one.
 
 Anything else is answered 403, with no body, and never reaches the tool: another site, `null`, a value that isn't an
 origin, two values, a path, a trailing slash, capitals, a query, a user name, another port or `https`.
@@ -2016,15 +2021,15 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 
 | File | What it is |
 |---|---|
-| `Program.cs` | Hands `CameraComposition` the pretend event flow, builds what comes back and runs it to its end through `DeviceRun`, adding nothing |
-| `Hosting/DeviceRun.cs` | Runs the built device to its end; a run that fails is written to the error output within 2 seconds, after the device's own stop and the letting go, and ends the program with code 1 |
+| `Program.cs` | Hands `CameraComposition` the pretend event flow, and has `DeviceRun` build what comes back and run it to its end, adding nothing |
+| `Hosting/DeviceRun.cs` | Builds the device and runs it to its end; a build that is refused or a run that fails is written to the error output within 2 seconds, after the device's own stop and the letting go, and ends the program with code 1 |
 | `Hosting/CameraComposition.cs` | `Compose(args, flow)`: the camera's service put together once, its profile, which the head's setting picks, and the pretend thermal sensor and speaker given to `DeviceHostBuilder`, the lights' `InfraredLightsDriver` over `PretendLightsHardware` made by the factory `WithInfraredLights` takes, the board's flow it is handed, and the camera and the presence driver `Composition:Camera` and `Composition:Presence` choose, read once from the builder's own settings: the pretend twin given as it is, the camera the one without motors when `Composition:Head` is `None`, or the real `CameraDriver`, with a watch over a `CameraHeat` of its own, or `PresenceSensorDriver` through the factory `WithCamera` or `WithPresenceSensor` takes; and the parts those choices leave pretend, eight, six or four, and one fewer with no head, as a `FittedComposition` given to `WithComposition`, never the frame store; the program and the failing host both build from it; and, internal, `Compose(args, flow, lightsHardware)`, the same over the hardware a test gives |
 | `Hosting/Composition/FittedComposition.cs` | How a device was put together: `PretendParts`, the parts it runs as pretend, each once in the order `DevicePart` names them, a part that isn't one of the contract's refused |
 | `Hosting/Composition/DriverSource.cs` | Whether a part runs on its pretend twin, `Pretend` (wire `pretend`), the default, or its real driver, `Real` (wire `real`), read from a setting by the framework's `SettingChoiceConverter`, so a number or an unknown word is refused |
 | `Hosting/Composition/HeadSource.cs` | What the camera sits on: a pretend head that turns, `Pretend` (wire `pretend`), the default, or `None` (wire `none`), an Eye without motors |
 | `Hosting/Composition/CompositionOptions.cs` | The `Composition` section, one `DriverSource` for each driver, today `Camera` and `Presence`, and `Head`, a `HeadSource`; `ToProfile()`, the kind of device those choices make; `From(configuration)` binds it strictly, so an unknown word or a blank one stops the composition, naming the key, as does the real camera with a pretend head, asked for or left out, and so does a null, a key nothing takes or one value where a group belongs in any section `OwnSettings` holds |
-| `Hosting/Composition/OwnSettings.cs` | `Sections`, the twelve sections of the service's own, each with the options type it fills, where a null, a key nothing takes or one value where a group belongs stops the start, the bench's left out since a switch nobody can read is off; `Check(configuration)`, which the builder asks before it builds anything and which refuses a setting that would give the service an address, then those two, and then a blank `CameraStill:Mounting`; and `RefuseNullsAndUnknowns(configuration)`, those two alone, which the composition asks first; each refusal names the key |
-| `Hosting/DeviceHostBuilder.cs` | `Create` with the profile, or, internal, with the profile the settings' own choices make, which it hands back, `WithCamera`, given a camera as it is or a factory given a `CameraInputs`, `WithPresenceSensor`, given a sensor as it is or a factory given a `PresenceInputs` over the lines and port the wiring settings name, `WithThermalSensor`, `WithSpeaker`, `WithInfraredLights` with its factory, given a `LightsInputs`, `Build`, and `WithWebHost`, `WithHistoryWriter`, `WithCameraHardware`, `WithPresenceLines` and `WithRadarPort` for the tests alone, the program's own being the `RpicamCameraHardware` `FittedCamera` makes, `GpioLines.Create` and a `SerialRadarPort`, and `WithComposition`, internal, which holds the composition and never puts it in the container, and `Configuration`, internal, the settings the service will run with, for the tests: each `With` hands its part to `FittedParts`; then a part or a capability the profile needs and wasn't given refused, a camera given no event flow, and any real driver, made or given as it is, beside any flow but `PretendEventFlow`, the web host changes, then the setting check, `OwnSettings.Check`, Kestrel given no settings to read, the two loopback addresses on port 5100, the device's id as a checked option, MCP, a hosted part's failure stopping the service, a full log dropping its lines, the camera's state, the presence lines by a factory, made only when a real presence driver asks, the fitted parts registered with the composition's pretend parts, or none, both gates by `CallGates`, then the host filter's three names, `StartupGate` first and `OriginGuard` in front of `/mcp` |
+| `Hosting/Composition/OwnSettings.cs` | `Sections`, the fifteen sections of the service's own, each with the options type it fills, where a null, a key nothing takes or one value where a group belongs stops the start, the bench's left out since a switch nobody can read is off; `Check(configuration)`, which the builder asks before it builds anything and which refuses a setting that would give the service an address, then those two, then a log queue with no room for a line, and then a blank `CameraStill:Mounting`; and `RefuseNullsAndUnknowns(configuration)`, those two alone, which the composition asks first; each refusal names the key |
+| `Hosting/DeviceHostBuilder.cs` | `Create` with the profile, or, internal, with the profile the settings' own choices make, which it hands back, `WithCamera`, given a camera as it is or a factory given a `CameraInputs`, `WithPresenceSensor`, given a sensor as it is or a factory given a `PresenceInputs` over the lines and port the wiring settings name, `WithThermalSensor`, `WithSpeaker`, `WithInfraredLights` with its factory, given a `LightsInputs`, `Build`, and `WithWebHost`, `WithHistoryWriter`, `WithCameraHardware`, `WithPresenceLines` and `WithRadarPort` for the tests alone, the program's own being the `RpicamCameraHardware` `FittedCamera` makes, `GpioLines.Create` and a `SerialRadarPort`, and `WithComposition`, internal, which holds the composition and never puts it in the container, and `Configuration`, internal, the settings the service will run with, for the tests: each `With` hands its part to `FittedParts`; then a part or a capability the profile needs and wasn't given refused, a camera given no event flow, and any real driver, made or given as it is, beside any flow but `PretendEventFlow`, the web host changes, then the setting check, `OwnSettings.Check`, Kestrel given no settings to read, the two loopback addresses on the port `Connection:Port` gives, the device's id as a checked option, MCP, a hosted part's failure stopping the service, a full log dropping its lines, the camera's state, the presence lines by a factory, made only when a real presence driver asks, the fitted parts registered with the composition's pretend parts, or none, both gates by `CallGates`, then the host filter's three names, `StartupGate` first and `OriginGuard` in front of `/mcp` |
 | `Hosting/FittedParts.cs` | The parts fitted to a device of one profile, whose `CameraParts` say what its camera answers for, read from `Fittings`, the one list of each driver given with its parts, which the health's sources are read from too; each `Fit` keeping its driver, and the camera, the presence sensor and the lights kept with the driver's own type beside a `ServiceDescriptor`, its instance form for one given as it is, which the container never lets go, and its factory form for one the container makes and lets go; `FitEventFlow`, `CameraLacksEventFlow`, `FlowIsPretend`, `HasARealMotor`, whether any real driver given answers for the head, by `TurnsAHead(driver, parts)`, `TryFindRealPartsBesideAnotherFlow`, which names the parts of every driver whose type is from the drivers' project, the `InfraredLightsDriver` alone let off, on any flow but `PretendEventFlow`, and `Register`: for a camera `FittedCamera`, and for the sensors `FittedSensors`; for a speaker its limits, its turn and its tool; and the health register with each driver given paired with its parts, the frame store among them, and the register's own logger, the part calls, handed the camera when it is an `IProvesAgain`, and the health's resource, made by a factory with the pretend parts `Register` is given and the `PictureSwitch`'s state, each resource put in the server's list by `AddResource`; for the lights `FittedLights`, with their settings, the `ProtectionLog`, the driver the factory makes, their turn and their tool; and the start's qualification of every driver given that is an `IQualifies`, with its checked deadline, the lights' inhibit, and, through `StoppingIn`, every driver given that is an `IStops` handed to the orderly stop |
 | `Hosting/DeviceHost.cs` | Starts the service, reads back the addresses it listens on, and if they're loopback only logs its pretend parts at Information when its builder was given a composition, says that a device without motors offers no turning, warns of the bench's picture switch when it is on, was turned on but opens nothing, or can't be read, each way by its own message from `WarningOf(state)`, names the settings that aren't at their default at Information, then qualifies its drivers, its token tied to the program's stop, and then opens the startup gate, its run listening for a closed window through `ClosedWindow` and ending with `OrderlyStop` after the host's stop, failed or not, and then throwing the host's failure and the stop's; otherwise asserts the lights' inhibit, then stops it, whether or not its caller still waits, a failing inhibit or stop beneath the refusal |
 | `Hosting/Qualification/` | `StartupQualification`, every `QualifyingDriver` side by side through `PartCalls` within its deadline on the device's clock, one that misses it cancelled, held as `driver_timed_out` and kept until its attempt ends, logged once abandoned and once ended, with `AbandonedEndedAsync`; `QualificationOptions`, the `Qualification:Deadline`, and its validator, by `WaitLimits` |
@@ -2053,6 +2058,9 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Settings/Bench/BenchOptions.cs` | The bench's switches from the `Bench` settings, each kept as text, today `PicturesInWatching`, `False` by default; `ReadFrom(configuration)` reads it strictly, a key the section hasn't refused by name, and a null, a list or an object where the word belongs, or one value, a null or an empty object where the whole section does, in any file, read as no text |
 | `Settings/DeviceOptions.cs` | The device's id and the area it watches, from the `Device` settings, as an option: the id `camera` by default, the area with no default |
 | `Settings/DeviceOptionsValidator.cs` | Checks the id and the area as an option: each a plain name, one to 63 lowercase letters, digits and hyphens, no hyphen at either end, and an area that is set |
+| `Settings/Connection/ConnectionOptions.cs` | The port the service answers on, from the `Connection` settings, an option bound strictly, with its range, and `KeyOf(setting)`, a setting's key; the address is no setting |
+| `Settings/Connection/ConnectionOptionsValidator.cs` | Checks the port against its range as Kestrel is made, a refusal naming its key |
+| `Settings/Logging/LogQueue.cs` | How many lines may wait for the log, in .NET's own `Logging:Console:MaxQueueLength`: a queue with no room for a line is refused, a longer one than 2,500 held to that, and a full one drops lines |
 | `Settings/Retries/RetriesOptions.cs` | The tries and their waits from the `Retries` settings, an option bound strictly: the board's first and longest wait, how often failed work is tried again, how often a failed camera is looked at, and how long a pin's letting go is waited for, each with its range, and `KeyOf(setting)`, a setting's key |
 | `Settings/Retries/RetriesOptionsValidator.cs` | Checks each against its range as the service starts, a refusal naming its key |
 | `Settings/WaitLimits.cs` | The waits the device's clock can make, `Shortest` 1 millisecond to `Longest` 4,294,967,294 milliseconds, and `Allows(duration)`, both ends included; every wait the service itself times is checked against it as the service starts, while the still's five times under `CameraStill` are held to the camera's own limits |
@@ -2201,15 +2209,16 @@ devices; the contract comes with them.
 
 ## Configuration
 
-`appsettings.json` holds sixteen sections: `Logging`, .NET's own, and one for each of the fifteen options types,
+`appsettings.json` holds seventeen sections: `Logging`, .NET's own, and one for each of the sixteen options types,
 each setting at its type's default, which `AppSettingsTests` in `tests/Nagwag.Rules.Tests` holds. `Logging`, `Camera`,
 `Device` and `Photos` are told here, and the others each have a part of their own below. `Logging:LogLevel` sets
 `Default` to
 `Information` and `Microsoft.AspNetCore` to `Warning`. One thing about the log is no setting. If nobody reads it, a
 queue of lines waits, and once it is full new lines are dropped, so a stuck log never holds a sensor's loop. The queue
-is 2,500 lines long. `Logging:Console:MaxQueueLength` can make it shorter, never longer, since a queue with no end would
-fill the memory and drop nothing. Once there is room again, the log says how many it dropped. .NET's own words for that
-advise a longer queue, and here that advice does nothing.
+is 2,500 lines long, as `Logging:Console:MaxQueueLength` stands in the file. That setting can make it shorter, never
+longer, since a queue with no end would fill the memory and drop nothing: a bigger number is quietly held to 2,500. Zero
+or less, a queue with no room for a line, stops the start, naming the key. Once there is room again, the log says how
+many it dropped. .NET's own words for that advise a longer queue, and here that advice does nothing.
 
 A setting of ours that is there but null, or an empty object, stops the start, naming its key, because .NET would read
 it as zero. That holds for one setting, a group such as `Camera:Pan` or a whole section, also over a file that filled it
@@ -2516,12 +2525,22 @@ camera still starts. A folder named there must hold a history made by installati
 |---|---|---|
 | `Lights:HistoryFolder` | `""` | The folder of the lights' protection history; empty names none |
 
+The `Connection` section holds the port the service answers on, read as `IOptions<ConnectionOptions>` and bound
+strictly. It is read once, so a port written into a settings file while the service runs counts from the next start.
+
+| Setting | Default | What it is |
+|---|---|---|
+| `Connection:Port` | `5100` | The port, on `127.0.0.1` and `[::1]` alike; from 1024 to 65535 |
+
+Whoever calls the service has to be told of another port. The bench's chat keeps the Eye's whole address in its own
+`McpServers:Servers:eye:Address`, and a tunnel to the Pi names the port in its command.
+
 The address isn't a setting, and no setting may name one. It's written in code until the token check comes in N2.4,
 by [decision record 0007](../adr/0007-a-tool-call-carries-a-short-lived-token.md), so no `appsettings.json`, no
 environment variable and no argument can open it. A setting that tries at start stops the program, naming the key,
-and a Kestrel endpoint written into a settings file while the service runs is never read. The port, 5100, is written
-in code beside it. So are the names a request may be addressed to and the origins it may come from: the
-`AllowedHosts` setting is never used, and no setting names an origin.
+and a Kestrel endpoint written into a settings file while the service runs is never read. The names a request may be
+addressed to and the origins it may come from are written in code beside it, but for the port in an origin, which is the
+one set: the `AllowedHosts` setting is never used, and no setting names an origin.
 
 ## Extending it
 
@@ -2774,6 +2793,9 @@ setting left out keeps its default beside one that is set, and that each changed
 `RangedSettingsTests`, in `Settings/Ranges/`, holds, for every setting with a range, that both ends start and the
 nearest value past each is refused naming the key and the range, as is a blank or unreadable value, a null, an empty
 object and a key nothing takes. Its list has one line for each setting.
+`ConnectionPortTests`, in `Settings/Connection/`, holds that with another port set nothing opens an address: each
+argument and environment variable that would is still refused by name, as is any other key beside the port, a foreign
+`Host` gets 400 and a page on another port 403.
 
 In `Settings/Changed/`, `ChangedSettingsTests` holds the start's line of settings that aren't at their default: each
 kind of setting named by its key with no value, one written at its default in another spelling not named, a misspelt
@@ -3583,19 +3605,22 @@ fails. Its run then fails with that same failure, which a test holds too. `Proce
 `IntegrationTests`, starts `Nagwag.Devices.Service.FailingHost`, the service's own composition built and run as its
 program does, but on a board's flow that fails, as a real process, given `--Composition:Camera=Pretend`,
 `--Composition:Presence=Pretend` and `--Composition:Head=Pretend` so no variable a shell left behind changes it, and holds
-that it ends with an exit code that isn't zero and names the failure; it carries the `Integration` category, so the
-unit tests' run leaves it out, and the check on GitHub runs it in a step of its own, on Linux. `LogNobodyReadsTests`
+that it ends with an exit code that isn't zero and names the failure. It starts the service's own program too, and holds
+that a setting refused while the device is built, or a port already taken, ends it with code 1 and a line that names
+which, never as a crash. It carries the `Integration` category, so the unit tests' run leaves it out, and the check on
+GitHub runs it in a step of its own, on Linux. `LogNobodyReadsTests`
 starts the service's own program and leaves its log unread through 3,000 requests. It holds that each is answered, that
 a stop still ends the program, and that the log, once read again, says it dropped lines before it writes the next one.
 With somebody reading, it drops none. The same tests hold that a driver that fails to stop ends the program with a code
 that isn't zero, through the failing host's `StuckSensor`, and that it does so with its errors full and unread too, only
 once the sensor's slow stop has run to its end. That sensor writes to the service's log as it stops, and the full log
-doesn't hold it. `FullLogTests`, in the unit tests, holds that no setting changes what a
-full log does or makes its queue longer. `ClosedWindowTests` starts the service's own program too, waits until it lets
-requests in, sends it `SIGHUP` as a closing window does, and holds that it ends by itself with exit code 0 and says that
-it is shutting down. On Windows it is skipped, and says so. Beside them, `KestrelTests` starts the service on Kestrel's
-real loopback sockets at port 5100 and holds that it listens on the two loopback addresses only, and that an address
-beyond them stops it, and `ReloadTests` holds that a reload of the settings never binds a new address. All of these but
+doesn't hold it. `FullLogTests`, in the unit tests, holds that no setting changes what a full log does or makes its
+queue longer, and that a queue with no room is refused.
+`ClosedWindowTests` starts the service's own program too, waits until it lets requests in, sends it `SIGHUP` as a
+closing window does, and holds that it ends by itself with exit code 0 and says that it is shutting down. On Windows it is skipped, and says so. Beside them, `KestrelTests` starts the service on Kestrel's
+real loopback sockets at port 5100, and at another port set, and holds that it listens on the two loopback addresses
+only, and that an address beyond them, a port outside its range or a port already taken stops it, and `ReloadTests`
+holds that a reload of the settings never binds a new address. All of these but
 `FullLogTests` bind a real socket, so they live in the integration tests too, never in parallel, and a copy of the
 service already running on the same machine makes them fail. The `BenchCli/` folder there holds the bench's own tests,
 which ask a pretend Eye on that same port through a scripted model, as

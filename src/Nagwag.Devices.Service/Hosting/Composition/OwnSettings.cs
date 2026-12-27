@@ -16,6 +16,8 @@ using Nagwag.Devices.Service.Presence;
 using Nagwag.Devices.Service.Presence.Driver;
 using Nagwag.Devices.Service.Presence.Wiring;
 using Nagwag.Devices.Service.Settings;
+using Nagwag.Devices.Service.Settings.Connection;
+using Nagwag.Devices.Service.Settings.Logging;
 using Nagwag.Devices.Service.Settings.Retries;
 using Nagwag.Devices.Service.Settings.Stills;
 
@@ -40,6 +42,7 @@ internal static class OwnSettings
             [CameraOptions.Section] = typeof(CameraOptions),
             [CameraStillOptions.Section] = typeof(CameraStillOptions),
             [CompositionOptions.Section] = typeof(CompositionOptions),
+            [ConnectionOptions.Section] = typeof(ConnectionOptions),
             [ControllerOptions.Section] = typeof(ControllerOptions),
             [DeviceOptions.Section] = typeof(DeviceOptions),
             [HealthOptions.Section] = typeof(HealthOptions),
@@ -55,7 +58,7 @@ internal static class OwnSettings
 
     /// <summary>
     /// Refuses a setting that would give the service an address, then any in these sections that holds nothing or would
-    /// fill nothing, and then a blank way of sitting for the camera, each in words that name its key.
+    /// fill nothing, then a log queue with no room and a blank way of sitting for the camera, each naming its key.
     /// </summary>
     public static void Check(IConfiguration configuration)
     {
@@ -68,6 +71,9 @@ internal static class OwnSettings
         }
 
         RefuseNullsAndUnknowns(configuration);
+
+        if (LogQueue.FindRefusal(configuration) is { } noQueue)
+            throw new InvalidOperationException(noQueue);
 
         // The binder reads an empty word as the first choice, upright, so one exported empty by mistake is refused.
         var mounting = configuration[CameraStillOptions.KeyOf(nameof(CameraStillOptions.Mounting))];

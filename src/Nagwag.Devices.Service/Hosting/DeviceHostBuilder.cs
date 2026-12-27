@@ -27,6 +27,8 @@ using Nagwag.Devices.Service.Messages.Start;
 using Nagwag.Devices.Service.Presence;
 using Nagwag.Devices.Service.Presence.Wiring;
 using Nagwag.Devices.Service.Settings;
+using Nagwag.Devices.Service.Settings.Connection;
+using Nagwag.Devices.Service.Settings.Logging;
 using Nagwag.Devices.Service.State;
 using Nagwag.Storage;
 
@@ -46,14 +48,8 @@ namespace Nagwag.Devices.Service.Hosting;
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0137-a-host-composes-through-one-builder.md">the framework's ADR 0137: the shape of a builder</seealso>
 public sealed class DeviceHostBuilder
 {
-    /// <summary>The port the service listens on, on the loopback address.</summary>
-    private const int Port = 5100;
-
     /// <summary>Where MCP is served.</summary>
     private const string McpPath = "/mcp";
-
-    /// <summary>The most lines that may wait for the log.</summary>
-    private const int LongestLogQueue = 2500;
 
     /// <summary>The names this machine answers to, with no port: a request addressed to any other is refused.</summary>
     private static readonly string[] LoopbackHosts = ["localhost", "127.0.0.1", "[::1]"];
@@ -256,14 +252,16 @@ public sealed class DeviceHostBuilder
         OwnSettings.Check(_web.Configuration);
 
         // Only this machine may reach the service until it checks a caller's token, so the loopback address is
-        // written here, where no setting can change it.
+        // written here, where no setting can change it. A setting names the port on it and nothing more.
+        ConnectionOptions.AddTo(_web.Services);
         _web.WebHost.ConfigureKestrel(kestrel =>
         {
-            // Kestrel reads no settings, at start or on a reload: settings may change what the service does, never
-            // where it listens.
+            // Kestrel reads no settings itself, at start or on a reload, so none can hand it another address. The
+            // port is asked for as the server is made, and one outside its range stops the start here.
             kestrel.Configure(new ConfigurationBuilder().Build(), reloadOnChange: false);
-            kestrel.Listen(IPAddress.Loopback, Port);
-            kestrel.Listen(IPAddress.IPv6Loopback, Port);
+            var port = kestrel.ApplicationServices.GetRequiredService<IOptions<ConnectionOptions>>().Value.Port;
+            kestrel.Listen(IPAddress.Loopback, port);
+            kestrel.Listen(IPAddress.IPv6Loopback, port);
         });
 
         // The device's id is an option, checked as the service starts to be a plain name, since every address the
@@ -285,11 +283,7 @@ public sealed class DeviceHostBuilder
         // A log nobody reads must never hold a sensor's loop, so a full queue drops the line and says how many. It is
         // written here, where no setting can change it, and a setting can only make the queue shorter, since one with
         // no end would fill the memory and drop nothing.
-        _web.Services.PostConfigure<ConsoleLoggerOptions>(console =>
-        {
-            console.QueueFullMode = ConsoleLoggerQueueFullMode.DropWrite;
-            console.MaxQueueLength = Math.Min(console.MaxQueueLength, LongestLogQueue);
-        });
+        _web.Services.PostConfigure<ConsoleLoggerOptions>(LogQueue.Hold);
 
         _web.Services.TryAddSingleton(TimeProvider.System);
         _web.Services.AddSingleton<CameraStates>();
@@ -319,7 +313,8 @@ public sealed class DeviceHostBuilder
         _web.Services.AddSingleton<StartupGate>();
         var app = _web.Build();
         app.UseMiddleware<StartupGate>();
-        app.UseMiddleware<OriginGuard>(LoopbackHosts, Port);
+        // The names go in as one argument: bare, each would be taken for an argument of its own.
+        app.UseMiddleware<OriginGuard>((object)LoopbackHosts);
         app.MapMcp(McpPath);
         return new DeviceHost(app, _profile, _composition);
     }

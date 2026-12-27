@@ -1,3 +1,5 @@
+using LouisAgent.Core.Config.Settings;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Nagwag.Bench.Cli.Starting;
 using Nagwag.Testing;
@@ -216,6 +218,32 @@ public sealed class BenchHostTests
         Assert.That(stopped.Message, Is.EqualTo(
             "PictureReading:AnswerTokens is outside its range: it may be from 1000 to 8000. " +
             "Mend it, or take it away, wherever you set it."));
+    }
+
+    /// <summary>
+    /// A file that turns wrong once the builder was made ends nothing: the program goes on with what it read, so no
+    /// later reading of it stops on a value and prints it.
+    /// </summary>
+    [Test]
+    public async Task AFileThatTurnsWrongAfterItWasRead_EndsNothing()
+    {
+        const string setting = "Llm:Profiles:anthropic:MaxRetries";
+        WriteTheCommittedSettings();
+        using var settings = CreateBuilder().Configuration;
+        // Another reader of the same file, which does follow it, says when a follower would have read it again.
+        var follower = new ConfigurationBuilder()
+            .AddJsonFile(SettingsFile, optional: false, reloadOnChange: true).Build();
+        using var following = (IDisposable)follower;
+
+        WriteTheCommittedSettings("\"MaxRetries\": 2", "\"MaxRetries\": \"made-up-key\"");
+        Assert.That(() => follower[setting], Is.EqualTo(MadeUp).After(10_000, 50));
+        await Task.Delay(TimeSpan.FromSeconds(1));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(settings[setting], Is.EqualTo("2"));
+            Assert.That(() => CoreSettingsBinding.From(settings), Throws.Nothing);
+        });
     }
 
     /// <summary>A file with nothing wrong is read as ever.</summary>

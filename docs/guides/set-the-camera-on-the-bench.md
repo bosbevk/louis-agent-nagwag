@@ -165,7 +165,8 @@ With a real camera neither is in the list: `camera_module` is real, and there is
 says, once: `This Eye has no motors, so it offers no turning.` A pretend Eye started with `Composition:Head=None` says
 it too.
 
-For the same answer while it runs, read `nagwag://health`. On the machine that runs the service:
+For the same answer while it runs, read `nagwag://health`. On the machine that runs the service, with 5100 or
+[the port you set](the-settings.md#the-numbers):
 
 ```bash
 curl -s http://127.0.0.1:5100/mcp -H "Content-Type: application/json" \

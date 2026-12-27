@@ -18,8 +18,13 @@ namespace Nagwag.Bench.Cli.Starting;
 /// </remarks>
 public static class BenchHost
 {
+    /// <summary>.NET's own switch for reading a changed settings file again, which its host builder looks up.</summary>
+    /// <seealso href="https://github.com/dotnet/runtime/blob/v11.0.0/src/libraries/Microsoft.Extensions.Hosting/src/HostingHostBuilderExtensions.cs">where .NET 11's host builder reads it</seealso>
+    private const string FollowsChanges = "hostBuilder:reloadConfigOnChange";
+
     /// <summary>
-    /// .NET's usual builder with these settings of its own, or with none. Its files are read as it is made.
+    /// .NET's usual builder with these settings of its own, or with none. Its files are read as it is made, and never
+    /// again, so a file changed later counts from the next start.
     /// </summary>
     /// <exception cref="DamagedSettingsException">
     /// One of those files can't be read as settings, the program's own isn't there, or a setting of the model, the
@@ -27,10 +32,11 @@ public static class BenchHost
     /// </exception>
     public static HostApplicationBuilder CreateBuilder(HostApplicationBuilderSettings? settings = null)
     {
+        var readOnce = ReadingFilesOnce(settings ?? new HostApplicationBuilderSettings());
         HostApplicationBuilder builder;
         try
         {
-            builder = Host.CreateApplicationBuilder(settings);
+            builder = Host.CreateApplicationBuilder(readOnce);
         }
         catch (InvalidDataException damaged)
         {
@@ -43,6 +49,17 @@ public static class BenchHost
         // Our own sections too, so a wrong number is told before anything is asked of the Eye.
         PictureReadingOptions.ReadFrom(builder.Configuration);
         return builder;
+    }
+
+    /// <summary>Has .NET read the settings files once, where it would follow every change to them.</summary>
+    private static HostApplicationBuilderSettings ReadingFilesOnce(HostApplicationBuilderSettings settings)
+    {
+        // The framework reads its settings again after these checks, so a file that turned wrong in between would end
+        // the program in an error that quotes what stands there.
+        var readOnce = new Dictionary<string, string?> { [FollowsChanges] = "false" };
+        settings.Configuration ??= new ConfigurationManager();
+        settings.Configuration.AddInMemoryCollection(readOnce);
+        return settings;
     }
 
     /// <summary>Checks that the program's own settings file was there to read.</summary>

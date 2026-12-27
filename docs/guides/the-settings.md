@@ -32,6 +32,7 @@ numbers there on the Pi, since a new version replaces the whole folder. Put them
 | `Retries:WorkTriesAgain` | How often the camera's own work, such as turning to look around, is tried again after it fails, before it is left until something changes | `3` | `3` to `6` |
 | `Retries:CameraLookPeriod` | How often a camera that failed is looked at, to see whether it is time to try it again | `00:00:01`, one second | `00:00:00.2500000` to `00:00:01` |
 | `Retries:LongestPinRelease` | How long the program waits, as it ends, for the board's wires to be let go | `00:00:02`, two seconds | `00:00:02` to `00:00:05` |
+| `Connection:Port` | The port on the Eye's own computer where it answers | `5100` | `1024` to `65535` |
 | `Controller:PresenceSamplePeriod` | How often the radar and the motion sensor are read | `00:00:00.500`, half a second | `00:00:00.5000000` only |
 | `Controller:CorroborationWindow` | How long both sensors must be quiet before somebody counts as gone | `00:00:10`, ten seconds | `00:00:10` only |
 | `Presence:ReadDeadline` | How long one read of the radar and the motion sensor may take | `00:00:01`, one second | `00:00:01` only |
@@ -77,6 +78,15 @@ the Eye notice less somewhere, even where they helped elsewhere.
 A shorter `PresenceSensors:UnreadableNoteGap` only makes the log say more often that a wire can't be read.
 
 `Retries:WorkTriesAgain` counts the tries after the first, so `3` means four in all.
+
+**If you change `Connection:Port`, change what reaches for it.** In
+[the tunnel's command](ask-the-eye-from-a-terminal.md#the-eye-on-the-bench), the second number is the Eye's port. The
+first number and the chat's `McpServers:Servers:eye:Address` must match each other. They change only if the near end
+moves too, or if there is no tunnel. The Eye answers its own computer alone, whatever the port. A port something else
+uses stops the start.
+
+`Logging:Console:MaxQueueLength` is how many log lines may wait when nobody reads them, 2500 unless set. You may set
+fewer. More is quietly held to 2500, and zero or less stops the start.
 
 The other settings in `appsettings.json` are told in
 [the device service's page](../projects/Nagwag.Devices.Service.md#configuration). A password or a key is never a

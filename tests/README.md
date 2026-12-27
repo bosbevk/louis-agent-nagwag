@@ -665,6 +665,9 @@ test's camera watches `front-yard`, which `CompleteCamera` puts first among the 
 own area wins, and `CompleteCamera` gives it the pretend event flow. In `Settings/Ranges/`, `RangedSettingsTests` starts the service
 with each setting that has a range at both its ends, and sees it refused past them, when blank or unreadable, and when
 a null, an empty object or a stray key stands in its section; a new setting joins it with one line. In
+`Settings/Connection/`, `ConnectionPortTests` holds that the port is all a setting may change: with another port set,
+each argument and environment variable that would give the service an address is still refused by name, so is any other
+key beside the port, a foreign `Host` is still answered 400, and only a page on the set port is served. In
 `Settings/Changed/`, `ChangedSettingsTests` holds the start's line of the settings that aren't at their default: their
 keys in order and never a value, one written at its default in another spelling left out, a misspelt section left out
 while the start goes on, and every setting of every options type, changed alone, named alone. `OwnSettingsTests` holds
@@ -692,7 +695,8 @@ program said on it. `CompositionTests` holds the presence setting, the pretend s
 refuses a word or a key the settings don't know. `BenchPathTests` holds how an agent gets a picture from the bench over
 MCP: refused while the camera watches, and let in once a real sensor's sighting has it in Detection. In
 `Hosting/Logging/`, `FullLogTests` holds that a full log drops lines whatever the settings say, that a setting can
-make its queue shorter but never longer, and that the log's form and time are still settings.
+make its queue shorter but never longer, that a queue with no room is refused, and that the log's form and
+time are still settings.
 
 Its `Hosting/WithoutMotors/` tests are about an Eye without motors. `HeadSettingTests` holds its setting: the Eye turns
 unless `Composition:Head` is `None`, and a blank or unknown word is refused. So is the real camera with a pretend head,
@@ -785,8 +789,11 @@ ends. That program is `Nagwag.Devices.Service.FailingHost`, a test's own, which 
 service's own `CameraComposition`, as the service's real program does, on the pretend devices, but gives it
 `FailingEventFlow`, a board's flow that fails on its first read. The test holds that the program then ends on its own
 with an exit code that isn't zero, and that what it wrote names the flow's failure, so the code can't be another start's
-refusal, such as a port already taken. `Hosting/LogNobodyReadsTests` starts the service's own program through
-`ServiceProgram` and leaves its log unread through 3,000 requests. Every request is answered, a stop still ends the
+refusal, such as a port already taken. It starts the service's own program too, with a setting refused while the device
+is being put together, such as a port outside its range, and with its port already taken. Each time the program ends with
+code 1 and says which setting or address it was, never as a crash.
+`Hosting/LogNobodyReadsTests` starts the service's own program through `ServiceProgram` and leaves its log
+unread through 3,000 requests. Every request is answered, a stop still ends the
 program, and the log, once read again, says that it dropped lines before it writes the next one. With somebody reading,
 it drops none. It also starts the failing host with its `StuckSensor`, a sensor that is slow to stop and then fails, and
 holds that the program then ends with a code that isn't zero, and that it does so with its errors full and unread too,
@@ -799,9 +806,11 @@ A test starts a second copy to hold that. `Hosting/ClosedWindowTests` starts the
 ends by itself with exit code 0 and says that it is shutting down. It runs for real on Linux and macOS, and on Windows
 it is skipped and says why. `Hosting/KestrelTests` starts the service on Kestrel, on real loopback sockets at port 5100,
 through the project's own `RealCamera` builder, and holds that it listens on the two loopback addresses only and that an
-address beyond them, 127.0.0.2, stops it. `Guards/ReloadTests` holds that a reload of the settings never binds. All five
-bind port 5100 on loopback like the service, so they never run in parallel, and a running copy of the service makes them
-fail. Run them with `dotnet test tests/Nagwag.Devices.Service.IntegrationTests`.
+address beyond them, 127.0.0.2, stops it. With port 5123 set it holds the same, there and nowhere else, asking the
+computer itself who listens. A port outside its range is refused before anything listens, and one already taken on either
+address stops the start, naming it. `Guards/ReloadTests` holds that a reload of the settings never binds. They
+bind port 5100, or the port a test sets, on loopback like the service, so they never run in parallel, and a running copy
+of the service makes them fail. Run them with `dotnet test tests/Nagwag.Devices.Service.IntegrationTests`.
 
 Its `BenchCli/` tests are the bench's command line against a pretend Eye, and none of them asks a real model.
 `BenchReadsTests` asks a running Eye over the real connection, `BenchOrdersTests` holds what becomes of an order once
@@ -1510,7 +1519,8 @@ A test that drives a real part carries the `Bench` category beside `Integration`
 The eighth is `Nagwag.Bench.Cli.Tests`, the bench's command line's, offline and with no model. It holds who the agent is,
 the settings it is committed with, which calls ask you first, that each message you type has one picture read at most,
 what becomes of a line you type, the card a chat opens with, and the opening line on how the Eye is. `BenchHostTests`,
-in `Starting/`, holds that the error for a damaged settings file names that file and has no key in it, and
+in `Starting/`, holds that the error for a damaged settings file names that file and has no key in it, and that a file
+that turns wrong once it was read ends nothing, and
 `PictureConsentTests` that only the word `true` lets a picture go to Claude. `PictureReadingOptionsTests`, in
 `Starting/Sections/`, holds each number for having a picture read to its range, and refuses anything else by name.
 `ChatOpeningTests`, in `Opening/`, holds that the chat then says so before your first question. `VoiceProfilesFileTests`

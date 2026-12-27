@@ -1,7 +1,8 @@
 namespace Nagwag.Devices.Service.Hosting;
 
 /// <summary>
-/// Runs a device to its end. A run that fails ends the program with a failing code, though nobody reads its last words.
+/// Builds a device and runs it to its end. A run that fails, or never got a device, ends the program with a failing
+/// code, though nobody reads its last words.
 /// </summary>
 public static class DeviceRun
 {
@@ -11,15 +12,16 @@ public static class DeviceRun
     /// <summary>How long the last words may take, since an output nobody reads would hold them for ever.</summary>
     private static readonly TimeSpan LastWordsBound = TimeSpan.FromSeconds(2);
 
-    /// <summary>Runs this device until it is asked to stop or fails, and lets it go either way.</summary>
-    public static async Task RunToItsEndAsync(DeviceHost device)
+    /// <summary>Builds a device, runs it until it is asked to stop or fails, and lets it go either way.</summary>
+    public static async Task RunToItsEndAsync(Func<DeviceHost> build)
     {
         try
         {
-            // The device's own stop and its letting go are both over before a failure leaves this block, so the end
-            // below cuts neither short.
-            await using (device)
-                await device.RunAsync();
+            // Built in here, so a setting refused before there is a device ends the program as any failure does,
+            // never as a crash. The device's own stop and its letting go are both over before a failure leaves this
+            // block, so the end below cuts neither short.
+            await using var device = build();
+            await device.RunAsync();
         }
         catch (Exception failure)
         {
