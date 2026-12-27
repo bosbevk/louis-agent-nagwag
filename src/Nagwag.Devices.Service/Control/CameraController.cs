@@ -254,7 +254,7 @@ internal sealed class CameraController(
             return;
 
         register.MarkWorkHeld(state, failure);
-        var held = new WorkHeldHoles(state, failure.Wire());
+        var held = new WorkHeldHoles(state, ongoing.FailureCount, failure.Wire());
         logger.LogError("{Held}", MessageText.Format(ControllerMessage.WorkHeld, held));
     }
 

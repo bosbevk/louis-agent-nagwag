@@ -847,8 +847,9 @@ Disposing the lines refuses every new read and write from that moment, with an `
 of the pins for them. A read or a write that is still under way is waited for, since the controller must not go away under
 it. Then each output that was opened is set low, since closing a pin leaves it at the level it had. A pin that was never
 opened isn't touched. Last, the controller is disposed, even when that write failed, which closes every pin it opened and
-disposes its own driver. `Dispose()` waits 2 seconds for all this at most, as section 27 tells of a pulse. After that the
-letting go stays in line, and it happens as soon as the call that hung comes back. A second dispose does nothing.
+disposes its own driver. `Dispose()` waits 2 seconds for all this at most, unless the one who makes the lines gives
+another wait, as the device service does with `Retries:LongestPinRelease`; section 27 tells the same of a pulse. After
+that the letting go stays in line, and it happens as soon as the call that hung comes back. A second dispose does nothing.
 
 The presence sensor's driver never disposes a line it was given, since a line has no dispose of its own: the
 lines are let go by whoever made them. Only this folder, and its mirror in the tests, names the library in code, and
@@ -1287,7 +1288,8 @@ set and a letting go take turns, under one lock.
 
 Letting go is two more writes to the kernel, and either could hang, or wait behind a pulse that hangs. So it runs on a
 thread of its own, and `Dispose()` waits for it 2 seconds at most, or one stuck call would keep the program from ever
-ending. That wait is `BoundedRelease`, in `Stopping/`, and the board's pins are let go by the same one. When it gives up,
+ending. That wait is `BoundedRelease`, in `Stopping/`, and the board's pins are let go by the same one, whose wait alone
+the device service can set longer. When it gives up,
 the letting go stays in line, and the pulse stops as soon as the kernel answers. If the program ends first, the pin stays
 as the kernel last had it. A letting go that fails in time gives the kernel's own failure.
 
@@ -2225,7 +2227,7 @@ of them, since one that is off says nothing of the other.
 | `Presence/LinesLoop.cs` | `ReadOnce()` and `RunAsync(stopping)`: both lines read into their watches each period, a line that can't be read leaving only its part unknown, and each change noted, a line's unreadable note with the read's failure and at most once in the note gap |
 | `Presence/Hardware/ISensorLine.cs` | One output line: `Read()`, whether it is high now, throwing when it can't be read |
 | `Presence/Hardware/ISensorLines.cs` | The set of lines as a port: `TakeLine(pin)`, one line a pin, and `Dispose()`, which lets every pin go |
-| `Gpio/GpioLines.cs` | The one owner of the board's pins, on one shared GPIO controller, filling `ISensorLines`: `Create()`, the board's own controller made at the first use, `TakeLine(pin)`, a sensor's line with the pull-up, and `Dispose()`, which refuses every new call, waits at most 2 seconds for those under way, and leaves each opened output low. For this folder's own lines, `TakeInput(pin, pull)`, `Read(pin)`, and `TakeOutput(pin)`, which gives back the only way to set that pin; each pin is given once and opened at its first use |
+| `Gpio/GpioLines.cs` | The one owner of the board's pins, on one shared GPIO controller, filling `ISensorLines`: `Create()` and `Create(longestLettingGo)`, the board's own controller made at the first use, `DefaultLongestRelease`, 2 seconds, `TakeLine(pin)`, a sensor's line with the pull-up, and `Dispose()`, which refuses every new call, waits for those under way at most that long or the wait it was made with, and leaves each opened output low. For this folder's own lines, `TakeInput(pin, pull)`, `Read(pin)`, and `TakeOutput(pin)`, which gives back the only way to set that pin; each pin is given once and opened at its first use |
 | `Gpio/LinePull.cs` | Which way an input is pulled while nothing drives it: `Up` or `Down` |
 | `Gpio/GpioSensorLine.cs` | One line on the board's pins: `Read()`, its pin read through the lines it shares |
 | `Gpio/GpioHeartbeatLine.cs` | The heartbeat's port, `IHeartbeatLine`, on one pin: `MakeEdge()`, one whole tap, high and then low, each held for at least 10 µs, and refused while SPI holds the pin or nobody can say |

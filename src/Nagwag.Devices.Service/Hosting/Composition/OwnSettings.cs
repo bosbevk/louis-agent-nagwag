@@ -16,6 +16,7 @@ using Nagwag.Devices.Service.Presence;
 using Nagwag.Devices.Service.Presence.Driver;
 using Nagwag.Devices.Service.Presence.Wiring;
 using Nagwag.Devices.Service.Settings;
+using Nagwag.Devices.Service.Settings.Retries;
 using Nagwag.Devices.Service.Settings.Stills;
 
 namespace Nagwag.Devices.Service.Hosting.Composition;
@@ -48,7 +49,8 @@ internal static class OwnSettings
             [PresenceOptions.Section] = typeof(PresenceOptions),
             [PresenceSensorsOptions.Section] = typeof(PresenceSensorsOptions),
             [PresenceWiringOptions.Section] = typeof(PresenceWiringOptions),
-            [QualificationOptions.Section] = typeof(QualificationOptions)
+            [QualificationOptions.Section] = typeof(QualificationOptions),
+            [RetriesOptions.Section] = typeof(RetriesOptions)
         };
 
     /// <summary>

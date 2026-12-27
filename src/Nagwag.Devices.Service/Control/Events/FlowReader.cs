@@ -1,15 +1,17 @@
 using LouisAgent.Abstractions.Messages;
+using Microsoft.Extensions.Options;
 using Nagwag.Devices.Contract.Events;
 using Nagwag.Devices.Contract.Events.Failures;
 using Nagwag.Devices.Service.Diagnostics;
 using Nagwag.Devices.Service.Messages.Control;
 using Nagwag.Devices.Service.Messages.Control.Holes;
+using Nagwag.Devices.Service.Settings.Retries;
 
 namespace Nagwag.Devices.Service.Control.Events;
 
 /// <summary>
 /// Reads the event flow onto the controller's queue for as long as the camera runs, and opens it again whenever its
-/// connection to the board is lost, waiting a little longer each time, up to four seconds.
+/// connection to the board is lost, waiting twice as long each time, up to the longest wait its settings give.
 /// </summary>
 /// <remarks>
 /// Retry with a capped exponential backoff, for the transient fault alone: the contract's FlowLostException is the one
@@ -18,14 +20,15 @@ namespace Nagwag.Devices.Service.Control.Events;
 /// </remarks>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0009-an-event-is-written-down-before-it-is-answered.md">decision record 0009: an event is written down before it is answered</seealso>
 /// <seealso href="https://learn.microsoft.com/azure/architecture/patterns/retry">Microsoft: the Retry pattern</seealso>
-internal sealed class FlowReader(IEventFlow flow, ControlQueue queue, TimeProvider clock, ILogger<FlowReader> logger)
+internal sealed class FlowReader(
+    IEventFlow flow,
+    ControlQueue queue,
+    TimeProvider clock,
+    IOptions<RetriesOptions> retries,
+    ILogger<FlowReader> logger)
 {
-    /// <summary>How long it waits before each try after a loss, the last for every try after it.</summary>
-    private static readonly TimeSpan[] Waits =
-        [TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(4)];
-
-    /// <summary>Which of the waits the next loss waits.</summary>
-    private int _nextWait;
+    /// <summary>How long the next loss waits, or none when it is the first wait's turn.</summary>
+    private TimeSpan? _nextWait;
 
     /// <summary>Says the flow is down, so its outage is logged once and its return once.</summary>
     private bool _isDown;
@@ -66,7 +69,7 @@ internal sealed class FlowReader(IEventFlow flow, ControlQueue queue, TimeProvid
     /// <summary>The flow is open: the waits start again, and the end of an outage is logged.</summary>
     private void Opened()
     {
-        _nextWait = 0;
+        _nextWait = null;
         if (!_isDown)
             return;
 
@@ -81,15 +84,18 @@ internal sealed class FlowReader(IEventFlow flow, ControlQueue queue, TimeProvid
     private Task WaitAfterAsync(FlowLostException lost, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        var first = retries.Value.BoardFirstWait;
+        var longest = retries.Value.BoardLongestWait;
         if (!_isDown)
         {
             _isDown = true;
-            var why = new EventFlowLostHoles(DiagnosticText.From(lost.InnerException ?? lost));
+            var why = new EventFlowLostHoles(DiagnosticText.From(lost.InnerException ?? lost), first, longest);
             logger.LogWarning("{Lost}", MessageText.Format(ControllerMessage.EventFlowLost, why));
         }
 
-        var wait = Waits[_nextWait];
-        _nextWait = Math.Min(_nextWait + 1, Waits.Length - 1);
+        // Each wait is twice the one before, up to the longest.
+        var wait = _nextWait ?? first;
+        _nextWait = wait * 2 < longest ? wait * 2 : longest;
         return Task.Delay(wait, clock, cancellationToken);
     }
 

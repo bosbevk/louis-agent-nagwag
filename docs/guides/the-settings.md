@@ -26,6 +26,11 @@ numbers there on the Pi, since a new version replaces the whole folder. Put them
 | `Controller:RecoveryObserveTime` | How long it keeps looking where it was, after a visit or an alarm, before its head turns home | `00:00:03`, three seconds | `00:00:01` to `00:00:03` |
 | `Health:RefreshPeriod` | How often every part is checked | `00:00:30`, thirty seconds | `00:00:05` to `00:00:30` |
 | `PresenceSensors:UnreadableNoteGap` | The least time between two log lines that say the same wire couldn't be read | `00:01:00`, one minute | `00:00:10` to `01:00:00` |
+| `Retries:BoardFirstWait` | The first wait before the lost link to the siren's board is tried again. Each wait after it is twice as long | `00:00:01`, one second | `00:00:00.5000000` to `00:00:01` |
+| `Retries:BoardLongestWait` | The longest wait between two of those tries | `00:00:04`, four seconds | `00:00:01` to `00:00:04` |
+| `Retries:WorkTriesAgain` | How often the camera's own work, such as turning to look around, is tried again after it fails, before it is left until something changes | `3` | `3` to `6` |
+| `Retries:CameraLookPeriod` | How often a camera that failed is looked at, to see whether it is time to try it again | `00:00:01`, one second | `00:00:00.2500000` to `00:00:01` |
+| `Retries:LongestPinRelease` | How long the program waits, as it ends, for the board's wires to be let go | `00:00:02`, two seconds | `00:00:02` to `00:00:05` |
 | `Controller:PresenceSamplePeriod` | How often the radar and the motion sensor are read | `00:00:00.500`, half a second | `00:00:00.5000000` only |
 | `Controller:CorroborationWindow` | How long both sensors must be quiet before somebody counts as gone | `00:00:10`, ten seconds | `00:00:10` only |
 | `Presence:ReadDeadline` | How long one read of the radar and the motion sensor may take | `00:00:01`, one second | `00:00:01` only |
@@ -69,6 +74,8 @@ the sensors faster wouldn't help either. In made-up nights it mostly gave slight
 the Eye notice less somewhere, even where they helped elsewhere.
 
 A shorter `PresenceSensors:UnreadableNoteGap` only makes the log say more often that a wire can't be read.
+
+`Retries:WorkTriesAgain` counts the tries after the first, so `3` means four in all.
 
 The other settings in `appsettings.json` are told in
 [the device service's page](../projects/Nagwag.Devices.Service.md#configuration). A password or a key is never a

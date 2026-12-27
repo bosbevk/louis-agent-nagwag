@@ -130,7 +130,8 @@ it, over two hundred rounds.
 Its `Camera/Trials/` tests hold how a camera that failed is tried again. `CameraTrialsTests` holds the runner over the
 real camera driver and the pretend hardware: when it takes a trial, what calls one off, and what a trial that never
 answers or breaks leaves. It also holds that a picture past its deadline keeps the camera down until a trial comes back,
-and that a question that breaks is told once and never ends the runner. `TrialInFaultTests` holds a missed deadline and
+and that a question that breaks is told once and never ends the runner, and that a camera looked at four times as often
+is still tried only once it has rested. `TrialInFaultTests` holds a missed deadline and
 a trial on the whole service, built in memory by `TrialScenario`.
 While one hangs, a picture is refused at the gate, an alert is still heard and the sensors are still read. One that came
 back leaves no picture, event, cause for an alert or light behind. Its clock moves one sample period at a time and waits
@@ -528,8 +529,9 @@ read hanging at the stop letting the controller stop, and, over `FailingLogger`,
 read whose warning can't be written still freeing the camera for the next job.
 
 Its `Control/Work/` tests hold the controller's own work, through `ControllerRig` given the pretend camera,
-`HeldCamera` or `FailingCamera`. `WorkRetriesTests` holds the rests on their own: 1, 2 and 4 seconds, none from the
-fourth failure, and a count that isn't a failure refused. `SweepTests` holds the sweep stepping 5 degrees to 35 and
+`HeldCamera` or `FailingCamera`. `WorkRetriesTests` holds the rests on their own, at three tries again: 1, 2 and 4
+seconds, none from the fourth failure, and a count that isn't a failure refused, while `OngoingWorkTests` holds that four
+tries again hold the work only after the fifth. `SweepTests` holds the sweep stepping 5 degrees to 35 and
 back, two seconds between turns, someone sensed mid-turn and a required part lost during a two-axis aim each
 stopping the aim where it reached with none after, the pretend head failing marking the head down and bringing
 Fault with nothing held or logged, a head that fails mid-aim going to Fault with no aim asked of its driver after, a
@@ -562,9 +564,10 @@ restart, and whether the driving event was accepted. `EventPromotionTests` holds
 takes it, oldest first and once, with its outcomes fed again in order. `AlertCausesTests` holds the focus and the three
 roles kept apart, and `AlertThroughFaultTests` the causes kept through Fault and Boot and Alert restored on the way back.
 `FlowReaderTests` holds the reader that opens the event flow again after a loss, one, two, then every four seconds and
-from one again once it opens, on `WatchedClock`: what was sent while the flow was down reaching the queue in
-its order, the outage and its end each logged once, a flow that ends or any failure but a loss stopping it with no wait,
-through its own `ScriptedFlow`, and the service's stop ending it with no further try. `Control/Events/Flow/` holds the
+from one again once it opens, and with other waits set from the first to the longest, on `WatchedClock`: what was sent
+while the flow was down reaching the queue in its order, the outage and its end each logged once, a flow that ends or
+any failure but a loss stopping it with no wait, through its own `ScriptedFlow`, and the service's stop ending it with
+no further try. `Control/Events/Flow/` holds the
 wall that only a test sends on the pretend event flow: `OnlyATestSendsTests` finds no call of `PretendEventFlow.Send` in
 the service or in the pretend devices, and no other project of `src` that could make one, and its scan catches a send
 from a lambda and one from an async method in `CaughtCases/`. `Control/Events/Opened/` holds

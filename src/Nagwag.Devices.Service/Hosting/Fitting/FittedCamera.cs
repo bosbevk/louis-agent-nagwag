@@ -21,6 +21,7 @@ using Nagwag.Devices.Service.Health.Noticed;
 using Nagwag.Devices.Service.Hosting.Qualification;
 using Nagwag.Devices.Service.Hosting.Stopping;
 using Nagwag.Devices.Service.Settings;
+using Nagwag.Devices.Service.Settings.Retries;
 using Nagwag.Devices.Service.Settings.Stills;
 using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tools;
@@ -194,6 +195,7 @@ internal static class FittedCamera
         new(ProvingIn(services), services.GetRequiredService<CameraWork>(),
             services.GetRequiredService<CameraStates>(), services.GetRequiredService<PartCalls>(),
             services.GetRequiredService<HealthRegister>(), services.GetRequiredService<IOptions<CameraOptions>>(),
+            services.GetRequiredService<IOptions<RetriesOptions>>(),
             services.GetRequiredService<TimeProvider>(), services.GetRequiredService<StartupSignal>(),
             services.GetRequiredService<ILogger<CameraTrials>>());
 
@@ -209,6 +211,7 @@ internal static class FittedCamera
     private static OngoingWork CreateOngoingWork(IServiceProvider services) =>
         new(services.GetService<Sweep>(), services.GetService<RecoveryReturn>(),
             services.GetRequiredService<ControlQueue>(), services.GetRequiredService<TimeProvider>(),
+            services.GetRequiredService<IOptions<RetriesOptions>>(),
             services.GetRequiredService<ILogger<OngoingWork>>());
 
     /// <summary>The store's limits, from its checked settings.</summary>

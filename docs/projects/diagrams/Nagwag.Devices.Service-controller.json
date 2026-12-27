@@ -102,7 +102,7 @@
         "members": [
           "+RunAsync(token): open, then read",
           "  a FlowLostException: 1, 2, then 4 s,",
-          "  from 1 s again once it opens",
+          "  from 1 s again, unless set otherwise",
           "  anything else, or an end: a fault"
         ]
       },

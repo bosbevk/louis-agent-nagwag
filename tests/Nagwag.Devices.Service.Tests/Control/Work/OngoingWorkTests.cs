@@ -11,6 +11,7 @@ using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Messages.Control;
 using Nagwag.Devices.Service.Messages.Control.Holes;
 using Nagwag.Devices.Service.Settings;
+using Nagwag.Devices.Service.Settings.Retries;
 using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tests.Tools.Fakes;
 using static Nagwag.Devices.Contract.State.OperatingState;
@@ -19,9 +20,9 @@ using static Nagwag.Devices.Service.Tests.Control.ControllerRig;
 namespace Nagwag.Devices.Service.Tests.Control.Work;
 
 /// <summary>
-/// A state's work that fails with a software error is tried again after 1, 2 and 4 seconds, and after the fourth
-/// failure it is held and reported apart from the parts, never as a part's fault, until the state changes. A failure
-/// from a state already left counts for nothing.
+/// A state's work that fails with a software error is tried again after 1, 2 and 4 seconds, and, unless set to try
+/// more often, after the fourth failure it is held and reported apart from the parts, never as a part's fault, until
+/// the state changes. A failure from a state already left counts for nothing.
 /// </summary>
 public class OngoingWorkTests
 {
@@ -67,6 +68,31 @@ public class OngoingWorkTests
             Assert.That(rig.Register.Parts.Select(health => health.Condition),
                 Has.None.EqualTo(PartCondition.Unavailable));
             Assert.That(rig.Logger.Lines, Does.Contain((LogLevel.Error, HeldLine(Watching))));
+        });
+    }
+
+    /// <summary>
+    /// With four tries again in place of three, the fourth failure only rests the work, as long as the third did, and
+    /// the fifth holds it, saying how often it failed.
+    /// </summary>
+    [Test]
+    public async Task Work_WithFourTriesAgain_IsHeldAfterTheFifthFailure()
+    {
+        var camera = new FailingCamera();
+        await using var rig = new ControllerRig(camera, new RetriesOptions { WorkTriesAgain = 4 });
+        await rig.StartWatchingAsync();
+
+        await rig.PassTimeUntilAsync(() => camera.Asked == 4, "The fourth try", TimeSpan.FromSeconds(30));
+        var fifth = await rig.PassTimeUntilAsync(() => camera.Asked == 5, "The fifth try", ATry);
+        await UntilAsync(() => rig.Register.HeldWork is not null, "The held work");
+        await rig.PassTimeAsync(TimeSpan.FromSeconds(30));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(fifth, Is.InRange(TimeSpan.FromSeconds(6), TimeSpan.FromSeconds(6.5)));
+            Assert.That(camera.Asked, Is.EqualTo(5));
+            Assert.That(rig.Logger.Lines.Single(line => line.Level == LogLevel.Error).Text,
+                Does.StartWith("The camera's own work in Watching failed 5 times (camera_operation_failed),"));
         });
     }
 
@@ -262,7 +288,8 @@ public class OngoingWorkTests
         await using var rig = new ControllerRig();
         using var lease = new CancellationTokenSource();
         var ticket = new StateTicket(rig.States.Ticket.Generation, state, NineAtNight, lease.Token, Look: 1);
-        var work = new OngoingWork(sweep: null, recoveryReturn: null, rig.Queue, rig.Clock, rig.WorkLogger);
+        var retries = Options.Create(new RetriesOptions());
+        var work = new OngoingWork(sweep: null, recoveryReturn: null, rig.Queue, rig.Clock, retries, rig.WorkLogger);
 
         work.Start(state, ticket, CancellationToken.None);
 
@@ -287,7 +314,8 @@ public class OngoingWorkTests
         var head = new HeadTurns(rig.Camera, rig.Work, calls, range);
         var sweep = new Sweep(head, options, rig.Clock);
         var recoveryReturn = new RecoveryReturn(head, options, rig.Clock);
-        return new OngoingWork(sweep, recoveryReturn, rig.Queue, rig.Clock, rig.WorkLogger);
+        var retries = Options.Create(new RetriesOptions());
+        return new OngoingWork(sweep, recoveryReturn, rig.Queue, rig.Clock, retries, rig.WorkLogger);
     }
 
     /// <summary>Whatever the queue holds, read until it has stayed empty for a moment.</summary>
@@ -311,7 +339,7 @@ public class OngoingWorkTests
     /// <summary>The line the controller logs as it holds a state's work, with the head's code.</summary>
     private static string HeldLine(Contract.State.OperatingState state)
     {
-        var held = new WorkHeldHoles(state, HeadFailed);
+        var held = new WorkHeldHoles(state, Times: 4, HeadFailed);
         return MessageText.Format(ControllerMessage.WorkHeld, held);
     }
 

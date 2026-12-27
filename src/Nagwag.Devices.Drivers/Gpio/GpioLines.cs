@@ -43,8 +43,14 @@ public sealed class GpioLines : ISensorLines
         _longestLettingGo = longestLettingGo;
     }
 
+    /// <summary>How long letting the pins go is waited for, unless the one who makes the lines gives another.</summary>
+    public static TimeSpan DefaultLongestRelease => BoundedRelease.Longest;
+
     /// <summary>The lines on the board's own controller.</summary>
     public static GpioLines Create() => new(() => new GpioController());
+
+    /// <summary>The same, and letting them go waits this long at most.</summary>
+    public static GpioLines Create(TimeSpan longestLettingGo) => new(() => new GpioController(), longestLettingGo);
 
     /// <inheritdoc />
     public ISensorLine TakeLine(int pin)

@@ -63,7 +63,7 @@ public sealed class DeviceHostBuilder
     private readonly List<Action<IWebHostBuilder>> _webHostChanges = [];
     private readonly FittedParts _parts;
     private Func<DurableWriter> _historyWriter = DurableWriter.Create;
-    private Func<ISensorLines> _presenceLines = GpioLines.Create;
+    private Func<TimeSpan, ISensorLines> _presenceLines = GpioLines.Create;
     private Func<string, IRadarSerialPort> _radarPort = name => new SerialRadarPort(name);
     private FittedComposition? _composition;
 
@@ -200,10 +200,10 @@ public sealed class DeviceHostBuilder
     }
 
     /// <summary>
-    /// Gives the presence driver other lines, such as a test's pretend ones. Only this project and its tests can call
-    /// it, so the program always reads the board's own pins.
+    /// Gives the presence driver other lines, such as a test's pretend ones, made with how long letting them go may
+    /// take. Only this project and its tests can call it, so the program always reads the board's own pins.
     /// </summary>
-    internal DeviceHostBuilder WithPresenceLines(Func<ISensorLines> lines)
+    internal DeviceHostBuilder WithPresenceLines(Func<TimeSpan, ISensorLines> lines)
     {
         _presenceLines = lines;
         return this;
@@ -296,7 +296,7 @@ public sealed class DeviceHostBuilder
         // The presence lines are the container's, made only when a real presence driver asks for them, so nothing
         // opens a pin for a pretend sensor, and the container lets them go.
         var presenceLines = _presenceLines;
-        _web.Services.AddSingleton<ISensorLines>(_ => presenceLines());
+        _web.Services.AddSingleton<ISensorLines>(services => presenceLines(StartAndStop.PinReleaseIn(services)));
         // The composition is handed down as a value, never put in the container: health serves its pretend parts, and
         // a device put together by hand has none.
         _parts.Register(_web.Services, _composition?.PretendParts ?? []);

@@ -1310,8 +1310,9 @@ Consumer from Enterprise Integration Patterns, with a single reader, so two chan
 The board's outcomes and controls reach the queue through `FlowReader`, which opens the flow before it reads it. The
 contract's `OpenAsync` ends only once the flow is connected and its subscription accepted, and a read before that is
 refused. When the connection is lost, or can't be made, the flow throws the contract's `FlowLostException`, and that's
-the one failure the reader tries again. It waits one second, then two, then four, and every four seconds after that
-until the flow opens; once it opens, the next loss starts again from one second. The outage is logged once, as a
+the one failure the reader tries again. It waits `Retries:BoardFirstWait` first, then twice as long each time, up to
+`Retries:BoardLongestWait`: unless set, one second, then two, then four, and every four seconds after that until the
+flow opens. Once it opens, the next loss starts again from the first wait. The outage is logged once, as a
 warning with why, cleaned by `DiagnosticText`, and its end once, at information. So a board away for an hour leaves
 two lines, not nine hundred. Any other failure, such as an open the board refuses or an input that can't be read,
 isn't tried again: it stops the reader, and the controller with it, since trying a fault in the code again would only
@@ -1697,12 +1698,15 @@ turn the rest of a line around. A zero-width joiner stays, since it holds an emo
 `OngoingWork` logs the failure as a warning, with the state, the code and the clean word, and there is no other path
 for the raw text to reach the log. It keeps the code for the controller. Then it queues `WorkFailed`, stamped with its
 state's ticket, and the controller reads it like any other input its work made. A failure from a state already
-left is dropped. In the state now it keeps the state, by row 21, and `WorkRetries` says how long the work rests: 1, 2
-and then 4 seconds after the first three failures. At the end of its rest the work queues `RetryWork`, row 22, and
-runs again from its start, the sweep's dwell included. A change of state during a rest cancels it. The fourth failure
-earns no rest. The controller holds the work: it keeps the state and the code on the register, as part 12 tells,
-and logs it as an error with the code alone; the four warnings before it carry the word of why. The camera stays in
-its state, its readiness unmoved and no part marked down. The next real change of state forgets the held work before
+left is dropped. In the state now it keeps the state, by row 21, and `WorkRetries` says how long the work rests: 1
+second, then 2, then 4, and 4 after every failure from then on. At the end of its rest the work queues `RetryWork`,
+row 22, and runs again from its start, the sweep's dwell included. A change of state during a rest cancels it.
+
+How often it is tried again is `Retries:WorkTriesAgain`, three times unless set, up to six. The failure after the last
+of those earns no rest, so with three it is the fourth. The controller then holds the work: it keeps the state and the
+code on the register, as part 12 tells, and logs it as an error with how often it failed and the code; the warnings
+before it carry the word of why. The camera stays in its state, its readiness unmoved and no part marked down. The next
+real change of state forgets the held work before
 anything of the new state begins, and the new state's work starts with its failures forgotten.
 That's a supervisor, as Erlang's OTP has one: the work reports, and the controller, the one reader, decides.
 
@@ -1713,7 +1717,9 @@ is refused until then, so somebody has to ask for that still. That is `CameraTri
 service of its own beside the controller. It only asks a camera whose driver is the contract's `IProvesAgain`. The
 pretend camera owes no trials, so with it the runner ends at once.
 
-Once the start signal opens it looks once a second. It asks the driver first whether a trial is due, whatever the state.
+Once the start signal opens it looks every `Retries:CameraLookPeriod`, a second unless set, down to a quarter of one.
+Looking faster only finds a due trial sooner: the driver still rests a failed camera between two tries, and only a
+trial that is due takes a still. It asks the driver first whether a trial is due, whatever the state.
 A program the driver couldn't end counts as the camera in use only when the driver is asked, so the rest after it is
 measured outside Fault too. Then it reads the state with its ticket, and only in Fault does it go on.
 
@@ -1988,7 +1994,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Tools/LightsTools.cs` | `infrared_set_illumination`, its title, hints and description: a call with no ticket, or let in with no action, or with one that isn't its output, thrown in its own words for the gate to log; an *on* joined to its lease, an *off* on the caller's token; the switch through `LightsTurn`; and the output the lights now have |
 | `Messages/Lights/LightsToolMessage.cs` | What the lights' tool answers a caller in words: the output the lights now have |
 | `Lights/LightsOptions.cs`, `Lights/LightsInputs.cs`, `Lights/LightsInhibit.cs` | The `Lights:HistoryFolder` setting, empty by default; what the lights' factory is given, the journal, the history's location with its writer and the clock; and the inhibit a refused start and every stop assert through `PartCalls`, on a thread of its own and waited for at most 2 seconds, nothing for a device with no lights |
-| `Hosting/StartAndStop.cs` | Registers the start's qualification with its checked deadline, the lights' inhibit, and the orderly stop with its checked deadline, given the drivers to qualify and the drivers to stop as the container finds them |
+| `Hosting/StartAndStop.cs` | Registers the start's qualification with its checked deadline, the lights' inhibit, and the orderly stop with its checked deadline, given the drivers to qualify and the drivers to stop as the container finds them; the checked `Retries` numbers too, whatever parts are fitted, and `PinReleaseIn`, the wait the presence lines are made with |
 | `Hosting/Stopping/` | `OrderlyStop`, run after the host's stop: the inhibit, then, side by side and each on a thread of its own, the stop of lights that qualified and each `StoppingDriver`'s stop through `PartCalls`, qualified or not, then the abandoned attempts, within one bound, each failure logged and handed back for the run to throw; `ClosedWindow`, which asks for that same stop when the service's window closes, on Linux and macOS; `StoppingDriver`, a driver that is an `IStops` with the parts it answers for; `OrderlyStopFailedException`, the run's failure when only the stop failed; `OrderlyStopOptions`, the `OrderlyStop:Deadline`, and its validator, by `WaitLimits` |
 | `Messages/Stop/` | `StopMessage`: a stop deadline the clock can't make, an inhibit, a lights' stop or a driver's stop that failed, lights that never answered the inhibit, and abandoned attempts that never completed, and the stop that didn't finish cleanly, which the run fails with; its five holes in `Holes/` |
 | `Messages/Qualification/` | `QualificationMessage`: a deadline the clock can't make, an attempt abandoned, and an abandoned attempt that finished or failed; its four holes in `Holes/` |
@@ -2000,6 +2006,8 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Settings/Bench/BenchOptions.cs` | The bench's switches from the `Bench` settings, each kept as text, today `PicturesInWatching`, `False` by default; `ReadFrom(configuration)` reads it strictly, a key the section hasn't refused by name, and a null, a list or an object where the word belongs, or one value, a null or an empty object where the whole section does, in any file, read as no text |
 | `Settings/DeviceOptions.cs` | The device's id and the area it watches, from the `Device` settings, as an option: the id `camera` by default, the area with no default |
 | `Settings/DeviceOptionsValidator.cs` | Checks the id and the area as an option: each a plain name, one to 63 lowercase letters, digits and hyphens, no hyphen at either end, and an area that is set |
+| `Settings/Retries/RetriesOptions.cs` | The tries and their waits from the `Retries` settings, an option bound strictly: the board's first and longest wait, how often failed work is tried again, how often a failed camera is looked at, and how long a pin's letting go is waited for, each with its range, and `KeyOf(setting)`, a setting's key |
+| `Settings/Retries/RetriesOptionsValidator.cs` | Checks each against its range as the service starts, a refusal naming its key |
 | `Settings/WaitLimits.cs` | The waits the device's clock can make, `Shortest` 1 millisecond to `Longest` 4,294,967,294 milliseconds, and `Allows(duration)`, both ends included; every wait the service itself times is checked against it as the service starts, while the still's five times under `CameraStill` are held to the camera's own limits |
 | `Guards/LoopbackGuard.cs` | Knows a loopback address, and finds a setting that would open one or an address that isn't loopback |
 | `Guards/NullSettingGuard.cs` | Finds a setting that is there but holds nothing, a null or an empty object, in the sections it is given, by its whole key |
@@ -2012,7 +2020,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Control/Work/Failures/WorkFailures.cs` | The code a failed work is held with, `Of(failure)`: `CameraOperationFailed` for the head's turn failing, `ControllerWorkFailed` for anything else; and `Cause(failure)`, the failure the log tells, the driver's own inside the head's turn |
 | `Control/Work/Failures/HeadTurnFailedException.cs` | The head's driver failing a turn without naming a part, carrying the driver's own failure as its inner exception and saying nothing of its own |
 | `Diagnostics/DiagnosticText.cs` | A word of why for the log, `From(failure)` or a driver's own words, `FromEnd(detail)`, cleaned by the one rule: a failure's type and message, or the words alone, on one line, controls, separators and direction controls made spaces, white space collapsed and trimmed, and cut to 200 letters at a whole character, a failure keeping its start and a driver's words their end |
-| `Control/Work/WorkRetries.cs` | How long a failed work rests: 1, 2 and 4 seconds after the first three failures, and none after the fourth |
+| `Control/Work/WorkRetries.cs` | How long a failed work rests: 1, 2 and 4 seconds after the first three failures and 4 after any more it may be tried again after, and none once it has been tried again as often as it may |
 | `Control/Work/Sweep.cs` | Watching's work: a head away from home aimed home in one call, then a dwell and a step at tilt 0 across `HeadTurns`' pan range, turning back at each end |
 | `Control/Work/RecoveryReturn.cs` | Recovery's work: the view held for the observe time, then the head aimed home, pan and tilt at 0 in one aim |
 | `Control/Work/HeadTurns.cs` | The controller's one way to turn the head: `Ranges`, the ranges in force on the camera, an aim past either refused before anything else, the camera taken through `CameraWork` with the state's ticket, waiting for a caller's job, the turn asked through `PartCalls` for the head within `Camera:AimDeadline`, held to the call's end, a driver's failure that is neither a part's fault, nor a missed deadline, nor an asked-for cancellation thrown as `HeadTurnFailedException`, and the camera freed after |
@@ -2047,7 +2055,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Control/Events/EventRecord.cs` | One event: its id, area and opening order, its outcomes in order, whether it is finished and whether it earned a turn, and `TakeTurn()` |
 | `Control/Events/AlertCauses.cs` | The open reasons to be in Alert, one per danger and one per request, with the oldest danger left as the focus |
 | `Control/Events/ClosedRequests.cs` | The requests the board has cleared, handed to the ledger so a late request can't open Alert; in memory today |
-| `Control/Events/FlowReader.cs` | Opens the event flow, then puts each input on the queue; a `FlowLostException` is tried again after one, two, then every four seconds, from one again once it opens, its outage logged once and its end once; any other failure, a flow that ends or a read cancelled by no stop of the service's stops it |
+| `Control/Events/FlowReader.cs` | Opens the event flow, then puts each input on the queue; a `FlowLostException` is tried again after the first wait, then twice as long each time up to the longest, from the first again once it opens, its outage logged once and its end once; any other failure, a flow that ends or a read cancelled by no stop of the service's stops it |
 | `Messages/Events/EventLedgerMessage.cs` | What the ledger logs: each event the camera opens, `EventOpened`, at information; an unknown event, another area, a `Confirmed` before its `Accepted`, and a clear of an unknown request |
 | `Messages/Events/Holes/` | One record for each of the ledger's texts' holes, such as `OtherAreaHoles` |
 | `Messages/Events/Holes/EventOpenedHoles.cs` | The opened line's holes: `EventId`, the `State` it was noticed in, and `NoticedBy`, the sensors by their wire names |
@@ -2066,7 +2074,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Camera/CameraBusy.cs` | The job under way, which says why the next one is refused |
 | `Camera/CameraLog.cs` | The camera driver's `ICameraJournal`: each `CameraNote` written as one line in the program's own words, a failed still told by its `CameraCause`, an open camera that was lost told with that cause's name, a child that may still hold the camera an error, the camera proving itself again information, and the rest a warning, with the end of what the camera's program said, or else the failure underneath, through `DiagnosticText` on the same line, registered only for a camera the container makes and handed to its driver in its `CameraInputs` |
 | `Camera/CameraInputs.cs` | What a real camera's factory is given: the camera's hardware, the `CameraLog` and the device's clock |
-| `Camera/Trials/CameraTrials.cs` | A failed camera's trials: a look a second once the service has started, the driver asked before the state, and in Fault one trial under its ticket, within `Camera:CaptureDeadline`, called off by the end of Fault or the stop; one refresh of the health after a trial that came back, and a warning for one that broke with no part at fault; a look that breaks told once a streak and never the end of the run; ends at once for a camera that isn't an `IProvesAgain` |
+| `Camera/Trials/CameraTrials.cs` | A failed camera's trials: a look every `Retries:CameraLookPeriod` once the service has started, the driver asked before the state, and in Fault one trial under its ticket, within `Camera:CaptureDeadline`, called off by the end of Fault or the stop; one refresh of the health after a trial that came back, and a warning for one that broke with no part at fault; a look that breaks told once a streak and never the end of the run; ends at once for a camera that isn't an `IProvesAgain` |
 | `Tools/SensorTools.cs` | `motion_get_presence` and `thermal_get_hotspots`, each served only when its sensor is given, with their titles, hints and descriptions, a call with no ticket thrown for the gate before the sensor is asked, each sensor asked through `PartCalls` on the call's token joined to its ticket's lease, presence within `Presence:ReadDeadline`, a reading that comes back after either ended dropped, each answering its record as structured content with its schema; presence as a `PresenceReply` from `PresenceEvidence`, each half kept only when its sensor is trusted from before the read to after it (ok and seen by its health check, with no change of trust between), and a half not kept named in `leftOut` |
 | `Tools/SpeechTools.cs` | `audio_speak`, its title, hints and description: a call with no ticket thrown for the gate, then the limits, then the turn under the call's ticket, each refusal `isError`, then the speaker at its volume, through `PartCalls`, with a token cancelled by the caller or the deadline, and the turn freed once the speaker is silent |
 | `Presence/PresenceEvidence.cs` | The one filter presence is read through, by the presence tool and the controller's sampler alike: `TrustNow()`, both sensors' trust taken before the read, and `KeepTrustedHalves(before, reading)`, which takes it again after, pairs each sensor's two by its part, never by their order, and keeps a half only when its sensor was trusted both times with the same trust version, each sensor not ok after the read named as the register holds it in `leftOut`, each unseen by its health check in `unseen`, and each whose version moved in `changedDuringRead` |
@@ -2146,7 +2154,7 @@ devices; the contract comes with them.
 
 ## Configuration
 
-`appsettings.json` holds fourteen sections: `Logging`, .NET's own, and one for each of the thirteen options types,
+`appsettings.json` holds sixteen sections: `Logging`, .NET's own, and one for each of the fifteen options types,
 each setting at its type's default, which `AppSettingsTests` in `tests/Nagwag.Rules.Tests` holds. `Logging`, `Camera`,
 `Device` and `Photos` are told here, and the others each have a part of their own below. `Logging:LogLevel` sets
 `Default` to
@@ -2416,6 +2424,24 @@ it when it makes a real presence driver, which the program fits under `Compositi
 | `PresenceWiring:RadarOutPin` | `24` | The board's pin the radar's output line is wired to |
 | `PresenceWiring:RadarPortName` | `/dev/serial0` | The serial port the radar is wired to |
 
+The `Retries` section says how often something that failed is tried again, how long the waits between are, and how
+long a letting go is waited for. It is read as `IOptions<RetriesOptions>`, bound strictly, and checked as the service
+starts whatever parts it has, so a number outside its range stops the start.
+
+The two board waits are used by a camera with the board's event flow, and the flow is the pretend one today. The tries
+of failed work are used by a device whose head turns, on pretend motors today. The look at a failed camera is used
+with the real camera, the only one that owes trials. The wait for a pin to be let go is used today by the lines of the
+real presence sensors alone. It only says how long the program's end waits: letting go starts at once, and no new read
+or write is taken from that moment, so a longer wait delays no stop of a part.
+
+| Setting | Default | What it is |
+|---|---|---|
+| `Retries:BoardFirstWait` | `00:00:01` | The first wait before the lost event flow is opened again; from half a second to a second |
+| `Retries:BoardLongestWait` | `00:00:04` | The longest wait between two tries; from 1 to 4 seconds |
+| `Retries:WorkTriesAgain` | `3` | How often a state's failed work is tried again before it is held; from 3 to 6 |
+| `Retries:CameraLookPeriod` | `00:00:01` | How often a failed camera is looked at, to see whether a trial is due; from a quarter of a second to a second |
+| `Retries:LongestPinRelease` | `00:00:02` | The longest the board's pins are waited for as they are let go; from 2 to 5 seconds |
+
 The `Qualification` section holds one number too, `Deadline`, how long the start waits for each driver to prove
 itself before it walks away and holds the driver's parts as timed out, 15 seconds, read as
 `IOptions<QualificationOptions>` and checked the same way.
@@ -2572,7 +2598,8 @@ stops, and never misses a free that races it, over two hundred rounds. While the
 pan, tilt or picture is refused naming the read, and taken once it frees the camera.
 
 The `Camera/Trials/` tests hold a failed camera's trials. `CameraTrialsTests` runs the runner over the real driver and
-the pretend camera hardware, on a fake clock, through `TrialRig`. A mended camera is let in again with nobody asking,
+the pretend camera hardware, on a fake clock, through `TrialRig`. Looked at every quarter of a second, a failed camera
+is still tried only once it has rested. A mended camera is let in again with nobody asking,
 a trial waits for the job under way, and outside Fault none is taken. The end of Fault calls one off, while it waits or
 while its still is taken, and a stop calls one off and ends clean. A trial that never answers frees the camera at its
 deadline and is asked for once. One that breaks is logged and the service runs on, and a camera with nothing to prove
@@ -3038,10 +3065,10 @@ ended leaves the other to restore Alert, the only cause ended leaves Watching, a
 event. `FlowReaderTests`, beside them, holds the reader over
 the pretend flow on `WatchedClock`, which says each time a timer is made, so a test moves the clock only once the reader
 waits. A flow held down is tried again exactly one, two, then four seconds after each failure, and four after that, not
-a moment before. A dropped connection is opened again a second later and the reading goes on, an open flow starts the
-waits again from one second, and what was sent while it was down reaches the queue once it opens, in its order. An
-outage is logged once, as a warning naming the loss, and its end once, at information. A flow that ends, or whose read
-is cancelled by no stop of ours, stops the reader with `EventFlowEnded`'s words. An open the flow refuses, an input it
+a moment before, and with other waits set it doubles from the first to the longest and says both. A dropped connection
+is opened again a second later and the reading goes on, an open flow starts the waits again from the first, and what
+was sent while it was down reaches the queue once it opens, in its order. An outage is logged once, as a warning naming
+the loss, and its end once, at information. A flow that ends, or whose read is cancelled by no stop of ours, stops the reader with `EventFlowEnded`'s words. An open the flow refuses, an input it
 can't read and a fault in its code each stop the reader as they are, after one open and with no wait, through
 `ScriptedFlow`, a flow the test scripts to fail or end. The service's stop, while the reader waits or while it reads,
 ends it with no further try. The `Control/` tests hold the controller. `ControllerOptionsValidatorTests` holds that the
@@ -3225,8 +3252,9 @@ of their own, whose lease a test holds and never cancels, the lights entered by 
 read-back, or during one held by the hardware so the scene
 read's take is refused, say Verification ended once and warn of nothing. `ControllerRig` can be given another
 camera than the pretend one, such as `HeldCamera` or `FailingCamera`, or another clock, such as `BrokenClock`. The `Control/Work/` tests hold the
-controller's own work through it. `WorkRetriesTests` holds the rests on their own: 1, 2 and 4 seconds, none from the
-fourth failure, and a count that isn't a failure refused. `SweepTests` holds the sweep stepping 5 degrees up to 35 and
+controller's own work through it. `WorkRetriesTests` holds the rests on their own at three tries again: 1, 2 and 4
+seconds, none from the fourth failure, and a count that isn't a failure refused. `OngoingWorkTests` also holds that
+with four tries again the work is held after the fifth failure. `SweepTests` holds the sweep stepping 5 degrees up to 35 and
 back, two seconds between turns, a head that can't turn only ever aimed home with no work failing, someone sensed
 mid-turn stopping the turn where it reached with no turn after, a required part lost while the head aims on both
 axes stopping that aim where it reached with nothing more asked in Fault, the pretend camera's head failing marking the

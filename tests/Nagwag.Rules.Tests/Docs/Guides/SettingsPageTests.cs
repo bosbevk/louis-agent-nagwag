@@ -7,6 +7,7 @@ using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Health.Reporting;
 using Nagwag.Devices.Service.Presence;
 using Nagwag.Devices.Service.Presence.Driver;
+using Nagwag.Devices.Service.Settings.Retries;
 
 namespace Nagwag.Rules.Tests.Docs.Guides;
 
@@ -51,7 +52,12 @@ public sealed class SettingsPageTests
         ["PresenceSensors:ReopenMaxDelay"] = ReadFrom(PresenceSensorsOptions.ReopenMaxDelayRange),
         ["PresenceSensors:UnreadableNoteGap"] = ReadFrom(PresenceSensorsOptions.UnreadableNoteGapRange),
         ["Health:RefreshPeriod"] = ReadFrom(HealthOptions.RefreshPeriodRange),
-        ["Health:CheckDeadline"] = ReadFrom(HealthOptions.CheckDeadlineRange)
+        ["Health:CheckDeadline"] = ReadFrom(HealthOptions.CheckDeadlineRange),
+        ["Retries:BoardFirstWait"] = ReadFrom(RetriesOptions.BoardFirstWaitRange),
+        ["Retries:BoardLongestWait"] = ReadFrom(RetriesOptions.BoardLongestWaitRange),
+        ["Retries:WorkTriesAgain"] = ReadFrom(RetriesOptions.WorkTriesAgainRange),
+        ["Retries:CameraLookPeriod"] = ReadFrom(RetriesOptions.CameraLookPeriodRange),
+        ["Retries:LongestPinRelease"] = ReadFrom(RetriesOptions.LongestPinReleaseRange)
     };
 
     private string _base = "";

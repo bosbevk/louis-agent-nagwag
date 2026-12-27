@@ -310,7 +310,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <path class="cls-divide" d="M416 516H689" />
       <text class="cls-member" x="416" y="534" text-anchor="start">RunAsync(token): open, then read</text>
       <text class="cls-member" x="416" y="548" text-anchor="start">a FlowLostException: 1, 2, then 4 s,</text>
-      <text class="cls-member" x="416" y="562" text-anchor="start">from 1 s again once it opens</text>
+      <text class="cls-member" x="416" y="562" text-anchor="start">from 1 s again, unless set otherwise</text>
       <text class="cls-member" x="416" y="576" text-anchor="start">anything else, or an end: a fault</text>
       <rect class="cls-cover" x="402" y="862" width="301" height="166" rx="14" />
       <rect class="mrq-glass" x="402" y="862" width="301" height="166" rx="14" />

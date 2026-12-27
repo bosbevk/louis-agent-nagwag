@@ -42,7 +42,12 @@ public sealed class RangedSettingsTests
         new("PresenceSensors:ReopenFirstDelay",
             "00:00:00.5000000", "00:00:00.5000000", "00:00:00.4999999", "00:00:00.5000001"),
         new("PresenceSensors:ReopenMaxDelay", "00:00:10", "00:00:10", "00:00:09.9999999", "00:00:10.0000001"),
-        new("PresenceSensors:UnreadableNoteGap", "00:00:10", "01:00:00", "00:00:09.9999999", "01:00:00.0000001")
+        new("PresenceSensors:UnreadableNoteGap", "00:00:10", "01:00:00", "00:00:09.9999999", "01:00:00.0000001"),
+        new("Retries:BoardFirstWait", "00:00:00.5000000", "00:00:01", "00:00:00.4999999", "00:00:01.0000001"),
+        new("Retries:BoardLongestWait", "00:00:01", "00:00:04", "00:00:00.9999999", "00:00:04.0000001"),
+        new("Retries:WorkTriesAgain", "3", "6", "2", "7"),
+        new("Retries:CameraLookPeriod", "00:00:00.2500000", "00:00:01", "00:00:00.2499999", "00:00:01.0000001"),
+        new("Retries:LongestPinRelease", "00:00:02", "00:00:05", "00:00:01.9999999", "00:00:05.0000001")
     ];
 
     /// <summary>

@@ -433,7 +433,7 @@ public class CompositionTests
     internal static DeviceHostBuilder RealPresence(
         PretendSensorLines lines, PretendRadarPort port, params string[] args) =>
         CameraComposition.Compose(CompleteCamera.Arguments([RealPresenceArgument, .. args]), new PretendEventFlow())
-            .WithPresenceLines(() => lines)
+            .WithPresenceLines(_ => lines)
             .WithRadarPort(_ => port);
 
     /// <summary>The service this builder makes, served in memory on the loopback addresses, and its server.</summary>
