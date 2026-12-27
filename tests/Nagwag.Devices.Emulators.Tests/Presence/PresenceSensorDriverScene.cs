@@ -22,16 +22,16 @@ public sealed class PresenceSensorDriverScene : IAsyncDisposable
 
     private readonly CancellationTokenSource _ending = new();
     private readonly PretendRadarPort _port = new();
+    private readonly PretendSensorLine _pir = new();
     private Task _resending = Task.CompletedTask;
 
     /// <summary>Builds the driver over lines set as given, and starts it.</summary>
     private PresenceSensorDriverScene(bool pirHigh, bool radarOutHigh)
     {
-        var pir = new PretendSensorLine();
         var radarOut = new PretendSensorLine();
-        pir.Set(pirHigh);
+        _pir.Set(pirHigh);
         radarOut.Set(radarOutHigh);
-        Driver = new PresenceSensorDriver(pir, radarOut, _port, PresenceLimits.Provisional, new UnreadJournal(),
+        Driver = new PresenceSensorDriver(_pir, radarOut, _port, PresenceLimits.Provisional, new UnreadJournal(),
             TimeProvider.System);
 
         // The start reads both lines once and hands the loops on, so it has already ended when it returns.
@@ -61,6 +61,12 @@ public sealed class PresenceSensorDriverScene : IAsyncDisposable
             throw;
         }
     }
+
+    /// <summary>The heard radar sends no frame from now on.</summary>
+    public void StopRadarFrames() => _ending.Cancel();
+
+    /// <summary>The heat sensor's line can't be read from now on.</summary>
+    public void FailHeatLine() => _pir.FailReads();
 
     /// <summary>Stops the frames, then signals the driver's loops to end.</summary>
     public async ValueTask DisposeAsync()

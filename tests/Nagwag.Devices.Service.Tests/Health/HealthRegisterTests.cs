@@ -525,7 +525,7 @@ public class HealthRegisterTests
 
     /// <summary>
     /// A way of watching that fails is reported with the parts it can't see, beside their last health, which stays as
-    /// it was, as does the readiness; once it sees them again, it is gone.
+    /// it was, and the device waits meanwhile; once it sees them again, it is gone.
     /// </summary>
     [Test]
     public async Task AWatchThatFails_IsReportedBesideThePartsLastHealth_UntilItSeesThemAgain()
@@ -542,7 +542,7 @@ public class HealthRegisterTests
             Assert.That(failing.Monitoring.Select(InWords),
                 Is.EqualTo((string[])["PresenceSampling: Radar, HeatSensor"]));
             Assert.That(HealthOf(register, DevicePart.Radar), Is.EqualTo(PartHealth.Ok(DevicePart.Radar)));
-            Assert.That(failing.Readiness, Is.EqualTo(Readiness.Ready));
+            Assert.That(failing.Readiness, Is.EqualTo(Readiness.Waiting));
             Assert.That(register.Report(OperatingState.Watching, [], SwitchState.Off, newestEvent: null,
                 PiWarmth.Unread).Monitoring, Is.Empty);
         });

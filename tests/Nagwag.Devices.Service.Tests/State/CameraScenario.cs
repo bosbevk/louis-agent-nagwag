@@ -4,7 +4,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Time.Testing;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Camera;
@@ -27,6 +26,7 @@ using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tests.Control.Presence;
 using Nagwag.Devices.Service.Tests.Hosting;
 using Nagwag.Devices.Service.Tests.Hosting.Fakes;
+using Nagwag.Testing.Clocks;
 
 namespace Nagwag.Devices.Service.Tests.State;
 
@@ -93,8 +93,8 @@ internal sealed class CameraScenario : IAsyncDisposable
     public static CameraScenario Logged(ICamera camera, ISpeaker speaker, ILoggerProvider logs) =>
         new(camera, speaker, services => services.AddSingleton(logs), []);
 
-    /// <summary>The clock the whole device runs on.</summary>
-    public FakeTimeProvider Clock { get; } = new(new DateTimeOffset(2026, 12, 7, 21, 0, 0, TimeSpan.Zero));
+    /// <summary>The clock the whole device runs on, which knows the calls still at work.</summary>
+    public DeadlineClock Clock { get; } = new(new DateTimeOffset(2026, 12, 7, 21, 0, 0, TimeSpan.Zero));
 
     /// <summary>The camera the service turns.</summary>
     public ICamera Camera { get; }

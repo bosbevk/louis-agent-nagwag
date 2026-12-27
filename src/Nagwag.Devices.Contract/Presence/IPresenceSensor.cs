@@ -17,6 +17,9 @@ public interface IPresenceSensor : IReportsHealth
     /// </summary>
     double RadarReachMetres { get; }
 
-    /// <summary>Reads both sensors as they are now.</summary>
+    /// <summary>
+    /// Reads both sensors as they are now. A sensor's fault is thrown at most once, as it begins, and after that
+    /// both still answer, so one that is down doesn't cost the other's reading.
+    /// </summary>
     Task<PresenceReading> ReadAsync(CancellationToken cancellationToken);
 }

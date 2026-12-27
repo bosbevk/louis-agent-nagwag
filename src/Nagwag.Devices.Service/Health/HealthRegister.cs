@@ -66,8 +66,11 @@ public sealed class HealthRegister
     /// </summary>
     internal HeldWork? HeldWork => Locked(() => _heldWork);
 
-    /// <summary>Whether everything the profile needs is working, by what has answered so far.</summary>
-    public Readiness Readiness => Locked(() => _known.Readiness);
+    /// <summary>
+    /// Whether the device can do its job now, as it says it to the outside: by what has answered so far, and by what
+    /// can be seen. The camera's controller goes by a <see cref="ReadinessReport"/> instead.
+    /// </summary>
+    public Readiness Readiness => Locked(() => _known.SayReadiness(_monitoring.SeesInEveryWay));
 
     /// <summary>
     /// Announces the device's readiness each time it changes, with a revision that tells a later change from an
@@ -109,8 +112,8 @@ public sealed class HealthRegister
     /// </summary>
     public HealthReply Report(OperatingState state, IReadOnlyList<DevicePart> pretendParts, SwitchState pictures,
         NoticedEvent? newestEvent, WarmthReply warmth) =>
-        Locked(() => new HealthReply(state, _known.Readiness, _known.All, _heldWork, _monitoring.Faults(),
-            pretendParts, pictures, newestEvent, warmth));
+        Locked(() => new HealthReply(state, _known.SayReadiness(_monitoring.SeesInEveryWay), _known.All, _heldWork,
+            _monitoring.Faults(), pretendParts, pictures, newestEvent, warmth));
 
     /// <summary>
     /// Whether a need is met now, by any one of its parts doing its job; when it isn't, each of its parts as it
@@ -145,7 +148,7 @@ public sealed class HealthRegister
 
     /// <summary>
     /// Keeps that this way of watching can't see these parts now, and answers whether one was seen until now. Their
-    /// last health stays as it was, beside it, and so does the readiness.
+    /// last health stays as it was, beside it, and no change of readiness is announced.
     /// </summary>
     public bool MarkMonitoringFailed(MonitoringKind kind, IReadOnlyList<DevicePart> parts) =>
         Locked(() => MarkSight(kind, parts, seen: false));
@@ -353,7 +356,10 @@ public sealed class HealthRegister
                                              || answer.Reason is { } reason && !PartReasonOwnership.IsDrivers(reason));
     }
 
-    /// <summary>The device's readiness, with its revision, which goes up by one at every change.</summary>
+    /// <summary>
+    /// The device's readiness by what its parts answered alone, which the camera's controller goes by, with its
+    /// revision, which goes up by one at every change. What the device says to the outside can be less.
+    /// </summary>
     public sealed record ReadinessReport(Readiness Readiness, long Revision);
 
     /// <summary>Whether a need is met, and when it isn't, the parts that fail it, as the register holds them.</summary>

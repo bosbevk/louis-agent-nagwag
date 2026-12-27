@@ -38,7 +38,7 @@ public enum ControllerMessage
     WorkHeld,
 
     [Description("""
-        Presence sampling failed with no part at fault ({Error}); each sample is no evidence until one reads again.
+        Presence sampling failed ({Error}); each sample is no evidence until one reads again.
         """)]
     [Holes(typeof(PresenceSamplingFailedHoles))]
     PresenceSamplingFailed,

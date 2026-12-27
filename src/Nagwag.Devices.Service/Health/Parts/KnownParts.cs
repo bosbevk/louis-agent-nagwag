@@ -34,6 +34,12 @@ internal sealed class KnownParts
     /// <summary>The readiness the profile gives the parts as they stand, and which of them have answered.</summary>
     public Readiness Readiness => _profile.ReadinessOf(_parts, _answered);
 
+    /// <summary>
+    /// The readiness the device says to the outside: the profile's, but never ready while no part a capability needs
+    /// is both ok and seen, as this answers it.
+    /// </summary>
+    public Readiness SayReadiness(Func<DevicePart, bool> sees) => _profile.SaidReadinessOf(_parts, _answered, sees);
+
     /// <summary>Whether this part does its job, as it stands.</summary>
     public bool DoesItsJob(DevicePart part) => PartDuty.DoesItsJob(_parts[part]);
 
