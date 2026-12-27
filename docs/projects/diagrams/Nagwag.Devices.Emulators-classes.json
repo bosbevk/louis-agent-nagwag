@@ -37,6 +37,7 @@
         "members": [
           "extends IAimMount",
           "+Limits",
+          "+MayKeepItsModuleOpen",
           "+CaptureAsync(request, token)",
           "+ReadSceneLightAsync(token)"
         ]

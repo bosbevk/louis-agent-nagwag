@@ -59,6 +59,10 @@ internal static class FittedCamera
         // range, the motion sensor's hold and the radar's own reach. A camera's profile always brings the presence
         // sensor, and with it the limits its driver holds.
         services.AddSingleton<IValidateOptions<ControllerOptions>, ControllerOptionsValidator>();
+
+        // Every camera is asked with them whether it can stay open, one handed in too, since it may not beside the real
+        // sensors.
+        services.AddSingleton<IValidateOptions<ControllerOptions>, MovementPhotoValidator>();
         services.AddOptions<ControllerOptions>().BindConfiguration(ControllerOptions.Section).ValidateOnStart();
 
         // The pictures are kept in one store on the device's clock, and each is read back at an address that carries

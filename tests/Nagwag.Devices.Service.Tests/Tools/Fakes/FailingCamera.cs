@@ -28,6 +28,9 @@ internal sealed class FailingCamera(bool failsAsStopped = false, Func<Exception>
     /// <summary>The pretend camera's limits.</summary>
     public PictureLimits Limits => PictureLimits.Provisional;
 
+    /// <summary>No: it has no module to keep open.</summary>
+    public bool MayKeepItsModuleOpen => false;
+
     /// <summary>How many aims it was asked for.</summary>
     public int Asked => Volatile.Read(ref _asked);
 

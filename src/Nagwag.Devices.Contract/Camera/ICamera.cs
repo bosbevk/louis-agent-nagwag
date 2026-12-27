@@ -19,6 +19,12 @@ public interface ICamera : IAimMount
     PictureLimits Limits { get; }
 
     /// <summary>
+    /// Whether it may keep a real camera module open between photos. The answer never changes, and a camera that
+    /// doesn't say counts as one that may.
+    /// </summary>
+    bool MayKeepItsModuleOpen => true;
+
+    /// <summary>
     /// Takes one picture as it is asked for, while the caller waits, and completes only once it is taken. The camera
     /// itself refuses a request outside its limits, and throws a <see cref="CameraBusyException"/> while it can't take
     /// one; it takes none then and stays well.

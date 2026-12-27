@@ -27,6 +27,9 @@ internal sealed class UncheckableCamera : ICamera
     /// <inheritdoc />
     public PictureLimits Limits => _camera.Limits;
 
+    /// <summary>No: it has no module to keep open.</summary>
+    public bool MayKeepItsModuleOpen => false;
+
     /// <summary>Answers as the test's driver does.</summary>
     public Task<IReadOnlyList<PartHealth>> CheckHealthAsync(CancellationToken cancellationToken) =>
         Health.CheckHealthAsync(cancellationToken);

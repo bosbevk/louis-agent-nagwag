@@ -24,6 +24,10 @@ internal sealed class BoundedCamera(
     /// <summary>What the driver says a picture may be asked for with, waited for in the same way.</summary>
     public PictureLimits Limits => AskOnThisThread(() => driver.Limits, nameof(Limits));
 
+    /// <summary>Whether the driver says it may keep its module open, waited for in the same way.</summary>
+    public bool MayKeepItsModuleOpen =>
+        AskOnThisThread(() => driver.MayKeepItsModuleOpen, nameof(MayKeepItsModuleOpen));
+
     /// <inheritdoc />
     public Task<CameraFrame> CaptureAsync(PictureRequest request, CancellationToken cancellationToken) =>
         bound.RunAsync(token => driver.CaptureAsync(request, token), captureDeadline, cancellationToken,

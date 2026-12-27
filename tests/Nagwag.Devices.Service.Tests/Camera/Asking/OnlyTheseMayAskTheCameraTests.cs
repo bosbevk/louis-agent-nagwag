@@ -33,13 +33,14 @@ public sealed class OnlyTheseMayAskTheCameraTests
 
     /// <summary>
     /// Every type of the service that holds one: those that take photos or prove the camera, those that turn the head,
-    /// read the light, hear of a failure or check a range, and those that put the service together.
+    /// read the light, hear of a failure or check the camera as the service starts, and those that put the service
+    /// together.
     /// </summary>
     private static readonly Type[] MayAsk =
     [
         typeof(CameraPictures), typeof(CameraTools), typeof(CameraTrials),
         typeof(HeadTurns), typeof(SceneReads), typeof(ControllerLights), typeof(PartCalls),
-        typeof(CameraOptionsValidator),
+        typeof(CameraOptionsValidator), typeof(MovementPhotoValidator),
         typeof(CameraInputs), typeof(CameraComposition), typeof(DeviceHostBuilder), typeof(FittedCamera),
         typeof(FittedParts)
     ];

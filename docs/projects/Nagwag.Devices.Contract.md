@@ -136,6 +136,11 @@ The Eye's own reach is 10 dioptres, in `PictureLimits.Provisional`, until the be
 request past its limits by itself, whatever was checked before it was asked, as
 [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md) has it.
 
+A camera also says whether it may keep a real camera module open between photos, in `MayKeepItsModuleOpen`. The answer
+never changes while the camera lives. It has a default on the interface, and that is yes: a camera that doesn't say counts
+as one that may. The device service refuses a start with such a camera beside the real sensors, as
+[its page](Nagwag.Devices.Service.md#1-starting-on-loopback-and-shut-until-its-checked) tells.
+
 Which parts a camera answers for in its health is said once, on the interface itself, as it is for the presence
 sensor: `ICamera.Parts` is the camera module and the head's position, in that order, as a list no reader can change.
 The service's fitting and the camera's shared tests ask it rather than writing the pair out.
@@ -472,7 +477,7 @@ This is the place to look things up.
 | `Aim/AimReach.cs` | A head's `Pan` and `Tilt` ranges, which answer `Allows(aim)` and `For(axis)` |
 | `Aim/AimAxis.cs` | A head's two axes, `Pan` and `Tilt`, travelling as `pan` and `tilt` |
 | `Aim/IAimMount.cs` | A mount that aims what it carries on two axes: `Aim`, where it last stopped, kept in memory, `Reach`, an `AimReach`, and `AimAtAsync(aim, cancellationToken)`, which ends once the motor has stopped and throws the head's `PositionLost` when it can't say where, which every refusal then says until it knows again, with its health through `IReportsHealth` |
-| `Camera/ICamera.cs` | A camera on a two-axis mount that takes pictures: `IAimMount`, `Parts` (the camera module and the head's position), `Limits`, the `PictureLimits` it keeps by itself, `CaptureAsync(request, cancellationToken)` and `ReadSceneLightAsync(cancellationToken)` |
+| `Camera/ICamera.cs` | A camera on a two-axis mount that takes pictures: `IAimMount`, `Parts` (the camera module and the head's position), `Limits`, the `PictureLimits` it keeps by itself, `MayKeepItsModuleOpen`, yes for a camera that doesn't say, `CaptureAsync(request, cancellationToken)` and `ReadSceneLightAsync(cancellationToken)` |
 | `Camera/Pictures/PictureRequest.cs` | What one picture is asked for with, for that picture alone: `Focus`, a `PictureFocus`, held unless set, and `Usual`, the camera's own usual picture |
 | `Camera/Pictures/PictureFocus.cs` | Where one picture is to be sharp, one of three: `Held`, `Automatic(Range, Speed)` with an optional `Window`, or `AtDistance(LensDioptres)` |
 | `Camera/Pictures/FocusRange.cs` | How near and far a search for focus looks: `Normal`, `Macro` or `Full` |

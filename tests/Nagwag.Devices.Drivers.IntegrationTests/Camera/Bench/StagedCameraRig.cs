@@ -174,6 +174,9 @@ public sealed class StagedCameraRig : BenchCameraRig
         public PictureLimits Limits => AnswerOnThisThread(PictureLimits.Provisional);
 
         /// <inheritdoc />
+        public bool MayKeepItsModuleOpen => AnswerOnThisThread(false);
+
+        /// <inheritdoc />
         public Task QualifyAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
         /// <inheritdoc />

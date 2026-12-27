@@ -429,6 +429,7 @@
         "kind": "interface",
         "members": [
           "extends IAimMount: Aim, Reach, AimAtAsync",
+          "+MayKeepItsModuleOpen",
           "+CaptureAsync(request, token)",
           "+ReadSceneLightAsync(token)"
         ]

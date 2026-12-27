@@ -620,7 +620,9 @@ each driver with work of its own, within its deadline. Its `SideBySide/` tests h
 side, on a clock only the test moves: a photo that runs on, a stop that hangs and one that blocks its thread each take
 no time from the others, and lights that never answer are waited for 2 seconds, with time left for a photo that hangs.
 `RealCameraDeadlinesTests`, in `Hosting/Fitting/`, refuses a start where one of a real camera's three deadlines doesn't
-outlast what runs under it. In `Settings/Stills/` they hold that each setting of the real camera's still reaches the
+outlast what runs under it. `MovementPhotoTests`, beside it, refuses one where a camera that can stay open stands beside
+the real sensors, in each of the five ways they can come together, with no photo taken, no pin read and no port opened.
+In `Settings/Stills/` they hold that each setting of the real camera's still reaches the
 driver as set, stays within the camera's limits, and that a key no setting has is refused.
 
 Its `Lights/` tests hold the lights' one turn and their walls.
@@ -1410,7 +1412,9 @@ pretend one by the project it lives in, so `DriverPlacementTests` holds that eve
 drivers or the pretend devices, that the contract holds only the parts' interfaces, and that the lights' hardware is
 pretend. A driver written anywhere else, in the contract too, would count as pretend. The case for the contract puts the
 tests' own project in the contract's place, since the contract can't keep a stray driver just to be caught. So it shows
-that a class there is named and an interface isn't, and the rule read over `src/` holds the contract itself.
+that a class there is named and an interface isn't, and the rule read over `src/` holds the contract itself. It holds too
+that only the real camera's driver and the pretend camera are a camera, so whoever adds one says there whether it can stay
+open.
 
 Another keeps the head's motors in one pair of hands. `PulseWritersTests` holds that in `src/` only a file in the
 drivers' `Motors/Loop/` calls the motors' pulse port, a stop included, so nothing else can start a pulse the loop believes
@@ -1423,6 +1427,11 @@ comment doesn't.
 stands only in the contract's `IProvesAgain`, the camera's driver and the service's `CameraTrials`. A trial goes past the
 refusal every other still meets, so nothing else may ask for one. The scan must find the name in all three files, so it
 can't pass by reading nothing.
+
+`ChatPhotoTests`, beside it, keeps the chat from taking photos by itself for as long as the Eye keeps no place for the
+photo of somebody who just moved. That is as long as the device service has its `MovementPhotoValidator`. Until then
+`Pictures:OpenByThemselves` in the chat's `appsettings.json` is off or isn't there at all. Both files must be where the
+test looks for them, and it is tried on planted ones that turn the key on in four ways.
 
 Another rule there, `EyesPartsPageTests`, keeps [the page of the Eye's parts](../docs/projects/the-eyes-parts.md) whole:
 every part the device reports in its health, and every driver in the drivers' project, is named on it. The few parts

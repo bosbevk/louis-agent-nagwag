@@ -72,6 +72,9 @@ internal sealed class HeldCamera(AimAngles stopsAt, bool deaf = false) : ICamera
     /// <inheritdoc />
     public PictureLimits Limits => PictureLimits.Provisional;
 
+    /// <summary>No: it has no module to keep open.</summary>
+    public bool MayKeepItsModuleOpen => false;
+
     /// <summary>Both its parts are ok; a held camera is only ever slow.</summary>
     public Task<IReadOnlyList<PartHealth>> CheckHealthAsync(CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<PartHealth>>(

@@ -28,6 +28,9 @@ internal sealed class DriverOnAPretendHead(CameraDriver driver) : ICamera, IQual
     public PictureLimits Limits => driver.Limits;
 
     /// <inheritdoc />
+    public bool MayKeepItsModuleOpen => driver.MayKeepItsModuleOpen;
+
+    /// <inheritdoc />
     public bool IsTrialDue => driver.IsTrialDue;
 
     /// <inheritdoc />

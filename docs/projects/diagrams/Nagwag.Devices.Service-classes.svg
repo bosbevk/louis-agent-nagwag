@@ -1012,17 +1012,18 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <path class="cls-divide" d="M3139 2754H3545" />
       <text class="cls-member" x="3139" y="2772" text-anchor="start">State, Generation: from the admitting ticket</text>
       <text class="cls-member" x="3139" y="2786" text-anchor="start">Of(ticket)</text>
-      <rect class="cls-cover" x="3125" y="3007" width="434" height="124" rx="14" />
-      <rect class="mrq-glass" x="3125" y="3007" width="434" height="124" rx="14" />
-      <rect class="mrq-edge" x="3149" y="3006.5" width="386" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="3139" y="3025" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="3153" y="3043.5" text-anchor="middle">I</text>
-      <text class="pic-name" x="3177" y="3035" text-anchor="start">ICamera</text>
-      <text class="pic-note" x="3177" y="3051" text-anchor="start">interface</text>
-      <path class="cls-divide" d="M3139 3071H3545" />
-      <text class="cls-member" x="3139" y="3089" text-anchor="start">extends IAimMount: Aim, Reach, AimAtAsync</text>
-      <text class="cls-member" x="3139" y="3103" text-anchor="start">CaptureAsync(request, token)</text>
-      <text class="cls-member" x="3139" y="3117" text-anchor="start">ReadSceneLightAsync(token)</text>
+      <rect class="cls-cover" x="3125" y="3000" width="434" height="138" rx="14" />
+      <rect class="mrq-glass" x="3125" y="3000" width="434" height="138" rx="14" />
+      <rect class="mrq-edge" x="3149" y="2999.5" width="386" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="3139" y="3018" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="3153" y="3036.5" text-anchor="middle">I</text>
+      <text class="pic-name" x="3177" y="3028" text-anchor="start">ICamera</text>
+      <text class="pic-note" x="3177" y="3044" text-anchor="start">interface</text>
+      <path class="cls-divide" d="M3139 3064H3545" />
+      <text class="cls-member" x="3139" y="3082" text-anchor="start">extends IAimMount: Aim, Reach, AimAtAsync</text>
+      <text class="cls-member" x="3139" y="3096" text-anchor="start">MayKeepItsModuleOpen</text>
+      <text class="cls-member" x="3139" y="3110" text-anchor="start">CaptureAsync(request, token)</text>
+      <text class="cls-member" x="3139" y="3124" text-anchor="start">ReadSceneLightAsync(token)</text>
       <rect class="cls-cover" x="3125" y="4296" width="434" height="138" rx="14" />
       <rect class="mrq-glass" x="3125" y="4296" width="434" height="138" rx="14" />
       <rect class="mrq-edge" x="3149" y="4295.5" width="386" height="1.6" rx="0" />

@@ -37,7 +37,8 @@ home, pan and tilt both at 0, and keeps the aim it faces in memory as one value.
 pan and tilt at once, both together: no motor, no travel time, and no moment where a reader sees one axis moved and
 not the other. It judges the scene's light as a test sets it in `Scene`, unknown until then, and counts each read it
 answers in `SceneReads`. A read whose token is already cancelled gets no answer and isn't counted, and with its
-camera module failed a read fails naming the module, as a picture does, while a failed head alone still reads.
+camera module failed a read fails naming the module, as a picture does, while a failed head alone still reads. Asked
+whether it may keep its camera module open between photos, `MayKeepItsModuleOpen`, it says no, since it has no module.
 
 Martin Fowler calls this a fake in [Mocks Aren't Stubs](https://martinfowler.com/articles/mocksArentStubs.html): a
 working object that takes a shortcut. Here the shortcut is an aim in memory instead of a motor. It isn't a
@@ -428,7 +429,7 @@ This is the place to look things up.
 
 | File | What it is |
 |---|---|
-| `Camera/PretendCamera.cs` | A camera with no hardware: starts at 0, turns at once, reach -35 to 35, no turn for a token already cancelled; takes the shown picture from `PicturesFolder`, stamped by `Clock`; `Show(fileName)`; its camera module and head's position ok until `Answer(health)`; with its head failed a pan fails naming the head, and with its module failed a picture fails naming the module, though not while the module is only degraded; `Limits`, the contract's `PictureLimits.Provisional`, a picture past them refused; `Lens`, a `PretendLens`; `Requests`, what each picture it began was asked for with; `Scene`, what a scene read answers, and `SceneReads` |
+| `Camera/PretendCamera.cs` | A camera with no hardware: starts at 0, turns at once, reach -35 to 35, no turn for a token already cancelled; takes the shown picture from `PicturesFolder`, stamped by `Clock`; `Show(fileName)`; its camera module and head's position ok until `Answer(health)`; with its head failed a pan fails naming the head, and with its module failed a picture fails naming the module, though not while the module is only degraded; `Limits`, the contract's `PictureLimits.Provisional`, a picture past them refused; `MayKeepItsModuleOpen`, no; `Lens`, a `PretendLens`; `Requests`, what each picture it began was asked for with; `Scene`, what a scene read answers, and `SceneReads` |
 | `Camera/PretendLens.cs` | What a pretend camera says of its lens: held at `HeldAtDioptres`, 1; a search found at 2 dioptres until `EndSearches(result, lensDioptres)`; sent to a distance, held there; no score until `SetFocusScore(score)` |
 | `Camera/Pictures/` | Ten night pictures, `night-001.jpg` to `night-010.jpg`, with `pictures.json`, their scenes, expected observations and licences, and `CREDITS.md` |
 | `Presence/PretendPresenceSensor.cs` | Nothing sensed at first; a radar reach of 5 metres; `Sense(reading)`, then `ReadAsync` answers it; its radar and heat sensor ok, each until `Answer(health)` |

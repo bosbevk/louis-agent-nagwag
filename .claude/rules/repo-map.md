@@ -104,27 +104,27 @@ src/Nagwag.Evals               # the nights replayed, as eval files beside the i
 src/Nagwag.Brain               # program: the agent, the token server, the link to the broker (parts 2, 4)
 src/Nagwag.SirenBoard          # program: broker, filter, event record, armed state, keypad, siren (parts 4, 6, 13, 15)
 src/Nagwag.Devices.Service     # program: the same tools on a real camera or wall disc (parts 2, 7 and 13; part 8, the
-                               # separate spotlight unit, is dropped); today a web program serving the camera's tools over
-                               # MCP at /mcp, on loopback only, with its composition (Hosting/), whose Composition:Camera
-                               # and Composition:Presence each pick the real or pretend driver (Hosting/Composition/:
+                               # spotlight unit, is dropped); today a web program serving the camera's tools over MCP at
+                               # /mcp, on loopback only, with its composition (Hosting/), whose Composition:Camera and
+                               # Composition:Presence each pick the real or pretend driver (Hosting/Composition/:
                                # DriverSource, CompositionOptions, FittedComposition and OwnSettings, which refuses a null
-                               # or an unknown key through Guards/), each part's fitting, the container's real drivers,
-                               # CallGates and RealCameraDeadlinesValidator (Hosting/Fitting/, the thermometer in Warmth/),
-                               # with the start's qualification (Hosting/Qualification/), the orderly stop, ending each
-                               # StoppingDriver, an IStops, the real CameraDriver too, side by side, once the lights are
-                               # held dark, and listening for a closed window (Hosting/Stopping/), guards (Guards/),
-                               # settings (Settings/, the real camera's Stills/, the bench's Bench/), health (Health/, with
-                               # NewestEvent, the newest event, in Noticed/, and EyeWarmth, in Reporting/), state (State/),
-                               # controller (Control/), with its own lights (Control/Lights/), one camera job at a time
-                               # (Camera/, CameraPictures, the real driver's CameraInputs and CameraLog, and CameraTrials,
-                               # a failed camera's trials in Trials/), gate (Gate/) with what a call does and each state
-                               # allows (Gate/Actions/), the lights' tool (Tools/), their fitting, log, inhibit and one
-                               # turn (Lights/), their reading at nagwag://infrared (Lights/Reporting/); the presence
-                               # driver's PresenceLog in Presence/, words in Messages/Presence/, and each presence change's
-                               # line, with HalfEvidence, what each half said, read by HalfEvidences.Of, and Sighting in
-                               # Control/Presence/; the speaker's limits and turn (Speech/), the pictures kept and served
-                               # by reference (Frames/) and a failure's word for the log (Diagnostics/); each type: the
-                               # Structure of docs/projects/Nagwag.Devices.Service.md
+                               # or unknown key through Guards/), each part's fitting, the container's real drivers,
+                               # CallGates, RealCameraDeadlinesValidator and MovementPhotoValidator (Hosting/Fitting/, the
+                               # thermometer in Warmth/), with the start's qualification (Hosting/Qualification/), the
+                               # orderly stop, ending each StoppingDriver, an IStops, the real CameraDriver too, side by
+                               # side, once the lights are held dark, and listening for a closed window
+                               # (Hosting/Stopping/), guards (Guards/), settings (Settings/, the real camera's Stills/, the
+                               # bench's Bench/), health (Health/, with NewestEvent in Noticed/, and EyeWarmth, in
+                               # Reporting/), state (State/), controller (Control/), with its own lights (Control/Lights/),
+                               # one camera job at a time (Camera/, CameraPictures, the real driver's CameraInputs and
+                               # CameraLog, and CameraTrials, a failed camera's trials in Trials/), gate (Gate/) with what
+                               # a call does and each state allows (Gate/Actions/), the lights' tool (Tools/), their
+                               # fitting, log, inhibit and one turn (Lights/), their reading at nagwag://infrared
+                               # (Lights/Reporting/); the presence driver's PresenceLog in Presence/, words in
+                               # Messages/Presence/, and each presence change's line, with HalfEvidence, what each half
+                               # said, and Sighting in Control/Presence/; the speaker's limits and turn (Speech/), the
+                               # pictures kept and served by reference (Frames/) and a failure's word for the log
+                               # (Diagnostics/); each type: the Structure of docs/projects/Nagwag.Devices.Service.md
 src/Nagwag.Relay               # program: lets the app reach a farm from away (parts 6.4 and 10)
 src/Nagwag.Adapter             # program: the outside disc, another maker's camera, detector or lamp as tools (part 14)
 src/Nagwag.Storage             # durable state storage, a library that references nothing of ours (N2.2.1.2.2); today the

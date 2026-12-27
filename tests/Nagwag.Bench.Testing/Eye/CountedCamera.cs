@@ -54,6 +54,9 @@ public sealed class CountedCamera : ICamera
     /// <inheritdoc />
     public PictureLimits Limits => _pretend.Limits;
 
+    /// <summary>No: it has no module to keep open.</summary>
+    public bool MayKeepItsModuleOpen => false;
+
     /// <summary>Turns the head by hand, which is nobody's order.</summary>
     public Task FaceAsync(AimAngles aim) => _pretend.AimAtAsync(aim, CancellationToken.None);
 

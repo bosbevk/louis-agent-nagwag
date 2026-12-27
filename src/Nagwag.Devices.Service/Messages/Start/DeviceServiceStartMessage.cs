@@ -90,6 +90,13 @@ public enum DeviceServiceStartMessage
     RealPartsWithoutPretendFlow,
 
     [Description("""
+        The device service was given a camera that can stay open, together with the real sensors. Until N2.10's step 6g,
+        somebody who keeps asking for photos could take the one meant for a person who just moved, so it did not start.
+        Set the camera to single photos. For a short try the sensors may be pretend, but then the Eye notices nobody.
+        """)]
+    OpenCameraBesideRealSensors,
+
+    [Description("""
         The setting Composition:Camera is there but blank, so it names no camera driver and the device service did not
         start. Give Pretend or Real, or leave the setting out for Pretend.
         """)]

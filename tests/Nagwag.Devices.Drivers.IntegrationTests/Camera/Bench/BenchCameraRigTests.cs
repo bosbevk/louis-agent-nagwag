@@ -59,7 +59,9 @@ public sealed class BenchCameraRigTests
             (TimeSpan.FromSeconds(5), camera => camera.CheckHealthAsync(CancellationToken.None)),
         [nameof(ICamera.Aim)] = (TimeSpan.FromSeconds(5), camera => Task.Run(() => camera.Aim)),
         [nameof(ICamera.Reach)] = (TimeSpan.FromSeconds(5), camera => Task.Run(() => camera.Reach)),
-        [nameof(ICamera.Limits)] = (TimeSpan.FromSeconds(5), camera => Task.Run(() => camera.Limits))
+        [nameof(ICamera.Limits)] = (TimeSpan.FromSeconds(5), camera => Task.Run(() => camera.Limits)),
+        [nameof(ICamera.MayKeepItsModuleOpen)] =
+            (TimeSpan.FromSeconds(5), camera => Task.Run(() => camera.MayKeepItsModuleOpen))
     };
 
     private BenchCaseScene _scene = null!;

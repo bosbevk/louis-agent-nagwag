@@ -72,6 +72,9 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
     /// <inheritdoc />
     public PictureLimits Limits => PictureLimits.Provisional;
 
+    /// <summary>As its own hardware can, whatever its heat allows now.</summary>
+    public bool MayKeepItsModuleOpen => _hardware.CanStayOpen;
+
     /// <summary>How the camera stands now, by its port and its heat.</summary>
     private CameraStanding Standing => CameraStanding.ReadFrom(_hardware, _heat);
 

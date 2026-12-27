@@ -46,6 +46,15 @@ public sealed class DriverPlacementTests
     public void EveryPartsDriver_LivesInTheDriversOrTheEmulators() =>
         Assert.That(PartsOutsideTheirProjects(SourceTypes(), Contract), Is.Empty, PartHint);
 
+    /// <summary>
+    /// In src/ only the real camera's driver and the pretend camera are a camera, so whoever adds one says there
+    /// whether it may keep its module open, on which the start's check of a movement's photo rests.
+    /// </summary>
+    [Test]
+    public void OnlyTheDriverAndThePretendCamera_AreACamera() =>
+        Assert.That(TypesTaking([typeof(ICamera)], SourceTypes()),
+            Is.EquivalentTo(new[] { typeof(CameraDriver), typeof(PretendCamera) }));
+
     /// <summary>Every hardware the lights' driver can run on is a pretend one.</summary>
     [Test]
     public void EveryLightsHardware_IsPretend() =>

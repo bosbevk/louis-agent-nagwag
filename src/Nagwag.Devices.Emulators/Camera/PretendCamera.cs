@@ -49,6 +49,9 @@ public sealed class PretendCamera : ICamera
     /// <summary>The Eye's own limits, as the real camera's driver keeps them.</summary>
     public PictureLimits Limits => PictureLimits.Provisional;
 
+    /// <summary>No: it has no module to keep open.</summary>
+    public bool MayKeepItsModuleOpen => false;
+
     /// <summary>The lens, which a test tells what comes of each picture's focus.</summary>
     public PretendLens Lens { get; } = new();
 

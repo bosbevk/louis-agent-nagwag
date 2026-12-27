@@ -316,18 +316,19 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="cls-member" x="14" y="350" text-anchor="start">CameraFrame = camera_frame</text>
       <text class="cls-member" x="14" y="364" text-anchor="start">Health = health</text>
       <text class="cls-member" x="14" y="378" text-anchor="start">Infrared = infrared</text>
-      <rect class="cls-cover" x="0" y="487" width="420" height="138" rx="14" />
-      <rect class="mrq-glass" x="0" y="487" width="420" height="138" rx="14" />
-      <rect class="mrq-edge" x="24" y="486.5" width="372" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="14" y="505" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="28" y="523.5" text-anchor="middle">I</text>
-      <text class="pic-name" x="52" y="515" text-anchor="start">ICamera</text>
-      <text class="pic-note" x="52" y="531" text-anchor="start">interface</text>
-      <path class="cls-divide" d="M14 551H406" />
-      <text class="cls-member" x="14" y="569" text-anchor="start">Limits: PictureLimits</text>
-      <text class="cls-member" x="14" y="583" text-anchor="start">CaptureAsync(request, token): CameraFrame</text>
-      <text class="cls-member" x="14" y="597" text-anchor="start">completes once the picture is taken</text>
-      <text class="cls-member" x="14" y="611" text-anchor="start">ReadSceneLightAsync(token): SceneLight</text>
+      <rect class="cls-cover" x="0" y="480" width="420" height="152" rx="14" />
+      <rect class="mrq-glass" x="0" y="480" width="420" height="152" rx="14" />
+      <rect class="mrq-edge" x="24" y="479.5" width="372" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="14" y="498" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="28" y="516.5" text-anchor="middle">I</text>
+      <text class="pic-name" x="52" y="508" text-anchor="start">ICamera</text>
+      <text class="pic-note" x="52" y="524" text-anchor="start">interface</text>
+      <path class="cls-divide" d="M14 544H406" />
+      <text class="cls-member" x="14" y="562" text-anchor="start">Limits: PictureLimits</text>
+      <text class="cls-member" x="14" y="576" text-anchor="start">MayKeepItsModuleOpen: yes unless it says no</text>
+      <text class="cls-member" x="14" y="590" text-anchor="start">CaptureAsync(request, token): CameraFrame</text>
+      <text class="cls-member" x="14" y="604" text-anchor="start">completes once the picture is taken</text>
+      <text class="cls-member" x="14" y="618" text-anchor="start">ReadSceneLightAsync(token): SceneLight</text>
       <rect class="cls-cover" x="0" y="713" width="420" height="138" rx="14" />
       <rect class="mrq-glass" x="0" y="713" width="420" height="138" rx="14" />
       <rect class="mrq-edge" x="24" y="712.5" width="372" height="1.6" rx="0" />
