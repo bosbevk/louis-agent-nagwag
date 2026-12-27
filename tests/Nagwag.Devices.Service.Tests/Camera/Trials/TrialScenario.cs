@@ -144,6 +144,7 @@ internal sealed class TrialScenario : IAsyncDisposable
         var checkDeadline = Part<IOptions<HealthOptions>>().Value.CheckDeadline;
         for (var passed = TimeSpan.Zero; passed < time; passed += SamplePeriod)
         {
+            await ControllerRig.UntilTimersRanAsync(Clock);
             var before = Presence.Reads.Reached;
             Clock.Advance(SamplePeriod);
             await TrialRig.UntilAsync(() => Presence.Reads.Reached > before, "The sensors' next reading");

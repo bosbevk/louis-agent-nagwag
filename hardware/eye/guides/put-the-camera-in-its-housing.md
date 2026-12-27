@@ -92,7 +92,8 @@ You also need the Pi Zero 2 WH with its card and supply, set up as in
 17. Hold the board in with a finger, turn the carrier lens up, and set it on a clean, dry table that doesn't conduct.
 18. Plug the narrow end of the ribbon into the Pi.
 19. Plug in the Pi's supply.
-20. Take a test picture with `rpicam-still -n -o test.jpg`, and open `test.jpg`. Don't touch the camera or ribbon while
+20. If the Eye's service is running, stop it before each test picture. Only one program can use the camera at a time.
+    Take a test picture with `rpicam-still -n -o test.jpg`, and open `test.jpg`. Don't touch the camera or ribbon while
     the Pi has power.
 21. Shut the Pi down and pull its power lead out.
 22. Open the Pi's locking strip and pull the ribbon out of the Pi.
