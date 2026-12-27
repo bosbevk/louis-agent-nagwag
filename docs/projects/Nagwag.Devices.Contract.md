@@ -348,11 +348,12 @@ refused argument for a fault.
 
 How the whole device is doing travels as one record, `HealthReply`, in `Health/Reporting/`. It holds the camera's
 operating state, its readiness, every part's `PartHealth` and the work its controller stopped trying, if any. The
-readiness is a `Readiness`: waiting, while something needed hasn't answered yet; ready, once every needed part has
-answered that it does its job; or lost, once a needed part has answered that it doesn't. A part that is ok does its job,
-and so does a camera module that is only degraded, so a ready device may list a degraded camera among its parts. Each
-travels by its own name, `waiting`, `ready` or `lost`. The held work is a `HeldWork`, the state the work belonged to and
-a `WorkFailure`, the code of where it failed; it is software, no part's fault, so it never moves the readiness. There
+readiness is a `Readiness`: waiting, while something needed hasn't answered yet or can't be seen now; ready, once every
+needed part has answered that it does its job, and a sensor that can notice somebody can be seen; or lost, once a needed
+part has answered that it doesn't. A part that is ok does its job, and so does a camera module that is only degraded, so
+a ready device may list a degraded camera among its parts. Each travels by its own name, `waiting`, `ready` or
+`lost`. The held work is a `HeldWork`, the state the work belonged to and a `WorkFailure`, the code of where it failed;
+it is software, no part's fault, so it never moves the readiness. There
 are two codes, one for each place the work can fail. `camera_operation_failed` means the head's driver failed a turn
 without naming a part, and `controller_work_failed` means the controller's own work failed anywhere else. The state already says which work it
 was, so the code says only where. The code is the device's own, never an exception's text: a message can name a file's
@@ -402,7 +403,9 @@ a list of each way of watching that is failing now. Each entry is a `MonitoringF
 parts it can't see. There are two kinds. `presence_sampling_failed` means reading the radar and the heat sensor keeps
 failing, and `health_check_failed` means asking a driver how its parts are doing keeps failing. A fault sits beside
 the parts' health and never changes it, so a reader sees both the last answer and that it can't be refreshed. The
-list is empty while every way of watching works. A fault takes only the contract's own codes: a kind or a part that
+readiness does go by it: a camera that would be ready says it is waiting while neither sensor is both ok and seen, and
+the list says why. The list is empty while every way of watching works. A fault takes only the contract's own codes: a
+kind or a part that
 isn't one is refused, naming `monitor` or `parts`.
 
 ### 9. The camera's nine states

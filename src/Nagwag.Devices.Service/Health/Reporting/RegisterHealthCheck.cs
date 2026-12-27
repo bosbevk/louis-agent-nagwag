@@ -4,8 +4,8 @@ using Nagwag.Devices.Contract.Health.Reporting;
 namespace Nagwag.Devices.Service.Health.Reporting;
 
 /// <summary>
-/// Tells .NET's health checks how the device is doing, by the register's readiness as it stands. It asks no driver
-/// and changes nothing: the register is kept fresh by the refresher.
+/// Tells .NET's health checks how the device is doing, by the readiness it says to the outside, the same as its own
+/// report's. It asks no driver and changes nothing: the register is kept fresh by the refresher.
 /// </summary>
 internal sealed class RegisterHealthCheck(HealthRegister register) : IHealthCheck
 {

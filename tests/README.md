@@ -221,13 +221,19 @@ and of two checks under way at once the later one's answer stands, whichever ans
 driver is asked or a listener is told. Held work holds too: a new register holds none, held work is kept apart
 from the parts and moves neither the readiness nor its revision, and cleared it is gone. A way of watching that fails
 is reported beside the parts' last health, which stays as it was, each part it can't see on its own, until it sees
-them again. Asked about one need, the
+them again, and with neither sensor seen the device waits meanwhile. Asked about one need, the
 register says presence is met while either sensor is ok, and unmet with both down, naming each with its own reason;
 a degraded speaker never meets a need, nor does a part not checked yet, not fitted or not monitored. A mark-down answers
 whether it changed the part. `Trust/PartDutyTests` holds that of every part degraded in turn only the camera's module
 does its job, and `Trust/SlowedCameraTests` that on the whole service a degraded camera takes an ordinary photo, judges
 the light and leaves the Eye ready, that somebody who moves still opens an event that drives, and that a camera that is
 unavailable is refused, a degraded motion sensor alone loses the Eye and a degraded radar isn't believed.
+`Health/Saying/SaidReadinessTests` holds what the device says of itself while a part can't be seen, in its report and as
+.NET's health alike. It says it waits, degraded, while neither sensor is seen, by either way of watching, or while one is
+down and the other unseen, and says ready again once they are seen. It stays ready while one sensor is unseen and the
+other fine, or while the camera's module, the head, the speaker or the thermal sensor is unseen, and a lost speaker stays
+lost. Meanwhile the controller hears nothing: when the sensors' check throws, or sampling is marked failing, no change is
+announced, and a refresh answers ready with the revision it had.
 `HealthRegisterBesideTests` holds that a fault with a second reason is reported with both, from a call
 and from a health check. `PartCallsTests` holds that a fault for the call's part marks it down at once with its code and
 still reaches the caller, that the mark-down is logged once, the driver's words cleaned onto one line, that a
@@ -279,7 +285,7 @@ holds that the camera its program makes has the real thermometer, and watches on
 `HealthRefresherTests`, beside the resource's tests, holds that no driver is asked before the start signal opens, that
 the first refresh comes one period after it and each further period brings one more, and that a stop ends the wait and
 the timer cleanly, on `WatchedClock`, a test clock that says when a timer is made, over `CountingHealthDriver`.
-`RegisterHealthCheckTests` holds the readiness read as .NET's health and that a read asks no driver, and
+`RegisterHealthCheckTests` holds the readiness the device says read as .NET's health and that a read asks no driver, and
 `HealthOptionsValidatorTests` holds the refresh period within the clock's range.
 `Tools/DriverFaultTests` fails a part the register holds ok while its tool's call is under way, through the whole
 service: the camera module during a picture, the thermal sensor during a search and the speaker during an utterance

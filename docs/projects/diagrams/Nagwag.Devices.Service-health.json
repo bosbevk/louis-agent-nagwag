@@ -1,7 +1,7 @@
 {
   "kind": "classes",
   "title": "Nagwag.Devices.Service: what a camera is, and how each part is doing",
-  "caption": "The builder takes the device's profile, hands each part to FittedParts, and refuses a part the profile needs that it wasn't given. FittedParts says each driver's parts once, in one list, and from it registers one HealthRegister, given each driver paired with its parts as a Source, the frame store among them, and PartCalls, which hands the register a PartFailedException its driver throws, so the part is marked down at once when the call holds it, and throws a MisnamedPartFaultException when it doesn't. A refresh asks each driver on its own: one whose check throws leaves its parts as they stood, unseen by the health check, and the register logs the failure once as it starts and once as it ends, through HealthLines. Every write to a part carries the version taken when its news was asked for, and a part keeps only a newer one, so a check begun before a mark-down can't undo it. The register's KnownParts keeps each part's health, its version and whether it answered, and its TimedOutParts holds a part whose driver missed its deadline as driver_timed_out until the program stops: no later answer or fault replaces it, and the register never asks that driver again. A driver's answer that changes a part's condition or reason logs one line, all but a part's first ok. The register asks its profile whether the device is ready, and says when that changes, with a revision that only goes up, once its lock is let go. Asked about one CapabilityRule, it says whether any of its parts does its job, one that is ok or a camera's module that is only degraded, and when none does, each part as it stands, with why. Beside the parts it keeps, for each way of watching that fails, the parts that way can't see, each on its own, leaving their last health and the readiness as they were. Its TrustVersions moves a part's trust version each time a write or a health-check mark changes whether the part is ok and seen, and TrustOf answers each part's PartTrust at one moment. HealthResource serves nagwag://health, the contract's HealthReply: it asks EyeWarmth how warm the Pi's chip is, with nothing held, reads the camera's state and NewestEvent's newest event under one hold, lets the hold go, then takes the register's Report, beside the parts the device runs as pretend, which the composition hands down as a value, and how the bench's picture switch stands, asking no part's driver. At the start the service logs those pretend parts once, or that none is pretend, and warns of a picture switch that is on, was turned on but opens nothing, or can't be read, before any part is qualified. Once the start signal opens, HealthRefresher refreshes the register every HealthOptions.RefreshPeriod on the device's clock, and RegisterHealthCheck reads its readiness for .NET's health checks, asking no driver either.",
+  "caption": "The builder takes the device's profile, hands each part to FittedParts, and refuses a part the profile needs that it wasn't given. FittedParts says each driver's parts once, in one list, and from it registers one HealthRegister, given each driver paired with its parts as a Source, the frame store among them, and PartCalls, which hands the register a PartFailedException its driver throws, so the part is marked down at once when the call holds it, and throws a MisnamedPartFaultException when it doesn't. A refresh asks each driver on its own: one whose check throws leaves its parts as they stood, unseen by the health check, and the register logs the failure once as it starts and once as it ends, through HealthLines. Every write to a part carries the version taken when its news was asked for, and a part keeps only a newer one, so a check begun before a mark-down can't undo it. The register's KnownParts keeps each part's health, its version and whether it answered, and its TimedOutParts holds a part whose driver missed its deadline as driver_timed_out until the program stops: no later answer or fault replaces it, and the register never asks that driver again. A driver's answer that changes a part's condition or reason logs one line, all but a part's first ok. The register asks its profile whether the device is ready by what its parts answered, which the camera's controller goes by, and says when that changes, with a revision that only goes up, once its lock is let go. Asked about one CapabilityRule, it says whether any of its parts does its job, one that is ok or a camera's module that is only degraded, and when none does, each part as it stands, with why. Beside the parts it keeps, for each way of watching that fails, the parts that way can't see, each on its own, leaving their last health as it was, while the device says it waits when no sensor's word counts. Its TrustVersions moves a part's trust version each time a write or a health-check mark changes whether the part is ok and seen, and TrustOf answers each part's PartTrust at one moment. HealthResource serves nagwag://health, the contract's HealthReply: it asks EyeWarmth how warm the Pi's chip is, with nothing held, reads the camera's state and NewestEvent's newest event under one hold, lets the hold go, then takes the register's Report, beside the parts the device runs as pretend, which the composition hands down as a value, and how the bench's picture switch stands, asking no part's driver. At the start the service logs those pretend parts once, or that none is pretend, and warns of a picture switch that is on, was turned on but opens nothing, or can't be read, before any part is qualified. Once the start signal opens, HealthRefresher refreshes the register every HealthOptions.RefreshPeriod on the device's clock, and RegisterHealthCheck reads the readiness the device says for .NET's health checks, asking no driver either.",
   "classes": {
     "types": [
       {
@@ -37,7 +37,9 @@
           "+Fits(parts by driver): none twice,",
           "  none empty, only parts it watches",
           "+StartingHealth(part, given)",
-          "+ReadinessOf(parts, answered)"
+          "+ReadinessOf(parts, answered)",
+          "+SaidReadinessOf(parts, answered, sees):",
+          "  ready only with a sensor ok and seen"
         ]
       },
       {
@@ -62,7 +64,7 @@
         "kind": "class",
         "members": [
           "+Parts: all thirteen, in order",
-          "+Readiness: as its profile says",
+          "+Readiness: as the device says it",
           "+RefreshAsync(token): ReadinessReport",
           "  each Source asked on its own, each",
           "  check versioned before it asks; one",
@@ -72,7 +74,8 @@
           "+MarkDown(parts, failed): FaultOwnership,",
           "  OwnedByCall even if already down,",
           "  NotInCall changing nothing",
-          "+ReadinessChanged: raised outside its lock",
+          "+ReadinessChanged: raised outside its lock,",
+          "  by the parts' answers alone",
           "+MarkDown(part, code): a newer version,",
           "  answering whether it changed the part",
           "  a part keeps only a newer write",
@@ -96,6 +99,7 @@
         "kind": "class",
         "members": [
           "+All, this[part], Readiness",
+          "+SayReadiness(sees): what the device says",
           "+DoesItsJob(part): ok, or the camera's",
           "  module while degraded",
           "+Apply(answers, asked, holding): each",
@@ -283,7 +287,7 @@
           "  each driver's newest check",
           "+Mark(kind, parts, seen)",
           "+MarkSeenOnly(kind, parts, seen)",
-          "+Sees(kind, part)",
+          "+Sees(kind, part), SeesInEveryWay(part)",
           "+Faults(): a copy, in order",
           "  no lock: called under the register's"
         ]
