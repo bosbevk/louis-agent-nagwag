@@ -38,7 +38,7 @@ public class ClearPeriodTests
         await ToRecoveryAsync(rig);
         await rig.SenseUntilAsync(Radar(4), Detection);
 
-        await rig.PassTimeAsync(ClearPeriod + TimeSpan.FromSeconds(2));
+        await rig.ReadForAsync(Radar(4), ClearPeriod + TimeSpan.FromSeconds(2));
 
         Assert.Multiple(() =>
         {

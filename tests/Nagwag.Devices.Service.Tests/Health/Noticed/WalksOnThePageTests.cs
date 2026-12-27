@@ -132,6 +132,7 @@ public sealed class WalksOnThePageTests
         // Each half second is a reading of its own: the clock waits for one to reach the sensors before it goes on.
         for (var half = 0; half < 1200; half++)
         {
+            await UntilTimersRanAsync(_rig.Clock);
             var read = _rig.Presence.Reads.Reached;
             _rig.Clock.Advance(TimeSpan.FromMilliseconds(500));
             while (_rig.Presence.Reads.Reached == read)
