@@ -402,7 +402,6 @@ picture below says 6.2 h. The ball's front half, in the version without inserts,
 | Sliced piece | Weight | Time |
 |---|---|---|
 | Ball's front half, supports on, "on build plate only", its 5 mm brim on the outside, the drain hole's support blocked | 41.18 g | 1 h 28 min |
-| Camera carrier, without inserts, supports in the pocket | 2.16 g | 6 min 59 s |
 | Screw test piece, with its 5 mm brim | 4.68 g | 19 min 32 s |
 | Its strip, with its 5 mm brim | 0.72 g | 3 min 20 s |
 
@@ -436,7 +435,7 @@ The supports in the table below are judgements from the shapes, and no print has
 | Joint carrier | its plate, the two posts up | none |
 | Lens sleeve | one end | none |
 | Ball's front half | its flat front face: turned 180° about X from how the file is saved, so the open back and the three posts point up. A 5 mm brim, on the outside only | **on, "on build plate only", at 30°**; see [below](#the-balls-front-half-and-the-cameras-carrier) |
-| Camera carrier | as saved, the pocket on the bed | **on**, and only inside the pocket; see [below](#the-balls-front-half-and-the-cameras-carrier) |
+| Camera carrier | as saved, the pocket on the bed | **on**, in the pocket and its notch; see [below](#the-balls-front-half-and-the-cameras-carrier) |
 | Camera cover | as saved, its flat side down, the four small posts up | none |
 | Ball's back half | as saved, its outside on the bed: the rim and the posts' ends touch it | **on, "on build plate only"**: the inner wall lies 2 mm above the bed inside the rim, so all of it needs support, and it comes away from outside. Block it in every screw hole, the nodding motor's two sideways ones above all |
 | Thermal holder | its flat frame, the four posts up | none |
@@ -470,18 +469,26 @@ off the plate as it cools. If that face lifts, neither window lies flat. The bri
 into the recesses. Trim it off with care, since its edge is the edge people see.
 
 **The camera's carrier.** It lies as it is saved, its pocket open to the bed. The pocket's ceiling is 3.5 mm up and spans
-24.6 mm, so support stands under it, all of it inside the pocket and none anywhere else. In the slicer's preview, before
-printing, look for three things. The support fills the pocket and ends under its ceiling, round the opening in the middle.
-The two holes in the ears and the two for the cover's screws are empty from top to bottom. And nothing stands outside the
-piece. In the version with inserts the cover's two holes are closed at the top, over 3.2 mm, and the slicer may want to
-fill them: block them, since that small a roof prints by itself. The support comes out the way the camera goes in, through
-the pocket's open side. Then scrape the ceiling flat, because the camera's board seats against it.
+24.6 mm, so support stands under it. The wall at the top has a notch, open to the bed as well, and the support reaches
+through that and up to about 4 mm out of the piece. In the slicer's preview, before printing, look for three things. The
+support fills the pocket and ends under its ceiling, round the opening in the middle. The two holes in the ears and the two
+for the cover's screws are empty from top to bottom. And support stands outside the piece only at the notch. In the
+version with inserts the cover's two holes are closed at the top, over 3.2 mm, and the slicer may want to fill them: block
+them, since that small a roof prints by itself.
 
-**The notch for the ribbon.** The camera's ribbon leaves over the top edge of its board, so the wall there has a notch 17.2
-mm wide and 2.4 deep, for a ribbon 16 wide. Earlier files have no notch and shut the ribbon in: don't print them. The notch
-is open to the bed and into the pocket, so its support joins the pocket's and comes out with it. It also prints without:
-the wall over it is a bridge of 17.2 mm, 1.9 wide, held at both ends. If it sags, file it until the ribbon lies free.
-Plug the ribbon into the camera first, and lay the two into the carrier together.
+To take the support out, loosen the tongue in the notch first. Then pull all of it straight out of the pocket's open side,
+the way the camera goes in. Never lever against the wall over the notch, which is the thinnest of the piece. Then scrape
+the ceiling flat, because the camera's board seats against it.
+
+**The notch.** The camera's ribbon leaves over the top edge of its board, and the socket's latch lies there too. So the
+notch is 20.4 mm wide, for a socket 19.61 wide, and 2.4 deep, up to the back of the board. How far the closed latch stands
+out isn't on the maker's drawing; the model keeps 2 mm free for it. Print only a file with this notch: the first ones had
+none and shut the ribbon in, and one had a notch of 17.2 mm, too narrow for the socket. The wall over the notch is 1.9 mm
+wide and 2.3 high, held at both ends. If it sags, file it until the ribbon and the latch lie free.
+
+**Two test pictures.** On 24 December the Pi found the camera only after its ribbon was
+[reseated](bench/2026-12-24-camera-pir-radar/README.md). Here that means taking the camera out of its carrier again. So
+take one picture before the cover goes on, and one after the carrier is in the ball.
 
 None of this has been printed yet.
 
