@@ -14,9 +14,10 @@
 > **Part of this has been done once with real parts.** On 27 December 2026 the Eye's working camera, with its ribbon, was
 > [built into the printed front half](../bench/2026-12-27-camera-in-the-front-half/README.md), which stands upright in the
 > printed [stand](../bench/2026-12-27-camera-stand-and-holders/README.md). Turned by 180 degrees, its pictures are upright
-> and show no edge of the housing's face. The ribbon isn't taped yet, and its pull isn't measured. Not known: whether the
-> cover is on with its two screws, and how the four screws went in. The steps were worked out from the model and the
-> camera's bench runs. Where your pieces and these words disagree, trust the pieces and write down what you saw.
+> and show no edge of the housing's face. The ribbon isn't taped yet, and its pull isn't measured. By photos the cover is
+> on, and no cracks were seen by eye round the four screws. Their length and tightness aren't known. The steps were worked
+> out from the model and the camera's bench runs. Where your pieces and these words disagree, trust the pieces and
+> write down what you saw.
 
 This is the first set: only the camera, standing still in the ball's front half. The ball stays open at the back, with no
 motor and no windows. It is for indoors only. The motion sensor and the radar stay on their own stands, because their
