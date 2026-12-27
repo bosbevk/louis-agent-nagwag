@@ -38,7 +38,7 @@ public sealed class OverdueCalls(TimeProvider time, ILogger<OverdueCalls> logger
         var timer = new CancellationTokenSource(deadline, time);
         var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timer.Token);
         var running = Task.Run(() => call(linked.Token), CancellationToken.None);
-        var watch = running.WaitAsync(deadline, time, CancellationToken.None);
+        var watch = WatchAsync(parts, running, deadline, timer, cancellationToken);
         var flight = new Flight(parts, startedAt, deadline, running, watch);
         Fly(flight);
         _ = KeepAsync(flight, [timer, linked]);
@@ -47,18 +47,29 @@ public sealed class OverdueCalls(TimeProvider time, ILogger<OverdueCalls> logger
         // waits for the driver to stop, the deadline at the latest, so what it holds for the call is never freed while
         // the driver is still in it.
         var waited = release == CallerRelease.WhenTheCallEnds ? watch : watch.WaitAsync(cancellationToken);
+        return await waited;
+    }
+
+    /// <summary>
+    /// Waits for the call, its deadline at most, and fails as a driver timed out when the call missed it. That is
+    /// judged here alone, once for each call, so the log and a caller who still waits hear the same.
+    /// </summary>
+    private async Task<T> WatchAsync<T>(
+        IReadOnlyList<DevicePart> parts, Task<T> running, TimeSpan deadline, CancellationTokenSource timer,
+        CancellationToken caller)
+    {
         try
         {
-            return await waited;
+            return await running.WaitAsync(deadline, time, CancellationToken.None).ConfigureAwait(false);
         }
-        catch (TimeoutException timeout) when (MissedDeadline(timeout, running))
+        catch (TimeoutException timeout) when (!IsTheDriversOwn(timeout, running))
         {
             throw new DriverTimedOutException(parts, deadline);
         }
-        catch (OperationCanceledException) when (timer.IsCancellationRequested &&
-                                                 !cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (timer.IsCancellationRequested && !caller.IsCancellationRequested)
         {
-            // The driver gave up when its token ended at the deadline: it timed out all the same.
+            // The driver gave up when its token ended at the deadline, before this wait saw the deadline itself: it
+            // timed out all the same. A caller who cancelled asked it to stop, so that is no missed deadline.
             throw new DriverTimedOutException(parts, deadline);
         }
     }
@@ -72,13 +83,16 @@ public sealed class OverdueCalls(TimeProvider time, ILogger<OverdueCalls> logger
         try
         {
             await flight.Watch.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
-            if (flight.Watch.Exception?.InnerException is not TimeoutException timeout ||
-                !MissedDeadline(timeout, flight.Running))
+            if (flight.Watch.Exception?.InnerException is not DriverTimedOutException missed ||
+                IsTheDriversOwn(missed, flight.Running))
                 return;
 
             var named = HealthLines.Named(flight.Parts);
             var timedOut = new CallTimedOutHoles(named, flight.Deadline);
             logger.LogWarning("{TimedOut}", MessageText.Format(TimedOutMessage.CallTimedOut, timedOut));
+
+            // A driver that gave up at the deadline has ended already, and its end is said too, since the line above
+            // tells a reader that the parts are out of reach until then.
             await flight.Running.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
             LogEnd(flight.Running, named);
         }
@@ -105,11 +119,11 @@ public sealed class OverdueCalls(TimeProvider time, ILogger<OverdueCalls> logger
     }
 
     /// <summary>
-    /// Whether the watch's timeout is the deadline's own, not one the driver threw within it, which comes back as
-    /// itself.
+    /// Whether the driver threw this timeout itself, within its deadline, so it comes back as it is and no deadline was
+    /// missed.
     /// </summary>
-    private static bool MissedDeadline(TimeoutException timeout, Task running) =>
-        !ReferenceEquals(timeout, running.Exception?.InnerException);
+    private static bool IsTheDriversOwn(TimeoutException timeout, Task running) =>
+        ReferenceEquals(timeout, running.Exception?.InnerException);
 
     /// <summary>Whether a call to any of these parts still runs past its deadline now.</summary>
     private bool Overdue(IReadOnlyList<DevicePart> parts)

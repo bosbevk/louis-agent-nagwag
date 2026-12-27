@@ -292,6 +292,7 @@
     <File Path="docs/learning/NFX11-a-misspelt-setting-stops-the-start.md" />
     <File Path="docs/learning/NFX12-every-setting-in-its-place.md" />
     <File Path="docs/learning/NFX13-only-their-own-child.md" />
+    <File Path="docs/learning/NFX16-a-late-call-always-logged.md" />
     <File Path="docs/learning/NFX6-bench-logs-can-be-committed.md" />
     <File Path="docs/learning/NFX7-a-red-test-a-missing-line-and-an-empty-setting.md" />
     <File Path="docs/learning/NFX10-a-photo-is-never-cut-short.md" />
