@@ -38,7 +38,8 @@ the contract both keep. The pretend camera starts at home, faces the pan and til
 takes the picture a test shows from its folder. The pretend presence sensor, thermal sensor and speaker start with
 nothing and answer what a test set; the presence sensor's radar reaches 5 metres, and a reading past it is still read. A
 part a test sets anything but ok fails as its real driver would, naming itself and the reason: the head an aim, the
-camera module a picture, the thermal sensor a search and the speaker an utterance or a sound. A finished sound takes the
+camera module a picture, the thermal sensor a search and the speaker an utterance or a sound. Only a camera module that is
+merely degraded still takes its picture, which `Health/DegradedPartTests` holds beside the refusals. A finished sound takes the
 speaker as long as it lasts, one at a time and at a volume of 0 to 100, and a sound cut off is silent before its caller
 hears back. The pretend event flow hands the camera what a test sends, in its order, once it is open: a read before that
 is refused, a drop or a hold-down is lost as the contract says, and what is sent meanwhile is read once the flow opens
@@ -221,8 +222,12 @@ from the parts and moves neither the readiness nor its revision, and cleared it 
 is reported beside the parts' last health, which stays as it was, each part it can't see on its own, until it sees
 them again. Asked about one need, the
 register says presence is met while either sensor is ok, and unmet with both down, naming each with its own reason;
-a part degraded, not checked yet, not fitted or not monitored never meets a need. A mark-down answers whether it
-changed the part. `HealthRegisterBesideTests` holds that a fault with a second reason is reported with both, from a call
+a degraded speaker never meets a need, nor does a part not checked yet, not fitted or not monitored. A mark-down answers
+whether it changed the part. `Trust/PartDutyTests` holds that of every part degraded in turn only the camera's module
+does its job, and `Trust/SlowedCameraTests` that on the whole service a degraded camera takes an ordinary photo, judges
+the light and leaves the Eye ready, that somebody who moves still opens an event that drives, and that a camera that is
+unavailable is refused, a degraded motion sensor alone loses the Eye and a degraded radar isn't believed.
+`HealthRegisterBesideTests` holds that a fault with a second reason is reported with both, from a call
 and from a health check. `PartCallsTests` holds that a fault for the call's part marks it down at once with its code and
 still reaches the caller, that the mark-down is logged once, the driver's words cleaned onto one line, that a
 cancellation or a refused argument marks nothing, through `RecordingLogger` as the register's own log, since the

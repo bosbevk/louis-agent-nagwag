@@ -159,7 +159,8 @@ that names `health`, so a test can't fail a part that isn't there. A check whose
 nothing.
 
 A failure a test sets also changes what the part does, the way a real driver's fault does. Anything but ok counts, a
-degraded part too. With its head failed, the camera can't turn: every aim fails with a `PartFailedException` naming
+degraded part too, but for the camera's module: while it is only degraded it still takes its picture and judges the
+scene's light, since a slowed camera works, and its health stays as the test set it. With its head failed, the camera can't turn: every aim fails with a `PartFailedException` naming
 the head and the reason the test gave, and the second one beside it if the test gave that too. An aim past the reach
 fails the same, since the head is asked before the reach, and the camera stays where it was. With its camera module
 failed, a picture fails the same way, naming the module, while the head still turns; and a failed head alone
@@ -424,7 +425,7 @@ This is the place to look things up.
 
 | File | What it is |
 |---|---|
-| `Camera/PretendCamera.cs` | A camera with no hardware: starts at 0, turns at once, reach -35 to 35, no turn for a token already cancelled; takes the shown picture from `PicturesFolder`, stamped by `Clock`; `Show(fileName)`; its camera module and head's position ok until `Answer(health)`; with its head failed a pan fails naming the head, and with its module failed a picture fails naming the module; `Limits`, the contract's `PictureLimits.Provisional`, a picture past them refused; `Lens`, a `PretendLens`; `Requests`, what each picture it began was asked for with; `Scene`, what a scene read answers, and `SceneReads` |
+| `Camera/PretendCamera.cs` | A camera with no hardware: starts at 0, turns at once, reach -35 to 35, no turn for a token already cancelled; takes the shown picture from `PicturesFolder`, stamped by `Clock`; `Show(fileName)`; its camera module and head's position ok until `Answer(health)`; with its head failed a pan fails naming the head, and with its module failed a picture fails naming the module, though not while the module is only degraded; `Limits`, the contract's `PictureLimits.Provisional`, a picture past them refused; `Lens`, a `PretendLens`; `Requests`, what each picture it began was asked for with; `Scene`, what a scene read answers, and `SceneReads` |
 | `Camera/PretendLens.cs` | What a pretend camera says of its lens: held at `HeldAtDioptres`, 1; a search found at 2 dioptres until `EndSearches(result, lensDioptres)`; sent to a distance, held there; no score until `SetFocusScore(score)` |
 | `Camera/Pictures/` | Ten night pictures, `night-001.jpg` to `night-010.jpg`, with `pictures.json`, their scenes, expected observations and licences, and `CREDITS.md` |
 | `Presence/PretendPresenceSensor.cs` | Nothing sensed at first; a radar reach of 5 metres; `Sense(reading)`, then `ReadAsync` answers it; its radar and heat sensor ok, each until `Answer(health)` |
@@ -527,7 +528,9 @@ holds that a new sensor answers the radar and the heat sensor ok, that the radar
 that the speaker's health is refused. It also holds that a reading past the radar's reach is still read as it was set.
 The thermal sensor's and the speaker's tests hold that each answers ok, then the failure a test set,
 and that once failed each fails its call naming itself and the reason: the thermal sensor though a test had it sense
-someone and set it only degraded, and the speaker keeping nothing as said.
+someone and set it only degraded, and the speaker keeping nothing as said. `DegradedPartTests`, in `Health/`, holds that a
+camera whose module is only degraded takes its picture and judges the light, while a degraded head, speaker or thermal
+sensor each refuses.
 
 `PresenceSensorContract` is what every presence sensor keeps, written against the contract's `IPresenceSensor` alone, so
 the same checks run on the pretend sensor and on the real driver. It lives in `Presence/` of
