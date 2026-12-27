@@ -42,7 +42,8 @@ The Eye reads both sensors twice a second by default. A read that hits one senso
 A read that answers too late gives nothing either. Neither used to count as a failed read, so this could go on while the
 page said ready. Now both count, and three in a row mean the sensors aren't being read.
 
-The log stays quiet about it until that third one, since the fault or the late read already has its own line.
+The log stays quiet about it until that third one, since a fault already has its own line, and a late read nearly always
+has one too.
 
 That leaves a promise to keep: a broken sensor must not take the other one's reading with it, over and over. The real
 driver already throws a sensor's fault only once, as it begins, and answers after that. Nothing said a driver had to.

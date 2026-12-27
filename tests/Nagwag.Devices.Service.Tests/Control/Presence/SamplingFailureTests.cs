@@ -5,6 +5,7 @@ using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.Health.Reporting.Switches;
 using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Service.Diagnostics;
+using Nagwag.Devices.Service.Health.Failures;
 using Nagwag.Devices.Service.Messages.Control;
 using Nagwag.Devices.Service.Messages.Control.Holes;
 using static Nagwag.Devices.Contract.State.OperatingState;
@@ -177,6 +178,21 @@ public class SamplingFailureTests
         await _rig.StartWatchingAsync();
 
         await SampleAsync(RadarFault(), null, null);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Monitoring(), Is.Empty);
+            Assert.That(_rig.SamplerLogger.Lines, Is.Empty);
+        });
+    }
+
+    /// <summary>One late read, then good ones: nothing is reported or logged of sampling.</summary>
+    [Test]
+    public async Task OneLateRead_SaysNothingOfSampling()
+    {
+        await _rig.StartWatchingAsync();
+
+        await SampleAsync(new DriverTimedOutException(IPresenceSensor.Parts), null, null);
 
         Assert.Multiple(() =>
         {

@@ -904,8 +904,10 @@ to a driver still busy.
 
 The call is left to end on its own; it is logged once as a warning when it misses its deadline and once when it
 finally ends, as information or, when it ends in a failure, as a warning with its words cleaned by `DiagnosticText`,
-and a refusal logs nothing. A `PartFailedException` it ends in still marks its part down with the driver's own reason,
-though the caller has long left. Once it has ended, its parts are reached again. Calls without a deadline never ask
+and a refusal logs nothing. A driver that gives up exactly at its deadline can end before the service has seen it miss
+it, and then neither line is written, though its caller is told it timed out all the same. A `PartFailedException` it
+ends in still marks its part down with the driver's own reason, though the caller has long left. Once it has
+ended, its parts are reached again. Calls without a deadline never ask
 the fence, so the lights' inhibit at the stop still runs while a check of the lights is overdue.
 
 When a call with a deadline misses it or is refused, `PartCalls` marks each of its parts down, unavailable as
@@ -1362,12 +1364,13 @@ sampler then marks presence sampling failing on the register for the radar and t
 clears it.
 
 A part's own fault marks that part down, and costs the sample too, since neither half was answered. A read past its
-deadline costs it the same way. Each of those has its own line in the log already, so a streak isn't warned about for
-one of them until the third sample, when the other sensor has gone unheard long enough for sampling to count as
-failing. One fault as it begins, with good reads after it, isn't logged by the sampler at all, and a streak that was
-never warned about isn't said to end. A fault the driver names for a part it wasn't asked about, a misnamed fault,
-marks nothing down, so it is a failed sample like any other, warned about at once, and no absence either. Only the
-service's own stop ends the sampler.
+deadline costs it the same way, and both sensors then stand as `driver_timed_out` on the page. A fault has its line in
+the log already, and a late read nearly always has: a driver that gives up exactly at its deadline can go unlogged. So
+a streak isn't warned about for one of them until the third sample, when the other sensor has gone unheard long enough
+for sampling to count as failing. One fault or one late read as it begins, with good reads after it, isn't logged by
+the sampler at all, and a streak that was never warned about isn't said to end. A fault the driver names for a part it
+wasn't asked about, a misnamed fault, marks nothing down, so it is a failed sample like any other, warned about at
+once, and no absence either. Only the service's own stop ends the sampler.
 
 A sensor that has failed can still answer a reading, and a failed radar saying "someone a metre away" would wake the
 camera again and again, opening a new event each time. So the sampler hands each reading to `PresenceEvidence`, the

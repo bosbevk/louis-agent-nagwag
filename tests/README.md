@@ -444,9 +444,9 @@ back, and leave the controller running; a streak is logged once, cleaned, as it 
 in a row report presence sampling failing until a reading clears it. A read that faults one sensor counts as one of
 those: three of them report sampling failing with one warning, two and then an error naming no part do too, and one
 and then such an error warns at that second sample. One alone, or one after every five good reads, says nothing of
-sampling, and a second streak is warned again. `OverdueSampleTests`, beside it, holds that a read that hangs counts
-too: sampling is listed with one warning, stays listed after a good health check, and clears with the next reading in
-time.
+sampling, nor does one late read alone, and a second streak is warned again. `OverdueSampleTests`, beside it, holds
+that a read that hangs counts too: sampling is listed with one warning, stays listed after a good health check, and
+clears with the next reading in time.
 `UnseenPresenceTests`, over `FailingPresence` with its health check failing, holds that sensors the check can't see,
 reading nobody, never end a visit, nor do sensors whose check fails and answers again during each read, and that once it
 sees them again a visit ends a whole window later.
