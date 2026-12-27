@@ -23,7 +23,8 @@ The number goes up only for somebody new: after ten seconds in which the radar c
 state doesn't start those ten seconds again.
 
 Where nobody can say the place is empty, time decides. Somebody is new when the last one was said two minutes ago or
-more, and they haven't just stayed in view. A clock set back counts as new too.
+more, and they haven't just stayed in view. Since [NFX17](NFX17-a-watching-eye-writes-down-as-much.md), the two minutes
+count from the last one written down. A clock set back counts as new too.
 
 **Somebody new while the Eye is busy gets an event of their own.** In Detection, Verification, Tracking, Interaction and
 Alert, a visit number with no event yet opens one. That event waits. The state, the event that drives the Eye, the light
@@ -44,7 +45,8 @@ hour. With it they make 2.4, one for each stay, as before.
 
 - One note isn't one person. With the radar out, people ten seconds or more apart can share a note for just under four
   minutes, and a few minutes longer with a board. People closer together than that share one for as long as they keep
-  coming, as they did before. Somebody who stays can be noted again after two minutes or more.
+  coming, as they did before. Somebody who stays can be noted again after two minutes or more. NFX17 has since brought
+  the first figure to just under two minutes after the last note, with a board or without.
 - A loose motion sensor with the radar out can write up to 30 notes an hour, where it wrote one.
 - With a board connected, one busy person can make several hundred notes an hour. The part that connects the board, N4,
   has to handle that first.
@@ -73,7 +75,8 @@ They found what reading hadn't. Somebody leaves the door, and another comes with
 first. That gave the door rule. The nights also showed that the rule, always on, buried the log, hence its condition.
 
 And they caught a tidy-looking change. Counting the two minutes from when the visit began lost 23 people on 3,000 busy
-nights, with no board at all. So they count from when somebody was last said.
+nights, with no board at all. So they count from when somebody was last said, which NFX17 later narrowed to last written
+down.
 
 Running two versions on the same made-up input, and looking at where they differ, is called *differential testing*.
 
@@ -98,7 +101,7 @@ answers: at every reading where an Eye that notes people only in Watching and Re
 
 ## What it replaces in N7.18's write-up
 
-[The N7.18 write-up](N7.18-an-eye-in-fault-still-notes-what-moves.md) stays as it was. These sentences of it are no
+[The N7.18 write-up](N7.18-an-eye-in-fault-still-notes-what-moves.md) keeps its own story. These sentences of it are no
 longer true:
 
 - "While the Eye verifies it, somebody new opens no event". Somebody new now opens one, and it waits.

@@ -397,7 +397,7 @@ thirty days. `PresenceEdgesTests`, in `Control/Presence/`, holds the four change
 and left after they were said in the one before too, the zone at three metres, warmth alone never in the zone, and gone
 and left only once the window has passed, counted from the last sighting or the state's start. In one state, sensed and
 gone are said again for a second visit, in the zone and left never, and someone who stays an hour is said once. With the
-radar left out, someone is said again two minutes after they were last said and not a reading sooner.
+radar left out, someone is said again two minutes after they were last written down and not a reading sooner.
 `ClockSetBackTests`, in `Control/Presence/Repeats/`, holds that a clock
 set back hides no visit, by an hour or by 90 seconds: it keeps the quiet so far, so gone and left come one reading late,
 and somebody in view then is said to be sensed once more, and nothing else. `PresenceEdgesTests` holds a half left out

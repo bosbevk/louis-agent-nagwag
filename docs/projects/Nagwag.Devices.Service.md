@@ -2943,7 +2943,7 @@ a longer gap is no evidence: after a stall it says nothing, and gone and left co
 while a sighting after a stall still counts at once. It holds a second visit in the same state too: someone sensed said
 again for two movements a minute apart, three minutes apart with either sensor broken, after three minutes nobody could
 read, and every three minutes though a reading fails in each minute between; with the radar left out, said again exactly
-two minutes after they were last said and not one reading sooner; said once for someone in view for an hour, and across
+two minutes after they were last written down and not one reading sooner; said once for someone in view for an hour, and across
 one unreadable minute; and over two visits gone said twice, in the zone and left once. `ClockSetBackTests`, in
 `Control/Presence/Repeats/`, holds a clock set back. By an hour or by 90 seconds between two visits three minutes apart,
 it hides neither; in the quiet after a visit it keeps the quiet so far, so gone and left come one reading late; before a
