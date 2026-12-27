@@ -1,4 +1,4 @@
-using Nagwag.Devices.Contract.Lights;
+using Nagwag.Devices.Contract.Measuring;
 using Nagwag.Devices.Drivers.InfraredLights.History.Trips;
 using Nagwag.Devices.Drivers.InfraredLights.Notes;
 using Nagwag.Devices.Drivers.InfraredLights.Time;

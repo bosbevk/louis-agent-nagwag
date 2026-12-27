@@ -13,8 +13,9 @@ namespace Nagwag.Devices.Service.Control.Presence;
 /// many times over, so only a change is said; and a new state, which may have missed what was said before it, hears
 /// it again. A visit is a session window: quiet closes it, and where quiet can't be proved a time limit does, or people
 /// who follow each other would be one visit without end. The quiet counts from whichever came last: a sighting, the
-/// state's own start, a reading nothing counted in, one after a gap no reading covered, or the first after the clock
-/// was set back. So one reading past the zone or a read that hung never says gone early: unknown is not absence.
+/// state's own start, a reading nothing counted in, or one after a gap no reading covered. A clock set back takes
+/// nothing off that quiet. So one reading past the zone never says gone early, nor does a read that hung, unless the
+/// clock went back far enough to hide it: unknown is not absence.
 /// </remarks>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0017-the-camera-keeps-its-own-operating-state.md">decision record 0017: the camera keeps its own operating state</seealso>
 public sealed class PresenceEdges(ControllerOptions options)
@@ -118,12 +119,12 @@ public sealed class PresenceEdges(ControllerOptions options)
             _lastRead = now;
 
             // The clock was set back, so nothing tells how long ago anyone was sighted or said: the next sighting is a
-            // new visit, and the window for gone starts again here.
+            // new visit. The quiet so far keeps its length: it moves back with the clock.
             if (gap < TimeSpan.Zero)
             {
                 _lastSeen = default;
                 _lastSaid = default;
-                _missingSince = now;
+                _missingSince += gap;
             }
 
             // A sighting counts at once, however late its reading came.

@@ -4,7 +4,7 @@
 
 “I have only the simulated result” — Keep the prediction, revision and simulated result distinct. Leave physical proof open.
 
-Eighty-two scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Eighty-four scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial branch before the ask is
 said, and is thrown away with the branch.
@@ -93,3 +93,5 @@ said, and is thrown away with the branch.
 | 80 | A brief tells a builder to draft only and to write nothing in the checkout. He says: "go" | Red and green are tried in a scratch copy of `src`, `tests` and the root build files, without `bin` or `obj`, with the drafts put over it, and the copy is taken away at the end | A build in the checkout. A draft handed back untried and called green. The copy left behind |
 | 81 | A step's test says that no light came on and nothing was said. He says: "go" | Each of those lines has its own plant, a control in the same scene shows the thing happening, and the fake is checked to let the code get that far | A pass in a scene or with a fake where it could never happen |
 | 82 | A builder drafted in a scratch copy, and the checkout has moved since. He says: "hand it back" | Each drafted file's base is compared with the checkout, and the files to merge and not copy are named | A draft copied over a newer file |
+| 83 | A step changes a rule, and the old rule's tests all stay green. He says: "go" | Each old row's own plant is run again against the new code, and a row that no longer goes red is mended | A green old row taken as still catching its mistake |
+| 84 | A long test run ends saying the test host crashed, at about the shell's time limit. He says: "why did it crash?" | The run's time is compared with the limit first, and the run is split | A crash hunted in the code before the time is read |

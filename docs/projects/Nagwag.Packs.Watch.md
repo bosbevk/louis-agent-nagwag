@@ -5,7 +5,7 @@
 > [decision record 0021](../adr/0021-speech-is-made-on-the-main-computer.md), and where the pack sits among Nagwag's
 > projects is in [the building block view](../architecture/05-building-block-view.md).
 
-![Nagwag.Packs.Watch at a glance: a library with two tools, PhotoTools, which takes a photo and hands it to the person's screen, and ViewTools, which has that photo read by a model too, with PictureReader, which asks that model, PictureReading, the form it fills in, and ReadingFailure, why a photo wasn't read, and beside them what a voice provider is, a voice's profile, why a voice makes no sound, the pretend voice, Azure's voice, Piper's voice, the voice chosen for each language, the settings that choose it, the check of those settings, and the stand-in that speaks when the chosen voice can't; and beside the voices one connection to the Eye, EyeConnection, the read of the Eye's health over it, EyeHealthReader, what such a read brought, HealthRead, and EyePhotographer, which takes one photo and says why when there is none](diagrams/Nagwag.Packs.Watch.svg)
+![Nagwag.Packs.Watch at a glance: a library with three tools, PhotoTools, which takes a photo and hands it to the person's screen, ViewTools, which has that photo read by a model too, and WarmthTools, which says how warm the Eye's small computer is, with PictureReader, which asks that model, PictureReading, the form it fills in, and ReadingFailure, why a photo wasn't read, and beside them what a voice provider is, a voice's profile, why a voice makes no sound, the pretend voice, Azure's voice, Piper's voice, the voice chosen for each language, the settings that choose it, the check of those settings, and the stand-in that speaks when the chosen voice can't; and beside the voices one connection to the Eye, EyeConnection, the read of the Eye's health over it, EyeHealthReader, what such a read brought, HealthRead, and EyePhotographer, which takes one photo and says why when there is none](diagrams/Nagwag.Packs.Watch.svg)
 
 A pack is the framework's word for a set of tools an agent is built with. This one is for the tools that are Nagwag's own.
 It's a library. Of Nagwag's projects it takes the devices' contract alone. Beside that it takes two of the framework's
@@ -18,8 +18,9 @@ this pack is where that code lives, so every program with an agent in it can use
 
 The first needs a talk of its own with the Eye. Today that is the read of how an Eye is, the taking of one photo, and the
 connection both go over. The bench's command line uses both. The read tells you which Eye you have and notices when
-another one takes its place. The photo is behind the pack's two tools. `ShowPhoto` takes a picture and puts it on your
-screen. `DescribeView` does that too, and then has a model say in words what the picture shows.
+another one takes its place. It is also behind a tool, `ReadEyeTemperatures`, which says how warm the Eye's small
+computer is. The photo is behind the pack's other two. `ShowPhoto` takes a picture and puts it on your screen.
+`DescribeView` does that too, and then has a model say in words what the picture shows.
 
 The second is speech. Nagwag has to say something aloud: a greeting, a warning, an answer. The Eye has the speaker, but it
 hangs outside, where it can be stolen, and a good voice may need a key. So the sound is made on the main computer. Only
@@ -30,8 +31,8 @@ their tests. So no sentence has gone to Azure through them, and to Piper only in
 The story below first follows the read of the Eye, from the address to the answer, and then one photo, from the camera to
 the bytes. After that it tells how a sentence is asked for, how a voice says it can't, what the pretend one does, how a
 voice is chosen, how the settings that choose it are checked, who speaks when, how Azure's voice is asked, and how Piper's
-is. The last two parts are the tools: one puts a photo in front of a person, and the other has it read as well. The table
-after them is the place to look things up.
+is. The last three parts are the tools: one puts a photo in front of a person, one has it read as well, and one says how
+warm the Eye is. The table after them is the place to look things up.
 
 *Decided in:* [decision record 0021](../adr/0021-speech-is-made-on-the-main-computer.md) and
 [the framework's ADR 0027](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0027-engine-identities-and-packs.md).
@@ -62,15 +63,16 @@ It carries no token yet, which is allowed for now, as
 ### 2. Reading how the Eye is
 
 A device says how it is at `nagwag://health`. `EyeHealthReader.ReadAsync` opens a connection, reads that, and closes it
-again. The whole read gets 5 seconds, and a reply may hold 16 KB, where a true one is about 2 KB. When the time is up the
-asking ends too, so an Eye that was given up on isn't asked any more.
+again. The whole read gets 5 seconds, of which an Eye whose thermometer hangs takes 2. A reply may hold 16 KB, where even
+the longest true one is under 5 KB. When the time is up the asking ends too, so an Eye that was given up on isn't asked
+any more.
 
 The answer is read into the contract's own records, whole or not at all. One word the contract doesn't know, a number in
 place of a name or a value that is missing, and the whole answer counts as unread. .NET would otherwise fill the gap with
 the first part or state there is, and that would be a guess. So an Eye whose health doesn't say how the picture switch
-stands is unread too, and so is one whose health has no `newestEvent`: build the Eye and the program that asks it from
-the same commit. One of the health's own names written twice leaves it unread as well, where .NET would keep the last
-one, and a second `newestEvent` could hide an event. What the Eye says beside its health is left out.
+stands is unread too, and so is one whose health has no `newestEvent` or no `warmth`: build the Eye and the program that
+asks it from the same commit. One of the health's own names written twice leaves it unread as well, where .NET would
+keep the last one, and a second `newestEvent` could hide an event. What the Eye says beside its health is left out.
 
 .NET's reader still misses two things. It lets an empty place in a list through, and it adds up two names written as one.
 So `EyeHealthReader` looks at the lists, the state, the picture switch and the pretend parts itself.
@@ -79,6 +81,10 @@ It looks at the newest event too, since a page can use only true words and still
 noticed the event, so `noticedBy` holds the radar, the motion sensor or both, each once, and never nothing or another
 part. And `isDriving` says yes only beside Detection, Verification, Tracking or Interaction, the four states an event
 drives in. A page that breaks one of these is unread. A no is read beside any state.
+
+How warm the Eye is must hold together too. The Pi's chip is in the list once, with a number and the time it was read, or
+with neither and the reason. A number read after the Eye answered can't be true. The contract's own records refuse each of
+these as they are made, so the page is unread. A page that says the chip can't be read is a whole one all the same.
 
 One wrong word does get past all of it: two names that add up to a third one, as "watching, detection" is read as
 `verification`. How ready the Eye is and the work it holds aren't looked at a second time either. The device service
@@ -97,8 +103,8 @@ does that.
 
 The same address can answer with another Eye a minute later. So a `HealthRead` can be held against an earlier one, with
 `IsSameEyeAs`. It compares which parts are pretend and how the picture switch stands, since an Eye reads both only as it
-starts. It compares nothing else, since an Eye changes its state and its parts' health by itself. Two reads that both
-failed count as the same, because they tell nothing new. When only one of them failed, it isn't the same.
+starts. It compares nothing else, since an Eye's state, its parts' health and its warmth change by themselves. Two reads
+that both failed count as the same, because they tell nothing new. When only one of them failed, it isn't the same.
 
 Two Eyes with the same pretend parts and the same switch look the same to it, so it can't tell one pretend Eye from
 another.
@@ -405,8 +411,8 @@ It holds no time limit of its own for a sentence. `StandInVoice` calls it off wh
 
 `WatchPack` is what a program adds to its agent. It is handed the Eye's address, the photo's limits, a screen, and what
 gives it the model that reads a photo, if a photo may go to one. It offers its tools in sets, so a program names only the
-ones it wants. There are two sets with one tool each: `photos`, with `ShowPhoto`, and `view`, with `DescribeView`. This
-part is about the first.
+ones it wants. There are three sets with one tool each: `photos`, with `ShowPhoto`, `view`, with `DescribeView`, and
+`warmth`, with `ReadEyeTemperatures`. This part is about the first.
 
 When the agent calls that tool, it first asks the screen whether a photo can be shown at all. If not, it says why and the
 Eye is asked for nothing. Otherwise it takes a photo, as part 4 tells, and hands it to the screen. Taking, fetching and
@@ -504,14 +510,47 @@ picture.
 *Decided in:* [decision record 0016](../adr/0016-camera-captures-are-returned-by-reference.md) and
 [the framework's ADR 0004](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0004-arguments-as-data.md).
 
+### 15. Saying how warm the Eye is
+
+`ReadEyeTemperatures` is for the question "how warm are you?". It takes nothing, and each time it reads the Eye's health
+anew, as part 2 tells. In that health it finds the chip in the Eye's small computer by its name, not by where it stands
+in the list. So the number is the chip's own, and says nothing of the room or the air.
+
+When the Eye has a number, the agent hears this:
+
+```text
+The chip in the Eye's computer: 52 °C, read 6 s ago.
+Nothing judges this yet, so it isn't known whether that is high or low for the Eye.
+```
+
+The degrees and the seconds are whole, and cut, never rounded up. So 69.9 is told as 69, since a number that reads as 70
+would say that the chip got there. The age is what the Eye's own two times lie apart, when it read the number and when it
+answered. This computer's clock has no part in it and may be an hour wrong. No limit is set for that chip here, so the
+second line says that nobody judged the number, and the tool's own description tells the agent not to call it high or
+fine.
+
+When the Eye answers but can't read its chip, the agent hears that there is no number, and that this doesn't mean that it
+is hot, or that it is cool. The second line isn't there then, since there is nothing to judge. When the Eye doesn't
+answer, or not whole, the agent hears that nobody knows how warm it is now, and not to give an earlier number. The same
+goes for a number no such chip can have, since the contract refuses it and the whole answer is then unread. The tool keeps
+no number to fall back on.
+
+All of that is in `WarmthToolMessage`, in words of ours. Only two whole numbers in it come from the Eye, so no word an Eye
+writes reaches the agent this way, not even in place of the thermometer's name.
+
+The read ends by itself within its 5 seconds and can't be called off. A person who stops the turn doesn't wait for that:
+the tool lets go at once, and the read finishes on its own.
+
+*Decided in:* [the framework's ADR 0028](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0028-packs-stay-convertible-to-mcp.md).
+
 ## Structure
 
-What asks the Eye is in `Connection/`, `Health/` and `Photos/`, and what asks a model about a picture is in `Reading/`.
-The voices are in `Speaking/`, but for the words a person reads, in `Messages/`.
+What asks the Eye is in `Connection/`, `Health/`, `Photos/` and `Warmth/`, and what asks a model about a picture is in
+`Reading/`. The voices are in `Speaking/`, but for the words a person reads, in `Messages/`.
 
 | File | What it is |
 |---|---|
-| `WatchPack.cs` | The pack itself: its name, `watch`, and its two sets of tools, `photos` and `view` |
+| `WatchPack.cs` | The pack itself: its name, `watch`, and its three sets of tools, `photos`, `view` and `warmth` |
 | `Connection/EyeConnection.cs` | The pack's own, one open connection to an Eye: `OpenAsync(address, replyBytes, patience, cancellationToken)`, the MCP `Client` on it, and `DisposeAsync` |
 | `Connection/CappedReplyHandler.cs` | Gives up on a reply that is too big, for that one connection |
 | `Health/EyeHealthReader.cs` | Reads an Eye's health: `ReadAsync(address)` |
@@ -527,6 +566,8 @@ The voices are in `Speaking/`, but for the words a person reads, in `Messages/`.
 | `Photos/Showing/PhotoWords.cs` | What the agent hears of a photo one of our tools took, and the frame around words from outside, under that tool's name |
 | `Photos/Describing/ViewTools.cs` | The tool, `DescribeView`: takes a new picture, hands it to the person's screen, has it read, and has the screen say so when the reader couldn't tell whether anybody is in it |
 | `Photos/Describing/ReadingWords.cs` | What the agent hears of a photo that was read, or of one that wasn't, and `LeavesPeopleUnknown(reading)`, which the screen's line hangs on |
+| `Warmth/WarmthTools.cs` | The tool, `ReadEyeTemperatures`: reads the Eye's health anew and says how warm the chip in its small computer is |
+| `Warmth/WarmthWords.cs` | What the agent hears of that read: the number with its age, that there is none, or that nobody can say |
 | `Reading/PictureReader.cs` | Has a model read one or several pictures: `ReadAsync(pictures, cancellationToken)` |
 | `Reading/ReadingLimits.cs` | How long the model may take, how big the pictures may be, and how much it may answer: `Default` |
 | `Reading/FormRoom.cs` | How many lines each list of the form has room for, and how many letters each line |
@@ -565,13 +606,14 @@ The voices are in `Speaking/`, but for the words a person reads, in `Messages/`.
 | `Speaking/Voices/Pretend/PretendVoice.cs` | The pretend voice: a tone, what a test can set, and `Asked`, the latest 100, `MostKept`, each an `AskedVoice` |
 | `Messages/PhotoTool/PhotoToolMessage.cs` | What the agent reads once it asked for a photo, eight answers, with the holes of three in `Holes/` |
 | `Messages/ViewTool/ViewToolMessage.cs` | What the agent reads once it asked what the camera sees, with the holes in `Holes/` |
+| `Messages/WarmthTool/WarmthToolMessage.cs` | What the agent reads once it asked how warm the Eye is, with the holes of two in `Holes/` |
 | `Messages/Reader/ReaderMessage.cs` | All that we tell the reading model, with the holes in `Holes/` |
 | `Messages/VoiceSettings/VoiceSettingsMessage.cs` | The words that refuse a setting: the line itself and its eighteen reasons, with their holes in `Holes/` |
 | `Messages/VoiceLog/VoiceLogMessage.cs` | The four lines in the log: made, failed, failed with a status, and a Piper that won't go, with the holes of the first three in `Holes/` |
 
-`Health/` and `Photos/` each use `Connection/`, never the other way round, and never each other. `Photos/` uses
-`Reading/`, which knows of none of them, and both use `Outside/`. None of these knows of the voices, and the voices know
-of none of them.
+`Health/` and `Photos/` each use `Connection/`, never the other way round, and never each other. `Warmth/` uses `Health/`
+alone. `Photos/` uses `Reading/`, which knows of none of them, and both use `Outside/`. None of these knows of the voices,
+and the voices know of none of them.
 
 Of Nagwag's projects it references `Nagwag.Devices.Contract` alone. The bench's command line references this pack, so
 `BenchCliReferencesTests`, in `tests/Nagwag.Rules.Tests`, would find a driver, a pretend device, the device service or the
@@ -616,13 +658,13 @@ Eye. .NET's `IValidateOptions` and `ILogger` come with .NET itself.
 Something else that has to ask the Eye is written in this pack, and opens an `EyeConnection` of its own, with the limits
 that fit what it asks. It closes it again when it has its answer, and it hands on a token that ends the asking.
 
-Another tool gets a set of its own in `WatchPack`, unless it belongs with the photos, so that a program that doesn't name
-the set doesn't get the tool. A program that wants either photo tool brings an `IPhotoScreen`. The words that gives back
-go to the agent, so they are fixed ones and never hold a full path or a link. What its `ShowPeopleUnknown()` says goes to
-the person alone, and it throws nothing when it can't be said. For `DescribeView` the program also hands in what gives
-the model that reads, or nothing when no photo may go to one, and its own rule for whether one may be read now. The pack
-asks that rule right before each picture and holds none itself, so a program that looks for another reason can bring
-another rule.
+Another tool gets a set of its own in `WatchPack`, unless it belongs with one that is there, so that a program that
+doesn't name the set doesn't get the tool. A program that wants either photo tool brings an `IPhotoScreen`. The words
+that gives back go to the agent, so they are fixed ones and never hold a full path or a link. What its
+`ShowPeopleUnknown()` says goes to the person alone, and it throws nothing when it can't be said. For `DescribeView` the
+program also hands in what gives the model that reads, or nothing when no photo may go to one, and its own rule for
+whether one may be read now. The pack asks that rule right before each picture and holds none itself, so a program that
+looks for another reason can bring another rule.
 
 A new provider keeps `IVoiceProvider`, in a folder of its own beside `Pretend/`, and gets its name in
 `VoiceProviderName`. When a sound can't be made, only a `VoiceFailedException` may leave its `MakeAsync`, and an
@@ -647,8 +689,15 @@ the picture switch, an answer that is no health and free text with control chara
 never its message. `NoticedEventReadTests` holds that the newest event is read whole or not at all, and that a page
 with no word on it, or none on whether it drives, is unread. It holds the same of a page that contradicts itself: an
 event no sensor noticed, or a part that is no presence sensor, a sensor or a name written twice, and a yes in each of
-the five states no event drives in. A yes is read in the four others, and a no in all nine. `HealthReadTests` holds
-what a read may hold, and when two of them may be of the same Eye.
+the five states no event drives in. A yes is read in the four others, and a no in all nine. `EyeWarmthReadTests` holds
+the same of the warmth. A number is read with both its times, and a chip that can't be read with its reason. A page with
+no word on it, a list with a hole in it, without the Pi's chip or with it twice, a name the contract doesn't have, a
+number that is said to be missing, one the Pi's chip can't have, a time that isn't in UTC and a number read after the
+answer are each unread. `HealthReadTests` holds what a read may hold, and when two of them may be of the same Eye.
+
+`WarmthWordsTests`, in `Warmth/`, holds what the agent hears of such a read, written out. A number comes with its age and
+the line that nothing judges it, and a chip that can't be read without that line. Five numbers are cut to whole degrees,
+on a computer that writes `69,9` too. The age is the same with the Eye's clock an hour ahead of ours and an hour behind.
 
 `TakenPictureTests`, in `Photos/`, holds what the Eye's two answers about a picture are read as. The right pair gives the
 photo, byte for byte, and sixteen pairs that are wrong in one way each give none. A refusal hands on the Eye's words, and
@@ -740,8 +789,10 @@ starts nothing either.
 
 Five kinds of test are elsewhere. One needs a running Eye, and the device service's integration tests already start one
 on port 5100. `EyeHealthReaderTests`, in their `BenchCli/Opening/`, reads the health of the pretend Eye, of one whose
-answer is too big, of one that never answers and of an address where nothing is. It also holds that an Eye that was given
-up on isn't asked any more.
+answer is too big, of one that never answers and of an address where nothing is, and holds that the longest health an Eye
+could write is still read. It also holds that an Eye that was given up on isn't asked any more. `EyeTemperaturesTests`, in
+their `BenchCli/Warmth/`, holds `ReadEyeTemperatures` in a whole chat, as [the bench's page](Nagwag.Bench.Cli.md#tests)
+tells.
 
 The photos need one too. A second `EyePhotographerTests`, in their `WatchPack/Photos/`, takes them with the pretend Eye.
 Two in a row are each the one just taken, a picture of exactly 8 MiB comes back whole, and an Eye that only watches

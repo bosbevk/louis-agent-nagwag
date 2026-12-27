@@ -4,7 +4,8 @@
        a night can be replayed, on a laptop. It holds the pretend camera, presence sensor, thermal sensor and
        speaker, and the pretend hardware that fills the ports in Nagwag.Devices.Drivers: the lights', the radar's
        serial port, the sensors' lines, the camera's, for the head a motor, the temperature probe on its case and the
-       switch in the motors' supply, and the list the kernel keeps of the board's hardware. -->
+       switch in the motors' supply, the list the kernel keeps of the board's hardware, and the thermometer in the
+       Pi's chip. -->
   <PropertyGroup>
     <RootNamespace>Nagwag.Devices.Emulators</RootNamespace>
   </PropertyGroup>

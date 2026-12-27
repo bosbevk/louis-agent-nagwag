@@ -31,7 +31,8 @@ public sealed record HealthRead
 
     /// <summary>
     /// Whether this may be the Eye of an earlier read: both name the same pretend parts and the same picture switch, or
-    /// neither could be read. An Eye changes its state and its parts' conditions by itself, so those tell nothing.
+    /// neither could be read. Its state, its parts' conditions and its warmth change by themselves, so they tell
+    /// nothing.
     /// </summary>
     public bool IsSameEyeAs(HealthRead earlier) => (Health, earlier.Health) switch
     {

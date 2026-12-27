@@ -1,4 +1,4 @@
-namespace Nagwag.Devices.Contract.Lights;
+namespace Nagwag.Devices.Contract.Measuring;
 
 /// <summary>
 /// One reading of the hardware: a finite number, or not measured at all, never a null and never NaN.

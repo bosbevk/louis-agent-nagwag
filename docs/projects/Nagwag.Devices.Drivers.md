@@ -4,7 +4,7 @@
 > Nagwag's projects is in [the building block view](../architecture/05-building-block-view.md), and the pretend
 > hardware that fills its ports is in [the pretend devices' page](Nagwag.Devices.Emulators.md).
 
-![Nagwag.Devices.Drivers at a glance: the lights' protecting driver over the lights' hardware port with its limits and readings, filled by the pretend lights in Nagwag.Devices.Emulators, and one generic set of contract tests for every hardware that fills it; and beside it the presence sensor's driver, which joins the radar's watch, judging its health from its frames and its line, the radar's reader loop, which reads its serial port into the radar's frame reader and opens a fresh link after a loss, the lines' loop, which reads both sensors' lines each period, with the one owner of the board's GPIO pins, each given once and opened at its first use, the board's real serial port to the radar, opened fresh at the radar's 256000 baud for each link, and the heat sensor's watch, which finds its line stuck high; and the camera's driver, which takes no still until one has proved the camera at the start and holds it down after a failed one until a trial still comes back, over the camera's port, which hands back one still's JPEG, with its adapter over Raspberry Pi's still utility, one child for each still, gone before the capture ends; and the head's driver, which says where the head stands from steady readings, turns it one aim at a time from there, trims a motor that stands beside its aim, holds the head when a turn is cut short, lets go of a motor that has stalled or isn't known to be cool, and of both whenever nobody can say where it stands, turns no more after too many stalls, sends no pulse until the switch in the motors' supply has passed its check and both motors are known to be cool, and writes a note of its start and of each turn, over its one loop, on whose thread alone the motors are told anything and which looks at the motors' power first in each pass and ends each whole one with one edge of the heartbeat, with the reader of both motors' temperatures beside it, and with the adapters over the board's own pulse chips and over the file the kernel keeps for each motor's probe, and over the two wires of the motors' switch; and what the kernel's own list says of the board, which pins SPI holds and whether this is the board a mark names](diagrams/Nagwag.Devices.Drivers.svg)
+![Nagwag.Devices.Drivers at a glance: the lights' protecting driver over the lights' hardware port with its limits and readings, filled by the pretend lights in Nagwag.Devices.Emulators, and one generic set of contract tests for every hardware that fills it; and beside it the presence sensor's driver, which joins the radar's watch, judging its health from its frames and its line, the radar's reader loop, which reads its serial port into the radar's frame reader and opens a fresh link after a loss, the lines' loop, which reads both sensors' lines each period, with the one owner of the board's GPIO pins, each given once and opened at its first use, the board's real serial port to the radar, opened fresh at the radar's 256000 baud for each link, and the heat sensor's watch, which finds its line stuck high; and the camera's driver, which takes no still until one has proved the camera at the start and holds it down after a failed one until a trial still comes back, over the camera's port, which hands back one still's JPEG, with its adapter over Raspberry Pi's still utility, one child for each still, gone before the capture ends; and the head's driver, which says where the head stands from steady readings, turns it one aim at a time from there, trims a motor that stands beside its aim, holds the head when a turn is cut short, lets go of a motor that has stalled or isn't known to be cool, and of both whenever nobody can say where it stands, turns no more after too many stalls, sends no pulse until the switch in the motors' supply has passed its check and both motors are known to be cool, and writes a note of its start and of each turn, over its one loop, on whose thread alone the motors are told anything and which looks at the motors' power first in each pass and ends each whole one with one edge of the heartbeat, with the reader of both motors' temperatures beside it, and with the adapters over the board's own pulse chips and over the file the kernel keeps for each motor's probe, and over the two wires of the motors' switch; and what the kernel's own list says of the board, which pins SPI holds and whether this is the board a mark names; and how warm the Pi's own chip is, from a reader over the kernel's file for its thermometer, one read for all who ask](diagrams/Nagwag.Devices.Drivers.svg)
 
 Nagwag.Devices.Drivers is a library. It references the contract and `Nagwag.Storage`, and nothing else of Nagwag's.
 It takes two packages, `System.Device.Gpio`, .NET's library for a board's GPIO pins, its I2C bus and its pulses, and
@@ -42,7 +42,8 @@ heartbeat, `GpioHeartbeatLine`, and its sense, `GpioSupplySense`; and the board'
 `SerialRadarPort`, which fills the radar's; and the camera's hardware port, `ICameraHardware`, with its one adapter,
 `RpicamCameraHardware`, over Raspberry Pi's still utility, and the camera's driver over that port, `CameraDriver`; and
 the head's driver, `HeadDriver`, which knows where the head stands and turns it one aim at a time; and what it can read of
-the board itself, `SpiChipSelects`, the pins SPI holds, and `BenchBoard`, the one board a mark names. The story below walks
+the board itself, `SpiChipSelects`, the pins SPI holds, `BenchBoard`, the one board a mark names, and
+`PiTemperatureReader`, how warm the Pi's own chip is. The story below walks
 through the port, then the pretend hardware that fills it and the contract tests every hardware must pass, then the
 driver: its history on the disk, how it qualifies at the start, recommissioning, how it answers its health, the marker,
 its safety loop and watchdog, the trips for over-current and heat, the exposure record, and its stop. Then come the radar's frame
@@ -50,8 +51,8 @@ reader, the heat sensor's watch, the radar's watch, the radar's reader loop, the
 them, the real lines on the board's pins and the real serial port to the radar, then the camera's port, its adapter
 and the camera's driver, then the two adapters the head's driver stands on, the angle chip and a motor's pulse, then the
 parts of that driver that only think, then how it starts, turns the head and stops, then how warm its motors are, with the
-adapter that reads a real probe, then the heartbeat that keeps the motors' power on, and last what the board says of
-itself. The table after them is the place to look things up.
+adapter that reads a real probe, then the heartbeat that keeps the motors' power on, then what the board says of
+itself, and last how warm its chip is. The table after them is the place to look things up.
 
 ### Which part each driver runs
 
@@ -122,8 +123,9 @@ read them where they need a number, such as a leak twice the dark current.
 
 ### 4. A reading is a number or nothing
 
-`LightsReading` holds the current and the board's temperature, each a `Measurement`, both in the contract's
-`Lights/` with `LightsOutput`, since the device service reads them too. A measurement is a finite
+`LightsReading` holds the current and the board's temperature, each a `Measurement`. The reading is in the contract's
+`Lights/` with `LightsOutput`, and the measurement in its `Measuring/`, since the device service reads them too. A
+measurement is a finite
 number or not measured at all, never a null and never NaN: `Measurement.Of` refuses a number that isn't finite. One
 that wasn't measured is neither above nor below any limit, and asking its value throws, so the driver can't mistake
 "no reading" for "cool".
@@ -1879,6 +1881,42 @@ so SPI that is turned on later goes unseen. And a refusal stops only our own tap
 gate uses `BenchBoard`, and it reads the board afresh each time it asks. Nothing in `src/` reads either of them from the
 board yet.
 
+### 34. How warm the Pi's own chip is
+
+The Pi's chip has a thermometer inside it. It says how warm the chip is and nothing of the room, and Raspberry Pi's own
+page says why the number matters: the chip slows itself down from 80 °C on, and its limit is 85 °C. Say it was 48.3 °C.
+Whoever asks gets that number with its age, or no number at all, and never a 0 that would call a hot chip cool.
+
+Linux lists whatever it can measure the warmth of under `/sys/class/thermal`, in a folder for each, a zone. One small file
+in a zone has its name, and another its temperature. `SysfsPiThermometer` looks for the zone named `cpu-thermal`, since a
+zone's number says nothing of what it measures. The temperature is a whole number of thousandths of a degree on one line, so
+`48312` is 48.312 °C. A missing file, an empty one, a word, two lines or an error from the kernel is no temperature. So is a
+number without its line end, because it may be cut off, and a part of 48312 would read as a cool chip. Only this folder, and
+its mirror in the tests, writes the kernel's path, which `GuardedStringsTests` holds.
+
+It fills a small port, `IPiThermometer`, which gives one bare reading, or none. The pretend twin fills the same port. A read
+may hold the very thread that asked for it, longer than its token lasts, so whoever calls it needs a thread to spare and a
+deadline.
+
+`PiTemperatureReader` sees to both, so it is what to ask. It stands over either thermometer, and keeps only a number that is
+worth something. A number counts from 10 °C on and under 100, and any other is a fault of the thermometer's. That range is
+the contract's `ThermometerRange`, the same one a reply is held to. A read may take 2 seconds. Past that whoever waits for
+it is let go, and what it says later is told to nobody. When a read gives no number, the last good one stands in for it
+until it is 32 seconds old, and after that the answer is none. A number is as old as the start of its own read, on the clock
+that only runs forward, so its age is never understated. The two times are in `PiTemperatureLimits`. They and the range are
+in code, so no setting reaches them.
+
+**One read serves everybody who asks while it is under way.** The read belongs to none of them, so one who gives up ends only
+their own waiting. A read that hangs in the kernel can't be called off. No other begins beside it, and once its 2 seconds are
+over nobody waits for it again: whoever asks gets the last number, or none, at once. `StartedReads` counts the reads it
+began, so a test can see that.
+
+The device service makes this reader, one for each device, and its health says the number, as
+[the service's page](Nagwag.Devices.Service.md#12-how-each-part-is-doing-the-health-register) tells. Nothing else in the
+device asks for it, so nothing is done because the chip is warm.
+
+*Decided in:* [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md).
+
 ## Structure
 
 | File | What it holds |
@@ -2012,6 +2050,11 @@ board yet.
 | `Board/UsablePins.cs` | The pins a part of ours may be wired to, GPIO2 to 27: `Has(pin)` |
 | `Board/Hardware/IDeviceTree.cs` | The kernel's list of the board's hardware, as a port: `Top`, `HasNode(node)`, `Read(node, property)`, the bytes as they are, and `ReadText(node, property)`, without the zero byte a text ends with |
 | `Board/Hardware/Proc/ProcDeviceTree.cs` | That port over the folder the Linux kernel shows its list in |
+| `Board/Heat/PiTemperatureReader.cs` | How warm the Pi's chip is, for whoever asks: `ReadAsync(token)`, at most 2 seconds, one read for all who ask at once, and none for a number that is too old or that no such chip can have; `StartedReads` |
+| `Board/Heat/PiTemperature.cs` | One such number: `Celsius`, `ReadBeganAt`, when its read began on the steady clock, and `AgeOn(clock)` |
+| `Board/Heat/PiTemperatureLimits.cs` | What is held of it, in code: `ReadDeadline`, 2 seconds, and `LongestAge`, 32 seconds |
+| `Board/Heat/Hardware/IPiThermometer.cs` | The thermometer in the Pi's chip, as a port: `ReadCelsiusAsync(token)`, one bare reading or none, which may hold its caller's thread |
+| `Board/Heat/Hardware/Sysfs/SysfsPiThermometer.cs` | That port over the folder the Linux kernel lists its thermometers in, where it finds the chip by its name |
 
 ## Tests
 
@@ -2460,6 +2503,17 @@ made up. `UsablePinsTests`, beside them, holds that GPIO2 and 27 are usable, and
 bytes come back as they are, an empty property isn't a missing one, a missing node isn't a missing property, and a machine
 with no such folder has no nodes. **These samples are assumed too**, from the kernel's source, and none was read from a Pi.
 
+`PiTemperatureReaderTests`, in `Board/Heat/`, runs every one of its cases twice, over the pretend thermometer and over the
+kernel's file in a temporary folder, each behind a rig of its own in `Rigs/`. A number counts at 10 °C and at 99.999, and at
+9.999, 100, 0, -5 and 250 it is none. A read that hangs is given up on after 2 seconds, not a tick sooner, and an answer a
+tick before that still counts. Two who ask at once share one read, a third who comes past its 2 seconds hears so with the
+clock standing still, and one who gives up leaves the read to the other. A late answer is never told, not to the next one
+either. A read that refuses or throws leaves the last number until it is 32 seconds old, and a tick later there is none.
+`SysfsPiThermometerTests`, in `Board/Heat/Hardware/Sysfs/`, holds what a file's text means: thousandths of a degree, the chip
+found by its name among other zones and through a link, as the kernel lists them, and none for each text that isn't one whole
+number, a file that isn't there or may not be read, and a machine without the folder. A read given up on before it began asks
+the kernel for nothing. **These files are assumed as well**, from the kernel's source and its page.
+
 `MotorCalibrationTests`, in `Motors/Hardware/`, holds which volts are an angle and which mean a loose wire, an axis
 turned through gears, whose volts and pulse fall as its angle rises, every angle counted from home, which angles a pulse
 can stand for, how many degrees a change of the pulse is, and what is refused.
@@ -2766,6 +2820,10 @@ its pulse through it.
 asks the second, and `ProcDeviceTree` has never run on a Pi.
 Where the bus sits in the list and how its pins are written come from the kernel's own source. That this Pi gives its serial
 number at the top of the list is assumed.
+
+**`SysfsPiThermometer` has never run on a Pi either.** It has read a temperature only from files the tests wrote, though the
+device service asks it for the health of every device. That this Pi names its chip `cpu-thermal` is assumed. A read that
+hangs in the kernel keeps one thread for as long as it hangs, and no new number comes until it is back.
 
 In a turn, a fault behind a stop that hangs is written up to 4.5 s after it was found, and in a start only once its caller
 gives up, so a program that dies before that loses it. A position lost in a start that is given up at that moment may go

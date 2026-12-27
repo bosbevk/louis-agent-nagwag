@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Nagwag.Devices.Contract.Lights.Reporting;
+using Nagwag.Devices.Contract.Measuring;
 
 namespace Nagwag.Devices.Contract.Tests.Time;
 

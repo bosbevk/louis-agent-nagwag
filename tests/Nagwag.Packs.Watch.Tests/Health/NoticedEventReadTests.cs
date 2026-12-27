@@ -17,7 +17,9 @@ public sealed class NoticedEventReadTests
         {"state":"detection","readiness":"ready","parts":[],"heldWork":null,"monitoring":[],
         "pretendParts":["speaker"],"picturesInWatching":"off",
         "newestEvent":{"eventId":"3f2b8c1e-5d47-4a90-9e1b-6c0d2f7a8b34","noticedAtUtc":"2026-12-07T21:00:00.5Z",
-        "noticedBy":["radar","heat_sensor"],"isDriving":true}}
+        "noticedBy":["radar","heat_sensor"],"isDriving":true},
+        "warmth":{"answeredAtUtc":"2026-12-07T21:00:01Z","temperatures":[
+        {"of":"pi_chip","celsius":{"measured":false,"value":null},"readAtUtc":null,"missing":"unreadable"}]}}
         """;
 
     /// <summary>The newest event above as a whole, which an older Eye leaves out.</summary>

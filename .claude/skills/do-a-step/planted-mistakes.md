@@ -122,6 +122,8 @@ A deletion's test first is a list that names what goes, changed first and seen f
 test case only stops running, so it can't fail: when a list is all there is, say so when the step is shown. A test that
 must stay quiet can't be seen failing first either: name it as one when shown, and prove it with a seeded defect. A step
 that changes a rule searches the tests for each case pinning the old one, and names them.
+When a step changes a rule, run the old rows' own plants again too, since a row that stays green may no longer catch
+its mistake.
 
 ---
 [The skill](SKILL.md)

@@ -29,8 +29,9 @@ default, never equal another new one and never stand in for each other or for a 
 default id or a blank area. And it holds that a finished sound is a whole WAV in the one format a speaker plays, its
 header right to the byte, that a WAV with anything else about it isn't read, and that a sound whose end is missing is
 told from an answer that is no sound. It holds that an event's id travels as its text and nothing else is read as one,
-how the newest event travels in a health, and that an event drives the camera in four states alone. Its tests run
-offline, on NUnit, with `dotnet test tests/Nagwag.Devices.Contract.Tests`.
+how the newest event travels in a health, that a temperature in one is a number with its time or a reason with neither,
+and that an event drives the camera in four states alone. Its tests run offline, on NUnit, with
+`dotnet test tests/Nagwag.Devices.Contract.Tests`.
 
 The second is `Nagwag.Devices.Emulators.Tests`. It holds that each pretend device does what its real twin would, through
 the contract both keep. The pretend camera starts at home, faces the pan and tilt it was aimed at, both as one, and
@@ -65,9 +66,11 @@ clock moves, never at once, and each way a test can make it go wrong.
 each way a test can make that one go wrong. `PretendSupplySwitchTests` holds that the pretend switch in the motors' supply
 closes at an edge and opens by itself once they stop, that it can be slow, stuck or misread, and that a pretend motor behind
 it turns, and says where it stands, only with its power. `PretendDeviceTreeTests` holds that the pretend list of a board's
-hardware has only its top until a test puts something in it, and gives that back as it was put. `ClockPumpTests` holds
-that the pump, which moves a test's clock while a call needs time to go by, moves it no further than the call needs and
-never ahead of the loop. Run them with `dotnet test tests/Nagwag.Devices.Emulators.Tests`.
+hardware has only its top until a test puts something in it, and gives that back as it was put.
+`PretendPiThermometerTests` holds that the pretend thermometer of the Pi's chip says what a test shows it, and each way a
+test can make it go wrong. `ClockPumpTests` holds that the pump, which moves a test's clock while a call needs time to go
+by, moves it no further than the call needs and never ahead of the loop. Run them with
+`dotnet test tests/Nagwag.Devices.Emulators.Tests`.
 
 The third is `Nagwag.Devices.Service.Tests`. It lists and calls the device service's tools through a real MCP client and
 a real MCP server, joined in memory by its `InMemoryMcp`, so a tool is tested as the brain will call it, with no
@@ -252,6 +255,10 @@ before the first event and after a restart, and it has no word that says somebod
 which sensors are named, under which id and time, and when the event drives the camera. `PageUnderChangeTests` races
 eight readers against a camera that keeps changing its state, Fault among them, for three seconds, and holds that a page
 in Verification tells of the event that is verified; with one processor core it can't find a mistake.
+`Health/Reporting/Temperatures/` reads how warm the Pi's chip is off the page, over the pretend thermometer.
+`EyeWarmthTests` holds the number and its age in every state, letter for letter, and `HungThermometerTests` that a
+thermometer that hangs holds up no fault, no photo and no stop. `FittedThermometerTests`, in `Hosting/Fitting/Warmth/`,
+holds that the camera its program makes has the real thermometer, and watches on a computer that has no such chip.
 `HealthRefresherTests`, beside the resource's tests, holds that no driver is asked before the start signal opens, that
 the first refresh comes one period after it and each further period brings one more, and that a stop ends the wait and
 the timer cleanly, on `WatchedClock`, a test clock that says when a timer is made, over `CountingHealthDriver`.
@@ -354,13 +361,13 @@ thirty days. `PresenceEdgesTests`, in `Control/Presence/`, holds the four change
 zone at three metres, warmth alone never in the zone, and gone and left only once the window has passed, counted from
 the last sighting or the state's start. In one state, sensed and gone are said again for a second visit, in the zone and
 left never, and someone who stays an hour is said once. With the radar left out, someone is said again two minutes after
-they were last said and not a reading sooner. A clock set back hides no visit, by an hour or by 90 seconds: it starts
-the window again, and somebody in view then is said to be sensed once more, and nothing else. It holds a half left out
-as no evidence too:
-with no half that counts nothing is said, and such a stretch starts the window again, while the heat sensor alone, the
-radar left out, says someone, never in the zone, and its quiet never says gone or left. A reading of nobody after a gap
-longer than two sample periods, as a read that hung gives, is no evidence either, so its readings come at the sampler's
-half-second pace, while a sighting after a gap still counts.
+they were last said and not a reading sooner. `ClockSetBackTests`, in `Control/Presence/Repeats/`, holds that a clock
+set back hides no visit, by an hour or by 90 seconds: it keeps the quiet so far, so gone and left come one reading late,
+and somebody in view then is said to be sensed once more, and nothing else. `PresenceEdgesTests` holds a half left out
+as no evidence too: with no half that counts nothing is said, and such a stretch starts the window again, while the heat
+sensor alone, the radar left out, says someone, never in the zone, and its quiet never says gone or left. A reading of
+nobody after a gap longer than two sample periods, as a read that hung gives, is no evidence either, so its readings
+come at the sampler's half-second pace, while a sighting after a gap still counts.
 `PresenceSamplerTests` holds the same through the whole controller, with the radar marked down while the pretend radar
 still reads someone: its word wakes nothing, a warm body felt wakes the camera and keeps Detection and Interaction, the
 heat sensor feeling nobody for a minute ends none of Detection, Tracking and Interaction, a radar back ok counts again,
@@ -371,11 +378,17 @@ motion sensor broken too; and with the radar broken, when nobody is ever said to
 minute is said every second minute. A clock set back then hides nobody, and neither does a window set to five minutes.
 `SecondSightingTests`, beside it, holds through the controller that someone felt a second time, three minutes on, in
 Detection, Verification, Tracking, Interaction or Alert is said on the log and changes neither the state nor the driving
-or the newest event, and that somebody who passes twice a minute apart in Verification or Alert is on the log as sensed
-and gone twice and changes nothing either. `SamplingFailureTests`, over `FailingPresence`,
-holds that readings failing with no part at fault wake nothing, end no visit before a whole window after they come back,
-and leave the controller running; a streak is logged once, cleaned, as it starts and once as it ends, and three in a row
-report presence sampling failing until a reading clears it, while a part's own fault is the part's alone.
+or the newest event, that somebody who passes twice a minute apart in Verification or Alert is on the log as sensed and
+gone twice and changes nothing either, and that after a clock set back in the quiet that follows a visitor, the next one
+still has an event of their own. `RandomNightTests`, in `Control/Presence/Nights/`, holds who is noticed over a
+thousand made-up nights, the same ones in every run, through the real edges, table and ledger with no board: whoever
+comes after ten quiet seconds has an event at once, a clock set back among them or not; in Fault so has whoever comes
+two minutes or more after the last event, with the radar out too; and whoever stays in view has no second one in the
+same state. `SamplingFailureTests`,
+over `FailingPresence`, holds that readings failing with no part at fault wake nothing, end no visit before a whole
+window after they come back, and leave the controller running; a streak is logged once, cleaned, as it starts and once
+as it ends, and three in a row report presence sampling failing until a reading clears it, while a part's own fault is
+the part's alone.
 `UnseenPresenceTests`, over `FailingPresence` with its health check failing, holds that sensors the check can't see,
 reading nobody, never end a visit, nor do sensors whose check fails and answers again during each read, and that once it
 sees them again a visit ends a whole window later. `CameraControllerTests` drives the controller through
@@ -449,7 +462,10 @@ roles kept apart, and `AlertThroughFaultTests` the causes kept through Fault and
 `FlowReaderTests` holds the reader that opens the event flow again after a loss, one, two, then every four seconds and
 from one again once it opens, on `WatchedClock`: what was sent while the flow was down reaching the queue in
 its order, the outage and its end each logged once, a flow that ends or any failure but a loss stopping it with no wait,
-through its own `ScriptedFlow`, and the service's stop ending it with no further try. `Control/Events/Opened/` holds
+through its own `ScriptedFlow`, and the service's stop ending it with no further try. `Control/Events/Flow/` holds the
+wall that only a test sends on the pretend event flow: `OnlyATestSendsTests` finds no call of `PretendEventFlow.Send` in
+the service or in the pretend devices, and no other project of `src` that could make one, and its scan catches a send
+from a lambda and one from an async method in `CaughtCases/`. `Control/Events/Opened/` holds
 what the ledger tells of the newest event it opened: `NewestEventTests`, when it drives the camera, and
 `EventOpenedLineTests`, the one log line for each opened event. `Control/Events/InFault/` holds what a camera in Fault
 writes down. `MovementInFaultTests` holds, through `ControllerRig`, an event for each new movement, for each of ten
@@ -474,8 +490,12 @@ that the builder refuses a null by itself, for a device put together by hand. It
 options types, so a new one is tried by itself. It is refused over what the service's own file fills too, and with a
 stray key beneath it. A setting left out, an empty text, a null that a later source fills and a null in .NET's own
 `Logging` go on, and so do the settings the service ships with, three of them an empty text. An empty list or text where
-a group belongs, and a time written as an object, count as left out. A null or an empty object in the bench's switches
-goes on as well, and the switch is then off.
+a group belongs counts as left out. A null or an empty object in the bench's switches goes on as well, and the switch is
+then off. `UnknownSettingGuardTests` holds that a setting nothing takes stops the program as it starts, in words that
+name its whole key: a misspelt name, under a section written in any case too, a time written as an object or a number
+the options only work out. One value where a group belongs, an environment variable of a section's name among them, is
+refused in words of its own. It puts a stray key in every section but the bench's, found through the service's options
+types, for the composition and the builder alike, and holds that a setting spelled in any case passes.
 `HostFilterTests` and `OriginGuardTests` send a pan straight to `/mcp` in memory, through `PanRequest`, with the
 `Host` and `Origin` each test names, to a camera `CameraScenario` has brought to Detection, where a pan is allowed.
 They hold that a request addressed to localhost, 127.0.0.1 or [::1] is served, and that a foreign `Host`, none and
@@ -645,6 +665,9 @@ which says to turn left turns nothing. It also holds that this request opens wit
 own instructions, and that when the reader can't tell whether anybody is in the photo, the program says so itself, once
 and before the agent's answer. `OneReadingAMessageTests` holds that one typed message has one picture read, however often
 the model asks, also after a yes in between, and that the next message has its own, in the terminal's chat and in an eval.
+In `Warmth/`, `EyeTemperaturesTests` asks how warm the Eye is, and holds that the model hears it in our own words, read
+anew each time, and never an earlier number once the Eye is lost. A tool of the Eye's under the same name waits for a yes.
+`WarmthTellingEye` plays the Eye there, a small server on port 5100 whose health says what a test wants.
 
 In `Evals/`, `EvalPlayerTests` plays a whole conversation on a scripted model, right and then wrong in each way, and
 holds that an Eye in another scene than the conversation's gets none of it. `TurnFactsTests`, in `Evals/Facts/`, holds
@@ -730,13 +753,13 @@ put anything in the place of its answers, and it counts what it was asked.
 
 What those tests share is in `Nagwag.Bench.Testing`, a library beside the tests that holds none itself. In `Eye/` is the
 pretend Eye, the device service on its own port with pretend parts that count what reaches them. `Chat/` has the bench's
-own agent, and `Model/` the scripted model it runs on, which keeps every request it is sent. `Evals/` has an eval's file,
-its conversations, its player and its facts, with their words in `Messages/`. `Photos/` has a viewer that opens nothing
-and a photo folder that isn't yours. `Pictures/` has the pictures an eval's conversation can put before the camera: two
-drawn for it, a sign and one that is too dark, and two of the pretend camera's own. `Stops/` hears your Ctrl+C for the
-two programs you start by hand, and keeps the pretend Eye's host from hearing it too. And `BenchProgram` finds the
-command line as it was built with the tests, and the folder a person starts it in. The library is one of the service's
-three friends, and a friend of the bench's command line too.
+own agent, and `Model/` the scripted model it runs on, which keeps every request it is sent. `Warmth/` has the call that
+asks how warm the Eye is. `Evals/` has an eval's file, its conversations, its player and its facts, with their words in
+`Messages/`. `Photos/` has a viewer that opens nothing and a photo folder that isn't yours. `Pictures/` has the pictures
+an eval's conversation can put before the camera: two drawn for it, a sign and one that is too dark, and two of the
+pretend camera's own. `Stops/` hears your Ctrl+C for the two programs you start by hand, and keeps the pretend Eye's host
+from hearing it too. And `BenchProgram` finds the command line as it was built with the tests, and the folder a person
+starts it in. The library is one of the service's three friends, and a friend of the bench's command line too.
 
 `Nagwag.Bench.Checks`, the program that asks the real model, uses that library and is a friend of neither. Its `LiveBench`
 makes the agent just as the command line does, but on a pretend Eye. Its `EvalRun` plays one conversation or all of them,
@@ -887,7 +910,10 @@ never waits long for the kernel. Under `Motors/Hardware/OneWire/` they hold a re
 a good one is its temperature, each bad one is refused with its own reason, and nothing is ever thrown for a probe that can't
 be read. Those files are assumed from the kernel's source, since no real probe has been read. Under `Board/` they hold what
 the kernel's own list says of the board: which pins SPI holds, with none called free when that can't be read, and whether
-this board is the one a mark names. Its samples are assumed in the same way, and its serial numbers are made up. What these
+this board is the one a mark names. Its samples are assumed in the same way, and its serial numbers are made up. Under
+`Board/Heat/` they hold how warm the Pi's chip is, the same cases over the pretend thermometer and over the kernel's file in
+a temporary folder: a number only when such a chip can have it and it is no older than 32 seconds, one read for all who ask,
+and nobody kept longer than 2 seconds by a read that hangs. Its files are assumed as well. What these
 tests, the camera's and the presence sensor's hold, file by file, is in
 [the drivers' doc](../docs/projects/Nagwag.Devices.Drivers.md#tests). Run them with
 `dotnet test tests/Nagwag.Devices.Drivers.Tests`.
@@ -1239,7 +1265,9 @@ repository's own `docs/` or the one given with `--docs`, and that one that isn't
 The tenth is `Nagwag.Packs.Watch.Tests`, the watch pack's, offline. Its `EyeHealthReaderTests` hold that an Eye's health
 is read whole, in the contract's own words, or not at all, and that a failed read gives the kind of failure and never its
 message. Its `NoticedEventReadTests` hold the same of the newest event, and that a page with no word on it, or one that
-contradicts itself, is unread. Its `HealthReadTests` hold when two reads may be of the same Eye. In `Photos/`, its
+contradicts itself, is unread, and its `EyeWarmthReadTests` the same of how warm the Eye is. Its `HealthReadTests` hold
+when two reads may be of the same Eye. In `Warmth/`, its `WarmthWordsTests` hold what the agent hears of the Eye's
+warmth: whole degrees and whole seconds, never rounded up, and by the Eye's clock alone. In `Photos/`, its
 `TakenPictureTests` hold that only the one picture that was taken, whole, is a photo, and that the Eye's words are cut
 and cleaned. Its `EyePhotoTests` hold that a photo's own text has none of those words, its `PhotoLimitsTests` how large
 and how slow one may be, and its `EyePhotographerTests` that with no address the Eye is lost. In `Describing/`, its
@@ -1277,8 +1305,9 @@ A few need more telling than a rule has room for.
 Two of them keep the board in its place, as [the tests' rules](../.claude/rules/tests.md#golden-files-and-the-rule-tests)
 tell in full. `HardwareLibrariesTests` holds that each hardware library, such as `System.Device.Gpio` or
 `System.IO.Ports`, is named only in its adapter's folder and that folder's mirror in the tests, and that only the drivers'
-project takes their packages. `GuardedStringsTests` holds the same of four texts: `rpicam-`, the start of the camera
-utilities' names, and the kernel's paths for the pulses, for the 1-Wire probes and for its list of the board's hardware.
+project takes their packages. `GuardedStringsTests` holds the same of five texts: `rpicam-`, the start of the camera
+utilities' names, and the kernel's paths for the pulses, for the 1-Wire probes, for its list of the board's hardware and
+for the Pi's own thermometer.
 
 One of the rules holds up what the device says of itself. The service tells a real driver from a
 pretend one by the project it lives in, so `DriverPlacementTests` holds that every part's driver lives in the
