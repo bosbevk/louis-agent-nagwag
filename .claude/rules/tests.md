@@ -20,6 +20,12 @@ added. This file holds the rules, and names the part of that guide for each.
 
 - **Written first, and seen failing** ([the framework's ADR 0014][f0014]). The how is in
   [The loop of a step](../../docs/CLAUDE.md#the-loop-of-a-step).
+- **As many as the part needs, and no more** (Louis, 27 December 2026: "tell all the teams to write fewer tests, but this
+  should be a rule also"). What guards safety, the noticing of people, sign-in, keys, private photos or money keeps its
+  full set: each rule, each refusal, each edge, and a mistake planted on purpose. Everything else gets a few: that it
+  works, that it fails as it should, and one for each fault that was really found. There, about as many lines of test as
+  of code is plenty. No test for what another test or the compiler holds already, and one of a kind in place of one for
+  each value. In doubt a part counts as one that guards. Older doubles stay until they get a day of their own.
 - **A constraint is built fresh for each assert**, never one local shared by two.
 - **A character that doesn't show is looked for with an ordinal search**, such as `IndexOfAny`. NUnit's `Does.Contain` on
   text compares by culture, so it "finds" one, such as a right-to-left mark, in any text.
