@@ -108,7 +108,7 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera or wal
                                # MCP at /mcp, on loopback only, with its composition (Hosting/), whose Composition:Camera
                                # and Composition:Presence each pick the real or pretend driver (Hosting/Composition/:
                                # DriverSource, CompositionOptions, FittedComposition and OwnSettings, which refuses a null
-                               # through Guards/NullSettingGuard), each part's fitting, the container's real drivers,
+                               # or an unknown key through Guards/), each part's fitting, the container's real drivers,
                                # CallGates and RealCameraDeadlinesValidator (Hosting/Fitting/, the thermometer in Warmth/),
                                # with the start's qualification (Hosting/Qualification/), the orderly stop, ending each
                                # StoppingDriver, an IStops, the real CameraDriver too, side by side, once the lights are

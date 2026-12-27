@@ -121,9 +121,9 @@ The service stops with an error that carries these words. Fix the setting it nam
 |---|---|
 | `The settings name no area for the camera` | Give `Device:Area` |
 | `The setting Composition:Camera is there but blank` | Give `Pretend` or `Real`, or remove the setting, the environment variable too |
-| `… not found on the instance of …: 'BenchBoard'` | The bench runner's mark reached the Eye. Move it to its own file, as [the runner's guide](../../hardware/eye/guides/run-the-bench-runner.md#the-word-and-the-boards-mark) says, and start the Eye from a new window |
+| `No setting takes Composition:BenchBoard …` | The bench runner's mark reached the Eye. Move it to its own file, as [the runner's guide](../../hardware/eye/guides/run-the-bench-runner.md#the-word-and-the-boards-mark) says, and start the Eye from a new window |
 | `Failed to convert configuration value … at 'Composition:Camera'` | The word isn't `Pretend` or `Real` |
-| `'ErrorOnUnknownConfiguration' was set … not found on the instance of …: 'Widht'` | No setting has the quoted name. Correct its spelling |
+| `No setting takes CameraStill:Widht …` | No setting has that name. Correct its spelling |
 | `The still's setting CameraStill:… is outside what the camera's own limits allow` | Put that setting inside its range above. A longer `Settle` or `FocusSettle` also raises the lowest its timeouts may be |
 | `The setting … is …, and the real camera may need up to … for one still` | Raise the deadline it names, or lower the timeout it names |
 | `The setting Qualification:Deadline is …, and the real camera may need up to … for its first still` | Raise `Qualification:Deadline`, or lower `CameraStill:ColdTimeout` |

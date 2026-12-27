@@ -67,12 +67,13 @@ board's own camera. `Composition:Presence` says the same for the radar and the h
 sensor, or, set to `Real`, the real `PresenceSensorDriver` within its provisional limits. A real driver is made by the
 container, as the paragraphs further on tell. The composition reads both settings once, through
 `CompositionOptions.From`, from the very settings the builder runs with, bound strictly, so a word that names no driver
-source, a number among them, or a key the section hasn't stops the composition before anything is built, in the
-configuration binder's own words, which name the key. A word left blank stops it too, in the service's own words, which
-name the setting. That check matters most for a word that is there but empty, as a shell can export it. A `DriverSource`
-would quietly read that as its first choice, `Pretend`, even over a `Real` set before it. A null, in these two or in any
-other setting of the service's own, would be read the same way, so it stops the composition as well. Only the bench's
-switch is let off: a null there leaves it off, as part 18 tells.
+source, a number among them, stops the composition before anything is built, in the configuration binder's own words,
+which name the key. A word left blank stops it too, in the service's own words, which name the setting. That check
+matters most for a word that is there but empty, as a shell can export it. A `DriverSource` would quietly read that as
+its first choice, `Pretend`, even over a `Real` set before it. A null, in these two or in any other setting of the
+service's own, would be read the same way, so it stops the composition as well. So does a key that nothing takes, such
+as a misspelt one, in words of the service's own that name the whole key. Only the bench's switch is let off: a null
+there leaves it off, as part 18 tells.
 
 A real part runs only beside the pretend event flow. When it builds, the builder looks at every driver it was given,
 and refuses one from the drivers' project beside any flow but `PretendEventFlow`, however the parts were given and in
@@ -379,12 +380,13 @@ even from settings nobody checked, and on a head that can't turn they are 0 to 0
 turns and the sweep all read their ranges that way. So a caller who asks such a camera for a pan of 20, in a state
 that lets a pan in, hears that its range is 0 to 0, and the head is never asked.
 
-The section is bound strictly, with .NET's `ErrorOnUnknownConfiguration`. A key under `Camera` that no setting has
-stops the start with an `InvalidOperationException` naming it, an old key such as `Camera:MinDegrees` as much as a
-misspelt one. A loose binding would drop such a key without a word, and a range someone narrowed would quietly
-widen back to the default. The strict binding counts every property as a key, one the settings only work out too,
-and would take a key under it and throw the value away; so the two records hold only settings a key can set, and
-the ranges they make are methods, `ToRange()` and `Within(reach)`, which no key can reach. The defaults themselves
+A key under `Camera` that no setting has stops the start with an `InvalidOperationException` naming it, an old key
+such as `Camera:MinDegrees` as much as a misspelt one, as it does in every section of the service's own. A loose read
+would drop such a key without a word, and a range someone narrowed would quietly widen back to the default. The
+section is bound strictly too, with .NET's `ErrorOnUnknownConfiguration`. That binding counts every property as a key,
+one the settings only work out too, and would take a key under it and throw the value away; so the two records hold
+only settings a key can set, and the ranges they make are methods, `ToRange()` and `Within(reach)`, which no key can
+reach. The defaults themselves
 sit on the two records, so an axis a board's settings leave out, or a test where no `appsettings.json` is read, still
 gets -35 to 35.
 
@@ -1707,8 +1709,8 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Hosting/CameraComposition.cs` | `Compose(args, flow)`: the camera's service put together once, its profile and the pretend thermal sensor and speaker given to `DeviceHostBuilder`, the lights' `InfraredLightsDriver` over `PretendLightsHardware` made by the factory `WithInfraredLights` takes, the board's flow it is handed, and the camera and the presence driver `Composition:Camera` and `Composition:Presence` choose, read once from the builder's own settings: the pretend twin given as it is, or the real `CameraDriver` or `PresenceSensorDriver` through the factory `WithCamera` or `WithPresenceSensor` takes; and the parts those choices leave pretend, eight, six or four, as a `FittedComposition` given to `WithComposition`, never the frame store; the program and the failing host both build from it; and, internal, `Compose(args, flow, lightsHardware)`, the same over the hardware a test gives |
 | `Hosting/Composition/FittedComposition.cs` | How a device was put together: `PretendParts`, the parts it runs as pretend, each once in the order `DevicePart` names them, a part that isn't one of the contract's refused |
 | `Hosting/Composition/DriverSource.cs` | Whether a part runs on its pretend twin, `Pretend` (wire `pretend`), the default, or its real driver, `Real` (wire `real`), read from a setting by the framework's `SettingChoiceConverter`, so a number or an unknown word is refused |
-| `Hosting/Composition/CompositionOptions.cs` | The `Composition` section, one `DriverSource` for each driver, today `Camera` and `Presence`; `From(configuration)` binds it strictly, so an unknown key or word, or a blank word, stops the composition, naming the key, and so does a null in any setting `OwnSettings` holds |
-| `Hosting/Composition/OwnSettings.cs` | The eleven sections of the service's own where a null stops the start, by their options types' `Section`, the bench's left out since a switch nobody can read is off; `Check(configuration)`, which the builder asks before it builds anything and which refuses a setting that would give the service an address and then a null; and `RefuseNulls(configuration)`, the null alone, which the composition asks first; each refusal names the key |
+| `Hosting/Composition/CompositionOptions.cs` | The `Composition` section, one `DriverSource` for each driver, today `Camera` and `Presence`; `From(configuration)` binds it strictly, so an unknown word or a blank one stops the composition, naming the key, and so does a null or a key nothing takes in any setting `OwnSettings` holds |
+| `Hosting/Composition/OwnSettings.cs` | The eleven sections of the service's own, each with the options type it fills, where a null or a key nothing takes stops the start, the bench's left out since a switch nobody can read is off; `Check(configuration)`, which the builder asks before it builds anything and which refuses a setting that would give the service an address and then those two; and `RefuseNullsAndUnknowns(configuration)`, those two alone, which the composition asks first; each refusal names the key |
 | `Hosting/DeviceHostBuilder.cs` | `Create` with the profile, `WithCamera`, given a camera as it is or a factory given a `CameraInputs`, `WithPresenceSensor`, given a sensor as it is or a factory given a `PresenceInputs` over the lines and port the wiring settings name, `WithThermalSensor`, `WithSpeaker`, `WithInfraredLights` with its factory, given a `LightsInputs`, `Build`, and `WithWebHost`, `WithHistoryWriter`, `WithCameraHardware`, `WithPresenceLines` and `WithRadarPort` for the tests alone, the program's own being the `RpicamCameraHardware` `FittedCamera` makes, `GpioLines.Create` and a `SerialRadarPort`, and `WithComposition`, internal, which holds the composition and never puts it in the container, and `Configuration`, internal, the settings the service will run with, which `CameraComposition` reads its choices from: each `With` hands its part to `FittedParts`; then a part or a capability the profile needs and wasn't given refused, a camera given no event flow, and any real driver, made or given as it is, beside any flow but `PretendEventFlow`, the web host changes, then the setting check, `OwnSettings.Check`, Kestrel given no settings to read, the two loopback addresses on port 5100, the device's id as a checked option, MCP, a hosted part's failure stopping the service, a full log dropping its lines, the camera's state, the presence lines by a factory, made only when a real presence driver asks, the fitted parts registered with the composition's pretend parts, or none, both gates by `CallGates`, then the host filter's three names, `StartupGate` first and `OriginGuard` in front of `/mcp` |
 | `Hosting/FittedParts.cs` | The parts fitted to the device, read from `Fittings`, the one list of each driver given with its parts, which the health's sources are read from too; each `Fit` keeping its driver, and the camera, the presence sensor and the lights kept with the driver's own type beside a `ServiceDescriptor`, its instance form for one given as it is, which the container never lets go, and its factory form for one the container makes and lets go; `FitEventFlow`, `CameraLacksEventFlow`, `FlowIsPretend`, `HasARealMotor`, whether any real driver given answers for the head, by `TurnsAHead(driver, parts)`, the `CameraDriver` alone let off, `TryFindRealPartsBesideAnotherFlow`, which names the parts of every driver whose type is from the drivers' project, the `InfraredLightsDriver` alone let off, on any flow but `PretendEventFlow`, and `Register`: for a camera `FittedCamera`, and for the sensors `FittedSensors`; for a speaker its limits, its turn and its tool; and the health register with each driver given paired with its parts, the frame store among them, and the register's own logger, the part calls, handed the camera when it is an `IProvesAgain`, and the health's resource, made by a factory with the pretend parts `Register` is given and the `PictureSwitch`'s state, each resource put in the server's list by `AddResource`; for the lights `FittedLights`, with their settings, the `ProtectionLog`, the driver the factory makes, their turn and their tool; and the start's qualification of every driver given that is an `IQualifies`, with its checked deadline, the lights' inhibit, and, through `StoppingIn`, every driver given that is an `IStops` handed to the orderly stop |
 | `Hosting/DeviceHost.cs` | Starts the service, reads back the addresses it listens on, and if they're loopback only logs its pretend parts at Information when its builder was given a composition, warns of the bench's picture switch when it is on, was turned on but opens nothing, or can't be read, each way by its own message from `WarningOf(state)`, then qualifies its drivers, its token tied to the program's stop, and then opens the startup gate, its run listening for a closed window through `ClosedWindow` and ending with `OrderlyStop` after the host's stop, failed or not, and then throwing the host's failure and the stop's; otherwise asserts the lights' inhibit, then stops it, whether or not its caller still waits, a failing inhibit or stop beneath the refusal |
@@ -1742,6 +1744,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Guards/OriginGuard.cs` | A middleware on every request that reaches it, ahead of everything mapped, which is `/mcp` alone today: no `Origin` goes on, one of the service's own three goes on, anything else gets 403 |
 | `Guards/StartupGate.cs` | The first middleware: answering 503 with no body until the start signal is open, never waiting for it |
 | `Guards/StartupSignal.cs` | The one-way signal `DeviceHost` opens once the addresses are checked: `IsOpen`, `Open()` for the service alone, and `WaitUntilOpenAsync`, which the controller awaits |
+| `Guards/UnknownSettingGuard.cs` | Finds a setting that nothing takes, by its whole key, in the sections it is given with their options types: a name no settable property has, a value where a group belongs, or a key under a single value |
 | `Control/CameraController.cs` | The background service that runs the camera's states: it waits for the start signal, runs Boot's entry, then samples presence, reads the event flow through `FlowReader` and reads the queue side by side, watching every timer a state starts beside them, feeding each input to the table; a real change forgets held work and waits for the old work to end, then the ledger's follow-ups, the new state's entry and its work; a row that keeps the state rests, holds or runs again the state's work; an input its own work made counts only in the state that made it; a change of readiness counts only when it is newer than the newest one read and Boot's last check |
 | `Control/Work/OngoingWork.cs` | Runs the work of the state the camera is in, under its lease and the service's stop: `Start`, `RunAgain`, `TryRetry`, which rests a failed work or says it is held with the code of where it failed, and `WaitUntilEndedAsync`; a part's fault or a missed deadline, which its call marked down, only stops the work, and a failure with no part at fault is logged with its code and clean word of why, and queued as `WorkFailed` with its state's ticket |
 | `Control/Work/Failures/WorkFailures.cs` | The code a failed work is held with, `Of(failure)`: `CameraOperationFailed` for the head's turn failing, `ControllerWorkFailed` for anything else; and `Cause(failure)`, the failure the log tells, the driver's own inside the head's turn |
@@ -1855,6 +1858,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Messages/HealthSettings/Holes/` | `RefreshPeriodOutsideLimitsHoles` and `CheckDeadlineOutsideLimitsHoles`, each the wait and the range |
 | `Messages/PresenceSettings/` | `PresenceSettingsMessage`: a presence read's deadline the clock can't make, with the range allowed; its holes in `Holes/` |
 | `Messages/NullSettings/` | `NullSettingsMessage`: a setting that holds nothing, naming its key; its holes in `Holes/` |
+| `Messages/UnknownSettings/` | `UnknownSettingsMessage`: a setting that nothing takes, naming its key and never its value; its holes in `Holes/` |
 | `Messages/PresenceWiring/` | `PresenceWiringMessage`: a pin outside GPIO2 to 27 (one line for each pin), two lines set to one pin, and a radar port with no name; its three holes in `Holes/` |
 | `Messages/TimedOut/` | `TimedOutMessage`: a call that missed its deadline, a call refused while an earlier one is overdue, and an overdue call that finished or failed; its four holes in `Holes/` |
 | `Messages/Gate/GateToolMessage.cs` | What a caller hears when the gate doesn't let a call in: not allowed in the state now, not a tool of this device, and a part it needs that isn't ok, each such part in its own words; and of a call let in, its arguments couldn't be read, the state changed while it ran, and the device's one fixed failure |
@@ -1887,10 +1891,27 @@ it as zero. That holds for one setting, a group such as `Camera:Pan` or a whole 
 before, and also when another source put a key beneath the null. Only the bench's switch doesn't: it is then off, as its
 own part below says.
 
-Two slips aren't refused, and each counts as left out, so the value from an earlier file stands, or else the default.
-One is an empty list, `[]`, or an empty text, `""`, where a whole section or a group such as `Camera:Pan` belongs. The
-other is a time written as an object, such as `{ "Seconds": 2 }`. Write a time as text: `"00:00:02"`. The bench's
-switch is stricter here too, as its own part says.
+A setting that nothing takes stops the start too. It may be a misspelt name, such as `Health:RefreshPeriud`, or a
+number the service only works out, such as `Controller:LongestReadingGap`. Left in, it would change nothing, and
+whoever wrote it would believe it holds. The refusal names the whole key and never what was written there:
+
+```text
+No setting takes Health:RefreshPeriud, so the device service did not start: what is written there would change
+nothing and say nothing. Check its name and where it stands, or take it out.
+```
+
+The same goes for a value written where a whole section or a group belongs, such as `"Pan": 5`, and for a time written
+as an object, such as `{ "Seconds": 2 }`, whose refusal names the key inside it. Write a time as text: `"00:00:02"`.
+The service checks each of its own sections against that section's options before anything is built, whether or not
+this device has the part that reads it. So a misspelt key under `Lights` stops an Eye with no lights too. Two things
+it doesn't look at. A section whose own name is misspelt, such as `Helth`, is nobody's section, so nothing reads it
+and nothing says so. And the bench's switches look after themselves, as their own part says.
+
+One slip isn't refused, and counts as left out, so the value from an earlier file stands, or else the default: an empty
+list, `[]`, or an empty text, `""`, where a whole section or a group such as `Camera:Pan` belongs.
+
+A value that names a setting rightly but can't be read, such as `abc` for a time, stops the start in .NET's own words,
+which name the key and quote the value.
 
 `Camera:Pan:MinDegrees` and `Camera:Pan:MaxDegrees` set the camera's pan range, and `Camera:Tilt:MinDegrees` and
 `Camera:Tilt:MaxDegrees` its tilt range, each -35 and 35, read as `IOptions<CameraOptions>`. They may narrow each axis
@@ -1969,9 +1990,10 @@ for a capture and for the stop, each under 10, and 14 for the start, under 15.
 The `Composition` section chooses, for each driver, whether its part runs on the pretend twin or the real driver. It
 holds two choices today, `Camera`, for the camera's module and its head, and `Presence`, for the radar and the heat
 sensor, read by `CameraComposition` through `CompositionOptions.From` before the service is built, never through the
-container. Their words are `Pretend` and `Real`, in any case; a number, another word or a key the section hasn't stops
-the composition, and the binder's words name the key, as `Composition:Presence`, or the unknown key itself. A word left
-blank stops it as well, in words that name the setting; leaving the setting out is how to ask for `Pretend`.
+container. Their words are `Pretend` and `Real`, in any case; a number or another word stops the composition, and the
+binder's words name the key, as `Composition:Presence`. A key the section hasn't stops it too, as in any section of the
+service's own. A word left blank stops it as well, in words that name the setting; leaving the setting out is how to
+ask for `Pretend`.
 
 | Setting | Default | What it is |
 |---|---|---|
@@ -2215,7 +2237,11 @@ take, one at a time, and holds that the composition stops, naming its whole key,
 itself too. It lays one over what the service's own file fills, and puts a stray key beneath one, and both are refused.
 A setting left out, an empty text, a null that a later source fills and a null in .NET's own `Logging` go on, and so
 does one in the bench's switches, which are then off. The service's own file passes with its three empty texts, and an
-empty group or a time written as an object leaves the earlier values standing. `ReloadTests`, in the integration tests
+empty group leaves the earlier values standing. `UnknownSettingGuardTests` puts a key nothing takes in every section
+but the bench's, in each group and under each single value, finding them through the same options types, and holds that
+the composition and the builder refuse it, naming its whole key. It holds that a misspelt key stops the program as it
+starts, that a value where a group belongs, a time written as an object and a worked-out number are refused, and that a
+setting spelled in any case passes. `ReloadTests`, in the integration tests
 since it binds a real socket, writes a Kestrel endpoint into the settings file while the service runs on Kestrel, and
 holds that it is never bound. `HostFilterTests` and `OriginGuardTests` send a pan straight to `/mcp` in memory, through
 `PanRequest`, with the `Host` and `Origin` each names, to a camera `CameraScenario` has brought to Detection, where a

@@ -159,7 +159,7 @@ To ask from the PC, you need a tunnel. [The Eye on the bench](ask-the-eye-from-a
 | `Couldn't find a valid ICU package` | Do step 2 |
 | `The settings name no area for the camera` | Give `--Device:Area` |
 | `Failed to convert configuration value … at 'Composition:Presence'` | The word isn't `Pretend` or `Real` |
-| `'ErrorOnUnknownConfiguration' was set … not found on the instance of …: 'Radar'` | No setting has the quoted name. Correct it |
+| `No setting takes …, so the device service did not start` | Correct the name it gives, or take that setting out, the environment variable too |
 | `The setting … holds nothing: it is null or an empty object` | Give the setting it names a value in `appsettings.json`, or take it out there, and it has its default |
 | `Address already in use` | Something already uses port 5100, most likely another copy. `pgrep -af Nagwag.Devices.Service` finds one. Stop it with Ctrl+C in its window |
 | `The setting … would give the device service an address of its own` | Remove that setting, the environment variable too. It listens on the Pi alone, by [decision record 0007](../adr/0007-a-tool-call-carries-a-short-lived-token.md) |
