@@ -31,8 +31,11 @@ internal sealed class SensorOutDrive : IAsyncDisposable
     private static readonly TimeSpan Sample = new ControllerOptions().PresenceSamplePeriod;
 
     /// <summary>The deadlines of the calls the controller makes by itself: a turn of the head, and a read.</summary>
-    private static readonly TimeSpan[] Deadlines =
-        [new CameraOptions().AimDeadline, new PresenceOptions().ReadDeadline];
+    private static readonly (string Call, TimeSpan Length)[] Deadlines =
+    [
+        ("a turn of the head", new CameraOptions().AimDeadline),
+        ("a read of the sensors", new PresenceOptions().ReadDeadline)
+    ];
 
     private readonly DeadlineClock _clock = new(NineAtNight);
 
@@ -159,10 +162,23 @@ internal sealed class SensorOutDrive : IAsyncDisposable
     {
         // It yields instead of sleeping, since some minutes are hundreds of readings.
         var waited = Stopwatch.StartNew();
-        while (Deadlines.Any(_clock.Runs))
+        while (Deadlines.Any(deadline => _clock.Runs(deadline.Length)))
         {
-            Assert.That(waited.Elapsed, Is.LessThan(Patience), "The call at work never ended.");
+            if (waited.Elapsed > Patience)
+                Assert.Fail($"The call at work never ended. {StillKept()}");
             await Task.Yield();
         }
+    }
+
+    /// <summary>Which deadlines are still kept, and what the camera's own work logged, as it rests as long.</summary>
+    private string StillKept()
+    {
+        var kept = Deadlines.Where(deadline => _clock.Runs(deadline.Length))
+            .Select(deadline => $"{deadline.Call}, {deadline.Length.TotalSeconds} s");
+        var work = Rig.WorkLogger.Lines.Select(line => line.Text).DefaultIfEmpty("nothing");
+        return $"""
+            Its deadline is still kept: {string.Join("; ", kept)}.
+            A rest as long looks the same; the camera's own work logged: {string.Join("; ", work)}.
+            """;
     }
 }
