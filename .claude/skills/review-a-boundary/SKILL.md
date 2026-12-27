@@ -46,7 +46,7 @@ right, on a topic any camera can write, still sounds the siren. Seven stops come
    run a test against a pretend device, as stop 4 allows. When a sentence says "the file", check that only one file fits.
    A rule you propose that measures from the last value is repeated ten times with one small error, to see where it ends.
    Built code can be tried with no build: PowerShell 7 on this PC runs on .NET 11 and loads our built files. Call only
-   what reaches no network and no real part.
+   what reaches no network and no real part. Where a text says no test can show a lock, race it with the lock out first.
 8. **Ask the code questions**, since this is the change's one review: [`/review-the-code`](../review-the-code/SKILL.md)'s
    *What pass one asks*, *What pass two checks* and *What is run*. For a plan, `/review-a-plan`'s two passes.
 9. **Write the report** (*The report*), rank each finding, and hand it over.

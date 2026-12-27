@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using LouisAgent.Choices;
@@ -27,6 +28,10 @@ internal sealed class ScriptedPiper : IDisposable
     /// <summary>How long the program may take to show that it runs, on a slow runner.</summary>
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(60);
 
+    /// <summary>How far apart the system's records of a program's start and of a file's writing may be.</summary>
+    private static readonly TimeSpan ClockSlack = TimeSpan.FromSeconds(1);
+
+    private readonly DateTimeOffset _made = TimeProvider.System.GetUtcNow();
     private readonly string _folder = Directory.CreateTempSubdirectory("nagwag-piper-").FullName;
     private readonly string _idFile = Path.Combine(Path.GetTempPath(), $"nagwag-piper-{Guid.NewGuid():N}.pid");
 
@@ -108,17 +113,31 @@ internal sealed class ScriptedPiper : IDisposable
         {
             program = Process.GetProcessById(id);
 
-            // The system gives a number out again, so its name is looked at first: a program of somebody else's is
-            // never ended here.
-            if (program.ProcessName == StandIn && !program.HasExited) return program;
+            // Opened first and held, so Windows gives the number to nobody else before a kill.
+            _ = program.SafeHandle;
+
+            // The system gives a number out again, so its name and its start are looked at first: a program of
+            // somebody else's is never ended here.
+            if (program.ProcessName == StandIn && StartedForThis(program) && !program.HasExited) return program;
         }
-        catch (Exception gone) when (gone is ArgumentException or InvalidOperationException)
+        catch (Exception gone) when (gone is ArgumentException or InvalidOperationException or Win32Exception)
         {
-            // No program has that number any more, or it went while it was looked at.
+            // No program has that number any more, it went while it was looked at, or the system won't tell of it.
         }
 
         program?.Dispose();
         return null;
+    }
+
+    /// <summary>
+    /// Whether it started after this was made and no later than the number was written: one that got the number after
+    /// ours ended started later than that.
+    /// </summary>
+    private bool StartedForThis(Process program)
+    {
+        var started = new DateTimeOffset(program.StartTime);
+        var written = new DateTimeOffset(File.GetLastWriteTimeUtc(_idFile));
+        return started >= _made - ClockSlack && started <= written + ClockSlack;
     }
 
     /// <summary>The number the program wrote down as it started, or none when it hasn't yet.</summary>

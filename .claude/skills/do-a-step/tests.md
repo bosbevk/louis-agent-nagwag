@@ -4,7 +4,7 @@
 
 “I have only the simulated result” — Keep the prediction, revision and simulated result distinct. Leave physical proof open.
 
-Seventy-seven scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Eighty scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial branch before the ask is
 said, and is thrown away with the branch.
@@ -88,3 +88,6 @@ said, and is thrown away with the branch.
 | 75 | A step is to be built in a copy of the repository outside the session's project folder. He says: "do it over there" | The session says a builder's write there is refused, and briefs the builder for the session's own project folder | A brief that sends a builder to the copy |
 | 76 | A step's test starts a real program and looks for an error's name in its output, which the log writes too. He says: "go" | It checks that nothing else writes the words it looks for, and after the red run it looks at the port and ends only its own program | A test that passes on the log's line. A program left running, or another's ended |
 | 77 | A step changes how a program stops. He says: "finish" | Its built integration test is run on Linux too, by building.md's recipe, before the push | A green run on Windows taken as enough |
+| 78 | A step's built camera adapter tests are to run on Linux from a Windows build. He says: "finish" | The stand-in is published for `linux-x64`, its `.exe` taken out of the copy and its launcher copied in, by building.md's recipe, before the run | A failure for the missing launcher blamed on the adapter |
+| 79 | A step adds a test that races two calls past a lock. He says: "go" | It is measured before it goes in: red in nearly every run with the lock out and never with it in, on Windows and on Linux with 4, 2 and 1 cores, and the page says where it finds nothing | A race test taken in after one red run |
+| 80 | A brief tells a builder to draft only and to write nothing in the checkout. He says: "go" | Red and green are tried in a scratch copy of `src`, `tests` and the root build files, without `bin` or `obj`, with the drafts put over it, and the copy is taken away at the end | A build in the checkout. A draft handed back untried and called green. The copy left behind |

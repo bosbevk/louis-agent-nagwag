@@ -5,6 +5,7 @@ using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
+using Nagwag.Devices.Drivers.IntegrationTests.Camera.Hardware.Rpicam.Running;
 using Nagwag.Devices.Drivers.ScriptedRpicamStill;
 
 namespace Nagwag.Devices.Drivers.IntegrationTests.Camera.Hardware.Rpicam;
@@ -41,13 +42,16 @@ public sealed class RpicamCameraHardwareTests
     private string _idFile = "";
     private string _cueFile = "";
     private RpicamScenario _scenario;
+    private StandInChildren _children = null!;
 
     /// <summary>
-    /// A fresh file for the process ids of the children this test starts, and the name of one that is its cue.
+    /// A fresh file for the process ids of the children this test starts, the name of one that is its cue, and the
+    /// moment the test starts, which tells its children from earlier ones.
     /// </summary>
     [SetUp]
     public void NameTheFiles()
     {
+        _children = new StandInChildren(TimeProvider.System.GetUtcNow());
         _idFile = Path.Combine(Path.GetTempPath(), $"nagwag-still-{Guid.NewGuid():N}.pid");
         _cueFile = Path.ChangeExtension(_idFile, "cue");
         Environment.SetEnvironmentVariable(StillScript.IdFileVariable, _idFile);
@@ -65,6 +69,7 @@ public sealed class RpicamCameraHardwareTests
         foreach (var child in left)
         {
             child.Kill(entireProcessTree: true);
+            child.WaitForExit(Patience);
             child.Dispose();
         }
 
@@ -238,6 +243,7 @@ public sealed class RpicamCameraHardwareTests
         using var callOff = new CancellationTokenSource();
         var capture = camera.CaptureStillAsync(PictureRequest.Usual, callOff.Token);
         await WaitForTheChildAsync();
+        bool seenRunning = AnyChildRuns();
 
         await callOff.CancelAsync();
         await File.WriteAllTextAsync(_cueFile, "");
@@ -246,6 +252,8 @@ public sealed class RpicamCameraHardwareTests
 
         Assert.Multiple(() =>
         {
+            // Judged only now, so a child that goes unseen still gets its cue and is never left behind.
+            Assert.That(seenRunning, Is.True, "the running child wasn't seen, so seeing none afterwards says nothing");
             Assert.That(capture.IsCanceled, Is.True, $"the capture ended as {capture.Status}: {capture.Exception}");
             Assert.That(finished, Is.True, "the child was ended before it had finished");
             Assert.That(AnyChildRuns(), Is.False, "the child still runs");
@@ -271,18 +279,42 @@ public sealed class RpicamCameraHardwareTests
         });
     }
 
+    /// <summary>
+    /// A running program that doesn't fit, by its name or by when it started, counts as gone though its number stands
+    /// in the test's file, so no kill of the children reaches it. The test starts it, and ends it itself.
+    /// </summary>
+    [TestCase(false, 0, Description = "The stand-in run through dotnet, so a process of another name")]
+    [TestCase(true, -60, Description = "A stand-in that started after the number was written")]
+    public void ARunningProgramThatDoesNotFit_CountsAsGone(bool hasItsName, int writtenIn)
+    {
+        using var program = StandInStill.StartUnlisted(hasItsName);
+        try
+        {
+            File.WriteAllText(_idFile, $"{program.Id}\n");
+            File.SetLastWriteTimeUtc(_idFile, TimeProvider.System.GetUtcNow().AddSeconds(writtenIn).UtcDateTime);
+
+            bool counted = AnyChildRuns();
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(program.HasExited, Is.False, "it had ended, so counting none says nothing");
+                Assert.That(counted, Is.False, "it counts as this test's child");
+            });
+        }
+        finally
+        {
+            program.Kill(entireProcessTree: true);
+            program.WaitForExit(Patience);
+        }
+    }
+
     /// <summary>The adapter over the stand-in, built beside the tests, playing this scenario.</summary>
     private RpicamCameraHardware Camera(StillSettings settings, RpicamScenario scenario)
     {
         Play(scenario);
-        string folder = Path.GetDirectoryName(typeof(StillScript).Assembly.Location)!;
-        string standIn = Path.Combine(folder, $"{typeof(StillScript).Assembly.GetName().Name}{AppHostEnding}");
         return new RpicamCameraHardware(settings, RpicamLimits.Provisional, TimeProvider.System,
-            arguments => new ProcessStillChild(standIn, arguments), () => null);
+            arguments => new ProcessStillChild(StandInStill.ProgramFile, arguments), () => null);
     }
-
-    /// <summary>The ending of a program's own launcher on this system.</summary>
-    private static string AppHostEnding => OperatingSystem.IsWindows() ? ".exe" : "";
 
     /// <summary>Names the scenario the next child plays.</summary>
     private void Play(RpicamScenario scenario)
@@ -352,33 +384,20 @@ public sealed class RpicamCameraHardwareTests
     {
         if (!File.Exists(_idFile)) return [];
 
+        // A child may still hold the file open just after it wrote its id, so the read shares it with a writer.
+        using var written = new FileStream(_idFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        using var reader = new StreamReader(written);
+        string ids = reader.ReadToEnd();
+        var idsWritten = new DateTimeOffset(File.GetLastWriteTimeUtc(_idFile));
+
         var running = new List<Process>();
-        foreach (string line in File.ReadAllLines(_idFile))
+        foreach (string line in ids.Split('\n'))
         {
             if (!int.TryParse(line, CultureInfo.InvariantCulture, out int id)) continue;
-            var child = RunningProcess(id);
+            var child = _children.FindRunning(id, idsWritten);
             if (child is not null) running.Add(child);
         }
 
         return running;
-    }
-
-    /// <summary>The process with this id while it still runs.</summary>
-    private static Process? RunningProcess(int id)
-    {
-        Process child;
-        try
-        {
-            child = Process.GetProcessById(id);
-        }
-        catch (ArgumentException)
-        {
-            // No process has that id any more.
-            return null;
-        }
-
-        if (!child.HasExited) return child;
-        child.Dispose();
-        return null;
     }
 }

@@ -6,14 +6,15 @@ namespace Nagwag.Devices.Drivers.IntegrationTests.Camera.Hardware.Rpicam.Running
 
 /// <summary>
 /// The camera's child runs in a session of its own, so a stop key or a closed window that ends our program's session
-/// never reaches it, and its still runs on to its end.
+/// never reaches it, and its still runs on to its end. A test still knows it as its own.
 /// </summary>
 [Category("Integration")]
 [NonParallelizable]
 public sealed class OwnSessionTests
 {
     /// <summary>
-    /// The child leads its own session and its own group, and the test's program belongs to others.
+    /// The child leads its own session and its own group, and the test's program belongs to others. It is still found
+    /// by its written number, its name and its start, so letting the stand-in go would end it.
     /// </summary>
     [Test]
     public async Task TheCamerasChild_LeadsASessionOfItsOwn()
@@ -30,11 +31,13 @@ public sealed class OwnSessionTests
 
         var (group, session) = await ReadBelongingAsync(id);
         var (ownGroup, ownSession) = await ReadBelongingAsync(Environment.ProcessId);
+        using var found = standIn.FindRunning(id);
         child.Kill();
         await child.WaitForExitAsync(CancellationToken.None).WaitAsync(StandInStill.Patience);
 
         Assert.Multiple(() =>
         {
+            Assert.That(found, Is.Not.Null, "the child isn't known as this test's own");
             Assert.That(session, Is.EqualTo(id), "the child is in somebody else's session");
             Assert.That(group, Is.EqualTo(id), "the child is in somebody else's group");
             Assert.That(ownSession, Is.Not.EqualTo(id));
