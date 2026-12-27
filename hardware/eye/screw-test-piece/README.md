@@ -5,12 +5,13 @@ hold in ASA before the parts of the Eye that need them are printed.
 
 ![The screw test piece at a glance: what it copies, how it prints, what to do with it, and what it can't show](diagrams/screw-test-piece-overview.svg)
 
-**It is draft 0.1. It has been printed once, and one of its five rows has been tried.** That print was made on 27 December
-2026 in ASA by Fil-X, a South African maker, and from a photo its look was judged good. [What the screws
-showed](#what-the-screws-showed) is further down. There is no bench record yet.
+**It is draft 0.1. It has been printed once, and two of its five rows have been tried: B and D each held a screw.** That
+print was made on 27 December 2026 in ASA by Fil-X, a South African maker, and from a photo its look was judged good. [What
+the screws showed](#what-the-screws-showed) is further down, and all of it is in [the bench
+record](../bench/2026-12-27-screw-test-piece-fil-x/README.md).
 
 The Eye is built without brass inserts, so nearly every screw cuts its own thread straight into the plastic. Nobody has
-shown yet that this works for all of these holes in ASA on this printer. The two prints with a bench record, [the PIR's
+shown yet that this works for all of these holes in ASA on this printer. The two earlier test prints, [the PIR's
 holder](../bench/2026-12-22-pir-holder-pla/README.md) and [the Pi's bracket and
 stand](../bench/2026-12-22-pi-bracket-and-stand-pla/README.md), were PLA, and how their screws gripped wasn't written
 down. So this piece comes first.
@@ -64,8 +65,8 @@ again before the ball can close.
 
 ## Print it
 
-Print both files together, in ASA. They lie on the bed as they are saved. These are the settings of the print of
-27 December 2026.
+Print both files together, in ASA. They lie on the bed as they are saved. These are the settings of the print
+file made for the print of 27 December 2026.
 
 | Setting | Value |
 |---|---|
@@ -80,6 +81,10 @@ Print both files together, in ASA. They lie on the bed as they are saved. These 
 | Flow limit, "max volumetric speed" | **9 mm³/s**, the number in Fil-X's own profile. Flashforge's has 18 |
 | Fans | 10 to 20 per cent, and off for the first 2 layers. The profile leaves two at 80: turn "overhang and bridge fan" and "support interface fan" down to 20 |
 | The printer | door and lid closed, its filter on |
+
+**Look at these numbers again in the slicer's window just before you print.** The slicer has been seen to put its own
+profile back after signing in: bed 60, flow limit 18 and two fans at 80. Save a filament of your own in the slicer, call it
+Fil-X ASA, and pick it by hand after signing in.
 
 **The walls and infill are the ones every ASA piece of the Eye gets.** The slicer's own setting is 2 walls and 15 per
 cent, which its maker's guide keeps for parts that carry nothing. With 3 walls, three lines round the hole and three
@@ -204,21 +209,26 @@ need a closer look.
 
 ## What the screws showed
 
-On 27 December 2026, in the print of that day, each in column **0**:
+On 27 December 2026, in the print of that day, each in column **0**. The screws were black, with a cross in a low round
+head about 5 mm wide, which is a rough estimate from a photo:
 
-| Row | Screw | What was seen |
-|---|---|---|
-| **B** | M2.5 x 8, its head's type not written down yet | it went in well, and the strip didn't move when it was pulled and twisted. The screw then went in and out twice more |
-| **C, D, A, E** | | not tried yet |
+| Row | Screw | What was seen | Still to do |
+|---|---|---|---|
+| **B** | M2.5 x 8 | it went in well, and the strip stayed put when pulled and twisted. In and out twice more and still tight, as understood from a short yes | a close look at the plastic round the hole |
+| **D** | M2.5 x 6 | its head sat flat, and the strip stayed put when pulled and twisted: "a good fit". In and out only once | twice more, and a close look at the plastic |
+| **C, A** | | not tried yet | all of it |
+| **E** | | not tried yet | all of it, once there is an M2 x 6 |
 
-This was passed on by word, without a photo or a measurement. Whether the plastic round the hole stayed free of cracks and
-white lines wasn't said, so look at that before row B is called good.
+This came by photo and by word, not seen by the writer. The photos show nothing odd round the two holes, but a photo can't
+show a hairline crack. What the printer was really set to wasn't written down either.
+
+**So the camera's carrier and its cover may be printed.** Before a screw goes into the real parts, put row D's screw in and
+out twice more, and look closely at the plastic round B and D. Before the ball is closed, row C must be good.
 
 ## What to do with the answer
 
 Write down for each row which of -, 0 and + was good, which head the screw had, how often it went in, and what the bad
-ones did. A photo of
-each side helps. That goes into [a bench record](../bench/README.md), good or bad.
+ones did. A photo of each side helps. That goes into [a bench record](../bench/README.md), good or bad.
 
 If 0 is good in rows B and D, the holes of the first camera set can stay as they are drawn. If it is good in all five, so can
 the rest. If another column is better, the mechanical

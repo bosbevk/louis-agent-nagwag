@@ -1,10 +1,10 @@
 {
   "kind": "cards",
   "title": "The screw test piece at a glance",
-  "caption": "A small ASA piece that shows whether steel screws hold in a thread they cut themselves: printed once, one row of five tried.",
+  "caption": "A small ASA piece that shows whether steel screws hold in a thread they cut themselves: printed once, two rows of five tried.",
   "cards": {
     "rows": [
-      { "cards": [ { "id": "top", "icon": "box", "title": "Screw test piece, draft 0.1", "look": "highlight", "text": "It comes before the Eye's own parts. Printed once; one row of five has been tried." } ] },
+      { "cards": [ { "id": "top", "icon": "box", "title": "Screw test piece, draft 0.1", "look": "highlight", "text": "It comes before the Eye's own parts. Printed once; two rows of five have been tried." } ] },
       { "cards": [
         { "id": "c0", "icon": "search", "title": "What it copies", "text": "Five of the Eye's own holes, each in three widths, marked -, 0 and +." },
         { "id": "c1", "icon": "settings", "title": "How it prints", "text": "In ASA, flat on the bed, no supports, 3 walls and 20 per cent infill." },

@@ -230,7 +230,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
         <path d="M12 12l-8 -4.5" />
       </g>
       <text class="crd-headline" x="448" y="92" text-anchor="middle">Screw test piece, draft 0.1</text>
-      <text class="crd-summary" x="448" y="124" text-anchor="middle">It comes before the Eye's own parts. Printed once; one row of five has been tried.</text>
+      <text class="crd-summary" x="448" y="124" text-anchor="middle">It comes before the Eye's own parts. Printed once; two rows of five have been tried.</text>
       <rect class="mrq-glass" x="0" y="186" width="207.5" height="142" rx="14" />
       <rect class="mrq-edge" x="28" y="185.5" width="151.5" height="1.6" rx="0" />
       <rect class="crd-tint" x="18" y="204" width="34" height="34" rx="10" />
@@ -289,9 +289,9 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
   </g>
   <text class="notes" x="38" y="464">
     <tspan class="note-head">A small ASA piece that shows whether steel screws hold in a thread they cut themselves:</tspan>
-    <tspan class="note-rest">printed once, one row of five</tspan>
+    <tspan class="note-rest">printed once, two rows of</tspan>
   </text>
   <text class="notes" x="38" y="481">
-    <tspan class="note-rest">tried.</tspan>
+    <tspan class="note-rest">five tried.</tspan>
   </text>
 </svg>
