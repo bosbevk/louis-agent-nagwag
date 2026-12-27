@@ -11,8 +11,8 @@ using Nagwag.Devices.Service.Tests.Clocks;
 namespace Nagwag.Devices.Service.Tests.Control.Presence.Nights;
 
 /// <summary>
-/// A night run through the camera's own presence edges, transition table and event ledger, on one thread, with no board
-/// to answer. The sampler's pace, the clear period and the way into Fault and back are done here by hand.
+/// A night run through the camera's own presence edges, transition table and event ledger, on one thread, with a board
+/// that answers or none. The sampler's pace, the clear period and the way into Fault and back are done here by hand.
 /// </summary>
 /// <remarks>
 /// The whole controller needs a little real time for each reading, which would make a thousand nights an hour long.
@@ -26,23 +26,48 @@ internal sealed class NightRun : IDisposable
     private readonly NewestEvent _newest = new();
     private readonly EventLedger _ledger;
     private readonly PresenceEdges _edges = new(Options);
+    private readonly PriorityQueue<FlowInput, (int DueAt, int Order)> _words = new();
+    private readonly int? _board;
+    private readonly bool _notesWhileBusy;
 
     /// <summary>How long the camera has been in the state it is in, which no clock set back touches.</summary>
     private TimeSpan _inState;
 
-    /// <summary>A camera that watches.</summary>
-    private NightRun()
+    /// <summary>How many readings there were before this one.</summary>
+    private int _at;
+
+    /// <summary>How many words the board has said or will say.</summary>
+    private int _said;
+
+    /// <summary>
+    /// A camera that watches, with the board this number makes or none, told of somebody sensed in every state or
+    /// only in Watching and Recovery.
+    /// </summary>
+    private NightRun(int? board = null, bool notesWhileBusy = true)
     {
+        _board = board;
+        _notesWhileBusy = notesWhileBusy;
         _states = new CameraStates(_clock);
         _ledger = new EventLedger(
             ControllerRig.Area, new ClosedRequests(), _newest, _states, NullLogger<EventLedger>.Instance);
         Feed(StateInput.PartsReady(afterFirstCheck: true));
     }
 
-    /// <summary>What came of each reading of this night, in order.</summary>
+    /// <summary>What came of each reading of this night, in order, with no board to answer.</summary>
     public static IReadOnlyList<NightMoment> MomentsOf(IReadOnlyList<NightReading> night)
     {
         using var run = new NightRun();
+        return [.. night.Select(run.Read)];
+    }
+
+    /// <summary>
+    /// What came of each reading of the night with this number, in order, with a board that answers every event. The
+    /// camera notes somebody sensed in every state, or only in Watching and Recovery.
+    /// </summary>
+    public static IReadOnlyList<NightMoment> MomentsWithABoardOf(
+        IReadOnlyList<NightReading> night, int number, bool notesWhileBusy)
+    {
+        using var run = new NightRun(number, notesWhileBusy);
         return [.. night.Select(run.Read)];
     }
 
@@ -54,6 +79,7 @@ internal sealed class NightRun : IDisposable
     {
         _clock.Jump(-reading.SetBack);
         FollowHealth(reading.HasFailed);
+        HearTheBoard();
         _clock.Advance(Options.PresenceSamplePeriod);
         _inState += Options.PresenceSamplePeriod;
         if (_states.Current == OperatingState.Recovery && _inState >= Options.ClearPeriod)
@@ -67,11 +93,58 @@ internal sealed class NightRun : IDisposable
         foreach (var change in changes)
         {
             // As in the controller, a change counts only in the state its reading was taken in.
-            if (ticket.Generation == _states.Ticket.Generation)
+            if (ticket.Generation == _states.Ticket.Generation && IsHeard(change))
                 Feed(InputOf(change, sighting), sighting);
         }
 
-        return new NightMoment(ticket, HasOpened: NewestId() != before);
+        var newest = NewestId();
+        var opened = newest == before ? null : newest;
+        if (opened is { } id)
+            LetTheBoardAnswer(id);
+        _at++;
+        return new NightMoment(ticket, HasOpened: opened is not null);
+    }
+
+    /// <summary>Whether the camera is told of this change in the state it is in.</summary>
+    private bool IsHeard(PresenceChange change) =>
+        _notesWhileBusy || change != PresenceChange.Sensed ||
+        _states.Current is OperatingState.Watching or OperatingState.Recovery;
+
+    /// <summary>
+    /// What the board will say of an event that opened now, each word some seconds after the one before: that it isn't
+    /// confirmed, that it is and then ends, or that it is a danger that ends.
+    /// </summary>
+    private void LetTheBoardAnswer(DeviceEventId id)
+    {
+        if (_board is not { } board)
+            return;
+
+        // Made from the night and the reading alone, so an event has the same answer whatever opened before it.
+        var random = new Random(board * 100_003 + _at);
+        OutcomeKind[] answer = random.Next(3) switch
+        {
+            0 => [OutcomeKind.Accepted, OutcomeKind.NotConfirmed],
+            1 => [OutcomeKind.Accepted, OutcomeKind.Confirmed, OutcomeKind.Finished],
+            _ => [OutcomeKind.DangerConfirmed, OutcomeKind.Finished]
+        };
+        var dueAt = _at + 1 + random.Next(20);
+        foreach (var kind in answer)
+        {
+            // Two words due at one reading are heard in the order they were given.
+            _words.Enqueue(new FlowInput.EventOutcome(id, ControllerRig.Area, kind), (dueAt, _said++));
+            dueAt += 2 + random.Next(120);
+        }
+    }
+
+    /// <summary>The camera takes every word of the board that is due.</summary>
+    private void HearTheBoard()
+    {
+        while (_words.TryPeek(out var word, out var turn) && turn.DueAt <= _at)
+        {
+            _words.Dequeue();
+            foreach (var next in _ledger.Read(word, _states.Current))
+                Feed(next);
+        }
     }
 
     /// <summary>The Eye fails, or every part is back, when that isn't so already.</summary>

@@ -2859,6 +2859,12 @@ ledger, with no board to answer. Whoever comes after ten quiet seconds has an ev
 back among those seconds or not. In Fault, so has whoever comes two minutes or more after the last event, with the radar
 out too. And whoever stays in view, in one state, has no second event for it.
 
+`NightsWithABoardTests`, beside it, plays four hundred nights with a board that answers every event: not confirmed after
+all, confirmed and then finished, or a danger that ends. Half are such nights as above. The other half are of visitors
+who stand at the door and step back, most with somebody else soon behind them. Each night is played twice, by this
+camera and by one told of somebody sensed only in Watching and Recovery. At every reading where that one opens an event,
+this one does too, so on these nights noting people while it is busy costs it nobody it would have noted without.
+
 `PresenceSamplerTests`, beside the edges' own, drives the whole controller through
 `ControllerRig` with the radar marked down while the pretend radar still reads someone. That radar's word wakes
 nothing and opens no event, while a warm body the heat sensor feels wakes the camera. A warm body felt keeps Detection

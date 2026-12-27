@@ -420,7 +420,9 @@ the board was done with an event it never accepted.
 nights, the same ones in every run, through the real edges, table and ledger with no board: whoever comes after ten
 quiet seconds has an event at once, a clock set back among them or not; in Fault so has whoever comes two minutes or
 more after the last event, with the radar out too; and whoever stays in view has no second one in the same state.
-`SamplingFailureTests`,
+`NightsWithABoardTests`, beside it, plays four hundred nights with a board that answers every event, half of them of
+visitors at the door, and holds that an event opens at every reading where a camera that notes people only in Watching
+and Recovery opens one. `SamplingFailureTests`,
 over `FailingPresence`, holds that readings failing with no part at fault wake nothing, end no visit before a whole
 window after they come back, and leave the controller running; a streak is logged once, cleaned, as it starts and once
 as it ends, and three in a row report presence sampling failing until a reading clears it, while a part's own fault is

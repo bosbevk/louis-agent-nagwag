@@ -3,12 +3,21 @@ using Nagwag.Devices.Contract.Presence;
 namespace Nagwag.Devices.Service.Tests.Control.Presence.Nights;
 
 /// <summary>
-/// A night made from its number alone, so the same number is the same night in every run: ten to twenty minutes in
-/// which people come close together or far apart, and the sensors, the camera and the clock go wrong at any moment.
+/// A night made from its number alone, so the same number is the same night in every run: people who come close
+/// together or far apart while anything goes wrong, or visitors at the door.
 /// </summary>
 internal static class RandomNight
 {
-    /// <summary>Every reading of this night, half a second apart.</summary>
+    /// <summary>How far off somebody at the door is, in metres.</summary>
+    private const double AtTheDoor = 2;
+
+    /// <summary>How far off somebody in view is who isn't at the door, in metres.</summary>
+    private const double InView = 4;
+
+    /// <summary>
+    /// Every reading, half a second apart, of ten to twenty minutes in which people come close together or far apart,
+    /// and the sensors, the camera and the clock go wrong at any moment.
+    /// </summary>
     public static IReadOnlyList<NightReading> ReadingsOf(int number)
     {
         var random = new Random(number);
@@ -32,7 +41,8 @@ internal static class RandomNight
         var readings = new List<NightReading>(length);
         for (var at = 0; at < length; at++)
         {
-            var radar = radarBroken[at] || isUnread[at] ? null : new RadarReading(isThere[at], isThere[at] ? 4 : 0);
+            var metres = isThere[at] ? InView : 0;
+            var radar = radarBroken[at] || isUnread[at] ? null : new RadarReading(isThere[at], metres);
             var motion = motionBroken[at] || isUnread[at] ? null : new HeatReading(isThere[at] && !standsStill[at]);
             var hasFailed = cameraBroken[at] || (radarBroken[at] && motionBroken[at]);
             var setBack = isSetBack && random.Next(400) == 0
@@ -42,6 +52,38 @@ internal static class RandomNight
         }
 
         return readings;
+    }
+
+    /// <summary>
+    /// Every reading, half a second apart, of ten minutes of visitors: two in three stand at the door for a while and
+    /// step back from it, and most are followed within twelve seconds. One night in three the camera can fail.
+    /// </summary>
+    public static IReadOnlyList<NightReading> ReadingsAtTheDoorOf(int number)
+    {
+        var random = new Random(number);
+        var metres = new double[1200];
+        var at = random.Next(60);
+        while (at < metres.Length)
+        {
+            // A visitor is at the door until here, or never, and in view for a while after it.
+            var closeUntil = random.Next(3) > 0 ? at + 4 + random.Next(60) : at;
+            var end = closeUntil + 4 + random.Next(40);
+            for (var there = at; there < Math.Min(end, metres.Length); there++)
+                metres[there] = there < closeUntil || metres[there] is AtTheDoor ? AtTheDoor : InView;
+
+            // The next may come while this one is still there, or only after some minutes.
+            at = random.Next(4) > 0 ? Math.Max(0, end - 10 + random.Next(34)) : end + 60 + random.Next(300);
+        }
+
+        var cameraBroken = random.Next(3) == 0
+            ? Stretches(random, metres.Length, longestStay: 300, longestGap: 200, farGap: 900)
+            : new bool[metres.Length];
+        return
+        [
+            .. metres.Zip(cameraBroken, (away, hasFailed) => new NightReading(
+                new PresenceReply(new RadarReading(away > 0, away), new HeatReading(away > 0), [], [], []),
+                hasFailed, TimeSpan.Zero))
+        ];
     }
 
     /// <summary>

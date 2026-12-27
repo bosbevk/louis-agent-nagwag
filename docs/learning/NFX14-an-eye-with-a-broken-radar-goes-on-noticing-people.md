@@ -87,7 +87,10 @@ readings. It stays green, and only a second case, timed at the very first readin
 
 No model was called and no eval measured this part. `VisitNumberTests` holds the number, and `VisitWhileBusyTests` holds
 the new event and that the light and head stay put. `RadarOutVisitTests` holds the visits with the radar out,
-`FreshLookTests` the fresh look, and `LeavingTheDoorTests` and `DoorEventsTests` the door rule.
+`FreshLookTests` the fresh look, and `LeavingTheDoorTests` and `DoorEventsTests` the door rule. `RadarBackTests`,
+`HeatSensorOutVisitTests` and `BoardsWordTests` hold what follows when a sensor comes back, when the motion sensor breaks
+instead, and when the board says no more. And `NightsWithABoardTests` plays four hundred made-up nights with a board that
+answers: at every reading where an Eye that notes people only in Watching and Recovery opens an event, this one does too.
 
 ## What it replaces in N7.18's write-up
 
