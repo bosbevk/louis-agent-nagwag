@@ -6,8 +6,16 @@
 
 ![The first set at a glance: the printed pieces, what you buy, your tools and the finished set](diagrams/put-the-camera-in-its-housing-overview.svg)
 
-> **Nobody has done this with real parts yet.** It is worked out from the model and from the camera's bench runs.
-> Where your pieces and these words disagree, trust the pieces and write down what you saw.
+> **Don't close the ball with M2.5 x 20 screws yet.** The aluminium that will carry the ball's light belongs under their
+> heads, and it isn't there. By the drawing, each screw would go about 2 mm deeper than it should and meet the end of its
+> hole before it clamps. To try the ball's front and back halves together, hold them by hand. This is from the drawing,
+> not tried.
+
+> **Part of this has been done once with real parts.** On 27 December 2026 a broken camera, without a ribbon, went into
+> the printed carrier, under its cover and into the front half, as
+> [the bench record](../bench/2026-12-27-front-half-and-camera-fit/README.md) shows. The ribbon, the stand and a working camera in these pieces haven't been tried. Those steps are worked out from
+> the model and from the camera's bench runs. Where your pieces and these words disagree, trust the pieces and write down
+> what you saw.
 
 This is the first set: only the camera, standing still in the ball's front half. The ball stays open at the back, with no
 motor and no windows. It is for indoors only. The motion sensor and the radar stay on their own stands, because their
@@ -58,10 +66,12 @@ You also need the Pi Zero 2 WH with its card and supply, set up as in
    ![The carrier's support coming out, straight out of the pocket's open side](pictures/carrier-support-out.png)
 
 5. Scrape the pocket's ceiling flat. The camera's board sits against it, so a bump there tilts the camera.
-6. Scrape both ledges in the front half's two window recesses flat.
+6. Scrape both ledges in the front half's two window recesses flat. The support leaves small stubs and threads there. This
+   set has no windows, so they do no harm yet, but a window would rock on them.
 7. Trim the front half's brim flush all round its flat face, above all along the bottom edge, which sits in the stand's
    rails. Trim the top edge just as well, for when the half is turned over.
-8. If the slicer put support in the small drain hole, break it out, and see that the hole is open right through.
+8. See that the small drain hole, in the middle of the half's bottom, is open right through. Push a wooden toothpick in
+   gently from outside. If support or a thread is in it, push that out.
 9. Check that the carrier's four screw holes and the front half's holes are empty.
 10. Drop the stop into its slot in the stand by hand. If it is tight, sand it.
 11. Set the empty front half in the stand once. It mustn't rock. Then lift it out again.
@@ -73,7 +83,8 @@ You also need the Pi Zero 2 WH with its card and supply, set up as in
     undamaged appliance with a three-pin plug will do, plugged in and switched off. Never touch anything inside a socket
     or a plug. Do the same each time you come back to the board.
 14. Plug the wide end of the ribbon into the camera, its metal contacts toward the camera's board.
-15. Close the camera's locking strip. The ribbon can't go in once the camera is in the carrier.
+15. Close the camera's locking strip. Do this before the camera goes into the carrier. Nobody has tried yet whether the
+    ribbon still goes in after that.
 16. Lay the camera and ribbon together into the carrier from the back, the lens through the opening and the ribbon out
     through the notch. Let the ribbon bend in a round curve, never a sharp fold.
 17. Hold the board in with a finger, turn the carrier lens up, and set it on a clean, dry table that doesn't conduct.
@@ -90,8 +101,10 @@ bench, on 24 December 2026, the Pi found the camera only
 while the camera can still come out.
 
 23. Hold the board in with a finger as you turn the carrier over, because nothing else holds it.
-24. Lay the cover on the back of the camera, its four small posts down.
-25. Turn in the two M2.5 x 6. With an Allen key, put it fully in, without play, with its long arm in the screw's head.
+24. Lay the cover on the back of the camera, its four small posts down. It must lie flat by itself. Don't pull it down with
+    the screws.
+25. Turn in the two M2.5 x 6, at the two ears that stand closer together.
+    With an Allen key, put it fully in, without play, with its long arm in the screw's head.
     Twist that arm with two fingertips. Never use it as a lever: it is far too strong for plastic, and it would sweep
     into the ribbon. With a cross head, press firmly and straight down and turn slowly. If the bit starts to climb out,
     stop, and press harder before turning on. Stop altogether if it needs a push your fingers can't keep up, or the
@@ -99,7 +112,8 @@ while the camera can still come out.
 
 ## Fit the carrier in the front half
 
-26. Hold the carrier in the front half, its two ears and the ribbon at the top, the lens in the middle of its window hole.
+26. Hold the carrier in the front half, the two ears that stand further apart and the ribbon at the top, the
+    lens in the middle of its window hole.
 27. Hold the ribbon aside, away from your tool.
 28. Turn the two M2.5 x 8 through the ears into the two posts, with the tool straight and the ribbon still held aside.
     Turn them the same gentle way, and stop when each head touches.
@@ -157,8 +171,10 @@ they haven't been checked by a measurement. Nobody has measured it with the back
 the ball is ever closed.
 
 On 27 December 2026, on the open bench stand, seven single photos taken shortly after one another read 31 to 37 °C at the
-camera's sensor. There is no bench record yet. It says nothing about the housing, since that was another place, and
-single photos aren't a camera left running.
+camera's sensor. There is no bench record of those seven. On the same stand that day, 17 or 18 photos within a minute took
+the camera from about 33 to 44 or 45 °C, as
+[the bench record](../bench/2026-12-27-lens-places-and-camera-openings/README.md) shows. Nobody has measured either in the
+housing, where it may warm faster. So take the photos slowly, and read the temperature each time.
 
 ## If something doesn't fit
 
