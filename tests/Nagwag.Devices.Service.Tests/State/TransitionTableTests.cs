@@ -5,7 +5,7 @@ using static Nagwag.Devices.Contract.State.OperatingState;
 namespace Nagwag.Devices.Service.Tests.State;
 
 /// <summary>
-/// The camera's twenty-five rows, each with its guard: an input its row allows enters the state the row names, and the
+/// The camera's twenty-six rows, each with its guard: an input its row allows enters the state the row names, and the
 /// same input with its guard unmet, or an input with no row for the state, finds nothing.
 /// </summary>
 public class TransitionTableTests
@@ -21,12 +21,18 @@ public class TransitionTableTests
     private static readonly OperatingState[] Faultable =
         [Watching, Detection, Verification, Tracking, Interaction, Alert, Recovery];
 
-    /// <summary>Each row with its guard met: where it starts, what happens, and where it goes.</summary>
+    /// <summary>The states that are busy with a visit already, where somebody new is an event that waits.</summary>
+    private static readonly OperatingState[] Busy = [Detection, Verification, Tracking, Interaction, Alert];
+
+    /// <summary>
+    /// Each row with its guard met: where it starts, what happens, and where it goes. Rows 3, 17 and 25 never ask
+    /// whether a visit is new, so they are given one that isn't.
+    /// </summary>
     private static IEnumerable<TestCaseData> Rows()
     {
         yield return Row(1, Boot, StateInput.PartsReady(afterFirstCheck: true), Watching);
         yield return Row(2, Boot, StateInput.RequiredLost(afterFirstCheck: true), Fault);
-        yield return Row(3, Watching, StateInput.PresenceSensed(isNewVisit: true), Detection);
+        yield return Row(3, Watching, StateInput.PresenceSensed(isNewVisit: false), Detection);
         yield return Row(4, Watching, StateInput.PendingWaiting(isEligible: true), Detection);
         yield return Row(5, Detection, StateInput.Accepted(forDrivingEvent: true), Verification);
         yield return Row(6, Detection, StateInput.PresenceGone(drivingEventAccepted: false), Recovery);
@@ -43,7 +49,7 @@ public class TransitionTableTests
         yield return Row(14, Alert, StateInput.AlertRequested(isNewRequest: true), Alert);
         yield return Row(15, Alert, StateInput.AlertCleared(clearsLastCause: true), Recovery);
         yield return Row(16, Recovery, StateInput.ClearPeriodEnded(), Watching);
-        yield return Row(17, Recovery, StateInput.PresenceSensed(isNewVisit: true), Detection);
+        yield return Row(17, Recovery, StateInput.PresenceSensed(isNewVisit: false), Detection);
         foreach (var state in Faultable)
             yield return Row(18, state, StateInput.RequiredLost(afterFirstCheck: true), Fault);
         yield return Row(19, Fault, StateInput.FaultCleared(), Boot);
@@ -60,7 +66,9 @@ public class TransitionTableTests
             yield return Row(24, state, StateInput.AlertCleared(clearsLastCause: true), state);
         }
 
-        yield return Row(25, Fault, StateInput.PresenceSensed(isNewVisit: true), Fault);
+        yield return Row(25, Fault, StateInput.PresenceSensed(isNewVisit: false), Fault);
+        foreach (var state in Busy)
+            yield return Row(26, state, StateInput.PresenceSensed(isNewVisit: true), state);
     }
 
     /// <summary>A row's own input with its guard unmet: the row is not taken, and no other is.</summary>
@@ -95,6 +103,9 @@ public class TransitionTableTests
             "24, danger in Fault for no open event", Fault, StateInput.DangerConfirmed(forOpenEvent: false));
         yield return Refused(
             "24, a request in Boot seen before", Boot, StateInput.AlertRequested(isNewRequest: false));
+        foreach (var state in Busy)
+            yield return Refused(
+                $"26, the same visit heard again in {state}", state, StateInput.PresenceSensed(isNewVisit: false));
     }
 
     /// <summary>An input no row takes from the state, its guard's fact met where it has one.</summary>
@@ -111,7 +122,6 @@ public class TransitionTableTests
         yield return Refused("accepted in Watching", Watching, StateInput.Accepted(forDrivingEvent: true));
         yield return Refused("a fault cleared in Watching", Watching, StateInput.FaultCleared());
         yield return Refused("the target in reach in Detection", Detection, StateInput.TargetInZone());
-        yield return Refused("presence in Alert", Alert, StateInput.PresenceSensed(isNewVisit: true));
         yield return Refused("the clear period in Alert", Alert, StateInput.ClearPeriodEnded());
         yield return Refused(
             "failed work in Interaction", Interaction, StateInput.WorkFailed(isCurrentGeneration: true));

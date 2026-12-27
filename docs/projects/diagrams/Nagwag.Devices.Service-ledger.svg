@@ -374,12 +374,12 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <tspan class="note-rest">drives, and the alert's causes with their focus, and it is handed the store of closed requests, which today lives</tspan>
   </text>
   <text class="notes" x="38" y="2013">
-    <tspan class="note-rest">in memory. It opens an event from the Sighting of the reading that woke the camera, or that noticed somebody in</tspan>
+    <tspan class="note-rest">in memory. It opens an event from the Sighting of the reading that woke the camera, or that noticed somebody where</tspan>
   </text>
   <text class="notes" x="38" y="2030">
-    <tspan class="note-rest">Fault, where the event waits and drives nothing. It logs it in one line, and alone writes NewestEvent, the newest</tspan>
+    <tspan class="note-rest">the state stays, in Fault or while it is busy with an earlier visit, and there the event waits and drives nothing.</tspan>
   </text>
   <text class="notes" x="38" y="2047">
-    <tspan class="note-rest">event the health page tells of.</tspan>
+    <tspan class="note-rest">It logs it in one line, and alone writes NewestEvent, the newest event the health page tells of.</tspan>
   </text>
 </svg>

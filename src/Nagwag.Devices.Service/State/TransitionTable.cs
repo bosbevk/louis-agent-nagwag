@@ -33,6 +33,9 @@ public static class TransitionTable
     /// </summary>
     private static readonly OperatingState[] Unready = [Boot, Fault];
 
+    /// <summary>The states that are already busy with a visit.</summary>
+    private static readonly OperatingState[] Busy = [Detection, Verification, Tracking, Interaction, Alert];
+
     /// <summary>
     /// The rows, numbered as the plan numbers them, each with Rev L's words above it, or ours where Rev L has none.
     /// </summary>
@@ -90,7 +93,10 @@ public static class TransitionTable
         new(24, Unready, InputKind.AlertRequested, input => input.IsNewRequest, null),
         new(24, Unready, InputKind.AlertCleared, Always, null),
         // in Fault somebody noticed is written down as an event that waits, and the state stays
-        new(25, [Fault], InputKind.PresenceSensed, Always, null)
+        new(25, [Fault], InputKind.PresenceSensed, Always, null),
+        // somebody new, while the camera is busy with an earlier visit, is written down as an event that waits, and the
+        // state stays
+        new(26, Busy, InputKind.PresenceSensed, input => input.IsNewVisit, null)
     ];
 
     /// <summary>Finds the row this input takes from this state, if there is one.</summary>

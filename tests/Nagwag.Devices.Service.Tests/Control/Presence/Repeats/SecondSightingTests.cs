@@ -8,6 +8,7 @@ using Nagwag.Devices.Service.Control;
 using Nagwag.Devices.Service.Control.Presence;
 using Nagwag.Devices.Service.Messages.Control;
 using Nagwag.Devices.Service.Messages.Control.Holes.Presence;
+using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tests.Clocks;
 using Nagwag.Devices.Service.Tests.Control.Events.InFault;
 using static Nagwag.Devices.Contract.State.OperatingState;
@@ -16,9 +17,9 @@ using static Nagwag.Devices.Service.Tests.Control.ControllerRig;
 namespace Nagwag.Devices.Service.Tests.Control.Presence.Repeats;
 
 /// <summary>
-/// A second visit in the same state is said again, and in a state that already looks at somebody, or stands in its
-/// alert, it changes nothing: not the state, not the event that drives it and not the newest event. Nor does a clock
-/// set back between two visitors leave the second without an event.
+/// A second visit in the same state is said again. In a state that already looks at somebody, or stands in its alert,
+/// it is an event that waits: the state stays, and so does the event that drives it. Nor does a clock set back between
+/// two visitors leave the second without an event.
 /// </summary>
 public sealed class SecondSightingTests
 {
@@ -42,24 +43,27 @@ public sealed class SecondSightingTests
     public async Task TearDown() => await _rig.DisposeAsync();
 
     /// <summary>
-    /// With the radar out, the motion sensor feels somebody twice, three minutes apart. Both are said, and the camera
-    /// stays in its state on the events it had.
+    /// With the radar out, the motion sensor feels somebody twice, three minutes apart. Both are said, the camera stays
+    /// in its state on the event that drives it, and the second movement alone opens an event, which waits.
     /// </summary>
     [TestCase(Detection)]
     [TestCase(Verification)]
     [TestCase(Tracking)]
     [TestCase(Interaction)]
     [TestCase(Alert)]
-    public async Task ASecondSomebody_ChangesNothing(OperatingState state)
+    public async Task ASecondSomebody_IsAnEventThatWaits_AndTheStateStays(OperatingState state)
     {
         await ReachAsync(state);
         _rig.Register.MarkDown(DevicePart.Radar, PartReason.NoResponse);
         await _rig.SettleAsync();
         var before = SituationNow();
+        var opened = OpenedEvents.LinesIn(_rig.LedgerLogger).Count;
         var lines = _rig.SamplerLogger.Lines.Count;
 
         await _rig.ReadOnceAsync(Motion(felt: true));
         await UntilAsync(() => _rig.SamplerLogger.Lines.Count > lines, "The first movement's line");
+        await _rig.SettleAsync();
+        var openedByTheFirst = OpenedEvents.LinesIn(_rig.LedgerLogger).Count - opened;
         await _rig.ReadForAsync(Motion(felt: false), Quiet);
         await _rig.ReadOnceAsync(Motion(felt: true));
         await UntilAsync(() => _rig.SamplerLogger.Lines.Count > lines + 1, "The second movement's line");
@@ -68,23 +72,23 @@ public sealed class SecondSightingTests
         var said = _rig.SamplerLogger.Lines.Skip(lines).Select(line => line.Text);
         Assert.Multiple(() =>
         {
-            Assert.That(SituationNow(), Is.EqualTo(before));
-            Assert.That(before.State, Is.EqualTo(state));
-            Assert.That(before.Newest, Is.Not.Null);
+            Assert.That(openedByTheFirst, Is.Zero, "The first movement is the visit the camera is busy with.");
+            AssertOneMoreWaits(opened, before, state);
             Assert.That(said, Is.EqualTo(new[] { FeltLine(state), FeltLine(state) }));
         });
     }
 
     /// <summary>
     /// With both sensors well, somebody passes twice, a minute apart. Both visits are said to be sensed and gone, left
-    /// is said once, and the camera stays in its state on the events it had.
+    /// is said once, the camera stays in its state on the event that drives it, and the second visit is one that waits.
     /// </summary>
     [TestCase(Verification)]
     [TestCase(Alert)]
-    public async Task TwoVisitsAMinuteApart_AreSensedAndGoneTwice_AndChangeNothing(OperatingState state)
+    public async Task TwoVisitsAMinuteApart_AreSensedAndGoneTwice_AndTheSecondWaits(OperatingState state)
     {
         await ReachAsync(state);
         var before = SituationNow();
+        var opened = OpenedEvents.LinesIn(_rig.LedgerLogger).Count;
         var lines = _rig.SamplerLogger.Lines.Count;
         PresenceChange[] saidInTurn =
         [
@@ -105,16 +109,15 @@ public sealed class SecondSightingTests
         var said = _rig.SamplerLogger.Lines.Skip(lines).Select(line => line.Text);
         Assert.Multiple(() =>
         {
-            Assert.That(SituationNow(), Is.EqualTo(before));
-            Assert.That(before.State, Is.EqualTo(state));
-            Assert.That(before.Newest, Is.Not.Null);
+            AssertOneMoreWaits(opened, before, state);
             Assert.That(said, Is.EqualTo(saidInTurn.Select(change => RadarLine(change, state))));
         });
     }
 
     /// <summary>
     /// Somebody is in view, leaves, the clock is set back 0.9 seconds after nine and a half quiet seconds, and somebody
-    /// new comes: the quiet so far still counts, so gone has been said by then and the new visitor has their own event.
+    /// new comes: the quiet so far still counts, so gone has been said by then, the camera is in Recovery and the new
+    /// visitor wakes it with their own event.
     /// </summary>
     [Test]
     public async Task AVisitorAfterAClockSetBack_HasAnEventOfTheirOwn()
@@ -133,12 +136,17 @@ public sealed class SecondSightingTests
 
         await _rig.ReadForAsync(Nobody(), TimeSpan.FromSeconds(3.5));
         await _rig.SettleAsync();
+        var beforeTheNext = _rig.States.Current;
         var lines = _rig.SamplerLogger.Lines.Count;
         await _rig.ReadOnceAsync(Radar(4));
         await UntilAsync(() => _rig.SamplerLogger.Lines.Count > lines, "The new visitor's line");
         await _rig.SettleAsync();
 
-        Assert.That(OpenedEvents.LinesIn(_rig.LedgerLogger), Has.Count.EqualTo(2));
+        Assert.Multiple(() =>
+        {
+            Assert.That(beforeTheNext, Is.EqualTo(Recovery), "Gone was said before the next one came.");
+            Assert.That(OpenedEvents.LinesIn(_rig.LedgerLogger), Has.Count.EqualTo(2));
+        });
     }
 
     /// <summary>
@@ -173,12 +181,22 @@ public sealed class SecondSightingTests
         await _rig.UntilAsync(state);
     }
 
-    /// <summary>Where the camera stands now.</summary>
-    private Situation SituationNow()
+    /// <summary>
+    /// Exactly one event was opened beyond these, the newest, and it waits, while the camera stands where it stood.
+    /// </summary>
+    private void AssertOneMoreWaits(int opened, Situation before, OperatingState state)
     {
-        var state = _rig.States.Current;
-        return new Situation(state, _rig.Ledger.Driving, _rig.NewestEvent.In(state)?.EventId);
+        var added = OpenedEvents.LinesIn(_rig.LedgerLogger).Skip(opened).Select(OpenedEvents.IdIn).ToList();
+        var newest = _rig.NewestEvent.In(_rig.States.Current);
+        Assert.That(before.Ticket.State, Is.EqualTo(state));
+        Assert.That(SituationNow(), Is.EqualTo(before));
+        Assert.That(added, Has.Count.EqualTo(1));
+        Assert.That(added, Has.All.EqualTo(newest?.EventId), "It is the newest.");
+        Assert.That(newest?.IsDriving, Is.False, "It waits.");
     }
+
+    /// <summary>Where the camera stands now.</summary>
+    private Situation SituationNow() => new(_rig.States.Ticket, _rig.Ledger.Driving);
 
     /// <summary>The line of somebody the motion sensor felt in this state, with the radar out.</summary>
     private static string FeltLine(OperatingState state) =>
@@ -202,6 +220,6 @@ public sealed class SecondSightingTests
     /// <summary>The motion sensor feels somebody or not, and the radar sees nobody.</summary>
     private static PresenceReading Motion(bool felt) => new(new RadarReading(false, 0), new HeatReading(felt));
 
-    /// <summary>The camera's state, the event that drives it, if one does, and the newest event it opened.</summary>
-    private sealed record Situation(OperatingState State, DeviceEventId? Driving, DeviceEventId? Newest);
+    /// <summary>The camera's state, which one of all it was in, and the event that drives it, if one does.</summary>
+    private sealed record Situation(StateTicket Ticket, DeviceEventId? Driving);
 }

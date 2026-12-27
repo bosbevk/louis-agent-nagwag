@@ -269,9 +269,9 @@ service: the camera module during a picture, the thermal sensor during a search 
 in Alert. Each is marked down with the driver's reason, and the next call is refused at the gate, while a picture the
 caller cancels marks nothing down.
 
-Its `State/` tests hold what changes the camera's state. `TransitionTableTests` holds each of the table's twenty-five
+Its `State/` tests hold what changes the camera's state. `TransitionTableTests` holds each of the table's twenty-six
 rows with its guard met, entering the state the test writes out, never one read from the table. Each guarded row with
-its guard unmet finds nothing, a required part not yet answered in Boot among them, and so do fourteen inputs no row
+its guard unmet finds nothing, a required part not yet answered in Boot among them, and so do thirteen inputs no row
 takes from their state, such as presence in Boot, a fault cleared in Watching, or `AlertStanding` anywhere but Watching.
 `CameraStatesTests` holds the state the camera is in. It starts in Boot at generation 1, and a change moves it, counts
 the next generation and ends the old lease, while an input with no row changes nothing. A row that keeps the state keeps
@@ -380,14 +380,14 @@ minute is said every second minute. A clock set back or forward then hides nobod
 minutes. `VisitNumberTests`, beside it, holds the number each visit gets: up with somebody new, and never with a change
 of state, a stretch nobody read or a quiet nothing can prove, and carried by the very sighting the sampler queues.
 `SecondSightingTests`, beside it, holds through the controller that someone felt a second time, three minutes on, in
-Detection, Verification, Tracking, Interaction or Alert is said on the log and changes neither the state nor the driving
-or the newest event, that somebody who passes twice a minute apart in Verification or Alert is on the log as sensed and
-gone twice and changes nothing either, and that after a clock set back in the quiet that follows a visitor, the next one
-still has an event of their own. `RandomNightTests`, in `Control/Presence/Nights/`, holds who is noticed over a
-thousand made-up nights, the same ones in every run, through the real edges, table and ledger with no board: whoever
-comes after ten quiet seconds has an event at once, a clock set back among them or not; in Fault so has whoever comes
-two minutes or more after the last event, with the radar out too; and whoever stays in view has no second one in the
-same state. `SamplingFailureTests`,
+Detection, Verification, Tracking, Interaction or Alert is said on the log and opens an event that waits, with the state
+and the driving event as they were, that somebody who passes twice a minute apart in Verification or Alert is on the log
+as sensed and gone twice, and the second visit is such an event too, and that after a clock set back in the quiet that
+follows a visitor, gone is said in time and the next one has an event of their own. `RandomNightTests`, in
+`Control/Presence/Nights/`, holds who is noticed over a thousand made-up nights, the same ones in every run, through the
+real edges, table and ledger with no board: whoever comes after ten quiet seconds has an event at once, a clock set back
+among them or not; in Fault so has whoever comes two minutes or more after the last event, with the radar out too; and
+whoever stays in view has no second one in the same state. `SamplingFailureTests`,
 over `FailingPresence`, holds that readings failing with no part at fault wake nothing, end no visit before a whole
 window after they come back, and leave the controller running; a streak is logged once, cleaned, as it starts and once
 as it ends, and three in a row report presence sampling failing until a reading clears it, while a part's own fault is
@@ -471,15 +471,17 @@ the service or in the pretend devices, and no other project of `src` that could 
 from a lambda and one from an async method in `CaughtCases/`. `Control/Events/Opened/` holds
 what the ledger tells of the newest event it opened: `NewestEventTests`, when it drives the camera, and
 `EventOpenedLineTests`, the one log line for each opened event. `VisitWhileBusyTests`, beside them, holds that a visit
-is new to the ledger only until its event is opened, one that drives or one that waits. `Control/Events/InFault/` holds
+is new to the ledger only until its event is opened, one that drives or one that waits; that the board's word on the
+first of two visits still moves the camera; that a new visit sensed as the state changes has its event in the next one;
+and that a new visit in Verification leaves the light and the head alone. `Control/Events/InFault/` holds
 what a camera in Fault writes down. `MovementInFaultTests` holds, through `ControllerRig`, an event for each new
 movement, for each of ten visitors under a minute apart too, and one for somebody who stands there, with Fault never
 left and its work never called off. `WaitingEventTests` holds that such an event drives nothing until it is accepted and
-has its turn, and `KeptStateTests` that no other row that keeps the state opens one. `NothingActsInFaultTests` serves
-the whole camera in a dark scene, with the lights' real driver over the pretend hardware, and holds that a movement in
-Fault turns, lights and says nothing, for a failed camera and for a failed speaker. Its control shows each part acting
-on the same camera outside Fault: the head sweeping, the light coming on in Verification and a caller's words heard in
-Alert.
+has its turn, and `KeptStateTests` that no row that keeps the state opens one, but the two for somebody sensed.
+`NothingActsInFaultTests` serves the whole camera in a dark scene, with the lights' real driver over the pretend
+hardware, and holds that a movement in Fault turns, lights and says nothing, for a failed camera and for a failed
+speaker. Its control shows each part acting on the same camera outside Fault: the head sweeping, the light coming on in
+Verification and a caller's words heard in Alert.
 `RoundsThroughFaultTests` holds how many events one visit makes when the camera goes into Fault and back three times:
 seven with none accepted, the first of them still open to an outcome, and four when each is accepted, with the one from
 Fault driving after each return. `OpenedEvents` reads the events back from the log.

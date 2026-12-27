@@ -59,12 +59,11 @@ public sealed class EventLedger(
     /// <summary>
     /// Follows each row the table takes: a wake opens a new event from the sighting that made it, a promotion hands the
     /// oldest eligible one its turn, and back in Watching an eligible event is offered. Of the rows that keep the
-    /// state, only somebody noticed in Fault opens an event, and none gives an input back.
+    /// state, only somebody sensed opens an event, and none gives an input back.
     /// </summary>
     public IReadOnlyList<StateInput> Follow(StateInput input, Transition transition, Sighting? sighting)
     {
-        var isNoticedInFault = (transition.To, input.Kind) is (Fault, InputKind.PresenceSensed);
-        if (transition.From == transition.To && !isNoticedInFault)
+        if (transition.From == transition.To && input.Kind != InputKind.PresenceSensed)
             return [];
 
         // An event drives only inside the driving states, and stops as soon as the camera leaves them.
@@ -73,7 +72,7 @@ public sealed class EventLedger(
 
         return (transition.To, input.Kind) switch
         {
-            (Detection or Fault, InputKind.PresenceSensed) => Open(sighting, transition),
+            (_, InputKind.PresenceSensed) => Open(sighting, transition),
             (Detection, InputKind.PendingWaiting) => Promote(),
             (Watching, _) => InWatching(),
             _ => []
@@ -166,8 +165,8 @@ public sealed class EventLedger(
     }
 
     /// <summary>
-    /// Somebody noticed opens a new event in the camera's area, which drives the camera it woke and waits in Fault. It
-    /// is one line on the log, written here and nowhere else.
+    /// Somebody noticed opens a new event in the camera's area, which drives the camera it woke and waits where the
+    /// state stays. It is one line on the log, written here and nowhere else.
     /// </summary>
     private IReadOnlyList<StateInput> Open(Sighting? sighting, Transition transition)
     {
@@ -180,7 +179,7 @@ public sealed class EventLedger(
         var noticed = new NoticedEvent(record.Id, sighting.NoticedAtUtc, sighting.NoticedBy, IsDriving: false);
         newestEvent.Open(noticed);
         _lastVisit = sighting.Visit;
-        if (DrivingStates.Includes(transition.To))
+        if (transition.From != transition.To)
             Drive(record.Id);
 
         var opened = new EventOpenedHoles(
