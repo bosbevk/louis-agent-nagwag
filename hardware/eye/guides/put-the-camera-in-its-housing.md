@@ -28,11 +28,15 @@ The names in quotes are those of the prepared print files. The plate "camera car
 right pin, the joint board's carrier, the cable comb, a blank cap and the air sensor's holder. None of them is needed
 here, so put them away.
 
-**The screws.** Their length is measured from under the head. The head must be flat underneath: a cylinder head, a low
-dome or a slotted cheese head. Don't use a cone-shaped (countersunk) head, which can split the plastic, or a head wider
-than 5 mm. Don't use washers or any other length. A cylinder head takes a 2 mm key, a dome a 1.5 mm key, and a slotted
-head a small slotted screwdriver. Wipe any oil off the screws. Black steel screws will do for this indoor set, but not
-for the outdoor Eye, because they resist rust only a little.
+**The screws.** Cross, Allen or slotted heads all do. The head must be flat underneath, at most 6 mm wide and 3 mm high,
+because that leaves room beside the ribbon and behind the cover. The length is measured from under the head. Don't use a
+cone-shaped (countersunk) head, which can split the plastic. Don't use washers or any other length. Wipe any oil off the
+screws. Black steel screws will do for this indoor set, but not for the outdoor Eye, because they resist rust only a
+little.
+
+**The tool for the head.** A cross head takes a bit that fills the cross without play, mostly PH1. A cylinder Allen head
+takes a 2 mm key and a dome a 1.5 mm key. A slotted head takes a small slotted screwdriver. For the screws through the
+carrier's ears, use a tool with a shaft of 40 mm or longer.
 
 You also need the Pi Zero 2 WH with its card and supply, set up as in
 [connect the bench camera](connect-the-bench-camera.md). That guide also shows which way round the ribbon goes.
@@ -87,15 +91,18 @@ while the camera can still come out.
 
 23. Hold the board in with a finger as you turn the carrier over, because nothing else holds it.
 24. Lay the cover on the back of the camera, its four small posts down.
-25. Turn in the two M2.5 x 6. Put the key fully in, without play, with its long arm in the screw's head. Twist that arm
-    with two fingertips. Never use it as a lever: it is far too strong for plastic, and it would sweep into the ribbon.
-    Stop when each head touches, with no extra turn, because the plastic is the thread.
+25. Turn in the two M2.5 x 6. With an Allen key, put it fully in, without play, with its long arm in the screw's head.
+    Twist that arm with two fingertips. Never use it as a lever: it is far too strong for plastic, and it would sweep
+    into the ribbon. With a cross head, press firmly and straight down and turn slowly. If the bit starts to climb out,
+    stop, and press harder before turning on. Stop altogether if it needs a push your fingers can't keep up, or the
+    plastic turns white. Whatever the head, stop when it touches, with no extra turn, because the plastic is the thread.
 
 ## Fit the carrier in the front half
 
 26. Hold the carrier in the front half, its two ears and the ribbon at the top, the lens in the middle of its window hole.
-27. Hold the ribbon aside, away from your key or screwdriver.
-28. Turn the two M2.5 x 8 through the ears into the two posts, the same gentle way. Stop when each head touches.
+27. Hold the ribbon aside, away from your tool.
+28. Turn the two M2.5 x 8 through the ears into the two posts, with the tool straight and the ribbon still held aside.
+    Turn them the same gentle way, and stop when each head touches.
 
     ![The carrier screwed into the front half, with the ribbon leaving over the camera's top edge](pictures/carrier-in-the-front-half.png)
 
