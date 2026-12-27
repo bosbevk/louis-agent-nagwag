@@ -13,6 +13,7 @@ using Nagwag.Devices.Service.Messages.Start.Holes;
 using Nagwag.Devices.Service.Messages.UnknownSettings;
 using Nagwag.Devices.Service.Messages.UnknownSettings.Holes;
 using Nagwag.Devices.Service.Presence;
+using Nagwag.Devices.Service.Presence.Driver;
 using Nagwag.Devices.Service.Presence.Wiring;
 using Nagwag.Devices.Service.Settings;
 using Nagwag.Devices.Service.Settings.Stills;
@@ -45,6 +46,7 @@ internal static class OwnSettings
             [OrderlyStopOptions.Section] = typeof(OrderlyStopOptions),
             [PhotosOptions.Section] = typeof(PhotosOptions),
             [PresenceOptions.Section] = typeof(PresenceOptions),
+            [PresenceSensorsOptions.Section] = typeof(PresenceSensorsOptions),
             [PresenceWiringOptions.Section] = typeof(PresenceWiringOptions),
             [QualificationOptions.Section] = typeof(QualificationOptions)
         };

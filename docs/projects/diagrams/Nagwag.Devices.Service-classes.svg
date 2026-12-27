@@ -606,8 +606,8 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-note" x="1913" y="3051" text-anchor="start">static</text>
       <path class="cls-divide" d="M1875 3071H2253" />
       <text class="cls-member" x="1875" y="3089" text-anchor="start">Register(services, presence, thermal)</text>
-      <text class="cls-member" x="1875" y="3103" text-anchor="start">the presence sensor held, its wiring checked</text>
-      <text class="cls-member" x="1875" y="3117" text-anchor="start">at the start, SensorTools served</text>
+      <text class="cls-member" x="1875" y="3103" text-anchor="start">the presence sensor held, its settings and</text>
+      <text class="cls-member" x="1875" y="3117" text-anchor="start">wiring checked at the start, SensorTools served</text>
       <rect class="cls-cover" x="1861" y="3324" width="406" height="138" rx="14" />
       <rect class="mrq-glass" x="1861" y="3324" width="406" height="138" rx="14" />
       <rect class="cls-badge tone-green" x="1875" y="3342" width="28" height="28" rx="9" />

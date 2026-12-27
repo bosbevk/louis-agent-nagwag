@@ -33,7 +33,16 @@ public sealed class RangedSettingsTests
         new("Controller:CorroborationWindow", "00:00:10", "00:00:10", "00:00:09.9999999", "00:00:10.0000001"),
         new("Health:RefreshPeriod", "00:00:05", "00:00:30", "00:00:04.9999999", "00:00:30.0000001"),
         new("Health:CheckDeadline", "00:00:05", "00:00:05", "00:00:04.9999999", "00:00:05.0000001"),
-        new("Presence:ReadDeadline", "00:00:01", "00:00:01", "00:00:00.9999999", "00:00:01.0000001")
+        new("Presence:ReadDeadline", "00:00:01", "00:00:01", "00:00:00.9999999", "00:00:01.0000001"),
+        new("PresenceSensors:LinesPeriod",
+            "00:00:00.1000000", "00:00:00.1000000", "00:00:00.0999999", "00:00:00.1000001"),
+        new("PresenceSensors:LinkSilenceBound", "00:00:06", "00:00:06", "00:00:05.9999999", "00:00:06.0000001"),
+        new("PresenceSensors:FaultsToLatch", "3", "3", "2", "4"),
+        new("PresenceSensors:FaultWindow", "1.00:00:00", "1.00:00:00", "23:59:59.9999999", "1.00:00:00.0000001"),
+        new("PresenceSensors:ReopenFirstDelay",
+            "00:00:00.5000000", "00:00:00.5000000", "00:00:00.4999999", "00:00:00.5000001"),
+        new("PresenceSensors:ReopenMaxDelay", "00:00:10", "00:00:10", "00:00:09.9999999", "00:00:10.0000001"),
+        new("PresenceSensors:UnreadableNoteGap", "00:00:10", "01:00:00", "00:00:09.9999999", "01:00:00.0000001")
     ];
 
     /// <summary>

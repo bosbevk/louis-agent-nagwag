@@ -6,6 +6,7 @@ using Nagwag.Devices.Service.Control;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Health.Reporting;
 using Nagwag.Devices.Service.Presence;
+using Nagwag.Devices.Service.Presence.Driver;
 
 namespace Nagwag.Rules.Tests.Docs.Guides;
 
@@ -42,6 +43,13 @@ public sealed class SettingsPageTests
         ["Controller:PresenceSamplePeriod"] = ReadFrom(ControllerOptions.PresenceSamplePeriodRange),
         ["Controller:CorroborationWindow"] = ReadFrom(ControllerOptions.CorroborationWindowRange),
         ["Presence:ReadDeadline"] = ReadFrom(PresenceOptions.ReadDeadlineRange),
+        ["PresenceSensors:LinesPeriod"] = ReadFrom(PresenceSensorsOptions.LinesPeriodRange),
+        ["PresenceSensors:LinkSilenceBound"] = ReadFrom(PresenceSensorsOptions.LinkSilenceBoundRange),
+        ["PresenceSensors:FaultsToLatch"] = ReadFrom(PresenceSensorsOptions.FaultsToLatchRange),
+        ["PresenceSensors:FaultWindow"] = ReadFrom(PresenceSensorsOptions.FaultWindowRange),
+        ["PresenceSensors:ReopenFirstDelay"] = ReadFrom(PresenceSensorsOptions.ReopenFirstDelayRange),
+        ["PresenceSensors:ReopenMaxDelay"] = ReadFrom(PresenceSensorsOptions.ReopenMaxDelayRange),
+        ["PresenceSensors:UnreadableNoteGap"] = ReadFrom(PresenceSensorsOptions.UnreadableNoteGapRange),
         ["Health:RefreshPeriod"] = ReadFrom(HealthOptions.RefreshPeriodRange),
         ["Health:CheckDeadline"] = ReadFrom(HealthOptions.CheckDeadlineRange)
     };
@@ -91,7 +99,11 @@ public sealed class SettingsPageTests
     [TestCase("| `00:01:00`", "| `00:00:30`", "00:10:00 by default, 00:00:30 to 01:00:00")]
     public void ARowSayingOtherwise_IsNamed(string was, string planted, string said)
     {
-        PlantCopy(page => page.Replace(was, planted, StringComparison.Ordinal));
+        // Only in that one row, since another setting may have the same default or end.
+        PlantCopy(page => string.Join('\n', page.Split('\n').Select(line =>
+            line.StartsWith("| `Photos:MaxAge`", StringComparison.Ordinal)
+                ? line.Replace(was, planted, StringComparison.Ordinal)
+                : line)));
 
         Assert.That(FindProblems(_base), Is.EqualTo(new[]
         {

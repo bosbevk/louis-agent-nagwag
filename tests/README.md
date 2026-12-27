@@ -210,7 +210,9 @@ and at 950 ms, and one that fails before the next sample leaves nobody sensed.
 
 Beside them, `PresenceWaitsTests` holds that the service, by default, waits at least as long for a presence read and for
 a health check as the presence contract lets a sensor take. It takes both waits from `Nagwag.Devices.Contract.Testing`,
-so the service can never wait less than the contract allows.
+so the service can never wait less than the contract allows. In `Presence/Driver/`, `PresenceSensorsSettingsTests` holds
+the presence driver's seven settings: left alone they are the driver's own numbers, each one set reaches the limit of
+its name, and lines read every fifth of a second, or a day written `24:00:00`, stop the start.
 
 Its `Health/` tests hold what a camera is and how each part is doing. `DeviceProfileTests` holds the camera's policy
 for each of the thirteen parts, presence as the radar or the heat sensor, a profile leaving out a part refused, and
@@ -1509,8 +1511,8 @@ refusal every other still meets, so nothing else may ask for one. The scan must 
 can't pass by reading nothing.
 
 Beside it, `LimitsAreGivenTests` keeps every part in `src/` on the limits it was given: none makes its own, lets them be
-left out or copies one out. It also holds that the presence driver's own limits are read in `FittedSensors` alone, where
-the container takes them, so the numbers the start checks are the ones the driver keeps to.
+left out or copies one out. It also holds that the presence driver's own limits are read in `PresenceSensorsOptions`
+alone, the settings that start from them, so nothing goes round the start's check of those settings.
 
 Another rule there, `EyesPartsPageTests`, keeps [the page of the Eye's parts](../docs/projects/the-eyes-parts.md) whole:
 every part the device reports in its health, and every driver in the drivers' project, is named on it. The few parts

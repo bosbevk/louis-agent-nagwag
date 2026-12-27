@@ -255,8 +255,8 @@ lights unavailable for `protection_lockout`, which its first check in Boot reads
 The radar and the heat sensor can come in the same way. Besides a sensor given as it is, `WithPresenceSensor` takes
 a factory, and the container calls it with a `PresenceInputs`: the heat sensor's line, the radar's output line, the
 radar's serial port, the limits the driver keeps to, the service's `PresenceLog` for its notes, and the device's clock.
-The container holds one `PresenceLimits`, so the numbers the start's check of the controller's settings reads are the
-very ones the driver runs on. The lines and the port
+The container holds one `PresenceLimits`, made from the checked `PresenceSensors` settings, so the numbers the start's
+check of the controller's settings reads are the very ones the driver runs on. The lines and the port
 are the ones the `PresenceWiring` settings name, pins 23 and 24 and `/dev/serial0` unless set. The wiring is read
 first, so a wiring its check refuses stops the service in its own words before any line is made. The lines come from
 the container too, as one `ISensorLines`, the drivers' port for the board's set of lines, registered by a factory and
@@ -979,8 +979,16 @@ failed camera that came back, as part 17 tells.
 period may be from 5 to 30 seconds. A shorter one asks every driver more often, and lets a sensor that mended count
 again sooner. A check of a healthy part changes nothing a presence reading rests on, so asking more often costs no
 reading. The check's deadline may only be its 5 seconds for now, which is never longer than the period, so one check has
-ended before the next is due. `PresenceOptionsValidator` holds the presence read's deadline to its 1 second in the same
-way, whether or not the sensors are fitted. A refusal names the setting, its value and what it may be.
+ended before the next is due. With both at 5 seconds, a part whose check always hangs for its whole deadline has the
+next one due as soon as one is given up. Nothing piles up then: one check of it runs at a time, and a round that begins
+before the last check has quite ended leaves that part out. People are noticed and pictures taken meanwhile, unless the
+hanging part is the presence sensors, whose word doesn't count until a check of them answers. A call to the part in the
+very instant its check is given up is refused, and marks the part down until a check answers, so a camera like that ends
+in Fault sooner or later, where whoever comes is still written down. All of this is the same at 30 seconds, only with
+fewer such instants, and with fewer lines in the log, two for each check that was given up.
+
+`PresenceOptionsValidator` holds the presence read's deadline to its 1 second in the same way, whether or not the
+sensors are fitted. A refusal names the setting, its value and what it may be.
 
 The register keeps one more thing, beside the parts and never as one of them: the controller's own work, once it has
 failed too often to try again. `HeldWork` is that report, the contract's `HeldWork` record of the state the work
@@ -1972,7 +1980,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Hosting/Fitting/CameraKindValidator.cs` | Checks, as the service starts, that a device set up without motors has a camera whose reach is fixed, and one set up to turn a camera whose reach isn't, or the start is refused, each way in words of its own |
 | `Hosting/Fitting/CallGates.cs` | Puts the tool gate as MCP's filter on every tool call and the read gate as its filter on every resource read, and picks the permissions the tool gate decides by: `CallPermissions.Camera`, or its copy with a picture let in in Watching when `PictureSwitch` is on for these settings and parts; it registers that switch, so the health and the start's log go by the same one |
 | `Hosting/Fitting/RealCameraDeadlinesValidator.cs` | Checks, for a real camera alone, that `Camera:CaptureDeadline` is longer than its warm still, or one that looks for focus, may take and `Qualification:Deadline` longer than its cold one, each with the time a killed program may take to go, `RpicamLimits.LongestCapture`, and the cold one with the wait for an older camera program too, `RpicamLimits.LongestFirstCapture`, or the start is refused naming both settings; and that `OrderlyStop:Deadline` is longer than the longest of the three may take, by the same sum, or the start is refused naming it |
-| `Hosting/Fitting/FittedSensors.cs` | What the sensors bring once fitted: the presence sensor's descriptor, with the `PresenceLog`, the one `PresenceLimits` that the start's checks read and the real driver is given, and the `PresenceWiring` settings and their check as the service starts, under a pretend sensor too, and for either sensor `PresenceEvidence` and `SensorTools`, given the presence sensor the container holds, put in the server's list by `FittedParts.AddTools` |
+| `Hosting/Fitting/FittedSensors.cs` | What the sensors bring once fitted: the presence sensor's descriptor, with the `PresenceLog`, the one `PresenceLimits`, made from the `PresenceSensors` settings, that the start's checks read and the real driver is given, and those settings and the `PresenceWiring` ones with their checks as the service starts, under a pretend sensor too, and for either sensor `PresenceEvidence` and `SensorTools`, given the presence sensor the container holds, put in the server's list by `FittedParts.AddTools` |
 | `Hosting/Fitting/FittedLights.cs` | What the lights bring once fitted: their settings, the `ProtectionLog`, the driver the factory makes, `LightsTurn`, `SceneReads` and `ControllerLights`, since lights come with a camera today, and `LightsTools`, the tool served beside the other parts', and `LightsResource`, their reading, put in the server's list by `FittedParts.AddResource` |
 | `Hosting/Fitting/Warmth/FittedThermometer.cs` | What every device has for its warmth: the Pi's own thermometer, `SysfsPiThermometer`, unless a test gave another first, the one `PiTemperatureReader` over it on the device's clock, and `EyeWarmth` |
 | `Lights/Reporting/LightsResource.cs` | The lights' latest trusted reading through `resources/read`, at `nagwag://infrared`, listed under the contract's `infrared` with the title `infrared.reading`: the driver's `ReadLatest` through `PartCalls`, as the contract's `LightsReply`, one JSON text written with the MCP SDK's settings; a stale or stopped reading is a failed read that marks the lights down |
@@ -2064,6 +2072,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Presence/PresenceEvidence.cs` | The one filter presence is read through, by the presence tool and the controller's sampler alike: `TrustNow()`, both sensors' trust taken before the read, and `KeepTrustedHalves(before, reading)`, which takes it again after, pairs each sensor's two by its part, never by their order, and keeps a half only when its sensor was trusted both times with the same trust version, each sensor not ok after the read named as the register holds it in `leftOut`, each unseen by its health check in `unseen`, and each whose version moved in `changedDuringRead` |
 | `Presence/PresenceOptions.cs`, `Presence/PresenceOptionsValidator.cs` | The `Presence:ReadDeadline` setting, 1 second by default, the deadline of every read of the radar and the heat sensor, with the range that holds it there for now, and its check as the service starts |
 | `Presence/Wiring/PresenceWiringOptions.cs`, `Presence/Wiring/PresenceWiringOptionsValidator.cs` | The `PresenceWiring` section: the heat sensor's pin 23, the radar's output pin 24 and the radar's serial port `/dev/serial0`, bound strictly so a key no setting has stops the start, and its check, both pins usable ones, GPIO2 to 27, the two pins different and a port named, registered whenever a presence sensor is fitted and read by the builder when it makes a real presence driver |
+| `Presence/Driver/PresenceSensorsOptions.cs`, `Presence/Driver/PresenceSensorsOptionsValidator.cs` | The `PresenceSensors` section: seven of the real presence driver's numbers, each at the driver's own unless set, with the range of each and `ToLimits()`, which puts them into a `PresenceLimits`, bound strictly so a key no setting has stops the start, and their check as the service starts, registered whenever a presence sensor is fitted |
 | `Presence/PresenceInputs.cs` | What a real presence driver's factory is given: the heat sensor's line, the radar's output line and serial port, the container's `PresenceLimits`, the `PresenceLog` and the device's clock |
 | `Presence/PresenceLog.cs` | The presence driver's `IPresenceJournal`: each `PresenceNote` written as one line in the program's own words, the heat sensor's lockout an error, a fault of either part a warning, and a recovery, an unreadable radar line not yet a fault, or a lost radar link information, with the note's failure through `DiagnosticText` on the same line, registered whenever a presence sensor is fitted and handed to a real presence driver in its `PresenceInputs` |
 | `Messages/Presence/` | `PresenceMessage`, one line for each `PresenceCause` and `NoteFailed`, the same line with its failure, whose holes are `Holes/NoteFailedHoles` |
@@ -2363,6 +2372,36 @@ before its caller is let go and both sensors are marked down as `driver_timed_ou
 | Setting | Default | What it is |
 |---|---|---|
 | `Presence:ReadDeadline` | `00:00:01` | How long one presence read, the tool's or the sampler's, may take; only a second for now |
+
+The `PresenceSensors` section holds seven of the real presence driver's own numbers, read as
+`IOptions<PresenceSensorsOptions>`. Its `ToLimits()` puts them into the driver's `PresenceLimits`, and every other limit
+stays the driver's own. It is bound strictly and checked as the service starts, under the pretend sensors too, so a
+wrong number is found long before the bench.
+
+| Setting | Default | What it is |
+|---|---|---|
+| `PresenceSensors:LinesPeriod` | `00:00:00.100` | How often both sensors' lines are read; only a tenth of a second for now |
+| `PresenceSensors:LinkSilenceBound` | `00:00:06` | How long the radar's link may bring nothing before it is opened afresh; only 6 seconds for now |
+| `PresenceSensors:FaultsToLatch` | `3` | How many faults lock the heat sensor out; only 3 for now |
+| `PresenceSensors:FaultWindow` | `1.00:00:00` | The time those faults are counted in; only one day for now |
+| `PresenceSensors:ReopenFirstDelay` | `00:00:00.500` | The first wait before the radar's lost link is opened again; only half a second for now |
+| `PresenceSensors:ReopenMaxDelay` | `00:00:10` | The longest wait between two tries; only 10 seconds for now |
+| `PresenceSensors:UnreadableNoteGap` | `00:01:00` | The least time between two log lines that say the same line couldn't be read; from 10 seconds to an hour |
+
+One day is written `1.00:00:00`, the day before a point. .NET reads `24:00:00` as twenty-four days, so the start
+refuses it and says `24.00:00:00`.
+
+Six of the seven are held at one value, since in made-up nights other values made the Eye notice less somewhere. Lines
+read every 0.05 seconds meet twice as many reads that fail on a poor wire, and each one leaves its sensor out until the
+next health check. A silent link dropped sooner spends more of the silence waiting between two tries, so a radar that
+speaks again is heard later. A shorter first wait moves every later try, since each wait is twice the last: at 0.3
+seconds, a link that was gone for up to 3 seconds often came back later than at 0.5.
+
+More faults, or a shorter window, keep a heat sensor that sticks in use for longer. With the radar working, its false
+word hides people who come meanwhile, and opens events for nobody. With the radar out it is the other way round: a
+sensor that sticks now and then notices far more people than one that is locked out. A shorter longest wait helped a
+radar that works alone, by about 2 events in 100. But beside a heat sensor that sticks it lost about 2 in 1000, and with
+a wait of 1 second a port that never opens would write a line a second.
 
 The `PresenceWiring` section says where the real presence sensors are wired: the board's pins for the heat sensor
 and for the radar's output line, and the radar's serial port. Its check refuses a pin outside GPIO2 to 27, since 0 and
@@ -2735,7 +2774,10 @@ that the abandoned check's late answer changes nothing, and that a driver still 
 check ends. `HungPresenceTests` runs the whole service as built, with a presence sensor that hangs: the presence tool is
 answered as failed at its deadline, never "ask again" though its sensors bring Fault, the next call is
 refused at the gate naming `driver_timed_out`, and the thermal sensor, the camera and a refresh still answer; a hung
-presence check ends its refresh at the check's deadline. `CameraDeadlineTests`, in `Camera/`, puts every caller of the camera together by hand
+presence check ends its refresh at the check's deadline. `HungCheckRoundsTests`, in `Rounds/`, checks the parts every 5
+seconds with a camera whose every check hangs for its whole deadline, `HungCheckCamera`, and holds that no two of those
+checks ever run side by side, and that whoever comes after eight of them is noticed and has their picture taken.
+`CameraDeadlineTests`, in `Camera/`, puts every caller of the camera together by hand
 over `HangingCamera`, a camera whose every call hangs deaf to its token
 until the test lets it go, with its health check held to its deadline over the same `OverdueCalls`. It holds that
 each caller, the pan, the picture, the scene read, the controller's turn, the qualification and the stop, answers at
@@ -2750,6 +2792,11 @@ no later sample reaching the sensors until it ends; that the samples lost this w
 warning, which a good health check doesn't clear and a reading in time does; and that the controller still stops while
 a read hangs deaf to its token or blocks its thread. `PresenceOptionsValidatorTests` holds
 the read's deadline at a second, and a start with a longer one refused, naming the setting and that second.
+
+`PresenceSensorsSettingsTests`, in `Presence/Driver/`, holds that a start with the lines read every fifth of a second is
+refused, naming the setting and the one value it may have, and so is a day written `24:00:00`, saying how it was read.
+It holds too that with no setting the driver's limits are its own, and that each of the seven numbers comes out under
+its own name.
 
 `PresenceWaitsTests`, in `Presence/`, holds the two defaults to the presence sensor's own contract. That contract,
 `PresenceSensorContract` in `tests/Nagwag.Devices.Contract.Testing`, gives any presence sensor one second to answer a
@@ -3329,8 +3376,8 @@ blank word and a misspelt key, for the camera's setting and for presence's, each
 `Real` in the test's own environment still leaves the camera on the pretend sensor; lines whose reads fail and
 a silent radar leave both sensors `no_response` and the device in Fault, still on the real driver; and, with both
 sensors healthy and the radar heard seeing nobody through `HeardRadar`, the heat sensor alone takes the watching
-camera to Detection, a test that sets no wake rule of its own. Given limits in the container that read the lines twice as
-often, the real driver reads its line after that shorter time, so it keeps to those and not to numbers of its own.
+camera to Detection, a test that sets no wake rule of its own. Told by its setting to say every ten seconds that a line
+couldn't be read, the real driver says so again after ten, so it keeps to the settings and not to numbers of its own.
 `RealCameraCompositionTests` holds the camera's setting the same way. With none, the pretend driver is chosen, and
 `Composition__Camera` left in the environment never reaches a test's camera. Under `Composition:Camera=Real`, over the
 board's own hardware, the real driver is made and let go without a start, and that hardware has the two focus times the

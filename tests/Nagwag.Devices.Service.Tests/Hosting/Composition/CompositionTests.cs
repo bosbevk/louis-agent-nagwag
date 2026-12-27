@@ -114,28 +114,52 @@ public class CompositionTests
     }
 
     /// <summary>
-    /// The real driver keeps to the limits the container holds, the ones the start's checks read: given a shorter
-    /// lines period than its own, it reads the heat sensor's line again after that period, not after its own.
+    /// The real driver keeps to its settings: told to say every ten seconds that a wire couldn't be read, it says so
+    /// again after ten, where by its own limits it would wait a minute.
     /// </summary>
     [Test]
-    public async Task RealPresence_TakesTheContainersLimits()
+    public async Task RealPresence_KeepsToItsSettings()
     {
-        var limits = LimitsReadingTheLinesEvery(PresenceLimits.Provisional.LinesPeriod / 2);
         var clock = new FakeTimeProvider();
+        var logs = new RecordingLogs();
         var lines = new PretendSensorLines();
-        var builder = RealPresence(lines, new PretendRadarPort())
+        var builder = RealPresence(lines, new PretendRadarPort(), "--PresenceSensors:UnreadableNoteGap=00:00:10")
             .WithWebHost(web => web.ConfigureServices(services =>
-                services.AddSingleton<TimeProvider>(clock).AddSingleton(limits)));
+                services.AddSingleton<TimeProvider>(clock).AddSingleton<ILoggerProvider>(logs)));
         await using var service = Built(builder, out _);
         var heatLine = lines.Line(Wiring.HeatSensorPin);
-
         await ((PresenceSensorDriver)service.Services.GetRequiredService<IPresenceSensor>())
             .QualifyAsync(CancellationToken.None);
-        var readAtTheStart = heatLine.Reads;
-        clock.Advance(limits.LinesPeriod);
 
-        await ControllerRig.UntilAsync(() => heatLine.Reads > readAtTheStart,
-            "The read one period of the container's limits after the start");
+        await StumbleAsync();
+        await ControllerRig.UntilAsync(() => CountStumblesSaid() == 1, "The first line about the wire");
+        clock.Advance(TimeSpan.FromSeconds(10));
+        await StumbleAsync();
+
+        await ControllerRig.UntilAsync(() => CountStumblesSaid() == 2, "The second line, ten seconds on,");
+        return;
+
+        // One look at the wire fails, and the next is good again.
+        async Task StumbleAsync()
+        {
+            heatLine.FailReads();
+            await LookAsync();
+            heatLine.Set(high: false);
+            await LookAsync();
+        }
+
+        async Task LookAsync()
+        {
+            var before = heatLine.Reads;
+            await ControllerRig.UntilAsync(() =>
+            {
+                clock.Advance(PresenceLimits.Provisional.LinesPeriod);
+                return heatLine.Reads > before;
+            }, "The next look at the wire");
+        }
+
+        int CountStumblesSaid() => logs.Entries.Count(entry =>
+            entry.Text.StartsWith("The heat sensor's line couldn't be read", StringComparison.Ordinal));
     }
 
     /// <summary>
@@ -411,16 +435,6 @@ public class CompositionTests
         CameraComposition.Compose(CompleteCamera.Arguments([RealPresenceArgument, .. args]), new PretendEventFlow())
             .WithPresenceLines(() => lines)
             .WithRadarPort(_ => port);
-
-    /// <summary>The presence driver's own limits, but for how often it reads its lines.</summary>
-    private static PresenceLimits LimitsReadingTheLinesEvery(TimeSpan linesPeriod)
-    {
-        var own = PresenceLimits.Provisional;
-        return new PresenceLimits(linesPeriod, own.StuckHighBound, own.ClearingHold, own.FaultsToLatch,
-            own.FaultWindow, own.StaleAge, own.RefusedRunToFault, own.GoodFramesToRecover, own.CrossCheckBound,
-            own.NoOneDuration, own.ReopenFirstDelay, own.ReopenMaxDelay, own.HeatLineStaleAge, own.LinkSilenceBound,
-            own.SightingHold, own.LastingLow, own.UnreadableNoteGap);
-    }
 
     /// <summary>The service this builder makes, served in memory on the loopback addresses, and its server.</summary>
     internal static DeviceHost Built(DeviceHostBuilder builder, out TestServer server)

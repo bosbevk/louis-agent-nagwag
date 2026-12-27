@@ -35,9 +35,8 @@ public sealed class LimitsAreGivenTests
     public void NoPart_MakesOrDefaultsItsOwnLimits() => Assert.That(Problems(CSharpFiles.All), Is.Empty, Hint);
 
     /// <summary>
-    /// The presence driver's own limits are read in one place, where the container takes them, so the start's checks
-    /// and the driver can't be given two different ones. The scan must find that file, so it can't pass by reading
-    /// nothing.
+    /// The presence driver's own limits are read in one place, by the settings that start from them, so nothing goes
+    /// round the start's check of those settings. The scan must find that file, so it can't pass by reading nothing.
     /// </summary>
     [Test]
     public void ThePresenceDriversOwnLimits_AreReadInOnePlace()
@@ -48,7 +47,8 @@ public sealed class LimitsAreGivenTests
                 .Any(read => read.ToString().EndsWith("PresenceLimits.Provisional", StringComparison.Ordinal)))
             .Select(file => file.Path);
 
-        Assert.That(readers, Is.EqualTo(new[] { "src/Nagwag.Devices.Service/Hosting/Fitting/FittedSensors.cs" }));
+        Assert.That(readers,
+            Is.EqualTo(new[] { "src/Nagwag.Devices.Service/Presence/Driver/PresenceSensorsOptions.cs" }));
     }
 
     /// <summary>A part's property that makes its own limits object is named.</summary>

@@ -574,6 +574,13 @@ its last good read, the same age the radar's frames get. A high longer than 0.1 
 still fall between two and be missed**. The hold must be longer than two of the service's sample periods, and it is four
 of them. The service checks that as it starts, and for now takes no other `PresenceSamplePeriod` than half a second.
 
+Seven of these numbers are [settings of the service](Nagwag.Devices.Service.md#configuration), which gives the driver
+its limits through `PresenceLimits.Create`. That takes the seven by name and every other from `Provisional`. By itself it
+refuses a lines period, a silence bound or a reopen delay longer than the driver's own, so no caller loosens them by
+going round the service's check. For the faults that lock the heat sensor out, and the window they are counted in, it
+takes the driver's own numbers alone. Locked out too late, a sensor that sticks hides people behind its false word, and
+too soon, it is gone until the next start.
+
 The PIR's own times have been measured by a script, not by this driver. In
 [a run of 24 December 2026](../../hardware/eye/bench/2026-12-24-pir-highs-and-lows/README.md) it read the line more than
 90 times a second, in two recordings of five and four minutes. The line was high 23 times, for 0.66 to 2.23 s, and
@@ -719,8 +726,8 @@ refuse a first delay of nothing, since .NET's own `SerialPort.Close` docs advise
 opening it again because it may not close at once, and a longest delay shorter than the first. They refuse a silence
 bound no longer than `StaleAge` too, so the radar's health already says `no_response` before a silent link is dropped;
 the loss itself still changes no health. `PresenceLimits.Provisional` waits 0.5 s first, inside the stale age, so a
-short drop can heal before the radar is called quiet, and at most 10 s, well inside one health refresh. It drops a link
-silent for 6 s, three stale ages.
+short drop can heal before the radar is called quiet, and at most 10 s, well inside a health refresh of 30 s. It drops
+a link silent for 6 s, three stale ages.
 
 The stop cancels the loop's token. A read that honours its token ends at once; and since a read may not, the stop also
 closes the open link, on a thread of its own so a close that hangs never holds the stop up, which makes a waiting read
@@ -755,10 +762,11 @@ throws is ignored. The note that a line couldn't be read, `HeatSensorLineUnreada
 the failure the read threw as its `Failure`; every other note from the same read carries none.
 
 A line whose every other read fails starts a new spell five times a second, which would fill the log. So the loop writes
-that note at once, and then at most once in `UnreadableNoteGap`, 60 seconds, for each line by itself: the heat sensor's
-note never holds back the radar's. Only that note is held to a gap. A stuck line, a lockout, a recovery and every one of
-the radar's own faults is written each time. This changes only what is written, since the watches still take in every
-spell. A line that starts to fail for good within a minute of its last such note gets no new note from the loop.
+that note at once, and then at most once in `UnreadableNoteGap`, 60 seconds unless the service's setting says otherwise,
+for each line by itself: the heat sensor's note never holds back the radar's. At the shortest the setting allows, 10
+seconds, that is six lines a minute. Only that note is held to a gap. A stuck line, a lockout, a recovery and every one
+of the radar's own faults is written each time. This changes only what is written, since the watches still take in every
+spell. A line that starts to fail for good within that gap of its last such note gets no new note from the loop.
 
 A read, `ReadAsync`, answers both halves from memory at once: the radar's `RadarReading` from its watch, at no distance
 when only its line says someone is there, and the heat sensor's from its own, a sighting still held included, as section
@@ -2207,7 +2215,7 @@ of them, since one that is off says nothing of the other.
 | `Presence/Radar/Reports/RadarReport.cs` | One checked report: its `TargetState`, the moving and still distances in cm with their energies, the detection distance in cm, `IsOk`, `SeesSomeone` and `DetectionMetres` |
 | `Presence/Radar/Reports/RadarTargetState.cs` | `None`, `Moving`, `Still`, `MovingAndStill`, and the noise detection's `NoiseDetecting`, `NoiseDetectionSucceeded` and `NoiseDetectionFailed` |
 | `Presence/Radar/Reports/FrameRefusal.cs` | Why bytes were refused: `OutOfSync`, `WrongDataType`, `WrongLength`, `WrongInnerHead`, `WrongInnerTail`, `WrongCheck`, `WrongTail` or `UnknownTargetState` |
-| `Presence/Hardware/PresenceLimits.cs` | The presence sensor's limits, refused when they don't hold together: `LinesPeriod`, `StuckHighBound`, `ClearingHold`, `FaultsToLatch`, `FaultWindow`, `StaleAge`, `RefusedRunToFault`, `GoodFramesToRecover`, `CrossCheckBound`, `NoOneDuration`, `ReopenFirstDelay`, `ReopenMaxDelay`, `HeatLineStaleAge`, `LinkSilenceBound`, `SightingHold`, `LastingLow` and `UnreadableNoteGap`; `Provisional`, the values until the bench times the PIR and measures the radar |
+| `Presence/Hardware/PresenceLimits.cs` | The presence sensor's limits, refused when they don't hold together: `LinesPeriod`, `StuckHighBound`, `ClearingHold`, `FaultsToLatch`, `FaultWindow`, `StaleAge`, `RefusedRunToFault`, `GoodFramesToRecover`, `CrossCheckBound`, `NoOneDuration`, `ReopenFirstDelay`, `ReopenMaxDelay`, `HeatLineStaleAge`, `LinkSilenceBound`, `SightingHold`, `LastingLow` and `UnreadableNoteGap`; `Provisional`, the values until the bench times the PIR and measures the radar; `Create`, those with the seven numbers a setting gives, none looser than the driver's own |
 | `Presence/Hardware/IRadarSerialPort.cs` | The radar's serial port: `OpenAsync(token)`, a fresh link the caller owns and disposes |
 | `Presence/Hardware/IRadarConnection.cs` | One open link, disposed to close it: `ReadAsync(buffer, token)`, the count of bytes read, none when the far end closed it |
 | `Presence/Radar/Loop/RadarReaderLoop.cs` | `RunAsync(stopping)`: opens, reads and feeds the frame reader and the watch, closes a link that has gone silent, notes a lost link and opens a fresh one after the backoff's wait, and ends quietly at the stop |
@@ -2495,7 +2503,9 @@ while one a tick over is kept, as is a no-one duration of nothing while one belo
 reopen delay of nothing and a longest delay under the first are refused while a longest equal to the first is kept, that
 a period, hold, window or note gap of nothing and a count of faults, refused frames or good frames of zero are refused,
 each naming its limit, and that the provisional limits hold together, the cross-check bound over the no-one duration and
-the reopen delays in order among them. The tests of the presence parts take their limits from `SampleLimits`, beside it,
+the reopen delays in order among them. It holds too that limits made from settings with the driver's own numbers are the
+driver's own, that the least bit looser is refused, as is another count of faults or another window, and that a wrong
+order is refused there as well. The tests of the presence parts take their limits from `SampleLimits`, beside it,
 which holds a value for every limit and lets a test change only the ones it is about.
 
 The radar's watch has its tests in `Presence/Radar/`, on a fake clock, each asserting the whole list of changes the

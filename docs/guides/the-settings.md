@@ -24,11 +24,18 @@ numbers there on the Pi, since a new version replaces the whole folder. Put them
 | `Controller:FailedReadsToTell` | How many reads of the sensors must fail in a row before the Eye says so | `3` | `1` to `3` |
 | `Controller:ClearPeriod` | How long the Eye waits after a visit or an alarm before it watches again | `00:00:30`, thirty seconds | `00:00:05` to `00:00:30` |
 | `Controller:RecoveryObserveTime` | How long it keeps looking where it was, after a visit or an alarm, before its head turns home | `00:00:03`, three seconds | `00:00:01` to `00:00:03` |
+| `Health:RefreshPeriod` | How often every part is checked | `00:00:30`, thirty seconds | `00:00:05` to `00:00:30` |
+| `PresenceSensors:UnreadableNoteGap` | The least time between two log lines that say the same wire couldn't be read | `00:01:00`, one minute | `00:00:10` to `01:00:00` |
 | `Controller:PresenceSamplePeriod` | How often the radar and the motion sensor are read | `00:00:00.500`, half a second | `00:00:00.5000000` only |
 | `Controller:CorroborationWindow` | How long both sensors must be quiet before somebody counts as gone | `00:00:10`, ten seconds | `00:00:10` only |
 | `Presence:ReadDeadline` | How long one read of the radar and the motion sensor may take | `00:00:01`, one second | `00:00:01` only |
-| `Health:RefreshPeriod` | How often every part is checked | `00:00:30`, thirty seconds | `00:00:05` to `00:00:30` |
 | `Health:CheckDeadline` | How long one part's check may take before it counts as failed | `00:00:05`, five seconds | `00:00:05` only |
+| `PresenceSensors:LinesPeriod` | How often the wires of the radar and the motion sensor are looked at | `00:00:00.100`, a tenth of a second | `00:00:00.1000000` only |
+| `PresenceSensors:LinkSilenceBound` | How long the radar's link may bring nothing before it is opened afresh | `00:00:06`, six seconds | `00:00:06` only |
+| `PresenceSensors:FaultsToLatch` | How many faults it takes before the motion sensor is given up until the next start | `3` | `3` only |
+| `PresenceSensors:FaultWindow` | The time those faults are counted in | `1.00:00:00`, one day | `1.00:00:00` only |
+| `PresenceSensors:ReopenFirstDelay` | The first wait before the radar's lost link is tried again. Each wait after it is twice as long | `00:00:00.500`, half a second | `00:00:00.5000000` only |
+| `PresenceSensors:ReopenMaxDelay` | The longest wait between two of those tries | `00:00:10`, ten seconds | `00:00:10` only |
 
 The Eye keeps its latest photos in memory, so that whoever asked for one can read it. When a new one doesn't fit, by
 count or by memory, the oldest goes. A restart empties them all.
@@ -57,7 +64,11 @@ one at thirty seconds had none.
 **Some numbers can't be changed yet.** `Controller:PresenceSamplePeriod`, `Controller:CorroborationWindow`,
 `Presence:ReadDeadline` and `Health:CheckDeadline` decide together when somebody counts as gone and when a sensor counts
 as broken. Another number for one of them could make the Eye notice less, or say later that something is wrong. Reading
-the sensors faster wouldn't help either. In made-up nights it mostly gave slightly fewer events.
+the sensors faster wouldn't help either. In made-up nights it mostly gave slightly fewer events. The
+`PresenceSensors` numbers marked `only` are held too. In made-up nights with a failing sensor or wire, other values made
+the Eye notice less somewhere, even where they helped elsewhere.
+
+A shorter `PresenceSensors:UnreadableNoteGap` only makes the log say more often that a wire can't be read.
 
 The other settings in `appsettings.json` are told in
 [the device service's page](../projects/Nagwag.Devices.Service.md#configuration). A password or a key is never a
@@ -109,6 +120,9 @@ it stopped.
 A time is hours, minutes and seconds, so `00:05:00` is five minutes. With fewer parts,
 [.NET reads something else](https://learn.microsoft.com/dotnet/api/system.timespan.parse): `1:00` is one hour, not one
 minute, and a bare `30` is thirty days.
+
+A day goes before the time, with a point, so one day is `1.00:00:00`. Don't write `24:00:00` for it, since .NET reads
+that as twenty-four days.
 
 A bare `30` is more than `Photos:MaxAge` allows, so the Eye refuses it. `1:00` is allowed, so the Eye starts and
 keeps your photos for an hour without a word.
