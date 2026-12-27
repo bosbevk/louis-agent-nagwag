@@ -60,6 +60,8 @@ None. The screws were turned by hand. The one number below was counted in dots o
 | A window in either recess | not before the ledge is scraped flat and the window lies in it without rocking |
 | The ball outdoors | no. Among other things the drain hole must be open |
 
+Added later: the working camera has been in the front half with its ribbon since, in [a run of its own](../2026-12-27-camera-in-the-front-half/README.md). Of case C5, the user has seen no crack round the four screws since, by eye.
+
 ## Not measured
 
 - No size: no hole, no wall, no gap, no screw.

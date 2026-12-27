@@ -7,8 +7,9 @@ real housing and looks out through its real window, long before the motors, the 
 
 **It is draft 0.1, printed once, in PETG.** Both pieces came out whole. The front half, with a broken camera in it and no
 ribbon, stands in them upright, its closing post down in the stop's side fork, and it is firm when pushed from the side.
-[The bench record](../bench/2026-12-27-camera-stand-and-holders/README.md) says what was seen. Nothing was measured, and no
-ribbon or working camera has been tried in it.
+[The bench record](../bench/2026-12-27-camera-stand-and-holders/README.md) says what was seen. Since then the half has stood
+in it with the working camera and its ribbon, and [took its pictures](../bench/2026-12-27-camera-in-the-front-half/README.md).
+No size was measured, and the ribbon's pull hasn't been tried.
 
 The stand is for indoors. The back stays open, so that the camera can keep cool until the heat has been measured.
 
