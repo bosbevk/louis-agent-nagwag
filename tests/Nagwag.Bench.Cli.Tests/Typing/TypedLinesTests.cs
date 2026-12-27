@@ -1,24 +1,20 @@
+using Nagwag.Bench.Cli.Tests.Opening;
 using Nagwag.Bench.Cli.Typing;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
+using Nagwag.Devices.Contract.Health.Reporting.Switches;
+using Nagwag.Devices.Contract.Health.Reporting.Temperatures;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Packs.Watch.Health;
 
 namespace Nagwag.Bench.Cli.Tests.Typing;
 
 /// <summary>
-/// What becomes of each line a person types before the chat gets it: a yes for the whole chat is never one, and nothing
-/// typed after another Eye took over gets through.
+/// What becomes of each line a person types before the chat gets it: it passes as it was typed, and nothing typed after
+/// another Eye took over gets through.
 /// </summary>
 public sealed class TypedLinesTests
 {
-    /// <summary>What is said to a yes for the whole chat.</summary>
-    private const string NoYesForTheChat =
-        """
-        This program asks before every act, so there is no yes for the whole chat.
-        If it was asking, that counted as a no: order again and answer y.
-        """;
-
     /// <summary>A pretend Eye that watches.</summary>
     private static readonly HealthRead Pretend = Eye(OperatingState.Watching, DevicePart.Speaker);
 
@@ -36,36 +32,17 @@ public sealed class TypedLinesTests
     ];
 
     /// <summary>
-    /// Both words the framework takes as a yes for the whole chat, in any case, reach it as a blank line, which is a no
-    /// at a question, and the person is told.
-    /// </summary>
-    [TestCase("a")]
-    [TestCase(" A ")]
-    [TestCase("forthischat")]
-    public void AYesForTheChat_IsNoAnswer_AndIsSaid(string typed)
-    {
-        var notes = new StringWriter();
-        using var lines = Lines(typed, Pretend, () => Pretend, notes);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(lines.ReadLine(), Is.Empty);
-            Assert.That(notes.ToString().TrimEnd(), Is.EqualTo(NoYesForTheChat));
-            Assert.That(lines.HasEnded, Is.False);
-        });
-    }
-
-    /// <summary>
-    /// An Eye that noticed someone, or whose part went wrong, is still the same Eye, for an order and for one of the
-    /// chat's own commands.
+    /// An Eye that noticed someone, or whose part went wrong, is still the same Eye, for an order, for one of the
+    /// chat's own commands and for a letter alone.
     /// </summary>
     [TestCase("pan to 20")]
     [TestCase("/tools")]
+    [TestCase("a")]
     public void TheSameEye_InAnotherState_PassesTheLine(string typed)
     {
         var overheated = new PartHealth(DevicePart.Speaker, PartCondition.Unavailable, PartReason.Overheated);
         var health = new HealthReply(OperatingState.Detection, Readiness.Lost, [overheated], null, [],
-            [DevicePart.Speaker]);
+            [DevicePart.Speaker], SwitchState.Off, NewestEvent: null, PiWarmth.Unread);
         using var lines = Lines(typed, Pretend, () => HealthRead.Of(health));
 
         Assert.Multiple(() =>
@@ -76,13 +53,34 @@ public sealed class TypedLinesTests
     }
 
     /// <summary>
-    /// One of the chat's own commands ends the input as an order does, since its answer would tell of the Eye that is
-    /// gone.
+    /// The number moves with each read, and may go missing for a while. It says nothing of which Eye this is, so every
+    /// line goes on to the chat.
     /// </summary>
     [Test]
-    public void ACommand_AtAnotherEye_EndsTheInput()
+    public void TheSameEye_WarmerOrWithNoNumber_PassesEveryLine()
     {
-        using var lines = Lines("/tools", Pretend, () => Real);
+        var opening = PretendAt(PiWarmth.Reading(52));
+        var answers = new Queue<HealthRead>([PretendAt(PiWarmth.Reading(60)), PretendAt(PiWarmth.Unread)]);
+        using var lines = Lines("pan to 20\ny", opening, answers.Dequeue);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(lines.ReadLine(), Is.EqualTo("pan to 20"));
+            Assert.That(lines.ReadLine(), Is.EqualTo("y"));
+            Assert.That(lines.HasEnded, Is.False);
+            Assert.That(answers, Is.Empty);
+        });
+    }
+
+    /// <summary>
+    /// One of the chat's own commands ends the input as an order does, since its answer would tell of the Eye that is
+    /// gone. A letter alone, which may be typed at a question, ends it too.
+    /// </summary>
+    [TestCase("/tools")]
+    [TestCase("a")]
+    public void ACommandOrALetter_AtAnotherEye_EndsTheInput(string typed)
+    {
+        using var lines = Lines(typed, Pretend, () => Real);
 
         AssertEnds(lines);
     }
@@ -149,8 +147,7 @@ public sealed class TypedLinesTests
     public void TheHealthIsRead_AfterTheLineIsTyped()
     {
         var now = Pretend;
-        using var lines = new TypedLines(new SlowTypist(() => now = Real), Pretend, () => Task.FromResult(now),
-            TextWriter.Null);
+        using var lines = new TypedLines(new SlowTypist(() => now = Real), Pretend, () => Task.FromResult(now));
 
         AssertEnds(lines);
     }
@@ -178,12 +175,16 @@ public sealed class TypedLinesTests
         });
 
     /// <summary>These typed lines, before a chat that opened with this Eye, where this one answers now.</summary>
-    private static TypedLines Lines(string typed, HealthRead opening, Func<HealthRead> now, TextWriter? notes = null) =>
-        new(new StringReader(typed), opening, () => Task.FromResult(now()), notes ?? TextWriter.Null);
+    private static TypedLines Lines(string typed, HealthRead opening, Func<HealthRead> now) =>
+        new(new StringReader(typed), opening, () => Task.FromResult(now()));
 
     /// <summary>The health of an Eye in this state with these parts pretend.</summary>
     private static HealthRead Eye(OperatingState state, params DevicePart[] pretend) =>
-        HealthRead.Of(new HealthReply(state, Readiness.Ready, [], null, [], pretend));
+        HealthRead.Of(new HealthReply(state, Readiness.Ready, [], null, [], pretend, SwitchState.Off,
+            NewestEvent: null, PiWarmth.Unread));
+
+    /// <summary>The pretend Eye that watches, this warm.</summary>
+    private static HealthRead PretendAt(WarmthReply warmth) => HealthRead.Of(Pretend.Health! with { Warmth = warmth });
 
     /// <summary>Someone whose Eye is swapped while they type.</summary>
     private sealed class SlowTypist(Action whileTyping) : TextReader

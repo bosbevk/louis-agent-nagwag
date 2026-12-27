@@ -6,6 +6,7 @@ using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Contract.Tools;
@@ -116,6 +117,18 @@ public class CaptureFrameTests
             Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(CameraToolMessage.FrameTaken, taken)));
             Assert.That(TextOf(result), Does.Contain("2026-12-06T21:30:05Z").And.Contain("20"));
         });
+    }
+
+    /// <summary>The tool asks for the camera's usual picture, with no focus of its own.</summary>
+    [Test]
+    public async Task APicture_IsAskedForAsTheUsualOne()
+    {
+        var camera = new PretendCamera();
+        await using var mcp = await ServedAsync(camera);
+
+        await CaptureAsync(mcp.Client);
+
+        Assert.That(camera.Requests.Single(), Is.SameAs(PictureRequest.Usual));
     }
 
     /// <summary>
@@ -360,6 +373,42 @@ public class CaptureFrameTests
         {
             Assert.That(next.IsError, Is.Not.True);
             Assert.That(camera.Aim, Is.EqualTo(new AimAngles(20, 0)));
+        });
+    }
+
+    /// <summary>
+    /// While a photo that was called off still runs, the next caller hears that the camera is taking a picture. Once it
+    /// has ended they get their own, and the one nobody waits for is never kept.
+    /// </summary>
+    [Test]
+    public async Task APhotoCalledOffThatRunsOn_KeepsTheCameraBusy_AndIsNeverKept()
+    {
+        var camera = new HeldCamera(stopsAt: new AimAngles(12, 0), deaf: true);
+        await using var mcp = await ServedAsync(camera);
+        using var leave = new CancellationTokenSource();
+        var left = CaptureAsync(mcp.Client, leave.Token);
+        await camera.Capturing.WaitAsync(Patience);
+        await leave.CancelAsync();
+        Assert.That(async () => await left, Throws.InstanceOf<OperationCanceledException>());
+        await camera.CalledOff.WaitAsync(Patience);
+
+        var whileItRuns = await CaptureAsync(mcp.Client);
+        var askedWhileItRan = camera.CapturesAsked;
+        camera.LetGo();
+        await PanOnceFreeAsync(mcp.Client, 20);
+        var keptOfIt = _store.Count;
+        var own = await CaptureAsync(mcp.Client);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(whileItRuns.IsError, Is.True);
+            Assert.That(TextOf(whileItRuns),
+                Is.EqualTo("The camera is taking a picture. Ask again once it has taken it."));
+            Assert.That(askedWhileItRan, Is.EqualTo(1), "a second picture was asked for beside the first");
+            Assert.That(keptOfIt, Is.Zero, "the picture nobody waits for was kept");
+            Assert.That(own.IsError, Is.Not.True);
+            Assert.That(camera.CapturesAsked, Is.EqualTo(2));
+            Assert.That(_store.Count, Is.EqualTo(1));
         });
     }
 

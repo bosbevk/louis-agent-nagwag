@@ -14,6 +14,7 @@ using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Health.TimedOut;
 using Nagwag.Devices.Service.Messages.Camera;
 using Nagwag.Devices.Service.Messages.Camera.Holes;
+using Nagwag.Devices.Service.State;
 
 namespace Nagwag.Devices.Service.Tools;
 
@@ -29,16 +30,13 @@ public sealed class CameraTools
     /// <summary>The part a pan or a tilt asks.</summary>
     private static readonly DevicePart[] Head = [DevicePart.HeadPosition];
 
-    /// <summary>The part a picture asks.</summary>
-    private static readonly DevicePart[] Module = [DevicePart.CameraModule];
-
     private readonly AimReach _ranges;
     private readonly ICamera _camera;
     private readonly FrameStore _store;
     private readonly FrameAddress _address;
     private readonly CameraWork _work;
     private readonly PartCalls _calls;
-    private readonly TimeSpan _captureDeadline;
+    private readonly CameraPictures _pictures;
     private readonly TimeSpan _aimDeadline;
 
     /// <summary>
@@ -55,7 +53,7 @@ public sealed class CameraTools
         _address = address;
         _work = work;
         _calls = calls;
-        _captureDeadline = captureDeadline;
+        _pictures = new CameraPictures(camera, work, calls, captureDeadline);
         _aimDeadline = aimDeadline;
 
         // A move changes the world outside the program and destroys nothing, and the same angle twice leaves the
@@ -199,32 +197,18 @@ public sealed class CameraTools
     {
         var ticket = AdmittedCall.TicketFor(call, DeviceTool.CameraCaptureFrame);
 
-        // In a state left since the call was let in, or while the camera is busy, the picture is refused, saying why,
-        // and the camera isn't asked.
-        if (!_work.TryTake(CameraJob.Capture, ticket, cancellationToken, out var joined, out var notNow))
-            return Answer(notNow, isError: true);
-
-        // The joined token goes on to the camera, a fault the module reports, or a picture past its deadline, marks it
-        // down, and the angle is read while the camera is still held, so no pan can move it between the picture and
-        // the angle; however the picture ends, the camera is freed.
-        CameraFrame frame;
-        AimAngles aim;
-        try
+        var taking = await _pictures.TakeAsync(ticket, cancellationToken);
+        return taking switch
         {
-            frame = await _calls.RunAsync(Module, _camera.CaptureAsync, _captureDeadline, CallerRelease.WhenTheCallEnds,
-                joined.Token);
+            CameraPictures.Taking.Taken taken => KeepAndLink(taken.Frame, taken.Aim, ticket),
+            CameraPictures.Taking.Refused refused => Answer(refused.Why, isError: true),
+            _ => throw new ArgumentOutOfRangeException(nameof(taking), taking, null)
+        };
+    }
 
-            // A driver that answers after the call or its state ended answers for a state the camera has left, so
-            // its picture is never kept, decided while the camera is still held.
-            joined.Token.ThrowIfCancellationRequested();
-            aim = _camera.Aim;
-        }
-        finally
-        {
-            _work.Free();
-            joined.Dispose();
-        }
-
+    /// <summary>Keeps a picture under its call's ticket, and answers its link, when and where it was taken.</summary>
+    private CallToolResult KeepAndLink(CameraFrame frame, AimAngles aim, StateTicket ticket)
+    {
         // The store keeps every picture but one larger than all it may hold, which is refused, naming both sizes.
         var stamp = FrameStamp.Of(ticket);
         if (!_store.TryKeep(frame, stamp, out var id))

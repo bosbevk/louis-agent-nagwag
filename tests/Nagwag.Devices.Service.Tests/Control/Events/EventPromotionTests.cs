@@ -1,6 +1,8 @@
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Devices.Contract.Events;
+using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.State;
+using Nagwag.Devices.Service.Control.Presence;
 using Nagwag.Devices.Service.Messages.Events;
 using Nagwag.Devices.Service.Messages.Events.Holes;
 using Nagwag.Devices.Service.State;
@@ -242,8 +244,10 @@ public class EventPromotionTests
         var toWatching = new Transition(16, OperatingState.Recovery, OperatingState.Watching);
         var toDetection = new Transition(3, OperatingState.Watching, OperatingState.Detection);
 
-        var offered = _drive.Ledger.Follow(StateInput.ClearPeriodEnded(), toWatching);
-        _drive.Ledger.Follow(StateInput.PresenceSensed(), toDetection);
+        var sighting = new Sighting(ControllerRig.NineAtNight, [DevicePart.Radar]);
+
+        var offered = _drive.Ledger.Follow(StateInput.ClearPeriodEnded(), toWatching, sighting: null);
+        _drive.Ledger.Follow(StateInput.PresenceSensed(), toDetection, sighting);
 
         Assert.Multiple(() =>
         {

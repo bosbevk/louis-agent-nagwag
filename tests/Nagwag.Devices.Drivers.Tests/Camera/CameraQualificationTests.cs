@@ -1,7 +1,11 @@
+using Microsoft.Extensions.Time.Testing;
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Notes;
+using Nagwag.Devices.Drivers.Tests.Camera.Fakes;
+using Nagwag.Devices.Drivers.Tests.Camera.Notes;
 
 namespace Nagwag.Devices.Drivers.Tests.Camera;
 
@@ -20,7 +24,7 @@ public sealed class CameraQualificationTests
     {
         var bench = new CameraBench();
 
-        var capture = await CameraBench.OutcomeOfAsync(bench.Driver.CaptureAsync(CancellationToken.None));
+        var capture = await bench.OutcomeOfAPictureAsync();
         var scene = await CameraBench.OutcomeOfAsync(bench.Driver.ReadSceneLightAsync(CancellationToken.None));
 
         await Assert.MultipleAsync(async () =>
@@ -41,7 +45,7 @@ public sealed class CameraQualificationTests
 
         await bench.Driver.QualifyAsync(CancellationToken.None);
         var stillsOfTheQualification = bench.Hardware.StillsStarted;
-        var capture = await CameraBench.OutcomeOfAsync(bench.Driver.CaptureAsync(CancellationToken.None));
+        var capture = await bench.OutcomeOfAPictureAsync();
 
         await Assert.MultipleAsync(async () =>
         {
@@ -64,7 +68,7 @@ public sealed class CameraQualificationTests
         var qualification = await CameraBench.OutcomeOfAsync(bench.Driver.QualifyAsync(CancellationToken.None));
 
         bench.Hardware.Mend();
-        var capture = await CameraBench.OutcomeOfAsync(bench.Driver.CaptureAsync(CancellationToken.None));
+        var capture = await bench.OutcomeOfAPictureAsync();
 
         await Assert.MultipleAsync(async () =>
         {
@@ -88,7 +92,7 @@ public sealed class CameraQualificationTests
         bench.Hardware.Mend();
 
         bench.Clock.Advance(CameraModuleState.FailureHoldOff + TimeSpan.FromMinutes(1));
-        var capture = await CameraBench.OutcomeOfAsync(bench.Driver.CaptureAsync(CancellationToken.None));
+        var capture = await bench.OutcomeOfAPictureAsync();
 
         await Assert.MultipleAsync(async () =>
         {
@@ -143,7 +147,7 @@ public sealed class CameraQualificationTests
 
         var qualification =
             await CameraBench.OutcomeOfAsync(bench.Driver.QualifyAsync(new CancellationToken(canceled: true)));
-        var capture = await CameraBench.OutcomeOfAsync(bench.Driver.CaptureAsync(CancellationToken.None));
+        var capture = await bench.OutcomeOfAPictureAsync();
 
         Assert.Multiple(() =>
         {
@@ -167,7 +171,7 @@ public sealed class CameraQualificationTests
 
         await callOff.CancelAsync();
         var qualification = await CameraBench.OutcomeOfAsync(qualifying);
-        var capture = await CameraBench.OutcomeOfAsync(bench.Driver.CaptureAsync(CancellationToken.None));
+        var capture = await bench.OutcomeOfAPictureAsync();
 
         Assert.Multiple(() =>
         {
@@ -178,28 +182,25 @@ public sealed class CameraQualificationTests
     }
 
     /// <summary>
-    /// A still that comes back only after the qualification was called off counts for nothing: the qualification ends
-    /// as a cancellation, and no capture is let in.
+    /// A qualification called off in the moment its still has come back counts for nothing: it ends as a cancellation,
+    /// and no capture is let in.
     /// </summary>
     [Test]
-    public async Task ALateQualification_WhoseStillComesAfterItsCallOff_LetsNoCaptureIn()
+    public async Task ALateQualification_WhoseStillHadComeBack_LetsNoCaptureIn()
     {
-        var bench = new CameraBench();
-        var held = bench.Hardware.HoldPastItsCallOff();
         using var callOff = new CancellationTokenSource();
-        var qualifying = bench.Driver.QualifyAsync(callOff.Token);
-        await CameraBench.ReachedAsync(held);
+        var hardware = new LateCallOffHardware(callOff) { CallerLeaves = true };
+        var driver = new CameraDriver(hardware, new RecordingCameraJournal(), new FakeTimeProvider());
 
-        await callOff.CancelAsync();
-        held.Release();
-        var qualification = await CameraBench.OutcomeOfAsync(qualifying);
-        var capture = await CameraBench.OutcomeOfAsync(bench.Driver.CaptureAsync(CancellationToken.None));
+        var qualification = await CameraBench.OutcomeOfAsync(driver.QualifyAsync(callOff.Token));
+        var capture = await CameraBench.OutcomeOfAsync(
+            driver.CaptureAsync(PictureRequest.Usual, CancellationToken.None));
 
         Assert.Multiple(() =>
         {
             Assert.That(qualification, Is.InstanceOf<OperationCanceledException>());
             Assert.That(capture, CameraBench.FailedAsTheModule(PartReason.NoResponse));
-            Assert.That(bench.Hardware.StillsStarted, Is.EqualTo(1));
+            Assert.That(hardware.StillsStarted, Is.EqualTo(1));
         });
     }
 }

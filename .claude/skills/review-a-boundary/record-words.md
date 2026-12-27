@@ -19,10 +19,11 @@ answer true.
 
 For a switch, ask too what was changed while it was on, whether that is saved, and whether it is still used once the
 switch is off. For an exception to a rule about a kind of thing, list every thing of that kind in the records and plans,
-and name the ones it covers. When words carve a thing out of a rule ("an X isn't a Y"), ask whether one thing can be
-both, and which rule then holds. Before words go to Louis, search every draft not yet in a record for words on the same
-record, so he never approves two that clash, and check that the plan he reads beside them already carries the picks they
-rest on.
+and name the ones it covers. When a strict check is loosened, list every value of the enum it asks about, and look
+for the pretend twin's own copy of the check. When words carve a thing out of a rule ("an X isn't a Y"), ask whether
+one thing can be both, and which rule then holds. Before words go to Louis, search every draft not yet in a record for
+words on the same record, so he never approves two that clash, and check that the plan he reads beside them already
+carries the picks they rest on.
 
 When words give a time, ask what counts it, from which moment, and everything that can make it longer. Words that lean
 on another exception name no end date of their own. For each question to Louis, ask whether a safe default makes it

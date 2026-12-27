@@ -84,12 +84,19 @@ run only on the Pi bench, under the conditions they name. Then wire it:
 
    `front-yard` is an example of an area's name. The four `Logging` settings go together: without `FormatterName`, the
    log has no times. The log is on your screen and in `~/eye.log`, which each start writes over, so give a run you want
-   to keep its own name.
+   to keep its own name. Keep the `| tee`. Don't send the log straight to a file with `>`: if the card fills up, a later
+   line could hold the service still.
 
 6. **See that it runs**, by [the log and one question](#see-that-it-runs).
 7. **Stop it** with Ctrl+C in its own window. The log's last line should be `Application is shutting down...`, and then
-   your prompt comes back. The `-i` in `tee -i` is what keeps that last line. One run on the Pi didn't end on a SIGINT
-   that was sent to it, and it isn't known whether the signal reached it. So check that your prompt is back.
+   your prompt comes back. The `-i` in `tee -i` is what keeps that last line. A program that a shell without job control
+   puts in the background, as over `ssh`, ignores SIGINT from its start. So if you started it that way, send it SIGTERM,
+   which `kill` does, with the number `pgrep -af Nagwag.Devices.Service` shows.
+
+   Closing the window, or losing the SSH line, stops the Eye the same orderly way. With `tee` the log's last lines are
+   then lost. An Eye you started with `nohup` runs on. If the service crashed, or wouldn't stop, look with
+   `pgrep -af rpicam` before you start it again. If a line comes back, wait 10 seconds and look again. If it is still
+   there, restart the Pi.
 
 Before you pull the Pi's plug, type `sudo shutdown -h now` and wait until the green light stops.
 
@@ -112,11 +119,15 @@ Three things in the log tell you:
 
 | Look for | What it means |
 |---|---|
-| `Now listening on: http://127.0.0.1:5100` | It is listening, on the Pi alone |
+| `Now listening on: http://127.0.0.1:5100` | It is listening, on the Pi alone. It answers once its parts are proved, at most 15 seconds later |
 | `The device service is starting with these parts pretend: …` | The parts that are **not** real. With the real PIR and radar, `radar` and `heat_sensor` (the PIR) are missing from it. With the real camera, `camera_module` and `head_position` are |
 | `The radar sent enough good frames in a row` | The real radar is talking |
 
 `The lights are locked out` is normal: no folder is named for their protection history.
+
+`… message(s) dropped because of queue size limit` means that nobody read the log for a while, as when a window hangs.
+The Eye kept running and left those lines out. So the log isn't whole, and a line that's missing from it proves nothing.
+[When a log counts](../../.claude/skills/test-on-the-bench/when-a-log-counts.md) says how to judge one.
 
 Now ask it once. Wait 35 seconds first, because it checks its parts every 30, and a real radar counts only after a check
 finds it well. It listens to the Pi itself and nobody else, so ask from a second window **on the Pi**:
@@ -148,7 +159,9 @@ To ask from the PC, you need a tunnel. [The Eye on the bench](ask-the-eye-from-a
 | `Couldn't find a valid ICU package` | Do step 2 |
 | `The settings name no area for the camera` | Give `--Device:Area` |
 | `Failed to convert configuration value … at 'Composition:Presence'` | The word isn't `Pretend` or `Real` |
-| `'ErrorOnUnknownConfiguration' was set … not found on the instance of …: 'Radar'` | No setting has the quoted name. Correct it |
+| `No setting takes …, so the device service did not start` | Correct the name it gives, or take that setting out, the environment variable too |
+| `One value stands at …, where a group of settings belongs` | Something gives a whole group one value, often a variable of that name, such as `DEVICE`. `unset` it in this window, or write the setting under it that you meant |
+| `The setting … holds nothing: it is null or an empty object` | Give the setting it names a value in `appsettings.json`, or take it out there, and it has its default |
 | `Address already in use` | Something already uses port 5100, most likely another copy. `pgrep -af Nagwag.Devices.Service` finds one. Stop it with Ctrl+C in its window |
 | `The setting … would give the device service an address of its own` | Remove that setting, the environment variable too. It listens on the Pi alone, by [decision record 0007](../adr/0007-a-tool-call-carries-a-short-lived-token.md) |
 

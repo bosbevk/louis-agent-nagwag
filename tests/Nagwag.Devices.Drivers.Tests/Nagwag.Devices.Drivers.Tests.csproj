@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- The drivers' tests: each driver over its pretend hardware and the durable write's fake, on a fake clock. They
-       run offline and reference the drivers, the pretend devices that fill their ports, and the fake, which holds no
-       tests. -->
+       run offline and reference the drivers, the pretend devices that fill their ports, the fake, and the shared clock
+       that knows its deadlines; the last two hold no tests. -->
   <PropertyGroup>
     <RootNamespace>Nagwag.Devices.Drivers.Tests</RootNamespace>
   </PropertyGroup>
@@ -19,6 +19,12 @@
     <ProjectReference Include="..\..\src\Nagwag.Devices.Drivers\Nagwag.Devices.Drivers.csproj" />
     <ProjectReference Include="..\..\src\Nagwag.Devices.Emulators\Nagwag.Devices.Emulators.csproj" />
     <ProjectReference Include="..\Nagwag.Storage.Testing\Nagwag.Storage.Testing.csproj" />
+    <ProjectReference Include="..\Nagwag.Testing\Nagwag.Testing.csproj" />
+  </ItemGroup>
+
+  <!-- What the real camera printed after its pictures, read by the tests of the metadata. -->
+  <ItemGroup>
+    <None Update="Camera\Hardware\Rpicam\Output\Measured\*.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

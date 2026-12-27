@@ -33,7 +33,9 @@ public static class TransitionTable
     /// </summary>
     private static readonly OperatingState[] Unready = [Boot, Fault];
 
-    /// <summary>The rows, numbered as the plan numbers them, each with Rev L's words beside it.</summary>
+    /// <summary>
+    /// The rows, numbered as the plan numbers them, each with Rev L's words above it, or ours where Rev L has none.
+    /// </summary>
     private static readonly Row[] Rows =
     [
         // "Required services report ready → Watching"
@@ -86,7 +88,9 @@ public static class TransitionTable
         // in Boot and Fault a cause is added or ended and the state stays: "otherwise stay in Fault"
         new(24, Unready, InputKind.DangerConfirmed, input => input.ForOpenEvent, null),
         new(24, Unready, InputKind.AlertRequested, input => input.IsNewRequest, null),
-        new(24, Unready, InputKind.AlertCleared, Always, null)
+        new(24, Unready, InputKind.AlertCleared, Always, null),
+        // in Fault somebody noticed is written down as an event that waits, and the state stays
+        new(25, [Fault], InputKind.PresenceSensed, Always, null)
     ];
 
     /// <summary>Finds the row this input takes from this state, if there is one.</summary>

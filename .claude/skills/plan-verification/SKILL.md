@@ -39,6 +39,7 @@ Then hold the cases to the rules below, group by group.
 5. A test that guards a race needs a sure sign that the work has started, and each guard is seen red by its own seeded
    defect and, for an assert of absence, by that defect made late, so it acts after the point a hasty assert looks.
    When two writers race, wait for a sign that only the writer under test gives, so the plant goes red in either order.
+   A race that luck decides runs 200 rounds, as `CameraWorkTests` does, since one green run shows little.
 6. A test that expects a failure also shows how far the work got, so an earlier check can't give the same failure.
    When a guard's death and the work it guards give the same result, ask for the guard's own words.
 7. For every case that ends in "dark", "still" or "cool", ask what a part without power would show, and add one sign
@@ -47,6 +48,7 @@ Then hold the cases to the rules below, group by group.
 8. Look for "nothing happens" only after the time when it would have happened, and end the case with the thing
    happening. Where "nothing" on a meter is a pass, a row before it proves that both tips make contact, not only one.
    A row that must do nothing ends with one thing that must do something, so it shows the input was read.
+   For a test that says nothing acts, first show that the part would act in that very scene.
    To prove that something is nowhere, such as an open picture in any file, log or reply, put a marker in the input and
    search for every form it can take: as it is, as base64, as hex. Show that the same search finds the marker once,
    where it should be. A step that loses the marker, such as a picture made smaller, needs a check of its own.
@@ -57,7 +59,7 @@ Then hold the cases to the rules below, group by group.
 9. When a test tells a right value from a wrong one, check that the two differ in its own numbers, at the moment they
    are read. A rule that picks between two readings is tried with the wrong one first, and then second.
 10. A part that is stuck fails under any limit. To hold a limit, use a part just inside it and one just past it, and
-    give the number in a row that says "at its bound".
+    give the number in a row that says "at its bound". An upper bound alone needs a lower one beside it.
 11. Before a row repeats a failing act, check that the act really happens. Check that a run made to fail on purpose
     really creates the fault, and say whether it comes once or goes on, since a fault that goes on may end the same
     with the mistake as without it. When a stand-in makes the fault, check that the system gives that very fault for this
@@ -69,16 +71,17 @@ A planted mistake is a fault put into the code on purpose, to see the test go re
 
 12. A planted mistake names the line it changes and is followed to the assert through the exact call the test makes,
     on every system the test runs on. Name anything on the way that gives the same result. When it can sit in several
-    places, follow it in each, since one red test rarely holds them all.
+    places, follow it in each, since one red test rarely holds them all. Read at the moment the mistake shows.
 13. Each row, each new case in an old row, each "nothing is sent" and each control that stays green names the mistake
     that turns it red, in its own row, and the assertion that fails. A row that holds an order names a plant that swaps
     it, and one that needs two conditions at once names them as one case. A case that no single planted mistake turns red
     is dropped, or the plan says why it stays.
 14. Say green or red before the code for each case and each assertion, not only each row. One that is green is marked
-    "proved by its plant", so nobody expects it red.
+    "proved by its plant", so nobody expects it red. Red and Plant are judged against the step before, never against
+    main. A row that asks something of a type new in that step is Red.
 15. When two guards hold one thing, say so in the row, and plant both together and each alone. When a time limit hides
     a guard, give one case limits of its own where that limit comes later. Where either of two parts is enough, test each
-    one with the other silent.
+    one with the other silent. When two limits can both end a case, assert the earlier one.
 16. A new protection, a new cause of an old state or a new check at the start changes older rows. Go through each for a
     planted mistake it now hides, a long test that now reaches the cause, and a stop that now has two reasons.
 17. When an enum's order or a default changes, walk every planted mistake again, since the first member hides whatever
@@ -87,7 +90,8 @@ A planted mistake is a fault put into the code on purpose, to see the test go re
 ### Fakes, rigs and wiring
 
 18. Each test's ports and fakes exist at its own step, in the code or an earlier step. A hand read on the bench never
-    asks for a line, port or sound card that the driver under test holds.
+    asks for a line, port or sound card that the driver under test holds. Can the real inputs make this fixture? If
+    only a direct call can, say so and ask whether the case exists.
 19. When a page lists a fake's modes, walk every later row and name the mode it uses, its planted mistake and control
     included. Before a "the newest one" test leans on a fake, check that it can give two different answers.
 20. When a shared test runs on a new thing, plant at least one mistake in that thing for each shared test, not only in
@@ -115,7 +119,8 @@ A planted mistake is a fault put into the code on purpose, to see the test go re
     faults, list everything that sets the count back to zero, and try each one just before it trips.
     A test of a time limit also holds the work open past the limit, and shows that nothing new starts until that work has
     ended.
-26. Set each mark well under the largest effect the fault could have. A mark that rests on a sum says which case it was
+26. A bench pass mark fits the success rate already measured: nine good in ten allows five of six, not six of six.
+    Set each mark well under the largest effect the fault could have. A mark that rests on a sum says which case it was
     worked out for, and is checked against the others.
 27. Two readings compared across a change need a sign that nothing else changed. Comparing two readings of one part
     can't see a fault that shifts both.

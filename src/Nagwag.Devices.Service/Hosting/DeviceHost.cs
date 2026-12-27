@@ -2,6 +2,8 @@ using System.Runtime.ExceptionServices;
 using LouisAgent.Abstractions.Messages;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
+using Nagwag.Devices.Contract.Health.Reporting.Switches;
+using Nagwag.Devices.Service.Gate.Actions;
 using Nagwag.Devices.Service.Guards;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Hosting.Composition;
@@ -61,6 +63,7 @@ public sealed class DeviceHost : IAsyncDisposable
             // together by hand, with no composition, says nothing of it.
             if (_composition is { } composition)
                 LogPretendParts(composition);
+            LogPictureSwitch();
             await QualifyAsync(start.Token);
             _app.Services.GetRequiredService<StartupSignal>().Open();
             return;
@@ -81,12 +84,14 @@ public sealed class DeviceHost : IAsyncDisposable
     }
 
     /// <summary>
-    /// Starts the service and runs it until the program is asked to stop, then runs the device's own orderly stop,
-    /// even when the host's stop rethrows a part that failed. The caller hears the host's failure, and any of the
-    /// stop's beside it, so a stop that didn't finish ends the program with a failure even after a clean host.
+    /// Starts the service and runs it until the program is asked to stop, by Ctrl+C, a closed window or a lost SSH line
+    /// alike, then runs the device's own orderly stop, even when the host's stop rethrows a part that failed. The
+    /// caller hears the host's failure and any of the stop's beside it, so an unfinished stop is always a failed run.
     /// </summary>
     public async Task RunAsync(CancellationToken cancellationToken = default)
     {
+        // Listened for until the orderly stop is over, so a window closed halfway through it can't cut it off.
+        using var window = new ClosedWindow(_app.Services.GetRequiredService<IHostApplicationLifetime>());
         await StartAsync(cancellationToken);
         ExceptionDispatchInfo? hostFailure = null;
         try
@@ -119,6 +124,31 @@ public sealed class DeviceHost : IAsyncDisposable
         var pretend = new PartsPretendHoles(HealthLines.Named(composition.PretendParts));
         logger.LogInformation("{Started}", MessageText.Format(DeviceServiceStartMessage.PartsPretend, pretend));
     }
+
+    /// <summary>
+    /// Warns whoever runs the device, once, that the bench's picture switch is on, or why it opens nothing when
+    /// somebody turned it on or wrote what can't be read.
+    /// </summary>
+    private void LogPictureSwitch()
+    {
+        var pictures = _app.Services.GetRequiredService<PictureSwitch>();
+        if (WarningOf(pictures.State) is not { } warning)
+            return;
+
+        var logger = _app.Services.GetRequiredService<ILogger<DeviceHost>>();
+        logger.LogWarning("{Switch}", MessageText.Template(warning));
+    }
+
+    /// <summary>What the start warns of a picture switch that stands like this; nothing for a plain off.</summary>
+    internal static DeviceServiceStartMessage? WarningOf(SwitchState pictures) => pictures switch
+    {
+        SwitchState.Off => null,
+        SwitchState.On => DeviceServiceStartMessage.PicturesInWatchingOn,
+        SwitchState.OffWithAMotor => DeviceServiceStartMessage.PicturesInWatchingWithAMotor,
+        SwitchState.OffBesideThisFlow => DeviceServiceStartMessage.PicturesInWatchingBesideThisFlow,
+        SwitchState.OffUnreadable => DeviceServiceStartMessage.PicturesInWatchingUnreadable,
+        _ => throw new ArgumentOutOfRangeException(nameof(pictures), pictures, null)
+    };
 
     /// <summary>
     /// Qualifies the drivers. A start that fails here, a stop of the program included, stops the app first and then

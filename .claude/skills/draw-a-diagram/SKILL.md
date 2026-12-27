@@ -26,10 +26,9 @@ a kind you have not written in this session.
    wording changes, search every picture's JSON for the old words too. Every file has a `kind`, a `title`, a `caption`
    and the kind's own part. Nagwag draws four kinds:
    - `cards`: the overview every doc opens with, and a decision record's or a write-up's.
-   - `flow`: boxes and arrows. It also says its `type`, straight after its `kind`: `component` for parts,
-     `activity` for the steps of a procedure, `object` for things in memory, `package` for sets of projects,
-     `deployment` for what runs on which board, and `communication` for who talks to whom. The guide's
-     [*Say the type*][type] has all eight.
+   - `flow`: boxes and arrows. It also says its `type`, straight after its `kind`: `component` for parts, `activity` for
+     the steps of a procedure, `object` for things in memory, `package` for sets of projects, `deployment` for what runs
+     on which board, and `communication` for who talks to whom. The guide's [*Say the type*][type] has all eight.
    - `sequence`: who calls whom, in order.
    - `classes`: the types of a project and how they relate.
 2. **Draw it.** `dotnet run --project src/Nagwag.DocDiagrams`, from anywhere in the repository. It draws every
@@ -48,13 +47,14 @@ a kind you have not written in this session.
 4. **Check it.** Whoever draws it opens the render and reads every name before handing back; an agent that can't render
    it says it has not been looked at. To render one on Louis's Windows machine, give Edge a headless screenshot with
    both paths in full. Make the window as large as the SVG's own `width` and `height`, since a smaller one cuts the
-   picture off. An agent writes the PNG in its own scratchpad folder, never beside the SVG, with that path written out
-   in full and never in a variable, since the path guard refuses one it can't place:
+   picture off. An agent writes the PNG in its own scratchpad folder, made by the Write tool since `mkdir` is refused,
+   never beside the SVG, its path in full and never in a variable, since the path guard refuses one it can't place:
    `"/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe" --headless --disable-gpu --window-size=<width>,<height> --screenshot=C:/…/picture.png file:///C:/…/picture.svg`.
    To see it as a phone does, 390 px wide, write a small page in your own folder that holds
    `<img src="file:///C:/…/picture.svg" width="390">`, and take that page's screenshot the same way with
    `--window-size=600,900 --force-device-scale-factor=3`. At 390 px the layout must hold and nothing may be cut off;
-   small text may need zooming in.
+   small text may need zooming in. For a tall picture that can't be read whole, look at a second screenshot of a small
+   page that shows only the changed part.
    An arrow's word on a trunk that several arrows share reads as every one's, so look where each word sits.
    Then run `dotnet run --project src/Nagwag.DocDiagrams -- --check`, which writes nothing and exits 1 naming any SVG
    that isn't what its JSON draws. It never says that a picture can be read. It runs before every commit that touches a

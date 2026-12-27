@@ -1,11 +1,12 @@
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 
 namespace Nagwag.Devices.Emulators.Camera;
 
 /// <summary>
 /// The camera module's hardware with no camera behind it: each still is the first of the pretend camera's own night
-/// pictures, given as a copy the caller owns, with no sensor time unless a test sets one. A test fails every still from
-/// a moment on with a cause, mends them, holds the next still so it won't end, and counts the stills that were started.
+/// pictures, given as a copy of its own, with no sensor time unless a test sets one. A test fails every still from
+/// a moment on with a cause, mends them, holds the next still so it won't end, and sees what each was asked for with.
 /// </summary>
 /// <remarks>
 /// Fowler's fake, at the camera driver's port: the driver that will run on the bench runs over it unchanged, so its
@@ -17,10 +18,10 @@ public sealed class PretendCameraHardware : ICameraHardware
 {
     private readonly Lock _gate = new();
     private readonly Lazy<byte[]> _still = new(ReadFirstPicture);
+    private readonly List<PictureRequest> _requests = [];
     private CameraCause? _failing;
     private HeldCapture? _hold;
     private DateTimeOffset? _sensorTime;
-    private int _stillsStarted;
     private bool _holdsAChild;
 
     /// <summary>
@@ -36,13 +37,29 @@ public sealed class PretendCameraHardware : ICameraHardware
         }
     }
 
+    /// <summary>None: it keeps no camera open, so there is none to lose.</summary>
+    public CameraLoss? Lost => null;
+
     /// <summary>How many stills were started, each asked with a token not yet cancelled.</summary>
     public int StillsStarted
     {
         get
         {
             lock (_gate)
-                return _stillsStarted;
+                return _requests.Count;
+        }
+    }
+
+    /// <summary>The lens, which a test tells what comes of each still's focus.</summary>
+    public PretendLens Lens { get; } = new();
+
+    /// <summary>What each still that was started was asked for with, in the order they started.</summary>
+    public IReadOnlyList<PictureRequest> Requests
+    {
+        get
+        {
+            lock (_gate)
+                return [.. _requests];
         }
     }
 
@@ -64,12 +81,13 @@ public sealed class PretendCameraHardware : ICameraHardware
     }
 
     /// <summary>
-    /// Holds the next still until the test ends it; called off, it ends at once as a killed and reaped child does.
+    /// Holds the next still until the test ends it; called off, it ends at once, as a child that finished in that very
+    /// moment would.
     /// </summary>
     public HeldCapture Hold() => SetHold(new HeldCapture(heedsCallOff: true));
 
     /// <summary>
-    /// Holds the next still until the test ends it, whatever its call-off, as a child stuck in the kernel would.
+    /// Holds the next still until the test ends it, whatever its call-off, as the real camera's child runs on.
     /// </summary>
     public HeldCapture HoldPastItsCallOff() => SetHold(new HeldCapture(heedsCallOff: false));
 
@@ -81,10 +99,14 @@ public sealed class PretendCameraHardware : ICameraHardware
     }
 
     /// <inheritdoc />
-    public async Task<CameraStill> CaptureStillAsync(CancellationToken cancellationToken)
+    public Task<CameraStill> ProveAsync(CancellationToken cancellationToken) =>
+        CaptureStillAsync(PictureRequest.Usual, cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<CameraStill> CaptureStillAsync(PictureRequest request, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var (hold, failing, sensorTime) = Start();
+        var (hold, failing, sensorTime) = Start(request);
         try
         {
             if (hold is not null)
@@ -99,8 +121,15 @@ public sealed class PretendCameraHardware : ICameraHardware
             throw;
         }
 
-        return new CameraStill([.. _still.Value], sensorTime);
+        // As the real port does: the picture of a caller who left goes to nobody, and a failure was told before this.
+        cancellationToken.ThrowIfCancellationRequested();
+
+        // Any distance is taken: the limits are the driver's to keep, and a check here would hide a driver without one.
+        return new CameraStill([.. _still.Value], sensorTime, Lens.Read(request.Focus));
     }
+
+    /// <inheritdoc />
+    public Task StopAsync() => Task.CompletedTask;
 
     /// <summary>Keeps that a still's child couldn't be ended, until the stills are mended.</summary>
     private void HoldTheChild()
@@ -123,16 +152,16 @@ public sealed class PretendCameraHardware : ICameraHardware
     }
 
     /// <summary>
-    /// Counts a still started, and takes the hold set on it, the failure that holds now and the sensor time it carries;
-    /// while a child is held it refuses the still, starting none.
+    /// Keeps what a still is started with, and takes the hold set on it, the failure that holds now and the sensor time
+    /// it carries; while a child is held it refuses the still, starting none.
     /// </summary>
-    private (HeldCapture? Hold, CameraCause? Failing, DateTimeOffset? SensorTime) Start()
+    private (HeldCapture? Hold, CameraCause? Failing, DateTimeOffset? SensorTime) Start(PictureRequest request)
     {
         lock (_gate)
         {
             if (_holdsAChild)
                 throw new CaptureFailedException(CameraCause.Unreapable);
-            _stillsStarted++;
+            _requests.Add(request);
             var hold = _hold;
             _hold = null;
             return (hold, _failing, _sensorTime);
@@ -140,7 +169,7 @@ public sealed class PretendCameraHardware : ICameraHardware
     }
 
     /// <summary>The first of the pretend camera's night pictures, by name, read once.</summary>
-    private static byte[] ReadFirstPicture()
+    internal static byte[] ReadFirstPicture()
     {
         var folder = Path.Combine(AppContext.BaseDirectory, "Camera", "Pictures");
         var first = Directory.EnumerateFiles(folder, "*.jpg").Order(StringComparer.Ordinal).First();

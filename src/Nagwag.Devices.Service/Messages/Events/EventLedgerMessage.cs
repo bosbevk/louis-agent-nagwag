@@ -4,10 +4,17 @@ using Nagwag.Devices.Service.Messages.Events.Holes;
 
 namespace Nagwag.Devices.Service.Messages.Events;
 
-/// <summary>What the event ledger logs when an input from the event flow doesn't match what the camera knows.</summary>
+/// <summary>
+/// What the event ledger logs: each event the camera opens, and an input from the event flow that doesn't match what
+/// the camera knows.
+/// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0009-message-text-as-enum-templates.md">the framework's ADR 0009: message text as enum templates</seealso>
 public enum EventLedgerMessage
 {
+    [Description("The camera opened event {EventId} in {State}, noticed by {NoticedBy}.")]
+    [Holes(typeof(EventOpenedHoles))]
+    EventOpened,
+
     [Description("""
         An outcome came for event {EventId}, which this camera never made, so nothing changed: a correlation problem.
         """)]

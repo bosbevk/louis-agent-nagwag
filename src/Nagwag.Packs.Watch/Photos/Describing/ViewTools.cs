@@ -14,7 +14,9 @@ namespace Nagwag.Packs.Watch.Photos.Describing;
 /// tools read that same one. The AI hears what the reader said, or why it wasn't read, and never gets the picture.
 /// </summary>
 /// <param name="photographer">What takes the picture.</param>
-/// <param name="screen">Where the person sees it.</param>
+/// <param name="screen">
+/// Where the person sees it, and is told that the reader couldn't tell whether anybody is in it.
+/// </param>
 /// <param name="reader">What reads it, or none while no picture may go to a model.</param>
 /// <param name="tryTakeReading">
 /// Asked right before each picture whether one may be read now, which uses up what it allows; the program's own rule.
@@ -60,13 +62,18 @@ public sealed class ViewTools(EyePhotographer photographer, IPhotoScreen screen,
         }
     }
 
-    /// <summary>What the reader made of this photo, or why it wasn't read.</summary>
-    private static async Task<string> ReadAsync(PictureReader reader, EyePhoto photo,
-        CancellationToken cancellationToken)
+    /// <summary>
+    /// What the reader made of this photo, or why it wasn't read. The person is told at once when it couldn't tell
+    /// whether anybody is in it.
+    /// </summary>
+    private async Task<string> ReadAsync(PictureReader reader, EyePhoto photo, CancellationToken cancellationToken)
     {
         try
         {
-            return ReadingWords.Tell(await reader.ReadAsync([photo.Jpeg], cancellationToken), Words);
+            var reading = await reader.ReadAsync([photo.Jpeg], cancellationToken);
+            // The AI is asked again only after this tool ends, so the person reads this before anything it says.
+            if (ReadingWords.LeavesPeopleUnknown(reading)) screen.ShowPeopleUnknown();
+            return ReadingWords.Tell(reading, Words);
         }
         catch (ReadingFailedException failure)
         {

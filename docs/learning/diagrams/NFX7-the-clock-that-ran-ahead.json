@@ -1,0 +1,22 @@
+{
+  "kind": "sequence",
+  "title": "The clock that ran ahead",
+  "caption": "The old test on a busy machine. The health check has five seconds of the test's clock, and that clock can pass them in a blink.",
+  "sequence": {
+    "participants": [
+      { "id": "T", "icon": "checks", "tone": "blue", "label": "The test and its clock" },
+      { "id": "E", "icon": "chip", "tone": "green", "label": "The pretend Eye" },
+      { "id": "S", "icon": "search", "tone": "green", "label": "Its pretend sensors" }
+    ],
+    "steps": [
+      { "step": "message", "from": "E", "to": "S", "text": "are you well? (waits for its turn)" },
+      { "step": "message", "from": "T", "to": "E", "text": "half a second has passed" },
+      { "step": "message", "from": "E", "to": "S", "text": "is anybody there?" },
+      { "step": "reply", "from": "S", "to": "E", "text": "a reading" },
+      { "step": "message", "from": "T", "to": "E", "text": "and again, until five seconds have passed" },
+      { "step": "message", "from": "E", "to": "E", "text": "the check is late: ask the sensors nothing" },
+      { "step": "message", "from": "T", "to": "T", "text": "waits for a reading, its clock standing still" },
+      { "step": "reply", "from": "S", "to": "E", "text": "we are well (too late)" }
+    ]
+  }
+}

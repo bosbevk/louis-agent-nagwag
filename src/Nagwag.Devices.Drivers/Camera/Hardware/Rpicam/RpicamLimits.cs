@@ -1,3 +1,5 @@
+using Nagwag.Devices.Contract.Camera.Pictures;
+
 namespace Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
 
 /// <summary>
@@ -30,19 +32,22 @@ public sealed record RpicamLimits
     // The ceiling is half the frame store's 16 MiB, so the store always holds two. A still the utility writes carries
     // its EXIF and a thumbnail, so none whole is under 1 KiB. A pipe holds 64 KiB and the errors that matter come
     // last, so the last 16 KiB is kept. A killed child frees the camera when it ends, and one stuck in the kernel past
-    // 2 s is a module fault. A capture needs at least 2 s beyond its settle and never more than 30 s, the settle is at
-    // most 3 s, and the lens focuses from 10 cm, 10 dioptres, to infinity.
+    // 2 s is a module fault. A healthy photo on the Eye took up to 4.1 s, so a program left over from before our own
+    // started has 5 s to finish. A kill in a healthy photo may leave the camera stuck, and the slowest of 14 took 4.1 s
+    // with a settle of 1 s, so a capture gets at least 4 s beyond its settle or its search, and never more than 30 s.
+    // A settle is at most 3 s, the search for focus too, and the lens focuses from 10 cm, 10 dioptres, to infinity.
     public static RpicamLimits Provisional { get; } = new(
         jpegCeilingBytes: 8 * 1024 * 1024, smallestJpegBytes: 1024, stderrKeptBytes: 16 * 1024,
-        reapBound: TimeSpan.FromSeconds(2), largestWidth: 4608, largestHeight: 2592,
-        smallestJpegCapBytes: 64 * 1024, timeoutMargin: TimeSpan.FromSeconds(2),
+        reapBound: TimeSpan.FromSeconds(2), leftoverWait: TimeSpan.FromSeconds(5),
+        largestWidth: 4608, largestHeight: 2592,
+        smallestJpegCapBytes: 64 * 1024, timeoutMargin: TimeSpan.FromSeconds(4),
         longestTimeout: TimeSpan.FromSeconds(30),
         longestSettle: TimeSpan.FromMilliseconds(3000), nearestLensDioptres: 10);
 
     /// <summary>Limits that hold together, or a refusal naming the one that doesn't.</summary>
     public RpicamLimits(int jpegCeilingBytes, int smallestJpegBytes, int stderrKeptBytes, TimeSpan reapBound,
-        int largestWidth, int largestHeight, int smallestJpegCapBytes, TimeSpan timeoutMargin, TimeSpan longestTimeout,
-        TimeSpan longestSettle, double nearestLensDioptres)
+        TimeSpan leftoverWait, int largestWidth, int largestHeight, int smallestJpegCapBytes, TimeSpan timeoutMargin,
+        TimeSpan longestTimeout, TimeSpan longestSettle, double nearestLensDioptres)
     {
         // A whole still holds at least its two markers, and the smallest cap leaves room for one, under the ceiling.
         if (smallestJpegBytes < JpegMarkerBytes) throw new ArgumentOutOfRangeException(nameof(smallestJpegBytes));
@@ -52,6 +57,7 @@ public sealed record RpicamLimits
 
         if (stderrKeptBytes <= 0) throw new ArgumentOutOfRangeException(nameof(stderrKeptBytes));
         if (reapBound <= TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(reapBound));
+        if (leftoverWait <= TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(leftoverWait));
         if (largestWidth <= 0) throw new ArgumentOutOfRangeException(nameof(largestWidth));
         if (largestHeight <= 0) throw new ArgumentOutOfRangeException(nameof(largestHeight));
         if (!(nearestLensDioptres > 0) || double.IsInfinity(nearestLensDioptres))
@@ -67,6 +73,7 @@ public sealed record RpicamLimits
         SmallestJpegBytes = smallestJpegBytes;
         StderrKeptBytes = stderrKeptBytes;
         ReapBound = reapBound;
+        LeftoverWait = leftoverWait;
         LargestWidth = largestWidth;
         LargestHeight = largestHeight;
         SmallestJpegCapBytes = smallestJpegCapBytes;
@@ -88,6 +95,11 @@ public sealed record RpicamLimits
     /// <summary>How long a killed child may take to end before it counts as unreapable.</summary>
     public TimeSpan ReapBound { get; }
 
+    /// <summary>
+    /// How long the first still since our program started may wait for a camera program that still runs to finish.
+    /// </summary>
+    public TimeSpan LeftoverWait { get; }
+
     /// <summary>The widest still the sensor takes.</summary>
     public int LargestWidth { get; }
 
@@ -97,13 +109,13 @@ public sealed record RpicamLimits
     /// <summary>The lowest a still's working cap may be set.</summary>
     public int SmallestJpegCapBytes { get; }
 
-    /// <summary>How much longer than its settle a capture must at least be allowed.</summary>
+    /// <summary>How much longer than its settle, or its search for focus, a capture must at least be allowed.</summary>
     public TimeSpan TimeoutMargin { get; }
 
-    /// <summary>The longest a capture may be allowed, warm or cold.</summary>
+    /// <summary>The longest a capture may be allowed, warm, cold or looking for focus.</summary>
     public TimeSpan LongestTimeout { get; }
 
-    /// <summary>The longest the exposure may settle before a still.</summary>
+    /// <summary>The longest the exposure may settle, or the camera look for focus, before a still.</summary>
     public TimeSpan LongestSettle { get; }
 
     /// <summary>The nearest the lens focuses, in dioptres; zero is infinity.</summary>
@@ -120,14 +132,21 @@ public sealed record RpicamLimits
         { Quality: < LowestQuality or > HighestQuality } => nameof(StillSettings.Quality),
         { JpegCapBytes: var cap } when cap < SmallestJpegCapBytes || cap > JpegCeilingBytes =>
             nameof(StillSettings.JpegCapBytes),
-        { Settle: var settle } when settle < TimeSpan.Zero || settle > LongestSettle ||
-                                    settle.Ticks % TimeSpan.TicksPerMillisecond != 0 => nameof(StillSettings.Settle),
+        { Settle: var settle } when !AllowsSettle(settle) => nameof(StillSettings.Settle),
         _ when !AllowsTimeout(settings.WarmTimeout, settings.Settle) => nameof(StillSettings.WarmTimeout),
         _ when !AllowsTimeout(settings.ColdTimeout, settings.Settle) => nameof(StillSettings.ColdTimeout),
-        { LensDioptres: { } lens } when !(lens >= 0 && lens <= NearestLensDioptres) =>
-            nameof(StillSettings.LensDioptres),
+        { LensDioptres: { } lens } when !AllowsLens(lens) => nameof(StillSettings.LensDioptres),
+
+        // With no settle a usual still takes the first frame, but a search with no time would find nothing.
+        { FocusSettle: var search } when search == TimeSpan.Zero || !AllowsSettle(search) =>
+            nameof(StillSettings.FocusSettle),
+        _ when !AllowsTimeout(settings.FocusTimeout, settings.FocusSettle) => nameof(StillSettings.FocusTimeout),
         _ => null
     };
+
+    /// <summary>Whether a picture may be asked for like this: the lens never sent past what it reaches.</summary>
+    public bool Allows(PictureRequest request) =>
+        request.Focus is not PictureFocus.AtDistance at || AllowsLens(at.LensDioptres);
 
     /// <summary>Whether these bytes are a whole still: long enough, and starting and ending as a JPEG does.</summary>
     public bool IsWholeJpeg(ReadOnlySpan<byte> bytes) =>
@@ -137,6 +156,19 @@ public sealed record RpicamLimits
     /// The longest a capture allowed this long may hold its caller: its time, then the time a killed child may take.
     /// </summary>
     public TimeSpan LongestCapture(TimeSpan timeout) => timeout + ReapBound;
+
+    /// <summary>
+    /// The longest the first capture since our program started may hold its caller: the wait for a camera program that
+    /// is still finishing, then what any capture allowed this long may take.
+    /// </summary>
+    public TimeSpan LongestFirstCapture(TimeSpan timeout) => LeftoverWait + LongestCapture(timeout);
+
+    /// <summary>Whether the lens may be sent here, both ends allowed. A number that isn't one never is.</summary>
+    private bool AllowsLens(double lensDioptres) => lensDioptres >= 0 && lensDioptres <= NearestLensDioptres;
+
+    /// <summary>Whether a still may settle this long: whole milliseconds, up to the longest, or not at all.</summary>
+    private bool AllowsSettle(TimeSpan settle) =>
+        settle >= TimeSpan.Zero && settle <= LongestSettle && settle.Ticks % TimeSpan.TicksPerMillisecond == 0;
 
     /// <summary>Whether a capture may be allowed this long after this settle.</summary>
     private bool AllowsTimeout(TimeSpan timeout, TimeSpan settle) =>

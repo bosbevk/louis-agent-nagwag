@@ -80,7 +80,8 @@ public class TypedCommandTests
         // What was shown before each line he typed, the first piece being the opening.
         var pieces = shown.Split(Prompt);
         var expected = model.Offered.Select(tool => (HeadingOf(tool), tool)).ToList();
-        Assert.That(expected, Has.Count.EqualTo(9), "Six of the Eye's tools, the photo, the view and the clock.");
+        Assert.That(expected, Has.Count.EqualTo(10),
+            "Six of the Eye's tools, the photo, the view, the warmth and the clock.");
         Assert.Multiple(() =>
         {
             Assert.That(ReadList(pieces[1]), Is.EquivalentTo(expected), shown);
@@ -94,7 +95,7 @@ public class TypedCommandTests
     private static string HeadingOf(string tool) =>
         BenchChat.Rule.Decide(SaidToOnlyRead, tool, identity: null) switch
         {
-            ToolApproval.Ask => "Needs your yes before it runs:",
+            ToolApproval.AskEachTime => "Needs your yes before it runs:",
             ToolApproval.Run => "Doesn't need your yes:",
             _ => "Never runs in this chat, since the program refuses it:"
         };

@@ -1,8 +1,8 @@
 namespace Nagwag.Rules.Tests.Agents;
 
 /// <summary>
-/// Reads the lists of agent names that the guards, the model hook, the routing table and the Codex pairing each keep,
-/// so the roster test can set them side by side. A list that isn't found comes back empty.
+/// Reads the lists of agent names that the guards, the routing table and the Codex pairing each keep, so the roster
+/// test can set them side by side. A list that isn't found comes back empty.
 /// </summary>
 public static class AgentRoster
 {

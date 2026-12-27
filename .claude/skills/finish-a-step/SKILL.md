@@ -79,6 +79,7 @@ Software steps need no hardware form.
 
    **Wherever Rider doesn't answer**, on Louis's PC as in a cloud thread, 2 and 3 fall away: wrap every long line by
    hand, run `LineLengthTests` alone, then do 5, and say so when the step is shown.
+   A renamed namespace's `using` lines are then sorted by hand, since `dotnet format` left them (N7.18).
 
    Only the files in the commit are formatted, whole; untouched files keep their old layout, never a big reformat of
    its own. Any other build, test or format that can't run, because its tool is refused or missing, is said first when

@@ -2,6 +2,9 @@ using LouisAgent.Abstractions.Messages;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reasons;
 using Nagwag.Devices.Contract.Health.Reporting;
+using Nagwag.Devices.Contract.Health.Reporting.Noticed;
+using Nagwag.Devices.Contract.Health.Reporting.Switches;
+using Nagwag.Devices.Contract.Health.Reporting.Temperatures;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Service.Health.Failures;
 using Nagwag.Devices.Service.Health.Monitoring;
@@ -101,12 +104,13 @@ public sealed class HealthRegister
 
     /// <summary>
     /// How the device is doing in this state, read in one go: its readiness, every part, the held work and each way
-    /// of watching that fails, as they stand together, beside the parts it runs as pretend. Nothing is asked of a
-    /// driver.
+    /// of watching that fails, as they stand together, beside the parts it runs as pretend, how the bench's picture
+    /// switch stands, the newest event the camera opened and how warm the device is. Nothing is asked of a driver.
     /// </summary>
-    public HealthReply Report(OperatingState state, IReadOnlyList<DevicePart> pretendParts) =>
-        Locked(() =>
-            new HealthReply(state, _known.Readiness, _known.All, _heldWork, _monitoring.Faults(), pretendParts));
+    public HealthReply Report(OperatingState state, IReadOnlyList<DevicePart> pretendParts, SwitchState pictures,
+        NoticedEvent? newestEvent, WarmthReply warmth) =>
+        Locked(() => new HealthReply(state, _known.Readiness, _known.All, _heldWork, _monitoring.Faults(),
+            pretendParts, pictures, newestEvent, warmth));
 
     /// <summary>
     /// Whether a need is met now, by any one of its parts being ok; when it isn't, each of its parts as it stands,

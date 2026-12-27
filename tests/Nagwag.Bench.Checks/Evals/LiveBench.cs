@@ -95,8 +95,10 @@ public sealed class LiveBench(ILlmProvider? standIn = null)
         // Any other Eye is waited for as long as the terminal waits, so what is measured is what a person gets.
         if (eye.Scene == EyeScene.AnswerLost) builder.Configuration.AddInMemoryCollection(ShortWaits.Settings);
 
-        // The run says it, whatever the person's own settings hold, so a run costs what it was priced at.
-        BenchComposition.AddTo(builder, photos.Folder, photos.Viewer, picturesGoToClaude, agent =>
+        // Whether a picture is read is the run's to say, whatever the person's own settings hold, so a run costs what
+        // it was priced at. No person sits at these chats, so what the program would tell one goes nowhere.
+        var nowhere = TextWriter.Null;
+        BenchComposition.AddTo(builder, photos.Folder, photos.Viewer, () => nowhere, picturesGoToClaude, agent =>
         {
             if (standIn is not null) agent.Provider(standIn);
         });

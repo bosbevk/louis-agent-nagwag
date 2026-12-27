@@ -1,4 +1,5 @@
 using LouisAgent.Abstractions.Messages;
+using LouisAgent.Choices;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Notes;
 using Nagwag.Devices.Service.Diagnostics;
@@ -28,14 +29,22 @@ public sealed class CameraLog(ILogger<CameraLog> logger) : ICameraJournal
         logger.Log(level, "{Camera}", line);
     }
 
-    /// <summary>The message in words, with the sensor's time in the one that tells it.</summary>
+    /// <summary>The message in words, with the sensor's time or the cause of a loss in the one that tells it.</summary>
     private static string TextOf(CameraMessage message, CameraNote note)
     {
-        if (message is not CameraMessage.SensorTimeOutsideCall || note.SensorTimeUtc is not { } sensorTime)
-            return MessageText.Template(message);
+        if (message is CameraMessage.SensorTimeOutsideCall && note.SensorTimeUtc is { } sensorTime)
+        {
+            var outside = SensorTimeOutsideCallHoles.Of(sensorTime);
+            return MessageText.Format(message, outside);
+        }
 
-        var outside = SensorTimeOutsideCallHoles.Of(sensorTime);
-        return MessageText.Format(message, outside);
+        if (message is CameraMessage.CameraLost && note.Failure is { } failure)
+        {
+            var lost = new CameraLostHoles(failure.Cause.Wire());
+            return MessageText.Format(message, lost);
+        }
+
+        return MessageText.Template(message);
     }
 
     /// <summary>
@@ -56,6 +65,9 @@ public sealed class CameraLog(ILogger<CameraLog> logger) : ICameraJournal
         CameraFinding.ChildOutlivedStop => (CameraMessage.ChildOutlivedStop, LogLevel.Error),
         CameraFinding.SensorTimeMissing => (CameraMessage.SensorTimeMissing, LogLevel.Warning),
         CameraFinding.SensorTimeOutsideCall => (CameraMessage.SensorTimeOutsideCall, LogLevel.Warning),
+        CameraFinding.CameraLost when note.Failure?.Cause is CameraCause.Unreapable =>
+            (CameraMessage.CameraLost, LogLevel.Error),
+        CameraFinding.CameraLost => (CameraMessage.CameraLost, LogLevel.Warning),
         _ => throw new ArgumentOutOfRangeException(nameof(note))
     };
 
@@ -68,6 +80,7 @@ public sealed class CameraLog(ILogger<CameraLog> logger) : ICameraJournal
         CameraCause.HeldElsewhere => (CameraMessage.CameraHeldElsewhere, LogLevel.Warning),
         CameraCause.JpegInvalid => (CameraMessage.StillNotWhole, LogLevel.Warning),
         CameraCause.JpegOversized => (CameraMessage.StillOversized, LogLevel.Warning),
+        CameraCause.TimeInvalid => (CameraMessage.StillTimeInvalid, LogLevel.Warning),
         CameraCause.TimedOut => (CameraMessage.StillTimedOut, LogLevel.Warning),
         CameraCause.ReadFailed => (CameraMessage.StillReadFailed, LogLevel.Warning),
         CameraCause.Unreapable => (CameraMessage.StillUnreapable, LogLevel.Error),

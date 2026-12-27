@@ -5,9 +5,12 @@ using Nagwag.Packs.Watch.Photos;
 
 namespace Nagwag.Bench.Cli.Tests.Photos.Viewing;
 
-/// <summary>What the bench says of showing a photo, before one is taken and after.</summary>
+/// <summary>What the bench says of showing a photo, before one is taken and after, and of one that was read.</summary>
 public sealed class ViewerPhotoScreenTests
 {
+    /// <summary>What a test hands the screen when none of its words for the person matter.</summary>
+    private static readonly Func<TextWriter> NoNotes = () => TextWriter.Null;
+
     private static readonly EyePhoto Photo =
         new(new byte[] { 0xFF, 0xD8, 0xFF, 1, 2, 3, 0xFF, 0xD9 }, "Taken just now.");
 
@@ -27,7 +30,7 @@ public sealed class ViewerPhotoScreenTests
     {
         using var photos = PhotoFolder.Open(_data, leavesItsPhotos: false, TimeProvider.System);
         var viewer = new NotedViewer();
-        var screen = new ViewerPhotoScreen(photos, viewer);
+        var screen = new ViewerPhotoScreen(photos, viewer, NoNotes);
 
         var before = screen.WhyNot();
         var said = await screen.ShowAsync(Photo, CancellationToken.None);
@@ -56,7 +59,7 @@ public sealed class ViewerPhotoScreenTests
         }
 
         using var photos = PhotoFolder.Open(hasAPlace ? _data : null, leavesItsPhotos: false, TimeProvider.System);
-        var screen = new ViewerPhotoScreen(photos, new NotedViewer { CanOpen = canOpen });
+        var screen = new ViewerPhotoScreen(photos, new NotedViewer { CanOpen = canOpen }, NoNotes);
 
         Assert.That(screen.WhyNot(), Is.EqualTo(why));
     }
@@ -71,7 +74,7 @@ public sealed class ViewerPhotoScreenTests
         using var photos = PhotoFolder.Open(_data, leavesItsPhotos: false, TimeProvider.System);
         var viewer = new NotedViewer { Takes = false };
 
-        var said = await new ViewerPhotoScreen(photos, viewer).ShowAsync(Photo, CancellationToken.None);
+        var said = await new ViewerPhotoScreen(photos, viewer, NoNotes).ShowAsync(Photo, CancellationToken.None);
 
         const string expected =
             """
@@ -95,7 +98,7 @@ public sealed class ViewerPhotoScreenTests
             path => new HalfWritten(path));
         var viewer = new NotedViewer();
 
-        var said = await new ViewerPhotoScreen(photos, viewer).ShowAsync(Photo, CancellationToken.None);
+        var said = await new ViewerPhotoScreen(photos, viewer, NoNotes).ShowAsync(Photo, CancellationToken.None);
 
         Assert.Multiple(() =>
         {
@@ -104,6 +107,81 @@ public sealed class ViewerPhotoScreenTests
                 "The photo was taken, but it couldn't be saved, so it wasn't opened. The Eye says of it:"));
             Assert.That(viewer.Given, Is.Empty);
         });
+    }
+
+    /// <summary>
+    /// That nobody could tell whether anybody is in the photo is one fixed line, written to the notes as they are at
+    /// that moment. The chat puts its own there only once it runs, long after the screen was made.
+    /// </summary>
+    [Test]
+    public void ThatPeopleAreUnknown_IsOneLine_InTheNotesOfThatMoment()
+    {
+        using var photos = PhotoFolder.Open(_data, leavesItsPhotos: false, TimeProvider.System);
+        var (atTheStart, now) = (new StringWriter(), new StringWriter());
+        var notes = atTheStart;
+        var screen = new ViewerPhotoScreen(photos, new NotedViewer(), () => notes);
+        notes = now;
+
+        screen.ShowPeopleUnknown();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(now.ToString(),
+                Is.EqualTo($"Couldn't tell whether anybody is in this photo.{Environment.NewLine}"));
+            Assert.That(atTheStart.ToString(), Is.Empty);
+        });
+    }
+
+    /// <summary>
+    /// Notes that can't be written to, because what reads them is gone or they were closed, cost only the line.
+    /// Nothing is thrown at the tool, which still has its reading to hand over.
+    /// </summary>
+    [Test]
+    public void NotesThatCantBeWritten_CostOnlyTheLine([Values] bool closed)
+    {
+        using var photos = PhotoFolder.Open(_data, leavesItsPhotos: false, TimeProvider.System);
+        var torn = new TornStream();
+        var notes = new StreamWriter(torn) { AutoFlush = true };
+        if (closed) notes.Dispose();
+        var screen = new ViewerPhotoScreen(photos, new NotedViewer(), () => notes);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(screen.ShowPeopleUnknown, Throws.Nothing);
+            Assert.That(() => notes.WriteLine("Another line."),
+                closed ? Throws.InstanceOf<ObjectDisposedException>() : Throws.InstanceOf<IOException>(),
+                "these notes really can't be written to");
+            Assert.That(torn.Refused, Is.EqualTo(closed ? 0 : 2), "the screen tried it once, and the line above too");
+        });
+    }
+
+    /// <summary>
+    /// Windows can refuse a write to the console with an error that is no I/O error, and that costs only the line too.
+    /// </summary>
+    [Test]
+    public void NotesThatWindowsRefuses_CostOnlyTheLine()
+    {
+        using var photos = PhotoFolder.Open(_data, leavesItsPhotos: false, TimeProvider.System);
+        var screen = new ViewerPhotoScreen(photos, new NotedViewer(), () => throw new UnauthorizedAccessException());
+
+        Assert.That(screen.ShowPeopleUnknown, Throws.Nothing);
+    }
+
+    /// <summary>What the console's stream is once nobody reads it any more: every write fails.</summary>
+    private sealed class TornStream : MemoryStream
+    {
+        /// <summary>How many writes it refused.</summary>
+        public int Refused { get; private set; }
+
+        /// <inheritdoc />
+        public override void Write(ReadOnlySpan<byte> buffer)
+        {
+            Refused++;
+            throw new IOException("The pipe is being closed.");
+        }
+
+        /// <inheritdoc />
+        public override void Write(byte[] buffer, int offset, int count) => Write(buffer.AsSpan(offset, count));
     }
 
     /// <summary>A viewer that opens no window and notes what it was given.</summary>

@@ -22,3 +22,6 @@ Specialist trial — The author also offers to approve the design. Send the revi
 | A meter check has two pass marks with room between them | Give every possible reading a row | leave a gap between two marks |
 | Two boards share one bus with a reader that has a deadline | Add up every user's time against each deadline, and count the pull-ups from each board's schematic | check one user alone, or take the pull-ups from a parts list |
 | A pin moved, and an older decision file still gives it to another part | Search the decision files for the pin and say which still give it away | review the new pins file alone |
+| A switch has a pull-down on its gate, and the draft lists each loose resistor | Take out each leg of each transistor too, and say that a gate leg without contact keeps its charge | call the gate safe because of the pull-down |
+| A switched rail has a large capacitor | Name what empties it when each resistor or wire is loose, and how long that takes | judge the time with every part in place |
+| A new draft moves the level at which a rail counts as off | Search every page for the figures that rested on the old level | check the one table that changed |

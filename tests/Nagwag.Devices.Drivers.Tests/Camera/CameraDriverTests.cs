@@ -1,18 +1,100 @@
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware;
+using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
 
 namespace Nagwag.Devices.Drivers.Tests.Camera;
 
 /// <summary>
-/// The qualified camera driver over the pretend hardware: a failing port is named as the module's fault, a scene read
-/// is never judged, and the head with no motor stays at home.
+/// The qualified camera driver over the pretend hardware: a picture is asked for as the caller did, and every still of
+/// the driver's own as usual. A failing port is the module's fault, no scene is judged, and the head stays at home.
 /// </summary>
 public sealed class CameraDriverTests
 {
     /// <summary>Every cause the camera's port can name.</summary>
     private static readonly CameraCause[] Causes = Enum.GetValues<CameraCause>();
+
+    /// <summary>A capture hands its port the very request it was given.</summary>
+    [Test]
+    public async Task ACapture_HandsItsPortTheVeryRequestItWasGiven()
+    {
+        var bench = await CameraBench.QualifiedAsync();
+        var request = new PictureRequest();
+
+        await bench.Driver.CaptureAsync(request, CancellationToken.None);
+
+        // The very object, here and below, since two requests that ask the same are equal.
+        Assert.That(bench.Hardware.Requests.LastOrDefault(), Is.SameAs(request));
+    }
+
+    /// <summary>The start's check takes a usual still.</summary>
+    [Test]
+    public async Task TheStartsCheck_TakesAUsualStill()
+    {
+        var bench = await CameraBench.QualifiedAsync();
+
+        Assert.That(bench.Hardware.Requests.LastOrDefault(), Is.SameAs(PictureRequest.Usual));
+    }
+
+    /// <summary>A trial takes a usual still, whatever the picture that failed before it was asked for with.</summary>
+    [Test]
+    public async Task ATrial_TakesAUsualStill_WhateverThePictureThatFailedAskedFor()
+    {
+        var bench = await CameraBench.QualifiedAsync();
+        bench.Hardware.Fail(CameraCause.ExitFailed);
+        await CameraBench.OutcomeOfAsync(bench.Driver.CaptureAsync(new PictureRequest(), CancellationToken.None));
+        bench.Hardware.Mend();
+        var before = bench.Hardware.StillsStarted;
+
+        bench.Clock.Advance(CameraModuleState.FailureHoldOff);
+        await bench.Driver.TakeTrialAsync(CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(bench.Hardware.StillsStarted, Is.EqualTo(before + 1));
+            Assert.That(bench.Hardware.Requests.LastOrDefault(), Is.SameAs(PictureRequest.Usual));
+        });
+    }
+
+    /// <summary>A scene read takes a usual still, whatever the picture before it was asked for with.</summary>
+    [Test]
+    public async Task ASceneRead_TakesAUsualStill_WhateverThePictureBeforeItAskedFor()
+    {
+        var bench = await CameraBench.QualifiedAsync();
+        await bench.Driver.CaptureAsync(new PictureRequest(), CancellationToken.None);
+
+        await bench.Driver.ReadSceneLightAsync(CancellationToken.None);
+
+        Assert.That(bench.Hardware.Requests.LastOrDefault(), Is.SameAs(PictureRequest.Usual));
+    }
+
+    /// <summary>
+    /// The driver lets a lens be sent exactly as near as the adapter's own limits do, so neither takes what the other
+    /// refuses.
+    /// </summary>
+    [Test]
+    public void TheLimits_ReachAsNearAsTheAdaptersOwn() =>
+        Assert.That(new CameraBench().Driver.Limits.Lens.NearestDioptres,
+            Is.EqualTo(RpicamLimits.Provisional.NearestLensDioptres));
+
+    /// <summary>
+    /// A module that is down is what a picture fails with, even one past the limits: the fault is asked first.
+    /// </summary>
+    [Test]
+    public async Task APicturePastTheLimits_WhileTheModuleIsDown_FailsAsTheModule()
+    {
+        var bench = await CameraBench.QualifiedAsync();
+        bench.Hardware.Fail(CameraCause.TimedOut);
+        await bench.OutcomeOfAPictureAsync();
+        var tooNear = new PictureRequest { Focus = new PictureFocus.AtDistance(11) };
+
+        var outcome = await CameraBench.OutcomeOfAsync(bench.Driver.CaptureAsync(tooNear, CancellationToken.None));
+
+        Assert.That(outcome, CameraBench.FailedAsTheModule(new CaptureFailedException(CameraCause.TimedOut).Reason));
+    }
 
     /// <summary>
     /// Each failure the port names fails the capture as the module's fault, for the reason its cause gives.
@@ -23,7 +105,7 @@ public sealed class CameraDriverTests
         var bench = await CameraBench.QualifiedAsync();
         bench.Hardware.Fail(cause);
 
-        var outcome = await CameraBench.OutcomeOfAsync(bench.Driver.CaptureAsync(CancellationToken.None));
+        var outcome = await bench.OutcomeOfAPictureAsync();
 
         Assert.That(outcome, CameraBench.FailedAsTheModule(new CaptureFailedException(cause).Reason));
     }

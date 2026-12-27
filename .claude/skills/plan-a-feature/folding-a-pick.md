@@ -10,9 +10,12 @@ everywhere. Search the plan, its *Concepts*, its checks page, its family's draft
 rule's words, and mend or report each place. A changed rule's paste list names every sentence and picture that states
 the old one; a record's sentence beside it is read again word for word, and you say whether the new rule still does it.
 A pick that changes how a call ends reaches every sum that uses the call's time.
+A design that turns down a row of the plan changes that row in the same change.
 
 A pick for a child that has no page yet goes under the parent's *Approved during the build*, by the step it belongs to,
 and its check goes in the parent's Verification.
+
+A step that moves to another plan takes its rows, files, docs and pictures with it, named in both plans.
 
 Save a copy of a page before a pick replaces what the page stands on, so the way back is still there. A way back that the
 plan names stands whole in the planning repository, never only in a scratchpad, which a cleanup can clear, and the plan
@@ -44,3 +47,6 @@ awk '/^---/{p=0} /^## /{p=0} /^## For Louis/{p=1;next} p{gsub(/\]\([^)]*\)/," ")
 
 List picks and reviews again, compare the page with planning's newest commit and name it. A later pick goes into the
 next fold, unless it changes safety.
+
+A run not in yet gets a marked table with what is expected and an empty result column, and the page isn't shown to
+Louis until it is filled.

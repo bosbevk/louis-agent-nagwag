@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Contract.Qualification;
@@ -15,6 +16,7 @@ using Nagwag.Devices.Emulators.Presence;
 using Nagwag.Devices.Emulators.Speech;
 using Nagwag.Devices.Service.Camera;
 using Nagwag.Devices.Service.Camera.Trials;
+using Nagwag.Devices.Service.Control.Lights;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Guards;
 using Nagwag.Devices.Service.Health;
@@ -133,7 +135,7 @@ internal sealed class TrialRig : IDisposable
     {
         var rig = await WorkingAsync();
         rig.Hardware.Fail(CameraCause.HeldElsewhere);
-        await Assert.ThatAsync(() => rig.Driver.CaptureAsync(CancellationToken.None),
+        await Assert.ThatAsync(() => rig.Driver.CaptureAsync(PictureRequest.Usual, CancellationToken.None),
             Throws.TypeOf<PartFailedException>());
         await rig.Register.RefreshAsync(CancellationToken.None);
         Assert.That(rig.Module, Is.EqualTo(Down(PartReason.HardwareFault)), "the module is down first");
@@ -246,6 +248,14 @@ internal sealed class TrialRig : IDisposable
         await using var mcp = await InMemoryMcp.StartAsync(tools.ServerTools, [], filters: Admitting.Now(_states));
         var answer = await mcp.Client.CallToolAsync(DeviceTool.CameraCaptureFrame.Wire()).AsTask().WaitAsync(Patience);
         return string.Concat(answer.Content.OfType<TextContentBlock>().Select(block => block.Text));
+    }
+
+    /// <summary>The Eye's own look at how lit the scene is, for the state the device is in now.</summary>
+    public Task<SceneLight> LookAtTheLightAsync()
+    {
+        var looks = new SceneReads(Driver, Work, _calls, Options.Create(DefaultSettings),
+            NullLogger<SceneReads>.Instance);
+        return looks.ReadAsync(Ticket, CancellationToken.None, CancellationToken.None);
     }
 
     /// <summary>

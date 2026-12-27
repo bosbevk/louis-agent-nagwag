@@ -5,21 +5,27 @@ namespace Nagwag.Devices.Service.Control.Presence;
 
 /// <summary>
 /// Turns the trusted halves of the presence sensors' readings into the changes the camera's states hear, taking an
-/// unknown as neither presence nor absence. Each change is said once in a state: someone sensed, or in the zone, at
-/// the first reading that shows it, and gone or left once the window has passed with nobody there by the radar.
+/// unknown as neither presence nor absence. In a state, someone sensed is said once for each visit and gone at most
+/// once for each, in the zone and left at most once in all.
 /// </summary>
 /// <remarks>
 /// Edge detection with a debounce, re-armed in every state. A reading every half second would say the same thing
 /// many times over, so only a change is said; and a new state, which may have missed what was said before it, hears
-/// it again. The window counts from the latest of the last sighting, the state's own start, the last reading
-/// nothing counted in and the last reading after a gap no reading covered, so a single reading past the zone, a slow
-/// first sample, a read that hung or a stretch of no evidence never ends a visit early: unknown is not absence.
+/// it again. A visit is a session window: quiet closes it, and where quiet can't be proved a time limit does, or people
+/// who follow each other would be one visit without end. The quiet counts from whichever came last: a sighting, the
+/// state's own start, a reading nothing counted in, or one after a gap no reading covered. A clock set back takes
+/// nothing off that quiet. So one reading past the zone never says gone early, nor does a read that hung, unless the
+/// clock went back far enough to hide it: unknown is not absence.
 /// </remarks>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0017-the-camera-keeps-its-own-operating-state.md">decision record 0017: the camera keeps its own operating state</seealso>
 public sealed class PresenceEdges(ControllerOptions options)
 {
-    private readonly Edge _presence = new(PresenceChange.Sensed, PresenceChange.Gone);
-    private readonly Edge _zone = new(PresenceChange.InZone, PresenceChange.Left);
+    // How long after somebody was last said the next sighting may be a new visit, though nobody was said to be gone. It
+    // is no setting, since a longer time would make the camera notice less.
+    private static readonly TimeSpan NewVisitAfter = TimeSpan.FromMinutes(2);
+
+    private readonly Edge _presence = new(PresenceChange.Sensed, PresenceChange.Gone, NewVisitAfter);
+    private readonly Edge _zone = new(PresenceChange.InZone, PresenceChange.Left, newVisitAfter: null);
     private long _generation;
 
     /// <summary>
@@ -84,9 +90,14 @@ public sealed class PresenceEdges(ControllerOptions options)
         Unknown
     }
 
-    /// <summary>One condition read over time: whether it was said, and since when it has been missing.</summary>
-    private sealed class Edge(PresenceChange rises, PresenceChange falls)
+    /// <summary>
+    /// One condition read over time: whether it was said, and since when it has been missing. A new visit in the same
+    /// state lets it rise and fall again, by this time where its fall can't be said, or never when no time is given.
+    /// </summary>
+    private sealed class Edge(PresenceChange rises, PresenceChange falls, TimeSpan? newVisitAfter)
     {
+        private DateTimeOffset _lastSeen;
+        private DateTimeOffset _lastSaid;
         private DateTimeOffset _missingSince;
         private DateTimeOffset _lastRead;
         private bool _risen;
@@ -107,10 +118,28 @@ public sealed class PresenceEdges(ControllerOptions options)
             var gap = now - _lastRead;
             _lastRead = now;
 
+            // The clock was set back, so nothing tells how long ago anyone was sighted or said: the next sighting is a
+            // new visit. The quiet so far keeps its length: it moves back with the clock.
+            if (gap < TimeSpan.Zero)
+            {
+                _lastSeen = default;
+                _lastSaid = default;
+                _missingSince += gap;
+            }
+
             // A sighting counts at once, however late its reading came.
             if (evidence == Evidence.Seen)
             {
+                if (IsNewVisit(now, window))
+                {
+                    _risen = false;
+                    _fallen = false;
+                }
+
+                _lastSeen = now;
                 _missingSince = now;
+                if (!_risen)
+                    _lastSaid = now;
                 return Said(ref _risen, rises);
             }
 
@@ -125,7 +154,24 @@ public sealed class PresenceEdges(ControllerOptions options)
             return now - _missingSince >= window ? Said(ref _fallen, falls) : null;
         }
 
-        /// <summary>The change, the first time it is said in a state, and nothing after.</summary>
+        /// <summary>
+        /// Whether a sighting now begins a new visit: the last one was said to have fallen, or time ended it.
+        /// </summary>
+        private bool IsNewVisit(DateTimeOffset now, TimeSpan window)
+        {
+            if (newVisitAfter is not { } longest)
+                return false;
+            if (_fallen)
+                return true;
+
+            // A stretch that couldn't be read never says gone, but it may not hide who comes after it. So time counts
+            // from when somebody was last said, which steady sightings can't put off, and only somebody who was out of
+            // view for a while is new, never one who just stays.
+            var sinceSeen = now - _lastSeen;
+            return now - _lastSaid >= longest && (sinceSeen >= window || sinceSeen >= longest);
+        }
+
+        /// <summary>The change when it wasn't said yet, and nothing when it was.</summary>
         private static PresenceChange? Said(ref bool alreadySaid, PresenceChange change)
         {
             if (alreadySaid)

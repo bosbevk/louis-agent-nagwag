@@ -104,15 +104,51 @@ taken, the way an aim completes only once the motor has stopped. `ReadSceneLight
 one frame, while the caller waits, and answers a `SceneLight`: dark, light, or unknown. A frame it can't judge answers
 unknown, never an exception; only a module that can't give a frame fails, as a capture does.
 
+A camera may be busy when somebody asks, with another picture, or because it is just starting or closing. Then it takes
+none, and the caller hears a `CameraBusyException` and may ask again in a few seconds. That says nothing against the
+camera, so it names no part and nothing is marked down for it. A scene read that meets a busy camera answers unknown.
+
+Whoever asks for a picture hands over a `PictureRequest`, in `Camera/Pictures/`. It says what that one picture is asked
+for with, so nothing it asks carries over to the next. Today it asks for one thing, where the picture is to be sharp. A
+request that says nothing of that is the camera's usual picture, `PictureRequest.Usual`. A scene read takes no request.
+
+Where a picture is to be sharp is a `PictureFocus`, and there are three ways to say it. `Held` leaves the lens where the
+camera always holds it, and that is the usual one. `Automatic` lets the camera look for focus by itself, over a
+`FocusRange` and at a `FocusSpeed`. It may name a `Window`, the part of the view to focus on. `AtDistance` sends the lens
+to one place, in dioptres. A dioptre is one divided by the metres, so 0 is far away, 2 is half a metre and 10 is 10 cm.
+The three are a closed set, so a search that is also given a distance can't be written down.
+
+The window is a `ViewArea`, four shares from 0 to 1 of all the camera sees: its left and top edges, its width and its
+height. It lies wholly inside the view, and may touch its edges. Each side is at least a hundredth of the view, since a
+thinner one could round to nothing, which a camera may take as its whole view. An area that breaks either rule, or that
+holds a number that isn't finite, can't be made, and the refusal names the number that's wrong.
+
+How near a lens may be sent is the camera's to say. `ICamera.Limits` answers its `PictureLimits`, in `Settings/`, which
+hold a `LensReach`: from 0 to the nearest place the lens may go. `Allows` tells whether a whole request keeps within them.
+The Eye's own reach is 10 dioptres, in `PictureLimits.Provisional`, until the bench has measured it. A camera refuses a
+request past its limits by itself, whatever was checked before it was asked, as
+[decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md) has it.
+
 Which parts a camera answers for in its health is said once, on the interface itself, as it is for the presence
 sensor: `ICamera.Parts` is the camera module and the head's position, in that order, as a list no reader can change.
 The service's fitting and the camera's shared tests ask it rather than writing the pair out.
 
-The picture comes back as a `CameraFrame`: the JPEG's bytes and `TakenAtUtc`, the moment it was taken. A real
-driver may write its next picture into the same buffer it used for the last. So the frame copies the bytes into an
+The picture comes back as a `CameraFrame`: the JPEG's bytes, `TakenAtUtc`, the moment it was taken, and its `Reading`. A
+real driver may write its next picture into the same buffer it used for the last. So the frame copies the bytes into an
 array of its own when it's built, and hands them out only as read-only memory, `Jpeg`. The driver may reuse its
 buffer the moment `CaptureAsync` returns, and the picture kept is still the one that was taken. A frame of no bytes
 can't be made: the constructor refuses it, naming `Jpeg`.
+
+The reading is a `PictureReading`, in `Reported/`: what the camera says of how it took that one picture. It holds where
+the lens was sent, in dioptres, what came of focus, and the camera's own focus score. A camera that says nothing of the
+lens or the score leaves them out. The lens may read nearer than a caller may ask for, since a search is the camera's own.
+A lens distance that is negative or isn't finite is refused, and so is a negative score.
+
+What came of focus is a `FocusResult`. `Held` says that the lens was held at one place, its usual one or a distance it
+was sent to. `Found` says that the camera found focus, and `NotFound` that it looked and found none in time, so the
+picture may not be sharp. `NotSaid` says that it told nothing that can be read. Found is the camera's own word and no
+proof that the picture is sharp: a thing nearer or farther than the range it searched can read as found too. The score is
+no proof either. A higher one is sharper only between pictures of the same scene and framing.
 
 ### 5. Two readings that say whether someone is there
 
@@ -240,11 +276,12 @@ The lights' values do live here, beside their interface, since the device servic
 number that isn't finite, and asking an unmeasured one for its value throws, so nobody mistakes "no reading" for
 "cool". `LightsSample` is a reading with the UTC moment it was read, so whoever holds it can tell how old it is.
 
-A `Measurement` can't go on the wire as it is: a missing number would read as zero. So in `Lights/Reporting/`, as
-the device's health sits in `Health/Reporting/`, `MeasurementReply` says in so many words whether the reading was
-taken, and carries the number only when it was: a number without the flag, the flag without a number and a number
-that isn't finite are all refused, and `MeasurementReply.Of` asks the measurement whether it was taken before it asks
-its number. `LightsReply` is the two of them and the time, made from a sample with `LightsReply.Of`.
+A `Measurement` can't go on the wire as it is: a missing number would read as zero. So `MeasurementReply` says in so
+many words whether the reading was taken, and carries the number only when it was: a number without the flag, the flag
+without a number and a number that isn't finite are all refused, and `MeasurementReply.Of` asks the measurement whether
+it was taken before it asks its number. The two are in `Measuring/`, a folder of their own, since the device's health
+sends its temperatures the same way. `LightsReply`, in `Lights/Reporting/`, is two of them and the time, made from a
+sample with `LightsReply.Of`.
 
 A time travels as UTC with a `Z` at its end, never `+00:00`, and only a time written that way is read back. That is
 the work of `UtcTimeConverter`, in `Time/`, which every time in the contract carries on its property: the sample's,
@@ -261,7 +298,7 @@ its head's position, and the presence sensor for its radar and its heat sensor a
 the other holds. A check only asks: it never takes a picture or turns the head to find out. A mount's head is ok only
 once it knows where its calibrated 0 is.
 
-![Each part's health: IAimMount, IPresenceSensor, IThermalSensor, ISpeaker and IInfraredLights inherit IReportsHealth, which answers PartHealth records holding a DevicePart, a PartCondition, a PartReason code and, beside it, a second one it would hide, and PartFailedException names a DevicePart and the same two codes; HealthReply holds the device's Readiness, every PartHealth, any HeldWork, which holds a WorkFailure code, and a MonitoringFault for each failing way of watching, which holds a MonitoringKind and the DevicePart it can't see](diagrams/Nagwag.Devices.Contract-health.svg)
+![Each part's health: IAimMount, IPresenceSensor, IThermalSensor, ISpeaker and IInfraredLights inherit IReportsHealth, which answers PartHealth records holding a DevicePart, a PartCondition, a PartReason code and, beside it, a second one it would hide, and PartFailedException names a DevicePart and the same two codes; HealthReply holds the device's Readiness, every PartHealth, any HeldWork, which holds a WorkFailure code, and a MonitoringFault for each failing way of watching, which holds a MonitoringKind and the DevicePart it can't see, and a WarmthReply, which holds a TemperatureReply for each Thermometer](diagrams/Nagwag.Devices.Contract-health.svg)
 
 A `PartHealth` names the part, its condition and why. The part is a `DevicePart`, and the parts are the camera's
 whole hardware, whether or not a driver answers for each yet: the camera module, the frame store, the head's position,
@@ -319,8 +356,40 @@ by its wire name in the order `DevicePart` names them. A device with no pretend 
 never by leaving the list out, so whoever reads it never has to guess whether the device's answers came from real
 hardware. The list says only what the device was told when it was put together: in the device service that is the
 composition every program builds through, so a composed device's empty list says nothing is pretend, while a device a
-test puts together by hand is told of no pretend part and names none, even over pretend parts. The device service
-answers this record when its health is read, and the same shape is the one a device's health takes wherever it goes.
+test puts together by hand is told of no pretend part and names none, even over pretend parts. Then the record says how
+the bench's picture switch stands, in `PicturesInWatching`, a `SwitchState`. It says what holds on the device and not
+what its settings ask for, so `on` means a caller may take a picture while the camera watches, and each other word means
+it may not. `off_unreadable` covers two cases: the setting's own word is neither true nor false, or a value, a null or
+an empty object stands where the whole section of its settings belongs.
+
+Next comes `NewestEvent`, a `NoticedEvent`, null before the first event the camera opens. The page also names the
+newest event the Eye opened, and `isDriving` says whether that event is the one moving the Eye at the moment you read
+it. A no doesn't mean that nobody is there, that the area is quiet or that the event is over. A yes doesn't mean that
+somebody is still there: with the radar out, a quiet motion sensor can't say that they left, so the page can go on
+saying yes for hours in an empty yard.
+
+A `NoticedEvent` carries the event's `EventId`, `NoticedAtUtc`, when it was noticed, `NoticedBy`, the parts that noticed
+it, and `IsDriving`. An event can drive the camera in four states only: Detection, Verification, Tracking and
+Interaction. `DrivingStates.Includes` says so. The device service answers this record when its health is read, and the
+same shape is the one a device's health takes wherever it goes.
+
+The last field is `Warmth`, a `WarmthReply`, in `Health/Reporting/Temperatures/`: how warm the Eye is. Say the chip in
+its small computer was 58.532 °C six seconds before you got the page. Then the page has that number just as it was read,
+`readAtUtc`, when it was read, and `answeredAtUtc`, when the Eye answered. Take the one from the other and you have the
+number's age, whatever your own clock says.
+
+An Eye that can't read the chip doesn't leave it out, and never says 0. It says that nothing was measured, with no number
+and no time, and gives the reason in `missing`, `unreadable`, the only one there is. So each `TemperatureReply` is a number
+with its time, or a reason with neither, and one that is anything in between can't be made. A `WarmthReply` can't be made
+without a word on the Pi's chip, with one thermometer twice, or with a number read after the answer. That chip,
+`pi_chip`, is the only `Thermometer` an Eye tells of.
+
+A number can also be one that no such chip gives, say 250 °C. That is a fault, never a reading. `ThermometerRange` says
+which numbers each thermometer can give: the Pi's chip from 10 °C on, and under 100. Far too low is as wrong as far too
+high, since it would call a hot chip cool. A `TemperatureReply` with a number outside the range can't be made, so the Eye
+can't send one, and whoever reads a page with one in it can't take it for a temperature.
+
+How warm the chip is says nothing of how warm the room is, and the page gives no limit beside it.
 
 A part's last health can be old news when the device can't watch it any more, so the reply also carries `Monitoring`,
 a list of each way of watching that is failing now. Each entry is a `MonitoringFault`: a `MonitoringKind` and the
@@ -360,8 +429,9 @@ An event's id and a request's id are both a random Guid inside, but they are two
 `AlertRequestId`. Neither converts to the other or to a Guid, so the compiler refuses a request's id where an event's
 is wanted. C# can always make a default one of a value type, so each id answers `IsValid`, and a default id is never
 valid. Both inputs refuse a default id, naming `EventId` or `RequestId`, and an outcome refuses a blank area, naming
-`Area`. Each kind travels by a name written on it, such as `danger_confirmed` and `clear`. Turning an id or an input
-into the bytes of a message comes with the board's side, so nothing here reads one from text yet.
+`Area`. Each kind travels by a name written on it, such as `danger_confirmed` and `clear`. An event's id has a JSON
+form, its Guid's text with the dashes, and nothing else is read as one. The empty id is refused both ways, so no id that
+names no event is sent or read. An alert request's id and the two inputs have no JSON form of their own.
 
 A flow has a connection to the board, and the contract says how its reader learns of it. The reader calls
 `OpenAsync` first, which ends only once the flow is connected and its subscription accepted, and only then reads.
@@ -382,7 +452,7 @@ and [the framework's ADR 0123](https://github.com/bosbevk/louis-agent/blob/main/
 
 This is the place to look things up.
 
-![Nagwag.Devices.Contract, its types: the DeviceTool enum, ICamera over IAimMount with AngleRange and CameraFrame, the aim's AimAngles, AimReach and AimAxis, IPresenceSensor with its three readings, IThermalSensor with Hotspot, ThermalGrid and ThermalReading, ISpeaker, the finished SpeechSound, IInfraredLights with the LightsSample it answers, its LightsReading and the LightsReply that carries it, SceneLight, and the OperatingState enum of the camera's nine states](diagrams/Nagwag.Devices.Contract-classes.svg)
+![Nagwag.Devices.Contract, its types: the DeviceTool enum, ICamera over IAimMount with AngleRange, PictureRequest with its PictureFocus and ViewArea, PictureLimits with its LensReach, CameraFrame with its PictureReading, the aim's AimAngles, AimReach and AimAxis, IPresenceSensor with its three readings, IThermalSensor with Hotspot, ThermalGrid and ThermalReading, ISpeaker, the finished SpeechSound, IInfraredLights with the LightsSample it answers, its LightsReading and the LightsReply that carries it, SceneLight, and the OperatingState enum of the camera's nine states](diagrams/Nagwag.Devices.Contract-classes.svg)
 
 | File | What it is |
 |---|---|
@@ -393,9 +463,19 @@ This is the place to look things up.
 | `Aim/AimReach.cs` | A head's `Pan` and `Tilt` ranges, which answer `Allows(aim)` and `For(axis)` |
 | `Aim/AimAxis.cs` | A head's two axes, `Pan` and `Tilt`, travelling as `pan` and `tilt` |
 | `Aim/IAimMount.cs` | A mount that aims what it carries on two axes: `Aim`, where it last stopped, kept in memory, `Reach`, an `AimReach`, and `AimAtAsync(aim, cancellationToken)`, which ends once the motor has stopped and throws the head's `PositionLost` when it can't say where, which every refusal then says until it knows again, with its health through `IReportsHealth` |
-| `Camera/ICamera.cs` | A camera on a two-axis mount that takes pictures: `IAimMount`, `Parts` (the camera module and the head's position), `CaptureAsync(cancellationToken)` and `ReadSceneLightAsync(cancellationToken)` |
+| `Camera/ICamera.cs` | A camera on a two-axis mount that takes pictures: `IAimMount`, `Parts` (the camera module and the head's position), `Limits`, the `PictureLimits` it keeps by itself, `CaptureAsync(request, cancellationToken)` and `ReadSceneLightAsync(cancellationToken)` |
+| `Camera/Pictures/PictureRequest.cs` | What one picture is asked for with, for that picture alone: `Focus`, a `PictureFocus`, held unless set, and `Usual`, the camera's own usual picture |
+| `Camera/Pictures/PictureFocus.cs` | Where one picture is to be sharp, one of three: `Held`, `Automatic(Range, Speed)` with an optional `Window`, or `AtDistance(LensDioptres)` |
+| `Camera/Pictures/FocusRange.cs` | How near and far a search for focus looks: `Normal`, `Macro` or `Full` |
+| `Camera/Pictures/FocusSpeed.cs` | How fast a search moves the lens: `Normal` or `Fast` |
+| `Camera/Pictures/ViewArea.cs` | A part of the whole view, as shares of it: `Left`, `Top`, `Width` and `Height`, wholly inside it, with no side under `ShortestSide`, 0.01 |
+| `Camera/Pictures/LensReach.cs` | How near a lens may be sent, `NearestDioptres`, which answers `Allows(lensDioptres)`, from 0 to there |
+| `Camera/Pictures/Settings/PictureLimits.cs` | What one camera lets a picture be asked for with: `Lens`, a `LensReach`, and `Allows(request)`; `Provisional`, the Eye's own, 10 dioptres until the bench |
+| `Camera/Pictures/Reported/PictureReading.cs` | What the camera says of how it took one picture: `LensDioptres`, `Focus`, a `FocusResult`, and `FocusScore`, none for what it left out; `NotSaid`, the reading that says nothing |
+| `Camera/Pictures/Reported/FocusResult.cs` | What came of focus, in the camera's own word: `Held`, `Found`, `NotFound` or `NotSaid` |
+| `Camera/CameraBusyException.cs` | What a picture's caller hears when the camera was busy and took none; no failure of a part |
 | `Camera/SceneLight.cs` | How lit the scene is, as one frame shows it: `Dark`, `Light` or `Unknown` |
-| `Camera/CameraFrame.cs` | One picture: `Jpeg`, its own copy, read-only and never empty, and `TakenAtUtc` |
+| `Camera/CameraFrame.cs` | One picture: `Jpeg`, its own copy, read-only and never empty, `TakenAtUtc`, and `Reading`, its `PictureReading` |
 | `Presence/IPresenceSensor.cs` | The radar and the heat sensor: `Parts`, the two parts it answers for, said once, `RadarReachMetres`, the furthest its radar senses, `ReadAsync(cancellationToken)`, and each one's health through `IReportsHealth` |
 | `Presence/PresenceReading.cs` | The two readings side by side: `Radar` and `Heat` |
 | `Presence/PresenceReply.cs` | What the presence tool answers: `Radar` and `Heat`, each empty unless its sensor was trusted from before the read to after it, `LeftOut`, the `PartHealth` of each sensor not ok after the read, `Unseen`, the `MonitoringFault` naming each sensor its health check can't see after the read, and `ChangedDuringRead`, each sensor whose trust changed between the checks before and after the read |
@@ -410,10 +490,10 @@ This is the place to look things up.
 | `Lights/IInfraredLights.cs` | The 940 nm lights behind a driver that protects them: `TurnOnAsync`, which throws with nothing lit when protection refuses, `TurnOffAsync`, `ReadOutputAsync`, the output as read back, `ReadLatest`, the latest trusted reading from memory, `AssertInhibit()`, which holds them dark until the program ends, `StopAsync`, the orderly stop, and their health through `IReportsHealth` |
 | `Lights/LightsOutput.cs` | `Off` or `On`, as switched or read back, travelling as `off` and `on` |
 | `Lights/LightsReading.cs` | `CurrentAmps` and `BoardCelsius`, each a `Measurement`, and `IsComplete` when both were taken |
-| `Lights/Measurement.cs` | A finite number or `NotMeasured`: `Of(value)`, `IsMeasured`, `Value`, `IsAbove(limit)` and `IsBelow(limit)` |
 | `Lights/LightsSample.cs` | A `LightsReading` with `ReadAtUtc`, the UTC moment it was read |
-| `Lights/Reporting/MeasurementReply.cs` | A reading on the wire: `Measured` and, only when it was, `Value`; `Of(measurement)` |
 | `Lights/Reporting/LightsReply.cs` | The lights' reading on the wire: `CurrentAmps`, `BoardCelsius` and `ReadAtUtc`; `Of(sample)` |
+| `Measuring/Measurement.cs` | A finite number or `NotMeasured`: `Of(value)`, `IsMeasured`, `Value`, `IsAbove(limit)` and `IsBelow(limit)` |
+| `Measuring/MeasurementReply.cs` | A reading on the wire: `Measured` and, only when it was, `Value`; `Of(measurement)` |
 | `Time/UtcTimeConverter.cs` | Writes a time as UTC with a `Z`, and reads back only a time written that way |
 | `Qualification/IQualifies.cs` | A driver that proves itself once at the start: `QualifyAsync(cancellationToken)`, which leaves it unqualified when its token is cancelled before it ends |
 | `Qualification/IProvesAgain.cs` | A driver whose part stays down after a failure until a trial comes back: `IsTrialDue`, at once and starting nothing, to be asked in every state; `TakeTrialAsync(cancellationToken)`, one trial that hands nothing back, and nothing at all when none is due; and `KeepTimeout(parts)`, told that a call for these parts missed its deadline |
@@ -426,19 +506,27 @@ This is the place to look things up.
 | `Health/PartFailedException.cs` | A driver's sign of a hardware fault, naming its `Part`, its `Reason` code and, if any, a second code `Beside` it and the driver's own words as `Detail`, for the log alone, and of nothing else; it refuses a part that isn't one, a reason that isn't a driver's and a second that can't stand beside the first |
 | `Health/Reasons/PartReasonOwnership.cs` | Who may give each of the twelve reasons, written out one by one: `Of(reason)`, `IsDrivers(reason)`, which is no for a number that is no reason, and `MayStandBeside(beside, first)`, whether a second reason may be said beside a first |
 | `Health/Reasons/PartReasonOwner.cs` | `Register` or `Driver`, the two owners a reason can have |
-| `Health/Reporting/HealthReply.cs` | How a device is doing, as one snapshot: its `State`, its `Readiness`, every part's health in `Parts`, its `HeldWork`, if any, each way of watching that fails, in `Monitoring`, and the parts it runs as pretend, in `PretendParts`; and `Address`, `nagwag://health`, the one address every device serves it at |
+| `Health/Reporting/HealthReply.cs` | How a device is doing, as one snapshot: its `State`, its `Readiness`, every part's health in `Parts`, its `HeldWork`, if any, each way of watching that fails, in `Monitoring`, the parts it runs as pretend, in `PretendParts`, how the bench's picture switch stands, in `PicturesInWatching`, the newest event the camera opened, in `NewestEvent`, none before the first, and how warm the Eye is, in `Warmth`; and `Address`, `nagwag://health`, the one address every device serves it at |
+| `Health/Reporting/Noticed/NoticedEvent.cs` | The newest event the Eye opened: `EventId`, `NoticedAtUtc`, written with a `Z`, `NoticedBy`, the parts that noticed it, and `IsDriving`, whether it drives the camera at the moment of the read |
+| `Health/Reporting/Temperatures/WarmthReply.cs` | How warm the Eye is: `AnsweredAtUtc`, when it answered, and `Temperatures`, one word on each thermometer, the Pi's chip always among them |
+| `Health/Reporting/Temperatures/TemperatureReply.cs` | One temperature: `Of`, what it is of, `Celsius`, a `MeasurementReply`, `ReadAtUtc`, when a number was read, and `Missing`, why there is none |
+| `Health/Reporting/Temperatures/Thermometer.cs` | What an Eye can take the temperature of: `PiChip`, travelling as `pi_chip` |
+| `Health/Reporting/Temperatures/ThermometerRange.cs` | Which temperatures each thermometer can give at all: `Includes(of, celsius)`, for the Pi's chip from 10 °C on and under 100 |
+| `Health/Reporting/Temperatures/MissingTemperature.cs` | Why there is no number: `Unreadable`, travelling as `unreadable` |
 | `Health/Reporting/Readiness.cs` | Whether everything the device needs works: `Waiting`, `Ready` or `Lost`, each with the name it travels by |
 | `Health/Reporting/HeldWork.cs` | Work the controller stopped trying: the `State` it was held in and its `Error`, the `WorkFailure` code of where it failed |
 | `Health/Reporting/WorkFailure.cs` | Where held work failed: `CameraOperationFailed` or `ControllerWorkFailed`, each with the name it travels by |
 | `Health/Reporting/MonitoringKind.cs` | A way the device watches its parts: `PresenceSampling` or `HealthCheck`, each with the name it travels by when it fails |
 | `Health/Reporting/MonitoringFault.cs` | A way of watching that fails now, its `Monitor` and the `Parts` it can't see, refusing anything but the contract's codes |
+| `Health/Reporting/Switches/SwitchState.cs` | How a switch of the bench stands: `Off`, `On`, `OffWithAMotor`, `OffBesideThisFlow` or `OffUnreadable`, each with the name it travels by; only `On` opens anything, and `HealthReply` carries it for the picture switch |
 | `State/OperatingState.cs` | The camera's nine states, from `Boot` to `Fault`, each with the name it travels by, such as `watching` |
+| `State/DrivingStates.cs` | The four states an event can drive the camera in, `Detection`, `Verification`, `Tracking` and `Interaction`: `Includes(state)` |
 | `Events/IEventFlow.cs` | The board's outcomes and alert controls as the camera reads them: `OpenAsync(cancellationToken)`, which ends once connected and subscribed, then `ReadAllAsync(cancellationToken)`, in the order they came |
 | `Events/Failures/FlowLostException.cs` | The flow's sign that its connection was lost or couldn't be made, the one failure a reader opens the flow again after; it may carry the transport's own failure inside |
 | `Events/FlowInput.cs` | One input, a closed set of two: `EventOutcome` with `EventId`, `Area` and `Kind`, and `AlertControl` with `RequestId` and `Kind`; a default id or a blank area is refused |
 | `Events/OutcomeKind.cs` | `Accepted`, `Confirmed`, `NotConfirmed`, `DangerConfirmed` and `Finished`, each with the name it travels by |
 | `Events/AlertControlKind.cs` | `Request` and `Clear`, each with the name it travels by |
-| `Events/DeviceEventId.cs` | An event's id, made by the camera: `New()`, `IsValid` and its Guid's text; no conversion |
+| `Events/DeviceEventId.cs` | An event's id, made by the camera: `New()`, `IsValid` and its Guid's text; no conversion. In JSON it is that text, dashes and all, never the empty id |
 | `Events/AlertRequestId.cs` | An alert request's id, made by the board: `New()`, `IsValid` and its Guid's text; no conversion |
 
 ## Configuration
@@ -457,14 +545,14 @@ real driver keep the same one. Nothing here may reference another project of Nag
 ## Tests
 
 `tests/Nagwag.Devices.Contract.Tests` runs them offline, with `dotnet test tests/Nagwag.Devices.Contract.Tests`.
-In `Lights/`, `MeasurementTests` holds that NaN and either infinity are refused, naming `value`, that a reading not
-taken is neither above nor below a limit and has no value, and that a reading compares strictly; `LightsOutputTests`
-holds that the two outputs travel as `off` and `on`; and in `Lights/Reporting/`, `MeasurementReplyTests` holds the
-three refusals and both cases of `Of`, and `LightsReplyTests` that a reply made from a sample keeps both numbers, a
-reading not taken and the time, and reads back from JSON the same. In `Time/`, `UtcTimeConverterTests` holds that a
-time is written with a `Z`, a time at another offset as the same instant with a `Z`, that a `Z` time reads back the
-same, and that `+00:00`, another offset, no offset, a lowercase `z`, a number and `null` are each refused; and
-`TimesAreWrittenZTests` that every time in the contract carries the converter.
+In `Measuring/`, `MeasurementTests` holds that NaN and either infinity are refused, naming `value`, that a reading not
+taken is neither above nor below a limit and has no value, and that a reading compares strictly, and
+`MeasurementReplyTests` holds the three refusals and both cases of `Of`. In `Lights/`, `LightsOutputTests` holds that
+the two outputs travel as `off` and `on`, and in `Lights/Reporting/`, `LightsReplyTests` holds that a reply made from a
+sample keeps both numbers, a reading not taken and the time, and reads back from JSON the same. In `Time/`,
+`UtcTimeConverterTests` holds that a time is written with a `Z`, a time at another offset as the same instant with a
+`Z`, that a `Z` time reads back the same, and that `+00:00`, another offset, no offset, a lowercase `z`, a number and
+`null` are each refused; and `TimesAreWrittenZTests` that every time in the contract carries the converter.
 `DeviceToolTests` holds that every tool has a wire name that keeps the name rule, and that each of the seven travels by
 its own name, turning the camera as `camera_set_pan` and tilting it as `camera_set_tilt` among them. `DeviceResourceTests` holds the same of every
 resource, and that a camera's picture is listed as `camera_frame`, a device's health as `health` and the lights'
@@ -481,10 +569,21 @@ travels as `pan` and the tilt as `tilt`.
 `CameraFrameTests` holds that a frame of no bytes is refused, that changing the driver's buffer after a frame is made
 leaves the frame's bytes as they were, and that the bytes are handed out only as read-only memory. `CameraPartsTests`
 holds that a camera's parts are the camera module and the head's position, in that order, and that no reader can
-change them. `HotspotTests`
-holds that a hotspot on the grid is kept, the whole grid and each far corner included, and that one past a column or
-a row edge, under a cell wide or high, or starting off the grid is refused, naming the value that's wrong. It also
-holds that a peak of 0, below 0 or hot is kept, and that NaN and either infinity are refused, naming `PeakCelsius`.
+change them.
+
+What a picture is asked for with is tested in `Camera/Pictures/`. `PictureRequestTests` holds that a request that sets
+nothing holds the lens. `ViewAreaTests` holds that an area at each edge, the whole view and one of a hundredth each way
+are kept. It holds that one past any of the four edges, one with a side of 0.009, 0 or below, and one with a number that
+isn't finite anywhere are refused, naming the number that's wrong. `LensReachTests` holds that both ends of a reach are
+allowed, that a distance past either end or one that isn't finite is not, and that a reach to no real distance can't be
+made. `PictureLimitsTests` holds that a lens sent to a distance is held to the reach, that a held lens and a search
+always pass, and that the Eye's own lens reaches 10 dioptres and no nearer. `PictureReadingTests` holds that a lens nearer
+than a caller may ask for is kept, that a camera may leave the lens and the score out, and that a lens distance that is
+negative or isn't finite, and a negative score, are refused by name.
+
+`HotspotTests` holds that a hotspot on the grid is kept, the whole grid and each far corner included, and that one past a
+column or a row edge, under a cell wide or high, or starting off the grid is refused, naming the value that's wrong. It
+also holds that a peak of 0, below 0 or hot is kept, and that NaN and either infinity are refused, naming `PeakCelsius`.
 `RadarReadingTests` holds that a distance of 0 or more is kept, and that a negative one, NaN and either infinity
 are refused, naming `Metres`. It holds that someone sensed with no distance is kept, that nobody with no distance is
 refused, naming `Metres`, and that no distance is written in the JSON as `null`, never 0, and reads back as it was.
@@ -520,12 +619,24 @@ readiness travels as `waiting`, `ready` or `lost`, and that those three are all 
 it, holds that held work's failure travels as `camera_operation_failed` or `controller_work_failed`, and that those
 two are all there are. `MonitoringFaultTests`, beside them, holds that a way of watching travels as
 `presence_sampling_failed` or `health_check_failed`, the two there are, that a fault keeps its kind and its parts, and
-that a kind or a part that isn't a code is refused. `OperatingStateTests`, in
-`State/`, holds that the states are Rev L's nine, in its order, each with the name written on it.
+that a kind or a part that isn't a code is refused. `SwitchStateTests`, in `Switches/` there, holds a bench switch's
+five states, each with its own name, and that one nobody set is off. `NoticedEventTests`, in `Noticed/` there, holds
+how the newest event travels: its id as text, its time in UTC with a `Z`, the sensors by their wire names and a yes or
+no.
+In `Temperatures/` there, `TemperatureReplyTests` holds that a number with its time is kept, and so is a reason alone,
+that anything in between is refused, naming what was wrong, and that the one thermometer and the one reason travel as
+`pi_chip` and `unreadable`. It holds too that a number the Pi's chip can't have is refused, 9.999 and 100 among them,
+that 10 and 99.999 are made, and that every thermometer has some number it can give. `WarmthReplyTests` holds that a
+number read at the very moment of the answer is kept, and that a warmth with no word on the Pi's chip, with two, or with a
+number read a moment after the answer is refused.
+`OperatingStateTests`, in `State/`, holds that the states are Rev L's nine, in its order, each with the name written on
+it, and `DrivingStatesTests`, beside it, that an event drives in four of them and no other.
 
-`EventIdsTests`, in `Events/`, holds that a new id of either kind is valid and never equal to another, that a default
-one isn't valid, that an id equals its copy and finds its entry as a dictionary's key, and that its text is a Guid's.
-It holds, for each kind, that there is no conversion and no public constructor from a Guid, and that neither kind can
+`EventIdJsonTests`, in `Events/`, holds that an event's id travels as its text and comes back the same, that what is no
+id, the empty one among them, is refused, and that a default id is never written. `EventIdsTests`, in `Events/`, holds
+that a new id of either kind is valid and never equal to another, that a default one isn't valid, that an id equals its
+copy and finds its entry as a dictionary's key, and that its text is a Guid's. It holds, for each kind, that there is
+no conversion and no public constructor from a Guid, and that neither kind can
 stand in for the other. `FlowInputTests` holds that an outcome and a control keep what they were given, that a default
 id or a blank area is refused, naming it, and that the input is exactly two sealed kinds with no public constructor.
 It holds that the outcomes are five and the controls two, each with the name written on it.

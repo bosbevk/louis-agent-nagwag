@@ -1,4 +1,4 @@
-<svg viewBox="-24 -24 928 1314" width="928" height="1314" role="img" aria-label="Nagwag.Devices.Service: the event ledger" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="-24 -24 928 1984" width="928" height="1984" role="img" aria-label="Nagwag.Devices.Service: the event ledger" xmlns="http://www.w3.org/2000/svg">
   <title>Nagwag.Devices.Service: the event ledger</title>
   <style>svg {
   --ground: #ffffff; --line: #d9dce0; --text: #15171a; --quiet: #5f656d; --chip: #eceef1; --accent: #3b6fc4; --blue-fill: #e3ecfa; --blue-line: #3b78e7; --blue-ink: #1d4ea6; --green-fill: #e2f3e7; --green-line: #2fa354; --green-ink: #17703a; --violet-fill: #e2dfff; --violet-line: #6b4dff; --violet-ink: #3a22c4; --teal-fill: #def2ef; --teal-line: #22a596; --teal-ink: #116f64; --red-fill: #f9e1e6; --red-line: #e2456c; --red-ink: #a51d42; --amber-fill: #fbeedd; --amber-line: #ef9a2d; --amber-ink: #a35d0c;
@@ -201,99 +201,133 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <stop class="mrq-glass-1" offset="1" />
     </linearGradient>
   </defs>
-  <rect class="ground" x="-24" y="-24" width="928" height="1314" rx="14" />
+  <rect class="ground" x="-24" y="-24" width="928" height="1984" rx="14" />
   <g class="drawing" transform="translate(0 0)">
     <path class="mrq-light" d="M-24 74a464 190 0 1 0 928 0a464 190 0 1 0 -928 0Z" />
     <text class="mrq-title" x="16" y="14" text-anchor="start">Nagwag.Devices.Service: the event ledger</text>
     <text class="pic-group" x="864" y="14" text-anchor="end">Class diagram</text>
     <rect class="mrq-rule" x="0" y="26" width="880" height="1" rx="0" />
     <g class="cls-drawing" transform="translate(0 44)">
-      <path class="cls-line uses" d="M329 416L586 416" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M329 416L409.5 416Q433.5 416 433.5 440L433.5 562Q433.5 586 457.5 586L586 586" marker-end="url(#open)" />
-      <path class="cls-line uses" d="M329 416L409.5 416Q433.5 416 433.5 440L433.5 732Q433.5 756 457.5 756L586 756" marker-end="url(#open)" />
-      <path class="cls-line creates" d="M329 416L409.5 416Q433.5 416 433.5 392L433.5 100Q433.5 76 457.5 76L586 76" marker-end="url(#arrow-blue)" />
-      <path class="pic-march" d="M329 416L409.5 416Q433.5 416 433.5 392L433.5 100Q433.5 76 457.5 76L586 76" />
-      <path class="cls-line creates" d="M329 416L409.5 416Q433.5 416 433.5 440L433.5 902Q433.5 926 457.5 926L586 926" marker-end="url(#arrow-blue)" />
-      <path class="pic-march" d="M329 416L409.5 416Q433.5 416 433.5 440L433.5 902Q433.5 926 457.5 926L586 926" />
-      <path class="cls-line holds" d="M329 416L409.5 416Q433.5 416 433.5 392L433.5 270Q433.5 246 457.5 246L586 246" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M329 416L409.5 416Q433.5 416 433.5 392L433.5 270Q433.5 246 457.5 246L586 246" />
-      <rect class="pic-pill cls-chip creates" x="481.3" y="67" width="57" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="509.8" y="79" text-anchor="middle">creates</text>
-      <rect class="pic-pill cls-chip holds" x="488.3" y="237" width="43" height="18" rx="9" />
-      <text class="pic-pill-word cls-word" x="509.8" y="249" text-anchor="middle">holds</text>
-      <rect class="pic-pill cls-chip uses" x="491.8" y="407" width="36" height="18" rx="9" />
-      <text class="pic-pill-word cls-word quiet" x="509.8" y="419" text-anchor="middle">uses</text>
-      <rect class="cls-cover" x="0" y="340" width="329" height="152" rx="14" />
-      <rect class="mrq-glass" x="0" y="340" width="329" height="152" rx="14" />
-      <rect class="cls-badge tone-green" x="14" y="358" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="28" y="376.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="52" y="368" text-anchor="start">EventLedger</text>
-      <text class="pic-note" x="52" y="384" text-anchor="start">class</text>
-      <path class="cls-divide" d="M14 404H315" />
-      <text class="cls-member" x="14" y="422" text-anchor="start">Driving: the event that drives, or none</text>
-      <text class="cls-member" x="14" y="436" text-anchor="start">Causes</text>
-      <text class="cls-member" x="14" y="450" text-anchor="start">Find(id)</text>
-      <text class="cls-member" x="14" y="464" text-anchor="start">Read(input, state): StateInput list</text>
-      <text class="cls-member" x="14" y="478" text-anchor="start">Follow(input, transition): StateInput list</text>
-      <rect class="cls-cover" x="586" y="7" width="294" height="138" rx="14" />
-      <rect class="mrq-glass" x="586" y="7" width="294" height="138" rx="14" />
-      <rect class="cls-badge tone-green" x="600" y="25" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="614" y="43.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="638" y="35" text-anchor="start">EventRecord</text>
-      <text class="pic-note" x="638" y="51" text-anchor="start">class</text>
-      <path class="cls-divide" d="M600 71H866" />
-      <text class="cls-member" x="600" y="89" text-anchor="start">Id, Area, Order</text>
-      <text class="cls-member" x="600" y="103" text-anchor="start">Outcomes, in the order they came</text>
-      <text class="cls-member" x="600" y="117" text-anchor="start">IsFinished, IsEligible</text>
-      <text class="cls-member" x="600" y="131" text-anchor="start">TakeTurn(): its outcomes fed again</text>
-      <rect class="cls-cover" x="586" y="184" width="294" height="124" rx="14" />
-      <rect class="mrq-glass" x="586" y="184" width="294" height="124" rx="14" />
-      <rect class="cls-badge tone-green" x="600" y="202" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="614" y="220.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="638" y="212" text-anchor="start">AlertCauses</text>
-      <text class="pic-note" x="638" y="228" text-anchor="start">class</text>
-      <path class="cls-divide" d="M600 248H866" />
-      <text class="cls-member" x="600" y="266" text-anchor="start">Focus: the oldest danger left</text>
-      <text class="cls-member" x="600" y="280" text-anchor="start">Count, Holds(danger), Holds(request)</text>
-      <text class="cls-member" x="600" y="294" text-anchor="start">AddDanger, Open, Release</text>
-      <rect class="cls-cover" x="586" y="361" width="294" height="110" rx="14" />
-      <rect class="mrq-glass" x="586" y="361" width="294" height="110" rx="14" />
-      <rect class="cls-badge tone-green" x="600" y="379" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="614" y="397.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="638" y="389" text-anchor="start">ClosedRequests</text>
-      <text class="pic-note" x="638" y="405" text-anchor="start">class</text>
-      <path class="cls-divide" d="M600 425H866" />
-      <text class="cls-member" x="600" y="443" text-anchor="start">IsClosed(request), Close(request)</text>
-      <text class="cls-member" x="600" y="457" text-anchor="start">handed to the ledger; in memory today</text>
-      <rect class="cls-cover" x="586" y="538" width="294" height="96" rx="14" />
-      <rect class="mrq-glass" x="586" y="538" width="294" height="96" rx="14" />
-      <rect class="cls-badge tone-green" x="600" y="556" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="614" y="574.5" text-anchor="middle">A</text>
-      <text class="pic-name" x="638" y="566" text-anchor="start">FlowInput</text>
-      <text class="pic-note" x="638" y="582" text-anchor="start">abstract</text>
-      <path class="cls-divide" d="M600 602H866" />
-      <text class="cls-member" x="600" y="620" text-anchor="start">an EventOutcome or an AlertControl</text>
-      <rect class="cls-cover" x="586" y="708" width="294" height="96" rx="14" />
-      <rect class="mrq-glass" x="586" y="708" width="294" height="96" rx="14" />
-      <rect class="mrq-edge" x="610" y="707.5" width="246" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="600" y="726" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="614" y="744.5" text-anchor="middle">R</text>
-      <text class="pic-name" x="638" y="736" text-anchor="start">Transition</text>
-      <text class="pic-note" x="638" y="752" text-anchor="start">record</text>
-      <path class="cls-divide" d="M600 772H866" />
-      <text class="cls-member" x="600" y="790" text-anchor="start">Row, From, To</text>
-      <rect class="cls-cover" x="586" y="871" width="294" height="110" rx="14" />
-      <rect class="mrq-glass" x="586" y="871" width="294" height="110" rx="14" />
-      <rect class="mrq-edge" x="610" y="870.5" width="246" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="600" y="889" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="614" y="907.5" text-anchor="middle">R</text>
-      <text class="pic-name" x="638" y="899" text-anchor="start">StateInput</text>
-      <text class="pic-note" x="638" y="915" text-anchor="start">record</text>
-      <path class="cls-divide" d="M600 935H866" />
-      <text class="cls-member" x="600" y="953" text-anchor="start">the inputs the ledger answers, such as</text>
-      <text class="cls-member" x="600" y="967" text-anchor="start">PendingWaiting and AlertStanding</text>
+      <path class="cls-line uses" d="M308 819L378 819Q402 819 402 843L402 979Q402 1003 426 1003L544 1003" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M308 819L378 819Q402 819 402 843L402 1163Q402 1187 426 1187L544 1187" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M308 819L378 819Q402 819 402 843L402 1347Q402 1371 426 1371L544 1371" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M308 819L378 819Q402 819 402 795L402 291Q402 267 426 267L544 267" marker-end="url(#open)" />
+      <path class="cls-line uses" d="M308 819L378 819Q402 819 402 795L402 475Q402 451 426 451L544 451" marker-end="url(#open)" />
+      <path class="cls-line creates" d="M308 819L378 819Q402 819 402 795L402 659Q402 635 426 635L544 635" marker-end="url(#arrow-blue)" />
+      <path class="pic-march" d="M308 819L378 819Q402 819 402 795L402 659Q402 635 426 635L544 635" />
+      <path class="cls-line creates" d="M308 819L378 819Q402 819 402 843L402 1531Q402 1555 426 1555L544 1555" marker-end="url(#arrow-blue)" />
+      <path class="pic-march" d="M308 819L378 819Q402 819 402 843L402 1531Q402 1555 426 1555L544 1555" />
+      <path class="cls-line holds" d="M308 819L544 819" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M308 819L544 819" />
+      <path class="cls-line holds" d="M308 819L378 819Q402 819 402 795L402 107Q402 83 426 83L544 83" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M308 819L378 819Q402 819 402 795L402 107Q402 83 426 83L544 83" />
+      <rect class="pic-pill cls-chip creates" x="444.5" y="626" width="57" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="473" y="638" text-anchor="middle">creates</text>
+      <rect class="pic-pill cls-chip holds" x="451.5" y="810" width="43" height="18" rx="9" />
+      <text class="pic-pill-word cls-word" x="473" y="822" text-anchor="middle">holds</text>
+      <rect class="pic-pill cls-chip uses" x="455" y="994" width="36" height="18" rx="9" />
+      <text class="pic-pill-word cls-word quiet" x="473" y="1006" text-anchor="middle">uses</text>
+      <rect class="cls-cover" x="0" y="736" width="308" height="166" rx="14" />
+      <rect class="mrq-glass" x="0" y="736" width="308" height="166" rx="14" />
+      <rect class="cls-badge tone-green" x="14" y="754" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="28" y="772.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="52" y="764" text-anchor="start">EventLedger</text>
+      <text class="pic-note" x="52" y="780" text-anchor="start">class</text>
+      <path class="cls-divide" d="M14 800H294" />
+      <text class="cls-member" x="14" y="818" text-anchor="start">Driving: the event that drives, or none</text>
+      <text class="cls-member" x="14" y="832" text-anchor="start">Causes</text>
+      <text class="cls-member" x="14" y="846" text-anchor="start">Find(id)</text>
+      <text class="cls-member" x="14" y="860" text-anchor="start">Read(input, state): StateInput list</text>
+      <text class="cls-member" x="14" y="874" text-anchor="start">Follow(input, transition, sighting):</text>
+      <text class="cls-member" x="14" y="888" text-anchor="start">StateInput list</text>
+      <rect class="cls-cover" x="544" y="21" width="336" height="124" rx="14" />
+      <rect class="mrq-glass" x="544" y="21" width="336" height="124" rx="14" />
+      <rect class="cls-badge tone-green" x="558" y="39" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="572" y="57.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="596" y="49" text-anchor="start">NewestEvent</text>
+      <text class="pic-note" x="596" y="65" text-anchor="start">class</text>
+      <path class="cls-divide" d="M558 85H866" />
+      <text class="cls-member" x="558" y="103" text-anchor="start">Open(noticed), Drive(driving)</text>
+      <text class="cls-member" x="558" y="117" text-anchor="start">In(state): the newest NoticedEvent, or none</text>
+      <text class="cls-member" x="558" y="131" text-anchor="start">written by the ledger alone</text>
+      <rect class="cls-cover" x="544" y="219" width="336" height="96" rx="14" />
+      <rect class="mrq-glass" x="544" y="219" width="336" height="96" rx="14" />
+      <rect class="mrq-edge" x="568" y="218.5" width="288" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="558" y="237" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="572" y="255.5" text-anchor="middle">R</text>
+      <text class="pic-name" x="596" y="247" text-anchor="start">Sighting</text>
+      <text class="pic-note" x="596" y="263" text-anchor="start">record</text>
+      <path class="cls-divide" d="M558 283H866" />
+      <text class="cls-member" x="558" y="301" text-anchor="start">NoticedAtUtc, NoticedBy</text>
+      <rect class="cls-cover" x="544" y="396" width="336" height="110" rx="14" />
+      <rect class="mrq-glass" x="544" y="396" width="336" height="110" rx="14" />
+      <rect class="mrq-edge" x="568" y="395.5" width="288" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="558" y="414" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="572" y="432.5" text-anchor="middle">E</text>
+      <text class="pic-name" x="596" y="424" text-anchor="start">EventLedgerMessage</text>
+      <text class="pic-note" x="596" y="440" text-anchor="start">enum</text>
+      <path class="cls-divide" d="M558 460H866" />
+      <text class="cls-member" x="558" y="478" text-anchor="start">EventOpened: one line for each event</text>
+      <text class="cls-member" x="558" y="492" text-anchor="start">opened, with its state and sensors</text>
+      <rect class="cls-cover" x="544" y="566" width="336" height="138" rx="14" />
+      <rect class="mrq-glass" x="544" y="566" width="336" height="138" rx="14" />
+      <rect class="cls-badge tone-green" x="558" y="584" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="572" y="602.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="596" y="594" text-anchor="start">EventRecord</text>
+      <text class="pic-note" x="596" y="610" text-anchor="start">class</text>
+      <path class="cls-divide" d="M558 630H866" />
+      <text class="cls-member" x="558" y="648" text-anchor="start">Id, Area, Order</text>
+      <text class="cls-member" x="558" y="662" text-anchor="start">Outcomes, in the order they came</text>
+      <text class="cls-member" x="558" y="676" text-anchor="start">IsFinished, IsEligible</text>
+      <text class="cls-member" x="558" y="690" text-anchor="start">TakeTurn(): its outcomes fed again</text>
+      <rect class="cls-cover" x="544" y="757" width="336" height="124" rx="14" />
+      <rect class="mrq-glass" x="544" y="757" width="336" height="124" rx="14" />
+      <rect class="cls-badge tone-green" x="558" y="775" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="572" y="793.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="596" y="785" text-anchor="start">AlertCauses</text>
+      <text class="pic-note" x="596" y="801" text-anchor="start">class</text>
+      <path class="cls-divide" d="M558 821H866" />
+      <text class="cls-member" x="558" y="839" text-anchor="start">Focus: the oldest danger left</text>
+      <text class="cls-member" x="558" y="853" text-anchor="start">Count, Holds(danger), Holds(request)</text>
+      <text class="cls-member" x="558" y="867" text-anchor="start">AddDanger, Open, Release</text>
+      <rect class="cls-cover" x="544" y="948" width="336" height="110" rx="14" />
+      <rect class="mrq-glass" x="544" y="948" width="336" height="110" rx="14" />
+      <rect class="cls-badge tone-green" x="558" y="966" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="572" y="984.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="596" y="976" text-anchor="start">ClosedRequests</text>
+      <text class="pic-note" x="596" y="992" text-anchor="start">class</text>
+      <path class="cls-divide" d="M558 1012H866" />
+      <text class="cls-member" x="558" y="1030" text-anchor="start">IsClosed(request), Close(request)</text>
+      <text class="cls-member" x="558" y="1044" text-anchor="start">handed to the ledger; in memory today</text>
+      <rect class="cls-cover" x="544" y="1139" width="336" height="96" rx="14" />
+      <rect class="mrq-glass" x="544" y="1139" width="336" height="96" rx="14" />
+      <rect class="cls-badge tone-green" x="558" y="1157" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="572" y="1175.5" text-anchor="middle">A</text>
+      <text class="pic-name" x="596" y="1167" text-anchor="start">FlowInput</text>
+      <text class="pic-note" x="596" y="1183" text-anchor="start">abstract</text>
+      <path class="cls-divide" d="M558 1203H866" />
+      <text class="cls-member" x="558" y="1221" text-anchor="start">an EventOutcome or an AlertControl</text>
+      <rect class="cls-cover" x="544" y="1323" width="336" height="96" rx="14" />
+      <rect class="mrq-glass" x="544" y="1323" width="336" height="96" rx="14" />
+      <rect class="mrq-edge" x="568" y="1322.5" width="288" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="558" y="1341" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="572" y="1359.5" text-anchor="middle">R</text>
+      <text class="pic-name" x="596" y="1351" text-anchor="start">Transition</text>
+      <text class="pic-note" x="596" y="1367" text-anchor="start">record</text>
+      <path class="cls-divide" d="M558 1387H866" />
+      <text class="cls-member" x="558" y="1405" text-anchor="start">Row, From, To</text>
+      <rect class="cls-cover" x="544" y="1500" width="336" height="110" rx="14" />
+      <rect class="mrq-glass" x="544" y="1500" width="336" height="110" rx="14" />
+      <rect class="mrq-edge" x="568" y="1499.5" width="288" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="558" y="1518" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="572" y="1536.5" text-anchor="middle">R</text>
+      <text class="pic-name" x="596" y="1528" text-anchor="start">StateInput</text>
+      <text class="pic-note" x="596" y="1544" text-anchor="start">record</text>
+      <path class="cls-divide" d="M558 1564H866" />
+      <text class="cls-member" x="558" y="1582" text-anchor="start">the inputs the ledger answers, such as</text>
+      <text class="cls-member" x="558" y="1596" text-anchor="start">PendingWaiting and AlertStanding</text>
     </g>
-    <g class="cls-legend" transform="translate(0 1072)">
+    <g class="cls-legend" transform="translate(0 1708)">
       <rect class="mrq-rule" x="0" y="0" width="880" height="1" rx="0" />
       <text class="pic-group" x="0" y="22" text-anchor="start">How to read it</text>
       <rect class="cls-badge tone-green" x="0" y="39" width="18" height="18" rx="6" />
@@ -304,38 +338,47 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="cls-key-letter" x="330.6" y="52" text-anchor="middle">R</text>
       <text class="pic-means" x="350.6" y="52.5" text-anchor="start">a record</text>
       <rect class="cls-key-mark" x="433.4" y="38" width="20" height="20" rx="6" />
-      <text class="cls-key-letter" x="443.4" y="52" text-anchor="middle">A</text>
-      <text class="pic-means" x="463.4" y="52.5" text-anchor="start">abstract</text>
-      <rect class="cls-key-mark" x="546.2" y="38" width="20" height="20" rx="6" />
-      <text class="cls-key-letter" x="556.2" y="52" text-anchor="middle">C</text>
-      <text class="pic-means" x="576.2" y="52.5" text-anchor="start">a class</text>
-      <path class="cls-line holds" d="M652.4 48H702.4" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <text class="pic-means" x="712.4" y="52.5" text-anchor="start">holds</text>
+      <text class="cls-key-letter" x="443.4" y="52" text-anchor="middle">E</text>
+      <text class="pic-means" x="463.4" y="52.5" text-anchor="start">an enum</text>
+      <rect class="cls-key-mark" x="539.6" y="38" width="20" height="20" rx="6" />
+      <text class="cls-key-letter" x="549.6" y="52" text-anchor="middle">A</text>
+      <text class="pic-means" x="569.6" y="52.5" text-anchor="start">abstract</text>
+      <rect class="cls-key-mark" x="652.4" y="38" width="20" height="20" rx="6" />
+      <text class="cls-key-letter" x="662.4" y="52" text-anchor="middle">C</text>
+      <text class="pic-means" x="682.4" y="52.5" text-anchor="start">a class</text>
+      <path class="cls-line holds" d="M758.6 48H808.6" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <text class="pic-means" x="818.6" y="52.5" text-anchor="start">holds</text>
       <path class="cls-line creates" d="M0 76H50" marker-end="url(#arrow-blue)" />
       <text class="pic-means" x="60" y="80.5" text-anchor="start">creates</text>
       <path class="cls-line uses" d="M136.2 76H186.2" marker-end="url(#open)" />
       <text class="pic-means" x="196.2" y="80.5" text-anchor="start">uses</text>
     </g>
     <g class="pic-brand" transform="translate(0 0)">
-      <text class="pic-name" x="864" y="1094" text-anchor="end" aria-label="louis-agent">l<tspan class="pic-mark" dy="1.5">•</tspan><tspan dy="-1.5">uis-agent</tspan></text>
+      <text class="pic-name" x="864" y="1730" text-anchor="end" aria-label="louis-agent">l<tspan class="pic-mark" dy="1.5">•</tspan><tspan dy="-1.5">uis-agent</tspan></text>
     </g>
   </g>
-  <rect class="notebar" x="0" y="1178" width="880" height="88" rx="8" />
-  <g class="note-icon" transform="translate(12 1188) scale(0.6667)">
+  <rect class="notebar" x="0" y="1814" width="880" height="122" rx="8" />
+  <g class="note-icon" transform="translate(12 1824) scale(0.6667)">
     <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" />
     <path d="M12 9h.01" />
     <path d="M11 12h1v4h1" />
   </g>
-  <text class="notes" x="38" y="1200">
-    <tspan class="note-rest">EventLedger reads what the event flow brings, in the state the camera is in, and follows each change the table</tspan>
+  <text class="notes" x="38" y="1836">
+    <tspan class="note-rest">EventLedger reads what the event flow brings, in the state the camera is in, and follows each row the table takes,</tspan>
   </text>
-  <text class="notes" x="38" y="1217">
-    <tspan class="note-rest">makes, answering the StateInputs to feed the table next. It keeps a record of each event it opened, the one event</tspan>
+  <text class="notes" x="38" y="1853">
+    <tspan class="note-rest">answering the StateInputs to feed the table next. It keeps a record of each event it opened, the one event that</tspan>
   </text>
-  <text class="notes" x="38" y="1234">
-    <tspan class="note-rest">that drives, and the alert's causes with their focus, and it is handed the store of closed requests, which today</tspan>
+  <text class="notes" x="38" y="1870">
+    <tspan class="note-rest">drives, and the alert's causes with their focus, and it is handed the store of closed requests, which today lives</tspan>
   </text>
-  <text class="notes" x="38" y="1251">
-    <tspan class="note-rest">lives in memory.</tspan>
+  <text class="notes" x="38" y="1887">
+    <tspan class="note-rest">in memory. It opens an event from the Sighting of the reading that woke the camera, or that noticed somebody in</tspan>
+  </text>
+  <text class="notes" x="38" y="1904">
+    <tspan class="note-rest">Fault, where the event waits and drives nothing. It logs it in one line, and alone writes NewestEvent, the newest</tspan>
+  </text>
+  <text class="notes" x="38" y="1921">
+    <tspan class="note-rest">event the health page tells of.</tspan>
   </text>
 </svg>

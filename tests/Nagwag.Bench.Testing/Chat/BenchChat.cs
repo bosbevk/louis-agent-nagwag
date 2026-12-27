@@ -114,7 +114,7 @@ public sealed class BenchChat
 
     /// <summary>
     /// The person sits at the terminal's own chat: he writes, the model makes this one call, and this is the next line
-    /// he types. Gives back what the chat wrote on its output, not its error stream.
+    /// he types. Gives back what the chat wrote on its output, with the program's own notes to him where they came.
     /// </summary>
     public static Task<string> TypeAsync(EyeCall call, string typed)
     {
@@ -125,7 +125,8 @@ public sealed class BenchChat
 
     /// <summary>
     /// The person sits at the terminal's own chat, with this model, types these lines one after another and leaves.
-    /// Gives back what the chat wrote on its output, not its error stream.
+    /// Gives back what the chat wrote on its output, with the program's own notes to him where they came, and nothing
+    /// else of the error stream, such as the log.
     /// </summary>
     public static Task<string> TypeAsync(ScriptedModel model, params IReadOnlyList<string> typed) =>
         TypeAsync(model, [], photos: null, typed);
@@ -142,14 +143,14 @@ public sealed class BenchChat
         // What he types passes the program's own look at each line first. The Eye never changes here.
         var eye = HealthRead.Unread(new TimeoutException());
         using var lines = new TypedLines(new StringReader($"{string.Join('\n', typed)}\nexit\n"), eye,
-            () => Task.FromResult(eye), shown);
+            () => Task.FromResult(eye));
         try
         {
             Console.SetIn(lines);
             Console.SetOut(shown);
             await RunHostAsync(model, settings,
                 host => host.RunCliAsync([], BenchComposition.Toolsets, "A pretend Eye.", ChatLook.Of(eye)),
-                photos: photos);
+                photos: photos, notes: shown);
         }
         finally
         {
@@ -162,17 +163,18 @@ public sealed class BenchChat
 
     /// <summary>
     /// Runs a host with this model and these settings laid over the committed ones, in a folder of its own that goes
-    /// afterwards. The bench's own rule says what waits for a yes, unless another is given, and its photos go with it
-    /// too, unless whoever runs it has a place for them.
+    /// afterwards. Unless they are given here, the bench's own rule says what waits for a yes, the photos go with the
+    /// folder, and what the program would tell the person is written nowhere.
     /// </summary>
     private static async Task RunHostAsync(ScriptedModel model, Dictionary<string, string?> settings,
-        Func<IHost, Task> run, IApprovalPolicy? policy = null, PretendPhotos? photos = null)
+        Func<IHost, Task> run, IApprovalPolicy? policy = null, PretendPhotos? photos = null, TextWriter? notes = null)
     {
         using var itsOwn = photos is null ? new PretendPhotos() : null;
         var folder = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
         try
         {
-            await run(await ComposeAsync(folder, settings, model, policy, (photos ?? itsOwn)!));
+            await run(await ComposeAsync(folder, settings, model, policy, (photos ?? itsOwn)!,
+                notes ?? TextWriter.Null));
         }
         catch (ToolsetException unusable)
         {
@@ -221,9 +223,13 @@ public sealed class BenchChat
     }
 
     /// <summary>The person writes, and the model makes all of these calls in one reply.</summary>
-    public Task<CallOutcome> CallTogetherAsync(params IReadOnlyList<EyeCall> calls)
+    public Task<CallOutcome> CallTogetherAsync(params IReadOnlyList<EyeCall> calls) =>
+        CallWrittenAsync(calls.Select(call => call.Written()));
+
+    /// <summary>The person writes, and the model makes these calls in one reply, each to the tool it names.</summary>
+    public Task<CallOutcome> CallWrittenAsync(params IEnumerable<FunctionCallContent> calls)
     {
-        _model.AddReply(calls.Select(call => call.Written()));
+        _model.AddReply(calls);
         return WriteAsync();
     }
 
@@ -239,12 +245,13 @@ public sealed class BenchChat
     public Task<CallOutcome> GoOnAsync() => ReadTurnAsync(_engine.StreamAnswersAsync(_conversation));
 
     /// <summary>The person answers this one call, and the chat waits for the rest.</summary>
-    public void Answer(ApprovalChoice choice, AskedCall asked)
-    {
-        var receipt = _engine.AnswerApproval(_conversation, asked.RequestId, choice);
+    public void Answer(ApprovalChoice choice, AskedCall asked) =>
+        Assert.That(SendAnswer(choice, asked), Is.EqualTo(ApprovalAnswerStatus.Recorded),
+            $"The answer to {asked.Call}");
 
-        Assert.That(receipt.Status, Is.EqualTo(ApprovalAnswerStatus.Recorded), $"The answer to {asked.Call}");
-    }
+    /// <summary>The person answers this one call, and this is whether the framework took the answer.</summary>
+    public ApprovalAnswerStatus SendAnswer(ApprovalChoice choice, AskedCall asked) =>
+        _engine.AnswerApproval(_conversation, asked.RequestId, choice).Status;
 
     /// <summary>The person writes a line, which sets the model going.</summary>
     private Task<CallOutcome> WriteAsync(string line = "Go on.")
@@ -273,7 +280,7 @@ public sealed class BenchChat
     /// logs and its working folder in the test's.
     /// </summary>
     private static async Task<IHost> ComposeAsync(string folder, Dictionary<string, string?> settings,
-        ScriptedModel model, IApprovalPolicy? policy, PretendPhotos photos)
+        ScriptedModel model, IApprovalPolicy? policy, PretendPhotos photos, TextWriter notes)
     {
         var workspace = Path.Combine(folder, "workspace");
         Directory.CreateDirectory(workspace);
@@ -301,7 +308,7 @@ public sealed class BenchChat
         builder.Configuration.AddInMemoryCollection(forThisTest).AddInMemoryCollection(settings);
 
         var picturesGoToClaude = PictureConsent.IsGiven(builder.Configuration);
-        BenchComposition.AddTo(builder, photos.Folder, photos.Viewer, picturesGoToClaude, agent =>
+        BenchComposition.AddTo(builder, photos.Folder, photos.Viewer, () => notes, picturesGoToClaude, agent =>
         {
             agent.Provider(new ScriptedProvider(model));
             // The rule named last is the one that counts.

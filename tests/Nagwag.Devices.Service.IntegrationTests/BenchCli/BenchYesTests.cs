@@ -1,3 +1,4 @@
+using LouisAgent.SessionStream.Wire.Replies.Approvals;
 using LouisAgent.SessionStream.Wire.Requests.Approvals;
 using Nagwag.Bench.Testing.Chat;
 using Nagwag.Bench.Testing.Eye;
@@ -15,6 +16,14 @@ namespace Nagwag.Devices.Service.IntegrationTests.BenchCli;
 [NonParallelizable]
 public class BenchYesTests
 {
+    /// <summary>One call to each tool that acts and that this chat is given.</summary>
+    private static readonly TestCaseData[] Acts =
+    [
+        new TestCaseData(EyeCall.Pan(10)).SetArgDisplayNames("a pan"),
+        new TestCaseData(EyeCall.Tilt(5)).SetArgDisplayNames("a tilt"),
+        new TestCaseData(EyeCall.Speak("Good evening.")).SetArgDisplayNames("a sentence")
+    ];
+
     /// <summary>
     /// He is asked about a turn that comes straight after a picture's answer, and again about the very same turn
     /// straight after the first one's. A yes is used up by the call it was for.
@@ -36,6 +45,35 @@ public class BenchYesTests
             Assert.That(eye.Camera.Orders, Has.Count.EqualTo(1));
             Assert.That(afterTurn.Read, Does.Contain("The camera now faces pan 10"));
             Assert.That(afterTurn.Asked, Has.Count.EqualTo(1));
+        });
+    }
+
+    /// <summary>
+    /// A yes for the whole chat is no answer to a pan, a tilt or a sentence: the framework's engine refuses it, and the
+    /// call still waits for its own yes, which lets it run once. The same call again waits again.
+    /// </summary>
+    [TestCaseSource(nameof(Acts))]
+    public async Task AYesForTheWholeChat_IsNotTaken_AndTheCallStillWaits(EyeCall act)
+    {
+        await using var eye = await PretendEye.StartAsync();
+        // Only in an alert does the Eye do all three.
+        await eye.RaiseAlertAsync();
+        int CountActs() => eye.Camera.Orders.Count + eye.Speaker.Said.Count;
+
+        await BenchChat.RunAsync(async chat =>
+        {
+            var ordered = await chat.CallAsync(act);
+            Assert.That(ordered.Asked, Has.Count.EqualTo(1));
+
+            var taken = chat.SendAnswer(ApprovalChoice.ApprovedForThisChat, ordered.Asked[0]);
+            Assert.That(taken, Is.EqualTo(ApprovalAnswerStatus.NotOffered));
+
+            await chat.AnswerAsync(ApprovalChoice.Approved, ordered);
+            Assert.That(CountActs(), Is.EqualTo(1));
+
+            var again = await chat.CallAsync(act);
+            Assert.That(again.Asked, Has.Count.EqualTo(1), "The same call again waits again.");
+            Assert.That(CountActs(), Is.EqualTo(1));
         });
     }
 

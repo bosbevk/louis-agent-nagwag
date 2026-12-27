@@ -130,13 +130,22 @@ public sealed class GpioHeadLinesTests
         Assert.That(() => Take(HeartbeatPin, isOutputNext),
             Throws.TypeOf<ArgumentException>().With.Property("ParamName").EqualTo("pin"));
         Assert.That(() => Take(SensePin, isOutputNext), Throws.Nothing);
-        return;
+    }
 
-        void Take(int pin, bool isOutput)
+    /// <summary>
+    /// The heartbeat's way and the sense's way both refuse a pin no part of ours may use. The first and the last usable
+    /// one are given.
+    /// </summary>
+    [Test]
+    public void APinThatIsntUsable_IsRefused([Values(-1, 0, 1, 28, 40)] int pin, [Values] bool isOutput)
+    {
+        Assert.Multiple(() =>
         {
-            if (isOutput) _pins.TakeOutput(pin);
-            else _pins.TakeInput(pin, LinePull.Down);
-        }
+            Assert.That(() => Take(pin, isOutput),
+                Throws.TypeOf<ArgumentOutOfRangeException>().With.Property("ParamName").EqualTo("pin"));
+            Assert.That(() => Take(2, isOutput), Throws.Nothing);
+            Assert.That(() => Take(27, isOutput), Throws.Nothing);
+        });
     }
 
     /// <summary>An input and an output first used at the same moment, from two threads, share one controller.</summary>
@@ -325,6 +334,13 @@ public sealed class GpioHeadLinesTests
             Is.EqualTo(1).After(Patience.Seconds).Seconds.PollEvery(1).MilliSeconds);
         pins.Dispose();
         Assert.That(_board.Disposals, Is.EqualTo(1), "let go again");
+    }
+
+    /// <summary>Takes this pin as an output, as the heartbeat does, or as an input, as the sense does.</summary>
+    private void Take(int pin, bool isOutput)
+    {
+        if (isOutput) _pins.TakeOutput(pin);
+        else _pins.TakeInput(pin, LinePull.Down);
     }
 
     /// <summary>

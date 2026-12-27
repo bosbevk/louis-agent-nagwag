@@ -2,14 +2,19 @@ using LouisAgent.Core.Mcp.Listing;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 using ModelContextProtocol.Client;
+using Nagwag.Bench.Testing.Stops;
 using Nagwag.Devices.Contract.Events;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Contract.State;
+using Nagwag.Devices.Drivers.Board.Heat.Hardware;
 using Nagwag.Devices.Emulators.Events;
 using Nagwag.Devices.Emulators.Speech;
 using Nagwag.Devices.Service.Health;
+using Nagwag.Devices.Service.Health.Reporting;
 using Nagwag.Devices.Service.Hosting;
 using Nagwag.Devices.Service.State;
 
@@ -26,8 +31,8 @@ public sealed class PretendEye : IAsyncDisposable
 
     /// <summary>
     /// The service's own settings file, which is built beside the program that holds the Eye, its area, a sweep that
-    /// rests far longer than any test, so every order its head gets is a caller's, and every part pretend, whatever
-    /// the terminal the program was started in still has set.
+    /// rests far longer than any test, so every order its head gets is a caller's, every part pretend and the bench's
+    /// picture switch off, whatever the terminal the program was started in still has set.
     /// </summary>
     private static readonly string[] Settings =
     [
@@ -36,6 +41,7 @@ public sealed class PretendEye : IAsyncDisposable
         "--Controller:SweepDwell=01:00:00",
         "--Composition:Camera=Pretend",
         "--Composition:Presence=Pretend",
+        "--Bench:PicturesInWatching=False",
         // Only what is wrong with it is worth a line among those of whoever holds it, and a start that failed is told
         // in plain words below, not in the host's own.
         "--Logging:LogLevel:Default=Warning",
@@ -53,7 +59,7 @@ public sealed class PretendEye : IAsyncDisposable
     private AlertRequestId _alert;
 
     /// <summary>An Eye put together and not started yet.</summary>
-    private PretendEye(EyeScene? scene, bool keepsItsOwnLights, TimeProvider clock)
+    private PretendEye(EyeScene? scene, bool keepsItsOwnLights, TimeProvider clock, IPiThermometer? thermometer)
     {
         Scene = scene;
         _keepsItsOwnLights = keepsItsOwnLights;
@@ -62,9 +68,15 @@ public sealed class PretendEye : IAsyncDisposable
         if (scene == EyeScene.RadarDown) Presence.Answer(BrokenRadar);
         Camera.KeepsTurnsUnanswered = scene == EyeScene.AnswerLost;
 
-        // The part fitted last wins, so these take the place of the composition's own. The clock given first stays.
+        // The part fitted last wins, so these take the place of the composition's own. The clock and the thermometer
+        // given first stay. A stop key is left to the program that holds the Eye, or the Eye would break off before
+        // the program knows why.
         var fitted = CameraComposition.Compose(Settings, _flow)
-            .WithWebHost(web => web.ConfigureServices(services => services.AddSingleton(clock)))
+            .WithWebHost(web => web.ConfigureServices(services =>
+            {
+                services.AddSingleton(clock).AddSingleton<IHostLifetime, KeylessLifetime>();
+                if (thermometer is not null) services.AddSingleton(thermometer);
+            }))
             .WithCamera(Camera)
             .WithPresenceSensor(Presence)
             .WithSpeaker(Speaker);
@@ -93,6 +105,13 @@ public sealed class PretendEye : IAsyncDisposable
     /// <summary>The state the camera is in now; once the Eye has stopped, the last one it was in.</summary>
     public OperatingState State => _states.Current;
 
+    /// <summary>How long it lets one of its parts take over a health check, by its own clock.</summary>
+    public TimeSpan CheckDeadline =>
+        _service.Services.GetRequiredService<IOptions<HealthOptions>>().Value.CheckDeadline;
+
+    /// <summary>What decides whether its service's host hears a stop key, read from the host as it was built.</summary>
+    public IHostLifetime HostLifetime => _service.Services.GetRequiredService<IHostLifetime>();
+
     /// <summary>How each of its parts is, as its service knows it now.</summary>
     private IReadOnlyList<PartHealth> Parts => _service.Services.GetRequiredService<HealthRegister>().Parts;
 
@@ -105,10 +124,13 @@ public sealed class PretendEye : IAsyncDisposable
     /// Whether it keeps the lights the service fits, as the plain pretend Eye does, in place of the counted ones.
     /// </param>
     /// <param name="clock">The clock it runs on. With none it is the computer's own.</param>
+    /// <param name="thermometer">
+    /// What says how warm its chip is. With none it is the real one, which finds no chip on an ordinary computer.
+    /// </param>
     public static async Task<PretendEye> StartAsync(EyeScene? scene = null, bool keepsItsOwnLights = false,
-        TimeProvider? clock = null)
+        TimeProvider? clock = null, IPiThermometer? thermometer = null)
     {
-        var eye = new PretendEye(scene, keepsItsOwnLights, clock ?? TimeProvider.System);
+        var eye = new PretendEye(scene, keepsItsOwnLights, clock ?? TimeProvider.System, thermometer);
         try
         {
             await eye.StartServiceAsync();

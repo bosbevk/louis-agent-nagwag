@@ -8,6 +8,7 @@ using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Contract.Tools;
@@ -88,6 +89,24 @@ public sealed class RealCameraCompositionTests
             Assert.That(service.Services.GetRequiredService<ICamera>(), Is.InstanceOf<CameraDriver>());
             Assert.That(service.Services.GetService<ICameraHardware>(), Is.InstanceOf<RpicamCameraHardware>());
         });
+    }
+
+    /// <summary>
+    /// The board's own hardware is made with the two times of a still that looks for focus as the service's settings
+    /// give them, and nothing is started.
+    /// </summary>
+    [Test]
+    public async Task TheBoardsOwnHardware_HasTheTwoFocusTimes_TheSettingsGive()
+    {
+        string[] arguments = CompleteCamera.Arguments(
+            [RealCameraArgument, "--CameraStill:FocusSettle=00:00:02", "--CameraStill:FocusTimeout=00:00:06"]);
+        await using var service = CompositionTests.Built(
+            CameraComposition.Compose(arguments, new PretendEventFlow()), out _);
+
+        var hardware = service.Services.GetService<ICameraHardware>() as RpicamCameraHardware;
+
+        Assert.That((hardware?.Settings.FocusSettle, hardware?.Settings.FocusTimeout),
+            Is.EqualTo((TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(6))));
     }
 
     /// <summary>
@@ -222,8 +241,8 @@ public sealed class RealCameraCompositionTests
 
         var thrown = await RealPresenceTests.RunThenStopAsync(service, async () =>
         {
-            await camera.CaptureAsync(CancellationToken.None).WaitAsync(Patience);
-            await camera.CaptureAsync(CancellationToken.None).WaitAsync(Patience);
+            await camera.CaptureAsync(PictureRequest.Usual, CancellationToken.None).WaitAsync(Patience);
+            await camera.CaptureAsync(PictureRequest.Usual, CancellationToken.None).WaitAsync(Patience);
         });
 
         var said = logs.Entries.Where(entry => entry.Category == typeof(CameraLog).FullName)

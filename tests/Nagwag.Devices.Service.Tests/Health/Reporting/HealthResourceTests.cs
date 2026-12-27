@@ -6,6 +6,7 @@ using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
+using Nagwag.Devices.Contract.Health.Reporting.Switches;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Emulators.Presence;
@@ -13,6 +14,7 @@ using Nagwag.Devices.Emulators.Speech;
 using Nagwag.Devices.Service.Control.Work.Failures;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Health;
+using Nagwag.Devices.Service.Health.Noticed;
 using Nagwag.Devices.Service.Health.Reporting;
 using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tests.Health.Fakes;
@@ -322,6 +324,17 @@ public class HealthResourceTests
         Assert.That(PretendPartsIn(json), Is.EqualTo(Array.Empty<string>()));
     }
 
+    /// <summary>A reading says how the bench's picture switch stands, as given, by its wire name.</summary>
+    [Test]
+    public async Task AReading_SaysHowThePictureSwitchStands([Values] SwitchState pictures)
+    {
+        await using var mcp = await ServedAsync(Register(), [], pictures);
+
+        var json = await ReadJsonAsync(mcp.Client);
+
+        Assert.That(json.GetProperty("picturesInWatching").GetString(), Is.EqualTo(pictures.Wire()));
+    }
+
     /// <summary>
     /// The pretend list stands beside the health and changes nothing in it: the readiness and every part read the
     /// same with a list as without one.
@@ -369,9 +382,17 @@ public class HealthResourceTests
     /// </summary>
     private Task<InMemoryMcp> ServedAsync(HealthRegister register) => ServedAsync(register, []);
 
-    /// <summary>The same server, its device running these parts as pretend.</summary>
-    private Task<InMemoryMcp> ServedAsync(HealthRegister register, IReadOnlyList<DevicePart> pretendParts) =>
-        InMemoryMcp.StartAsync([], [new HealthResource(register, _states, pretendParts)]);
+    /// <summary>
+    /// The same server, its device running these parts as pretend and its picture switch standing like this, with no
+    /// event opened yet.
+    /// </summary>
+    private Task<InMemoryMcp> ServedAsync(HealthRegister register, IReadOnlyList<DevicePart> pretendParts,
+        SwitchState pictures = SwitchState.Off)
+    {
+        var health = new HealthResource(register, _states, new NewestEvent(), pretendParts, pictures,
+            PiWarmth.Pretend());
+        return InMemoryMcp.StartAsync([], [health]);
+    }
 
     /// <summary>Reads the health, which must be one text.</summary>
     private static async Task<TextResourceContents> ReadTextAsync(McpClient client)

@@ -27,8 +27,11 @@ public abstract record ControlInput
     /// </summary>
     public sealed record Made(StateInput Input, StateTicket Ticket) : ControlInput;
 
-    /// <summary>A change the presence sensors' readings made, in the state they were taken in.</summary>
-    public sealed record Sensed(PresenceChange Change, StateTicket Ticket) : ControlInput;
+    /// <summary>
+    /// A change the presence sensors' readings made, in the state they were taken in, with what the reading that made
+    /// it noticed, and when.
+    /// </summary>
+    public sealed record Sensed(PresenceChange Change, StateTicket Ticket, Sighting Sighting) : ControlInput;
 
     /// <summary>An outcome or an alert control from the event flow.</summary>
     public sealed record FromFlow(FlowInput Input) : ControlInput;

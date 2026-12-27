@@ -90,7 +90,7 @@ public sealed class BenchCompositionTests
         // With no place for them no folder is made or cleared.
         using var photos = PhotoFolder.Open(null, leavesItsPhotos: false, TimeProvider.System);
 
-        BenchComposition.AddTo(builder, photos, new WindowsPhotoViewer(), picturesGoToClaude);
+        BenchComposition.AddTo(builder, photos, new WindowsPhotoViewer(), () => TextWriter.Null, picturesGoToClaude);
 
         Assert.That(builder.Services.Count(service => service.ServiceType == typeof(AgentHostContext)), Is.EqualTo(1));
     }

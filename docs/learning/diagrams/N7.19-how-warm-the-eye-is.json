@@ -1,0 +1,54 @@
+{
+  "kind": "cards",
+  "title": "N7.19 at a glance",
+  "caption": "You can ask how warm the Eye is, and the number you hear comes with its age.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "chip",
+            "title": "How warm the Eye is",
+            "look": "highlight",
+            "text": "The chip in the Eye's small computer. Skills 4, 14, 15, 17 and 18."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "age",
+            "icon": "clock",
+            "title": "Its age goes along",
+            "text": "A number travels with how old it is, or not at all."
+          },
+          {
+            "id": "shared",
+            "icon": "users",
+            "title": "One read for all",
+            "text": "Everybody who asks at once shares one read."
+          },
+          {
+            "id": "lock",
+            "icon": "shield",
+            "title": "Before the lock",
+            "text": "A hung thermometer holds up only those asking."
+          },
+          {
+            "id": "words",
+            "icon": "message",
+            "title": "Our own words",
+            "text": "The model hears two whole numbers in our sentences."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "age" },
+      { "from": "top", "to": "shared" },
+      { "from": "top", "to": "lock" },
+      { "from": "top", "to": "words" }
+    ]
+  }
+}

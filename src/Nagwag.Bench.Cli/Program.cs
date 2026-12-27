@@ -40,13 +40,14 @@ try
 {
     // Read once, so what the person is told below is what the agent was made with.
     var picturesGoToClaude = PictureConsent.IsGiven(builder.Configuration);
-    BenchComposition.AddTo(builder, photos, new WindowsPhotoViewer(), picturesGoToClaude);
+    // The console's error stream is looked up at each note, since the chat may have put its own in place by then.
+    BenchComposition.AddTo(builder, photos, new WindowsPhotoViewer(), () => Console.Error, picturesGoToClaude);
     var eye = BenchComposition.EyeAddress(builder.Configuration);
     // Which Eye this is, shown to the person before the first question. The agent never sees it.
     var opening = await EyeHealthReader.ReadAsync(eye);
 
     // The chat reads what a person types from the console, so each line passes here first.
-    using var lines = new TypedLines(Console.In, opening, () => EyeHealthReader.ReadAsync(eye), Console.Error);
+    using var lines = new TypedLines(Console.In, opening, () => EyeHealthReader.ReadAsync(eye));
     Console.SetIn(lines);
     var said = ChatOpening.Describe(opening, picturesGoToClaude);
     await builder.Build().RunCliAsync(args, BenchComposition.Toolsets, said, ChatLook.Of(opening));

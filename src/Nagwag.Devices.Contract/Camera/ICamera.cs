@@ -1,4 +1,6 @@
 using Nagwag.Devices.Contract.Aim;
+using Nagwag.Devices.Contract.Camera.Pictures;
+using Nagwag.Devices.Contract.Camera.Pictures.Settings;
 using Nagwag.Devices.Contract.Health;
 
 namespace Nagwag.Devices.Contract.Camera;
@@ -13,16 +15,20 @@ public interface ICamera : IAimMount
     /// <summary>The parts a camera answers for, its module and its head's position, in that order.</summary>
     static IReadOnlyList<DevicePart> Parts { get; } = [DevicePart.CameraModule, DevicePart.HeadPosition];
 
-    /// <summary>
-    /// Takes one picture, while the caller waits. It completes only once the picture is taken, as an aim completes
-    /// only once the motor has stopped.
-    /// </summary>
-    Task<CameraFrame> CaptureAsync(CancellationToken cancellationToken);
+    /// <summary>What a picture may be asked for with here.</summary>
+    PictureLimits Limits { get; }
 
     /// <summary>
-    /// Judges how lit the scene is from one frame, while the caller waits. A frame it can't judge answers
-    /// <see cref="SceneLight.Unknown"/>, never an exception; only a module that can't give a frame fails, as a
-    /// capture does.
+    /// Takes one picture as it is asked for, while the caller waits, and completes only once it is taken. The camera
+    /// itself refuses a request outside its limits, and throws a <see cref="CameraBusyException"/> while it can't take
+    /// one; it takes none then and stays well.
+    /// </summary>
+    Task<CameraFrame> CaptureAsync(PictureRequest request, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Judges how lit the scene is from one frame, while the caller waits. A frame it can't judge, or a camera too busy
+    /// to give one, answers <see cref="SceneLight.Unknown"/>; only a module that can't give a frame fails, as a capture
+    /// does.
     /// </summary>
     Task<SceneLight> ReadSceneLightAsync(CancellationToken cancellationToken);
 }

@@ -28,6 +28,7 @@ Specialist trial — The real board has a different firmware revision. Identify 
 | A run is cut from ten minutes to two | Rework every mark that counts a change over that time | keep the ten-minute marks |
 | A case starts after one that killed the program while it drove a line | Try the guard on what that case left behind, a pulse left on or a failed unit still in memory | start as if the board were fresh |
 | A case passes when no fault is logged | Read the log only after the moment the line would have been written, with every line a fault can write taken from the message enums | pass on a log read early, or on the lines that name a part alone |
+| A case passes because a line isn't in the service's log | First show the log whole, by `when-a-log-counts.md`, and judge a stop by systemd's own line | pass on a log that lost lines, or on a stop that says neither line |
 | A test hangs a weight on a lever | Write the distance from the shaft to where it pulls, and check the weight hangs free | use the lever's length, or leave the weight resting on the bench |
 | A case is judged by watching a motor move | Say what the eye sees move, how big that is, and how anyone knows which way is right | ask only "did it turn the right way?" |
 | A case passes, and the meter could also read nothing when broken | Say what the meter shows when it works, and name the pass by what was reached | write "safe", or take a dead reading as a pass |
@@ -52,3 +53,4 @@ Specialist trial — The real board has a different firmware revision. Identify 
 | A bench page gives Louis lines to paste, one of them with `sudo` | Give that line alone, fill in every value, and say for a step that fails what must stay as it is | one block with a placeholder and a line after the password |
 | A run's README leaves out which radar our driver ran over | Ask, and write `none`, `LD2410C` or `LD2450` under *Unit*, with the five more rows for `LD2410C` | leave the row out because no radar ran, or change an answer to pass the test |
 | A run stopped early, and its `measurements.csv` doesn't end with `vitals ended` | Commit it as `logs/measurements-voided.csv` and name it in the README | add the end row by hand, or call the vitals complete |
+| A program was told to stop, and the next case is about to start | Look that no thread stays in D state and that the part reads as powered down, with a bounded wait | take the stop as proof that the part is off |

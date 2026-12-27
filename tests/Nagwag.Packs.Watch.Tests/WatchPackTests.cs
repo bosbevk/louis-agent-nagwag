@@ -37,5 +37,8 @@ public sealed class WatchPackTests
         /// <inheritdoc />
         public Task<string?> ShowAsync(EyePhoto photo, CancellationToken cancellationToken) =>
             throw new InvalidOperationException("No photo is taken here.");
+
+        /// <inheritdoc />
+        public void ShowPeopleUnknown() => throw new InvalidOperationException("No photo is read here.");
     }
 }

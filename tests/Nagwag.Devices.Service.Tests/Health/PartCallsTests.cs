@@ -228,7 +228,7 @@ public class PartCallsTests
         _clock.Advance(Deadline);
         var checkFailure = await FailureOfAsync(check);
 
-        await new LightsInhibit(lights, _calls).AssertAsync().WaitAsync(Patience);
+        await new LightsInhibit(lights, _calls, _clock).AssertAsync().WaitAsync(Patience);
 
         Assert.Multiple(() =>
         {

@@ -1,6 +1,8 @@
 using System.Collections.Concurrent;
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.Pictures;
+using Nagwag.Devices.Contract.Camera.Pictures.Settings;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Emulators.Camera;
 
@@ -21,11 +23,21 @@ internal sealed class CameraWithReach(AimReach reach) : ICamera
     /// <summary>Every aim the camera was asked for, in order.</summary>
     public IReadOnlyList<AimAngles> AimsAsked => [.. _aimsAsked];
 
+    /// <summary>How lit the scene is, unknown until a test says.</summary>
+    public SceneLight Scene
+    {
+        get => _camera.Scene;
+        set => _camera.Scene = value;
+    }
+
     /// <inheritdoc />
     public AimAngles Aim => _camera.Aim;
 
     /// <inheritdoc />
     public AimReach Reach => reach;
+
+    /// <inheritdoc />
+    public PictureLimits Limits => _camera.Limits;
 
     /// <summary>Aims at once within the reach given, and refuses past it as a driver does.</summary>
     public Task AimAtAsync(AimAngles aim, CancellationToken cancellationToken)
@@ -37,8 +49,8 @@ internal sealed class CameraWithReach(AimReach reach) : ICamera
     }
 
     /// <inheritdoc />
-    public Task<CameraFrame> CaptureAsync(CancellationToken cancellationToken) =>
-        _camera.CaptureAsync(cancellationToken);
+    public Task<CameraFrame> CaptureAsync(PictureRequest request, CancellationToken cancellationToken) =>
+        _camera.CaptureAsync(request, cancellationToken);
 
     /// <inheritdoc />
     public Task<SceneLight> ReadSceneLightAsync(CancellationToken cancellationToken) =>

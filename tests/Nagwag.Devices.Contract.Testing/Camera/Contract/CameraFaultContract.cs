@@ -1,3 +1,4 @@
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Testing.Camera.Rigs;
 
@@ -11,7 +12,7 @@ namespace Nagwag.Devices.Contract.Testing.Camera.Contract;
 public static class CameraFaultContract
 {
     /// <summary>
-    /// How long a capture or a scene read may take: the start's qualification deadline, which takes one.
+    /// How long a capture or a scene read may take: the device's own deadline for one, by default.
     /// </summary>
     private static readonly TimeSpan CaptureWait = TimeSpan.FromSeconds(10);
 
@@ -33,7 +34,7 @@ public static class CameraFaultContract
         rig.FailModule();
 
         var failure = Assert.ThrowsAsync<PartFailedException>(() =>
-            rig.Camera.CaptureAsync(CancellationToken.None).WaitAsync(CaptureWait));
+            rig.Camera.CaptureAsync(PictureRequest.Usual, CancellationToken.None).WaitAsync(CaptureWait));
         var module = await ModuleHealthOf(rig);
 
         Assert.Multiple(() =>

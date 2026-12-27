@@ -17,7 +17,6 @@ Compare a real device with its pretend twin. Record the result in the existing p
    Say how the program under test was started, what else could change its settings, and what proves what really ran.
 3. Keep the raw observation, timestamp, expected value and deviation. Use repeat results from planned runs
    and identify changed conditions. Otherwise mark repeatability unverified and name the next relevant check.
-   What may be taken out of a committed log is in [what-never-goes-in.md](what-never-goes-in.md).
 
 ## Compare equivalent runs
 
@@ -56,7 +55,7 @@ In the order you meet the questions, from what the case does to how it is judged
 - For each state or note a case waits for, name the log line or the reply that shows it, and copy its words.
 - For each log line a case waits for, name the code that writes it, and check that it writes it in that state. List
   every line that can follow a fault from the message enums themselves, the ones that name no part too.
-  "No fault in the log" counts only after the moment the line would have been written.
+  A pass because a line is missing counts only by [when-a-log-counts.md](when-a-log-counts.md).
 - Give each powered case its own time with the power in, worked out from its waits. When a test's time is shortened,
   rework every mark that counts a change over that time.
 - Before you set a timing mark, work out how far luck alone moves the result, or the difference where two runs are
@@ -104,7 +103,8 @@ A bench script and its guards are code that can fail too, so they are tried befo
   does not reach, so nobody reads the case as proof of that.
 - Interrupt a start and an end halfway, and look 5 s later at what still runs. Try each clean-up in every state the case
   can be in, a frozen one too. To try a leftover process, start it in a session of its own, or it may end with the script
-  that made it.
+  that made it. A program told to stop isn't proof that the part is off. After each end, look that no thread stays in D
+  state and that the part reads as powered down, with a wait that is bounded.
 - Write every shell name a command needs as `${name:?}`, since a new login loses them and an empty one runs on.
 - A guard's helper ends with the thing it guards, not with the script, and a lock shows there is only one. A script that
   notes when something ended also notes when it last saw it alive. Before a guard gets another rule, ask which of its
@@ -161,6 +161,7 @@ A run folder holds:
 - `photos/`, and `logs/` for run files and the service log. A text file is `.log` or `.txt`, and git takes both here.
   The repository is public, so before the commit each file is looked at for everything under
   [what-never-goes-in.md](what-never-goes-in.md). Each case's README row names the files that prove it.
+  Copy the kernel's log off the board before a restart, since the board may not keep it.
 
 Photo and file names have no spaces: `<case-id>_<yyyyMMddTHHmmssZ>[_<trigger>].jpg`, the case id and the trigger in
 lowercase and the time in UTC, as in `pir-trigger-1m_20261221T103005Z_both.jpg`. The 2026-12-20 baseline keeps the
@@ -169,8 +170,7 @@ camera's own names, as the record.
 ### What never goes in
 
 Open [what-never-goes-in.md](what-never-goes-in.md) before a run's photos are taken, before a log is copied off the Pi,
-and before its files are committed or pushed, and follow all of it: what is never committed, how big a file may be, the
-filter for the logs, what a person still looks for, and the checks before the commit and the push.
+and before its files are committed or pushed, and follow all of it, the filter for the logs included.
 
 ### What the run proves
 

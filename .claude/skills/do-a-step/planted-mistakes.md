@@ -16,6 +16,8 @@ Where a case has two checks, put the count at the part first, or the other check
 When the stub already takes the old fault away, the test for that fault can't go red on it. Its red run is then a plant
 that puts the old fault back, and your list of cases says so.
 Before the step is handed back, each case that was green from the start has gone red under some plant.
+A stub that is itself the planted mistake counts only when each such case was seen red alone, not only in one run of
+them all.
 
 A test of code that may call `Assert.Ignore` catches it, or its red run reads Skipped and CI stays green.
 
@@ -31,6 +33,9 @@ red. Then follow each test through all the plants of its round together, since t
 opens alone. The test then fails for a reason that is no plant's. One plant can also hide another's case, by stopping
 the test before it gets there. Write down each case that is hidden so, and which run proves it. Count the builds after
 that.
+
+A test that says something did not happen needs a plant for each such line, and a control in the same scene that shows
+the thing happening. Check that the fake lets the code get that far.
 
 A plant counts only when the run's output names the test that failed. Plant and revert whole lines, never a split one,
 each carrying your mark (one word). Change only marked lines, and search for the mark after each revert, before the next
@@ -79,9 +84,18 @@ local zone away from UTC before a test that says a time is UTC.
 When a step moves work to another thread, run the tests once with every such call made late, longer than the tests' own
 short waits. One such run finds what twenty plain runs find by luck.
 
+A race test is measured before it goes in: with the lock out it goes red in nearly every run, and with it in never, on
+Windows and on Linux with 4, 2 and 1 cores ([building.md](building.md#running-a-built-integration-test-on-linux)). First
+look for the sign that needs the fewest changes between the two reads. Say on the page where it finds nothing.
+
 A git read is the only command in its Bash call, since the git guard refuses a chain after it.
 
 ## Tests that start a real program
+
+A test that looks for words in a program's output first checks that nothing else, such as the log, writes the same
+words, or it passes on the other writer's line. A red run that starts a real program may leave it running, so look at
+the port afterwards, and end only your own.
+
 
 A test ends a program by its number only after checking that the number still belongs to a program of that name. A
 stand-in that hangs ends by itself, long after any test waits. A fake of a program's input fails on the flush and the
@@ -108,6 +122,8 @@ A deletion's test first is a list that names what goes, changed first and seen f
 test case only stops running, so it can't fail: when a list is all there is, say so when the step is shown. A test that
 must stay quiet can't be seen failing first either: name it as one when shown, and prove it with a seeded defect. A step
 that changes a rule searches the tests for each case pinning the old one, and names them.
+When a step changes a rule, run the old rows' own plants again too, since a row that stays green may no longer catch
+its mistake.
 
 ---
 [The skill](SKILL.md)

@@ -21,7 +21,7 @@
             "id": "composition",
             "icon": "stack",
             "title": "BenchComposition",
-            "text": "The agent's parts, put together once: Claude, a chat, the Eye's tools, the two photo tools and who it is."
+            "text": "The agent's parts, put together once: Claude, a chat, the Eye's tools, our own three and who it is."
           },
           {
             "id": "identity",
@@ -43,13 +43,13 @@
             "id": "asks",
             "icon": "checks",
             "title": "AskBeforeActing",
-            "text": "What waits for your yes: everything but the three reads, the two photo tools and the clock."
+            "text": "What waits for your yes: everything but the three reads, our own three tools and the clock."
           },
           {
             "id": "opening",
             "icon": "info",
             "title": "OpeningLine",
-            "text": "Which Eye this is: its pretend parts, its state, what isn't ok and what it can't see."
+            "text": "Which Eye this is: its pretend parts, its state, a photo switch that is on, what isn't ok and what it can't see."
           },
           {
             "id": "typed",
