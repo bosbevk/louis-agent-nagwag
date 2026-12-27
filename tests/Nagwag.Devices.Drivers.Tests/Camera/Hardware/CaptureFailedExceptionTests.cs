@@ -6,7 +6,8 @@ namespace Nagwag.Devices.Drivers.Tests.Camera.Hardware;
 
 /// <summary>
 /// Each cause of a failed capture gives the camera module the health it means: a fault for anything that broke, bad
-/// readings for a still that isn't one or has no right time, and no response for a child that ran out of time.
+/// readings for a still that isn't one or has no right time, no response for a child that ran out of time, and a camera
+/// that can't be closed for one that won't end.
 /// </summary>
 public sealed class CaptureFailedExceptionTests
 {
@@ -19,7 +20,7 @@ public sealed class CaptureFailedExceptionTests
     [TestCase(CameraCause.TimeInvalid, PartReason.BadReadings)]
     [TestCase(CameraCause.TimedOut, PartReason.NoResponse)]
     [TestCase(CameraCause.ReadFailed, PartReason.HardwareFault)]
-    [TestCase(CameraCause.Unreapable, PartReason.HardwareFault)]
+    [TestCase(CameraCause.Unreapable, PartReason.CannotClose)]
     public void EachCause_GivesItsReason(CameraCause cause, PartReason reason) =>
         Assert.That(new CaptureFailedException(cause).Reason, Is.EqualTo(reason));
 

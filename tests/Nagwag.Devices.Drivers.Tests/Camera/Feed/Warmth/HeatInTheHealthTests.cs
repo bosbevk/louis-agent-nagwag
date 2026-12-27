@@ -89,6 +89,24 @@ public sealed class HeatInTheHealthTests
         Assert.That(bench.Driver.IsTrialDue, Is.EqualTo(reason is PartReason.BadReadings));
     }
 
+    /// <summary>
+    /// A camera that can only take single stills, as the Eye's is today, has nobody who reads the Pi's chip for it
+    /// yet, so it takes its photos and says it is well. Once somebody does, turn this round on purpose: it must then
+    /// obey the heat, and say so when the chip can't be read.
+    /// </summary>
+    [Test]
+    public async Task ACameraOfSingleStills_WithNoReadingOfThePi_TakesItsPhoto_UntilItsThermometerIsWiredIn()
+    {
+        var bench = await CameraBench.QualifiedAsync();
+        Assert.That(bench.Heat.JudgeNow(), Is.Null, "somebody reads the Pi's chip after all");
+
+        var photo = await bench.OutcomeOfAPictureAsync();
+
+        Assert.That(photo, Is.Null);
+        Assert.That(await bench.HealthOfAsync(DevicePart.CameraModule),
+            Is.EqualTo(PartHealth.Ok(DevicePart.CameraModule)));
+    }
+
     /// <summary>What a photo asked of the driver heard, or none when it came.</summary>
     private static Task<Exception?> OutcomeOfAPhotoAsync(FeedBench bench) =>
         CameraBench.OutcomeOfAsync(bench.Driver.CaptureAsync(PictureRequest.Usual, CancellationToken.None));

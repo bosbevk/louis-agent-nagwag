@@ -80,6 +80,12 @@ public enum CameraMessage
     [Holes(typeof(CameraLostHoles))]
     CameraLost,
 
+    [Description("""
+        The camera stays switched on, though its program is gone. Every picture is refused until it is seen off and
+        a trial picture has come back.
+        """)]
+    CameraStaysOn,
+
     [Description("{Line} The failure: {Error}")]
     [Holes(typeof(NoteFailedHoles))]
     NoteFailed,

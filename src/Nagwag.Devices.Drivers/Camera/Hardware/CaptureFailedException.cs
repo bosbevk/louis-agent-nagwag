@@ -34,7 +34,7 @@ public sealed class CaptureFailedException : Exception
         CameraCause.TimeInvalid => PartReason.BadReadings,
         CameraCause.TimedOut => PartReason.NoResponse,
         CameraCause.ReadFailed => PartReason.HardwareFault,
-        CameraCause.Unreapable => PartReason.HardwareFault,
+        CameraCause.Unreapable => PartReason.CannotClose,
         _ => throw new ArgumentOutOfRangeException(nameof(Cause), Cause, null)
     };
 }

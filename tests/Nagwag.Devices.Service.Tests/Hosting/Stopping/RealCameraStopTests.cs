@@ -81,7 +81,7 @@ public sealed class RealCameraStopTests
         });
 
         // The service and the driver give up at the same deadline, so the driver may mark its module just after.
-        await ControllerRig.UntilAsync(() => ModulesReason() == PartReason.HardwareFault, "The module's fault");
+        await ControllerRig.UntilAsync(() => ModulesReason() == PartReason.CannotClose, "The module's fault");
         held?.Release();
         await Task.WhenAny(still, Task.Delay(Wait));
 

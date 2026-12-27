@@ -36,6 +36,9 @@ public enum PartReason
     /// <summary>Nobody can tell how hot it is, so it does less than it could.</summary>
     [WireName("heat_unread")] HeatUnread,
 
+    /// <summary>It can't be switched off: its program won't end, or it stays on with none there.</summary>
+    [WireName("cannot_close")] CannotClose,
+
     /// <summary>Any other fault the hardware reports.</summary>
     [WireName("hardware_fault")] HardwareFault,
 

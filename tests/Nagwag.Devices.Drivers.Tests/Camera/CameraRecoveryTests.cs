@@ -214,9 +214,9 @@ public sealed class CameraRecoveryTests
         {
             Assert.That(anHourOn, Is.False);
             Assert.That(justBeforeItGoes, Is.False);
-            Assert.That(onceGone?.Reason, Is.EqualTo(PartReason.HardwareFault));
+            Assert.That(onceGone?.Reason, Is.EqualTo(PartReason.CannotClose));
             Assert.That(due, Is.EqualTo((false, true)));
-            Assert.That(stillDown?.Reason, Is.EqualTo(PartReason.HardwareFault));
+            Assert.That(stillDown?.Reason, Is.EqualTo(PartReason.CannotClose));
             Assert.That(trial, Is.Null);
             Assert.That(await bench.HealthOfAsync(DevicePart.CameraModule),
                 Is.EqualTo(PartHealth.Ok(DevicePart.CameraModule)));
@@ -290,9 +290,9 @@ public sealed class CameraRecoveryTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(whileHeld?.Reason, Is.EqualTo(PartReason.HardwareFault));
-            Assert.That(capture, CameraBench.FailedAsTheModule(PartReason.HardwareFault));
-            Assert.That(scene, CameraBench.FailedAsTheModule(PartReason.HardwareFault));
+            Assert.That(whileHeld?.Reason, Is.EqualTo(PartReason.CannotClose));
+            Assert.That(capture, CameraBench.FailedAsTheModule(PartReason.CannotClose));
+            Assert.That(scene, CameraBench.FailedAsTheModule(PartReason.CannotClose));
             Assert.That(bench.Journal.Notes, Has.Count.EqualTo(notesBefore), "a refused call reached the port");
             Assert.That(bench.Hardware.StillsStarted, Is.EqualTo(stillsBefore));
         });

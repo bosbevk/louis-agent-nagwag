@@ -17,6 +17,7 @@ public sealed class CameraHeat(HeatLimits limits, TimeProvider clock)
 {
     private readonly Lock _gate = new();
     private readonly HeatRule _rule = new(limits);
+    private readonly ClosingWatch _closing = new();
 
     // The rule counts from one moment, whichever it is.
     private readonly long _madeAt = clock.GetTimestamp();
@@ -72,6 +73,37 @@ public sealed class CameraHeat(HeatLimits limits, TimeProvider clock)
         {
             _running--;
             _heard++;
+            _closing.HearTheEnd(Now());
+        }
+    }
+
+    /// <summary>Hears that a port of the camera holds a program it couldn't end.</summary>
+    internal void HearOfAHeldProgram()
+    {
+        lock (_gate)
+            _closing.HearOfAHeldProgram();
+    }
+
+    /// <summary>
+    /// Whether the camera can't be closed: a program of it wouldn't end, or it stays on with none there. It lasts until
+    /// a look has seen the camera off.
+    /// </summary>
+    internal bool WontClose
+    {
+        get
+        {
+            lock (_gate)
+                return _closing.WontClose;
+        }
+    }
+
+    /// <summary>Whether it is still on though its programs are all gone, which is one way it can't be closed.</summary>
+    internal bool IsLeftOn
+    {
+        get
+        {
+            lock (_gate)
+                return _closing.IsLeftOn;
         }
     }
 
@@ -95,7 +127,13 @@ public sealed class CameraHeat(HeatLimits limits, TimeProvider clock)
         {
             if (look.HeardBefore != _heard) return;
 
-            _rule.TakeLook(Now(), power, isProgramGone: _running == 0 && !holdsAChild);
+            var now = Now();
+            bool isProgramGone = _running == 0 && !holdsAChild;
+            _rule.TakeLook(now, power, isProgramGone);
+
+            // While a program is there the camera is on because of it, so its power says nothing of its closing.
+            if (holdsAChild) _closing.HearOfAHeldProgram();
+            if (isProgramGone) _closing.TakeLook(now, power);
         }
     }
 

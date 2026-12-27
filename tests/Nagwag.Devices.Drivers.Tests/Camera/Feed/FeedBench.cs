@@ -5,6 +5,7 @@ using Nagwag.Devices.Drivers.Camera.Feed;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Hardware.Feed;
 using Nagwag.Devices.Drivers.Camera.Heat;
+using Nagwag.Devices.Drivers.Camera.Heat.Hardware;
 using Nagwag.Devices.Drivers.Tests.Camera.Feed.Bench;
 using Nagwag.Devices.Drivers.Tests.Camera.Feed.Resting;
 using Nagwag.Devices.Drivers.Tests.Camera.Heat.Rigs;
@@ -167,6 +168,14 @@ internal sealed class FeedBench
         Question.Opening => Hardware.OpenAsync(CancellationToken.None),
         _ => AskAsync()
     };
+
+    /// <summary>Looks at the camera's power once, as a round of the watch over it does, and finds this.</summary>
+    public void LookAtThePower(CameraPowerStatus power) =>
+        Heat.TakeLook(Heat.BeginLook(), power, Hardware.HoldsAChild);
+
+    /// <summary>What asking the driver for a usual picture threw, or none when one came.</summary>
+    public Task<Exception?> OutcomeOfAPhotoAsync() =>
+        CameraBench.OutcomeOfAsync(Driver.CaptureAsync(PictureRequest.Usual, CancellationToken.None));
 
     /// <summary>What the driver says of the module now.</summary>
     public async Task<PartHealth> ModuleAsync()

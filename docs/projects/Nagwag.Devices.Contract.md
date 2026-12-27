@@ -316,16 +316,17 @@ The condition is a `PartCondition`: ok, degraded, unavailable, not fitted, or no
 the camera has but no driver answers for yet, so nothing has looked: it is never read as a fault, and never as ok.
 
 A part that isn't ok always says why, as a `PartReason`, a code the device owns, never a driver's own words. There
-are thirteen, and each has one owner, written out reason by reason in `PartReasonOwnership`, in `Health/Reasons/`. The
+are fourteen, and each has one owner, written out reason by reason in `PartReasonOwnership`, in `Health/Reasons/`. The
 register's own are not checked yet, not fitted, not monitored and no driver, which the device's setup and its own
 checks say, and driver timed out, when a driver didn't answer within the deadline the device service set. A
 driver's are no response, when the hardware didn't answer its driver, bad readings, position lost, overheated,
-heat unread, when nobody can tell how warm the part is, hardware fault for any other fault the hardware reports, over
-current, a trip on too much current, and protection lockout, which holds a part off after repeated trips, repeated
+heat unread, when nobody can tell how warm the part is, cannot close, when it can't be switched off, which today only
+the camera says, hardware fault for any other fault the hardware reports, over current, a trip on too much current,
+and protection lockout, which holds a part off after repeated trips, repeated
 faults or lost evidence until a person recommissions it or, where the part has no recommissioning yet, the device
-restarts, or after an inhibit or a stop, which only a restart lifts. A reason added to the thirteen has no owner until
+restarts, or after an inhibit or a stop, which only a restart lifts. A reason added to the fourteen has no owner until
 it is written in there. A health that isn't ok with no reason can't be made, nor one that is ok with a reason, nor one
-whose reason is a number that isn't one of the thirteen: the constructor refuses each, naming `reason`. It refuses a
+whose reason is a number that isn't one of the fourteen: the constructor refuses each, naming `reason`. It refuses a
 part or a condition that is a number that isn't one of them as well, naming `part` or `condition`, so a health never holds what has no
 name to travel by. Every part, every condition and every reason travels by a name of its own, marked with
 `[WireName]`, such as `head_position`, `not_monitored` and `no_response`.
@@ -338,11 +339,11 @@ something else, and it must be a driver's own to give. The constructor refuses a
 
 When a driver's call meets a hardware fault, the driver throws `PartFailedException`, naming the part, why as a
 `PartReason`, and, if it likes, its own words as a detail, such as "no frame for two seconds". The reason becomes
-the part's health, and a driver speaks only of its own hardware, so a reason that isn't one of a driver's eight is
+the part's health, and a driver speaks only of its own hardware, so a reason that isn't one of a driver's nine is
 refused, one of the register's five as much as a number that is no reason, naming `reason`. It may give a second
 reason beside the first, by the same rule as a health, and `PartHealth.Of` makes the part's health of both. The part
 is named in the device's log, so a number that isn't one of the parts is refused too, naming `part`. A health can
-still hold any of the thirteen as its first reason, since the register gives its own five. The detail goes only to the
+still hold any of the fourteen as its first reason, since the register gives its own five. The detail goes only to the
 device's own log: it never enters the exception's message, the part's health or anything the device sends. It
 throws it for nothing else, so whoever reads it can mark that part down at once and never take a cancellation or a
 refused argument for a fault.
@@ -511,9 +512,9 @@ This is the place to look things up.
 | `Health/PartHealth.cs` | One part's health: `Part`, `Condition` and `Reason`, a `PartReason` exactly when it isn't ok, and `Beside`, a second one the first would hide, none unless given; `Ok(part)`, and `Of(failed)`, the health a driver's fault leaves |
 | `Health/DevicePart.cs` | The camera's whole hardware, thirteen parts, each with the name it travels by, such as `head_position` |
 | `Health/PartCondition.cs` | `Ok`, `Degraded`, `Unavailable`, `NotFitted` and `NotMonitored`, each with the name it travels by |
-| `Health/PartReason.cs` | Why a part isn't ok, thirteen codes: `NotCheckedYet`, `NotFitted`, `NotMonitored`, `NoDriver`, `NoResponse`, `BadReadings`, `PositionLost`, `Overheated`, `HeatUnread`, `HardwareFault`, `OverCurrent`, `ProtectionLockout` and `DriverTimedOut`, each with the name it travels by |
+| `Health/PartReason.cs` | Why a part isn't ok, fourteen codes: `NotCheckedYet`, `NotFitted`, `NotMonitored`, `NoDriver`, `NoResponse`, `BadReadings`, `PositionLost`, `Overheated`, `HeatUnread`, `CannotClose`, `HardwareFault`, `OverCurrent`, `ProtectionLockout` and `DriverTimedOut`, each with the name it travels by |
 | `Health/PartFailedException.cs` | A driver's sign of a hardware fault, naming its `Part`, its `Reason` code and, if any, a second code `Beside` it and the driver's own words as `Detail`, for the log alone, and of nothing else; it refuses a part that isn't one, a reason that isn't a driver's and a second that can't stand beside the first |
-| `Health/Reasons/PartReasonOwnership.cs` | Who may give each of the thirteen reasons, written out one by one: `Of(reason)`, `IsDrivers(reason)`, which is no for a number that is no reason, and `MayStandBeside(beside, first)`, whether a second reason may be said beside a first |
+| `Health/Reasons/PartReasonOwnership.cs` | Who may give each of the fourteen reasons, written out one by one: `Of(reason)`, `IsDrivers(reason)`, which is no for a number that is no reason, and `MayStandBeside(beside, first)`, whether a second reason may be said beside a first |
 | `Health/Reasons/PartReasonOwner.cs` | `Register` or `Driver`, the two owners a reason can have |
 | `Health/Reporting/HealthReply.cs` | How a device is doing, as one snapshot: its `State`, its `Readiness`, every part's health in `Parts`, its `HeldWork`, if any, each way of watching that fails, in `Monitoring`, the parts it runs as pretend, in `PretendParts`, how the bench's picture switch stands, in `PicturesInWatching`, the newest event the camera opened, in `NewestEvent`, none before the first, and how warm the Eye is, in `Warmth`; and `Address`, `nagwag://health`, the one address every device serves it at |
 | `Health/Reporting/Noticed/NoticedEvent.cs` | The newest event the Eye opened: `EventId`, `NoticedAtUtc`, written with a `Z`, `NoticedBy`, the parts that noticed it, and `IsDriving`, whether it drives the camera at the moment of the read |
@@ -612,7 +613,7 @@ missing are told from six answers that are all there, a web page and a sound of 
 sound says how many bytes the whole has, and six starts with one thing wrong say nothing.
 
 `PartHealthTests`, in `Health/`, holds that an ok part has no reason and is refused with one, that the parts are
-exactly the camera's thirteen, and that the reasons are exactly the thirteen codes, each by its wire name, in order. It
+exactly the camera's thirteen, and that the reasons are exactly the fourteen codes, each by its wire name, in order. It
 holds that a degraded, unavailable, not fitted or not monitored part is kept with its reason, that each is refused
 with no reason, and that a number that isn't a code is refused, each naming `reason`, while a part or a condition
 that isn't one is refused naming `part` or `condition`. It holds that every part and
@@ -622,7 +623,7 @@ that the fault refuses a number that isn't a code and each of the register's rea
 each of a driver's, and refuses a part that isn't one, naming `part`. For both it holds that a second reason is kept
 beside the first, that there is none unless one is given, and that one that says the first again, the register's own and a
 number that isn't a code are refused, naming `beside`. An ok part takes none. `PartReasonOwnershipTests`, in
-`Health/Reasons/`, holds the owner of each of the thirteen, that every reason there is has one, and that a number that
+`Health/Reasons/`, holds the owner of each of the fourteen, that every reason there is has one, and that a number that
 is no reason has none and is no driver's. `ReadinessTests`, in `Health/Reporting/`, holds that a
 readiness travels as `waiting`, `ready` or `lost`, and that those three are all there are. `WorkFailureTests`, beside
 it, holds that held work's failure travels as `camera_operation_failed` or `controller_work_failed`, and that those

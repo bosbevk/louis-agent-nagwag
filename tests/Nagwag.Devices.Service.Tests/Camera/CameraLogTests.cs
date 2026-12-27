@@ -25,7 +25,8 @@ public sealed class CameraLogTests
             [CameraFinding.ChildOutlivedStop] = LogLevel.Error,
             [CameraFinding.SensorTimeMissing] = LogLevel.Warning,
             [CameraFinding.SensorTimeOutsideCall] = LogLevel.Warning,
-            [CameraFinding.CameraLost] = LogLevel.Warning
+            [CameraFinding.CameraLost] = LogLevel.Warning,
+            [CameraFinding.StaysOn] = LogLevel.Error
         };
 
     /// <summary>Each cause of a failed still, with its own line and level.</summary>
@@ -179,6 +180,22 @@ public sealed class CameraLogTests
         const string words = """
             A still failed: the program that takes it couldn't be ended, so it may still hold the camera. Every still is
             refused at least until it is gone.
+            """;
+        Assert.That(lines, Is.EqualTo(new[] { (LogLevel.Error, words) }));
+    }
+
+    /// <summary>
+    /// A camera that stays on with no program there has a line of its own, apart from a program that couldn't be ended,
+    /// and it says what ends the wait.
+    /// </summary>
+    [Test]
+    public void ACameraThatStaysOn_IsToldInItsOwnWords()
+    {
+        var lines = LinesOf(new CameraNote(DevicePart.CameraModule, CameraFinding.StaysOn));
+
+        const string words = """
+            The camera stays switched on, though its program is gone. Every picture is refused until it is seen off and
+            a trial picture has come back.
             """;
         Assert.That(lines, Is.EqualTo(new[] { (LogLevel.Error, words) }));
     }

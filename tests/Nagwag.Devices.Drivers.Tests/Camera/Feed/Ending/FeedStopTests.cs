@@ -60,7 +60,7 @@ public sealed class FeedStopTests
     }
 
     /// <summary>
-    /// A stop whose program won't go fails as the module's hardware fault and notes it once, before its deadline.
+    /// A stop whose program won't go fails as a module that can't be closed and notes it once, before its deadline.
     /// </summary>
     [Test]
     public async Task AStopWhoseProgramWontGo_Fails_AndNotesIt()
@@ -72,10 +72,10 @@ public sealed class FeedStopTests
 
         await Assert.MultipleAsync(async () =>
         {
-            Assert.That(stop, CameraBench.FailedAsTheModule(PartReason.HardwareFault));
+            Assert.That(stop, CameraBench.FailedAsTheModule(PartReason.CannotClose));
             Assert.That(bench.Journal.Findings.Count(finding => finding == CameraFinding.ChildOutlivedStop),
                 Is.EqualTo(1));
-            Assert.That((await bench.ModuleAsync()).Reason, Is.EqualTo(PartReason.HardwareFault));
+            Assert.That((await bench.ModuleAsync()).Reason, Is.EqualTo(PartReason.CannotClose));
         });
     }
 
@@ -100,7 +100,7 @@ public sealed class FeedStopTests
         Assert.Multiple(() =>
         {
             Assert.That(waited, Is.True);
-            Assert.That(stop, CameraBench.FailedAsTheModule(PartReason.HardwareFault));
+            Assert.That(stop, CameraBench.FailedAsTheModule(PartReason.CannotClose));
         });
     }
 
@@ -139,7 +139,7 @@ public sealed class FeedStopTests
         await FeedBench.AssertBecomesAsync(() => bench.Port.Programs == 0, "the program was left running");
         Assert.Multiple(() =>
         {
-            Assert.That(stop, CameraBench.FailedAsTheModule(PartReason.HardwareFault));
+            Assert.That(stop, CameraBench.FailedAsTheModule(PartReason.CannotClose));
             Assert.That(stuck.IsCompleted, Is.False, "the still had ended, so it used up nothing");
             Assert.That(bench.Hardware.Lost, Is.Null, "the camera ended by itself, so the stop closed nothing");
         });

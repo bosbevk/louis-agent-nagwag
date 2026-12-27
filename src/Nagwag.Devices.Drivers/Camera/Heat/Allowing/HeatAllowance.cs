@@ -18,6 +18,9 @@ internal sealed record HeatAllowance
     public static HeatAllowance Everything { get; } =
         new(mayStayOpen: true, mayTakeStills: true, PartHealth.Ok(DevicePart.CameraModule));
 
+    /// <summary>A camera that can't be closed, which may do nothing at all, however cool it is.</summary>
+    public static HeatAllowance NothingWhileItWontClose { get; } = Nothing(PartReason.CannotClose);
+
     /// <summary>Whether the camera may be opened, and stay open.</summary>
     public bool MayStayOpen { get; }
 

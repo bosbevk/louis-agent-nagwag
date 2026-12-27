@@ -32,6 +32,12 @@ public sealed record HeatLimits
     /// </summary>
     public static TimeSpan LongestWithoutNumber { get; } = TimeSpan.FromSeconds(5);
 
+    /// <summary>
+    /// How long the camera may stay on with no program of it there. A healthy one goes off about 5 seconds after its
+    /// last photo.
+    /// </summary>
+    public static TimeSpan LongestLeftOn { get; } = TimeSpan.FromSeconds(10);
+
     /// <summary>What the chip in the Eye's small computer is held to.</summary>
     public ChipLimits Pi { get; }
 

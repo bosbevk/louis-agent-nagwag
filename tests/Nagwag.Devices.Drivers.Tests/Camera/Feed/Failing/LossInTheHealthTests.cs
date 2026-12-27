@@ -2,6 +2,7 @@ using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware.Feed;
+using Nagwag.Devices.Drivers.Camera.Heat.Hardware;
 using Nagwag.Devices.Drivers.Camera.Notes;
 using Nagwag.Devices.Drivers.Tests.Camera.Fakes;
 using Nagwag.Devices.Emulators.Camera;
@@ -33,7 +34,7 @@ public sealed class LossInTheHealthTests
         yield return new TestCaseData(broken, PartReason.BadReadings).SetArgDisplayNames("broken");
         yield return new TestCaseData(timeless, PartReason.BadReadings).SetArgDisplayNames("without its time");
         yield return new TestCaseData(dead, PartReason.HardwareFault).SetArgDisplayNames("dead");
-        yield return new TestCaseData((Action<PretendCameraFeed>)DieStuck, PartReason.HardwareFault)
+        yield return new TestCaseData((Action<PretendCameraFeed>)DieStuck, PartReason.CannotClose)
             .SetArgDisplayNames("stuck");
     }
 
@@ -87,7 +88,8 @@ public sealed class LossInTheHealthTests
 
     /// <summary>
     /// The camera dies and its program won't go for an hour. Nothing else is opened in all that time, and the module
-    /// stays down when the program goes at last. The trial comes once the camera has rested since, and mends it.
+    /// stays down when the program goes at last. The trial comes once the camera was seen off and has rested since, and
+    /// mends it.
     /// </summary>
     [Test]
     public async Task AProgramThatGoesMuchLater_LeavesTheModuleDown_UntilATrial()
@@ -106,6 +108,7 @@ public sealed class LossInTheHealthTests
         int openingsWhileStuck = bench.Port.Openings;
         bench.Port.LetStuckProgramGo(feed);
         var onceItWent = await bench.ModuleAsync();
+        bench.LookAtThePower(CameraPowerStatus.Off);
         bench.Clock.Advance(CameraModuleState.FailureHoldOff - Tick);
         bool dueTooSoon = bench.Driver.IsTrialDue;
         bench.Clock.Advance(Tick);
@@ -116,7 +119,7 @@ public sealed class LossInTheHealthTests
         {
             Assert.That(dueWhileStuck, Has.All.False);
             Assert.That(openingsWhileStuck, Is.EqualTo(1));
-            Assert.That(onceItWent.Reason, Is.EqualTo(PartReason.HardwareFault));
+            Assert.That(onceItWent.Reason, Is.EqualTo(PartReason.CannotClose));
             Assert.That(dueTooSoon, Is.False);
             Assert.That(isDue, Is.True);
             Assert.That(await bench.ModuleAsync(), Is.EqualTo(Well));

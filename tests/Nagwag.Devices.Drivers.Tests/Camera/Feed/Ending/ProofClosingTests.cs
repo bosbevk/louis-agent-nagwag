@@ -264,8 +264,8 @@ public sealed class ProofClosingTests
 
         await Assert.MultipleAsync(async () =>
         {
-            Assert.That(outcome, CameraBench.FailedAsTheModule(PartReason.HardwareFault));
-            Assert.That((await bench.ModuleAsync()).Reason, Is.EqualTo(PartReason.HardwareFault));
+            Assert.That(outcome, CameraBench.FailedAsTheModule(PartReason.CannotClose));
+            Assert.That((await bench.ModuleAsync()).Reason, Is.EqualTo(PartReason.CannotClose));
             Assert.That(bench.Hardware.Lost?.Failure.Cause, Is.EqualTo(CameraCause.Unreapable));
             Assert.That(bench.Journal.Findings,
                 Is.EqualTo(new[] { CameraFinding.HeadHasNoMotor, CameraFinding.CameraLost }));

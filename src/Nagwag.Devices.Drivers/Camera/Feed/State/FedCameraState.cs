@@ -171,8 +171,13 @@ internal sealed class FedCameraState(ICameraFeedPort port, ICameraHardware still
         if (_stopped) throw new InvalidOperationException();
     }
 
-    /// <summary>What the heat allows now. Its lock is taken under this one, and never the other way round.</summary>
-    private HeatAllowance AskTheHeat() => HeatAllowance.ForStage(heat.JudgeNow());
+    /// <summary>
+    /// What the camera may do now, by its heat and by whether it can be closed. The heat's lock is taken under this
+    /// one, and never the other way round.
+    /// </summary>
+    private HeatAllowance AskTheHeat() => heat.WontClose
+        ? HeatAllowance.NothingWhileItWontClose
+        : HeatAllowance.ForStage(heat.JudgeNow());
 
     /// <summary>Gives a single still its turn, which it never has beside an opened program that won't go.</summary>
     private void BeginSingleStill()

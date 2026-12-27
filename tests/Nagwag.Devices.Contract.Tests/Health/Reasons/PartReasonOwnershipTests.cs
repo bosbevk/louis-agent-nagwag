@@ -19,6 +19,7 @@ public class PartReasonOwnershipTests
     [TestCase(PartReason.PositionLost, PartReasonOwner.Driver)]
     [TestCase(PartReason.Overheated, PartReasonOwner.Driver)]
     [TestCase(PartReason.HeatUnread, PartReasonOwner.Driver)]
+    [TestCase(PartReason.CannotClose, PartReasonOwner.Driver)]
     [TestCase(PartReason.HardwareFault, PartReasonOwner.Driver)]
     [TestCase(PartReason.OverCurrent, PartReasonOwner.Driver)]
     [TestCase(PartReason.ProtectionLockout, PartReasonOwner.Driver)]

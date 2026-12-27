@@ -10,7 +10,8 @@ namespace Nagwag.Devices.Service.Camera;
 
 /// <summary>
 /// Writes each note of the camera's driver on the device's log, one line in the program's own words, at its level: a
-/// child that may still hold the camera an error, a camera proved again information, and the rest a warning.
+/// child that may still hold the camera an error, as a camera that stays on is, a camera proved again information, and
+/// the rest a warning.
 /// </summary>
 public sealed class CameraLog(ILogger<CameraLog> logger) : ICameraJournal
 {
@@ -68,6 +69,7 @@ public sealed class CameraLog(ILogger<CameraLog> logger) : ICameraJournal
         CameraFinding.CameraLost when note.Failure?.Cause is CameraCause.Unreapable =>
             (CameraMessage.CameraLost, LogLevel.Error),
         CameraFinding.CameraLost => (CameraMessage.CameraLost, LogLevel.Warning),
+        CameraFinding.StaysOn => (CameraMessage.CameraStaysOn, LogLevel.Error),
         _ => throw new ArgumentOutOfRangeException(nameof(note))
     };
 
