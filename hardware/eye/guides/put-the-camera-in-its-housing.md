@@ -157,8 +157,10 @@ they haven't been checked by a measurement. Nobody has measured it with the back
 the ball is ever closed.
 
 On 27 December 2026, on the open bench stand, seven single photos taken shortly after one another read 31 to 37 °C at the
-camera's sensor. There is no bench record yet. It says nothing about the housing, since that was another place, and
-single photos aren't a camera left running.
+camera's sensor. There is no bench record of those seven. On the same stand that day, 17 or 18 photos within a minute took
+the camera from about 33 to 44 or 45 °C, as
+[the bench record](../bench/2026-12-27-lens-places-and-camera-openings/README.md) shows. Nobody has measured either in the
+housing, where it may warm faster. So take the photos slowly, and read the temperature each time.
 
 ## If something doesn't fit
 
