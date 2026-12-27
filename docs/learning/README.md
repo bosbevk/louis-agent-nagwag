@@ -6,6 +6,7 @@ parent part with no code of its own has no file of its own: its row links its ch
 
 | Part | Write-up | Skills |
 |---|---|---|
+| NFX16 | [A late call always has its line in the log](NFX16-a-late-call-always-logged.md): a deadline that is two timers, a driver that stopped at once and left the log silent, lateness judged once for the caller and the log, and tests that fire the two timers by hand | 14, 17, 18 |
 | NFX15 | [An Eye that can note nobody doesn't say it is well](NFX15-an-eye-that-can-note-nobody-doesnt-say-it-is-well.md): an Eye that says it is waiting while no sensor's word counts, only its words changed and not its state, a lost read counted as a failed one, a shared check that one broken sensor doesn't cost the other's reading, a pretend clock that overtook a slow read, and none of it run on the real Eye | 9, 14, 17, 18 |
 | NFX14 | [An Eye with a broken radar goes on noticing people](NFX14-an-eye-with-a-broken-radar-goes-on-noticing-people.md): a number for each visit, an event that waits for somebody new while the Eye is busy, a fresh look and leaving the door each ending a visit, what made-up nights found that reading had not, and none of it run on the real Eye yet | 9, 14, 18 |
 | N2.10.1.1 | [What a warm camera goes by](N2.10.1.1-what-a-warm-camera-goes-by.md): limits in code for two chips, a way back slower than the way in, a missing number that must say why it is missing, a slowed camera that still takes your photo, and a rule nothing asks yet | 9, 14, 15, 18 |

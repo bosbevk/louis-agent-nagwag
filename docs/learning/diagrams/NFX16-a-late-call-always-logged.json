@@ -1,0 +1,47 @@
+{
+  "kind": "cards",
+  "title": "NFX16 at a glance",
+  "caption": "A call that misses its deadline always has its line in the log, whichever of the deadline's two timers fires first.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "clock",
+            "title": "NFX16, a late call is logged",
+            "look": "highlight",
+            "text": "One small fix. Skills 14, 17 and 18."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "two",
+            "icon": "branch",
+            "title": "Two timers",
+            "text": "Either can fire first, and the log saw only one order."
+          },
+          {
+            "id": "once",
+            "icon": "scales",
+            "title": "Judged once",
+            "text": "The caller and the log go by the same answer."
+          },
+          {
+            "id": "hand",
+            "icon": "checks",
+            "title": "Fired by hand",
+            "text": "The tests play both orders."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "two" },
+      { "from": "top", "to": "once" },
+      { "from": "top", "to": "hand" }
+    ]
+  }
+}
