@@ -249,7 +249,7 @@ public sealed class ProofClosingTests
 
     /// <summary>
     /// The start's check got its picture, but its program won't go. A program that may still hold the camera is no
-    /// proof, so the check fails and the module is down for it.
+    /// proof, so the check fails, the module is down for it, and the open camera's loss is noted.
     /// </summary>
     [Test]
     public async Task AProofWhoseProgramWontGo_Fails_AndTheModuleIsDown()
@@ -268,7 +268,7 @@ public sealed class ProofClosingTests
             Assert.That((await bench.ModuleAsync()).Reason, Is.EqualTo(PartReason.HardwareFault));
             Assert.That(bench.Hardware.Lost?.Failure.Cause, Is.EqualTo(CameraCause.Unreapable));
             Assert.That(bench.Journal.Findings,
-                Is.EqualTo(new[] { CameraFinding.HeadHasNoMotor, CameraFinding.StillFailed }));
+                Is.EqualTo(new[] { CameraFinding.HeadHasNoMotor, CameraFinding.CameraLost }));
         });
     }
 

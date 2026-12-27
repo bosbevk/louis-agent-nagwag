@@ -813,16 +813,21 @@ In `Camera/Feed/` they hold the camera that is kept open, over the pretend feed,
 in `FeedBench`. There is one program and one reader however many ask, and each caller gets the first picture taken after its
 call. Asking for a picture never opens the camera, a proof closes it again unless somebody keeps it open, and an opening
 that comes while it closes waits for the old program to go. `Ending/` holds what is left when it breaks, dies, won't go, is
-closed on purpose or is stopped. `Failing/` holds the limits, 2 s of quiet and 7 s for an opening's first picture, and that
-the driver knows of a loss nobody asked after, until a trial mends it. `Resting/` holds the camera at rest, where a picture
+closed on purpose or is stopped. `Failing/` holds the limits, 2 s of quiet, 7 s for an opening's first picture and 4 s for
+anyone who waits for one, and that the driver knows of a loss nobody asked after, notes it once, and stays down until a
+trial mends it. `Resting/` holds the camera at rest, where a picture
 is one single still over the pretend stills. One that finds the camera taken hears at once that it is busy, and an opening
 waits for the still and goes first.
 
 These tests move their clock half a second at a time and wait for each picture to be read, with `RunOnAsync`. A clock that
-jumps past 2 s before the reader has caught up makes a camera that still sends look quiet, and it is then lost.
+jumps past 2 s before the reader has caught up makes a camera that still sends look quiet, and it is then lost. A race can't
+say which picture its callers wait for, so it uses `SendPicturesUntilAsync`, which moves the clock only while an open camera
+waits for its next picture, however slow the machine. `Bench/` holds that. When a test here goes red over a failed capture,
+its words say the cause, such as `TimedOut`, which `CauseInTheWords` sees to for the whole project.
+
 `FeedRaceTests` makes two threads meet 200 times over, one of them a little later each round where it would otherwise always
 lose or always win, and `Resting/` has one such race of its own. Many of these wait on real time, for a picture or for
-something that must not happen, so the folder takes about 18 seconds. `CalledOffCaptureTests`, in `Camera/Hardware/`, asks
+something that must not happen, so the folder takes about 26 seconds. `CalledOffCaptureTests`, in `Camera/Hardware/`, asks
 one thing of all that fill the camera's port, the pretend stills, the real adapter and this camera: a call that is called off
 gives no still, and a failure is told whoever left.
 

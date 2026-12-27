@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Time.Testing;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Hardware.Feed;
 using Nagwag.Devices.Emulators.Camera;
@@ -6,19 +7,24 @@ namespace Nagwag.Devices.Drivers.Tests.Camera.Feed;
 
 /// <summary>
 /// The pretend camera's port with somebody counting beside it: the openings, the programs open at once, the reads at
-/// once and the pictures read. A test can also keep an opening or a closing waiting, or make either of them break.
+/// once and the pictures read. A test can also keep an opening, a read or a closing waiting, or make an opening or a
+/// closing break.
 /// </summary>
-internal sealed class WatchedFeedPort(TimeProvider clock) : ICameraFeedPort
+internal sealed class WatchedFeedPort(FakeTimeProvider clock) : ICameraFeedPort
 {
     private readonly PretendCameraFeedPort _port = new(clock);
     private readonly Lock _gate = new();
+    private readonly Lock _making = new();
     private readonly TaskCompletionSource _openingReached = NewStep();
     private volatile TaskCompletionSource _closingReached = NewStep();
     private volatile TaskCompletionSource? _heldOpening;
+    private volatile TaskCompletionSource? _heldRead;
     private volatile TaskCompletionSource? _heldClosing;
     private volatile Exception? _closingFault;
     private volatile Exception? _lookFault;
     private CaptureFailedException? _failing;
+    private PretendCameraFeed? _newest;
+    private int _readFromTheNewest;
     private int _openings;
     private int _programs;
     private int _mostPrograms;
@@ -44,6 +50,19 @@ internal sealed class WatchedFeedPort(TimeProvider clock) : ICameraFeedPort
     /// <summary>How many pictures were read, on all of its feeds.</summary>
     public int PicturesRead => Read(ref _picturesRead);
 
+    /// <summary>
+    /// Whether an open camera is there whose every picture was read and dealt with, which the read that waits for the
+    /// next one shows. Only then can the clock move on without running ahead of anybody.
+    /// </summary>
+    private bool WaitsForTheNextPicture
+    {
+        get
+        {
+            lock (_gate)
+                return _reads > 0 && _newest?.PicturesSent == _readFromTheNewest;
+        }
+    }
+
     /// <summary>Done once an opening has begun.</summary>
     public Task OpeningReached => _openingReached.Task;
 
@@ -55,6 +74,18 @@ internal sealed class WatchedFeedPort(TimeProvider clock) : ICameraFeedPort
 
     /// <summary>Keeps every opening waiting from now on, until the test lets them go or it is called off.</summary>
     public void HoldOpenings() => _heldOpening = NewStep();
+
+    /// <summary>Lets the held openings go.</summary>
+    public void LetOpeningsGo() => _heldOpening?.TrySetResult();
+
+    /// <summary>
+    /// Keeps every read that begins from now on waiting, as a reader the machine gives no turn, until the test lets
+    /// them go or it is called off.
+    /// </summary>
+    public void HoldReads() => _heldRead = NewStep();
+
+    /// <summary>Lets the held reads go.</summary>
+    public void LetReadsGo() => _heldRead?.TrySetResult();
 
     /// <summary>Keeps every closing waiting from now on, as a program that takes a while to end does.</summary>
     public void HoldClosings()
@@ -110,7 +141,9 @@ internal sealed class WatchedFeedPort(TimeProvider clock) : ICameraFeedPort
         {
             if (_heldOpening is { } held) await held.Task.WaitAsync(cancellationToken);
             if (failing is not null) throw failing;
-            return new WatchedFeed(this, await _port.OpenAsync(cancellationToken));
+            var feed = await MakeFeedAsync(cancellationToken);
+            Watch((PretendCameraFeed)feed);
+            return new WatchedFeed(this, feed);
         }
         catch
         {
@@ -128,6 +161,39 @@ internal sealed class WatchedFeedPort(TimeProvider clock) : ICameraFeedPort
             _mostPrograms = Math.Max(_mostPrograms, ++_programs);
             _openingReached.TrySetResult();
             return _failing;
+        }
+    }
+
+    /// <summary>
+    /// Moves the clock on by this much, or leaves it when no camera waits for its next picture then, and answers which.
+    /// </summary>
+    public bool TryMoveOn(TimeSpan time)
+    {
+        // Never while a feed is being made. It reads the clock and then starts its timer, and a clock that moved in
+        // between would have it say of every picture that it was taken too early.
+        lock (_making)
+        {
+            if (!WaitsForTheNextPicture) return false;
+
+            clock.Advance(time);
+            return true;
+        }
+    }
+
+    /// <summary>Has the pretend port make a feed, or fail to, while the clock stands still for it.</summary>
+    private Task<ICameraFeed> MakeFeedAsync(CancellationToken cancellationToken)
+    {
+        lock (_making)
+            return _port.OpenAsync(cancellationToken);
+    }
+
+    /// <summary>Counts from nothing the pictures read of this feed, the newest from now on.</summary>
+    private void Watch(PretendCameraFeed feed)
+    {
+        lock (_gate)
+        {
+            _newest = feed;
+            _readFromTheNewest = 0;
         }
     }
 
@@ -151,7 +217,10 @@ internal sealed class WatchedFeedPort(TimeProvider clock) : ICameraFeedPort
         lock (_gate)
         {
             _reads--;
-            if (cameWithAPicture) _picturesRead++;
+            if (!cameWithAPicture) return;
+
+            _picturesRead++;
+            _readFromTheNewest++;
         }
     }
 
@@ -174,9 +243,12 @@ internal sealed class WatchedFeedPort(TimeProvider clock) : ICameraFeedPort
         public async Task<FeedPicture> ReadAsync(CancellationToken cancellationToken)
         {
             bool came = false;
+            // Looked at before the read is counted, so a read a test has seen begin is never held after all.
+            var held = port._heldRead;
             port.BeginRead();
             try
             {
+                if (held is not null) await held.Task.WaitAsync(cancellationToken);
                 var picture = await feed.ReadAsync(cancellationToken);
                 came = true;
                 return picture;

@@ -238,6 +238,22 @@ public sealed class PretendCameraFeedTests
         });
     }
 
+    /// <summary>
+    /// A test can see how many pictures were sent, its own by hand among them, read or not, and a fault adds none.
+    /// </summary>
+    [Test]
+    public async Task ThePicturesSent_AreCounted_ReadOrNot()
+    {
+        int before = _feed.PicturesSent;
+        _clock.Advance(HalfASecond * 2);
+        _feed.SendTakenAt(_clock.GetTimestamp());
+        int unread = _feed.PicturesSent;
+        await ReadAsync();
+        _feed.Die();
+
+        Assert.That((before, unread, _feed.PicturesSent), Is.EqualTo((0, 3, 3)));
+    }
+
     /// <summary>A failed feed sends nothing more, by hand neither.</summary>
     [Test]
     public async Task APictureSentByHandAfterAFault_NeverComes()

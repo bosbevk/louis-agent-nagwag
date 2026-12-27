@@ -26,6 +26,7 @@ public sealed class PretendCameraFeed : ICameraFeed
     private TaskCompletionSource _change = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private TimeSpan _pace = UsualPace;
     private long _next;
+    private int _picturesSent;
     private CameraCause? _failed;
     private bool _refusesToEnd;
     private bool _disposed;
@@ -37,6 +38,16 @@ public sealed class PretendCameraFeed : ICameraFeed
         _picture = picture;
         _next = clock.GetTimestamp() + CountOf(UsualPace);
         _camera = clock.CreateTimer(_ => SendPicture(), null, UsualPace, UsualPace);
+    }
+
+    /// <summary>How many pictures it has sent so far, whether or not anybody read them.</summary>
+    public int PicturesSent
+    {
+        get
+        {
+            lock (_gate)
+                return _picturesSent;
+        }
     }
 
     /// <summary>Whether its program is still there after its close, since a test made it refuse to end.</summary>
@@ -73,8 +84,7 @@ public sealed class PretendCameraFeed : ICameraFeed
         {
             if (_failed is not null) return;
 
-            _sent.Enqueue(timestamp);
-            Signal();
+            Send(timestamp);
         }
     }
 
@@ -148,10 +158,17 @@ public sealed class PretendCameraFeed : ICameraFeed
             if (_failed is not null) return;
 
             // The moment it was due, not the clock's now, which a test may have moved past several pictures at once.
-            _sent.Enqueue(_next);
+            Send(_next);
             _next += CountOf(_pace);
-            Signal();
         }
+    }
+
+    /// <summary>Sends a picture taken at this timestamp, under the lock.</summary>
+    private void Send(long takenAt)
+    {
+        _sent.Enqueue(takenAt);
+        _picturesSent++;
+        Signal();
     }
 
     /// <summary>Ends the feed for this cause after the pictures already sent; the first cause stays.</summary>

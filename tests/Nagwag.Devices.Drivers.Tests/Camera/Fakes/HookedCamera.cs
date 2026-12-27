@@ -5,7 +5,7 @@ namespace Nagwag.Devices.Drivers.Tests.Camera.Fakes;
 
 /// <summary>
 /// A camera's hardware where a test does something of its own just before a still is asked of it, or just after one
-/// came, so what happens in that very moment needs no race.
+/// came, or tells of a loss of its own making, so what happens in that very moment needs no race.
 /// </summary>
 internal sealed class HookedCamera(ICameraHardware camera) : ICameraHardware
 {
@@ -15,11 +15,14 @@ internal sealed class HookedCamera(ICameraHardware camera) : ICameraHardware
     /// <summary>What happens once the hardware gave a still, before the driver has it.</summary>
     public Func<Task> AfterAStill { get; init; } = () => Task.CompletedTask;
 
+    /// <summary>The loss it tells of instead of the camera's own, if any.</summary>
+    public CameraLoss? LostInstead { get; set; }
+
     /// <inheritdoc />
     public bool HoldsAChild => camera.HoldsAChild;
 
     /// <inheritdoc />
-    public CameraLoss? Lost => camera.Lost;
+    public CameraLoss? Lost => LostInstead ?? camera.Lost;
 
     /// <inheritdoc />
     public Task<CameraStill> ProveAsync(CancellationToken cancellationToken) => camera.ProveAsync(cancellationToken);

@@ -146,7 +146,7 @@ public sealed class WaitingOpeningTests
             Thread.SpinWait(round * 2);
             var opening = bench.Hardware.OpenAsync(CancellationToken.None);
             var asked = await asking;
-            await SendPicturesUntilAsync(Task.WhenAll(asked, opening), bench);
+            await bench.SendPicturesUntilAsync(Task.WhenAll(asked, opening));
 
             var heard = await CameraBench.OutcomeOfAsync(asked);
             Assert.That(heard, Is.Null.Or.TypeOf<CameraBusyException>(), $"round {round}, the picture");
@@ -159,18 +159,5 @@ public sealed class WaitingOpeningTests
         // Each came first in some round, which shows that they met.
         await TestContext.Out.WriteLineAsync($"{singleStills} of {Rounds} pictures were single stills");
         Assert.That(singleStills, Is.InRange(1, Rounds - 1), "the same one always came first");
-    }
-
-    /// <summary>
-    /// Lets picture after picture come until both calls have ended, since nobody can tell which one they wait for.
-    /// </summary>
-    private static async Task SendPicturesUntilAsync(Task ended, FeedBench bench)
-    {
-        using var patience = new CancellationTokenSource(Patience);
-        while (!ended.IsCompleted && !patience.IsCancellationRequested)
-        {
-            await Task.WhenAny(ended, Task.Delay(TimeSpan.FromMilliseconds(1))).ConfigureAwait(false);
-            bench.Clock.Advance(FeedBench.Pace);
-        }
     }
 }

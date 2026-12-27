@@ -5,8 +5,8 @@ using Nagwag.Devices.Service.Messages.Camera.Holes.Notes;
 namespace Nagwag.Devices.Service.Messages.Camera;
 
 /// <summary>
-/// What the device logs about the camera's driver: a line for each thing it finds, a failed still told by its cause,
-/// alone or with what came with the failure.
+/// What the device logs about the camera's driver: a line for each thing it finds, a failed still and a lost camera
+/// told by the cause, alone or with what came with the failure.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0009-message-text-as-enum-templates.md">the framework's ADR 0009: message text as enum templates</seealso>
 public enum CameraMessage
@@ -73,6 +73,12 @@ public enum CameraMessage
         """)]
     [Holes(typeof(SensorTimeOutsideCallHoles))]
     SensorTimeOutsideCall,
+
+    [Description("""
+        The open camera is lost: {Cause}. Every picture is refused until the camera has proved itself again.
+        """)]
+    [Holes(typeof(CameraLostHoles))]
+    CameraLost,
 
     [Description("{Line} The failure: {Error}")]
     [Holes(typeof(NoteFailedHoles))]

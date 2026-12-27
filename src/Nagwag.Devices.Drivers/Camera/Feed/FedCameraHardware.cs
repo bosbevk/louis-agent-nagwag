@@ -179,8 +179,9 @@ public sealed class FedCameraHardware(ICameraFeedPort port, ICameraHardware stil
         }
     }
 
-    /// <summary>A caller's wait that begins now.</summary>
-    private PictureWait NewWait(WaitPurpose purpose) => new(purpose, clock.GetTimestamp(), limits, clock);
+    /// <summary>A caller's wait that begins now, on the camera as it is, under the lock.</summary>
+    private PictureWait NewWait(WaitPurpose purpose) =>
+        new(purpose, _run is { IsOpen: true }, clock.GetTimestamp(), limits, clock);
 
     /// <summary>
     /// Takes the single still this caller has the module for, and lets the module go only once that still's program is
@@ -219,6 +220,11 @@ public sealed class FedCameraHardware(ICameraFeedPort port, ICameraHardware stil
     /// </summary>
     private async Task<CameraStill?> WaitAsync(FeedRun run, PictureWait wait, CancellationToken cancellationToken)
     {
+        // An open camera that gave it nothing in all that time is ended. Its caller hears why once the program is
+        // gone, and may still leave before that.
+        if (await wait.IsOverdueAsync(cancellationToken).ConfigureAwait(false) && RunOutOfTime(run, wait))
+            await run.CallOffAsync();
+
         // Whoever comes first ends this, and the lock says who that was, so a picture and a call-off never both win.
         Task still = wait.Still.WaitAsync(cancellationToken);
         await still.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
@@ -264,11 +270,21 @@ public sealed class FedCameraHardware(ICameraFeedPort port, ICameraHardware stil
     {
         lock (_gate)
         {
+            // What the reader met says more than that a caller waited too long.
+            failure ??= run.Overdue;
+
             // An opening that failed leaves an older loss as it is, since the camera was never back.
             if (failure is not null && run.IsOpen) _lost = new CameraLoss(failure, clock.GetTimestamp());
             _run = null;
             run.End(failure);
         }
+    }
+
+    /// <summary>Deals with a caller who waited its longest, and answers whether the camera must end for it.</summary>
+    private bool RunOutOfTime(FeedRun run, PictureWait wait)
+    {
+        lock (_gate)
+            return run.RunOutOfTime(wait);
     }
 
     /// <summary>Forgets a caller who gave up, and answers whether its opening must end.</summary>

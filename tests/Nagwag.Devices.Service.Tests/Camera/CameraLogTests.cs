@@ -24,7 +24,8 @@ public sealed class CameraLogTests
             [CameraFinding.HeadHasNoMotor] = LogLevel.Warning,
             [CameraFinding.ChildOutlivedStop] = LogLevel.Error,
             [CameraFinding.SensorTimeMissing] = LogLevel.Warning,
-            [CameraFinding.SensorTimeOutsideCall] = LogLevel.Warning
+            [CameraFinding.SensorTimeOutsideCall] = LogLevel.Warning,
+            [CameraFinding.CameraLost] = LogLevel.Warning
         };
 
     /// <summary>Each cause of a failed still, with its own line and level.</summary>
@@ -180,6 +181,24 @@ public sealed class CameraLogTests
             refused at least until it is gone.
             """;
         Assert.That(lines, Is.EqualTo(new[] { (LogLevel.Error, words) }));
+    }
+
+    /// <summary>
+    /// A lost open camera is told as that, never as a still that failed, with the code of its cause and what came with
+    /// it. One whose program may still hold the camera is an error, as such a still is.
+    /// </summary>
+    [TestCase(CameraCause.TimedOut, "timed_out", LogLevel.Warning)]
+    [TestCase(CameraCause.Unreapable, "unreapable", LogLevel.Error)]
+    public void ALostCamera_IsToldWithItsCause(CameraCause cause, string code, LogLevel level)
+    {
+        var lost = new CaptureFailedException(cause, "it went\nsilent");
+        var lines = LinesOf(new CameraNote(DevicePart.CameraModule, CameraFinding.CameraLost, lost));
+
+        const string rest = "Every picture is refused until the camera has proved itself again.";
+        Assert.That(lines, Is.EqualTo(new[]
+        {
+            (level, $"The open camera is lost: {code}. {rest} The failure: it went silent")
+        }));
     }
 
     /// <summary>A sensor time outside its call is written in UTC, whatever offset it came with.</summary>

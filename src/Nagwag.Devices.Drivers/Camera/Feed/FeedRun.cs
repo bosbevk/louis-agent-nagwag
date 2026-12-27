@@ -1,3 +1,4 @@
+using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Hardware.Feed;
 
@@ -24,6 +25,9 @@ internal sealed class FeedRun
 
     /// <summary>Whether it was told to end, so its pictures count for nobody.</summary>
     public bool IsClosing { get; private set; }
+
+    /// <summary>That it gave a caller no picture in time, once that is why it ends.</summary>
+    public CaptureFailedException? Overdue { get; private set; }
 
     /// <summary>Whether somebody opened it to stay open, or still waits to.</summary>
     public bool IsHeld => _held || _waits.Exists(wait => wait.Purpose is WaitPurpose.Opening);
@@ -69,6 +73,26 @@ internal sealed class FeedRun
 
         MarkClosing();
         return true;
+    }
+
+    /// <summary>
+    /// Deals with a caller who has waited its longest, and answers whether the run must end for it: only when that
+    /// caller found the camera open. A picture that joined the opening just leaves, as from a busy camera.
+    /// </summary>
+    public bool RunOutOfTime(PictureWait wait)
+    {
+        // Its picture came just now after all, or the run is being closed and tells it so at its end.
+        if (IsClosing || !_waits.Contains(wait)) return false;
+
+        if (wait.FoundOpen)
+        {
+            Overdue ??= new CaptureFailedException(CameraCause.TimedOut);
+            return true;
+        }
+
+        _waits.Remove(wait);
+        wait.End(new CameraBusyException());
+        return false;
     }
 
     /// <summary>Lets no later picture count, from now on.</summary>

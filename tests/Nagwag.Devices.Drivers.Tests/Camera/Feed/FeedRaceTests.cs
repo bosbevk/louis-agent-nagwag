@@ -12,9 +12,6 @@ public sealed class FeedRaceTests
     /// <summary>How long real time is given for everyone to come to the meeting.</summary>
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(5);
 
-    /// <summary>How long real time is given for a picture before it counts as one no camera sent.</summary>
-    private static readonly TimeSpan FoundNoCamera = TimeSpan.FromMilliseconds(50);
-
     /// <summary>
     /// Five proofs at once share one opening. All five get its picture, and no program is left after them.
     /// </summary>
@@ -79,7 +76,7 @@ public sealed class FeedRaceTests
             bench.Clock.Advance(FeedBench.Pace);
             Thread.SpinWait(round * 20);
             var opening = bench.Hardware.OpenAsync(CancellationToken.None);
-            await SendPicturesUntilAsync(opening, bench);
+            await bench.SendPicturesUntilAsync(opening);
 
             Assert.That(await CameraBench.OutcomeOfAsync(opening), Is.Null, $"round {round}, the opening");
             Assert.That(await CameraBench.OutcomeOfAsync(proof), Is.Null, $"round {round}, the proof");
@@ -145,24 +142,6 @@ public sealed class FeedRaceTests
         bench.Clock.Advance(FeedBench.Pace);
         await FeedBench.StillOfAsync(asked);
         await bench.Hardware.CloseAsync();
-    }
-
-    /// <summary>
-    /// Lets picture after picture come until this call has ended, since nobody can tell which one it waits for. Each is
-    /// read before the next, but for one that found no camera to send it, or the camera would look quiet.
-    /// </summary>
-    private static async Task SendPicturesUntilAsync(Task ended, FeedBench bench)
-    {
-        using var patience = new CancellationTokenSource(Patience);
-        while (!ended.IsCompleted && !patience.IsCancellationRequested)
-        {
-            await Task.WhenAny(ended, Task.Delay(TimeSpan.FromMilliseconds(1)));
-            int read = bench.Port.PicturesRead;
-            bench.Clock.Advance(FeedBench.Pace);
-            SpinWait.SpinUntil(
-                () => ended.IsCompleted || bench.Port.Programs == 0 || bench.Port.PicturesRead > read,
-                FoundNoCamera);
-        }
     }
 
     /// <summary>Has this many threads begin their call at the same moment, and gives the calls once all have.</summary>

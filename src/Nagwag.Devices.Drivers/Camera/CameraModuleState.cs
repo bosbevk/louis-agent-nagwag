@@ -5,8 +5,8 @@ namespace Nagwag.Devices.Drivers.Camera;
 
 /// <summary>
 /// What the camera's driver holds about its module: whether it qualified or stopped, the stills in flight, the failure
-/// no still has cleared, when the camera was last in use, and whether the sensor's time was last seen. What only the
-/// port knows is given with each question and never kept, so no good still can hide a loss that came just after it.
+/// no still has cleared, when the camera was last in use, whether the sensor's time was last seen and the loss last
+/// noted. How the module is comes from the port with each question, so no good still can hide a loss just after it.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 internal sealed class CameraModuleState(TimeProvider clock)
@@ -26,6 +26,7 @@ internal sealed class CameraModuleState(TimeProvider clock)
     private PartReason? _failure;
     private long _lastUsedAt;
     private bool _sensorTimeMissing;
+    private CameraLoss? _notedLoss;
 
     /// <summary>
     /// The module's health now, given whether the port still holds a child it couldn't end and what open camera it
@@ -110,6 +111,26 @@ internal sealed class CameraModuleState(TimeProvider clock)
     {
         lock (_gate)
             _failure ??= lost?.Failure.Reason;
+    }
+
+    /// <summary>Keeps a loss as the last one noted, and answers whether it is one not noted before.</summary>
+    public bool TakeNewLoss(CameraLoss loss)
+    {
+        lock (_gate)
+        {
+            // The whole loss is compared, since two can be over at the same moment. It is never forgotten, or a loss
+            // still told of while the camera is mended would be noted again.
+            bool isNew = loss != _notedLoss;
+            _notedLoss = loss;
+            return isNew;
+        }
+    }
+
+    /// <summary>Whether this failure is the very one of the loss last noted, not another of the same kind.</summary>
+    public bool IsNoted(CaptureFailedException failure)
+    {
+        lock (_gate)
+            return ReferenceEquals(failure, _notedLoss?.Failure);
     }
 
     /// <summary>

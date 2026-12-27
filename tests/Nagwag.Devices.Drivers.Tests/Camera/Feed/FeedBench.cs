@@ -106,6 +106,34 @@ internal sealed class FeedBench
         }
     }
 
+    /// <summary>
+    /// Lets picture after picture come until this has ended, for a test that can't tell which one it waits for. The
+    /// clock never moves past a picture nobody has read, and stands still while no camera is there to send one.
+    /// </summary>
+    public async Task SendPicturesUntilAsync(Task ended)
+    {
+        while (!ended.IsCompleted)
+            await AssertBecomesAsync(() => ended.IsCompleted || Port.TryMoveOn(Pace),
+                "no camera came to wait for its next picture, and the call never ended");
+    }
+
+    /// <summary>
+    /// Lets this much time pass over a camera that sends only pictures taken at this timestamp, often enough never to
+    /// look quiet, and each one read before the next.
+    /// </summary>
+    public async Task RunOnWithOldPicturesAsync(PretendCameraFeed feed, long takenAt, TimeSpan time)
+    {
+        feed.GoQuiet();
+        int read = Port.PicturesRead;
+        for (var left = time; left > TimeSpan.Zero; left -= Pace)
+        {
+            Clock.Advance(left < Pace ? left : Pace);
+            feed.SendTakenAt(takenAt);
+            read++;
+            await AssertBecomesAsync(() => Port.HasDealtWith(read), "the reader stopped reading");
+        }
+    }
+
     /// <summary>Waits until the camera is lost, failing when it isn't in real time.</summary>
     public Task AssertLostAsync() => AssertBecomesAsync(() => Hardware.Lost is not null, "the loss was never kept");
 

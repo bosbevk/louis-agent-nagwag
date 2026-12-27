@@ -88,6 +88,7 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
             return;
 
         // The port forgets a loss at the first good picture, which comes before this trial has come back.
+        NoteLoss();
         _state.KeepLoss(_hardware.Lost);
 
         // Never through the refusal a capture meets: the module is down, and this still is the only way out of that.
@@ -108,6 +109,7 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
     public async Task<CameraFrame> CaptureAsync(PictureRequest request, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        NoteLoss();
         _state.ThrowUnlessOk(_hardware.HoldsAChild, _hardware.Lost);
 
         // Past its limits the driver refuses on its own: the still utility sends the lens anywhere without a word.
@@ -131,6 +133,7 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
     public async Task<SceneLight> ReadSceneLightAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        NoteLoss();
         _state.ThrowUnlessOk(_hardware.HoldsAChild, _hardware.Lost);
         try
         {
@@ -151,6 +154,8 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
         if (cancellationToken.IsCancellationRequested)
             return Task.FromCanceled<IReadOnlyList<PartHealth>>(cancellationToken);
 
+        // The health round comes whether or not anybody asks for a picture, so no loss stays unsaid for long.
+        NoteLoss();
         var module = _state.Health(_hardware.HoldsAChild, _hardware.Lost);
         return Task.FromResult<IReadOnlyList<PartHealth>>([module, HeadWithoutMotor]);
     }
@@ -174,6 +179,8 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
     /// </summary>
     public async Task StopAsync(CancellationToken cancellationToken)
     {
+        // Nobody may ask anything after this.
+        NoteLoss();
         if (_state.TakeTheStop() is not { } inFlight)
             return;
 
@@ -213,7 +220,11 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
         {
             // Kept, then noted, then thrown, so a journal that goes wrong can never stand in for the failure.
             _state.KeepFailure(failed.Reason);
-            Note(new CameraNote(DevicePart.CameraModule, CameraFinding.StillFailed, failed));
+
+            // Everyone who waited on a lost camera hears of that one loss, which is noted once and as no failed still.
+            NoteLoss();
+            if (!_state.IsNoted(failed))
+                Note(new CameraNote(DevicePart.CameraModule, CameraFinding.StillFailed, failed));
             throw new PartFailedException(DevicePart.CameraModule, failed.Reason, failed.Detail);
         }
         finally
@@ -255,6 +266,13 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
     {
         Note(new CameraNote(DevicePart.CameraModule, CameraFinding.SensorTimeOutsideCall, SensorTimeUtc: exposed));
         return before;
+    }
+
+    /// <summary>Notes the loss of the open camera the port tells of, once for each loss.</summary>
+    private void NoteLoss()
+    {
+        if (_hardware.Lost is { } lost && _state.TakeNewLoss(lost))
+            Note(new CameraNote(DevicePart.CameraModule, CameraFinding.CameraLost, lost.Failure));
     }
 
     /// <summary>Sends the journal a note, outside the state's lock; what the journal does wrong is its own.</summary>

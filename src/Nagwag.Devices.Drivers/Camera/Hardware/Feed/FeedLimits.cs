@@ -8,10 +8,11 @@ public sealed record FeedLimits
     // 120 ms is the longest exposure the sensor's own tuning file lets the camera pick by itself. A longer one set by
     // hand would need a longer limit. The 7 s hold as long as the longest opening the bench measures is 3.5 s or less.
     public static FeedLimits Provisional { get; } = new(longestExposure: TimeSpan.FromMilliseconds(120),
-        longestQuiet: TimeSpan.FromSeconds(2), longestOpening: TimeSpan.FromSeconds(7));
+        longestQuiet: TimeSpan.FromSeconds(2), longestOpening: TimeSpan.FromSeconds(7),
+        longestWait: TimeSpan.FromSeconds(4));
 
     /// <summary>Limits that hold together, or a refusal naming the one that doesn't.</summary>
-    public FeedLimits(TimeSpan longestExposure, TimeSpan longestQuiet, TimeSpan longestOpening)
+    public FeedLimits(TimeSpan longestExposure, TimeSpan longestQuiet, TimeSpan longestOpening, TimeSpan longestWait)
     {
         if (longestExposure <= TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(longestExposure));
 
@@ -19,9 +20,13 @@ public sealed record FeedLimits
         if (longestQuiet <= longestExposure) throw new ArgumentOutOfRangeException(nameof(longestQuiet));
         if (longestOpening <= longestQuiet) throw new ArgumentOutOfRangeException(nameof(longestOpening));
 
+        // A camera gone silent is found by its silence, before anyone who waits for it runs out of time.
+        if (longestWait <= longestQuiet) throw new ArgumentOutOfRangeException(nameof(longestWait));
+
         LongestExposure = longestExposure;
         LongestQuiet = longestQuiet;
         LongestOpening = longestOpening;
+        LongestWait = longestWait;
     }
 
     /// <summary>
@@ -35,4 +40,10 @@ public sealed record FeedLimits
 
     /// <summary>How long an opening may take until the first picture that opens the camera.</summary>
     public TimeSpan LongestOpening { get; }
+
+    /// <summary>
+    /// How long a caller waits for a picture. An open camera that gave it none by then is lost, and one still opening
+    /// when it was asked is busy.
+    /// </summary>
+    public TimeSpan LongestWait { get; }
 }
