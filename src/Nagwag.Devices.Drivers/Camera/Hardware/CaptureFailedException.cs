@@ -23,12 +23,22 @@ public sealed class CaptureFailedException : Exception
     /// <summary>What the camera's program said, for the device's own log alone.</summary>
     public string? Detail { get; }
 
+    /// <summary>
+    /// The other camera program in the way, when one was seen, for the device's own log alone, or none.
+    /// </summary>
+    public SeenProgram? Program { get; init; }
+
+    /// <summary>
+    /// Whether somebody else's program was in the way, by a look or by the camera's own word, so nothing was tried.
+    /// </summary>
+    public bool IsSomebodyElses => Program is not null || Cause is CameraCause.HeldElsewhere;
+
     /// <summary>The camera module's health this failure gives.</summary>
     public PartReason Reason => Cause switch
     {
         CameraCause.StartFailed => PartReason.HardwareFault,
         CameraCause.ExitFailed => PartReason.HardwareFault,
-        CameraCause.HeldElsewhere => PartReason.HardwareFault,
+        CameraCause.HeldElsewhere => PartReason.InUse,
         CameraCause.JpegInvalid => PartReason.BadReadings,
         CameraCause.JpegOversized => PartReason.BadReadings,
         CameraCause.TimeInvalid => PartReason.BadReadings,

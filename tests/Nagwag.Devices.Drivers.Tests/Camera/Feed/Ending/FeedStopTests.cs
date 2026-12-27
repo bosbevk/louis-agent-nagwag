@@ -283,6 +283,9 @@ public sealed class FeedStopTests
         public CameraLoss? Lost => camera.Lost;
 
         /// <inheritdoc />
+        public CaptureFailedException? FindAnotherProgram() => camera.FindAnotherProgram();
+
+        /// <inheritdoc />
         public Task<CameraStill> ProveAsync(CancellationToken cancellationToken) =>
             camera.ProveAsync(cancellationToken);
 

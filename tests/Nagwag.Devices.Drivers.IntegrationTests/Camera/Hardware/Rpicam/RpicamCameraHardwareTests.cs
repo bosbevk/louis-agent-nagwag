@@ -160,10 +160,10 @@ public sealed class RpicamCameraHardwareTests
     }
 
     /// <summary>
-    /// A camera another process holds fails as held elsewhere, a fault, with the utility's words; any other failing
+    /// A camera another process holds fails as held elsewhere, in use, with the utility's words; any other failing
     /// exit as an exit failure; and a clean exit with nothing or junk as an invalid still, bad readings.
     /// </summary>
-    [TestCase(RpicamScenario.CameraHeld, CameraCause.HeldElsewhere, PartReason.HardwareFault)]
+    [TestCase(RpicamScenario.CameraHeld, CameraCause.HeldElsewhere, PartReason.InUse)]
     [TestCase(RpicamScenario.ExitFailure, CameraCause.ExitFailed, PartReason.HardwareFault)]
     [TestCase(RpicamScenario.NoOutput, CameraCause.JpegInvalid, PartReason.BadReadings)]
     [TestCase(RpicamScenario.NotJpeg, CameraCause.JpegInvalid, PartReason.BadReadings)]

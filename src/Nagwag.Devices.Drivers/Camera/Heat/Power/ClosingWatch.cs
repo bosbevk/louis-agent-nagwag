@@ -29,11 +29,18 @@ internal sealed class ClosingWatch
     public void HearOfAHeldProgram() => _wasHeld = true;
 
     /// <summary>
-    /// Takes one look at a camera with no program there. One that couldn't be read says neither on nor off, so it
-    /// changes nothing.
+    /// Takes one look at a camera with no program of its own there. One that couldn't be read says neither on nor off,
+    /// so it changes nothing, and a camera that somebody else has on is not left on.
     /// </summary>
-    public void TakeLook(TimeSpan at, CameraPowerStatus power)
+    public void TakeLook(TimeSpan at, CameraPowerStatus power, bool isSomebodyElses)
     {
+        if (isSomebodyElses)
+        {
+            // It may stay on for some seconds after that program too, so the count begins at the first look after it.
+            _mayBeOnSince = null;
+            return;
+        }
+
         if (power is CameraPowerStatus.NotKnown) return;
 
         if (power is CameraPowerStatus.Off)

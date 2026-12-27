@@ -1,13 +1,12 @@
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Camera.Hardware;
-using Nagwag.Devices.Drivers.Camera.Heat.Allowing;
 
 namespace Nagwag.Devices.Drivers.Camera;
 
 /// <summary>
 /// What the camera's driver holds about its module: whether it qualified or stopped, the stills in flight, the failure
-/// no still has cleared, when the camera was last in use, whether the sensor's time was last seen and what was last
-/// noted. How the module is comes from the port with each question, so no good still can hide a loss just after it.
+/// no still has cleared, when the camera was last in use and whether the sensor's time was last seen. How the module is
+/// comes from the port with each question, so no good still can hide a loss just after it.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 internal sealed class CameraModuleState(TimeProvider clock)
@@ -25,52 +24,67 @@ internal sealed class CameraModuleState(TimeProvider clock)
     private bool _stopped;
     private bool _unreaped;
     private PartReason? _failure;
+
+    // Why somebody else's program holds up every still, by the last look at it or still, or none.
+    private PartReason? _inTheWay;
     private long _lastUsedAt;
     private bool _sensorTimeMissing;
-    private CameraLoss? _notedLoss;
-    private bool _notedLeftOn;
 
-    /// <summary>
-    /// The module's health now, given whether the camera can't be closed, what open camera the port lost and what the
-    /// heat allows.
-    /// </summary>
-    public PartHealth Health(bool wontClose, CameraLoss? lost, HeatAllowance allowed)
+    /// <summary>The module's health now, given how the camera stands.</summary>
+    public PartHealth Health(CameraStanding now)
     {
         lock (_gate)
         {
-            KeepThatItWontClose(wontClose);
-            return HeldHealth(wontClose, lost, allowed);
+            KeepThatItWontClose(now);
+            return HeldHealth(now);
         }
     }
 
     /// <summary>
-    /// Whether a trial still may be taken now, given the same three, so never while the heat allows no still. The
-    /// camera was in use as long as it couldn't be closed, and until a lost one's program was gone.
+    /// Whether a trial still may be taken now, given how the camera stands, so never while the heat allows no still.
+    /// The camera was in use as long as it couldn't be closed, and until a lost one's program was gone.
     /// </summary>
-    public bool IsTrialDue(bool wontClose, CameraLoss? lost, HeatAllowance allowed)
+    public bool IsTrialDue(CameraStanding now)
     {
         lock (_gate)
         {
-            KeepThatItWontClose(wontClose);
-            if (wontClose) return false;
+            KeepThatItWontClose(now);
+            if (now.WontClose) return false;
 
-            bool owed = _qualified && !_stopped && allowed.MayTakeStills &&
-                        (_failure is not null || lost is not null);
-            long restsSince = Math.Max(_lastUsedAt, lost?.GoneAt ?? _lastUsedAt);
-            return owed && _inFlight.Count == 0 && clock.GetElapsedTime(restsSince) >= FailureHoldOff;
+            // Somebody else's program is looked for whatever the heat says, since a look starts nothing.
+            bool mayBegin = !_stopped && (now.Allowed.MayTakeStills || _inTheWay is not null);
+            long restsSince = Math.Max(_lastUsedAt, now.Lost?.GoneAt ?? _lastUsedAt);
+            return mayBegin && IsTrialOwed(now) && _inFlight.Count == 0 &&
+                   clock.GetElapsedTime(restsSince) >= FailureHoldOff;
         }
     }
 
     /// <summary>
-    /// Refuses a capture or a scene read, for the module's reason, while it is unavailable, given the same three. One
-    /// that is only slowed does its job.
+    /// Keeps what the look a trial begins with found, or a round of the watch over the camera: somebody else's program
+    /// there, which is the failure a trial is to clear, or none any more.
     /// </summary>
-    public void ThrowIfDown(bool wontClose, CameraLoss? lost, HeatAllowance allowed)
+    public void KeepLook(CaptureFailedException? found)
     {
         lock (_gate)
         {
-            KeepThatItWontClose(wontClose);
-            var health = HeldHealth(wontClose, lost, allowed);
+            // A look that couldn't read the list says nothing of who is there, but the next one may wait too.
+            if (found is null) _inTheWay = null;
+            else RestAgain();
+
+            if (found is { IsSomebodyElses: true }) _failure = _inTheWay = found.Reason;
+        }
+    }
+
+    /// <summary>
+    /// Refuses a capture or a scene read, for the module's reason, while it is unavailable, given how the camera
+    /// stands. One that is only slowed does its job.
+    /// </summary>
+    public void ThrowIfDown(CameraStanding now)
+    {
+        lock (_gate)
+        {
+            KeepThatItWontClose(now);
+            var health = HeldHealth(now);
             if (health is { Condition: PartCondition.Unavailable, Reason: { } reason })
                 throw new PartFailedException(DevicePart.CameraModule, reason);
         }
@@ -84,7 +98,7 @@ internal sealed class CameraModuleState(TimeProvider clock)
             // A stopped module always has a reason, whether or not it can be closed or the port lost its camera.
             if (_stopped)
                 throw new PartFailedException(DevicePart.CameraModule,
-                    HeldHealth(wontClose: false, lost: null, HeatAllowance.Everything).Reason!.Value);
+                    HeldHealth(CameraStanding.Clear).Reason!.Value);
             _inFlight.Add(ended);
         }
     }
@@ -102,11 +116,16 @@ internal sealed class CameraModuleState(TimeProvider clock)
         }
     }
 
-    /// <summary>Keeps a failed still's reason until a still comes back.</summary>
-    public void KeepFailure(PartReason reason)
+    /// <summary>
+    /// Keeps a failed still's reason until a still comes back, and whether somebody else's program was why.
+    /// </summary>
+    public void KeepFailure(CaptureFailedException failed)
     {
         lock (_gate)
-            _failure = reason;
+        {
+            _failure = failed.Reason;
+            _inTheWay = failed.IsSomebodyElses ? failed.Reason : null;
+        }
     }
 
     /// <summary>
@@ -117,40 +136,6 @@ internal sealed class CameraModuleState(TimeProvider clock)
     {
         lock (_gate)
             _failure ??= lost?.Failure.Reason;
-    }
-
-    /// <summary>Keeps a loss as the last one noted, and answers whether it is one not noted before.</summary>
-    public bool TakeNewLoss(CameraLoss loss)
-    {
-        lock (_gate)
-        {
-            // The whole loss is compared, since two can be over at the same moment. It is never forgotten, or a loss
-            // still told of while the camera is mended would be noted again.
-            bool isNew = loss != _notedLoss;
-            _notedLoss = loss;
-            return isNew;
-        }
-    }
-
-    /// <summary>
-    /// Keeps whether the camera is on though its program is gone, and answers whether that is new, so it is noted once
-    /// each time it begins.
-    /// </summary>
-    public bool TakeLeftOn(bool isLeftOn)
-    {
-        lock (_gate)
-        {
-            bool isNew = isLeftOn && !_notedLeftOn;
-            _notedLeftOn = isLeftOn;
-            return isNew;
-        }
-    }
-
-    /// <summary>Whether this failure is the very one of the loss last noted, not another of the same kind.</summary>
-    public bool IsNoted(CaptureFailedException failure)
-    {
-        lock (_gate)
-            return ReferenceEquals(failure, _notedLoss?.Failure);
     }
 
     /// <summary>
@@ -170,7 +155,7 @@ internal sealed class CameraModuleState(TimeProvider clock)
         lock (_gate)
         {
             bool cleared = _failure is not null;
-            _failure = null;
+            (_failure, _inTheWay) = (null, null);
             return cleared;
         }
     }
@@ -230,28 +215,38 @@ internal sealed class CameraModuleState(TimeProvider clock)
     /// Keeps, under the gate, that the camera couldn't be closed as the failure a trial is to clear, so its going off
     /// alone never makes it well. It was in use until now, so its rest starts again too.
     /// </summary>
-    private void KeepThatItWontClose(bool wontClose)
+    private void KeepThatItWontClose(CameraStanding now)
     {
-        if (!wontClose) return;
+        if (!now.WontClose) return;
 
         _failure = PartReason.CannotClose;
         RestAgain();
     }
 
     /// <summary>
-    /// The module's health from what is held, under the gate: a camera that can't be closed or whose child the stop
-    /// couldn't see gone, the stop, a heat that allows no still, a failure no still has cleared, however long ago, an
-    /// open camera that was lost, no qualification yet, and a heat that only slows it, in that order.
+    /// Whether anything stands for a trial to clear, under the gate. A start that never proved the camera owes one only
+    /// for what kept it from trying, so a photo that failed is the end of that start.
     /// </summary>
-    private PartHealth HeldHealth(bool wontClose, CameraLoss? lost, HeatAllowance allowed) =>
-        (wontClose || _unreaped, _stopped, allowed.MayTakeStills, _failure ?? lost?.Failure.Reason, _qualified) switch
+    private bool IsTrialOwed(CameraStanding now) => _qualified
+        ? _failure is not null || now.Lost is not null
+        : _failure is PartReason.InUse or PartReason.CannotClose;
+
+    /// <summary>
+    /// The module's health from what is held, under the gate: a camera that can't be closed or whose child the stop
+    /// couldn't see gone, somebody else's program, the stop, a heat that allows no still, a failure no still has
+    /// cleared, however long ago, an open camera that was lost, no qualification yet, and a heat that only slows it, in
+    /// that order.
+    /// </summary>
+    private PartHealth HeldHealth(CameraStanding now) =>
+        (now.WontClose || _unreaped ? PartReason.CannotClose : _inTheWay, _stopped, now.Allowed.MayTakeStills,
+            _failure ?? now.Lost?.Failure.Reason, _qualified) switch
         {
-            (true, _, _, _, _) => ModuleDown(PartReason.CannotClose),
+            ({ } held, _, _, _, _) => ModuleDown(held),
             (_, true, _, _, _) => ModuleDown(PartReason.ProtectionLockout),
-            (_, _, false, _, _) => allowed.Health,
+            (_, _, false, _, _) => now.Allowed.Health,
             (_, _, _, { } failure, _) => ModuleDown(failure),
             (_, _, _, null, false) => ModuleDown(PartReason.NoResponse),
-            _ => allowed.Health
+            _ => now.Allowed.Health
         };
 
     /// <summary>The module unavailable, for this reason.</summary>

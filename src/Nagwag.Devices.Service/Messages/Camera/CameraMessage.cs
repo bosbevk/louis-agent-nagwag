@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Devices.Service.Messages.Camera.Holes.Notes;
+using Nagwag.Devices.Service.Messages.Camera.Holes.Programs;
 
 namespace Nagwag.Devices.Service.Messages.Camera;
 
@@ -85,6 +86,23 @@ public enum CameraMessage
         a trial picture has come back.
         """)]
     CameraStaysOn,
+
+    [Description("""
+        A camera program is still there: {Program}, number {Pid}, its memory {FirstBytes}, then {SecondBytes}. No
+        picture is taken while it is there.
+        """)]
+    [Holes(typeof(ProgramHoldsCameraHoles))]
+    ProgramHoldsCamera,
+
+    [Description("""
+        The camera can't be closed: {Program}, number {Pid}, holds no memory in two looks and can't end. No picture is
+        taken. Restart the whole Pi, not only the service.
+        """)]
+    [Holes(typeof(ProgramWontEndHoles))]
+    ProgramWontEnd,
+
+    [Description("unknown")]
+    MemoryUnknown,
 
     [Description("{Line} The failure: {Error}")]
     [Holes(typeof(NoteFailedHoles))]

@@ -136,7 +136,7 @@ internal sealed class TrialRig : IDisposable
     public static async Task<TrialRig> BrokenAsync()
     {
         var rig = await WorkingAsync();
-        rig.Hardware.Fail(CameraCause.HeldElsewhere);
+        rig.Hardware.Fail(CameraCause.ExitFailed);
         await Assert.ThatAsync(() => rig.Driver.CaptureAsync(PictureRequest.Usual, CancellationToken.None),
             Throws.TypeOf<PartFailedException>());
         await rig.Register.RefreshAsync(CancellationToken.None);

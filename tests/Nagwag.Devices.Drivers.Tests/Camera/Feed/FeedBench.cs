@@ -170,8 +170,7 @@ internal sealed class FeedBench
     };
 
     /// <summary>Looks at the camera's power once, as a round of the watch over it does, and finds this.</summary>
-    public void LookAtThePower(CameraPowerStatus power) =>
-        Heat.TakeLook(Heat.BeginLook(), power, Hardware.HoldsAChild);
+    public void LookAtThePower(CameraPowerStatus power) => Driver.TakeRound(Heat.BeginLook(), power);
 
     /// <summary>What asking the driver for a usual picture threw, or none when one came.</summary>
     public Task<Exception?> OutcomeOfAPhotoAsync() =>

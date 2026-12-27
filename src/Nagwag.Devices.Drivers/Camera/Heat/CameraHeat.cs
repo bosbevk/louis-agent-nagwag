@@ -118,10 +118,20 @@ public sealed class CameraHeat(HeatLimits limits, TimeProvider clock)
     }
 
     /// <summary>
-    /// Takes what that look found, as of now. One that a program began or ended in the middle of says nothing of the
-    /// camera now, so it counts for nothing.
+    /// Whether none of the camera's programs is there and none has been since that look began, so a camera program on
+    /// the board is somebody else's.
     /// </summary>
-    internal void TakeLook(CameraLook look, CameraPowerStatus power, bool holdsAChild)
+    internal bool HasBeenIdleSince(CameraLook look)
+    {
+        lock (_gate)
+            return _running == 0 && look.HeardBefore == _heard;
+    }
+
+    /// <summary>
+    /// Takes what that look found, as of now, and whether the camera is on because of somebody else's program. One that
+    /// a program began or ended in the middle of says nothing of the camera now, so it counts for nothing.
+    /// </summary>
+    internal void TakeLook(CameraLook look, CameraPowerStatus power, bool holdsAChild, bool isSomebodyElses = false)
     {
         lock (_gate)
         {
@@ -133,7 +143,7 @@ public sealed class CameraHeat(HeatLimits limits, TimeProvider clock)
 
             // While a program is there the camera is on because of it, so its power says nothing of its closing.
             if (holdsAChild) _closing.HearOfAHeldProgram();
-            if (isProgramGone) _closing.TakeLook(now, power);
+            if (isProgramGone) _closing.TakeLook(now, power, isSomebodyElses);
         }
     }
 

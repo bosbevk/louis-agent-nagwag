@@ -35,6 +35,13 @@ public interface ICameraHardware
     CameraLoss? Lost { get; }
 
     /// <summary>
+    /// Looks once whether another camera program is there, and says why nothing may be started beside it, or none. A
+    /// program of this camera's own counts too, so whoever asks makes sure that none is running. It starts and ends
+    /// nothing, and may hold its caller's thread.
+    /// </summary>
+    CaptureFailedException? FindAnotherProgram();
+
+    /// <summary>
     /// Takes one usual still to prove the module, for its start and its trials alone. Where the camera can be kept
     /// open, this opens it and closes it again, unless something else keeps it open. While the heat allows no opening,
     /// it takes a single still instead.

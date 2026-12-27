@@ -32,6 +32,9 @@ internal sealed class LateCallOffHardware(CancellationTokenSource caller) : ICam
     public CameraLoss? Lost => _hardware.Lost;
 
     /// <inheritdoc />
+    public CaptureFailedException? FindAnotherProgram() => _hardware.FindAnotherProgram();
+
+    /// <inheritdoc />
     public Task<CameraStill> ProveAsync(CancellationToken cancellationToken) =>
         CaptureStillAsync(PictureRequest.Usual, cancellationToken);
 

@@ -20,6 +20,9 @@ internal sealed class RestSeeingStills(ICameraHardware stills, CameraHeat heat, 
     public CameraLoss? Lost => stills.Lost;
 
     /// <inheritdoc />
+    public CaptureFailedException? FindAnotherProgram() => stills.FindAnotherProgram();
+
+    /// <inheritdoc />
     public Task<CameraStill> ProveAsync(CancellationToken cancellationToken)
     {
         seen.Add(heat.RestNow());

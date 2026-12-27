@@ -60,14 +60,14 @@ src/Nagwag.Devices.Drivers     # the drivers that protect a device's hardware, e
                                # board's pins over System.Device.Gpio: GpioLines, GpioSensorLine, LinePull, and the two
                                # wires of the motors' switch, GpioHeartbeatLine and GpioSupplySense; Stopping/,
                                # BoundedRelease, a letting go waited for at most 2 s; Camera/, the camera's driver
-                               # CameraDriver (CameraModuleState, PictureStamps, Notes/), MeasuredStills around a still;
-                               # Camera/Hardware/, port ICameraHardware, one CameraStill a call, its proof and its closing,
-                               # with CameraCause, CaptureFailedException and CameraLoss, why and when an open camera was
-                               # lost, and in Rpicam/ the adapter RpicamCameraHardware, one child of rpicam-still for each
-                               # still, its metadata after it, bounded and drained, ended or kept by ChildReaper, Running/
-                               # (CameraPrograms, VacancyCheck), with RpicamLimits, StillSettings, Arguments/StillArguments
-                               # and the child's port IStillChild over ProcessStillChild, and in Output/ StderrTail,
-                               # StillOutput, which splits the output at the JPEG's last end marker after the header, and
+                               # CameraDriver (CameraModuleState, CameraStanding, PictureStamps, Notes/), MeasuredStills,
+                               # Searching/ (another program at the camera); Camera/Hardware/, port ICameraHardware, one
+                               # CameraStill a call, its proof and its closing, with CameraCause, CaptureFailedException,
+                               # CameraLoss, SeenProgram, and in Rpicam/ the adapter RpicamCameraHardware, one child of
+                               # rpicam-still for each still, its metadata after it, bounded, ended or kept by ChildReaper,
+                               # Running/ (CameraPrograms, VacancyCheck, ProgramWatch), with RpicamLimits, StillSettings,
+                               # Arguments/StillArguments and the child's port IStillChild over ProcessStillChild, and in
+                               # Output/ StderrTail, StillOutput, which splits it at the JPEG's last end marker, and
                                # StillMetadata, which reads the time, lens, focus, its score and the heat; Camera/Feed/, on
                                # pretend hardware alone: FedCameraHardware, one still at rest, else one program and one
                                # FeedReader, each caller given the first picture taken after its call, or told it is busy;

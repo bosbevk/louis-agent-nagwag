@@ -76,6 +76,9 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
     public CameraLoss? Lost => null;
 
     /// <inheritdoc />
+    public CaptureFailedException? FindAnotherProgram() => _vacancy.Look();
+
+    /// <inheritdoc />
     public Task<CameraStill> ProveAsync(CancellationToken cancellationToken) =>
         CaptureStillAsync(PictureRequest.Usual, cancellationToken);
 

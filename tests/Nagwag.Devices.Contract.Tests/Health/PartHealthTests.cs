@@ -43,8 +43,8 @@ public class PartHealthTests
             Is.EqualTo(new[]
             {
                 "not_checked_yet", "not_fitted", "not_monitored", "no_driver", "no_response", "bad_readings",
-                "position_lost", "overheated", "heat_unread", "cannot_close", "hardware_fault", "over_current",
-                "protection_lockout", "driver_timed_out"
+                "position_lost", "overheated", "heat_unread", "cannot_close", "in_use", "hardware_fault",
+                "over_current", "protection_lockout", "driver_timed_out"
             }));
 
     /// <summary>

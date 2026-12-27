@@ -1,3 +1,4 @@
+using System.Globalization;
 using LouisAgent.Abstractions.Messages;
 using LouisAgent.Choices;
 using Nagwag.Devices.Drivers.Camera.Hardware;
@@ -5,6 +6,7 @@ using Nagwag.Devices.Drivers.Camera.Notes;
 using Nagwag.Devices.Service.Diagnostics;
 using Nagwag.Devices.Service.Messages.Camera;
 using Nagwag.Devices.Service.Messages.Camera.Holes.Notes;
+using Nagwag.Devices.Service.Messages.Camera.Holes.Programs;
 
 namespace Nagwag.Devices.Service.Camera;
 
@@ -18,6 +20,13 @@ public sealed class CameraLog(ILogger<CameraLog> logger) : ICameraJournal
     /// <summary>Writes this note, with what came with its failure, cleaned, on the same line.</summary>
     public void Write(CameraNote note)
     {
+        // Somebody else's program is told in its own line, whether a look or a still met it, and by nothing more.
+        if (note.Failure is { Program: { } program } met)
+        {
+            WriteProgram(program, met.Cause);
+            return;
+        }
+
         var (message, level) = LineFor(note);
         var line = TextOf(message, note);
         var error = WhatCameWith(note.Failure);
@@ -29,6 +38,36 @@ public sealed class CameraLog(ILogger<CameraLog> logger) : ICameraJournal
 
         logger.Log(level, "{Camera}", line);
     }
+
+    /// <summary>
+    /// Writes one line for somebody else's program, its name cleaned and cut short: an error for one that can't end any
+    /// more, which only a restart of the board clears, and a warning for one that uses the camera.
+    /// </summary>
+    private void WriteProgram(SeenProgram program, CameraCause cause)
+    {
+        var name = DiagnosticText.NameOnOneLine(program.Name);
+        if (cause is CameraCause.Unreapable)
+        {
+            var stuck = new ProgramWontEndHoles(name, program.Id);
+            WriteOnOneLine(LogLevel.Error, MessageText.Format(CameraMessage.ProgramWontEnd, stuck));
+            return;
+        }
+
+        var there = new ProgramHoldsCameraHoles(name, program.Id, InWords(program.FirstBytes),
+            InWords(program.LastBytes));
+        WriteOnOneLine(LogLevel.Warning, MessageText.Format(CameraMessage.ProgramHoldsCamera, there));
+    }
+
+    /// <summary>
+    /// Writes a text that holds somebody else's words with nothing in it that starts a line, our own wraps included, so
+    /// whatever starts a line in the log is ours.
+    /// </summary>
+    private void WriteOnOneLine(LogLevel level, string text) =>
+        logger.Log(level, "{Camera}", text.ReplaceLineEndings(" "));
+
+    /// <summary>How much memory a look found, as a number of bytes, or that nobody knows.</summary>
+    private static string InWords(long? bytes) =>
+        bytes?.ToString(CultureInfo.InvariantCulture) ?? MessageText.Template(CameraMessage.MemoryUnknown);
 
     /// <summary>The message in words, with the sensor's time or the cause of a loss in the one that tells it.</summary>
     private static string TextOf(CameraMessage message, CameraNote note)
@@ -70,6 +109,7 @@ public sealed class CameraLog(ILogger<CameraLog> logger) : ICameraJournal
             (CameraMessage.CameraLost, LogLevel.Error),
         CameraFinding.CameraLost => (CameraMessage.CameraLost, LogLevel.Warning),
         CameraFinding.StaysOn => (CameraMessage.CameraStaysOn, LogLevel.Error),
+        CameraFinding.AnotherProgram => (CameraMessage.CameraHeldElsewhere, LogLevel.Warning),
         _ => throw new ArgumentOutOfRangeException(nameof(note))
     };
 

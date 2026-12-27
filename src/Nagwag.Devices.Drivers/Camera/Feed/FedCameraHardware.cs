@@ -35,6 +35,9 @@ public sealed class FedCameraHardware(ICameraFeedPort port, ICameraHardware stil
     /// <inheritdoc />
     public CameraLoss? Lost => _state.Lost;
 
+    /// <inheritdoc />
+    public CaptureFailedException? FindAnotherProgram() => _stills.FindAnotherProgram();
+
     /// <summary>
     /// Gives the first picture taken after this call, opening the camera for it if need be, and closes the camera again
     /// unless somebody keeps it open, or gives a single still while the heat allows no opening. It comes back only once

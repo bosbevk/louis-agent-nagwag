@@ -80,6 +80,13 @@ internal sealed class LookingCamera : IDisposable
         Assert.That(await FakeStillChild.OutcomeOfAsync(asked), Is.Null);
     }
 
+    /// <summary>Waits for the first child and has it end with this code, having said only this.</summary>
+    public async Task EndAStillAsync(int exitCode, string said)
+    {
+        await UntilAsync(() => Starts == 1, "the camera's child was never started");
+        _started[^1].Exit(exitCode, [], said);
+    }
+
     /// <summary>
     /// What this still was refused with, after seeing that no child was started for it, with this many before it.
     /// </summary>

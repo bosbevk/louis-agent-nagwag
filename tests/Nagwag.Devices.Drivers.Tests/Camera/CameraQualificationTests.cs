@@ -73,10 +73,9 @@ public sealed class CameraQualificationTests
 
         await Assert.MultipleAsync(async () =>
         {
-            Assert.That(qualification, CameraBench.FailedAsTheModule(PartReason.HardwareFault));
-            Assert.That(capture, CameraBench.FailedAsTheModule(PartReason.HardwareFault));
-            Assert.That((await bench.HealthOfAsync(DevicePart.CameraModule))?.Reason,
-                Is.EqualTo(PartReason.HardwareFault));
+            Assert.That(qualification, CameraBench.FailedAsTheModule(PartReason.InUse));
+            Assert.That(capture, CameraBench.FailedAsTheModule(PartReason.InUse));
+            Assert.That((await bench.HealthOfAsync(DevicePart.CameraModule))?.Reason, Is.EqualTo(PartReason.InUse));
             Assert.That(bench.Hardware.StillsStarted, Is.EqualTo(1));
         });
     }

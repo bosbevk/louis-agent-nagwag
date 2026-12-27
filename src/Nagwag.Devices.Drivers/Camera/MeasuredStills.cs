@@ -26,6 +26,9 @@ internal sealed class MeasuredStills(ICameraHardware stills, CameraHeat heat) : 
     public CameraLoss? Lost => stills.Lost;
 
     /// <inheritdoc />
+    public CaptureFailedException? FindAnotherProgram() => stills.FindAnotherProgram();
+
+    /// <inheritdoc />
     public Task<CameraStill> ProveAsync(CancellationToken cancellationToken) =>
         MeasureAsync(() => stills.ProveAsync(cancellationToken));
 

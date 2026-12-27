@@ -32,6 +32,9 @@ internal sealed class HookedCamera(ICameraHardware camera) : ICameraHardware
     public CameraLoss? Lost => LostInstead ?? camera.Lost;
 
     /// <inheritdoc />
+    public CaptureFailedException? FindAnotherProgram() => camera.FindAnotherProgram();
+
+    /// <inheritdoc />
     public Task<CameraStill> ProveAsync(CancellationToken cancellationToken) => camera.ProveAsync(cancellationToken);
 
     /// <inheritdoc />

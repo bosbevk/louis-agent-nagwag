@@ -29,6 +29,7 @@ public sealed class PretendCameraHardware : ICameraHardware
     private DateTimeOffset? _sensorTime;
     private double? _sensorCelsius = UsualCelsius;
     private bool _holdsAChild;
+    private CaptureFailedException? _anotherProgram;
 
     /// <summary>No: it takes single stills alone.</summary>
     public bool CanStayOpen => false;
@@ -102,6 +103,23 @@ public sealed class PretendCameraHardware : ICameraHardware
     /// Holds the next still until the test ends it, whatever its call-off, as the real camera's child runs on.
     /// </summary>
     public HeldCapture HoldPastItsCallOff() => SetHold(new HeldCapture(heedsCallOff: false));
+
+    /// <summary>
+    /// Makes every look from now on find another camera program there, as this failure tells it, or none. A still asked
+    /// for meanwhile fails with it and starts nothing, as the real port's does.
+    /// </summary>
+    public void SetAnotherProgram(CaptureFailedException? found)
+    {
+        lock (_gate)
+            _anotherProgram = found;
+    }
+
+    /// <inheritdoc />
+    public CaptureFailedException? FindAnotherProgram()
+    {
+        lock (_gate)
+            return _anotherProgram;
+    }
 
     /// <summary>Makes every still from now on carry this sensor time, or none.</summary>
     public void SetSensorTime(DateTimeOffset? at)
@@ -187,6 +205,8 @@ public sealed class PretendCameraHardware : ICameraHardware
         {
             if (_holdsAChild)
                 throw new CaptureFailedException(CameraCause.Unreapable);
+            if (_anotherProgram is { } found)
+                throw found;
             _requests.Add(request);
             var hold = _hold;
             _hold = null;

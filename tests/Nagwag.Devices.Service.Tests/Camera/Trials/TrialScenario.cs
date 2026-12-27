@@ -116,7 +116,7 @@ internal sealed class TrialScenario : IAsyncDisposable
     /// <summary>Asks for a picture that fails, so the module is down, and mends the camera at once.</summary>
     public async Task FailAPictureAsync()
     {
-        Hardware.Fail(CameraCause.HeldElsewhere);
+        Hardware.Fail(CameraCause.ExitFailed);
         await AskForAPictureAsync();
         Assert.That(Module, Is.EqualTo(TrialRig.Down(PartReason.HardwareFault)), "the picture failed first");
         Hardware.Mend();

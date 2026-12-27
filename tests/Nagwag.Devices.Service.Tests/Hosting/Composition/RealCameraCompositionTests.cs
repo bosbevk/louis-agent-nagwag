@@ -166,6 +166,7 @@ public sealed class RealCameraCompositionTests
     public async Task RealCamera_WhoseFirstStillFails_RunsInFault_NeverOnTheTwin()
     {
         _hardware.Fail(CameraCause.HeldElsewhere);
+        var inUse = new PartHealth(DevicePart.CameraModule, PartCondition.Unavailable, PartReason.InUse);
         await using var service = CompositionTests.Built(RealCamera(), out _);
         var states = service.Services.GetRequiredService<CameraStates>();
         var register = service.Services.GetRequiredService<HealthRegister>();
@@ -174,8 +175,7 @@ public sealed class RealCameraCompositionTests
         var thrown = await RealPresenceTests.RunThenStopAsync(service, async () =>
         {
             // The head alone already brings Fault, so the module's own reason is waited for first.
-            await ControllerRig.UntilAsync(() => register.Parts.Contains(Faulty(DevicePart.CameraModule)),
-                "The module's hardware fault");
+            await ControllerRig.UntilAsync(() => register.Parts.Contains(inUse), "The module in use");
             await ControllerRig.UntilAsync(() => states.Current == OperatingState.Fault, "The device's Fault");
             cameraParts = [.. register.Parts.Where(health => ICamera.Parts.Contains(health.Part))];
         });
@@ -184,8 +184,7 @@ public sealed class RealCameraCompositionTests
         {
             Assert.That(thrown, Is.Null);
             Assert.That(service.Services.GetRequiredService<ICamera>(), Is.InstanceOf<CameraDriver>());
-            Assert.That(cameraParts,
-                Is.EquivalentTo(new[] { Faulty(DevicePart.CameraModule), Faulty(DevicePart.HeadPosition) }));
+            Assert.That(cameraParts, Is.EquivalentTo(new[] { inUse, Faulty(DevicePart.HeadPosition) }));
         });
     }
 

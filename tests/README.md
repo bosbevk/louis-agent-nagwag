@@ -16,7 +16,7 @@ name that keeps the same rule, a camera's picture as `camera_frame` and its heal
 readiness travels as `waiting`, `ready` or `lost`, and those three are all there are, and held work's failure as
 `camera_operation_failed` or `controller_work_failed`, the only two. A way of watching that fails travels as
 `presence_sampling_failed` or `health_check_failed`, the only two, and its fault refuses a kind or a part that isn't
-a code. Each of a part's fourteen reasons has its owner written out, the register's five and a driver's nine, and a
+a code. Each of a part's fifteen reasons has its owner written out, the register's five and a driver's ten, and a
 driver's fault refuses a reason that isn't its own, or a part that isn't one. A health and a fault each keep a second
 reason beside the first, and refuse one that can't stand there. It also holds the contract's
 records to their rules: a picture is never empty and keeps its own copy of the driver's bytes, a hotspot lies on the

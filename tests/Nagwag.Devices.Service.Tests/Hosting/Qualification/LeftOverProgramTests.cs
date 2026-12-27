@@ -91,7 +91,8 @@ public sealed class LeftOverProgramTests
         {
             Assert.That(failure?.Cause, Is.EqualTo(CameraCause.HeldElsewhere));
             Assert.That(failure?.Detail, Is.EqualTo("4711 left-over-still"));
-            Assert.That(ModuleOf(device).Condition, Is.EqualTo(PartCondition.Unavailable));
+            Assert.That(ModuleOf(device),
+                Is.EqualTo(new PartHealth(DevicePart.CameraModule, PartCondition.Unavailable, PartReason.InUse)));
         });
 
         var states = device.Services.GetRequiredService<CameraStates>();

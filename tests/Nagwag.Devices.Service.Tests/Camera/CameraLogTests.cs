@@ -26,7 +26,8 @@ public sealed class CameraLogTests
             [CameraFinding.SensorTimeMissing] = LogLevel.Warning,
             [CameraFinding.SensorTimeOutsideCall] = LogLevel.Warning,
             [CameraFinding.CameraLost] = LogLevel.Warning,
-            [CameraFinding.StaysOn] = LogLevel.Error
+            [CameraFinding.StaysOn] = LogLevel.Error,
+            [CameraFinding.AnotherProgram] = LogLevel.Warning
         };
 
     /// <summary>Each cause of a failed still, with its own line and level.</summary>

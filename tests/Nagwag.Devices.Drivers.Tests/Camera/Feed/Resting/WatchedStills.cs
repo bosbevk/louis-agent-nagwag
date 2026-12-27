@@ -11,6 +11,7 @@ namespace Nagwag.Devices.Drivers.Tests.Camera.Feed.Resting;
 internal sealed class WatchedStills(ICameraHardware stills, WatchedFeedPort port) : ICameraHardware
 {
     private volatile bool _metTheFeed;
+    private int _searches;
 
     /// <inheritdoc />
     public bool CanStayOpen => stills.CanStayOpen;
@@ -26,6 +27,16 @@ internal sealed class WatchedStills(ICameraHardware stills, WatchedFeedPort port
 
     /// <summary>Whether a still ever ran while the camera's other program was there.</summary>
     public bool MetTheFeed => _metTheFeed;
+
+    /// <summary>How often it was asked whether another camera program is there.</summary>
+    public int Searches => Volatile.Read(ref _searches);
+
+    /// <inheritdoc />
+    public CaptureFailedException? FindAnotherProgram()
+    {
+        Interlocked.Increment(ref _searches);
+        return stills.FindAnotherProgram();
+    }
 
     /// <inheritdoc />
     public Task<CameraStill> ProveAsync(CancellationToken cancellationToken) =>

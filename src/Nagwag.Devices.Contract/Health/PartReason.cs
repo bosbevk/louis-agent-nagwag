@@ -39,6 +39,9 @@ public enum PartReason
     /// <summary>It can't be switched off: its program won't end, or it stays on with none there.</summary>
     [WireName("cannot_close")] CannotClose,
 
+    /// <summary>Another program than the device's own is using it.</summary>
+    [WireName("in_use")] InUse,
+
     /// <summary>Any other fault the hardware reports.</summary>
     [WireName("hardware_fault")] HardwareFault,
 

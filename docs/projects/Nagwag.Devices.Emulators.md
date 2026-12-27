@@ -277,6 +277,9 @@ A still that fails because its child couldn't be reaped leaves that child held, 
 every still is refused for it and none is started, so a test can keep the camera busy for as long as it likes. `Mend`
 lets the child go too.
 
+`SetAnotherProgram` puts somebody else's program at the camera, in use or stuck, until it is given none.
+`FindAnotherProgram` then finds it, and a still meanwhile is refused for it and starts nothing.
+
 `Hold` makes the next still wait until the test ends it, with the still by `Release` or a failure by `Fail`. Called
 off while it waits, it ends at once as a cancellation, as a child that finished in that very moment would.
 `HoldPastItsCallOff` waits for the test whatever its call-off, and that is how the real camera behaves, since a photo
