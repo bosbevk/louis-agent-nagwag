@@ -11,6 +11,9 @@ internal sealed class RestSeeingStills(ICameraHardware stills, CameraHeat heat, 
     public bool CanStayOpen => stills.CanStayOpen;
 
     /// <inheritdoc />
+    public CameraHeat? OwnHeat => stills.OwnHeat;
+
+    /// <inheritdoc />
     public bool HoldsAChild => stills.HoldsAChild;
 
     /// <inheritdoc />

@@ -1,5 +1,6 @@
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Camera.Pictures;
+using Nagwag.Devices.Drivers.Camera.Heat;
 
 namespace Nagwag.Devices.Drivers.Camera.Hardware;
 
@@ -17,6 +18,12 @@ public interface ICameraHardware
     bool CanStayOpen { get; }
 
     /// <summary>
+    /// The camera's heat, when this camera tells it of its programs by itself, as every one that can stay open does, or
+    /// none. Whoever drives such a camera asks this very one, never another.
+    /// </summary>
+    CameraHeat? OwnHeat { get; }
+
+    /// <summary>
     /// Whether a program that couldn't be ended may still hold the camera. It answers at once and starts nothing.
     /// </summary>
     bool HoldsAChild { get; }
@@ -29,7 +36,8 @@ public interface ICameraHardware
 
     /// <summary>
     /// Takes one usual still to prove the module, for its start and its trials alone. Where the camera can be kept
-    /// open, this opens it and closes it again, unless something else keeps it open.
+    /// open, this opens it and closes it again, unless something else keeps it open. While the heat allows no opening,
+    /// it takes a single still instead.
     /// </summary>
     Task<CameraStill> ProveAsync(CancellationToken cancellationToken);
 

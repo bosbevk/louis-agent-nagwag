@@ -1,5 +1,6 @@
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Drivers.Camera.Hardware;
+using Nagwag.Devices.Drivers.Camera.Heat;
 
 namespace Nagwag.Devices.Drivers.Tests.Camera.Fakes;
 
@@ -20,6 +21,9 @@ internal sealed class HookedCamera(ICameraHardware camera) : ICameraHardware
 
     /// <inheritdoc />
     public bool CanStayOpen => camera.CanStayOpen;
+
+    /// <inheritdoc />
+    public CameraHeat? OwnHeat => camera.OwnHeat;
 
     /// <inheritdoc />
     public bool HoldsAChild => camera.HoldsAChild;

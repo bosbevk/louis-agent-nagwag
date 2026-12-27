@@ -27,6 +27,11 @@ public sealed record HeatLimits
     /// </summary>
     public static TimeSpan CoolingTime { get; } = TimeSpan.FromMinutes(2);
 
+    /// <summary>
+    /// How long the pictures of an open camera may come without a number. After that nobody can tell how warm it is.
+    /// </summary>
+    public static TimeSpan LongestWithoutNumber { get; } = TimeSpan.FromSeconds(5);
+
     /// <summary>What the chip in the Eye's small computer is held to.</summary>
     public ChipLimits Pi { get; }
 

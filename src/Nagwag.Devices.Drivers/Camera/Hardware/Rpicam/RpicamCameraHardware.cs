@@ -2,6 +2,7 @@ using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam.Arguments;
 using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam.Output;
 using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam.Running;
+using Nagwag.Devices.Drivers.Camera.Heat;
 
 namespace Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
 
@@ -64,6 +65,9 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
 
     /// <summary>No: each still is a program of its own.</summary>
     public bool CanStayOpen => false;
+
+    /// <summary>None: whoever takes its stills tells the heat of them.</summary>
+    public CameraHeat? OwnHeat => null;
 
     /// <inheritdoc />
     public bool HoldsAChild => _reaper.HoldsAChild;

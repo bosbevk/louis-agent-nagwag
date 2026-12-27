@@ -530,7 +530,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <tspan class="note-head">Every part's interface reports its health through IReportsHealth, one PartHealth for each part it holds. A part is one of the camera's thirteen, whether or not a driver answers for it yet, and a condition that isn't</tspan>
   </text>
   <text class="notes" x="38" y="2289">
-    <tspan class="note-head">ok always carries its reason, one of the twelve PartReason codes, never a driver's words. When that reason would hide something else, such as a lost position, a second code stands beside it. A driver throws</tspan>
+    <tspan class="note-head">ok always carries its reason, one of the thirteen PartReason codes, never a driver's words. When that reason would hide something else, such as a lost position, a second code stands beside it. A driver throws</tspan>
   </text>
   <text class="notes" x="38" y="2306">
     <tspan class="note-head">PartFailedException, naming the part and the codes, with its own words for the log alone, for a hardware fault and nothing else. How the whole device is doing travels as one HealthReply, in Health/Reporting/:</tspan>

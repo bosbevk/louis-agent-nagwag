@@ -4,8 +4,8 @@ using Nagwag.Devices.Contract.Health.Reasons;
 namespace Nagwag.Devices.Contract.Tests.Health.Reasons;
 
 /// <summary>
-/// Every one of the twelve reasons has its owner written in: the five the register says from the device's setup and
-/// its own checks, and the seven a driver says of its hardware; a number that is no reason has none.
+/// Every reason has its owner written in: the five the register says from the device's setup and its own checks, and
+/// the others, which a driver says of its hardware; a number that is no reason has none.
 /// </summary>
 public class PartReasonOwnershipTests
 {
@@ -18,6 +18,7 @@ public class PartReasonOwnershipTests
     [TestCase(PartReason.BadReadings, PartReasonOwner.Driver)]
     [TestCase(PartReason.PositionLost, PartReasonOwner.Driver)]
     [TestCase(PartReason.Overheated, PartReasonOwner.Driver)]
+    [TestCase(PartReason.HeatUnread, PartReasonOwner.Driver)]
     [TestCase(PartReason.HardwareFault, PartReasonOwner.Driver)]
     [TestCase(PartReason.OverCurrent, PartReasonOwner.Driver)]
     [TestCase(PartReason.ProtectionLockout, PartReasonOwner.Driver)]

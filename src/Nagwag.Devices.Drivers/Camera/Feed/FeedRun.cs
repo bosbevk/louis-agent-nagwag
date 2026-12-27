@@ -103,6 +103,24 @@ internal sealed class FeedRun
     /// <summary>Lets no later picture count, from now on.</summary>
     public void MarkClosing() => IsClosing = true;
 
+    /// <summary>
+    /// Lets no later picture count, since the camera may not stay open, and tells everyone who waits so at once,
+    /// however long its program takes to end. Only a proof waits for that end, since it may ask once more then.
+    /// </summary>
+    public void CloseForHeat(Exception refusal)
+    {
+        MarkClosing();
+        var refused = _waits.FindAll(wait => wait.Purpose is not WaitPurpose.Proof);
+        foreach (var wait in refused) wait.End(refusal);
+        _waits.RemoveAll(refused.Contains);
+    }
+
+    /// <summary>
+    /// Ends it from its own reader, between two reads. Every token is called off when this comes back, so no other read
+    /// begins.
+    /// </summary>
+    public void CallOff() => _closing.Cancel();
+
     /// <summary>Tells its reader to end it. Outside the lock, since this may wake others.</summary>
     public Task CallOffAsync() => _closing.CancelAsync();
 

@@ -1,5 +1,6 @@
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Drivers.Camera.Hardware;
+using Nagwag.Devices.Drivers.Camera.Heat;
 
 namespace Nagwag.Devices.Drivers.Tests.Camera.Feed.Resting;
 
@@ -13,6 +14,9 @@ internal sealed class WatchedStills(ICameraHardware stills, WatchedFeedPort port
 
     /// <inheritdoc />
     public bool CanStayOpen => stills.CanStayOpen;
+
+    /// <inheritdoc />
+    public CameraHeat? OwnHeat => stills.OwnHeat;
 
     /// <inheritdoc />
     public bool HoldsAChild => stills.HoldsAChild;

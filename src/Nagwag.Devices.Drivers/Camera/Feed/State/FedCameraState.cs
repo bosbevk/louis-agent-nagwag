@@ -3,6 +3,7 @@ using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Hardware.Feed;
 using Nagwag.Devices.Drivers.Camera.Heat;
+using Nagwag.Devices.Drivers.Camera.Heat.Allowing;
 
 namespace Nagwag.Devices.Drivers.Camera.Feed.State;
 
@@ -35,31 +36,40 @@ internal sealed class FedCameraState(ICameraFeedPort port, ICameraHardware still
     }
 
     /// <summary>
-    /// Lets a proof or an opening wait on the camera there is, or opens it, or gives neither and says what must end
-    /// first: a single still, or a camera being closed on purpose. After the stop it throws instead.
+    /// Lets a proof or an opening wait on the camera there is, or opens it, or says what must end first: a single
+    /// still, or a camera being closed. While the heat allows no opening, a proof may take a single still instead and
+    /// an opening is refused.
     /// </summary>
-    public (FeedRun Run, PictureWait Wait)? JoinOrOpen(WaitPurpose purpose, out Task inTheWay)
+    public CameraEntry JoinOrOpen(WaitPurpose purpose)
     {
         lock (_gate)
         {
             ThrowIfStopped();
 
-            var ending = _turn.StillEnded ?? (_run is { IsClosing: true } closing ? closing.Ended : null);
-            inTheWay = ending ?? Task.CompletedTask;
-            if (ending is not null) return null;
+            // Refused before it waits for anything, since nobody waits for what won't come.
+            var allowed = AskTheHeat();
+            if (!(purpose is WaitPurpose.Proof ? allowed.MayTakeStills : allowed.MayStayOpen)) throw allowed.Refusal();
 
-            if (_run is { } open) return (open, open.Join(NewWait(purpose)));
+            var ending = _turn.StillEnded ?? (_run is { IsClosing: true } closing ? closing.Ended : null);
+            if (ending is not null) return CameraEntry.WaitUntil(ending);
+
+            // One that is open though it no longer may be closes at its next picture, and then this one asks again.
+            if (_run is { } open) return CameraEntry.Join(open, open.Join(NewWait(purpose)));
+
+            if (!allowed.MayStayOpen)
+            {
+                BeginSingleStill();
+                return CameraEntry.SingleStill;
+            }
 
             // The feed's port refuses beside a program of its own, and knows nothing of the still's.
             if (stills.HoldsAChild) throw new CaptureFailedException(CameraCause.Unreapable);
 
             var wait = NewWait(purpose);
             _run = new FeedRun(wait);
-
-            // The heat has a lock of its own, taken under this one and never the other way round.
             heat.BeginProgram();
             Start(_run);
-            return (_run, wait);
+            return CameraEntry.Join(_run, wait);
         }
     }
 
@@ -72,6 +82,7 @@ internal sealed class FedCameraState(ICameraFeedPort port, ICameraHardware still
         lock (_gate)
         {
             ThrowIfStopped();
+            if (AskTheHeat() is { MayTakeStills: false } stopped) throw stopped.Refusal();
 
             if (_run is { IsClosing: false } open)
             {
@@ -82,20 +93,25 @@ internal sealed class FedCameraState(ICameraFeedPort port, ICameraHardware still
             // It is closing, a single still runs, or somebody waits to open it, who goes first.
             if (_run is not null || !_turn.IsFree) throw new CameraBusyException();
 
-            // A single still would hide the loss, and may not begin beside a program that won't go.
+            // A single still would hide the loss.
             if (_lost is { } lost) throw lost.Failure;
-            if (port.HoldsAChild) throw new CaptureFailedException(CameraCause.Unreapable);
 
-            _turn.BeginStill();
+            BeginSingleStill();
             return null;
         }
     }
 
-    /// <summary>Lets the module go after a single still, for whoever waits to open it.</summary>
-    public void EndSingleStill()
+    /// <summary>
+    /// Lets the module go after a single still, for whoever waits to open it. A good one that proved the camera clears
+    /// an older loss, as the picture that opens it does.
+    /// </summary>
+    public void EndSingleStill(bool provedTheCamera)
     {
         lock (_gate)
+        {
+            if (provedTheCamera) _lost = null;
             _turn.EndStill();
+        }
     }
 
     /// <summary>Counts one more, or one less, who may open the camera.</summary>
@@ -155,6 +171,17 @@ internal sealed class FedCameraState(ICameraFeedPort port, ICameraHardware still
         if (_stopped) throw new InvalidOperationException();
     }
 
+    /// <summary>What the heat allows now. Its lock is taken under this one, and never the other way round.</summary>
+    private HeatAllowance AskTheHeat() => HeatAllowance.ForStage(heat.JudgeNow());
+
+    /// <summary>Gives a single still its turn, which it never has beside an opened program that won't go.</summary>
+    private void BeginSingleStill()
+    {
+        if (port.HoldsAChild) throw new CaptureFailedException(CameraCause.Unreapable);
+
+        _turn.BeginStill();
+    }
+
     /// <summary>
     /// Refuses a picture with settings of its own, since the program took its settings when it started. While the
     /// camera is kept open that is the caller's mistake; a check or a trial is soon over, so then it is only busy.
@@ -173,22 +200,34 @@ internal sealed class FedCameraState(ICameraFeedPort port, ICameraHardware still
     /// <summary>Starts this run's reader on a thread of its own, so nothing it does runs under the lock.</summary>
     private void Start(FeedRun run) => Task.Run(async () =>
     {
-        var failure = await _reader.ReadUntilItEndsAsync((picture, still) => Take(run, picture, still), run.Closing);
+        var warmth = new PictureWarmth(heat, clock);
+        var failure = await _reader.ReadUntilItEndsAsync((picture, still) => Take(run, warmth, picture, still),
+            run.Closing);
         End(run, failure);
     });
 
     /// <summary>
-    /// Every good picture passes here, whether or not anyone waits, and the one that opens the camera clears a loss. It
-    /// answers whether the camera is open with it.
+    /// Every good picture passes here, whether or not anyone waits. The heat hears it first and may end the run by it,
+    /// and the one that opens the camera clears a loss. It answers whether the camera is open with it.
     /// </summary>
-    private bool Take(FeedRun run, FeedPicture picture, CameraStill still)
+    private bool Take(FeedRun run, PictureWarmth warmth, FeedPicture picture, CameraStill still)
     {
         lock (_gate)
         {
-            bool isOpen = run.Take(picture, still);
-            if (isOpen) _lost = null;
-            return isOpen;
+            var allowed = HeatAllowance.ForStage(warmth.Judge(picture.SensorCelsius));
+            if (allowed.MayStayOpen)
+            {
+                bool isOpen = run.Take(picture, still);
+                if (isOpen) _lost = null;
+                return isOpen;
+            }
+
+            run.CloseForHeat(allowed.Refusal());
         }
+
+        // Closed on purpose, so it is no loss, and its reader begins no other read.
+        run.CallOff();
+        return false;
     }
 
     /// <summary>

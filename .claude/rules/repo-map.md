@@ -19,8 +19,8 @@ src/Nagwag.Devices.Contract    # the device tools' names, their records, and an 
                                # the lights' reading, in DeviceResource, both in Tools/; in Aim/, a mount aimed in one
                                # call, IAimMount, at an AimAngles within its Reach, an AimReach of two AngleRanges, and
                                # AimAxis, the two axes; in Camera/, a camera on one, ICamera, each a CameraFrame with its
-                               # PictureReading, or a CameraBusyException, as a PictureRequest asks within its
-                               # PictureLimits (Pictures/: PictureFocus, ViewArea, LensReach, Settings/, Reported/), and
+                               # PictureReading, or a CameraBusyException, or a CameraHeldBackException (HeldBack/), as a
+                               # PictureRequest asks within PictureLimits (Pictures/, with Settings/, Reported/), and
                                # judges its SceneLight; Presence/, Thermal/, Speech/ (SpeechSound, one finished sound) and
                                # Lights/, each part's interface and, for the two sensors, its readings, which refuse a
                                # number that isn't finite, and for the lights their values, LightsOutput, LightsReading and
@@ -72,8 +72,8 @@ src/Nagwag.Devices.Drivers     # the drivers that protect a device's hardware, e
                                # pretend hardware alone: FedCameraHardware, one still at rest, else one program and one
                                # FeedReader, each caller given the first picture taken after its call, or told it is busy;
                                # Camera/Hardware/Feed/, its port ICameraFeedPort, ICameraFeed, FeedPicture and FeedLimits;
-                               # Camera/Heat/, how warm it may get: CameraHeat, HeatRule, HeatLimits, Power/, ICameraPower
-                               # and SysfsCameraPower; InfraredLights/Hardware/, ILightsHardware, LightsLimits; its driver,
+                               # Camera/Heat/, how warm it may get: CameraHeat, HeatRule, HeatLimits, Allowing/, Power/ and
+                               # SysfsCameraPower; InfraredLights/Hardware/, ILightsHardware, LightsLimits; its driver,
                                # InfraredLightsDriver (the Eye's lights are only proposals, and the code still has this
                                # infrared one), with its sealed history (History/), its notes (Notes/), its safety loop and
                                # watchdog (Loop/), the time the loop watched (Time/), its trips (Protection/) and its

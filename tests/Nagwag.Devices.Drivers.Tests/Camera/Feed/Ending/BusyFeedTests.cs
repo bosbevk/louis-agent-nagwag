@@ -3,6 +3,7 @@ using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Drivers.Camera.Feed;
 using Nagwag.Devices.Drivers.Camera.Hardware.Feed;
 using Nagwag.Devices.Drivers.Camera.Heat;
+using Nagwag.Devices.Drivers.Tests.Camera.Heat.Rigs;
 using Nagwag.Devices.Drivers.Tests.Clocks;
 using Nagwag.Devices.Emulators.Camera;
 
@@ -55,6 +56,7 @@ public sealed class BusyFeedTests
         var clock = new SteppedClock();
         var port = new BusyFeedPort(clock);
         var heat = new CameraHeat(HeatLimits.Highest, clock);
+        _ = new SteadyPi(heat, clock);
         var hardware = new FedCameraHardware(port, new PretendCameraHardware(), heat, FeedLimits.Provisional, clock);
         var opening = hardware.OpenAsync(CancellationToken.None);
         clock.Advance(FeedBench.Pace);
@@ -99,7 +101,7 @@ public sealed class BusyFeedTests
                 await _letGo.Task;
             }
 
-            return new FeedPicture([], clock.GetTimestamp());
+            return new FeedPicture([], clock.GetTimestamp()) { SensorCelsius = 40 };
         }
 
         /// <inheritdoc />

@@ -7,6 +7,7 @@ using Nagwag.Devices.Drivers.Camera.Hardware.Feed;
 using Nagwag.Devices.Drivers.Camera.Heat;
 using Nagwag.Devices.Drivers.Tests.Camera.Feed.Bench;
 using Nagwag.Devices.Drivers.Tests.Camera.Feed.Resting;
+using Nagwag.Devices.Drivers.Tests.Camera.Heat.Rigs;
 using Nagwag.Devices.Drivers.Tests.Camera.Notes;
 using Nagwag.Devices.Drivers.Tests.Clocks;
 using Nagwag.Devices.Emulators.Camera;
@@ -31,6 +32,7 @@ internal sealed class FeedBench
         Port = new WatchedFeedPort(Clock);
         WatchedStills = new WatchedStills(Stills, Port);
         Heat = new CameraHeat(HeatLimits.Highest, Clock);
+        Pi = new SteadyPi(Heat, Clock);
         Hardware = new FedCameraHardware(Port, WatchedStills, Heat, FeedLimits.Provisional, Clock);
         Driver = new CameraDriver(Hardware, Heat, Journal, Clock);
     }
@@ -49,6 +51,9 @@ internal sealed class FeedBench
 
     /// <summary>What the camera told of its heat, which the driver was given too.</summary>
     public CameraHeat Heat { get; }
+
+    /// <summary>The Pi beside it, which that heat hears of and is cool until a test warms it.</summary>
+    public SteadyPi Pi { get; }
 
     /// <summary>The camera, at rest until something opens it.</summary>
     public FedCameraHardware Hardware { get; }

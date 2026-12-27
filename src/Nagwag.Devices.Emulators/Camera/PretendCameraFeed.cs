@@ -5,8 +5,8 @@ namespace Nagwag.Devices.Emulators.Camera;
 
 /// <summary>
 /// One open camera with no camera behind it: a picture every half second on the clock it is given, each a copy of the
-/// pretend camera's first night picture with the moment it was taken. A test makes it send faster, go quiet, send a
-/// picture taken when it likes, too big, broken or without its time, die, or refuse to end.
+/// pretend camera's first night picture with the moment it was taken, and cool. A test makes it warm, send faster, go
+/// quiet, send a picture taken when it likes, too big, broken or without its time, die, or refuse to end.
 /// </summary>
 /// <remarks>
 /// Fowler's fake, at the open camera's port: whatever reads the real feed reads this one unchanged, so each way the
@@ -26,7 +26,7 @@ public sealed class PretendCameraFeed : ICameraFeed
     private TaskCompletionSource _change = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private TimeSpan _pace = UsualPace;
     private long _next;
-    private double? _sensorCelsius;
+    private double? _sensorCelsius = PretendCameraHardware.UsualCelsius;
     private int _picturesSent;
     private CameraCause? _failed;
     private bool _refusesToEnd;

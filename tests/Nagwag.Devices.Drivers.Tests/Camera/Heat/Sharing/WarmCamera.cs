@@ -14,8 +14,8 @@ using Nagwag.Devices.Emulators.Camera;
 namespace Nagwag.Devices.Drivers.Tests.Camera.Heat.Sharing;
 
 /// <summary>
-/// A camera that got too warm by a 48 and has rested for 5 minutes since, beside a cool Pi, once as a driver over
-/// single stills and once as a camera that can open. Whatever it is asked next says 44.
+/// A camera that has rested for 5 minutes beside a cool Pi, once as a driver over single stills, after a 48 that made
+/// it too warm, and once as a camera that can open, which a warm one can't. Whatever it is asked next says 44.
 /// </summary>
 internal sealed class WarmCamera
 {
@@ -86,29 +86,32 @@ internal sealed class WarmCamera
         await AssertDoneAsync(_fed.CaptureStillAsync(PictureRequest.Usual, CancellationToken.None));
     }
 
-    /// <summary>Gets too warm and rests, and then proves the camera that can open, which opens and closes it.</summary>
+    /// <summary>Rests, never too warm, and then proves the camera that can open, which opens and closes it.</summary>
     public async Task ProveByOpeningAsync()
     {
-        GetWarmAndRest();
+        SayAndRest(celsius: 44, HeatStage.Normal);
         await SendPictureAsync(_fed.ProveAsync(CancellationToken.None));
     }
 
-    /// <summary>Gets too warm and rests, and then opens the camera to stay open, and closes it again.</summary>
+    /// <summary>Rests, never too warm, and then opens the camera to stay open, and closes it again.</summary>
     public async Task OpenAsync()
     {
-        GetWarmAndRest();
+        SayAndRest(celsius: 44, HeatStage.Normal);
         await SendPictureAsync(_fed.OpenAsync(CancellationToken.None));
         await AssertDoneAsync(_fed.StopAsync());
     }
 
+    /// <summary>Has one photo say 48, which is too warm, and rests.</summary>
+    private void GetWarmAndRest() => SayAndRest(celsius: 48, HeatStage.Warm);
+
     /// <summary>
-    /// Has one photo say 48, and lets 5 minutes go by, with a reading of the Pi and a look at the camera's power every
-    /// 10 seconds.
+    /// Has one photo say this, and lets 5 minutes go by, with a reading of the Pi and a look at the camera's power
+    /// every 10 seconds.
     /// </summary>
-    private void GetWarmAndRest()
+    private void SayAndRest(double celsius, HeatStage stage)
     {
         Heat.BeginProgram();
-        Heat.JudgeCamera(48);
+        Heat.JudgeCamera(celsius);
         Heat.EndProgram();
         LookAtItsPower();
         for (var passed = Round; passed <= Rested; passed += Round)
@@ -118,7 +121,7 @@ internal sealed class WarmCamera
             LookAtItsPower();
         }
 
-        Assert.That((Heat.JudgeNow(), Heat.RestNow()), Is.EqualTo(((HeatStage?)HeatStage.Warm, (TimeSpan?)Rested)));
+        Assert.That((Heat.JudgeNow(), Heat.RestNow()), Is.EqualTo(((HeatStage?)stage, (TimeSpan?)Rested)));
         _seen.Clear();
     }
 

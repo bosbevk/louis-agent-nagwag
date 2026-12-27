@@ -1,11 +1,12 @@
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Drivers.Camera.Hardware;
+using Nagwag.Devices.Drivers.Camera.Heat;
 
 namespace Nagwag.Devices.Emulators.Camera;
 
 /// <summary>
 /// The camera module's hardware with no camera behind it: each still is the first of the pretend camera's own night
-/// pictures, given as a copy of its own, with no sensor time and no temperature unless a test sets one. A test fails
+/// pictures, given as a copy of its own, cool and with no sensor time unless a test says otherwise. A test fails
 /// every still from a moment on with a cause, mends them, holds the next still so it won't end, and sees what each was
 /// asked for with.
 /// </summary>
@@ -17,17 +18,23 @@ namespace Nagwag.Devices.Emulators.Camera;
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0001-three-standing-rules.md">decision record 0001: every device tool has a pretend twin, built first</seealso>
 public sealed class PretendCameraHardware : ICameraHardware
 {
+    /// <summary>How warm a pretend camera's chip is until a test says otherwise, in °C: cool enough for all.</summary>
+    internal const double UsualCelsius = 40;
+
     private readonly Lock _gate = new();
     private readonly Lazy<byte[]> _still = new(ReadFirstPicture);
     private readonly List<PictureRequest> _requests = [];
     private CameraCause? _failing;
     private HeldCapture? _hold;
     private DateTimeOffset? _sensorTime;
-    private double? _sensorCelsius;
+    private double? _sensorCelsius = UsualCelsius;
     private bool _holdsAChild;
 
     /// <summary>No: it takes single stills alone.</summary>
     public bool CanStayOpen => false;
+
+    /// <summary>None: whoever takes its stills tells the heat of them.</summary>
+    public CameraHeat? OwnHeat => null;
 
     /// <summary>
     /// Whether a still failed as unreapable and hasn't been mended since: that child is held, as the real port holds

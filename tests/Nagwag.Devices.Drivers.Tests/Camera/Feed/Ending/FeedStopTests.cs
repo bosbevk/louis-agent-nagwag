@@ -2,6 +2,7 @@ using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware;
+using Nagwag.Devices.Drivers.Camera.Heat;
 using Nagwag.Devices.Drivers.Camera.Notes;
 using Nagwag.Devices.Drivers.Tests.Camera.Feed.Bench;
 
@@ -271,6 +272,9 @@ public sealed class FeedStopTests
     {
         /// <inheritdoc />
         public bool CanStayOpen => camera.CanStayOpen;
+
+        /// <inheritdoc />
+        public CameraHeat? OwnHeat => camera.OwnHeat;
 
         /// <inheritdoc />
         public bool HoldsAChild => camera.HoldsAChild;

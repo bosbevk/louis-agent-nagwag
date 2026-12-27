@@ -1,5 +1,6 @@
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Drivers.Camera.Hardware;
+using Nagwag.Devices.Drivers.Camera.Heat;
 using Nagwag.Devices.Emulators.Camera;
 
 namespace Nagwag.Devices.Drivers.Tests.Camera.Fakes;
@@ -20,6 +21,9 @@ internal sealed class LateCallOffHardware(CancellationTokenSource caller) : ICam
 
     /// <inheritdoc />
     public bool CanStayOpen => _hardware.CanStayOpen;
+
+    /// <inheritdoc />
+    public CameraHeat? OwnHeat => _hardware.OwnHeat;
 
     /// <inheritdoc />
     public bool HoldsAChild => _hardware.HoldsAChild;

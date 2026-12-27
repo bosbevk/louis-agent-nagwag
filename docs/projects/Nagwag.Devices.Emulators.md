@@ -260,13 +260,13 @@ in `Camera/`, fills that port, and the driver runs over it unchanged before the 
 gives is a copy of the first of the pretend camera's night pictures, by name, which the caller owns. It carries no
 sensor time, unless a test sets one with `SetSensorTime` for the stills after it, so a test can stage a time inside
 the call, outside it or missing. `SetSensorCelsius` does the same for how warm the camera's chip says it is, any number or
-none, and a still taken after a none was set carries none. The real driver holds a failed still's module down until a
-trial still has come back. The pretend camera of part 1 owes no trial, which is one of the differences between the two.
-A still asked with a token already cancelled starts nothing, as the real port's doesn't, and `StillsStarted` counts the ones that
-started. `Requests` keeps the request each of those was started with, in order, so a test can see what the driver asked
-for. `Fail` makes every still from then on fail with a cause the real port names, until `Mend` makes them work again. This
-hardware keeps nothing open. So the driver's proof at the start, `ProveAsync`, is a usual still like any other here, and
-`StopAsync` has nothing to close.
+none, 40 °C until a test says otherwise, and a still taken after a none was set carries none. The real driver holds a
+failed still's module down until a trial still has come back. The pretend camera of part 1 owes no trial, which is one of
+the differences between the two. A still asked with a token already cancelled starts nothing, as the real port's
+doesn't, and `StillsStarted` counts the ones that started. `Requests` keeps the request each of those was started
+with, in order, so a test can see what the driver asked for. `Fail` makes every still from then on fail with a cause the
+real port names, until `Mend` makes them work again. This hardware keeps nothing open. So the driver's proof at the
+start, `ProveAsync`, is a usual still like any other here, and `StopAsync` has nothing to close.
 
 Each still carries a reading of its lens too, from a `PretendLens` of its own, `Lens`, which a test sets as it does the
 pretend camera's in part 4. This port takes any distance a lens is sent to, since it is the driver that refuses one past
@@ -405,8 +405,8 @@ The drivers' `FedCameraHardware` runs over this twin, with the camera's real dri
 [their page](Nagwag.Devices.Drivers.md) tells. While it isn't open it takes its single stills from a
 `PretendCameraHardware`. The device service opens no feed.
 
-`SetSensorCelsius` makes each picture sent from then on say how warm the camera's chip is, or say nothing of it, which is
-how a new feed begins. A picture that waits to be read keeps the temperature it was sent with.
+`SetSensorCelsius` makes each picture sent from then on say how warm the camera's chip is, or say nothing of it. A new
+feed says 40 °C, cool enough to stay open. A picture that waits to be read keeps the temperature it was sent with.
 
 ### 16. The switch of the camera's power
 
@@ -445,8 +445,8 @@ This is the place to look things up.
 | `Lights/HeldCall.cs` | One held call: `Reached`, once the call waits at the hold, and `Release()` |
 | `Lights/LightsCall.cs` | `Switch`, `ReadOutput` or `Read`, the calls a test may hold or fail |
 | `Camera/PretendCameraFeedPort.cs` | The open camera's port with no camera, filling the drivers' `ICameraFeedPort`: each `OpenAsync` a fresh feed on the clock it was given; `OpenedAsync(number)`; `HoldsAChild`, once a feed that refuses to end is closed, each open refused until its program ends at last |
-| `Camera/PretendCameraFeed.cs` | One pretend open camera, filling `ICameraFeed`: a picture every half second with its timestamp, or as often as `SendEvery(pace)` says; `SendTakenAt(timestamp)`, one more by hand, taken whenever the test says; `SetSensorCelsius(celsius)`, how warm the chip is in each picture sent from then on, none by default; `PicturesSent`, how many it sent, read or not; `GoQuiet()`, `SendOversized()`, `SendBroken()`, `SendWithoutTime()`, `Die()`, `RefuseToEnd()` and `EndAtLast()`; closing it fails a waiting read |
-| `Camera/PretendCameraHardware.cs` | The camera module's hardware with no camera, filling the drivers' `ICameraHardware`: each still a copy of the first night picture by name, with the sensor time `SetSensorTime(at)` and the temperature `SetSensorCelsius(celsius)` gave, none by default, and the reading its `Lens`, a `PretendLens`, gives; `Fail(cause)` until `Mend()`; `HoldsAChild`, from a still that failed as unreapable until `Mend()`, each still refused meanwhile; `Hold()`, which a call-off ends at once, and `HoldPastItsCallOff()`, which only the test ends, as a real photo runs on; a still called off gives no picture; `StillsStarted`, and `Requests`, what each of them was asked for with |
+| `Camera/PretendCameraFeed.cs` | One pretend open camera, filling `ICameraFeed`: a picture every half second with its timestamp, or as often as `SendEvery(pace)` says; `SendTakenAt(timestamp)`, one more by hand, taken whenever the test says; `SetSensorCelsius(celsius)`, how warm the chip is in each picture sent from then on, 40 °C by default; `PicturesSent`, how many it sent, read or not; `GoQuiet()`, `SendOversized()`, `SendBroken()`, `SendWithoutTime()`, `Die()`, `RefuseToEnd()` and `EndAtLast()`; closing it fails a waiting read |
+| `Camera/PretendCameraHardware.cs` | The camera module's hardware with no camera, filling the drivers' `ICameraHardware`: each still a copy of the first night picture by name, with the sensor time `SetSensorTime(at)` gave, none by default, the temperature `SetSensorCelsius(celsius)` gave, 40 °C by default, and the reading its `Lens`, a `PretendLens`, gives; `Fail(cause)` until `Mend()`; `HoldsAChild`, from a still that failed as unreapable until `Mend()`, each still refused meanwhile; `Hold()`, which a call-off ends at once, and `HoldPastItsCallOff()`, which only the test ends, as a real photo runs on; a still called off gives no picture; `StillsStarted`, and `Requests`, what each of them was asked for with |
 | `Camera/Heat/PretendCameraPower.cs` | The switch of the camera's power with no camera, filling the drivers' `ICameraPower`: off at first; `Show(status)` and `FailReads()`; `HangRead()`, a `HungCall`; `StartedReads` |
 | `Camera/HeldCapture.cs` | One held still: `Reached`, once it waits at the hold, `Release()`, which gives the still unless it was called off, and `Fail(cause)` |
 | `Head/PretendServo.cs` | One motor of the head and its angle wire, filling the drivers' `IPulseOutput` and `IVoltageInput`: turns to its pulse on the given clock, by the given calibration; `TakePowerFrom(supply, wireWakesAfter)`, from when on it turns only with that switch's power and its wire reads 0.02 V without it; `Freeze()`, `JamAt(degrees)`, `StartLateBy(delay)`, `LandOffBy(degrees)`, `DriftBy(degrees)`, `TurnByHandTo(degrees)`, `SagWhenLimpBy(degreesPerSecond)`, `Wander(degrees)`, `StickWireAt(volts)`, `FailReads()`, `FailWrites()` and `FailPulses()` until `Mend()`; `MisreadOnceAs(degrees)` for one reading; `HangRead()` and `HangWrite()`, each a `HungCall`; `Degrees`, `Pulse`, `Writes`, `Stops` and `AnsweredReads` |

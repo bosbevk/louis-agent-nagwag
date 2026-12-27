@@ -16,6 +16,9 @@ internal sealed class MeasuredStills(ICameraHardware stills, CameraHeat heat) : 
     /// <inheritdoc />
     public bool CanStayOpen => stills.CanStayOpen;
 
+    /// <summary>The one it tells of each still.</summary>
+    public CameraHeat OwnHeat => heat;
+
     /// <inheritdoc />
     public bool HoldsAChild => stills.HoldsAChild;
 

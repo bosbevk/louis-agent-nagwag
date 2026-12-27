@@ -33,6 +33,9 @@ public enum PartReason
     /// <summary>The hardware says it is too hot.</summary>
     [WireName("overheated")] Overheated,
 
+    /// <summary>Nobody can tell how hot it is, so it does less than it could.</summary>
+    [WireName("heat_unread")] HeatUnread,
+
     /// <summary>Any other fault the hardware reports.</summary>
     [WireName("hardware_fault")] HardwareFault,
 

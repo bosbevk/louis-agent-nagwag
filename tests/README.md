@@ -16,7 +16,7 @@ name that keeps the same rule, a camera's picture as `camera_frame` and its heal
 readiness travels as `waiting`, `ready` or `lost`, and those three are all there are, and held work's failure as
 `camera_operation_failed` or `controller_work_failed`, the only two. A way of watching that fails travels as
 `presence_sampling_failed` or `health_check_failed`, the only two, and its fault refuses a kind or a part that isn't
-a code. Each of a part's twelve reasons has its owner written out, the register's five and a driver's seven, and a
+a code. Each of a part's thirteen reasons has its owner written out, the register's five and a driver's eight, and a
 driver's fault refuses a reason that isn't its own, or a part that isn't one. A health and a fault each keep a second
 reason beside the first, and refuse one that can't stand there. It also holds the contract's
 records to their rules: a picture is never empty and keeps its own copy of the driver's bytes, a hotspot lies on the
@@ -869,7 +869,8 @@ closed on purpose or is stopped. `Failing/` holds the limits, 2 s of quiet, 7 s 
 anyone who waits for one, and that the driver knows of a loss nobody asked after, notes it once, and stays down until a
 trial mends it. `Resting/` holds the camera at rest, where a picture
 is one single still over the pretend stills. One that finds the camera taken hears at once that it is busy, and an opening
-waits for the still and goes first.
+waits for the still and goes first. `Warmth/` holds what heat does to it: it is closed when it is too warm or nobody can
+tell how warm it is, nothing starts beside its program, whoever waited hears why, and it goes on in single stills or stops.
 
 These tests move their clock half a second at a time and wait for each picture to be read, with `RunOnAsync`. A clock that
 jumps past 2 s before the reader has caught up makes a camera that still sends look quiet, and it is then lost. A race can't

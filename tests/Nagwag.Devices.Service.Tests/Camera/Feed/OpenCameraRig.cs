@@ -7,6 +7,7 @@ using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Contract.Tools;
+using Nagwag.Devices.Drivers.Board.Heat;
 using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Feed;
 using Nagwag.Devices.Drivers.Camera.Hardware.Feed;
@@ -41,11 +42,15 @@ internal sealed class OpenCameraRig : IAsyncDisposable
     /// <summary>How long real time is given for something the test has already decided to happen.</summary>
     public static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
 
+    /// <summary>How far apart the readings of the Pi's chip are.</summary>
+    private static readonly TimeSpan PiRound = TimeSpan.FromSeconds(10);
+
     private static readonly AimReach Ranges = new(new AngleRange(-35, 35), new AngleRange(-35, 35));
     private static readonly FrameAddress Address = new("gate-camera");
     private static readonly CameraOptions Settings = new();
 
     private readonly ILoggerFactory _logging;
+    private readonly ITimer _piRounds;
     private InMemoryMcp _mcp = null!;
 
     /// <summary>The parts, not yet started, whose lines are all kept in one place.</summary>
@@ -54,6 +59,8 @@ internal sealed class OpenCameraRig : IAsyncDisposable
         _logging = LoggerFactory.Create(logging => logging.AddProvider(Logs));
         Port = new HeldEndFeedPort(Clock);
         var heat = new CameraHeat(HeatLimits.Highest, Clock);
+        ReadTheCoolPi();
+        _piRounds = Clock.CreateTimer(_ => ReadTheCoolPi(), null, PiRound, PiRound);
         Hardware = new FedCameraHardware(Port, Stills, heat, FeedLimits.Provisional, Clock);
         Driver = new CameraDriver(Hardware, heat, new CameraLog(_logging.CreateLogger<CameraLog>()), Clock);
         Frames = new FrameStore(FrameLimits.Default, Clock);
@@ -64,6 +71,9 @@ internal sealed class OpenCameraRig : IAsyncDisposable
             new(Frames, [DevicePart.FrameStore])
         ];
         Register = new HealthRegister(DeviceProfile.Camera, sources, _logging.CreateLogger<HealthRegister>());
+
+        // The Pi's chip is cool all the while, or the camera would never open.
+        void ReadTheCoolPi() => heat.JudgePi(new PiTemperature(40, Clock.GetTimestamp()));
     }
 
     /// <summary>The clock everything here is on.</summary>
@@ -165,6 +175,7 @@ internal sealed class OpenCameraRig : IAsyncDisposable
         Port.LetEndsGo();
         await _mcp.DisposeAsync();
         await Hardware.CloseAsync().WaitAsync(Patience);
+        await _piRounds.DisposeAsync();
         Frames.Dispose();
         States.Dispose();
         _logging.Dispose();

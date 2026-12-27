@@ -32,8 +32,8 @@ public sealed class ProgramsEndTheRestTests
     }
 
     /// <summary>
-    /// The camera was too warm and has rested for 5 minutes. As its hardware is called that rest is over, and the 44 it
-    /// then says is enough to be well again.
+    /// The camera has rested for 5 minutes, after getting too warm where it takes single stills. As its hardware is
+    /// called that rest is over, and the 44 it then says is enough to be well.
     /// </summary>
     [Test]
     public async Task EveryProgram_EndsTheRestBeforeItBegins([Values] Program program)
@@ -50,12 +50,10 @@ public sealed class ProgramsEndTheRestTests
             _ => throw new ArgumentOutOfRangeException(nameof(program))
         });
 
-        // Nobody hands in what an opening's pictures say yet, so after one the camera is as warm as it was.
-        var stage = program is Program.Opening ? HeatStage.Warm : HeatStage.Normal;
         Assert.Multiple(() =>
         {
             Assert.That(camera.RestAsCalled, Is.EqualTo(new TimeSpan?[] { null }), "the rest as it is called");
-            Assert.That(camera.Heat.JudgeNow(), Is.EqualTo(stage));
+            Assert.That(camera.Heat.JudgeNow(), Is.EqualTo(HeatStage.Normal));
         });
     }
 }

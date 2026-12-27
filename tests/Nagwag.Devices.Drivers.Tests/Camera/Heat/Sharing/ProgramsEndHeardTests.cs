@@ -171,10 +171,9 @@ public sealed class ProgramsEndHeardTests
         var (fed, single) = (new FeedBench(), new CameraBench());
         var heat = isOpenedForIt ? fed.Heat : single.Heat;
         heat.JudgePi(isOpenedForIt ? CoolPiOn(fed.Clock) : CoolPiOn(single.Clock));
+        single.Hardware.SetSensorCelsius(null);
 
-        await (isOpenedForIt
-            ? fed.FinishOpeningAsync(fed.Hardware.ProveAsync(CancellationToken.None), 1)
-            : TakeStillAsync(single, StillsEnd.GivesAPicture));
+        await (isOpenedForIt ? ProveWithoutANumberAsync(fed) : TakeStillAsync(single, StillsEnd.GivesAPicture));
 
         Assert.That(heat.JudgeNow(), Is.Null);
     }
@@ -255,10 +254,19 @@ public sealed class ProgramsEndHeardTests
         await bench.AssertLostAsync();
     }
 
-    /// <summary>Opens the camera to stay open, and proves it by its next picture.</summary>
+    /// <summary>Proves the camera by opening it, with a picture that says nothing of its warmth.</summary>
+    private static async Task ProveWithoutANumberAsync(FeedBench bench)
+    {
+        var proof = bench.Hardware.ProveAsync(CancellationToken.None);
+        (await bench.FeedAsync(1)).SetSensorCelsius(null);
+        await bench.FinishOpeningAsync(proof, 1);
+    }
+
+    /// <summary>Opens the camera to stay open, and proves it by its next picture, which has no number.</summary>
     private static async Task ProveWhileOpenAsync(FeedBench bench)
     {
-        await bench.FinishOpeningAsync(bench.Hardware.OpenAsync(CancellationToken.None), 1);
+        var feed = await bench.FinishOpeningAsync(bench.Hardware.OpenAsync(CancellationToken.None), 1);
+        feed.SetSensorCelsius(null);
         var proof = bench.Hardware.ProveAsync(CancellationToken.None);
         bench.Clock.Advance(FeedBench.Pace);
         await FeedBench.StillOfAsync(proof);

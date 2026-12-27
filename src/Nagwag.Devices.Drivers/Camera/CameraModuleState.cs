@@ -1,5 +1,6 @@
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Camera.Hardware;
+using Nagwag.Devices.Drivers.Camera.Heat.Allowing;
 
 namespace Nagwag.Devices.Drivers.Camera;
 
@@ -29,20 +30,20 @@ internal sealed class CameraModuleState(TimeProvider clock)
     private CameraLoss? _notedLoss;
 
     /// <summary>
-    /// The module's health now, given whether the port still holds a child it couldn't end and what open camera it
-    /// lost.
+    /// The module's health now, given whether the port still holds a child it couldn't end, what open camera it lost
+    /// and what the heat allows.
     /// </summary>
-    public PartHealth Health(bool childHeld, CameraLoss? lost)
+    public PartHealth Health(bool childHeld, CameraLoss? lost, HeatAllowance allowed)
     {
         lock (_gate)
-            return HeldHealth(childHeld, lost);
+            return HeldHealth(childHeld, lost, allowed);
     }
 
     /// <summary>
-    /// Whether a trial still may be taken now, given whether the port still holds a child it couldn't end and what open
-    /// camera it lost. The camera was in use as long as it held a child, and until a lost one's program was gone.
+    /// Whether a trial still may be taken now, given the same three, so never while the heat allows no still. The
+    /// camera was in use as long as the port held a child, and until a lost one's program was gone.
     /// </summary>
-    public bool IsTrialDue(bool childHeld, CameraLoss? lost)
+    public bool IsTrialDue(bool childHeld, CameraLoss? lost, HeatAllowance allowed)
     {
         lock (_gate)
         {
@@ -52,22 +53,23 @@ internal sealed class CameraModuleState(TimeProvider clock)
                 return false;
             }
 
-            bool owed = _qualified && !_stopped && (_failure is not null || lost is not null);
+            bool owed = _qualified && !_stopped && allowed.MayTakeStills &&
+                        (_failure is not null || lost is not null);
             long restsSince = Math.Max(_lastUsedAt, lost?.GoneAt ?? _lastUsedAt);
             return owed && _inFlight.Count == 0 && clock.GetElapsedTime(restsSince) >= FailureHoldOff;
         }
     }
 
     /// <summary>
-    /// Refuses a capture or a scene read, for the module's reason, unless its health is ok, given whether the port
-    /// still holds a child it couldn't end and what open camera it lost.
+    /// Refuses a capture or a scene read, for the module's reason, while it is unavailable, given the same three. One
+    /// that is only slowed does its job.
     /// </summary>
-    public void ThrowUnlessOk(bool childHeld, CameraLoss? lost)
+    public void ThrowIfDown(bool childHeld, CameraLoss? lost, HeatAllowance allowed)
     {
         lock (_gate)
         {
-            var health = HeldHealth(childHeld, lost);
-            if (health.Reason is { } reason)
+            var health = HeldHealth(childHeld, lost, allowed);
+            if (health is { Condition: PartCondition.Unavailable, Reason: { } reason })
                 throw new PartFailedException(DevicePart.CameraModule, reason);
         }
     }
@@ -80,19 +82,21 @@ internal sealed class CameraModuleState(TimeProvider clock)
             // A stopped module always has a reason, whether or not the port holds a child or lost its camera.
             if (_stopped)
                 throw new PartFailedException(DevicePart.CameraModule,
-                    HeldHealth(childHeld: false, lost: null).Reason!.Value);
+                    HeldHealth(childHeld: false, lost: null, HeatAllowance.Everything).Reason!.Value);
             _inFlight.Add(ended);
         }
     }
 
-    /// <summary>Lets go of a still that has ended, however it ended, and starts the camera's rest.</summary>
-    public void Leave(Task ended)
+    /// <summary>
+    /// Lets go of a still that has ended, however it ended, and starts the camera's rest, unless the heat refused it.
+    /// </summary>
+    public void Leave(Task ended, bool wasRefused)
     {
         lock (_gate)
         {
             // Both under one lock, so no trial is ever due between a still's end and the rest after it.
             _inFlight.Remove(ended);
-            RestAgain();
+            if (!wasRefused) RestAgain();
         }
     }
 
@@ -208,17 +212,18 @@ internal sealed class CameraModuleState(TimeProvider clock)
 
     /// <summary>
     /// The module's health from what is held, under the gate: a child the port still holds or the stop couldn't see
-    /// gone, the stop, a failure no still has cleared, however long ago, an open camera that was lost, and no
-    /// qualification yet, in that order.
+    /// gone, the stop, a heat that allows no still, a failure no still has cleared, however long ago, an open camera
+    /// that was lost, no qualification yet, and a heat that only slows it, in that order.
     /// </summary>
-    private PartHealth HeldHealth(bool childHeld, CameraLoss? lost) =>
-        (childHeld || _unreaped, _stopped, _failure ?? lost?.Failure.Reason, _qualified) switch
+    private PartHealth HeldHealth(bool childHeld, CameraLoss? lost, HeatAllowance allowed) =>
+        (childHeld || _unreaped, _stopped, allowed.MayTakeStills, _failure ?? lost?.Failure.Reason, _qualified) switch
         {
-            (true, _, _, _) => ModuleDown(PartReason.HardwareFault),
-            (_, true, _, _) => ModuleDown(PartReason.ProtectionLockout),
-            (_, _, { } failure, _) => ModuleDown(failure),
-            (_, _, null, false) => ModuleDown(PartReason.NoResponse),
-            _ => PartHealth.Ok(DevicePart.CameraModule)
+            (true, _, _, _, _) => ModuleDown(PartReason.HardwareFault),
+            (_, true, _, _, _) => ModuleDown(PartReason.ProtectionLockout),
+            (_, _, false, _, _) => allowed.Health,
+            (_, _, _, { } failure, _) => ModuleDown(failure),
+            (_, _, _, null, false) => ModuleDown(PartReason.NoResponse),
+            _ => allowed.Health
         };
 
     /// <summary>The module unavailable, for this reason.</summary>
