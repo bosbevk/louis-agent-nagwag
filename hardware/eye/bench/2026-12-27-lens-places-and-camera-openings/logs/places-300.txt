@@ -1,0 +1,27 @@
+300 cm. Before: no camera program, sensor suspended, Pi 45.1 C
+photo 1 place-0.00: 2.78 s, sharpness 6208.0, lens 0.0, focus state 0, 35245.0 us at gain 2.0, 130.621185 lux, camera 35.0 C, Pi 45.6 C
+photo 2 place-0.20: 2.68 s, sharpness 6582.0, lens 0.2, focus state 0, 35352.0 us at gain 2.0, 130.450607 lux, camera 38.0 C, Pi 46.2 C
+photo 3 place-0.33: 2.67 s, sharpness 6666.0, lens 0.33, focus state 0, 35111.0 us at gain 2.0, 130.514679 lux, camera 39.0 C, Pi 46.2 C
+photo 4 place-0.50: 2.67 s, sharpness 6664.0, lens 0.5, focus state 0, 35245.0 us at gain 2.0, 130.381485 lux, camera 40.0 C, Pi 46.2 C
+photo 5 place-0.65: 2.72 s, sharpness 6534.0, lens 0.65, focus state 0, 35325.0 us at gain 2.0, 130.291626 lux, camera 41.0 C, Pi 46.2 C
+photo 6 place-0.80: 2.67 s, sharpness 6236.0, lens 0.8, focus state 0, 35405.0 us at gain 2.0, 130.0755 lux, camera 42.0 C, Pi 46.7 C
+photo 7 place-1.00: 2.72 s, sharpness 5713.0, lens 1.0, focus state 0, 35539.0 us at gain 2.0, 130.115204 lux, camera 42.0 C, Pi 45.6 C
+photo 8 place-1.00: 2.67 s, sharpness 5701.0, lens 1.0, focus state 0, 35512.0 us at gain 2.0, 130.071991 lux, camera 43.0 C, Pi 45.6 C
+photo 9 place-0.80: 2.72 s, sharpness 6216.0, lens 0.8, focus state 0, 35405.0 us at gain 2.0, 130.249237 lux, camera 44.0 C, Pi 46.2 C
+photo 10 place-0.65: 2.67 s, sharpness 6527.0, lens 0.65, focus state 0, 35272.0 us at gain 2.0, 130.790314 lux, camera 44.0 C, Pi 46.7 C
+photo 11 place-0.50: 2.72 s, sharpness 6680.0, lens 0.5, focus state 0, 35245.0 us at gain 2.0, 130.901825 lux, camera 44.0 C, Pi 46.2 C
+photo 12 place-0.33: 2.67 s, sharpness 6699.0, lens 0.33, focus state 0, 34978.0 us at gain 2.0, 131.289032 lux, camera 45.0 C, Pi 46.7 C
+photo 13 place-0.20: 2.73 s, sharpness 6611.0, lens 0.2, focus state 0, 34924.0 us at gain 2.0, 131.367065 lux, camera 45.0 C, Pi 46.2 C
+photo 14 place-0.00: 2.67 s, sharpness 6331.0, lens 0.0, focus state 0, 34817.0 us at gain 2.0, 131.468933 lux, camera 45.0 C, Pi 47.2 C
+after the last photo: no camera program left, sensor suspended, after 5.6 s; Pi 45.6 C
+lens 0.00: 6208 and 6331, middle 6270, -6% from the best
+lens 0.20: 6582 and 6611, middle 6596, -1% from the best
+lens 0.33: 6666 and 6699, middle 6682, +0% from the best
+lens 0.50: 6664 and 6680, middle 6672, -0% from the best
+lens 0.65: 6534 and 6527, middle 6530, -2% from the best
+lens 0.80: 6236 and 6216, middle 6226, -7% from the best
+lens 1.00: 5713 and 5701, middle 5707, -15% from the best
+light 130 to 131 lux
+RESULT at 300 cm: the best is 0.33, and these are within 5 % of it: 0.20, 0.33, 0.50, 0.65. The same place twice was 2% apart at most
+14 photos, 44 s in all
+ENDED WELL

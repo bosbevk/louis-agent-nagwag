@@ -1,0 +1,10 @@
+bright. Before: no camera program, sensor suspended, Pi 45.1 C
+opening 1, "x" after the first text: first picture 0.74 s, gone 0.21 s after "x" with 0, 1 pictures, settled at None, 881.0 us at gain 1.122807, 125.659721 lux, camera 33.0 C, Pi 45.1 C, asleep after 5.9 s
+opening 2, "x" after 4 s: first picture 0.72 s, gone 0.26 s after "x" with 0, 41 pictures, settled at 9, 9993.0 us at gain 6.872483, 130.683456 lux, camera 37.0 C, Pi 44.5 C, asleep after 5.4 s
+opening 3, "x" after the first text: first picture 0.73 s, gone 0.26 s after "x" with 0, 1 pictures, settled at None, 881.0 us at gain 1.122807, 122.975807 lux, camera 34.0 C, Pi 45.1 C, asleep after 5.5 s
+opening 4, "x" after 4 s: first picture 0.72 s, gone 0.26 s after "x" with 0, 41 pictures, settled at 9, 9993.0 us at gain 6.826667, 131.167282 lux, camera 37.0 C, Pi 45.1 C, asleep after 6.0 s
+opening 5, "x" after the first text: first picture 0.76 s, gone 0.26 s after "x" with 0, 1 pictures, settled at None, 881.0 us at gain 1.122807, 123.503098 lux, camera 34.0 C, Pi 45.1 C, asleep after 5.6 s
+at the end: no camera program left, sensor suspended, after 0.0 s; Pi 45.1 C
+RESULT: PASSES, the slowest ending 0.26 s, the slowest first picture 0.76 s
+5 openings, 57 s in all
+ENDED WELL
