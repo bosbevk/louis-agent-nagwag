@@ -14,6 +14,7 @@ The service has run on a Pi Zero 2 W with the real camera, and then with the rea
 for about 2.4 seconds after a movement. The radar wasn't wired, so no radar reading has been seen there. That run was
 made before an Eye without motors was a kind of its own: the head it didn't have held it in `fault`. Such an Eye now
 watches, and that hasn't run on the Pi. What else this page says about real parts comes from the code and its tests.
+Nothing about the camera's heat has run on the Pi either.
 
 ## Before you start
 
@@ -31,6 +32,28 @@ run only on the Pi bench, under the conditions they name. Then wire it:
 - the motion sensor (the PIR) and the radar, by
   [their wiring guide](../../hardware/eye/electronics/connect-the-pir-and-radar.md), which sets up the radar's port too;
 - the camera, by [its own](../../hardware/eye/guides/connect-the-bench-camera.md).
+
+## Run it only as a try
+
+This version runs on the Eye only for a try, with somebody beside it all the while, and it is stopped when they go.
+Before each start, one after a crash too, three things are read by hand: the Pi is under 65 °C, the sensor reads
+'suspended', and no camera program is there. The camera has then been off for 10 minutes. What can't be read means no
+start. After a stop for heat nobody starts it again to get a photo sooner. Whoever sits there hears first that the
+chat still says nothing judges the heat, and that a stop shows only in the camera's line in the health.
+
+Read the three on the Pi:
+
+```bash
+vcgencmd measure_temp
+cat /sys/bus/i2c/drivers/imx708/*-001a/power/runtime_status
+pgrep -af rpicam
+```
+
+The first prints the Pi's temperature. The second must print `suspended`. The third must print nothing. If the second
+prints an error or another word, don't start. These three haven't been tried as written here.
+
+That matters most after a stop. If the Eye can't read that power file, a stopped camera stays stopped, and the Eye
+doesn't say why. The second command shows you.
 
 ## The steps
 
@@ -63,7 +86,16 @@ run only on the Pi bench, under the conditions they name. Then wire it:
      --self-contained true -o $env:TEMP\nagwag-eye
    ```
 
-4. **Copy it to the Pi.** If an older copy is there, stop it first, and remove it on the Pi with `rm -r ~/nagwag-eye`.
+4. **Copy it to the Pi.** If an older copy is there, stop it first. Then keep it, in a folder of its own, so there is
+   a way back. On the Pi:
+
+   ```bash
+   mkdir -p ~/nagwag-eye-old && mv -n ~/nagwag-eye ~/nagwag-eye-old/$(date +%F-%H%M%S)
+   ```
+
+   To go back to a kept copy, stop the Eye and move the newer one aside the same way. Then move the kept one back
+   with `mv ~/nagwag-eye-old/<its folder> ~/nagwag-eye`. Nobody has tried these commands yet. Each copy is about 122 MB, so
+   remove the ones you won't go back to. Then, on the PC, copy the new one:
 
    ```powershell
    scp -r $env:TEMP\nagwag-eye YOU@YOUR-PI:
@@ -94,10 +126,17 @@ run only on the Pi bench, under the conditions they name. Then wire it:
    puts in the background, as over `ssh`, ignores SIGINT from its start. So if you started it that way, send it SIGTERM,
    which `kill` does, with the number `pgrep -af Nagwag.Devices.Service` shows.
 
-   Closing the window, or losing the SSH line, stops the Eye the same orderly way. With `tee` the log's last lines are
-   then lost. An Eye you started with `nohup` runs on. If the service crashed, or wouldn't stop, look with
-   `pgrep -af rpicam` before you start it again. If a line comes back, wait 10 seconds and look again. If it is still
-   there, restart the Pi.
+   Closing the window stops the Eye the same orderly way. So does losing the SSH line, but only when the call had a
+   terminal. It has one when you log in with `ssh YOU@YOUR-PI` and start it there. With `tee` the log's last lines are
+   then lost. A plain `ssh YOU@YOUR-PI <command>` has no terminal.
+   [The signal comes from the terminal](https://pubs.opengroup.org/onlinepubs/9699919799/functions/close.html), so it
+   should get none, and the Eye would run on. That hasn't been tried on the Pi. An Eye you started with `nohup` runs on.
+
+   If the service crashed, or wouldn't stop, look with `pgrep -af rpicam` before you start it again. If a line comes
+   back, wait 10 seconds and look again. If it is still there, restart the Pi.
+
+If you write a systemd unit for the service, give it a `TimeoutStopSec` above 42 seconds. That is .NET's own
+[30 for a shutdown](https://learn.microsoft.com/dotnet/core/extensions/generic-host) and the Eye's 12 for its stop.
 
 Before you pull the Pi's plug, type `sudo shutdown -h now` and wait until the green light stops.
 
@@ -157,6 +196,30 @@ A sensor that isn't working reads `null`, and `leftOut` names it and says why. T
 nothing is printed, leave out the `grep` line and read the whole answer: with both sensors down, the call is refused.
 
 To ask from the PC, you need a tunnel. [The Eye on the bench](ask-the-eye-from-a-terminal.md#the-eye-on-the-bench) has it.
+
+## When the camera is warm or stopped
+
+When the camera is too warm it takes one photo in ten seconds. Ask sooner and it says how many seconds are left. That
+is no fault. It does the same when it can't read one of its two temperatures, the Pi's or the camera's. The health
+then says `degraded`, with `overheated` or `heat_unread`.
+
+When it is too hot, or can read neither, it takes no photo and the health says `unavailable`. A stopped camera comes
+back by itself. Once it has been switched off for ten minutes and the Pi is cool, it takes one picture and throws it
+away. The log then says:
+
+> The camera was stopped, too hot or with nobody able to tell how warm it was. It has rested, so it took one picture
+> by itself to read that. Nobody gets that picture.
+
+If either chip was read too hot, the camera comes back only when that picture reads under 45 °C. Otherwise it waits ten
+minutes more. It has to see the camera switched off, so where it can't read the power file, a stopped camera stays
+stopped.
+
+### Taking a picture straight on the Pi
+
+Stop the service before anybody takes a picture straight on the Pi, with `rpicam-still` or `rpicam-hello`. A quick one
+can go unnoticed, so do it always. The Eye looks at the camera every ten seconds. If it finds your program there, its
+health says `in_use`, and at its next health check it goes to Fault. It starts nothing beside your program and ends
+nothing of yours. About half a minute after your program is gone, it takes a trial picture and comes back.
 
 ## If it won't start
 

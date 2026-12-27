@@ -190,9 +190,10 @@ On the plain Eye the first three are answered, and the picture is refused. *See 
 one. The last one needs *Let Claude say what the camera sees*, further down.
 
 Ask how warm it is, and you get the temperature of the chip in the Eye's small computer, with how many seconds ago it
-was read. It isn't the room's or the air's. Nothing judges the number yet, so the agent is told not to call it high or
-fine. An Eye you started on your own PC has no Pi under it, so there you hear that it can't be read, which doesn't mean
-that it is hot or cool.
+was read. It isn't the room's or the air's. The chat still says that nothing judges the number, so the agent is told not
+to call it high or fine. An Eye with a real camera does go by it, and slows or stops its photos when it is high, but the
+chat doesn't say so yet. An Eye you started on your own PC has no Pi under it, so there you hear that it can't be read,
+which doesn't mean that it is hot or cool.
 
 To ask one question without a chat, put it on the command:
 

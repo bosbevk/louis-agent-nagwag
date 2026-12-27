@@ -23,7 +23,8 @@ reason beside the first, and refuse one that can't stand there. It also holds th
 records to their rules: a picture is never empty and keeps its own copy of the driver's bytes, a hotspot lies on the
 32 by 24 grid, a radar's distance is never negative, and neither a distance nor a hotspot's peak may be NaN or
 endless. The part of the view a picture is to focus on lies wholly inside it, no side under a hundredth, and a lens is
-sent nowhere past its reach. An aim's reach brings an aim outside it to the nearest one it allows, each axis to its own range's end, and
+sent nowhere past its reach. An aim's reach brings an aim outside it to the nearest one it
+allows, each axis to its own range's end, and
 an aim answers and moves each axis on its own. And it holds that the camera's states are Rev L's nine, in its order,
 each with its own wire name. It holds the event flow's two ids, an event's and an alert request's, which are never
 default, never equal another new one and never stand in for each other or for a Guid, and its two inputs, which refuse a
@@ -103,7 +104,8 @@ against a range of -10 to 10, is brought to that range's nearest end in the same
 Its `Tools/CaptureFrameTests` call `camera_capture_frame` the same way. They hold that it's listed with its title and
 four hints; that a picture answers a link to `nagwag://camera/{id}/frames/` and a 22-character id, of type `image/jpeg`
 and the picture's size, with a line saying when, in UTC, and at what pan and tilt it was taken, also on a device that
-turns whose camera reaches home alone; that the camera is asked for its usual picture, with no focus of its own; and that reading the link gives the very picture the pretend camera
+turns whose camera reaches home alone; that the camera is asked for its usual picture, with no
+focus of its own; and that reading the link gives the very picture the pretend camera
 showed. With `ReusingCamera`, a camera that writes every picture into one buffer, the first link still reads the first
 picture. A picture over 16 MiB is refused with its size and the cap, and nothing is kept. With `HeldCamera` held
 mid-turn, a picture is refused naming the turn and the camera isn't asked; held mid-picture, a pan and a second picture
@@ -688,7 +690,8 @@ each driver with work of its own, within its deadline. Its `SideBySide/` tests h
 side, on a clock only the test moves: a photo that runs on, a stop that hangs and one that blocks its thread each take
 no time from the others, and lights that never answer are waited for 2 seconds, with time left for a photo that hangs.
 `RealCameraDeadlinesTests`, in `Hosting/Fitting/Checking/`, the folder for the start's checks of the fitted camera,
-refuses a start where one of a real camera's three deadlines doesn't outlast what runs under it. `MovementPhotoTests`, beside it, refuses one where a camera that can stay open stands beside
+refuses a start where one of a real camera's three deadlines doesn't outlast what runs under it. `MovementPhotoTests`,
+beside it, refuses one where a camera that can stay open stands beside
 the real sensors, in each of the five ways they can come together, with no photo taken, no pin read and no port opened.
 In `Settings/Stills/` they hold that each setting of the real camera's still reaches the
 driver as set, stays within the camera's limits, and that a key no setting has is refused.
@@ -796,7 +799,9 @@ no model is asked about, and holds that each tool is listed under what the progr
 `Asked/`, `FirstRequestSnapshotTests` holds all the model is sent with a chat's first line to
 a golden file, `FirstRequestSnapshot.md`, and for an Eye without motors to `FirstRequestFixedEyeSnapshot.md`. It also
 holds that only that Eye's agent is told that the Eye can't turn. `VoiceToolsTests` holds, on both kinds of Eye, that
-every tool named in what the agent is told is one the model is offered. In `Showing/`, `ShowPhotoTests` asks for a picture, and holds that the one just taken opens and that the model
+every tool named in what the agent is told is one the model is offered. In `Showing/`, `ShowPhotoTests` asks for a
+picture, and holds that
+the one just taken opens and that the model
 never gets it. `DescribeViewTests` asks what the camera sees, and holds that no picture leaves unless the setting says
 `true`, that then the one just taken is shown and read, in a request of its own that is counted, and that a sign in it
 which says to turn left turns nothing. It also holds that this request opens with the framework's principles and then our
@@ -1071,7 +1076,8 @@ frames say it isn't well, how a lost link is opened again, and which broken fram
 tested in `Gpio/`, on the GPIO library's own controller over `FakeGpioDriver`, a fake of the pins, so nothing there needs a
 board. These are the sensors' lines and the two wires of the motors' switch: a pin is given once, a read that hangs delays
 no tap, a tap is never shorter than the switch needs, and none is made on a pin SPI may hold. The taps are timed on the
-machine's own clock, since no test clock is that fine. The real serial port is in `Presence/Hardware/Serial/`, where only a machine with no radar is
+machine's own clock, since no test clock is that fine. The real serial port is in `Presence/Hardware/Serial/`,
+where only a machine with no radar is
 tested. `Faults/` holds the count of faults inside a window, which the heat sensor and the head's stalls share, and
 `Clocks/` three test clocks: one whose time of day can jump, one that breaks when a test says so, and one that keeps whoever
 asks it the time.

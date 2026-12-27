@@ -1097,7 +1097,8 @@ Before there is an agent at all `LiveBench` asks that Eye how it is, and stops u
 part must be among those the Eye calls pretend, with two exceptions. The store of pictures is the service's own memory,
 the same on every Eye. And four parts have no driver in the device service yet, so no Eye calls them pretend: the
 motors' supply, the core's supply, the sonar and the microphones. Those pass only while the Eye says they aren't fitted
-or watched, or says nothing of them. That check is `PretendCheck`, and the typed lines below go through it too. Another Eye can take the address
+or watched, or says nothing of them. That check is `PretendCheck`, and the typed lines below go through it too.
+Another Eye can take the address
 later, such as one behind a tunnel you open while the eval runs. So `EvalPlayer` makes the same check again right before
 each yes, and one that isn't all pretend gets none: the run stops and says why.
 

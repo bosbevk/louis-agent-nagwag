@@ -1,0 +1,35 @@
+{
+  "kind": "flow",
+  "type": "state-machine",
+  "title": "Nagwag.Devices.Drivers: the stages of the camera's heat",
+  "caption": "The worse of the two chips decides. A too hot stop can come straight from Normal too, and a blind stop becomes a too hot one when a chip is then read too hot. Cool readings alone end no stop: only the cooling photo does, one photo that nobody gets. One reading is unknown when the Pi's last number is over 32 seconds old, a photo came without one, or the heat watch has finished no round for 32 seconds. When nothing was too warm, the next number under 48 makes good a photo without one.",
+  "flow": {
+    "direction": "down",
+    "nodes": [
+      {
+        "id": "normal",
+        "label": "Normal: may stay open"
+      },
+      {
+        "id": "slowed",
+        "label": "Slowed: one photo in 10 s\nPi 70 °C or camera 48 °C,\nor one reading unknown"
+      },
+      {
+        "id": "hot",
+        "label": "Stopped, too hot: no photo\nPi 75 °C or camera 50 °C\nBack after 10 min switched off,\nPi under 65, and the cooling\nphoto reads under 45"
+      },
+      {
+        "id": "blind",
+        "label": "Stopped blind: no photo\nneither chip readable\nBack after 10 min switched off,\nPi under 65 for 2 min, and a cooling\nphoto: under 50, or no number"
+      }
+    ],
+    "edges": [
+      { "from": "normal", "to": "slowed", "word": "too warm, or unknown" },
+      { "from": "slowed", "to": "normal", "word": "both cool for 2 min:\nPi under 65, camera under 45" },
+      { "from": "slowed", "to": "hot", "word": "too hot" },
+      { "from": "slowed", "to": "blind", "word": "both lost" },
+      { "from": "hot", "to": "slowed", "word": "back" },
+      { "from": "blind", "to": "slowed", "word": "back" }
+    ]
+  }
+}

@@ -90,17 +90,17 @@ join this list when Louis picks what the app and the wall display show.
   by default; it and a change that makes the Eye notice less are Louis's alone, never while armed or in an event; too
   warm, for that one reason, which no caller or AI can ask for, the camera itself, even armed and in an event, takes
   fewer pictures (about one in 10 s at slowest), keeps pointing where its radar last saw someone, tells Louis and stops
-  at its limit as a fault, after a part's protection: a motor too warm or unreadable holds until a reading shows it
-  cool, then turns only for a new request; none means nobody is there; sensors wake the house, never keep it asleep;
-  radar and PIR show only movement: "nothing" never leaves an armed area asleep, and "an animal" only if the radar works
-  and counts, gives directions, noticed something and was never full, each place it pointed and the PIR's whole field as
-  fitted, once the PIR noticed or while it can't be counted, is in two clear pictures a few seconds apart, every picture
-  the camera reported in the event is read alone, each clear, none a person, the animal in two, and no working thermal
-  sensor (in the ball, never the PIR) sees a person, which only adds reasons to wake; the board checks every term in
-  code, what each reading says too, plus the pictures' camera, event, bounded gap and light, from the camera's report,
-  never the brain's word, and only looking at a picture is a model's; movement after the last picture is a new event;
-  only Louis changes the PIR's field; a board setting, on once his set-up writes it, off and said while missing or
-  unreadable, set-up and changes his alone too: [record 0006][n0006].
+  at its limit as a fault, never taking an unread temperature for cool, after a part's protection: a motor too warm or
+  unreadable holds until a reading shows it cool, then turns only for a new request; none means nobody is there; sensors
+  wake the house, never keep it asleep; radar and PIR show only movement: "nothing" never leaves an armed area asleep,
+  and "an animal" only if the radar works and counts, gives directions, noticed something and was never full, each place
+  it pointed and the PIR's whole field as fitted, once the PIR noticed or while it can't be counted, is in two clear
+  pictures a few seconds apart, every picture the camera reported in the event is read alone, each clear, none a person,
+  the animal in two, and no working thermal sensor (in the ball, never the PIR) sees a person, which only adds reasons
+  to wake; the board checks every term in code, what each reading says too, plus the pictures' camera, event, bounded
+  gap and light, from the camera's report, never the brain's word, and only looking at a picture is a model's; movement
+  after the last picture is a new event; only Louis changes the PIR's field; a board setting, on once his set-up writes
+  it, off and said while missing or unreadable, set-up and changes his alone too: [record 0006][n0006].
 - Every tool call to a device carries a short-lived token from the brain's token server, saying whether Louis or the AI
   calls, but for two exceptions, on loopback only, until N2.4: [record 0007][n0007].
 - A device proves itself to the broker by its own name and key; no key is ever in the repository: [record 0008][n0008].

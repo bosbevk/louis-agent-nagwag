@@ -43,7 +43,8 @@ underscores or hyphens. So a tool added later is checked the moment it's named.
 
 A resource a device serves for reading travels by its name too, and its names sit beside the tools', in the enum
 `DeviceResource`, marked the same way. A camera's picture, `CameraFrame`, is listed as `camera_frame`, and a device's
-health, `Health`, as `health`, and the infrared lights' latest reading, `Infrared`, as `infrared`. The device registers the resource under that name, and its read gate knows the
+health, `Health`, as `health`, and the infrared lights' latest reading, `Infrared`, as `infrared`. The device registers
+the resource under that name, and its read gate knows the
 resource by it, so the two can't drift apart. The tests hold every resource's name to the same rule as a tool's.
 
 A tool that says no says it in words, for a person or a model to read. A program shouldn't have to read those words to
@@ -368,7 +369,8 @@ lifts. A reason added to the fifteen has no owner until it is written in there. 
 can't be made, nor one that is ok with a reason, nor one whose reason is a number that isn't one of the fifteen: the
 constructor refuses each, naming `reason`. It refuses a part or a condition that is a number that isn't one of them as
 well, naming `part` or `condition`, so a health never holds what has no name to travel by. Every part, every condition
-and every reason travels by a name of its own, marked with `[WireName]`, such as `head_position`, `not_monitored` and `no_response`.
+and every reason travels by a name of its own, marked with `[WireName]`, such as `head_position`, `not_monitored` and
+`no_response`.
 
 One reason can hide another. Say the head's motors are locked out, and then nobody knows where the head stands either.
 The worst is said first, so the reason stays `protection_lockout`, and a health may give a second one beside it, in
@@ -396,7 +398,8 @@ a ready device may list a degraded camera among its parts. Each travels by its o
 `lost`. The held work is a `HeldWork`, the state the work belonged to and a `WorkFailure`, the code of where it failed;
 it is software, no part's fault, so it never moves the readiness. There
 are two codes, one for each place the work can fail. `camera_operation_failed` means the head's driver failed a turn
-without naming a part, and `controller_work_failed` means the controller's own work failed anywhere else. The state already says which work it
+without naming a part, and `controller_work_failed` means the controller's own work failed anywhere else.
+The state already says which work it
 was, so the code says only where. The code is the device's own, never an exception's text: a message can name a file's
 path or the device's host, and this record leaves the device for the brain, the siren's board and the app. The text
 stays in the device's own log. The record also says which of the device's parts are pretend, in `PretendParts`, each
@@ -608,7 +611,8 @@ sample keeps both numbers, a reading not taken and the time, and reads back from
 `Z`, that a `Z` time reads back the same, and that `+00:00`, another offset, no offset, a lowercase `z`, a number and
 `null` are each refused; and `TimesAreWrittenZTests` that every time in the contract carries the converter.
 `DeviceToolTests` holds that every tool has a wire name that keeps the name rule, and that each of the seven travels by
-its own name, turning the camera as `camera_set_pan` and tilting it as `camera_set_tilt` among them. `DeviceResourceTests` holds the same of every
+its own name, turning the camera as `camera_set_pan` and tilting it as `camera_set_tilt` among them.
+`DeviceResourceTests` holds the same of every
 resource, and that a camera's picture is listed as `camera_frame`, a device's health as `health` and the lights'
 reading as `infrared`. `RefusalNoteTests`, in `Tools/` as those two are, holds the note beside a refusal to its exact
 JSON, reads it back, also from beside another note, and holds that each of eighteen forms that aren't it is no code.

@@ -101,7 +101,8 @@ The camera's own folder holds ten real photographs taken at night, one for each 
 person, a group, a distant person, a dog, a cat, wildlife, a person with a dog, a person with another animal, and a
 difficult scene. They're openly licensed, each used unchanged apart from its size, and only under a licence Nagwag
 may redistribute: public domain, CC0, CC BY or CC BY-SA, so none forbids commercial use or changes.
-`pictures.json` beside them holds each picture's scene, the observations expected of it, such as one person, with a range where a count is honestly
+`pictures.json` beside them holds each picture's scene, the observations expected of it, such as one
+person, with a range where a count is honestly
 unclear, its lighting and visibility, and where it came from: its title, author, page and licence. `CREDITS.md`
 credits each one. They're fixtures for the pretend camera, not a benchmark that proves anything can see people or
 animals.
@@ -168,7 +169,8 @@ nothing.
 
 A failure a test sets also changes what the part does, the way a real driver's fault does. Anything but ok counts, a
 degraded part too, but for the camera's module: while it is only degraded it still takes its picture and judges the
-scene's light, since a slowed camera works, and its health stays as the test set it. With its head failed, the camera can't turn: every aim fails with a `PartFailedException` naming
+scene's light, since a slowed camera works, and its health stays as the test set it. With its head
+failed, the camera can't turn: every aim fails with a `PartFailedException` naming
 the head and the reason the test gave, and the second one beside it if the test gave that too. An aim past the reach
 fails the same, since the head is asked before the reach, and the camera stays where it was. With its camera module
 failed, a picture fails the same way, naming the module, while the head still turns; and a failed head alone
@@ -623,7 +625,9 @@ nothing there takes one.
 
 The last, `HeadDriverRig`, is the head's real driver over two `PretendServo`s, two pretend probes that stay cool and the
 pretend switch, which gives both motors their power and which no test asks here. It runs within the provisional limits,
-qualified before a test gets it, so the driver has proved the switch by then, with a journal nobody reads. It takes no pictures, so it is an aim rig alone. Its head rests at pan 7 and tilt -4, so a driver that
+qualified before a test gets it, so the driver has proved the switch by then, with a
+journal nobody reads. It takes no pictures, so it is an aim rig alone. Its head rests at pan 7 and tilt -4, so a
+driver that
 only ever says home, or one with its two motors swapped, is caught. Each motor lands 0.3 degrees beside its pulse's angle,
 which is too little to change a whole degree. It fails its head by making every pulse and every stop throw, and loses its
 position by making both angle wires unreadable. When a test lets it go, it mends both motors, stops the driver and waits for

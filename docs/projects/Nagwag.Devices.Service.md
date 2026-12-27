@@ -84,7 +84,8 @@ for, and the health reads the head as not fitted, which is no fault, so the Eye 
 no sweep and no way home, so it never turns the camera by itself. It offers no turning either: `FittedCamera` registers
 `HeadTools`, the pan and the tilt, only on a profile that turns. It asks the profile and never the head's health, so an
 Eye with motors that lost its head keeps both tools. A caller with an old list can still ask for a turn by name, and the
-tool gate refuses it before the server looks for the tool: where the state lets no turn in, for the state, and in Detection, Tracking or Alert, where it
+tool gate refuses it before the server looks for the tool: where the state lets no turn in, for the state, and in
+Detection, Tracking or Alert, where it
 would, because the head is `not_fitted`. The picture, the other tools, the presence sensors and the states work as they
 do on any other Eye.
 
@@ -493,7 +494,8 @@ browser sends, so nothing is parsed or tidied first. The guard builds the three 
 service's port.
 
 Anything else is answered 403, with no body, and never reaches the tool: another site, `null`, a value that isn't an
-origin, two values, a path, a trailing slash, capitals, a query, a user name, another port or `https`. Nothing passes for only looking like this
+origin, two values, a path, a trailing slash, capitals, a query, a user name, another port or `https`.
+Nothing passes for only looking like this
 machine, so `http://localhost.evil.example:5100` is another site too.
 
 Neither check is authentication. They say where a request came from, not who sent it; the token every call will
@@ -823,7 +825,8 @@ that names a part of another driver's, names one of its own twice, or leaves one
 parts' healths too, so a driver that answers wrong can never change another driver's part or a part of its own by
 half. An answer that says one of the driver's parts is `not_fitted` or `not_monitored`, or gives one of the
 register's own reasons, `not_checked_yet`, `not_fitted`, `not_monitored`, `no_driver` or `driver_timed_out`, under
-any condition, is set aside whole the same way. A driver says how its parts work, ok, degraded or unavailable, and why only by one of its
+any condition, is set aside whole the same way. A driver says how its parts work, ok, degraded or
+unavailable, and why only by one of its
 seven reasons, as the contract's `PartReasonOwnership` writes them out. Whether a part is fitted, and whether it is
 watched, is the device's setup to say, from its profile and the drivers it was given. So such an answer can never
 turn a fitted part into one the register no longer asks about, nor show a reason only the register gives, and the
@@ -886,7 +889,8 @@ through the register's `Check`, do the gate of part 18 and the controller's own 
 **The camera's module alone also does it while it is degraded**, so a camera that says it works less well than it should
 still takes pictures and still judges the light, and the Eye doesn't go to Fault for it. It is named there, and every
 other part is refused while it is degraded, a part added later too, until its name is added as well. A camera that is
-unavailable doesn't do its job. No real camera driver says it is degraded yet, only a pretend camera a test sets so.
+unavailable doesn't do its job. The real camera's driver says it is degraded while its heat only slows it, for
+`overheated` or `heat_unread`, and the pretend camera when a test sets it so.
 
 The question says nothing of whether a sensor is believed. That stays with `PartTrust`, for which only ok will do. So a
 degraded radar beside a working heat sensor leaves the Eye ready, and what the radar reads still doesn't count.
@@ -1087,9 +1091,11 @@ no number, no time, and `unreadable` as the reason. It is never a 0.
 `readAtUtc` is worked back from the answer by the number's age on the clock that only runs forward. So the two times
 always differ by the true age, even when somebody set the Pi's clock an hour forward in between.
 
-The page says no more than that. It gives no limit to hold the number against, and nothing in the service does anything
-because of it. A chip that can't be read is no part that is down, since the thermometer is no part of the device's
-profile. So it isn't among the parts, and the camera goes on watching. For the same reason `pretendParts` never names it:
+The page says no more than that. It gives no limit to hold the number against, and the service itself does nothing
+because of it. A real camera's driver does: its heat watch reads the same thermometer, and slows or stops the camera by
+what it says, or when it can't be read, as part 1 tells. A chip that can't be read is still no part that is down, since
+the thermometer is no part of the device's profile. So it isn't among the parts, and the camera goes
+on watching. For the same reason `pretendParts` never names it:
 a test that wants a pretend thermometer gives its own, and any other device has the real one. Decision record 0004 lets
 no real part run before N2.2.1.8 but by its bench exceptions. This thermometer is none of those parts, by our reading of
 the record: it is inside the very computer the service runs on, and nobody wires it on. That reading covers only reading
@@ -1706,8 +1712,8 @@ A camera that was stopped over its heat comes back the same way. It is down as `
 nobody could tell how warm it was, so the device is in Fault, and once it has rested for ten minutes beside a cool Pi its
 driver says that a trial is due. The runner needs to know nothing of heat for that. The still is taken to hear how warm the
 camera is, nobody gets the picture, and the log has one line about it, as information. An Eye that was too hot at its start
-gets out of Fault by it too. The real camera is stopped so as well. Meanwhile its sensors go on noticing, and a call for a
-picture is refused at the gate, naming the part and why: `camera_module is unavailable, overheated`.
+gets out of Fault by it too. While the camera is stopped its sensors go on noticing, and a call for a picture is refused
+at the gate, naming the part and why, such as `camera_module is unavailable, overheated`.
 
 Once the start signal opens it looks once a second. It asks the driver first whether a trial is due, whatever the state.
 A program the driver couldn't end counts as the camera in use only when the driver is asked, so the rest after it is
@@ -1839,7 +1845,8 @@ failed", then the cleaned error. No tool is reached.
 
 A call its state and its parts allow is let in: the gate puts the ticket and the action it let in in the call's own
 request context, through `AdmittedCall`, and hands the call on. The SDK shares that context's items between a
-request's filters and its handler, so what the gate puts there goes with this one call and no other. The gate keeps the action itself too, for when the
+request's filters and its handler, so what the gate puts there goes with this one call and no other.
+The gate keeps the action itself too, for when the
 call is settled, and never reads it back from the call, since a filter can clear what the call carries.
 
 Every tool then looks for that ticket before anything else. The camera's tools and the speaker's take their turn
@@ -2453,7 +2460,9 @@ still is taken once those are over.
 `FrameStoreTests` holds the store's limits on a clock the test moves: the twenty-first picture pushes out the
 first, one that would pass 16 MiB pushes out the oldest until it fits, one larger than the whole is refused, a picture
 is found until ten minutes and not at ten, the store holds nothing after ten minutes with nothing else asked, and fifty
-pictures kept at once leave twenty. It holds too that a picture keeps its own stamp until it goes, and that the store answers its own part ok. `FrameIdTests` holds that ids differ, are 22 URL-safe characters and read
+pictures kept at once leave twenty. It holds too that a picture keeps its own stamp until it goes, and that the store
+answers its own part ok.
+`FrameIdTests` holds that ids differ, are 22 URL-safe characters and read
 back only from that one text, and `FrameAddressTests` that an address reads back only when it rebuilds to itself, with
 sixteen refusals. `FrameResourceTests` proves first, with a resource of its own, that the SDK lists the template, under
 the name `camera_frame`, and reaches a resource's match and read with the address as sent. Then, on a store whose clock
@@ -2622,13 +2631,15 @@ pretend camera with the reach a test gives, its head unable to pan: it starts on
 and in Detection a pan to 20 is refused with the range 0 to 0, the head never asked, while a tilt still turns it.
 `CameraStillOptionsTests`, in `Settings/Stills/`, holds that with no key the camera's driver gets its own numbers,
 that every setting that driver has is one a key can set and reaches it as set, that the camera's way of sitting is read
-in any letter case, that a blank lens position is none, and that a misspelt key is refused by name. `CameraStillOptionsValidatorTests` holds that
+in any letter case, that a blank lens position is none, and that a misspelt key is refused by name.
+`CameraStillOptionsValidatorTests` holds that
 each setting outside the camera's limits is refused naming its key, beside the defaults and full resolution, which pass;
 that a search time left as `null` in a settings file is read as none and refused; that a service of pretend parts refuses
 to start on a width too wide, a misspelt key, or a way of sitting that is a number, another word or blank, naming it, and
 starts on a good one; and that a still's setting written under `Camera` stops the start, naming it.
 `RealCameraDeadlinesTests`, in `Hosting/Fitting/Checking/`, where the start's checks of the fitted camera are tested,
-holds a real camera's three deadlines, over the pretend camera hardware. A still given 8 seconds, warm, cold or looking for focus, which with what may come
+holds a real camera's three deadlines, over the pretend camera hardware. A still given 8 seconds, warm, cold or looking
+for focus, which with what may come
 beside it only equals its deadline, refuses the start naming both settings, and one of 7.999 starts. For a warm still and
 a search that is 2 seconds to be cleaned up, under 10. For the cold one it is 7 seconds more, 2 for the heat watch's first
 round and 5 for an older camera program, under 17. A start's deadline of 16 seconds with the shipped numbers is refused,
@@ -3173,7 +3184,8 @@ line throws, a read whose warning can't be written still frees the camera, so th
 of their own, whose lease a test holds and never cancels, the lights entered by the test after a change before the
 read-back, or during one held by the hardware so the scene
 read's take is refused, say Verification ended once and warn of nothing. `ControllerRig` can be given another
-camera than the pretend one, such as `HeldCamera` or `FailingCamera`, or another clock, such as `BrokenClock`. The `Control/Work/` tests hold the
+camera than the pretend one, such as `HeldCamera` or `FailingCamera`, or another clock, such as `BrokenClock`.
+The `Control/Work/` tests hold the
 controller's own work through it. `WorkRetriesTests` holds the rests on their own: 1, 2 and 4 seconds, none from the
 fourth failure, and a count that isn't a failure refused. `SweepTests` holds the sweep stepping 5 degrees up to 35 and
 back, two seconds between turns, a head that can't turn only ever aimed home with no work failing, someone sensed
@@ -3262,7 +3274,8 @@ state, a tilt in Watching among them, and nine that their state allows reaching 
 whose driver loses the head's position answered as failed, leaving the head down with that reason and bringing Fault,
 with the next pan refused by the gate for Fault and the head unmoved. It holds a caller's pan refused while the
 controller sweeps in Watching, the head left where the sweep turned it, and a name that isn't a tool refused,
-`CameraSetPan` and `CAMERA_SET_PAN` too, with a pan's arguments and the head unturned. It holds the thermal reading refused with its sensor
+`CameraSetPan` and `CAMERA_SET_PAN` too, with a pan's arguments and the head unturned. It holds the
+thermal reading refused with its sensor
 marked down, naming the part, how it is and why, presence still answered with either sensor down, and refused in Fault
 with both down, naming each with its reason. `Gate/Failures/` holds what leaves when a call let in throws, with every
 log line kept by `RecordingLogs`, the MCP SDK's too. `ToolFailureTests` puts the gate in front of a probe tool held
@@ -3356,7 +3369,8 @@ hardware. With the radar or the heat sensor broken it watches, and the other wak
 switch lets a picture be taken cuts that picture off: its caller is told to ask again, nothing is kept, and the next
 picture works. Once the board accepts the event, an Eye whose lights work looks at the light. The driver can't judge it
 and takes no still to say so, and its module stays ok. `FixedEyeTests` runs the pretend Eye without motors as a whole, in
-memory, on `FixedEye`, over a camera that keeps every aim it is asked for. With the radar or the heat sensor broken it is ready and
+memory, on `FixedEye`, over a camera that keeps every aim it is asked for. With the radar or the heat
+sensor broken it is ready and
 watches for five quiet minutes, and a picture taken each minute is never refused as busy. Its picture says
 that the camera can't turn, and names no angle. It comes back to Watching after an event with no
 turn home. Its head reads `not_fitted`. The server holds no turning tool, and a caller's pan and tilt by name, even home,

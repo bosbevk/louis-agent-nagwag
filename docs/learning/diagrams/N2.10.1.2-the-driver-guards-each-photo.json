@@ -1,0 +1,16 @@
+{
+  "kind": "cards",
+  "title": "N2.10.1.2 at a glance",
+  "caption": "The camera's driver slows or stops the camera for everybody, by the heat of two chips.",
+  "cards": {
+    "rows": [
+      { "cards": [ { "id": "top", "icon": "shield", "title": "The driver guards each photo", "look": "highlight", "text": "No caller or setting loosens it." } ] },
+      { "cards": [
+        { "id": "c0", "icon": "clock", "title": "Slow, then none", "text": "One in ten seconds, or no photo." },
+        { "id": "c1", "icon": "search", "title": "A watch, watched", "text": "Its last round must have ended." },
+        { "id": "c2", "icon": "chip", "title": "One cooling photo", "text": "A stopped camera finds out." }
+      ] }
+    ],
+    "links": [ { "from": "top", "to": "c0" }, { "from": "top", "to": "c1" }, { "from": "top", "to": "c2" } ]
+  }
+}
