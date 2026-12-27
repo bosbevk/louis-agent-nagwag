@@ -128,8 +128,9 @@ public sealed class LeftOverProgramTests
         var hardware = new RpicamCameraHardware(new StillSettings(), RpicamLimits.Provisional, _clock,
             _ => StartAStill(), () => FindWhatIsLeft(began));
         return InMemoryDeviceHost.StartAsync(builder => builder
-            .WithCamera(inputs => new CameraDriver(inputs.Hardware, new CameraHeat(HeatLimits.Highest, inputs.Time),
-                new QueuedJournal(_notes), inputs.Time))
+            .WithCamera(inputs => new CameraDriver(inputs.Hardware,
+                inputs.BuildWatch(new CameraHeat(HeatLimits.Highest, inputs.Time)), new QueuedJournal(_notes),
+                inputs.Time))
             .WithCameraHardware(() => hardware)
             .WithPresenceSensor(_presence)
             .WithThermalSensor(new PretendThermalSensor())

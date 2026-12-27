@@ -191,8 +191,8 @@ public sealed class CameraQualificationTests
         using var callOff = new CancellationTokenSource();
         var hardware = new LateCallOffHardware(callOff) { CallerLeaves = true };
         var clock = new FakeTimeProvider();
-        var driver = new CameraDriver(hardware, new CameraHeat(HeatLimits.Highest, clock),
-            new RecordingCameraJournal(), clock);
+        var watch = QuietWatch.BuildOver(new CameraHeat(HeatLimits.Highest, clock));
+        var driver = new CameraDriver(hardware, watch, new RecordingCameraJournal(), clock);
 
         var qualification = await CameraBench.OutcomeOfAsync(driver.QualifyAsync(callOff.Token));
         var capture = await CameraBench.OutcomeOfAsync(

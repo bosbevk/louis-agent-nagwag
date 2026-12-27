@@ -144,7 +144,7 @@ public sealed class SlowerPaceTests
         {
             BeforeAStill = () => before.TryDequeue(out var held) ? held : Task.CompletedTask
         };
-        var driver = new CameraDriver(hooked, bench.Heat, bench.Journal, bench.Clock);
+        var driver = new CameraDriver(hooked, QuietWatch.BuildOver(bench.Heat), bench.Journal, bench.Clock);
         await bench.FinishOpeningAsync(driver.QualifyAsync(CancellationToken.None), opening: 2);
         bench.Pi.Say(70);
         bench.Clock.Advance(SlowedPhotos.Rest);

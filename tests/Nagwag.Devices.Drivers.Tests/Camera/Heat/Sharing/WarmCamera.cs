@@ -6,6 +6,7 @@ using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Hardware.Feed;
 using Nagwag.Devices.Drivers.Camera.Heat;
 using Nagwag.Devices.Drivers.Camera.Heat.Hardware;
+using Nagwag.Devices.Drivers.Tests.Camera.Fakes;
 using Nagwag.Devices.Drivers.Tests.Camera.Feed;
 using Nagwag.Devices.Drivers.Tests.Camera.Notes;
 using Nagwag.Devices.Drivers.Tests.Clocks;
@@ -41,7 +42,7 @@ internal sealed class WarmCamera
         _port = new PretendCameraFeedPort(_clock);
         var stills = new RestSeeingStills(_hardware, Heat, _seen);
         var port = new RestSeeingFeedPort(_port, Heat, _seen);
-        _driver = new CameraDriver(stills, Heat, new RecordingCameraJournal(), _clock);
+        _driver = new CameraDriver(stills, QuietWatch.BuildOver(Heat), new RecordingCameraJournal(), _clock);
         _fed = new FedCameraHardware(port, stills, Heat, FeedLimits.Provisional, _clock);
     }
 

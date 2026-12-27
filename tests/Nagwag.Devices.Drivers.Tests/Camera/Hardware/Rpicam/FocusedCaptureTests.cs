@@ -7,6 +7,7 @@ using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
 using Nagwag.Devices.Drivers.Camera.Heat;
 using Nagwag.Devices.Drivers.Camera.Notes;
+using Nagwag.Devices.Drivers.Tests.Camera.Fakes;
 using Nagwag.Devices.Drivers.Tests.Camera.Hardware.Rpicam.Output.Measured;
 using Nagwag.Devices.Drivers.Tests.Camera.Notes;
 
@@ -229,7 +230,8 @@ public sealed class FocusedCaptureTests
         [Values] bool searches)
     {
         var journal = new RecordingCameraJournal();
-        var driver = new CameraDriver(_camera, new CameraHeat(HeatLimits.Highest, _clock), journal, _clock);
+        var watch = QuietWatch.BuildOver(new CameraHeat(HeatLimits.Highest, _clock));
+        var driver = new CameraDriver(_camera, watch, journal, _clock);
         var qualification = driver.QualifyAsync(CancellationToken.None);
         _started[^1].Exit(0, FakeStillChild.Jpeg);
         Assert.That(await FakeStillChild.OutcomeOfAsync(qualification), Is.Null);

@@ -8,6 +8,7 @@ using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.Camera;
 using Nagwag.Devices.Service.Hosting;
 using Nagwag.Devices.Service.Hosting.Stopping;
+using Nagwag.Devices.Service.Tests.Camera.Cooling;
 using Nagwag.Devices.Service.Tests.Control;
 using Nagwag.Devices.Service.Tests.Hosting.Fitting;
 
@@ -31,8 +32,9 @@ public sealed class RealCameraStopTests
     public void SetUp()
     {
         _hardware = new PretendCameraHardware();
-        _driver = new CameraDriver(_hardware, new CameraHeat(HeatLimits.Highest, TimeProvider.System),
-            new CameraLog(NullLogger<CameraLog>.Instance), TimeProvider.System);
+        var watch = QuietWatch.BuildOver(new CameraHeat(HeatLimits.Highest, TimeProvider.System));
+        _driver = new CameraDriver(_hardware, watch, new CameraLog(NullLogger<CameraLog>.Instance),
+            TimeProvider.System);
     }
 
     /// <summary>

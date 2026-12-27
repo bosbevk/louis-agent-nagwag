@@ -12,6 +12,7 @@ internal sealed class CameraNotes(ICameraJournal journal)
     private CameraLoss? _notedLoss;
     private bool _notedLeftOn;
     private (int Id, CameraCause Cause)? _notedProgram;
+    private bool _lastRoundEndedWell = true;
 
     /// <summary>
     /// Notes the loss of an open camera, and a camera that stays on after its program, each once.
@@ -49,6 +50,25 @@ internal sealed class CameraNotes(ICameraJournal journal)
 
         if (TakeNewProgram(found))
             Write(new CameraNote(DevicePart.CameraModule, CameraFinding.AnotherProgram, found));
+    }
+
+    /// <summary>
+    /// Notes what a round of the watch saw as any look is noted, if it looked for anybody. One that couldn't look is
+    /// noted once, until a round has ended well.
+    /// </summary>
+    public void WriteRound(bool hasLooked, CaptureFailedException? found)
+    {
+        bool endedWell = found is not { IsSomebodyElses: false };
+        if (TakeRound(endedWell) && hasLooked) WriteLook(found);
+    }
+
+    /// <summary>Notes a round of the watch that broke, with what broke it, once until one has ended well.</summary>
+    public void WriteBrokenRound(Exception broke)
+    {
+        if (!TakeRound(endedWell: false)) return;
+
+        var failure = new CaptureFailedException(CameraCause.ReadFailed, null, broke);
+        Write(new CameraNote(DevicePart.CameraModule, CameraFinding.RoundBroke, failure));
     }
 
     /// <summary>Sends the journal a note, outside any lock; what the journal does wrong is its own.</summary>
@@ -103,6 +123,20 @@ internal sealed class CameraNotes(ICameraJournal journal)
             bool isNew = seen is not null && seen != _notedProgram;
             _notedProgram = seen;
             return isNew;
+        }
+    }
+
+    /// <summary>
+    /// Keeps whether the last round of the watch ended well, and answers whether there may be anything to tell of it:
+    /// always when it did, and else only when the round before it had.
+    /// </summary>
+    private bool TakeRound(bool endedWell)
+    {
+        lock (_gate)
+        {
+            bool isWorthTelling = endedWell || _lastRoundEndedWell;
+            _lastRoundEndedWell = endedWell;
+            return isWorthTelling;
         }
     }
 

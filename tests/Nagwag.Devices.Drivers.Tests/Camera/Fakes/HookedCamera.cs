@@ -6,10 +6,13 @@ namespace Nagwag.Devices.Drivers.Tests.Camera.Fakes;
 
 /// <summary>
 /// A camera's hardware where a test does something of its own just before a still is asked of it, or just after one
-/// came, or tells of a loss of its own making, so what happens in that very moment needs no race.
+/// came, or tells of a loss of its own making, or breaks when it is looked at, so what happens in that very moment
+/// needs no race.
 /// </summary>
 internal sealed class HookedCamera(ICameraHardware camera) : ICameraHardware
 {
+    private volatile Exception? _lookFault;
+
     /// <summary>What happens once the driver let a call in, before the hardware hears of it.</summary>
     public Func<Task> BeforeAStill { get; init; } = () => Task.CompletedTask;
 
@@ -19,6 +22,15 @@ internal sealed class HookedCamera(ICameraHardware camera) : ICameraHardware
     /// <summary>The loss it tells of instead of the camera's own, if any.</summary>
     public CameraLoss? LostInstead { get; set; }
 
+    /// <summary>
+    /// What the driver's every look at whether a program is held throws, which no real hardware may do, or none.
+    /// </summary>
+    public Exception? LookFault
+    {
+        get => _lookFault;
+        set => _lookFault = value;
+    }
+
     /// <inheritdoc />
     public bool CanStayOpen => camera.CanStayOpen;
 
@@ -26,7 +38,7 @@ internal sealed class HookedCamera(ICameraHardware camera) : ICameraHardware
     public CameraHeat? OwnHeat => camera.OwnHeat;
 
     /// <inheritdoc />
-    public bool HoldsAChild => camera.HoldsAChild;
+    public bool HoldsAChild => _lookFault is { } fault ? throw fault : camera.HoldsAChild;
 
     /// <inheritdoc />
     public CameraLoss? Lost => LostInstead ?? camera.Lost;

@@ -58,6 +58,12 @@ public enum CameraMessage
     CoolingPhotoTaken,
 
     [Description("""
+        A look at the camera's power, one of those that watch its heat every 10 seconds, broke, so nobody knows what
+        it found. The next one comes all the same. This is said once, until a look has ended well.
+        """)]
+    RoundBroke,
+
+    [Description("""
         The camera's head has no motor, so it stays at home and refuses every move. The ranges under Camera:Pan and
         Camera:Tilt aren't used.
         """)]

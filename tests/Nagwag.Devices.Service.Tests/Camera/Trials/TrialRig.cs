@@ -25,6 +25,7 @@ using Nagwag.Devices.Service.Health.Failures;
 using Nagwag.Devices.Service.Health.TimedOut;
 using Nagwag.Devices.Service.Settings;
 using Nagwag.Devices.Service.State;
+using Nagwag.Devices.Service.Tests.Camera.Cooling;
 using Nagwag.Devices.Service.Tests.Health.Fakes;
 using Nagwag.Devices.Service.Tests.Health.Reporting;
 using Nagwag.Devices.Service.Tests.Tools.Fakes;
@@ -61,7 +62,8 @@ internal sealed class TrialRig : IDisposable
     /// <summary>A camera nobody has qualified yet, in Boot, with the runner not started.</summary>
     private TrialRig()
     {
-        Driver = new CameraDriver(Hardware, new CameraHeat(HeatLimits.Highest, Clock),
+        // A quiet watch sets no timer on this clock, so none of its own is ever taken for the runner's.
+        Driver = new CameraDriver(Hardware, QuietWatch.BuildOver(new CameraHeat(HeatLimits.Highest, Clock)),
             new CameraLog(NullLogger<CameraLog>.Instance), Clock);
         Trials = new CountedTrials(Driver);
         _frames = new FrameStore(FrameLimits.Default, Clock);

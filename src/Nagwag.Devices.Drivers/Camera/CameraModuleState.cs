@@ -196,6 +196,20 @@ internal sealed class CameraModuleState(TimeProvider clock)
         }
     }
 
+    /// <summary>
+    /// Keeps that nobody watches the camera's heat, until the device starts again, and gives the refusal of this start,
+    /// with this for the log. A camera that was stopped is refused for that.
+    /// </summary>
+    public PartFailedException RefuseUnwatched(string detail)
+    {
+        lock (_gate)
+        {
+            _failure ??= PartReason.HeatUnread;
+            return new PartFailedException(DevicePart.CameraModule, HeldHealth(CameraStanding.Clear).Reason!.Value,
+                detail);
+        }
+    }
+
     /// <summary>Lets captures in, once qualification finished in time.</summary>
     public void MarkQualified()
     {

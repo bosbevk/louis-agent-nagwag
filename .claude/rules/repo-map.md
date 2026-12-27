@@ -69,18 +69,18 @@ src/Nagwag.Devices.Drivers     # the drivers that protect a device's hardware, e
                                # Arguments/StillArguments and the child's port IStillChild over ProcessStillChild, and in
                                # Output/ StderrTail, StillOutput, which splits it at the JPEG's last end marker, and
                                # StillMetadata, which reads the time, lens, focus, its score and the heat; Camera/Feed/, on
-                               # pretend hardware alone: FedCameraHardware, one still at rest, else one program and one
-                               # FeedReader, each caller given the first picture taken after its call, or told it is busy;
-                               # Camera/Hardware/Feed/, its port ICameraFeedPort, ICameraFeed, FeedPicture and FeedLimits;
-                               # Camera/Heat/, how warm it may get, one photo in 10 s slowed, 10 min stopped: CameraHeat,
-                               # HeatRule, HeatLimits, Allowing/, Power/ and SysfsCameraPower; InfraredLights/Hardware/,
-                               # ILightsHardware, LightsLimits; its driver, InfraredLightsDriver (the Eye's lights are only
-                               # proposals, and the code still has this infrared one), with its sealed history (History/),
-                               # its notes (Notes/), its safety loop and watchdog (Loop/), the time the loop watched
-                               # (Time/), its trips (Protection/) and its recommissioning (Commissioning/); Motors/, the
-                               # head's driver, HeadDriver, run on pretend motors only: Loop/ (Angles/ reads them, Supply/
-                               # proves the motors' switch, SupplyProof), Notes/ (HeadFault), Protection/ (the stall
-                               # watch), Temperature/ (the probes' reader, WarmthPair), PulsePair, and Hardware/, its
+                               # pretend hardware alone: FedCameraHardware, one still at rest, else one program, checking
+                               # itself every second, and one FeedReader, a caller given the first picture after its call
+                               # or told it is busy; Camera/Hardware/Feed/, its port ICameraFeedPort, ICameraFeed,
+                               # FeedPicture and FeedLimits; Camera/Heat/, how warm it may get, one photo in 10 s slowed,
+                               # 10 min stopped: CameraHeat, HeatRule, HeatLimits, Allowing/, Watch/ (HeatWatch, a look
+                               # every 10 s, which CameraDriver starts and ends), Power/ and SysfsCameraPower;
+                               # InfraredLights/Hardware/, ILightsHardware, LightsLimits; its driver, InfraredLightsDriver
+                               # (only a proposal for the Eye, though still in the code), with History/ (sealed), Notes/,
+                               # Loop/ (its safety loop and watchdog), Time/, Protection/ (its trips) and Commissioning/;
+                               # Motors/, the head's driver, HeadDriver, run on pretend motors only: Loop/ (Angles/ reads
+                               # them, Supply/ proves the motors' switch, SupplyProof), Notes/ (HeadFault), Protection/ (the
+                               # stall watch), Temperature/ (the probes' reader, WarmthPair), PulsePair, and Hardware/, its
                                # ports, with Pwm/, OneWire/ (OneWireTemperatureProbe, a real probe read from the kernel's
                                # file), Temperature/ and Supply/ (IHeartbeatLine, ISupplySense); Adc/, the bounded voltage
                                # input and in I2c/ the ADS1115; Faults/, FaultWindow; and Board/, what the board says of
@@ -149,7 +149,7 @@ tests/                         # one test project per project in src/ (.Integrat
                                # Nagwag.Rules.Tests, the rules that read the whole repository, run whole on every step,
                                # over RepositoryFiles' walk from Nagwag.slnx, past bin, obj and any folder with .git; the
                                # shared libraries Nagwag.Storage.Testing, Nagwag.Testing (golden files, the climb to the
-                               # root, Clocks/DeadlineClock), Nagwag.Bench.Testing (Eye/, Chat/, Model/, Evals/, Messages/,
+                               # root, test clocks in Clocks/), Nagwag.Bench.Testing (Eye/, Chat/, Model/, Evals/, Messages/,
                                # Photos/, Pictures/, Warmth/, Stops/, a person's Ctrl+C, BenchProgram) and
                                # Nagwag.Devices.Contract.Testing (camera and presence contracts); the tests' programs
                                # FailingHost, ScriptedRpicamStill, Nagwag.Bench.AlertEye, a pretend Eye held in an alert

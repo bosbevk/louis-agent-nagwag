@@ -120,7 +120,8 @@ public sealed class CameraStampTests
         var hardware = new LateCallOffHardware(callOff);
         var journal = new RecordingCameraJournal();
         var clock = new FakeTimeProvider();
-        var driver = new CameraDriver(hardware, new CameraHeat(HeatLimits.Highest, clock), journal, clock);
+        var watch = QuietWatch.BuildOver(new CameraHeat(HeatLimits.Highest, clock));
+        var driver = new CameraDriver(hardware, watch, journal, clock);
         await driver.QualifyAsync(CancellationToken.None);
         var notesBefore = journal.Notes.Count;
 

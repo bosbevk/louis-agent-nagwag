@@ -6,6 +6,7 @@ using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Hardware.Feed;
 using Nagwag.Devices.Drivers.Camera.Heat;
 using Nagwag.Devices.Drivers.Camera.Heat.Hardware;
+using Nagwag.Devices.Drivers.Tests.Camera.Fakes;
 using Nagwag.Devices.Drivers.Tests.Camera.Feed.Bench;
 using Nagwag.Devices.Drivers.Tests.Camera.Feed.Resting;
 using Nagwag.Devices.Drivers.Tests.Camera.Heat.Rigs;
@@ -35,7 +36,7 @@ internal sealed class FeedBench
         Heat = new CameraHeat(HeatLimits.Highest, Clock);
         Pi = new SteadyPi(Heat, Clock);
         Hardware = new FedCameraHardware(Port, WatchedStills, Heat, FeedLimits.Provisional, Clock);
-        Driver = new CameraDriver(Hardware, Heat, Journal, Clock);
+        Driver = new CameraDriver(Hardware, QuietWatch.BuildOver(Heat), Journal, Clock);
     }
 
     /// <summary>The clock everything here is on.</summary>

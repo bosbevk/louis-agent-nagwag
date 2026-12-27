@@ -160,7 +160,7 @@ internal sealed class HotStartScenario : IAsyncDisposable
 
     /// <summary>The real camera's driver, over what the service makes one with, told of the same heat.</summary>
     private CameraDriver DriverOver(CameraInputs inputs) =>
-        _driver = new CameraDriver(inputs.Hardware, _heat, inputs.Journal, inputs.Time);
+        _driver = new CameraDriver(inputs.Hardware, QuietWatch.BuildOver(_heat), inputs.Journal, inputs.Time);
 
     /// <summary>One of the service's own parts, as its container holds it.</summary>
     private TPart Part<TPart>()

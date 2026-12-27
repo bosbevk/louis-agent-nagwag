@@ -3,10 +3,14 @@ using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Qualification;
 using Nagwag.Devices.Contract.Stopping;
 using Nagwag.Devices.Contract.Testing.Camera.Rigs;
+using Nagwag.Devices.Drivers.Board.Heat;
+using Nagwag.Devices.Drivers.Board.Heat.Hardware.Sysfs;
 using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
 using Nagwag.Devices.Drivers.Camera.Heat;
+using Nagwag.Devices.Drivers.Camera.Heat.Hardware.Power;
+using Nagwag.Devices.Drivers.Camera.Heat.Watch;
 using Nagwag.Devices.Drivers.Camera.Notes;
 using Nagwag.Devices.Drivers.IntegrationTests.Bench;
 using Nagwag.Devices.Drivers.IntegrationTests.Bench.Bounds;
@@ -126,10 +130,16 @@ public class BenchCameraRig : IBenchRig, ICameraRig
         GC.SuppressFinalize(this);
     }
 
-    /// <summary>The driver as the device service makes it, but its notes go in the case's own output.</summary>
-    internal static DriverRoles WireUp(ICameraHardware hardware, TimeProvider time) =>
-        DriverRoles.Of(new CameraDriver(hardware, new CameraHeat(HeatLimits.Highest, time),
-            new OutputJournal(TestContext.Out, time), time));
+    /// <summary>
+    /// The driver as the device service makes it, its heat watched by what the board itself says of the Pi's chip and
+    /// the camera's power, but its notes go in the case's own output.
+    /// </summary>
+    internal static DriverRoles WireUp(ICameraHardware hardware, TimeProvider time)
+    {
+        var pi = new PiTemperatureReader(new SysfsPiThermometer(), time);
+        var watch = new HeatWatch(new CameraHeat(HeatLimits.Highest, time), pi, new SysfsCameraPower(), time);
+        return DriverRoles.Of(new CameraDriver(hardware, watch, new OutputJournal(TestContext.Out, time), time));
+    }
 
     /// <summary>One driver in each of the three roles a rig has for it. The rig stops it.</summary>
     internal sealed record DriverRoles(ICamera Camera, IQualifies Start, IStops End)

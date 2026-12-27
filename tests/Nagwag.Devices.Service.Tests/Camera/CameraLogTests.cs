@@ -28,7 +28,8 @@ public sealed class CameraLogTests
             [CameraFinding.CameraLost] = LogLevel.Warning,
             [CameraFinding.StaysOn] = LogLevel.Error,
             [CameraFinding.AnotherProgram] = LogLevel.Warning,
-            [CameraFinding.CoolingPhotoTaken] = LogLevel.Information
+            [CameraFinding.CoolingPhotoTaken] = LogLevel.Information,
+            [CameraFinding.RoundBroke] = LogLevel.Warning
         };
 
     /// <summary>Each cause of a failed still, with its own line and level.</summary>
@@ -118,6 +119,24 @@ public sealed class CameraLogTests
             picture by itself to read that. Nobody gets that picture.
             """;
         Assert.That(lines, Is.EqualTo(new[] { (LogLevel.Information, words) }));
+    }
+
+    /// <summary>
+    /// A round of the heat's watch that broke is told in words that say the watch goes on and that this comes once, and
+    /// with what broke it.
+    /// </summary>
+    [Test]
+    public void ARoundThatBroke_IsToldWithWhatBrokeIt()
+    {
+        var broke = new CaptureFailedException(CameraCause.ReadFailed, null, new IOException("the look broke"));
+        var lines = LinesOf(new CameraNote(DevicePart.CameraModule, CameraFinding.RoundBroke, broke));
+
+        const string words = """
+            A look at the camera's power, one of those that watch its heat every 10 seconds, broke, so nobody knows what
+            it found. The next one comes all the same. This is said once, until a look has ended well.
+            """;
+        Assert.That(lines.Select(line => line.Level), Is.EqualTo(new[] { LogLevel.Warning }));
+        Assert.That(lines.Single().Text, Does.StartWith(words).And.Contains("the look broke"));
     }
 
     /// <summary>

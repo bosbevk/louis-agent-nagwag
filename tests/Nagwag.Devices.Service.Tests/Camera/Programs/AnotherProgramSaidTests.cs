@@ -112,8 +112,8 @@ public sealed class AnotherProgramSaidTests
             Program = new SeenProgram(Name, 4711, 48_000_000, 31_000_000)
         });
         return InMemoryDeviceHost.StartAsync(builder => builder
-            .WithCamera(inputs => new CameraDriver(inputs.Hardware, new CameraHeat(HeatLimits.Highest, inputs.Time),
-                inputs.Journal, inputs.Time))
+            .WithCamera(inputs => new CameraDriver(inputs.Hardware,
+                inputs.BuildWatch(new CameraHeat(HeatLimits.Highest, inputs.Time)), inputs.Journal, inputs.Time))
             .WithCameraHardware(() => hardware)
             .WithPresenceSensor(new PretendPresenceSensor())
             .WithThermalSensor(new PretendThermalSensor())

@@ -26,6 +26,7 @@ using Nagwag.Devices.Service.Guards;
 using Nagwag.Devices.Service.Hosting;
 using Nagwag.Devices.Service.Presence;
 using Nagwag.Devices.Service.Presence.Wiring;
+using Nagwag.Devices.Service.Tests.Camera.Cooling;
 using Nagwag.Devices.Service.Tests.Hosting.Composition;
 
 namespace Nagwag.Devices.Service.Tests.Hosting.Fitting;
@@ -51,13 +52,13 @@ public sealed class MovementPhotoTests
     private static readonly Dictionary<string, Func<Board, DeviceHostBuilder>> OpenPairs = new()
     {
         ["the driver as fitted"] = board => board.WithRealSensors()
-            .WithCamera(inputs =>
-                new CameraDriver(inputs.Hardware, inputs.Hardware.OwnHeat!, inputs.Journal, inputs.Time))
+            .WithCamera(inputs => new CameraDriver(inputs.Hardware, inputs.BuildWatch(inputs.Hardware.OwnHeat!),
+                inputs.Journal, inputs.Time))
             .WithCameraHardware(() => board.OpenHardware),
         ["a handed-in driver"] = board => board.WithRealSensors().WithCamera(board.MakeOpenDriver()),
         ["a later camera in place of single stills"] = board => board.WithRealSensors()
-            .WithCamera(inputs => new CameraDriver(inputs.Hardware, new CameraHeat(HeatLimits.Highest, inputs.Time),
-                inputs.Journal, inputs.Time))
+            .WithCamera(inputs => new CameraDriver(inputs.Hardware,
+                inputs.BuildWatch(new CameraHeat(HeatLimits.Highest, inputs.Time)), inputs.Journal, inputs.Time))
             .WithCameraHardware(() => board.Stills)
             .WithCamera(board.MakeOpenDriver()),
         ["an unknown camera"] = board => board.WithRealSensors().WithCamera(board.Unknown),
@@ -192,8 +193,8 @@ public sealed class MovementPhotoTests
 
         /// <summary>The real driver over the camera that can stay open, made by hand.</summary>
         public CameraDriver MakeOpenDriver() =>
-            new(OpenHardware, OpenHardware.OwnHeat, new CameraLog(NullLogger<CameraLog>.Instance),
-                TimeProvider.System);
+            new(OpenHardware, QuietWatch.BuildOver(OpenHardware.OwnHeat),
+                new CameraLog(NullLogger<CameraLog>.Instance), TimeProvider.System);
 
         /// <summary>A complete device of pretend parts, on this board's pins and port.</summary>
         public DeviceHostBuilder WithPretendParts() => OnItsPins(CompleteCamera.Create(new PretendCamera()));

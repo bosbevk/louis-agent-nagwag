@@ -93,9 +93,14 @@ public static class CameraComposition
         .. composition.Presence == DriverSource.Pretend ? IPresenceSensor.Parts : []
     ];
 
-    /// <summary>The real camera's driver, over what it was given, with the one record of that camera's heat.</summary>
-    private static CameraDriver RealCamera(CameraInputs inputs) =>
-        new(inputs.Hardware, new CameraHeat(HeatLimits.Highest, inputs.Time), inputs.Journal, inputs.Time);
+    /// <summary>
+    /// The real camera's driver, over what it was given, with the watch over the one record of that camera's heat.
+    /// </summary>
+    private static CameraDriver RealCamera(CameraInputs inputs)
+    {
+        var heat = new CameraHeat(HeatLimits.Highest, inputs.Time);
+        return new CameraDriver(inputs.Hardware, inputs.BuildWatch(heat), inputs.Journal, inputs.Time);
+    }
 
     /// <summary>The real radar and heat sensor's driver, in its provisional limits, over what it was given.</summary>
     private static PresenceSensorDriver RealPresence(PresenceInputs inputs) =>

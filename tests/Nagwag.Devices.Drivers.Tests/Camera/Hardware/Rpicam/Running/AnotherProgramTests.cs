@@ -4,6 +4,7 @@ using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam.Running;
 using Nagwag.Devices.Drivers.Camera.Heat;
+using Nagwag.Devices.Drivers.Tests.Camera.Fakes;
 using Nagwag.Devices.Drivers.Tests.Camera.Notes;
 using ThreadState = System.Diagnostics.ThreadState;
 
@@ -35,8 +36,8 @@ public sealed class AnotherProgramTests
     {
         _camera = new LookingCamera();
         _journal = new RecordingCameraJournal();
-        _driver = new CameraDriver(_camera.Hardware, new CameraHeat(HeatLimits.Highest, _camera.Clock), _journal,
-            _camera.Clock);
+        var watch = QuietWatch.BuildOver(new CameraHeat(HeatLimits.Highest, _camera.Clock));
+        _driver = new CameraDriver(_camera.Hardware, watch, _journal, _camera.Clock);
     }
 
     /// <summary>Lets the camera go.</summary>

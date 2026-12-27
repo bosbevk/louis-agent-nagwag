@@ -577,18 +577,21 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <path class="cls-divide" d="M1308 7938H1637" />
       <text class="cls-member" x="1308" y="7956" text-anchor="start">InvokeAsync(context, next)</text>
       <text class="cls-member" x="1308" y="7970" text-anchor="start">503 until the signal is open</text>
-      <rect class="cls-cover" x="1843" y="2352" width="406" height="138" rx="14" />
-      <rect class="mrq-glass" x="1843" y="2352" width="406" height="138" rx="14" />
-      <rect class="mrq-edge" x="1867" y="2351.5" width="358" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="1857" y="2370" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="1871" y="2388.5" text-anchor="middle">R</text>
-      <text class="pic-name" x="1895" y="2380" text-anchor="start">CameraInputs</text>
-      <text class="pic-note" x="1895" y="2396" text-anchor="start">record</text>
-      <path class="cls-divide" d="M1857 2416H2235" />
-      <text class="cls-member" x="1857" y="2434" text-anchor="start">Hardware: the board's camera,</text>
-      <text class="cls-member" x="1857" y="2448" text-anchor="start">or a test's own</text>
-      <text class="cls-member" x="1857" y="2462" text-anchor="start">Journal: the CameraLog</text>
-      <text class="cls-member" x="1857" y="2476" text-anchor="start">Time</text>
+      <rect class="cls-cover" x="1843" y="2331" width="406" height="180" rx="14" />
+      <rect class="mrq-glass" x="1843" y="2331" width="406" height="180" rx="14" />
+      <rect class="mrq-edge" x="1867" y="2330.5" width="358" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="1857" y="2349" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1871" y="2367.5" text-anchor="middle">R</text>
+      <text class="pic-name" x="1895" y="2359" text-anchor="start">CameraInputs</text>
+      <text class="pic-note" x="1895" y="2375" text-anchor="start">record</text>
+      <path class="cls-divide" d="M1857 2395H2235" />
+      <text class="cls-member" x="1857" y="2413" text-anchor="start">Hardware: the board's camera,</text>
+      <text class="cls-member" x="1857" y="2427" text-anchor="start">or a test's own</text>
+      <text class="cls-member" x="1857" y="2441" text-anchor="start">Pi: the device's one reader</text>
+      <text class="cls-member" x="1857" y="2455" text-anchor="start">Power: the camera's switch</text>
+      <text class="cls-member" x="1857" y="2469" text-anchor="start">Journal: the CameraLog</text>
+      <text class="cls-member" x="1857" y="2483" text-anchor="start">Time</text>
+      <text class="cls-member" x="1857" y="2497" text-anchor="start">BuildWatch(heat): HeatWatch</text>
       <rect class="cls-cover" x="1843" y="2683" width="406" height="124" rx="14" />
       <rect class="mrq-glass" x="1843" y="2683" width="406" height="124" rx="14" />
       <rect class="cls-badge tone-green" x="1857" y="2701" width="28" height="28" rx="9" />

@@ -21,6 +21,7 @@ using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Health.TimedOut;
 using Nagwag.Devices.Service.Settings;
 using Nagwag.Devices.Service.State;
+using Nagwag.Devices.Service.Tests.Camera.Cooling;
 using Nagwag.Devices.Service.Tests.Control;
 using Nagwag.Devices.Service.Tests.Gate.Failures;
 using Nagwag.Devices.Service.Tests.Tools.Fakes;
@@ -66,7 +67,8 @@ internal sealed class OpenCameraRig : IAsyncDisposable
         ReadThePi();
         _piRounds = Clock.CreateTimer(_ => ReadThePi(), null, PiRound, PiRound);
         Hardware = new FedCameraHardware(Port, Stills, _heat, FeedLimits.Provisional, Clock);
-        Driver = new CameraDriver(Hardware, _heat, new CameraLog(_logging.CreateLogger<CameraLog>()), Clock);
+        Driver = new CameraDriver(Hardware, QuietWatch.BuildOver(_heat),
+            new CameraLog(_logging.CreateLogger<CameraLog>()), Clock);
         Frames = new FrameStore(FrameLimits.Default, Clock);
         States = new CameraStates(Clock);
         HealthRegister.Source[] sources =

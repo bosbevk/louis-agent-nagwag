@@ -10,6 +10,7 @@ using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Heat;
 using Nagwag.Devices.Drivers.Camera.Heat.Hardware;
 using Nagwag.Devices.Drivers.Camera.Heat.Power;
+using Nagwag.Devices.Drivers.Camera.Heat.Watch;
 using Nagwag.Devices.Drivers.Camera.Notes;
 using Nagwag.Devices.Drivers.Camera.Searching;
 
@@ -38,19 +39,23 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
     private readonly CameraModuleState _state;
     private readonly PictureStamps _stamps;
     private readonly ICameraHardware _hardware;
+    private readonly HeatWatch _watch;
     private readonly CameraHeat _heat;
     private readonly CameraNotes _notes;
     private readonly AnotherProgramSearch _search;
     private readonly TimeProvider _clock;
 
     /// <summary>
-    /// A driver over this camera hardware, noting what it finds here and timing by this clock. The heat is that
-    /// camera's own: the very one a camera that can stay open was made with, or it is refused.
+    /// A driver over this camera hardware, noting what it finds here and timing by this clock. The watch is the
+    /// driver's to start and to end, and tells that camera's own heat: the very one a camera that can stay open was
+    /// made with, or it is refused.
     /// </summary>
-    public CameraDriver(ICameraHardware hardware, CameraHeat heat, ICameraJournal journal, TimeProvider clock)
+    public CameraDriver(ICameraHardware hardware, HeatWatch watch, ICameraJournal journal, TimeProvider clock)
     {
-        if (hardware.CanStayOpen && hardware.OwnHeat != heat) throw new ArgumentException(null, nameof(heat));
+        var heat = watch.Heat;
+        if (hardware.CanStayOpen && hardware.OwnHeat != heat) throw new ArgumentException(null, nameof(watch));
 
+        _watch = watch;
         _heat = heat;
         _state = new CameraModuleState(clock);
         _notes = new CameraNotes(journal);
@@ -78,9 +83,13 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
     /// <summary>How the camera stands now, by its port and its heat.</summary>
     private CameraStanding Standing => CameraStanding.ReadFrom(_hardware, _heat);
 
+    /// <summary>Whether a camera that can stay open is on still, though its program is gone.</summary>
+    private bool IsLeftOn => _hardware.CanStayOpen && _heat.IsLeftOn;
+
     /// <summary>
-    /// Takes one usual still and lets it go, proving the module; a still that fails leaves the module down for its
-    /// reason until the device starts again. A camera too hot for one is proved by its cooling photo instead.
+    /// Has the camera's heat watched, then takes one usual still and lets it go, proving the module. A watch that can't
+    /// start or a still that fails leaves the module down until the device starts again; a camera too hot for one is
+    /// proved by its cooling photo instead.
     /// </summary>
     public async Task QualifyAsync(CancellationToken cancellationToken)
     {
@@ -88,6 +97,7 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
 
         // Said once a start, before the still, so the log tells why the head refuses whether or not the still works.
         _notes.Write(new CameraNote(DevicePart.HeadPosition, CameraFinding.HeadHasNoMotor));
+        StartTheWatch();
         await TakeStillAsync(_hardware.ProveAsync, cancellationToken);
 
         // A still that came back after the caller gave up counts for nothing, so no capture is let in on it.
@@ -205,29 +215,70 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
 
     /// <summary>
     /// Refuses every still from now on, calls off any in flight, closes a camera kept open and waits, until its
-    /// deadline, for every child to be gone; one it can't see gone fails the stop, as a module that can't be closed. A
-    /// second stop does nothing.
+    /// deadline, for every child to be gone; one it can't see gone fails the stop, as a module that can't be closed.
+    /// The heat is watched until then, and a second stop does nothing.
     /// </summary>
     public async Task StopAsync(CancellationToken cancellationToken)
     {
-        // Nobody may ask anything after this.
-        NoteTrouble();
+        // Read before the closing, since nobody may ask anything after it.
+        var (lost, isLeftOn) = (_hardware.Lost, IsLeftOn);
         if (_state.TakeTheStop() is not { } inFlight)
+        {
+            _notes.WriteTrouble(lost, isLeftOn);
             return;
+        }
 
+        bool isClosed;
+        try
+        {
+            isClosed = await HasClosedAsync(inFlight, cancellationToken);
+        }
+        finally
+        {
+            // Last, however the closing went, since a camera that runs on is a warm one. The log is told only after
+            // it, so one that hangs holds up neither.
+            await _watch.StopAsync();
+            _notes.WriteTrouble(lost, isLeftOn);
+        }
+
+        if (isClosed) return;
+
+        _notes.Write(new CameraNote(DevicePart.CameraModule, CameraFinding.ChildOutlivedStop));
+        throw new PartFailedException(DevicePart.CameraModule, PartReason.CannotClose);
+    }
+
+    /// <summary>
+    /// Starts the watch over the camera's heat, or fails this start of the module: unwatched, it takes no photo.
+    /// </summary>
+    private void StartTheWatch()
+    {
+        try
+        {
+            _watch.Start(TakeRound);
+        }
+        catch (Exception failed)
+        {
+            // Whatever it was, it is this part's failure alone, and the rest of the device starts.
+            throw _state.RefuseUnwatched(failed.Message);
+        }
+    }
+
+    /// <summary>
+    /// Calls off these stills and closes the camera, and answers whether every child was seen gone before the deadline.
+    /// </summary>
+    private async Task<bool> HasClosedAsync(Task inFlight, CancellationToken cancellationToken)
+    {
         await _stopping.CancelAsync();
 
         // The camera is closed even when the stills used up the deadline, so an open one is never left running.
-        bool stillsEnded = await HasEndedAsync(inFlight, cancellationToken);
-        bool closed = await HasEndedAsync(_hardware.StopAsync(), cancellationToken);
+        bool stillsEnded = await CameraEnding.HasEndedAsync(inFlight, cancellationToken);
+        bool closed = await CameraEnding.HasEndedAsync(_hardware.StopAsync(), cancellationToken);
 
         // The port is asked only once every still has ended, so a child the last of them left behind is counted too.
-        if (stillsEnded && closed && !_hardware.HoldsAChild)
-            return;
+        if (stillsEnded && closed && !_hardware.HoldsAChild) return true;
 
         _state.MarkUnreaped();
-        _notes.Write(new CameraNote(DevicePart.CameraModule, CameraFinding.ChildOutlivedStop));
-        throw new PartFailedException(DevicePart.CameraModule, PartReason.CannotClose);
+        return false;
     }
 
     /// <summary>
@@ -278,31 +329,5 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
     }
 
     /// <summary>Notes what the port and the heat tell of now that lasts, each once.</summary>
-    private void NoteTrouble() => _notes.WriteTrouble(_hardware.Lost, _hardware.CanStayOpen && _heat.IsLeftOn);
-
-    /// <summary>Whether what the stop waits for ended well before the deadline.</summary>
-    private static async Task<bool> HasEndedAsync(Task ending, CancellationToken cancellationToken)
-    {
-        // It may still fail once this has left at the deadline, and somebody must see that too.
-        _ = SeeTheEndOfAsync(ending);
-        try
-        {
-            await ending.WaitAsync(cancellationToken);
-            return true;
-        }
-        catch (CaptureFailedException)
-        {
-            // The port couldn't see the open camera's program gone.
-            return false;
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            // The deadline came first: the child may still hold the camera, so it is never taken as gone.
-            return false;
-        }
-    }
-
-    /// <summary>Waits for this to end, however long it takes, so a failure after its caller left is seen.</summary>
-    private static async Task SeeTheEndOfAsync(Task ending) =>
-        await ending.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+    private void NoteTrouble() => _notes.WriteTrouble(_hardware.Lost, IsLeftOn);
 }

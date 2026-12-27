@@ -26,6 +26,9 @@ public sealed class HeatWatch(CameraHeat heat, PiTemperatureReader pi, ICameraPo
     // When the read of the Pi's chip that was judged last began, or none before the first.
     private long? _judgedReadAt;
 
+    /// <summary>The camera's heat it tells, which is the one its camera is asked about.</summary>
+    internal CameraHeat Heat => heat;
+
     /// <summary>
     /// Begins the first round now, and hands each look at the camera's power to this, which tells the camera's heat of
     /// it. A second start does nothing, and a watch that can't start, or was stopped, throws.

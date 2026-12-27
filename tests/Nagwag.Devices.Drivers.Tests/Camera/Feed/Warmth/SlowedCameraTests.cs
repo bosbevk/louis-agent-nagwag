@@ -3,6 +3,7 @@ using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Heat;
+using Nagwag.Devices.Drivers.Tests.Camera.Fakes;
 using Nagwag.Devices.Drivers.Tests.Camera.Pace;
 
 namespace Nagwag.Devices.Drivers.Tests.Camera.Feed.Warmth;
@@ -114,17 +115,17 @@ public sealed class SlowedCameraTests
     }
 
     /// <summary>
-    /// A driver over a camera that tells one heat, given another, would let its photos by on what nobody told it. It
-    /// can't be made.
+    /// A driver over a camera that tells one heat, given a watch over another, would let its photos by on what nobody
+    /// told it. It can't be made.
     /// </summary>
     [Test]
     public void TheDriver_TakesOnlyTheCamerasOwnHeat()
     {
         var bench = new FeedBench();
-        var another = new CameraHeat(HeatLimits.Highest, bench.Clock);
+        var another = QuietWatch.BuildOver(new CameraHeat(HeatLimits.Highest, bench.Clock));
 
         Assert.That(() => new CameraDriver(bench.Hardware, another, bench.Journal, bench.Clock),
-            Throws.ArgumentException.With.Property(nameof(ArgumentException.ParamName)).EqualTo("heat"));
+            Throws.ArgumentException.With.Property(nameof(ArgumentException.ParamName)).EqualTo("watch"));
     }
 
     /// <summary>A camera at rest that owes this, its rest over.</summary>

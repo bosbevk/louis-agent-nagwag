@@ -2,6 +2,7 @@ using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam.Running;
 using Nagwag.Devices.Drivers.Camera.Heat;
+using Nagwag.Devices.Drivers.Tests.Camera.Fakes;
 using Nagwag.Devices.Drivers.Tests.Camera.Notes;
 
 namespace Nagwag.Devices.Drivers.Tests.Camera.Hardware.Rpicam.Running;
@@ -119,8 +120,8 @@ public sealed class FirstLookTests
     public async Task AStopDuringTheWait_EndsItAtOnce()
     {
         _camera.Answer = _ => LeftOver;
-        var driver = new CameraDriver(_camera.Hardware, new CameraHeat(HeatLimits.Highest, _camera.Clock),
-            new RecordingCameraJournal(), _camera.Clock);
+        var watch = QuietWatch.BuildOver(new CameraHeat(HeatLimits.Highest, _camera.Clock));
+        var driver = new CameraDriver(_camera.Hardware, watch, new RecordingCameraJournal(), _camera.Clock);
         var qualifying = driver.QualifyAsync(CancellationToken.None);
         await _camera.MoveOverLooksAsync(8);
 

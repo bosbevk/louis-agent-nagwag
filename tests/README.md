@@ -287,6 +287,8 @@ in Verification tells of the event that is verified; with one processor core it 
 `EyeWarmthTests` holds the number and its age in every state, letter for letter, and `HungThermometerTests` that a
 thermometer that hangs holds up no fault, no photo and no stop. `FittedThermometerTests`, in `Hosting/Fitting/Warmth/`,
 holds that the camera its program makes has the real thermometer, and watches on a computer that has no such chip.
+`FittedHeatWatchTests` beside it holds that the real camera's heat is watched through that same reader, and that a test can
+give a thermometer and a switch of the camera's power of its own.
 `HealthRefresherTests`, beside the resource's tests, holds that no driver is asked before the start signal opens, that
 the first refresh comes one period after it and each further period brings one more, and that a stop ends the wait and
 the timer cleanly, on `WatchedClock`, a test clock that says when a timer is made, over `CountingHealthDriver`.
@@ -694,7 +696,9 @@ file's full path from there. It also makes a folder that is only a link, `Folder
 one. And it has `Clocks/DeadlineClock`, a clock a test moves that knows which deadlines are still kept on it. A test that
 moves the clock of a whole device waits for its health checks with it. On a busy machine the clock could otherwise run
 past the deadline of a check that had only just begun. It also counts how often a deadline of one length was set
-(`CountSet`), so a test that moves the clock over a loop's waits knows that the next wait has begun.
+(`CountSet`), so a test that moves the clock over a loop's waits knows that the next wait has begun. `Clocks/SilentClock`
+beside it is a clock whose timers never come. A real loop made on it waits for good, and the clock says when it was ended.
+The two copies of `QuietWatch`, one with the drivers' tests and one with the service's, stand on it.
 `Messages/ToolMessageSnapshotTests` holds every `*ToolMessage` enum's template, keyed by enum
 and member, to `Messages/ToolMessageSnapshot.json`. `Hosting/DeviceListingSnapshotTests` holds the whole listing of a
 complete pretend camera with its lights fitted, every tool in order with its schemas and hints and every resource and
@@ -977,12 +981,19 @@ ones over a played still program and a folder laid out as Linux's. `CameraPowerR
 who ask for its power at the same moment begin one read between them. `SysfsCameraPowerTests`, in `Hardware/Power/`, holds
 what each word there means: only one word is off, and no such chip, or two, is not known.
 
-`Watch/` below it holds the loop that would keep an eye on the heat every 10 seconds, which nothing starts yet.
+`Watch/` below it holds the loop that keeps an eye on the heat every 10 seconds.
 `HeatWatchTests` holds that a read that hangs for an hour costs only its own answer, and that a stuck watch is told by when
 its last round ended. `KeptNumberTests` holds that the Pi's last number lets the camera go on while reads fail, but counts as
 no new reading. `HeatWatchStopTests` holds its second start, its stop and a start after that. `WatchBench` is their rig.
 A cool camera counts as cool only while rounds of that watch end, so a rig that tells the heat of the Pi with no watch
-there, as `SteadyPi` does, tells it of a round's end as well.
+there, as `SteadyPi` does, tells it of a round's end as well. Its driver then gets a `QuietWatch`, from `Camera/Fakes/`:
+the real watch, stuck in its first round until the driver ends it, so it says nothing of its own.
+
+`Camera/Watching/` holds the driver with a watch that really goes round, and no service, on the rig `WatchedCamera`.
+`WatchedByItsDriverTests` takes the Pi to 75 while nobody asks, while a picture hangs and while a single still does, and
+the camera is closed or stopped in that round. `LogThatGoesWrongTests` does it with a log that hangs or throws, and holds
+that a round that breaks is told once. `WatchAtTheStopTests` holds that the watch ends last, however a stop ends, and
+`WatchAtTheStartTests` that a watch that can't start means no photo at all.
 
 In `Sharing/` below it many tell of the camera's heat and ask about it at once. `HeatAskedByManyTests` holds that each has its
 turn whole, and that a look at the camera's power from before a photo says nothing of it after. `ProgramsEndTheRestTests`

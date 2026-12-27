@@ -4,6 +4,7 @@ using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Heat;
 using Nagwag.Devices.Drivers.Camera.Notes;
+using Nagwag.Devices.Drivers.Tests.Camera.Fakes;
 using Nagwag.Devices.Drivers.Tests.Camera.Feed.Bench;
 
 namespace Nagwag.Devices.Drivers.Tests.Camera.Feed.Ending;
@@ -123,7 +124,8 @@ public sealed class FeedStopTests
     public async Task AStopWhoseStillOutlivesTheDeadline_StillEndsTheProgram()
     {
         var (bench, _) = await FeedBench.OpenAsync();
-        var driver = new CameraDriver(new StuckStills(bench.Hardware), bench.Heat, bench.Journal, bench.Clock);
+        var driver = new CameraDriver(new StuckStills(bench.Hardware), QuietWatch.BuildOver(bench.Heat), bench.Journal,
+            bench.Clock);
         var qualifying = driver.QualifyAsync(CancellationToken.None);
         bench.Clock.Advance(FeedBench.Pace);
         await CameraBench.OutcomeOfAsync(qualifying);

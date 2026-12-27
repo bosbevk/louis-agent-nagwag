@@ -264,6 +264,14 @@ failed still, or one past its deadline, holds the camera down until it proves it
 picture by itself, and throws it away. The service tries only while it is in Fault. With a real camera it always is
 today, since the camera's head has no motor yet.
 
+The Eye also looks at the camera by itself every 10 seconds, photo or no photo. So when another program has the
+camera, the health can say `in_use`, and the log can name that program, though you asked for nothing. A line that
+starts `A look at the camera's power` means that one such look went wrong. The next look comes all the same, and the
+line comes once until a look has ended well.
+
+If `camera_module` reads `heat_unread` right from the start and stays so, the Eye couldn't start watching how warm the
+camera is, so it takes no photo. Start the service again.
+
 **Pull the motors' 24 V plug before you touch the camera or its cable.** The Eye tries the camera by itself, and the
 head may turn when it works again. Before the cable goes in or out, stop the service, shut the Pi down and take its
 power away too. The next start tries the camera again.

@@ -3,6 +3,7 @@ using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Heat;
+using Nagwag.Devices.Drivers.Tests.Camera.Fakes;
 using Nagwag.Devices.Drivers.Tests.Camera.Notes;
 using Nagwag.Devices.Emulators.Camera;
 using NUnit.Framework.Constraints;
@@ -22,7 +23,7 @@ internal sealed class CameraBench
     public CameraBench()
     {
         Heat = new CameraHeat(HeatLimits.Highest, Clock);
-        Driver = new CameraDriver(Hardware, Heat, Journal, Clock);
+        Driver = new CameraDriver(Hardware, QuietWatch.BuildOver(Heat), Journal, Clock);
     }
 
     /// <summary>The clock the driver stamps its pictures with, and measures its hold-off on.</summary>

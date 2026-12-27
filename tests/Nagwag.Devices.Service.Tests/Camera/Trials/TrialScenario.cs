@@ -171,8 +171,11 @@ internal sealed class TrialScenario : IAsyncDisposable
     }
 
     /// <summary>A real camera's driver, over what the service makes one with.</summary>
-    private static CameraDriver DriverOver(CameraInputs inputs) =>
-        new(inputs.Hardware, new CameraHeat(HeatLimits.Highest, inputs.Time), inputs.Journal, inputs.Time);
+    private static CameraDriver DriverOver(CameraInputs inputs)
+    {
+        var watch = inputs.BuildWatch(new CameraHeat(HeatLimits.Highest, inputs.Time));
+        return new CameraDriver(inputs.Hardware, watch, inputs.Journal, inputs.Time);
+    }
 
     /// <summary>One of the service's own parts, as its container holds it.</summary>
     private TPart Part<TPart>()
