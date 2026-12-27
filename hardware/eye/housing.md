@@ -19,7 +19,8 @@ out, the radar's and the PIR's views and the bench stands haven't been checked o
 
 The page first tells the story of the housing from the wall down to the ball, then how it was checked and what that
 check can and can't say. After that come the tables you look things up in: the fits, the printing, each part's holder,
-the motor, the screws, the way apart, the test prints, what is still to measure, and the files.
+the motor, the screws, the way apart, the test prints, what is still to measure, what changes for a white Eye, and the
+files.
 
 ![The pipe with a ball, seen from the front as it hangs](pictures/look-pipe8-front.png)
 
@@ -102,7 +103,9 @@ The two inner holes are drawn 28.4 mm apart, centre to centre, and 1.95 mm wide.
 for 28.4, and the holder printed at 28.4 was right on the real board in PLA. It is their fit and not a measured size,
 and it is not known whether it still lines up in ASA. ASA shrinks more than PLA as it cools, which would draw the two holes closer together
 than a PLA print of the same file, by an amount no source read here gives. The holder is small enough to be its own
-test piece. At 28.4 the M2's head, 3.8 across, also ends only 0.07 mm inside the board's edge.
+test piece. At 28.4 the M2's head, 3.8 across, also ends only 0.07 mm inside the board's edge. **That head is too wide
+for the board's back:** in bare metal it may be 3.3 mm at most, as [the table for the white Eye](#for-the-white-eye)
+says.
 
 Fit the board with its pins up. The two pots are then at the bottom, where a small screwdriver reaches them from below
 once the front shell is off, and the wires leave upward, toward the sensors' board. The turning gear passes 0.73 mm
@@ -129,6 +132,17 @@ of it is covered; the thermal sensor's view is 18 per cent covered at a nod of 2
 pipe reads its exported solids from `b7/`. The front half's three posts for the closing screws run all the way up to its
 wall, so each one grows out of the piece as it prints. The camera's carrier is screwed down through two ears that reach
 back into its body. Its nodding motor's holder has not been checked against the motor now on the bench.
+
+> **Don't close the ball with M2.5 x 20 screws yet.** The light's metal isn't there. By the drawing, each screw's head
+> sits on that metal at z -20.5 in the ball's own frame, and its tip ends at -0.5. On the bare plastic at -18.4 the tip
+> would be at +1.6, but the hole without inserts ends at +0.6, so the screw meets the end before it clamps. With inserts
+> it meets the end too, since that hole ends at +1.0. To try the two halves, hold them together by hand.
+>
+> Washers under each head, 2 mm in all, cure the depth: the tip is then at -0.4, and without inserts the screw has 4.3 mm
+> of thread past the lead-in. From 1.5 to 2.5 mm works, the washers at most 6 mm wide, and they come out when the metal
+> goes in. An M2.5 x 18 does the same on the bare plastic. Neither an M2.5 washer nor an x 18 is on
+> [the parts list](parts.md) or the order list. Even so, the ball stays open until row C of
+> [the screw test piece](screw-test-piece/README.md) is good. All this is from the drawing, not tried.
 
 ![The housing pulled apart in the order it goes together](pictures/pipe-exploded.png)
 
@@ -237,6 +251,15 @@ it does through two.
 
 In direct sun the sum adds about 9 K, to the pipe and to the ball, and then nothing here keeps the Eye cool enough. So
 it must hang in shade.
+
+**The colour changes that figure.** The 9 K lets the plastic take in half of the sunlight. Black takes in about 0.80 to
+0.95 of it, and white about 0.25 to 0.40. For the ball, in sunlight of 600 to 900 W/m², from a breeze to still air, black
+then rises about 7 to 23 K and white about 2 to 10 K. The pipe, in still air at 600 W/m², rises about 17 K black and
+6 K white. All of these are sums, not measurements.
+[Engineering ToolBox's table](https://www.engineeringtoolbox.com/solar-radiation-absorbed-materials-d_1568.html) gives
+dark blue to black 0.80 to 0.90 and white smooth surfaces 0.25 to 0.40.
+[A Penn State table](https://courses.ems.psu.edu/eme811/book/export/html/7) gives a black paint 0.98 and a white acrylic
+paint 0.26. Neither is a figure for this ASA.
 
 **The turning motor** is the SER0047, which reports its angle. It is held at 45 °C, read on its own case; the pipe's air
 is only an extra reading. No code has a 48 °C rule for the pipe's air, and the probe on the motor's case isn't fitted
@@ -361,7 +384,8 @@ measures it. So each radial gap below can move by up to 0.15 mm either way.
 | Hub in the plate's bearing | 0.2 radial | 0.05 to 0.35 | |
 | Hub gear on the hub's flats, then screwed | 0.2 | 0.05 to 0.35 | |
 | Hub gear resting on the plate's boss | 0, a thrust face | — | the turning end hangs from it; the gear's teeth then clear the pinion's horn plate by 0.6 axially (horn plate thickness MEASURE) |
-| Pins in the ball's poles | 0.2 to 0.28 | 0.05 to 0.43 | |
+| Left pin, 25 across, in the ball's left pole, 26 | 0.5 radial | 0.35 to 0.65 | left and right as seen from the front |
+| Right pin, 22 across, in the ball's right pole, 22.6 | 0.3 radial | 0.15 to 0.45 | |
 | Pins in the arms | 0.2 | 0.05 to 0.35 | |
 | Pin flanges in their pockets | 0.2 | 0.05 to 0.35 | the pockets sit 1.5 shallower and the flanges stand 1.5 proud |
 | Collar band before the clamp closes | 0.1 | -0.05 to 0.25 | |
@@ -441,13 +465,14 @@ picture below says 6.2 h. The ball's front half, in the version without inserts,
 
 | Sliced piece | Weight | Time |
 |---|---|---|
-| Ball's front half, supports on, "on build plate only", its 5 mm brim on the outside, the drain hole's support blocked | 41.18 g | 1 h 28 min |
+| Ball's front half, supports on, "on build plate only", its 5 mm brim on the outside, the drain hole's support blocked | 41.18 g | 1 h 45 min 52 s |
 | Camera's carrier alone, with an earlier notch of 17.2 mm; the one of 20.4 hardly differs | 2.15 g | about 7 min 41 s |
 | Camera's carrier and its cover on one plate | 3.52 g | 12 min 49 s |
 | Screw test piece, with its 5 mm brim | 4.68 g | 19 min 32 s |
 | Its strip, with its 5 mm brim | 0.72 g | 3 min 20 s |
 
-The slices of 26 December were made before the flow limit was set to 9 mm³/s, so those pieces may take longer than it says here.
+The front half's line is from a later slice, with the Fil-X settings. The other slices of 26 December were made before
+the flow limit was set to 9 mm³/s, so those pieces may take longer than it says here.
 
 **The front shell's flat must print solid.** It is the radar's window, and it was worked out as 3.9 mm of plastic all the
 way through. Three walls at 0.4 mm on each side don't fill that by themselves, so set 100 per cent infill for the flat's
@@ -731,7 +756,7 @@ their own.
 | Hub gear x2 | M2.5 x 8, own thread | 3.5 in a 2.2 pilot | 0.5 | — | 1.1 to the cable bore | front shell off |
 | Radar holder x2 | M2.5 x 6 | insert 2.8 | 1.8 | — | over 10 on the axis, 9.7 at the end face's edge | front shell apart |
 | PIR holder x2 | M2.5 x 6, own thread | 3.5 in a 2.2 pilot, past a 0.3 lead-in; it prints sideways | 0.5 | — | 3.9 to the outside, 2.6 round it | front shell apart |
-| PIR board x2 | M2 x 6, own thread | 4.2 in a 1.95 pilot in the holder, past a 0.2 lead-in; it prints upright | 0.6 to the silicone ring | — | 0.93 to the boss's inner face, 0.83 to its outer | front shell apart, from behind the board |
+| PIR board x2 | M2 x 6, own thread; [head 3.3 at most in bare metal](#for-the-white-eye) | 4.2 in a 1.95 pilot in the holder, past a 0.2 lead-in; it prints upright | 0.6 to the silicone ring | — | 0.93 to the boss's inner face, 0.83 to its outer | front shell apart, from behind the board |
 | Speaker x4 | M2.5 x 6 | insert 3.8 | 0.8 | — | 7.5 | front shell apart |
 | Light tray x4 | M2.5 x 6 | insert 3.5 | 1.0 | — | 8.7 on the axis, 5.8 at the end face's edge | parts in front off first |
 | Power tray, Pi bracket, x4 each | M2.5 x 6 | insert 3.5 | 1.0 | — | over 10 | parts in front off first |
@@ -749,6 +774,11 @@ bench stand's four M2.5 x 6, which cut their own thread through 3.3 mm, with 0.5
 **The PIR's four screws.** They cut their own thread in the plastic, which suits a light part that is seldom taken off.
 The holder's two M2 pilots are drawn 1.95 mm and the posts' two M2.5 pilots 2.2. Both are worked out, not measured, so
 both are marked MEASURE. Here is what they rest on.
+
+**The M2 screw's head is too wide as drawn.** The design's M2 x 6 has a head 3.8 mm across. On the back of the board,
+the regulator's metal tab is about 0.6 mm from a 3.2 mm head by a photo, which is good to about 0.4 mm either way. So a
+bare metal head may be 3.3 mm at most, and no ordinary washer goes under it. This is judged from photos of one HC-SR501,
+not measured. The drawing still has the 3.8 head; [the table for the white Eye](#for-the-white-eye) carries the change.
 
 No source was found for a machine screw in printed ASA. Two come close. TR Fastenings, which makes screws for plastic,
 gives the finished hole in ASA as 0.78 of the screw's width: 1.56 mm for an M2 and 1.95 for an M2.5. Its screws have
@@ -832,12 +862,29 @@ nearly every joint of the version without inserts rests on its answer.
 | S2 | The collar's band and its clamp, with its two inserts, or its two steel nuts in the version without |
 | S3 | The bottom ring, the felt and the skirt: the felt's squeeze round the ring, the felt after a week squeezed, peeling after five assemblies, and a pour test for the drains; the pull limit worked out for an earlier, lighter squeeze no longer applies, and no new one has been worked out |
 | S4 | The gear pair with the plate's bore and hub, the tree-supported tooth ring, the ribbon and wires pulled through the 15 mm bore, and the stop posts' creep; it waits for the SER0047's real sizes |
-| S5 | The radar's coupon, a 3.9 mm flat of the same ASA, on bench_radar |
-| S6 | A pin with the ball's pole, printed the way the turning end is printed |
+| S5 | The radar's coupon, a 3.9 mm flat printed solid, from the same roll as the shell it stands for, on bench_radar |
+| S6 | The pins, first by hand in the two halves of the ball, then in a sample of one arm's pin hole with its flange screwed in, as told [under this table](#s6-the-pins-in-the-ball-and-in-an-arm) |
 | S7 | The mute bush's hole, an insert in a horizontal post with its engagement, and one in the end of an upright post 6 across, as in the ball's front half: the post must still slide into a 6.4 bore; measure one insert first, since PiShop's page lists M3 and 5 mm across in its specification against M2.5 x 4 x 3.5 in its title |
 | S8 | The speaker's slots and their 30° roofs |
 | S9 | The radar holder's bevelled lips and its silicone dab |
 | S10, printed first | [The screw test piece](screw-test-piece/README.md): whether steel screws hold in a thread they cut themselves in ASA. It copies five holes of the version without inserts, each with a neighbour 0.1 narrower and one 0.1 wider: the seam, the camera's carrier and its cover, the ball's closing posts and the PIR's board. It prints with 3 walls and 20 per cent infill, as every ASA piece here must for its answer to hold |
+
+### S6, the pins in the ball and in an arm
+
+**First, by hand, the pins in the ball.** The ball splits through the pins' axis, so each half has only half of each
+pole. The try needs both halves, from the same version, held together by hand, with no screws. Push `cut/pin_l.stl` into
+the wider hole and `cut/pin_r.stl` into the other, from outside and never forced, until 6 to 7 mm of gap is left between
+the left pin's flange and the ball.
+
+It passes when the ball then turns a full turn on the two pins without binding or scraping. It needs no motor, horn or
+caliper, and it says nothing about the effort to turn or about wear. The front half alone shows only that a pin lies in
+its notch. All this is from the drawing, not tried.
+
+**Then, a sample of one arm's pin hole.** The try by hand says nothing about the holes in the turning end's arms, which
+print with support. So the second part is a sample of one of them, printed the way the turning end is printed, with a
+pin's flange screwed into its pocket. It asks three things: does the pin go in, does the flange seat, and do the two
+screws hold? The sample isn't drawn yet, and waits for how the turning end lies on the bed to be settled. It comes before
+the turning end itself.
 
 ## Still to measure
 
@@ -857,7 +904,7 @@ page, as that list says. Each is measured on the real part, and the model change
 | The HC-SR501's lens base, 24 square and 3.4 thick assumed | the base goes between the holder's bosses, 24.6 apart, and clears the silicone ring if it is no thicker than 5.0 |
 | The HC-SR501's dome, 23 across and 15 off the board assumed | the PIR's hole and bead, and how far the dome shows |
 | The PIR's four pilots as they print, 1.95 upright in the holder and 2.2 sideways in the posts | whether each screw grips without cracking its boss, in ASA (S10) |
-| The bare board round each of the HC-SR501's two holes, front and back | in front the holder's pad needs 3.2 up and down from the hole's middle; behind, the M2 head is 3.8 across and, drawn at 28.4, ends 0.07 inside the board's edge |
+| The bare board round each of the HC-SR501's two holes, front and back | in front the holder's pad needs 3.2 up and down from the hole's middle; behind, the M2 head is drawn 3.8 across and, at 28.4, ends 0.07 inside the board's edge; a bare metal head may be [3.3 at most](#for-the-white-eye) |
 | The space between the HC-SR501's two holes, drawn 28.4 | whether both M2 screws go in square; the page's 28 didn't fit a PLA print and 28.4 did; ASA is not yet printed |
 | The speaker's fixing holes | its holder |
 | The ReSpeaker's microphones' places | the microphone seals |
@@ -877,6 +924,20 @@ page, as that list says. Each is measured on the real part, and the model change
 | The M2.5 nut, 5.0 across its flats and 2.0 high assumed | the slot in the no-insert collar |
 | The Pi's standoffs' male end, 6 long assumed | the thread in the no-insert Pi bracket, and the room under it |
 
+## For the white Eye
+
+The first whole Eye is a black prototype, for the bench and indoors. The one after it, for outside, is white. This table
+holds what the prototype teaches for the white one, and it grows as more is learned.
+
+| What was learned | What changes in the white one | How sure |
+|---|---|---|
+| The PIR's M2 x 6, with a head 3.8 across, is too wide: on the back of the board the regulator's metal tab is about 0.6 mm from a 3.2 mm head, by a photo good to about 0.4 mm either way | a bare metal head 3.3 mm at most, and no ordinary washer | judged from photos of one HC-SR501, not measured |
+| The camera and its light share the ball, so its inside must stay dark | both halves of the ball in black ASA, painted white on the outside only | a lamp behind a white test piece of 1 to 4 mm may change it; the piece isn't drawn, and the paint isn't tried |
+| White takes in less of the sun than black, as [the heat sums](#how-heat-builds-up) say | the pipe's outside pieces in white ASA | sums, not measured |
+| The radar looks through the front shell's flat | its test window, S5, from the same white roll as the shells, 3.9 mm, printed solid, no paint | white isn't expected to do worse than black before the radar, but no measured figure was found; S5 isn't printed |
+| Metal and carbon don't belong in front of a radar | never a paint with either before the radar, and the pipe isn't painted at all | [the radar's manual](#what-the-housing-is) rules out metal and conductive coatings, and carbon conducts |
+| The screw test piece's holes are proved in black only | it is printed once more, in white, before the white pieces | only rows B and D have been tried, in black |
+
 ## For the electronics engineer
 
 These are the housing's electrical and thermal assumptions, and each is the electronics engineer's to confirm. The heat
@@ -893,7 +954,8 @@ housings 14 mm long, the size Harwin gives, end 24.9 mm from the pipe's middle, 
 0.73 mm behind them, so the wires can't bend there without rubbing on it. With the pins down the plug runs into the turning plate. So
 the three wires need a low way off the board, such as soldered to the pins and laid upward. **Its screws.** The steel
 M2 heads are 3.8 across, and on one back photo the nearest small resistor starts about 2 mm from the hole's middle, so
-a head may come within about 0.1 mm of it.
+a head may come within about 0.1 mm of it. The regulator's tab sets a tighter limit: a bare metal head of 3.3 mm at
+most, as [the table for the white Eye](#for-the-white-eye) says.
 
 An older point is closed by this draft. The body probe's board stood 4.61 mm from the turning motor's case, so it read
 the motor and not the air. It stands above the Pi now, more than 6 mm from the Pi and the light board, and reads the air
@@ -935,6 +997,9 @@ print files, and `stale-ok` lets a stale export through, in a run that then clea
 `pipe.scad`, `ball/`, `no-insert/` and `runs/` beside the folder it reads.
 
 ## Sources
+
+Read on 27 December 2026, for the sun on black and white: the two tables linked under
+[How heat builds up](#how-heat-builds-up).
 
 Read on 27 December 2026, for the openings and their covers: Prusa's ASA page again, for its use outdoors and in heat; and
 Prusa's page on modeling for printing, through a search, which gives 45 to 60 degrees for an overhang that prints clean.

@@ -6,6 +6,11 @@
 
 ![The first set at a glance: the printed pieces, what you buy, your tools and the finished set](diagrams/put-the-camera-in-its-housing-overview.svg)
 
+> **Don't close the ball with M2.5 x 20 screws yet.** The aluminium that will carry the ball's light belongs under their
+> heads, and it isn't there. By the drawing, each screw would go about 2 mm deeper than it should and meet the end of its
+> hole before it clamps. To try the ball's front and back halves together, hold them by hand. This is from the drawing,
+> not tried.
+
 > **Part of this has been done once with real parts.** On 27 December 2026 a broken camera, without a ribbon, went into
 > the printed carrier, under its cover and into the front half, as
 > [the bench record](../bench/2026-12-27-front-half-and-camera-fit/README.md) shows. The ribbon, the stand and a working camera in these pieces haven't been tried. Those steps are worked out from
