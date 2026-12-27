@@ -30,7 +30,8 @@ namespace Nagwag.Devices.Service.Tests.Camera.Feed;
 /// <summary>
 /// The camera's tools over MCP, on the real driver over a camera that rests or is kept open: the pretend feed and the
 /// pretend single stills, on a clock that moves only when a test moves it. The camera has qualified and rests, in
-/// Detection, where a picture and a turn are both allowed.
+/// Detection. The turning tools are served over it too, though it has no motors, so a turn can be asked beside a
+/// picture.
 /// </summary>
 internal sealed class OpenCameraRig : IAsyncDisposable
 {
@@ -58,10 +59,10 @@ internal sealed class OpenCameraRig : IAsyncDisposable
         States = new CameraStates(Clock);
         HealthRegister.Source[] sources =
         [
-            new(Driver, ICamera.Parts),
+            new(Driver, ICamera.FixedParts),
             new(Frames, [DevicePart.FrameStore])
         ];
-        Register = new HealthRegister(DeviceProfile.Camera, sources, _logging.CreateLogger<HealthRegister>());
+        Register = new HealthRegister(DeviceProfile.FixedCamera, sources, _logging.CreateLogger<HealthRegister>());
     }
 
     /// <summary>The clock everything here is on.</summary>

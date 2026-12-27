@@ -12,8 +12,8 @@ using Nagwag.Devices.Service.Hosting;
 namespace Nagwag.Devices.Service.Tests.Hosting.Fitting;
 
 /// <summary>
-/// When a device counts as having a real motor: when any driver in the drivers' project answers for its head, all but
-/// the real camera, whose head has none.
+/// When a device counts as having a real motor: when any driver in the drivers' project answers for its head, which the
+/// real camera never does.
 /// </summary>
 public class FittedMotorTests
 {
@@ -25,7 +25,7 @@ public class FittedMotorTests
     {
         yield return Row(typeof(HeadDriver), [DevicePart.HeadPosition, DevicePart.ServoSupply], true);
         yield return Row(typeof(PresenceSensorDriver), [DevicePart.HeadPosition], true);
-        yield return Row(typeof(CameraDriver), ICamera.Parts, false);
+        yield return Row(typeof(CameraDriver), ICamera.FixedParts, false);
         yield return Row(typeof(PretendCamera), ICamera.Parts, false);
         yield return Row(typeof(PresenceSensorDriver), IPresenceSensor.Parts, false);
     }
@@ -39,7 +39,7 @@ public class FittedMotorTests
     [Test]
     public void TheRealCameraAndSensors_HaveNoMotor()
     {
-        var parts = new FittedParts(DeviceProfile.Camera);
+        var parts = new FittedParts(DeviceProfile.FixedCamera);
 
         // Only the drivers' types are asked here, so neither is ever made.
         parts.FitCamera<CameraDriver>(_ => throw new UnreachableException());
@@ -47,7 +47,8 @@ public class FittedMotorTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(parts.Parts, Is.SupersetOf(ICamera.Parts.Concat(IPresenceSensor.Parts)));
+            Assert.That(parts.Parts, Is.SupersetOf(ICamera.FixedParts.Concat(IPresenceSensor.Parts)));
+            Assert.That(parts.Parts, Does.Not.Contain(DevicePart.HeadPosition));
             Assert.That(parts.HasARealMotor, Is.False);
         });
     }

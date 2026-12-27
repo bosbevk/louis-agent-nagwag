@@ -69,12 +69,12 @@ internal sealed class TrialRig : IDisposable
         // The driver answers for its own health, with no deadline round it, so a check always reads what it holds.
         HealthRegister.Source[] sources =
         [
-            new(Driver, ICamera.Parts),
+            new(Driver, ICamera.FixedParts),
             new(_frames, [DevicePart.FrameStore]),
             new(new PretendPresenceSensor(), IPresenceSensor.Parts),
             new(new PretendSpeaker(), [DevicePart.Speaker])
         ];
-        Register = new HealthRegister(DeviceProfile.Camera, sources, NullLogger<HealthRegister>.Instance);
+        Register = new HealthRegister(DeviceProfile.FixedCamera, sources, NullLogger<HealthRegister>.Instance);
         _calls = new PartCalls(Register, new OverdueCalls(Clock, NullLogger<OverdueCalls>.Instance), Driver);
     }
 

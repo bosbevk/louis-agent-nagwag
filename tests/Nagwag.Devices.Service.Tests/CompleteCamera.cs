@@ -36,10 +36,10 @@ internal static class CompleteCamera
     ];
 
     /// <summary>
-    /// A builder for the camera's profile, with these arguments, given this camera and the other parts.
+    /// A builder for the kind of device this camera makes, with these arguments, given the camera and the other parts.
     /// </summary>
     public static DeviceHostBuilder Create(ICamera camera, params string[] args) =>
-        Give(DeviceHostBuilder.Create(DeviceProfile.Camera, Arguments(args)), camera);
+        Give(DeviceHostBuilder.Create(ProfileFor(camera), Arguments(args)), camera);
 
     /// <summary>
     /// The same builder, with these parts and event flow, which the test makes sense someone, fail, and speak for the
@@ -48,8 +48,12 @@ internal static class CompleteCamera
     public static DeviceHostBuilder Create(
         ICamera camera, IPresenceSensor presence, IThermalSensor thermal, ISpeaker speaker, IEventFlow flow,
         params string[] args) =>
-        Give(DeviceHostBuilder.Create(DeviceProfile.Camera, Arguments(args)), camera, presence, thermal, speaker,
+        Give(DeviceHostBuilder.Create(ProfileFor(camera), Arguments(args)), camera, presence, thermal, speaker,
             flow);
+
+    /// <summary>The kind of device this camera makes: one without motors when it can't turn at all.</summary>
+    private static DeviceProfile ProfileFor(ICamera camera) =>
+        camera.Reach.IsFixed ? DeviceProfile.FixedCamera : DeviceProfile.Camera;
 
     /// <summary>
     /// The program's arguments with the test's area, the pretend drivers and the switch first, so an argument of the

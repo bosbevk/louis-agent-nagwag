@@ -63,8 +63,8 @@ sensor and speaker and hands them to `DeviceHostBuilder`, with the lights' prote
 so the service's own tests can watch it, while a program can only take the pretend lights.
 
 Two of its drivers are chosen by settings, each a `DriverSource` that is `Pretend` by default. `Composition:Camera` says
-what the camera's module and its head run on: the pretend camera, or, set to `Real`, the real `CameraDriver` over the
-board's own camera. `Composition:Presence` says the same for the radar and the heat sensor: the pretend presence
+what the camera runs on: the pretend camera, or, set to `Real`, the real `CameraDriver` over the board's own camera,
+which has no motors. `Composition:Presence` says the same for the radar and the heat sensor: the pretend presence
 sensor, or, set to `Real`, the real `PresenceSensorDriver` within its provisional limits. A real driver is made by the
 container, as the paragraphs further on tell. The composition reads both settings once, through
 `CompositionOptions.From`, from the very settings the builder runs with, bound strictly, so a word that names no driver
@@ -79,21 +79,22 @@ Only the bench's switch is let off: a null there leaves it off, as part 18 tells
 A third setting says what the camera sits on. `Composition:Head` is a `HeadSource`: `Pretend`, the default, a camera
 that turns, or `None`, an Eye without motors. An Eye without motors is a kind of device, never one with a broken head.
 So the setting picks the device's profile, `DeviceProfile.Camera` or `DeviceProfile.FixedCamera`, and the profile
-settles the rest. With `None` the composition fits `PretendCamera.WithoutMotors()`, and the health reads the head as not
-fitted, which is no fault, so the Eye is ready and watches. The controller gets no sweep and no way home, so it never
-turns the camera by itself. It offers no turning either: `FittedCamera` registers `HeadTools`, the pan and the tilt,
-only on a profile that turns. It asks the profile and never the head's health, so an Eye with motors that lost its head
-keeps both tools. A caller with an old list can still ask for a turn by name, and the tool gate refuses it before the
-server looks for the tool: where the state lets no turn in, for the state, and in Detection, Tracking or Alert, where it
+settles the rest. With `None` the composition fits `PretendCamera.WithoutMotors()`, or the real camera when that is asked
+for, and the health reads the head as not fitted, which is no fault, so the Eye is ready and watches. The controller gets
+no sweep and no way home, so it never turns the camera by itself. It offers no turning either: `FittedCamera` registers
+`HeadTools`, the pan and the tilt, only on a profile that turns. It asks the profile and never the head's health, so an
+Eye with motors that lost its head keeps both tools. A caller with an old list can still ask for a turn by name, and the
+tool gate refuses it before the server looks for the tool: where the state lets no turn in, for the state, and in Detection, Tracking or Alert, where it
 would, because the head is `not_fitted`. The picture, the other tools, the presence sensors and the states work as they
 do on any other Eye.
 
-The setting is read as strictly as the other two, so a blank or unknown word stops the composition. So does `None`
-beside `Composition:Camera=Real`, since the real camera's driver still answers for a head: the service says that the
-real camera can't run without a head yet, and names both settings. The camera has to fit its kind too. As the service
-starts, `CameraKindValidator` asks the camera's own reach, and refuses an Eye set up without motors on a camera that can
-turn. It checks that one way alone. An Eye that is set up to turn starts on a camera that can only face home, as the
-real camera does today.
+The setting is read as strictly as the other two, so a blank or unknown word stops the composition. So does a pretend
+head beside `Composition:Camera=Real`, since the real camera has no motors. A head that is left out is the pretend one,
+so the real camera with nothing said of its head is refused too, and the service says to set `Composition:Head` to
+`None`. The camera has to fit its kind too. As the service starts, `CameraKindValidator` asks the camera's own reach, and
+refuses an Eye set up without motors on a camera that can turn, and an Eye set up to turn on a camera that can't. A
+camera that turns on one axis alone is one that turns. An Eye without motors says so once in its start's log, at
+Information: "This Eye has no motors, so it offers no turning."
 
 A real part runs only beside the pretend event flow. When it builds, the builder looks at every driver it was given,
 and refuses one from the drivers' project beside any flow but `PretendEventFlow`, however the parts were given and in
@@ -112,9 +113,9 @@ the lights are let off only until then. What it can't see is a real driver writt
 project, so a review looks for that.
 
 A real driver chosen never falls back to its twin. One whose lines or port fail leaves the radar and the heat sensor
-down and the device in Fault, and a camera whose first still fails leaves its module down for that reason. The real
-camera's head has no motor yet, so its head reads `hardware_fault` and the device sits in Fault from its start, even
-with the module well. In Fault a picture may still be asked for, and a turn is refused. A camera that started well and
+down and the device in Fault, and a camera whose first still fails leaves its module down for that reason, and the
+device in Fault until it is started again. With a good first still the Eye is ready and watches, so a picture is refused
+then as on any other Eye that watches, unless the bench's switch of part 18 is on. A camera that started well and
 fails later stays down until a trial still comes back. The service takes that trial itself while in Fault, as part 17
 tells.
 
@@ -274,8 +275,8 @@ and the camera's own `RpicamLimits`. Making it starts no program; the first stil
 The container made it, so the container lets it go. It reads the still's settings alone, never the ranges under
 `Camera`, whose check needs the very camera being made. `WithCameraHardware`, internal, lets a test give the pretend
 hardware instead, and every test that starts a real camera gives it. The program fits the factory only under
-`Composition:Camera=Real`. As it qualifies, the driver writes one warning that its head has no motor and that the ranges
-under `Camera` aren't used.
+`Composition:Camera=Real`, which needs `Composition:Head` at `None`. The ranges under `Camera` aren't used then, since
+nothing turns.
 
 The service holds the lights' driver as the lights and as a driver to qualify, and nothing more. It never names the
 driver's recommissioning, `IRecommissions`, which is a person's job after looking at the hardware, and it never calls
@@ -393,17 +394,17 @@ camera states in code. So the settings can narrow how far the camera moves, neve
 of these rules stops the program with an `OptionsValidationException` naming the axis, its two keys, such as
 `Camera:Tilt:MinDegrees`, and the numbers, so the reader knows which line of the settings to fix.
 
-A head with no motor is its own case. Its reach is 0 to 0, home and nowhere else, so there is nothing for a setting to
+An axis with no motor is its own case. Its reach is 0 to 0, home and nowhere else, so there is nothing for a setting to
 narrow, and the third rule is skipped for an axis like that. The shipped -35 to 35 then starts a camera that can't
-turn, with no key to change. The first two rules still hold there, since a range that runs backwards or leaves out
+turn on it, with no key to change. The first two rules still hold there, since a range that runs backwards or leaves out
 home is a mistake on any head. So 0 to 0 written in the settings is refused on every head, as a range that doesn't run
 from lower to higher. An axis beside it that does turn is still held to its own reach.
 
 What the camera is held to is never the settings alone. `CameraOptions.Within(reach)` gives the ranges in force: each
 axis's settings with both ends kept within the head's own reach. They can't come out wider than the camera can move,
-even from settings nobody checked, and on a head that can't turn they are 0 to 0. The camera's tools, the controller's
-turns and the sweep all read their ranges that way. So a caller who asks such a camera for a pan of 20, in a state
-that lets a pan in, hears that its range is 0 to 0, and the head is never asked.
+even from settings nobody checked, and on an axis that can't turn they are 0 to 0. The camera's tools, the controller's
+turns and the sweep all read their ranges that way. So a caller who asks a camera that only tilts for a pan of 20, in a
+state that lets a pan in, hears that its range is 0 to 0, and the head is never asked.
 
 A key under `Camera` that no setting has stops the start with an `InvalidOperationException` naming it, an old key
 such as `Camera:MinDegrees` as much as a misspelt one, as it does in every section of the service's own. A loose read
@@ -1720,8 +1721,8 @@ it. No tool and no caller can, and the tool list is the same whether it is on or
 `PictureSwitch` decides whether it is on, once, as the service is built, so a setting that changes while the service
 runs changes nothing. It is on only when the setting says `true`, beside the pretend event flow and with no real motor.
 Any driver in the drivers' project that answers for the head counts as a real motor, so a new one there keeps the switch
-off without being named. A driver that lives anywhere else counts as pretend. The real camera's driver is the one
-exception, since it answers for its head and has no motor to turn it. A motor that is wired up with no driver fitted
+off without being named. A driver that lives anywhere else counts as pretend. The real camera's driver answers for no
+head, so it never keeps the switch off. A motor that is wired up with no driver fitted
 can't be seen from here, and the service never turns it. In every other case the switch is off, and its state, the
 contract's `SwitchState`, says why. A setting that is neither true nor false, or is empty, is off as unreadable, and the
 service still starts. So it is with one value, such as `"Bench": "false"`, a `null`, or an empty `{}` or `[]` where the
@@ -1883,14 +1884,14 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Hosting/Composition/FittedComposition.cs` | How a device was put together: `PretendParts`, the parts it runs as pretend, each once in the order `DevicePart` names them, a part that isn't one of the contract's refused |
 | `Hosting/Composition/DriverSource.cs` | Whether a part runs on its pretend twin, `Pretend` (wire `pretend`), the default, or its real driver, `Real` (wire `real`), read from a setting by the framework's `SettingChoiceConverter`, so a number or an unknown word is refused |
 | `Hosting/Composition/HeadSource.cs` | What the camera sits on: a pretend head that turns, `Pretend` (wire `pretend`), the default, or `None` (wire `none`), an Eye without motors |
-| `Hosting/Composition/CompositionOptions.cs` | The `Composition` section, one `DriverSource` for each driver, today `Camera` and `Presence`, and `Head`, a `HeadSource`; `ToProfile()`, the kind of device those choices make; `From(configuration)` binds it strictly, so an unknown word or a blank one stops the composition, naming the key, as does the real camera with no head, and so does a null, a key nothing takes or one value where a group belongs in any section `OwnSettings` holds |
+| `Hosting/Composition/CompositionOptions.cs` | The `Composition` section, one `DriverSource` for each driver, today `Camera` and `Presence`, and `Head`, a `HeadSource`; `ToProfile()`, the kind of device those choices make; `From(configuration)` binds it strictly, so an unknown word or a blank one stops the composition, naming the key, as does the real camera with a pretend head, asked for or left out, and so does a null, a key nothing takes or one value where a group belongs in any section `OwnSettings` holds |
 | `Hosting/Composition/OwnSettings.cs` | The eleven sections of the service's own, each with the options type it fills, where a null, a key nothing takes or one value where a group belongs stops the start, the bench's left out since a switch nobody can read is off; `Check(configuration)`, which the builder asks before it builds anything and which refuses a setting that would give the service an address, then those two, and then a blank `CameraStill:Mounting`; and `RefuseNullsAndUnknowns(configuration)`, those two alone, which the composition asks first; each refusal names the key |
 | `Hosting/DeviceHostBuilder.cs` | `Create` with the profile, or, internal, with the profile the settings' own choices make, which it hands back, `WithCamera`, given a camera as it is or a factory given a `CameraInputs`, `WithPresenceSensor`, given a sensor as it is or a factory given a `PresenceInputs` over the lines and port the wiring settings name, `WithThermalSensor`, `WithSpeaker`, `WithInfraredLights` with its factory, given a `LightsInputs`, `Build`, and `WithWebHost`, `WithHistoryWriter`, `WithCameraHardware`, `WithPresenceLines` and `WithRadarPort` for the tests alone, the program's own being the `RpicamCameraHardware` `FittedCamera` makes, `GpioLines.Create` and a `SerialRadarPort`, and `WithComposition`, internal, which holds the composition and never puts it in the container, and `Configuration`, internal, the settings the service will run with, for the tests: each `With` hands its part to `FittedParts`; then a part or a capability the profile needs and wasn't given refused, a camera given no event flow, and any real driver, made or given as it is, beside any flow but `PretendEventFlow`, the web host changes, then the setting check, `OwnSettings.Check`, Kestrel given no settings to read, the two loopback addresses on port 5100, the device's id as a checked option, MCP, a hosted part's failure stopping the service, a full log dropping its lines, the camera's state, the presence lines by a factory, made only when a real presence driver asks, the fitted parts registered with the composition's pretend parts, or none, both gates by `CallGates`, then the host filter's three names, `StartupGate` first and `OriginGuard` in front of `/mcp` |
-| `Hosting/FittedParts.cs` | The parts fitted to a device of one profile, whose `CameraParts` say what its camera answers for, read from `Fittings`, the one list of each driver given with its parts, which the health's sources are read from too; each `Fit` keeping its driver, and the camera, the presence sensor and the lights kept with the driver's own type beside a `ServiceDescriptor`, its instance form for one given as it is, which the container never lets go, and its factory form for one the container makes and lets go; `FitEventFlow`, `CameraLacksEventFlow`, `FlowIsPretend`, `HasARealMotor`, whether any real driver given answers for the head, by `TurnsAHead(driver, parts)`, the `CameraDriver` alone let off, `TryFindRealPartsBesideAnotherFlow`, which names the parts of every driver whose type is from the drivers' project, the `InfraredLightsDriver` alone let off, on any flow but `PretendEventFlow`, and `Register`: for a camera `FittedCamera`, and for the sensors `FittedSensors`; for a speaker its limits, its turn and its tool; and the health register with each driver given paired with its parts, the frame store among them, and the register's own logger, the part calls, handed the camera when it is an `IProvesAgain`, and the health's resource, made by a factory with the pretend parts `Register` is given and the `PictureSwitch`'s state, each resource put in the server's list by `AddResource`; for the lights `FittedLights`, with their settings, the `ProtectionLog`, the driver the factory makes, their turn and their tool; and the start's qualification of every driver given that is an `IQualifies`, with its checked deadline, the lights' inhibit, and, through `StoppingIn`, every driver given that is an `IStops` handed to the orderly stop |
-| `Hosting/DeviceHost.cs` | Starts the service, reads back the addresses it listens on, and if they're loopback only logs its pretend parts at Information when its builder was given a composition, warns of the bench's picture switch when it is on, was turned on but opens nothing, or can't be read, each way by its own message from `WarningOf(state)`, then qualifies its drivers, its token tied to the program's stop, and then opens the startup gate, its run listening for a closed window through `ClosedWindow` and ending with `OrderlyStop` after the host's stop, failed or not, and then throwing the host's failure and the stop's; otherwise asserts the lights' inhibit, then stops it, whether or not its caller still waits, a failing inhibit or stop beneath the refusal |
+| `Hosting/FittedParts.cs` | The parts fitted to a device of one profile, whose `CameraParts` say what its camera answers for, read from `Fittings`, the one list of each driver given with its parts, which the health's sources are read from too; each `Fit` keeping its driver, and the camera, the presence sensor and the lights kept with the driver's own type beside a `ServiceDescriptor`, its instance form for one given as it is, which the container never lets go, and its factory form for one the container makes and lets go; `FitEventFlow`, `CameraLacksEventFlow`, `FlowIsPretend`, `HasARealMotor`, whether any real driver given answers for the head, by `TurnsAHead(driver, parts)`, `TryFindRealPartsBesideAnotherFlow`, which names the parts of every driver whose type is from the drivers' project, the `InfraredLightsDriver` alone let off, on any flow but `PretendEventFlow`, and `Register`: for a camera `FittedCamera`, and for the sensors `FittedSensors`; for a speaker its limits, its turn and its tool; and the health register with each driver given paired with its parts, the frame store among them, and the register's own logger, the part calls, handed the camera when it is an `IProvesAgain`, and the health's resource, made by a factory with the pretend parts `Register` is given and the `PictureSwitch`'s state, each resource put in the server's list by `AddResource`; for the lights `FittedLights`, with their settings, the `ProtectionLog`, the driver the factory makes, their turn and their tool; and the start's qualification of every driver given that is an `IQualifies`, with its checked deadline, the lights' inhibit, and, through `StoppingIn`, every driver given that is an `IStops` handed to the orderly stop |
+| `Hosting/DeviceHost.cs` | Starts the service, reads back the addresses it listens on, and if they're loopback only logs its pretend parts at Information when its builder was given a composition, says that a device without motors offers no turning, warns of the bench's picture switch when it is on, was turned on but opens nothing, or can't be read, each way by its own message from `WarningOf(state)`, then qualifies its drivers, its token tied to the program's stop, and then opens the startup gate, its run listening for a closed window through `ClosedWindow` and ending with `OrderlyStop` after the host's stop, failed or not, and then throwing the host's failure and the stop's; otherwise asserts the lights' inhibit, then stops it, whether or not its caller still waits, a failing inhibit or stop beneath the refusal |
 | `Hosting/Qualification/` | `StartupQualification`, every `QualifyingDriver` side by side through `PartCalls` within its deadline on the device's clock, one that misses it cancelled, held as `driver_timed_out` and kept until its attempt ends, logged once abandoned and once ended, with `AbandonedEndedAsync`; `QualificationOptions`, the `Qualification:Deadline`, and its validator, by `WaitLimits` |
 | `Hosting/Fitting/FittedCamera.cs` | What the camera brings once fitted: its range, its still's numbers and the controller's numbers as checked options, the frame store, the address, the frame resource and the camera's tools, `HeadTools` among them only on a profile that turns, then its flow, the closed requests, the ledger for its area, the queue, the actions, and, on a profile that turns, the head's turns, the sweep and Recovery's return, the ongoing work, the sampler and the controller, and `CameraTrials`, handed the camera when `ProvingIn` finds it is an `IProvesAgain`, each tool and resource put in the server's list by `FittedParts.AddTools` and `AddResource`; and, for a camera the container makes, what its driver is made with, `InputsIn`: the board's `RpicamCameraHardware` unless a test gave its own, the `CameraLog` and the clock, with the check of its three deadlines |
-| `Hosting/Fitting/CameraKindValidator.cs` | Checks, as the service starts, that a device set up without motors has a camera whose reach is fixed, or the start is refused; a device that turns is let in on any camera |
+| `Hosting/Fitting/CameraKindValidator.cs` | Checks, as the service starts, that a device set up without motors has a camera whose reach is fixed, and one set up to turn a camera whose reach isn't, or the start is refused, each way in words of its own |
 | `Hosting/Fitting/CallGates.cs` | Puts the tool gate as MCP's filter on every tool call and the read gate as its filter on every resource read, and picks the permissions the tool gate decides by: `CallPermissions.Camera`, or its copy with a picture let in in Watching when `PictureSwitch` is on for these settings and parts; it registers that switch, so the health and the start's log go by the same one |
 | `Hosting/Fitting/RealCameraDeadlinesValidator.cs` | Checks, for a real camera alone, that `Camera:CaptureDeadline` is longer than its warm still, or one that looks for focus, may take and `Qualification:Deadline` longer than its cold one, each with the time a killed program may take to go, `RpicamLimits.LongestCapture`, and the cold one with the wait for an older camera program too, `RpicamLimits.LongestFirstCapture`, or the start is refused naming both settings; and that `OrderlyStop:Deadline` is longer than the longest of the three may take, by the same sum, or the start is refused naming it |
 | `Hosting/Fitting/FittedSensors.cs` | What the sensors bring once fitted: the presence sensor's descriptor, with the `PresenceLog`, the real driver's `PresenceLimits` and the `PresenceWiring` settings and their check as the service starts, under a pretend sensor too, and for either sensor `PresenceEvidence` and `SensorTools`, given the presence sensor the container holds, put in the server's list by `FittedParts.AddTools` |
@@ -2016,7 +2017,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Health/PartCalls.cs` | Runs a driver's call for its parts, and hands the register a `PartFailedException` the driver throws: one the call owns is marked down, logged, and thrown on as it is, and one for a part not in the call is thrown as a `MisnamedPartFaultException`; and, given a deadline and a `CallerRelease`, runs it through `OverdueCalls`, a call that misses it or is refused told to the camera's driver when it is an `IProvesAgain`, then marking each of its parts down as `driver_timed_out` until a later check answers |
 | `Health/Failures/` | `FaultOwnership`, whether a call's fault was for one of its parts, `OwnedByCall` or `NotInCall`; `MisnamedPartFaultException`, a driver's fault for a part not in the call, its message naming both, the fault inside it for the log alone; and `DriverTimedOutException`, a `TimeoutException` naming the parts of a call that missed its deadline or was refused while an earlier one ran past its own |
 | `Health/HealthLines.cs` | The health log's lines, the same from a call and from a check: a part marked down, with the driver's words cleaned by `DiagnosticText`, a fault named for a part the call didn't hold, a check that fails, with what it threw cleaned, a check that answers for the wrong parts, naming them, a check that answers only with its own part's fault, naming the parts it left unseen, at its level, and a check that answers again |
-| `Messages/Start/DeviceServiceStartMessage.cs` | What the service tells whoever runs it as it starts, `PartsPretend` naming its pretend parts or `NoPartsPretend`, a warning for each way the bench's picture switch can stand but plain off, and why it didn't start or stopped as it started: a part or a capability missing, a camera with no event flow, real parts beside a flow that isn't the pretend one, naming them, a blank word for the camera's or presence's driver, for the head or for how the camera sits, the real camera with no head, a camera that turns on a device without motors, drivers that don't match the parts, an address setting, an address that isn't loopback, and no address to check |
+| `Messages/Start/DeviceServiceStartMessage.cs` | What the service tells whoever runs it as it starts, `PartsPretend` naming its pretend parts or `NoPartsPretend`, `NoMotors` for an Eye without them, a warning for each way the bench's picture switch can stand but plain off, and why it didn't start or stopped as it started: a part or a capability missing, a camera with no event flow, real parts beside a flow that isn't the pretend one, naming them, a blank word for the camera's or presence's driver, for the head or for how the camera sits, the real camera with a pretend head, a camera that turns on a device without motors and one without them on a device that turns, drivers that don't match the parts, an address setting, an address that isn't loopback, and no address to check |
 | `Messages/Start/Holes/` | One record for each start text's holes, such as `RequiredPartMissingHoles`, `AddressNotLoopbackHoles`, and `PartsPretendHoles` and `RealPartsWithoutPretendFlowHoles`, each its parts' wire names joined |
 | `Messages/Settings/SettingsMessage.cs` | Why a setting the options check was refused: an axis's camera range backwards, leaving out its home angle 0 or past the camera's reach, each naming the axis and its keys, a still's setting outside the camera's own limits, naming its key, a deadline a real camera's still may outlast, naming both keys, a start's deadline its first still may outlast, naming both keys and the wait for an older camera program, a stop's deadline a stuck still may outlast, naming its key, an id that isn't a plain name, no area, and an area that isn't a plain name |
 | `Messages/Settings/Holes/` | One record for each settings text's holes, such as `CameraRangeBeyondReachHoles`, `DeviceIdNotPlainHoles` and `AreaNotPlainHoles`; and in `Holes/Stills/`, `StillSettingOutsideLimitsHoles`, the key, and `StillOutlastsDeadlineHoles`, `FirstStillOutlastsStartHoles` and `StillOutlastsStopHoles`, what a capture's, a start's and a stop's deadline too short are refused with |
@@ -2186,7 +2187,7 @@ for a capture and for the stop, each under 10, and 14 for the start, under 15.
 | `CameraStill:Mounting` | `Upright` | How the camera sits in its housing: `Upright`, or `UpsideDown`, which turns every still half way round |
 
 The `Composition` section chooses, for each driver, whether its part runs on the pretend twin or the real driver. It
-holds two such choices today, `Camera`, for the camera's module and its head, and `Presence`, for the radar and the heat
+holds two such choices today, `Camera`, for the camera, and `Presence`, for the radar and the heat
 sensor, and beside them `Head`, which says whether the camera turns at all. They are read through
 `CompositionOptions.From` before the service is built, never through the container. The drivers' words are `Pretend` and
 `Real`, and the head's `Pretend` and `None`, in any case; a number or another word stops the composition, and the
@@ -2196,9 +2197,9 @@ ask for `Pretend`.
 
 | Setting | Default | What it is |
 |---|---|---|
-| `Composition:Camera` | `Pretend` | The driver the camera's module and its head run on: `Pretend`, the pretend camera, or `Real`, the real driver over the board's own camera, with the numbers `CameraStill` gives |
+| `Composition:Camera` | `Pretend` | The driver the camera runs on: `Pretend`, the pretend camera, or `Real`, the real driver over the board's own camera, with the numbers `CameraStill` gives, which starts only with `Composition:Head` at `None` |
 | `Composition:Presence` | `Pretend` | The driver the radar and the heat sensor run on: `Pretend`, the pretend presence sensor, or `Real`, the real driver over the lines and the port `PresenceWiring` names |
-| `Composition:Head` | `Pretend` | What the camera sits on: `Pretend`, a pretend head that turns, or `None`, an Eye without motors, which the real camera can't be yet |
+| `Composition:Head` | `Pretend` | What the camera sits on: `Pretend`, a pretend head that turns, or `None`, an Eye without motors, the only one the real camera can be |
 
 The `Bench` section holds the bench's one switch, `PicturesInWatching`, which lets a caller take a picture while the
 camera watches, as part 18 tells. It is read once, as the service is built. `true`, in any case and with spaces around
@@ -2210,7 +2211,7 @@ or a list or an object with something in it where the word belongs, and then the
 
 | Setting | Default | What it is |
 |---|---|---|
-| `Bench:PicturesInWatching` | `False` | Whether a caller may take a picture in Watching; it opens nothing beside an event flow that isn't the pretend one, or with a real driver that answers for the head, the real camera's own let off |
+| `Bench:PicturesInWatching` | `False` | Whether a caller may take a picture in Watching; it opens nothing beside an event flow that isn't the pretend one, or with a real driver that answers for the head |
 
 The `Controller` section holds the seven numbers the camera's controller runs by, read as
 `IOptions<ControllerOptions>` and checked as part 16 says. They are reasoned first numbers, which the bench in part 7
@@ -2432,14 +2433,15 @@ there too, until a trial comes back. With a trial held, a picture
 asked for over MCP is refused at the gate, even after a health check. With one held past its call-off, an alert the
 board asks for is kept, and the sensors are read before the trial's deadline and after it. A trial that came back leaves
 no picture, no event, no cause for an alert and no light asked on, and the runner's constructor takes nothing it could
-leave one with. `CameraTrialCallerTests`, in `Nagwag.Rules.Tests`, holds that nothing else in `src/` asks for a trial.
+leave one with. Its camera is `DriverOnAPretendHead`: the real driver takes the pictures and owes the trials, and the head
+is the pretend camera's, broken for good, so the device stays in Fault whatever its camera does. `CameraTrialCallerTests`,
+in `Nagwag.Rules.Tests`, holds that nothing else in `src/` asks for a trial.
 
-`FailingPhotosTests`, in `Camera/Trials/Returns/`, starts the same service in Watching, on a head that works and with no
-lights. Somebody stands there all along, the camera fails at every photo, and it works again at once. In five minutes on
-the pretend clock it comes back at least five times and makes at most 21 events, because it rests for 30 seconds before
-each trial. The test is bounded by time and not by a number of rounds, since ten rounds make the same events with a rest
-and without one. Its camera is `DriverOnAPretendHead`: the real driver takes the pictures and owes the trials, and the
-whole head is the pretend camera's.
+`FailingPhotosTests`, in `Camera/Trials/Returns/`, starts the same service in Watching, as an Eye without motors on the
+real driver as it is, with no lights. Somebody stands there all along, the camera fails at every photo, and it works
+again at once. In five minutes on the pretend clock it comes back at least five times and makes at most 21 events,
+because it rests for 30 seconds before each trial. The test is bounded by time and not by a number of rounds, since ten
+rounds make the same events with a rest and without one.
 
 `DriverFaultTests`, in `Tools/`,
 fails a part the register holds ok while its tool's call is under way, through the whole service that `CameraScenario`
@@ -2504,11 +2506,11 @@ it, a range backwards or without home is still refused, and beside a pan that ca
 to its reach. `CameraOptionsTests` holds that an axis given one key keeps its
 default for the other, and the other axis both, and that the ranges in force are the settings kept within the reach,
 each axis on its own. `FixedHeadTests`, in `Hosting/Fitting/`, builds the whole service on `CameraWithReach`, a
-pretend camera with the reach a test gives, its head unable to turn: it starts on the shipped settings and watches,
-and in Detection a pan to 20 is refused with the range 0 to 0, the head never asked. `CameraStillOptionsTests`, in
-`Settings/Stills/`, holds that with no key the camera's driver gets its own numbers, that every setting that driver
-has is one a key can set and reaches it as set, that the camera's way of sitting is read in any letter case, that a
-blank lens position is none, and that a misspelt key is refused by name. `CameraStillOptionsValidatorTests` holds that
+pretend camera with the reach a test gives, its head unable to pan: it starts on the shipped settings and watches,
+and in Detection a pan to 20 is refused with the range 0 to 0, the head never asked, while a tilt still turns it.
+`CameraStillOptionsTests`, in `Settings/Stills/`, holds that with no key the camera's driver gets its own numbers,
+that every setting that driver has is one a key can set and reaches it as set, that the camera's way of sitting is read
+in any letter case, that a blank lens position is none, and that a misspelt key is refused by name. `CameraStillOptionsValidatorTests` holds that
 each setting outside the camera's limits is refused naming its key, beside the defaults and full resolution, which pass;
 that a search time left as `null` in a settings file is read as none and refused; that a service of pretend parts refuses
 to start on a width too wide, a misspelt key, or a way of sitting that is a number, another word or blank, naming it, and
@@ -2692,9 +2694,9 @@ that an answered change logs one line, at a warning when it isn't ok, while the 
 `ProtectionLogTests` holds that each of the lights' causes writes one line of its own, none empty and no two the same,
 each at its level, with a note's failure on the same clean line. `CameraLogTests`, in `Camera/`, holds that each thing
 the camera's driver finds writes one line at its level, that a failed still is told by its cause, a camera another
-process holds among them, or by none when no failure came with it, that the head with no motor is told with the two
-ranges it doesn't use, that an open camera that was lost is told with its cause, as an error only when its program won't
-go, that what the camera's program said, or else the failure underneath, follows on the same clean line, with
+process holds among them, or by none when no failure came with it, that an open camera
+that was lost is told with its cause, as an error only when its program won't go, that what the camera's program said, or
+else the failure underneath, follows on the same clean line, with
 the error a program ends on kept though a thousand letters came before it, and that a sensor's time is written in
 UTC. `HealthRefreshTests` holds a refresh over `FailingHealthDriver`, a driver that answers its parts ok until the test
 makes its check throw. A camera whose check throws, its words holding a path and a forged line, keeps both
@@ -3161,14 +3163,14 @@ camera to Detection, a test that sets no wake rule of its own.
 board's own hardware, the real driver is made and let go without a start, and that hardware has the two focus times the
 settings give. Every other test there gives
 `PretendCameraHardware`: health then names the other six parts pretend, and four when presence is real too; a first
-still that fails leaves the module and the head down for `hardware_fault` and the device in Fault, still on the real
-driver; with a good still the head reads `hardware_fault` and the device sits in Fault, where a capture over MCP answers
-a picture and a pan is refused for the state, the head still at home; and on the shipped settings the log says once
-that the head has no motor, though two pictures follow.
+still that fails leaves the module down for `hardware_fault` and the device in Fault, still on the real driver, its head
+`not_fitted`; with a good still the Eye is ready and watches on that one still, lists no turning tool, refuses a capture
+over MCP for its state and stops cleanly; and on the shipped settings the start's log says once that this Eye has no
+motors, and says it in one line alone.
 `RealPartsFlowTests` holds the rule that a real part runs only beside the pretend flow. A real camera beside
 `FlowReaderTests.ScriptedFlow`, one given that flow only after its composition, and its driver given as it is with no
-composition each stop the build in the words of `RealPartsWithoutPretendFlow`, naming `camera_module, head_position`.
-Real presence is refused the same way naming its two parts, and both together naming all four. A real camera replaced by
+composition each stop the build in the words of `RealPartsWithoutPretendFlow`, naming `camera_module`.
+Real presence is refused the same way naming its two parts, and both together naming all three. A real camera replaced by
 the pretend one before the build is let through, and so are pretend parts with the lights' driver beside them.
 `DriverPlacementTests`, in `Nagwag.Rules.Tests`, holds what the rule rests on: where a part's driver may live, and that
 the lights' hardware is pretend.
@@ -3179,12 +3181,17 @@ has none.
 In `Hosting/WithoutMotors/`, `HeadSettingTests` holds the head's setting. With none the Eye is the moving one, and
 `Composition__Head` left in the environment never takes a test's head away. With `None`, in either case, the camera is
 one that can't turn and the health names seven parts pretend, no head among them. A blank word, `Garage`, `Real` and `1`
-each stop the composition, as does the real camera beside `None`, and an Eye set up without motors doesn't start on a
-camera that turns. `FixedEyeTests` runs that Eye as a whole, in memory, on `FixedEye`, over a camera that keeps every
-aim it is asked for. With the radar or the heat sensor broken it is ready and watches for five quiet minutes, and a
-picture taken each minute is never refused as busy. It comes back to Watching after an event with no turn home. Its head
-reads `not_fitted`. The server holds no turning tool, and a caller's pan and tilt by name, even home, are refused in
-each of the nine states, with no aim asked, the camera left free and the health page still read. One sensor gone still
+each stop the composition, as does the real camera with a pretend head, asked for or left out, in words that say to set
+`None`. An Eye set up without motors doesn't start on a camera that turns, nor one set up to turn on a camera without
+motors, each saying what to set. `RealCameraEyeTests` runs the Eye on the real camera's driver, over pretend camera
+hardware. With the radar or the heat sensor broken it watches, and the other wakes it. Somebody sensed while the bench's
+switch lets a picture be taken cuts that picture off: its caller is told to ask again, nothing is kept, and the next
+picture works. Once the board accepts the event, an Eye whose lights work looks at the light with one still, which the
+driver can't judge, and its module stays ok. `FixedEyeTests` runs the pretend Eye without motors as a whole, in memory, on
+`FixedEye`, over a camera that keeps every aim it is asked for. With the radar or the heat sensor broken it is ready and
+watches for five quiet minutes, and a picture taken each minute is never refused as busy. It comes back to
+Watching after an event with no turn home. Its head reads `not_fitted`. The server holds no turning tool, and a caller's
+pan and tilt by name, even home, are refused in each of the nine states, with no aim asked, the camera left free and the health page still read. One sensor gone still
 wakes it, both gone is Fault until one is back, and a camera whose picture fails takes
 it to Fault, and it watches again once the module answers. The heat sensor alone never says that they left, through ten
 quiet minutes. Beside it, an Eye with motors that loses its head still goes to Fault and lists its turning tools.
@@ -3260,7 +3267,8 @@ It offers seven tools, for one camera, one presence sensor, one thermal sensor, 
 only the pretend parts stand behind them, but for the camera, which `Composition:Camera=Real` runs on its real driver,
 and the radar and the heat sensor, which `Composition:Presence=Real` runs on theirs. Both run over the board's own
 hardware only on the Pi bench; the unit tests run them over the pretend camera hardware, lines and radar port. The real
-camera's head has no motor, so it takes pictures but never turns. The bench's picture switch is for the time before
+camera has no motors, so it takes pictures but never turns. That it is ready and watches has been seen in the tests
+alone, over pretend camera hardware, and not yet on the board. The bench's picture switch is for the time before
 N2.4, by decision record 0017, and the health and the start's log say how it stands. The speech limits are
 picked to be safe, not measured on a real speaker, and the 16 MiB for twenty pictures isn't measured on a real camera's
 pictures either: part 7 measures both on the real device. It checks no token and speaks no HTTPS, so it keeps to the

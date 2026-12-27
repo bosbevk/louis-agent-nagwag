@@ -143,9 +143,8 @@ is broken, and a part that isn't there can't break. .NET's streams tell you what
 [a property you ask first](https://learn.microsoft.com/dotnet/api/system.io.stream.canseek).
 
 The kind comes from the reach, which a camera has from its start, and never from how its head is doing. So a camera with
-motors that loses its head still says that it turns, and its lost head is still a fault. Today only the pretend camera
-can be made without motors. The real camera's driver says that its reach is fixed, but it still answers for a head, as a
-hardware fault, and refuses an aim with that fault, so don't work out its parts from its reach yet.
+motors that loses its head still says that it turns, and its lost head is still a fault. The real camera's driver is a
+camera without motors, and the pretend camera can be made as one too. Both keep this same contract.
 
 The picture comes back as a `CameraFrame`: the JPEG's bytes, `TakenAtUtc`, the moment it was taken, and its `Reading`. A
 real driver may write its next picture into the same buffer it used for the last. So the frame copies the bytes into an

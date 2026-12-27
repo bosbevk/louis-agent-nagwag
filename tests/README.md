@@ -55,7 +55,8 @@ inhibit. The camera's and the presence sensor's contracts run here too, on the p
 pretend hardware, so a twin and its real driver can't drift apart. The camera's contract has five parts. The three about
 pictures, a picture's focus and a failing module run on the real camera's driver, and the one about aiming on the head's,
 `HeadDriver`, over two pretend motors. The fifth is about a camera without motors, which answers for its module alone and
-refuses every aim. It runs on the pretend one alone so far, and the three about pictures run on that camera too. The
+refuses every aim. It runs on the pretend camera made without them and on the real camera's driver, which has none
+either, and the three about pictures run on both too. The
 presence contract meets the real driver in three scenes: an empty room, someone there, and a radar that never sends a
 frame. Its fault contract, for one of the two sensors broken for good, meets the driver with someone there: it may cost
 one read at most, and the other sensor still answers. The checks of both live in `Nagwag.Devices.Contract.Testing`, a
@@ -134,8 +135,9 @@ back leaves no picture, event, cause for an alert or light behind. Its clock mov
 for the sensors' next reading, so no reading is ever made late by the test itself. In `Camera/Trials/Returns/`,
 `FailingPhotosTests` starts the same service in Watching, with somebody there all along and a camera that fails at every
 photo and works again at once. In five minutes on the pretend clock the camera comes back at least five times and makes
-at most 21 events, since it rests before each trial. `DriverOnAPretendHead` is the camera it runs on: the real driver for
-the pictures and the trials, and the pretend camera for the whole head, so the device can leave Fault. In
+at most 21 events, since it rests before each trial. It runs on the real driver as it is, an Eye without motors.
+`TrialInFaultTests` needs a device that stays in Fault whatever its camera does, so it runs on `DriverOnAPretendHead`:
+the real driver for the pictures and the trials, and the pretend camera for a head that is broken for good. In
 `Camera/Endings/`, `PhotoOfAnEndedStateTests` holds that the Eye's own look at the light waits for a photo that runs on
 after its state ended.
 
@@ -628,7 +630,8 @@ none the camera is the pretend one, and a value left in the environment never re
 driver over the board's own hardware is only made and let go, never started. Every other test of `Real` gives the
 pretend camera hardware instead. They hold that health names the six other parts pretend, or four with real presence too,
 that a first still that fails leaves the camera in Fault on the real driver, never quietly on the twin, and that with a good
-still the head with no motor keeps the camera in Fault, where a picture is still taken and a pan refused. Its
+still the Eye is ready and watches, its head not fitted and no turning tool listed. A picture is refused while it
+watches, as on any other Eye, and the start's log says once that it has no motors. Its
 `Camera/CameraLogTests` hold the line each of the driver's notes writes on the log, with the end of what the camera's
 program said on it. `CompositionTests` holds the presence setting, the pretend sensor by default or the real driver, and
 refuses a word or a key the settings don't know. `BenchPathTests` holds how an agent gets a picture from the bench over
@@ -637,10 +640,13 @@ MCP: refused while the camera watches, and let in once a real sensor's sighting 
 make its queue shorter but never longer, and that the log's form and time are still settings.
 
 Its `Hosting/WithoutMotors/` tests are about an Eye without motors. `HeadSettingTests` holds its setting: the Eye turns
-unless `Composition:Head` is `None`, and a blank or unknown word, the real camera beside `None`, or a camera that turns
-after all is refused. `FixedEyeTests` runs the whole pretend Eye through minutes of a clock the test moves, and holds
-that it is ready, wakes, rests and goes to Fault as any other, while its camera is never asked to aim, by the Eye itself
-or by a caller. Its server holds no turning tool, and a caller who asks for one by name is refused in every state, each
+unless `Composition:Head` is `None`, and a blank or unknown word is refused. So is the real camera with a pretend head,
+whether that was asked for or nothing was said, and a camera of the other kind than the Eye was set up as, either way
+round. `RealCameraEyeTests` runs the Eye on the real camera's driver over pretend camera hardware. With one sensor broken
+it watches, and the other wakes it. A picture cut off by waking is told to ask again, and the next one works. Its look at
+the light in Verification takes one still. `FixedEyeTests` runs the whole pretend Eye through minutes of a clock the test
+moves, and holds that it is ready, wakes, rests and goes to Fault as any other, while its camera is never asked to aim,
+by the Eye itself or by a caller. Its server holds no turning tool, and a caller who asks for one by name is refused in every state, each
 state set in the table the gate reads, past the controller. `FixedEye` is what it runs on. It waits for each check and
 each reading to end before it moves the clock, and it fails at once when the Eye tries to turn.
 
@@ -1343,11 +1349,10 @@ The second holds the pin that can't be read and the line about what the sensors 
 a bench case behind the shut gate builds nothing. One of its tests makes a symbolic link, so it runs only on Linux:
 `WhoeverHasTheFileBehindThePort_KeepsTheDriverFromBeingBuilt`.
 
-The camera has its own rig, `BenchCameraRig`, in `Camera/Bench/`. `BenchCameraContractTests` runs the ten checks of
-`CameraContract` on it, the same ones the pretend camera passes, and needs no scene set up. Two more of the camera's
-contracts don't run on the bench and are written down as *Not run*: nobody can make a real module fail on cue, and the
-head has no motor to aim. The contract of a camera without motors doesn't run there yet either, since the real driver
-still answers for a head.
+The camera has its own rig, `BenchCameraRig`, in `Camera/Bench/`. `BenchCameraContractTests` runs thirteen checks on it,
+the ten of `CameraContract` and the three of `FixedCameraContract`, for a camera without motors. They are the same ones
+the pretend camera passes, and need no scene set up. Two more of the camera's contracts don't run on the bench and are
+written down as *Not run*: nobody can make a real module fail on cue, and it has no motors to aim with.
 
 The rig is the real driver over the adapter that starts the board's still program. Its picture size, its quality and its
 deadlines are the device service's own settings, and its limits are the driver's own. A picture or a look at the light

@@ -11,7 +11,6 @@ using Nagwag.Devices.Contract.Qualification;
 using Nagwag.Devices.Contract.Speech;
 using Nagwag.Devices.Contract.Stopping;
 using Nagwag.Devices.Contract.Thermal;
-using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.InfraredLights;
 using Nagwag.Devices.Drivers.Presence;
 using Nagwag.Devices.Emulators.Events;
@@ -68,14 +67,8 @@ internal sealed class FittedParts(DeviceProfile profile)
     /// Whether a driver of this type turns the head with a real motor, which any driver in the drivers' project that
     /// answers for the head is taken to do.
     /// </summary>
-    internal static bool TurnsAHead(Type driver, IReadOnlyList<DevicePart> parts)
-    {
-        // This camera answers for its head and has no motor to turn it.
-        if (driver == typeof(CameraDriver))
-            return false;
-
-        return RunsARealPart(driver) && parts.Contains(DevicePart.HeadPosition);
-    }
+    internal static bool TurnsAHead(Type driver, IReadOnlyList<DevicePart> parts) =>
+        RunsARealPart(driver) && parts.Contains(DevicePart.HeadPosition);
 
     /// <summary>
     /// Finds the real parts fitted beside a flow that isn't the pretend one, and says which they are, so what a real

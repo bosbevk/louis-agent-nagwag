@@ -1,6 +1,7 @@
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Camera.Pictures.Reported;
+using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Testing.Camera.Rigs;
 using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware;
@@ -37,6 +38,9 @@ public sealed class CameraDriverRig : ICameraFaultRig, ICameraFocusRig
 
     /// <inheritdoc />
     public TimeProvider Clock { get; }
+
+    /// <summary>The driver has no motors, so it answers for its module alone.</summary>
+    public IReadOnlyList<DevicePart> Parts => ICamera.FixedParts;
 
     /// <summary>No scene is judged for this camera yet, so it can't tell.</summary>
     public SceneLight JudgedScene => SceneLight.Unknown;

@@ -227,7 +227,7 @@ public sealed class RealCameraDeadlinesTests
 
     /// <summary>A complete camera on the real driver, made by its factory over pretend hardware.</summary>
     private static DeviceHostBuilder RealCamera(params string[] args) =>
-        CompleteCamera.Create(new PretendCamera(), args)
+        CompleteCamera.Create(PretendCamera.WithoutMotors(), args)
             .WithCamera(inputs => new CameraDriver(inputs.Hardware, inputs.Journal, inputs.Time))
             .WithCameraHardware(() => new PretendCameraHardware());
 

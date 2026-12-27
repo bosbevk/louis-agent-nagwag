@@ -58,7 +58,8 @@ An Eye may also be fitted with no motors at all, and `PretendCamera.WithoutMotor
 one. Its reach is home alone, 0 on both axes, so its `Reach.IsFixed` is true. It answers for its camera module and for no
 head, and a test that sets its head's health is refused, as for any part it doesn't have. It refuses every aim, home too,
 with a `NotSupportedException`, and goes on facing home. It takes pictures and judges the scene's light just as the
-other one does. The device service makes this one when `Composition:Head` is `None`, and the camera that turns otherwise.
+other one does. The device service makes this one when `Composition:Head` is `None` and the camera is the pretend one,
+and the camera that turns when the head is the pretend one.
 
 ### 3. A caller that has already given up
 
@@ -611,9 +612,10 @@ so all three of those contracts run on it whole. It is never an aim rig. `Camera
 [Nagwag.Devices.Drivers](Nagwag.Devices.Drivers.md) over `PretendCameraHardware`, qualified as the device service
 qualifies it, on a clock fixed at 21:00 UTC on 22 December 2026, with a journal nobody reads, since the contract asks
 nothing of what the driver notes. It judges no scene, so its scene is `Unknown`, and it fails its module as a port
-that stopped answering in time. Its head has no motor, so it is a camera rig, a fault rig and a focus rig, but never an aim
-rig. Only the clock's time of day is fixed, and its monotonic clock runs in real time. The fault contract doesn't lean on
-that time, since a failed still keeps the module down until a trial comes back, and nothing there takes one.
+that stopped answering in time. It has no motors, so it names `ICamera.FixedParts` too, and is a camera rig, a fault rig
+and a focus rig, but never an aim rig. Only the clock's time of day is fixed, and its monotonic clock runs in real time.
+The fault contract doesn't lean on that time, since a failed still keeps the module down until a trial comes back, and
+nothing there takes one.
 
 The last, `HeadDriverRig`, is the head's real driver over two `PretendServo`s, two pretend probes that stay cool and the
 pretend switch, which gives both motors their power and which no test asks here. It runs within the provisional limits,
@@ -650,11 +652,11 @@ every aim as `PositionLost`, at home, inside the reach and past it, moves neithe
 `PositionLost`. An aim that hasn't ended after 15 s of real time fails its test, and so does a rig that isn't ready by then,
 so a mount that never answers is named and doesn't hang the run.
 
-`FixedCameraContract` is for a camera without motors, and runs on `FixedPretendCameraRig` alone today. Such a camera says
+`FixedCameraContract` is for a camera without motors, and runs on `FixedPretendCameraRig` and `CameraDriverRig`, so the
+pretend one and the real camera's driver keep the same words. Such a camera says
 its reach is fixed and answers for its camera module and nothing else, still ok after it was asked to turn. An aim any
 other camera could reach and one far past every reach are refused in the same way, with a `NotSupportedException`,
 and it still faces home. An aim at home is refused too. An aim already cancelled ends as a cancellation, not as a refusal.
-The real `CameraDriver` doesn't run it yet, since it still answers for a head it doesn't have.
 
 `PretendSensorLineTests`, in `Presence/`, holds that a held read blocks its thread until it is let go and then answers
 the line's level, and that reads after that pass at once.

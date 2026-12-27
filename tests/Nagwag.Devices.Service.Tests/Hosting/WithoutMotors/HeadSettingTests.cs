@@ -17,14 +17,38 @@ using Nagwag.Devices.Service.Tests.Hosting.Composition;
 namespace Nagwag.Devices.Service.Tests.Hosting.WithoutMotors;
 
 /// <summary>
-/// The head's setting: a pretend head unless it says none, which makes the pretend Eye one without motors, and refused
-/// when it is blank, names no head, stands beside the real camera, or the camera fitted can turn after all.
+/// The head's setting: a pretend head unless it says none, which makes the Eye one without motors, as the real camera
+/// needs. It is refused when it is blank, names no head, or goes against the camera fitted.
 /// </summary>
 [NonParallelizable]
 public sealed class HeadSettingTests
 {
     /// <summary>The environment variable a shell sets the head with.</summary>
     private const string HeadVariable = "Composition__Head";
+
+    /// <summary>The setting that asks for the pretend head.</summary>
+    private const string PretendHead = "--Composition:Head=Pretend";
+
+    /// <summary>What a device set up without motors says of a camera that can turn.</summary>
+    private const string SetUpWithoutMotors =
+        """
+        The device was put together without motors, as Composition:Head at None asks, but its camera can turn, so the
+        device service did not start. Give it a camera without motors, or set Composition:Head to Pretend.
+        """;
+
+    /// <summary>What a device set up to turn says of a camera without motors.</summary>
+    private const string SetUpToTurn =
+        """
+        The device was put together to turn, as Composition:Head at Pretend asks, but its camera has no motors, so the
+        device service did not start. Give it a camera that turns, or set Composition:Head to None.
+        """;
+
+    /// <summary>What the composition says of the real camera with a pretend head.</summary>
+    private const string RealCameraWithAHead =
+        """
+        Composition:Camera is Real, and the real camera has no motors, but Composition:Head is Pretend, which it also is
+        when it is left out. So the device service did not start. Set Composition:Head to None.
+        """;
 
     private static readonly TimeSpan Patience = FixedEye.Patience;
 
@@ -70,37 +94,42 @@ public sealed class HeadSettingTests
     }
 
     /// <summary>
-    /// An Eye set up without motors refuses to start on a camera that can turn, and says so. On one that can't, it
-    /// starts.
+    /// An Eye set up without motors refuses to start on a camera that can turn, one set up to turn refuses a camera
+    /// that can't, and each says what to set. On the camera its kind asks for, each starts.
     /// </summary>
     [Test]
-    public async Task AFixedEye_OnACameraThatTurns_DoesNotStart_AndSaysWhy()
+    public async Task AWrongKind_StopsTheStart_BothWays()
     {
-        var onATurningCamera = await RefusalAsync(new PretendCamera());
-        var onAFixedCamera = await RefusalAsync(PretendCamera.WithoutMotors());
+        var fixedOnATurningCamera = await RefusalAsync(new PretendCamera(), FixedEye.NoHead);
+        var movingOnAFixedCamera = await RefusalAsync(PretendCamera.WithoutMotors(), PretendHead);
+        var fixedOnAFixedCamera = await RefusalAsync(PretendCamera.WithoutMotors(), FixedEye.NoHead);
+        var movingOnATurningCamera = await RefusalAsync(new PretendCamera(), PretendHead);
 
         Assert.Multiple(() =>
         {
-            Assert.That(onATurningCamera,
-                Is.EqualTo(new[] { MessageText.Template(DeviceServiceStartMessage.TurningCameraWithoutAHead) }));
-            Assert.That(onAFixedCamera, Is.Null);
+            Assert.That(fixedOnATurningCamera, Is.EqualTo(new[] { SetUpWithoutMotors }));
+            Assert.That(movingOnAFixedCamera, Is.EqualTo(new[] { SetUpToTurn }));
+            Assert.That(fixedOnAFixedCamera, Is.Null);
+            Assert.That(movingOnATurningCamera, Is.Null);
         });
     }
 
-    /// <summary>The real camera with no head stops the composition, naming both settings.</summary>
-    [Test]
-    public void TheRealCamera_WithNoHead_StopsTheComposition()
+    /// <summary>
+    /// The real camera has no motors, so with a pretend head it stops the composition, whether that is asked for or
+    /// comes from saying nothing of the head. The words say what to set, and set so it composes.
+    /// </summary>
+    [TestCase(PretendHead)]
+    [TestCase]
+    public void TheRealCamera_WithAPretendHead_StopsTheComposition(params string[] head)
     {
-        var refusal = Assert.Throws<InvalidOperationException>(() =>
-            Composed("--Composition:Camera=Real", FixedEye.NoHead));
+        const string realCamera = "--Composition:Camera=Real";
+
+        var refusal = Assert.Throws<InvalidOperationException>(() => OnTheseAlone([realCamera, .. head]));
 
         Assert.Multiple(() =>
         {
-            Assert.That(refusal?.Message,
-                Is.EqualTo(MessageText.Template(DeviceServiceStartMessage.RealCameraWithoutAHead)));
-            Assert.That(refusal?.Message,
-                Does.Contain("Composition:Camera is Real").And.Contain("Composition:Head is None"));
-            Assert.DoesNotThrow(() => Composed("--Composition:Camera=Real"));
+            Assert.That(refusal?.Message, Is.EqualTo(RealCameraWithAHead));
+            Assert.DoesNotThrow(() => OnTheseAlone([realCamera, FixedEye.NoHead]));
         });
     }
 
@@ -149,12 +178,16 @@ public sealed class HeadSettingTests
     private static DeviceHostBuilder Composed(params string[] args) =>
         CameraComposition.Compose(CompleteCamera.Arguments(args), new PretendEventFlow());
 
+    /// <summary>What these arguments choose with no other setting there.</summary>
+    private static CompositionOptions OnTheseAlone(string[] args) =>
+        CompositionOptions.From(new ConfigurationBuilder().AddCommandLine(args).Build());
+
     /// <summary>
-    /// Why an Eye set up without motors refused to start on this camera, or nothing when it started.
+    /// Why an Eye with this setting of its head refused to start on this camera, or nothing when it started.
     /// </summary>
-    private static async Task<IEnumerable<string>?> RefusalAsync(ICamera camera)
+    private static async Task<IEnumerable<string>?> RefusalAsync(ICamera camera, string head)
     {
-        var builder = Composed(FixedEye.NoHead).WithCamera(camera);
+        var builder = Composed(head).WithCamera(camera);
         try
         {
             // The refusal comes as the service is built, or at the latest as it starts.

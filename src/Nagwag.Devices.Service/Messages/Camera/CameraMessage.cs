@@ -51,12 +51,6 @@ public enum CameraMessage
     ModuleProvedAgain,
 
     [Description("""
-        The camera's head has no motor, so it stays at home and refuses every move. The ranges under Camera:Pan and
-        Camera:Tilt aren't used.
-        """)]
-    HeadHasNoMotor,
-
-    [Description("""
         The camera's stop ended with the program that takes a still not seen gone, so it may still hold the camera.
         """)]
     ChildOutlivedStop,

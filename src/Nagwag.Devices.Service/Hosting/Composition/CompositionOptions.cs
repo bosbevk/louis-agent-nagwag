@@ -15,7 +15,7 @@ public sealed record CompositionOptions
     /// <summary>Where the settings sit in the program's configuration.</summary>
     public const string Section = "Composition";
 
-    /// <summary>The driver the camera's module and its head run on.</summary>
+    /// <summary>The driver the camera runs on, the real one only with no head.</summary>
     public DriverSource Camera { get; init; } = DriverSource.Pretend;
 
     /// <summary>The driver the radar and the heat sensor run on.</summary>
@@ -48,9 +48,10 @@ public sealed record CompositionOptions
         var chosen = section.Get<CompositionOptions>(binder => binder.ErrorOnUnknownConfiguration = true)
                      ?? new CompositionOptions();
 
-        // The real camera's driver still answers for a head, which a device without motors would never take from it.
-        if (chosen is { Camera: DriverSource.Real, Head: HeadSource.None })
-            throw new InvalidOperationException(MessageText.Template(DeviceServiceStartMessage.RealCameraWithoutAHead));
+        // The real camera has no motors, so it never makes a device that turns. A head left out is the pretend one, and
+        // is refused too, rather than read as none.
+        if (chosen is { Camera: DriverSource.Real, Head: HeadSource.Pretend })
+            throw new InvalidOperationException(MessageText.Template(DeviceServiceStartMessage.RealCameraWithAHead));
 
         return chosen;
     }

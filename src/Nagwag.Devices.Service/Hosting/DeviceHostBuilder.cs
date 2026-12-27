@@ -321,7 +321,7 @@ public sealed class DeviceHostBuilder
         app.UseMiddleware<StartupGate>();
         app.UseMiddleware<OriginGuard>(LoopbackHosts, Port);
         app.MapMcp(McpPath);
-        return new DeviceHost(app, _composition);
+        return new DeviceHost(app, _profile, _composition);
     }
 
     /// <summary>
