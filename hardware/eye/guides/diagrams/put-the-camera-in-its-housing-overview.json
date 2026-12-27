@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "The camera in its housing at a glance",
-  "caption": "The camera alone, standing still in the ball's front half, open at the back and indoors. Nothing here has been done with real parts yet.",
+  "caption": "The camera alone, standing still in the ball's front half, open at the back and indoors. Done once with real parts. The ribbon's pull and a long run's heat aren't measured.",
   "cards": {
     "rows": [
       { "cards": [ { "id": "top", "icon": "book", "title": "The camera in its housing", "look": "highlight", "text": "How-to: the first set, on a table." } ] },

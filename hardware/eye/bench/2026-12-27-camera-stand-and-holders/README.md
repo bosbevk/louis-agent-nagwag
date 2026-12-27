@@ -82,7 +82,7 @@ By the drawing the board now sits 2.4 mm too far back. In the pipe its plug woul
 - How level the half stands. It looks level on a photo.
 - A push at the half from the front or the back. Only the side was told.
 - How hard the PIR's screws were turned, and how well they grip.
-- A working camera in the stand, its picture and its heat.
+- A working camera in the stand, its picture and its heat. Added later: one has stood in it since, in [a run of its own](../2026-12-27-camera-in-the-front-half/README.md); its heat with a closed back stays open.
 - The printer's own values during both prints.
 
 Draft 0.1 of the stand is the revision to try again for S7. The next draft of the stop needs S2 to S6 again, each way round.

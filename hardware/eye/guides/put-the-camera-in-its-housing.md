@@ -11,14 +11,12 @@
 > hole before it clamps. To try the ball's front and back halves together, hold them by hand. This is from the drawing,
 > not tried.
 
-> **Part of this has been done once with real parts.** On 27 December 2026 a broken camera, without a ribbon, went into
-> the printed carrier, under its cover and into the front half, as
-> [the bench record](../bench/2026-12-27-front-half-and-camera-fit/README.md) shows. The stand and its stop have since
-> been printed in PETG and came out whole, and the front half with a broken camera in it, without its ribbon, stands in
-> them upright. A photo from the back shows the post down in the side fork, and the half stands firm when pushed from the
-> side by hand. Nothing was measured. The ribbon and a working camera in these pieces haven't been tried. Those steps are
-> worked out from the model and from the camera's bench runs. Where your pieces and these words disagree, trust the
-> pieces and write down what you saw.
+> **Part of this has been done once with real parts.** On 27 December 2026 the Eye's working camera, with its ribbon, was
+> [built into the printed front half](../bench/2026-12-27-camera-in-the-front-half/README.md), which stands upright in the
+> printed [stand](../bench/2026-12-27-camera-stand-and-holders/README.md). Turned by 180 degrees, its pictures are upright
+> and show no edge of the housing's face. The ribbon isn't taped yet, and its pull isn't measured. Not known: whether the
+> cover is on with its two screws, and how the four screws went in. The steps were worked out from the model and the
+> camera's bench runs. Where your pieces and these words disagree, trust the pieces and write down what you saw.
 
 This is the first set: only the camera, standing still in the ball's front half. The ball stays open at the back, with no
 motor and no windows. It is for indoors only. The motion sensor and the radar stay on their own stands, because their
@@ -171,14 +169,17 @@ To read the temperature, take the photo with `rpicam-still -n -o test.jpg --meta
 anything smells or is too hot to keep a finger on.
 
 By [the housing's sums](../housing.md#how-heat-builds-up), a closed ball with its light on warms the camera too much, and
-they haven't been checked by a measurement. Nobody has measured it with the back open either. The heat test comes before
-the ball is ever closed.
+they haven't been checked by a measurement. Nobody has run a heat test in the ball with its back open either. The heat
+test comes before the ball is ever closed.
 
 On 27 December 2026, on the open bench stand, seven single photos taken shortly after one another read 31 to 37 °C at the
 camera's sensor. There is no bench record of those seven. On the same stand that day, 17 or 18 photos within a minute took
 the camera from about 33 to 44 or 45 °C, as
-[the bench record](../bench/2026-12-27-lens-places-and-camera-openings/README.md) shows. Nobody has measured either in the
-housing, where it may warm faster. So take the photos slowly, and read the temperature each time.
+[the bench record](../bench/2026-12-27-lens-places-and-camera-openings/README.md) shows. In the front half, with the back
+open, ten photos in a row took it from 34 to 43 °C, the room's temperature not measured, as
+[that run's bench record](../bench/2026-12-27-camera-in-the-front-half/README.md) shows. That one short run doesn't say
+how warm it gets over longer, and in the housing it may warm faster. So take the photos slowly, and read the temperature
+each time.
 
 ## If something doesn't fit
 

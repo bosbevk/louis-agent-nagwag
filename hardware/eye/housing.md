@@ -574,7 +574,9 @@ take one picture before the cover goes on, and one after the carrier is in the b
 **Printed once.** On 27 December 2026 the front half, the carrier and the cover, all without inserts, were printed in ASA by
 Fil-X. All three came out whole on the photos, and a broken camera was screwed into them.
 [The bench record](bench/2026-12-27-front-half-and-camera-fit/README.md) says what was seen and what is still open: the
-ribbon, the drain hole, the ledges, and a close look at the carrier and round the screws. Nothing was measured.
+ribbon, the drain hole, the ledges, and a close look at the carrier and round the screws. Nothing was measured. Later that
+day the working camera went into the front half with its ribbon and
+[took pictures from the stand](bench/2026-12-27-camera-in-the-front-half/README.md).
 
 The other outdoor materials are TPU for the gland, whose life in UV is unverified; sticky acrylic felt about 1 mm
 thick, in two layers, since no 2 mm felt is in local stock; closed-cell foam for the microphone seals; neutral-cure
