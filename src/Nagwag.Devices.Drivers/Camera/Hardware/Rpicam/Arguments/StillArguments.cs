@@ -11,8 +11,8 @@ namespace Nagwag.Devices.Drivers.Camera.Hardware.Rpicam.Arguments;
 internal sealed class StillArguments(StillSettings settings)
 {
     /// <summary>
-    /// The arguments for this picture: no preview, the size and quality, its settle and its lens, and the still to
-    /// standard output with its metadata after it.
+    /// The arguments for this picture: no preview, the size and quality, how far to turn it, its settle and its lens,
+    /// and the still to standard output with its metadata after it.
     /// </summary>
     public IReadOnlyList<string> For(PictureRequest request) =>
     [
@@ -20,6 +20,7 @@ internal sealed class StillArguments(StillSettings settings)
         "--width", Number(settings.Width),
         "--height", Number(settings.Height),
         "--quality", Number(settings.Quality),
+        "--rotation", Degrees(settings.Mounting),
         .. ForFocus(request.Focus),
         "-o", "-",
 
@@ -57,6 +58,14 @@ internal sealed class StillArguments(StillSettings settings)
 
     /// <summary>Where the settings hold the lens, or the utility's word for its hyperfocal position.</summary>
     private string HeldPosition() => settings.LensDioptres is { } lens ? Number(lens) : "default";
+
+    /// <summary>How many degrees round the camera turns its picture, for the way it sits.</summary>
+    private static string Degrees(CameraMounting mounting) => mounting switch
+    {
+        CameraMounting.Upright => "0",
+        CameraMounting.UpsideDown => "180",
+        _ => throw new ArgumentOutOfRangeException(nameof(mounting), mounting, null)
+    };
 
     /// <summary>The utility's word for this range.</summary>
     private static string Word(FocusRange range) => range switch
