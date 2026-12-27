@@ -32,7 +32,7 @@ public sealed class EventOpenedLineTests
     [TestCase(DevicePart.HeatSensor, "heat_sensor")]
     public void AnEventInWatching_IsOneLine_NamingItsSensor(DevicePart sensor, string named)
     {
-        var id = _drive.Wake(new Sighting(ControllerRig.NineAtNight, [sensor]));
+        var id = _drive.Wake(new Sighting(ControllerRig.NineAtNight, [sensor], Visit: 1));
 
         Assert.That(_drive.Logger.Lines, Is.EqualTo(new[]
         {
@@ -48,7 +48,8 @@ public sealed class EventOpenedLineTests
         LoseIt();
         var before = _drive.Logger.Lines.Count;
 
-        var id = _drive.Wake(new Sighting(ControllerRig.NineAtNight, [DevicePart.Radar, DevicePart.HeatSensor]));
+        var byBoth = new Sighting(ControllerRig.NineAtNight, [DevicePart.Radar, DevicePart.HeatSensor], Visit: 2);
+        var id = _drive.Wake(byBoth);
 
         Assert.That(_drive.Logger.Lines.Skip(before), Is.EqualTo(new[]
         {

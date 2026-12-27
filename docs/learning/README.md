@@ -6,6 +6,7 @@ parent part with no code of its own has no file of its own: its row links its ch
 
 | Part | Write-up | Skills |
 |---|---|---|
+| NFX14 | [An Eye with a broken radar goes on noticing people](NFX14-an-eye-with-a-broken-radar-goes-on-noticing-people.md): a number for each visit, an event that waits for somebody new while the Eye is busy, a fresh look and leaving the door each ending a visit, what made-up nights found that reading had not, and none of it run on the real Eye yet | 9, 14, 18 |
 | N2.10.1.1 | [What a warm camera goes by](N2.10.1.1-what-a-warm-camera-goes-by.md): limits in code for two chips, a way back slower than the way in, a missing number that must say why it is missing, a slowed camera that still takes your photo, and a rule nothing asks yet | 9, 14, 15, 18 |
 | N7.15.1 | [The open camera on the pretend](N7.15.1-the-open-camera-on-the-pretend.md): a camera started once and kept running, a picture always taken after the call, a busy answer that marks nothing down, waits with a limit and each loss noted once, a test clock that ran ahead of its reader, and none of it run on the real camera | 4, 9, 14, 17, 18 |
 | N7.18 | [An Eye in Fault still notes what moves](N7.18-an-eye-in-fault-still-notes-what-moves.md): a new visit told once the last one has gone, or by time where that can't be said, an event in Fault that waits and drives nothing, a health field renamed once it had become untrue, a list of events that is never emptied, and none of it run on the real Eye yet | 9, 14, 15, 17 |

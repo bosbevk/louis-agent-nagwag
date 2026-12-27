@@ -20,6 +20,8 @@ public sealed class CameraStates(TimeProvider clock) : IDisposable
     private long _generation = 1;
     private CancellationTokenSource _lease = new();
     private DateTimeOffset _since = clock.GetUtcNow();
+    private long _look = 1;
+    private bool _hasConfirmed;
 
     /// <summary>The state the camera is in now.</summary>
     public OperatingState Current
@@ -31,14 +33,38 @@ public sealed class CameraStates(TimeProvider clock) : IDisposable
         }
     }
 
-    /// <summary>The ticket of the state now: the state, its generation, its lease and when it began.</summary>
+    /// <summary>
+    /// The ticket of the state now: the state, its generation, its lease and when it began, with the camera's look and
+    /// whether the board has confirmed anybody.
+    /// </summary>
     public StateTicket Ticket
     {
         get
         {
             lock (_gate)
-                return new StateTicket(_generation, _current, _since, _lease.Token);
+            {
+                return new StateTicket(_generation, _current, _since, _lease.Token, _look)
+                {
+                    HasConfirmed = _hasConfirmed
+                };
+            }
         }
+    }
+
+    /// <summary>
+    /// Begins to look afresh, so whoever is sighted next is a new visit. The state, its generation and its lease stay.
+    /// </summary>
+    public void LookAfresh()
+    {
+        lock (_gate)
+            _look++;
+    }
+
+    /// <summary>Notes that the board has confirmed somebody, for as long as the service runs.</summary>
+    public void NoteConfirmed()
+    {
+        lock (_gate)
+            _hasConfirmed = true;
     }
 
     /// <summary>Changes the state by the row this input takes, if the table has one.</summary>
@@ -59,6 +85,10 @@ public sealed class CameraStates(TimeProvider clock) : IDisposable
             _generation++;
             _lease = new CancellationTokenSource();
             _since = clock.GetUtcNow();
+
+            // A camera that begins to watch, or to recover, looks afresh.
+            if (transition.To is OperatingState.Watching or OperatingState.Recovery)
+                _look++;
         }
 
         // The ended lease is cancelled once the gate is let go, since cancelling runs whatever was registered on it.

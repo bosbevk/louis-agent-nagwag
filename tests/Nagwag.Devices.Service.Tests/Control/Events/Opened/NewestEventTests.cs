@@ -95,7 +95,7 @@ public sealed class NewestEventTests
     {
         var older = _drive.Wake();
         LoseIt();
-        var newest = _drive.Wake(new Sighting(AMinuteLater, [DevicePart.HeatSensor]));
+        var newest = _drive.Wake(new Sighting(AMinuteLater, [DevicePart.HeatSensor], Visit: 2));
         var whenOpened = _drive.Newest;
         LoseIt();
         _drive.Feed(StateInput.ClearPeriodEnded());
@@ -128,11 +128,12 @@ public sealed class NewestEventTests
     [Test]
     public void AWakeWithNoSighting_IsRefused()
     {
+        var sensed = StateInput.PresenceSensed(isNewVisit: true);
         var woken = new Transition(3, Watching, Detection);
 
         Assert.Multiple(() =>
         {
-            Assert.That(() => _drive.Ledger.Follow(StateInput.PresenceSensed(), woken, sighting: null),
+            Assert.That(() => _drive.Ledger.Follow(sensed, woken, sighting: null),
                 Throws.ArgumentNullException);
             Assert.That(_drive.Ledger.Driving, Is.Null);
         });

@@ -65,11 +65,11 @@ public sealed class RoundsThroughFaultTests
     }
 
     /// <summary>
-    /// With each event accepted as it opens, the visit is four events: the first and one in each Fault. No return
-    /// opens one, since the event from that Fault has its turn and drives.
+    /// With the first event and the one from each Fault accepted, the visit is seven events too. After each return the
+    /// one from that Fault has its turn and drives, and the camera, which looks afresh, notes somebody once more.
     /// </summary>
     [Test]
-    public async Task ThreeRounds_WithEachEventAccepted_AreFourEvents_AndTheOneFromFaultDrives()
+    public async Task ThreeRounds_WithEachEventFromFaultAccepted_AreSevenEvents_AndTheOneFromFaultDrives()
     {
         await StandThereAsync();
         await AcceptAsync(Newest());
@@ -90,10 +90,10 @@ public sealed class RoundsThroughFaultTests
 
         var lines = OpenedEvents.LinesIn(_rig.LedgerLogger);
         var ids = lines.Select(OpenedEvents.IdIn).ToList();
-        OperatingState[] noticedIn = [Watching, Fault, Fault, Fault];
+        OperatingState[] noticedIn = [Watching, Fault, Verification, Fault, Verification, Fault, Verification];
         Assert.Multiple(() =>
         {
-            Assert.That(lines, Has.Count.EqualTo(4));
+            Assert.That(lines, Has.Count.EqualTo(7));
             Assert.That(ids, Is.Unique);
             Assert.That(lines, Is.EqualTo(ids.Zip(noticedIn, OpenedEvents.LineOf)));
             Assert.That(afterReturn, Is.EqualTo(fromFault), "The event from each Fault drives after it.");

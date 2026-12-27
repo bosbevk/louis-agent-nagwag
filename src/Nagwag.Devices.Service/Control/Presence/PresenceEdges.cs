@@ -11,11 +11,12 @@ namespace Nagwag.Devices.Service.Control.Presence;
 /// <remarks>
 /// Edge detection with a debounce, re-armed in every state. A reading every half second would say the same thing
 /// many times over, so only a change is said; and a new state, which may have missed what was said before it, hears
-/// it again. A visit is a session window: quiet closes it, and where quiet can't be proved a time limit does, or people
-/// who follow each other would be one visit without end. The quiet counts from whichever came last: a sighting, the
-/// state's own start, a reading nothing counted in, or one after a gap no reading covered. A clock set back takes
-/// nothing off that quiet. So one reading past the zone never says gone early, nor does a read that hung, unless the
-/// clock went back far enough to hide it: unknown is not absence.
+/// it again. A visit is a session window: quiet closes it, a fresh look of the camera does, leaving the door does once
+/// the board has confirmed anybody, and where quiet can't be proved a time limit does, or people who follow each other
+/// would be one visit without end. The quiet counts from whichever came last: a sighting, the state's own start, a
+/// reading nothing counted in, or one after a gap no reading covered. A clock set back takes nothing off that quiet. So
+/// one reading past the zone never says gone early, nor does a read that hung, unless the clock went back far enough to
+/// hide it: unknown is not absence.
 /// </remarks>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0017-the-camera-keeps-its-own-operating-state.md">decision record 0017: the camera keeps its own operating state</seealso>
 public sealed class PresenceEdges(ControllerOptions options)
@@ -27,6 +28,12 @@ public sealed class PresenceEdges(ControllerOptions options)
     private readonly Edge _presence = new(PresenceChange.Sensed, PresenceChange.Gone, NewVisitAfter);
     private readonly Edge _zone = new(PresenceChange.InZone, PresenceChange.Left, newVisitAfter: null);
     private long _generation;
+    private long _look;
+
+    /// <summary>
+    /// The number of the visit, which goes up with each new one and never only because the state changed.
+    /// </summary>
+    public long Visit => _presence.Visits;
 
     /// <summary>
     /// The changes this reading makes, its untrusted halves already left out, taken in the state this ticket names, at
@@ -42,15 +49,29 @@ public sealed class PresenceEdges(ControllerOptions options)
             _zone.Rearm(ticket.Since);
         }
 
+        // Whoever is sighted after the camera began to look afresh is a new visit.
+        if (ticket.Look != _look)
+        {
+            _look = ticket.Look;
+            _presence.EndVisit();
+        }
+
         // Each says a sighting at once, and an absence only once the window has passed with readings all through it:
         // a reading later than one missed sample means a stretch no reading covered.
         var window = options.CorroborationWindow;
         var longestGap = options.LongestReadingGap;
+        var wasClose = _zone.IsGoingOn;
         PresenceChange?[] said =
         [
             _presence.Read(Sensed(reading), now, window, longestGap),
             _zone.Read(InZone(reading), now, window, longestGap)
         ];
+
+        // Whoever was at the door has left it, so whoever is in view at the next reading is a new visit. It is asked
+        // after the reads: a visitor who leaves in Interaction has one event for it, not two.
+        if (ticket.HasConfirmed && wasClose && !_zone.IsGoingOn)
+            _presence.EndVisit();
+
         return [.. said.Where(change => change is not null).Select(change => change!.Value)];
     }
 
@@ -98,12 +119,26 @@ public sealed class PresenceEdges(ControllerOptions options)
     {
         private DateTimeOffset _lastSeen;
         private DateTimeOffset _lastSaid;
+        private DateTimeOffset _quietSince;
+        private DateTimeOffset _readAt;
         private DateTimeOffset _missingSince;
         private DateTimeOffset _lastRead;
+        private bool _over = true; // nobody has come yet
         private bool _risen;
         private bool _fallen;
 
-        /// <summary>Forgets what was said, as a new state begins at this time.</summary>
+        /// <summary>How many visits there were, the one now the last of them.</summary>
+        public long Visits { get; private set; }
+
+        /// <summary>Whether somebody came and hasn't been away for a whole window since.</summary>
+        public bool IsGoingOn => !_over;
+
+        /// <summary>Whoever is sighted next is a new visit.</summary>
+        public void EndVisit() => _over = true;
+
+        /// <summary>
+        /// Forgets what was said, as a new state begins at this time. The visit and its own quiet go on.
+        /// </summary>
         public void Rearm(DateTimeOffset since)
         {
             _missingSince = since;
@@ -117,25 +152,40 @@ public sealed class PresenceEdges(ControllerOptions options)
         {
             var gap = now - _lastRead;
             _lastRead = now;
+            var unread = now - _readAt;
+            _readAt = now;
 
             // The clock was set back, so nothing tells how long ago anyone was sighted or said: the next sighting is a
-            // new visit. The quiet so far keeps its length: it moves back with the clock.
+            // new visit. The quiet so far keeps its length: it moves back with the clock. The visit's own times are
+            // held against the last reading, whatever the state, since a new state's start, taken after the clock was
+            // set back, would hide it.
             if (gap < TimeSpan.Zero)
+                _missingSince += gap;
+            if (unread < TimeSpan.Zero)
             {
                 _lastSeen = default;
                 _lastSaid = default;
-                _missingSince += gap;
+                _quietSince += unread;
             }
+
+            // The visit is over after a window in which every reading counted and showed nobody, through a change of
+            // state too: unknown and a stretch no reading covered are not quiet.
+            if (evidence != Evidence.NotSeen || unread > longestGap)
+                _quietSince = now;
+            else if (now - _quietSince >= window)
+                _over = true;
 
             // A sighting counts at once, however late its reading came.
             if (evidence == Evidence.Seen)
             {
                 if (IsNewVisit(now, window))
                 {
+                    Visits++;
                     _risen = false;
                     _fallen = false;
                 }
 
+                _over = false;
                 _lastSeen = now;
                 _missingSince = now;
                 if (!_risen)
@@ -151,17 +201,21 @@ public sealed class PresenceEdges(ControllerOptions options)
                 return null;
             }
 
-            return now - _missingSince >= window ? Said(ref _fallen, falls) : null;
+            if (now - _missingSince < window)
+                return null;
+
+            _over = true;
+            return Said(ref _fallen, falls);
         }
 
         /// <summary>
-        /// Whether a sighting now begins a new visit: the last one was said to have fallen, or time ended it.
+        /// Whether a sighting now begins a new visit: the last one is over, or time ended it.
         /// </summary>
         private bool IsNewVisit(DateTimeOffset now, TimeSpan window)
         {
             if (newVisitAfter is not { } longest)
                 return false;
-            if (_fallen)
+            if (_over)
                 return true;
 
             // A stretch that couldn't be read never says gone, but it may not hide who comes after it. So time counts

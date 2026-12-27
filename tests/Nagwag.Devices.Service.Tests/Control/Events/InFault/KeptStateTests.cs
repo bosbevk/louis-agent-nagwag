@@ -7,8 +7,8 @@ using Nagwag.Devices.Service.State;
 namespace Nagwag.Devices.Service.Tests.Control.Events.InFault;
 
 /// <summary>
-/// The rows that keep the state, all but somebody noticed in Fault, mean nothing to the ledger: it answers no input,
-/// opens no event and writes no line, even with an accepted event that waits for its turn.
+/// The rows that keep the state, all but somebody sensed, mean nothing to the ledger: it answers no input, opens no
+/// event and writes no line, even with an accepted event that waits for its turn.
 /// </summary>
 public sealed class KeptStateTests
 {
@@ -16,8 +16,9 @@ public sealed class KeptStateTests
     private static readonly StateInput[] Inputs =
     [
         StateInput.PartsReady(afterFirstCheck: true), StateInput.RequiredLost(afterFirstCheck: true),
-        StateInput.FaultCleared(), StateInput.PresenceSensed(), StateInput.PresenceGone(drivingEventAccepted: false),
-        StateInput.TargetInZone(), StateInput.TargetLeft(), StateInput.ClearPeriodEnded(),
+        StateInput.FaultCleared(), StateInput.PresenceSensed(isNewVisit: true),
+        StateInput.PresenceGone(drivingEventAccepted: false), StateInput.TargetInZone(),
+        StateInput.TargetLeft(), StateInput.ClearPeriodEnded(),
         StateInput.PendingWaiting(isEligible: true), StateInput.Accepted(forDrivingEvent: true),
         StateInput.Confirmed(forDrivingEvent: true), StateInput.NotConfirmed(forDrivingEvent: true),
         StateInput.DangerConfirmed(forOpenEvent: true), StateInput.AlertRequested(isNewRequest: true),
@@ -26,9 +27,7 @@ public sealed class KeptStateTests
         StateInput.AlertStanding(hasOpenCause: true)
     ];
 
-    /// <summary>
-    /// Every row of the table that keeps the state, in each state it does, but for somebody noticed in Fault.
-    /// </summary>
+    /// <summary>Every row of the table that keeps the state, in each state it does, all but somebody sensed.</summary>
     private static IReadOnlyList<(StateInput Input, Transition Kept)> KeptRows()
     {
         List<(StateInput, Transition)> kept = [];
@@ -36,7 +35,7 @@ public sealed class KeptStateTests
             foreach (var input in Inputs)
             {
                 var isKept = TransitionTable.TryFind(state, input, out var found) && found.From == found.To;
-                if (isKept && (state, input.Kind) != (OperatingState.Fault, InputKind.PresenceSensed))
+                if (isKept && input.Kind != InputKind.PresenceSensed)
                     kept.Add((input, found!));
             }
 
@@ -70,7 +69,7 @@ public sealed class KeptStateTests
         var newest = drive.Newest;
 
         // A sighting comes with it here, so a ledger that would open an event has all it needs to.
-        var sighting = new Sighting(ControllerRig.NineAtNight, [DevicePart.Radar]);
+        var sighting = new Sighting(ControllerRig.NineAtNight, [DevicePart.Radar], Visit: 2);
         var answered = drive.Ledger.Follow(input, kept, sighting);
 
         Assert.Multiple(() =>

@@ -244,10 +244,10 @@ public class EventPromotionTests
         var toWatching = new Transition(16, OperatingState.Recovery, OperatingState.Watching);
         var toDetection = new Transition(3, OperatingState.Watching, OperatingState.Detection);
 
-        var sighting = new Sighting(ControllerRig.NineAtNight, [DevicePart.Radar]);
+        var sighting = new Sighting(ControllerRig.NineAtNight, [DevicePart.Radar], Visit: 2);
 
         var offered = _drive.Ledger.Follow(StateInput.ClearPeriodEnded(), toWatching, sighting: null);
-        _drive.Ledger.Follow(StateInput.PresenceSensed(), toDetection, sighting);
+        _drive.Ledger.Follow(StateInput.PresenceSensed(isNewVisit: true), toDetection, sighting);
 
         Assert.Multiple(() =>
         {

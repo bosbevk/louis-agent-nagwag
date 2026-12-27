@@ -146,7 +146,7 @@ internal sealed class CameraController(
     {
         ControlInput.Made made => ReadStampedAsync(made.Input, made.Ticket, sighting: null, cancellationToken),
         ControlInput.Sensed sensed =>
-            ReadStampedAsync(InputOf(sensed.Change), sensed.Ticket, sensed.Sighting, cancellationToken),
+            ReadStampedAsync(InputOf(sensed), sensed.Ticket, sensed.Sighting, cancellationToken),
         ControlInput.FromFlow fromFlow =>
             ChangeAllAsync(ledger.Read(fromFlow.Input, states.Current), cancellationToken),
         ControlInput.HealthChanged changed => ReadHealthAsync(changed.Report, cancellationToken),
@@ -259,9 +259,9 @@ internal sealed class CameraController(
     }
 
     /// <summary>What the table hears of a change the sensors' readings made.</summary>
-    private StateInput InputOf(PresenceChange change) => change switch
+    private StateInput InputOf(ControlInput.Sensed sensed) => sensed.Change switch
     {
-        PresenceChange.Sensed => StateInput.PresenceSensed(),
+        PresenceChange.Sensed => StateInput.PresenceSensed(ledger.IsNewVisit(sensed.Sighting)),
         PresenceChange.Gone => StateInput.PresenceGone(drivingEventAccepted: ledger.DrivingAccepted),
         PresenceChange.InZone => StateInput.TargetInZone(),
         _ => StateInput.TargetLeft()

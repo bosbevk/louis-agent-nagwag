@@ -52,7 +52,7 @@ public sealed class MovementInFaultTests
             Assert.That(lines, Is.EqualTo(ids.Select(id => OpenedEvents.LineOf(id, Fault))));
             Assert.That(_rig.States.Ticket, Is.EqualTo(fault), "Fault all along.");
             Assert.That(_rig.Logger.Lines.Select(line => line.Text),
-                Has.None.Contains($"has no row for {nameof(InputKind.PresenceSensed)}"));
+                Has.None.Contains($"No row took {nameof(InputKind.PresenceSensed)}"));
         });
     }
 

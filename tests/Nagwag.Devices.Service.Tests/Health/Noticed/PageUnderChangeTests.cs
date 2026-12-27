@@ -41,12 +41,12 @@ public sealed class PageUnderChangeTests
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(60);
 
     /// <summary>An event the radar noticed, which the board always accepts, so the camera verifies it.</summary>
-    private static readonly Sighting Verified = new(ControllerRig.NineAtNight, [DevicePart.Radar]);
+    private static readonly Sighting Verified = new(ControllerRig.NineAtNight, [DevicePart.Radar], Visit: 1);
 
     /// <summary>
     /// An event the motion sensor noticed, which nobody ever accepts: it is lost first, or was noticed in Fault.
     /// </summary>
-    private static readonly Sighting Lost = new(ControllerRig.NineAtNight, [DevicePart.HeatSensor]);
+    private static readonly Sighting Lost = new(ControllerRig.NineAtNight, [DevicePart.HeatSensor], Visit: 2);
 
     /// <summary>
     /// Every event the camera verifies here is the newest one and was noticed by the radar. So a page in Verification
@@ -89,17 +89,17 @@ public sealed class PageUnderChangeTests
     /// </summary>
     private static void LiveThroughThreeEvents(LedgerDrive camera)
     {
-        camera.Feed(StateInput.PresenceSensed(), Verified);
+        camera.Feed(StateInput.PresenceSensed(isNewVisit: true), Verified);
         var visit = camera.Ledger.Driving!.Value;
         camera.Outcome(visit, OutcomeKind.Accepted);
         Thread.SpinWait(StayInVerification);
         camera.Outcome(visit, OutcomeKind.NotConfirmed);
 
-        camera.Feed(StateInput.PresenceSensed(), Lost);
+        camera.Feed(StateInput.PresenceSensed(isNewVisit: true), Lost);
         camera.Feed(StateInput.PresenceGone(drivingEventAccepted: false));
 
         camera.Feed(StateInput.RequiredLost(afterFirstCheck: true));
-        camera.Feed(StateInput.PresenceSensed(), Lost);
+        camera.Feed(StateInput.PresenceSensed(isNewVisit: true), Lost);
         camera.Feed(StateInput.FaultCleared());
         camera.Feed(StateInput.PartsReady(afterFirstCheck: true));
     }

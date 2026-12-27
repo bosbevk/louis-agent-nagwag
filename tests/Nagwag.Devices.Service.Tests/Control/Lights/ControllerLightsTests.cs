@@ -265,7 +265,7 @@ public sealed class ControllerLightsTests
     public async Task AChangeBeforeTheReadBack_EndsTheVerification_WithNoWarning()
     {
         using var lease = new CancellationTokenSource();
-        var ticket = new StateTicket(_rig.States.Ticket.Generation, Verification, NineAtNight, lease.Token);
+        var ticket = new StateTicket(_rig.States.Ticket.Generation, Verification, NineAtNight, lease.Token, Look: 1);
 
         await _rig.WakeAsync();
         await _rig.LightsOutsideTheController().Enter(Verification, ticket, CancellationToken.None)
@@ -284,7 +284,7 @@ public sealed class ControllerLightsTests
     {
         await UntilAsync(() => _rig.TurnLogger.Lines.Contains(OffLine), "Watching's off");
         using var lease = new CancellationTokenSource();
-        var ticket = new StateTicket(_rig.States.Ticket.Generation, Verification, NineAtNight, lease.Token);
+        var ticket = new StateTicket(_rig.States.Ticket.Generation, Verification, NineAtNight, lease.Token, Look: 1);
         var held = Hardware.Hold(LightsCall.ReadOutput);
         var deciding = _rig.LightsOutsideTheController().Enter(Verification, ticket, CancellationToken.None);
         await held.Reached.WaitAsync(Patience);

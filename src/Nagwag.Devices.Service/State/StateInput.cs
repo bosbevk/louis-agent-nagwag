@@ -23,6 +23,9 @@ public sealed record StateInput
     /// <summary>The pending event that waits may drive the camera now.</summary>
     public bool IsEligible { get; private init; }
 
+    /// <summary>The visit of whoever is sensed has no event yet.</summary>
+    public bool IsNewVisit { get; private init; }
+
     /// <summary>The outcome is for the event that drives the camera.</summary>
     public bool ForDrivingEvent { get; private init; }
 
@@ -56,7 +59,8 @@ public sealed record StateInput
     public static StateInput FaultCleared() => new(InputKind.FaultCleared);
 
     /// <summary>Someone is sensed.</summary>
-    public static StateInput PresenceSensed() => new(InputKind.PresenceSensed);
+    public static StateInput PresenceSensed(bool isNewVisit) =>
+        new(InputKind.PresenceSensed) { IsNewVisit = isNewVisit };
 
     /// <summary>No one has been sensed for the corroboration window.</summary>
     public static StateInput PresenceGone(bool drivingEventAccepted) =>

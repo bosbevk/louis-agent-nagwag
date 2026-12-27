@@ -8,6 +8,7 @@ using Nagwag.Devices.Service.Control.Presence;
 using Nagwag.Devices.Service.Messages.Control;
 using Nagwag.Devices.Service.Messages.Control.Holes.Presence;
 using Nagwag.Devices.Service.Presence;
+using Nagwag.Devices.Service.Tests.Control.Events.InFault;
 using static Nagwag.Devices.Contract.State.OperatingState;
 using static Nagwag.Devices.Service.Tests.Control.ControllerRig;
 
@@ -274,6 +275,39 @@ public class PresenceSamplerTests
                 ChangeLine("sensed", Watching, "seen", "not_seen"),
                 ChangeLine("in_zone", Watching, "seen", "not_seen")
             }));
+    }
+
+    /// <summary>
+    /// A reading belongs to the state it was asked for in: somebody read while the camera went from Watching to Alert
+    /// is on the log as sensed in Watching, and opens no event in Alert.
+    /// </summary>
+    [Test]
+    public async Task AReadingUnderWayAsTheStateChanges_BelongsToTheStateBefore()
+    {
+        await _rig.StartWatchingAsync();
+        var before = _rig.SamplerLogger.Lines.Count;
+        _rig.Presence.Sense(Radar(4));
+
+        // One reading is held at the sensors, and the clock never moves again, so no other reading comes.
+        _rig.Presence.Reads.Hold();
+        var reached = _rig.Presence.Reads.Reached;
+        await UntilTimersRanAsync(_rig.Clock);
+        _rig.Clock.Advance(TimeSpan.FromMilliseconds(500));
+        await UntilAsync(() => _rig.Presence.Reads.Reached > reached, "The reading");
+
+        _rig.Flow.Send(new FlowInput.AlertControl(AlertRequestId.New(), AlertControlKind.Request));
+        await _rig.UntilAsync(Alert);
+        _rig.Presence.Reads.LetGo();
+        await UntilLinesAsync(before + 1);
+        await _rig.SettleAsync();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(_rig.SamplerLogger.Lines.Skip(before).Select(line => line.Text),
+                Is.EqualTo(new[] { ChangeLine("sensed", Watching, "seen", "not_seen") }));
+            Assert.That(OpenedEvents.LinesIn(_rig.LedgerLogger), Is.Empty, "The events opened.");
+            Assert.That(_rig.States.Current, Is.EqualTo(Alert));
+        });
     }
 
     /// <summary>
