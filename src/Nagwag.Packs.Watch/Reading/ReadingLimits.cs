@@ -1,3 +1,5 @@
+using Nagwag.Devices.Contract.Ranges;
+
 namespace Nagwag.Packs.Watch.Reading;
 
 /// <summary>
@@ -16,6 +18,35 @@ public sealed record ReadingLimits(TimeSpan OnePicture, TimeSpan SeveralPictures
     public static ReadingLimits Default { get; } = new(OnePicture: TimeSpan.FromSeconds(20),
         SeveralPictures: TimeSpan.FromSeconds(30), PictureBytes: 7 * 1024 * 1024, TogetherBytes: 20 * 1024 * 1024,
         AnswerTokens: 4000, Told: new FormRoom(Lines: 12, Letters: 200), Held: new FormRoom(Lines: 18, Letters: 300));
+
+    /// <summary>How short or long a person may make the time for one picture.</summary>
+    public static AllowedRange<TimeSpan> OnePictureRange { get; } =
+        new(TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(30));
+
+    /// <summary>How short or long a person may make the time for several pictures.</summary>
+    public static AllowedRange<TimeSpan> SeveralPicturesRange { get; } =
+        new(TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(120));
+
+    /// <summary>The bounds of the biggest picture sent, never more than a model takes.</summary>
+    public static AllowedRange<int> PictureBytesRange { get; } = new(3 * 1024 * 1024, 7 * 1024 * 1024);
+
+    /// <summary>The bounds of all the pictures of one request together.</summary>
+    public static AllowedRange<int> TogetherBytesRange { get; } = new(7 * 1024 * 1024, 20 * 1024 * 1024);
+
+    /// <summary>The bounds of the longest answer, which is paid for.</summary>
+    public static AllowedRange<int> AnswerTokensRange { get; } = new(1000, 8000);
+
+    /// <summary>The bounds of the lines a model is told of.</summary>
+    public static AllowedRange<int> ToldLinesRange { get; } = new(4, 18);
+
+    /// <summary>The bounds of the letters a model is told a line may have.</summary>
+    public static AllowedRange<int> ToldLettersRange { get; } = new(100, 300);
+
+    /// <summary>The bounds of the lines an answer is held to, never under what a model may be told.</summary>
+    public static AllowedRange<int> HeldLinesRange { get; } = new(18, 36);
+
+    /// <summary>The bounds of the letters a line is held to, never under what a model may be told.</summary>
+    public static AllowedRange<int> HeldLettersRange { get; } = new(300, 600);
 
     /// <summary>How long the model may take over this many pictures.</summary>
     public TimeSpan TimeFor(int pictures) => pictures == 1 ? OnePicture : SeveralPictures;

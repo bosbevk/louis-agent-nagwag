@@ -1,6 +1,7 @@
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Bench.Cli.Messages;
 using Nagwag.Bench.Cli.Messages.Holes;
+using Nagwag.Bench.Cli.Messages.Holes.Sections;
 
 namespace Nagwag.Bench.Cli.Starting;
 
@@ -23,6 +24,16 @@ public sealed class DamagedSettingsException : Exception
 
     /// <summary>One of these settings, by name, holds something it doesn't take. None named means unknown.</summary>
     public DamagedSettingsException(IReadOnlyList<string> settings) : base(Describe(settings))
+    {
+    }
+
+    /// <summary>A setting of a section is outside its range or can't be read: which, and what it may be.</summary>
+    public DamagedSettingsException(BenchUserText why, SettingRangeHoles range) : base(MessageText.Format(why, range))
+    {
+    }
+
+    /// <summary>A key no setting takes, or a section that holds no settings, by its name alone.</summary>
+    public DamagedSettingsException(BenchUserText why, SettingKeyHoles key) : base(MessageText.Format(why, key))
     {
     }
 

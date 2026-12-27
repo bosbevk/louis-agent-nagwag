@@ -594,7 +594,7 @@ What asks the Eye is in `Connection/`, `Health/`, `Photos/` and `Warmth/`, and w
 | `Warmth/WarmthTools.cs` | The tool, `ReadEyeTemperatures`: reads the Eye's health anew and says how warm the chip in its small computer is |
 | `Warmth/WarmthWords.cs` | What the agent hears of that read: the number with its age, that there is none, or that nobody can say |
 | `Reading/PictureReader.cs` | Has a model read one or several pictures: `ReadAsync(pictures, cancellationToken)` |
-| `Reading/ReadingLimits.cs` | How long the model may take, how big the pictures may be, and how much it may answer: `Default` |
+| `Reading/ReadingLimits.cs` | How long the model may take, how big the pictures may be, and how much it may answer: `Default`, and the range each may be set in |
 | `Reading/FormRoom.cs` | How many lines each list of the form has room for, and how many letters each line |
 | `Reading/ReadingRequest.cs` | What we send the model: our fixed words, the pictures after their numbers, and the form |
 | `Reading/Form/PictureReading.cs` | The form, filled in: `Seen`, `CannotTell`, `People` and `WritingToYou` |
@@ -649,11 +649,13 @@ siren's board here too.
 What asks the Eye reads no settings. Whoever asks gives the address. The health read's two limits are in the code, in
 `EyeHealthReader`, and a photo's three are in `PhotoLimits.Default`, which whoever takes one hands in.
 
-What reads a photo has no settings here either. Whether a photo may go to a model is the program's to know, and the
-bench's setting for it is on [its page](Nagwag.Bench.Cli.md#configuration). The limits are in `ReadingLimits.Default`. The
-model has 20 seconds for one picture and 30 for several. A picture may be 7 MiB and all of them together 20 MiB, and an
+What reads a photo reads no settings here either. Whether a photo may go to a model is the program's to know, and so are
+the limits it is read within, which the program hands to the pack as one `ReadingLimits`. The bench's settings for both are
+on [its page](Nagwag.Bench.Cli.md#configuration). `ReadingLimits.Default` is what a program gets when a person set nothing.
+The model has 20 seconds for one picture and 30 for several. A picture may be 7 MiB and all of them together 20 MiB, and an
 answer 4,000 tokens, the pieces of words a model counts in. The model is told to keep each list to 12 lines of 200 letters,
-and an answer is refused only past 18 lines or 300 letters, since a model counts letters badly.
+and an answer is refused only past 18 lines or 300 letters, since a model counts letters badly. Beside each of these numbers
+`ReadingLimits` keeps the range a person may set it in, and the program that reads the setting holds it to that range.
 
 These are the settings the voices can take. No program reads them yet, so no settings file holds them.
 

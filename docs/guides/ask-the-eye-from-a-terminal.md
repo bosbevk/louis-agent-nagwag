@@ -663,6 +663,10 @@ Each stop at the start ends the program, before any model is asked.
 | `Put your whole question inside quotes` | You typed a question or an order after `--` without quotes | Type it as the stop shows, or `dotnet run` alone for a chat |
 | `What stands in that file isn't shown here` | A settings file, such as your `secrets.json`, can't be read any more, often after a change by hand. The stop names it | Mend or delete that file, before you run `dotnet user-secrets` again. If you deleted `secrets.json`, set the key and the hash again |
 | `A setting holds something it doesn't take` | A setting under `Agent`, `Llm` or `Limits` holds a value that doesn't fit, perhaps a key kept under the wrong name. The stop names the setting where it can, never the value | Take it away where you set it. In your user secrets, from `src/Nagwag.Bench.Cli`: `dotnet user-secrets remove "<the setting>"` |
+| `… is outside its range: it may be from … to …` | A number for reading a picture, under `PictureReading`, is outside [its range](the-settings.md#the-chats-numbers). The line names the setting, never the value | Mend it, or take it away, wherever you set it |
+| `… can't be read. It may be from … to …` | A `PictureReading` setting is blank, or holds something that isn't a number or a time | Mend it, or take it away, wherever you set it |
+| `No setting takes …` | A name under `PictureReading` is one no setting has, often a misspelling | Take it away, wherever you set it |
+| `… holds no group of settings` | Something stands where the `PictureReading` group of settings belongs | Take it away, wherever you set it |
 | `There is no appsettings.json in …` | You started it from another folder | `cd src/Nagwag.Bench.Cli`, from the repository's root |
 | `No model is chosen` | `Llm:Profile` is set to a blank | Take the blank away wherever you set it, or name a profile of your own there |
 | `There is no Anthropic key` | The model profile you chose has no key, or a blank one. The stop names its setting | Run the command it shows, and paste your key when it asks |

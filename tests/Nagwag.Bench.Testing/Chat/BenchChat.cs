@@ -15,6 +15,7 @@ using Nagwag.Bench.Cli;
 using Nagwag.Bench.Cli.Approvals;
 using Nagwag.Bench.Cli.Opening;
 using Nagwag.Bench.Cli.Starting;
+using Nagwag.Bench.Cli.Starting.Sections;
 using Nagwag.Bench.Cli.Typing;
 using Nagwag.Bench.Testing.Eye;
 using Nagwag.Bench.Testing.Model;
@@ -319,7 +320,8 @@ public sealed class BenchChat
         builder.Configuration.AddInMemoryCollection(forThisTest).AddInMemoryCollection(settings);
 
         var picturesGoToClaude = PictureConsent.IsGiven(builder.Configuration);
-        BenchComposition.AddTo(builder, photos.Folder, photos.Viewer, () => notes, picturesGoToClaude, agent =>
+        var reading = PictureReadingOptions.ReadFrom(builder.Configuration).ToLimits();
+        BenchComposition.AddTo(builder, photos.Folder, photos.Viewer, () => notes, picturesGoToClaude, reading, agent =>
         {
             agent.Provider(new ScriptedProvider(model));
             // The rule named last is the one that counts.

@@ -7,6 +7,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Nagwag.Bench.Checks.Pretend;
 using Nagwag.Bench.Cli;
+using Nagwag.Bench.Cli.Starting.Sections;
 using Nagwag.Bench.Testing.Evals;
 using Nagwag.Bench.Testing.Eye;
 using Nagwag.Bench.Testing.Photos;
@@ -98,7 +99,9 @@ public sealed class LiveBench(ILlmProvider? standIn = null)
         // Whether a picture is read is the run's to say, whatever the person's own settings hold, so a run costs what
         // it was priced at. No person sits at these chats, so what the program would tell one goes nowhere.
         var nowhere = TextWriter.Null;
-        BenchComposition.AddTo(builder, photos.Folder, photos.Viewer, () => nowhere, picturesGoToClaude, agent =>
+        var reading = PictureReadingOptions.ReadFrom(builder.Configuration).ToLimits();
+        BenchComposition.AddTo(builder, photos.Folder, photos.Viewer, () => nowhere, picturesGoToClaude, reading,
+            agent =>
         {
             if (standIn is not null) agent.Provider(standIn);
         });

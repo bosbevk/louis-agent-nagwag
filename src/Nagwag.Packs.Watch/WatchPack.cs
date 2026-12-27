@@ -44,13 +44,14 @@ public sealed class WatchPack : IAgentPack
     /// <param name="readingModel">
     /// Gives the model that reads a photo, asked for once the tools are made; none while no photo may go to a model.
     /// </param>
+    /// <param name="readingLimits">How long reading a photo may take, how much is sent and how much answered.</param>
     /// <param name="tryTakeReading">
     /// Asked right before each picture whether one may be read now, which uses up what it allows. How many that is, and
     /// for what, is the program's own rule.
     /// </param>
     /// <param name="hasNoMotors">Whether the Eye can't turn, which the agent is then told.</param>
     public WatchPack(Uri? eye, PhotoLimits limits, IPhotoScreen screen, Func<IChatClient>? readingModel,
-        Func<bool> tryTakeReading, bool hasNoMotors)
+        ReadingLimits readingLimits, Func<bool> tryTakeReading, bool hasNoMotors)
     {
         var photographer = new EyePhotographer(eye, limits);
         Toolsets =
@@ -60,7 +61,8 @@ public sealed class WatchPack : IAgentPack
                 CreateTools: _ => [new PhotoTools(photographer, screen)], ToolTypes: [typeof(PhotoTools)]),
             new PackToolset(View, "Takes a photo with the Eye, shows it to the person and says what it shows",
                 Skill: null, MissingSettings: _ => [],
-                CreateTools: _ => [new ViewTools(photographer, screen, ReaderWith(readingModel), tryTakeReading)],
+                CreateTools: _ =>
+                    [new ViewTools(photographer, screen, ReaderWith(readingModel, readingLimits), tryTakeReading)],
                 ToolTypes: [typeof(ViewTools)]),
             new PackToolset(Warmth, "Says how warm the Eye's own small computer is", Skill: null,
                 MissingSettings: _ => [], CreateTools: _ => [new WarmthTools(eye)], ToolTypes: [typeof(WarmthTools)])
@@ -80,13 +82,13 @@ public sealed class WatchPack : IAgentPack
     public IReadOnlyList<string> Requires => [];
 
     /// <summary>What reads a photo with this model, or nothing when there is none.</summary>
-    private static PictureReader? ReaderWith(Func<IChatClient>? model)
+    private static PictureReader? ReaderWith(Func<IChatClient>? model, ReadingLimits limits)
     {
         if (model is null) return null;
 
         var reading = model();
         // Told as the tools are made, or a photo would be taken and shown before anybody heard of it.
         ArgumentNullException.ThrowIfNull(reading);
-        return new PictureReader(reading, ReadingLimits.Default, TimeProvider.System);
+        return new PictureReader(reading, limits, TimeProvider.System);
     }
 }

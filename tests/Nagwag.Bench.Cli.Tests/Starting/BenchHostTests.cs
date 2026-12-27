@@ -205,6 +205,19 @@ public sealed class BenchHostTests
         });
     }
 
+    /// <summary>A wrong number in a section of ours stops the start too, in one line that names it.</summary>
+    [Test]
+    public void AWrongNumberInOurOwnSection_StopsTheStart()
+    {
+        WriteTheCommittedSettings("\"AnswerTokens\": 4000", "\"AnswerTokens\": 8001");
+
+        var stopped = Assert.Throws<DamagedSettingsException>(() => CreateBuilder())!;
+
+        Assert.That(stopped.Message, Is.EqualTo(
+            "PictureReading:AnswerTokens is outside its range: it may be from 1000 to 8000. " +
+            "Mend it, or take it away, wherever you set it."));
+    }
+
     /// <summary>A file with nothing wrong is read as ever.</summary>
     [Test]
     public void AWholeFile_IsRead()

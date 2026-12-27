@@ -73,6 +73,12 @@ one. That matters here, because many settings are blank or hold one same word, s
 little. Only when an error says no setting does `BenchHost` name each one that holds the value it quotes. And when the
 words give neither, as with a model's profile that lacks its alias, you read only the three sections to look in.
 
+The numbers for having a picture read, under `PictureReading`, are our own, so `BenchHost` checks them in the same place.
+A number outside its range, something that can't be read as a number, a key no setting takes, or a `null` where the group
+belongs each stop the start in one line. It names the setting and, for a number, the two ends it may take. It never
+repeats what you wrote, since that may be your key pasted in the wrong place. A setting you leave out keeps its default.
+The group's own name, misspelt, is not refused, and then the defaults stand.
+
 Then it looks at which model profile the settings choose. If you left that choice blank, it says so and never asks for a
 key, since no setting would hold one. Then it looks for your Anthropic key in that profile. If that is missing or blank,
 it names that very setting and the command that keeps it.
@@ -82,7 +88,7 @@ Eye at all, you get the framework's own reason. Under it are the two commands ab
 which section 5 explains. It never opens a chat without the Eye's tools. When the chat does open, it says
 whose chat it is and which Eye you have, and section 6 is about that.
 
-Those seven stops are all it knows at the start. Anything else that goes wrong there, such as an address of the Eye that
+Those eight stops are all it knows at the start. Anything else that goes wrong there, such as an address of the Eye that
 isn't one, still ends in .NET's own error with its stack trace. The program can't say what to do about it, so it doesn't
 hide it. One more stop can come later, in the middle of a chat, when the Eye is no longer the same one. Section 6 tells
 that too.
@@ -611,6 +617,13 @@ that model, so `BenchComposition` takes the framework's registration of the host
 hands the model to the pack. The request is counted and priced like the chat's own, in the same usage ledger, under the
 purpose `tool`. You aren't asked for a yes, since you just asked what can be seen and the setting is yours.
 
+How long Claude may take, how big a picture may be, how long the answer may be and how much room it has are yours to set
+too, under `PictureReading`, each within a range. The chat reads them once, as it starts, and `BenchComposition` hands
+the pack that one set of limits, so the chat, the evals and the tests are all held to what the settings say. A number you
+change while the chat is starting can't trip it up: what was read is what runs, and your change counts from the next
+start. Ctrl+C stops a reading at any moment, however long its time. `SeveralPictures` and `TogetherBytes` change nothing
+yet, since the chat's one tool that reads sends a single picture.
+
 *Decided in:* [decision record 0016](../adr/0016-camera-captures-are-returned-by-reference.md) and
 [the framework's ADR 0007](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0007-measure-every-request.md).
 
@@ -621,6 +634,9 @@ purpose `tool`. You aren't asked for a yes, since you just asked what can be see
 | `Program.cs` | The start: it looks for what is wrong, asks which Eye this is, builds the host for that kind of Eye, runs the chat with the Eye's tools, and gives the exit code |
 | `BenchComposition.cs` | The agent's parts, the four sets of tools it is given, the model that may read a photo, the Eye's address when it is one that may be asked, whether a model is chosen, and the setting of a key that is missing |
 | `Starting/BenchHost.cs` | Makes the host builder, which reads the settings, for this program and for the evals' one |
+| `Starting/Sections/SettingsSection.cs` | Reads one section of our own settings strictly, and refuses what it doesn't take by name |
+| `Starting/Sections/SettingRule.cs` | One setting of a section: its name, its range, and whether what is written can be read |
+| `Starting/Sections/PictureReadingOptions.cs` | The limits of having a picture read, from `PictureReading`: `ReadFrom(settings)` and `ToLimits()` |
 | `Starting/DamagedSettingsException.cs` | A settings file that is missing or can't be read, or a setting that holds something it doesn't take, in words that hold nothing of what stands there |
 | `Starting/SingleQuestion.cs` | Whether the program was started for one question, whose photo stays, or for a chat |
 | `Starting/PictureConsent.cs` | Whether your settings let a picture go to Claude: `IsGiven(settings)`, off for anything but `true` |
@@ -640,6 +656,7 @@ purpose `tool`. You aren't asked for a yes, since you just asked what can be see
 | `Messages/BenchToolMessage.cs` | What the AI reads when this computer can't show a photo |
 | `Messages/BenchUserText.cs` | What the program says to you: the card's words, which Eye this is, why there is no chat, why something you typed didn't count, or that a photo doesn't show whether anybody is in it |
 | `Messages/Holes/` | What fills the texts of a stop: the framework's reason with the setting this kind of Eye's hash goes in, the folder that holds no settings, the setting a key is missing from, which settings file can't be read and why, and which settings hold something they don't take |
+| `Messages/Holes/Sections/` | What fills the line that refuses one of our own settings: its name, and the two ends it may take |
 | `Messages/Holes/Opening/` | What fills the opening line: the pretend parts with the state, the state alone, the parts that aren't ok, the parts it can't see, and the kind of failure |
 | `Identity/BenchIdentity.cs` | Who the agent is: its name, its default voice, the one source of its prompts, and Nagwag's own pack |
 | `agents/bench/voice.md` | The voice: its header, then the words the model reads |
@@ -682,6 +699,11 @@ same command when the key is missing.
 | `Agent:ReplayDirectory` | empty | Where recordings are kept for a replay; empty keeps none |
 | `Llm:Profiles:anthropic` | `claude-haiku-5-5`, `medium` | The model and how hard it thinks, at Anthropic's own address |
 | `Pictures:GoToClaude` | `false` | Whether a picture goes to Claude when you ask what the camera sees; only `true` turns it on, best in your own user secrets, where it isn't committed |
+| `PictureReading:OnePicture`, `:SeveralPictures` | 20 and 30 seconds | How long Claude may take over one picture, 10 to 30 seconds, and over several, 30 to 120 |
+| `PictureReading:PictureBytes`, `:TogetherBytes` | 7 and 20 MiB, written in bytes | The biggest picture that is sent, 3 to 7 MiB, and all of them together, 7 to 20 MiB |
+| `PictureReading:AnswerTokens` | `4000` | The longest answer you pay for, 1000 to 8000 tokens |
+| `PictureReading:ToldLines`, `:ToldLetters` | `12`, `200` | The room Claude is told each list and line has, 4 to 18 and 100 to 300 |
+| `PictureReading:HeldLines`, `:HeldLetters` | `18`, `300` | Past this an answer is refused, 18 to 36 and 300 to 600 |
 | `McpServers:Servers:eye` | `http://127.0.0.1:5100/mcp` | Where the Eye is, the four tools every Eye has, and that its word on what only reads is trusted, which reaches the audit record and never decides what asks you |
 | `EyeWithMotors:Tools` | `camera_set_pan`, `camera_set_tilt` | The tools only an Eye with motors has, which join the four on such an Eye |
 
@@ -751,8 +773,11 @@ from the framework can't quietly hold back a new default of the framework's.
 no key in it, not even when all of the error is printed. It holds the same of a made-up key kept under four settings that
 aren't a key's, where the error names the setting. With the committed file in its folder, it holds that a wrong blank or
 a wrong `off` is the only setting named, among all the right ones that look the same. And it holds that a missing file is
-told before any setting is.
-`SingleQuestionTests`, beside it, holds that no question and a blank one both count as a chat. `PictureConsentTests` holds
+told before any setting is. It holds too that a wrong number in a section of our own stops the start in one line.
+`PictureReadingOptionsTests`, in `Starting/Sections/`, holds that the committed numbers are the code's own, that each
+setting fills its own limit, that both ends of each range start and one step past either is refused, that nothing you
+wrote is repeated, and that the reader gives up after the time you set.
+`SingleQuestionTests`, beside `BenchHostTests`, holds that no question and a blank one both count as a chat. `PictureConsentTests` holds
 that only the word `true` lets a picture go to Claude, that nothing else in that setting stops the program, and that it
 is committed as off.
 `EyeToolsTests`, beside them, holds each kind's tools in the one order and on its own yes, that a yes to one kind never

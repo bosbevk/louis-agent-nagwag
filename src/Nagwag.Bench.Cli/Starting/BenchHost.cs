@@ -3,6 +3,7 @@ using LouisAgent.Core.Hosting.Builder.ProgramFiles;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Nagwag.Bench.Cli.Messages.Holes;
+using Nagwag.Bench.Cli.Starting.Sections;
 
 namespace Nagwag.Bench.Cli.Starting;
 
@@ -22,7 +23,7 @@ public static class BenchHost
     /// </summary>
     /// <exception cref="DamagedSettingsException">
     /// One of those files can't be read as settings, the program's own isn't there, or a setting of the model, the
-    /// agent or its limits holds something it doesn't take.
+    /// agent, its limits or the reading of a picture holds something it doesn't take.
     /// </exception>
     public static HostApplicationBuilder CreateBuilder(HostApplicationBuilderSettings? settings = null)
     {
@@ -39,6 +40,8 @@ public static class BenchHost
         // The file comes first: without it other settings look wrong that aren't.
         RequireFile(builder.Environment);
         RequireReadable(builder.Configuration);
+        // Our own sections too, so a wrong number is told before anything is asked of the Eye.
+        PictureReadingOptions.ReadFrom(builder.Configuration);
         return builder;
     }
 

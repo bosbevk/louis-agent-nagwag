@@ -2,6 +2,7 @@ using System.ComponentModel;
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Bench.Cli.Messages.Holes;
 using Nagwag.Bench.Cli.Messages.Holes.Opening;
+using Nagwag.Bench.Cli.Messages.Holes.Sections;
 
 namespace Nagwag.Bench.Cli.Messages;
 
@@ -73,6 +74,26 @@ public enum BenchUserText
 
     [Description("one under Agent, Llm or Limits, I can't tell which")]
     UnknownSetting,
+
+    [Description("""
+        {Key} is outside its range: it may be from {Least} to {Most}. Mend it, or take it away, wherever you set it.
+        """)]
+    [Holes(typeof(SettingRangeHoles))]
+    SettingOutsideRange,
+
+    [Description("""
+        {Key} can't be read. It may be from {Least} to {Most}. Mend it, or take it away, wherever you set it.
+        """)]
+    [Holes(typeof(SettingRangeHoles))]
+    SettingUnread,
+
+    [Description("No setting takes {Key}. Take it away, wherever you set it.")]
+    [Holes(typeof(SettingKeyHoles))]
+    SettingNotTaken,
+
+    [Description("{Key} holds no group of settings. Take it away, wherever you set it.")]
+    [Holes(typeof(SettingKeyHoles))]
+    SettingsGroupUnread,
 
     [Description("""
         No model is chosen: the setting Llm:Profile is blank.

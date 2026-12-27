@@ -8,18 +8,27 @@ using Nagwag.Devices.Service.Health.Reporting;
 using Nagwag.Devices.Service.Presence;
 using Nagwag.Devices.Service.Presence.Driver;
 using Nagwag.Devices.Service.Settings.Retries;
+using Nagwag.Packs.Watch.Reading;
 
 namespace Nagwag.Rules.Tests.Docs.Guides;
 
 /// <summary>
-/// Keeps the table of numbers in the settings guide true: each row is a setting of the Eye, with the default
-/// appsettings.json gives it and the two ends the code refuses past, and every range in the code has its row.
+/// Keeps the tables of numbers in the settings guide true, the Eye's and the chat's: each row is a setting, with the
+/// default its appsettings.json gives it and the two ends the code refuses past, and every range in the code has its
+/// row.
 /// </summary>
 public sealed class SettingsPageTests
 {
     private const string Page = "docs/guides/the-settings.md";
 
     private const string SettingsFile = "src/Nagwag.Devices.Service/appsettings.json";
+
+    private const string ChatsSettingsFile = "src/Nagwag.Bench.Cli/appsettings.json";
+
+    /// <summary>The heading each table stands under.</summary>
+    private const string EyesHeading = "## The numbers";
+
+    private const string ChatsHeading = "## The chat's numbers";
 
     /// <summary>The first cell of the table's own head.</summary>
     private const string TableHead = "| Setting |";
@@ -60,6 +69,24 @@ public sealed class SettingsPageTests
         ["Retries:LongestPinRelease"] = ReadFrom(RetriesOptions.LongestPinReleaseRange)
     };
 
+    /// <summary>The same for the chat, whose settings file is its own.</summary>
+    private static readonly Dictionary<string, CodeRange> ChatsRanges = new()
+    {
+        ["PictureReading:OnePicture"] = ReadFrom(ReadingLimits.OnePictureRange),
+        ["PictureReading:SeveralPictures"] = ReadFrom(ReadingLimits.SeveralPicturesRange),
+        ["PictureReading:PictureBytes"] = ReadFrom(ReadingLimits.PictureBytesRange),
+        ["PictureReading:TogetherBytes"] = ReadFrom(ReadingLimits.TogetherBytesRange),
+        ["PictureReading:AnswerTokens"] = ReadFrom(ReadingLimits.AnswerTokensRange),
+        ["PictureReading:ToldLines"] = ReadFrom(ReadingLimits.ToldLinesRange),
+        ["PictureReading:ToldLetters"] = ReadFrom(ReadingLimits.ToldLettersRange),
+        ["PictureReading:HeldLines"] = ReadFrom(ReadingLimits.HeldLinesRange),
+        ["PictureReading:HeldLetters"] = ReadFrom(ReadingLimits.HeldLettersRange)
+    };
+
+    private static readonly Table EyesTable = new(EyesHeading, SettingsFile, Ranges);
+
+    private static readonly Table ChatsTable = new(ChatsHeading, ChatsSettingsFile, ChatsRanges);
+
     private string _base = "";
 
     /// <summary>A temporary folder for a planted copy, taken away after each test.</summary>
@@ -72,7 +99,29 @@ public sealed class SettingsPageTests
 
     /// <summary>The page's rows are the settings with a range, each as the file and the code have it.</summary>
     [Test]
-    public void ThePagesTable_IsTrue() => Assert.That(FindProblems(RepositoryFiles.FindRoot()), Is.Empty);
+    public void ThePagesTable_IsTrue() => Assert.That(FindProblems(RepositoryFiles.FindRoot(), EyesTable), Is.Empty);
+
+    /// <summary>The same for the chat's table, under its own heading.</summary>
+    [Test]
+    public void TheChatsTable_IsTrue() => Assert.That(FindProblems(RepositoryFiles.FindRoot(), ChatsTable), Is.Empty);
+
+    /// <summary>A wrong row of the chat's is named, so its half can't pass by reading nothing.</summary>
+    [Test]
+    public void ARowOfTheChats_SayingOtherwise_IsNamed()
+    {
+        Plant(Page, $"""
+            {ChatsHeading}
+
+            | Setting | What it says | Default | Allowed |
+            |---|---|---|---|
+            | `PictureReading:OnePicture` | Its time | `00:00:21` | `00:00:10` to `00:00:30` |
+            """);
+        Plant(ChatsSettingsFile,
+            File.ReadAllText(Path.Combine(RepositoryFiles.FindRoot(), ChatsSettingsFile)));
+
+        Assert.That(FindProblems(_base, ChatsTable), Does.Contain(
+            "the page says PictureReading:OnePicture, 00:00:21 by default, 00:00:10 to 00:00:30"));
+    }
 
     /// <summary>A range the code gains is named until it is listed here, and so gets its row.</summary>
     [Test]
@@ -80,12 +129,13 @@ public sealed class SettingsPageTests
     {
         var found = FindRangesInCode().ToList();
 
-        var unlisted = found.Where(range => Ranges.Values.All(listed => !ReferenceEquals(listed.Range, range.Value)))
+        var held = Ranges.Values.Concat(ChatsRanges.Values).ToList();
+        var unlisted = found.Where(range => held.All(listed => !ReferenceEquals(listed.Range, range.Value)))
             .Select(range => range.Name);
 
         Assert.Multiple(() =>
         {
-            Assert.That(found, Has.Count.GreaterThanOrEqualTo(Ranges.Count));
+            Assert.That(found, Has.Count.GreaterThanOrEqualTo(held.Count));
             Assert.That(unlisted, Is.Empty);
         });
     }
@@ -96,7 +146,7 @@ public sealed class SettingsPageTests
     {
         PlantCopy(page => page);
 
-        Assert.That(FindProblems(_base), Is.Empty);
+        Assert.That(FindProblems(_base, EyesTable), Is.Empty);
     }
 
     /// <summary>A default or an end the page says differently is named, beside what the code says.</summary>
@@ -111,7 +161,7 @@ public sealed class SettingsPageTests
                 ? line.Replace(was, planted, StringComparison.Ordinal)
                 : line)));
 
-        Assert.That(FindProblems(_base), Is.EqualTo(new[]
+        Assert.That(FindProblems(_base, EyesTable), Is.EqualTo(new[]
         {
             $"the page says Photos:MaxAge, {said}",
             "the code says Photos:MaxAge, 00:10:00 by default, 00:01:00 to 01:00:00"
@@ -124,7 +174,7 @@ public sealed class SettingsPageTests
     {
         PlantCopy(page => page.Replace("| `Photos:MaxFrames`", "| `Photo:MaxFrames`", StringComparison.Ordinal));
 
-        Assert.That(FindProblems(_base), Is.EqualTo(new[]
+        Assert.That(FindProblems(_base, EyesTable), Is.EqualTo(new[]
         {
             "the page says Photo:MaxFrames, 20 by default, 2 to 100",
             "the code says Photos:MaxFrames, 20 by default, 2 to 100"
@@ -147,11 +197,11 @@ public sealed class SettingsPageTests
         File.WriteAllText(file, text);
     }
 
-    /// <summary>Each row that the page and the code don't both have, whichever has it.</summary>
-    private static List<string> FindProblems(string root)
+    /// <summary>Each row of a table that the page and the code don't both have, whichever has it.</summary>
+    private static List<string> FindProblems(string root, Table table)
     {
-        var said = ReadRows(root);
-        var held = ReadHeld(root);
+        var said = ReadRows(root, table);
+        var held = ReadHeld(root, table);
         return
         [
             .. said.Except(held).Select(row => $"the page says {row.Words()}"),
@@ -159,9 +209,10 @@ public sealed class SettingsPageTests
         ];
     }
 
-    /// <summary>The rows of the page's table of settings, under its head and the rule below it.</summary>
-    private static List<Row> ReadRows(string root) =>
+    /// <summary>The rows of the table under this heading, after its head and the rule below it.</summary>
+    private static List<Row> ReadRows(string root, Table table) =>
         File.ReadLines(Path.Combine(root, Page))
+            .SkipWhile(line => line != table.Heading)
             .SkipWhile(line => !line.StartsWith(TableHead, StringComparison.Ordinal))
             .Skip(2)
             .TakeWhile(line => line.StartsWith('|'))
@@ -181,11 +232,11 @@ public sealed class SettingsPageTests
     private static string[] CodeIn(string cell) => cell.Split('`').Where((_, at) => at % 2 == 1).ToArray();
 
     /// <summary>The row each listed setting should have, from the settings file and the code.</summary>
-    private static List<Row> ReadHeld(string root)
+    private static List<Row> ReadHeld(string root, Table table)
     {
-        using var file = File.OpenRead(Path.Combine(root, SettingsFile));
+        using var file = File.OpenRead(Path.Combine(root, table.SettingsFile));
         var settings = new ConfigurationBuilder().AddJsonStream(file).Build();
-        return Ranges
+        return table.Ranges
             .Select(listed => new Row(listed.Key, settings[listed.Key], listed.Value.Least, listed.Value.Most))
             .ToList();
     }
@@ -209,6 +260,9 @@ public sealed class SettingsPageTests
         new(range,
             string.Create(CultureInfo.InvariantCulture, $"{range.Least}"),
             string.Create(CultureInfo.InvariantCulture, $"{range.Most}"));
+
+    /// <summary>One table of the page: its heading, its settings file and the settings it lists.</summary>
+    private sealed record Table(string Heading, string SettingsFile, Dictionary<string, CodeRange> Ranges);
 
     /// <summary>One range of the code and its ends.</summary>
     private sealed record CodeRange(object Range, string Least, string Most);

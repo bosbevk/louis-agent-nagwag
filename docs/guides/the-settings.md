@@ -1,13 +1,14 @@
 # Change the Eye's settings
 
-> **How-to.** Change a number the Eye works by, on its Pi, and see that it runs with it. **Elsewhere:** starting and
-> stopping it is in [Start the Eye on the Pi](start-the-eye-on-the-pi.md). The camera's still settings are in
+> **How-to.** Change a number the Eye or its chat works by, and see that it runs with it. **Elsewhere:** starting and
+> stopping the Eye is in [Start the Eye on the Pi](start-the-eye-on-the-pi.md). The camera's still settings are in
 > [Set the camera's settings on the bench](set-the-camera-on-the-bench.md).
 
-![The Eye's settings at a glance: your own numbers go in a file on the Pi, they say such things as how long a photo is kept, a number outside its range stops the start, and going back takes a new window](diagrams/the-settings.svg)
+![The settings at a glance: your own numbers for the Eye go in a file on its Pi, they say such things as how long a photo is kept, a number outside its range stops the start, going back takes a new window, and the chat has numbers of its own](diagrams/the-settings.svg)
 
 Some of what the Eye does goes by a number you can change, such as how long it keeps a photo. It reads its numbers once,
-as it starts, so a change counts after a restart.
+as it starts, so a change counts after a restart. The chat you ask it from has a few
+[numbers of its own](#the-chats-numbers), at the end of this page.
 
 `appsettings.json`, in the Eye's folder, lists every setting, at its default where it has one. Don't change your
 numbers there on the Pi, since a new version replaces the whole folder. Put them in the Eye's own file,
@@ -164,7 +165,44 @@ that has the group refuses to start on a name it doesn't have. A version with no
 its own number, without saying so. A version from before the `Photos` settings does that with every `Photos__`
 line.
 
+## The chat's numbers
+
+The [chat](ask-the-eye-from-a-terminal.md) on your computer has numbers of its own, for having Claude read a picture.
+It reads them once, as it starts. They never go in the Eye's `eye.env`.
+
+| Setting | What it says | Default | Allowed |
+|---|---|---|---|
+| `PictureReading:OnePicture` | How long Claude may take to read one picture | `00:00:20`, twenty seconds | `00:00:10` to `00:00:30` |
+| `PictureReading:SeveralPictures` | How long Claude may take over several pictures at once. The chat sends one at a time today | `00:00:30`, thirty seconds | `00:00:30` to `00:02:00` |
+| `PictureReading:PictureBytes` | The biggest picture that is sent to Claude, in bytes | `7340032`, which is 7 MiB | `3145728` to `7340032`, which is 3 to 7 MiB |
+| `PictureReading:TogetherBytes` | The most all the pictures of one question may take together, in bytes. It does nothing while one is sent | `20971520`, which is 20 MiB | `7340032` to `20971520`, which is 7 to 20 MiB |
+| `PictureReading:AnswerTokens` | The longest answer you pay for, in tokens. With too few, a busy picture's answer breaks off and isn't used | `4000` | `1000` to `8000` |
+| `PictureReading:ToldLines` | The short lines Claude is told each of its two lists may have | `12` | `4` to `18` |
+| `PictureReading:ToldLetters` | The letters Claude is told one line may have | `200` | `100` to `300` |
+| `PictureReading:HeldLines` | An answer with more lines than this in a list is thrown away | `18` | `18` to `36` |
+| `PictureReading:HeldLetters` | An answer with more letters than this in a line is thrown away | `300` | `300` to `600` |
+
+Keep your own number in the chat's user secrets, from the program's folder:
+
+```powershell
+cd src/Nagwag.Bench.Cli
+dotnet user-secrets set "PictureReading:OnePicture" "00:00:25"
+```
+
+If the chat says a settings file can't be read, mend or delete that file first, since `dotnet user-secrets` prints what
+stands in a file it can't read, every key in it. For one window only, set the variable where you start the chat, with two
+underscores for the colon. It wins over your user secrets:
+
+```powershell
+$env:PictureReading__OnePicture = "00:00:25"
+```
+
+A wrong value stops the chat's start with a line that names the setting and what it may be, and never repeats the value.
+[The chat's guide](ask-the-eye-from-a-terminal.md#when-it-stops) lists those lines. To go back to a default, remove the
+secret with `dotnet user-secrets remove "PictureReading:OnePicture"`, or the variable with
+`Remove-Item Env:PictureReading__OnePicture`.
+
 ---
-[Docs index](../README.md) · Related: [Guides](README.md) ·
+[Docs index](../README.md) · Related: [Guides](README.md) · [Ask the Eye from a terminal](ask-the-eye-from-a-terminal.md) ·
 [Nagwag.Devices.Service](../projects/Nagwag.Devices.Service.md#configuration) ·
 [Start the Eye on the Pi](start-the-eye-on-the-pi.md)

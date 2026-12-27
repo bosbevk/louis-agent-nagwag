@@ -1434,7 +1434,8 @@ The eighth is `Nagwag.Bench.Cli.Tests`, the bench's command line's, offline and 
 the settings it is committed with, which calls ask you first, that each message you type has one picture read at most,
 what becomes of a line you type, the card a chat opens with, and the opening line on how the Eye is. `BenchHostTests`,
 in `Starting/`, holds that the error for a damaged settings file names that file and has no key in it, and
-`PictureConsentTests` that only the word `true` lets a picture go to Claude.
+`PictureConsentTests` that only the word `true` lets a picture go to Claude. `PictureReadingOptionsTests`, in
+`Starting/Sections/`, holds each number for having a picture read to its range, and refuses anything else by name.
 `ChatOpeningTests`, in `Opening/`, holds that the chat then says so before your first question. `VoiceProfilesFileTests`
 holds that a settings file listing one of the watch pack's voices twice is refused. The tests in `Photos/` hold which
 photos are kept, and which are deleted and when, in a temporary folder. Those in `Photos/Viewing/` hold how Windows is
@@ -1521,10 +1522,10 @@ Another rule there, `EyesPartsPageTests`, keeps [the page of the Eye's parts](..
 every part the device reports in its health, and every driver in the drivers' project, is named on it. The few parts
 that need no row are listed in the test, each with its reason. Whether a row is right is still read by a person.
 
-`SettingsPageTests` keeps the table of numbers in [the settings guide](../docs/guides/the-settings.md) true: each row's
-name is a setting, its default is the one `appsettings.json` gives it, its two ends are the range the code refuses past,
-and every range in the code has its row. The test lists which range belongs to which setting, so a new range is named
-until it is listed, and each fault is proved on a planted copy of the page.
+`SettingsPageTests` keeps the two tables of numbers in [the settings guide](../docs/guides/the-settings.md) true, the
+Eye's and the chat's: each row's name is a setting, its default is the one that program's `appsettings.json` gives it, its
+two ends are the range the code refuses past, and every range in the code has its row. The test lists which range belongs
+to which setting, so a new range is named until it is listed, and each fault is proved on a planted copy of the page.
 
 Another looks behind the bench gate. `BenchGateProofTests` holds the gate's list to the exceptions of
 [decision record 0004](../docs/adr/0004-a-devices-limits-live-in-the-device.md). `RealCamera` covers the camera and
