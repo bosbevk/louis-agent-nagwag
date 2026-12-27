@@ -116,8 +116,8 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera or wal
                                # settings (Settings/, the real camera's Stills/, the bench's Bench/), health (Health/, with
                                # LastWaking, the newest event, in Waking/, and EyeWarmth, in Reporting/), state (State/),
                                # controller (Control/), with its own lights (Control/Lights/), one camera job at a time
-                               # (Camera/, with the real driver's CameraInputs and CameraLog, and CameraTrials, a failed
-                               # camera's trials in Fault, in Trials/), gate (Gate/) with what a call does and each state
+                               # (Camera/, CameraPictures, the real driver's CameraInputs and CameraLog, and CameraTrials,
+                               # a failed camera's trials in Trials/), gate (Gate/) with what a call does and each state
                                # allows (Gate/Actions/), the lights' tool (Tools/), their fitting, log, inhibit and one
                                # turn (Lights/), their reading at nagwag://infrared (Lights/Reporting/); the presence
                                # driver's PresenceLog in Presence/, words in Messages/Presence/, and each presence change's

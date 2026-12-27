@@ -129,6 +129,14 @@ for the sensors' next reading, so no reading is ever made late by the test itsel
 `PhotoOfAnEndedStateTests` holds that the Eye's own look at the light waits for a photo that runs on after its state
 ended.
 
+Its `Camera/Feed/` tests call `camera_capture_frame` on the real camera driver over a camera that can be kept open, fed
+by the pretend feed and the pretend single stills, behind the real gate. While the open camera closes, a caller is told
+it is busy, and the module stays ok with no trial owed and no warning. Once its program is gone, the next picture is a
+single still. An open camera gives the first picture taken late enough after the call, a camera at rest takes one still
+and opens nothing, and one lost under a caller is the gate's fixed failure, the next call refused for that part. With no
+gate, a turn asked while an open camera gives a picture is refused. A call cancelled, or whose state ended, while the
+camera is busy is answered as that, never with the busy words.
+
 Its `Tools/SensorToolsTests` call `motion_get_presence` and `thermal_get_hotspots` the same way, on the pretend sensors.
 They hold that each is listed with its title, four hints and an output schema of type object; that a presence reading
 comes back as its record, the radar and the heat as two parts, nothing left out or unseen, with the same JSON as text;

@@ -564,9 +564,22 @@ receiver should stop processing a cancelled request and send no response.
 
 ### 8. A picture, kept and answered as a link
 
-The client calls `camera_capture_frame`. `CameraTools` takes the camera for a picture and asks it for a usual one, the
-contract's `PictureRequest.Usual`, with the call's token. It reads the angle the camera faces while the camera is still
-held, so no pan can move it in between. Then it frees the camera, however the picture ended.
+The client calls `camera_capture_frame`. `CameraTools` reads the ticket the gate let the call in with and hands it to
+`CameraPictures`, which does all that needs the camera held. It takes the camera for a picture and asks it for a usual
+one, the contract's `PictureRequest.Usual`, with the call's token. It reads the angle the camera faces while the camera
+is still held, so no pan can move it in between. Then it frees the camera, however the picture ended, and hands back the
+picture with its angle, or why there is none.
+
+A camera can be busy on its own account too. One that is kept open says so while it starts or closes, for example, as
+[the drivers' page](Nagwag.Devices.Drivers.md) tells in its section 35. It throws the contract's `CameraBusyException`,
+and the caller hears it, marked `isError`: "The camera is busy with another picture, or is just starting or closing. No
+picture was taken. Ask once more in a few seconds; if it is still busy, stop asking and say so." That is no failure. No
+part is marked down, no trial is owed and the log gets no warning. If the call was cancelled, or its state ended,
+meanwhile, it is answered as that instead.
+
+The service makes no check of its own for Watching, or for whether the camera is open. The gate decides who may ask, and
+the driver of a camera kept open decides at each call whether the picture is the open camera's next one or a single
+still. The service makes no such camera yet, so only its tests put one behind it and hear the busy answer.
 
 The picture goes into `FrameStore`, the one place the service keeps pictures, in memory. It holds at most 20
 pictures and 16 MiB in all, for ten minutes each. When a new one doesn't fit, the oldest go first, and a timer lets
@@ -1700,7 +1713,7 @@ the resources it guards.
 
 This is the place to look things up. Older write-ups call `DeviceHost` by its earlier name, `DeviceService`.
 
-![Nagwag.Devices.Service, its types: the program, the camera's composition, which makes the lights' driver from the lights' inputs the builder gives it, and the real camera's and presence drivers from theirs, the builder with the fitted parts and the service it builds, the start signal the service opens, the gate reads and the controller waits for, the service's own settings, which the builder checks before it builds, the loopback guard they ask, the camera's options and the device's, each with its validator, the camera's tools with its work, its job and why it is busy, the sensors' tools with the two sensors and the thermal reading, the speaker's tool with its limits, its turn and the speaker, the frame store with each picture's stamp, the address and the frame resource, and the message enums, and the call gates the builder uses, which ask the picture switch and make the tool gate, which asks the call permissions, answers in the gate's words and lets a call in through the admitted call with the ticket it carries, and settles a call that throws, logging in its own words and making the one fixed failure, which every tool reads, and the read gate, which lets a picture be read in every state and answers anything else with the SDK's own not-found](diagrams/Nagwag.Devices.Service-classes.svg)
+![Nagwag.Devices.Service, its types: the program, the camera's composition, which makes the lights' driver from the lights' inputs the builder gives it, and the real camera's and presence drivers from theirs, the builder with the fitted parts and the service it builds, the start signal the service opens, the gate reads and the controller waits for, the service's own settings, which the builder checks before it builds, the loopback guard they ask, the camera's options and the device's, each with its validator, the camera's tools with what takes their pictures, its work, its job and why it is busy, the sensors' tools with the two sensors and the thermal reading, the speaker's tool with its limits, its turn and the speaker, the frame store with each picture's stamp, the address and the frame resource, and the message enums, and the call gates the builder uses, which ask the picture switch and make the tool gate, which asks the call permissions, answers in the gate's words and lets a call in through the admitted call with the ticket it carries, and settles a call that throws, logging in its own words and making the one fixed failure, which every tool reads, and the read gate, which lets a picture be read in every state and answers anything else with the SDK's own not-found](diagrams/Nagwag.Devices.Service-classes.svg)
 
 | File | What it is |
 |---|---|
@@ -1795,7 +1808,8 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `State/InputKind.cs` | The eighteen kinds of input, from the health register, the sensors, the clock, the events, the event ledger and the camera's own work |
 | `State/StateTicket.cs` | What a call was admitted under: the generation of the camera's state, the state itself, `Since`, when the state began, and its lease, a token cancelled when that state ends; and `IsEndedBy`, whether a failure is that state's end, its lease cancelled or a cancellation on that lease |
 | `State/CameraStates.cs` | The camera's state now, starting in Boot on the device's clock, with the state, its generation, lease and start read together under its lock as `Ticket`; `TryChange`, which swaps all three by the table and cancels the ended lease; and `Hold()`, the gate, through the nested guard `Held`, which alone asks `IsCurrent(ticket)` |
-| `Tools/CameraTools.cs` | `camera_set_pan`, `camera_set_tilt` and `camera_capture_frame`, their titles, hints and descriptions, a call with no ticket thrown for the gate, the two moves over one private move given the axis, each answering both angles, a move's refusal past its axis's range, the camera taken under the call's ticket and asked through `PartCalls`, the head for a pan within `Camera:AimDeadline` and the module for a picture within `Camera:CaptureDeadline`, each held to the call's end, a picture kept and answered as a link and a line, and a picture too large refused |
+| `Tools/CameraTools.cs` | `camera_set_pan`, `camera_set_tilt` and `camera_capture_frame`, their titles, hints and descriptions, a call with no ticket thrown for the gate, the two moves over one private move given the axis, each answering both angles, a move's refusal past its axis's range, the camera taken for a move under the call's ticket and the head asked through `PartCalls` within `Camera:AimDeadline`, held to the call's end, a picture asked of `CameraPictures`, kept and answered as a link and a line, and a picture too large refused |
+| `Camera/CameraPictures.cs` | A caller's picture: the camera taken under the call's ticket, the module asked through `PartCalls` within `Camera:CaptureDeadline` and held to the call's end, the angle read while the camera is held, the camera freed, and the picture with its angle handed back, or why there is none, a camera that says it is busy among the reasons |
 | `Camera/CameraWork.cs` | The job the camera is busy with, so one job reaches it at a time, refused at once otherwise, kept under the gate of `CameraStates`; every take brings a ticket, a job from an earlier state is refused, and a taken one hands back the call's token joined to the lease; `TakeWhenFreeAsync`, the controller's take and a trial's, waits for a caller's job instead, until its state changes or the service stops; `Free` wakes it |
 | `Camera/CameraJob.cs` | One job for the camera, a closed set of four records made by the controller's `AimAt(aim)`, a caller's `Move(axis, degrees)`, `Capture`, a picture, or `ReadScene`, the controller's read of the scene's light: `Aiming`, `Moving`, `Capturing` and `ReadingScene` |
 | `Camera/CameraBusy.cs` | The job under way, which says why the next one is refused |
@@ -1844,7 +1858,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Messages/Settings/SettingsMessage.cs` | Why a setting the options check was refused: an axis's camera range backwards, leaving out its home angle 0 or past the camera's reach, each naming the axis and its keys, a still's setting outside the camera's own limits, naming its key, a deadline a real camera's still may outlast, naming both keys, a start's deadline its first still may outlast, naming both keys and the wait for an older camera program, a stop's deadline a stuck still may outlast, naming its key, an id that isn't a plain name, no area, and an area that isn't a plain name |
 | `Messages/Settings/Holes/` | One record for each settings text's holes, such as `CameraRangeBeyondReachHoles`, `DeviceIdNotPlainHoles` and `AreaNotPlainHoles`; and in `Holes/Stills/`, `StillSettingOutsideLimitsHoles`, the key, and `StillOutlastsDeadlineHoles`, `FirstStillOutlastsStartHoles` and `StillOutlastsStopHoles`, what a capture's, a start's and a stop's deadline too short are refused with |
 | `Messages/Camera/CameraMessage.cs` | What the log says of the camera's driver: one line for each `CameraFinding`, a failed still's by each `CameraCause`, and `NoteFailed`, the same line with what came with the failure; and `TrialBroke` and `LookBroke`, which the service writes itself, for a trial that broke with no part at fault and for the first of a streak of looks that broke |
-| `Messages/Camera/CameraToolMessage.cs` | What the camera's tools and resource answer a caller in words: past an axis's limit, where the head now faces, still turning, taking a picture, the state changed since the call was let in, a picture too large, and when and where one was taken |
+| `Messages/Camera/CameraToolMessage.cs` | What the camera's tools and resource answer a caller in words: past an axis's limit, where the head now faces, still turning, taking a picture, a camera that says it is busy itself, the state changed since the call was let in, a picture too large, and when and where one was taken |
 | `Messages/Camera/Holes/` | One record for each camera text's holes, such as `CameraTurningHoles`, a caller's axis and angle, `CameraAimingHoles`, the controller's pan and tilt, and `FrameTakenHoles`; and in `Holes/Notes/`, the driver's log lines' `NoteFailedHoles` and `SensorTimeOutsideCallHoles`, the sensor's time in UTC to the millisecond, `CameraLostHoles`, why an open camera was lost, and a broken trial's `TrialBrokeHoles` and a broken look's `LookBrokeHoles`, each the failure's clean word |
 | `Messages/Speech/SpeechToolMessage.cs` | What the speaker's tool answers a caller in words: too long, blank, not plain, a control character, speaking, the state changed since the call was let in, resting, cut off, cut off as the state changed, and said in full |
 | `Messages/Speech/Holes/` | One record for each speech text's holes: `TooLongHoles`, `CoolingDownHoles` and `CutOffHoles` |
@@ -2159,6 +2173,15 @@ a picture stamped with the state and the generation of the ticket it was let in 
 moves on afterwards. The deaf camera also plays a photo that is called off and runs on. The next caller hears that the
 camera is taking a picture and no second one is asked for. Once the photo has ended they get their own, and the store
 never holds the one nobody waits for.
+
+The `Camera/Feed/` tests put the real camera driver over a camera that can be kept open, on the pretend feed and the
+pretend single stills, behind the real gate. `OpenCameraPictureTests` holds that a picture asked for while the open
+camera closes is answered as busy without waiting, and that the next one is a single still once its program is gone. It
+holds that a busy answer marks nothing down, and that an open camera gives the first picture taken late enough after the
+call, with no single still. A camera at rest takes one still and opens nothing, and one lost under a caller is the gate's
+fixed failure, the next call refused for that part. With no gate, it holds a turn refused while an open camera gives a
+picture. `BusyAnswerTests` holds the busy words, and that a call cancelled, or whose state ended, is answered as that
+though the camera then says it is busy.
 
 `FrameStoreTests` holds the store's limits on a clock the test moves: the twenty-first picture pushes out the
 first, one that would pass 16 MiB pushes out the oldest until it fits, one larger than the whole is refused, a picture

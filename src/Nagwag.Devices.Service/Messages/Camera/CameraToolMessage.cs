@@ -34,6 +34,12 @@ public enum CameraToolMessage
     [Description("The camera is judging how light the scene is. Ask again once it has finished.")]
     CameraReadingScene,
 
+    [Description("""
+        The camera is busy with another picture, or is just starting or closing. No picture was taken.
+        Ask once more in a few seconds; if it is still busy, stop asking and say so.
+        """)]
+    ModuleBusy,
+
     [Description("The camera's state changed after this call was let in, so the camera wasn't asked. Ask again.")]
     StateChanged,
 
