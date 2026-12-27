@@ -4,7 +4,7 @@ using Nagwag.Devices.Service.Messages.UnknownSettings.Holes;
 
 namespace Nagwag.Devices.Service.Messages.UnknownSettings;
 
-/// <summary>Why a setting that nothing takes was refused as the service started.</summary>
+/// <summary>Why a setting that would have filled nothing was refused as the service started.</summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0009-message-text-as-enum-templates.md">the framework's ADR 0009: message text as enum templates</seealso>
 public enum UnknownSettingsMessage
 {
@@ -13,5 +13,12 @@ public enum UnknownSettingsMessage
         say nothing. Check its name and where it stands, or take it out.
         """)]
     [Holes(typeof(UnknownSettingHoles))]
-    UnknownSetting
+    UnknownSetting,
+
+    [Description("""
+        One value stands at {Key}, where a group of settings belongs, so the device service did not start. An
+        environment variable of that name does this too. Take it out, or write the setting under it that was meant.
+        """)]
+    [Holes(typeof(ValueForAGroupHoles))]
+    ValueForAGroup
 }

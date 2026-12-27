@@ -459,9 +459,10 @@ stray key beneath it. A setting left out, an empty text, a null that a later sou
 `Logging` go on, and so do the settings the service ships with, three of them an empty text. An empty list or text where
 a group belongs counts as left out. A null or an empty object in the bench's switches goes on as well, and the switch is
 then off. `UnknownSettingGuardTests` holds that a setting nothing takes stops the program as it starts, in words that
-name its whole key: a misspelt name, a value where a group belongs, a time written as an object or a number the options
-only work out. It puts such a key in every section but the bench's, found through the service's options types, for the
-composition and the builder alike, and holds that a setting spelled in any case passes.
+name its whole key: a misspelt name, under a section written in any case too, a time written as an object or a number
+the options only work out. One value where a group belongs, an environment variable of a section's name among them, is
+refused in words of its own. It puts a stray key in every section but the bench's, found through the service's options
+types, for the composition and the builder alike, and holds that a setting spelled in any case passes.
 `HostFilterTests` and `OriginGuardTests` send a pan straight to `/mcp` in memory, through `PanRequest`, with the
 `Host` and `Origin` each test names, to a camera `CameraScenario` has brought to Detection, where a pan is allowed.
 They hold that a request addressed to localhost, 127.0.0.1 or [::1] is served, and that a foreign `Host`, none and

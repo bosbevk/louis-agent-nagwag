@@ -11,8 +11,9 @@ using Nagwag.Devices.Service.Tests.Hosting;
 namespace Nagwag.Devices.Service.Tests.Guards;
 
 /// <summary>
-/// A setting in one of the service's own sections that nothing takes stops the start in words that name its whole key
-/// and never its value. A setting spelled as it is, in any case, goes on.
+/// A setting in one of the service's own sections that nothing takes, or that is one value where a group belongs,
+/// stops the start in words that name its whole key and never its value. A setting spelled as it is, in any case, goes
+/// on.
 /// </summary>
 public sealed class UnknownSettingGuardTests
 {
@@ -71,11 +72,51 @@ public sealed class UnknownSettingGuardTests
             Is.EquivalentTo(OptionsTypes().Select(SectionOf)));
     }
 
-    /// <summary>A value written where a whole section or a group belongs fills nothing, so it is refused.</summary>
+    /// <summary>
+    /// A value written where a whole section or a group belongs fills nothing, so it is refused in words of its own:
+    /// the name may well be a right one. A name two sources spell is told in either one's case.
+    /// </summary>
     [TestCase("Health")]
     [TestCase("Camera:Pan")]
+    [TestCase("DEVICE")]
     public void AValueWhereAGroupBelongs_IsRefused(string key) =>
-        Assert.That(RefusalOfABuild(Json(key, $"\"{Value}\"")), Is.EqualTo(NothingTakes(key)));
+        Assert.That(RefusalOfABuild(Json(key, $"\"{Value}\"")), Is.EqualTo(OneValueStandsAt(key)).IgnoreCase);
+
+    /// <summary>Another tool's variable of a section's name is one value where a group belongs.</summary>
+    [Test]
+    [NonParallelizable]
+    public void AnEnvironmentVariableOfASectionsName_IsRefusedAsOneValue()
+    {
+        const string variable = "DEVICE";
+        var left = Environment.GetEnvironmentVariable(variable);
+        Environment.SetEnvironmentVariable(variable, Value);
+        try
+        {
+            var refusal = RefusalOfABuild(new MemoryStream("{}"u8.ToArray()));
+
+            Assert.That(refusal, Is.EqualTo(OneValueStandsAt(variable)).IgnoreCase);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(variable, left);
+        }
+    }
+
+    /// <summary>A section's name in another case is still that section, and its keys are still checked.</summary>
+    [Test]
+    public void AMisspeltKeyInAnotherCase_IsRefused()
+    {
+        const string key = "health:refreshperiud";
+
+        var composed = RefusalOf(Json(key, $"\"{Value}\""));
+        var built = RefusalOfABuild(Json(key, $"\"{Value}\""));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(composed, Is.EqualTo(NothingTakes(key)).IgnoreCase);
+            Assert.That(built, Is.EqualTo(NothingTakes(key)).IgnoreCase);
+        });
+    }
 
     /// <summary>
     /// A time written as an object is a key nothing takes, over a file that gives the time as text too, where .NET
@@ -193,6 +234,13 @@ public sealed class UnknownSettingGuardTests
         $"""
          No setting takes {key}, so the device service did not start: what is written there would change nothing and
          say nothing. Check its name and where it stands, or take it out.
+         """.ReplaceLineEndings(" ");
+
+    /// <summary>How one value where a group belongs is refused, on one line, written out here too.</summary>
+    private static string OneValueStandsAt(string key) =>
+        $"""
+         One value stands at {key}, where a group of settings belongs, so the device service did not start. An
+         environment variable of that name does this too. Take it out, or write the setting under it that was meant.
          """.ReplaceLineEndings(" ");
 
     /// <summary>JSON that gives this whole key this value, written as JSON, and holds nothing else.</summary>

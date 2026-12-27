@@ -49,9 +49,9 @@ review, as the hard stop in [docs/CLAUDE.md](../../docs/CLAUDE.md#hard-stops) sa
   keys refused and compares the result with the type's own defaults. Every section of the file is an options type's
   or .NET's `Logging`, and every `BindConfiguration` names a type's `Section`, never a literal. It opens
   `appsettings.json` by name, so the development file is never read.
-- **A setting of ours that is null, or that nothing takes, stops the start**, naming its key; a new options type joins the list in
-  `OwnSettings`, unless a decision record says what its setting does when it can't be read. Today that is the device
-  service's, in `Hosting/Composition/OwnSettings.cs`.
+- **A setting of ours that is null, or that nothing takes, stops the start**, naming its key; a new options type joins
+  the list in `OwnSettings`, unless a decision record says what its setting does when it can't be read. Today that is
+  the device service's, in `Hosting/Composition/OwnSettings.cs`.
 - **A program's console log drops lines when its queue is full**, so a log nobody reads never holds its work up. It is
   set in code after the settings, with `PostConfigure`, so no setting can undo it: one can shorten the queue, never
   lengthen it. Today that is the device service's, in

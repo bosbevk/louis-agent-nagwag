@@ -27,9 +27,9 @@ namespace Nagwag.Devices.Service.Hosting.Composition;
 internal static class OwnSettings
 {
     /// <summary>
-    /// Every section of the service's own, and the options it fills, where a null or a key nothing takes stops the
-    /// start. .NET's own, such as the log's, are its business, and the bench's switches say it themselves: one nobody
-    /// can read is off.
+    /// Every section of the service's own, and the options it fills, where a null or a setting that would fill nothing
+    /// stops the start. .NET's own, such as the log's, are its business, and the bench's switches say it themselves:
+    /// one nobody can read is off.
     /// </summary>
     private static readonly Dictionary<string, Type> Sections = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -48,7 +48,7 @@ internal static class OwnSettings
 
     /// <summary>
     /// Refuses a setting that would give the service an address, and then any in these sections that holds nothing or
-    /// that nothing takes, each in words that name its key.
+    /// would fill nothing, each in words that name its key.
     /// </summary>
     public static void Check(IConfiguration configuration)
     {
@@ -64,8 +64,8 @@ internal static class OwnSettings
     }
 
     /// <summary>
-    /// Refuses any setting in these sections that is there but holds nothing, and then any that nothing takes, naming
-    /// its key and never its value.
+    /// Refuses any setting in these sections that is there but holds nothing, and then any that nothing takes or that
+    /// is one value where a group belongs, naming its key and never its value.
     /// </summary>
     public static void RefuseNullsAndUnknowns(IConfiguration configuration)
     {
@@ -76,10 +76,20 @@ internal static class OwnSettings
             throw new InvalidOperationException(MessageText.Format(NullSettingsMessage.NullSetting, nothing));
         }
 
-        if (!UnknownSettingGuard.TryFindUnknown(configuration, Sections, out var key))
-            return;
+        if (UnknownSettingGuard.TryFindUnknown(configuration, Sections, out var found))
+            throw new InvalidOperationException(RefusalOf(found));
+    }
 
-        var unknown = new UnknownSettingHoles(key);
-        throw new InvalidOperationException(MessageText.Format(UnknownSettingsMessage.UnknownSetting, unknown));
+    /// <summary>The words that refuse what the guard found.</summary>
+    private static string RefusalOf(UnknownSettingGuard.Finding found)
+    {
+        if (found.IsAValueForAGroup)
+        {
+            var group = new ValueForAGroupHoles(found.Key);
+            return MessageText.Format(UnknownSettingsMessage.ValueForAGroup, group);
+        }
+
+        var unknown = new UnknownSettingHoles(found.Key);
+        return MessageText.Format(UnknownSettingsMessage.UnknownSetting, unknown);
     }
 }

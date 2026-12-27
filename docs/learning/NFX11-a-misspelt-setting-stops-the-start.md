@@ -37,7 +37,9 @@ No setting takes Health:RefreshPeriud, so the device service did not start: what
 nothing and say nothing. Check its name and where it stands, or take it out.
 ```
 
-A value written where a group of settings belongs is refused the same way. So is a time written as an object.
+A time written as an object is refused the same way. One value written where a whole group of settings belongs is
+refused too, but in words of its own, since the name may well be right. Another program's `DEVICE` in your shell is
+enough to do that.
 
 ## A test that finds the settings by itself
 
