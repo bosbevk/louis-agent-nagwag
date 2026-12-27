@@ -3,7 +3,7 @@
 ![The mechanical parts list at a glance: what is useful whatever the look, the pipe's own parts, what still waits, and the tools](diagrams/parts-overview.svg)
 
 This is a reference for the mechanical side of the Eye's parts: the screws, inserts, glue, seals, metal and tools that
-the housing needs besides the pieces Louis prints. The housing is [the pipe with a ball](housing.md), draft 0.15. **It
+the housing needs besides the pieces Louis prints. The housing is [the pipe with a ball](housing.md), draft 0.16. **It
 is a proposal, and nothing is ordered.** Louis buys, every part ships from South Africa, and a price here is what a
 shop's own page said on the day beside it. Prices include VAT and are for the whole quantity in the row.
 
@@ -67,17 +67,17 @@ These are what the housing needs whatever its outside, so they were the first gr
 
 | Part | How many | For | Takealot | Other shop | Pick | Stock that day |
 |---|---|---|---|---|---|---|
-| Brass inserts M2.5, 4 mm long, 3.5 mm wide | 70 | metal threads for the holders: 58 with the pipe and the ball, 43 and 15; 5 to practise on, the rest spare. The version without inserts takes none | 420-piece M2 to M5 kit, R959, CPT and JHB; its number of M2.5 isn't given https://www.takealot.com/x/PLID103206818 | PiShop https://www.pishop.co.za/store/brass-heat-threaded-inserts-embedment-nut-m25xl4xod35loose | **PiShop**, R245.00 | 80 |
-| Screws M2.5 x 6, steel, slotted | 80 | every holder to its spot and the boards to their trays: 54 with the pipe (its 32, the ball's 18 and the ball's bench stand's 4), and 46 without inserts (30, 12 and 4); the rest spare | 300-piece laptop screw kit, R149, DBN; lengths not given https://www.takealot.com/x/PLID95276149 | PiShop https://www.pishop.co.za/store/machine-screw-cheese-head-slot-m25x6-stst-304 | **PiShop**, R72.00. Not ordered, 24 December 2026 | 524 |
+| Brass inserts M2.5, 4 mm long, 3.5 mm wide | 70 | metal threads for the holders: 66 with the pipe and the ball, 51 and 15, so 4 are over to practise on. The version without inserts takes none | 420-piece M2 to M5 kit, R959, CPT and JHB; its number of M2.5 isn't given https://www.takealot.com/x/PLID103206818 | PiShop https://www.pishop.co.za/store/brass-heat-threaded-inserts-embedment-nut-m25xl4xod35loose | **PiShop**, R245.00 | 80 |
+| Screws M2.5 x 6, steel, slotted | 80 | every holder to its spot and the boards to their trays: 62 with the pipe (its 40, the ball's 18 and the ball's bench stand's 4), and 54 without inserts (38, 12 and 4); the rest spare | 300-piece laptop screw kit, R149, DBN; lengths not given https://www.takealot.com/x/PLID95276149 | PiShop https://www.pishop.co.za/store/machine-screw-cheese-head-slot-m25x6-stst-304 | **PiShop**, R72.00. Not ordered, 24 December 2026 | 524 |
 | Screws M2 x 6, steel, slotted | 20 | the PIR's board 2, the joint board 2, the motors' ears 4 and the turning motor's horn into its gear 2; 10 spare, 2 of them for [the screw test piece](screw-test-piece/README.md). The nodding motor's horn has only its own centre screw in the model. The horns' real holes are MEASURE, so M2 may not fit them | in the M2, M3, M4 kit, R359, CPT, DBN and JHB; lengths not given https://www.takealot.com/x/PLID99944408 | PiShop https://www.pishop.co.za/store/machine-screw-cheese-head-slot-m2x6-stst-304 | **PiShop**, R14.00. Not ordered, 24 December 2026 | 686 |
 | Plastic screws M3 x 15, pack of 10 | 1 | 2 hold the LED to its metal without touching its copper | none found in stock | Make https://make.net.za/product/9me6300/ | **Make**, R6.90 | 11 |
 | Plastic nuts M3, pack of 10 | 1 | the same 2 screws | none found in stock | Make https://make.net.za/product/9me6600/ | **Make**, R5.60 | 13 |
 | Heat paste, 10 g | 1 | LED to metal, and the 60 °C switch to metal | HY510 10 g, R119, JHB https://www.takealot.com/x/PLID70980349 | Communica WLP10G https://www.communica.co.za/products/wlp10g | **Communica**, R36.80 | available |
-| Clear neutral-cure silicone, 300 ml | 1 | windows, seals, the PIR's dome, the radar board's dab, the drain patches and the plugs. Not the vinegar-smelling kind: it eats electronics | R175, CPT, DBN and JHB https://www.takealot.com/x/PLID90333293 | Soudal Silirub No.5 at BUCO, R117.51 on 16 December, not read again https://www.buco.co.za/products/soudal-silirub-no-5-clear-300ml | **Takealot**, R175.00 | CPT, DBN, JHB |
+| Clear neutral-cure silicone, 300 ml | 1 | windows, seals, the PIR's dome, the radar board's dab, the drain patches, the plugs and the back covers' edges. Not the vinegar-smelling kind: it eats electronics | R175, CPT, DBN and JHB https://www.takealot.com/x/PLID90333293 | Soudal Silirub No.5 at BUCO, R117.51 on 16 December, not read again https://www.buco.co.za/products/soudal-silirub-no-5-clear-300ml | **Takealot**, R175.00 | CPT, DBN, JHB |
 | Superglue, 10 g | 1 | printed piece to printed piece. Never near a window: it goes white | MTS 20 g, R45, CPT, DBN and JHB https://www.takealot.com/x/PLID70339034 | PiShop https://www.pishop.co.za/store/tru-bond-ultra-strong-superglue-10g | **PiShop**, R19.90 | 28 |
 | Heat-proof tape, 5 mm x 22 m | 1 | wires near the warm metal | R79, CPT, DBN and JHB https://www.takealot.com/x/PLID91267078 | PiShop https://www.pishop.co.za/store/22mx5mm-heat-resistant-high-temperature-insulation-electronics-polyimide-kapton-tape | **PiShop**, R22.90 | 29 |
 | Foam strip, 3 mm thick, 5 m, sticky | 1 | seals round the microphones, the PIR, the speaker and the heat sensor's lens | Camco, R99, JHB https://www.takealot.com/x/PLID103876244 , or 12 mm wide, R159, CPT and DBN https://www.takealot.com/x/PLID90804405 | none found | **Takealot**, R99.00 | JHB |
-| Fine metal mesh: a 33 cm kitchen splatter screen, cut up with scissors | 1 | keeps insects out of the speaker's slots, the microphone holes and the four drains. **Its hole size isn't given.** Never in front of the radar | R98, JHB https://www.takealot.com/x/PLID90460356 | none found | **Takealot**, R98.00 | JHB |
+| Fine metal mesh: a 33 cm kitchen splatter screen, cut up with scissors | 1 | keeps insects out of the speaker's slots, the microphone holes, the four drains and [the two openings in the back](housing.md#the-openings-in-the-back-and-their-covers), which take a piece of 33 x 29.2 mm and one of 28.6 x 46.2. **Its hole size isn't given.** Never in front of the radar | R98, JHB https://www.takealot.com/x/PLID90460356 | none found | **Takealot**, R98.00 | JHB |
 | Silicone paste, 100 g | 1 | the turning parts and the printed gears | Spanjaard, R149, CPT, DBN and JHB https://www.takealot.com/x/PLID42433531 | Communica, says suitable for plastic bearings https://www.communica.co.za/products/silicon-paste | **Communica**, R120.75 | available |
 | ASA filament, black, 1 kg | 1 | the housing: draft 0.6 needed about 0.9 kg, and the pipe's pieces about 530 g by the model's volume, 567 g with the radar's bench stand, the other six stands being PETG | FIL X, R456, CPT https://www.takealot.com/x/PLID98948770 | Filament Factory, R600, 1 left https://filamentfactory.co.za/product/filament-factory-asa/ | **Takealot**, R456.00 | CPT |
 
@@ -106,7 +106,7 @@ The inserts, the M2.5 x 6 and the mesh are already counted in the first group. H
 and PiShop's 5 mm roll would avoid that.
 
 [The PiShop list kept for Louis](electronics/order-list.md#the-pishop-list-kept-for-louis) is for the version without
-inserts, so it takes 60 of M2.5 x 6, where 46 are used, and 20 of x 8, where 12 are. Its nuts are 4, where 2 are used.
+inserts, so it takes 60 of M2.5 x 6, where 54 are used, and 20 of x 8, where 12 are. Its nuts are 4, where 2 are used.
 [The screw test piece](screw-test-piece/README.md) takes 2 each of M2.5 x 6, M2.5 x 8 and M2 x 6 out of what is over, so
 the list doesn't grow.
 
@@ -190,7 +190,7 @@ If the shop that cuts the light's metal also drills its holes, he needs none of 
 ## Where the inserts and small screws go
 
 This table was counted for draft 0.6, its box and its ball together, and came to 51 inserts. The ball's rows still
-hold for the version with inserts: they add up to 15 inserts and 18 of M2.5 x 6, which with the pipe's 43 inserts make the 58 above.
+hold for the version with inserts: they add up to 15 inserts and 18 of M2.5 x 6, which with the pipe's 51 inserts make the 66 above.
 Without inserts the ball takes 12 of M2.5 x 6, 6 of x 8 and 3 of x 20. The rows for
 the PIR, the radar and the speaker, the power and light boards, the Pi, the turning motor, the lid, bottom plate and
 top cap, and the turning ring were the box's, which the pipe replaced; the pipe's own count is

@@ -150,15 +150,17 @@ public sealed class Mesh
         if (Math.Abs(det) < 1e-12f) return -1; float f = 1 / det; var s = o - a; float u = f * Vector3.Dot(s, p); if (u < 0 || u > 1) return -1;
         var q = Vector3.Cross(s, e1); float v = f * Vector3.Dot(d, q); if (v < 0 || u + v > 1) return -1; float t = f * Vector3.Dot(e2, q); return t > 1e-5f ? t : -1;
     }
+    /// <summary>In double precision: in single, a triangle 40 long and a hair wide put the nearest point up to 0.03 off.</summary>
+    static double Dot(Vector3 u, Vector3 v) => (double)u.X * v.X + (double)u.Y * v.Y + (double)u.Z * v.Z;
     public static Vector3 Closest(Vector3 p, Vector3 a, Vector3 b, Vector3 c)
     {
-        var ab = b - a; var ac = c - a; var ap = p - a; float d1 = Vector3.Dot(ab, ap), d2 = Vector3.Dot(ac, ap); if (d1 <= 0 && d2 <= 0) return a;
-        var bp = p - b; float d3 = Vector3.Dot(ab, bp), d4 = Vector3.Dot(ac, bp); if (d3 >= 0 && d4 <= d3) return b;
-        float vc = d1 * d4 - d3 * d2; if (vc <= 0 && d1 >= 0 && d3 <= 0) return a + d1 / (d1 - d3) * ab;
-        var cp = p - c; float d5 = Vector3.Dot(ab, cp), d6 = Vector3.Dot(ac, cp); if (d6 >= 0 && d5 <= d6) return c;
-        float vb = d5 * d2 - d1 * d6; if (vb <= 0 && d2 >= 0 && d6 <= 0) return a + d2 / (d2 - d6) * ac;
-        float va = d3 * d6 - d5 * d4; if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) return b + (d4 - d3) / ((d4 - d3) + (d5 - d6)) * (c - b);
-        float den = 1 / (va + vb + vc); return a + ab * (vb * den) + ac * (vc * den);
+        var ab = b - a; var ac = c - a; var ap = p - a; double d1 = Dot(ab, ap), d2 = Dot(ac, ap); if (d1 <= 0 && d2 <= 0) return a;
+        var bp = p - b; double d3 = Dot(ab, bp), d4 = Dot(ac, bp); if (d3 >= 0 && d4 <= d3) return b;
+        double vc = d1 * d4 - d3 * d2; if (vc <= 0 && d1 >= 0 && d3 <= 0) return a + (float)(d1 / (d1 - d3)) * ab;
+        var cp = p - c; double d5 = Dot(ab, cp), d6 = Dot(ac, cp); if (d6 >= 0 && d5 <= d6) return c;
+        double vb = d5 * d2 - d1 * d6; if (vb <= 0 && d2 >= 0 && d6 <= 0) return a + (float)(d2 / (d2 - d6)) * ac;
+        double va = d3 * d6 - d5 * d4; if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) return b + (float)((d4 - d3) / ((d4 - d3) + (d5 - d6))) * (c - b);
+        double den = 1 / (va + vb + vc); return a + ab * (float)(vb * den) + ac * (float)(vc * den);
     }
 
     /// <summary>Points spread over the surface, about one per step-by-step square, with every corner included.</summary>

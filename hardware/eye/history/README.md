@@ -2,7 +2,7 @@
 
 ![How the pipe with a ball was drawn: drafts 0.2 to 0.6, the look study, drafts 0.7 to 0.9, draft 0.10's tables and the reviews](diagrams/history-overview.svg)
 
-This folder is a record. It keeps every step on the way to [the housing in use](../housing.md), draft 0.15, so that
+This folder is a record. It keeps every step on the way to [the housing in use](../housing.md), draft 0.16, so that
 any number in it can be traced back to the draft and the review it came from. Nothing here is measured or
 proved, and nothing here should be printed: the current files are one folder up. Two shapes in here were printed, in PLA, on 22 December 2026: the
 PIR holder of drafts 0.11 to 0.13, whose holes didn't line up with the board, and draft 0.14's, which was right. Each draft is in its own folder
@@ -94,8 +94,8 @@ drawn 28.4 apart in place of the 28 on the shop's page, still 1.95 wide, and not
 `draft-0.14/` keeps `pipe.scad` and the two pieces that changed shape, the holder and the module's drawing. No caliper
 reading stands behind the 28.4; the holder printed at that size was right in PLA, and ASA is not yet printed.
 
-**Draft 0.15** is the one in use, so its files are one folder up. An audit of every file for printing, on 26 December
-2026, found three faults in the shapes, each in both versions, and none of them had been printed. The front shell's
+**Draft 0.15** closed what an audit found. The audit of every file for printing, on 26 December
+2026, named three faults in the shapes, each in both versions, and none of them had been printed. The front shell's
 flat stopped at z 262 while the round wall began again further out, which left a slot into the pipe under the collar.
 No draft or review ever asked for an opening there. Three ways to close it were weighed. A level ledge would have
 closed it, but it would hang in the air over 40 mm while printing. A deeper collar would only have hidden it. The pick
@@ -119,6 +119,22 @@ The checker had counted the pipe's pieces but never the ball's, which is why it 
 counts the ball's ten too, and calls any piece that isn't one solid a fault. `draft-0.15/` keeps `pipe.scad`, the
 ball's sources and the seven files that changed. Draft 0.14's shapes of them are in `draft-0.12/` and `draft-0.13/`,
 all but the camera's two in the version with inserts, which are in `draft-0.14/b7/`.
+
+**Draft 0.16** is the one in use, so its files are one folder up, and `draft-0.16/` keeps a copy of its source. It opens
+the back. The heat sums had shown that the shut pipe runs warm, and the drafts since 0.10 had only marked
+where two openings might go. A fan was weighed against bigger openings and against less heat inside, and the openings were
+picked, since a fan would turn behind the radar. The upper one's place was limited by the wall arm, which slopes down over
+the pipe's back: a square cover touched it, so the cover's top is rounded and clears the arm by nearly 1 mm however the
+pipe is turned in its collar. Slots that fall 30 degrees were tried on paper and dropped for 45, which prints without
+support and hides more of the opening from rain. The body's probe moved up to the back shell, where it reads the air and not
+the turning motor, and the leads got their tie points. The seam's lip, 0.25 mm thick behind the collar's groove, now ends below it.
+
+Four mistakes were caught on the way, and each left something behind. The USB lead and the probe's lead first ran through a tray's
+post, the Pi's plug and a tie block, because no lead had been drawn there before; both leads through the gland are in
+the model now. OpenSCAD drew a piece with an undefined place in it and only warned, so an export with a warning gets no
+stamp any more. The checker read long thin triangles in single precision and saw covers 0.03 mm inside the shell where they only
+touched, so it reads them in double precision. And ending both of the seam's lips at one height left the front shell's
+wall open just above them, about 0.25 mm thick at its thinnest, so the inner lip ends 1.4 mm lower than the outer.
 
 **The reviews** (`reviews/`) are the mechanical reviewer's three: of drafts 0.7, 0.8 and 0.9, the last with what draft
 0.10 resolved. `reviews/probes/` holds the reviewer's own exports of the hub gear and the radar board, made while

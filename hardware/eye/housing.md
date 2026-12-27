@@ -1,8 +1,8 @@
-# The Eye's housing: the pipe with a ball, draft 0.15
+# The Eye's housing: the pipe with a ball, draft 0.16
 
 ![The Eye's housing at a glance: its fits and printing, its holders and screws, its service path and test prints, and its files](diagrams/housing-overview.svg)
 
-This is a reference for the Eye's housing as it is drawn today, draft 0.15 of the pipe with a ball. It answers what
+This is a reference for the Eye's housing as it is drawn today, draft 0.16 of the pipe with a ball. It answers what
 the housing is, how every piece fits and is held, how it comes apart for service, which small test prints prove each
 fit, and which sizes are still to be measured. It is a proposal. Three pieces have been printed in PLA and found right, and [the table of them](#printed-and-validated)
 says which. No other fit below is proved: a check of the model only shows that the model agrees with itself, and the
@@ -18,8 +18,8 @@ the motor, the screws, the way apart, the test prints, what is still to measure,
 The look picture above, and its view from the wall, [look-pipe8-wall.png](pictures/look-pipe8-wall.png), were drawn
 for draft 0.8. The later drafts changed mostly the inside, with small outside details such as the collar's ears, so
 they show the look and not the exact shape: they draw the PIR's dome 8.6 mm out of the front, and the real one is
-expected to stand about 4.6 mm out. The other pictures on this page are rendered from draft 0.15's exports of the
-version with brass inserts. None of them proves a fit.
+expected to stand about 4.6 mm out. The pictures of the back are rendered from draft 0.16's exports, and the
+others on this page from draft 0.15's, both of the version with brass inserts. None of them proves a fit.
 
 ## Printed and validated
 
@@ -106,8 +106,7 @@ that drives the hub gear of the turning end, with the gears' shafts 33.9 mm apar
 gear, which rests on the plate's boss as a thrust face. The turning end holds the ball on two pins through its poles,
 with 1.4 mm of room all round the ball. Where the turning end's skirt rises inside the shells' bottom ring, a felt ring
 of two 1 mm layers keeps insects out while it turns. Four drains, each with a patch of stainless mesh, let water out of
-the cup the ball sits in. A small board with a DS18B20 temperature sensor sits by the turning motor, clipped to the
-plate, and its lead is tied to the back shell.
+the cup the ball sits in.
 
 ![The gear path: the pinion on the servo and the hub gear of the turning end, seen from above](pictures/pipe-gears.png)
 
@@ -125,6 +124,78 @@ back into its body. Its nodding motor's holder has not been checked against the 
 
 ![The housing pulled apart in the order it goes together](pictures/pipe-exploded.png)
 
+## The openings in the back and their covers
+
+![The back from behind: the high opening with its slotted cover beside the mute switch, and the low one with its blank cover at the bottom right](pictures/pipe-back.png)
+
+The boards warm the air in the pipe, and warm air wants to go up and out. So the back shell has two openings: a low one,
+where cool air comes in, and a high one, where the warm air leaves. They face the wall, so nobody sees them, and they sit
+on opposite sides of the pipe, so the air crosses it on the way. There is no fan: it would stand behind the radar, and the
+radar's manual warns of movement there. [Before this draft](pictures/pipe-back-before.png) the back had neither.
+
+| | Low opening | High opening |
+|---|---|---|
+| Where, with 0° at the right as seen from the front and 90° at the wall | 113 to 142°, z 95 to 121 | 50 to 74°, z 218 to 261 |
+| Size | 29.8 x 26 mm, its two top corners cut 6 mm | 25.4 x 43 mm, cut the same |
+| Free area in the shell | 739 mm² | 1,056 mm² |
+| Through the cover's slots, before the mesh | about 340 mm² | about 440 mm² |
+| Thinnest plastic: behind a screw's hole, and at the ledge the mesh lies on | 1.7 and 1.6 mm | 1.2 and 1.6 mm |
+| Nearest neighbours | the turning plate's groove, 3 mm under it; the Pi's lower left post, 3 mm over it | the light tray's post, 1.8 mm beside it; the mute switch's nut, 5.4 mm from the cover |
+
+**Covers you can swap.** Each opening has two covers with the same outside: a blank one, and one with slots for the
+insect mesh. Round each opening a flat pad stands on the outside of the pipe, and the cover is screwed to it with four
+M2.5 x 6. The screws' holes end inside the pad, so no water can follow them in. The covers are the same in both versions
+of the housing.
+
+![The four covers as they lie on the bed: their outside down, the frame that holds the mesh up](pictures/pipe-covers.png)
+
+**The mesh.** It is stainless mesh cut from the same splatter screen as the speaker's, one piece of 33 x 29.2 mm and one
+of 28.6 x 46.2 mm, with the same two corners cut. It lies in a recess in the pad, and a frame on the cover's back presses
+on its edge. Leave it in under the blank cover too, so the opening is never open to insects. How fine the screen is, no
+shop says.
+
+**The rain.** The slots fall 45 degrees outward, so drops run back out, and only 0.6 mm of each can be seen straight
+through. The opening's floor falls outward too, and three small channels on the cover's back let out what still gets in.
+Before the cover goes on, run a thin line of neutral-cure silicone along its top edge and its two sides, and leave the
+bottom edge open so that water can leave. None of this has been in the rain yet.
+
+**The low cover stays blank for now.** Outside air coming in low blows past the turning motor. A probe there would then
+read cooler than the motor is, which is the unsafe way to be wrong. So the low cover stays blank until the motor's own
+probe is fitted on its case, under foam. The high cover may take its mesh from the start.
+
+**Two things to know before unscrewing.** The covers' screws point at the wall, so the pipe comes out of its collar
+first. And the low cover lies over the plug of the lower left seam screw, left as seen from the front, so that cover
+comes off before that screw.
+
+**Places kept free.** The motor's own probe will take the old clip's place on the turning plate, about 22 mm wide, 7.4
+high and 16 deep, beside the motor's case. It isn't drawn, and nor are the changes to the turning plate, the gears, the
+turning bench stand or a holder for the other radar, the LD2410C. They wait for the SER0047, the probe and that radar to
+be measured. Nothing in this draft stands in their room. The old clip is still on the plate, empty, since the plate
+waits as a whole.
+
+## Where the loose leads go
+
+One evening the radar on the bench opened the camera 50 times in 16.7 quiet minutes, with nobody there. After the loose
+cables near it were moved, it did so 0 times in 44.7 minutes. That was one evening, one place for the cables and another
+radar, the LD2410C, and nobody put the cables back to see it return, so the cause isn't proved. It is reason enough for a
+rule: **no lead hangs in front of the radar or close beside it, and every lead is tied down.** Each tie point is a small
+block on the wall with a tunnel for a 2.5 mm cable tie.
+
+| Tie point | Where | For |
+|---|---|---|
+| Low, back shell | 88°, z 109 | the probes' leads; their slack loop stays between 88 and 110°, so it doesn't hang in the low opening |
+| Beside the high opening, back shell | 78°, z 211, just under the opening's corner by the mute switch | the Pi's USB lead, and a fan's lead if one ever comes |
+| Under the radar, front shell | 325°, z 112 | the PIR's lead, so that it goes round the side and back, never up past the radar |
+| Over the radar, front shell | 325° and 215°, z 177 | the speaker's lead, on whichever side it leaves |
+
+The USB lead's way is drawn now, about 155 mm of it: from the gland down past the mute switch, through the high tie, over
+the body's probe, between two posts at the right, and down to the Pi's plug. At 3.5 mm thick, which is assumed, it
+clears every part it passes by at least 0.28 mm, and the body's probe and its lead by more than 6. The radar's own lead
+and the wires that go down into the ball have no tie point yet. The radar's is tied close behind its plug when its holder
+is drawn again. The ball's wires can be tied through the Pi bracket's window, round its lower bar, and that isn't tried.
+
+**Check it before the Eye goes on the wall.** With every lead tied, watch the radar for ten quiet minutes.
+
 ## How heat builds up
 
 The heat sums below are the checker's, run on draft 0.13's source. They are models, not measurements, and the watts in
@@ -137,18 +208,28 @@ light on all the time, the camera's air reaches 50 to 57 °C, and it reaches the
 minutes. On a 30 °C night it reaches 45 to 52 °C. The LED's pad stays at 51 to 56 °C, under its 60 °C switch.
 
 **In the pipe,** shut, the wall passes 0.22 W per kelvin. One watt inside warms the air 4.6 K over the outside, 3 W
-warms it 13.8 K and 6 W warms it 27.5 K. The turning motor stops taking new turns at 48 °C in the body's air, which is
-reached on a 35 °C night at 2.8 W inside and on a 30 °C night at 3.9 W. The pipe has no vents. Two outlines, 30 by 10
-mm and 0.4 mm deep, are marked on the back shell's inside at z 96 and z 252 as the place to cut them later, and the
-checker's vent figures are an upper bound, since they leave out the mesh's own resistance. In sun the pipe gains about
-8 W more; the Eye is assumed to hang in shade under the roof, which is not measured. The checker's text still names the
-earlier servo's 50 °C limit; the MG90S's own page gives 0 to 55 °C.
+warms it 13.8 K and 6 W warms it 27.5 K. The camera's heat isn't in that: the camera hangs in the ball, and it makes
+most of the ball's heat.
+
+With both openings open the pipe stays a little cooler. For 2.5 W inside, the sum gives 11.5 K over the outside with the
+pipe shut, 9.2 K with both open and mesh that is half open, and 9.9 K when only 30 per cent of each opening is left free.
+The slots and the mesh together leave about a third free, if the mesh is half open, so count on about 9.9 K. At 4 W both
+open give 14 to 15 K. While the low cover is blank, count the pipe as shut: air can't stream through one opening the way
+it does through two.
+
+In direct sun the sum adds about 9 K, to the pipe and to the ball, and then nothing here keeps the Eye cool enough. So
+it must hang in shade.
+
+**The turning motor** is the SER0047, which reports its angle. It is held at 45 °C, read on its own case; the pipe's air
+is only an extra reading. No code has a 48 °C rule for the pipe's air, and the probe on the motor's case isn't fitted
+yet. The 45 is a start: the maker's sheet gives a working range up to 50 °C, and the case may be 2 to 4 °C warmer than
+the probe reads, which is an estimate. The checker's older runs still name a 48 °C rule.
 
 ## How it was checked, and what that proves
 
 Every number on this page is read from the model, `pipe.scad`, from the checker's runs in `runs/`, or from a named
 source. Each exported STL in `cut/` has a stamp beside it, a `.src` file holding the SHA-256 of the `pipe.scad` it
-came from, and every one of the 54 exports is stamped from the source here, whose hash starts `740c7021`. The ball's
+came from, and every export is stamped from the source here, whose hash starts `HASH8`. The ball's
 exports in `b7/` are stamped the same way, with one hash over the ball's five sources joined together, which starts
 `19b704cd`.
 
@@ -164,7 +245,7 @@ along its way in; the radar's view is cast as rays; and each screw is followed f
 It samples the model at points, so it is a sampled model, not a fit. A render is a picture of the model too. Only a
 printed test piece, measured, shows a fit.
 
-**The screws' holes are measured, not taken on trust.** The checker lists every screw it can follow, 96 in each
+**The screws' holes are measured, not taken on trust.** The checker lists every screw it can follow, NSCREW in each
 version: the pipe's, the boards' in their trays, the Pi's standoffs, the ball's and the bench stands'. For each one it
 sends rays out from the screw's own line in the exported piece, all the way down. It names a fault when the hole was
 never cut, when no plastic stands round it, when it is the wrong size for its screw and the way it prints, when the
@@ -207,7 +288,13 @@ A servo's screws are often made for plastic, and then these sizes don't apply to
 of the two screws that go through its ears, not the small one that holds the horn: across the outside of its thread,
 its length under the head, and whether its tip is pointed or flat.
 
-**The runs.** `runs/checks-0.15-files.txt` and `runs/checks-0.15-no-insert-files.txt` ran on the files as they stand, one
+**The runs.** `runs/checks-0.16.txt` and `runs/checks-0.16-no-insert.txt` ran on this draft, one for each version, with
+no stale export let through. They hold every export's hash, the print files, the pieces, the fixed parts against each
+other, the screws and their holes, the stands, the way each part slides out and the radar's and the PIR's views.
+`runs/checks-0.16-sweep.txt` and `runs/checks-0.16-no-insert-sweep.txt` have the turning sweep. The runs named after
+draft 0.15 are kept as they were.
+
+`runs/checks-0.15-files.txt` and `runs/checks-0.15-no-insert-files.txt` ran on draft 0.15's files, one
 for each version, and hold the print files, the pieces, and the screws and their holes. `runs/checks-0.15-files-known-bad.txt`
 reads an earlier file of the camera's carrier, kept in `history/draft-0.15/`, which held two carriers in one, to show that
 the check finds it. `runs/checks-0.15.txt` and `runs/checks-0.15-no-insert.txt` ran just before that file was put right,
@@ -216,13 +303,13 @@ it, not from that file, for all but its size and its cover's screws. They hold e
 stands, the way each part slides out and the radar's and the PIR's views. `runs/checks-0.15-sweep.txt` has the turning
 sweep of the version with inserts, and `runs/checks-0.15-no-insert-sweep.txt` that of the version without, with the same
 answers. `runs/checks-0.15-known-bad.txt` and `runs/checks-0.15-no-insert-known-bad.txt` counted the solids in draft
-0.14's files, to show that the count finds the loose posts and ears. The heat was not run again, since nothing in this
-draft changes it; it is in `runs/checks-0.13.txt` and `runs/checks-0.13-no-insert.txt`. The older drafts' runs are kept beside them. `runs/checks-probe-lead.txt` ran on draft 0.10's final
+0.14's files, to show that the count finds the loose posts and ears. The heat was not run again, since nothing in that
+draft changed it; it is in `runs/checks-0.13.txt` and `runs/checks-0.13-no-insert.txt`. The older drafts' runs are kept beside them. `runs/checks-probe-lead.txt` ran on draft 0.10's final
 source, `6725b6d4`. The probe's lead, its board and the turning parts haven't changed since, so it still holds.
 
 Each run names the build of the checker that made it, by the first digits of its dll's SHA-256: `2aae01dd` for draft
 0.10's runs, `9a9f46df` for draft 0.11's and 0.12's, `9c428e48` for the two that end in `holes` on drafts 0.13 and 0.14,
-`cf0a9462` for draft 0.15's, `0d6f1003` for the three whose names end in `files` or `files-known-bad`, and `acd7b4de` for draft 0.13's other four and for the two named `checks-0.12-holes` and `checks-0.12-no-insert-holes`, which
+`cf0a9462` for draft 0.15's, `0d6f1003` for the three whose names end in `files` or `files-known-bad`, `a388f464` for draft 0.16's, and `acd7b4de` for draft 0.13's other four and for the two named `checks-0.12-holes` and `checks-0.12-no-insert-holes`, which
 read draft 0.12's holes with a newer checker. The source of each build is in `tools/builds/`. The dll's hash holds the
 path of the folder it was built in, so the same source built in another folder or on another machine gives another
 hash; the source, not the hash, is what repeats.
@@ -243,12 +330,13 @@ measures it. So each radial gap below can move by up to 0.15 mm either way.
 | Collar band before the clamp closes | 0.1 | -0.05 to 0.25 | |
 | Collar clamp, open to shut | 0.8 closing | — | the screw's tip still 1.4 short of its hole's end when shut |
 | Cap spigot | 0.2 | 0.05 to 0.35 | |
-| Half-lap seam | 0.3 radial and at the ends | 0.15 to 0.45 | lips 1.05 thick, left to S1 |
+| Half-lap seam | 0.3 radial and at the ends | 0.15 to 0.45 | lips 1.05 thick, left to S1. The outer lip ends at z 272, where the collar's groove starts, since the groove left it only 0.25 thick; the inner one ends at 270.6. Above them the seam is a plain butt joint, 6 mm high, under the cap |
 | Skirt to the shells' bottom ring | 0.89 | 0.74 to 1.04 | |
 | Felt on the skirt against the ring's lip, two 1 mm layers, the inner cut 300.3 long and the outer 306.6, joints at the front and the back | 0.5 squeeze | 0.15 to 0.85 | not in this range: the plate's radial play (up to about 0.23), the seam's 0.3 lap, the felt's spread and its set under load; S3 measures the squeeze round the ring and the felt after a week squeezed. The skirt's off-centre travel, 0.2 of play and 0.15 of PE, comes off the squeeze on one side and adds on the other. One layer's thickness is MEASURE, and the lip's radius, 47.8 + 2 x layer - 0.5, is set from it, so the felt's own tolerance drops out once it is measured |
-| Body probe's board in its clip on the plate, a grooved post at its inner edge and a silicone dab | 0.2 each side, 0.4 at the groove's floor | 0.05 to 0.35 | a slot 2 wide for a 1.6 board, open at its outer end; the board stands 1.0 clear of the shells' groove ring; proved on S4's plate |
+| Body probe's board in its clip on the back shell, a grooved post at its inner edge and a silicone dab | 0.2 each side, 0.4 at the groove's floor | 0.05 to 0.35 | a slot 2 wide for a 1.6 board, open at its outer end; proved on the first back shell |
 | Body probe's lead past the turning parts | over 6 | — | to the pinion, the motor and the hub gear at rest, on the final source (`runs/checks-probe-lead.txt`) |
-| Body probe's board to the turning motor's case | 4.61 at rest | — | for the electronics engineer, below |
+| Cover's frame in its pad's recess | 0.3 all round | 0.15 to 0.45 | |
+| Cover's frame over the mesh | 0.15 | — | for a mesh 0.35 thick, assumed: MEASURE. The frame is 0.9 high in a recess 1.4 deep |
 | Mute bush: 6.8 hole for 6.35 (or 6) | 0.225 | 0.075 to 0.375 | |
 | PIR dome in its hole, then a silicone bead | 0.35 | 0.2 to 0.5 | for a lens 23 across, PiShop's figure |
 | PIR lens's square base to the holder's bosses | 0.3 each side | 0.15 to 0.45 | for a base 24 across, scaled off a drawing: MEASURE. A base up to 24.4 fits |
@@ -313,9 +401,14 @@ picture below says 6.2 h. The ball's front half, in the version without inserts,
 
 | Sliced piece | Weight | Time |
 |---|---|---|
-| Ball's front half, supports on, "on build plate only", no brim yet | 41.00 g | 1 h 28 min |
+| Ball's front half, supports on, "on build plate only", its 5 mm brim on the outside, the drain hole's support blocked | 41.18 g | 1 h 28 min |
+| Camera carrier, without inserts, supports in the pocket | 2.16 g | 6 min 59 s |
 | Screw test piece, with its 5 mm brim | 4.68 g | 19 min 32 s |
 | Its strip, with its 5 mm brim | 0.72 g | 3 min 20 s |
+
+**The front shell's flat must print solid.** It is the radar's window, and it was worked out as 3.9 mm of plastic all the
+way through. Three walls at 0.4 mm on each side don't fill that by themselves, so set 100 per cent infill for the flat's
+band in the slicer, and look at a layer there before printing. The radar's coupon (S5) prints solid too.
 
 The supports in the table below are judgements from the shapes, and no print has shown them yet.
 
@@ -323,7 +416,7 @@ The supports in the table below are judgements from the shapes, and no print has
 
 | Piece | Lies on | Supports |
 |---|---|---|
-| Front and back shells | standing, 202 tall, seam faces vertical | under the horizontal posts, up to 39 long, but **kept out of the sideways screw holes**: block them there, since a scrap left in a 2.2 mm hole stops its screw; the speaker slots' 30° roofs bridge (S8) |
+| Front and back shells | standing, 202 tall, seam faces vertical | under the horizontal posts, up to 39 long, but **kept out of the sideways screw holes**, the eight round the two openings too: block them there, since a scrap left in a 2.2 mm hole stops its screw. The two openings need none, so block them as well: their tops bridge 17.8 and 13.4 mm between corners cut at 45°. The pads, the tie points and the probe's clip stand on 45° feet and need none. The speaker slots' 30° roofs bridge (S8) |
 | Cap | its top | none |
 | Turning end | its top ring | in the pin bores and the side caps' pockets (S6) |
 | Turning plate | flat, the boss up | none |
@@ -334,6 +427,7 @@ The supports in the table below are judgements from the shapes, and no print has
 | Front collar | flat | none |
 | Back collar | the wall face | the upper arm's band from the plate; the back ears, 8 deep, lie flat to the bed |
 | Trays, Pi bracket, mute plate | flat | none |
+| The four covers | the outside face, the frame up: place the outside on the bed in the slicer | none; the slots lean 45° |
 | Radar holder | the crossbar's back face | none; the box leans 1.5° |
 | Speaker holder | the front face | none |
 | Gland | flat, in TPU | none |
@@ -343,10 +437,16 @@ The supports in the table below are judgements from the shapes, and no print has
 | Lens sleeve | one end | none |
 | Ball's front half | its flat front face: turned 180° about X from how the file is saved, so the open back and the three posts point up. A 5 mm brim, on the outside only | **on, "on build plate only", at 30°**; see [below](#the-balls-front-half-and-the-cameras-carrier) |
 | Camera carrier | as saved, the pocket on the bed | **on**, and only inside the pocket; see [below](#the-balls-front-half-and-the-cameras-carrier) |
+| Camera cover | as saved, its flat side down, the four small posts up | none |
+| Ball's back half | as saved, its outside on the bed: the rim and the posts' ends touch it | **on, "on build plate only"**: the inner wall lies 2 mm above the bed inside the rim, so all of it needs support, and it comes away from outside. Block it in every screw hole, the nodding motor's two sideways ones above all |
+| Thermal holder | its flat frame, the four posts up | none |
+| Thermal lens's blank cap | its wide flange | none: its hole is 6 mm across and closes over by itself |
+| Air sensor's holder | as saved, the pocket up | none |
+| Cable comb | its flat plate, the round slot up | none |
 | [Screw test piece](screw-test-piece/README.md) | as saved | none |
-| Radar's bench stand, in ASA | standing on its foot, so the coupon's layers run as the shell's window does | its two posts, 7.4 across, then stand out sideways as short horizontal cylinders and may need a touch of support |
+| Radar's bench stand, in ASA | standing on its foot, so the coupon's layers run as the shell's window does | **on**, under its two posts, 7.4 across, which stand out sideways. **Block it in the two posts' screw holes** |
 | PIR holder | its flat back face, the two bosses up | none |
-| PIR's bench stand, in PETG | standing on its foot, as the radar's, so its holes print the way the shell's do | none under the foot, which lies whole on the bed; its two posts, 7.4 across and 4.3 long, stand out sideways and may need a touch of support |
+| PIR's bench stand, in PETG | standing on its foot, as the radar's, so its holes print the way the shell's do | **on**, under its two posts, 7.4 across and 4.3 long, and inside the round window for the PIR's dome. **Block it in the two posts' screw holes,** and pull the window's support out before the PIR goes near it. None under the foot |
 | Bench stands for the Pi, the light board and the power board, in PETG | the four feet | under the plate, 6 above the bed, between the feet; the posts stand up from it |
 | Ball's bench stand, in PETG | its base | none; the arms are solid, with the sphere cut out |
 | Turning bench stand, in PETG, 183 tall with its tie post | its legs' ring | under the ring whichever way it lies; the tie post stands straight up from the ring and needs none; not split |
@@ -376,6 +476,12 @@ The two holes in the ears and the two for the cover's screws are empty from top 
 piece. In the version with inserts the cover's two holes are closed at the top, over 3.2 mm, and the slicer may want to
 fill them: block them, since that small a roof prints by itself. The support comes out the way the camera goes in, through
 the pocket's open side. Then scrape the ceiling flat, because the camera's board seats against it.
+
+**The notch for the ribbon.** The camera's ribbon leaves over the top edge of its board, so the wall there has a notch 17.2
+mm wide and 2.4 deep, for a ribbon 16 wide. Earlier files have no notch and shut the ribbon in: don't print them. The notch
+is open to the bed and into the pocket, so its support joins the pocket's and comes out with it. It also prints without:
+the wall over it is a bridge of 17.2 mm, 1.9 wide, held at both ends. If it sags, file it until the ribbon lies free.
+Plug the ribbon into the camera first, and lay the two into the carrier together.
 
 None of this has been printed yet.
 
@@ -409,13 +515,21 @@ its outline is a placeholder.
 | Speaker | 100 x 45 x 21 (PiShop's page) | speaker holder | z 186 to 286, the holder's ears at z 200 and 250 | its own holder stands on the bench |
 | Mute switch, 8011PCB-SH toggle | body 12.7 x 11.43, nut 9.5, bush 6 (Communica's listing); every size MEASURE | mute plate | centred at z 230, the plate z 219 to 241, lever to the wall | its own plate |
 | 24 V socket, 2.1 mm with screw terminals, Communica CCTV-ADPT-MJ077 | 12 x 12 x 36 drawn; every size MEASURE | a collar from the back shell's wall, and a cable tie round its lower end | back shell, upright behind the light board, z 180 to 216, the collar z 190 to 204 | none |
-| Turning motor and gears | MG90S 22.8 x 12.2 x 28.5 (TowerPro); the pocket drawn for the SER0047, 22.9 x 12.2 x 28.5 (DFRobot's sheet) | plate | the plate z 80 to 108, the motor's case from z 79, the hub gear up to z 124 | bench_turn, its plate recess r 58.3 as in the shells, a tie post for the probe's lead, and its felt lip 0.6 tall at r 49.3 as in the shells |
+| Turning motor and gears | SER0047, 22.9 x 12.2 x 28.5 (DFRobot's sheet); its real size MEASURE | plate | the plate z 80 to 108, the motor's case from z 79, the hub gear up to z 124 | bench_turn, its plate recess r 58.3 as in the shells, a tie post for the probe's lead, and its felt lip 0.6 tall at r 49.3 as in the shells |
 | Ball: camera, LED, thermal sensor, nodding motor, joint board | the ball's own, draft 0.6, sized in `ball/` | the ball's own | the turning end | bench_yoke, both pins and flanges, each screw in 3.3 of plastic |
-| Body's DS18B20 on its board, by the turning motor | 12 x 10 x 1.6 (ours); its legs MEASURE | a clip printed with the plate | 50°, r 47 to 57, z 93 to 105; its lead tied at the back shell's tie point (88°, z 109) and plugged into a 3-way socket at the sensors' board's lower edge | bench_turn, with the plate |
+| Body's DS18B20 on its board, above the Pi | 12 x 10 x 1.6 (ours); its legs MEASURE | a clip printed with the back shell | 70°, r 47 to 57, z 186 to 198, under the high opening; its lead tied at the low tie point (88°, z 109) and plugged into a 3-way socket at the sensors' board's lower edge | none |
+| Turning motor's own probe | not drawn: it waits for the motor and the probe to be measured | a holder on the turning plate, in the old clip's place | on the motor's case, under foam | none |
 
-## The turning motor: the MG90S on the bench
+## The turning motor
 
-The plate's pocket was drawn for a DFRobot SER0047. The motors Louis has on the bench are MG90S. TowerPro's own page,
+The Eye turns and nods with two DFRobot SER0047 motors, which report their own angle, and the turning plate and the ball
+are drawn for them from DFRobot's sheet. That sheet shows the holes in the motor's ears as notches, open at the ear's
+end, where this model draws closed holes. So the turning plate, the gears and S4 wait until the real motors are
+measured.
+
+### The turning motor: the MG90S on the bench
+
+**The MG90S is not used in the Eye.** It is a loose motor for the bench, and this part is kept for that. TowerPro's own page,
 read again on 22 December 2026, gives 22.8 x 12.2 x 28.5 mm, a stall torque of 1.8 kg·cm at 4.8 V and 2.2 at 6.6 V,
 and 0 to 55 °C. Its drawing table gives A 32.5, B 22.8, C 28.4, D 12.4, E 32.1 and F 18.5 without saying which letter is
 which, so the letters below are a reading of the usual servo drawing and are unconfirmed. Takealot's listing, read on
@@ -429,11 +543,11 @@ nothing about a position wire.
 | Case height | 28.5 | 28.5 (TowerPro, Takealot) or 28.4 (C) | the same within 0.1 |
 | Ears' span | 33.4 | 32.5 (A, if A is the span) | shorter, so it fits; the ears' posts are under the holes, not the ends |
 | Ears' underside from the base | 18.3 | 18.5 (F, if F is that height) | sits 0.2 higher on its posts: the pinion's mesh height moves 0.2, inside the hub teeth's 0.6 axial gap |
-| Ear holes' spacing, and the shaft's place between them | 28, the shaft 8.6 from one hole | not given | **MEASURE before S4.** The ear posts set where the shaft is, and the shaft sets the gears' 33.9 centres: 0.3 off changes the backlash. If they differ, the two 1.7 pilots move in the plate, nothing else |
-| Output and horn | round horn 20 across, two screws at 6.5 into the pinion | three plastic arms; spline not given | the pinion's underside recess, 20.8 round, is for the round horn; with the MG90S it needs the shape of the arm used, measured. Until then S4 can't be printed for the MG90S |
-| Stall torque | the 13.8 N at the stop came from the SER0047 | 1.8 to 2.8 kg·cm, as above | higher than the figure the stop's load was worked out from; the stop-load sum was not redone, so the load on the stop posts is UNVERIFIED for the MG90S, and their creep is for S4 |
-| Position wire | the SER0047 was taken to have one | none | no angle reading, so the turn is known only from what was asked |
-| Temperature | the 48 °C rule in the body | 0 to 55 °C | the 48 °C rule still sits under it |
+| Ear holes' spacing, and the shaft's place between them | 28, the shaft 8.6 from one hole | not given | the plate isn't drawn for it |
+| Output and horn | round horn 20 across, two screws at 6.5 into the pinion | three plastic arms; spline not given | the pinion's underside recess, 20.8 round, is for the round horn |
+| Stall torque | the 13.8 N at the stop came from the SER0047 | 1.8 to 2.8 kg·cm, as above | higher than the figure the stop's load was worked out from, so it must not drive the turning end |
+| Position wire | one, 0 to 3.3 V | none | the reason the Eye doesn't use it |
+| Temperature | -10 to 50 °C (its sheet); held at 45 °C on its case | 0 to 55 °C | the SER0047 has the lower limit |
 
 ## With brass inserts, or without
 
@@ -450,7 +564,7 @@ stands serve both too, since none of them takes an insert.
 | Piece | With inserts | Without | Without inserts, each hole takes |
 |---|---|---|---|
 | Front shell | `cut/shell_front.stl` | `no-insert/shell_front-no-insert.stl` | seam 4, M2.5 x 10; cap 2, M2.5 x 20; radar holder 2, **M2.5 x 8**; speaker 4, M2.5 x 6 |
-| Back shell | `cut/shell_back.stl` | `no-insert/shell_back-no-insert.stl` | cap 1, M2.5 x 20; light tray, power tray and Pi bracket, 4 each, M2.5 x 6 |
+| Back shell | `cut/shell_back.stl` | `no-insert/shell_back-no-insert.stl` | cap 1, M2.5 x 20; light tray, power tray and Pi bracket, 4 each, M2.5 x 6; the two covers, 4 each, M2.5 x 6 |
 | Light tray | `cut/light_tray.stl` | `no-insert/light_tray-no-insert.stl` | its board 4, M2.5 x 6 |
 | Power tray | `cut/power_tray.stl` | `no-insert/power_tray-no-insert.stl` | its board 4, M2.5 x 6 |
 | Pi bracket | `cut/pi_bracket.stl` | `no-insert/pi_bracket-no-insert.stl` | the Pi's 4 brass standoffs, by their male ends |
@@ -477,6 +591,8 @@ pieces.
 | Radar holder x2 | sideways | 2.2 | 4.5 | 0.8 | 2.6 |
 | Speaker x4 | sideways | 2.2 | 3.5 | 0.8 | 2.6 |
 | Light tray, power tray, Pi bracket, x4 each | sideways | 2.2 | 3.3 | 1.0 | 2.6 |
+| Low cover x4 | sideways | 2.2 | 3.3 | 1.0 | 2.0; 1.7 behind the hole's end |
+| High cover x4 | sideways | 2.2 | 3.3 | 1.0 | 2.0; 1.2 behind the hole's end |
 | Pin flange x4 | sideways | 2.2 | 3.0 | 0.9 | 2.2; 1.5 behind the hole's end |
 | Boards on the two trays x8 | upright | 2.45 | 4.1 | goes right through | 2.1 |
 | Pi standoffs x4 | upright | 2.45 | 4.3, for a male end 6 long | 1.4 | 1.8 |
@@ -555,6 +671,8 @@ their own.
 | Speaker x4 | M2.5 x 6 | insert 3.8 | 0.8 | — | 7.5 | front shell apart |
 | Light tray x4 | M2.5 x 6 | insert 3.5 | 1.0 | — | 8.7 on the axis, 5.8 at the end face's edge | parts in front off first |
 | Power tray, Pi bracket, x4 each | M2.5 x 6 | insert 3.5 | 1.0 | — | over 10 | parts in front off first |
+| Low cover x4 | M2.5 x 6 | insert 3.6 | 1.0 | — | 1.7; 1.5 round the insert | pipe out of its collar |
+| High cover x4 | M2.5 x 6 | insert 3.6 | 1.0 | — | 1.2; 1.5 round the insert | pipe out of its collar |
 
 The hub gear's screws stop 0.5 mm short of the cable bore, so an M2.5 x 10 must never go in there. The insert's 4 mm is
 only partly filled on some joints, from 2.8 mm on the radar holder up to 3.8 mm on the speaker; one diameter of thread
@@ -601,8 +719,8 @@ measured, and PiShop's nut page gives no height. So the screws to buy are M3 x 1
 the switch as the ball draws it, a plain block on the foot, and 1.37 mm into the metal; neither contact is named in
 the model yet. The next draft draws them as M3 x 10 and names both.
 
-With inserts, the pipe takes 32 of M2.5 x 6 (the 24 in the table and 8 for the boards on their two trays), 4 of x 8, 4
-of x 10 and 3 of x 20, with 43 inserts: the table's 31, the trays' 8 and the Pi bracket's 4. Without them it takes 30
+With inserts, the pipe takes 40 of M2.5 x 6 (the 32 in the table and 8 for the boards on their two trays), 4 of x 8, 4
+of x 10 and 3 of x 20, with 51 inserts: the table's 39, the trays' 8 and the Pi bracket's 4. Without them it takes 38
 of x 6, 6 of x 8, 4 of x 10, 3 of x 20, two M2.5 nuts and no insert. Either way the PIR's board takes 2 of M2 x 6,
 which PiShop had 686 of on 22 December 2026, and the ball's bench stand adds 4 of x 6.
 
@@ -614,14 +732,14 @@ by a quarter turn, with 1.71 mm to spare. The turning end drops out with its fel
 squeezed up to 0.50 mm on the way and nothing else nearer than 0.20 mm.
 
 1. Take the pipe off the wall. The seam screws' driver would meet the wall 86.5 mm out, so it comes down first.
+   Take the low cover off too, since it lies over the lower left seam screw's plug.
 2. Take the front shell off. The speaker, the radar and the PIR come out with it, toward the inside.
 3. From the front, take out the light tray, then the power tray.
-4. Take out the Pi bracket's four screws and slide the bracket about 20 mm forward. The motor probe's plug on the
+4. Take out the Pi bracket's four screws and slide the bracket about 20 mm forward. The body probe's plug on the
    sensors' board's lower edge then has about 30 mm behind it instead of 10.45, enough to pull it back the 6 mm it
    needs. Unplug it, then take the bracket out. The lead stays tied to the back shell.
-5. Slide the plate, motor, gears and turning end about 40 mm forward together. The probe's plug, behind the motor's
-   case at rest, is then clear of the back shell, and the lead's slack, about 85 mm, covers the extra 28 mm to the
-   tie. Unplug it with a finger on the board's top edge.
+5. Slide the plate, motor, gears and turning end about 40 mm forward together. The body probe stays behind on the back
+   shell. Once the turning motor has its own probe, that one's plug comes off here first.
 6. Take out the two hub gear screws, from their pads at r 17.5, and lift the gear off its boss. The turning end then
    drops out of the plate and the back shell's ring with its felt.
 7. Take off the side caps, then the pin flanges, and take the pins out.
@@ -631,11 +749,11 @@ squeezed up to 0.50 mm on the way and nothing else nearer than 0.20 mm.
 11. To put it back, start with the back collar on the wall. The felt's joints go to the front (inner layer) and the
     back (outer layer).
 
-**How the probe's lead is tied.** One 100 x 2.5 cable tie goes through the tie point's tunnel, which is the back
-shell's block in the housing and the post on the turning stand on the bench. The lead's slack is folded once into a
-flat loop about 40 mm long, laid along the wall toward the back, toward the sensors' board and away from the pinion
-at 45°, and the tie closes round the lead and both legs of the loop together. Tied this way the lead lies between the
-tie at 88° and about 110°. The loop isn't drawn in the model; drawn, the lead itself is more than 6 mm from every
+**How the body probe's lead is tied.** The lead is 150 mm long, and 121 of them are used on the way from the clip above
+the Pi, down past the low tie point, to the socket. One 100 x 2.5 cable tie goes through the tie point's tunnel, which is the back
+shell's block in the housing and the post on the turning stand on the bench. The 29 mm left over makes a small loop, laid along the wall toward
+the back and never past 110°, where the low opening starts, and the tie closes round the lead and the loop together. The
+loop isn't drawn in the model; drawn, the lead itself is more than 6 mm from every
 moving part. It was not slid out, since it stays tied.
 
 ## The test prints
@@ -649,7 +767,7 @@ nearly every joint of the version without inserts rests on its answer.
 | S1 | A slice of the seam in ASA, its lips 1.05 thick; it also measures the printer's error, PE |
 | S2 | The collar's band and its clamp, with its two inserts, or its two steel nuts in the version without |
 | S3 | The bottom ring, the felt and the skirt: the felt's squeeze round the ring, the felt after a week squeezed, peeling after five assemblies, and a pour test for the drains; the pull limit worked out for an earlier, lighter squeeze no longer applies, and no new one has been worked out |
-| S4 | The gear pair with the plate's bore and hub, the tree-supported tooth ring, the ribbon and wires pulled through the 15 mm bore, and the stop posts' creep; on the same plate, the body probe's clip: the 12 x 10 board slid into its 2 mm slot, held by the groove at its inner edge, then its silicone dab; it waits on the MG90S's ear holes and arm being measured |
+| S4 | The gear pair with the plate's bore and hub, the tree-supported tooth ring, the ribbon and wires pulled through the 15 mm bore, and the stop posts' creep; it waits for the SER0047's real sizes |
 | S5 | The radar's coupon, a 3.9 mm flat of the same ASA, on bench_radar |
 | S6 | A pin with the ball's pole, printed the way the turning end is printed |
 | S7 | The mute bush's hole, an insert in a horizontal post with its engagement, and one in the end of an upright post 6 across, as in the ball's front half: the post must still slide into a 6.4 bore; measure one insert first, since PiShop's page lists M3 and 5 mm across in its specification against M2.5 x 4 x 3.5 in its title |
@@ -667,7 +785,8 @@ page, as that list says. Each is measured on the real part, and the model change
 |---|---|
 | The printer's error, PE (S1) | every gap on this page moves with it |
 | One layer of the felt | sets the bottom ring's lip radius |
-| The MG90S's ear holes, the shaft's place between them, and the arm used as a horn | the gears' centres and the pinion's underside (S4) |
+| The SER0047's ears, whose holes may be open notches, the shaft's place between them, and its horn's height and holes | the turning plate, the gears' centres and the pinion's underside (S4) |
+| The probe's bare chip, for the turning motor's case | its holder on the plate, not drawn yet |
 | The horn plate's thickness | the hub gear's 0.6 axial gap over it |
 | The servos' own screws | their pilots |
 | The LD2450's board thickness, its back parts and the plain margin at each end | the holder's lips must clear the aerials |
@@ -697,11 +816,13 @@ page, as that list says. Each is measured on the real part, and the model change
 ## For the electronics engineer
 
 These are the housing's electrical and thermal assumptions, and each is the electronics engineer's to confirm. The heat
-sums use the electronics engineer's watts, and the pipe's real watts are not known yet, so whether the turning motor's
-48 °C rule is reached depends on them. The MG90S has no position wire, so the turn is known only from what was asked.
+sums use the electronics engineer's watts, and the pipe's real watts are not known yet, so whether the turning motor
+reaches its 45 °C depends on them.
 The copper tape's page calls the tape conductive but doesn't say its glue conducts, so its overlaps may need a dab of
-solder. The two leads through the gland are assumed to be 4.0 and 3.5 mm. The body's DS18B20 plugs into a 3-way socket
-at the sensors' board's lower edge.
+solder. The two leads through the gland are assumed to be 4.0 and 3.5 mm. The body's DS18B20 is drawn
+plugged into a 3-way socket at the sensors' board's lower edge, which is the longer of its two ways. When the turning
+motor's own probe comes, that one takes the lower socket and the body's goes to a second one at the upper edge, on the
+same GPIO24.
 
 Two points about the PIR are the electronics engineer's to settle. **Its plug.** With the pins up, three one-way crimp
 housings 14 mm long, the size Harwin gives, end 24.9 mm from the pipe's middle, and the turning gear's stop tab passes
@@ -710,11 +831,9 @@ the three wires need a low way off the board, such as soldered to the pins and l
 M2 heads are 3.8 across, and on one back photo the nearest small resistor starts about 2 mm from the hole's middle, so
 a head may come within about 0.1 mm of it.
 
-One point waits on the electronics reviewer. The body probe's board stands 4.61 mm from the turning motor's case at
-rest, by the checker's run on the final source. The review of draft 0.9 noted that, that close, the probe reads the
-motor's case, while the turning motor's 48 °C rule is about the body's air, and left it to the electronics reviewer.
-Whether that reading serves the rule, or the board should move, is for the electronics reviewer to judge; the housing doesn't change until
-then.
+An older point is closed by this draft. The body probe's board stood 4.61 mm from the turning motor's case, so it read
+the motor and not the air. It stands above the Pi now, more than 6 mm from the Pi and the light board, and reads the air
+on its way out.
 
 ## The files
 
@@ -722,20 +841,20 @@ This is the place to look things up. Everything here is in `hardware/eye/`.
 
 | Path | What it is |
 |---|---|
-| `pipe.scad` | the housing's OpenSCAD source, draft 0.15, both versions; its SHA-256 starts `740c7021`, and every stamp in `cut/` holds it |
+| `pipe.scad` | the housing's OpenSCAD source, draft 0.16, both versions; its SHA-256 starts `HASH8`, and every stamp in `cut/` holds it |
 | `pictures.scad` | the plain pictures, from the STLs in `cut/` and the ball's in `b7/` |
 | `cut/` | each piece's STL, its `.src` stamp, and `fasteners.echo`, the screws' list the checker reads |
 | `no-insert/` | the eleven pieces that differ in the version without brass inserts, each with its stamp, and that version's screws' list |
 | `b7/` | the ball, each piece by its number with its stamp, exported with its aluminium pad 2 mm lower (`pad=7.4`), which `pipe.scad` imports |
 | `ball/` | the ball's OpenSCAD sources, `eye6-draft.scad` and the four files it builds on; `b7/` is exported from it with `part="p6"`, `item` set to the piece's number and `pad=7.4`. Only that part renders from here: the files' other parts import solids from `stl/`, `stl3/`, `stl4/` and `../work/b6/`, which are not beside them, so they are kept to be read, not run |
-| `history/` | [how the housing was drawn](history/README.md), kept as a record; `history/draft-0.15/` holds a copy of this source, the ball's sources and the seven files that changed, `history/draft-0.14/` draft 0.14's source and two pieces, `history/draft-0.13/` draft 0.13's four and the ball's sources, and `history/draft-0.12/` the pieces older than that |
+| `history/` | [how the housing was drawn](history/README.md), kept as a record; `history/draft-0.16/` holds a copy of this source, `history/draft-0.15/` draft 0.15's, the ball's sources and the seven files that changed, `history/draft-0.14/` draft 0.14's source and two pieces, `history/draft-0.13/` draft 0.13's four and the ball's sources, and `history/draft-0.12/` the pieces older than that |
 | `runs/` | the checker's runs, each with the copy of the source it read, named by its hash |
-| `tools/ex.sh` | `all` exports every piece to `cut/` with its stamp, `no-insert` the other version's to `no-insert/`, and `ball` the ball's pieces to `b7/`; it runs OpenSCAD at `C:\Program Files\OpenSCAD`, one export at a time unless `JOBS` says how many. It refuses a name with no drawing or more than one, and `names` checks them all without exporting |
+| `tools/ex.sh` | `all` exports every piece to `cut/` with its stamp, `no-insert` the other version's to `no-insert/`, and `ball` the ball's pieces to `b7/`; it runs OpenSCAD at `C:\Program Files\OpenSCAD`, one export at a time unless `JOBS` says how many. It refuses a name with no drawing or more than one, `one` followed by files' names, as `one cut/hood no-insert/fasteners-no-insert`, exports just those, and `names` checks them all without exporting. An export with a warning gets no stamp, and each waits until 4 GB of memory is free |
 | `tools/print-files.txt` | every print file, with the module that draws its piece alone |
 | `tools/alone.sh` | draws each of those pieces alone into a folder outside the repository, for the checker's `files` job |
 | `tools/pic.sh` | renders the plain pictures to `pictures/` |
 | `tools/checker/` | the checker's C# source, its project and `build.sh`; it is not part of the solution, and its route check reads `electronics/order-list.md` beside the folder it checks |
-| `tools/builds/` | the source of each checker build, by the first 16 hex digits of its dll's SHA-256: `2aae01dd0636a0cf`, `9a9f46df38b3a8b2`, `acd7b4dee7e404c7`, `9c428e487b7f84c7`, `cf0a94622c6eacb0` and `0d6f10034054b445`, all built on Louis's Windows machine |
+| `tools/builds/` | the source of each checker build, by the first 16 hex digits of its dll's SHA-256: `2aae01dd0636a0cf`, `9a9f46df38b3a8b2`, `acd7b4dee7e404c7`, `9c428e487b7f84c7`, `cf0a94622c6eacb0`, `0d6f10034054b445` and `a388f46466ecd57a`, all built on Louis's Windows machine |
 | `pictures/` | the look pictures and the plain renders |
 | `screw-test-piece/` | test print S10, the small piece that shows whether screws hold in ASA, [with its own source, print files and checks](screw-test-piece/README.md) |
 | `motor-probe-clip/` | the bench clip that holds a temperature probe against each SER0047, [with its own source, print file and checks](motor-probe-clip/README.md) |
@@ -744,12 +863,15 @@ This is the place to look things up. Everything here is in `hardware/eye/`.
 
 The checker runs as `check <the cut folder> <the b7 folder> <jobs>`, where the jobs are any of `manifest`, `solids`,
 `static`, `fasteners`, `holes`, `stands`, `sweep`, `slide`, `rays`, `gears`, `route`, `boxes` and `heat`, or
-`gap:<piece>:<piece>` for the least gap at rest between two pieces, read up to 6 mm. `files:<folder>` reads the print files against the drawings
+`gap:<piece>:<piece>` for the least gap at rest between two pieces, read up to 6 mm. `where:<piece>:<piece>` names the places where two pieces run deepest into each other. `files:<folder>` reads the print files against the drawings
 `tools/alone.sh` put in that folder. `use:<file>=<another>` reads another file in one's place, to see a wrong one caught. The word `no-insert` among them
 reads the version without inserts, by its own file names, and `stale-ok` lets a stale export through. It finds
 `pipe.scad`, `ball/`, `no-insert/` and `runs/` beside the folder it reads.
 
 ## Sources
+
+Read on 27 December 2026, for the openings and their covers: Prusa's ASA page again, for its use outdoors and in heat; and
+Prusa's page on modeling for printing, through a search, which gives 45 to 60 degrees for an overhang that prints clean.
 
 Read on 22 December 2026: Prusa's ASA page, https://help.prusa3d.com/article/asa_1809 ; TowerPro's MG90S page,
 https://www.towerpro.com.tw/product/mg90s-3/ ; Flashforge's Adventurer 5M Pro page,

@@ -1,4 +1,6 @@
-// Nagwag Eye, the pipe with a ball, DRAFT 0.15, 26 December 2026. A proposal: nothing here is released for printing.
+// Nagwag Eye, the pipe with a ball, DRAFT 0.16, 27 December 2026. A proposal: nothing here is released for printing.
+// 0.16 opens the back shell twice, low and high, each with a screwed-on blank and a mesh cover; moves the body's temperature probe to a clip on the back shell;
+// ends the seam's two lips at the collar's groove; and gives the loose leads tie points. The turning plate keeps its old probe clip until the motor's own probe is drawn.
 // 0.15 closes the hole left through the front shell above the flat and takes a 0.3 skin off its seam; in the ball it joins the front's closing posts and the camera carrier's ears.
 // 0.14 changes the PIR alone: its board's two holes, and the holder's M2 pilots with them, 28.4 apart instead of 28.
 // 0.13 corrects the ball: its two halves in the version with inserts, and in both versions the thermal holder's and the joint carrier's pilots.
@@ -101,27 +103,50 @@ ZSEAM=[110,250];
 // the seam is a half lap: the front's outer lip reaches 3 into the back's side, the back's inner lip 3 into the front's,
 // each 1.2 thick. G1: 0.3 between the lips, radial and at their ends, so two lips each off by PE still close (S1)
 LAP=3; LT=1.2;
-module lap_out() intersection(){ ring(PIPE_RI+LT+G_LAP/2,PR,ZS0+2.4,ZS1); translate([-100,-0.01,ZS0]) cube([200,LAP,ZS1-ZS0]); }
-module lap_in() intersection(){ ring(PIPE_RI,PIPE_RI+LT-G_LAP/2,ZS0+2.4,ZS1); translate([-100,0.01-LAP,ZS0]) cube([200,LAP,ZS1-ZS0]); }
-module lap_out_room() intersection(){ ring(PIPE_RI+LT-G_LAP/2,PR+1,ZS0-1,ZS1+1); translate([-100,-0.1,ZS0-1]) cube([200,LAP+G_LAP,ZS1-ZS0+2]); }
-module lap_in_room() intersection(){ union(){ ring(PIPE_RI-1,PIPE_RI+LT+G_LAP/2,ZS0-1,ZS1+1); ring(PIPE_RI-1.4,PIPE_RI-0.9,ZPP,ZPP+4); }     // 0.15: the second ring takes away the 0.3 skin left outside the plate's groove
+ZLE=ZC0+4; ZLI=ZLE-1.4;                   // 0.16: the outer lip ends where the collar's groove starts, since the groove left it only 0.25 thick; the inner one ends 1.4 lower, so the front's wall is whole again by then. The top 6 is a plain butt joint under the cap's skirt
+module lap_out() intersection(){ ring(PIPE_RI+LT+G_LAP/2,PR,ZS0+2.4,ZLE); translate([-100,-0.01,ZS0]) cube([200,LAP,ZS1-ZS0]); }
+module lap_in() intersection(){ ring(PIPE_RI,PIPE_RI+LT-G_LAP/2,ZS0+2.4,ZLI); translate([-100,0.01-LAP,ZS0]) cube([200,LAP,ZS1-ZS0]); }
+module lap_out_room() intersection(){ ring(PIPE_RI+LT-G_LAP/2,PR+1,ZS0-1,ZLE+G_LAP); translate([-100,-0.1,ZS0-1]) cube([200,LAP+G_LAP,ZS1-ZS0+2]); }
+module lap_in_room() intersection(){ union(){ ring(PIPE_RI-1,PIPE_RI+LT+G_LAP/2,ZS0-1,ZLI+G_LAP);
+    translate([0,0,ZLI+G_LAP-0.01]) cylinder(r1=PIPE_RI+LT+G_LAP/2,r2=PIPE_RI-0.1,h=LT+G_LAP/2+0.1,$fn=fine*2);     // the room's roof leans 45 degrees, so it prints with nothing under it
+    ring(PIPE_RI-1.4,PIPE_RI-0.9,ZPP,ZPP+4); }     // 0.15: the second ring takes away the 0.3 skin left outside the plate's groove
   translate([-100,-LAP-G_LAP,ZS0-1]) cube([200,LAP+G_LAP,ZS1-ZS0+2]); }
 module pipe_groove() ring(PR-0.8,PR+1,ZC0+4,ZC0+12);       // the collar's rib runs in it: the pipe can't slide down, but turns
 module half(s) translate([-100,s>0?0:-100,0]) cube([200,100,400]);
-// C3, the electronics engineer: no vents yet, but two marked places to cut them later, each 30 x 10 (300 mm2), low and high
-// on the back right facing the wall, the low one at z 96 beside the turning motor, the high one at z 252 behind the light board: an outline 0.6 wide and 0.4 deep on the inside face
-module vent_marks() intersection(){ ring(PIPE_RI-1,PIPE_RI+0.4,0,400); for(z=[96,252]) rotz(-25) difference(){ translate([-15,0,z]) cube([30,70,10]); translate([-14.4,-1,z+0.6]) cube([28.8,72,8.8]); } }
+/* the two openings in the back (0.16), facing the wall: the low one left, clear of the turning motor and both probes, the high one right of the mute switch, so air
+   crosses the pipe on its way up. Each is a plain hole with a floor that falls outward; round it, outside, a flat pad stands on the round wall for its cover. The pad's
+   undersides lean 45 degrees, and its screw holes end blind, so none is a way in for water. A frame of the cover drops into the pad's recess and holds the insect mesh there.
+   Angles from the right as seen from the front, 90 at the wall. [middle's angle, half its width, floor, top, its top corners' cut, half the screws' spacing, their heights, the cover's outline] */
+VL=[127.5,14.9,95,121,6,20.5,[97,119],[[-23.6,89.5],[23.6,89.5],[23.6,126.5],[-23.6,126.5]]];
+VU=[62,12.7,218,261,6,18.9,[217.5,254],[[-22,212.5],[22,212.5],[22,259.2],[14.5,263],[8,265.2],[0,265.8],[-8,265.2],[-14.5,263],[-22,259.2]]];   // its top is rounded: the wall arm slopes down over it, and this clears it by 1 however the pipe is turned in its collar
+VD=62.6; VF=VD-1.4;                       // the pad's face and its recess's floor, from the pipe's axis
+VC=2.4; VR=0.9;                           // a cover's plate, and its frame, which leaves 0.15 over a 0.35 mesh
+module on_vent(v) rotz(v[0]) children();  // local x out, y along the turn, z up
+module along_d(d0,d1) translate([d0,0,0]) rotate([90,0,90]) linear_extrude(d1-d0) children();     // an outline in y and z, from d0 to d1 out
+module vent2d(v,o=0) offset(delta=o) polygon([[-v[1],v[2]],[v[1],v[2]],[v[1],v[3]-v[4]],[v[1]-v[4],v[3]],[v[4]-v[1],v[3]],[-v[1],v[3]-v[4]]]);
+module vent_pads() for(v=[VL,VU]) on_vent(v) difference(){ hull(){ along_d(VD-0.01,VD) polygon(v[7]); for(k=[-6,6]) translate([0,0,k]) along_d(VD-6.01,VD-6) polygon(v[7]); } translate([0,0,60]) cylinder(r=PIPE_RI+0.5,h=240,$fn=fine*2); }
+module vent_cut() for(v=[VL,VU]) on_vent(v){ along_d(48,VF+0.01) vent2d(v); along_d(VF,VD+4) vent2d(v,2);
+  translate([0,v[1],0]) rotate([90,0,0]) linear_extrude(2*v[1]) polygon([[57.5,v[2]+0.01],[VF+0.01,v[2]+0.01],[VF+0.01,v[2]-2],[VF,v[2]-2]]);          // the floor falls 28 degrees, down to the recess's own
+  for(k=[-1,1],z=v[6]) translate([VD,k*v[5],z]) rotate([0,90,0]) if(INSERTS) translate([0,0,-M25IL-0.6]) cylinder(d=INS,h=M25IL+1,$fn=20); else own(M25P,M25IL+0.6); }
+function vslot(v)=v==VL?[4.6,6]:[5,9];     // the mesh cover's slots: how far apart, how many
+module vent_cover(v,open) color([.72,.74,.76]) on_vent(v) difference(){
+  union(){ along_d(VD,VD+VC) polygon(v[7]); along_d(VD-VR,VD+0.01) difference(){ vent2d(v,1.7); vent2d(v,0.3); } }
+  for(k=[-1,1],z=v[6]) translate([VD-1,k*v[5],z]) rotate([0,90,0]) cylinder(d=M25H,h=VC+2,$fn=20);
+  for(y=[-10,0,10]) along_d(VD-VR-1,VD+0.8) translate([y-1.5,v[7][0][1]-1]) square([3,v[2]-v[7][0][1]+0.8]);     // three small drains, from the recess's floor down the cover's back
+  if(open) for(i=[0:vslot(v)[1]-1]) let(z=v[2]-0.3+i*vslot(v)[0], w=min(v[1]+0.3,v[1]+0.3-(z+3-v[3]+v[4]))) for(k=[0,1]) mirror([0,k,0])         // slots 3 high that fall 45 degrees outward, a rib up their middle
+    translate([0,w,0]) rotate([90,0,0]) linear_extrude(w-0.8) polygon([[VD-0.5,z+0.5],[VD+VC+1,z-VC-1],[VD+VC+1,z-VC+2],[VD-0.5,z+3.5]]); }
+module vent_mesh() color([.6,.6,.62]) for(v=[VL,VU]) on_vent(v) along_d(VF+0.02,VF+0.37) vent2d(v,1.6);          // stainless mesh, 0.35 thick, cut from the same splatter screen as the speaker's
 // C7: a printed plug closes each seam screw's hole from outside, bedded in neutral-cure silicone; 4 off
 module seam_plug(s=1,z=110) color("gainsboro") intersection(){ translate([s*55.5,0,z]) ycyl(M25C+0.8-0.1,21,32); cylinder(r=PR,h=400,$fn=fine*2); }
 module shell_front() color("gainsboro") difference(){
-  union(){ intersection(){ union(){ shell_wall(); plate_rib(); for(s=[-1,1],z=ZSEAM) translate([s*56.5,-3,z]) cube([9,6,14],center=true); } half(-1); } flat_panel(); lap_out(); pir_boss(); intersection(){ front_posts(); cylinder(r=PIPE_RI+1,h=400,$fn=fine*2); } intersection(){ cap_posts(); half(-1); } }
+  union(){ intersection(){ union(){ shell_wall(); plate_rib(); for(s=[-1,1],z=ZSEAM) translate([s*56.5,-3,z]) cube([9,6,14],center=true); } half(-1); } flat_panel(); lap_out(); pir_boss(); for(q=TIE_F) tie_block(q[0],q[1]); intersection(){ front_posts(); cylinder(r=PIPE_RI+1,h=400,$fn=fine*2); } intersection(){ cap_posts(); half(-1); } }
   speaker_slots(); pir_hole(); lap_in_room(); for(s=[-1,1],z=ZSEAM) translate([s*55.5,0,z]) if(INSERTS) ycyl(INS,-M25IL-0.6,0.1); else rotate([-90,0,0]) own(M25P,M25IL+0.6);
   pipe_groove(); }
 module shell_back() color("gainsboro") difference(){
-  union(){ intersection(){ union(){ shell_wall(); plate_rib(); for(s=[-1,1],z=ZSEAM) translate([s*56.5,3,z]) cube([9,6,14],center=true); } half(1); } lap_in(); intersection(){ back_posts(); cylinder(r=PIPE_RI+1,h=400,$fn=fine*2); } jack_holder(); mute_pegs(); tie_block(); intersection(){ cap_posts(); half(1); } }
+  union(){ intersection(){ union(){ shell_wall(); plate_rib(); for(s=[-1,1],z=ZSEAM) translate([s*56.5,3,z]) cube([9,6,14],center=true); } half(1); } lap_in(); intersection(){ back_posts(); cylinder(r=PIPE_RI+1,h=400,$fn=fine*2); } jack_holder(); mute_pegs(); tie_block(TIE_A,TIE_Z); tie_block(TIE_U[0],TIE_U[1]); body_probe_clip(); vent_pads(); intersection(){ cap_posts(); half(1); } }
   lap_out_room();
   for(s=[-1,1],z=ZSEAM) translate([s*55.5,0,z]){ ycyl(M25H,-1,7); ycyl(M25C+0.8,6,60); }             // the seam screws go in from the back, M2.5 x 10 (D5); a plug closes each hole (C7)
-  vent_marks();
+  vent_cut();
   mic_holes(); mute_hole(); cable_hole(); pipe_groove(); }
 
 /* ================= the radar, the PIR and the speaker, on the front ================= */
@@ -238,15 +263,15 @@ PSY=12; PSZ=152;                          // just over the hub, so the ribbon an
 module on_ps() translate([0,PSY,PSZ]) rotate([-90,0,0]) children();                   // local z points to the back, local y down
 PS_E=[[-40,-24],[40,-24],[-40,24],[40,24]];
 // the electronics engineer: the three boards on the Pi's 58 x 23 M2.5 pattern, brass M2.5 x 11 standoffs between them
-// (PiShop), so the sensors' board sits 11 over the Pi and the microphone board 11 over that; the body's DS18B20 is now
-// beside the turning motor (probe_m), its lead plugged into a 3-way socket on this board's lower edge
+// (PiShop), so the sensors' board sits 11 over the Pi and the microphone board 11 over that; the body's DS18B20 stands
+// on the back shell above them (probe_m), its lead plugged into a 3-way socket on this board's lower edge
 SO_H=11;                                  // the standoffs, Pi to sensors' board: 11 if the tall 40-pin socket is 8.5 tall (MEASURE the socket)
 SB_Z=10.4+SO_H; RS_Z=SB_Z+1.6+11; MIC_T=RS_Z+1.6+1.1;   // the boards' faces from the bracket, local z
 module pi_stack_m() on_ps(){ color("forestgreen") translate([-PIZ[0]/2,-PIZ[1]/2,9]) cube(PIZ); color("black") translate([-25.4,-PIZ[1]/2+1,10.4]) cube([50.8,5,8.5]);
   color("turquoise") translate([-SB[0]/2,-SB[1]/2,SB_Z]) cube(SB); color("black") translate([-25.4,-PIZ[1]/2+1,SB_Z+1.6]) cube([50.8,5,8.5]);
   color([.1,.3,.2]) translate([-RSP[0]/2,-RSP[1]/2,RS_Z]) cube(RSP); color("gold") for(s=[-1,1]) translate([s*MICX-2,-1.5,RS_Z+1.6]) cube([4,3,1.1]); color("ivory") translate([-15,4,RS_Z+1.6]) cube([7,8,6]);
   color("gold") for(x=[-PIZ_H[0]/2,PIZ_H[0]/2],y=[-PIZ_H[1]/2,PIZ_H[1]/2],z0=[10.4,SB_Z+1.6]) translate([x,y,z0]) cylinder(d=5.5,h=11,$fn=6);
-  color("white") translate([-22.35-4.95,SB[1]/2-1-5.75,SB_Z+1.6]) cube([9.9,5.75,9.8]);                 // the 3-way XH socket at the lower edge, its plug in from the back (9.8 mated), for the body's DS18B20 by the motor
+  color("white") translate([-22.35-4.95,SB[1]/2-1-5.75,SB_Z+1.6]) cube([9.9,5.75,9.8]);                 // the 3-way XH socket at the lower edge, its plug in from the back (9.8 mated), for the body's DS18B20
   color([.2,.2,.2]) translate([PIZ[0]/2-2,-8,9]) cube([14,11,7]); }                                // the Pi's own USB plug: MEASURE
 module pi_bracket() color("darkseagreen") on_ps() difference(){ union(){ translate([-36,-17,0]) cube([72,34,2.4]); for(x=[-PIZ_H[0]/2,PIZ_H[0]/2],y=[-PIZ_H[1]/2,PIZ_H[1]/2]) translate([x,y,0]) cylinder(d=6,h=9,$fn=30);
     for(q=PS_E) hull(){ translate([q[0],q[1],0]) cylinder(d=7.4,h=2.4,$fn=30); translate([q[0]*0.8,q[1]*0.6,0]) cylinder(d=7.4,h=2.4,$fn=30); } }
@@ -309,7 +334,7 @@ module hub_gear() color("orange") difference(){ union(){ for(a=HGA) rotz(a) tran
   translate([0,0,ZG0-1]) intersection(){ cylinder(d=HD+2*G_SLIP,h=30,$fn=72); translate([-20,-HF-G_SLIP,0]) cube([40,2*(HF+G_SLIP),30]); }
   for(a=HGA) rotz(a) translate([0,0,ZHS]) rotate([0,90,0]){ cylinder(d=M25H,h=30,$fn=20); translate([0,0,HSEAT]) cylinder(d=6,h=10,$fn=30); } }
 module servo_pan() on_sv() ser0047();
-// the body's DS18B20 (the electronics engineer's pick, 22 December): on its own 12 x 10 board beside the turning motor,
+// the body's DS18B20 as it stood until 0.16, in the clip the turning plate still has (the electronics engineer's pick, 22 December): on its own 12 x 10 board beside the turning motor,
 // in the motor's air. The board stands on edge in a printed clip on the plate, its face across the turn, 47 to 57 out
 // from the axis at 50 degrees, just outside the motor's case (r 28 to 40) and the pinion (tip 12.5 round its shaft);
 // the sensor faces the motor's side, and a straight XH 3-way header on the other face points along the wall toward the
@@ -322,20 +347,39 @@ module probe_clip() on_prb() difference(){ union(){ translate([-6,-2.6,-0.2]) cu
 // printed with the plate: a slot 2 wide (0.2 each side), open at its outer end, and (P3) a post at the board's inner edge
 // whose groove holds that edge, on the plug's side to just under the header (z 8.7) and on the other side to 1 below the board's top, so pulling the plug along the turn can't tip the board out; a dab
 // of neutral-cure silicone at the slot's open end keeps it from lifting. Unplug with a finger on the board's top edge
-module probe_m() on_prb(){ color("darkgreen") translate([-PRB_B[0]/2,-PRB_B[1]/2,3.15]) cube(PRB_B);
+/* 0.16: the body's probe stands above the Pi now, on the back shell, where it reads the pipe's air on its way out. The clip above stays on the turning plate until the
+   turning motor's own probe is drawn in its place. The new clip is the same slot and post, grown out of the wall on a 45 degree foot; the wall closes the slot's outer end */
+BPA=70; BPZ=186-3.15;                       // its angle, and its frame's foot: the board from z 186 to 198, r 47 to 57
+module on_bp() translate([PRB_R*cos(BPA),PRB_R*sin(BPA),BPZ]) rotz(BPA) children();
+module body_probe_clip() intersection(){ cylinder(r=PIPE_RI+0.1,h=400,$fn=fine*2); on_bp() difference(){
+  union(){ translate([-6.6,-2.6,-0.2]) cube([15,5.2,6.7]); translate([-6.6,-2.6,-0.2]) cube([2.2,5.2,8.9]); translate([-6.6,-2.6,-0.2]) cube([2.2,3.3,3.15+PRB_B[2]-1+0.2]);
+    hull(){ translate([-6.6,-2.6,-0.2]) cube([15,5.2,0.1]); translate([7.4,-2.6,-14.2]) cube([1,5.2,0.1]); } }
+  translate([-5.4,-1,3.15]) cube([10.7,2,20]); } }
+module probe_m() on_bp(){ color("darkgreen") translate([-PRB_B[0]/2,-PRB_B[1]/2,3.15]) cube(PRB_B);
   color("black") translate([-2.3,-0.8-3.6,6.7]) cube([4.6,3.6,4.5]);                                   // DS18B20, TO-92, toward the motor (its legs, MEASURE)
   color("white") translate([-4.95,0.8,3.15+PRB_B[2]-0.3-5.75]) cube([9.9,9.8,5.75]); }               // XH 3-way header with its plug in, 9.8 off the board
 // the lead, 3 x 0.22 mm2, an XH plug at each end, drawn 3.5 round: from the probe's plug round the back wall, through the
 // tie point, to the 3-way socket on the sensors' board's lower edge; 62 of its 150 mm drawn, the rest a loop at the tie
 SKT=[-22.35,PSY+SB_Z+1.6+9.8,PSZ-SB[1]/2+1+5.75/2];   // the sensors' board's socket's plug face (top entry, plugged from the back), middle
-function on_prb_pt(p)=[PRB_R*cos(PRB_A)+p[0]*cos(PRB_A)-p[1]*sin(PRB_A),PRB_R*sin(PRB_A)+p[0]*sin(PRB_A)+p[1]*cos(PRB_A),ZPP+3.85+p[2]];
-TIE_A=88; TIE_Z=109;
-LEADP=[on_prb_pt([0,0.8+9.8+1.8,3.15+PRB_B[2]-0.3-5.75/2]), [53.5*cos(72),53.5*sin(72),104], [53*cos(TIE_A),53*sin(TIE_A),TIE_Z],
+function on_bp_pt(p)=[PRB_R*cos(BPA)+p[0]*cos(BPA)-p[1]*sin(BPA),PRB_R*sin(BPA)+p[0]*sin(BPA)+p[1]*cos(BPA),BPZ+p[2]];
+TIE_A=88; TIE_Z=109; TIE_U=[78,211]; TIE_F=[[325,112],[325,177],[215,177]];     // the tie points, each its angle and height: the low one, the upper one, and the front shell's three
+function wall_pt(a,r,z)=[r*cos(a),r*sin(a),z];
+LEADP=[on_bp_pt([0,0.8+9.8+1.8,3.15+PRB_B[2]-0.3-5.75/2]), wall_pt(TIE_A,55.5,178), wall_pt(TIE_A,55.5,126), wall_pt(TIE_A,53,117), wall_pt(TIE_A,53,TIE_Z),
        [52*cos(104),52*sin(104),113], [-20,48.5,120], SKT+[0,1.8,0]];
-module probe_lead_m() color([.85,.75,.2]) for(i=[0:len(LEADP)-2]) hull(){ translate(LEADP[i]) sphere(d=3.5,$fn=16); translate(LEADP[i+1]) sphere(d=3.5,$fn=16); }
+module lead_m(p,d) for(i=[0:len(p)-2]) hull(){ translate(p[i]) sphere(d=d,$fn=16); translate(p[i+1]) sphere(d=d,$fn=16); }
+function lead_l(p,i=0)= i>len(p)-2?0:norm(p[i+1]-p[i])+lead_l(p,i+1);
+module probe_lead_m() color([.85,.75,.2]) lead_m(LEADP,3.5);
+// 0.16: the two leads through the gland, drawn along the way they are to be laid, as thick as they are assumed. The USB lead goes round the mute switch, through the upper tie,
+// over the body's probe, between the power tray's lower post and the Pi's upper one, and down to the Pi's plug at the right
+USBP=[wall_pt(112,55,252), wall_pt(106,54,238), wall_pt(105,54,214), wall_pt(96,53,211), wall_pt(TIE_U[0],53,TIE_U[1]), wall_pt(60,55,206), wall_pt(54,56.5,188), wall_pt(42,57,184.5), wall_pt(29,57,179), wall_pt(25.5,57,160), [46.5,24.5,154.5]];
+DCP=[wall_pt(118,55,252), wall_pt(118,52,236), [JX,44,JZ+JACK[2]+2.2]];
+module usb_lead_m() color([.2,.2,.22]) lead_m(USBP,LEADUSB);
+module dc_lead_m() color([.25,.25,.27]) lead_m(DCP,LEAD24);
 // the tie point, on the back shell's wall: a block with a tunnel for a 2.5 cable tie round the lead (and its slack loop)
-module tie_block() difference(){ intersection(){ rotz(TIE_A) translate([55,-4,TIE_Z-4]) cube([PIPE_RI+0.1-55+1,8,8]); cylinder(r=PIPE_RI+0.1,h=400,$fn=fine*2); }
-  rotz(TIE_A) translate([56.4,-6,TIE_Z-1.5]) cube([1.8,12,3]); }
+// 0.16: every tie point stands on a 45 degree foot, and there are four more. A loose cable near the bench radar seemed to set it off, so no lead may hang in front of or beside it:
+// one beside the upper opening, for the USB lead and a later fan's; and on the front shell one right under the radar for the PIR's lead, and one each side over it for the speaker's
+module tie_block(a,z) rotz(a) difference(){ intersection(){ union(){ translate([55,-4,z-4]) cube([6,8,8]); hull(){ translate([55,-4,z-4]) cube([6,8,0.1]); translate([59.5,-4,z-8.5]) cube([1.5,8,0.1]); } } cylinder(r=PIPE_RI+0.1,h=400,$fn=fine*2); }
+  translate([56.4,-6,z-1.5]) cube([1.8,12,3]); }
 
 /* ================= the turning end: arms, floor, hub, and the two pins the ball turns on ================= */
 AW=19;                                    // the arms' half width at the pins
@@ -485,7 +529,8 @@ module bench_turn() color("lightsteelblue") translate([0,0,70]) difference(){
 FRONT_SET="shell_front radar_holder radar_m radar_shield pir_holder pir_m speaker_holder speaker_m mesh collar_front";
 OWN=INSERTS?"into an insert":"own thread in a 2.2 pilot"; OWNU=INSERTS?"into an insert":"own thread in a 2.45 pilot";
 function fasteners()= concat(
-  [for(s=[-1,1],z=ZSEAM) ["seam",[s*55.5,6,z],[0,-1,0],10,str("M2.5 x 10",INSERTS?" ":", ",OWN),"seam_plug"]],
+  [for(s=[-1,1],z=ZSEAM) ["seam",[s*55.5,6,z],[0,-1,0],10,str("M2.5 x 10",INSERTS?" ":", ",OWN),"seam_plug vent_low_blank"]],
+  [for(v=[VL,VU],k=[-1,1],z=v[6]) [v==VL?"low cover":"upper cover",concat(pol(1,v[0])*(VD+VC)+pol(1,v[0]+90)*k*v[5],[z]),concat(-pol(1,v[0]),[0]),6,str("M2.5 x 6",INSERTS?" ":", ",OWN),"ALL_BUT shell_back shell_front mute_nut mute_m"]],
   [for(a=CAPA) ["cap",[40*cos(a),40*sin(a),ZS1+14],[0,0,-1],20,str("M2.5 x 20",INSERTS?" ":", ",OWNU),"cap_plug"]],
   [for(k=[-1,1]) ["collar clamp",[k*(PR+7.5),-4,(ZC0+ZC1)/2],[0,1,0],8,INSERTS?"M2.5 x 8 into an insert":"M2.5 x 8 into a steel nut","",2*G_CL]],
   [for(x=[-20,20],z=[ZC0-26,ZC1+6,160]) ["wall",[x,YW-4.5,z],[0,1,0],30,"4 x 30 into a 6 mm plug","ALL_BUT collar_back"]],
@@ -501,8 +546,8 @@ function fasteners()= concat(
 module echo_fasteners() for(f=fasteners()) echo(F=f);
 
 module fixed_printed(){ shell_front(); shell_back(); cap(); pan_plate(); radar_holder(); pir_holder(); speaker_holder(); light_tray(); power_tray(); pi_bracket(); mute_holder(); gland();
-  for(s=[-1,1],z=ZSEAM) seam_plug(s,z); for(a=CAPA) cap_plug(a); }
-module fixed_bought(){ radar_m(); radar_shield(); probe_m(); probe_lead_m(); pir_m(); speaker_m(); mesh(); light_m(); power_m(); pi_stack_m(); mute_m(); mute_nut(); jack_m(); mic_seals(); pad_felt(); servo_pan(); pinion(); }
+  for(s=[-1,1],z=ZSEAM) seam_plug(s,z); for(a=CAPA) cap_plug(a); vent_cover(VL,false); vent_cover(VU,true); }
+module fixed_bought(){ radar_m(); radar_shield(); probe_m(); probe_lead_m(); pir_m(); speaker_m(); mesh(); light_m(); power_m(); pi_stack_m(); mute_m(); mute_nut(); jack_m(); mic_seals(); pad_felt(); servo_pan(); pinion(); vent_mesh(); usb_lead_m(); dc_lead_m(); }
 module turning(p,t){ rotz(-p){ hood(); pin_r(); pin_l(); side_cap(1); side_cap(-1); hub_gear(); felt(); drain_mesh(); } ballframe(p,t) ball6(); }
 module wall_parts(){ collar_front(); collar_back(); }
 module whole(p,t){ fixed_printed(); fixed_bought(); turning(p,t); wall_parts(); }
@@ -520,6 +565,8 @@ module piece(n){
   if(n=="joint_board_m") joint_board_m(); if(n=="drain_mesh") drain_mesh(); if(n=="probe_m") probe_m(); if(n=="probe_lead_m") probe_lead_m(); if(n=="ksd_screws") ksd_screws();
   if(n=="bench_board_light") bench_board_light(); if(n=="bench_board_power") bench_board_power(); if(n=="bench_pi") bench_pi(); if(n=="bench_radar") bench_radar();
   if(n=="bench_pir") bench_pir(); if(n=="bench_yoke") bench_yoke(); if(n=="bench_turn") bench_turn();
+  if(n=="vent_low_blank") vent_cover(VL,false); if(n=="vent_low_mesh") vent_cover(VL,true); if(n=="vent_up_blank") vent_cover(VU,false); if(n=="vent_up_mesh") vent_cover(VU,true);
+  if(n=="vent_mesh") vent_mesh(); if(n=="usb_lead_m") usb_lead_m(); if(n=="dc_lead_m") dc_lead_m();
   if(n=="fasteners") { echo_fasteners(); echo(FELT_CUT=FLEN, FELT_JOINTS=FJA); } }
 if(part!="view") piece(part);
 if(part=="view") whole(pan,tilt);

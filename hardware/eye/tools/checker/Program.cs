@@ -21,15 +21,15 @@ Console.WriteLine($"## source pipe.scad sha256 {exports.PipeHash}, the ball's so
 foreach (var s in swaps) Console.WriteLine($"## A TEST OF THE CHECKER, NOT OF THE PARTS: this run reads {s.Split('=')[1]} in the place of {s.Split('=')[0]}");
 string[] SOFT = { "felt", "mic_seals", "pad_felt", "gland" };    // felt, foam and the TPU gland (N14 d): a squeeze is how they work, never a fault
 bool Soft(string a, string b) => SOFT.Contains(a) || SOFT.Contains(b);
-string[] FIXED_PRINTED = { "shell_front", "shell_back", "cap", "pan_plate", "radar_holder", "pir_holder", "speaker_holder", "light_tray", "power_tray", "pi_bracket", "mute_holder", "gland", "collar_front", "collar_back", "seam_plug", "cap_plug" };
-string[] FIXED_BOUGHT = { "radar_m", "radar_shield", "pir_m", "speaker_m", "mesh", "light_m", "power_m", "pi_stack_m", "mute_m", "mute_nut", "jack_m", "mic_seals", "pad_felt", "servo_pan", "pinion", "probe_m", "probe_lead_m" };   // the body's DS18B20 by the motor, and its lead
+string[] FIXED_PRINTED = { "shell_front", "shell_back", "cap", "pan_plate", "radar_holder", "pir_holder", "speaker_holder", "light_tray", "power_tray", "pi_bracket", "mute_holder", "gland", "collar_front", "collar_back", "seam_plug", "cap_plug", "vent_low_blank", "vent_up_blank" };   // each opening's mesh cover has the same outside as its blank, so the blank stands for both
+string[] FIXED_BOUGHT = { "radar_m", "radar_shield", "pir_m", "speaker_m", "mesh", "light_m", "power_m", "pi_stack_m", "mute_m", "mute_nut", "jack_m", "mic_seals", "pad_felt", "servo_pan", "pinion", "probe_m", "probe_lead_m", "vent_mesh", "usb_lead_m", "dc_lead_m" };   // the body's DS18B20 and its lead, the openings' insect mesh, and the two leads through the gland
 string[] BENCH = { "bench_board_light", "bench_board_power", "bench_pi", "bench_radar", "bench_pir", "bench_yoke", "bench_turn" };
 string[] PAN = { "hood", "pin_r", "pin_l", "cap_r", "cap_l", "hub_gear", "felt", "drain_mesh" };
-string[] BALL_OLD = { "ball0", "ball1", "ball2", "ball3", "ball4", "ball5", "ball6", "ball7", "ball8", "ball9", "ball12", "ball13", "ball16", "ball17", "ball18" };
+string[] BALL_OLD = { "ball0", "ball1", "ball2", "ball3", "ball4", "ball5", "ball6", "ball7", "ball8", "ball9", "ball12", "ball13", "ball16", "ball17", "ball18", "ball19" };   // 19 is the end of the camera's ribbon and the room it needs to bend
 string[] BALL_NEW = { "joint_carrier", "joint_board_m", "lens_sleeve", "ksd_screws", "plug_strip" };
 string[] BALL = BALL_OLD.Concat(BALL_NEW).ToArray();
 string[] FIXED = FIXED_PRINTED.Concat(FIXED_BOUGHT).ToArray();
-string[] PRINTED = FIXED_PRINTED.Concat(new[] { "hood", "pin_r", "pin_l", "cap_r", "cap_l", "hub_gear", "pinion", "joint_carrier", "lens_sleeve", "plug_strip" }).Concat(BENCH).ToArray();
+string[] PRINTED = FIXED_PRINTED.Concat(new[] { "hood", "pin_r", "pin_l", "cap_r", "cap_l", "hub_gear", "pinion", "vent_low_mesh", "vent_up_mesh", "joint_carrier", "lens_sleeve", "plug_strip" }).Concat(BENCH).ToArray();
 string[] BALL_PRINTED = { "ball0", "ball1", "ball6", "ball8", "ball13", "ball16", "ball17", "ballcam_carrier", "ballcam_cover", "ballair_holder" };   // the ball's printed pieces; the other numbers are bought parts, metal or drawings of several parts together
 
 // a missing export stops the run, and so does one that isn't stamped from the source beside it, since every answer after it would be about another model. "stale-ok" lets a stale one through, for a look while drawing, and says so
@@ -102,6 +102,12 @@ if (jobs.Contains("static"))
     var res = new (string, string, float)[pairs.Count];
     Parallel.For(0, pairs.Count, po, k => res[k] = (pairs[k].Item1, pairs[k].Item2, Gap(pairs[k].Item1, I, pairs[k].Item2, I, 3)));
     foreach (var r in res.OrderBy(r => r.Item3)) if (r.Item3 < 1.0f) Console.WriteLine($"{r.Item1} ~ {r.Item2}: {FP(r.Item1, r.Item2, r.Item3)}");
+    Console.WriteLine("== The pipe turned in its open collar, every 5 degrees all the way round: what stands out of its back against the wall arm ==");
+    foreach (var n in new[] { "vent_low_blank", "vent_up_blank", "shell_back", "mute_m", "mute_nut", "gland" })
+    {
+        var worst = Enumerable.Range(0, 72).AsParallel().Select(k => (Turn: k * 5f, G: Gap(n, Matrix4x4.CreateRotationZ(k * 5 * D2R), "collar_back", I, 6))).OrderBy(x => x.G).First();
+        Console.WriteLine($"  {n} ~ collar_back: least {FP(n, "collar_back", worst.G)} at a turn of {worst.Turn:0}");
+    }
     Console.WriteLine("== The turning parts against each other, and the pins against the ball, at rest ==");
     { var tp = new List<(string, string)>(); for (int i = 0; i < PAN.Length; i++) for (int j = i + 1; j < PAN.Length; j++) tp.Add((PAN[i], PAN[j])); var tr = new (string, string, float)[tp.Count]; Parallel.For(0, tp.Count, po, k => tr[k] = (tp[k].Item1, tp[k].Item2, BoxesNear(tp[k].Item1, I, tp[k].Item2, I, 1) ? Gap(tp[k].Item1, I, tp[k].Item2, I, 3) : 6)); foreach (var r in tr.OrderBy(r => r.Item3)) if (r.Item3 < 1.0f) Console.WriteLine($"{r.Item1} ~ {r.Item2}: {FP(r.Item1, r.Item2, r.Item3)}"); }
     Console.WriteLine("== Inside the ball: the new pieces against draft 0.6's ==");
@@ -380,6 +386,13 @@ if (filesJob != null)
 }
 // the least gap between two parts at rest, read up to 6 mm: gap:A:B
 foreach (var j in jobs.Where(j => j.StartsWith("gap:"))) { var ab = j.Split(':'); Console.WriteLine($"  {ab[1]} ~ {ab[2]}: least gap at rest {F(Gap(ab[1], Matrix4x4.Identity, ab[2], Matrix4x4.Identity, 15))} (the gap is read up to 6)"); }
+// where two parts run into each other at rest: where:A:B names the deepest places, each at least 4 from the ones before it
+foreach (var ab in jobs.Where(j => j.StartsWith("where:")).Select(j => j.Split(':')))
+{
+    var deep = new[] { (Of: ab[1], In: ab[2]), (Of: ab[2], In: ab[1]) }.SelectMany(q => S(q.Of).AsParallel().Where(p => Get(q.In).Inside(p)).Select(p => (P: p, Deep: MathF.Sqrt(Get(q.In).Dist2(p, 100)), q.Of))).Where(x => x.Deep > 0.01f).OrderByDescending(x => x.Deep).ToList();
+    var shown = new List<Vector3>(); Console.WriteLine($"  where {ab[1]} and {ab[2]} run into each other{(deep.Count == 0 ? ": nowhere by more than 0.01" : "")}");
+    foreach (var x in deep) if (shown.Count < 8 && shown.All(q => Vector3.Distance(q, x.P) > 4)) { shown.Add(x.P); Console.WriteLine($"    {x.Deep:0.00} deep at {x.P.X:0.0} {x.P.Y:0.0} {x.P.Z:0.0}, {MathF.Atan2(x.P.Y, x.P.X) / D2R:0} degrees, {MathF.Sqrt(x.P.X * x.P.X + x.P.Y * x.P.Y):0.0} from the axis, a point of {x.Of}"); }
+}
 foreach (var j in jobs.Where(j => j.StartsWith("shells:")))
     foreach (var s in Get(j[7..]).ShellList()) Console.WriteLine($"  {j[7..]}: shell {s.lo.X:0.0},{s.lo.Y:0.0},{s.lo.Z:0.0} to {s.hi.X:0.0},{s.hi.Y:0.0},{s.hi.Z:0.0}, {s.vol / 1000:0.000} cm3");
 // only these five jobs count faults; every other job's lines are for a person to read

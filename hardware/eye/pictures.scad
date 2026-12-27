@@ -27,6 +27,14 @@ if(pic=="cut"){ for(q=FRONT) if(q[0]!="shell_front") st(q[0],q[1]); group(BACK);
 // front-shell-top pictures with --imgsize=1500,1300 --camera=230,-560,120,0,-20,232 --colorscheme=Tomorrow --preview
 COLLAR=true;
 if(pic=="front"){ group(FRONT); group(BACK); group(TURN); st("cap",GREY); if(COLLAR){ st("collar_front",DARK); st("collar_back",DARK); } group(PAN); ballframe(0,0) ballparts(); }
+// the back, seen from behind and a little above, the wall arm off. COVERS names the covers in its two openings, and SHELLS where the two shells come from, so an earlier
+// draft's can be drawn from the same place. pipe-back: --imgsize=1300,1900 --camera=-150,900,330,0,0,125 --projection=o --viewall; pipe-ball-back: --imgsize=1500,1200 --camera=-190,520,-70,0,0,15
+COVERS=["vent_low_blank","vent_up_mesh"]; SHELLS=S;
+if(pic=="back"){ group([for(q=concat(FRONT,BACK)) if(q[0]!="mesh" && q[0]!="shell_front" && q[0]!="shell_back") q]); color(GREY) for(n=["shell_front","shell_back"]) import(str(SHELLS,n,".stl"),convexity=8);
+  st("cap",GREY); st("cap_plug",GREY); for(n=COVERS) st(n,[.6,.64,.7]); group(PAN); ballframe(0,0) ballparts(); }
+// the four covers, each as it lies on the bed: its outside down, its frame up. --imgsize=1900,800 --camera=95,-230,190,95,0,0
+if(pic=="covers") for(q=[["vent_low_blank",127.5,108,0,"low, blank"],["vent_low_mesh",127.5,108,62,"low, for the mesh"],["vent_up_blank",62,240,124,"high, blank"],["vent_up_mesh",62,240,184,"high, for the mesh"]])
+  translate([q[3],0,0]){ translate([0,0,65]) rotate([-90,0,0]) rotate([0,0,90-q[1]]) translate([0,0,-q[2]]) st(q[0],[.6,.64,.7]); color("black") translate([0,-40,0]) text(q[4],size=5,halign="center"); }
 // the exploded view: each part moved out along its way in
 if(pic=="explode"){ group(BACK);
   translate([0,0,70]) st("cap",GREY); translate([0,-70,0]) st("collar_front",DARK); translate([0,60,0]) st("collar_back",DARK);
