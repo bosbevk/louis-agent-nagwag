@@ -449,7 +449,13 @@ too: sampling is listed with one warning, stays listed after a good health check
 time.
 `UnseenPresenceTests`, over `FailingPresence` with its health check failing, holds that sensors the check can't see,
 reading nobody, never end a visit, nor do sensors whose check fails and answers again during each read, and that once it
-sees them again a visit ends a whole window later. `CameraControllerTests` drives the controller through
+sees them again a visit ends a whole window later.
+`Control/Presence/Unnoticed/SaysItCantNoticeTests` holds, on the whole service, that an Eye which can get nobody written
+down says it waits, degraded, never ready: with the sensors' check failing, with every sample failing, with a check or
+every read faulting one sensor, and then somebody who walks past opens no event. A visit under way stays as it is, its
+event driving, and a camera in Fault for the speaker still watches again. Its `UncountedDrive` moves the clock a sample
+at a time, never past a health check, a turn of the head or a read still at work, which `CameraScenario`'s clock knows.
+`CameraControllerTests` drives the controller through
 `ControllerRig`, which puts it together by hand over the pretend parts and flow, on a clock the test moves; its
 `WakeAsync` waits for the event that wakes the camera itself, never only for the state, since the controller opens the
 event a moment after the state turns. It holds nothing checked before the start signal, Boot's check bringing Watching,
