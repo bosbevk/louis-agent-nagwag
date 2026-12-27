@@ -41,8 +41,19 @@ module probe_clip() color("khaki") difference(){ translate([2.6,-10,-3.2]) cube(
 module air_probe(){ color("black") translate([c3-2.4,-28.6,z3-3]) cube([4.7,3.8,4.7]); color("darkgreen") difference(){ translate([c3-4.4,-29.8,z3-5.6]) cube([8.8,8.9,5.4]); translate([c3-2.6,-28.8,z3-3.2]) cube([5.1,4.2,9]); } }
 module b_cam(){ translate([c3,0,z3-3.5]){ color("forestgreen") translate([-cam_w/2,-cam_low,2.4]) cube([cam_w,cam_h,1.1]); color("dimgray"){ translate([-5.4,-5.4,3.5]) cube([10.8,10.8,cam_body]); translate([0,0,3.5]) cylinder(d=5.75,h=cam_tip); } color("ivory") translate([-9.8,-cam_low+18.15,-0.4]) cube([19.6,5.7,2.75]);
     color("limegreen") cam3_carrier(); color("darkgreen") translate([0,0,-2.1]) cam_cover(); } air_probe(); }
-module cam3_carrier() difference(){ union(){ translate([-14.7,-16.6,0]) cube([29.4,28.26,4.7]); ears(cam_e) cylinder(d=7,h=3); for(s=[-1,1]) translate([s*9,-18.5,0]) cylinder(d=6.5,h=4.7); }
-    translate([-cam_w/2-clear,-cam_low-clear,-0.1]) cube([cam_w+2*clear,cam_h+2*clear,3.6]); translate([-6.7,-14.4,3]) cube([13.4,21,3]); ear_holes(cam_e); for(s=[-1,1]) if(inserts) translate([s*9,-18.5,-0.1]) cylinder(d=ins_d,h=4.2); else translate([s*9,-18.5,0]) own(own_u,6); }
+// the ears reach back into the body (0.15 of the pipe): round alone they stood 0.34 clear of it; their foot is 4 wide, so it stays clear of the thermal board's corner
+// 0.16: the ribbon leaves the camera over the board's top edge, so the carrier's top wall has a notch for it, 20.4 wide for the socket's 19.61, from the back up to the board; the 2.3 in front stays whole. It ends at y 11.9: from there on the ears' rounded feet come in under x 10.2.
+// cam_latch is the room kept for the socket's closed latch, as wide as the socket and 2 past the board's edge: how far a real one stands out isn't given, MEASURE.
+// cam_ribbon is the room its end needs, in the carrier's own frame: Raspberry Pi's drawing RP-008145-DS-1 gives 16 wide and a stiff end 6.3 long, 0.5 more or less, whose bare strip is 5.0. The strip is taken
+// to be 4.5 into the socket, so the stiff end stands up to 2.3 past the board's edge. The slot's height over the board isn't given, MEASURE, so the end is drawn 1.6 thick, over everywhere it can be. Then it bends
+// back on a radius of 5, the one Axon tests flat cable on; ten times the ribbon's 0.14, a common least, would be 1.4. Its way through the closed ball to the right pin isn't drawn
+RIBR=5; RIBE=9.462+2.3;
+module cam_ribbon() color("ivory") { translate([-8,9.47,0.4]) cube([16,RIBE-9.47,1.6]);
+  translate([0,RIBE,1.2-RIBR]) rotate([90,0,90]) translate([0,0,-8]) intersection(){ difference(){ cylinder(r=RIBR+0.15,h=16); translate([0,0,-1]) cylinder(r=RIBR-0.15,h=18); } translate([0,0,-1]) cube([9,9,18]); }
+  translate([-8,RIBE+RIBR-0.15,-12]) cube([16,0.3,12.01+1.2-RIBR]); }
+module cam_latch() color("ivory") translate([-9.805,9.47,-0.35]) cube([19.61,2,2.65]);
+module cam3_carrier() difference(){ union(){ translate([-14.7,-16.6,0]) cube([29.4,28.26,4.7]); ears(cam_e) hull(){ cylinder(d=7,h=3); translate([-2,-5,0]) cube([4,1,3]); } for(s=[-1,1]) translate([s*9,-18.5,0]) cylinder(d=6.5,h=4.7); }
+    translate([-cam_w/2-clear,-cam_low-clear,-0.1]) cube([cam_w+2*clear,cam_h+2*clear,3.6]); translate([-6.7,-14.4,3]) cube([13.4,21,3]); translate([-10.2,9,-0.1]) cube([20.4,2.9,2.5]); ear_holes(cam_e); for(s=[-1,1]) if(inserts) translate([s*9,-18.5,-0.1]) cylinder(d=ins_d,h=4.2); else translate([s*9,-18.5,0]) own(own_u,6); }
 module b_win() color("lightcyan",0.6){ translate([c3,0,wc]) cylinder(d=win,h=win_t); translate([l3,0,wl]) cylinder(d=win,h=win_t); }
 module ball_all(){ b_front(); b_back(); metal(); b_light(); probe_clip(); b_cam(); b_win(); in_ball_motor() motor_unit(); }
 module ball_pic(){ color(BL) import("stl/b_front.stl",convexity=10); color(BL) import("stl/b_back.stl",convexity=10); metal(); b_win(); b_light(); b_cam(); in_ball_motor() motor_unit(); }
