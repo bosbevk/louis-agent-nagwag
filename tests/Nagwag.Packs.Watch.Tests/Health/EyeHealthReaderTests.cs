@@ -25,7 +25,8 @@ public sealed class EyeHealthReaderTests
         {"state":"watching","readiness":"ready",
         "parts":[{"part":"radar","condition":"degraded","reason":"bad_readings"}],
         "heldWork":null,"monitoring":[],"pretendParts":["speaker"],"picturesInWatching":"off",
-        "lastWaking":null}
+        "lastWaking":null,"warmth":{"answeredAtUtc":"2027-01-10T18:00:07Z","temperatures":[
+        {"of":"pi_chip","celsius":{"measured":false,"value":null},"readAtUtc":null,"missing":"unreadable"}]}}
         """;
 
     /// <summary>The health the cases below change is read as it stands, so only their one change is tested.</summary>
@@ -34,10 +35,12 @@ public sealed class EyeHealthReaderTests
 
     /// <summary>
     /// All that the device service writes of an Eye is read: its parts, the work it holds, what it can't see, how its
-    /// picture switch stands and what last woke it.
+    /// picture switch stands, what last woke it and how warm it is, to the last digit, or that nobody can tell.
     /// </summary>
-    [Test]
-    public async Task AllThatTheServiceWrites_IsRead()
+    [TestCase(58.532)]
+    [TestCase(41.318)]
+    [TestCase(null)]
+    public async Task AllThatTheServiceWrites_IsRead(double? celsius)
     {
         PartHealth[] parts =
         [
@@ -53,13 +56,18 @@ public sealed class EyeHealthReaderTests
         var waking = new EyeWaking(DeviceEventId.New(), DateTimeOffset.UnixEpoch,
             [DevicePart.Radar, DevicePart.HeatSensor], IsDriving: true);
         var reply = new HealthReply(OperatingState.Detection, Readiness.Lost, parts, held, faults,
-            [DevicePart.HeadPosition, DevicePart.Speaker], SwitchState.OffWithAMotor, waking);
+            [DevicePart.HeadPosition, DevicePart.Speaker], SwitchState.OffWithAMotor, waking,
+            celsius is { } warm ? PiWarmth.Reading(warm) : PiWarmth.Unread);
         var written = JsonSerializer.Serialize(reply, McpJsonUtilities.DefaultOptions);
 
         var read = await ReadAsync(written);
 
         // Written again, what was read is the same text, so nothing was lost or changed on the way.
-        Assert.That(JsonSerializer.Serialize(read.Health, McpJsonUtilities.DefaultOptions), Is.EqualTo(written));
+        Assert.Multiple(() =>
+        {
+            Assert.That(JsonSerializer.Serialize(read.Health, McpJsonUtilities.DefaultOptions), Is.EqualTo(written));
+            Assert.That(read.Health?.Warmth.Temperatures.Single().Celsius.Value, Is.EqualTo(celsius));
+        });
     }
 
     /// <summary>

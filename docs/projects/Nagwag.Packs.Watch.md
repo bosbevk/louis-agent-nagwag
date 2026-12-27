@@ -62,15 +62,16 @@ It carries no token yet, which is allowed for now, as
 ### 2. Reading how the Eye is
 
 A device says how it is at `nagwag://health`. `EyeHealthReader.ReadAsync` opens a connection, reads that, and closes it
-again. The whole read gets 5 seconds, and a reply may hold 16 KB, where a true one is about 2 KB. When the time is up the
-asking ends too, so an Eye that was given up on isn't asked any more.
+again. The whole read gets 5 seconds, of which an Eye whose thermometer hangs takes 2. A reply may hold 16 KB, where even
+the longest true one is under 5 KB. When the time is up the asking ends too, so an Eye that was given up on isn't asked
+any more.
 
 The answer is read into the contract's own records, whole or not at all. One word the contract doesn't know, a number in
 place of a name or a value that is missing, and the whole answer counts as unread. .NET would otherwise fill the gap with
 the first part or state there is, and that would be a guess. So an Eye whose health doesn't say how the picture switch
-stands is unread too, and so is one whose health has no `lastWaking`: build the Eye and the program that asks it from
-the same commit. One of the health's own names written twice leaves it unread as well, where .NET would keep the last
-one, and a second `lastWaking` could hide an event. What the Eye says beside its health is left out.
+stands is unread too, and so is one whose health has no `lastWaking` or no `warmth`: build the Eye and the program that
+asks it from the same commit. One of the health's own names written twice leaves it unread as well, where .NET would
+keep the last one, and a second `lastWaking` could hide an event. What the Eye says beside its health is left out.
 
 .NET's reader still misses two things. It lets an empty place in a list through, and it adds up two names written as one.
 So `EyeHealthReader` looks at the lists, the state, the picture switch and the pretend parts itself.
@@ -79,6 +80,10 @@ It looks at the newest event too, since a page can use only true words and still
 noticed the event, so `noticedBy` holds the radar, the motion sensor or both, each once, and never nothing or another
 part. And `isDriving` says yes only beside Detection, Verification, Tracking or Interaction, the four states an event
 drives in. A page that breaks one of these is unread. A no is read beside any state.
+
+How warm the Eye is must hold together too. The Pi's chip is in the list once, with a number and the time it was read, or
+with neither and the reason. A number read after the Eye answered can't be true. The contract's own records refuse each of
+these as they are made, so the page is unread. A page that says the chip can't be read is a whole one all the same.
 
 One wrong word does get past all of it: two names that add up to a third one, as "watching, detection" is read as
 `verification`. How ready the Eye is and the work it holds aren't looked at a second time either. The device service
@@ -97,8 +102,8 @@ does that.
 
 The same address can answer with another Eye a minute later. So a `HealthRead` can be held against an earlier one, with
 `IsSameEyeAs`. It compares which parts are pretend and how the picture switch stands, since an Eye reads both only as it
-starts. It compares nothing else, since an Eye changes its state and its parts' health by itself. Two reads that both
-failed count as the same, because they tell nothing new. When only one of them failed, it isn't the same.
+starts. It compares nothing else, since an Eye's state, its parts' health and its warmth change by themselves. Two reads
+that both failed count as the same, because they tell nothing new. When only one of them failed, it isn't the same.
 
 Two Eyes with the same pretend parts and the same switch look the same to it, so it can't tell one pretend Eye from
 another.
@@ -647,8 +652,11 @@ the picture switch, an answer that is no health and free text with control chara
 never its message. `EyeWakingReadTests` holds that the newest event is read whole or not at all, and that a page with no
 word on it, or none on whether it drives, is unread. It holds the same of a page that contradicts itself: an event no
 sensor noticed, or a part that is no presence sensor, a sensor or a name written twice, and a yes in each of the five
-states no event drives in. A yes is read in the four others, and a no in all nine. `HealthReadTests` holds what a read
-may hold, and when two of them may be of the same Eye.
+states no event drives in. A yes is read in the four others, and a no in all nine. `EyeWarmthReadTests` holds the same of
+the warmth. A number is read with both its times, and a chip that can't be read with its reason. A page with no word on
+it, a list with a hole in it, without the Pi's chip or with it twice, a name the contract doesn't have, a number that is
+said to be missing, a time that isn't in UTC and a number read after the answer are each unread. `HealthReadTests` holds
+what a read may hold, and when two of them may be of the same Eye.
 
 `TakenPictureTests`, in `Photos/`, holds what the Eye's two answers about a picture are read as. The right pair gives the
 photo, byte for byte, and sixteen pairs that are wrong in one way each give none. A refusal hands on the Eye's words, and
@@ -740,8 +748,8 @@ starts nothing either.
 
 Five kinds of test are elsewhere. One needs a running Eye, and the device service's integration tests already start one
 on port 5100. `EyeHealthReaderTests`, in their `BenchCli/Opening/`, reads the health of the pretend Eye, of one whose
-answer is too big, of one that never answers and of an address where nothing is. It also holds that an Eye that was given
-up on isn't asked any more.
+answer is too big, of one that never answers and of an address where nothing is, and holds that the longest health an Eye
+could write is still read. It also holds that an Eye that was given up on isn't asked any more.
 
 The photos need one too. A second `EyePhotographerTests`, in their `WatchPack/Photos/`, takes them with the pretend Eye.
 Two in a row are each the one just taken, a picture of exactly 8 MiB comes back whole, and an Eye that only watches

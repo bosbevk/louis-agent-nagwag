@@ -653,8 +653,9 @@ reads `pictures.json`. The pretend radar port, the pretend lines, the pretend
 camera hardware, the pretend motor, its probe and the switch are used by tests alone. The real drivers in
 [Nagwag.Devices.Drivers](Nagwag.Devices.Drivers.md) run over all six there, and when the device service fits one of
 those drivers in the product, it runs over the board's own hardware. It doesn't fit the head's yet. The pretend device tree
-is used by tests alone too, and no driver reads that list yet. So is the pretend thermometer of the Pi's chip, and nothing in
-the product reads that temperature yet. What comes next is in [the work log](../work-log.md).
+is used by tests alone too, and no driver reads that list yet. So is the pretend thermometer of the Pi's chip: a composed
+device has the real one, even on a computer with no such chip, and says there that it can't be read. What comes next is
+in [the work log](../work-log.md).
 
 ## Related docs
 

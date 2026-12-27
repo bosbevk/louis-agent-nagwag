@@ -123,8 +123,9 @@ read them where they need a number, such as a leak twice the dark current.
 
 ### 4. A reading is a number or nothing
 
-`LightsReading` holds the current and the board's temperature, each a `Measurement`, both in the contract's
-`Lights/` with `LightsOutput`, since the device service reads them too. A measurement is a finite
+`LightsReading` holds the current and the board's temperature, each a `Measurement`. The reading is in the contract's
+`Lights/` with `LightsOutput`, and the measurement in its `Measuring/`, since the device service reads them too. A
+measurement is a finite
 number or not measured at all, never a null and never NaN: `Measurement.Of` refuses a number that isn't finite. One
 that wasn't measured is neither above nor below any limit, and asking its value throws, so the driver can't mistake
 "no reading" for "cool".
@@ -1909,7 +1910,9 @@ their own waiting. A read that hangs in the kernel can't be called off. No other
 over nobody waits for it again: whoever asks gets the last number, or none, at once. `StartedReads` counts the reads it
 began, so a test can see that.
 
-Nothing makes this reader outside the tests yet, so no part of the device uses the number.
+The device service makes this reader, one for each device, and its health says the number, as
+[the service's page](Nagwag.Devices.Service.md#12-how-each-part-is-doing-the-health-register) tells. Nothing else in the
+device asks for it, so nothing is done because the chip is warm.
 
 *Decided in:* [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md).
 
@@ -2810,9 +2813,9 @@ asks the second, and `ProcDeviceTree` has never run on a Pi.
 Where the bus sits in the list and how its pins are written come from the kernel's own source. That this Pi gives its serial
 number at the top of the list is assumed.
 
-**`SysfsPiThermometer` has never run on a Pi either.** It has run only on files the tests wrote, and nothing in the program
-makes it or its reader. That this Pi names its chip `cpu-thermal` is assumed. A read that hangs in the kernel keeps one
-thread for as long as it hangs, and no new number comes until it is back.
+**`SysfsPiThermometer` has never run on a Pi either.** It has read a temperature only from files the tests wrote, though the
+device service asks it for the health of every device. That this Pi names its chip `cpu-thermal` is assumed. A read that
+hangs in the kernel keeps one thread for as long as it hangs, and no new number comes until it is back.
 
 In a turn, a fault behind a stop that hangs is written up to 4.5 s after it was found, and in a start only once its caller
 gives up, so a program that dies before that loses it. A position lost in a start that is given up at that moment may go

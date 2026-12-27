@@ -16,7 +16,7 @@ namespace Nagwag.Packs.Watch.Health;
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0041-json-through-records-by-hand-only-for-bytes.md">the framework's ADR 0041: JSON through records</seealso>
 public static class EyeHealthReader
 {
-    /// <summary>The most bytes one reply of the Eye's may hold: a true health takes about two kilobytes.</summary>
+    /// <summary>The most bytes one reply of the Eye's may hold: a true health takes fewer than five thousand.</summary>
     private const int ReplyBytes = 16 * 1024;
 
     /// <summary>How long the whole read may take.</summary>
@@ -77,6 +77,7 @@ public static class EyeHealthReader
             && health.PretendParts.All(Enum.IsDefined)
             && health.Parts.All(part => part is not null)
             && health.Monitoring.All(fault => fault is not null)
+            && health.Warmth.Temperatures.All(temperature => temperature is not null)
             && (health.LastWaking is null || CanBeTrue(health.LastWaking, health.State));
     }
 

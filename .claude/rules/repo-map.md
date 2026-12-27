@@ -23,15 +23,15 @@ src/Nagwag.Devices.Contract    # the device tools' names, their records, and an 
                                # PictureFocus, ViewArea, LensReach, Settings/, Reported/), and judges the scene's light,
                                # SceneLight; Presence/, Thermal/, Speech/ (with SpeechSound, one finished sound) and
                                # Lights/, each part's interface and, for the two sensors, its readings, which refuse a
-                               # number that isn't finite, and for the lights their values, LightsOutput, LightsReading of
-                               # two Measurements and LightsSample, with the reply on the wire, LightsReply of two
-                               # MeasurementReplys, in Lights/Reporting/; Health/, each part's health, and in
-                               # Health/Reporting/ the device's whole HealthReply, with its Readiness, its HeldWork, whose
-                               # WorkFailure is a code, its Monitoring, each a MonitoringFault of a MonitoringKind and the
-                               # parts it can't see, its PretendParts, SwitchState, in Switches/, and EyeWaking, the newest
-                               # event, in Waking/; State/, the camera's nine OperatingStates and DrivingStates, those an
-                               # event can drive it in; Events/, the board's event flow, IEventFlow, opened before it is
-                               # read, of FlowInput, on two ids, DeviceEventId and AlertRequestId, that never mix, and in
+                               # number that isn't finite, and for the lights their values, LightsOutput, LightsReading and
+                               # LightsSample, with LightsReply in Lights/Reporting/; Measuring/, Measurement, a number or
+                               # none, with MeasurementReply; Health/, each part's health, and in Health/Reporting/ the
+                               # device's whole HealthReply, with its Readiness, its HeldWork, whose WorkFailure is a code,
+                               # its Monitoring, each a MonitoringFault, its PretendParts, SwitchState, in Switches/,
+                               # EyeWaking, the newest event, in Waking/, and WarmthReply, how warm the Eye is, in
+                               # Temperatures/; State/, the camera's nine OperatingStates and DrivingStates, those an event
+                               # can drive it in; Events/, the board's event flow, IEventFlow, opened before it is read, of
+                               # FlowInput, on two ids, DeviceEventId and AlertRequestId, that never mix, and in
                                # Events/Failures/ FlowLostException, which a reader tries again; Qualification/,
                                # IQualifies, a proof at the start, IProvesAgain, a failed part's trial; Stopping/IStops, a
                                # driver with work the stop ends; and Time/UtcTimeConverter, for every time, written Z
@@ -109,19 +109,19 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera or wal
                                # and Composition:Presence each pick the real or pretend driver (Hosting/Composition/:
                                # DriverSource, CompositionOptions, FittedComposition and OwnSettings, which refuses a null
                                # through Guards/NullSettingGuard), each part's fitting, the container's real drivers,
-                               # CallGates and RealCameraDeadlinesValidator (Hosting/Fitting/), with the start's
-                               # qualification (Hosting/Qualification/), the orderly stop, ending each StoppingDriver, an
-                               # IStops, the real CameraDriver too, side by side, once the lights are held dark, and
-                               # listening for a closed window (Hosting/Stopping/), guards (Guards/), settings (Settings/,
-                               # the real camera's Stills/, the bench's Bench/), health (Health/, with LastWaking, the
-                               # newest event, in Waking/), state (State/), controller (Control/), with its own lights
-                               # (Control/Lights/), one camera job at a time (Camera/, with the real driver's CameraInputs
-                               # and CameraLog, words in Messages/Camera/, and CameraTrials, a failed camera's trials in
-                               # Fault, in Trials/), gate (Gate/) with what a call does and each state allows
-                               # (Gate/Actions/), the lights' tool (Tools/), their fitting, log, inhibit and one turn
-                               # (Lights/), their reading at nagwag://infrared (Lights/Reporting/); the presence driver's
-                               # PresenceLog in Presence/, words in Messages/Presence/, and each presence change's line,
-                               # with HalfEvidence, what each half said, read by HalfEvidences.Of, and Sighting in
+                               # CallGates and RealCameraDeadlinesValidator (Hosting/Fitting/, the thermometer in Warmth/),
+                               # with the start's qualification (Hosting/Qualification/), the orderly stop, ending each
+                               # StoppingDriver, an IStops, the real CameraDriver too, side by side, once the lights are
+                               # held dark, and listening for a closed window (Hosting/Stopping/), guards (Guards/),
+                               # settings (Settings/, the real camera's Stills/, the bench's Bench/), health (Health/, with
+                               # LastWaking, the newest event, in Waking/, and EyeWarmth, in Reporting/), state (State/),
+                               # controller (Control/), with its own lights (Control/Lights/), one camera job at a time
+                               # (Camera/, with the real driver's CameraInputs and CameraLog, and CameraTrials, a failed
+                               # camera's trials in Fault, in Trials/), gate (Gate/) with what a call does and each state
+                               # allows (Gate/Actions/), the lights' tool (Tools/), their fitting, log, inhibit and one
+                               # turn (Lights/), their reading at nagwag://infrared (Lights/Reporting/); the presence
+                               # driver's PresenceLog in Presence/, words in Messages/Presence/, and each presence change's
+                               # line, with HalfEvidence, what each half said, read by HalfEvidences.Of, and Sighting in
                                # Control/Presence/; the speaker's limits and turn (Speech/), the pictures kept and served
                                # by reference (Frames/) and a failure's word for the log (Diagnostics/); each type: the
                                # Structure of docs/projects/Nagwag.Devices.Service.md

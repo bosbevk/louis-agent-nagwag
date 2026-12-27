@@ -387,8 +387,12 @@ public class HealthResourceTests
     /// event opened yet.
     /// </summary>
     private Task<InMemoryMcp> ServedAsync(HealthRegister register, IReadOnlyList<DevicePart> pretendParts,
-        SwitchState pictures = SwitchState.Off) =>
-        InMemoryMcp.StartAsync([], [new HealthResource(register, _states, new LastWaking(), pretendParts, pictures)]);
+        SwitchState pictures = SwitchState.Off)
+    {
+        var health = new HealthResource(register, _states, new LastWaking(), pretendParts, pictures,
+            PiWarmth.Pretend());
+        return InMemoryMcp.StartAsync([], [health]);
+    }
 
     /// <summary>Reads the health, which must be one text.</summary>
     private static async Task<TextResourceContents> ReadTextAsync(McpClient client)

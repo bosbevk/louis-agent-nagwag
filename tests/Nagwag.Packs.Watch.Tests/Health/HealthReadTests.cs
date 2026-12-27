@@ -46,7 +46,7 @@ public sealed class HealthReadTests
     public void AReadThatWorked_HoldsTheHealth()
     {
         var health = new HealthReply(OperatingState.Watching, Readiness.Ready, [], null, [], [], SwitchState.Off,
-            LastWaking: null);
+            LastWaking: null, PiWarmth.Unread);
 
         var read = HealthRead.Of(health);
 
@@ -82,7 +82,7 @@ public sealed class HealthReadTests
         var overheated = new PartHealth(DevicePart.Speaker, PartCondition.Unavailable, PartReason.Overheated);
         var waking = new EyeWaking(DeviceEventId.New(), DateTimeOffset.UnixEpoch, [DevicePart.Radar], IsDriving: true);
         var now = HealthRead.Of(new HealthReply(OperatingState.Detection, Readiness.Lost, [overheated], null, [],
-            [DevicePart.Speaker], SwitchState.Off, waking));
+            [DevicePart.Speaker], SwitchState.Off, waking, PiWarmth.Unread));
 
         Assert.That(now.IsSameEyeAs(Pretend), Is.True);
     }
@@ -103,5 +103,5 @@ public sealed class HealthReadTests
     /// <summary>A read of an Eye in this state with these parts pretend and its picture switch off.</summary>
     private static HealthRead Eye(OperatingState state, params DevicePart[] pretend) =>
         HealthRead.Of(new HealthReply(state, Readiness.Ready, [], null, [], pretend, SwitchState.Off,
-            LastWaking: null));
+            LastWaking: null, PiWarmth.Unread));
 }
