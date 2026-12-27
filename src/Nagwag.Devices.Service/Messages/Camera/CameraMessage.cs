@@ -116,7 +116,7 @@ public enum CameraMessage
 
     [Description("""
         A trial picture, taken to see whether the camera works again, broke with no part at fault: {Error}. The camera
-        stays down until a trial comes back.
+        stays down until a trial comes back, and this is said once until then.
         """)]
     [Holes(typeof(TrialBrokeHoles))]
     TrialBroke,

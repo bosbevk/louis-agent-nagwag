@@ -11,9 +11,13 @@ namespace Nagwag.Devices.Service.Hosting.Qualification;
 
 /// <summary>
 /// Has every driver that must prove itself do so at the start, side by side, each within the deadline on the device's
-/// clock. A driver that misses it is walked away from and its parts held as timed out, so one hung driver can neither
-/// hold the start nor another driver.
+/// clock. The start goes on without a driver that misses it or breaks: a camera that owes trials is down until one has
+/// come back, and any other driver's parts are held until the program stops.
 /// </summary>
+/// <remarks>
+/// Bulkhead: each driver's trouble ends with its own parts, so one that hangs or breaks takes neither the start nor
+/// another driver down with it. Without it, nothing starts an Eye again whose start one driver ended.
+/// </remarks>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 internal sealed class StartupQualification(
     IReadOnlyList<QualifyingDriver> drivers,
@@ -38,8 +42,8 @@ internal sealed class StartupQualification(
     }
 
     /// <summary>
-    /// Qualifies every driver, and ends once each has qualified, failed for its part, or missed its deadline. The
-    /// caller's cancellation stops the wait, and its attempts are kept as abandoned.
+    /// Qualifies every driver, and ends once each has qualified, failed for its part, broken, or missed its deadline.
+    /// The caller's cancellation stops the wait, and its attempts are kept as abandoned.
     /// </summary>
     public Task RunAsync(CancellationToken cancellationToken) =>
         Task.WhenAll(drivers.Select(driver => QualifyAsync(driver, cancellationToken)));
@@ -74,14 +78,13 @@ internal sealed class StartupQualification(
             // The part calls have marked its part down already; the start goes on without it.
             attempt.Dispose();
         }
-        catch (TimeoutException) when (!qualifying.IsCompleted)
+        catch (TimeoutException missed) when (!IsOwnFailure(qualifying, missed))
         {
-            // The driver keeps the token it was given, cancelled now, so a late success counts for nothing; its parts
-            // are held whatever it does next.
-            await attempt.CancelAsync();
-            register.HoldTimedOut(driver.Parts);
-            var abandoned = new AttemptAbandonedHoles(HealthLines.Named(driver.Parts), deadline);
-            logger.LogWarning("{Abandoned}", MessageText.Format(QualificationMessage.AttemptAbandoned, abandoned));
+            // The driver's token is cancelled as this returns, so a late success counts for nothing. What the driver
+            // does then isn't waited for, since it may hang or throw.
+            _ = attempt.CancelAsync();
+            LeaveOut(driver, PartReason.DriverTimedOut);
+            logger.LogWarning("{Abandoned}", AbandonedLine(driver, deadline));
             Keep(qualifying, driver, attempt);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -89,6 +92,54 @@ internal sealed class StartupQualification(
             Keep(qualifying, driver, attempt);
             throw;
         }
+        catch (Exception broke) when (!cancellationToken.IsCancellationRequested)
+        {
+            // Whatever it was, it came out of this driver's own attempt, so it is this driver's failure alone. During
+            // a stop it still ends the start.
+            attempt.Dispose();
+            LeaveOut(driver, PartReason.NoResponse);
+            var attemptBroke = new AttemptBrokeHoles(HealthLines.Named(driver.Parts), DiagnosticText.From(broke));
+            logger.LogWarning("{Broke}", MessageText.Format(QualificationMessage.AttemptBroke, attemptBroke));
+        }
+    }
+
+    /// <summary>
+    /// Whether the driver itself threw this, rather than the wait for it. An attempt that ended in the very moment its
+    /// deadline passed threw nothing of the kind, and is late.
+    /// </summary>
+    private static bool IsOwnFailure(Task qualifying, TimeoutException thrown) =>
+        ReferenceEquals(qualifying.Exception?.InnerException, thrown);
+
+    /// <summary>
+    /// Takes a driver's parts down for a start that goes on without it: a camera that owes trials until one has come
+    /// back, and any other driver's for as long as the program runs.
+    /// </summary>
+    private void LeaveOut(QualifyingDriver driver, PartReason reason)
+    {
+        if (driver.Driver is not IProvesAgain camera)
+        {
+            register.Hold(driver.Parts, reason);
+            return;
+        }
+
+        // The camera is told before the mark, so a health check begun after it finds a driver that knows already.
+        camera.KeepTimeout(driver.Parts);
+        foreach (var part in driver.Parts)
+            register.MarkDown(part, reason);
+    }
+
+    /// <summary>The line for a driver walked away from at this deadline, saying how long its parts are down.</summary>
+    private static string AbandonedLine(QualifyingDriver driver, TimeSpan deadline)
+    {
+        var named = HealthLines.Named(driver.Parts);
+        if (driver.Driver is IProvesAgain)
+        {
+            var untilATrial = new AttemptAbandonedUntilATrialHoles(named, deadline);
+            return MessageText.Format(QualificationMessage.AttemptAbandonedUntilATrial, untilATrial);
+        }
+
+        var abandoned = new AttemptAbandonedHoles(named, deadline);
+        return MessageText.Format(QualificationMessage.AttemptAbandoned, abandoned);
     }
 
     /// <summary>Remembers a driver that qualified, so the stop knows it owes it one.</summary>
@@ -100,13 +151,15 @@ internal sealed class StartupQualification(
 
     /// <summary>
     /// Keeps an abandoned attempt until it ends, logs how it ended once, and then lets it go. A driver that still
-    /// qualified past its deadline is remembered, so the stop ends what it runs, though its parts stay held.
+    /// qualified past its deadline is remembered, so the stop ends what it runs, though its parts stay down.
     /// </summary>
     private void Keep(Task qualifying, QualifyingDriver driver, CancellationTokenSource attempt)
     {
         var ended = qualifying.ContinueWith(done =>
         {
-            attempt.Dispose();
+            // One that was called off may still be telling its driver so, and has nothing left that must be freed.
+            if (!attempt.IsCancellationRequested)
+                attempt.Dispose();
             if (done.IsCompletedSuccessfully)
                 MarkQualified(driver.Driver);
             LogEnd(done, driver.Parts);

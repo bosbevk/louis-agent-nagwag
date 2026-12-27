@@ -131,11 +131,12 @@ it, over two hundred rounds.
 Its `Camera/Trials/` tests hold how a camera that failed is tried again. `CameraTrialsTests` holds the runner over the
 real camera driver and the pretend hardware: when it takes a trial, what calls one off, and what a trial that never
 answers or breaks leaves. It also holds that a picture past its deadline keeps the camera down until a trial comes back,
-and that a question that breaks is told once and never ends the runner. `TrialInFaultTests` holds a missed deadline, a
-trial, and a camera that was broken at the start and comes back, on the whole service, built in memory by `TrialScenario`.
-While a trial hangs, a picture is refused at the gate, an alert is still heard and the sensors are still read. One that came
-back leaves no picture, event, cause for an alert or light behind. Its clock moves one sample period at a time and waits
-for the sensors' next reading, so no reading is ever made late by the test itself. In `Camera/Trials/Returns/`,
+and that questions and trials that break are told once a streak and never end the runner. `TrialInFaultTests` holds a
+missed deadline, a trial, and a camera that was broken at the start and comes back, on the whole service, built in memory
+by `TrialScenario`. While a trial hangs, a picture is refused at the gate, an alert is still heard and the sensors are
+still read. One that came back leaves no picture, event, cause for an alert or light behind. Its clock moves one sample
+period at a time and waits for the sensors' next reading, so no reading is ever made late by the test itself.
+In `Camera/Trials/Returns/`,
 `FailingPhotosTests` starts the same service in Watching, with somebody there all along and a camera that fails at every
 photo and works again at once. In five minutes on the pretend clock the camera comes back at least five times and makes
 at most 21 events, since it rests before each trial. It runs on the real driver as it is, an Eye without motors.
@@ -685,7 +686,9 @@ each reading to end before it moves the clock, and it fails at once when the Eye
 
 The start and the stop have tests of their own, and some of them take the durable write's fake,
 `Nagwag.Storage.Testing`, for the lights' history. In `Hosting/Qualification/` they hold that each driver proves itself
-within a deadline before the gate opens, and in `Hosting/Stopping/` that the stop darkens the lights first, then ends
+within a deadline before the gate opens, and that one which is late or breaks never ends the start. On the whole service,
+`LateAndBrokenStartTests` holds that one trial then brings a camera back, and that a presence sensor stays down and is
+named, never read as nobody there. In `Hosting/Stopping/` they hold that the stop darkens the lights first, then ends
 each driver with work of its own, within its deadline. Its `SideBySide/` tests hold that the parts are stopped side by
 side, on a clock only the test moves: a photo that runs on, a stop that hangs and one that blocks its thread each take
 no time from the others, and lights that never answer are waited for 2 seconds, with time left for a photo that hangs.
@@ -1064,7 +1067,8 @@ the camera is closed or stopped in that round. `LogThatGoesWrongTests` does it w
 that a round that breaks is told once. `ProofBeforeItsNoteTests` hangs that log too, just as the camera has proved
 itself: the proof stands, and a stop doesn't wait for the log. `WatchAtTheStopTests` holds that the watch ends
 last, however a stop ends, and `WatchAtTheStartTests` that a watch that can't start means no photo at all,
-and that a start waits for the first round. `BrokenCameraTests`, in `Broken/` below it, goes without that rig: it stands on
+that a start waits for the first round, and that one given up on meanwhile takes no photo before that round has ended.
+`BrokenCameraTests`, in `Broken/` below it, goes without that rig: it stands on
 `FeedBench` and moves the clock with `StoppedCamera`. It holds that a camera broken at the start is tried for as long as it
 is broken, that each cause is told once, and that the tries come less often when the Pi can't be read either.
 

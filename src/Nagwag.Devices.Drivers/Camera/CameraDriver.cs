@@ -243,7 +243,6 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
         try
         {
             _watch.Start(TakeRound);
-            _state.MarkWatched();
         }
         catch (Exception failed)
         {

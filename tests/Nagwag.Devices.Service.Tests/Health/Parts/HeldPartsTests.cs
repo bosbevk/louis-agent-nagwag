@@ -10,16 +10,16 @@ using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Tests.Health.Fakes;
 
-namespace Nagwag.Devices.Service.Tests.Health.TimedOut;
+namespace Nagwag.Devices.Service.Tests.Health.Parts;
 
 /// <summary>
-/// A part whose driver missed its deadline is held unavailable, as driver_timed_out, until the program stops: nothing
-/// a driver says later lifts or replaces it, the register stops asking that driver, and a camera whose lights are held
-/// is still ready. And the register logs a line when a part's answered health changes.
+/// A part whose driver never proved itself is held unavailable, for the reason it was given, until the program stops:
+/// nothing a driver says later lifts or replaces it, the register stops asking that driver, and a camera whose lights
+/// are held is still ready. And the register logs a line when a part's answered health changes.
 /// </summary>
-public sealed class TimedOutPartsTests
+public sealed class HeldPartsTests
 {
-    private static readonly PartHealth TimedOut =
+    private static readonly PartHealth Held =
         new(DevicePart.InfraredLights, PartCondition.Unavailable, PartReason.DriverTimedOut);
 
     private FrameStore _frames = null!;
@@ -56,9 +56,9 @@ public sealed class TimedOutPartsTests
     /// leaves the camera ready without its driver ever being asked.
     /// </summary>
     [Test]
-    public async Task AHeldPart_ReadsDriverTimedOut_AndTheCameraIsStillReady()
+    public async Task AHeldPart_ReadsItsReason_AndTheCameraIsStillReady()
     {
-        var held = _register.HoldTimedOut([DevicePart.InfraredLights]);
+        var held = _register.Hold([DevicePart.InfraredLights], PartReason.DriverTimedOut);
 
         var report = await _register.RefreshAsync(CancellationToken.None);
         var need = _register.Check(new CapabilityRule([DevicePart.InfraredLights]));
@@ -66,10 +66,10 @@ public sealed class TimedOutPartsTests
         Assert.Multiple(() =>
         {
             Assert.That(held, Is.True);
-            Assert.That(HealthOf(DevicePart.InfraredLights), Is.EqualTo(TimedOut));
+            Assert.That(HealthOf(DevicePart.InfraredLights), Is.EqualTo(Held));
             Assert.That(_register.Report(OperatingState.Watching, [], SwitchState.Off, newestEvent: null,
-                PiWarmth.Unread).Parts, Has.Member(TimedOut));
-            Assert.That(need.Failing, Is.EqualTo(new[] { TimedOut }));
+                PiWarmth.Unread).Parts, Has.Member(Held));
+            Assert.That(need.Failing, Is.EqualTo(new[] { Held }));
             Assert.That(report.Readiness, Is.EqualTo(Readiness.Ready));
             Assert.That(_lights.Asked, Is.Zero);
         });
@@ -82,27 +82,27 @@ public sealed class TimedOutPartsTests
         var refreshing = _register.RefreshAsync(CancellationToken.None);
         await WaitUntilAskedAsync();
 
-        _register.HoldTimedOut([DevicePart.InfraredLights]);
+        _register.Hold([DevicePart.InfraredLights], PartReason.DriverTimedOut);
         _lights.Answer(0, PartHealth.Ok(DevicePart.InfraredLights));
         await refreshing;
 
-        Assert.That(HealthOf(DevicePart.InfraredLights), Is.EqualTo(TimedOut));
+        Assert.That(HealthOf(DevicePart.InfraredLights), Is.EqualTo(Held));
     }
 
-    /// <summary>A later fault doesn't replace the hold's reason, and holding again changes nothing.</summary>
+    /// <summary>Neither a later fault nor a second hold for another reason replaces the first reason.</summary>
     [Test]
     public void ALaterFault_DoesntReplaceTheHold()
     {
-        _register.HoldTimedOut([DevicePart.InfraredLights]);
+        _register.Hold([DevicePart.InfraredLights], PartReason.DriverTimedOut);
 
         var markedDown = _register.MarkDown(DevicePart.InfraredLights, PartReason.HardwareFault);
-        var heldAgain = _register.HoldTimedOut([DevicePart.InfraredLights]);
+        var heldAgain = _register.Hold([DevicePart.InfraredLights], PartReason.NoResponse);
 
         Assert.Multiple(() =>
         {
             Assert.That(markedDown, Is.False);
             Assert.That(heldAgain, Is.False);
-            Assert.That(HealthOf(DevicePart.InfraredLights), Is.EqualTo(TimedOut));
+            Assert.That(HealthOf(DevicePart.InfraredLights), Is.EqualTo(Held));
         });
     }
 
@@ -113,7 +113,7 @@ public sealed class TimedOutPartsTests
     [Test]
     public async Task AnAnsweredChange_LogsOneLine()
     {
-        _register.HoldTimedOut([DevicePart.InfraredLights]);
+        _register.Hold([DevicePart.InfraredLights], PartReason.DriverTimedOut);
         await _register.RefreshAsync(CancellationToken.None);
         var degraded = new PartHealth(DevicePart.Speaker, PartCondition.Degraded, PartReason.Overheated);
         _speaker.Answer(degraded);

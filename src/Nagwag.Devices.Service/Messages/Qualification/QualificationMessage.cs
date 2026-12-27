@@ -6,7 +6,7 @@ namespace Nagwag.Devices.Service.Messages.Qualification;
 
 /// <summary>
 /// What the device says of its drivers' qualification at the start: a deadline it can't keep, a driver it walked away
-/// from, and how that abandoned attempt ended.
+/// from, how that abandoned attempt ended, and an attempt that broke.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0009-message-text-as-enum-templates.md">the framework's ADR 0009: message text as enum templates</seealso>
 public enum QualificationMessage
@@ -25,6 +25,20 @@ public enum QualificationMessage
         """)]
     [Holes(typeof(AttemptAbandonedHoles))]
     AttemptAbandoned,
+
+    [Description("""
+        The qualification of {Parts} missed its deadline of {Deadline}, so they are unavailable until a trial has come
+        back, and the start goes on without them.
+        """)]
+    [Holes(typeof(AttemptAbandonedUntilATrialHoles))]
+    AttemptAbandonedUntilATrial,
+
+    [Description("""
+        The qualification of {Parts} broke with no part at fault: {Error}. They are unavailable, and the start goes on
+        without them.
+        """)]
+    [Holes(typeof(AttemptBrokeHoles))]
+    AttemptBroke,
 
     [Description("The abandoned qualification of {Parts} has finished, too late to count.")]
     [Holes(typeof(AbandonedAttemptFinishedHoles))]

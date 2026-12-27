@@ -8,7 +8,8 @@ namespace Nagwag.Devices.Service.Tests.Hosting.Stopping;
 
 /// <summary>
 /// A pretend presence sensor with work of its own to stop that must prove itself at the start, as the real driver must,
-/// and whose qualification never ends nor honours its token, so the start walks away from it; it counts its stops.
+/// and whose qualification never ends nor honours its token, so the start walks away from it, or breaks when the test
+/// says so; it counts its stops.
 /// </summary>
 internal sealed class HeldSensor : IPresenceSensor, IStops, IQualifies
 {
@@ -38,11 +39,14 @@ internal sealed class HeldSensor : IPresenceSensor, IStops, IQualifies
     public Task<IReadOnlyList<PartHealth>> CheckHealthAsync(CancellationToken cancellationToken) =>
         _pretend.CheckHealthAsync(cancellationToken);
 
-    /// <summary>Says it began, then never ends, as a driver stuck on its first read would.</summary>
+    /// <summary>What the qualification breaks with, in place of never ending, when the test gives one.</summary>
+    public Exception? BreaksWith { get; init; }
+
+    /// <summary>Says it began, then breaks, or never ends, as a driver stuck on its first read would.</summary>
     public Task QualifyAsync(CancellationToken cancellationToken)
     {
         _qualificationBegan.TrySetResult();
-        return new TaskCompletionSource().Task;
+        return BreaksWith is { } broke ? Task.FromException(broke) : new TaskCompletionSource().Task;
     }
 
     /// <summary>Counts the stop, and ends.</summary>
