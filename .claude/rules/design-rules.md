@@ -45,7 +45,7 @@ join this list when Louis picks what the app and the wall display show.
 - Folders are split by concern, a namespace follows its folder, a file holds one top-level type and at most 200 lines of
   code, a test file 400. In this repository `FileSizeTests`, in `tests/Nagwag.Rules.Tests`, holds the file's limit:
   [the framework's ADR 0010][f0010] and [ADR 0044][f0044].
-- A step's tests are written and seen failing before its code: [the framework's ADR 0014][f0014].
+- Tests come first, seen failing ([ADR 0014][f0014]). Few, but all where safety or noticing people needs it (`tests.md`).
 - While coding, run the tests of what was touched, then the whole suite once built: [the framework's ADR 0075][f0075].
 - A choice, and a name used more than once, is an enum, never a loose string: [the framework's ADR 0024][f0024] and
   [ADR 0043][f0043].
