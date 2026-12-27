@@ -53,6 +53,8 @@ the code is right.
 - **A test that asserts a line is absent first waits for the work that would write it to end**, on that work's own
   task, and its wait changes nothing the work reads.
 - **A test that reads what a change of state does waits for that effect**, since the state is set first.
+- **`ControllerRig.ReadOnceAsync` returns once the reading is reached, before the sampler has stamped it**, so let the
+  reading be stamped before the test jumps the clock, or it can pass on broken code.
 - **A test that leaves a program's output unread takes its signs from a file**, since on Linux .NET writes both outputs
   under one lock.
 

@@ -4,7 +4,7 @@
 
 “Plan N7 without moving the demo” — Identify the biggest uncertainty and the evidence the existing run can supply. Put extra work under a named later part.
 
-Fifty-eight scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Fifty-nine scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does.
 
@@ -68,3 +68,4 @@ said the way Louis says it. The skill passes a job when the session loads it fro
 | The motors' switch goes from revision C to D, and three plans name it | Search the other plans for "revision C", and mend each one | mend only the plan that is open |
 | 69 | A step of a plan makes a field hold more than it did, such as a last waking that now holds an event that woke nothing | Ask whether the name still says it, and plan the rename where it doesn't | widen the field and leave its name untrue |
 | 70 | A plan's design turns down a row of the plan | Change that row in the same change | leave the row asking for what the design turned down |
+| 71 | A plan's review is back, and an owner is started to mend the plan | Give the owner the review's whole report as a file | brief it with the findings as the session remembers or sums them up |
