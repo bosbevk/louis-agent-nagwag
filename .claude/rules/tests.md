@@ -14,8 +14,7 @@ it from the chat, and `Nagwag.Bench.Checks`, which a person starts to play evals
 was said, type 25 lines into the real command line, or play a kept run back for nothing. `csharp.md` holds here too.
 
 The framework's how-to is [Write and run tests][guide]: the commands, the shared fakes and how a test project is
-added. This file holds the rules, and names the part of that guide for each. Nagwag's own golden files, and how
-one is written again, are in [Regenerate a golden file](../../docs/guides/regenerate-a-golden-file.md).
+added. This file holds the rules, and names the part of that guide for each.
 
 ## What every test is
 

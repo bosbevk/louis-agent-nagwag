@@ -32,7 +32,7 @@
           {
             "id": "hardware",
             "icon": "chip",
-            "title": "Nine kinds of hardware",
+            "title": "Ten kinds of hardware",
             "text": "The two rows under the parts, PretendDeviceTree and PretendPiThermometer: each fills a hardware port of the drivers' library."
           }
         ]
@@ -78,6 +78,12 @@
             "icon": "box",
             "title": "PretendCameraHardware",
             "text": "The camera's port with no camera: each still a night picture, held or failed by a test, and a child it couldn't end held until mended."
+          },
+          {
+            "id": "feedport",
+            "icon": "box",
+            "title": "PretendCameraFeedPort",
+            "text": "The port of a camera kept open with no camera: a picture every half second, or as a test sends them, until it breaks, dies or refuses to end."
           },
           {
             "id": "probe",
@@ -139,7 +145,7 @@
             "id": "contract",
             "icon": "book",
             "title": "The contract",
-            "text": "ICamera, IPresenceSensor, IThermalSensor, ISpeaker and IEventFlow, and the drivers' ILightsHardware, IRadarSerialPort, ISensorLine, ICameraHardware, IPulseOutput, IVoltageInput, ITemperatureProbe, IHeartbeatLine, ISupplySense, IDeviceTree and IPiThermometer."
+            "text": "ICamera, IPresenceSensor, IThermalSensor, ISpeaker and IEventFlow, and the drivers' ILightsHardware, IRadarSerialPort, ISensorLine, ICameraHardware, ICameraFeedPort, IPulseOutput, IVoltageInput, ITemperatureProbe, IHeartbeatLine, ISupplySense, IDeviceTree and IPiThermometer."
           }
         ]
       }

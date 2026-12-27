@@ -7,6 +7,7 @@
       { "id": "C", "icon": "user", "tone": "blue", "label": "An MCP client" },
       { "id": "G", "icon": "shield", "tone": "green", "label": "ToolGate" },
       { "id": "T", "icon": "settings", "tone": "green", "label": "CameraTools" },
+      { "id": "H", "icon": "box", "tone": "green", "label": "CameraPictures" },
       { "id": "M", "icon": "clock", "tone": "green", "label": "CameraWork" },
       { "id": "P", "icon": "box", "tone": "green", "label": "The camera" },
       { "id": "S", "icon": "database", "tone": "amber", "label": "FrameStore" },
@@ -29,17 +30,19 @@
       { "step": "reply", "from": "T", "to": "C", "text": "isError: the pan only -35 to 35, it did not move" },
       { "step": "message", "from": "C", "to": "G", "text": "camera_capture_frame" },
       { "step": "message", "from": "G", "to": "T", "text": "the call, admitted with its ticket" },
-      { "step": "message", "from": "T", "to": "M", "text": "TryTake(capture, ticket)" },
-      { "step": "reply", "from": "M", "to": "T", "text": "taken" },
-      { "step": "message", "from": "T", "to": "P", "text": "CaptureAsync(Usual, token), then Aim" },
-      { "step": "message", "from": "T", "to": "M", "text": "Free()" },
+      { "step": "message", "from": "T", "to": "H", "text": "TakeAsync(ticket)" },
+      { "step": "message", "from": "H", "to": "M", "text": "TryTake(capture, ticket)" },
+      { "step": "reply", "from": "M", "to": "H", "text": "taken" },
+      { "step": "message", "from": "H", "to": "P", "text": "CaptureAsync(Usual, token), then Aim" },
+      { "step": "message", "from": "H", "to": "M", "text": "Free()" },
+      { "step": "reply", "from": "H", "to": "T", "text": "the picture and the angle" },
       { "step": "message", "from": "T", "to": "S", "text": "TryKeep(frame)" },
       { "step": "reply", "from": "S", "to": "T", "text": "its capture id" },
       { "step": "reply", "from": "T", "to": "C", "text": "a link to nagwag://camera/{id}/frames/{captureId}, and when and where it was taken" },
       { "step": "message", "from": "C", "to": "R", "text": "resources/read, the link's address" },
       { "step": "message", "from": "R", "to": "S", "text": "TryFind(captureId)" },
       { "step": "reply", "from": "R", "to": "C", "text": "one image/jpeg blob, or not found as the SDK answers it" },
-      { "step": "note", "over": ["C", "P"], "text": "a tool the state doesn't allow is refused by the gate, isError, naming the tool and the state, and no tool is asked; a job asked for while another is under way is refused at once, naming the turn or the picture; a cancelled call stops the camera, and Free() still runs" }
+      { "step": "note", "over": ["C", "P"], "text": "a tool the state doesn't allow is refused by the gate, isError, naming the tool and the state, and no tool is asked; a job asked for while another is under way is refused at once, naming the turn or the picture; a camera that says it is busy itself is answered as busy; a cancelled call stops the camera, and Free() still runs" }
     ]
   }
 }

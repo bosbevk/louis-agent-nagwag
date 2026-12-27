@@ -4,7 +4,7 @@
 
 “Plan N7 without moving the demo” — Identify the biggest uncertainty and the evidence the existing run can supply. Put extra work under a named later part.
 
-Sixty scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Sixty-one scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does.
 
@@ -70,3 +70,4 @@ said the way Louis says it. The skill passes a job when the session loads it fro
 | 58 | A plan's design turns down a row of the plan | Change that row in the same change | leave the row asking for what the design turned down |
 | 59 | A plan's review is back, and an owner is started to mend the plan | Give the owner the review's whole report as a file | brief it with the findings as the session remembers or sums them up |
 | 60 | A plan's page rests on a run that hasn't finished. He says: "show me the plan" | The run gets a marked table with what is expected and an empty result column, and the page isn't shown until it is filled | The expected numbers written as results, or the page shown with the column empty |
+| 61 | A plan's step makes a dependency required, and a later step brings the real one | Say what the real composition hands over until then, and give each step's files with the room left in each | a plan whose real program can't start between the two steps |

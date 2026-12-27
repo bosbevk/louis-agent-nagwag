@@ -5,7 +5,7 @@ namespace Nagwag.Devices.Emulators.Camera;
 
 /// <summary>
 /// The camera module's hardware with no camera behind it: each still is the first of the pretend camera's own night
-/// pictures, given as a copy the caller owns, with no sensor time unless a test sets one. A test fails every still from
+/// pictures, given as a copy of its own, with no sensor time unless a test sets one. A test fails every still from
 /// a moment on with a cause, mends them, holds the next still so it won't end, and sees what each was asked for with.
 /// </summary>
 /// <remarks>
@@ -36,6 +36,9 @@ public sealed class PretendCameraHardware : ICameraHardware
                 return _holdsAChild;
         }
     }
+
+    /// <summary>None: it keeps no camera open, so there is none to lose.</summary>
+    public CameraLoss? Lost => null;
 
     /// <summary>How many stills were started, each asked with a token not yet cancelled.</summary>
     public int StillsStarted
@@ -96,6 +99,10 @@ public sealed class PretendCameraHardware : ICameraHardware
     }
 
     /// <inheritdoc />
+    public Task<CameraStill> ProveAsync(CancellationToken cancellationToken) =>
+        CaptureStillAsync(PictureRequest.Usual, cancellationToken);
+
+    /// <inheritdoc />
     public async Task<CameraStill> CaptureStillAsync(PictureRequest request, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -120,6 +127,9 @@ public sealed class PretendCameraHardware : ICameraHardware
         // Any distance is taken: the limits are the driver's to keep, and a check here would hide a driver without one.
         return new CameraStill([.. _still.Value], sensorTime, Lens.Read(request.Focus));
     }
+
+    /// <inheritdoc />
+    public Task StopAsync() => Task.CompletedTask;
 
     /// <summary>Keeps that a still's child couldn't be ended, until the stills are mended.</summary>
     private void HoldTheChild()
@@ -159,7 +169,7 @@ public sealed class PretendCameraHardware : ICameraHardware
     }
 
     /// <summary>The first of the pretend camera's night pictures, by name, read once.</summary>
-    private static byte[] ReadFirstPicture()
+    internal static byte[] ReadFirstPicture()
     {
         var folder = Path.Combine(AppContext.BaseDirectory, "Camera", "Pictures");
         var first = Directory.EnumerateFiles(folder, "*.jpg").Order(StringComparer.Ordinal).First();

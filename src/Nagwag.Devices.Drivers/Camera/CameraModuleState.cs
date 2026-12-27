@@ -1,11 +1,12 @@
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Drivers.Camera.Hardware;
 
 namespace Nagwag.Devices.Drivers.Camera;
 
 /// <summary>
 /// What the camera's driver holds about its module: whether it qualified or stopped, the stills in flight, the failure
-/// no still has cleared, when the camera was last in use, and whether the sensor's time was last seen. Its health and
-/// its readiness are one rule, given with each question whether the port still holds a child.
+/// no still has cleared, when the camera was last in use, whether the sensor's time was last seen and the loss last
+/// noted. How the module is comes from the port with each question, so no good still can hide a loss just after it.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 internal sealed class CameraModuleState(TimeProvider clock)
@@ -25,19 +26,23 @@ internal sealed class CameraModuleState(TimeProvider clock)
     private PartReason? _failure;
     private long _lastUsedAt;
     private bool _sensorTimeMissing;
+    private CameraLoss? _notedLoss;
 
-    /// <summary>The module's health now, given whether the port still holds a child it couldn't end.</summary>
-    public PartHealth Health(bool childHeld)
+    /// <summary>
+    /// The module's health now, given whether the port still holds a child it couldn't end and what open camera it
+    /// lost.
+    /// </summary>
+    public PartHealth Health(bool childHeld, CameraLoss? lost)
     {
         lock (_gate)
-            return HeldHealth(childHeld);
+            return HeldHealth(childHeld, lost);
     }
 
     /// <summary>
-    /// Whether a trial still may be taken now, given whether the port still holds a child it couldn't end. A child
-    /// still held counts as the camera in use, so the rest before the next trial starts again.
+    /// Whether a trial still may be taken now, given whether the port still holds a child it couldn't end and what open
+    /// camera it lost. The camera was in use as long as it held a child, and until a lost one's program was gone.
     /// </summary>
-    public bool IsTrialDue(bool childHeld)
+    public bool IsTrialDue(bool childHeld, CameraLoss? lost)
     {
         lock (_gate)
         {
@@ -47,20 +52,21 @@ internal sealed class CameraModuleState(TimeProvider clock)
                 return false;
             }
 
-            bool owed = _qualified && !_stopped && _failure is not null;
-            return owed && _inFlight.Count == 0 && clock.GetElapsedTime(_lastUsedAt) >= FailureHoldOff;
+            bool owed = _qualified && !_stopped && (_failure is not null || lost is not null);
+            long restsSince = Math.Max(_lastUsedAt, lost?.GoneAt ?? _lastUsedAt);
+            return owed && _inFlight.Count == 0 && clock.GetElapsedTime(restsSince) >= FailureHoldOff;
         }
     }
 
     /// <summary>
     /// Refuses a capture or a scene read, for the module's reason, unless its health is ok, given whether the port
-    /// still holds a child it couldn't end.
+    /// still holds a child it couldn't end and what open camera it lost.
     /// </summary>
-    public void ThrowUnlessOk(bool childHeld)
+    public void ThrowUnlessOk(bool childHeld, CameraLoss? lost)
     {
         lock (_gate)
         {
-            var health = HeldHealth(childHeld);
+            var health = HeldHealth(childHeld, lost);
             if (health.Reason is { } reason)
                 throw new PartFailedException(DevicePart.CameraModule, reason);
         }
@@ -71,9 +77,10 @@ internal sealed class CameraModuleState(TimeProvider clock)
     {
         lock (_gate)
         {
-            // A stopped module always has a reason, whether or not the port holds a child.
+            // A stopped module always has a reason, whether or not the port holds a child or lost its camera.
             if (_stopped)
-                throw new PartFailedException(DevicePart.CameraModule, HeldHealth(childHeld: false).Reason!.Value);
+                throw new PartFailedException(DevicePart.CameraModule,
+                    HeldHealth(childHeld: false, lost: null).Reason!.Value);
             _inFlight.Add(ended);
         }
     }
@@ -94,6 +101,36 @@ internal sealed class CameraModuleState(TimeProvider clock)
     {
         lock (_gate)
             _failure = reason;
+    }
+
+    /// <summary>
+    /// Keeps a loss as the failure a trial is to clear, unless one is held already. Only for a trial, when no other
+    /// still is under way that could clear it.
+    /// </summary>
+    public void KeepLoss(CameraLoss? lost)
+    {
+        lock (_gate)
+            _failure ??= lost?.Failure.Reason;
+    }
+
+    /// <summary>Keeps a loss as the last one noted, and answers whether it is one not noted before.</summary>
+    public bool TakeNewLoss(CameraLoss loss)
+    {
+        lock (_gate)
+        {
+            // The whole loss is compared, since two can be over at the same moment. It is never forgotten, or a loss
+            // still told of while the camera is mended would be noted again.
+            bool isNew = loss != _notedLoss;
+            _notedLoss = loss;
+            return isNew;
+        }
+    }
+
+    /// <summary>Whether this failure is the very one of the loss last noted, not another of the same kind.</summary>
+    public bool IsNoted(CaptureFailedException failure)
+    {
+        lock (_gate)
+            return ReferenceEquals(failure, _notedLoss?.Failure);
     }
 
     /// <summary>
@@ -171,16 +208,18 @@ internal sealed class CameraModuleState(TimeProvider clock)
 
     /// <summary>
     /// The module's health from what is held, under the gate: a child the port still holds or the stop couldn't see
-    /// gone, the stop, a failure no still has cleared, however long ago, and no qualification yet, in that order.
+    /// gone, the stop, a failure no still has cleared, however long ago, an open camera that was lost, and no
+    /// qualification yet, in that order.
     /// </summary>
-    private PartHealth HeldHealth(bool childHeld) => (childHeld || _unreaped, _stopped, _failure, _qualified) switch
-    {
-        (true, _, _, _) => ModuleDown(PartReason.HardwareFault),
-        (_, true, _, _) => ModuleDown(PartReason.ProtectionLockout),
-        (_, _, { } failure, _) => ModuleDown(failure),
-        (_, _, null, false) => ModuleDown(PartReason.NoResponse),
-        _ => PartHealth.Ok(DevicePart.CameraModule)
-    };
+    private PartHealth HeldHealth(bool childHeld, CameraLoss? lost) =>
+        (childHeld || _unreaped, _stopped, _failure ?? lost?.Failure.Reason, _qualified) switch
+        {
+            (true, _, _, _) => ModuleDown(PartReason.HardwareFault),
+            (_, true, _, _) => ModuleDown(PartReason.ProtectionLockout),
+            (_, _, { } failure, _) => ModuleDown(failure),
+            (_, _, null, false) => ModuleDown(PartReason.NoResponse),
+            _ => PartHealth.Ok(DevicePart.CameraModule)
+        };
 
     /// <summary>The module unavailable, for this reason.</summary>
     private static PartHealth ModuleDown(PartReason reason) =>

@@ -24,7 +24,10 @@ steps of a plan, and answer every question that reaches the work, in the plan.
 - Does a motor work through gears? Then say whether each angle is the motor's or the part's.
 - Does it copy a helper, such as a test project's own? Then the plan lists every copy there is, on `main` and on each
   open branch too, found with `git grep -l <its name> <branch>`, one branch at a time, and says whether they become one.
-- What does it change on the real device on the day it merges?
+- What does it change on the real device, and what does the real device do on the day each part merges? When a step
+  makes a dependency required, say what the real composition hands over until the step that brings the real one.
+- Does it add log lines? List the log lines the plan adds. A new line the chat says by itself is held against those
+  already there.
 - Which record sentences does it make true, and which "Not built yet" does it make untrue? Each sentence gets the step
   that makes it true, and that step lists each place in `docs/architecture/` and `.claude/` that makes the same claim.
 - Which words has Louis approved that no record holds yet? Look for them in the plans that wait to write them, and name
