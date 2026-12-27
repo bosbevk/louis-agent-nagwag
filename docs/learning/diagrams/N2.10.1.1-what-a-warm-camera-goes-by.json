@@ -1,0 +1,47 @@
+{
+  "kind": "cards",
+  "title": "N2.10.1.1 at a glance",
+  "caption": "The rule for a warm camera is written and tested, and nothing asks it yet.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "book",
+            "title": "A warm camera",
+            "look": "highlight",
+            "text": "Skills 9, 14, 15 and 18."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "limits",
+            "icon": "shield",
+            "title": "Limits in code",
+            "text": "For the Pi's chip and the camera's, and no setting reaches them."
+          },
+          {
+            "id": "back",
+            "icon": "clock",
+            "title": "A slower way back",
+            "text": "A lower number, held for 2 minutes."
+          },
+          {
+            "id": "unknown",
+            "icon": "info",
+            "title": "Unknown is not cool",
+            "text": "A missing reading never gives normal."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "limits" },
+      { "from": "top", "to": "back" },
+      { "from": "top", "to": "unknown" }
+    ]
+  }
+}

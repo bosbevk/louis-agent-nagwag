@@ -3148,8 +3148,10 @@ provisional until the bench measures them. Part 35 says what that camera doesn't
 **Nothing slows or stops a warm camera yet.** `HeatRule` of part 36 is asked by nobody, and nothing makes a
 `SysfsCameraPower`. The still that the open camera's reader gives on doesn't carry its picture's temperature, so it says none.
 
-**`SysfsCameraPower` has never run on a Pi.** It has read a camera's power only from files the tests wrote. That this Pi
-lists the camera's chip under `imx708` with a name that ends in `-001a` is assumed.
+**`SysfsCameraPower` has never run on a Pi.** It has read a camera's power only from files the tests wrote. What it reads
+has been looked at on the real Eye by hand, though. The folder `/sys/bus/i2c/drivers/imx708` is there, and one name in it
+ends in `-001a`: `10-001a`, a link to where the chip is. Its `power/runtime_status` said `suspended` while no camera
+program ran. What it says while a picture is taken wasn't looked at, so that it reads `active` then is still assumed.
 
 The head's driver, `HeadDriver`, turns the head, trims a motor that stands beside its aim, holds the head when a turn is
 cut short, lets go of a motor that has stalled, is too warm or can't be read for its warmth, and turns no more after three

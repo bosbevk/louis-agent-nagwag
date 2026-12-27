@@ -76,6 +76,9 @@ public sealed class SysfsCameraPowerTests
         string devices = Directory.CreateDirectory(Path.Combine(_folder, "devices")).FullName;
         string listed = Directory.CreateDirectory(Path.Combine(_folder, "listed")).FullName;
         PutChip(devices, Camera, Suspended);
+
+        // The kernel's own link is a relative one. That reads the same: whoever opens a path through a link follows it
+        // from the folder the link stands in, and the reader never looks at where it points.
         FolderLink.Make(Path.Combine(listed, Camera), Path.Combine(devices, Camera));
 
         Assert.That(await ReadAsync(listed), Is.EqualTo(CameraPowerStatus.Off));
