@@ -252,8 +252,9 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
         <path d="M4 16l8 4l8 -4" />
       </g>
       <text class="crd-name" x="247.5" y="262" text-anchor="start">The device's listing</text>
-      <text class="pic-text" x="247.5" y="290" text-anchor="start">DeviceListingSnapshot.json:</text>
-      <text class="pic-text" x="247.5" y="308" text-anchor="start">tools, resources, templates.</text>
+      <text class="pic-text" x="247.5" y="290" text-anchor="start">One golden for each kind of</text>
+      <text class="pic-text" x="247.5" y="308" text-anchor="start">Eye, with motors and</text>
+      <text class="pic-text" x="247.5" y="326" text-anchor="start">without.</text>
       <rect class="mrq-glass" x="459" y="186" width="207.5" height="160" rx="14" />
       <rect class="mrq-edge" x="487" y="185.5" width="151.5" height="1.6" rx="0" />
       <rect class="crd-tint" x="477" y="204" width="34" height="34" rx="10" />
@@ -271,10 +272,9 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
         <path d="M7 10h14l-4 -4" />
         <path d="M17 14h-14l4 4" />
       </g>
-      <text class="crd-name" x="706.5" y="262" text-anchor="start">The first request</text>
-      <text class="pic-text" x="706.5" y="290" text-anchor="start">FirstRequestSnapshot.md: all</text>
-      <text class="pic-text" x="706.5" y="308" text-anchor="start">a chat first sends the</text>
-      <text class="pic-text" x="706.5" y="326" text-anchor="start">model.</text>
+      <text class="crd-name" x="706.5" y="262" text-anchor="start">What a model is sent</text>
+      <text class="pic-text" x="706.5" y="290" text-anchor="start">A chat's first request, and</text>
+      <text class="pic-text" x="706.5" y="308" text-anchor="start">a request to read pictures.</text>
       <rect class="crd-quiet" x="0" y="372" width="284" height="91" rx="14" />
       <g class="crd-icon quiet" transform="translate(20 392) scale(0.75)">
         <path d="M5 7l5 5l-5 5" />
@@ -310,11 +310,11 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <path d="M11 12h1v4h1" />
   </g>
   <text class="notes" x="38" y="599">
-    <tspan class="note-head">Four golden files pin what the model reads:</tspan>
-    <tspan class="note-rest">two from the device service, one for the bench's voice and one for all a</tspan>
+    <tspan class="note-head">Six golden files pin what the model reads:</tspan>
+    <tspan class="note-rest">three from the device service, one for the bench's voice and two for what</tspan>
   </text>
   <text class="notes" x="38" y="616">
-    <tspan class="note-rest">chat first sends. A change made on purpose writes them again with LOUIS_UPDATE_GOLDEN=1, and the diff is read before</tspan>
+    <tspan class="note-rest">a model is sent. A change made on purpose writes them again with LOUIS_UPDATE_GOLDEN=1, and the diff is read before</tspan>
   </text>
   <text class="notes" x="38" y="633">
     <tspan class="note-rest">the commit; on CI nothing is ever written.</tspan>

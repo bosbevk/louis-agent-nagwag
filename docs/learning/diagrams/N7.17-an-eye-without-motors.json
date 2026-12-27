@@ -1,0 +1,23 @@
+{
+  "kind": "cards",
+  "title": "N7.17 at a glance",
+  "caption": "An Eye without motors is its own kind: ready and watching, with no turning tools. The start refuses to guess the kind, the chat asks the Eye which it is, and each kind has a yes of its own. Nothing was tried on the real Eye.",
+  "cards": {
+    "rows": [
+      { "cards": [ { "id": "top", "icon": "info", "title": "An Eye without motors", "look": "highlight", "text": "It sat in Fault for a head it never had." } ] },
+      { "cards": [
+        { "id": "c0", "icon": "branch", "title": "Not there isn't broken", "text": "not_fitted, and no turning tools." },
+        { "id": "c1", "icon": "settings", "title": "The start doesn't guess", "text": "A real camera needs Head set to None." },
+        { "id": "c2", "icon": "exchange", "title": "The chat asks first", "text": "Only not_fitted gets the short list." },
+        { "id": "c3", "icon": "user", "title": "A yes for each kind", "text": "Other words, another hash." }
+      ] },
+      { "cards": [
+        { "id": "d0", "icon": "shield", "title": "The photo switch", "text": "Off by default: a photo while it watches." },
+        { "id": "d1", "icon": "search", "title": "What woke it", "text": "The newest event, on the health page and in the log." },
+        { "id": "d2", "icon": "exchange", "title": "One more ask", "text": "For a photo the waking cut off." },
+        { "id": "d3", "icon": "clock", "title": "Still to come", "text": "Nothing tried on the real Eye." }
+      ] }
+    ],
+    "links": [ { "from": "top", "to": "c0" }, { "from": "top", "to": "c1" }, { "from": "top", "to": "c2" }, { "from": "top", "to": "c3" } ]
+  }
+}

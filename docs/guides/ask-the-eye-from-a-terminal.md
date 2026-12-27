@@ -57,6 +57,9 @@ This is the plain pretend Eye. Its sensors never notice anyone, so it only watch
 rests in. You can ask what its sensors notice and whether anything is warm. It refuses a picture, a turn and a
 sentence, even after you've said yes. That is the Eye working as it should.
 
+An Eye can also have no motors, as the real one on the bench has none. For a pretend one of that kind, add
+`--Composition:Head=None` to the command. It rests in Watching too, and it lists no turning tools at all.
+
 ## Start the program the first time
 
 Back in the first terminal, in `src/Nagwag.Bench.Cli`, start it:
@@ -75,17 +78,29 @@ dotnet user-secrets set "McpServers:Servers:eye:Hash" "<the hash>"
 dotnet run
 ```
 
-One thing to look for is `only reads yes` beside pan, tilt or speech. Those three act, so an Eye that says they only
-read is a sign that something is wrong. Don't accept that hash. The program doesn't take the Eye's word for it either.
-Of the Eye's tools it lets only the three readings run without your yes, the sensors, the warm places and the picture,
+**An Eye without motors has a yes of its own.** It lists fewer tools, so its words make another hash. The program
+asks the Eye's health which kind it is, and keeps that yes under `EyeWithoutMotors:Hash`:
+
+```powershell
+dotnet user-secrets set "EyeWithoutMotors:Hash" "<the hash>"
+dotnet run
+```
+
+The stop shows the right name in its command. The log lines above it still show the name of the Eye with motors, so go
+by the stop. You accept each kind once, and then you can swap between them without being asked again.
+
+One thing to look for is `only reads yes` beside speech, or beside pan or tilt where the Eye has them. Those act, so an
+Eye that says they only read is a sign that something is wrong. Don't accept that hash. The program doesn't take the
+Eye's word for it either. Of the Eye's tools it lets only the three readings run without your yes, the sensors, the warm places and the picture,
 whatever the Eye says of them.
 
 If it stops like this again later, the words changed. Read them again before you set the new hash: which tool changed,
-what it can now do, and which limits it names. A committed copy of what the pretend Eye lists is kept with its tests,
-so its latest changes show there:
+what it can now do, and which limits it names. A committed copy of what each kind of pretend Eye lists is kept with its
+tests, so the latest changes show there:
 
 ```powershell
-git log -p -3 -- tests/Nagwag.Devices.Service.Tests/Hosting/DeviceListingSnapshot.json
+git log -p -3 -- tests/Nagwag.Devices.Service.Tests/Hosting/DeviceListingSnapshot.json `
+  tests/Nagwag.Devices.Service.Tests/Hosting/WithoutMotors/FixedEyeListingSnapshot.json
 ```
 
 ## Ask it something
@@ -109,10 +124,13 @@ Pretend on this Eye: camera_module, head_position, radar, heat_sensor, thermal_s
 
 "Not ok: infrared_lights (protection_lockout)" is normal here. The pretend Eye's settings name no folder for the
 lights' protection history, and without that history it keeps its lights locked out. When the Eye can't see one of its
-parts now, the line ends with "It can't see:", that part, and the watching that fails. When
+parts now, the line ends with "It can't see:", that part, and the watching that fails.
+
+On an Eye without motors the line leaves `head_position` out of its pretend parts, and says right after the state:
+"This Eye has no motors, so it can't turn." When
 [the Eye's photo switch](set-the-camera-on-the-bench.md#allow-a-picture-while-the-eye-watches) is on, the line says so
-right after the state: "Its photo switch is on, so you can ask for a photo while it watches." The line is for you alone,
-and the agent never sees it.
+next: "Its photo switch is on, so you can ask for a photo while it watches." The line is for you alone, and the agent
+never sees it.
 
 ### When it can't read which parts are pretend
 
@@ -139,9 +157,9 @@ from the same commit, and start the program again.
 
 ### When the Eye changes under you
 
-Each time you type a line, the program first checks the Eye against how it was when the chat opened. It must have the
-same pretend parts, and its photo switch must stand the same. If either differs, or can't be read any more, the chat
-ends and nothing you just typed runs:
+Each time you type a line, the program first checks the Eye against how it was when the chat opened. It must be the
+same kind of Eye, with motors or without, have the same pretend parts, and its photo switch must stand the same. If one
+of these differs, or can't be read any more, the chat ends and nothing you just typed runs:
 
 ```text
 This chat is over: the Eye no longer answers as it did when the chat opened.
@@ -152,9 +170,9 @@ Start the program again, and it says which Eye you have.
 When the Eye doesn't answer, that check can hold each line you type for up to five seconds. `exit` is a line too, so
 typed after the Eye has gone, it ends with "This chat is over" as well.
 
-It can't tell two pretend Eyes apart while their photo switches stand the same, since both name the same parts. With the
-switch off, the plain one and the one with an alert on further down are such a pair. So start the program again whenever
-you swap Eyes, even if the chat would go on.
+It can't tell two pretend Eyes of one kind apart while their photo switches stand the same, since both name the same
+parts. With the switch off, the plain one and the one with an alert on further down are such a pair. So start the
+program again whenever you swap Eyes, even if the chat would go on.
 
 ### Type your question
 
@@ -210,6 +228,9 @@ one is what the Eye says of it. Three tools take a picture: `ShowPhoto` and `Des
 `eye_camera_capture_frame` doesn't. No model is asked, so it costs nothing, and `/help` lists the other commands. Type
 them in a chat: as the one question on the command line, `/tools` goes to the model like any other.
 
+That list is of an Eye with motors. An Eye without motors lists neither turning tool, so the agent has no way to turn
+it.
+
 ## Start an Eye with an alert on
 
 To see a photo or have the head turn, you need an Eye in another state. An alert is the one state that takes a picture,
@@ -241,8 +262,9 @@ take a picture
 
 You get no question, since you just asked for it. The Eye takes a new picture, and it opens on your screen in the program
 Windows opens a `.jpg` with. It opens over the terminal, so click back on the chat before you type again. The agent says
-when the photo was taken, in UTC, and which way the camera faced. Asked only for a photo, it never gets the picture, so
-it can't tell you what is in it. From a pretend Eye you see one of its stored night pictures, not your own yard.
+when the photo was taken, in UTC, and which way the camera faced, or that the camera can't turn. Asked only for a
+photo, it never gets the picture, so it can't tell you what is in it. From a pretend Eye you see one of its stored
+night pictures, not your own yard.
 
 The photo is gone after the chat. While the chat is open it is in `%LOCALAPPDATA%\Nagwag\bench-photos`, a folder closed
 to other people on this computer, though its administrators can open it. When you type `exit`, the program deletes that
@@ -257,6 +279,7 @@ When no photo comes, the agent tells you why:
 | What it tells you | What to do |
 |---|---|
 | The Eye isn't allowed to take a picture in its state, such as Watching | Use the Eye with an alert on. On the Pi's bench, [a switch](set-the-camera-on-the-bench.md#allow-a-picture-while-the-eye-watches) can let a watching Eye take one too |
+| It was cut off, because the Eye's state changed while it was taken | The program has already asked twice. Ask again yourself |
 | Photos open only on Windows | Ask from a Windows computer. No picture was taken |
 | The photo folder can't be closed to others | A file in that folder may let somebody else in, or the folder is only a link to another. Look there first. No picture was taken |
 | The photo was saved, but your viewer didn't open | Open it yourself in the folder it names, before you end the chat |
@@ -355,6 +378,9 @@ to learn the angle, works out the new one, and orders that. That picture opens n
 left is -27. A turn past 35 degrees either way is refused, and the camera doesn't move. The pretend speaker makes no
 sound, so you won't hear the sentence.
 
+An Eye without motors has a tool for the last of these only. What the agent says when you ask such an Eye to turn hasn't
+been tried with a real model.
+
 ## Answer the question
 
 A call that acts waits for you. In a terminal with colours the call stands whole in a box, and you answer on the line
@@ -423,8 +449,8 @@ Five of them put a stored picture before the camera: a dog twice, an empty view,
 to tell. Those pictures go to the model, whatever your own setting says. The eval asks the real model, so each run costs
 a little money.
 
-First keep your key and the Eye's hash, as above, since the eval uses both. Close any pretend Eye and any tunnel to the
-Pi, because the eval starts its own Eye on port 5100. Then, at the repository's root, build once:
+First keep your key and the hash of the Eye with motors, as above, since the eval uses both. Close any pretend Eye and
+any tunnel to the Pi, because the eval starts its own Eye on port 5100. Then, at the repository's root, build once:
 
 ```powershell
 dotnet build tests/Nagwag.Bench.Checks -nodeReuse:false
@@ -552,7 +578,7 @@ dotnet run --no-build --project tests/Nagwag.Bench.Checks -- replay move-9-degre
 ```
 
 No model is asked, so it costs nothing and needs no key. It does start a pretend Eye, so port 5100 has to be free, and it
-needs the hash you accepted. That Eye gets no order.
+needs the hash you accepted for an Eye with motors. That Eye gets no order.
 
 | It says | What it means |
 |---|---|
@@ -568,7 +594,7 @@ rest.
 
 The eval talks to the agent and never starts the program you type into. A second command does. It types 25 lines into
 the real command line, once each, in one chat with the real model, and checks what came of every one. It needs your key
-and the Eye's hash, and port 5100 free. At the repository's root:
+and the hash of the Eye with motors, and port 5100 free. At the repository's root:
 
 ```powershell
 dotnet build tests/Nagwag.Bench.Checks -nodeReuse:false
@@ -606,13 +632,17 @@ It uses port 5100, as the pretend Eyes do, so close them first. With the option 
 when it can't have the port, [its manual says](https://man.openbsd.org/ssh_config#ExitOnForwardFailure), instead of
 staying open for nothing.
 
-You can ask that Eye for a photo and what its sensors notice. With `Pictures:GoToClaude` on, asking what it sees sends
-a picture from its real camera to Claude. On 24 December 2026 a photo from its real camera opened on the PC out of
-this chat. On 25 December Claude read several, and
+You can ask that Eye for a photo and what its sensors notice. With its real camera it is an Eye without motors, so the
+chat asks for the `EyeWithoutMotors:Hash` yes, and there is no turn to order. It watches, so a photo needs
+[its photo switch](set-the-camera-on-the-bench.md#allow-a-picture-while-the-eye-watches).
+
+With `Pictures:GoToClaude` on, asking what it sees sends a picture from its real camera to Claude. What follows was
+seen before an Eye without motors was a kind of its own. On 24 December 2026 a photo from its real camera opened on the
+PC out of this chat. On 25 December Claude read several, and
 [the first two were right about whether anybody was in view](../learning/N1.9.2-what-do-you-see.md#the-first-try-on-the-real-eye).
 The Eye's real motion sensor noticed movement on 24 December too, read by a script beside the chat. A photo from there
-shows whoever stands in front of the camera, so think of that before you save a copy. Ordering a turn or a sentence
-there has its own run, still to come, so use the pretend Eyes for those until then.
+shows whoever stands in front of the camera, so think of that before you save a copy. Ordering a sentence there has
+its own run, still to come, so use the pretend Eyes for that until then.
 
 ## When it stops
 
@@ -628,9 +658,9 @@ Each stop at the start ends the program, before any model is asked.
 | `There is no Anthropic key` | The model profile you chose has no key, or a blank one. The stop names its setting | Run the command it shows, and paste your key when it asks |
 | `Unknown toolset(s): eye` | The settings name no Eye | Put the `eye` server back under `McpServers:Servers` in `appsettings.json` |
 | `The server eye hasn't answered since this host started` | No Eye is on port 5100, or the tunnel is closed | Start an Eye or open the tunnel, then start the program again |
-| `McpServers:Servers:eye:Hash isn't set` | You haven't accepted the tools' words | Read them, set the hash, start again |
-| `The tools of the server eye aren't the ones … was set for` | The words changed since you accepted them | Read them again, set the new hash |
-| `… which the server eye doesn't list` | This Eye lacks a tool the settings name | Check that the Eye and the program are from the same commit |
+| `McpServers:Servers:eye:Hash isn't set`, or `EyeWithoutMotors:Hash isn't set` | You haven't accepted the words of this kind of Eye's tools | Read them, set the hash under the name the stop shows, start again |
+| `The tools of the server eye aren't the ones … was set for` | The words changed since you accepted them | Read them again, set the new hash under the name the stop shows |
+| `… which the server eye doesn't list` | This Eye lacks a tool the settings name. An Eye counts as one with motors unless its health says its head isn't fitted | Check that the Eye and the program are from the same commit. Health is only read from an Eye at `http` on this computer, or at `https` |
 
 In the chat, `Error:` and a reason means the reply failed, for example because the model refused your key. `[stopped]`
 is your Ctrl+C. `This chat is over` means the Eye changed, as under *Ask it something*. A call that says it was not run
@@ -653,8 +683,9 @@ played ten or twenty times on today's words. The 25 typed lines went in once eac
 often a typed line goes wrong isn't known. Ctrl+C at a question was seen by hand on a Windows console, since no test
 here can press that key.
 
-Some things are still untried. The program's line about people, when nobody could tell, is built, and hasn't been seen in
-the coloured terminal or with the real Eye. The judge has marked three plays each of nine of its seventeen conversations,
+Some things are still untried. Nobody has run the chat by hand against an Eye without motors. Tests hold that on
+pretend parts, without a real model, and none of it has been tried with the real Eye. The program's line about people,
+when nobody could tell, is built, and hasn't been seen in the coloured terminal or with the real Eye. The judge has marked three plays each of nine of its seventeen conversations,
 not the other eight. On today's words it has marked only three: the dark picture, the dog and the empty view. No run has
 said yes to the photo the agent offers after a sensor question. One real run has been played back, the sign's, on words
 that have changed since. Nobody has typed ahead of a question by hand, or tried on Windows whether ssh really stops when
