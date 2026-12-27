@@ -96,9 +96,9 @@ src/Nagwag.Packs.Watch         # the agent's own tools (part 2): WatchPack, with
                                # each time; Photos/, EyePhotographer, which takes and fetches one EyePhoto within
                                # PhotoLimits, asking once more if a state change cut it off, Failures/, Showing/
                                # (PhotoTools) and Describing/ (ViewTools); Reading/, PictureReader, one toolless model
-                               # call; Outside/ makes outside words screen-safe; Speaking/, unused voices: SpokenLanguage,
-                               # Voices/ (IVoiceProvider, StandInVoice, Profiles/, Failures/, Azure/, Pretend/, Piper/);
-                               # Messages/, the models' words: PhotoTool/, ViewTool/, WarmthTool/, Reader/
+                               # call; Outside/, words made screen-safe; Speaking/, unused voices: SpokenLanguage, Voices/
+                               # (IVoiceProvider, StandInVoice, Profiles/, Failures/, Azure/, Pretend/, Piper/); Messages/,
+                               # models' words: PhotoTool/, ViewTool/, WarmthTool/, Reader/; skills/, a fixed Eye's guide
 src/Nagwag.Identities.Watcher  # who the agent is at night: its sessions, prompts and rules (parts 3 and 5)
 src/Nagwag.Evals               # the nights replayed, as eval files beside the identity (part 3)
 src/Nagwag.Brain               # program: the agent, the token server, the link to the broker (parts 2, 4)

@@ -5,7 +5,7 @@
 > in `.claude/rules/tests.md` and `.claude/rules/prompts.md`; what every test holds, in
 > [the tests' README](../../tests/README.md).
 
-![Regenerate a golden file at a glance: six golden files, the tools' texts, the device's two listings, the bench's voice and two things a model is sent, are written again with LOUIS_UPDATE_GOLDEN=1 and their diff is read; on CI nothing is ever written, and a failed match names the first line that differs](diagrams/regenerate-a-golden-file.svg)
+![Regenerate a golden file at a glance: seven golden files, the tools' texts, the device's two listings, the bench's voice and three things a model is sent, are written again with LOUIS_UPDATE_GOLDEN=1 and their diff is read; on CI nothing is ever written, and a failed match names the first line that differs](diagrams/regenerate-a-golden-file.svg)
 
 A golden file is a copy of some text, committed in the repository, that a test makes again on every run and compares
 with the copy. Nagwag keeps what the model reads this way. The model acts on a tool's words, its hints, its schema
@@ -13,9 +13,9 @@ and the answers it gives, and on what its voice tells it, so none of them should
 change, the test goes red. When you meant the change, you write the file again. The diff of that file then shows
 you, and whoever reviews the step, what will now be different.
 
-## The six golden files
+## The seven golden files
 
-Three live in the device service's tests, one in its integration tests, one in the bench's command line's and one in the
+Three live in the device service's tests, two in its integration tests, one in the bench's command line's and one in the
 tests of the agent's own tools. Each stands with the test that holds it.
 
 | Golden | Test | What it pins |
@@ -25,6 +25,7 @@ tests of the agent's own tools. Each stands with the test that holds it.
 | `tests/Nagwag.Devices.Service.Tests/Hosting/WithoutMotors/FixedEyeListingSnapshot.json` | `DeviceListingSnapshotTests` | The same for an Eye without motors, which lists no turning tool |
 | `tests/Nagwag.Bench.Cli.Tests/Identity/BenchVoiceSnapshot.md` | `BenchVoiceSnapshotTests` | The bench agent's voice, `agents/bench/voice.md`, without its header |
 | `tests/Nagwag.Devices.Service.IntegrationTests/BenchCli/Asked/FirstRequestSnapshot.md` | `FirstRequestSnapshotTests` | All the bench's model is sent with a chat's first line |
+| `tests/Nagwag.Devices.Service.IntegrationTests/BenchCli/Asked/FirstRequestFixedEyeSnapshot.md` | `FirstRequestSnapshotTests` | The same on an Eye without motors: no turning tools, and the guide that says it can't turn |
 | `tests/Nagwag.Packs.Watch.Tests/Reading/ReadingRequestSnapshot.md` | `ReadingRequestSnapshotTests` | Every word of our own sent to have two pictures read |
 
 The message golden finds its enums by their name. It takes every enum in the service whose name ends `ToolMessage`,
@@ -45,20 +46,23 @@ tools, `nagwag://infrared` and `nagwag://health`, and the `camera_frame` templat
 The voice's test reads the voice out of the built assembly. It takes the header off with the framework's own header
 reader, since the header is for the framework and the model never reads it. What's left is the golden, as Markdown.
 
-The first request's test types one line into the bench's own chat, on a pretend Eye. A scripted model stands in for the
-real one and keeps what it is sent. The golden holds all of that: the framework's principles and the agent's voice, the
-settings, the tools with their words, and the line itself. So a new version of the framework that asks the model in
-another way shows here too. When this file changes, the bench's recordings from before no longer fit, and only a new run
-with the real model makes new ones.
+The first request's test types one line into the bench's own chat, on a pretend Eye with motors and on one without. A
+scripted model stands in for the real one and keeps what it is sent. Each golden holds all of that: the framework's
+principles and the agent's voice, the settings, the tools with their words, and the line itself. Without motors there is
+one thing more, the watch pack's short guide that this Eye can't turn, after the voice. So a new version of the
+framework that asks the model in another way shows here too. When the first of the two files changes, the bench's
+recordings from before no longer fit. Only a new run with the real model makes new ones. The evals play on an Eye with
+motors, so the other file touches none of them.
 
 The reading request's test has a scripted model read two pictures, and keeps every word it was sent that is ours. The
 framework's principles, which go before them, are held by the first request's golden.
 
-Two golden files can hold the same words. A change to the voice moves the voice's file and the first request's. A change
-to what one of the Eye's six tools the bench's agent has says of itself moves the listing's and the first request's. It
-moves both listings when an Eye without motors has that tool too.
+Two golden files can hold the same words. A change to the voice moves the voice's file and both first requests. A change
+to what one of the Eye's six tools the bench's agent has says of itself moves the listing and the first request of the
+Eye with motors. When an Eye without motors has that tool too, it moves all four. A change to the guide moves the first
+request of the Eye without motors alone.
 
-The service's own three files are indented JSON, and the other three are Markdown. All six are written with `\n` line ends,
+The service's own three files are indented JSON, and the other four are Markdown. All seven are written with `\n` line ends,
 one at the very end, and UTF-8 with no byte order mark. A `\n` inside a pinned tool text is the raw string's own line
 break, and the model is sent it just as it's written. A test finds its golden by climbing from where the tests run to
 the folder that holds `Nagwag.slnx`, so the path in the table is the path it reads.
@@ -127,7 +131,8 @@ golden tests, and from their folders the projects whose goldens a run may write:
 git grep -l "Golden.Match" -- '*.cs'
 ```
 
-Today it names five test files, which hold the six goldens above: the listing's test holds two of them.
+Today it names five test files, which hold the seven goldens above: the listing's test and the first request's hold two
+each.
 
 ---
 [Docs index](../README.md) · Related: [Guides](README.md) · [The tests](../../tests/README.md) ·

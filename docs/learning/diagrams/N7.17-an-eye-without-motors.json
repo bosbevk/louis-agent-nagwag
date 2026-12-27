@@ -6,7 +6,7 @@
     "rows": [
       { "cards": [ { "id": "top", "icon": "info", "title": "An Eye without motors", "look": "highlight", "text": "It sat in Fault for a head it never had." } ] },
       { "cards": [
-        { "id": "c0", "icon": "branch", "title": "Not there isn't broken", "text": "not_fitted, and no turning tools." },
+        { "id": "c0", "icon": "branch", "title": "Not there isn't broken", "text": "not_fitted, no turning tools, and the AI is told so." },
         { "id": "c1", "icon": "settings", "title": "The start doesn't guess", "text": "A real camera needs Head set to None." },
         { "id": "c2", "icon": "exchange", "title": "The chat asks first", "text": "Only not_fitted gets the short list." },
         { "id": "c3", "icon": "user", "title": "A yes for each kind", "text": "Other words, another hash." }

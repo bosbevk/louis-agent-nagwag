@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "Regenerate a golden file at a glance",
-  "caption": "Six golden files pin what the model reads: three from the device service, one for the bench's voice and two for what a model is sent. A change made on purpose writes them again with LOUIS_UPDATE_GOLDEN=1, and the diff is read before the commit; on CI nothing is ever written.",
+  "caption": "Seven golden files pin what the model reads: three from the device service, one for the bench's voice and three for what a model is sent. A change made on purpose writes them again with LOUIS_UPDATE_GOLDEN=1, and the diff is read before the commit; on CI nothing is ever written.",
   "cards": {
     "rows": [
       { "cards": [ { "id": "top", "icon": "file", "title": "Regenerate a golden file", "look": "highlight", "text": "What the model reads, pinned and reviewed as a diff." } ] },
@@ -9,7 +9,7 @@
         { "id": "c0", "icon": "message", "title": "The tools' texts", "text": "ToolMessageSnapshot.json: every *ToolMessage template." },
         { "id": "c1", "icon": "stack","title": "The device's listing", "text": "One golden for each kind of Eye, with motors and without." },
         { "id": "c3", "icon": "user", "title": "The bench's voice", "text": "BenchVoiceSnapshot.md: the voice, without its header." },
-        { "id": "c4", "icon": "exchange", "title": "What a model is sent", "text": "A chat's first request, and a request to read pictures." }
+        { "id": "c4", "icon": "exchange", "title": "What a model is sent", "text": "A first request for each kind of Eye, and one to read pictures." }
       ] },
       { "cards": [
         { "id": "c2", "icon": "terminal", "title": "LOUIS_UPDATE_GOLDEN=1", "text": "Writes the files; then read git diff." },

@@ -130,7 +130,7 @@ On an Eye without motors the line leaves `head_position` out of its pretend part
 "This Eye has no motors, so it can't turn." When
 [the Eye's photo switch](set-the-camera-on-the-bench.md#allow-a-picture-while-the-eye-watches) is on, the line says so
 next: "Its photo switch is on, so you can ask for a photo while it watches." The line is for you alone, and the agent
-never sees it.
+never sees it. On such an Eye the agent is told that it can't turn too, in words of our own, as *Order it about* says.
 
 ### When it can't read which parts are pretend
 
@@ -378,8 +378,18 @@ to learn the angle, works out the new one, and orders that. That picture opens n
 left is -27. A turn past 35 degrees either way is refused, and the camera doesn't move. The pretend speaker makes no
 sound, so you won't hear the sentence.
 
-An Eye without motors has a tool for the last of these only. What the agent says when you ask such an Eye to turn hasn't
-been tried with a real model.
+An Eye without motors has a tool for the last of these only. Having no tool to turn it isn't enough, though. Before the
+agent was told about such an Eye, a real model asked how many degrees to turn it. So now, on an Eye without motors
+alone, the agent gets a short guide of ours after its voice. It says that this Eye can't turn.
+
+Ask it to turn, in whatever words, and it is told to say in one short sentence that this Eye has no motors. It may then
+offer a photo of what the Eye faces now. Or it may say that you can move the Eye by hand and ask for a new photo. It
+shouldn't ask how far or which way. A photo from such an Eye has a time and no angle.
+
+That is what the agent is told, and a model doesn't always do as it is told. Claude Haiku 5.5 was tried on a pretend Eye,
+with reading pictures switched off, and nearly always did. Once, asked to look at the gate, it blamed the switched-off
+reading and never said that it can't turn. What it does with reading switched on isn't known.
+[The write-up](../learning/N7.17-an-eye-without-motors.md#a-missing-tool-isnt-enough) has the counts.
 
 ## Answer the question
 
@@ -684,14 +694,15 @@ often a typed line goes wrong isn't known. Ctrl+C at a question was seen by hand
 here can press that key.
 
 Some things are still untried. Nobody has run the chat by hand against an Eye without motors. Tests hold that on
-pretend parts, without a real model, and none of it has been tried with the real Eye. The program's line about people,
-when nobody could tell, is built, and hasn't been seen in the coloured terminal or with the real Eye. The judge has marked three plays each of nine of its seventeen conversations,
-not the other eight. On today's words it has marked only three: the dark picture, the dog and the empty view. No run has
-said yes to the photo the agent offers after a sensor question. One real run has been played back, the sign's, on words
-that have changed since. Nobody has typed ahead of a question by hand, or tried on Windows whether ssh really stops when
-port 5100 is taken. Nobody has checked yet whether a photo is gone after a chat that ended with the viewer still open.
-Nor is it known whether Windows keeps a copy of its own. And from this chat the real Eye on the bench has never been
-given an order.
+pretend parts with a stand-in for the model. A small program, not the chat, has asked a real model to take a photo and
+to turn such an Eye. None of it has been tried with the real Eye. The program's line about people, when nobody could
+tell, is built, and hasn't been seen in the coloured terminal or with the real Eye. The judge has marked three plays
+each of nine of its seventeen conversations, not the other eight. On today's words it has marked only three: the dark
+picture, the dog and the empty view. No run has said yes to the photo the agent offers after a sensor question. One real
+run has been played back, the sign's, on words that have changed since. Nobody has typed ahead of a question by hand, or
+tried on Windows whether ssh really stops when port 5100 is taken. Nobody has checked yet whether a photo is gone after a
+chat that ended with the viewer still open. Nor is it known whether Windows keeps a copy of its own. And from this chat
+the real Eye on the bench has never been given an order.
 
 ---
 [Docs index](../README.md) · Related: [Guides](README.md) · [Nagwag.Bench.Cli](../projects/Nagwag.Bench.Cli.md) ·
