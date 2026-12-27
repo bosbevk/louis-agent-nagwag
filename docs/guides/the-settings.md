@@ -67,8 +67,10 @@ it stopped.
 4. **Start the Eye in that window**, by [the Pi guide's start line](start-the-eye-on-the-pi.md#the-steps). Leave your
    setting out of that line, since the start line wins over the file.
 
-5. **See that it runs**, by [the log and one question](start-the-eye-on-the-pi.md#see-that-it-runs). The log doesn't say
-   your number back, so check its name letter by letter.
+5. **See that it runs**, by [the log and one question](start-the-eye-on-the-pi.md#see-that-it-runs). Then find the line
+   that starts `Not at their default:`. It names every setting of the Eye's own that isn't at its default, by name and
+   never by number, with a colon where you wrote two underscores. Yours should be in it. If it isn't, and you didn't
+   write the default itself, its name is misspelt.
 
 ## Write a time with all three parts
 
@@ -95,8 +97,8 @@ Photos:MaxAge is 02:00:00, and it may be from 00:01:00 to 01:00:00.
 
 Mend the file, then load it and start the Eye again.
 
-One mistake doesn't stop the Eye: a misspelt group. With `Photo__MaxAge` nothing reads the line, the Eye runs on its
-default, and nothing says so.
+One mistake doesn't stop the Eye: a misspelt group. With `Photo__MaxAge` nothing reads the line and the Eye runs on its
+default. The sign is that `Photos:MaxAge` is missing from the start's `Not at their default:` line.
 
 ## Go back
 

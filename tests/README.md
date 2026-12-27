@@ -624,7 +624,11 @@ start, naming both, and so does a sample period too slow for the motion sensor's
 `front-yard`, which `CompleteCamera` puts first among the program's arguments, so a test that sets its own area wins,
 and `CompleteCamera` gives it the pretend event flow. In `Settings/Ranges/`, `RangedSettingsTests` starts the service
 with each setting that has a range at both its ends, and sees it refused past them, when blank or unreadable, and when
-a null, an empty object or a stray key stands in its section; a new setting joins it with one line. In `Settings/`,
+a null, an empty object or a stray key stands in its section; a new setting joins it with one line. In
+`Settings/Changed/`, `ChangedSettingsTests` holds the start's line of the settings that aren't at their default: their
+keys in order and never a value, one written at its default in another spelling left out, a misspelt section left out
+while the start goes on, and every setting of every options type, changed alone, named alone. `OwnSettingsTests` holds
+that every options type is one of the service's own sections or left out for a reason. In `Settings/`,
 `CameraOptionsValidatorTests` holds that each axis's range is checked on its own against the camera's own reach on that
 axis, even when another part that turns is registered after it with a wider reach: each
 axis refused backwards, without 0 and past the reach, each refusal naming its axis and that axis's two keys, a tilt's
@@ -1483,6 +1487,11 @@ can't pass by reading nothing.
 Another rule there, `EyesPartsPageTests`, keeps [the page of the Eye's parts](../docs/projects/the-eyes-parts.md) whole:
 every part the device reports in its health, and every driver in the drivers' project, is named on it. The few parts
 that need no row are listed in the test, each with its reason. Whether a row is right is still read by a person.
+
+`SettingsPageTests` keeps the table of numbers in [the settings guide](../docs/guides/the-settings.md) true: each row's
+name is a setting, its default is the one `appsettings.json` gives it, its two ends are the range the code refuses past,
+and every range in the code has its row. The test lists which range belongs to which setting, so a new range is named
+until it is listed, and each fault is proved on a planted copy of the page.
 
 Another looks behind the bench gate. `BenchGateProofTests` holds the gate's list to the exceptions of
 [decision record 0004](../docs/adr/0004-a-devices-limits-live-in-the-device.md). `RealCamera` covers the camera and

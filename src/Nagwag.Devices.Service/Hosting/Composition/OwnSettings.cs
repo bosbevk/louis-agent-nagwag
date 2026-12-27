@@ -32,21 +32,22 @@ internal static class OwnSettings
     /// stops the start. .NET's own, such as the log's, are its business, and the bench's switches say it themselves:
     /// one nobody can read is off.
     /// </summary>
-    private static readonly Dictionary<string, Type> Sections = new(StringComparer.OrdinalIgnoreCase)
-    {
-        [CameraOptions.Section] = typeof(CameraOptions),
-        [CameraStillOptions.Section] = typeof(CameraStillOptions),
-        [CompositionOptions.Section] = typeof(CompositionOptions),
-        [ControllerOptions.Section] = typeof(ControllerOptions),
-        [DeviceOptions.Section] = typeof(DeviceOptions),
-        [HealthOptions.Section] = typeof(HealthOptions),
-        [LightsOptions.Section] = typeof(LightsOptions),
-        [OrderlyStopOptions.Section] = typeof(OrderlyStopOptions),
-        [PhotosOptions.Section] = typeof(PhotosOptions),
-        [PresenceOptions.Section] = typeof(PresenceOptions),
-        [PresenceWiringOptions.Section] = typeof(PresenceWiringOptions),
-        [QualificationOptions.Section] = typeof(QualificationOptions)
-    };
+    internal static IReadOnlyDictionary<string, Type> Sections { get; } =
+        new Dictionary<string, Type>(StringComparer.OrdinalIgnoreCase)
+        {
+            [CameraOptions.Section] = typeof(CameraOptions),
+            [CameraStillOptions.Section] = typeof(CameraStillOptions),
+            [CompositionOptions.Section] = typeof(CompositionOptions),
+            [ControllerOptions.Section] = typeof(ControllerOptions),
+            [DeviceOptions.Section] = typeof(DeviceOptions),
+            [HealthOptions.Section] = typeof(HealthOptions),
+            [LightsOptions.Section] = typeof(LightsOptions),
+            [OrderlyStopOptions.Section] = typeof(OrderlyStopOptions),
+            [PhotosOptions.Section] = typeof(PhotosOptions),
+            [PresenceOptions.Section] = typeof(PresenceOptions),
+            [PresenceWiringOptions.Section] = typeof(PresenceWiringOptions),
+            [QualificationOptions.Section] = typeof(QualificationOptions)
+        };
 
     /// <summary>
     /// Refuses a setting that would give the service an address, then any in these sections that holds nothing or would
