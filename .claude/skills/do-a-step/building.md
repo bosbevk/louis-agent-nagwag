@@ -30,7 +30,8 @@ A `FullyQualifiedName~X` filter also matches a set-up fixture named `X`, and the
 
 A builder briefed to draft, and to write nothing in the checkout, still sees red and green. It tries them in a scratch
 copy of `src`, `tests` and the root build files, without `bin` or `obj`. It puts its drafts over that copy, and takes the
-copy away at the end.
+copy away at the end. Before it hands back, it compares each drafted file's base with the checkout, and names the files
+to merge and not copy.
 
 ## Running a built integration test on Linux
 

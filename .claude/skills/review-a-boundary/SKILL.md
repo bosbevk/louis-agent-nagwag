@@ -44,6 +44,7 @@ right, on a topic any camera can write, still sounds the siren. Seven stops come
    tool's options, is checked against the broker or the tool as it runs, not its docs (*The list it keeps*).
 7. **Gather the evidence** for each finding, within the stops: read files with their lines, run `git ls-files`, or
    run a test against a pretend device, as stop 4 allows. When a sentence says "the file", check that only one file fits.
+   For a test that says nothing acts, first see that the part would act in that very scene.
    A rule you propose that measures from the last value is repeated ten times with one small error, to see where it ends.
    Built code can be tried with no build: PowerShell 7 on this PC runs on .NET 11 and loads our built files. Call only
    what reaches no network and no real part. Where a text says no test can show a lock, race it with the lock out first.

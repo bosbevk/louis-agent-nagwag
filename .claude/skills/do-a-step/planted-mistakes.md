@@ -34,6 +34,9 @@ opens alone. The test then fails for a reason that is no plant's. One plant can 
 the test before it gets there. Write down each case that is hidden so, and which run proves it. Count the builds after
 that.
 
+A test that says something did not happen needs a plant for each such line, and a control in the same scene that shows
+the thing happening. Check that the fake lets the code get that far.
+
 A plant counts only when the run's output names the test that failed. Plant and revert whole lines, never a split one,
 each carrying your mark (one word). Change only marked lines, and search for the mark after each revert, before the next
 plant. A search misses a lost or unmarked line, so after the last revert read `git diff` of every file you planted in,

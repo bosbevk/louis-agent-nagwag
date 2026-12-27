@@ -77,3 +77,5 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | A design starts another program for each job | Say from which folder it loads code, what it inherits from us, and what ends it when we crash | name only its path and its arguments |
 | A service's deadline calls off a driver's call | Say how the driver that keeps failures tells it from a caller who left | treat every cancellation as the caller's |
 | A design adds a guard that refuses any setting it can't read | Search the records for "missing or unreadable" before the guard covers every setting, and let through each one a record gives a value | refuse a setting whose unreadable value a record already gives |
+| A design says somebody is noted again two minutes after the last sighting | Try sightings a steady 110 seconds apart, and say what ends the run | count from the last one with no end said |
+| A design adds a check that refuses a start | Name each combination that starts today and would be stopped, and the tests that build it | judge the check on the bad case alone |

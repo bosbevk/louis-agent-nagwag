@@ -68,6 +68,8 @@ Map an agreed goal to the parts responsible for delivering it.
    build that is installed. For a program, say too from which folder it loads code, what it inherits from us (variables,
    open files and pipes, the folder it works in), and what ends it when we crash.
 7. For every age or deadline, say which clock measures it, since the time of day can jump.
+   For a time counted from the last of something, try a steady run of that thing just inside the limit, and say what
+   ends it.
    Say from which moment an age counts, before or after the act. When a time is compared with a limit, say on which
    side of the call it is taken, and which way it can be wrong.
    When a wait is added, say which check and which act it sits between.
@@ -101,7 +103,8 @@ Map an agreed goal to the parts responsible for delivering it.
 13. For every angle, speed or distance, say which thing it's measured on, and what sits between that and the motor or
     sensor: gears, a lever, a direction. For a rule that sets a motor's pulse, say where the nearest physical stop is.
 14. For each thing held down or refused, name who can lift it, and check that the hold doesn't refuse them too. For each
-    gate, say how its own cure gets through, such as the update that mends what the gate stops on. For each
+    gate, say how its own cure gets through, such as the update that mends what the gate stops on. For each new check at
+    the start, which combination that starts today does it stop, and which tests build that combination? For each
     thing that waits for another part's word or signal, a hold too, say who gives it in every composition, the pretend
     one too, and what happens when that one is stuck or already gone, or the wait never ends. An optional argument that guards something fails shut when it is left out. When something may pass a
     limit, ask whether its failures pass too.
