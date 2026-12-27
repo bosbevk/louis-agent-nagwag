@@ -1018,17 +1018,19 @@ Otherwise only the JPEG part is checked: it must be at least the smallest still'
 does, or the cause is an invalid JPEG too. The check doesn't decode the picture, so bytes lost from the middle of one
 that still has its end aren't seen.
 
-`StillMetadata`, in the same folder, reads four lines of the text after it. `FrameWallClock=` is when the picture was
+`StillMetadata`, in the same folder, reads five lines of the text after it. `FrameWallClock=` is when the picture was
 taken, a whole number of nanoseconds since 1970, read into a time at offset zero. `LensPosition=` is where the lens was, in
 dioptres. `AfState=` is what the focus was doing, and `FocusFoM=` is the camera's own score of it, a whole number.
+`SensorTemperature=` is how warm the camera's own chip was, in °C.
 
-One strict rule holds for all four: a value counts only when its line is there exactly once and has its line end. The
+One strict rule holds for all five: a value counts only when its line is there exactly once and has its line end. The
 utility ends every line, so a good picture loses nothing. Without that rule a text cut off in the middle of 12.5 would
 read as 1, and a line that comes twice would leave a guess which one is right. After the rule each value is read just as
 the utility writes it, digits and at most one dot. A line that is missing, empty, signed, spaced, `nan`, or written with a
 comma or an exponent leaves its own value not said, and the others stay. Text that isn't ASCII isn't the utility's, so then
 nothing is said. The still comes back whatever the text says. A distance nearer than a caller may ask for is kept, since a
-search is the camera's own.
+search is the camera's own. A temperature no such chip can have isn't: only 1 to 127 °C counts, because the camera prints
+-20 of a chip that is far too hot. 80 is the most it prints, so 80 means 80 or more.
 
 The focus state means nothing without the question. The utility prints a 0 after every picture whose lens was held, and
 would print the same after a search that never began. So the state is read beside the focus the picture was asked for with:
@@ -2089,8 +2091,8 @@ A camera that is kept open warms up, and so does the Pi that turns its pictures 
 the Pi's own, whose thermometer part 34 tells of, and the one in the camera, which can say how warm it is with each photo.
 Say the Pi is at 60 °C and a photo says 48. The Pi is fine, but the camera is too warm, and the worse of the two decides.
 
-**Nothing asks this rule yet.** It is written and tested, and today's Eye takes its photos as it did. The real adapter
-doesn't read the camera's temperature either, and no real reader of its power is written.
+**Nothing asks this rule yet.** It is written and tested, and today's Eye takes its photos as it did. Each real photo says
+how warm the camera was, and a real reader of the camera's power is written, but nobody passes either on.
 
 | | The Pi's chip | The camera's chip |
 |---|---|---|
@@ -2134,12 +2136,20 @@ goes off seconds later. Any look that finds the power on, or can't tell, begins 
 program of the camera begins. `RestAt` says how long it has lasted.
 
 The camera's temperature is `SensorCelsius` on a `CameraStill` and on a `FeedPicture`, just as the camera gave it. A photo
-without one says so, and never repeats the one before.
+without one says so, and never repeats the one before. With the real camera, `StillMetadata` reads it from the text the
+utility writes after the picture, as part 24 tells, and leaves out a number that no such chip can have.
 
 The other thing to know is whether the camera has its power at all, since only a camera that is off cools down by itself.
 `ICameraPower`, in `Camera/Heat/Hardware/`, is the port for that, and it only looks. `CameraPowerReader`, in
 `Camera/Heat/Power/`, is what to ask. It answers `On`, `Off` or `NotKnown` within 2 seconds. A switch that refuses, throws or
 hangs is `NotKnown`, never `Off`, because that camera may well be on. While a read hangs, no other begins beside it.
+
+On the board, Linux switches the camera's chip by itself: on for a picture, and off a while after the last one.
+`SysfsCameraPower`, in `Camera/Heat/Hardware/Power/`, reads which it is and turns nothing. The kernel lists the chips of the
+Eye's kind of camera under `/sys/bus/i2c/drivers/imx708`, and the camera's is the one whose name ends in its address,
+`-001a`. The word in its file `power/runtime_status` is the answer: `active` is on and `suspended` is off. Any other word is
+`NotKnown`, `suspending` too, since that chip may still have its power. So is a file that isn't there, no such chip, or two
+of them, since one that is off says nothing of the other.
 
 *Decided in:* [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md) and
 [decision record 0006](../adr/0006-what-nagwag-may-do-alone.md).
@@ -2230,7 +2240,7 @@ hangs is `NotKnown`, never `Off`, because that camera may well be on. While a re
 | `Camera/Hardware/Rpicam/StillSettings.cs` | A still's working numbers: size, quality, cap, warm and cold timeouts, settle and lens position, and the settle and timeout of a still that looks for focus; and `Mounting`, how the camera sits |
 | `Camera/Hardware/Rpicam/Output/StderrTail.cs` | The end of the utility's errors, and how much it said in all, read to the end, or as far as it came when the still's time ran out |
 | `Camera/Hardware/Rpicam/Output/StillOutput.cs` | `Split(written, asked)`: the output split at the JPEG's last end marker after its header, none when there is no such marker, with what the text after it says |
-| `Camera/Hardware/Rpicam/Output/StillMetadata.cs` | The text after the JPEG: `SensorTimeUtc`, and `ReadingFor(asked)`, the lens, what came of focus and its score, read beside the focus the picture was asked for with; each value none or not said when its line is missing, bad, there twice or cut off |
+| `Camera/Hardware/Rpicam/Output/StillMetadata.cs` | The text after the JPEG: `SensorTimeUtc`; `SensorCelsius`, how warm the camera's chip was, from 1 to 127 °C; and `ReadingFor(asked)`, the lens, what came of focus and its score, read beside the focus the picture was asked for with; each value none or not said when its line is missing, bad, there twice or cut off |
 | `Camera/Hardware/Rpicam/IStillChild.cs` | One running child: its two streams, whether and how it ended, a wait for its end and a kill |
 | `Camera/Hardware/Rpicam/ProcessStillChild.cs` | The child as a real process, started from a fixed path with its arguments as data, in a session of its own |
 | `Camera/Hardware/Rpicam/Running/CameraPrograms.cs` | `FindRunning()`: the first program on the system's list whose name starts as a camera program's does, or none; `OnTheBoard`, the look for the board's own, `rpicam-` and `libcamera-` |
@@ -2250,6 +2260,7 @@ hangs is `NotKnown`, never `Off`, because that camera may well be on. While a re
 | `Camera/Heat/Power/CameraPowerReader.cs` | Whether the camera has its power, for whoever asks: `ReadStatusAsync(token)`, at most 2 seconds, never two reads at once |
 | `Camera/Heat/Hardware/ICameraPower.cs` | The switch of the camera's power, as a port that only looks: `ReadStatusAsync(token)`, which may hold its caller's thread |
 | `Camera/Heat/Hardware/CameraPowerStatus.cs` | `NotKnown`, `On` or `Off` |
+| `Camera/Heat/Hardware/Power/SysfsCameraPower.cs` | That port over the folder the Linux kernel lists the camera's chip in, where it finds the one chip by its address |
 | `Faults/FaultWindow.cs` | The faults younger than the window, in memory, the heat sensor's or the head's stalls: `Add(at)` and `IsFull` |
 | `Adc/IVoltageInput.cs` | One wire's voltage as a port: `ReadVoltsAsync(token)`, which throws when the wire can't be read |
 | `Adc/BoundedVoltageInput.cs` | A voltage input with its owner's deadline: each read ends in time, by volts, the input's own failure or a timeout, and while a read it gave up on still hangs it starts no other |
@@ -2605,11 +2616,13 @@ The camera's adapter is tested twice. `Nagwag.Devices.Drivers.Tests`, in `Camera
 of the adapter on a double of the child, `FakeStillChild`, on a fake clock, with the limits, the arguments and the
 cold first capture each in their own file, and the stderr tail and the output's split in `Output/`, where
 `StillOutputTests` holds the split at the last end marker, that output without one is no still, every way a time
-line can be missing or bad, and that the text never costs the picture. `StillMetadataTests` holds the text's four values on
+line can be missing or bad, and that the text never costs the picture. `StillMetadataTests` holds four of the text's values on
 two real texts, kept unchanged in `Output/Measured/`: one after a picture that found focus and one after an ordinary one,
 both from the utility run by hand on the Eye. It holds each focus state beside each kind of picture, that a bad, missing or
 doubled line costs its own value alone, and that a text cut at any byte never gives a wrong one. No real text of a search
-that found nothing is among them yet. The adapter's own file holds that a whole still with a header and a thumbnail comes
+that found nothing is among them yet. `StillTemperatureTests` holds the fifth, how warm the camera was: 46 and 33 in those
+two texts, found wherever its line stands, and not known when the line is missing, doubled, cut off or says what no such chip
+can, while the picture stays good. The adapter's own file holds that a whole still with a header and a thumbnail comes
 back whole with its time, and that one cut off inside its header, right after its thumbnail or in its main picture is
 refused as invalid, with and without metadata after it. It also holds that a failure nobody foresaw while a still is
 read has its child ended and reaped before the camera is freed, and is unreapable when the child won't go. That
@@ -2782,8 +2795,10 @@ and ends, and what the first number after a long and a short one is worth. `Heat
 is lost, the Pi's at a moment past 32 seconds and the camera's with a photo that has no number, and how each is had back.
 
 `CameraReadingsTests` holds what the camera itself says: a photo without a temperature gives none after one that had it, and
-the power is on, off, or not known when the switch refuses, throws or hangs past 2 seconds. It runs behind a rig in `Rigs/`,
-over the pretend camera and its pretend switch alone, since the real readers aren't written.
+the power is on, off, or not known when the switch refuses, throws or hangs past 2 seconds. It runs behind two rigs in
+`Rigs/`: the pretend camera with its pretend switch, and the two real readers over a played still program and a folder laid
+out as the kernel's. `SysfsCameraPowerTests`, in `Camera/Heat/Hardware/Power/`, holds what each of the kernel's words means,
+and that no such chip, or two, is not known.
 
 The head's tests start with what its driver stands on, the voltage input, the angle chip, the pulse, the calibration and
 the limits. Then come the parts of it that only think, and the driver itself.
@@ -3130,9 +3145,11 @@ driver takes its stills through its adapter over the still utility. It runs over
 over the pretend one: no adapter opens the real camera to stay open, and the 120 ms, 2 s, 7 s and 4 s in `FeedLimits` are
 provisional until the bench measures them. Part 35 says what that camera doesn't do yet.
 
-**Nothing slows or stops a warm camera yet.** `HeatRule` of part 36 is asked by nobody. The still adapter doesn't read the
-camera's temperature, and nothing on the board fills `ICameraPower`. The still that the open camera's reader gives on doesn't
-carry its picture's temperature either, so it says none.
+**Nothing slows or stops a warm camera yet.** `HeatRule` of part 36 is asked by nobody, and nothing makes a
+`SysfsCameraPower`. The still that the open camera's reader gives on doesn't carry its picture's temperature, so it says none.
+
+**`SysfsCameraPower` has never run on a Pi.** It has read a camera's power only from files the tests wrote. That this Pi
+lists the camera's chip under `imx708` with a name that ends in `-001a` is assumed.
 
 The head's driver, `HeadDriver`, turns the head, trims a motor that stands beside its aim, holds the head when a turn is
 cut short, lets go of a motor that has stalled, is too warm or can't be read for its warmth, and turns no more after three

@@ -852,7 +852,8 @@ before each photo: beside one nothing is started, the first photo waits up to fi
 fails counts as "can't tell". In `Output/`, `StillMetadataTests`
 holds what the camera says after a picture: when it was taken, where its lens was, what came of its focus and its score. It
 reads two real texts from the Eye, kept in `Output/Measured/`, and no line that is bad, doubled or cut off ever gives a
-wrong value. `ChildReaperTests` holds that a child whose kill or whose wait throws is kept until it is seen gone, and that
+wrong value. `StillTemperatureTests` holds the same of how warm the camera was, and that a number no such chip can have is
+not known. `ChildReaperTests` holds that a child whose kill or whose wait throws is kept until it is seen gone, and that
 one left after the reaper was let go is let go at once.
 
 In `Camera/Feed/` they hold the camera that is kept open, over the pretend feed, with the camera's own driver on top of it
@@ -882,7 +883,9 @@ camera's chip can give. `HeatRuleTests` holds the rule over them: which of the t
 a missing or impossible number is never cool. `HeatRuleReturnTests`, `HeatRuleRestTests` and `HeatRuleLostReadingTests` hold
 it over time: the 2 minutes back from too warm, a camera at rest, and a reading that is lost. The time is only counted, so
 nothing there waits. `CameraReadingsTests` holds what the camera says of itself, the temperature of each photo and whether it
-has its power, over the pretend camera behind a rig, so the real readers can run the same cases.
+has its power. The pretend camera and the two real readers run the same cases, each behind a rig, the real ones over a played
+still program and a folder laid out as Linux's. `SysfsCameraPowerTests`, in `Hardware/Power/`, holds what each word there
+means: only one word is off, and no such chip, or two, is not known.
 
 Its `Presence/` tests hold the presence sensor's driver over the pretend lines and the pretend radar. Each line and the
 radar's frames are read into their own half of the answer, and a part that turns faulty is thrown once, at the next read.

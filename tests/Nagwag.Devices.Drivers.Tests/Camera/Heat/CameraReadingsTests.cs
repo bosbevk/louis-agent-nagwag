@@ -11,6 +11,7 @@ namespace Nagwag.Devices.Drivers.Tests.Camera.Heat;
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0001-three-standing-rules.md">decision record 0001: the same tests run against a device and its pretend twin</seealso>
 [TestFixture(typeof(PretendCameraReadingsRig))]
+[TestFixture(typeof(RealCameraReadingsRig))]
 public sealed class CameraReadingsTests<TRig> where TRig : ICameraReadingsRig, new()
 {
     /// <summary>How long, in real time, a call may take that never comes near it.</summary>
