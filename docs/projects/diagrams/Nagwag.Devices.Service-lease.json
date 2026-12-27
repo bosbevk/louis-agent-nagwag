@@ -14,6 +14,7 @@
           "+TryChange(input, out transition)",
           "  a change ends the old lease",
           "+LookAfresh(): keeps state and lease",
+          "+NoteConfirmed(): keeps them too",
           "+Hold(): the gate, until disposed"
         ]
       },
@@ -35,7 +36,8 @@
           "+Generation",
           "+Since: when the state began",
           "+Lease: CancellationToken",
-          "+Look: how many fresh looks so far"
+          "+Look: how many fresh looks so far",
+          "+HasConfirmed: the board, anybody yet"
         ]
       },
       {

@@ -110,6 +110,9 @@ public sealed class EventLedger(
         // The board takes back what it had accepted, so whoever is in view is to be noticed anew.
         if (outcome.Kind == OutcomeKind.NotConfirmed && record.Has(OutcomeKind.Accepted))
             states.LookAfresh();
+        // From the first person it confirms, of an event that waits too, leaving the door ends a visit.
+        if (outcome.Kind == OutcomeKind.Confirmed)
+            states.NoteConfirmed();
 
         return outcome.Kind switch
         {

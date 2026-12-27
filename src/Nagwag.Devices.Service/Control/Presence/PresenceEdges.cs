@@ -11,11 +11,12 @@ namespace Nagwag.Devices.Service.Control.Presence;
 /// <remarks>
 /// Edge detection with a debounce, re-armed in every state. A reading every half second would say the same thing
 /// many times over, so only a change is said; and a new state, which may have missed what was said before it, hears
-/// it again. A visit is a session window: quiet closes it, a fresh look of the camera does, and where quiet can't be
-/// proved a time limit does, or people who follow each other would be one visit without end. The quiet counts from
-/// whichever came last: a sighting, the state's own start, a reading nothing counted in, or one after a gap no reading
-/// covered. A clock set back takes nothing off that quiet. So one reading past the zone never says gone early, nor does
-/// a read that hung, unless the clock went back far enough to hide it: unknown is not absence.
+/// it again. A visit is a session window: quiet closes it, a fresh look of the camera does, leaving the door does once
+/// the board has confirmed anybody, and where quiet can't be proved a time limit does, or people who follow each other
+/// would be one visit without end. The quiet counts from whichever came last: a sighting, the state's own start, a
+/// reading nothing counted in, or one after a gap no reading covered. A clock set back takes nothing off that quiet. So
+/// one reading past the zone never says gone early, nor does a read that hung, unless the clock went back far enough to
+/// hide it: unknown is not absence.
 /// </remarks>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0017-the-camera-keeps-its-own-operating-state.md">decision record 0017: the camera keeps its own operating state</seealso>
 public sealed class PresenceEdges(ControllerOptions options)
@@ -59,11 +60,18 @@ public sealed class PresenceEdges(ControllerOptions options)
         // a reading later than one missed sample means a stretch no reading covered.
         var window = options.CorroborationWindow;
         var longestGap = options.LongestReadingGap;
+        var wasClose = _zone.IsGoingOn;
         PresenceChange?[] said =
         [
             _presence.Read(Sensed(reading), now, window, longestGap),
             _zone.Read(InZone(reading), now, window, longestGap)
         ];
+
+        // Whoever was at the door has left it, so whoever is in view at the next reading is a new visit. It is asked
+        // after the reads: a visitor who leaves in Interaction has one event for it, not two.
+        if (ticket.HasConfirmed && wasClose && !_zone.IsGoingOn)
+            _presence.EndVisit();
+
         return [.. said.Where(change => change is not null).Select(change => change!.Value)];
     }
 
@@ -121,6 +129,9 @@ public sealed class PresenceEdges(ControllerOptions options)
 
         /// <summary>How many visits there were, the one now the last of them.</summary>
         public long Visits { get; private set; }
+
+        /// <summary>Whether somebody came and hasn't been away for a whole window since.</summary>
+        public bool IsGoingOn => !_over;
 
         /// <summary>Whoever is sighted next is a new visit.</summary>
         public void EndVisit() => _over = true;

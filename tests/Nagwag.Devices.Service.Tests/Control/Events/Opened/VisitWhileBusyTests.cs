@@ -76,6 +76,40 @@ public sealed class VisitWhileBusyTests
     }
 
     /// <summary>
+    /// The ticket says the board has confirmed somebody only once the camera took such a word, for an event that waits
+    /// too, and goes on saying so when that event is finished and the state is another.
+    /// </summary>
+    [Test]
+    public void TheTicket_SaysTheBoardConfirmedSomebody_FromTheFirstWordTakenOn()
+    {
+        var atTheStart = _drive.States.Ticket.HasConfirmed;
+
+        var first = _drive.Wake(VisitOf(1));
+        _drive.Outcome(first, OutcomeKind.Confirmed);
+        var afterARefusedWord = _drive.States.Ticket.HasConfirmed;
+
+        _drive.Outcome(first, OutcomeKind.Accepted);
+        _drive.Feed(StateInput.PresenceSensed(isNewVisit: true), VisitOf(2));
+        var waiting = _drive.Newest!.EventId;
+        _drive.Outcome(waiting, OutcomeKind.Accepted);
+        _drive.Outcome(waiting, OutcomeKind.Confirmed);
+        var afterAWaitingOne = _drive.States.Ticket.HasConfirmed;
+
+        _drive.Outcome(waiting, OutcomeKind.Finished);
+        _drive.Outcome(first, OutcomeKind.NotConfirmed);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(waiting, Is.Not.EqualTo(first));
+            Assert.That(_drive.State, Is.EqualTo(Recovery));
+            Assert.That(atTheStart, Is.False, "At the start.");
+            Assert.That(afterARefusedWord, Is.False, "After a word that was refused.");
+            Assert.That(afterAWaitingOne, Is.True, "After a waiting event was confirmed.");
+            Assert.That(_drive.States.Ticket.HasConfirmed, Is.True, "After that event finished.");
+        });
+    }
+
+    /// <summary>
     /// Somebody new is sensed just as the state changes, so that sighting is dropped with the state it was made in. The
     /// same visit heard again in the next state still has its event.
     /// </summary>

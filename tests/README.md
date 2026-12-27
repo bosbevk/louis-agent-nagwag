@@ -384,8 +384,14 @@ of state, a stretch nobody read or a quiet nothing can prove, and carried by the
 Detection, Verification, Tracking, Interaction or Alert is said on the log and opens an event that waits, with the state
 and the driving event as they were, that somebody who passes twice a minute apart in Verification or Alert is on the log
 as sensed and gone twice, and the second visit is such an event too, and that after a clock set back in the quiet that
-follows a visitor, gone is said in time and the next one has an event of their own. `FreshLookTests`, in
-`Control/Presence/SensorOut/`, holds with the radar out that whoever is sighted after the camera began to look afresh is
+follows a visitor, gone is said in time and the next one has an event of their own. `LeavingTheDoorTests`, beside it,
+holds that somebody who steps back from the door and stays in view is a new visit one reading after they left it, once
+the board has confirmed somebody and not before; that somebody never close, or at the door when the radar goes out,
+stays one visit; and that a clock set back makes the ten seconds away one reading longer, no more. `DoorEventsTests`,
+beside it, holds through the controller that whoever comes eight seconds after a visitor at the door has an event of
+their own, while an older event is verified or the visitor's drives, and that a confirmed visitor who steps back has one
+event more, never two. `FreshLookTests`, in `Control/Presence/SensorOut/`, holds
+with the radar out that whoever is sighted after the camera began to look afresh is
 a new visit, however soon they come: after a short fault, after the board took back an event it had accepted, and after
 one cause of the alert ended; that somebody who stays is then one event more; and that "not confirmed" of an event never
 accepted makes none. `RandomNightTests`, in `Control/Presence/Nights/`, holds who is noticed over a thousand made-up
@@ -477,9 +483,10 @@ from a lambda and one from an async method in `CaughtCases/`. `Control/Events/Op
 what the ledger tells of the newest event it opened: `NewestEventTests`, when it drives the camera, and
 `EventOpenedLineTests`, the one log line for each opened event. `VisitWhileBusyTests`, beside them, holds that a visit
 is new to the ledger only until its event is opened, one that drives or one that waits; that the board's word on the
-first of two visits still moves the camera; that a new visit sensed as the state changes has its event in the next one;
-and that a new visit in Verification leaves the light and the head alone. `Control/Events/InFault/` holds
-what a camera in Fault writes down. `MovementInFaultTests` holds, through `ControllerRig`, an event for each new
+first of two visits still moves the camera; that the ticket says the board has confirmed somebody from the first such
+word it took, of a waiting event too, and goes on saying so; that a new visit sensed as the state changes has its event
+in the next one; and that a new visit in Verification leaves the light and the head alone. `Control/Events/InFault/`
+holds what a camera in Fault writes down. `MovementInFaultTests` holds, through `ControllerRig`, an event for each new
 movement, for each of ten visitors under a minute apart too, and one for somebody who stands there, with Fault never
 left and its work never called off. `WaitingEventTests` holds that such an event drives nothing until it is accepted and
 has its turn, and `KeptStateTests` that no row that keeps the state opens one, but the two for somebody sensed.

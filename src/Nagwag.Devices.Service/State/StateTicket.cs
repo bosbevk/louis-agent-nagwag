@@ -15,6 +15,9 @@ public sealed record StateTicket(
     CancellationToken Lease,
     long Look)
 {
+    /// <summary>Whether the board has confirmed anybody since the service started.</summary>
+    public bool HasConfirmed { get; init; }
+
     /// <summary>
     /// Whether this failure is the end of the ticket's state: its lease cancelled, or a cancellation on that lease,
     /// which a turn throws for a state already changed in the moment before the old lease is cancelled.
