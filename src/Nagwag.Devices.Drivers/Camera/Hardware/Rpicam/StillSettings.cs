@@ -1,10 +1,12 @@
+using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam.Arguments;
+
 namespace Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
 
 /// <summary>
 /// The working numbers of one still: its size and quality, the most it may weigh, how long a capture may take warm
 /// and cold, how long the light settles first, where the lens is held, and the two times of a still that looks for
-/// focus. Each may be tuned only inside the camera's <see cref="RpicamLimits"/>, and every value is provisional until
-/// the bench measures it.
+/// focus, with how the camera sits beside them. Each number may be tuned only inside the camera's
+/// <see cref="RpicamLimits"/>, and is provisional until the bench measures it.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 public sealed record StillSettings
@@ -45,4 +47,7 @@ public sealed record StillSettings
 
     /// <summary>How long a capture that looks for focus may take, in place of the warm or the cold time.</summary>
     public TimeSpan FocusTimeout { get; init; } = TimeSpan.FromSeconds(7);
+
+    /// <summary>How the camera sits in its housing, so that every picture comes out the right way up.</summary>
+    public CameraMounting Mounting { get; init; } = CameraMounting.Upright;
 }

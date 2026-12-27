@@ -14,8 +14,7 @@ it from the chat, and `Nagwag.Bench.Checks`, which a person starts to play evals
 was said, type 25 lines into the real command line, or play a kept run back for nothing. `csharp.md` holds here too.
 
 The framework's how-to is [Write and run tests][guide]: the commands, the shared fakes and how a test project is
-added. This file holds the rules, and names the part of that guide for each. Nagwag's own golden files, and how
-one is written again, are in [Regenerate a golden file](../../docs/guides/regenerate-a-golden-file.md).
+added. This file holds the rules, and names the part of that guide for each.
 
 ## What every test is
 
@@ -151,9 +150,11 @@ No test can hold every rule. The rules left to judgement, which every review che
   `tests/Nagwag.Devices.Drivers.IntegrationTests`. The kernel's path for the pulses, `/sys/class/pwm`, is written only
   in `Motors/Hardware/Pwm/` and its mirror, and the path for the 1-Wire probes, `/sys/bus/w1`, only in
   `Motors/Hardware/OneWire/` and its mirror, and the kernel's list of the board's hardware, `/proc/device-tree`,
-  only in `Board/Hardware/Proc/` and its mirror. `GuardedStringsTests` holds these, in a table where each string has
-  its own folders. It reads the text of every string token, all literals, raw and UTF-8 ones too, and an
-  interpolation's text, so a comment or a name never counts.
+  only in `Board/Hardware/Proc/` and its mirror, and the kernel's folder for what it measures the warmth of,
+  `/sys/class/thermal`, only in `Board/Heat/Hardware/Sysfs/` and its mirror, and the kernel's folder for the camera's
+  chip, `/sys/bus/i2c`, only in `Camera/Heat/Hardware/Power/` and its mirror. `GuardedStringsTests` holds these, in a
+  table where each string has its own folders. It reads the text of every string token, all literals, raw and UTF-8
+  ones too, and an interpolation's text, so a comment or a name never counts.
 - **A part's driver lives where the device can tell it is real.** The device knows a real driver by its project, so any
   type in `src/` that takes one of the contract's parts lives in the drivers or the pretend devices, only an interface
   may live in the contract too, and every `ILightsHardware` lives in the pretend devices. `DriverPlacementTests`, in

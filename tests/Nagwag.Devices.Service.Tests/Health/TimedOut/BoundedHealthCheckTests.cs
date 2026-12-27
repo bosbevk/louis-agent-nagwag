@@ -68,7 +68,8 @@ public class BoundedHealthCheckTests
 
     /// <summary>
     /// One driver's hung check ends the refresh at the deadline and not a tick before, its parts as they stood and
-    /// unseen, and every other driver is answered in the same refresh.
+    /// unseen, and every other driver is answered in the same refresh. The hung one holds both presence sensors, so the
+    /// device waits meanwhile.
     /// </summary>
     [Test]
     public async Task AHungCheck_EndsAtTheDeadline_AndEveryOtherDriverIsAnswered()
@@ -91,7 +92,7 @@ public class BoundedHealthCheckTests
             Assert.That(Unseen(), Is.EqualTo((string[])["HealthCheck: Radar, HeatSensor"]));
             Assert.That(_camera.Checks.Reached, Is.EqualTo(2));
             Assert.That(_speaker.Checks.Reached, Is.EqualTo(2));
-            Assert.That(_register.Readiness, Is.EqualTo(Readiness.Ready));
+            Assert.That(_register.Readiness, Is.EqualTo(Readiness.Waiting));
         });
     }
 
@@ -179,7 +180,7 @@ public class BoundedHealthCheckTests
     /// <summary>Each way of watching that fails now, as its kind and its parts in words.</summary>
     private string[] Unseen() =>
     [
-        .. _register.Report(OperatingState.Watching, [], SwitchState.Off, lastWaking: null).Monitoring
+        .. _register.Report(OperatingState.Watching, [], SwitchState.Off, newestEvent: null, PiWarmth.Unread).Monitoring
             .Select(fault => $"{fault.Monitor}: {string.Join(", ", fault.Parts)}")
     ];
 

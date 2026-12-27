@@ -7,13 +7,14 @@ using LouisAgent.Core.Mcp;
 using Nagwag.Devices.Contract.Tools;
 using Nagwag.Packs.Watch.Photos.Describing;
 using Nagwag.Packs.Watch.Photos.Showing;
+using Nagwag.Packs.Watch.Warmth;
 
 namespace Nagwag.Bench.Cli.Approvals;
 
 /// <summary>
-/// The bench's rule for what waits for a person's yes: the Eye's three reads, the photo they asked for, their question
-/// what the camera sees and the framework's clock run, and anything else is asked about, whatever the Eye says of it.
-/// For that question their yes is a setting, which they turned on before the program started.
+/// The bench's rule for what waits for a person's yes: the Eye's three reads, how warm it is, the photo they asked
+/// for, their question what the camera sees and the framework's clock run, and anything else is asked about, whatever
+/// the Eye says of it. For that question their yes is a setting, which they turned on before the program started.
 /// </summary>
 /// <remarks>
 /// Strategy (Gang of Four), this program's own for the framework's <see cref="IApprovalPolicy"/>. The framework's
@@ -32,6 +33,7 @@ internal sealed class AskBeforeActing(string server) : IApprovalPolicy
     private readonly HashSet<string> _runs =
     [
         nameof(ClockTools.GetToday), nameof(PhotoTools.ShowPhoto), nameof(ViewTools.DescribeView),
+        nameof(WarmthTools.ReadEyeTemperatures),
         .. Reads.Select(tool => ServerToolName.Of(server, tool.Wire()))
     ];
 

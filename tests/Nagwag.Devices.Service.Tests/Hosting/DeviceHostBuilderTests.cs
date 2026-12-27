@@ -232,12 +232,12 @@ public class DeviceHostBuilderTests
     /// <summary>
     /// A key under Camera: that no setting has stops the start, an old key that once set the range, a misspelt one on
     /// an axis, and one under a range the settings only work out, alike, so a narrowed range can't silently widen back
-    /// to the camera's reach. The refusal is .NET's own, naming the key.
+    /// to the camera's reach. The refusal names the key as far as the first name no setting has.
     /// </summary>
-    [TestCase("--Camera:MinDegrees=-20", "'MinDegrees'")]
-    [TestCase("--Camera:Tilt:Bogus=1", "'Bogus'")]
-    [TestCase("--Camera:Ranges:Tilt:MinDegrees=-5", "'Ranges'")]
-    [TestCase("--Camera:Pan:Range:MaxDegrees=10", "'Range'")]
+    [TestCase("--Camera:MinDegrees=-20", "Camera:MinDegrees")]
+    [TestCase("--Camera:Tilt:Bogus=1", "Camera:Tilt:Bogus")]
+    [TestCase("--Camera:Ranges:Tilt:MinDegrees=-5", "Camera:Ranges")]
+    [TestCase("--Camera:Pan:Range:MaxDegrees=10", "Camera:Pan:Range")]
     public void AKeyUnderCameraThatNoSettingHas_StopsTheStart(string argument, string named)
     {
         var refusal = Assert.ThrowsAsync<InvalidOperationException>(async () =>

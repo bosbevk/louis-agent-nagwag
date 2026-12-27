@@ -146,7 +146,7 @@ internal sealed class CameraController(
     {
         ControlInput.Made made => ReadStampedAsync(made.Input, made.Ticket, sighting: null, cancellationToken),
         ControlInput.Sensed sensed =>
-            ReadStampedAsync(InputOf(sensed.Change), sensed.Ticket, sensed.Sighting, cancellationToken),
+            ReadStampedAsync(InputOf(sensed), sensed.Ticket, sensed.Sighting, cancellationToken),
         ControlInput.FromFlow fromFlow =>
             ChangeAllAsync(ledger.Read(fromFlow.Input, states.Current), cancellationToken),
         ControlInput.HealthChanged changed => ReadHealthAsync(changed.Report, cancellationToken),
@@ -198,8 +198,9 @@ internal sealed class CameraController(
     }
 
     /// <summary>
-    /// Feeds one input to the table, with the sighting that made it, if one did. A change is followed by the ledger,
-    /// whose answers are fed first, and then the new state's entry, unless a follow-up already moved the camera on.
+    /// Feeds one input to the table, with the sighting that made it, if one did. The ledger follows the row it takes
+    /// and its answers are fed first; then comes the work of a state that was kept, or the entry of a new one, unless
+    /// a follow-up already moved the camera on.
     /// </summary>
     private async Task ChangeAsync(StateInput input, Sighting? sighting, CancellationToken cancellationToken)
     {
@@ -211,8 +212,10 @@ internal sealed class CameraController(
             return;
         }
 
+        // A row that keeps the state ends here, so nothing is entered anew and no work of the state is called off.
         if (transition.From == transition.To)
         {
+            await ChangeAllAsync(ledger.Follow(input, transition, sighting), cancellationToken);
             KeepWorking(input, transition.To, cancellationToken);
             return;
         }
@@ -256,9 +259,9 @@ internal sealed class CameraController(
     }
 
     /// <summary>What the table hears of a change the sensors' readings made.</summary>
-    private StateInput InputOf(PresenceChange change) => change switch
+    private StateInput InputOf(ControlInput.Sensed sensed) => sensed.Change switch
     {
-        PresenceChange.Sensed => StateInput.PresenceSensed(),
+        PresenceChange.Sensed => StateInput.PresenceSensed(ledger.IsNewVisit(sensed.Sighting)),
         PresenceChange.Gone => StateInput.PresenceGone(drivingEventAccepted: ledger.DrivingAccepted),
         PresenceChange.InZone => StateInput.TargetInZone(),
         _ => StateInput.TargetLeft()

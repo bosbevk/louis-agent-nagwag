@@ -9,16 +9,17 @@ using static Nagwag.Devices.Service.Control.Presence.PresenceChange;
 namespace Nagwag.Devices.Service.Tests.Control.Presence;
 
 /// <summary>
-/// Someone sensed, or close enough to speak to, is said once in a state, at its first reading that shows it; gone and
-/// left are said once, only after the 10 second window has passed with no sighting, counted from the later of the last
-/// sighting and the state's start.
+/// Someone sensed is said at a state's first reading that shows it, and again for each new visit; gone is said once
+/// for each visit, and someone in the zone and left once in a state, gone and left only after the 10 second window.
 /// </summary>
 public class PresenceEdgesTests
 {
     /// <summary>When the first state in each test began.</summary>
     private static readonly DateTimeOffset Start = new(2026, 12, 7, 21, 0, 0, TimeSpan.Zero);
 
-    private static readonly StateTicket First = new(2, OperatingState.Watching, Start, CancellationToken.None);
+    /// <summary>The first state of a test, watching.</summary>
+    internal static readonly StateTicket First =
+        new(2, OperatingState.Watching, Start, CancellationToken.None, Look: 1);
 
     /// <summary>The radar, as the register holds it down.</summary>
     private static readonly PartHealth RadarDown =
@@ -34,9 +35,9 @@ public class PresenceEdgesTests
     [SetUp]
     public void SetUp() => _edges = new PresenceEdges(new ControllerOptions());
 
-    /// <summary>Someone sensed is said at the first reading, and never again in the same state.</summary>
+    /// <summary>Someone sensed is said at the first reading, and not again while they are still there.</summary>
     [Test]
-    public void SomeoneSensed_IsSaidOnce_InAState()
+    public void SomeoneSensed_IsSaidOnce_WhileTheyStay()
     {
         var first = _edges.Observe(First, At(0.5), Radar(4));
         var again = _edges.Observe(First, At(1), Radar(4));
@@ -53,7 +54,7 @@ public class PresenceEdgesTests
     public void SomeoneStillThere_IsSaidAgain_InANewState()
     {
         _edges.Observe(First, At(0.5), Radar(4));
-        var next = new StateTicket(3, OperatingState.Detection, At(1), CancellationToken.None);
+        var next = new StateTicket(3, OperatingState.Detection, At(1), CancellationToken.None, Look: 1);
 
         var inTheNext = _edges.Observe(next, At(1.5), Radar(4));
 
@@ -83,7 +84,7 @@ public class PresenceEdgesTests
         _edges.Observe(First, At(0.5), Radar(2));
         var unmeasured = Readings(First, 1, 20, Radar(null));
 
-        var nextState = new StateTicket(3, OperatingState.Detection, At(21), CancellationToken.None);
+        var nextState = new StateTicket(3, OperatingState.Detection, At(21), CancellationToken.None, Look: 1);
         var inANewState = _edges.Observe(nextState, At(21.5), Radar(null));
 
         Assert.Multiple(() =>
@@ -252,7 +253,7 @@ public class PresenceEdgesTests
     public void TheHeatSensorAlone_SaysSomeone_ButNeverGoneOrLeft()
     {
         _edges.Observe(First, At(0.5), Radar(2));
-        var nextState = new StateTicket(3, OperatingState.Detection, At(22), CancellationToken.None);
+        var nextState = new StateTicket(3, OperatingState.Detection, At(22), CancellationToken.None, Look: 1);
         var felt = Enumerable.Range(2, 20)
             .SelectMany(second => _edges.Observe(First, At(second), HeatAlone(true)))
             .ToList();
@@ -274,34 +275,219 @@ public class PresenceEdgesTests
         });
     }
 
+    /// <summary>Two movements three minutes apart in one state are two visits, each said as someone sensed.</summary>
+    [Test]
+    public void TwoMovementsThreeMinutesApart_AreSaidTwice()
+    {
+        var first = _edges.Observe(First, At(0.5), Radar(4));
+        var quiet = Readings(First, 1, 180, Nobody());
+        var second = _edges.Observe(First, At(180.5), Radar(4));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(first, Is.EqualTo(new[] { Sensed }));
+            Assert.That(quiet, Has.No.Member(Sensed));
+            Assert.That(second, Is.EqualTo(new[] { Sensed }));
+        });
+    }
+
+    /// <summary>
+    /// With the radar out, when nobody can be said to be gone, someone sensed is said again two minutes after they were
+    /// last said, to the very reading, and not at the reading before.
+    /// </summary>
+    [TestCase(119.5, false)]
+    [TestCase(120, true)]
+    public void WithTheRadarOut_SomeoneIsSaidAgain_TwoMinutesAfterTheyWereLastSaid(double age, bool saidAgain)
+    {
+        _edges.Observe(First, At(0.5), HeatAlone(true));
+        Readings(First, 1, age, HeatAlone(false));
+
+        var next = _edges.Observe(First, At(0.5 + age), HeatAlone(true));
+
+        Assert.That(next, Is.EqualTo(saidAgain ? new[] { Sensed } : []));
+    }
+
+    /// <summary>Two movements a minute apart are two visits, since the first was said to be gone.</summary>
+    [Test]
+    public void TwoMovementsAMinuteApart_AreSaidTwice()
+    {
+        var first = _edges.Observe(First, At(0.5), Radar(4));
+        Readings(First, 1, 60, Nobody());
+        var second = _edges.Observe(First, At(60.5), Radar(4));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(first, Is.EqualTo(new[] { Sensed }));
+            Assert.That(second, Is.EqualTo(new[] { Sensed }));
+        });
+    }
+
+    /// <summary>
+    /// With one sensor broken, two sightings of the other three minutes apart are said twice, though a quiet motion
+    /// sensor alone can't say that anyone left.
+    /// </summary>
+    [TestCase(true, TestName = "WithOneSensorBroken_TheOther_IsSaidTwice(the radar broken)")]
+    [TestCase(false, TestName = "WithOneSensorBroken_TheOther_IsSaidTwice(the motion sensor broken)")]
+    public void WithOneSensorBroken_TheOther_IsSaidTwice(bool radarBroken)
+    {
+        var someone = radarBroken ? HeatAlone(true) : RadarAlone(true);
+        var nobody = radarBroken ? HeatAlone(false) : RadarAlone(false);
+
+        var first = _edges.Observe(First, At(0.5), someone);
+        Readings(First, 1, 180, nobody);
+        var second = _edges.Observe(First, At(180.5), someone);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(first, Is.EqualTo(new[] { Sensed }));
+            Assert.That(second, Is.EqualTo(new[] { Sensed }));
+        });
+    }
+
+    /// <summary>Someone the radar sees for a whole hour is one visit, said once.</summary>
+    [Test]
+    public void SomeoneThereForAnHour_IsSaidOnce()
+    {
+        var said = Readings(First, 0.5, 3600, Radar(4));
+
+        Assert.That(said.Count(change => change == Sensed), Is.EqualTo(1));
+    }
+
+    /// <summary>
+    /// Someone sensed and gone are said again for a second visit: in the zone and left are each said once, however many
+    /// visits a state sees.
+    /// </summary>
+    [Test]
+    public void ASecondVisit_SaysSensedAndGoneAgain_AndNothingOfTheZone()
+    {
+        var firstVisit = _edges.Observe(First, At(0.5), Radar(2));
+        var firstQuiet = Readings(First, 1, 180, Nobody());
+        var secondVisit = _edges.Observe(First, At(180.5), Radar(2));
+        var secondQuiet = Readings(First, 181, 360, Nobody());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(firstVisit, Is.EqualTo(new[] { Sensed, InZone }));
+            Assert.That(firstQuiet, Is.EqualTo(new[] { Gone, Left }));
+            Assert.That(secondVisit, Is.EqualTo(new[] { Sensed }));
+            Assert.That(secondQuiet, Is.EqualTo(new[] { Gone }));
+        });
+    }
+
+    /// <summary>
+    /// Gone and left said in one state are both said again in the next, for somebody who comes close there and goes.
+    /// </summary>
+    [Test]
+    public void GoneAndLeft_SaidInOneState_AreSaidAgain_InTheNext()
+    {
+        _edges.Observe(First, At(0.5), Radar(2));
+        var inTheFirst = Readings(First, 1, 11, Nobody());
+
+        var next = new StateTicket(3, OperatingState.Interaction, At(11), CancellationToken.None, Look: 1);
+        var came = _edges.Observe(next, At(11.5), Radar(2));
+        var inTheNext = Readings(next, 12, 22, Nobody());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(inTheFirst, Is.EqualTo(new[] { Gone, Left }));
+            Assert.That(came, Is.EqualTo(new[] { Sensed, InZone }));
+            Assert.That(inTheNext, Is.EqualTo(new[] { Gone, Left }));
+        });
+    }
+
+    /// <summary>
+    /// Three minutes in which nothing could be read, or no reading came at all, end no visit, but someone sensed after
+    /// them is said again: unknown is not absence, and it never hides somebody either.
+    /// </summary>
+    [TestCase(true, TestName = "AfterThreeUnreadableMinutes_SomeoneIsSaidAgain(readings where nothing counts)")]
+    [TestCase(false, TestName = "AfterThreeUnreadableMinutes_SomeoneIsSaidAgain(no reading at all)")]
+    public void AfterThreeUnreadableMinutes_SomeoneIsSaidAgain(bool readingsCame)
+    {
+        _edges.Observe(First, At(0.5), Radar(4));
+
+        var unreadable = readingsCame ? Readings(First, 1, 180, NothingCounts()) : [];
+        var next = _edges.Observe(First, At(180.5), Radar(4));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(unreadable, Is.Empty);
+            Assert.That(next, Is.EqualTo(new[] { Sensed }));
+        });
+    }
+
+    /// <summary>A minute nobody could read, with someone before and after it, is still one visit.</summary>
+    [Test]
+    public void AfterOneUnreadableMinute_SomeoneIsNotSaidAgain()
+    {
+        _edges.Observe(First, At(0.5), Radar(4));
+        Readings(First, 1, 60, NothingCounts());
+
+        var next = _edges.Observe(First, At(60.5), Radar(4));
+
+        Assert.That(next, Is.Empty);
+    }
+
+    /// <summary>
+    /// Someone every three minutes is said each time, though one reading fails in every minute between: a failed
+    /// reading doesn't start the two minutes again.
+    /// </summary>
+    [Test]
+    public void AFailedReadingInEveryMinute_HidesNobody()
+    {
+        const double betweenVisits = 180;
+        double[] visits = [0.5, 180.5, 360.5, 540.5, 720.5];
+        var said = new List<PresenceChange>();
+
+        foreach (var visit in visits)
+        {
+            said.AddRange(_edges.Observe(First, At(visit), Radar(4)));
+            for (var later = 0.5; later < betweenVisits; later += 0.5)
+            {
+                var reading = later % 60 == 30 ? NothingCounts() : Nobody();
+                said.AddRange(_edges.Observe(First, At(visit + later), reading));
+            }
+        }
+
+        Assert.That(said.Count(change => change == Sensed), Is.EqualTo(visits.Length));
+    }
+
     /// <summary>The time this many seconds after the first state began.</summary>
-    private static DateTimeOffset At(double seconds) => Start.AddSeconds(seconds);
+    internal static DateTimeOffset At(double seconds) => Start.AddSeconds(seconds);
 
     /// <summary>
     /// The same reading every half second, the sampler's pace, from one time to another, both included, and every
-    /// change they make, in order.
+    /// change these edges say for them, in order.
     /// </summary>
-    private List<PresenceChange> Readings(StateTicket ticket, double from, double to, PresenceReply reading)
+    internal static List<PresenceChange> Readings(
+        PresenceEdges edges, StateTicket ticket, double from, double to, PresenceReply reading)
     {
         var said = new List<PresenceChange>();
         for (var seconds = from; seconds <= to; seconds += 0.5)
-            said.AddRange(_edges.Observe(ticket, At(seconds), reading));
+            said.AddRange(edges.Observe(ticket, At(seconds), reading));
         return said;
     }
 
+    /// <summary>The same, over this test's own edges.</summary>
+    private List<PresenceChange> Readings(StateTicket ticket, double from, double to, PresenceReply reading) =>
+        Readings(_edges, ticket, from, to, reading);
+
     /// <summary>The radar sees someone this far away, or at no distance measured, and nothing warm, both ok.</summary>
-    private static PresenceReply Radar(double? metres) =>
+    internal static PresenceReply Radar(double? metres) =>
         new(new RadarReading(true, metres), new HeatReading(false), [], [], []);
 
     /// <summary>The heat sensor feels someone, and the radar sees nothing, both ok.</summary>
     private static PresenceReply Warmth() => new(new RadarReading(false, 0), new HeatReading(true), [], [], []);
 
     /// <summary>Neither sensor senses anyone, both ok.</summary>
-    private static PresenceReply Nobody() => new(new RadarReading(false, 0), new HeatReading(false), [], [], []);
+    internal static PresenceReply Nobody() => new(new RadarReading(false, 0), new HeatReading(false), [], [], []);
 
     /// <summary>The radar is left out, down, and the heat sensor feels someone or not.</summary>
     private static PresenceReply HeatAlone(bool warm) => new(null, new HeatReading(warm), [RadarDown], [], []);
 
+    /// <summary>The heat sensor is left out, down, and the radar sees someone four metres away or nobody.</summary>
+    private static PresenceReply RadarAlone(bool seen) =>
+        new(new RadarReading(seen, seen ? 4 : 0), null, [HeatDown], [], []);
+
     /// <summary>Both halves are left out, down: nothing that counts was read.</summary>
-    private static PresenceReply NothingCounts() => new(null, null, [RadarDown, HeatDown], [], []);
+    internal static PresenceReply NothingCounts() => new(null, null, [RadarDown, HeatDown], [], []);
 }

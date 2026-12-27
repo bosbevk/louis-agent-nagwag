@@ -22,12 +22,13 @@ public sealed record CompositionOptions
 
     /// <summary>
     /// The choices these settings make, read strictly: a key under the section that no choice has, a word that names no
-    /// driver source, or one left blank, is refused in words that name the key. So is a null in any setting of ours.
+    /// driver source, or one left blank, is refused in words that name the key. So is a null, or a key nothing takes,
+    /// in any setting of ours.
     /// </summary>
     public static CompositionOptions From(IConfiguration configuration)
     {
-        // The binder reads a null here as the first choice, the pretend driver, and only the start's log would show it.
-        OwnSettings.RefuseNulls(configuration);
+        // The binder reads a null here as the first choice, the pretend driver, and drops a misspelt choice.
+        OwnSettings.RefuseNullsAndUnknowns(configuration);
 
         var section = configuration.GetSection(Section);
 

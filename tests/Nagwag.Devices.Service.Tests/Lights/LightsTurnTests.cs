@@ -111,7 +111,7 @@ public sealed class LightsTurnTests
         var off = _rig.Turn.SwitchAsync(LightsRequester.Caller, LightsOutput.Off, letIn, CancellationToken.None);
         await held.Reached.WaitAsync(Patience);
 
-        _rig.States.TryChange(StateInput.PresenceSensed(), out _);
+        _rig.States.TryChange(StateInput.PresenceSensed(isNewVisit: true), out _);
         var returned = _rig.States.Ticket;
         held.Release();
         await off.WaitAsync(Patience);

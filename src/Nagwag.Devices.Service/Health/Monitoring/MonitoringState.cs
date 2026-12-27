@@ -43,6 +43,9 @@ internal sealed class MonitoringState
     /// <summary>Whether this way of watching can see this part now.</summary>
     public bool Sees(MonitoringKind kind, DevicePart part) => !_unseen[kind].Contains(part);
 
+    /// <summary>Whether every way of watching can see this part now.</summary>
+    public bool SeesInEveryWay(DevicePart part) => _unseen.Values.All(unseen => !unseen.Contains(part));
+
     /// <summary>Each way of watching that can't see a part now, in kind order, its parts in the inventory's.</summary>
     public IReadOnlyList<MonitoringFault> Faults() =>
     [

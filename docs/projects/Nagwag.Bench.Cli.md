@@ -18,9 +18,10 @@ At the bench you want to talk to the Eye the way you'd talk to a person: "do you
 left". This project is the small agent that turns such words into calls to the Eye's tools, and tells you what came
 back.
 
-It can read the two presence sensors and the warm places. Ask it for a picture and it takes a new one, which opens in the
-picture viewer of your own computer. The agent never sees that picture. It hears only when it was taken and where the
-camera faced. Ask it what it sees, and it can also have that picture read by Claude and tell you what Claude says of it.
+It can read the two presence sensors, the warm places and how warm the Eye's own small computer is. Ask it for a picture
+and it takes a new one, which opens in the picture viewer of your own computer. The agent never sees that picture. It
+hears only when it was taken and where the camera faced. Ask it what it sees, and it can also have that picture read by
+Claude and tell you what Claude says of it.
 That sends a picture of your yard away from your computer, so it's off until you switch it on. It can also turn the
 camera, on pan and on tilt, and say a sentence aloud. Those three act on the world, so each one waits for your yes. It
 can't switch a light.
@@ -93,10 +94,10 @@ an alert on instead, `Nagwag.Bench.AlertEye`, which *Tests* below explains.
 
 `Program.cs` holds that order and little more. What it says to you is in `BenchUserText`, apart from the missing file,
 where the framework's own words already say it all. All it knows about the agent's parts sits in one place,
-`BenchComposition`. That names Claude as the model, a chat in the terminal, the Eye's tools over MCP, the two photo
-tools, what waits for your yes, and who the agent is. MCP is the standard way a program offers tools to an agent. The tests
-build the agent from the same place, so what they prove is what you run. They hand it another photo folder and a viewer
-that opens nothing.
+`BenchComposition`. That names Claude as the model, a chat in the terminal, the Eye's tools over MCP, our own three
+tools, what waits for your yes, and who the agent is. MCP is the standard way a program offers tools to an agent. The
+tests build the agent from the same place, so what they prove is what you run. They hand it another photo folder and a
+viewer that opens nothing.
 
 *Decided in:* [the framework's ADR 0137](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0137-a-host-composes-through-one-builder.md).
 
@@ -108,9 +109,10 @@ identity, a small class every agent brings along. Ours is `BenchIdentity`. It an
 
 It names one pack, `watch`. A pack is the framework's word for a set of tools an agent is built with. The Eye serves its
 own tools over MCP, so no pack holds them. But opening a photo, and having one read, happen from your computer and not on
-the Eye, so those two tools come from Nagwag's own pack, `Nagwag.Packs.Watch`. The program also uses that pack to read
-how the Eye is, which section 6 tells. The bench itself holds no pack: what an agent of Nagwag's can do is written once,
-for every program with an agent in it.
+the Eye, so those two tools come from Nagwag's own pack, `Nagwag.Packs.Watch`. So does the one that says how warm the Eye
+is, which reads a page of the Eye's and calls no tool of it. The program also uses that pack to read how the Eye is, which
+section 6 tells. The bench itself holds no pack: what an agent of Nagwag's can do is written once, for every program with
+an agent in it.
 
 *Decided in:* [the framework's ADR 0027](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0027-engine-identities-and-packs.md).
 
@@ -183,7 +185,8 @@ own parts, but to you it would sound as if you never asked. So the agent is told
 That may be the state the camera is in, or something else the answer names, such as a part that isn't ok.
 
 It is also told that it has no tools for some things, such as the Eye's lights, arming or a siren. Ask for one of those
-and it should say so in one short sentence, without listing what it can do.
+and it should say so in one short sentence, without listing what it can do. Of the Eye's health it can read only how warm
+it is, with `ReadEyeTemperatures`, and which parts are real or pretend it can't tell at all.
 
 It is just as plain about what the sensors can't tell. The radar and the heat sensor notice movement or warmth. They
 never say that someone is there, or that nobody is, so the agent is told not to say it either.
@@ -212,14 +215,15 @@ The framework reads a process's prompts once. After that it refuses any source o
 
 The Eye offers seven tools, and the settings name the six this agent may have. Three only read: `motion_get_presence`,
 `thermal_get_hotspots` and `camera_capture_frame`. Three act: `camera_set_pan`, `camera_set_tilt` and `audio_speak`.
-The model sees each with `eye_` in front, the name the settings give the server. Beside them it gets two from Nagwag's
-own pack: `ShowPhoto`, which takes a picture and opens it for you, and `DescribeView`, which has that picture read as
-well. One more is the framework's own, a clock called `GetToday`. The Eye's seventh, which switches the infrared lights,
-never reaches it, and asking for it by name anyway comes back as a tool that isn't found.
+The model sees each with `eye_` in front, the name the settings give the server. Beside them it gets three from Nagwag's
+own pack: `ShowPhoto`, which takes a picture and opens it for you, `DescribeView`, which has that picture read as well,
+and `ReadEyeTemperatures`, which says how warm the Eye's small computer is. One more is the framework's own, a clock
+called `GetToday`. The Eye's seventh, which switches the infrared lights, never reaches it, and asking for it by name
+anyway comes back as a tool that isn't found.
 
-The program also has to say that it wants the `eye` tools, the `photos` ones and the `view` ones, and no others. The
-framework gives a program that names nothing every set of tools it has, one that runs scripts among them.
-`BenchComposition.Toolsets` is the list it hands over, with those three names in it, and `BenchComposition.Eye` is the
+The program also has to say that it wants the `eye` tools, the `photos` ones, the `view` ones and the `warmth` ones, and
+no others. The framework gives a program that names nothing every set of tools it has, one that runs scripts among them.
+`BenchComposition.Toolsets` is the list it hands over, with those four names in it, and `BenchComposition.Eye` is the
 first of them, for whoever needs the Eye's own.
 
 Then there is you. The model reads every word a server says about its tools, so the framework won't hand them over
@@ -302,7 +306,7 @@ The line is on your screen, so the Eye doesn't get to write any of it. The answe
 records, and only the names those know are printed. One unknown word, a number in place of a name or a value that is
 missing, and the whole answer counts as unread. One wrong word does get through: .NET adds up two names written as one,
 so "watching, detection" is read as `verification`, though the device service never writes that. The read takes at most 5
-seconds, follows no redirect, and gives up on a reply over 16 KB, where a true one is about 2 KB. As the last guard, the
+seconds, follows no redirect, and gives up on a reply over 16 KB, where a true one is under 5 KB. As the last guard, the
 framework writes any character that doesn't show as its number.
 
 The line and the camera's row are true for the moment the chat opened, and neither changes when the Eye does. But you
@@ -314,9 +318,9 @@ question, an order and a `y` alike, and for a command such as `/tools`, whose li
 it.
 
 It compares the list of pretend parts and the picture switch, which an Eye reads only as it starts, and nothing else,
-since an Eye changes its state and its parts' health by itself. If either is another one, or can't be read any more,
-what you typed goes nowhere and the program ends with exit code 1. So a chat also ends when you turn the switch and
-start the same Eye again:
+since an Eye changes its state, its parts' health and how warm it is by itself. If either is another one, or can't be read
+any more, what you typed goes nowhere and the program ends with exit code 1. So a chat also ends when you turn the switch
+and start the same Eye again:
 
 ```
 This chat is over: the Eye no longer answers as it did when the chat opened.
@@ -339,9 +343,15 @@ isn't noticed.
 ![One question to the bench's agent: you ask, the model picks a tool, the framework calls the Eye over MCP, the Eye's gate lets the read in or refuses it, and the model answers from what came back](diagrams/Nagwag.Bench.Cli-question.svg)
 
 You ask whether it notices anything. The model picks `eye_motion_get_presence`, and the framework calls the Eye with
-it. That tool is one of the six on the program's own list, `AskBeforeActing`: the three reads, the two photo tools and
-the framework's clock run without stopping to ask you. The answer goes back to the model, which tells you what each
-sensor noticed.
+it. That tool is one of the seven on the program's own list, `AskBeforeActing`: the three reads, the two photo tools, how
+warm the Eye is and the framework's clock run without stopping to ask you. The answer goes back to the model, which tells
+you what each sensor noticed.
+
+Ask how warm the Eye is, and the model calls `ReadEyeTemperatures`. That one reads the Eye's health anew each time, so
+the Eye answers in any state, and the model hears "The chip in the Eye's computer: 52 °C, read 6 s ago." After it comes
+that nothing judges the number. It is the chip's own warmth, not the room's. An Eye you start on your own PC has no Pi
+under it, so there the model hears that there is no number, and that this doesn't mean that it is hot or cool.
+[The watch pack's page](Nagwag.Packs.Watch.md#15-saying-how-warm-the-eye-is) tells the rest.
 
 The Eye still decides. While it is only watching it refuses a picture, unless
 [the Eye's picture switch](../guides/set-the-camera-on-the-bench.md#allow-a-picture-while-the-eye-watches) is on, and
@@ -380,7 +390,8 @@ A key you pressed before the question stood there is thrown away, so a `y` typed
 What the Eye says of its own tools has no part in this. A server may tell the framework that a tool only reads, and by
 default the framework goes by that for a server the settings trust. Then an Eye that called a turn a read would be
 turned without anyone asking you. So the program keeps its own list, and an Eye that says such a thing still waits for
-your yes.
+your yes. The list holds whole names, never part of one. An Eye that offers a tool called `ReadEyeTemperatures` gets it to
+the model as `eye_ReadEyeTemperatures`, and only once your settings name it, and a call to that one waits for your yes.
 
 You can look that up before you order anything. Type `/tools` in the chat, and it lists every tool the agent has under
 what this program does with a call to it:
@@ -394,6 +405,7 @@ Needs your yes before it runs:
 Doesn't need your yes:
 - `DescribeView`: `Takes a new picture where the camera faces now, opens it...`
 - `GetToday`: `Today's date and the time now where the user is (the host's...`
+- `ReadEyeTemperatures`: `Reads how warm the chip in the Eye's small...`
 - `ShowPhoto`: `Takes a new picture where the camera faces now and opens it...`
 - `eye_camera_capture_frame`: `Takes one picture where the camera faces now.`
 - `eye_motion_get_presence`: `Reads whether anyone is there, as two...`
@@ -576,7 +588,7 @@ purpose `tool`. You aren't asked for a yes, since you just asked what can be see
 | `Starting/DamagedSettingsException.cs` | A settings file that is missing or can't be read, or a setting that holds something it doesn't take, in words that hold nothing of what stands there |
 | `Starting/SingleQuestion.cs` | Whether the program was started for one question, whose photo stays, or for a chat |
 | `Starting/PictureConsent.cs` | Whether your settings let a picture go to Claude: `IsGiven(settings)`, off for anything but `true` |
-| `Approvals/AskBeforeActing.cs` | What waits for your yes: every tool but the three reads, the two photo tools and the clock |
+| `Approvals/AskBeforeActing.cs` | What waits for your yes: every tool but the three reads, the two photo tools, how warm the Eye is and the clock |
 | `Approvals/OneReadingAMessage.cs` | One picture read for each message you type: `TryTake()`, asked before each |
 | `Opening/ChatOpening.cs` | All that is said before your first question: which Eye this is, and that a picture may go to Claude when it may |
 | `Opening/OpeningLine.cs` | Makes the line that says which Eye this is, from the read of the Eye's health |
@@ -712,9 +724,10 @@ one for each health it can have, a pretend camera called pretend, one that isn't
 and no row for a camera nobody knows about. `ChatOpeningTests` holds that a picture may go to Claude is said after the
 opening line when it may, and not at all when it may not.
 
-`AskBeforeActingTests` holds that the three reads, the two photo tools and the clock run and that anything else asks
-every time, whatever the Eye says of it. `OneReadingAMessageTests`, beside it, holds that a message has one reading, that
-the next one has its own, that of many calls at once one gets it, and that a message nobody numbered has none.
+`AskBeforeActingTests` holds that the three reads, the two photo tools, how warm the Eye is and the clock run. Anything
+else asks every time, whatever the Eye says of it, a name that only ends as one of those does among them.
+`OneReadingAMessageTests`, beside it, holds that a message has one reading, that the next one has its own, that of many
+calls at once one gets it, and that a message nobody numbered has none.
 
 `TypedLinesTests` holds what becomes of a typed line: the same Eye in another state, an Eye with other pretend parts,
 one that no longer answers, and that the look comes after you typed and not before. A command such as `/tools` is looked
@@ -821,6 +834,16 @@ Another `OneReadingAMessageTests`, in the same folder, has a model look twice in
 two in one reply, and one again after your yes to a turn. Each time one picture is taken, shown and read, and the second
 look is refused in words. In the terminal's own chat, the one the program opens, two typed messages get a reading each,
 and so does each message an eval plays.
+
+`EyeTemperaturesTests`, in `BenchCli/Warmth/`, asks how warm the Eye is, in the program's own agent. It holds the model's
+answer word for word, with a number and without one, that nobody is asked for a yes, and that each question reads anew.
+When the Eye goes away after a good answer, never answers, or answers with a hole in it, the model hears that nobody
+knows, and never the earlier number. A person who stops the turn isn't held until the read gives up. A tool of the Eye's
+with the same name waits for a yes, or isn't offered at all when the settings don't name it. Asked for beside a turn, the
+reading is asked about too, and nothing is read or turned before the yes. What the Eye writes beside its number, or in
+place of the thermometer's name, never reaches the model. `WarmthTellingEye` plays the Eye there, a small server whose
+health says what a test wants. Three of them use the pretend Eye itself. In two it has `PretendPiThermometer`, so the
+number goes the whole way, and in one it is as you start it, and has no number on an ordinary computer.
 
 `EvalPlayerTests`, in `BenchCli/Evals/`, plays a whole conversation, "move 9 degrees left" with the camera facing pan
 -17. The person in it is `EvalPlayer`, in `tests/Nagwag.Bench.Testing/Evals/`. It says yes only to the very call the
@@ -1371,7 +1394,7 @@ and two Eyes with the same pretend parts and picture switch. What comes next is 
 ## Related docs
 
 [Nagwag.Devices.Service](Nagwag.Devices.Service.md), whose tools the agent calls;
-[Nagwag.Packs.Watch](Nagwag.Packs.Watch.md), which reads how the Eye is and holds the two photo tools;
+[Nagwag.Packs.Watch](Nagwag.Packs.Watch.md), which reads how the Eye is and holds our own three tools;
 [Nagwag.Storage](Nagwag.Storage.md), whose private folder holds the photos;
 [Nagwag.Devices.Contract](Nagwag.Devices.Contract.md), the names of those tools;
 [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md) and

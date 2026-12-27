@@ -114,6 +114,7 @@ run with `--no-build`, say that the numbers rest on the builder's build, and lis
    holds the sizes, the messages, the layout, names, locks and limits. What it can't hold, `tests-by-hand.md`'s list, is
    checked by hand: a summary on every type and method, no message text inline, and the rest of that list. Take a test
    count from each project's own output, never one summary, which can hide the tests a platform skips.
+   A new test with a clock and a real thread is run many times, not once.
 3. When a picture was touched, `dotnet run --project src/Nagwag.DocDiagrams -- --check`, which must end
    "0 stale, 0 that can't be drawn"; for a hardware page, `-- --docs hardware --check`.
 4. A pull request's `ci.yml` check on its last push comes in your brief, from the session's `gh pr checks`: say if it
@@ -182,8 +183,7 @@ left on his word, and *Resolved* had a row for each.
   [How to write code review comments](https://google.github.io/eng-practices/review/reviewer/comments.html)
 - Claude Code, [Skills](https://code.claude.com/docs/en/skills) and [Model configuration](https://code.claude.com/docs/en/model-config):
   a skill reads the effort but not the model, and `opus` names the newest Opus
-- The framework's [review-the-code](https://github.com/bosbevk/louis-agent/blob/main/.claude/skills/review-the-code/SKILL.md),
-  at `d4f13bda`, rewritten here
+- The framework's [review-the-code](https://github.com/bosbevk/louis-agent/blob/main/.claude/skills/review-the-code/SKILL.md), at `d4f13bda`, rewritten here
 
 [stops]: ../../../docs/CLAUDE.md#hard-stops
 [n0001]: ../../../docs/adr/0001-three-standing-rules.md

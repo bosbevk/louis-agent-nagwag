@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
+using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam.Arguments;
 using Nagwag.Devices.Service.Settings.Stills;
 
 namespace Nagwag.Devices.Service.Tests.Settings.Stills;
@@ -33,7 +34,8 @@ public sealed class CameraStillOptionsTests
             ["CameraStill:Settle"] = "00:00:00.500",
             ["CameraStill:LensDioptres"] = "0.2",
             ["CameraStill:FocusSettle"] = "00:00:02",
-            ["CameraStill:FocusTimeout"] = "00:00:06.500"
+            ["CameraStill:FocusTimeout"] = "00:00:06.500",
+            ["CameraStill:Mounting"] = "UpsideDown"
         };
 
         var settings = BoundFrom(keys).ToSettings();
@@ -49,7 +51,8 @@ public sealed class CameraStillOptionsTests
             Settle = TimeSpan.FromMilliseconds(500),
             LensDioptres = 0.2,
             FocusSettle = TimeSpan.FromSeconds(2),
-            FocusTimeout = TimeSpan.FromSeconds(6.5)
+            FocusTimeout = TimeSpan.FromSeconds(6.5),
+            Mounting = CameraMounting.UpsideDown
         };
         Assert.Multiple(() =>
         {
@@ -58,6 +61,16 @@ public sealed class CameraStillOptionsTests
                 Is.EquivalentTo(NamesIn(typeof(StillSettings)).Select(CameraStillOptions.KeyOf)),
                 "a setting the driver gains needs a key here");
         });
+    }
+
+    /// <summary>The camera's way of sitting is read in any letter case, as every choice of ours is.</summary>
+    [TestCase("upsidedown")]
+    [TestCase("UPSIDEDOWN")]
+    public void TheMounting_IsRead_InAnyLetterCase(string word)
+    {
+        var keys = new Dictionary<string, string?> { ["CameraStill:Mounting"] = word };
+
+        Assert.That(BoundFrom(keys).ToSettings().Mounting, Is.EqualTo(CameraMounting.UpsideDown));
     }
 
     /// <summary>A lens position left blank, as the shipped settings leave it, holds the lens where it was.</summary>

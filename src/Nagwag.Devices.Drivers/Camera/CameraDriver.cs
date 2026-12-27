@@ -63,7 +63,7 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
 
         // Said once a start, before the still, so the log tells why the head refuses whether or not the still works.
         Note(new CameraNote(DevicePart.HeadPosition, CameraFinding.HeadHasNoMotor));
-        await TakeStillAsync(PictureRequest.Usual, cancellationToken);
+        await TakeStillAsync(_hardware.ProveAsync, cancellationToken);
 
         // A still that came back after the caller gave up counts for nothing, so no capture is let in on it.
         cancellationToken.ThrowIfCancellationRequested();
@@ -71,10 +71,11 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
     }
 
     /// <summary>
-    /// Whether a trial still may be taken now: a still failed after a good start, and the camera has rested since. Ask
-    /// it in every state, since asking while a still's program is held is what starts the rest again.
+    /// Whether a trial still may be taken now: a still failed after a good start, or the open camera was lost, and the
+    /// camera has rested since. Ask it in every state, since asking while a program is held is what starts the rest
+    /// again.
     /// </summary>
-    public bool IsTrialDue => _state.IsTrialDue(_hardware.HoldsAChild);
+    public bool IsTrialDue => _state.IsTrialDue(_hardware.HoldsAChild, _hardware.Lost);
 
     /// <summary>
     /// Takes one usual still and lets it go, when a trial is due. One that comes back makes the module ok again, one
@@ -86,8 +87,12 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
         if (!IsTrialDue)
             return;
 
+        // The port forgets a loss at the first good picture, which comes before this trial has come back.
+        NoteLoss();
+        _state.KeepLoss(_hardware.Lost);
+
         // Never through the refusal a capture meets: the module is down, and this still is the only way out of that.
-        await TakeStillAsync(PictureRequest.Usual, cancellationToken);
+        await TakeStillAsync(_hardware.ProveAsync, cancellationToken);
     }
 
     /// <summary>
@@ -104,30 +109,42 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
     public async Task<CameraFrame> CaptureAsync(PictureRequest request, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        _state.ThrowUnlessOk(_hardware.HoldsAChild);
+        NoteLoss();
+        _state.ThrowUnlessOk(_hardware.HoldsAChild, _hardware.Lost);
 
         // Past its limits the driver refuses on its own: the still utility sends the lens anywhere without a word.
         if (!Limits.Allows(request))
             throw new ArgumentOutOfRangeException(nameof(request), request, null);
 
         var before = _clock.GetUtcNow();
-        var still = await TakeStillAsync(request, cancellationToken);
+        var still = await TakeStillAsync(calledOff => _hardware.CaptureStillAsync(request, calledOff),
+            cancellationToken);
 
         // A caller who gave up while the still was taken gets no picture, and nothing is noted of its time.
         cancellationToken.ThrowIfCancellationRequested();
         var after = _clock.GetUtcNow();
-        return new CameraFrame(still.Jpeg, StampOf(still.SensorTimeUtc, before, after), still.Reading);
+        return new CameraFrame(still.Jpeg, StampOf(still, before, after), still.Reading);
     }
 
     /// <summary>
     /// Takes one usual still, as a capture does, and answers that it can't judge it: no way of judging this camera's
-    /// frames has been measured, so a level is never guessed.
+    /// frames has been measured, so a level is never guessed. A busy camera gives none, and answers the same.
     /// </summary>
     public async Task<SceneLight> ReadSceneLightAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        _state.ThrowUnlessOk(_hardware.HoldsAChild);
-        await TakeStillAsync(PictureRequest.Usual, cancellationToken);
+        NoteLoss();
+        _state.ThrowUnlessOk(_hardware.HoldsAChild, _hardware.Lost);
+        try
+        {
+            await TakeStillAsync(calledOff => _hardware.CaptureStillAsync(PictureRequest.Usual, calledOff),
+                cancellationToken);
+        }
+        catch (CameraBusyException)
+        {
+            // No frame came to judge, and nothing is wrong with the module.
+        }
+
         return SceneLight.Unknown;
     }
 
@@ -137,8 +154,10 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
         if (cancellationToken.IsCancellationRequested)
             return Task.FromCanceled<IReadOnlyList<PartHealth>>(cancellationToken);
 
-        IReadOnlyList<PartHealth> health = [_state.Health(_hardware.HoldsAChild), HeadWithoutMotor];
-        return Task.FromResult(health);
+        // The health round comes whether or not anybody asks for a picture, so no loss stays unsaid for long.
+        NoteLoss();
+        var module = _state.Health(_hardware.HoldsAChild, _hardware.Lost);
+        return Task.FromResult<IReadOnlyList<PartHealth>>([module, HeadWithoutMotor]);
     }
 
     /// <summary>
@@ -154,18 +173,25 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
     }
 
     /// <summary>
-    /// Refuses every still from now on, calls off any still in flight and waits, until its deadline, for its child to
-    /// be gone; a child it can't see gone fails the stop as the module's hardware fault. A second stop does nothing.
+    /// Refuses every still from now on, calls off any in flight, closes a camera kept open and waits, until its
+    /// deadline, for every child to be gone; one it can't see gone fails the stop as the module's hardware fault. A
+    /// second stop does nothing.
     /// </summary>
     public async Task StopAsync(CancellationToken cancellationToken)
     {
+        // Nobody may ask anything after this.
+        NoteLoss();
         if (_state.TakeTheStop() is not { } inFlight)
             return;
 
         await _stopping.CancelAsync();
 
+        // The camera is closed even when the stills used up the deadline, so an open one is never left running.
+        bool stillsEnded = await HasEndedAsync(inFlight, cancellationToken);
+        bool closed = await HasEndedAsync(_hardware.StopAsync(), cancellationToken);
+
         // The port is asked only once every still has ended, so a child the last of them left behind is counted too.
-        if (await AllEndedAsync(inFlight, cancellationToken) && !_hardware.HoldsAChild)
+        if (stillsEnded && closed && !_hardware.HoldsAChild)
             return;
 
         _state.MarkUnreaped();
@@ -174,17 +200,18 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
     }
 
     /// <summary>
-    /// Takes one still through the port as it is asked for, called off by the caller or the stop, and keeps what it
-    /// shows of the module; a failure the port names reaches the caller as the module's fault.
+    /// Takes one still through the port, as a proof or a capture, called off by the caller or the stop, and keeps what
+    /// it shows of the module; a failure the port names reaches the caller as the module's fault.
     /// </summary>
-    private async Task<CameraStill> TakeStillAsync(PictureRequest request, CancellationToken cancellationToken)
+    private async Task<CameraStill> TakeStillAsync(Func<CancellationToken, Task<CameraStill>> takeAsync,
+        CancellationToken cancellationToken)
     {
         var ended = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         _state.Enter(ended.Task);
         try
         {
             using var bounded = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _stopping.Token);
-            var still = await _hardware.CaptureStillAsync(request, bounded.Token);
+            var still = await takeAsync(bounded.Token);
             if (_state.KeepStill())
                 Note(new CameraNote(DevicePart.CameraModule, CameraFinding.ModuleProvedAgain));
             return still;
@@ -193,7 +220,11 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
         {
             // Kept, then noted, then thrown, so a journal that goes wrong can never stand in for the failure.
             _state.KeepFailure(failed.Reason);
-            Note(new CameraNote(DevicePart.CameraModule, CameraFinding.StillFailed, failed));
+
+            // Everyone who waited on a lost camera hears of that one loss, which is noted once and as no failed still.
+            NoteLoss();
+            if (!_state.IsNoted(failed))
+                Note(new CameraNote(DevicePart.CameraModule, CameraFinding.StillFailed, failed));
             throw new PartFailedException(DevicePart.CameraModule, failed.Reason, failed.Detail);
         }
         finally
@@ -204,16 +235,18 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
     }
 
     /// <summary>
-    /// When the picture was taken: the sensor's own time when it falls within the call, else the reading before the
-    /// still, the earliest the exposure could be, noting why.
+    /// When the picture was taken: the sensor's own time when it is proven or falls within the call, else the reading
+    /// before the still, the earliest the exposure could be, noting why.
     /// </summary>
-    private DateTimeOffset StampOf(DateTimeOffset? sensorTime, DateTimeOffset before, DateTimeOffset after)
+    private DateTimeOffset StampOf(CameraStill still, DateTimeOffset before, DateTimeOffset after)
     {
         // The reading after is always late, by the encode, the write and the exit, so it is never the stamp; the one
         // before errs early, which makes movement after the picture a new event rather than one it covered.
-        if (sensorTime is not { } exposed)
+        if (still.SensorTimeUtc is not { } exposed)
             return MissingSensorTime(before);
-        if (exposed < before || exposed > after)
+
+        // A proven time was worked out after any jump of the clock, which these two readings may stand around.
+        if (!still.IsTimeProven && (exposed < before || exposed > after))
             return OutsideTheCall(exposed, before);
 
         _state.MarkSensorTimeSeen();
@@ -235,6 +268,13 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
         return before;
     }
 
+    /// <summary>Notes the loss of the open camera the port tells of, once for each loss.</summary>
+    private void NoteLoss()
+    {
+        if (_hardware.Lost is { } lost && _state.TakeNewLoss(lost))
+            Note(new CameraNote(DevicePart.CameraModule, CameraFinding.CameraLost, lost.Failure));
+    }
+
     /// <summary>Sends the journal a note, outside the state's lock; what the journal does wrong is its own.</summary>
     private void Note(CameraNote note)
     {
@@ -248,13 +288,20 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
         }
     }
 
-    /// <summary>Whether every still in flight ended before the deadline.</summary>
-    private static async Task<bool> AllEndedAsync(Task inFlight, CancellationToken cancellationToken)
+    /// <summary>Whether what the stop waits for ended well before the deadline.</summary>
+    private static async Task<bool> HasEndedAsync(Task ending, CancellationToken cancellationToken)
     {
+        // It may still fail once this has left at the deadline, and somebody must see that too.
+        _ = SeeTheEndOfAsync(ending);
         try
         {
-            await inFlight.WaitAsync(cancellationToken);
+            await ending.WaitAsync(cancellationToken);
             return true;
+        }
+        catch (CaptureFailedException)
+        {
+            // The port couldn't see the open camera's program gone.
+            return false;
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -262,4 +309,8 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
             return false;
         }
     }
+
+    /// <summary>Waits for this to end, however long it takes, so a failure after its caller left is seen.</summary>
+    private static async Task SeeTheEndOfAsync(Task ending) =>
+        await ending.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 }

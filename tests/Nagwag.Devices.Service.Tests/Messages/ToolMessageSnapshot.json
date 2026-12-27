@@ -7,6 +7,7 @@
   "CameraToolMessage.CameraTurning": "The camera is still turning its {Axis} to {Degrees} degrees. Ask again once it has stopped.",
   "CameraToolMessage.FrameTaken": "Taken at {TakenAtUtc}, facing pan {PanDegrees} and tilt {TiltDegrees} degrees.",
   "CameraToolMessage.FrameTooLarge": "The picture is {Bytes} bytes, more than the {MaxBytes} bytes the camera keeps in all. It was not kept.",
+  "CameraToolMessage.ModuleBusy": "The camera is busy with another picture, or is just starting or closing. No picture was taken.\nAsk once more in a few seconds; if it is still busy, stop asking and say so.",
   "CameraToolMessage.StateChanged": "The camera's state changed after this call was let in, so the camera wasn't asked. Ask again.",
   "GateToolMessage.ArgumentRefused": "The arguments for {Tool} don't match its input schema exactly, so nothing was asked; give each value just as\nthe schema lists it, and call again.",
   "GateToolMessage.ArgumentsUnreadable": "The arguments for {Tool} couldn't be read against its input schema; check each one and call again.",

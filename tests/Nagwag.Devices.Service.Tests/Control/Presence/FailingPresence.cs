@@ -16,6 +16,7 @@ internal sealed class FailingPresence : IPresenceSensor
     private volatile Exception? _failure;
     private volatile Exception? _checkFailure;
     private volatile Action? _duringRead;
+    private int _taken;
 
     /// <inheritdoc />
     public double RadarReachMetres => _sensors.RadarReachMetres;
@@ -46,6 +47,9 @@ internal sealed class FailingPresence : IPresenceSensor
     /// <summary>The gate each health check stops at while a test holds it.</summary>
     public DriverHold Checks { get; } = new();
 
+    /// <summary>How many readings have taken what the sensors said then, or failed as a test set.</summary>
+    public int Taken => Volatile.Read(ref _taken);
+
     /// <inheritdoc />
     public async Task<IReadOnlyList<PartHealth>> CheckHealthAsync(CancellationToken cancellationToken)
     {
@@ -63,10 +67,18 @@ internal sealed class FailingPresence : IPresenceSensor
     public async Task<PresenceReading> ReadAsync(CancellationToken cancellationToken)
     {
         await Reads.PassAsync();
-        if (_failure is { } failure)
-            throw failure;
+        try
+        {
+            if (_failure is { } failure)
+                throw failure;
 
-        _duringRead?.Invoke();
-        return await _sensors.ReadAsync(cancellationToken);
+            _duringRead?.Invoke();
+            return await _sensors.ReadAsync(cancellationToken);
+        }
+        finally
+        {
+            // Counted only now: a test that waited for the reading to be reached could still change what it reads.
+            Interlocked.Increment(ref _taken);
+        }
     }
 }

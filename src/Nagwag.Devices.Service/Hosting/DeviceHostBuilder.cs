@@ -237,7 +237,8 @@ public sealed class DeviceHostBuilder
         foreach (var change in _webHostChanges)
             change(_web.WebHost);
 
-        // A setting that would open an address, or one of ours that is null, is refused before anything is built.
+        // Before anything is built, we refuse a setting that would open an address, and one of ours that is null, that
+        // nothing takes, or that is one value where a group belongs.
         OwnSettings.Check(_web.Configuration);
 
         // Only this machine may reach the service until it checks a caller's token, so the loopback address is

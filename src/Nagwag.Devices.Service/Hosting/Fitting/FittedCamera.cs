@@ -16,7 +16,7 @@ using Nagwag.Devices.Service.Control.Work;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Guards;
 using Nagwag.Devices.Service.Health;
-using Nagwag.Devices.Service.Health.Waking;
+using Nagwag.Devices.Service.Health.Noticed;
 using Nagwag.Devices.Service.Hosting.Qualification;
 using Nagwag.Devices.Service.Hosting.Stopping;
 using Nagwag.Devices.Service.Settings;
@@ -181,8 +181,9 @@ internal static class FittedCamera
     {
         var area = services.GetRequiredService<IOptions<DeviceOptions>>().Value.Area;
         var closed = services.GetRequiredService<ClosedRequests>();
-        var lastWaking = services.GetRequiredService<LastWaking>();
+        var newestEvent = services.GetRequiredService<NewestEvent>();
+        var states = services.GetRequiredService<CameraStates>();
         var logger = services.GetRequiredService<ILogger<EventLedger>>();
-        return new EventLedger(area, closed, lastWaking, logger);
+        return new EventLedger(area, closed, newestEvent, states, logger);
     }
 }

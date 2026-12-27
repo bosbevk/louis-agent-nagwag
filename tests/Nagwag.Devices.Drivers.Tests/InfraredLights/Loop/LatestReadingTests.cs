@@ -1,5 +1,6 @@
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Lights;
+using Nagwag.Devices.Contract.Measuring;
 using Nagwag.Devices.Drivers.InfraredLights;
 using Nagwag.Devices.Drivers.Tests.InfraredLights.Bench;
 using Nagwag.Devices.Emulators.Lights;

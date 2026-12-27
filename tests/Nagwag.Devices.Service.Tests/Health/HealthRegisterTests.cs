@@ -525,7 +525,7 @@ public class HealthRegisterTests
 
     /// <summary>
     /// A way of watching that fails is reported with the parts it can't see, beside their last health, which stays as
-    /// it was, as does the readiness; once it sees them again, it is gone.
+    /// it was, and the device waits meanwhile; once it sees them again, it is gone.
     /// </summary>
     [Test]
     public async Task AWatchThatFails_IsReportedBesideThePartsLastHealth_UntilItSeesThemAgain()
@@ -534,7 +534,7 @@ public class HealthRegisterTests
         await register.RefreshAsync(CancellationToken.None);
 
         register.MarkMonitoringFailed(MonitoringKind.PresenceSampling, [DevicePart.HeatSensor, DevicePart.Radar]);
-        var failing = register.Report(OperatingState.Watching, [], SwitchState.Off, lastWaking: null);
+        var failing = register.Report(OperatingState.Watching, [], SwitchState.Off, newestEvent: null, PiWarmth.Unread);
         register.ClearMonitoringFailed(MonitoringKind.PresenceSampling, [DevicePart.HeatSensor, DevicePart.Radar]);
 
         Assert.Multiple(() =>
@@ -542,9 +542,9 @@ public class HealthRegisterTests
             Assert.That(failing.Monitoring.Select(InWords),
                 Is.EqualTo((string[])["PresenceSampling: Radar, HeatSensor"]));
             Assert.That(HealthOf(register, DevicePart.Radar), Is.EqualTo(PartHealth.Ok(DevicePart.Radar)));
-            Assert.That(failing.Readiness, Is.EqualTo(Readiness.Ready));
-            Assert.That(register.Report(OperatingState.Watching, [], SwitchState.Off, lastWaking: null).Monitoring,
-                Is.Empty);
+            Assert.That(failing.Readiness, Is.EqualTo(Readiness.Waiting));
+            Assert.That(register.Report(OperatingState.Watching, [], SwitchState.Off, newestEvent: null,
+                PiWarmth.Unread).Monitoring, Is.Empty);
         });
     }
 
@@ -562,7 +562,8 @@ public class HealthRegisterTests
         register.MarkMonitoringFailed(MonitoringKind.PresenceSampling, [DevicePart.Radar]);
         register.ClearMonitoringFailed(MonitoringKind.HealthCheck, [DevicePart.Speaker]);
 
-        var reported = register.Report(OperatingState.Watching, [], SwitchState.Off, lastWaking: null);
+        var reported = register
+            .Report(OperatingState.Watching, [], SwitchState.Off, newestEvent: null, PiWarmth.Unread);
         Assert.That(reported.Monitoring.Select(InWords),
             Is.EqualTo((string[])["PresenceSampling: Radar", "HealthCheck: CameraModule, HeadPosition"]));
     }

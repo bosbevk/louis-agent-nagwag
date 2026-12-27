@@ -176,9 +176,9 @@ module labl(p,q,t,s=5){ color("black"){ hull(){ translate(p) sphere(0.5,$fn=8); 
 module dim(a,b,t,s=6,off=[0,0,0]){ color("crimson"){ hull(){ translate(a) sphere(0.5,$fn=8); translate(b) sphere(0.5,$fn=8);} for(p=[a,b]) translate(p) sphere(1.3,$fn=10); translate((a+b)/2+off) rotate(view) linear_extrude(0.2) text(t,size=s,halign="center",valign="center"); } }
 module half(c=0) intersection(){ children(); translate([-300+c,-150,-300]) cube([300,400,700]); }
 
-/* ---- single printed pieces, laid flat enough to weigh ---- */
+/* ---- single printed pieces, laid flat enough to weigh; cam_carrier and cam_cover answer in eye6-draft.scad alone, with the carrier in use ---- */
 if(part=="body") body(); if(part=="lid") lid(); if(part=="light_base") light_base(); if(part=="light_cap") light_cap(); if(part=="drv_carrier") drv_carrier(); if(part=="st_drv") stand(drv_e,8,136,56,30); if(part=="st_light") light_stand(); if(part=="ball_front") ball_front(); if(part=="ball_back") ball_back(); if(part=="fork") fork();
-if(part=="cam_carrier") cam_carrier(); if(part=="cam_cover") cam_cover(); if(part=="hat_carrier") hat_carrier(); if(part=="pir_carrier") pir_carrier(); if(part=="rad_carrier") rad_carrier(); if(part=="pi_carrier") pi_carrier(); if(part=="sp_carrier") sp_carrier(); if(part=="sv_carrier") sv_carrier();
+if(part=="hat_carrier") hat_carrier(); if(part=="pir_carrier") pir_carrier(); if(part=="rad_carrier") rad_carrier(); if(part=="pi_carrier") pi_carrier(); if(part=="sp_carrier") sp_carrier(); if(part=="sv_carrier") sv_carrier();
 if(part=="sv_dummy") servo_mock(); if(part=="st_cam") stand(cam_e,14,46,60,32); if(part=="st_pir") stand(pir_e,14,60,56,32); if(part=="st_rad") stand(rad_e,14,40,60,32); if(part=="st_hat") stand(hat_e,14,74,62,34); if(part=="st_pi") stand(pi_e,8,84,68,36); if(part=="st_sp") stand(sp_e,8,124,64,34); if(part=="st_sv") stand(sv_e,8,50,56,34);
 
 /* ---- pictures ---- */

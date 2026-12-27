@@ -34,6 +34,9 @@ opens alone. The test then fails for a reason that is no plant's. One plant can 
 the test before it gets there. Write down each case that is hidden so, and which run proves it. Count the builds after
 that.
 
+A test that says something did not happen needs a plant for each such line, and a control in the same scene that shows
+the thing happening. Check that the fake lets the code get that far.
+
 A plant counts only when the run's output names the test that failed. Plant and revert whole lines, never a split one,
 each carrying your mark (one word). Change only marked lines, and search for the mark after each revert, before the next
 plant. A search misses a lost or unmarked line, so after the last revert read `git diff` of every file you planted in,
@@ -43,6 +46,9 @@ One plant changes one thing, since a test that compares a list stops at the firs
 counts, each item of the list needs a round in which it is the first that differs.
 A plant that lets another program's own error escape needs a test that asserts what was thrown. A helper that catches
 only our own exception lets that error through, and it breaks the test off before any assertion.
+
+A plant must also leave the first value of a compared list right, or every case goes red at index 0 and proves nothing
+about its own row.
 
 A new file shows nothing in `git diff`, so keep a copy of it before the first plant. After every round, not only at the
 end, put the clean file back in a call of its own, with full paths, and compare the source with its kept copy byte for
@@ -119,6 +125,8 @@ A deletion's test first is a list that names what goes, changed first and seen f
 test case only stops running, so it can't fail: when a list is all there is, say so when the step is shown. A test that
 must stay quiet can't be seen failing first either: name it as one when shown, and prove it with a seeded defect. A step
 that changes a rule searches the tests for each case pinning the old one, and names them.
+When a step changes a rule, run the old rows' own plants again too, since a row that stays green may no longer catch
+its mistake.
 
 ---
 [The skill](SKILL.md)

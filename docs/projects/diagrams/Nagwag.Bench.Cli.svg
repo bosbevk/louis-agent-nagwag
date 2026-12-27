@@ -244,8 +244,8 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       </g>
       <text class="crd-name" x="64" y="227" text-anchor="start">BenchComposition</text>
       <text class="pic-text" x="18" y="262" text-anchor="start">The agent's parts, put together once:</text>
-      <text class="pic-text" x="18" y="280" text-anchor="start">Claude, a chat, the Eye's tools, the two</text>
-      <text class="pic-text" x="18" y="298" text-anchor="start">photo tools and who it is.</text>
+      <text class="pic-text" x="18" y="280" text-anchor="start">Claude, a chat, the Eye's tools, our own</text>
+      <text class="pic-text" x="18" y="298" text-anchor="start">three and who it is.</text>
       <rect class="mrq-glass" x="306" y="186" width="284" height="132" rx="14" />
       <rect class="mrq-edge" x="334" y="185.5" width="228" height="1.6" rx="0" />
       <rect class="crd-tint" x="324" y="204" width="34" height="34" rx="10" />
@@ -275,7 +275,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       </g>
       <text class="crd-name" x="64" y="411" text-anchor="start">AskBeforeActing</text>
       <text class="pic-text" x="18" y="446" text-anchor="start">What waits for your yes: everything but</text>
-      <text class="pic-text" x="18" y="464" text-anchor="start">the three reads, the two photo tools and</text>
+      <text class="pic-text" x="18" y="464" text-anchor="start">the three reads, our own three tools and</text>
       <text class="pic-text" x="18" y="482" text-anchor="start">the clock.</text>
       <rect class="crd-quiet" x="306" y="370" width="284" height="132" rx="14" />
       <g class="crd-icon quiet" transform="translate(326 390) scale(0.75)">

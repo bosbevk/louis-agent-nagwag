@@ -25,15 +25,16 @@ public interface ICamera : IAimMount
     PictureLimits Limits { get; }
 
     /// <summary>
-    /// Takes one picture as it is asked for, while the caller waits, and completes only once it is taken. A request
-    /// outside the camera's limits is refused by the camera itself, which takes none and stays well.
+    /// Takes one picture as it is asked for, while the caller waits, and completes only once it is taken. The camera
+    /// itself refuses a request outside its limits, and throws a <see cref="CameraBusyException"/> while it can't take
+    /// one; it takes none then and stays well.
     /// </summary>
     Task<CameraFrame> CaptureAsync(PictureRequest request, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Judges how lit the scene is from one frame, while the caller waits. A frame it can't judge answers
-    /// <see cref="SceneLight.Unknown"/>, never an exception; only a module that can't give a frame fails, as a
-    /// capture does.
+    /// Judges how lit the scene is from one frame, while the caller waits. A frame it can't judge, or a camera too busy
+    /// to give one, answers <see cref="SceneLight.Unknown"/>; only a module that can't give a frame fails, as a capture
+    /// does.
     /// </summary>
     Task<SceneLight> ReadSceneLightAsync(CancellationToken cancellationToken);
 }

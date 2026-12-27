@@ -1,6 +1,7 @@
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Service.Health.TimedOut;
+using Nagwag.Devices.Service.Health.Trust;
 
 namespace Nagwag.Devices.Service.Health.Parts;
 
@@ -33,8 +34,14 @@ internal sealed class KnownParts
     /// <summary>The readiness the profile gives the parts as they stand, and which of them have answered.</summary>
     public Readiness Readiness => _profile.ReadinessOf(_parts, _answered);
 
-    /// <summary>A part whose driver last said it is ok.</summary>
-    public bool IsOk(DevicePart part) => _parts[part].Condition == PartCondition.Ok;
+    /// <summary>
+    /// The readiness the device says to the outside: the profile's, but never ready while no part a capability needs
+    /// is both ok and seen, as this answers it.
+    /// </summary>
+    public Readiness SayReadiness(Func<DevicePart, bool> sees) => _profile.SaidReadinessOf(_parts, _answered, sees);
+
+    /// <summary>Whether this part does its job, as it stands.</summary>
+    public bool DoesItsJob(DevicePart part) => PartDuty.DoesItsJob(_parts[part]);
 
     /// <summary>Whether any of these parts is held as timed out.</summary>
     public bool HoldsAny(IEnumerable<DevicePart> parts) => parts.Any(_timedOut.Holds);

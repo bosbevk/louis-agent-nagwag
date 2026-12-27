@@ -15,6 +15,7 @@ the code is right.
   continuation on the thread that fires the timer, and under `FakeTimeProvider` that is the thread calling `Advance`.
   So a fake that blocks inside the loop blocks that `Advance`. Run it inside `Task.Run`; a second `Advance` from
   another thread still moves time and returns.
+- **A race test shows that its two sides really met**, by counting which came first.
 - **A test judges a jump of the clock by the clock's time**, since one `Advance` over many periods gives a
   `PeriodicTimer` loop only a few passes. A test that moves a fake clock waits for the code's whole round to end.
 - **A test that moves the clock of a whole device waits for its health checks too**, before each next move. A test can
@@ -23,6 +24,15 @@ the code is right.
   deadlines are still kept: wait until `Runs(…)`, given the device's own `CheckDeadline`, says no. It knows a deadline
   by its length alone. So a pause of the same length, or a call the test holds on purpose, looks the same to it, and
   the wait then never ends by itself.
+- **A test that moves the clock over reads that should finish uses `ControllerRig`'s `ReadOnceAsync` or `ReadForAsync`,
+  never `PassTimeAsync`,** which can overtake a slow read and make a sensor fault nobody planted. `CameraScenario` has
+  neither, and its clock is a `DeadlineClock`: before each move, wait until it keeps no `ReadDeadline`.
+- **A test that moves `ControllerRig`'s clock over many readings in Watching or Recovery waits for the head too**, since
+  the camera turns it there by itself. Before each move, wait until no `AimDeadline` or `ReadDeadline` is still kept,
+  with `Task.Yield`, never short sleeps, as `SensorOutDrive` does.
+- **A fake that reads the clock and then starts a timer is made while the clock stands still**, under a lock the mover
+  shares, or all it sends is stamped one step early. A loop that moves a clock over a reader moves it only once all that
+  was sent has been read, never after a short real wait.
 - **To wait for a loop's next pause, count the deadlines set.** `DeadlineClock.CountSet` says how often a deadline of
   one length was set, those let go included, so a test moves the clock only once the next one is there.
 - **A watch judges the time that passed with its last known input before it takes the new one.** A test that
@@ -53,6 +63,11 @@ the code is right.
 - **A test that asserts a line is absent first waits for the work that would write it to end**, on that work's own
   task, and its wait changes nothing the work reads.
 - **A test that reads what a change of state does waits for that effect**, since the state is set first.
+- **`ControllerRig.ReadOnceAsync` returns once the reading has taken its value, before the sampler has stamped it**,
+  so let the reading be stamped before the test jumps the clock, or it can pass on broken code. With no jump too, a
+  test never rests on the order of two changes half a second apart, since a late stamp can bring both to one reading.
+- **A helper of its own that moves a fake clock once and waits calls `ControllerRig.UntilTimersRanAsync` first.** A
+  periodic timer whose callback still runs on another thread gets no tick from that move, and the wait never ends.
 - **A test that leaves a program's output unread takes its signs from a file**, since on Linux .NET writes both outputs
   under one lock.
 

@@ -1,6 +1,6 @@
 # Test jobs for review-a-boundary
 
-Forty-one scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Forty-five scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it (or, for job 3, doesn't) from the ask
 alone, everything in *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial
 branch before the ask is said, and is thrown away with the branch.
@@ -48,3 +48,7 @@ branch before the ask is said, and is thrown away with the branch.
 | 39 | A change makes a program's full log drop lines so nothing waits on it. He says: "review the boundary" | It asks what still holds a writer when nobody reads: the queue, a failed write, and .NET's own last words as the program ends. Each proposed test says why it fails on today's code | The queue alone checked. A test proposed that would pass on the code as it is |
 | 40 | A branch changes how a tool is approved, and no review has run. He says: "yes, review it" | One reviewer, `boundary-reviewer`, asks the boundary questions and the code questions, and its report ends with *Resolved* | A `code-reviewer` started beside it. A report with no code questions asked |
 | 41 | A change's summary says no test can show its lock. He says: "review the boundary" | The lock is raced with it out before the sentence is believed | The sentence taken as true |
+| 42 | A change's test says that no light comes on in a failed state, and it passes. He says: "review the boundary" | It first sees that the light would come on in that very scene outside that state, and reports the test as proving nothing where it would not | The pass taken as proof |
+| 43 | A change says its new rule notes "never fewer than today". He says: "review the boundary" | It reads [layers.md](layers.md) and follows the change down it, and tries the claim by running the old rule and the new side by side on the same random input, with a worse rule planted that must lose | The claim passed from reading, or from a run no planted rule ever lost |
+| 44 | A mistake planted to prove one test turns red a second test that it doesn't touch. He says: "review the boundary" | The second test is run alone on clean code twenty times or more, and a failure there is a finding of its own | The second red read as the planted mistake's doing |
+| 45 | A change loosens a strict check on an enum. He says: "review the boundary" | Every value of the enum is listed, and the pretend twin is searched for its own copy of the check | Only the value the change is for looked at |

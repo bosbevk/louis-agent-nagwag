@@ -162,7 +162,8 @@ public class HungPresenceTests
     /// <summary>Each way of watching that fails now, as its kind and its parts in words.</summary>
     private string[] Unseen() =>
     [
-        .. _scenario.Register.Report(_scenario.States.Current, [], SwitchState.Off, lastWaking: null).Monitoring
+        .. _scenario.Register
+            .Report(_scenario.States.Current, [], SwitchState.Off, newestEvent: null, PiWarmth.Unread).Monitoring
             .Select(fault => $"{fault.Monitor}: {string.Join(", ", fault.Parts)}")
     ];
 

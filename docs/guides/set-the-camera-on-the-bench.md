@@ -67,15 +67,16 @@ export CameraStill__Settle=00:00:02
 
 An argument on the command line wins over the environment, and both win over `appsettings.json`
 ([Microsoft's configuration page](https://learn.microsoft.com/aspnet/core/fundamentals/configuration/)). A variable
-left over in your shell still counts, so look before a run:
+left over in your shell still counts, and so can one another program set, such as `DEVICE`. So look before a run. This
+prints the names only, never what they hold, and finds a name with `DOTNET_` or `ASPNETCORE_` in front too:
 
 ```bash
-env | grep -E '^(Composition|CameraStill|Camera|Qualification|OrderlyStop|Device|Bench)__'
+env | grep -oiE '^((ASPNETCORE|DOTNET)_)?(Bench|Camera|CameraStill|Composition|Controller|Device|Health|Lights|OrderlyStop|Presence|PresenceWiring|Qualification)((__|:)[^=]*)?=' | tr -d '='
 ```
 
 ## The still's numbers
 
-These sit under `CameraStill`. Each has a default and a range the camera's driver holds in code. They're checked at
+These sit under `CameraStill`. Each has a default, and a range or a choice the code holds. They're checked at
 every start, with a pretend camera too, but only a real camera takes a still with them.
 
 | Setting | Default | From and to |
@@ -90,12 +91,17 @@ every start, with a pretend camera too, but only a real camera takes a still wit
 | `CameraStill:LensDioptres` | blank | 0, which is infinity, to 10; blank is the lens's hyperfocal position |
 | `CameraStill:FocusSettle` | `00:00:03` | 1 millisecond to 3 seconds, in whole milliseconds |
 | `CameraStill:FocusTimeout` | `00:00:07` | the focus settle plus 4 seconds, to 30 seconds |
+| `CameraStill:Mounting` | `Upright` | `Upright` or `UpsideDown`, in any letter case |
 
 `FocusSettle` and `FocusTimeout` are for a still that looks for focus, which nothing can ask for yet. For every other
 still, `ColdTimeout` holds until the first good one, and `WarmTimeout` after it.
 
 The 4 seconds are there so that a healthy photo is never killed at work. With the search at its 3 seconds,
 `FocusTimeout` already stands at its lowest, so shorten `FocusSettle` before you lower it.
+
+`Mounting` is how the camera sits in its housing. If its pictures come out upside down, set `UpsideDown` and restart the
+service: the camera then turns every still half way round. Photos taken before stay as they were, so write down when you
+changed it. A script you run on the Pi by hand needs `--rotation 180` of its own.
 
 ## The three deadlines
 
@@ -121,9 +127,13 @@ The service stops with an error that carries these words. Fix the setting it nam
 |---|---|
 | `The settings name no area for the camera` | Give `Device:Area` |
 | `The setting Composition:Camera is there but blank` | Give `Pretend` or `Real`, or remove the setting, the environment variable too |
-| `… not found on the instance of …: 'BenchBoard'` | The bench runner's mark reached the Eye. Move it to its own file, as [the runner's guide](../../hardware/eye/guides/run-the-bench-runner.md#the-word-and-the-boards-mark) says, and start the Eye from a new window |
+| `No setting takes Composition:BenchBoard …` | The bench runner's mark reached the Eye. Move it to its own file, as [the runner's guide](../../hardware/eye/guides/run-the-bench-runner.md#the-word-and-the-boards-mark) says, and start the Eye from a new window |
 | `Failed to convert configuration value … at 'Composition:Camera'` | The word isn't `Pretend` or `Real` |
-| `'ErrorOnUnknownConfiguration' was set … not found on the instance of …: 'Widht'` | No setting has the quoted name. Correct its spelling |
+| `Failed to convert configuration value … at 'CameraStill:Mounting'` | The word isn't `Upright` or `UpsideDown` |
+| `The setting CameraStill:Mounting is there but blank` | Give `Upright` or `UpsideDown`, or remove the setting, the environment variable too |
+| `No setting takes CameraStill:Widht …` | No setting has that name. Correct its spelling |
+| `One value stands at …, where a group of settings belongs` | Something gives a whole group one value, such as another program's `DEVICE`. `unset` it in this window or take the entry out of the file, or write the setting under it that you meant, as in `Device__Area` |
+| `'ErrorOnUnknownConfiguration' was set … BenchOptions: 'PictureInWatching'` | The photo switch's name is misspelt, and these are .NET's own words. It is `Bench__PicturesInWatching` |
 | `The still's setting CameraStill:… is outside what the camera's own limits allow` | Put that setting inside its range above. A longer `Settle` or `FocusSettle` also raises the lowest its timeouts may be |
 | `The setting … is …, and the real camera may need up to … for one still` | Raise the deadline it names, or lower the timeout it names |
 | `The setting Qualification:Deadline is …, and the real camera may need up to … for its first still` | Raise `Qualification:Deadline`, or lower `CameraStill:ColdTimeout` |
@@ -212,7 +222,8 @@ picture too, since the Eye can't tell who is asking.
 
 The Eye keeps watching all the while. When somebody is noticed it wakes as always, the picture is stopped, and whoever
 asked is told to ask again. A picture that fails takes the Eye to Fault, as in any other state. In Fault, movement
-doesn't wake it. That lasts until every part it needs works again and it is back to watching.
+doesn't wake it, but it is written down as an event that waits, with a line in the log. That lasts until every part it
+needs works again and it is back to watching.
 
 | The switch is | When |
 |---|---|
@@ -244,6 +255,7 @@ which checks who is asking, takes the switch out again.
 | `another process on the board holds the camera` | `hardware_fault` | Stop whatever else is using the camera. When the Eye found a camera program running, the line ends with its number and name |
 | `couldn't be ended` | `hardware_fault` | A still program is still running. Every still is refused at least until it's gone. If reading the still failed first, that failure is at the end of the same line |
 | `no whole picture` | `bad_readings` | What the program said, on the same line |
+| `whose own time is missing or can't be right` | `bad_readings` | Only a camera kept open gives it, which isn't fitted yet |
 | `passed the most a still may weigh` | `bad_readings` | `CameraStill:JpegCapBytes`, or a lower `Quality`. What the program said, if anything, is on the same line |
 | `ran past its time` | `no_response` | What the program said, if anything, on the same line. Then `CameraStill:ColdTimeout`, `WarmTimeout` or `FocusTimeout`, and the deadline above it |
 

@@ -35,7 +35,10 @@ internal static class StillOutput
 
         int metadataStart = headerEnd + end + JpegEnd.Length;
         var metadata = new StillMetadata(written.AsSpan(metadataStart));
-        return new CameraStill(written[..metadataStart], metadata.SensorTimeUtc, metadata.ReadingFor(asked));
+        return new CameraStill(written[..metadataStart], metadata.SensorTimeUtc, metadata.ReadingFor(asked))
+        {
+            SensorCelsius = metadata.SensorCelsius
+        };
     }
 
     /// <summary>

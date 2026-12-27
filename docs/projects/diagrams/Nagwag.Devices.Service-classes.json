@@ -169,8 +169,8 @@
         "kind": "static",
         "members": [
           "+Check(configuration): an address,",
-          "  then a null, refused by its key",
-          "+RefuseNulls(configuration)"
+          "  then the two below, by their key",
+          "+RefuseNullsAndUnknowns(configuration)"
         ]
       },
       {
@@ -245,6 +245,15 @@
           "+SetTiltAsync(degrees, call, token)",
           "-MoveAsync(axis, tool, degrees, call, token)",
           "+CaptureFrameAsync(call, token)"
+        ]
+      },
+      {
+        "id": "pictures",
+        "name": "CameraPictures",
+        "kind": "class",
+        "members": [
+          "+TakeAsync(ticket, token): Taking",
+          "  Taken(frame, aim) or Refused(why)"
         ]
       },
       {
@@ -915,6 +924,26 @@
       },
       {
         "from": "tools",
+        "to": "said",
+        "kind": "uses"
+      },
+      {
+        "from": "tools",
+        "to": "pictures",
+        "kind": "creates"
+      },
+      {
+        "from": "pictures",
+        "to": "camera",
+        "kind": "holds"
+      },
+      {
+        "from": "pictures",
+        "to": "motion",
+        "kind": "holds"
+      },
+      {
+        "from": "pictures",
         "to": "said",
         "kind": "uses"
       },

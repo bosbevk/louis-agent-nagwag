@@ -188,15 +188,15 @@ public sealed class NullSettingGuardTests
     }
 
     /// <summary>
-    /// A list or a text with nothing in it where a group belongs, and a time written as an object, count as left out:
-    /// neither stops the composition, and the values an earlier source gave stand.
+    /// A list or a text with nothing in it where a group belongs counts as left out: it stops no composition, and the
+    /// values an earlier source gave stand.
     /// </summary>
     [Test]
-    public void AnEmptyGroup_OrATimeAsAnObject_CountsAsLeftOut([Values("[]", "\"\"")] string group)
+    public void AnEmptyGroup_CountsAsLeftOut([Values("[]", "\"\"")] string group)
     {
-        var later = $$"""{ "Camera": { "Pan": {{group}}, "CaptureDeadline": { "Seconds": 2 } } }""";
+        var later = $$"""{ "Camera": { "Pan": {{group}} } }""";
         var settings = new ConfigurationBuilder()
-            .AddInMemoryCollection([new("Camera:Pan:MaxDegrees", "20"), new("Camera:CaptureDeadline", "00:00:08")])
+            .AddInMemoryCollection([new("Camera:Pan:MaxDegrees", "20")])
             .AddJsonStream(Bytes(later))
             .Build();
 
@@ -210,7 +210,6 @@ public sealed class NullSettingGuardTests
         {
             Assert.That(refusal, Is.Null);
             Assert.That(camera.Pan.MaxDegrees, Is.EqualTo(20));
-            Assert.That(camera.CaptureDeadline, Is.EqualTo(TimeSpan.FromSeconds(8)));
         });
     }
 

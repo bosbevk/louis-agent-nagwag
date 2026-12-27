@@ -77,3 +77,11 @@ Awaiting fresh-session trials. Start each request with only its fixture and the 
 | A design starts another program for each job | Say from which folder it loads code, what it inherits from us, and what ends it when we crash | name only its path and its arguments |
 | A service's deadline calls off a driver's call | Say how the driver that keeps failures tells it from a caller who left | treat every cancellation as the caller's |
 | A design adds a guard that refuses any setting it can't read | Search the records for "missing or unreadable" before the guard covers every setting, and let through each one a record gives a value | refuse a setting whose unreadable value a record already gives |
+| A design says somebody is noted again two minutes after the last sighting | Try sightings a steady 110 seconds apart, and say what ends the run | count from the last one with no end said |
+| A design adds a check that refuses a start | Name each combination that starts today and would be stopped, and the tests that build it | judge the check on the bad case alone |
+| A design changes what the Eye notices | Compare the whole Eye with `main`, also with an event accepted and never answered | compare the changed part alone |
+| A design measures an age on the time of day | Say what the age is worth just after the clock jumps, and whether the wait then ends later than on `main` | say only which clock measures it |
+| A design says it never notes less than today | List every way the old behaviour starts afresh | compare only the main path |
+| A design says "never fewer than today" | Run the old rule and the new side by side on the same random input, with a worse rule planted that must lose | rest the claim on reading, or on a run no planted rule ever lost |
+| A design leaves a failure uncounted because another part's report says it | Say what clears that report, and whether it is still true then | count on the report with no word of when it is cleared |
+| A design tries a rule on made-up sensor readings | Keep to what the real sensors can give, such as a hold or a shortest sighting, and count harder input apart | mix readings no sensor can give into the one count |

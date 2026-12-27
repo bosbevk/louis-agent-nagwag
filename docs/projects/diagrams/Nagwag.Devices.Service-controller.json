@@ -1,7 +1,7 @@
 {
   "kind": "classes",
   "title": "Nagwag.Devices.Service: the camera's controller",
-  "caption": "CameraController waits for StartupSignal, runs Boot's check through ControllerActions, then reads every input from its one ControlQueue and takes each change to its end, watching Recovery's clear period, the timer ControllerActions starts, as one of its own tasks, so a timer's failure ends it at once. With lights fitted, ControllerActions also starts ControllerLights' work as Watching and Verification begin, watched the same way: Watching switches the lights off through LightsTurn, and Verification asks the register what the lights' on needs, reads the output back and, through SceneReads, the scene once, and switches on only on dark, its read-back and its on held back inside the turn after a caller's switch in that Verification. FlowReader opens the event flow and opens it again after each loss, one, two, then every four seconds, while any other failure, or a flow that ends, ends the controller. FlowReader, PresenceSampler, the health register and ControllerActions only write into the queue: an input from the flow or a change of readiness as it is, an input the controller's own work made stamped with the StateTicket of the state that made it, which counts only in that state. A change the sampler queues carries a Sighting too, when its reading was taken and which sensors noticed something, for the ledger to open an event from. PresenceSampler reads the two presence sensors every sample period and keeps only the halves PresenceEvidence finds trusted from before the read to after it, ok and seen by the health check with no change of trust between, and PresenceEdges turns them into the changes the table hears, saying nothing when no half counts. A reading that fails with no part at fault is nothing read, so it can never make anyone gone, and three in a row mark presence sampling failing on the health register until a reading comes back. ControllerOptions holds the numbers they run by, checked by ControllerOptionsValidator as the service starts, each wait within the WaitLimits the device's clock can make. After a change and the new state's entry, the state's own work starts, as the next picture shows.",
+  "caption": "CameraController waits for StartupSignal, runs Boot's check through ControllerActions, then reads every input from its one ControlQueue and takes each change to its end, watching Recovery's clear period, the timer ControllerActions starts, as one of its own tasks, so a timer's failure ends it at once. With lights fitted, ControllerActions also starts ControllerLights' work as Watching and Verification begin, watched the same way: Watching switches the lights off through LightsTurn, and Verification asks the register what the lights' on needs, reads the output back and, through SceneReads, the scene once, and switches on only on dark, its read-back and its on held back inside the turn after a caller's switch in that Verification. FlowReader opens the event flow and opens it again after each loss, one, two, then every four seconds, while any other failure, or a flow that ends, ends the controller. FlowReader, PresenceSampler, the health register and ControllerActions only write into the queue: an input from the flow or a change of readiness as it is, an input the controller's own work made stamped with the StateTicket of the state that made it, which counts only in that state. A change the sampler queues carries a Sighting too, when its reading was taken and which sensors noticed something, and the number of its visit, for the ledger to open an event from. PresenceSampler reads the two presence sensors every sample period and keeps only the halves PresenceEvidence finds trusted from before the read to after it, ok and seen by the health check with no change of trust between, and PresenceEdges turns them into the changes the table hears, saying nothing when no half counts. A reading that fails is nothing read, so it can never make anyone gone, and three in a row mark presence sampling failing on the health register until a reading comes back. ControllerOptions holds the numbers they run by, checked by ControllerOptionsValidator as the service starts, each wait within the WaitLimits the device's clock can make. After a change and the new state's entry, the state's own work starts, as the next picture shows.",
   "classes": {
     "types": [
       {
@@ -122,8 +122,11 @@
         "kind": "class",
         "members": [
           "+Observe(ticket, now, reading)",
-          "  each change once in a state",
-          "  no half that counts: nothing said"
+          "  zone and left once in a state,",
+          "  sensed and gone once a visit",
+          "  a new visit: after gone, or by time",
+          "  no half that counts: nothing said",
+          "+Visit: the number of the visit"
         ]
       },
       {
@@ -149,7 +152,7 @@
         "name": "Sighting",
         "kind": "record",
         "members": [
-          "+NoticedAtUtc, NoticedBy"
+          "+NoticedAtUtc, NoticedBy, Visit"
         ]
       },
       {

@@ -229,7 +229,9 @@
         "name": "ICameraHardware",
         "kind": "interface",
         "members": [
+          "+ProveAsync(token): CameraStill",
           "+CaptureStillAsync(request, token): CameraStill",
+          "+CloseAsync()",
           "+HoldsAChild"
         ]
       },
@@ -350,6 +352,42 @@
         ]
       },
       {
+        "id": "ppithermometer",
+        "name": "PretendPiThermometer",
+        "kind": "class",
+        "members": [
+          "+Show(celsius), Refuse(), FailReads()",
+          "+HangRead(): HungCall",
+          "+StartedReads, AnsweredReads"
+        ]
+      },
+      {
+        "id": "pithermometer",
+        "name": "IPiThermometer",
+        "kind": "interface",
+        "members": [
+          "+ReadCelsiusAsync(token): degrees, or none"
+        ]
+      },
+      {
+        "id": "ppower",
+        "name": "PretendCameraPower",
+        "kind": "class",
+        "members": [
+          "+Show(status), FailReads()",
+          "+HangRead(): HungCall",
+          "+StartedReads"
+        ]
+      },
+      {
+        "id": "power",
+        "name": "ICameraPower",
+        "kind": "interface",
+        "members": [
+          "+ReadStatusAsync(token): on, off or not known"
+        ]
+      },
+      {
         "id": "pflow",
         "name": "PretendEventFlow",
         "kind": "class",
@@ -409,7 +447,11 @@
       { "from": "pservo", "to": "pswitch", "kind": "holds" },
       { "from": "pswitch", "to": "heartbeat", "kind": "implements" },
       { "from": "pswitch", "to": "sense", "kind": "implements" },
-      { "from": "ptree", "to": "tree", "kind": "implements" }
+      { "from": "ptree", "to": "tree", "kind": "implements" },
+      { "from": "ppithermometer", "to": "pithermometer", "kind": "implements" },
+      { "from": "ppithermometer", "to": "hung", "kind": "holds" },
+      { "from": "ppower", "to": "power", "kind": "implements" },
+      { "from": "ppower", "to": "hung", "kind": "holds" }
     ]
   }
 }

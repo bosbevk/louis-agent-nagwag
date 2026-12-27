@@ -4,6 +4,7 @@ using LouisAgent.Choices;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.Presence;
+using Nagwag.Devices.Service.Health.Trust;
 using Nagwag.Devices.Service.Messages.Start;
 using Nagwag.Devices.Service.Messages.Start.Holes;
 
@@ -88,8 +89,8 @@ public sealed class DeviceProfile
     }
 
     /// <summary>
-    /// Lost once a required part, or every part of a capability, has failed; ready once all of them are ok; else
-    /// waiting. A part has failed once it answered, or was marked down, and isn't ok.
+    /// Lost once a required part, or every part of a capability, has failed; ready once everything needed does its
+    /// job; else waiting. A part has failed once it answered, or was marked down, and doesn't do its job.
     /// </summary>
     public Readiness ReadinessOf(
         IReadOnlyDictionary<DevicePart, PartHealth> parts, IReadOnlySet<DevicePart> answered)
@@ -98,16 +99,28 @@ public sealed class DeviceProfile
         if (required.Any(HasFailed) || Capabilities.Any(rule => rule.AnyOf.All(HasFailedOrIsMissing)))
             return Readiness.Lost;
 
-        var allOk = required.All(IsOk) && Capabilities.All(rule => rule.AnyOf.Any(IsOk));
-        return allOk ? Readiness.Ready : Readiness.Waiting;
+        var allWork = required.All(DoesItsJob) && Capabilities.All(rule => rule.AnyOf.Any(DoesItsJob));
+        return allWork ? Readiness.Ready : Readiness.Waiting;
 
-        bool IsOk(DevicePart part) => parts[part].Condition == PartCondition.Ok;
+        bool DoesItsJob(DevicePart part) => PartDuty.DoesItsJob(parts[part]);
 
-        bool HasFailed(DevicePart part) => answered.Contains(part) && !IsOk(part);
+        bool HasFailed(DevicePart part) => answered.Contains(part) && !DoesItsJob(part);
 
         // A part the device wasn't given can't hold a capability either.
         bool HasFailedOrIsMissing(DevicePart part) =>
             HasFailed(part) || parts[part].Condition == PartCondition.NotFitted;
+    }
+
+    /// <summary>
+    /// The readiness the device says: what its parts answered, but only ready while each capability also has a part
+    /// whose word counts now, ok and seen in every way it is watched.
+    /// </summary>
+    public Readiness SaidReadinessOf(IReadOnlyDictionary<DevicePart, PartHealth> parts,
+        IReadOnlySet<DevicePart> answered, Func<DevicePart, bool> sees)
+    {
+        var answers = ReadinessOf(parts, answered);
+        var canDoItsJob = Capabilities.All(rule => rule.AnyOf.Any(part => PartTrust.Counts(parts[part], sees(part))));
+        return answers == Readiness.Ready && !canDoItsJob ? Readiness.Waiting : answers;
     }
 
     /// <summary>Finds the first thing the device needs that these parts don't give, and says what it is.</summary>

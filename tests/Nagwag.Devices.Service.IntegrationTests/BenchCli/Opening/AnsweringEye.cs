@@ -9,6 +9,16 @@ namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Opening;
 /// <summary>A server that speaks the Eye's protocol and answers whatever a test gives it as its health.</summary>
 internal sealed class AnsweringEye : IAsyncDisposable
 {
+    /// <summary>
+    /// The last thing a whole health holds, how warm the Eye is, of one that can't read it: for a test that writes a
+    /// health by hand.
+    /// </summary>
+    public const string UnreadWarmth =
+        """
+        "warmth":{"answeredAtUtc":"2027-01-10T18:00:07Z","temperatures":[
+        {"of":"pi_chip","celsius":{"measured":false,"value":null},"readAtUtc":null,"missing":"unreadable"}]}
+        """;
+
     private readonly WebApplication _server;
 
     /// <summary>
