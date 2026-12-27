@@ -357,11 +357,12 @@ of half the window or more, or of half the motion sensor's hold or more, is refu
 passes, that an observe time as long as the clear period is refused, that a sweep step wider than the range is refused
 beside one as wide that passes, held to the pan's range alone, so a tilt range narrower than the step passes, that an
 interaction distance past the radar's reach is refused beside one at it that passes, and that `"30"` is read as
-thirty days. `PresenceEdgesTests`, in `Control/Presence/`, holds the four changes: each said again in a new state, the
-zone at three metres, warmth alone never in the zone, and gone and left only once the window has passed, counted from
-the last sighting or the state's start. In one state, sensed and gone are said again for a second visit, in the zone and
-left never, and someone who stays an hour is said once. With the radar left out, someone is said again two minutes after
-they were last said and not a reading sooner. `ClockSetBackTests`, in `Control/Presence/Repeats/`, holds that a clock
+thirty days. `PresenceEdgesTests`, in `Control/Presence/`, holds the four changes: each said again in a new state, gone
+and left after they were said in the one before too, the zone at three metres, warmth alone never in the zone, and gone
+and left only once the window has passed, counted from the last sighting or the state's start. In one state, sensed and
+gone are said again for a second visit, in the zone and left never, and someone who stays an hour is said once. With the
+radar left out, someone is said again two minutes after they were last said and not a reading sooner.
+`ClockSetBackTests`, in `Control/Presence/Repeats/`, holds that a clock
 set back hides no visit, by an hour or by 90 seconds: it keeps the quiet so far, so gone and left come one reading late,
 and somebody in view then is said to be sensed once more, and nothing else. `PresenceEdgesTests` holds a half left out
 as no evidence too: with no half that counts nothing is said, and such a stretch starts the window again, while the heat
@@ -375,7 +376,8 @@ one read that hangs fifteen seconds and then says nobody leaves Detection standi
 later, and in Alert presence finishes no event and releases no cause. `NewVisitTests`, in `Control/Presence/Repeats/`,
 holds when somebody who comes in the same state is a new visit: only once the last one was said to be gone, with the
 motion sensor broken too; and with the radar broken, when nobody is ever said to be gone, by time, so a movement every
-minute is said every second minute. A clock set back then hides nobody, and neither does a window set to five minutes.
+minute is said every second minute. A clock set back or forward then hides nobody, and neither does a window set to five
+minutes.
 `SecondSightingTests`, beside it, holds through the controller that someone felt a second time, three minutes on, in
 Detection, Verification, Tracking, Interaction or Alert is said on the log and changes neither the state nor the driving
 or the newest event, that somebody who passes twice a minute apart in Verification or Alert is on the log as sensed and

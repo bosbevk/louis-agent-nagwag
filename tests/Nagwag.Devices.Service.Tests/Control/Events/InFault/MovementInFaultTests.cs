@@ -57,8 +57,8 @@ public sealed class MovementInFaultTests
     }
 
     /// <summary>
-    /// Ten visitors of ten seconds, each fifty seconds after the last had gone, are ten events with an id of their own,
-    /// and Fault is never left.
+    /// Ten visitors of ten seconds, each fifty seconds after the one before was last seen, are ten events with an id of
+    /// their own, and Fault is never left.
     /// </summary>
     [Test]
     public async Task TenVisitors_FiftySecondsApart_AreTenEvents()

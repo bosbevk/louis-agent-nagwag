@@ -176,6 +176,7 @@ public sealed class NothingActsInFaultTests
     /// <summary>One sample period passes, and the sensors are read in it.</summary>
     private async Task ReadOnceAsync()
     {
+        await UntilTimersRanAsync(_clock);
         var read = _presence.Reads.Reached;
         _clock.Advance(TimeSpan.FromMilliseconds(500));
         await UntilAsync(() => _presence.Reads.Reached > read, "The sensors' next reading");

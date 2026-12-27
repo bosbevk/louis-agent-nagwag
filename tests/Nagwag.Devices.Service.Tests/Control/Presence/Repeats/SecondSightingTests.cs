@@ -91,10 +91,12 @@ public sealed class SecondSightingTests
             PresenceChange.Sensed, PresenceChange.Left, PresenceChange.Gone, PresenceChange.Sensed, PresenceChange.Gone
         ];
 
+        // Each stands there for two seconds, so left, due ten quiet seconds into the state, is due well before the
+        // first gone, and a reading stamped a period late can't bring the two together.
         for (var visit = 0; visit < 2; visit++)
         {
-            await _rig.ReadOnceAsync(Radar(4));
-            await _rig.ReadForAsync(Nobody(), TimeSpan.FromSeconds(59.5));
+            await _rig.ReadForAsync(Radar(4), TimeSpan.FromSeconds(2));
+            await _rig.ReadForAsync(Nobody(), TimeSpan.FromSeconds(58));
         }
 
         await UntilAsync(() => _rig.SamplerLogger.Lines.Count >= lines + saidInTurn.Length, "The second gone's line");

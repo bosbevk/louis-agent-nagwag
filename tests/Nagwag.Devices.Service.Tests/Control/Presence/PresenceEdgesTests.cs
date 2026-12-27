@@ -374,6 +374,27 @@ public class PresenceEdgesTests
     }
 
     /// <summary>
+    /// Gone and left said in one state are both said again in the next, for somebody who comes close there and goes.
+    /// </summary>
+    [Test]
+    public void GoneAndLeft_SaidInOneState_AreSaidAgain_InTheNext()
+    {
+        _edges.Observe(First, At(0.5), Radar(2));
+        var inTheFirst = Readings(First, 1, 11, Nobody());
+
+        var next = new StateTicket(3, OperatingState.Interaction, At(11), CancellationToken.None);
+        var came = _edges.Observe(next, At(11.5), Radar(2));
+        var inTheNext = Readings(next, 12, 22, Nobody());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(inTheFirst, Is.EqualTo(new[] { Gone, Left }));
+            Assert.That(came, Is.EqualTo(new[] { Sensed, InZone }));
+            Assert.That(inTheNext, Is.EqualTo(new[] { Gone, Left }));
+        });
+    }
+
+    /// <summary>
     /// Three minutes in which nothing could be read, or no reading came at all, end no visit, but someone sensed after
     /// them is said again: unknown is not absence, and it never hides somebody either.
     /// </summary>

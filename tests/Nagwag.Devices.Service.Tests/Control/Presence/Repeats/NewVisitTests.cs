@@ -135,6 +135,28 @@ public sealed class NewVisitTests
         });
     }
 
+    /// <summary>
+    /// With the radar broken, two visits three minutes apart are both said, though the clock is set an hour forward
+    /// between them, as a wrong clock is when it is set right.
+    /// </summary>
+    [Test]
+    public void WithTheRadarBroken_AClockSetForwardBetweenTwoVisits_HidesNeither()
+    {
+        const double by = 3600;
+        var first = Observe(0.5, MotionAlone(felt: true));
+        Readings(1, 60, MotionAlone(felt: false));
+
+        var quiet = Readings(60.5 + by, 180 + by, MotionAlone(felt: false));
+        var second = Observe(180.5 + by, MotionAlone(felt: true));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(first, Is.EqualTo(new[] { Sensed }));
+            Assert.That(quiet, Is.Empty);
+            Assert.That(second, Is.EqualTo(new[] { Sensed }));
+        });
+    }
+
     /// <summary>The changes one reading makes, this many seconds after the state began.</summary>
     private IReadOnlyList<PresenceChange> Observe(double second, PresenceReply reading) =>
         _edges.Observe(State, Start.AddSeconds(second), reading);

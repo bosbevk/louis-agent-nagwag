@@ -1364,9 +1364,13 @@ comes after it either. Someone who stays in view is said once, however long they
 `NewVisitAfter`, a constant in `PresenceEdges` and no setting, since a longer time would make the camera notice less.
 
 What still counts as one visit is somebody who comes before gone was said, less than about ten seconds behind the one
-before at the default window, or while another is seen without a break. The other end is a radar that flickers. It can
-start a visit each time it falls quiet for that window, one every 10.5 seconds at the default settings, so at most about
-340 an hour by arithmetic. With the radar out it is at most 30.
+before at the default window, or while another is seen without a break. With the radar out gone is never said, so there
+it reaches further: somebody who comes less than two minutes after the last one was said has no event of their own. Say
+the Eye stands in Fault, its motion sensor feels a cat, and a person comes 100 seconds later. The only event there is
+the cat's, with the cat's time, and nothing is said of the person.
+
+The other end is a radar that flickers. It can start a visit each time it falls quiet for that window, one every 10.5
+seconds at the default settings, so at most about 340 an hour by arithmetic. With the radar out it is at most 30.
 
 One long stay can be several events while the sensors can't be read properly: with the radar out, or with a health
 check that keeps failing and answering again. That is true in Fault alone. There, somebody who moves now and then with
@@ -1379,6 +1383,12 @@ reading before it. Nothing then tells how long ago anyone was sighted or said, s
 visit, however soon it comes. Otherwise a visitor could go unsaid because the last one seemed too recent. The price is
 that somebody who is in view when the clock is set back is said once more. In the zone and left are not said again for
 it.
+
+A clock that is set forward needs no exception, since the edges simply go by what it says, but it isn't free. A jump
+looks like a stretch nobody looked at, so the quiet so far is lost: gone and left come a whole window later, and
+somebody who arrives in that longer wait counts with the visit before, unless by the new time somebody was last said
+two minutes ago or more. And somebody who is in view across a jump of about ten seconds or more, at the default window,
+is said once more when by the new time they were last said two minutes ago or more.
 
 Each state does its own thing with it. Watching and Recovery wake into Detection. Fault stays Fault, and each time it is
 heard there opens an event of its own, which waits, as part 15 tells. So a camera that stands in Fault for hours still
@@ -2646,10 +2656,11 @@ turn, and one alone for somebody who stands there a minute.
 
 `Control/Events/InFault/` holds what a camera in Fault writes down. `MovementInFaultTests` goes through the whole
 controller, over `ControllerRig`: six movements four minutes apart are six events with six ids, each noticed in Fault,
-and ten visitors, each fifty seconds after the last had gone, are ten, and Fault is never left; a movement calls off no
-work that runs under Fault's ticket; somebody who stands there a minute is one event; and a camera that fails while
-somebody is there has two. `WaitingEventTests`, over `LedgerDrive`, holds that such an event doesn't drive, by the ledger's own word and the page's, in Fault, in Boot or back in Watching, until
-it is accepted and takes its turn. Of three, only the accepted one does. A danger for one is kept and brings Alert once
+and ten visitors, each fifty seconds after the one before was last seen, are ten, and Fault is never left; a movement
+calls off no work that runs under Fault's ticket; somebody who stands there a minute is one event; and a camera that
+fails while somebody is there has two. `WaitingEventTests`, over `LedgerDrive`, holds that such an event doesn't drive,
+by the ledger's own word and the page's, in Fault, in Boot or back in Watching, until it is accepted and takes its turn.
+Of three, only the accepted one does. A danger for one is kept and brings Alert once
 the camera is back, and a movement in Watching or Recovery still opens one that drives. `KeptStateTests` takes every
 other row that keeps the state from the table, and holds that the ledger answers no input to it, opens no event and
 writes no line, even with an accepted event waiting. `NothingActsInFaultTests` serves the whole camera in a dark scene,
@@ -2701,7 +2712,8 @@ holds the edges on their own: someone sensed said once while they stay and again
 metres in the zone and at 3.5 not, the radar at no distance sensed but saying nothing of the zone, so someone in it is
 never said to have left, warmth alone sensed but never in the zone, gone said once a window after the last sighting,
 a window counted from the state's start when nobody was seen, a sighting inside it starting it again, and a visitor who
-steps back left only after the window. With no half that counts, nothing is said however long it lasts, and such a
+steps back left only after the window. Gone and left said in one state are both said again in the next, for somebody who
+comes close there and goes. With no half that counts, nothing is said however long it lasts, and such a
 stretch starts the window again. With the radar left out, the heat sensor alone says someone is there and never in the
 zone, and feeling nobody for a minute says nobody gone or left; once the radar counts again and sees nobody, gone and
 left come a whole window later. Its readings come every half second, the sampler's pace, since a reading of nobody after
@@ -2721,8 +2733,8 @@ first reading after it that nothing counted in starts the window again.
 is the same visit, and one half a second later, once gone was said, is a new one. Two movements a minute apart are two
 visits with the motion sensor broken, and one with the radar broken, which never says gone. With the radar broken, a
 movement every minute for ten minutes is said six times, every second minute, and a clock set back between two visits,
-by 90 seconds or by an hour, hides neither. With the window set to five minutes, two movements two minutes apart are
-still two visits.
+by 90 seconds or by an hour, hides neither, nor does one set an hour forward. With the window set to five minutes, two
+movements two minutes apart are still two visits.
 
 `SecondSightingTests`, beside them, plays a second visit through the whole controller: with the radar down, the heat
 sensor feels someone twice, three minutes apart, in Detection, Verification, Tracking, Interaction and Alert. Both are
