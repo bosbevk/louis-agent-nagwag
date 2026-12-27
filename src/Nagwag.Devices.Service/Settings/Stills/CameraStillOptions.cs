@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Options;
 using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
+using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam.Arguments;
 
 namespace Nagwag.Devices.Service.Settings.Stills;
 
@@ -47,6 +48,9 @@ public sealed record CameraStillOptions
     /// <summary>How long a still that looks for focus may take.</summary>
     public TimeSpan FocusTimeout { get; init; } = Defaults.FocusTimeout;
 
+    /// <summary>How the camera sits in its housing, upright unless set.</summary>
+    public CameraMounting Mounting { get; init; } = Defaults.Mounting;
+
     /// <summary>
     /// These numbers as the camera's driver takes them. A method, so the strict binding never takes it for a key.
     /// </summary>
@@ -61,7 +65,8 @@ public sealed record CameraStillOptions
         Settle = Settle,
         LensDioptres = LensDioptres,
         FocusSettle = FocusSettle,
-        FocusTimeout = FocusTimeout
+        FocusTimeout = FocusTimeout,
+        Mounting = Mounting
     };
 
     /// <summary>

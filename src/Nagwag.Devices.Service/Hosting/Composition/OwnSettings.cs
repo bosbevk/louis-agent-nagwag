@@ -47,8 +47,8 @@ internal static class OwnSettings
     };
 
     /// <summary>
-    /// Refuses a setting that would give the service an address, and then any in these sections that holds nothing or
-    /// would fill nothing, each in words that name its key.
+    /// Refuses a setting that would give the service an address, then any in these sections that holds nothing or would
+    /// fill nothing, and then a blank way of sitting for the camera, each in words that name its key.
     /// </summary>
     public static void Check(IConfiguration configuration)
     {
@@ -61,6 +61,11 @@ internal static class OwnSettings
         }
 
         RefuseNullsAndUnknowns(configuration);
+
+        // The binder reads an empty word as the first choice, upright, so one exported empty by mistake is refused.
+        var mounting = configuration[CameraStillOptions.KeyOf(nameof(CameraStillOptions.Mounting))];
+        if (mounting is not null && string.IsNullOrWhiteSpace(mounting))
+            throw new InvalidOperationException(MessageText.Template(DeviceServiceStartMessage.MountingSettingBlank));
     }
 
     /// <summary>

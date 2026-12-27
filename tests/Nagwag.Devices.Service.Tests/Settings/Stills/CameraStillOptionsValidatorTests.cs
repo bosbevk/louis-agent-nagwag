@@ -90,6 +90,12 @@ public sealed class CameraStillOptionsValidatorTests
     /// </summary>
     [TestCase("--CameraStill:Width=4609", "CameraStill:Width")]
     [TestCase("--CameraStill:Widht=1536", "CameraStill:Widht")]
+    [TestCase("--CameraStill:Mounting=Sideways", "CameraStill:Mounting")]
+    [TestCase("--CameraStill:Mounting=0", "CameraStill:Mounting")]
+    [TestCase("--CameraStill:Mounting=1", "CameraStill:Mounting")]
+    [TestCase("--CameraStill:Mounting=7", "CameraStill:Mounting")]
+    [TestCase("--CameraStill:Mounting=", "CameraStill:Mounting")]
+    [TestCase("--CameraStill:Mounting=  ", "CameraStill:Mounting")]
     public async Task ABadStillSetting_StopsTheStart_NamingIt(string argument, string named) =>
         Assert.That(await RefusalOfAStartAsync(argument), Does.Contain(named));
 
