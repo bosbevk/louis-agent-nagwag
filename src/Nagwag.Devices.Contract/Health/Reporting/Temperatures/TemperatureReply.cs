@@ -13,7 +13,8 @@ public sealed record TemperatureReply
 {
     /// <summary>
     /// A temperature as it travels. A number has its time and no reason, and a missing one its reason and no time;
-    /// anything in between is refused, and so is a thermometer or a reason that isn't one of the contract's.
+    /// anything in between is refused, and so is a number that thermometer can't give, and a thermometer or a reason
+    /// that isn't one of the contract's.
     /// </summary>
     public TemperatureReply(Thermometer of, MeasurementReply celsius, DateTimeOffset? readAtUtc,
         MissingTemperature? missing)
@@ -23,6 +24,10 @@ public sealed record TemperatureReply
             throw new ArgumentException(null, nameof(of));
         if (missing is { } reason && !Enum.IsDefined(reason))
             throw new ArgumentException(null, nameof(missing));
+
+        // A number this chip can't have comes from something broken, so it is told to nobody.
+        if (celsius.Value is { } number && !ThermometerRange.Includes(of, number))
+            throw new ArgumentException(null, nameof(celsius));
 
         // A number stands with its time, and a reason only where there is no number.
         if (celsius.Measured != readAtUtc.HasValue)

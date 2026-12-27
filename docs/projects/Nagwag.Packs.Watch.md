@@ -531,8 +531,9 @@ fine.
 
 When the Eye answers but can't read its chip, the agent hears that there is no number, and that this doesn't mean that it
 is hot, or that it is cool. The second line isn't there then, since there is nothing to judge. When the Eye doesn't
-answer, or not whole, the agent hears that nobody knows how warm it is now, and not to give an earlier number. The tool
-keeps no number to fall back on.
+answer, or not whole, the agent hears that nobody knows how warm it is now, and not to give an earlier number. The same
+goes for a number no such chip can have, since the contract refuses it and the whole answer is then unread. The tool keeps
+no number to fall back on.
 
 All of that is in `WarmthToolMessage`, in words of ours. Only two whole numbers in it come from the Eye, so no word an Eye
 writes reaches the agent this way, not even in place of the thermometer's name.
@@ -691,8 +692,8 @@ sensor noticed, or a part that is no presence sensor, a sensor or a name written
 states no event drives in. A yes is read in the four others, and a no in all nine. `EyeWarmthReadTests` holds the same of
 the warmth. A number is read with both its times, and a chip that can't be read with its reason. A page with no word on
 it, a list with a hole in it, without the Pi's chip or with it twice, a name the contract doesn't have, a number that is
-said to be missing, a time that isn't in UTC and a number read after the answer are each unread. `HealthReadTests` holds
-what a read may hold, and when two of them may be of the same Eye.
+said to be missing, one the Pi's chip can't have, a time that isn't in UTC and a number read after the answer are each
+unread. `HealthReadTests` holds what a read may hold, and when two of them may be of the same Eye.
 
 `WarmthWordsTests`, in `Warmth/`, holds what the agent hears of such a read, written out. A number comes with its age and
 the line that nothing judges it, and a chip that can't be read without that line. Five numbers are cut to whole degrees,

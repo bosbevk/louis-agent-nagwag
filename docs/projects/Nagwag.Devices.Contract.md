@@ -378,8 +378,14 @@ An Eye that can't read the chip doesn't leave it out, and never says 0. It says 
 and no time, and gives the reason in `missing`, `unreadable`, the only one there is. So each `TemperatureReply` is a number
 with its time, or a reason with neither, and one that is anything in between can't be made. A `WarmthReply` can't be made
 without a word on the Pi's chip, with one thermometer twice, or with a number read after the answer. That chip,
-`pi_chip`, is the only `Thermometer` an Eye tells of. How warm the chip is says nothing of how warm the room is, and the
-page gives no limit beside it.
+`pi_chip`, is the only `Thermometer` an Eye tells of.
+
+A number can also be one that no such chip gives, say 250 °C. That is a fault, never a reading. `ThermometerRange` says
+which numbers each thermometer can give: the Pi's chip from 10 °C on, and under 100. Far too low is as wrong as far too
+high, since it would call a hot chip cool. A `TemperatureReply` with a number outside the range can't be made, so the Eye
+can't send one, and whoever reads a page with one in it can't take it for a temperature.
+
+How warm the chip is says nothing of how warm the room is, and the page gives no limit beside it.
 
 A part's last health can be old news when the device can't watch it any more, so the reply also carries `Monitoring`,
 a list of each way of watching that is failing now. Each entry is a `MonitoringFault`: a `MonitoringKind` and the
@@ -500,6 +506,7 @@ This is the place to look things up.
 | `Health/Reporting/Temperatures/WarmthReply.cs` | How warm the Eye is: `AnsweredAtUtc`, when it answered, and `Temperatures`, one word on each thermometer, the Pi's chip always among them |
 | `Health/Reporting/Temperatures/TemperatureReply.cs` | One temperature: `Of`, what it is of, `Celsius`, a `MeasurementReply`, `ReadAtUtc`, when a number was read, and `Missing`, why there is none |
 | `Health/Reporting/Temperatures/Thermometer.cs` | What an Eye can take the temperature of: `PiChip`, travelling as `pi_chip` |
+| `Health/Reporting/Temperatures/ThermometerRange.cs` | Which temperatures each thermometer can give at all: `Includes(of, celsius)`, for the Pi's chip from 10 °C on and under 100 |
 | `Health/Reporting/Temperatures/MissingTemperature.cs` | Why there is no number: `Unreadable`, travelling as `unreadable` |
 | `Health/Reporting/Readiness.cs` | Whether everything the device needs works: `Waiting`, `Ready` or `Lost`, each with the name it travels by |
 | `Health/Reporting/HeldWork.cs` | Work the controller stopped trying: the `State` it was held in and its `Error`, the `WorkFailure` code of where it failed |
@@ -612,8 +619,10 @@ five states, each with its own name, and that one nobody set is off. `EyeWakingT
 newest event travels: its id as text, its time in UTC with a `Z`, the sensors by their wire names and a yes or no.
 In `Temperatures/` there, `TemperatureReplyTests` holds that a number with its time is kept, and so is a reason alone,
 that anything in between is refused, naming what was wrong, and that the one thermometer and the one reason travel as
-`pi_chip` and `unreadable`. `WarmthReplyTests` holds that a number read at the very moment of the answer is kept, and
-that a warmth with no word on the Pi's chip, with two, or with a number read a moment after the answer is refused.
+`pi_chip` and `unreadable`. It holds too that a number the Pi's chip can't have is refused, 9.999 and 100 among them,
+that 10 and 99.999 are made, and that every thermometer has some number it can give. `WarmthReplyTests` holds that a
+number read at the very moment of the answer is kept, and that a warmth with no word on the Pi's chip, with two, or with a
+number read a moment after the answer is refused.
 `OperatingStateTests`, in `State/`, holds that the states are Rev L's nine, in its order, each with the name written on
 it, and `DrivingStatesTests`, beside it, that an event drives in four of them and no other.
 

@@ -101,6 +101,13 @@ public sealed class EyeWarmthReadTests
     public async Task ATemperatureThatDoesntFit_IsUnread(string right, string wrong) =>
         await AssertIsUnreadAsync(right, wrong);
 
+    /// <summary>A number the Pi's chip can't have comes from something broken, so the page with it is unread.</summary>
+    [TestCase("58.532", "1e300", TestName = "UnreadWarmth_ANumberFarTooHigh")]
+    [TestCase("58.532", "250", TestName = "UnreadWarmth_ANumberTooHigh")]
+    [TestCase("58.532", "-300", TestName = "UnreadWarmth_ANumberTooLow")]
+    public async Task ANumberNoSuchChipCanHave_IsUnread(string right, string wrong) =>
+        await AssertIsUnreadAsync(right, wrong);
+
     /// <summary>
     /// The Eye's own two times must be there, in UTC, and in order: a number read a moment after the answer would have
     /// an age under nothing.

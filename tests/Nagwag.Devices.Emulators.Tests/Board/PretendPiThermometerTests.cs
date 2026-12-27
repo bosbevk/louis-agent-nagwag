@@ -1,4 +1,4 @@
-using Nagwag.Devices.Drivers.Board.Heat;
+using Nagwag.Devices.Contract.Health.Reporting.Temperatures;
 using Nagwag.Devices.Emulators.Board;
 
 namespace Nagwag.Devices.Emulators.Tests.Board;
@@ -18,7 +18,8 @@ public sealed class PretendPiThermometerTests
     /// <summary>A new one is in a chip that is as warm as a real one can be.</summary>
     [Test]
     public async Task ANewThermometer_GivesAPossibleTemperature() =>
-        Assert.That(await ReadAsync() is { } celsius && PiTemperatureLimits.IsPossible(celsius), Is.True);
+        Assert.That(await ReadAsync() is { } celsius && ThermometerRange.Includes(Thermometer.PiChip, celsius),
+            Is.True);
 
     /// <summary>
     /// It gives what it was last shown, a number no Pi can have too, and none once it refuses, until it is shown

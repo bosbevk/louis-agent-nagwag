@@ -60,6 +60,28 @@ public sealed class TemperatureReplyTests
                 Refuses("missing"));
         });
 
+    /// <summary>A number the Pi's chip can't have is refused, too low or too high, by a little or by far.</summary>
+    [Test]
+    public void ANumberNoSuchChipCanHave_IsRefused([Values(9.999, 100, 250, -300, 1e300)] double celsius) =>
+        Assert.That(() => new TemperatureReply(PiChip, new MeasurementReply(true, celsius), ReadAt, null),
+            Refuses("celsius"));
+
+    /// <summary>The lowest and the highest number it can have are made as they are.</summary>
+    [Test]
+    public void ANumberAtTheEdge_IsMade([Values(10, 99.999)] double celsius) =>
+        Assert.That(new TemperatureReply(PiChip, new MeasurementReply(true, celsius), ReadAt, null).Celsius.Value,
+            Is.EqualTo(celsius));
+
+    /// <summary>
+    /// Every thermometer has a range of its own. One without would have each of its numbers refused, and with it the
+    /// whole of the Eye's health.
+    /// </summary>
+    [Test]
+    public void EveryThermometer_CanGiveSomeNumber() =>
+        Assert.That(Enum.GetValues<Thermometer>()
+                .Where(of => !Enumerable.Range(-273, 1273).Any(celsius => ThermometerRange.Includes(of, celsius))),
+            Is.Empty);
+
     /// <summary>
     /// The Pi's chip is the only thermometer there is, and not being readable the only reason, so a second of either
     /// must be named here too.

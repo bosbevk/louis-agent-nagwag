@@ -976,8 +976,13 @@ always differ by the true age, even when somebody set the Pi's clock an hour for
 The page says no more than that. It gives no limit to hold the number against, and nothing in the service does anything
 because of it. A chip that can't be read is no part that is down, since the thermometer is no part of the device's
 profile. So it isn't among the parts, and the camera goes on watching. For the same reason `pretendParts` never names it:
-a test that wants a pretend thermometer gives its own, and any other device has the real one. The start doesn't wait for
-it either, and a read that hangs never holds the stop up past its own 2 seconds.
+a test that wants a pretend thermometer gives its own, and any other device has the real one. Decision record 0004 lets
+no real part run before N2.2.1.8 but by its bench exceptions. This thermometer is none of those parts, by our reading of
+the record: it is inside the very computer the service runs on, and nobody wires it on. That reading covers only reading
+what the board says of itself. Anything somebody wires on, such as a motor's probe, and anything that switches something,
+still needs its exception.
+
+The start doesn't wait for this thermometer either, and a read that hangs never holds the stop up past its own 2 seconds.
 
 All of that is the contract's `HealthReply`, and the resource writes it as one JSON text, `application/json`, with the
 MCP SDK's own JSON settings, so every state, part, condition and code is written by its wire name, such as

@@ -1898,12 +1898,13 @@ It fills a small port, `IPiThermometer`, which gives one bare reading, or none. 
 may hold the very thread that asked for it, longer than its token lasts, so whoever calls it needs a thread to spare and a
 deadline.
 
-`PiTemperatureReader` sees to both, so it is what to ask. It stands over either thermometer, and it alone decides what a
-number is worth. A number counts from 10 °C on and under 100, and any other is a fault of the thermometer's. A read may take
-2 seconds. Past that whoever waits for it is let go, and what it says later is told to nobody. When a read gives no number,
-the last good one stands in for it until it is 32 seconds old, and after that the answer is none. A number is as old as the
-start of its own read, on the clock that only runs forward, so its age is never understated. These numbers are in
-`PiTemperatureLimits`, in code, so no setting reaches them.
+`PiTemperatureReader` sees to both, so it is what to ask. It stands over either thermometer, and keeps only a number that is
+worth something. A number counts from 10 °C on and under 100, and any other is a fault of the thermometer's. That range is
+the contract's `ThermometerRange`, the same one a reply is held to. A read may take 2 seconds. Past that whoever waits for
+it is let go, and what it says later is told to nobody. When a read gives no number, the last good one stands in for it
+until it is 32 seconds old, and after that the answer is none. A number is as old as the start of its own read, on the clock
+that only runs forward, so its age is never understated. The two times are in `PiTemperatureLimits`. They and the range are
+in code, so no setting reaches them.
 
 **One read serves everybody who asks while it is under way.** The read belongs to none of them, so one who gives up ends only
 their own waiting. A read that hangs in the kernel can't be called off. No other begins beside it, and once its 2 seconds are
@@ -2051,7 +2052,7 @@ device asks for it, so nothing is done because the chip is warm.
 | `Board/Hardware/Proc/ProcDeviceTree.cs` | That port over the folder the Linux kernel shows its list in |
 | `Board/Heat/PiTemperatureReader.cs` | How warm the Pi's chip is, for whoever asks: `ReadAsync(token)`, at most 2 seconds, one read for all who ask at once, and none for a number that is too old or that no such chip can have; `StartedReads` |
 | `Board/Heat/PiTemperature.cs` | One such number: `Celsius`, `ReadBeganAt`, when its read began on the steady clock, and `AgeOn(clock)` |
-| `Board/Heat/PiTemperatureLimits.cs` | What is held of it, in code: `IsPossible(celsius)`, from 10 °C on and under 100, `ReadDeadline`, 2 seconds, and `LongestAge`, 32 seconds |
+| `Board/Heat/PiTemperatureLimits.cs` | What is held of it, in code: `ReadDeadline`, 2 seconds, and `LongestAge`, 32 seconds |
 | `Board/Heat/Hardware/IPiThermometer.cs` | The thermometer in the Pi's chip, as a port: `ReadCelsiusAsync(token)`, one bare reading or none, which may hold its caller's thread |
 | `Board/Heat/Hardware/Sysfs/SysfsPiThermometer.cs` | That port over the folder the Linux kernel lists its thermometers in, where it finds the chip by its name |
 

@@ -1,3 +1,4 @@
+using Nagwag.Devices.Contract.Health.Reporting.Temperatures;
 using Nagwag.Devices.Drivers.Board.Heat.Hardware;
 
 namespace Nagwag.Devices.Drivers.Board.Heat;
@@ -66,7 +67,7 @@ public sealed class PiTemperatureReader(IPiThermometer thermometer, TimeProvider
 
             // An answer that comes late was given to nobody, so it is told to nobody later either.
             bool isInTime = clock.GetElapsedTime(beganAt) < PiTemperatureLimits.ReadDeadline;
-            if (isInTime && answer is { } celsius && PiTemperatureLimits.IsPossible(celsius))
+            if (isInTime && answer is { } celsius && ThermometerRange.Includes(Thermometer.PiChip, celsius))
                 _latest = new PiTemperature(celsius, beganAt);
         }
         catch (Exception)
