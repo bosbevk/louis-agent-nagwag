@@ -47,6 +47,14 @@ public sealed class HeatWatch(CameraHeat heat, PiTemperatureReader pi, ICameraPo
     }
 
     /// <summary>
+    /// Waits until the first round has ended, 2 seconds at most, or until this is cancelled. It never fails, so whoever
+    /// waited asks the camera's heat what is known now.
+    /// </summary>
+    internal async Task WaitForTheFirstRoundAsync(CancellationToken cancellationToken) =>
+        await heat.FirstRoundEnded.WaitAsync(HeatLimits.FirstRoundDeadline, clock, cancellationToken)
+            .ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+
+    /// <summary>
     /// Begins no other round, and waits for one that is under way for 2 seconds at most. A round that is stuck for
     /// longer is left alone, which is no failure.
     /// </summary>

@@ -1020,16 +1020,19 @@ what each word there means: only one word is off, and no such chip, or two, is n
 `Watch/` below it holds the loop that keeps an eye on the heat every 10 seconds.
 `HeatWatchTests` holds that a read that hangs for an hour costs only its own answer, and that a stuck watch is told by when
 its last round ended. `KeptNumberTests` holds that the Pi's last number lets the camera go on while reads fail, but counts as
-no new reading. `HeatWatchStopTests` holds its second start, its stop and a start after that. `WatchBench` is their rig.
+no new reading. `HeatWatchStopTests` holds its second start, its stop and a start after that. `FirstRoundTests` holds the
+wait for its first round: it ends with that round's end and not with its beginning, after 2 seconds at the latest, and at
+once when it is called off. `WatchBench` is their rig.
 A cool camera counts as cool only while rounds of that watch end, so a rig that tells the heat of the Pi with no watch
 there, as `SteadyPi` does, tells it of a round's end as well. Its driver then gets a `QuietWatch`, from `Camera/Fakes/`:
-the real watch, stuck in its first round until the driver ends it, so it says nothing of its own.
+the real watch, stuck in a round until the driver ends it. It has said that its first round is over, so a start waits for
+nothing, and after that it says nothing of its own.
 
 `Camera/Watching/` holds the driver with a watch that really goes round, and no service, on the rig `WatchedCamera`.
 `WatchedByItsDriverTests` takes the Pi to 75 while nobody asks, while a picture hangs and while a single still does, and
 the camera is closed or stopped in that round. `LogThatGoesWrongTests` does it with a log that hangs or throws, and holds
 that a round that breaks is told once. `WatchAtTheStopTests` holds that the watch ends last, however a stop ends, and
-`WatchAtTheStartTests` that a watch that can't start means no photo at all.
+`WatchAtTheStartTests` that a watch that can't start means no photo at all, and that a start waits for the first round.
 
 In `Sharing/` below it many tell of the camera's heat and ask about it at once. `HeatAskedByManyTests` holds that each has its
 turn whole, and that a look at the camera's power from before a photo says nothing of it after. `ProgramsEndTheRestTests`

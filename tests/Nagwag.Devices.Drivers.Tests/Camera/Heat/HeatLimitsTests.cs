@@ -46,6 +46,14 @@ public sealed class HeatLimitsTests
         Assert.That((HeatLimits.WatchPeriod, HeatLimits.WatchStopDeadline),
             Is.EqualTo((TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(2))));
 
+    /// <summary>
+    /// A start waits 2 seconds for the watch's first round, as long as the round's two reads may take side by side.
+    /// </summary>
+    [Test]
+    public void AStart_WaitsTwoSecondsForTheFirstRound() =>
+        Assert.That((HeatLimits.FirstRoundDeadline, PiTemperatureLimits.ReadDeadline, HeatLimits.PowerReadDeadline),
+            Is.EqualTo((TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(2))));
+
     /// <summary>The Pi's last number counts for three of the watch's rounds and one read, so two may fail.</summary>
     [Test]
     public void ThePisNumber_CountsForThreeRoundsAndOneRead() =>

@@ -11,6 +11,7 @@ internal sealed class TimedStill : IStillChild
 
     private readonly Pipe _output = new();
     private readonly TaskCompletionSource<int> _exit = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private volatile bool _isKilled;
 
     /// <summary>A program that has just started.</summary>
     public TimedStill() => Output = _output.Reader.AsStream();
@@ -41,7 +42,20 @@ internal sealed class TimedStill : IStillChild
     public Task WaitForExitAsync(CancellationToken cancellationToken) => _exit.Task.WaitAsync(cancellationToken);
 
     /// <inheritdoc />
-    public void Kill() => End(KilledExit);
+    public void Kill()
+    {
+        _isKilled = true;
+        if (!LingersOnceKilled) End(KilledExit);
+    }
+
+    /// <summary>Whether it stays on for a while once it is killed, as one the kernel still holds does.</summary>
+    public bool LingersOnceKilled { get; set; }
+
+    /// <summary>Whether it was killed, though it may not be gone yet.</summary>
+    public bool IsKilled => _isKilled;
+
+    /// <summary>Has a killed program that stayed on go after all.</summary>
+    public void GoAtLast() => End(KilledExit);
 
     /// <inheritdoc />
     public void Dispose() => Output.Dispose();

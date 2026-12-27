@@ -14,5 +14,5 @@ public sealed record OrderlyStopOptions
     /// How long the whole stop may take and no longer: the lights held dark, then every part's own stop side by side,
     /// then the abandoned attempts.
     /// </summary>
-    public TimeSpan Deadline { get; init; } = TimeSpan.FromSeconds(10);
+    public TimeSpan Deadline { get; init; } = TimeSpan.FromSeconds(12);
 }

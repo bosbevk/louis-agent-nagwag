@@ -66,7 +66,7 @@ internal sealed class WatchedFeedPort(FakeTimeProvider clock) : ICameraFeedPort
     /// <summary>Done once an opening has begun.</summary>
     public Task OpeningReached => _openingReached.Task;
 
-    /// <summary>Done once a closing has begun, since the last time closings were held.</summary>
+    /// <summary>Done once a closing has begun, since the last time closings were held or forgotten.</summary>
     public Task ClosingReached => _closingReached.Task;
 
     /// <summary>The pretend feed that opening gave, counting from one and only the openings that worked.</summary>
@@ -90,9 +90,12 @@ internal sealed class WatchedFeedPort(FakeTimeProvider clock) : ICameraFeedPort
     /// <summary>Keeps every closing waiting from now on, as a program that takes a while to end does.</summary>
     public void HoldClosings()
     {
-        _closingReached = NewStep();
+        ForgetClosings();
         _heldClosing = NewStep();
     }
+
+    /// <summary>Forgets the closings so far, so a test hears of the next one.</summary>
+    public void ForgetClosings() => _closingReached = NewStep();
 
     /// <summary>Lets the held closings go.</summary>
     public void LetClosingsGo() => _heldClosing?.TrySetResult();

@@ -80,29 +80,32 @@ internal sealed class WatchedCamera
     /// <summary>The driver under test.</summary>
     public CameraDriver Driver { get; }
 
+    /// <summary>What was asked of the camera so far: how many single stills, and how many openings.</summary>
+    public (int Stills, int Openings) Used => (Stills.StillsStarted, Port.Openings);
+
     /// <summary>
-    /// A camera that qualified and stays at rest. Its first round ends only after that, so the start took one single
-    /// still, whichever of the two is faster.
+    /// A camera that qualified and is at rest, at half a second. Its first round had found it cool before the start's
+    /// photo, so the start opened it for that one picture and closed it again.
     /// </summary>
     public static async Task<WatchedCamera> QualifiedAsync()
     {
         var camera = new WatchedCamera();
-        var firstRead = camera.Pi.HangRead();
         var qualifying = camera.Driver.QualifyAsync(CancellationToken.None);
-        Assert.That(await CameraBench.OutcomeOfAsync(qualifying), Is.Null, "the driver didn't qualify");
+        await FeedBench.AssertComesAsync(camera.Port.OpenedAsync(1), "the start never opened the camera");
 
-        firstRead.LetGo();
-        await camera.AssertRoundEndsAsync();
+        camera.Clock.Advance(FeedBench.Pace);
+        Assert.That(await CameraBench.OutcomeOfAsync(qualifying), Is.Null, "the driver didn't qualify");
+        camera.Port.ForgetClosings();
         return camera;
     }
 
-    /// <summary>The same camera opened to stay open, half a second later, with its feed.</summary>
+    /// <summary>The same camera opened to stay open, another half a second later, with its feed.</summary>
     public static async Task<(WatchedCamera Camera, PretendCameraFeed Feed)> OpenAsync()
     {
         var camera = await QualifiedAsync();
         camera.Power.Show(CameraPowerStatus.On);
         var opening = camera.Hardware.OpenAsync(CancellationToken.None);
-        var opened = camera.Port.OpenedAsync(1);
+        var opened = camera.Port.OpenedAsync(2);
         await FeedBench.AssertComesAsync(opened, "the camera was never opened");
 
         camera.Clock.Advance(FeedBench.Pace);

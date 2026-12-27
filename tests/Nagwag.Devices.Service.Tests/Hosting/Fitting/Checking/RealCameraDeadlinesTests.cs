@@ -22,8 +22,8 @@ namespace Nagwag.Devices.Service.Tests.Hosting.Fitting.Checking;
 
 /// <summary>
 /// A real camera's three deadlines each outlast what runs under them, or the start is refused: the capture's a warm
-/// still and one that looks for focus, the qualification's the cold one, and the stop's the longest of the three. A
-/// pretend camera is held to none.
+/// still and one that looks for focus, the qualification's the cold one with the waits before it, and the stop's the
+/// longest of the three with the end of the watch over the camera's heat. A pretend camera is held to none.
 /// </summary>
 public sealed class RealCameraDeadlinesTests
 {
@@ -74,14 +74,15 @@ public sealed class RealCameraDeadlinesTests
     }
 
     /// <summary>
-    /// A cold still of 8 s, with the 5 s the first one may wait for an older camera program and the 2 s a stuck one
-    /// takes to be cleaned up, reaches the qualification's 15 s exactly, and a deadline it only equals is refused.
+    /// A cold still of 8 s, with the 2 s the first reading of the Pi may take, the 5 s the first still may wait for an
+    /// older camera program and the 2 s a stuck one takes to be cleaned up, reaches the qualification's 17 s exactly,
+    /// and a deadline it only equals is refused.
     /// </summary>
     [Test]
     public async Task AColdStillThatOutlastsTheQualification_StopsTheStart()
     {
-        var outlasts = new FirstStillOutlastsStartHoles("Qualification:Deadline", TimeSpan.FromSeconds(15),
-            "CameraStill:ColdTimeout", TimeSpan.FromSeconds(8), TimeSpan.FromSeconds(15));
+        var outlasts = new FirstStillOutlastsStartHoles("Qualification:Deadline", TimeSpan.FromSeconds(17),
+            "CameraStill:ColdTimeout", TimeSpan.FromSeconds(8), TimeSpan.FromSeconds(17));
 
         var refusal = await RefusalOfAStartAsync(RealCamera("--CameraStill:ColdTimeout=00:00:08"));
 
@@ -89,28 +90,28 @@ public sealed class RealCameraDeadlinesTests
     }
 
     /// <summary>
-    /// A start's deadline that only equals the 14 s its first still may take, the wait for an older camera program
-    /// included, is refused, naming both settings.
+    /// A start's deadline that only equals the 16 s its first still may take, the first reading of the Pi and the wait
+    /// for an older camera program included, is refused, naming both settings.
     /// </summary>
     [Test]
-    public async Task AQualificationDeadlineOfFourteenSeconds_StopsTheStart()
+    public async Task AQualificationDeadlineOfSixteenSeconds_StopsTheStart()
     {
-        var refusal = await RefusalOfAStartAsync(RealCamera("--Qualification:Deadline=00:00:14"));
+        var refusal = await RefusalOfAStartAsync(RealCamera("--Qualification:Deadline=00:00:16"));
 
         Assert.That(refusal.ReplaceLineEndings(" "), Does.Contain(
             """
-            The setting Qualification:Deadline is 00:00:14, and the real camera may need up to 00:00:14 for its first
-            still: the wait for an older camera program to go, then CameraStill:ColdTimeout, which is 00:00:07, and then
-            the time a stuck still takes to be cleaned up. The deadline must be longer than that, or a working camera
-            would be marked down, so the device service did not start. Raise Qualification:Deadline or lower
-            CameraStill:ColdTimeout.
+            The setting Qualification:Deadline is 00:00:16, and the real camera may need up to 00:00:16 for its first
+            still: the wait for the first reading of how warm the Pi is, then the wait for an older camera program to
+            go, then CameraStill:ColdTimeout, which is 00:00:07, and then the time a stuck still takes to be cleaned up.
+            The deadline must be longer than that, or a working camera would be marked down, so the device service did
+            not start. Raise Qualification:Deadline or lower CameraStill:ColdTimeout.
             """.ReplaceLineEndings(" ")));
     }
 
     /// <summary>Beside the refusal: a start's deadline the shortest step longer starts.</summary>
     [Test]
-    public async Task AQualificationDeadlineJustOverFourteenSeconds_Starts() =>
-        Assert.That(await RefusalOfAStartAsync(RealCamera("--Qualification:Deadline=00:00:14.0000001")), Is.Empty);
+    public async Task AQualificationDeadlineJustOverSixteenSeconds_Starts() =>
+        Assert.That(await RefusalOfAStartAsync(RealCamera("--Qualification:Deadline=00:00:16.0000001")), Is.Empty);
 
     /// <summary>Beside the refusals: a still a millisecond under its deadline starts.</summary>
     [TestCase("--CameraStill:WarmTimeout=00:00:07.999")]
@@ -127,38 +128,39 @@ public sealed class RealCameraDeadlinesTests
     [Test]
     public async Task ALongColdStill_LeavesTheCaptureDeadlineAlone()
     {
-        var builder = RealCamera("--CameraStill:ColdTimeout=00:00:12", "--Qualification:Deadline=00:00:20",
-            "--OrderlyStop:Deadline=00:00:15");
+        var builder = RealCamera("--CameraStill:ColdTimeout=00:00:12", "--Qualification:Deadline=00:00:22",
+            "--OrderlyStop:Deadline=00:00:17");
 
         Assert.That(await RefusalOfAStartAsync(builder), Is.Empty);
     }
 
     /// <summary>
-    /// A stop's deadline that only equals the 9 s a still may take, its own 7 and the 2 a stuck one takes to be
-    /// cleaned up, is refused, naming the setting.
+    /// A stop's deadline that only equals the 11 s it may take is refused, naming the setting: a still's own 7, the 2 a
+    /// stuck one takes to be cleaned up, and the 2 the watch over its heat has to end.
     /// </summary>
     [Test]
-    public async Task AStopDeadlineOfNineSeconds_StopsTheStart()
+    public async Task AStopDeadlineOfElevenSeconds_StopsTheStart()
     {
-        var refusal = await RefusalOfAStartAsync(RealCamera("--OrderlyStop:Deadline=00:00:09"));
+        var refusal = await RefusalOfAStartAsync(RealCamera("--OrderlyStop:Deadline=00:00:11"));
 
         Assert.That(refusal.ReplaceLineEndings(" "), Does.Contain(
             """
-            The setting OrderlyStop:Deadline is 00:00:09, and a real camera's stop may need up to 00:00:09 for a still
-            under way to end, or to be cleaned up if it is stuck. The deadline must be longer than that, or a camera
-            still being cleaned up would be reported as a failed stop, so the device service did not start. Raise
-            OrderlyStop:Deadline.
+            The setting OrderlyStop:Deadline is 00:00:11, and a real camera's stop may need up to 00:00:11 for a still
+            under way to end, or to be cleaned up if it is stuck, and then for the watch over its heat to end. The
+            deadline must be longer than that, or a camera still being cleaned up would be reported as a failed stop, so
+            the device service did not start. Raise OrderlyStop:Deadline.
             """.ReplaceLineEndings(" ")));
     }
 
     /// <summary>Beside the refusal: a stop's deadline the shortest step longer starts.</summary>
     [Test]
-    public async Task AStopDeadlineJustOverNineSeconds_Starts() =>
-        Assert.That(await RefusalOfAStartAsync(RealCamera("--OrderlyStop:Deadline=00:00:09.0000001")), Is.Empty);
+    public async Task AStopDeadlineJustOverElevenSeconds_Starts() =>
+        Assert.That(await RefusalOfAStartAsync(RealCamera("--OrderlyStop:Deadline=00:00:11.0000001")), Is.Empty);
 
     /// <summary>
     /// The stop waits for whichever still is under way, so the longest of the three kinds decides: 7.5 s for any one of
-    /// them, with the 2 s of the clean-up, reaches a deadline of 9.5 s exactly, and is refused.
+    /// them, with the 2 s of the clean-up and the 2 s of the watch, reaches a deadline of 11.5 s exactly, and is
+    /// refused.
     /// </summary>
     [TestCase("WarmTimeout")]
     [TestCase("ColdTimeout")]
@@ -171,12 +173,12 @@ public sealed class RealCameraDeadlinesTests
         var times = kinds.Select(kind => $"--CameraStill:{kind}=00:00:0{(kind == longest ? "7.5" : "5")}");
 
         var refusal = await RefusalOfAStartAsync(RealCamera(
-            [.. times, "--CameraStill:FocusSettle=00:00:01", "--OrderlyStop:Deadline=00:00:09.5"]));
+            [.. times, "--CameraStill:FocusSettle=00:00:01", "--OrderlyStop:Deadline=00:00:11.5"]));
 
         Assert.That(refusal.ReplaceLineEndings(" "), Does.Contain(
             """
-            The setting OrderlyStop:Deadline is 00:00:09.5000000, and a real camera's stop may need up to
-            00:00:09.5000000 for a still under way to end
+            The setting OrderlyStop:Deadline is 00:00:11.5000000, and a real camera's stop may need up to
+            00:00:11.5000000 for a still under way to end
             """.ReplaceLineEndings(" ")));
     }
 
@@ -198,10 +200,7 @@ public sealed class RealCameraDeadlinesTests
     [Test]
     public void TheShippedNumbers_SuitARealCamera()
     {
-        // The program's own appsettings.json, which the build puts beside the tests as it does beside the program.
-        var shipped = new ConfigurationBuilder()
-            .AddJsonFile(Path.Combine(AppContext.BaseDirectory, "appsettings.json"))
-            .Build();
+        var shipped = ReadTheShippedSettings();
         var still = shipped.GetRequiredSection(CameraStillOptions.Section).Get<CameraStillOptions>()!;
         var camera = shipped.GetRequiredSection(CameraOptions.Section).Get<CameraOptions>()!;
         var qualification = shipped.GetRequiredSection(QualificationOptions.Section).Get<QualificationOptions>()!;
@@ -215,6 +214,32 @@ public sealed class RealCameraDeadlinesTests
             Assert.That(deadlines.Validate(Options.DefaultName, stop).Failures, Is.Null);
         });
     }
+
+    /// <summary>
+    /// The start has 17 seconds and the stop 12, in the settings the program ships and in the code alike, so a missing
+    /// line in the file changes neither.
+    /// </summary>
+    [Test]
+    public void TheStartAndTheStop_HaveTheSameTimeInTheFileAsInTheCode()
+    {
+        var shipped = ReadTheShippedSettings();
+        var start = shipped.GetRequiredSection(QualificationOptions.Section).Get<QualificationOptions>()!;
+        var stop = shipped.GetRequiredSection(OrderlyStopOptions.Section).Get<OrderlyStopOptions>()!;
+
+        var (seventeen, twelve) = (TimeSpan.FromSeconds(17), TimeSpan.FromSeconds(12));
+        Assert.Multiple(() =>
+        {
+            Assert.That((start.Deadline, stop.Deadline), Is.EqualTo((seventeen, twelve)), "in the file");
+            Assert.That((new QualificationOptions().Deadline, new OrderlyStopOptions().Deadline),
+                Is.EqualTo((seventeen, twelve)), "in the code");
+        });
+    }
+
+    /// <summary>
+    /// The program's own appsettings.json, which the build puts beside the tests as it does beside the program.
+    /// </summary>
+    private static IConfigurationRoot ReadTheShippedSettings() =>
+        new ConfigurationBuilder().AddJsonFile(Path.Combine(AppContext.BaseDirectory, "appsettings.json")).Build();
 
     /// <summary>
     /// How a refusal ends, on one line and written out here so the words can't change unseen: why it was refused, then

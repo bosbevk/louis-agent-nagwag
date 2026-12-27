@@ -9,14 +9,16 @@ using Nagwag.Testing.Clocks;
 namespace Nagwag.Devices.Drivers.Tests.Camera.Fakes;
 
 /// <summary>
-/// The real heat watch, stuck in its first round until the driver stops it. So it tells the camera's heat nothing and
-/// sets no timer on the test's clock, and the test goes round for it when the heat is to hear something.
+/// The real heat watch, stuck in a round until the driver stops it. It has said that its first round is over, so a
+/// start waits for nothing. Otherwise it tells the camera's heat nothing and sets no timer on the test's clock, and the
+/// test goes round for it when the heat is to hear more.
 /// </summary>
 internal static class QuietWatch
 {
-    /// <summary>One such watch over this heat.</summary>
+    /// <summary>One such watch over this heat, which has just heard the end of a round.</summary>
     public static HeatWatch BuildOver(CameraHeat heat)
     {
+        heat.HearOfARoundsEnd();
         var clock = new SilentClock();
         var silence = new Silence(clock.BeatLetGo);
         return new HeatWatch(heat, new PiTemperatureReader(silence, clock), silence, clock);

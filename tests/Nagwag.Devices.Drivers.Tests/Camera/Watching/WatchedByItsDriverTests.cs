@@ -1,4 +1,5 @@
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Drivers.Tests.Camera.Feed;
 
 namespace Nagwag.Devices.Drivers.Tests.Camera.Watching;
 
@@ -60,6 +61,9 @@ public sealed class WatchedByItsDriverTests
         var camera = await WatchedCamera.QualifiedAsync();
         camera.Pi.Show(70);
         await camera.GoThroughTheNextRoundAsync();
+
+        // The start's photo came half a second in, and one so warm rests 10 seconds between two.
+        camera.Clock.Advance(FeedBench.Pace);
         var held = camera.Stills.HoldPastItsCallOff();
         var photo = camera.AskForAPhotoAsync();
         await CameraBench.ReachedAsync(held);

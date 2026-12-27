@@ -58,7 +58,7 @@ public sealed class LogThatGoesWrongTests
     [Test]
     public async Task AnotherProgram_IsDecidedOn_BeforeItIsTold()
     {
-        // The start's photo came in the middle of the first round, so only the second sees the camera rest.
+        // The start's photo came after the first round, so the second is the one that sees the camera rest since.
         _camera = await WatchedCamera.QualifiedAsync();
         await _camera.GoThroughTheNextRoundAsync();
         Assert.That(_camera.Heat.RestNow(), Is.Not.Null, "it rests first");

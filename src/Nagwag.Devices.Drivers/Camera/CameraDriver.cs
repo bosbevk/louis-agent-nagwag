@@ -83,14 +83,19 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
     private bool IsLeftOn => _hardware.CanStayOpen && _heat.IsLeftOn;
 
     /// <summary>
-    /// Has the camera's heat watched, then takes one usual still and lets it go, proving the module. A watch that can't
-    /// start or a still that fails leaves the module down until the device starts again; a camera too hot for one is
-    /// proved by its cooling photo instead.
+    /// Has the camera's heat watched, gives its first reading 2 seconds at most, then takes one usual still and lets it
+    /// go, proving the module. A watch that can't start or a still that fails leaves the module down until the device
+    /// starts again; a camera too hot for one is proved by its cooling photo instead.
     /// </summary>
     public async Task QualifyAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         StartTheWatch();
+
+        // Before the still and no part of it: a start that ends here has taken no photo, so no rest begins for one.
+        using (var ended = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _stopping.Token))
+            await _watch.WaitForTheFirstRoundAsync(ended.Token);
+        cancellationToken.ThrowIfCancellationRequested();
         await TakeStillAsync(_hardware.ProveAsync, cancellationToken);
 
         // A still that came back after the caller gave up counts for nothing, so no capture is let in on it.

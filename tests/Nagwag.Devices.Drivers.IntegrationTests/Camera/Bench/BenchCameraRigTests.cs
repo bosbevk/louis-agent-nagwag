@@ -236,7 +236,7 @@ public sealed class BenchCameraRigTests
         var rig = RigOver(new ScriptedCamera { Stop = _ => _held.Task });
         var going = rig.DisposeAsync().AsTask();
 
-        await _scene.Clock.LetPassAsync(TimeSpan.FromSeconds(10));
+        await _scene.Clock.LetPassAsync(StopDeadline);
 
         await AssertItEndsAsync(Task.WhenAny(going), "the wait ends");
         Assert.That(going.Exception?.InnerException, Is.InstanceOf<TimeoutException>());

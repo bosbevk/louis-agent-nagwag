@@ -36,7 +36,7 @@
         "name": "QualificationOptions",
         "kind": "record",
         "members": [
-          "+Deadline = 15 s, checked by WaitLimits"
+          "+Deadline = 17 s, checked by WaitLimits"
         ]
       },
       {
@@ -71,7 +71,7 @@
         "name": "OrderlyStopOptions",
         "kind": "record",
         "members": [
-          "+Deadline = 10 s, checked by WaitLimits"
+          "+Deadline = 12 s, checked by WaitLimits"
         ]
       },
       {

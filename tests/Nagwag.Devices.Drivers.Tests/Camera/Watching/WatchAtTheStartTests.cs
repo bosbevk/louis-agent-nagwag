@@ -1,10 +1,12 @@
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Drivers.Camera.Heat;
+using Nagwag.Devices.Drivers.Tests.Camera.Heat.Watch;
 
 namespace Nagwag.Devices.Drivers.Tests.Camera.Watching;
 
 /// <summary>
 /// The watch comes before the driver's first photo, the start's own too. With no watch there is no photo at all, and
-/// until its first round is over the camera isn't opened.
+/// the start waits for its first round, 2 seconds at most, before it takes one.
 /// </summary>
 public sealed class WatchAtTheStartTests
 {
@@ -37,25 +39,106 @@ public sealed class WatchAtTheStartTests
     }
 
     /// <summary>
-    /// The start's photo comes while the first read of the Pi still hangs. It is one single still, and the camera is
-    /// slowed until that round is over, and well from then on.
+    /// The first read of the Pi hangs. Until its 2 seconds are over nothing is taken and nothing opened. Then the start
+    /// takes one single still, and the camera works, slowed, since nobody can tell yet how warm the Pi is.
     /// </summary>
     [Test]
     public async Task AStartBeforeTheFirstRoundIsOver_OpensNothing()
     {
         var camera = new WatchedCamera();
         var firstRead = camera.Pi.HangRead();
+        var qualifying = camera.Driver.QualifyAsync(CancellationToken.None);
+        await WatchBench.ReachAsync(firstRead);
 
-        var qualification = await CameraBench.OutcomeOfAsync(camera.Driver.QualifyAsync(CancellationToken.None));
-        var before = await camera.ModuleAsync();
+        camera.Clock.Advance(HeatLimits.FirstRoundDeadline - WatchBench.OneTick);
+        bool waits = await CameraBench.IsStillWaitingAsync(qualifying);
+        var usedBefore = camera.Used;
+        camera.Clock.Advance(WatchBench.OneTick);
+        var qualification = await CameraBench.OutcomeOfAsync(qualifying);
+        var module = await camera.ModuleAsync();
         firstRead.LetGo();
-        await camera.AssertRoundEndsAsync();
 
-        Assert.That(qualification, Is.Null);
-        Assert.That((camera.Stills.StillsStarted, camera.Port.Openings), Is.EqualTo((1, 0)));
-        Assert.That(before, Is.EqualTo(
-            new PartHealth(DevicePart.CameraModule, PartCondition.Degraded, PartReason.HeatUnread)));
-        Assert.That(await camera.ModuleAsync(), Is.EqualTo(PartHealth.Ok(DevicePart.CameraModule)));
+        Assert.Multiple(() =>
+        {
+            Assert.That((waits, usedBefore), Is.EqualTo((true, (0, 0))), "stills and openings before the 2 s are over");
+            Assert.That(qualification, Is.Null);
+            Assert.That(camera.Used, Is.EqualTo((1, 0)), "stills and openings after them");
+            Assert.That(module, Is.EqualTo(
+                new PartHealth(DevicePart.CameraModule, PartCondition.Degraded, PartReason.HeatUnread)));
+        });
+    }
+
+    /// <summary>
+    /// The first round reads a Pi that is too hot for any photo, and the start takes none. Beside one that is only too
+    /// warm it takes a single still, and opens nothing.
+    /// </summary>
+    [TestCase(75, 0, PartCondition.Unavailable)]
+    [TestCase(70, 1, PartCondition.Degraded)]
+    public async Task AStartBesideAWarmPi_GoesByWhatTheFirstRoundRead(
+        double celsius, int stills, PartCondition condition)
+    {
+        var camera = new WatchedCamera();
+        camera.Pi.Show(celsius);
+
+        await CameraBench.OutcomeOfAsync(camera.Driver.QualifyAsync(CancellationToken.None));
+
+        Assert.That(camera.Used, Is.EqualTo((stills, 0)), "stills and openings");
+        Assert.That(await camera.ModuleAsync(),
+            Is.EqualTo(new PartHealth(DevicePart.CameraModule, condition, PartReason.Overheated)));
+    }
+
+    /// <summary>
+    /// A stop comes while the start waits for the first round. The start ends with no time passing, refused for that
+    /// stop, and no photo was taken.
+    /// </summary>
+    [Test]
+    public async Task AStopDuringTheFirstRound_EndsTheStartAtOnce()
+    {
+        var camera = new WatchedCamera();
+        var firstRead = camera.Pi.HangRead();
+        var qualifying = camera.Driver.QualifyAsync(CancellationToken.None);
+        await WatchBench.ReachAsync(firstRead);
+
+        var stopping = camera.Driver.StopAsync(CancellationToken.None);
+        var qualification = await CameraBench.OutcomeOfAsync(qualifying);
+        firstRead.LetGo();
+        var stopped = await CameraBench.OutcomeOfAsync(stopping);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(qualification, CameraBench.FailedAsTheModule(PartReason.ProtectionLockout));
+            Assert.That(stopped, Is.Null);
+            Assert.That(camera.Used, Is.EqualTo((0, 0)), "stills and openings");
+        });
+    }
+
+    /// <summary>
+    /// Whoever asked for the start gives up while it waits for the first round. It ends with no time passing, as called
+    /// off, and with no photo. None was taken, so no rest between two photos holds back the next start.
+    /// </summary>
+    [Test]
+    public async Task ACallerWhoGivesUpDuringTheFirstRound_EndsTheStartAtOnce()
+    {
+        var camera = new WatchedCamera();
+        using var giveUp = new CancellationTokenSource();
+        var firstRead = camera.Pi.HangRead();
+        var qualifying = camera.Driver.QualifyAsync(giveUp.Token);
+        await WatchBench.ReachAsync(firstRead);
+
+        await giveUp.CancelAsync();
+        var qualification = await CameraBench.OutcomeOfAsync(qualifying);
+        var used = camera.Used;
+        var again = camera.Driver.QualifyAsync(CancellationToken.None);
+        camera.Clock.Advance(HeatLimits.FirstRoundDeadline);
+        var secondStart = await CameraBench.OutcomeOfAsync(again);
+        firstRead.LetGo();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(qualification, Is.InstanceOf<OperationCanceledException>());
+            Assert.That(used, Is.EqualTo((0, 0)), "stills and openings");
+            Assert.That(secondStart, Is.Null, "the next start");
+        });
     }
 
     /// <summary>

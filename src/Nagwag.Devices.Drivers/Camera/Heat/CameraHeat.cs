@@ -22,6 +22,9 @@ public sealed class CameraHeat(HeatLimits limits, TimeProvider clock)
     // The rule counts from one moment, whichever it is.
     private readonly long _madeAt = clock.GetTimestamp();
 
+    // Done once the heat watch's first round is over. Whoever waited goes on elsewhere, never on the watch's thread.
+    private readonly TaskCompletionSource _firstRound = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
     // The camera's programs that began and aren't over yet.
     private int _running;
 
@@ -110,7 +113,13 @@ public sealed class CameraHeat(HeatLimits limits, TimeProvider clock)
     {
         lock (_gate)
             _roundEndedAt = clock.GetTimestamp();
+
+        // Said only once the moment is kept, so whoever waited for it finds a camera that is watched.
+        _firstRound.TrySetResult();
     }
+
+    /// <summary>Done once the heat watch has finished its first round, whatever it could read in it.</summary>
+    internal Task FirstRoundEnded => _firstRound.Task;
 
     /// <summary>
     /// When the heat watch last finished a round, as a timestamp of the device's own clock, or none before its first. A

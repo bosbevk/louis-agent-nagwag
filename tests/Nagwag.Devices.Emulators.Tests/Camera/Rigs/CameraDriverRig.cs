@@ -36,7 +36,8 @@ public sealed class CameraDriverRig : ICameraFaultRig, ICameraFocusRig
         var watch = new HeatWatch(new CameraHeat(HeatLimits.Highest, Clock), pi, new PretendCameraPower(), Clock);
         _driver = new CameraDriver(_hardware, watch, new UnreadJournal(), Clock);
 
-        // The pretend hardware answers at once, so the qualification has already ended when it returns.
+        // It waits for the watch's first round, which goes round on another thread and is over in a moment, since
+        // everything pretend answers at once.
         _driver.QualifyAsync(CancellationToken.None).GetAwaiter().GetResult();
     }
 

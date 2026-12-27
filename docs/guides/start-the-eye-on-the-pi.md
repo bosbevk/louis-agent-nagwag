@@ -125,7 +125,7 @@ The log tells you:
 
 | Look for | What it means |
 |---|---|
-| `Now listening on: http://127.0.0.1:5100` | It is listening, on the Pi alone. It answers once its parts are proved, at most 15 seconds later |
+| `Now listening on: http://127.0.0.1:5100` | It is listening, on the Pi alone. It answers once its parts are proved, at most 17 seconds later |
 | `The device service is starting with these parts pretend: …` | The parts that are **not** real. With the real PIR and radar, `radar` and `heat_sensor` (the PIR) are missing from it. With the real camera, `camera_module` and `head_position` are |
 | `This Eye has no motors, so it offers no turning.` | It was started with `Composition:Head=None`, as the real camera must be |
 | `The radar sent enough good frames in a row` | The real radar is talking |

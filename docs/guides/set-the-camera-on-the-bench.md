@@ -120,8 +120,8 @@ enough.
 | Deadline | Default | Must be longer than |
 |---|---|---|
 | `Camera:CaptureDeadline` | `00:00:10` | the longer of `CameraStill:WarmTimeout` and `CameraStill:FocusTimeout`, plus 2 seconds |
-| `Qualification:Deadline` | `00:00:15` | `CameraStill:ColdTimeout` plus 7 seconds: 5 of waiting for an older camera program, and 2 for a stuck still |
-| `OrderlyStop:Deadline` | `00:00:10` | the longest of `CameraStill:WarmTimeout`, `CameraStill:ColdTimeout` and `CameraStill:FocusTimeout`, plus 2 seconds |
+| `Qualification:Deadline` | `00:00:17` | `CameraStill:ColdTimeout` plus 9 seconds: 2 for the first reading of how warm the Pi is, 5 of waiting for an older camera program, and 2 for a stuck still |
+| `OrderlyStop:Deadline` | `00:00:12` | the longest of `CameraStill:WarmTimeout`, `CameraStill:ColdTimeout` and `CameraStill:FocusTimeout`, plus 4 seconds: 2 for a stuck still, and 2 for the watch over the camera's heat to end |
 
 So if you raise a still's time to 8 seconds or more, raise the deadline above it, and the stop's too.
 

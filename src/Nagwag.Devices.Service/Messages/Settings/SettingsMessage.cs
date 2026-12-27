@@ -57,17 +57,19 @@ public enum SettingsMessage
 
     [Description("""
         The setting {DeadlineKey} is {Deadline}, and the real camera may need up to {Longest} for its first still: the
-        wait for an older camera program to go, then {TimeoutKey}, which is {Timeout}, and then the time a stuck still
-        takes to be cleaned up. The deadline must be longer than that, or a working camera would be marked down, so the
-        device service did not start. Raise {DeadlineKey} or lower {TimeoutKey}.
+        wait for the first reading of how warm the Pi is, then the wait for an older camera program to go, then
+        {TimeoutKey}, which is {Timeout}, and then the time a stuck still takes to be cleaned up. The deadline must be
+        longer than that, or a working camera would be marked down, so the device service did not start. Raise
+        {DeadlineKey} or lower {TimeoutKey}.
         """)]
     [Holes(typeof(FirstStillOutlastsStartHoles))]
     FirstStillOutlastsStart,
 
     [Description("""
         The setting {DeadlineKey} is {Deadline}, and a real camera's stop may need up to {Longest} for a still under
-        way to end, or to be cleaned up if it is stuck. The deadline must be longer than that, or a camera still being
-        cleaned up would be reported as a failed stop, so the device service did not start. Raise {DeadlineKey}.
+        way to end, or to be cleaned up if it is stuck, and then for the watch over its heat to end. The deadline must
+        be longer than that, or a camera still being cleaned up would be reported as a failed stop, so the device
+        service did not start. Raise {DeadlineKey}.
         """)]
     [Holes(typeof(StillOutlastsStopHoles))]
     StillOutlastsStop,

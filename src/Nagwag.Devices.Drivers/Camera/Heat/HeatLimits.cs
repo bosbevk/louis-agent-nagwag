@@ -30,6 +30,12 @@ public sealed record HeatLimits
     public static TimeSpan WatchPeriod { get; } = TimeSpan.FromSeconds(10);
 
     /// <summary>
+    /// How long a start waits for the heat watch's first round to end before it takes its photo. After that it goes on,
+    /// and the photo asks what is known by then.
+    /// </summary>
+    public static TimeSpan FirstRoundDeadline { get; } = TimeSpan.FromSeconds(2);
+
+    /// <summary>
     /// How long after the heat watch's last finished round the camera still counts as watched: three of its rounds and
     /// one read, as long as the Pi's last number counts.
     /// </summary>
