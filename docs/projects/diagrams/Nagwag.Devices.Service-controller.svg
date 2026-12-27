@@ -373,9 +373,9 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-note" x="923" y="913" text-anchor="start">class</text>
       <path class="cls-divide" d="M885 933H1179" />
       <text class="cls-member" x="885" y="951" text-anchor="start">Observe(ticket, now, reading)</text>
-      <text class="cls-member" x="885" y="965" text-anchor="start">each change once in a state, but</text>
-      <text class="cls-member" x="885" y="979" text-anchor="start">sensed again 2 min after the last</text>
-      <text class="cls-member" x="885" y="993" text-anchor="start">or once the clock is set back</text>
+      <text class="cls-member" x="885" y="965" text-anchor="start">zone and left once in a state,</text>
+      <text class="cls-member" x="885" y="979" text-anchor="start">sensed and gone once a visit</text>
+      <text class="cls-member" x="885" y="993" text-anchor="start">a new visit: after gone, or by time</text>
       <text class="cls-member" x="885" y="1007" text-anchor="start">no half that counts: nothing said</text>
       <rect class="cls-cover" x="871" y="1095" width="322" height="124" rx="14" />
       <rect class="mrq-glass" x="871" y="1095" width="322" height="124" rx="14" />

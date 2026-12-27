@@ -19,6 +19,8 @@ Six stops come first.
    you suspect and see the test go red before you mend it. If it still passes, the guess is wrong, however well it
    fits (NFX7). Plant it again after the mend: if it still breaks something, a second fault stood behind the first, as
    NFX7's stop key showed. The record says how it was found, with the link.
+   Compare the message of your red with the report's; a different one is another cause until shown otherwise. For a
+   rare stall, a temporary `[Repeat]` on the one test runs it hundreds of times in one process.
 4. **Never rewrite pushed history to move a fix.** If its first commits went onto the wrong branch, ask Louis where
    it goes from here.
 5. **A fix that can reach the siren, a relay or the armed state waits for its boundary review**, as

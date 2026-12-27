@@ -1347,35 +1347,54 @@ is let go of with nothing read, as part 12 tells; but with `Presence:ReadDeadlin
 seconds and then says nobody, those fifteen seconds read nothing, so the window starts again at that reading, and gone
 and left need a whole window of readings on time after it. One hole is left: if the clock also goes back far enough to
 hide how late that reading is, gone may be said early, which can cost an extra event, never a missing one. A sighting
-counts at once, however late its reading came. In the zone, gone and left are each said at most once in a state, and a
-new state hears it all again, since it may have missed what was said before it began. That's edge detection with a
-debounce. Gone tells the table whether the driving event was accepted, which the ledger knows, so Detection with nobody
-left goes to Recovery, by row 6, only while the board hasn't accepted its event.
+counts at once, however late its reading came. In the zone and left are each said at most once in a state, and gone once
+for each visit. A new state hears it all again, since it may have missed what was said before it began. That's edge
+detection with a debounce. Gone tells the table whether the driving event was accepted, which the ledger knows, so
+Detection with nobody left goes to Recovery, by row 6, only while the board hasn't accepted its event.
 
-Someone sensed is the one change a state can hear more than once. Say somebody walks past, it is quiet for three
-minutes, and somebody walks past again: that is a new visit, so sensed is said again. It takes a last sighting that is
-two minutes old or more, whichever sensor had it, and someone who stays in view is said once, however long they stay.
-Whether the sensors could be read in between isn't asked. A stretch nobody could read ends no visit, since unknown is
-not absence, but it may not hide who comes after it either. And nobody is ever said to be gone because of those two
-minutes: gone keeps the window above. The two minutes are `NewVisitAfter`, a constant in `PresenceEdges` and no setting,
-since a longer time would make the camera notice less.
+Someone sensed is said again for each new visit. Say somebody walks past, and half a minute later somebody else does. In
+between, gone was said. Once gone was said, the next sighting is a new visit, so sensed is said again, and gone can be
+said once more after it.
 
-In one state, people who follow each other less than two minutes apart count as one visit, for as long as they keep
-coming, since only the age of the last sighting is asked. So in Fault they are one event. Say the heat sensor feels a
-cat while the camera is in Fault, and a person comes a hundred seconds later. The person isn't said, so the camera opens
-no event for them, and the one it has carries the cat's time and sensors.
+Sometimes gone can't be said, because the radar doesn't count or a stretch couldn't be read. Then time decides. The next
+sighting is a new visit when somebody was last said two minutes ago or more, and the last sighting is at least
+`CorroborationWindow` old, or two minutes old if that is set longer. So with the radar out, a movement every minute is
+said every second minute, and one person may be said more than once. Unknown never says gone, but it may not hide who
+comes after it either. Someone who stays in view is said once, however long they stay. The two minutes are
+`NewVisitAfter`, a constant in `PresenceEdges` and no setting, since a longer time would make the camera notice less.
+
+What still counts as one visit is somebody who comes before gone was said, less than about ten seconds behind the one
+before at the default window, or while another is seen without a break. With the radar out gone is never said, so there
+it reaches further: somebody who comes less than two minutes after the last one was said has no event of their own. Say
+the Eye stands in Fault, its motion sensor feels a cat, and a person comes 100 seconds later. The only event there is
+the cat's, with the cat's time, and nothing is said of the person.
+
+The other end is a radar that flickers. It can start a visit each time it falls quiet for that window, one every 10.5
+seconds at the default settings, so at most about 340 an hour by arithmetic. With the radar out it is at most 30.
+
+One long stay can be several events while the sensors can't be read properly: with the radar out, or with a health
+check that keeps failing and answering again. That is true in Fault alone. There, somebody who moves now and then with
+the radar out, or who stays while the check sees the sensors for only 30 seconds in every minute, is one more event
+about every two to three minutes. In Detection, Verification and the states after them the same stay opens no second
+event, since the table has no row for someone sensed. It is on purpose: an extra event, never a missing one.
 
 There is one exception, a clock that is set back. The edges see it when a reading's time is earlier than the time of the
-reading before it. Nothing then tells how long ago anyone was sighted, so the next sighting counts as a new visit,
-however soon it comes. Otherwise a visitor could go unsaid because their last sighting seemed too recent. The price is
-that somebody who is in view when the clock is set back is said once more. In the zone, gone and left are not said again
-for it.
+reading before it. Nothing then tells how long ago anyone was sighted or said, so the next sighting counts as a new
+visit, however soon it comes. Otherwise a visitor could go unsaid because the last one seemed too recent. The price is
+that somebody who is in view when the clock is set back is said once more. In the zone and left are not said again for
+it.
+
+A clock that is set forward needs no exception, since the edges simply go by what it says, but it isn't free. A jump
+looks like a stretch nobody looked at, so the quiet so far is lost: gone and left come a whole window later, and
+somebody who arrives in that longer wait counts with the visit before, unless by the new time somebody was last said
+two minutes ago or more. And somebody who is in view across a jump of about ten seconds or more, at the default window,
+is said once more when by the new time they were last said two minutes ago or more.
 
 Each state does its own thing with it. Watching and Recovery wake into Detection. Fault stays Fault, and each time it is
 heard there opens an event of its own, which waits, as part 15 tells. So a camera that stands in Fault for hours still
-has an event for each new visit it noticed. The other states have no row for someone sensed. Hearing it again there
-writes its lines on the log and changes nothing: the state stays, and so do the event that drives the camera and the
-newest event.
+has an event for each new visit it noticed. The other states have no row for someone sensed. Hearing it again there, or
+gone again in Fault, Verification or Alert, writes its lines on the log and changes nothing: the state stays, and so do
+the event that drives the camera and the newest event.
 
 What presence says only moves the camera's own states. It never finishes an event or ends the alert: an event is
 finished only by the board's outcome, and the alert's causes are released only by the board, as part 15 tells. So
@@ -1807,7 +1826,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Control/ControllerOptionsValidator.cs` | Checks them as the service starts: each wait within `WaitLimits`, the two other numbers more than zero, two sample periods shorter than the window and than the motion sensor's hold, the observe time shorter than the clear period, the sweep step within the camera's pan range, and the interaction distance within the radar's reach |
 | `Control/Presence/PresenceSampler.cs` | Reads the radar and the heat sensor through `PartCalls` every sample period, each read within `Presence:ReadDeadline`, one past it nothing read and no failed sample, keeps only the halves `PresenceEvidence` finds trusted from before the read to after it (ok and seen by its health check, with no change of trust between), and queues each change, stamped with the state the reading was taken in, then writes it as one information line naming the change, that state and what each half said by `HalfEvidences`, so a reading that changes nothing writes none; each change also carries the reading's `Sighting`; a reading that fails with no part at fault is nothing read, logged as its streak starts and ends, and three in a row mark presence sampling failing on the register |
 | `Control/Presence/Sighting.cs` | When one reading was taken and which sensors noticed something in it, the radar first, the list empty when neither did; `SightingOf(kept, takenAt)` makes it from the halves that count, so a sensor left out is never named |
-| `Control/Presence/PresenceEdges.cs` | Turns the halves that count into changes: sensed and in the zone said at once, gone and left once the window has passed with nobody there by the radar and every half that counts, each once in a state, but sensed again once the last sighting is `NewVisitAfter`, two minutes, old, or at the next sighting after the clock was set back, which starts the window again too; the zone by the radar alone, and unknown when it senses someone at no distance; with no half that counts, or only a quiet heat sensor, or a reading more than two sample periods after the last, nothing said, and the window started again |
+| `Control/Presence/PresenceEdges.cs` | Turns the halves that count into changes: sensed and in the zone said at once, gone and left once the window has passed with nobody there by the radar and every half that counts, in the zone and left once in a state, and sensed and gone again for each new visit: the next sighting once gone was said, or, where it can't be said, once somebody was last said `NewVisitAfter`, two minutes, ago and the last sighting is the window old, or two minutes if that is less, or at the next sighting after the clock was set back, which takes nothing off the quiet so far; the zone by the radar alone, and unknown when it senses someone at no distance; with no half that counts, or only a quiet heat sensor, or a reading more than two sample periods after the last, nothing said, and the window started again |
 | `Control/Presence/PresenceChange.cs` | The four changes the sensors make: `Sensed`, `Gone`, `InZone` and `Left`, written on the log as `sensed`, `gone`, `in_zone` and `left` |
 | `Control/Presence/HalfEvidence.cs`, `Control/Presence/HalfEvidences.cs` | What one half of a presence reading said, as a presence change's log line names it: `seen`, `not_seen`, or `not_counted` for a half that wasn't kept; and `HalfEvidences.Of`, which reads it from the radar's or the heat sensor's kept reading, seen when it detected someone, not seen when it didn't, and not counted when there is no reading |
 | `Gate/ToolGate.cs` | The call filter in front of every tool call: a name that isn't exactly one of the device's tools' served names refused, then the camera's ticket read once and the call's action resolved by `ToolActions`; an action always allowed let in; otherwise an action its state doesn't allow refused `isError` naming the tool and the state, then one with a need the register calls unmet refused naming each failing part, how it is and why, in words `PartsInWords` gives the controller's lights too; and an allowed call admitted with the ticket and the action and handed on, the action kept for its settling. A call let in that throws is settled in order: the caller's cancellation a fresh one on the caller's token; before its tool began, the SDK's `McpProtocolException` thrown on as it was, and any other failure `isError` "check each one and call again" by the tool's name, with one Information line, cleaned; a cut-off lease of an action bound to it, with the action's needs still met by the register, asked after the lease, `isError` "ask again" with one Information line; anything else logged at Warning, a part's failure by its code, a missed deadline as `driver_timed_out`, a cancellation whose part went down by the codes of the parts down, and any other cleaned, then `ToolFailedException` |
@@ -2637,10 +2656,11 @@ turn, and one alone for somebody who stands there a minute.
 
 `Control/Events/InFault/` holds what a camera in Fault writes down. `MovementInFaultTests` goes through the whole
 controller, over `ControllerRig`: six movements four minutes apart are six events with six ids, each noticed in Fault,
-and Fault is never left; a movement calls off no work that runs under Fault's ticket; somebody who stands there a minute
-is one event; and a camera that fails while somebody is there has two. `WaitingEventTests`, over `LedgerDrive`, holds
-that such an event doesn't drive, by the ledger's own word and the page's, in Fault, in Boot or back in Watching, until
-it is accepted and takes its turn. Of three, only the accepted one does. A danger for one is kept and brings Alert once
+and ten visitors, each fifty seconds after the one before was last seen, are ten, and Fault is never left; a movement
+calls off no work that runs under Fault's ticket; somebody who stands there a minute is one event; and a camera that
+fails while somebody is there has two. `WaitingEventTests`, over `LedgerDrive`, holds that such an event doesn't drive,
+by the ledger's own word and the page's, in Fault, in Boot or back in Watching, until it is accepted and takes its turn.
+Of three, only the accepted one does. A danger for one is kept and brings Alert once
 the camera is back, and a movement in Watching or Recovery still opens one that drives. `KeptStateTests` takes every
 other row that keeps the state from the table, and holds that the ledger answers no input to it, opens no event and
 writes no line, even with an accepted event waiting. `NothingActsInFaultTests` serves the whole camera in a dark scene,
@@ -2692,24 +2712,44 @@ holds the edges on their own: someone sensed said once while they stay and again
 metres in the zone and at 3.5 not, the radar at no distance sensed but saying nothing of the zone, so someone in it is
 never said to have left, warmth alone sensed but never in the zone, gone said once a window after the last sighting,
 a window counted from the state's start when nobody was seen, a sighting inside it starting it again, and a visitor who
-steps back left only after the window. With no half that counts, nothing is said however long it lasts, and such a
+steps back left only after the window. Gone and left said in one state are both said again in the next, for somebody who
+comes close there and goes. With no half that counts, nothing is said however long it lasts, and such a
 stretch starts the window again. With the radar left out, the heat sensor alone says someone is there and never in the
 zone, and feeling nobody for a minute says nobody gone or left; once the radar counts again and sees nobody, gone and
 left come a whole window later. Its readings come every half second, the sampler's pace, since a reading of nobody after
 a longer gap is no evidence: after a stall it says nothing, and gone and left come a whole window of readings later,
 while a sighting after a stall still counts at once. It holds a second visit in the same state too: someone sensed said
-again when the last sighting is exactly two minutes old and not one reading sooner, with either sensor broken, after
-three minutes nobody could read, and every three minutes though a reading fails in each minute between; said once for
-someone in view for an hour, for two movements a minute apart, and across one unreadable minute; and in the zone, gone
-and left still said once over two visits. `ClockSetBackTests`, in `Control/Presence/Repeats/`, holds a clock set back.
-By an hour or by 90 seconds between two visits three minutes apart, it hides neither; in the quiet after a visit it
-keeps the quiet so far, so gone and left come one reading late; before a state's first reading, the window counts from
-that reading; and somebody who stays in the zone meanwhile is said to be sensed once more, and nothing else. Near the
-end of a quiet, or twice in one, it costs one reading each time, and a first reading after it that nothing counted in
-starts the window again. `SecondSightingTests`, beside it, plays a second visit through the whole controller: with the
-radar down, the heat sensor feels someone twice, three minutes apart, in Detection, Verification, Tracking, Interaction
-and Alert. Both are on the log, and the state, the driving event and the newest event stay as they were. It also sets
-the clock back 0.9 seconds in the quiet after a visitor, and the next visitor still has an event of their own.
+again for two movements a minute apart, three minutes apart with either sensor broken, after three minutes nobody could
+read, and every three minutes though a reading fails in each minute between; with the radar left out, said again exactly
+two minutes after they were last said and not one reading sooner; said once for someone in view for an hour, and across
+one unreadable minute; and over two visits gone said twice, in the zone and left once. `ClockSetBackTests`, in
+`Control/Presence/Repeats/`, holds a clock set back. By an hour or by 90 seconds between two visits three minutes apart,
+it hides neither; in the quiet after a visit it keeps the quiet so far, so gone and left come one reading late; before a
+state's first reading, the window counts from that reading; and somebody who stays in the zone meanwhile is said to be
+sensed once more, and nothing else. Near the end of a quiet, or twice in one, it costs one reading each time, and a
+first reading after it that nothing counted in starts the window again.
+
+`NewVisitTests`, beside it, holds what makes a new visit. With both sensors read, a sighting ten seconds after the last
+is the same visit, and one half a second later, once gone was said, is a new one. Two movements a minute apart are two
+visits with the motion sensor broken, and one with the radar broken, which never says gone. With the radar broken, a
+movement every minute for ten minutes is said six times, every second minute, and a clock set back between two visits,
+by 90 seconds or by an hour, hides neither, nor does one set an hour forward. With the window set to five minutes, two
+movements two minutes apart are still two visits.
+
+`SecondSightingTests`, beside them, plays a second visit through the whole controller: with the radar down, the heat
+sensor feels someone twice, three minutes apart, in Detection, Verification, Tracking, Interaction and Alert. Both are
+on the log, and the state, the driving event and the newest event stay as they were. With both sensors well, somebody
+passes twice a minute apart in Verification and in Alert: sensed and gone are on the log twice, left once, and nothing
+else changes either. It also sets the clock back 0.9 seconds in the quiet after a visitor, and the next visitor still
+has an event of their own.
+
+`RandomNightTests`, in `Control/Presence/Nights/`, asks the same of a thousand made-up nights, each made from its number
+alone, so every run plays the same ones. People come close together or far apart, sensors and the camera fail and mend,
+and in one night in three the clock is set back now and then. `NightRun` plays a night through the real edges, table and
+ledger, with no board to answer. Whoever comes after ten quiet seconds has an event at that very reading, a clock set
+back among those seconds or not. In Fault, so has whoever comes two minutes or more after the last event, with the radar
+out too. And whoever stays in view, in one state, has no second event for it.
+
 `PresenceSamplerTests`, beside the edges' own, drives the whole controller through
 `ControllerRig` with the radar marked down while the pretend radar still reads someone. That radar's word wakes
 nothing and opens no event, while a warm body the heat sensor feels wakes the camera. A warm body felt keeps Detection

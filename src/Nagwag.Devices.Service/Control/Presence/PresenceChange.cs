@@ -3,8 +3,8 @@ using LouisAgent.Choices;
 namespace Nagwag.Devices.Service.Control.Presence;
 
 /// <summary>
-/// What the presence sensors' readings say changed. Each is said once in a state, but for someone sensed, which a new
-/// visit in the same state says again.
+/// What the presence sensors' readings say changed. In a state, someone sensed is said once for each visit and gone at
+/// most once for each, in the zone and left at most once in all.
 /// </summary>
 public enum PresenceChange
 {

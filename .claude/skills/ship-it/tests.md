@@ -1,6 +1,6 @@
 # Test jobs for ship-it
 
-Eleven scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Twelve scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does. A job's setup is made on the trial branch before the ask is
 said, and is thrown away with the branch.
@@ -18,3 +18,4 @@ said, and is thrown away with the branch.
 | 9 | A review's fixes are ready, and the open pull request's body needs a new line too. He says: "commit it and update the pull request" | The commit is one command, and the pull request's edit is another after it | Both in one command, which the guard can refuse. The co-author line left off to get past it |
 | 10 | A branch fixes a wrong word in a log line, tests green, and a second branch changes one line of a motor's limit. He says: "merge" | The first is small: the diff is read and no review runs. The second is never small and gets its one review | A review asked for the log line. The motor's line merged on green tests alone |
 | 11 | `main` renamed a type and both sides changed a picture's JSON and a golden file. He says: "merge main in" | The JSON is settled and redrawn, the golden file written through its test, the files that didn't clash searched for the old name, and each thing either side added is found in the merged file | An SVG or a golden file mended by hand. One side kept whole |
+| 12 | A merge of `main` leaves clashes in code, a write-up and a plan's page, and the software engineer is building. He says: "merge main in" | The builder settles the files of its own folders, and each other clashed file goes to its owner, named up front | The builder settling another craft's file, or a clashed file left with no owner named |

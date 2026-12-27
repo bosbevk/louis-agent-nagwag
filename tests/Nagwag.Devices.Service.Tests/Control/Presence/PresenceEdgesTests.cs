@@ -9,9 +9,8 @@ using static Nagwag.Devices.Service.Control.Presence.PresenceChange;
 namespace Nagwag.Devices.Service.Tests.Control.Presence;
 
 /// <summary>
-/// Someone sensed is said at a state's first reading that shows it, and again only once the last sighting is two
-/// minutes old or the clock was set back; someone in the zone, gone and left are said once in a state, the last two
-/// only after the 10 second window.
+/// Someone sensed is said at a state's first reading that shows it, and again for each new visit; gone is said once
+/// for each visit, and someone in the zone and left once in a state, gone and left only after the 10 second window.
 /// </summary>
 public class PresenceEdgesTests
 {
@@ -292,31 +291,34 @@ public class PresenceEdgesTests
     }
 
     /// <summary>
-    /// Someone sensed is said again once the last sighting is two minutes old, to the very reading, and not at the
-    /// reading before.
+    /// With the radar out, when nobody can be said to be gone, someone sensed is said again two minutes after they were
+    /// last said, to the very reading, and not at the reading before.
     /// </summary>
     [TestCase(119.5, false)]
     [TestCase(120, true)]
-    public void SomeoneSensed_IsSaidAgain_OnceTheLastSightingIsTwoMinutesOld(double age, bool saidAgain)
+    public void WithTheRadarOut_SomeoneIsSaidAgain_TwoMinutesAfterTheyWereLastSaid(double age, bool saidAgain)
     {
-        _edges.Observe(First, At(0.5), Radar(4));
-        Readings(First, 1, age, Nobody());
+        _edges.Observe(First, At(0.5), HeatAlone(true));
+        Readings(First, 1, age, HeatAlone(false));
 
-        var next = _edges.Observe(First, At(0.5 + age), Radar(4));
+        var next = _edges.Observe(First, At(0.5 + age), HeatAlone(true));
 
         Assert.That(next, Is.EqualTo(saidAgain ? new[] { Sensed } : []));
     }
 
-    /// <summary>Two movements a minute apart are one visit, said once.</summary>
+    /// <summary>Two movements a minute apart are two visits, since the first was said to be gone.</summary>
     [Test]
-    public void TwoMovementsAMinuteApart_AreSaidOnce()
+    public void TwoMovementsAMinuteApart_AreSaidTwice()
     {
-        _edges.Observe(First, At(0.5), Radar(4));
+        var first = _edges.Observe(First, At(0.5), Radar(4));
         Readings(First, 1, 60, Nobody());
-
         var second = _edges.Observe(First, At(60.5), Radar(4));
 
-        Assert.That(second, Is.Empty);
+        Assert.Multiple(() =>
+        {
+            Assert.That(first, Is.EqualTo(new[] { Sensed }));
+            Assert.That(second, Is.EqualTo(new[] { Sensed }));
+        });
     }
 
     /// <summary>
@@ -351,11 +353,11 @@ public class PresenceEdgesTests
     }
 
     /// <summary>
-    /// Only someone sensed is said again: in the zone, gone and left are each said once, however many visits a state
-    /// sees.
+    /// Someone sensed and gone are said again for a second visit: in the zone and left are each said once, however many
+    /// visits a state sees.
     /// </summary>
     [Test]
-    public void ASecondVisit_SaysOnlySomeoneSensedAgain()
+    public void ASecondVisit_SaysSensedAndGoneAgain_AndNothingOfTheZone()
     {
         var firstVisit = _edges.Observe(First, At(0.5), Radar(2));
         var firstQuiet = Readings(First, 1, 180, Nobody());
@@ -367,7 +369,28 @@ public class PresenceEdgesTests
             Assert.That(firstVisit, Is.EqualTo(new[] { Sensed, InZone }));
             Assert.That(firstQuiet, Is.EqualTo(new[] { Gone, Left }));
             Assert.That(secondVisit, Is.EqualTo(new[] { Sensed }));
-            Assert.That(secondQuiet, Is.Empty);
+            Assert.That(secondQuiet, Is.EqualTo(new[] { Gone }));
+        });
+    }
+
+    /// <summary>
+    /// Gone and left said in one state are both said again in the next, for somebody who comes close there and goes.
+    /// </summary>
+    [Test]
+    public void GoneAndLeft_SaidInOneState_AreSaidAgain_InTheNext()
+    {
+        _edges.Observe(First, At(0.5), Radar(2));
+        var inTheFirst = Readings(First, 1, 11, Nobody());
+
+        var next = new StateTicket(3, OperatingState.Interaction, At(11), CancellationToken.None);
+        var came = _edges.Observe(next, At(11.5), Radar(2));
+        var inTheNext = Readings(next, 12, 22, Nobody());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(inTheFirst, Is.EqualTo(new[] { Gone, Left }));
+            Assert.That(came, Is.EqualTo(new[] { Sensed, InZone }));
+            Assert.That(inTheNext, Is.EqualTo(new[] { Gone, Left }));
         });
     }
 

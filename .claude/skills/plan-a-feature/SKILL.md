@@ -52,6 +52,7 @@ and reported to Louis; only a hard stop, or a tool, an agent file or a hook chan
 The agents are read-only and hand text back, and none dispatches another. Each is started with a model and an effort,
 both passed on the call, as [docs/CLAUDE.md](../../../docs/CLAUDE.md) says under *The main session orchestrates*. The
 product manager fits the parts to the picks, and the main session saves each draft in the planning repository (stop 1).
+Whoever mends a plan after its review gets the review's whole report as a file.
 
 ## A draft that isn't yours, and a parent's extra parts
 
