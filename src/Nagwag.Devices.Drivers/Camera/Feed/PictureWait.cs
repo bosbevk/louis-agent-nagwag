@@ -14,6 +14,9 @@ internal sealed class PictureWait(WaitPurpose purpose, bool foundOpen, long aske
     private readonly TaskCompletionSource<CameraStill?> _still =
         new(TaskCreationOptions.RunContinuationsAsynchronously);
 
+    // The longest wait of a caller who joined the opening, from the moment the camera opened.
+    private readonly TaskCompletionSource<Task> _onceOpen = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
     /// <summary>What its caller waits for.</summary>
     public WaitPurpose Purpose => purpose;
 
@@ -44,11 +47,21 @@ internal sealed class PictureWait(WaitPurpose purpose, bool foundOpen, long aske
     /// </summary>
     public async Task<bool> IsOverdueAsync(CancellationToken cancellationToken)
     {
-        // Whoever waits for the camera to open has the opening's own limit instead.
-        var longest = MayOpen && !FoundOpen ? Timeout.InfiniteTimeSpan : limits.LongestWait;
-        Task still = Still.WaitAsync(longest, clock, cancellationToken);
-        await still.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        // Whoever waits for the camera to open has the opening's own limit until it does.
+        Task ending = MayOpen && !FoundOpen
+            ? Task.WhenAny(Still, _onceOpen.Task.Unwrap()).WaitAsync(cancellationToken)
+            : Still.WaitAsync(limits.LongestWait, clock, cancellationToken);
+        await ending.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         return !Still.IsCompleted && !cancellationToken.IsCancellationRequested;
+    }
+
+    /// <summary>
+    /// Starts the longest wait of a caller who joined the opening, as the camera opens without a picture for it.
+    /// </summary>
+    public void BeginLongestWait()
+    {
+        // Started here and not by its caller, who may only run on later. Nobody stops it: it is over soon enough.
+        _onceOpen.TrySetResult(Task.Delay(limits.LongestWait, clock));
     }
 
     /// <summary>Ends the wait with its still.</summary>
@@ -60,7 +73,14 @@ internal sealed class PictureWait(WaitPurpose purpose, bool foundOpen, long aske
     /// </summary>
     public void End(Exception? why)
     {
-        if (why is null) _still.TrySetResult(null);
-        else _still.TrySetException(why);
+        if (why is null)
+        {
+            _still.TrySetResult(null);
+            return;
+        }
+
+        // Its caller may be leaving just now and never look, so the failure is looked at here.
+        _still.TrySetException(why);
+        _ = _still.Task.Exception;
     }
 }

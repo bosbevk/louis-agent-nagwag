@@ -36,8 +36,9 @@ public interface ICameraHardware
     Task<CameraStill> CaptureStillAsync(PictureRequest request, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Closes a camera that is kept open, and comes back only once its program is gone; one that couldn't be ended
-    /// throws a <see cref="CaptureFailedException"/> naming that. With nothing kept open it does nothing.
+    /// Closes a camera that can be kept open for good: whoever asks it for anything after is refused, and this comes
+    /// back only once its program is gone, or throws a <see cref="CaptureFailedException"/> when it couldn't be ended.
+    /// A camera that keeps nothing open does nothing here, and whoever stops it asks nothing of it after.
     /// </summary>
-    Task CloseAsync();
+    Task StopAsync();
 }

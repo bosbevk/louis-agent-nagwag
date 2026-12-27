@@ -43,7 +43,7 @@ internal sealed class WatchedStills(ICameraHardware stills, WatchedFeedPort port
     }
 
     /// <inheritdoc />
-    public Task CloseAsync() => stills.CloseAsync();
+    public Task StopAsync() => stills.StopAsync();
 
     /// <summary>Looks for the other program while a still runs.</summary>
     private void Look()

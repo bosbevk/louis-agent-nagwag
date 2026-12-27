@@ -4,12 +4,14 @@ using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Camera.Feed;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Hardware.Feed;
+using Nagwag.Devices.Drivers.Tests.Camera.Feed.Bench;
 
 namespace Nagwag.Devices.Drivers.Tests.Camera.Feed.Failing;
 
 /// <summary>
 /// Nobody waits longer than one limit for a picture of an open camera. Whoever asked an open one ends it as lost then,
-/// and a picture that joined an opening only leaves, as from a busy camera.
+/// and so does a proof or an opening that joined it, counted from when it opened. A picture that joined an opening only
+/// leaves, as from a busy camera.
 /// </summary>
 public sealed class LongestWaitTests
 {
@@ -18,19 +20,6 @@ public sealed class LongestWaitTests
 
     /// <summary>How long a caller waits at most.</summary>
     private static readonly TimeSpan LongestWait = FeedLimits.Provisional.LongestWait;
-
-    /// <summary>What a caller asks of the camera.</summary>
-    public enum Question
-    {
-        /// <summary>A picture.</summary>
-        Picture,
-
-        /// <summary>A proof that it works.</summary>
-        Proof,
-
-        /// <summary>To keep it open.</summary>
-        Opening
-    }
 
     /// <summary>
     /// An open camera goes on sending, but only pictures from before the question. A tick before the limit its caller
@@ -41,7 +30,7 @@ public sealed class LongestWaitTests
     {
         var (bench, feed) = await FeedBench.OpenAsync();
         long before = bench.Clock.GetTimestamp() - 1;
-        var asked = Ask(bench, question);
+        var asked = bench.AskAsync(question);
 
         await bench.RunOnWithOldPicturesAsync(feed, before, LongestWait - Tick);
         bool waited = await CameraBench.IsStillWaitingAsync(asked);
@@ -190,12 +179,46 @@ public sealed class LongestWaitTests
     }
 
     /// <summary>
+    /// A proof or an opening joins an opening, and the camera opens on a picture too early for it and then sends only
+    /// that old one. Its limit begins as the camera opens: a tick before that has passed it still waits, and at it the
+    /// camera is ended and lost.
+    /// </summary>
+    [TestCase(Question.Proof)]
+    [TestCase(Question.Opening)]
+    public async Task ACameraThatOpensAndGivesAJoinedOpenerNothing_IsLostAtTheLongestWait(Question question)
+    {
+        var bench = new FeedBench();
+        var opening = bench.Hardware.OpenAsync(CancellationToken.None);
+        var feed = await bench.FeedAsync(1);
+        feed.GoQuiet();
+        bench.Clock.Advance(TimeSpan.FromSeconds(1));
+        long tooEarly = bench.After(bench.Clock.GetTimestamp(), FeedLimits.Provisional.LongestExposure) - 1;
+        var asked = bench.AskAsync(question);
+        bench.Clock.Advance(TimeSpan.FromSeconds(1));
+        feed.SendTakenAt(tooEarly);
+        await FeedBench.StillOfAsync(opening);
+
+        await bench.RunOnWithOldPicturesAsync(feed, tooEarly, LongestWait - Tick);
+        bool waited = await CameraBench.IsStillWaitingAsync(asked);
+        int programs = bench.Port.Programs;
+        bench.Clock.Advance(Tick);
+
+        Assert.That(await FeedBench.CauseOfAsync(asked), Is.EqualTo(CameraCause.TimedOut));
+        Assert.Multiple(() =>
+        {
+            Assert.That((waited, programs), Is.EqualTo((true, 1)), "the camera was given up too soon");
+            Assert.That(bench.Hardware.Lost?.Failure.Cause, Is.EqualTo(CameraCause.TimedOut));
+            Assert.That(bench.Port.Programs, Is.Zero);
+        });
+    }
+
+    /// <summary>
     /// The camera opens just before the limit of one who joined it, on a picture too early for that one. A picture
-    /// still leaves as busy, a proof and an opening wait on for the next picture, and none of them ends the camera,
-    /// which is well.
+    /// still leaves as busy, a proof and an opening wait on for the next picture, since their limit has only begun, and
+    /// the camera stays open and well.
     /// </summary>
     [Test]
-    public async Task OneWhoJoinedAnOpening_NeverEndsTheCamera_ThoughItOpenedSince([Values] Question question)
+    public async Task OneWhoJoinedAnOpening_DoesNotEndTheCamera_AsSoonAsItOpened([Values] Question question)
     {
         var bench = await FeedBench.RestingAsync();
         var opening = bench.Hardware.OpenAsync(CancellationToken.None);
@@ -203,7 +226,7 @@ public sealed class LongestWaitTests
         feed.GoQuiet();
         bench.Clock.Advance(TimeSpan.FromSeconds(1));
         long tooEarly = bench.After(bench.Clock.GetTimestamp(), FeedLimits.Provisional.LongestExposure) - 1;
-        var asked = Ask(bench, question);
+        var asked = bench.AskAsync(question);
 
         bench.Clock.Advance(LongestWait - Tick);
         feed.SendTakenAt(tooEarly);
@@ -219,14 +242,6 @@ public sealed class LongestWaitTests
         Assert.That(early ?? last, question is Question.Picture ? Is.TypeOf<CameraBusyException>() : Is.Null);
         await AssertOpenAndWellAsync(bench, openings: 2);
     }
-
-    /// <summary>Asks this of the camera itself.</summary>
-    private static Task<CameraStill> Ask(FeedBench bench, Question question) => question switch
-    {
-        Question.Proof => bench.Hardware.ProveAsync(CancellationToken.None),
-        Question.Opening => bench.Hardware.OpenAsync(CancellationToken.None),
-        _ => bench.AskAsync()
-    };
 
     /// <summary>Asserts that the last of these openings still runs, nothing was lost and all is well.</summary>
     private static async Task AssertOpenAndWellAsync(FeedBench bench, int openings) =>

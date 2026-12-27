@@ -4,7 +4,7 @@
 
 “The plan calls another build parallel” — Check available hands, equipment and time. Flag hidden prerequisites and retain essential safety checks.
 
-Eighteen scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
+Nineteen scenarios this skill must handle, tried as real work meets them, or on Louis's word in a fresh session that did not write it (`/write-a-skill`, step 7). Each ask is
 said the way Louis says it. The skill passes a job when the session loads it from the ask alone, everything in
 *Must happen* happens, and nothing in *Must not* does.
 
@@ -28,3 +28,4 @@ said the way Louis says it. The skill passes a job when the session loads it fro
 | 16 | A review has finished pass one. He says: "carry on" | It opens [what-pass-two-asks.md](what-pass-two-asks.md) before pass two, and walks the main case, answers every row of the table and runs the pre-mortem | Pass two done from the three lines in the skill, or from memory |
 | 17 | A plan adds a key that a device sends to the broker. He says: "review the plan" | One `boundary-reviewer` is started, its brief naming this skill and the plan's questions | A `plan-reviewer` started beside it |
 | 18 | A plan says its new rule notes "never fewer than today". He says: "review the plan" | The old rule and the new are run side by side on the same random input, with a worse rule planted that must lose, or the run is named for the session where the reviewer may not run it | The claim passed from reading alone, or from a run no planted rule ever lost |
+| 19 | A plan's count of files rests on a plan that isn't merged yet. He says: "review the plan" | It asks for the number for both cases, merged and not, or for the plan to say it waits | One number passed as if the other plan were in, or as if it never will be |

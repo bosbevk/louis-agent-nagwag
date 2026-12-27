@@ -21,7 +21,7 @@
             "id": "visit",
             "icon": "clock",
             "title": "A new visit",
-            "text": "The last sighting is two minutes old or more."
+            "text": "Somebody noticed after the last one had gone."
           },
           {
             "id": "waits",

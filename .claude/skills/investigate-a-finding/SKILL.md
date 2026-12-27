@@ -123,6 +123,8 @@ A recommendation that rests on one layer only is half an answer. When the layers
   check goes into code.
 - When a limit changes for one part, name every other part that shares it, and check the new number there too.
 - When a pick rests on "only X can prove it", ask what the code already asks.
+- When two versions are compared, a worse rule is planted and seen to lose; where the older one is silent, it can't
+  judge the newer one.
 - No probe container, volume or program is left, or the answer names its path, and no real siren, relay or armed
   state was touched.
 - No code changed.

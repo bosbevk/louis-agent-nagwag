@@ -104,10 +104,10 @@ public sealed class PretendCameraHardwareTests
 
     /// <summary>
     /// The module is proved by one usual still, which fails as any other does, and a camera that keeps nothing open
-    /// has nothing to close.
+    /// has nothing to close at a stop.
     /// </summary>
     [Test]
-    public async Task AProof_IsOneUsualStill_AndAClosingDoesNothing()
+    public async Task AProof_IsOneUsualStill_AndAStopDoesNothing()
     {
         var hardware = new PretendCameraHardware();
 
@@ -115,7 +115,7 @@ public sealed class PretendCameraHardwareTests
         hardware.Fail(CameraCause.ExitFailed);
         var failed = await CauseOfAsync(hardware.ProveAsync(CancellationToken.None));
         hardware.Mend();
-        await hardware.CloseAsync();
+        await hardware.StopAsync();
         var next = await CauseOfAsync(hardware.CaptureStillAsync(PictureRequest.Usual, CancellationToken.None));
 
         Assert.Multiple(() =>

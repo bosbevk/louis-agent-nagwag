@@ -94,6 +94,8 @@ Run `git fetch origin main` and look at `origin/main`. The local `main` can be f
 
 ## When files clash as main comes in
 
+The builder settles the files of its own folders; each other clashed file goes to its owner, named up front.
+
 Some files aren't mended by picking a side. For a picture's JSON, settle the JSON and redraw it
 ([`/draw-a-diagram`](../draw-a-diagram/SKILL.md)). Golden files are written through their tests, never by hand in the
 clash. Search the files that didn't clash for names one side renamed, since git joins them without a word. Then list

@@ -47,3 +47,6 @@ awk '/^---/{p=0} /^## /{p=0} /^## For Louis/{p=1;next} p{gsub(/\]\([^)]*\)/," ")
 
 List picks and reviews again, compare the page with planning's newest commit and name it. A later pick goes into the
 next fold, unless it changes safety.
+
+A run not in yet gets a marked table with what is expected and an empty result column, and the page isn't shown to
+Louis until it is filled.

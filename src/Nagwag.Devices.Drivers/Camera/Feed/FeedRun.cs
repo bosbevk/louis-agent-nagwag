@@ -54,11 +54,15 @@ internal sealed class FeedRun
         if (IsClosing) return false;
 
         var given = _waits.FindAll(wait => wait.Counts(picture));
-        IsOpen |= given.Count > 0;
+        bool opensNow = !IsOpen && given.Count > 0;
+        IsOpen |= opensNow;
         _held |= given.Exists(wait => wait.Purpose is WaitPurpose.Opening);
 
         foreach (var wait in given) wait.Give(still);
         _waits.RemoveAll(given.Contains);
+
+        // This picture came too early for whoever is left. One who may open waits on an open camera from now on.
+        if (opensNow) _waits.FindAll(wait => wait.MayOpen).ForEach(wait => wait.BeginLongestWait());
         return IsOpen;
     }
 
@@ -76,15 +80,16 @@ internal sealed class FeedRun
     }
 
     /// <summary>
-    /// Deals with a caller who has waited its longest, and answers whether the run must end for it: only when that
-    /// caller found the camera open. A picture that joined the opening just leaves, as from a busy camera.
+    /// Deals with a caller who has waited its longest, and answers whether the run must end for it, as it must for all
+    /// but one: a picture that joined the opening just leaves, as from a busy camera.
     /// </summary>
     public bool RunOutOfTime(PictureWait wait)
     {
         // Its picture came just now after all, or the run is being closed and tells it so at its end.
         if (IsClosing || !_waits.Contains(wait)) return false;
 
-        if (wait.FoundOpen)
+        // The longest wait of one who may open begins only once the camera is open, so it has let that one down too.
+        if (wait.FoundOpen || wait.MayOpen)
         {
             Overdue ??= new CaptureFailedException(CameraCause.TimedOut);
             return true;

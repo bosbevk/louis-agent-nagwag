@@ -3,6 +3,7 @@ using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Notes;
+using Nagwag.Devices.Drivers.Tests.Camera.Feed.Bench;
 
 namespace Nagwag.Devices.Drivers.Tests.Camera.Feed.Ending;
 
@@ -196,6 +197,38 @@ public sealed class FeedStopTests
     }
 
     /// <summary>
+    /// An opening the driver never heard of waits for its picture as the stop comes. It is refused, and doesn't open
+    /// the camera again as it would after a close that isn't the stop.
+    /// </summary>
+    [Test]
+    public async Task AnOpeningThatWaitsAtTheStop_IsRefused_AndOpensNothing()
+    {
+        var (bench, _) = await FeedBench.QualifiedAsync();
+        var waiting = bench.Hardware.OpenAsync(CancellationToken.None);
+
+        var stop = await CameraBench.OutcomeOfAsync(bench.Driver.StopAsync(CancellationToken.None));
+
+        await AssertRefusedAsync(bench, waiting);
+        Assert.That(stop, Is.Null);
+    }
+
+    /// <summary>
+    /// Whoever asks the camera itself after the stop is refused, whether for a picture, a proof or an opening, and no
+    /// program is started for it.
+    /// </summary>
+    [Test]
+    public async Task WhoeverAsksTheCameraAfterTheStop_IsRefused_AndNothingStarts([Values] Question question)
+    {
+        var bench = await FeedBench.RestingAsync();
+        await CameraBench.OutcomeOfAsync(bench.Driver.StopAsync(CancellationToken.None));
+
+        var asked = bench.AskAsync(question);
+
+        await AssertRefusedAsync(bench, asked);
+        Assert.That(bench.Stills.StillsStarted, Is.Zero);
+    }
+
+    /// <summary>
     /// A failed camera's trial opens it again, the module is well on its first good picture, and the trial leaves no
     /// program behind.
     /// </summary>
@@ -217,6 +250,22 @@ public sealed class FeedStopTests
         });
     }
 
+    /// <summary>
+    /// Asserts that this call is refused and the camera was opened only that once. Pictures come until the call has
+    /// ended, so one that did open the camera again shows it.
+    /// </summary>
+    private static async Task AssertRefusedAsync(FeedBench bench, Task asked)
+    {
+        await bench.SendPicturesUntilAsync(asked);
+        var outcome = await CameraBench.OutcomeOfAsync(asked);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((bench.Port.Openings, bench.Port.Programs), Is.EqualTo((1, 0)));
+            Assert.That(outcome, Is.InstanceOf<InvalidOperationException>());
+        });
+    }
+
     /// <summary>This camera, but for its stills, which never end.</summary>
     private sealed class StuckStills(ICameraHardware camera) : ICameraHardware
     {
@@ -235,6 +284,6 @@ public sealed class FeedStopTests
             new TaskCompletionSource<CameraStill>().Task;
 
         /// <inheritdoc />
-        public Task CloseAsync() => camera.CloseAsync();
+        public Task StopAsync() => camera.StopAsync();
     }
 }

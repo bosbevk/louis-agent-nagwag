@@ -129,7 +129,7 @@ public sealed class PretendCameraHardware : ICameraHardware
     }
 
     /// <inheritdoc />
-    public Task CloseAsync() => Task.CompletedTask;
+    public Task StopAsync() => Task.CompletedTask;
 
     /// <summary>Keeps that a still's child couldn't be ended, until the stills are mended.</summary>
     private void HoldTheChild()
