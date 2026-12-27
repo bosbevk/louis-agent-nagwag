@@ -47,11 +47,11 @@ internal sealed class SensorOutDrive : IAsyncDisposable
         [.. OpenedEvents.LinesIn(Rig.LedgerLogger).Select(OpenedEvents.IdIn)];
 
     /// <summary>This sensor can't be read from now on, and its health check says so.</summary>
-    public async Task BreakAsync(DevicePart part)
-    {
-        Rig.Presence.Answer(new PartHealth(part, PartCondition.Unavailable, PartReason.NoResponse));
-        await Rig.Register.RefreshAsync(CancellationToken.None);
-    }
+    public Task BreakAsync(DevicePart part) =>
+        AnswerAsync(new PartHealth(part, PartCondition.Unavailable, PartReason.NoResponse));
+
+    /// <summary>This sensor can be read again, and its health check says so.</summary>
+    public Task MendAsync(DevicePart part) => AnswerAsync(PartHealth.Ok(part));
 
     /// <summary>
     /// With the radar out, the motion sensor can't be read for five seconds either, so the camera is in Fault, and then
@@ -63,8 +63,7 @@ internal sealed class SensorOutDrive : IAsyncDisposable
         await Rig.UntilAsync(OperatingState.Fault);
         await QuietAsync(TimeSpan.FromSeconds(5));
 
-        Rig.Presence.Answer(new PartHealth(DevicePart.HeatSensor, PartCondition.Ok, reason: null));
-        await Rig.Register.RefreshAsync(CancellationToken.None);
+        await MendAsync(DevicePart.HeatSensor);
         await Rig.UntilAsync(thenIn);
         await Rig.SettleAsync();
     }
@@ -102,8 +101,33 @@ internal sealed class SensorOutDrive : IAsyncDisposable
     public Task SayAsync(AlertRequestId request, AlertControlKind kind, OperatingState thenIn) =>
         SayAsync(new FlowInput.AlertControl(request, kind), thenIn);
 
+    /// <summary>
+    /// The camera opened this many events, each with its own id, and stands in this state, with no call late. When the
+    /// test says which of them drives it, counted from none, that one does.
+    /// </summary>
+    public void AssertOpened(int count, OperatingState stands, int? drives = null)
+    {
+        var opened = Opened;
+        Assert.Multiple(() =>
+        {
+            Assert.That(opened, Has.Count.EqualTo(count));
+            Assert.That(opened, Is.Unique);
+            Assert.That(Rig.States.Current, Is.EqualTo(stands));
+            Assert.That(Rig.OverdueLogger.Lines, Is.Empty, "No call ran past its deadline.");
+            if (drives is { } driving)
+                Assert.That(Rig.Ledger.Driving, Is.EqualTo(opened.ElementAtOrDefault(driving)));
+        });
+    }
+
     /// <summary>Stops the controller and lets go of what it held.</summary>
     public ValueTask DisposeAsync() => Rig.DisposeAsync();
+
+    /// <summary>The sensors' health check answers this, and the camera's health has heard it.</summary>
+    private async Task AnswerAsync(PartHealth health)
+    {
+        Rig.Presence.Answer(health);
+        await Rig.Register.RefreshAsync(CancellationToken.None);
+    }
 
     /// <summary>The board says this, and the camera is in this state once it has read it.</summary>
     private async Task SayAsync(FlowInput word, OperatingState thenIn)

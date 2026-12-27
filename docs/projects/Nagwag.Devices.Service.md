@@ -2820,10 +2820,25 @@ who steps back from the door and stays has one event more, noticed in Recovery, 
 through `SensorOutDrive`, whose clock waits for each call still at work. With the radar out from the start, three people
 are three events. With it broken in Watching after a good visit, that visit and the three after it are four, and broken
 in Detection, that visit and the two after it are three. The first event since the radar went out goes on driving. One
-person who stays in view through Detection, Verification and Tracking is one event.
+person who stays in view through Detection, Verification and Tracking is one event. One who moves for a single reading
+every fifty seconds, seven times after waking the camera, is three, and nobody is ever said to be gone. After three
+visits the health page says the camera is ready and its radar unavailable, and that the newest event, the third, doesn't
+drive it.
 
-`FreshLookTests`, beside it, holds that the camera looks afresh, with the radar out and visitors who come too soon to be
-new by time. After a short fault, whoever comes next has an event of their own, while an accepted event drives and in an
+`RadarBackTests`, beside it, holds what happens when a sensor comes back. The second of two visits, accepted while the
+first held the camera, has its turn once the radar is back and sees nobody. Two visits meanwhile and one after are three
+events. Somebody in view as the radar comes back, who stays three minutes more, is still one visit. And with the motion
+sensor out too the camera is in Fault, where somebody who passes is no event, and once that sensor is back the next
+person is one.
+
+`HeatSensorOutVisitTests`, beside it, breaks the motion sensor instead, from the start or in Detection. Two visits are
+an event each, and the camera is back in Watching after each. `BoardsWordTests` holds that whoever comes next is an event
+though the board says no more. While an event that waited is verified, three people are three events more, three minutes
+apart with the radar out and one minute apart with both sensors well. And once the board said "finished" or "not
+confirmed" of an event it never accepted, the camera stays in Detection and the next person is an event.
+
+`FreshLookTests`, beside them, holds that the camera looks afresh, with the radar out and visitors who come too soon to
+be new by time. After a short fault, whoever comes next has an event of their own, while an accepted event drives and in an
 alert that never ends. So has whoever comes after the board took back an event it had accepted, and after one cause of
 the alert ended while another stays, a request or a danger. Somebody who stays in view is then one event more, not one
 at each reading, and "not confirmed" of an event never accepted makes none.

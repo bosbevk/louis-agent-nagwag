@@ -399,11 +399,24 @@ the board has confirmed somebody and not before; that somebody never close, or a
 stays one visit; and that a clock set back makes the ten seconds away one reading longer, no more. `DoorEventsTests`,
 beside it, holds through the controller that whoever comes eight seconds after a visitor at the door has an event of
 their own, while an older event is verified or the visitor's drives, and that a confirmed visitor who steps back has one
-event more, never two. `FreshLookTests`, in `Control/Presence/SensorOut/`, holds
-with the radar out that whoever is sighted after the camera began to look afresh is
-a new visit, however soon they come: after a short fault, after the board took back an event it had accepted, and after
-one cause of the alert ended; that somebody who stays is then one event more; and that "not confirmed" of an event never
-accepted makes none. `RandomNightTests`, in `Control/Presence/Nights/`, holds who is noticed over a thousand made-up
+event more, never two.
+
+`Control/Presence/SensorOut/` plays people who come and go through the whole controller while a sensor is broken, over
+`SensorOutDrive`, whose clock waits for each call still at work. `RadarOutVisitTests` holds that with the radar out
+whoever passes three minutes after the last is an event of their own, wherever the camera stood when the radar broke;
+that one person who stays is one event, and one who moves every fifty seconds is an event about every two minutes; and
+that the health page then says ready, the radar unavailable, and tells of the third event of three, which doesn't drive.
+`FreshLookTests` holds with the radar out that whoever is sighted after the camera began to look afresh is a new visit,
+however soon they come: after a short fault, after the board took back an event it had accepted, and after one cause of
+the alert ended; that somebody who stays is then one event more; and that "not confirmed" of an event never accepted
+makes none. `RadarBackTests` holds what follows once a sensor is back: a second visit the board accepted meanwhile has
+its turn, visits meanwhile and after are all events, the radar's return is nobody's visit, and both sensors out are a
+fault with no event until one is back. `HeatSensorOutVisitTests` holds that with only the motion sensor out each visit
+is an event and the camera watches again in between. `BoardsWordTests` holds that whoever comes next is an event though
+the board says no more: while an event that waited is verified, with the radar out and with both sensors well, and after
+the board was done with an event it never accepted.
+
+`RandomNightTests`, in `Control/Presence/Nights/`, holds who is noticed over a thousand made-up
 nights, the same ones in every run, through the real edges, table and ledger with no board: whoever comes after ten
 quiet seconds has an event at once, a clock set back among them or not; in Fault so has whoever comes two minutes or
 more after the last event, with the radar out too; and whoever stays in view has no second one in the same state.

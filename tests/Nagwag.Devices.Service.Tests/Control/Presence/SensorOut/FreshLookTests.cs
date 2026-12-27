@@ -160,15 +160,5 @@ public sealed class FreshLookTests
     }
 
     /// <summary>The camera opened this many events, each with its own id, and stands in this state.</summary>
-    private void AssertOpened(int count, OperatingState stands)
-    {
-        var opened = _eye.Opened;
-        Assert.Multiple(() =>
-        {
-            Assert.That(opened, Has.Count.EqualTo(count));
-            Assert.That(opened, Is.Unique);
-            Assert.That(_eye.Rig.States.Current, Is.EqualTo(stands));
-            Assert.That(_eye.Rig.OverdueLogger.Lines, Is.Empty, "No call ran past its deadline.");
-        });
-    }
+    private void AssertOpened(int count, OperatingState stands) => _eye.AssertOpened(count, stands);
 }

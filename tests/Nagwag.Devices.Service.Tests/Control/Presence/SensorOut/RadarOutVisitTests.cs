@@ -1,5 +1,7 @@
 using Nagwag.Devices.Contract.Events;
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Service.Control;
+using Nagwag.Devices.Service.Tests.Health.Noticed;
 using static Nagwag.Devices.Contract.State.OperatingState;
 
 namespace Nagwag.Devices.Service.Tests.Control.Presence.SensorOut;
@@ -12,6 +14,9 @@ public sealed class RadarOutVisitTests
 {
     /// <summary>How long one person stays in view in each state.</summary>
     private static readonly TimeSpan InEachState = TimeSpan.FromMinutes(1);
+
+    /// <summary>How long a movement lasts that only one reading feels.</summary>
+    private static readonly TimeSpan OneReading = new ControllerOptions().PresenceSamplePeriod;
 
     private SensorOutDrive _eye = null!;
 
@@ -97,17 +102,61 @@ public sealed class RadarOutVisitTests
     }
 
     /// <summary>
-    /// The camera opened this many events, stands in Detection, and this one of them, counted from none, drives it.
+    /// The camera wakes on somebody who then moves for one reading each fifty seconds, seven times, with nothing felt
+    /// in between: an event about every two minutes, not one a movement and not one in all. Nobody is said to be gone.
     /// </summary>
-    private void AssertOpened(int count, int drives)
+    [Test]
+    public async Task OnePersonWhoMovesNowAndThen_IsAnEventAboutEveryTwoMinutes()
     {
-        var opened = _eye.Opened;
+        await _eye.BreakAsync(DevicePart.Radar);
+        await _eye.Rig.StartWatchingAsync();
+        await _eye.StayAsync(OneReading);
+        var inDetection = _eye.Rig.States.Ticket;
+
+        for (var movement = 0; movement < 7; movement++)
+        {
+            await _eye.QuietAsync(TimeSpan.FromSeconds(50) - OneReading);
+            await _eye.StayAsync(OneReading);
+        }
+
+        AssertOpened(3, drives: 0);
         Assert.Multiple(() =>
         {
-            Assert.That(opened, Has.Count.EqualTo(count));
-            Assert.That(opened, Is.Unique);
-            Assert.That(_eye.Rig.States.Current, Is.EqualTo(Detection));
-            Assert.That(_eye.Rig.Ledger.Driving, Is.EqualTo(opened[drives]));
+            Assert.That(_eye.Rig.States.Ticket, Is.EqualTo(inDetection), "One Detection all along.");
+            Assert.That(_eye.Rig.SamplerLogger.Lines.Select(line => line.Text), Has.None.Contains(": gone,"));
         });
     }
+
+    /// <summary>
+    /// After three visits the health page says the camera is ready with its radar unavailable, and that the newest
+    /// event is the third, which doesn't drive it.
+    /// </summary>
+    [Test]
+    public async Task TheHealthPage_AfterThreeVisits_TellsOfTheThird_AndThatTheRadarIsOut()
+    {
+        await _eye.BreakAsync(DevicePart.Radar);
+        await _eye.Rig.StartWatchingAsync();
+        await _eye.PassByAsync(3);
+        await using var served = await HealthPage.ServedAsync(_eye.Rig);
+
+        var page = await served.ReadAsync();
+        var newest = PageEvent.ReadFrom(page);
+        var radar = page.GetProperty("parts").EnumerateArray()
+            .Single(part => part.GetProperty("part").GetString() == "radar");
+
+        AssertOpened(3, drives: 0);
+        Assert.Multiple(() =>
+        {
+            Assert.That(page.GetProperty("readiness").GetString(), Is.EqualTo("ready"));
+            Assert.That(radar.GetProperty("condition").GetString(), Is.EqualTo("unavailable"));
+            Assert.That(newest?.EventId, Is.EqualTo(_eye.Opened[2].ToString()));
+            Assert.That(newest?.NoticedBy, Is.EqualTo("heat_sensor"));
+            Assert.That(newest?.IsDriving, Is.False, "It waits.");
+        });
+    }
+
+    /// <summary>
+    /// The camera opened this many events, stands in Detection, and this one of them, counted from none, drives it.
+    /// </summary>
+    private void AssertOpened(int count, int drives) => _eye.AssertOpened(count, Detection, drives);
 }
