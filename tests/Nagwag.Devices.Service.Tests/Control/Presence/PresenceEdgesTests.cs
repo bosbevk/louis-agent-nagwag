@@ -15,13 +15,11 @@ namespace Nagwag.Devices.Service.Tests.Control.Presence;
 /// </summary>
 public class PresenceEdgesTests
 {
-    /// <summary>How far a clock is set back, in seconds.</summary>
-    private const double AnHour = 3600;
-
     /// <summary>When the first state in each test began.</summary>
     private static readonly DateTimeOffset Start = new(2026, 12, 7, 21, 0, 0, TimeSpan.Zero);
 
-    private static readonly StateTicket First = new(2, OperatingState.Watching, Start, CancellationToken.None);
+    /// <summary>The first state of a test, watching.</summary>
+    internal static readonly StateTicket First = new(2, OperatingState.Watching, Start, CancellationToken.None);
 
     /// <summary>The radar, as the register holds it down.</summary>
     private static readonly PartHealth RadarDown =
@@ -429,109 +427,35 @@ public class PresenceEdgesTests
         Assert.That(said.Count(change => change == Sensed), Is.EqualTo(visits.Length));
     }
 
-    /// <summary>
-    /// Two visits three minutes apart are both said, though the clock is set back between them, by more than the time
-    /// between the visits or by less.
-    /// </summary>
-    [TestCase(60, 3600)]
-    [TestCase(60, 90)]
-    [TestCase(120, 90)]
-    public void AClockSetBackBetweenTwoVisits_HidesNeither(double setBackAt, double by)
-    {
-        _edges.Observe(First, At(0.5), Radar(4));
-        Readings(First, 1, setBackAt, Nobody());
-
-        var quiet = Readings(First, setBackAt + 0.5 - by, 180 - by, Nobody());
-        var second = _edges.Observe(First, At(180.5 - by), Radar(4));
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(quiet, Has.No.Member(Sensed));
-            Assert.That(second, Is.EqualTo(new[] { Sensed }));
-        });
-    }
-
-    /// <summary>
-    /// A clock set back in the quiet after a visit starts the window again, so gone and left come a whole window after
-    /// the first reading that follows it.
-    /// </summary>
-    [Test]
-    public void AClockSetBackAfterAVisit_StartsTheWindowAgain()
-    {
-        _edges.Observe(First, At(1), Radar(2));
-        Readings(First, 1.5, 5, Nobody());
-
-        var early = Readings(First, 5.5 - AnHour, 15 - AnHour, Nobody());
-        var onTime = _edges.Observe(First, At(15.5 - AnHour), Nobody());
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(early, Is.Empty);
-            Assert.That(onTime, Is.EqualTo(new[] { Gone, Left }));
-        });
-    }
-
-    /// <summary>
-    /// A clock set back between a state's start and its first reading leaves that start in the future: the window
-    /// counts from the first reading instead.
-    /// </summary>
-    [Test]
-    public void AClockSetBackBeforeAStatesFirstReading_CountsTheWindowFromThatReading()
-    {
-        var early = Readings(First, 0.5 - AnHour, 10 - AnHour, Nobody());
-        var onTime = _edges.Observe(First, At(10.5 - AnHour), Nobody());
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(early, Is.Empty);
-            Assert.That(onTime, Is.EqualTo(new[] { Gone, Left }));
-        });
-    }
-
-    /// <summary>
-    /// Somebody who stays in the zone while the clock is set back is said to be sensed once more, and nothing else is
-    /// said again.
-    /// </summary>
-    [Test]
-    public void AClockSetBackWhileSomeoneStays_SaysOnlySensedOnceMore()
-    {
-        var before = Readings(First, 0.5, 5, Radar(2));
-
-        var firstAfter = _edges.Observe(First, At(5.5 - AnHour), Radar(2));
-        var later = Readings(First, 6 - AnHour, 60 - AnHour, Radar(2));
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(before, Is.EqualTo(new[] { Sensed, InZone }));
-            Assert.That(firstAfter, Is.EqualTo(new[] { Sensed }));
-            Assert.That(later, Is.Empty);
-        });
-    }
-
     /// <summary>The time this many seconds after the first state began.</summary>
-    private static DateTimeOffset At(double seconds) => Start.AddSeconds(seconds);
+    internal static DateTimeOffset At(double seconds) => Start.AddSeconds(seconds);
 
     /// <summary>
     /// The same reading every half second, the sampler's pace, from one time to another, both included, and every
-    /// change they make, in order.
+    /// change these edges say for them, in order.
     /// </summary>
-    private List<PresenceChange> Readings(StateTicket ticket, double from, double to, PresenceReply reading)
+    internal static List<PresenceChange> Readings(
+        PresenceEdges edges, StateTicket ticket, double from, double to, PresenceReply reading)
     {
         var said = new List<PresenceChange>();
         for (var seconds = from; seconds <= to; seconds += 0.5)
-            said.AddRange(_edges.Observe(ticket, At(seconds), reading));
+            said.AddRange(edges.Observe(ticket, At(seconds), reading));
         return said;
     }
 
+    /// <summary>The same, over this test's own edges.</summary>
+    private List<PresenceChange> Readings(StateTicket ticket, double from, double to, PresenceReply reading) =>
+        Readings(_edges, ticket, from, to, reading);
+
     /// <summary>The radar sees someone this far away, or at no distance measured, and nothing warm, both ok.</summary>
-    private static PresenceReply Radar(double? metres) =>
+    internal static PresenceReply Radar(double? metres) =>
         new(new RadarReading(true, metres), new HeatReading(false), [], [], []);
 
     /// <summary>The heat sensor feels someone, and the radar sees nothing, both ok.</summary>
     private static PresenceReply Warmth() => new(new RadarReading(false, 0), new HeatReading(true), [], [], []);
 
     /// <summary>Neither sensor senses anyone, both ok.</summary>
-    private static PresenceReply Nobody() => new(new RadarReading(false, 0), new HeatReading(false), [], [], []);
+    internal static PresenceReply Nobody() => new(new RadarReading(false, 0), new HeatReading(false), [], [], []);
 
     /// <summary>The radar is left out, down, and the heat sensor feels someone or not.</summary>
     private static PresenceReply HeatAlone(bool warm) => new(null, new HeatReading(warm), [RadarDown], [], []);
@@ -541,5 +465,5 @@ public class PresenceEdgesTests
         new(new RadarReading(seen, seen ? 4 : 0), null, [HeatDown], [], []);
 
     /// <summary>Both halves are left out, down: nothing that counts was read.</summary>
-    private static PresenceReply NothingCounts() => new(null, null, [RadarDown, HeatDown], [], []);
+    internal static PresenceReply NothingCounts() => new(null, null, [RadarDown, HeatDown], [], []);
 }

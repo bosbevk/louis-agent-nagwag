@@ -12,8 +12,9 @@ namespace Nagwag.Devices.Service.Control.Presence;
 /// Edge detection with a debounce, re-armed in every state. A reading every half second would say the same thing
 /// many times over, so only a change is said; and a new state, which may have missed what was said before it, hears
 /// it again. The window counts from whichever came last: a sighting, the state's own start, a reading nothing counted
-/// in, one after a gap no reading covered, or the first after the clock was set back. So a single reading past the
-/// zone, a slow first sample, a read that hung or no evidence never ends a visit early: unknown is not absence.
+/// in, or one after a gap no reading covered. A clock set back takes nothing off that quiet. So a single reading past
+/// the zone, a slow first sample or no evidence never ends a visit early, nor does a read that hung, unless the clock
+/// went back far enough to hide it: unknown is not absence.
 /// </remarks>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0017-the-camera-keeps-its-own-operating-state.md">decision record 0017: the camera keeps its own operating state</seealso>
 public sealed class PresenceEdges(ControllerOptions options)
@@ -116,11 +117,11 @@ public sealed class PresenceEdges(ControllerOptions options)
             _lastRead = now;
 
             // The clock was set back, so nothing tells how long ago anyone was sighted: the next sighting is a new
-            // visit, and the window for gone starts again here.
+            // visit. The quiet so far keeps its length: it moves back with the clock.
             if (gap < TimeSpan.Zero)
             {
                 _lastSeen = default;
-                _missingSince = now;
+                _missingSince += gap;
             }
 
             // A sighting counts at once, however late its reading came.

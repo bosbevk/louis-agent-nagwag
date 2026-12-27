@@ -1336,17 +1336,19 @@ how such a visit is shown and bounded in operation is not decided yet.
 
 Sensed and in the zone are said at the first reading that shows them. Gone and left are said once
 `CorroborationWindow`, 10 seconds by default, has passed with nobody there. The window counts from whichever came last:
-a sighting, the moment the state began, a reading where nothing counted, a reading that came more than two sample
-periods after the one before it, or the first reading after the clock was set back. So one reading out of range never
-ends a visit, a slow first sample never cuts a state's window short, and a stretch with no evidence never counts as time
-nobody was there. That last holds for a read that hangs too. With the read's deadline at its default of a second, a read
-that hangs is let go of with nothing read, as part 12 tells; but with `Presence:ReadDeadline` set longer, if one read
-takes fifteen seconds and then says nobody, those fifteen seconds read nothing, so the window starts again at that
-reading, and gone and left need a whole window of readings on time after it. A sighting counts at once, however late its
-reading came. In the zone, gone and left are each said at most once in a state, and a new state hears it all again,
-since it may have missed what was said before it began. That's edge detection with a debounce. Gone tells the table
-whether the driving event was accepted, which the ledger knows, so Detection with nobody left goes to Recovery, by row
-6, only while the board hasn't accepted its event.
+a sighting, the moment the state began, a reading where nothing counted, or a reading that came more than two sample
+periods after the one before it. A clock that is set back takes nothing off the quiet so far. Only the time between the
+two readings around it isn't counted, so gone comes one reading late. So one reading out of range never ends a visit, a
+slow first sample never cuts a state's window short, and a stretch with no evidence never counts as time nobody was
+there. That last holds for a read that hangs too. With the read's deadline at its default of a second, a read that hangs
+is let go of with nothing read, as part 12 tells; but with `Presence:ReadDeadline` set longer, if one read takes fifteen
+seconds and then says nobody, those fifteen seconds read nothing, so the window starts again at that reading, and gone
+and left need a whole window of readings on time after it. One hole is left: if the clock also goes back far enough to
+hide how late that reading is, gone may be said early, which can cost an extra event, never a missing one. A sighting
+counts at once, however late its reading came. In the zone, gone and left are each said at most once in a state, and a
+new state hears it all again, since it may have missed what was said before it began. That's edge detection with a
+debounce. Gone tells the table whether the driving event was accepted, which the ledger knows, so Detection with nobody
+left goes to Recovery, by row 6, only while the board hasn't accepted its event.
 
 Someone sensed is the one change a state can hear more than once. Say somebody walks past, it is quiet for three
 minutes, and somebody walks past again: that is a new visit, so sensed is said again. It takes a last sighting that is
@@ -2659,13 +2661,16 @@ while a sighting after a stall still counts at once. It holds a second visit in 
 again when the last sighting is exactly two minutes old and not one reading sooner, with either sensor broken, after
 three minutes nobody could read, and every three minutes though a reading fails in each minute between; said once for
 someone in view for an hour, for two movements a minute apart, and across one unreadable minute; and in the zone, gone
-and left still said once over two visits. It holds a clock set back as well: by an hour or by 90 seconds between two
-visits three minutes apart, it hides neither; in the quiet after a visit, or before a state's first reading, it starts
-the window again, so gone and left come a whole window later; and somebody who stays in the zone meanwhile is said to be
-sensed once more, and nothing else. `SecondSightingTests`, in `Control/Presence/Repeats/`, plays a second visit
-through the whole controller: with the radar down, the heat sensor feels someone twice, three minutes apart, in
-Detection, Verification, Tracking, Interaction and Alert. Both are on the log, and the state, the driving event and the
-newest event stay as they were. `PresenceSamplerTests`, beside the edges' own, drives the whole controller through
+and left still said once over two visits. `ClockSetBackTests`, in `Control/Presence/Repeats/`, holds a clock set back.
+By an hour or by 90 seconds between two visits three minutes apart, it hides neither; in the quiet after a visit it
+keeps the quiet so far, so gone and left come one reading late; before a state's first reading, the window counts from
+that reading; and somebody who stays in the zone meanwhile is said to be sensed once more, and nothing else. Near the
+end of a quiet, or twice in one, it costs one reading each time, and a first reading after it that nothing counted in
+starts the window again. `SecondSightingTests`, beside it, plays a second visit through the whole controller: with the
+radar down, the heat sensor feels someone twice, three minutes apart, in Detection, Verification, Tracking, Interaction
+and Alert. Both are on the log, and the state, the driving event and the newest event stay as they were. It also sets
+the clock back 0.9 seconds in the quiet after a visitor, and the next visitor still has an event of their own.
+`PresenceSamplerTests`, beside the edges' own, drives the whole controller through
 `ControllerRig` with the radar marked down while the pretend radar still reads someone. That radar's word wakes
 nothing and opens no event, while a warm body the heat sensor feels wakes the camera. A warm body felt keeps Detection
 and Interaction, and the heat sensor feeling nobody for a minute ends none of Detection, Tracking and Interaction. Once

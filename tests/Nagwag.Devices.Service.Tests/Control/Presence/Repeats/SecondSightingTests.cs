@@ -8,6 +8,8 @@ using Nagwag.Devices.Service.Control;
 using Nagwag.Devices.Service.Control.Presence;
 using Nagwag.Devices.Service.Messages.Control;
 using Nagwag.Devices.Service.Messages.Control.Holes.Presence;
+using Nagwag.Devices.Service.Tests.Clocks;
+using Nagwag.Devices.Service.Tests.Control.Events.InFault;
 using static Nagwag.Devices.Contract.State.OperatingState;
 using static Nagwag.Devices.Service.Tests.Control.ControllerRig;
 
@@ -15,20 +17,23 @@ namespace Nagwag.Devices.Service.Tests.Control.Presence.Repeats;
 
 /// <summary>
 /// A second movement in the same state is said again, and in a state that already looks at somebody, or stands in its
-/// alert, it changes nothing: not the state, not the event that drives it and not the newest event.
+/// alert, it changes nothing: not the state, not the event that drives it and not the newest event. Nor does a clock
+/// set back between two visitors leave the second without an event.
 /// </summary>
 public sealed class SecondSightingTests
 {
     /// <summary>The quiet between two movements three minutes apart, a reading every half second.</summary>
     private static readonly TimeSpan Quiet = TimeSpan.FromSeconds(179.5);
 
+    private SteppedClock _clock = null!;
     private ControllerRig _rig = null!;
 
-    /// <summary>A camera that watches.</summary>
+    /// <summary>A camera that watches, on a clock whose time of day can jump.</summary>
     [SetUp]
     public async Task SetUp()
     {
-        _rig = new ControllerRig();
+        _clock = new SteppedClock();
+        _rig = new ControllerRig(_clock);
         await _rig.StartWatchingAsync();
     }
 
@@ -69,6 +74,42 @@ public sealed class SecondSightingTests
             Assert.That(said, Is.EqualTo(new[] { SensedLine(state), SensedLine(state) }));
         });
     }
+
+    /// <summary>
+    /// Somebody is in view, leaves, the clock is set back 0.9 seconds after nine and a half quiet seconds, and somebody
+    /// new comes: the quiet so far still counts, so gone has been said by then and the new visitor has their own event.
+    /// </summary>
+    [Test]
+    public async Task AVisitorAfterAClockSetBack_HasAnEventOfTheirOwn()
+    {
+        await _rig.ReadOnceAsync(Radar(4));
+        await _rig.UntilAsync(Detection);
+        await _rig.ReadForAsync(Radar(4), TimeSpan.FromSeconds(1.5));
+        await _rig.ReadForAsync(Nobody(), TimeSpan.FromSeconds(9.5));
+
+        // The set-back lands between two readings, each stamped before the clock moves on: stamped late, the reading
+        // after it wouldn't look earlier than the one before.
+        await LetTheReadingBeStampedAsync();
+        _clock.Jump(TimeSpan.FromSeconds(-0.9));
+        await _rig.ReadOnceAsync(Nobody());
+        await LetTheReadingBeStampedAsync();
+
+        await _rig.ReadForAsync(Nobody(), TimeSpan.FromSeconds(3.5));
+        await _rig.SettleAsync();
+        var lines = _rig.SamplerLogger.Lines.Count;
+        await _rig.ReadOnceAsync(Radar(4));
+        await UntilAsync(() => _rig.SamplerLogger.Lines.Count > lines, "The new visitor's line");
+        await _rig.SettleAsync();
+
+        Assert.That(OpenedEvents.LinesIn(_rig.LedgerLogger), Has.Count.EqualTo(2));
+    }
+
+    /// <summary>
+    /// Gives the sampler a moment of real time to stamp the reading it took, since a reading of nobody gives no sign
+    /// of that.
+    /// </summary>
+    private static Task LetTheReadingBeStampedAsync() =>
+        Task.Delay(TimeSpan.FromMilliseconds(100), CancellationToken.None);
 
     /// <summary>Takes the camera from Watching to this state without its clock moving.</summary>
     private async Task ReachAsync(OperatingState state)
