@@ -136,7 +136,7 @@ public class EyeHealthReaderTests
             [.. Enum.GetValues<MonitoringKind>().Select(kind => new MonitoringFault(kind, parts))];
         var held = new HeldWork(OperatingState.Verification, WorkFailure.CameraOperationFailed);
         var waking = new EyeWaking(DeviceEventId.New(), now, [.. IPresenceSensor.Parts], IsDriving: false);
-        var number = new MeasurementReply(true, -123.45600000000002);
+        var number = new MeasurementReply(true, 12.345600000000001);
         var warmth = new WarmthReply(now, [new TemperatureReply(Thermometer.PiChip, number, now, missing: null)]);
         var longest = new HealthReply(OperatingState.Verification, Readiness.Waiting, unwell, held, faults, parts,
             SwitchState.OffBesideThisFlow, waking, warmth);
