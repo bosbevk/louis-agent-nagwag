@@ -33,7 +33,7 @@ public sealed class RandomNightTests
 
     /// <summary>
     /// Whoever a sensor that counts senses, after ten seconds in which the radar counted and nobody was sensed, has an
-    /// event at that very reading, in Fault too, and after a clock set back.
+    /// event at that very reading, in Fault and in Boot too, and after a clock set back.
     /// </summary>
     [Test]
     public void Somebody_AfterTenQuietSeconds_HasAnEventAtOnce()
@@ -43,26 +43,32 @@ public sealed class RandomNightTests
         Assert.Multiple(() =>
         {
             Assert.That(arrivals, Has.Count.GreaterThan(2000), "The nights hold too few such arrivals to tell.");
-            Assert.That(arrivals.Count(IsInFault), Is.GreaterThan(500), "Too few of them come in Fault.");
+            Assert.That(CountIn(OperatingState.Fault, arrivals), Is.GreaterThan(500), "Too few come in Fault.");
+            Assert.That(CountIn(OperatingState.Boot, arrivals), Is.GreaterThan(10), "Too few come in Boot.");
             Assert.That(arrivals.Count(IsSoonAfterASetBack), Is.GreaterThan(20), "Too few come after a set-back.");
             Assert.That(arrivals.Where(HasNoEvent).Select(Told), Is.Empty, "Somebody was never noted.");
         });
     }
 
     /// <summary>
-    /// In Fault, whoever is sensed after ten seconds of nobody, two minutes or more after the last event, has an event
-    /// at that very reading, though the radar is out and nobody could be said to be gone.
+    /// Whoever is sensed after ten seconds of nobody, two minutes or more after the last event, has an event at that
+    /// very reading in any state, though the radar is out and nobody could be said to be gone.
     /// </summary>
     [Test]
-    public void SomebodyInFault_TwoMinutesAfterTheLastEvent_HasAnEventAtOnce()
+    public void Somebody_TwoMinutesAfterTheLastEvent_HasAnEventAtOnce()
     {
         var arrivals = Moments((night, at) =>
-            night.StateAt(at) == OperatingState.Fault && night.Readings[at].SensesSomebody &&
+            night.Readings[at].SensesSomebody &&
             night.IsNobodySensed(at, TenSeconds) && !night.HasOpenedWithin(at, TwoMinutes));
+        var withoutTheRadar = arrivals.Where(IsWithoutTheRadar).ToList();
 
         Assert.Multiple(() =>
         {
-            Assert.That(arrivals.Count(IsWithoutTheRadar), Is.GreaterThan(100), "Too few come with the radar out.");
+            Assert.That(CountIn(OperatingState.Fault, withoutTheRadar), Is.GreaterThan(100),
+                "Too few come in Fault with the radar out.");
+            Assert.That(CountIn(OperatingState.Detection, withoutTheRadar), Is.GreaterThan(20),
+                "Too few come in Detection with the radar out.");
+            Assert.That(CountIn(OperatingState.Boot, arrivals), Is.GreaterThan(20), "Too few come in Boot.");
             Assert.That(arrivals.Where(HasNoEvent).Select(Told), Is.Empty, "Somebody was never noted.");
         });
     }
@@ -93,8 +99,9 @@ public sealed class RandomNightTests
     /// <summary>Whether this reading opened no event.</summary>
     private bool HasNoEvent(Moment moment) => !_nights[moment.Night].Results[moment.At].HasOpened;
 
-    /// <summary>Whether the camera stood in Fault as this reading was taken.</summary>
-    private bool IsInFault(Moment moment) => _nights[moment.Night].StateAt(moment.At) == OperatingState.Fault;
+    /// <summary>How many of these readings were taken while the camera stood in this state.</summary>
+    private int CountIn(OperatingState state, IReadOnlyList<Moment> moments) =>
+        moments.Count(moment => _nights[moment.Night].StateAt(moment.At) == state);
 
     /// <summary>Whether the radar was left out of this reading.</summary>
     private bool IsWithoutTheRadar(Moment moment) => !_nights[moment.Night].Readings[moment.At].RadarCounts;

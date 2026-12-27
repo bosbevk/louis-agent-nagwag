@@ -219,6 +219,28 @@ public sealed class VisitNumberTests
     }
 
     /// <summary>
+    /// With the radar out and a movement every minute, somebody written down in Boot starts the two minutes there, and
+    /// the same visit heard again in Boot doesn't. The first movement in the Watching after it is a new visit, which
+    /// starts them afresh.
+    /// </summary>
+    [Test]
+    public void WithTheRadarOut_AVisitWrittenDownInBoot_StartsTheTwoMinutesThere()
+    {
+        var boot = NewState(3, OperatingState.Boot, 0);
+        var watching = NewState(4, OperatingState.Watching, 130) with { Look = First.Look + 1 };
+        var visits = new List<long>();
+        for (var seconds = 0.5; seconds <= 300.5; seconds += 0.5)
+        {
+            var isMovement = seconds % 60 == 0.5;
+            var visit = VisitAt(seconds <= 130 ? boot : watching, seconds, Motion(isMovement));
+            if (isMovement)
+                visits.Add(visit);
+        }
+
+        Assert.That(visits, Is.EqualTo(new long[] { 1, 1, 2, 3, 3, 4 }));
+    }
+
+    /// <summary>
     /// A new state six seconds into a quiet doesn't start the quiet again, so somebody who comes after more than ten
     /// quiet seconds is a new visit.
     /// </summary>

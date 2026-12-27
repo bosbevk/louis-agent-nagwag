@@ -1028,9 +1028,10 @@ The page also names the newest event the Eye opened, and `isDriving` says whethe
 Eye's state at the moment you read it, on an Eye that can't turn too. A no doesn't mean that nobody is
 there, that the area is quiet or that the event is over.
 The Eye may be in Alert or in Fault, where no event drives it, an older event may have its turn, or this one may be
-waiting for its own and read yes later. An event noticed in Fault, or while the Eye is busy with an earlier visit, is on
-the page like any other, and its first word is always a no. A yes doesn't mean that somebody is still there: with the
-radar out, a quiet motion sensor can't say that they left, so the page can go on saying yes for hours in an empty yard.
+waiting for its own and read yes later. An event noticed in Fault, in Boot, or while the Eye is busy with an earlier
+visit, is on the page like any other, and its first word is always a no. A yes doesn't mean that somebody is still
+there: with the radar out, a quiet motion sensor can't say that they left, so the page can go on saying yes for hours in
+an empty yard.
 To know whether somebody is noticed now, ask `motion_get_presence`, which no state refuses but Boot and Tracking.
 
 The page is for looking. No alarm and no record of events may rest on it: it holds one event, in memory, and a restart
@@ -1107,8 +1108,8 @@ state left and the state entered. Seven rows keep the state on purpose. In Alert
 others, and a cleared cause that leaves another keeps the alert. In Watching and Recovery, a failure or a retry of the
 state's own work leaves the state as it is. In Boot and Fault, a danger, a request or a clear changes the alert's
 causes and never the state. And somebody sensed is written down as an event that waits, as part 15 tells: every time in
-Fault, and in Detection, Verification, Tracking, Interaction and Alert when it is a new visit. An input with no row for
-the state, or one whose guard isn't met, finds nothing, and the state stays where it is: the table never picks a
+Fault, and in Boot, Detection, Verification, Tracking, Interaction and Alert when it is a new visit. An input with no
+row for the state, or one whose guard isn't met, finds nothing, and the state stays where it is: the table never picks a
 destination of its own.
 
 Boot is careful. Its parts are ready, or its required part lost, only after its own first check, so a part that
@@ -1199,11 +1200,19 @@ alert's cause, also make the camera look afresh, though the event waits.
 
 In Fault, movement doesn't wake the Eye, but it is written down as an event that waits. Once the Eye is back, such an
 event takes its turn only if the event flow has accepted it. That is row 25 in Fault, and row 26 where the camera is
-busy with an earlier visit. Of the rows that keep the state only these two open an event, and only the ledger's `Follow`
-knows so. The event drives nothing in Fault, nor in the Boot after it, so opening it turns, lights and sounds nothing.
-What the board says of it meanwhile is written on its record like any other outcome, and a danger confirmed for it takes
-the camera to Alert once it is back. When the camera fails while somebody is there, that one visit has two events: the
-one from before the fault, and one noticed in it.
+busy with an earlier visit or its parts are being checked in Boot. Of the rows that keep the state only these two open
+an event, and only the ledger's `Follow` knows so. The event drives nothing in Fault, nor in the Boot after it, so
+opening it turns, lights and sounds nothing. What the board says of it meanwhile is written on its record like any other
+outcome, and a danger confirmed for it takes the camera to Alert once it is back. When the camera fails while somebody
+is there, that one visit has two events: the one from before the fault, and one noticed in it.
+
+Somebody new who comes in the Boot after a fault has an event too, though the check there lasts only a few seconds, at
+most five at the default `Health:CheckDeadline`. Without it, somebody who passed in those seconds would leave no trace.
+The controller hears of them once the check has ended, so the event holds nothing up. It keeps the time they were sensed,
+and its line on the log says Boot. Back in Watching it still waits, `isDriving` says no, and by itself it wakes nothing.
+Whoever is in view then is a new visit, since the camera looks afresh, and that visit's own event wakes it. So somebody
+who comes in Boot and stays has two events as well. And somebody written down in Fault who is still in view has no other
+one in Boot, since row 26 takes only a new visit.
 
 An accepted event takes its turn however old it is, since a record holds no time. The camera verifies it like any other,
 so with lights fitted its own light may come on in the dark, and a caller may ask for pictures. While an event drives,
@@ -1259,6 +1268,8 @@ moves nothing.
 Once the signal opens, the controller begins listening to the health register, then runs what Boot does on entry:
 it asks every part how it is, through `RefreshAsync`. A device that comes back ready gives `PartsReady`, which takes
 the camera to Watching. Anything else, lost or still waiting on a part, gives `RequiredLost`, which takes it to Fault.
+The sensors are first read once that check has ended, so nobody is noticed in the Boot of a service that has just
+started. Only the Boot after a fault can notice somebody, as part 15 tells.
 
 From then on everything the camera hears goes through one queue, `ControlQueue`, and the controller is its only
 reader. The event flow's outcomes and controls are put on it as they come. So are the presence sampler's changes,
@@ -1302,9 +1313,9 @@ something in it, and the number of the visit it belongs to. The number goes up w
 because the state changed, so somebody sensed just as the state changes is still the same visit in the next one, unless
 the camera looks afresh there. A reading has no time of its own, so the sampler takes it just after the read. A sensor
 left out of the reading is never named, whatever it said. The sighting travels with the input to the ledger, which opens
-an event from it on a wake, in Fault, and for a new visit while the camera is busy with an earlier one. Only a sensor's
-reading notices somebody, so an event to open with no sighting is a fault in our own code, and the ledger refuses it at
-once. A sighting on a dropped input is dropped with it.
+an event from it on a wake, in Fault, and for a new visit in Boot or while the camera is busy with an earlier one. Only a
+sensor's reading notices somebody, so an event to open with no sighting is a fault in our own code, and the ledger
+refuses it at once. A sighting on a dropped input is dropped with it.
 
 A change of readiness only ever arrives as a queued input; the register never changes the state itself. Lost gives
 `RequiredLost`, which takes the camera to Fault from any state but Fault itself, and ready again gives
@@ -1463,7 +1474,9 @@ visit, so it opens no event, and the two minutes go on from the wake: whoever co
 event of their own. Only a new visit starts the two minutes again, or a repeat in a state that writes repeats down.
 `PresenceEdges` asks the transition table which state does, and in practice it is Fault, by row 25. So with the radar
 out, people ten seconds or more apart can share one visit for just under two minutes after it was last written down. A
-camera that watches then writes down as much as one that stands in Fault, at the same readings.
+camera that watches then writes down as much as one that stands in Fault, at the same readings. One that fails and mends
+now and then doesn't keep to the same readings, since each fault and each fresh look may add an event. But wherever the
+one in Fault opens an event, it opens one there too, or opened one less than two minutes before.
 
 And whoever is sighted after the camera began to look afresh is a new visit. It looks afresh when it enters Watching or
 Recovery, when the board says an accepted event isn't confirmed, and when a cause of the alert ends, whichever event
@@ -1486,12 +1499,13 @@ seconds at the default settings, so at most about 340 an hour by arithmetic. Wit
 for the fresh looks above and a camera that goes into Fault.
 
 One long stay can be several events while the sensors can't be read properly: with the radar out, or with a health
-check that keeps failing and answering again. That is true in every state but Watching and Boot. Somebody who moves now
-and then with the radar out, or who stays while the check sees the sensors for only 30 seconds in every minute, is one
-more event about every two to four minutes. In Detection, Verification and the states after them such an event waits, by
-row 26. It is on purpose: an extra event, never a missing one, since a stretch nobody could read may hide somebody new.
-A check alone does it only when the stretches it can't see them are long, ten seconds or more at the default window:
-with 5 seconds seen and 5 unseen a stay is one event, and with 25 and 25 it is one more every two and a half minutes.
+check that keeps failing and answering again. That is true in every state but Watching, though Boot seldom lasts long
+enough for it. Somebody who moves now and then with the radar out, or who stays while the check sees the sensors for only
+30 seconds in every minute, is one more event about every two to four minutes. In Detection, Verification and the states
+after them such an event waits, by row 26. It is on purpose: an extra event, never a missing one, since a stretch nobody
+could read may hide somebody new. A check alone does it only when the stretches it can't see them are long, ten
+seconds or more at the default window: with 5 seconds seen and 5 unseen a stay is one event, and with 25 and 25 it is
+one more every two and a half minutes.
 
 There is one exception, a clock that is set back. The edges see it when a reading's time is earlier than the time of the
 reading before it. Nothing then tells how long ago anyone was sighted or written down, so the next sighting counts as a
@@ -1507,10 +1521,10 @@ window, is said once more when by the new time they were last written down two m
 
 Each state does its own thing with it. Watching and Recovery wake into Detection. Fault stays Fault, and each time it is
 heard there opens an event of its own, which waits, as part 15 tells. So a camera that stands in Fault for hours still
-has an event for each new visit it noticed. In Detection, Verification, Tracking, Interaction and Alert, somebody new is
-written down as an event that waits. The state stays, and so does the event that drives the camera. The same visit heard
-again there opens nothing, and in Boot somebody sensed opens nothing. Gone again in Fault, Verification or Alert writes
-its line on the log and changes nothing.
+has an event for each new visit it noticed. In Boot, Detection, Verification, Tracking, Interaction and Alert, somebody
+new is written down as an event that waits. The state stays, and so does the event that drives the camera, if one does.
+The same visit heard again there opens nothing. Gone again in Fault, Verification or Alert writes its line on the log and
+changes nothing.
 
 What presence says only moves the camera's own states. It never finishes an event or ends the alert: an event is
 finished only by the board's outcome, and the alert's causes are released only by the board, as part 15 tells. So
@@ -2810,13 +2824,14 @@ the default and both ends of the clock passing, and a period of nothing, below n
 millisecond past the longest refused, naming `Health:RefreshPeriod` and the range. `TransitionTableTests`, in `State/`,
 holds each of the twenty-six rows with its guard met, entering the state the row names, written out in the test rather
 than read from the table. Beside them, each guarded row with its guard unmet finds nothing, a required part not yet
-answered in Boot among them, and so do thirteen inputs that have no row in their state, such as presence in Boot, or
-`AlertStanding` anywhere but Watching. `CameraStatesTests`, beside it, holds `CameraStates`. A new one is in
-Boot at generation 1 with a live lease, and a change moves the state, counts the next generation and ends the old lease.
-An input with no row changes nothing, and a row that keeps the state keeps its generation, its lease and its ticket
-current. An ended lease, let go, still cancels what it is joined to. A ticket is current until the state changes, and
-fifty asking to leave Boot at once make one change. A ticket says its state, and when that state began, on the clock
-`CameraStates` is given. Its look goes up on entering Watching or Recovery and no other state, and by `LookAfresh()`,
+answered in Boot among them, and the same visit heard again there. So do twelve inputs that have no row in their state,
+such as a fault cleared in Watching, or `AlertStanding` anywhere but Watching. `CameraStatesTests`, beside it, holds
+`CameraStates`. A new one is in Boot at generation 1 with a live lease, and a change moves the state, counts the
+next generation and ends the old lease. An input with no row changes nothing, and a row that keeps the state keeps its
+generation, its lease and its ticket current. An ended lease, let go, still cancels what it is joined to. A ticket is
+current until the state changes, and fifty asking to leave Boot at once make one change. A ticket says its state, and
+when that state began, on the clock `CameraStates` is given. Its look goes up on entering Watching or Recovery and no
+other state, and by `LookAfresh()`,
 in Alert and in Fault alike, which keeps the rest. The `Control/Events/` tests drive `CameraStates` and the ledger
 together, through `LedgerDrive`, as the controller does: the ledger follows each row an input takes, and whatever it
 answers is fed next, in order. `EventLedgerTests` holds every row of the correlation table: a wake opens an event that
@@ -2834,8 +2849,12 @@ turn, and one alone for somebody who stands there a minute. `VisitWhileBusyTests
 new only until its event is opened, one that drives or one that waits. Of two visits, the board's word on the first still
 moves the camera. The ticket says the board has confirmed somebody from the first such word the ledger took, of an event
 that waits too, and still says so once that event is finished and the state is another. A danger alone is no such word.
-A new visit sensed just as the state changes has its event in the next one. And a new visit in Verification switches no
-light, reads no scene and turns no head.
+A new visit sensed just as the state changes has its event in the next one. A new visit in Verification switches no
+light, reads no scene and turns no head. A new visit in Boot is one event that drives nothing there, nor back in Watching,
+until the board accepts it and it has its turn, and somebody noticed in Fault who is heard again in Boot has no second
+one. `VisitInBootTests` goes through the whole controller, with a health check held open. Somebody who comes and goes in
+the Boot after a fault has an event with the time they were sensed, which wakes nothing, and whoever comes next has their
+own. Somebody who stays has two, and the second drives. And while the service's first check runs, no sensor is read.
 
 `Control/Events/InFault/` holds what a camera in Fault writes down. `MovementInFaultTests` goes through the whole
 controller, over `ControllerRig`: six movements four minutes apart are six events with six ids, each noticed in Fault,
@@ -2924,9 +2943,10 @@ states, for two movements a minute apart with the radar broken, and after a quie
 read. It goes up once gone was said, in a state that began in such a stretch too, or after ten quiet seconds with a new
 state begun among them; with the radar broken, for movements three minutes apart, two minutes after somebody was last
 written down, and after a clock set back. Somebody said again in Detection isn't written down, so whoever comes 125
-seconds after the wake is new; a repeat in Fault is, so the two minutes count from it. Five minutes of movements nine
-seconds apart are one visit there, and ten seconds apart they are three. Through the sampler, each queued sighting
-carries the number its own reading gave.
+seconds after the wake is new; a repeat in Fault is, so the two minutes count from it. They count from a visit written
+down in Boot too, and the first movement in the Watching after it is a new visit, which starts them afresh. Five minutes
+of movements nine seconds apart are one visit there, and ten seconds apart they are three. Through the sampler, each
+queued sighting carries the number its own reading gave.
 
 `SecondSightingTests`, beside them, plays a second visit through the whole controller: with the radar down, the heat
 sensor feels someone twice, three minutes apart, in Detection, Verification, Tracking, Interaction and Alert. Both are
@@ -2977,10 +2997,11 @@ at each reading, and "not confirmed" of an event never accepted makes none.
 
 `RandomNightTests`, in `Control/Presence/Nights/`, asks the same of a thousand made-up nights, each made from its number
 alone, so every run plays the same ones. People come close together or far apart, sensors and the camera fail and mend,
-and in one night in three the clock is set back now and then. `NightRun` plays a night through the real edges, table and
-ledger, with no board to answer. Whoever comes after ten quiet seconds has an event at that very reading, a clock set
-back among those seconds or not. In Fault, so has whoever comes two minutes or more after the last event, with the radar
-out too. And whoever stays in view, in one state, has no second event for it.
+and in one night in three the clock is set back now and then. An Eye that mends is in Boot for up to five seconds, its
+sensors read there too. `NightRun` plays a night through the real edges, table and ledger, with no board to answer.
+Whoever comes after ten quiet seconds has an event at that very reading, in Fault and Boot too, a clock set back among
+those seconds or not. So has whoever comes two minutes or more after the last event, in any state, with the radar out
+too. And whoever stays in view, in one state, has no second event for it.
 
 `NightsWithABoardTests`, beside it, plays four hundred nights with a board that answers every event: not confirmed after
 all, confirmed and then finished, or a danger that ends. Half are such nights as above. The other half are of visitors
@@ -2990,8 +3011,10 @@ this one does too, so on these nights noting people while it is busy costs it no
 
 `WatchingAndFaultTests`, in `Control/Presence/Nights/MotionAlone/`, plays two hundred made-up hours in which only the
 motion sensor works and nothing goes wrong. Each hour is played twice, by a camera that watches and by one that stays in
-Fault, and both open their events at the very same readings, with no board and with one that answers every event. An hour
-with a movement every ten seconds is thirty events in either.
+Fault, and both open their events at the very same readings, with no board and with one that answers every event. In two
+hundred more the camera fails every few minutes, mends through Boot and watches. At each event of the one that stays in
+Fault it opens one too, or opened one less than two minutes before. An hour with a movement every ten seconds is thirty
+events, for the one that watches and for the one in Fault.
 
 `PresenceSamplerTests`, beside the edges' own, drives the whole controller through
 `ControllerRig` with the radar marked down while the pretend radar still reads someone. That radar's word wakes

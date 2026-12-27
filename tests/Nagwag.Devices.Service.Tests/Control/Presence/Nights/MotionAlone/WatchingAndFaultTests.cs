@@ -5,7 +5,7 @@ namespace Nagwag.Devices.Service.Tests.Control.Presence.Nights.MotionAlone;
 
 /// <summary>
 /// With only the motion sensor to go by, an Eye that watches writes down as much as one that stays in Fault: on two
-/// hundred made-up hours, always the same ones, in which nothing goes wrong.
+/// hundred made-up hours, always the same ones, in which nothing goes wrong or the camera fails and mends.
 /// </summary>
 /// <remarks>
 /// The Eye in Fault is the same code, read under a failure that never ends, so no second set of rules is kept here to
@@ -18,6 +18,9 @@ public sealed class WatchingAndFaultTests
 
     /// <summary>The most events an hour can have with the radar out and no board: one every two minutes.</summary>
     private const int MostInAnHour = 30;
+
+    /// <summary>Two minutes of readings.</summary>
+    private const int TwoMinutes = 240;
 
     /// <summary>
     /// Both open their events at the very same readings, though the one that watches is often busy with a visit: with
@@ -48,6 +51,37 @@ public sealed class WatchingAndFaultTests
             Assert.That(noted, Is.GreaterThan(3000), "The nights hold too few events to tell.");
             Assert.That(busy, Is.GreaterThan(2000), "Too few of them come while the Eye is busy.");
             Assert.That(differences, Is.Empty, "The two Eyes wrote down something else.");
+        });
+    }
+
+    /// <summary>
+    /// An Eye that fails, mends through Boot and watches opens events at readings of its own, since each fault and each
+    /// fresh look may add one. Yet wherever one that stays in Fault opens an event, it opens one too, or opened one
+    /// less than two minutes before.
+    /// </summary>
+    [TestCase(false)]
+    [TestCase(true)]
+    public void AnEyeThatFailsAndMends_MissesNobody(bool boardAnswers)
+    {
+        var inBoot = 0;
+        var missed = new List<string>();
+        for (var number = 0; number < Count; number++)
+        {
+            var night = RandomNight.ReadingsWithMotionAloneAndFaultsOf(number);
+            var mending = MomentsOf(night, number, boardAnswers);
+            var opened = OpenedIn(mending);
+            var openedInFault = OpenedIn(NightRun.MomentsOf(InFault(night)));
+
+            inBoot += openedInFault.Count(at => mending[at].Ticket.State == OperatingState.Boot);
+            missed.AddRange(openedInFault
+                .Where(at => !opened.Any(own => own <= at && own > at - TwoMinutes))
+                .Select(at => Told(number, at, $"in {mending[at].Ticket.State}")));
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(inBoot, Is.GreaterThan(30), "Too few come while the Eye is in Boot.");
+            Assert.That(missed, Is.Empty, "Somebody was missed.");
         });
     }
 

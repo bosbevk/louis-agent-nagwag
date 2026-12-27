@@ -14,9 +14,12 @@ internal static class RandomNight
     /// <summary>How far off somebody in view is who isn't at the door, in metres.</summary>
     private const double InView = 4;
 
+    /// <summary>The most readings a check of the parts lasts, five seconds of them.</summary>
+    private const int LongestCheck = 10;
+
     /// <summary>
     /// Every reading, half a second apart, of ten to twenty minutes in which people come close together or far apart,
-    /// and the sensors, the camera and the clock go wrong at any moment.
+    /// and the sensors, the camera and the clock go wrong at any moment. An Eye that mends is checked for a while.
     /// </summary>
     public static IReadOnlyList<NightReading> ReadingsOf(int number)
     {
@@ -51,7 +54,7 @@ internal static class RandomNight
             readings.Add(new NightReading(new PresenceReply(radar, motion, [], [], []), hasFailed, setBack));
         }
 
-        return readings;
+        return WithChecks(readings, number);
     }
 
     /// <summary>
@@ -72,6 +75,19 @@ internal static class RandomNight
                 new PresenceReply(null, new HeatReading(isPassing || isLingering), [], [], []),
                 HasFailed: false, TimeSpan.Zero))
         ];
+    }
+
+    /// <summary>
+    /// The hour with the motion sensor alone that this number makes, in which the camera fails for up to a minute every
+    /// minute or two. Each time it mends, the Eye is checked for a while.
+    /// </summary>
+    public static IReadOnlyList<NightReading> ReadingsWithMotionAloneAndFaultsOf(int number)
+    {
+        var night = ReadingsWithMotionAloneOf(number);
+        var cameraBroken = Stretches(
+            RandomBesideTheNight(number), night.Count, longestStay: 120, longestGap: 240, farGap: 900);
+        return WithChecks(
+            [.. night.Zip(cameraBroken, (reading, hasFailed) => reading with { HasFailed = hasFailed })], number);
     }
 
     /// <summary>
@@ -98,13 +114,31 @@ internal static class RandomNight
         var cameraBroken = random.Next(3) == 0
             ? Stretches(random, metres.Length, longestStay: 300, longestGap: 200, farGap: 900)
             : new bool[metres.Length];
-        return
-        [
-            .. metres.Zip(cameraBroken, (away, hasFailed) => new NightReading(
-                new PresenceReply(new RadarReading(away > 0, away), new HeatReading(away > 0), [], [], []),
-                hasFailed, TimeSpan.Zero))
-        ];
+        var readings = metres.Zip(cameraBroken, (away, hasFailed) => new NightReading(
+            new PresenceReply(new RadarReading(away > 0, away), new HeatReading(away > 0), [], [], []),
+            hasFailed, TimeSpan.Zero));
+        return WithChecks([.. readings], number);
     }
+
+    /// <summary>
+    /// The same night, in which the parts are checked for up to five seconds each time the Eye has mended.
+    /// </summary>
+    private static IReadOnlyList<NightReading> WithChecks(IReadOnlyList<NightReading> night, int number)
+    {
+        var random = RandomBesideTheNight(number);
+        var left = 0;
+        var withChecks = new List<NightReading>(night.Count);
+        foreach (var reading in night)
+        {
+            left = reading.HasFailed ? random.Next(LongestCheck + 1) : left - 1;
+            withChecks.Add(reading with { IsBeingChecked = !reading.HasFailed && left >= 0 });
+        }
+
+        return withChecks;
+    }
+
+    /// <summary>Random numbers of their own for this night, so what they add changes nothing else in it.</summary>
+    private static Random RandomBesideTheNight(int number) => new(number + 1_000_000);
 
     /// <summary>
     /// When something holds, reading by reading: stretches of at most this many readings, with a short gap between two

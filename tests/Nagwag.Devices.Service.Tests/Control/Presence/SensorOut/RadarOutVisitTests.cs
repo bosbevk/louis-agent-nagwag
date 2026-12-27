@@ -111,6 +111,8 @@ public sealed class RadarOutVisitTests
         await _eye.BreakAsync(DevicePart.Radar);
         await _eye.Rig.StartWatchingAsync();
         await _eye.StayAsync(OneReading);
+        // The sampler may stamp a single reading only after the controller has settled.
+        await _eye.Rig.UntilAsync(Detection);
         var inDetection = _eye.Rig.States.Ticket;
 
         for (var movement = 0; movement < 7; movement++)

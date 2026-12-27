@@ -11,8 +11,9 @@ using static Nagwag.Devices.Contract.State.OperatingState;
 namespace Nagwag.Devices.Service.Tests.Control.Events.Opened;
 
 /// <summary>
-/// Somebody new while the camera is busy with an earlier visit: the ledger knows which visit has its event already, and
-/// a new one's event waits, while the first goes on driving the camera, its head and its light as they were.
+/// Somebody new while the camera is busy, with an earlier visit or with the check of its parts in Boot: the ledger
+/// knows which visit has its event already, and a new one's event waits. An earlier one goes on driving the camera,
+/// its head and its light as they were.
 /// </summary>
 public sealed class VisitWhileBusyTests
 {
@@ -72,6 +73,55 @@ public sealed class VisitWhileBusyTests
             Assert.That(_drive.Ledger.Driving, Is.EqualTo(first));
             Assert.That(_drive.State, Is.EqualTo(Verification));
             Assert.That(_drive.Newest?.IsDriving, Is.False, "The second waits.");
+        });
+    }
+
+    /// <summary>
+    /// Somebody new is sensed in Boot, while the parts are checked after a fault: one event that waits. It drives
+    /// nothing there, nor back in Watching, until the board accepts it and it has its turn.
+    /// </summary>
+    [Test]
+    public void ANewVisitInBoot_IsAnEventThatWaits_UntilTheBoardAcceptsIt()
+    {
+        GoToBoot();
+        Sense(VisitOf(1));
+        var inBoot = (_drive.State, _drive.Ledger.Driving, _drive.Newest?.IsDriving);
+        var lines = OpenedEvents.LinesIn(_drive.Logger);
+        Assert.That(lines, Has.Count.EqualTo(1), "The visit opened one event.");
+        var noticed = OpenedEvents.IdIn(lines[0]);
+
+        _drive.Feed(StateInput.PartsReady(afterFirstCheck: true));
+        var inWatching = (_drive.State, _drive.Ledger.Driving, _drive.Newest?.IsDriving);
+        _drive.Outcome(noticed, OutcomeKind.Accepted);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(lines[0], Is.EqualTo(OpenedEvents.LineOf(noticed, Boot)));
+            Assert.That(inBoot, Is.EqualTo((Boot, (DeviceEventId?)null, (bool?)false)));
+            Assert.That(inWatching, Is.EqualTo((Watching, (DeviceEventId?)null, (bool?)false)));
+            Assert.That(_drive.State, Is.EqualTo(Verification), "Accepted, it has its turn.");
+            Assert.That(_drive.Ledger.Driving, Is.EqualTo(noticed));
+            Assert.That(OpenedEvents.LinesIn(_drive.Logger), Is.EqualTo(lines), "Its turn is no second event.");
+        });
+    }
+
+    /// <summary>
+    /// Somebody written down in Fault who is still in view, and is said again in Boot, has no second event for it.
+    /// </summary>
+    [Test]
+    public void AVisitFromFault_HeardAgainInBoot_IsNoSecondEvent()
+    {
+        _drive.Feed(StateInput.RequiredLost(afterFirstCheck: true));
+        Sense(VisitOf(1));
+        _drive.Feed(StateInput.FaultCleared());
+
+        Sense(VisitOf(1));
+        Sense(VisitOf(1));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(_drive.State, Is.EqualTo(Boot));
+            Assert.That(OpenedEvents.LinesIn(_drive.Logger), Has.Count.EqualTo(1));
         });
     }
 
@@ -188,6 +238,17 @@ public sealed class VisitWhileBusyTests
             Assert.That(camera.Aim, Is.EqualTo(aim));
         });
     }
+
+    /// <summary>A required part is lost and found well again, so the camera is in Boot.</summary>
+    private void GoToBoot()
+    {
+        _drive.Feed(StateInput.RequiredLost(afterFirstCheck: true));
+        _drive.Feed(StateInput.FaultCleared());
+    }
+
+    /// <summary>Somebody is sensed, and the table hears from the ledger whether the visit is new.</summary>
+    private void Sense(Sighting sighting) =>
+        _drive.Feed(StateInput.PresenceSensed(_drive.Ledger.IsNewVisit(sighting)), sighting);
 
     /// <summary>The radar sees somebody at nine at night, in the visit with this number.</summary>
     private static Sighting VisitOf(long visit) => new(ControllerRig.NineAtNight, [DevicePart.Radar], visit);
