@@ -2963,10 +2963,11 @@ states, for two movements a minute apart with the radar broken, and after a quie
 read. It goes up once gone was said, in a state that began in such a stretch too, or after ten quiet seconds with a new
 state begun among them; with the radar broken, for movements three minutes apart, two minutes after somebody was last
 written down, and after a clock set back. Somebody said again in Detection isn't written down, so whoever comes 125
-seconds after the wake is new; a repeat in Fault is, so the two minutes count from it. They count from a visit written
-down in Boot too, and the first movement in the Watching after it is a new visit, which starts them afresh. Five minutes
-of movements nine seconds apart are one visit there, and ten seconds apart they are three. Through the sampler, each
-queued sighting carries the number its own reading gave.
+seconds after the wake is new, and whoever comes 106 seconds after that one shares its visit; a repeat in Fault is
+written down, so the two minutes count from it. They count from a visit written down in Boot too, and the first movement
+in the Watching after it is a new visit, which starts them afresh. Five minutes of movements nine seconds apart are one
+visit there, and ten seconds apart they are three. Through the sampler, each queued sighting carries the number its own
+reading gave.
 
 `SecondSightingTests`, beside them, plays a second visit through the whole controller: with the radar down, the heat
 sensor feels someone twice, three minutes apart, in Detection, Verification, Tracking, Interaction and Alert. Both are

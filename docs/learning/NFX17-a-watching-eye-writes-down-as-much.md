@@ -24,6 +24,12 @@ The old code didn't. With nothing answering it, the two differed on 8 of 200 mad
 event, the watching Eye was behind at some moment on 181 of them, with 5,335 events against 5,674. The board is the
 siren's board, which isn't connected yet.
 
+With the radar out, a watching Eye never writes down fewer visits than before, but it can now be somebody else who is left out.
+Say somebody moves at 0 and 110 seconds, a second person passes at 125 and a third at 231, less than two minutes later.
+The old code wrote the first and third; now the first and second are written, as in Fault. Nothing is kept of the third:
+no event, and in the same state no line in the log. That can happen for just under two minutes after the last visit
+written down, where on the old code it was just under four.
+
 The rule still allows 30 events an hour at most with the radar out. A fresh look, where the Eye starts over on who is in
 view, and going into Fault can add to that.
 

@@ -177,6 +177,27 @@ public sealed class VisitNumberTests
     }
 
     /// <summary>
+    /// With the radar out, somebody wakes the camera, and movements follow 110, 125 and 231 seconds later. Whoever
+    /// comes less than two minutes after the last one written down shares their event, so it can be somebody else than
+    /// before who shares one.
+    /// </summary>
+    [Test]
+    public void WithTheRadarOut_WhoeverComesWithinTwoMinutesOfTheLastWrittenDown_SharesTheirVisit()
+    {
+        var busy = NewState(3, OperatingState.Detection, 0);
+        var visits = new List<long> { VisitAt(First, 0, Motion(felt: true)) };
+        for (var seconds = 0.5; seconds <= 231; seconds += 0.5)
+        {
+            var isMovement = seconds is 110 or 125 or 231;
+            var visit = VisitAt(busy, seconds, Motion(isMovement));
+            if (isMovement)
+                visits.Add(visit);
+        }
+
+        Assert.That(visits, Is.EqualTo(new long[] { 1, 1, 2, 2 }));
+    }
+
+    /// <summary>
     /// With the radar out, somebody who woke the camera is written down once more in Fault, a minute later, and the two
     /// minutes count from there: the movement at 130 seconds is still the same visit, and the one at 181 is new.
     /// </summary>
