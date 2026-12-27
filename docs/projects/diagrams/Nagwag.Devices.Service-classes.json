@@ -238,14 +238,22 @@
         ]
       },
       {
-        "id": "tools",
-        "name": "CameraTools",
+        "id": "headTools",
+        "name": "HeadTools",
         "kind": "class",
         "members": [
           "+ServerTools",
           "+SetPanAsync(degrees, call, token)",
           "+SetTiltAsync(degrees, call, token)",
-          "-MoveAsync(axis, tool, degrees, call, token)",
+          "-MoveAsync(axis, tool, degrees, call, token)"
+        ]
+      },
+      {
+        "id": "tools",
+        "name": "CameraTools",
+        "kind": "class",
+        "members": [
+          "+ServerTools",
           "+CaptureFrameAsync(call, token)"
         ]
       },
@@ -900,19 +908,34 @@
         "kind": "uses"
       },
       {
-        "from": "tools",
+        "from": "fitted",
+        "to": "headTools",
+        "kind": "creates"
+      },
+      {
+        "from": "headTools",
         "to": "limits",
         "kind": "holds"
       },
       {
-        "from": "tools",
+        "from": "headTools",
         "to": "camera",
         "kind": "holds"
       },
       {
-        "from": "tools",
+        "from": "headTools",
         "to": "motion",
         "kind": "holds"
+      },
+      {
+        "from": "headTools",
+        "to": "said",
+        "kind": "uses"
+      },
+      {
+        "from": "headTools",
+        "to": "admitted",
+        "kind": "uses"
       },
       {
         "from": "tools",

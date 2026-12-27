@@ -70,6 +70,10 @@ internal static class FittedCamera
         services.AddSingleton(CreateFrameAddress);
         services.AddSingleton<FrameResource>();
         services.AddSingleton<CameraWork>();
+
+        // Ahead of the picture's tool, so a camera that turns lists its turns first.
+        if (profile.Turns)
+            AddHeadTools(services);
         services.AddSingleton(CreateCameraTools);
         services.AddOptions<McpServerOptions>()
             .Configure<CameraTools>((server, cameraTools) => FittedParts.AddTools(server, cameraTools.ServerTools));
@@ -146,7 +150,25 @@ internal static class FittedCamera
         new(services.GetRequiredService<IOptions<CameraStillOptions>>().Value.ToSettings(),
             services.GetRequiredService<RpicamLimits>(), services.GetRequiredService<TimeProvider>());
 
-    /// <summary>The camera's tools, within the ranges and the deadlines its checked settings give.</summary>
+    /// <summary>The tools that turn the head, for a camera that turns.</summary>
+    private static void AddHeadTools(IServiceCollection services)
+    {
+        services.AddSingleton(CreateHeadTools);
+        services.AddOptions<McpServerOptions>()
+            .Configure<HeadTools>((server, headTools) => FittedParts.AddTools(server, headTools.ServerTools));
+    }
+
+    /// <summary>The head's tools, within the ranges and the deadline its checked settings give.</summary>
+    private static HeadTools CreateHeadTools(IServiceProvider services)
+    {
+        var settings = services.GetRequiredService<IOptions<CameraOptions>>().Value;
+        var camera = services.GetRequiredService<ICamera>();
+        var work = services.GetRequiredService<CameraWork>();
+        var calls = services.GetRequiredService<PartCalls>();
+        return new HeadTools(settings.Within(camera.Reach), camera, work, calls, settings.AimDeadline);
+    }
+
+    /// <summary>The camera's picture tool, within the deadline its checked settings give.</summary>
     private static CameraTools CreateCameraTools(IServiceProvider services)
     {
         var settings = services.GetRequiredService<IOptions<CameraOptions>>().Value;
@@ -155,8 +177,7 @@ internal static class FittedCamera
         var address = services.GetRequiredService<FrameAddress>();
         var work = services.GetRequiredService<CameraWork>();
         var calls = services.GetRequiredService<PartCalls>();
-        return new CameraTools(settings.Within(camera.Reach), camera, store, address, work, calls,
-            captureDeadline: settings.CaptureDeadline, aimDeadline: settings.AimDeadline);
+        return new CameraTools(camera, store, address, work, calls, settings.CaptureDeadline);
     }
 
     /// <summary>What takes the camera's trials. The pretend camera owes none, so then it has nothing to ask.</summary>

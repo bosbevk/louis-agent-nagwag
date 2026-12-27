@@ -1,13 +1,15 @@
-using LouisAgent.Abstractions.Messages;
 using LouisAgent.Choices;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
+using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Emulators.Camera;
-using Nagwag.Devices.Service.Messages.Gate;
-using Nagwag.Devices.Service.Messages.Gate.Holes;
+using Nagwag.Devices.Service.Camera;
+using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tests.Control;
 using Nagwag.Devices.Service.Tests.State;
 
@@ -100,31 +102,59 @@ public sealed class FixedEyeTests
     }
 
     /// <summary>
-    /// A caller who knows of a head from before is refused both turns, even home, and no aim is asked for. Where the
-    /// state would let a turn in, the words say that the head isn't fitted.
+    /// The server holds no turning tool to run, so none is only left out of its list. It still holds the picture's.
     /// </summary>
     [Test]
-    public async Task AnOldCallersTurn_IsRefused_AndNoAimIsAsked(
-        [Values(OperatingState.Watching, OperatingState.Detection, OperatingState.Alert, OperatingState.Fault)]
-        OperatingState state,
+    public async Task TheServer_HoldsNoTurningTool_ThatACallCouldRun()
+    {
+        await using var eye = new FixedEye();
+        await eye.StartAsync();
+
+        var server = eye.Services.GetRequiredService<IOptions<McpServerOptions>>().Value;
+        var held = server.ToolCollection!.Select(tool => tool.ProtocolTool.Name).ToList();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(held, Does.Contain(DeviceTool.CameraCaptureFrame.Wire()));
+            Assert.That(held, Does.Not.Contain(DeviceTool.CameraSetPan.Wire()));
+            Assert.That(held, Does.Not.Contain(DeviceTool.CameraSetTilt.Wire()));
+        });
+    }
+
+    /// <summary>
+    /// A caller who knows of a head from before asks a turn by name, even home, and is refused in every state: no aim
+    /// is asked, the camera is left free and the service still answers. Each state is set in the table the gate reads,
+    /// past the controller.
+    /// </summary>
+    [Test]
+    public async Task AnOldCallersTurn_IsRefused_InEveryState(
+        [Values] OperatingState state,
         [Values(DeviceTool.CameraSetPan, DeviceTool.CameraSetTilt)] DeviceTool turn)
     {
         await using var eye = new FixedEye();
         await eye.StartAsync();
-        await WalkToAsync(eye, state);
+        var states = eye.Services.GetRequiredService<CameraStates>();
+        foreach (var input in WayFromWatching(state))
+            Assert.That(states.TryChange(input, out _), Is.True);
         var home = new Dictionary<string, object?> { ["degrees"] = 0 };
 
         var answer = await eye.CallAsync(turn, home);
 
-        var notNow = new StateRefusedHoles(turn.Wire(), state);
-        var words = state is OperatingState.Detection or OperatingState.Alert
+        var turnsHere = state is OperatingState.Detection or OperatingState.Tracking or OperatingState.Alert;
+        var words = turnsHere
             ? $"{turn.Wire()} needs a part that isn't ok, so nothing was asked: {HeadNotFitted}."
-            : MessageText.Format(GateToolMessage.StateRefused, notNow);
+            : $"{turn.Wire()} isn't allowed while the camera is in {state}, so nothing was asked.";
+        var page = await eye.PageAsync();
+        var work = eye.Services.GetRequiredService<CameraWork>();
+        var free = work.TryTake(CameraJob.Capture, states.Ticket, CancellationToken.None, out var taken, out _);
+        taken?.Dispose();
         Assert.Multiple(() =>
         {
             Assert.That(answer.IsError, Is.True);
             Assert.That(TextOf(answer), Is.EqualTo(words));
             Assert.That(eye.Camera.AimsAsked, Is.Empty);
+            Assert.That(free, Is.True, "the camera is left free");
+            Assert.That((page.State, page.HeldWork), Is.EqualTo((state, (HeldWork?)null)));
         });
     }
 
@@ -221,23 +251,26 @@ public sealed class FixedEyeTests
             Is.SupersetOf(new[] { DeviceTool.CameraSetPan.Wire(), DeviceTool.CameraSetTilt.Wire() }));
     }
 
-    /// <summary>From Watching, brings the Eye to this state as the world would.</summary>
-    private static async Task WalkToAsync(FixedEye eye, OperatingState state)
+    /// <summary>The inputs that take the table from Watching to this state.</summary>
+    private static StateInput[] WayFromWatching(OperatingState state)
     {
-        switch (state)
+        var sensed = StateInput.PresenceSensed(isNewVisit: true);
+        var accepted = StateInput.Accepted(forDrivingEvent: true);
+        var confirmed = StateInput.Confirmed(forDrivingEvent: true);
+        var lost = StateInput.RequiredLost(afterFirstCheck: true);
+        return state switch
         {
-            case OperatingState.Detection:
-                await eye.ReadUntilAsync(FixedEye.Somebody(), state, TimeSpan.FromSeconds(5));
-                break;
-            case OperatingState.Alert:
-                await eye.RaiseAlertAsync();
-                break;
-            case OperatingState.Fault:
-                eye.Camera.Answer(FixedEye.Down(DevicePart.CameraModule));
-                await eye.CheckAsync();
-                await eye.UntilAsync(state);
-                break;
-        }
+            OperatingState.Boot => [lost, StateInput.FaultCleared()],
+            OperatingState.Watching => [],
+            OperatingState.Detection => [sensed],
+            OperatingState.Verification => [sensed, accepted],
+            OperatingState.Tracking => [sensed, accepted, confirmed],
+            OperatingState.Interaction => [sensed, accepted, confirmed, StateInput.TargetInZone()],
+            OperatingState.Alert => [StateInput.AlertRequested(isNewRequest: true)],
+            OperatingState.Recovery => [sensed, StateInput.PresenceGone(drivingEventAccepted: false)],
+            OperatingState.Fault => [lost],
+            _ => throw new ArgumentOutOfRangeException(nameof(state), state, null)
+        };
     }
 
     /// <summary>The words of a result, all in one.</summary>

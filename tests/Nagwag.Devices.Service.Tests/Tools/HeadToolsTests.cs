@@ -10,7 +10,6 @@ using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.Camera;
-using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Messages.Camera;
 using Nagwag.Devices.Service.Messages.Camera.Holes;
 using Nagwag.Devices.Service.Settings;
@@ -29,7 +28,7 @@ namespace Nagwag.Devices.Service.Tests.Tools;
 /// </summary>
 [TestFixture(AimAxis.Pan)]
 [TestFixture(AimAxis.Tilt)]
-public class CameraToolsTests(AimAxis axis)
+public class HeadToolsTests(AimAxis axis)
 {
     private static readonly AimReach EyeRanges = new(new AngleRange(-35, 35), new AngleRange(-35, 35));
 
@@ -39,7 +38,6 @@ public class CameraToolsTests(AimAxis axis)
     /// <summary>How long a test waits for what the server does on its own, such as a cancellation arriving.</summary>
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
 
-    private FrameStore _store = null!;
     private CameraStates _states = null!;
 
     /// <summary>The tool that moves this fixture's axis.</summary>
@@ -48,23 +46,13 @@ public class CameraToolsTests(AimAxis axis)
     /// <summary>The axis the move keeps.</summary>
     private AimAxis Other => axis == AimAxis.Pan ? AimAxis.Tilt : AimAxis.Pan;
 
-    /// <summary>
-    /// A store for the pictures the camera's tools keep, though a move keeps none, and the camera's state.
-    /// </summary>
+    /// <summary>The camera's state, fresh for each test.</summary>
     [SetUp]
-    public void SetUp()
-    {
-        _store = new FrameStore(FrameLimits.Default, TimeProvider.System);
-        _states = new CameraStates(TimeProvider.System);
-    }
+    public void SetUp() => _states = new CameraStates(TimeProvider.System);
 
-    /// <summary>The store's timer and the state's lease go with them.</summary>
+    /// <summary>The state's lease goes with it.</summary>
     [TearDown]
-    public void TearDown()
-    {
-        _store.Dispose();
-        _states.Dispose();
-    }
+    public void TearDown() => _states.Dispose();
 
     /// <summary>The tool is listed under its wire name and title, with the four hints a client reads.</summary>
     [Test]
@@ -90,8 +78,8 @@ public class CameraToolsTests(AimAxis axis)
     public async Task TheDescriptions_ReachTheListingAndTheInputSchema()
     {
         await using var mcp = await ServedAsync(new PretendCamera());
-        var name = axis == AimAxis.Pan ? nameof(CameraTools.SetPanAsync) : nameof(CameraTools.SetTiltAsync);
-        var method = typeof(CameraTools).GetMethod(name)!;
+        var name = axis == AimAxis.Pan ? nameof(HeadTools.SetPanAsync) : nameof(HeadTools.SetTiltAsync);
+        var method = typeof(HeadTools).GetMethod(name)!;
         var degrees = method.GetParameters()[0];
 
         var tool = await ListedAsync(mcp.Client);
@@ -270,8 +258,7 @@ public class CameraToolsTests(AimAxis axis)
             work.Free();
         }
 
-        var tools = new CameraTools(EyeRanges, camera, _store, new FrameAddress("camera"), work,
-            LonePartCalls.Create(), DefaultSettings.CaptureDeadline, DefaultSettings.AimDeadline);
+        var tools = new HeadTools(EyeRanges, camera, work, LonePartCalls.Create(), DefaultSettings.AimDeadline);
         await using var mcp = await InMemoryMcp.StartAsync(tools.ServerTools, [], filters: Admitting.Now(_states));
         var move = MoveAsync(mcp.Client, 5);
         await camera.Turning.WaitAsync(Patience);
@@ -484,16 +471,14 @@ public class CameraToolsTests(AimAxis axis)
             .WaitAsync(Patience, CancellationToken.None);
     }
 
-    /// <summary>
-    /// The camera's tools for this camera, within these ranges or the eye's, keeping pictures in the test's store.
-    /// </summary>
+    /// <summary>The head's tools for this camera, within these ranges or the eye's.</summary>
     private IEnumerable<McpServerTool> ToolsFor(ICamera camera, AimReach? ranges = null) =>
-        new CameraTools(ranges ?? EyeRanges, camera, _store, new FrameAddress("camera"), new CameraWork(_states),
-            LonePartCalls.Create(), DefaultSettings.CaptureDeadline, DefaultSettings.AimDeadline).ServerTools;
+        new HeadTools(ranges ?? EyeRanges, camera, new CameraWork(_states), LonePartCalls.Create(),
+            DefaultSettings.AimDeadline).ServerTools;
 
     /// <summary>
-    /// The camera's tools for this camera, within these ranges or the eye's, each call let in under the camera's
-    /// state now.
+    /// The head's tools for this camera, within these ranges or the eye's, each call let in under the camera's state
+    /// now.
     /// </summary>
     private Task<InMemoryMcp> ServedAsync(ICamera camera, AimReach? ranges = null) =>
         InMemoryMcp.StartAsync(ToolsFor(camera, ranges), [], filters: Admitting.Now(_states));

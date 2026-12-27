@@ -82,7 +82,7 @@ The third is `Nagwag.Devices.Service.Tests`. It lists and calls the device servi
 a real MCP server, joined in memory by its `InMemoryMcp`, so a tool is tested as the brain will call it, with no
 network. Its `Tools/` and `Control/Work/` tests share six test doubles, kept apart in `Tools/Fakes/`: `HeldCamera`,
 `HeldSensor`, `HeldSpeaker`, `ReusingCamera`, `FailingCamera` and `Admitting`, each told below where a test uses it. Its
-`Tools/CameraToolsTests` hold the camera's two moves, `camera_set_pan` and `camera_set_tilt`, and every test there runs
+`Tools/HeadToolsTests` hold the camera's two moves, `camera_set_pan` and `camera_set_tilt`, and every test there runs
 twice, once for each tool, so the two can't drift apart. Each run holds that the tool is listed with its title, its four
 hints and its descriptions; that a move inside the range moves the pretend camera, keeps the other axis and answers both
 angles; and that a move past the range answers an error naming the axis and its range, while the camera stays where it
@@ -640,8 +640,9 @@ Its `Hosting/WithoutMotors/` tests are about an Eye without motors. `HeadSetting
 unless `Composition:Head` is `None`, and a blank or unknown word, the real camera beside `None`, or a camera that turns
 after all is refused. `FixedEyeTests` runs the whole pretend Eye through minutes of a clock the test moves, and holds
 that it is ready, wakes, rests and goes to Fault as any other, while its camera is never asked to aim, by the Eye itself
-or by a caller. `FixedEye` is what it runs on. It waits for each check and each reading to end before it moves the clock,
-and it fails at once when the Eye tries to turn.
+or by a caller. Its server holds no turning tool, and a caller who asks for one by name is refused in every state, each
+state set in the table the gate reads, past the controller. `FixedEye` is what it runs on. It waits for each check and
+each reading to end before it moves the clock, and it fails at once when the Eye tries to turn.
 
 The start and the stop have tests of their own, and some of them take the durable write's fake,
 `Nagwag.Storage.Testing`, for the lights' history. In `Hosting/Qualification/` they hold that each driver proves itself
@@ -700,7 +701,9 @@ past the deadline of a check that had only just begun. It also counts how often 
 `Messages/ToolMessageSnapshotTests` holds every `*ToolMessage` enum's template, keyed by enum
 and member, to `Messages/ToolMessageSnapshot.json`. `Hosting/DeviceListingSnapshotTests` holds the whole listing of a
 complete pretend camera with its lights fitted, every tool in order with its schemas and hints and every resource and
-template, to `Hosting/DeviceListingSnapshot.json`. Each has a second test that makes its text twice and finds it the same.
+template, to `Hosting/DeviceListingSnapshot.json`, and that of an Eye without motors, the same less the pan and the
+tilt, to `Hosting/WithoutMotors/FixedEyeListingSnapshot.json`. Each has a second test that makes its text twice and finds
+it the same.
 A change made on purpose writes them again with `LOUIS_UPDATE_GOLDEN=1`, never on CI, as
 [Regenerate a golden file](../docs/guides/regenerate-a-golden-file.md) says. Run them with
 `dotnet test tests/Nagwag.Devices.Service.Tests`.

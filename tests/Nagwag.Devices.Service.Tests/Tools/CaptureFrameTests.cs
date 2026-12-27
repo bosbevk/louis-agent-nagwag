@@ -438,9 +438,12 @@ public class CaptureFrameTests
     /// <summary>The same server, its calls let in, or not, by these filters.</summary>
     private Task<InMemoryMcp> ServedAsync(ICamera camera, Action<McpRequestFilters>? filters)
     {
-        var tools = new CameraTools(EyeRanges, camera, _store, GateCamera, new CameraWork(_states),
-            LonePartCalls.Create(), DefaultSettings.CaptureDeadline, DefaultSettings.AimDeadline);
-        return InMemoryMcp.StartAsync(tools.ServerTools, [new FrameResource(_store, GateCamera)], filters: filters);
+        var work = new CameraWork(_states);
+        var calls = LonePartCalls.Create();
+        var head = new HeadTools(EyeRanges, camera, work, calls, DefaultSettings.AimDeadline);
+        var tools = new CameraTools(camera, _store, GateCamera, work, calls, DefaultSettings.CaptureDeadline);
+        return InMemoryMcp.StartAsync([.. head.ServerTools, .. tools.ServerTools],
+            [new FrameResource(_store, GateCamera)], filters: filters);
     }
 
     /// <summary>Asks for a picture, as the brain will; a call that never answers fails the test.</summary>

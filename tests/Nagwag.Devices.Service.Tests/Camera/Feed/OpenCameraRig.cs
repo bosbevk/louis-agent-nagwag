@@ -197,8 +197,10 @@ internal sealed class OpenCameraRig : IAsyncDisposable
     {
         var overdue = new OverdueCalls(Clock, _logging.CreateLogger<OverdueCalls>());
         var calls = new PartCalls(Register, overdue, camera: Driver);
-        var tools = new CameraTools(Ranges, Driver, Frames, Address, new CameraWork(States), calls,
-            Settings.CaptureDeadline, Settings.AimDeadline);
-        _mcp = await InMemoryMcp.StartAsync(tools.ServerTools, [new FrameResource(Frames, Address)], filters: filters);
+        var work = new CameraWork(States);
+        var head = new HeadTools(Ranges, Driver, work, calls, Settings.AimDeadline);
+        var tools = new CameraTools(Driver, Frames, Address, work, calls, Settings.CaptureDeadline);
+        _mcp = await InMemoryMcp.StartAsync([.. head.ServerTools, .. tools.ServerTools],
+            [new FrameResource(Frames, Address)], filters: filters);
     }
 }

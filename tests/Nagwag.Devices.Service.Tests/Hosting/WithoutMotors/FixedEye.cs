@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
-using Nagwag.Devices.Contract.Events;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.Presence;
@@ -48,7 +47,6 @@ internal sealed class FixedEye : IAsyncDisposable
         [new HealthOptions().CheckDeadline, new PresenceOptions().ReadDeadline];
 
     private readonly DeadlineClock _clock = new(ControllerRig.NineAtNight);
-    private readonly PretendEventFlow _flow = new();
     private readonly DeviceHost _service;
     private readonly TestServer _server;
     private McpClient? _client;
@@ -58,7 +56,7 @@ internal sealed class FixedEye : IAsyncDisposable
     {
         // The part fitted last wins, so the test's own camera and sensors take the place of the composition's.
         string[] args = [NoHead, "--Bench:PicturesInWatching=True"];
-        _service = CameraComposition.Compose(CompleteCamera.Arguments(args), _flow)
+        _service = CameraComposition.Compose(CompleteCamera.Arguments(args), new PretendEventFlow())
             .WithWebHost(web => web
                 .UseTestServer()
                 .ConfigureServices(services => services
@@ -76,8 +74,11 @@ internal sealed class FixedEye : IAsyncDisposable
     /// <summary>Its radar and heat sensor, sensing nobody until a test says.</summary>
     public FailingPresence Presence { get; } = new();
 
+    /// <summary>What its service is made of.</summary>
+    public IServiceProvider Services => _service.Services;
+
     /// <summary>The state it is in now.</summary>
-    public OperatingState State => _service.Services.GetRequiredService<CameraStates>().Current;
+    public OperatingState State => Services.GetRequiredService<CameraStates>().Current;
 
     /// <summary>The client connected to its /mcp, once it has started.</summary>
     private McpClient Client => _client ?? throw new InvalidOperationException("The Eye hasn't started.");
@@ -124,13 +125,6 @@ internal sealed class FixedEye : IAsyncDisposable
     /// <summary>Every driver is asked how its parts are, at once.</summary>
     public Task CheckAsync() =>
         _service.Services.GetRequiredService<HealthRegister>().RefreshAsync(CancellationToken.None);
-
-    /// <summary>The board asks for an alert, and it is in it once this returns.</summary>
-    public async Task RaiseAlertAsync()
-    {
-        _flow.Send(new FlowInput.AlertControl(AlertRequestId.New(), AlertControlKind.Request));
-        await UntilAsync(OperatingState.Alert);
-    }
 
     /// <summary>Its health page, read over MCP as a caller reads it.</summary>
     public Task<HealthReply> PageAsync() => UncountedDrive.ReadPageAsync(Client).WaitAsync(Patience);

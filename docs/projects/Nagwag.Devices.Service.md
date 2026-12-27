@@ -15,7 +15,8 @@ Model Context Protocol, over Streamable HTTP at `/mcp`.
 ## Purpose
 
 A model can't turn a camera by itself. It asks for a tool, and the device service is what answers. The service lists
-the tools its device offers, and when one is called it does the job or says why not. Today it offers seven tools.
+the tools its device offers, and when one is called it does the job or says why not. Today it offers seven tools, or five
+on an Eye without motors, which has no pan and no tilt.
 `camera_set_pan` turns a camera left or right to face an angle, and `camera_set_tilt` tilts it up or down, each
 keeping the other axis. `camera_capture_frame` takes a picture and answers a link, which
 the caller reads back through MCP's `resources/read`. `motion_get_presence` reads whether anyone is there, by the
@@ -80,9 +81,12 @@ that turns, or `None`, an Eye without motors. An Eye without motors is a kind of
 So the setting picks the device's profile, `DeviceProfile.Camera` or `DeviceProfile.FixedCamera`, and the profile
 settles the rest. With `None` the composition fits `PretendCamera.WithoutMotors()`, and the health reads the head as not
 fitted, which is no fault, so the Eye is ready and watches. The controller gets no sweep and no way home, so it never
-turns the camera by itself. The tools that turn it are still listed, and the tool gate refuses them: for the state where
-the state lets no turn in, and in Detection or Alert, where it would, because the head is `not_fitted`. The other tools,
-the presence sensors and the states work as they do on any other Eye.
+turns the camera by itself. It offers no turning either: `FittedCamera` registers `HeadTools`, the pan and the tilt,
+only on a profile that turns. It asks the profile and never the head's health, so an Eye with motors that lost its head
+keeps both tools. A caller with an old list can still ask for a turn by name, and the tool gate refuses it before the
+server looks for the tool: where the state lets no turn in, for the state, and in Detection, Tracking or Alert, where it
+would, because the head is `not_fitted`. The picture, the other tools, the presence sensors and the states work as they
+do on any other Eye.
 
 The setting is read as strictly as the other two, so a blank or unknown word stops the composition. So does `None`
 beside `Composition:Camera=Real`, since the real camera's driver still answers for a head: the service says that the
@@ -480,7 +484,8 @@ A client, a test or the MCP Inspector today, sends `tools/list` to `/mcp`. The p
 service answers with seven tools: the camera's `camera_set_pan`, `camera_set_tilt` and `camera_capture_frame`, the
 sensors' `motion_get_presence` and `thermal_get_hotspots`, which part 10 tells, the speaker's `audio_speak`, which part
 11 tells, and the lights' `infrared_set_illumination`, which part 18 tells. Their names come from the contract's
-`DeviceTool`, so the service, the brain and the tests can't spell them differently.
+`DeviceTool`, so the service, the brain and the tests can't spell them differently. An Eye without motors answers with
+five, the same ones less the pan and the tilt.
 
 The listing carries what a model reads to decide how to use each tool. The pan's title is `camera.set_pan`. Its four
 hints say it isn't read-only, it destroys nothing, it's idempotent (the same angle twice leaves the camera where once
@@ -509,7 +514,7 @@ The service serves MCP stateless, so each request stands alone.
 ### 4. A pan inside the range
 
 The client calls `camera_set_pan` with `degrees` set to 30. The camera is in Detection, a state that allows a pan, so
-the gate lets the call in with its ticket, as part 18 tells. `CameraTools` asks the pan's range first, an
+the gate lets the call in with its ticket, as part 18 tells. `HeadTools` asks the pan's range first, an
 `AngleRange`, which answers whether 30 is allowed. It is, from -35 to 35 by default. Then it asks `CameraWork` to take
 the camera for this job, a `CameraJob` moving the pan to 30, under the call's ticket. The camera is free, so the pan
 goes ahead.
@@ -1884,7 +1889,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Hosting/FittedParts.cs` | The parts fitted to a device of one profile, whose `CameraParts` say what its camera answers for, read from `Fittings`, the one list of each driver given with its parts, which the health's sources are read from too; each `Fit` keeping its driver, and the camera, the presence sensor and the lights kept with the driver's own type beside a `ServiceDescriptor`, its instance form for one given as it is, which the container never lets go, and its factory form for one the container makes and lets go; `FitEventFlow`, `CameraLacksEventFlow`, `FlowIsPretend`, `HasARealMotor`, whether any real driver given answers for the head, by `TurnsAHead(driver, parts)`, the `CameraDriver` alone let off, `TryFindRealPartsBesideAnotherFlow`, which names the parts of every driver whose type is from the drivers' project, the `InfraredLightsDriver` alone let off, on any flow but `PretendEventFlow`, and `Register`: for a camera `FittedCamera`, and for the sensors `FittedSensors`; for a speaker its limits, its turn and its tool; and the health register with each driver given paired with its parts, the frame store among them, and the register's own logger, the part calls, handed the camera when it is an `IProvesAgain`, and the health's resource, made by a factory with the pretend parts `Register` is given and the `PictureSwitch`'s state, each resource put in the server's list by `AddResource`; for the lights `FittedLights`, with their settings, the `ProtectionLog`, the driver the factory makes, their turn and their tool; and the start's qualification of every driver given that is an `IQualifies`, with its checked deadline, the lights' inhibit, and, through `StoppingIn`, every driver given that is an `IStops` handed to the orderly stop |
 | `Hosting/DeviceHost.cs` | Starts the service, reads back the addresses it listens on, and if they're loopback only logs its pretend parts at Information when its builder was given a composition, warns of the bench's picture switch when it is on, was turned on but opens nothing, or can't be read, each way by its own message from `WarningOf(state)`, then qualifies its drivers, its token tied to the program's stop, and then opens the startup gate, its run listening for a closed window through `ClosedWindow` and ending with `OrderlyStop` after the host's stop, failed or not, and then throwing the host's failure and the stop's; otherwise asserts the lights' inhibit, then stops it, whether or not its caller still waits, a failing inhibit or stop beneath the refusal |
 | `Hosting/Qualification/` | `StartupQualification`, every `QualifyingDriver` side by side through `PartCalls` within its deadline on the device's clock, one that misses it cancelled, held as `driver_timed_out` and kept until its attempt ends, logged once abandoned and once ended, with `AbandonedEndedAsync`; `QualificationOptions`, the `Qualification:Deadline`, and its validator, by `WaitLimits` |
-| `Hosting/Fitting/FittedCamera.cs` | What the camera brings once fitted: its range, its still's numbers and the controller's numbers as checked options, the frame store, the address, the frame resource and the camera's tools, then its flow, the closed requests, the ledger for its area, the queue, the actions, and, on a profile that turns, the head's turns, the sweep and Recovery's return, the ongoing work, the sampler and the controller, and `CameraTrials`, handed the camera when `ProvingIn` finds it is an `IProvesAgain`, each tool and resource put in the server's list by `FittedParts.AddTools` and `AddResource`; and, for a camera the container makes, what its driver is made with, `InputsIn`: the board's `RpicamCameraHardware` unless a test gave its own, the `CameraLog` and the clock, with the check of its three deadlines |
+| `Hosting/Fitting/FittedCamera.cs` | What the camera brings once fitted: its range, its still's numbers and the controller's numbers as checked options, the frame store, the address, the frame resource and the camera's tools, `HeadTools` among them only on a profile that turns, then its flow, the closed requests, the ledger for its area, the queue, the actions, and, on a profile that turns, the head's turns, the sweep and Recovery's return, the ongoing work, the sampler and the controller, and `CameraTrials`, handed the camera when `ProvingIn` finds it is an `IProvesAgain`, each tool and resource put in the server's list by `FittedParts.AddTools` and `AddResource`; and, for a camera the container makes, what its driver is made with, `InputsIn`: the board's `RpicamCameraHardware` unless a test gave its own, the `CameraLog` and the clock, with the check of its three deadlines |
 | `Hosting/Fitting/CameraKindValidator.cs` | Checks, as the service starts, that a device set up without motors has a camera whose reach is fixed, or the start is refused; a device that turns is let in on any camera |
 | `Hosting/Fitting/CallGates.cs` | Puts the tool gate as MCP's filter on every tool call and the read gate as its filter on every resource read, and picks the permissions the tool gate decides by: `CallPermissions.Camera`, or its copy with a picture let in in Watching when `PictureSwitch` is on for these settings and parts; it registers that switch, so the health and the start's log go by the same one |
 | `Hosting/Fitting/RealCameraDeadlinesValidator.cs` | Checks, for a real camera alone, that `Camera:CaptureDeadline` is longer than its warm still, or one that looks for focus, may take and `Qualification:Deadline` longer than its cold one, each with the time a killed program may take to go, `RpicamLimits.LongestCapture`, and the cold one with the wait for an older camera program too, `RpicamLimits.LongestFirstCapture`, or the start is refused naming both settings; and that `OrderlyStop:Deadline` is longer than the longest of the three may take, by the same sum, or the start is refused naming it |
@@ -1965,7 +1970,8 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `State/InputKind.cs` | The eighteen kinds of input, from the health register, the sensors, the clock, the events, the event ledger and the camera's own work |
 | `State/StateTicket.cs` | What a call was admitted under: the generation of the camera's state, the state itself, `Since`, when the state began, its lease, a token cancelled when that state ends, `Look`, how many times the camera began to look afresh, and `HasConfirmed`, whether the board has confirmed anybody since the service started; and `IsEndedBy`, whether a failure is that state's end, its lease cancelled or a cancellation on that lease |
 | `State/CameraStates.cs` | The camera's state now, starting in Boot on the device's clock, with the state, its generation, lease, start and look, and whether the board has confirmed anybody, read together under its lock as `Ticket`; `TryChange`, which swaps the first four by the table, cancels the ended lease, and counts one look more on entering Watching or Recovery; `LookAfresh()`, which counts one look more and keeps the state, its generation and its lease; `NoteConfirmed()`, which notes for as long as the service runs that the board has confirmed somebody; and `Hold()`, the gate, through the nested guard `Held`, which alone asks `IsCurrent(ticket)` |
-| `Tools/CameraTools.cs` | `camera_set_pan`, `camera_set_tilt` and `camera_capture_frame`, their titles, hints and descriptions, a call with no ticket thrown for the gate, the two moves over one private move given the axis, each answering both angles, a move's refusal past its axis's range, the camera taken for a move under the call's ticket and the head asked through `PartCalls` within `Camera:AimDeadline`, held to the call's end, a picture asked of `CameraPictures`, kept and answered as a link and a line, and a picture too large refused |
+| `Tools/CameraTools.cs` | `camera_capture_frame`, its title, hints and description, a call with no ticket thrown for the gate, a picture asked of `CameraPictures`, kept and answered as a link and a line, and a picture too large refused |
+| `Tools/HeadTools.cs` | `camera_set_pan` and `camera_set_tilt`, served only on a profile that turns, with their titles, hints and descriptions, a call with no ticket thrown for the gate, the two moves over one private move given the axis, each answering both angles, a move's refusal past its axis's range, the camera taken for a move under the call's ticket and the head asked through `PartCalls` within `Camera:AimDeadline`, held to the call's end |
 | `Camera/CameraPictures.cs` | A caller's picture: the camera taken under the call's ticket, the module asked through `PartCalls` within `Camera:CaptureDeadline` and held to the call's end, the angle read while the camera is held, the camera freed, and the picture with its angle handed back, or why there is none, a camera that says it is busy among the reasons |
 | `Camera/CameraWork.cs` | The job the camera is busy with, so one job reaches it at a time, refused at once otherwise, kept under the gate of `CameraStates`; every take brings a ticket, a job from an earlier state is refused, and a taken one hands back the call's token joined to the lease; `TakeWhenFreeAsync`, the controller's take and a trial's, waits for a caller's job instead, until its state changes or the service stops; `Free` wakes it |
 | `Camera/CameraJob.cs` | One job for the camera, a closed set of four records made by the controller's `AimAt(aim)`, a caller's `Move(axis, degrees)`, `Capture`, a picture, or `ReadScene`, the controller's read of the scene's light: `Aiming`, `Moving`, `Capturing` and `ReadingScene` |
@@ -2286,8 +2292,8 @@ in code beside it. So are the names a request may be addressed to and the origin
 
 ## Extending it
 
-A new tool for the camera is a new method on `CameraTools`, made into an MCP tool the way `SetPanAsync` and
-`SetTiltAsync` are. Its name
+A new tool for the camera is a new method on `CameraTools`, made into an MCP tool the way `CaptureFrameAsync` is, or on
+`HeadTools` when it turns the camera, the way `SetPanAsync` is, so a camera without motors never lists it. Its name
 is a new member of the contract's `DeviceTool`. Its words to the caller go in `CameraToolMessage`, in
 `Messages/Camera/`, each with a holes record beside it in `Holes/`, as `hosts.md` asks of a program. A tool that uses
 the camera asks the device's limits and takes it through `CameraWork` before the hardware, as both camera tools do.
@@ -2313,7 +2319,7 @@ the ticket of its state, so the input counts only there. A new state's work is a
 ## Tests
 
 `tests/Nagwag.Devices.Service.Tests` runs them, with `dotnet test tests/Nagwag.Devices.Service.Tests`.
-`CameraToolsTests` calls the two moves through a real MCP client and server, joined in memory, with each call let in
+`HeadToolsTests` calls the two moves through a real MCP client and server, joined in memory, with each call let in
 under the camera's state now by `Admitting`, a filter that stands in for the gate. Its tests run twice, once for the pan
 and once for the tilt, so the two tools can't drift apart. Each run holds the listing with its title, hints and
 descriptions, a move that answers both angles, a move that keeps the other axis, the two refusals in their exact words,
@@ -3177,8 +3183,9 @@ each stop the composition, as does the real camera beside `None`, and an Eye set
 camera that turns. `FixedEyeTests` runs that Eye as a whole, in memory, on `FixedEye`, over a camera that keeps every
 aim it is asked for. With the radar or the heat sensor broken it is ready and watches for five quiet minutes, and a
 picture taken each minute is never refused as busy. It comes back to Watching after an event with no turn home. Its head
-reads `not_fitted`. A caller's pan and tilt, even home, are refused in Watching, Detection, Alert and Fault, and no aim
-is asked for. One sensor gone still wakes it, both gone is Fault until one is back, and a camera whose picture fails takes
+reads `not_fitted`. The server holds no turning tool, and a caller's pan and tilt by name, even home, are refused in
+each of the nine states, with no aim asked, the camera left free and the health page still read. One sensor gone still
+wakes it, both gone is Fault until one is back, and a camera whose picture fails takes
 it to Fault, and it watches again once the module answers. The heat sensor alone never says that they left, through ten
 quiet minutes. Beside it, an Eye with motors that loses its head still goes to Fault and lists its turning tools.
 `BenchPathTests` holds how an agent gets a picture on the bench: under real presence with the radar never heard, a
@@ -3240,9 +3247,11 @@ as the source writes them, to `ToolMessageSnapshot.json`. `DeviceListingSnapshot
 camera as its program composes it, lights and all, and holds what a real client lists to `DeviceListingSnapshot.json`.
 That is every tool in order with its title, description, schemas and four hints, and every resource and template with
 its title, address, MIME type and description. The same camera with the bench's picture switch on lists the very same,
-so no caller learns of the switch there. It pairs with `DeviceHostBuilderTests`' camera with no lights, which
-lists six tools. A failed match names the first line that differs. A change made on purpose writes the files again
-with `LOUIS_UPDATE_GOLDEN=1`, which on CI fails and writes nothing, as
+so no caller learns of the switch there. An Eye without motors, its lights fitted too, is held to
+`WithoutMotors/FixedEyeListingSnapshot.json`, the same listing less the pan and the tilt. The first file pairs with
+`DeviceHostBuilderTests`' camera with no lights, which lists six tools. A failed match names the first line that
+differs. A change made on purpose writes the files again with `LOUIS_UPDATE_GOLDEN=1`, which on CI fails and writes
+nothing, as
 [Regenerate a golden file](../guides/regenerate-a-golden-file.md) says.
 
 ## Limits and plans
