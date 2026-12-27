@@ -75,6 +75,12 @@ public sealed record HeatLimits
     /// </summary>
     public static TimeSpan RestAfterStop { get; } = TimeSpan.FromMinutes(10);
 
+    /// <summary>
+    /// How many photos in a row may fail without a number while the Pi's chip can't be read. After that nothing says
+    /// how warm the tries make the camera, so it rests between them as a stopped one does.
+    /// </summary>
+    public static int MostSilentFailures { get; } = 2;
+
     /// <summary>What the chip in the Eye's small computer is held to.</summary>
     public ChipLimits Pi { get; }
 

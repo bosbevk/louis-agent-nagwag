@@ -40,6 +40,10 @@ public sealed class HeatLimitsTests
     public void AStoppedCamera_RestsTenMinutes() =>
         Assert.That(HeatLimits.RestAfterStop, Is.EqualTo(TimeSpan.FromMinutes(10)));
 
+    /// <summary>Two photos in a row may fail without a number beside a Pi that can't be read.</summary>
+    [Test]
+    public void ABrokenCamera_MayBeSilentTwice() => Assert.That(HeatLimits.MostSilentFailures, Is.EqualTo(2));
+
     /// <summary>The heat watch goes round every 10 seconds, and its stop waits 2 seconds for a round.</summary>
     [Test]
     public void TheWatch_GoesRoundEveryTenSeconds_AndStopsWithinTwo() =>

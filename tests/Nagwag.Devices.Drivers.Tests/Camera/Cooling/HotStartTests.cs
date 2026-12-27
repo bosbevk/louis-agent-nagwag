@@ -10,7 +10,7 @@ namespace Nagwag.Devices.Drivers.Tests.Camera.Cooling;
 
 /// <summary>
 /// A camera that was too hot at its start proves itself by the photo after its rest, with nobody starting it again. One
-/// whose first photo failed stays down until the next start, hot or not.
+/// whose first photo failed does too, and only its heat makes it wait for longer than 30 seconds.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 [TestFixture(DrivenCamera.ThatCanStayOpen)]
@@ -39,7 +39,7 @@ public sealed class HotStartTests(DrivenCamera camera)
     }
 
     /// <summary>
-    /// After such a start that photo fails. That is no failed start: ten more minutes of rest bring the next one.
+    /// After such a start that photo fails. Ten more minutes of rest bring the next one.
     /// </summary>
     [Test]
     public async Task ItsPhotoFails_AndTheNextOneStillComes()
@@ -79,27 +79,37 @@ public sealed class HotStartTests(DrivenCamera camera)
     }
 
     /// <summary>
-    /// The start was cool and its photo failed. In the hour after it nothing is tried, and nothing is after the camera
-    /// got too hot and cooled down either.
+    /// The start was cool, its photo failed, and the camera works again. One photo 30 seconds later brings it back.
     /// </summary>
     [Test]
-    public async Task AStartWhosePhotoFailed_IsOwedNothing([Values] bool getsTooHotLater)
+    public async Task AStartWhosePhotoFailed_IsBackByOnePhoto()
     {
-        // The two cameras prove themselves each in its own way, and both ways fail here.
-        var bench = new FeedBench(camera);
-        bench.Port.FailOpenings(new CaptureFailedException(CameraCause.ExitFailed));
-        bench.Stills.Fail(CameraCause.ExitFailed);
-        var start = await CameraBench.OutcomeOfAsync(bench.Driver.QualifyAsync(CancellationToken.None));
-        bench.Port.FailOpenings(null);
-        bench.Stills.Mend();
+        var bench = await FailedAtTheStartAsync();
+
+        bench.Clock.Advance(CameraModuleState.FailureHoldOff);
+        Assert.That(bench.Driver.IsTrialDue, Is.True, "its trial is due");
+        // The start's own opening gave no feed, so this trial's is the first that does.
+        await bench.ProveAsync(bench.Driver.TakeTrialAsync(CancellationToken.None), opening: 1);
+
         var (stills, openings) = bench.Started;
-        if (getsTooHotLater) await StoppedCamera.StopAsync(bench);
+        Assert.That(stills + openings, Is.EqualTo(2), "the start's own photo and that one");
+        Assert.That(await bench.ModuleAsync(), Is.EqualTo(PartHealth.Ok(DevicePart.CameraModule)));
+    }
 
-        await StoppedCamera.WatchAsync(bench, TimeSpan.FromHours(1));
+    /// <summary>
+    /// The start was cool and its photo failed, and the camera got too hot before it was tried again. So that try waits
+    /// for the ten minutes of rest, and brings the camera back slowed.
+    /// </summary>
+    [Test]
+    public async Task AStartWhosePhotoFailed_ThenTooHot_IsBackAfterItsRest()
+    {
+        var bench = await FailedAtTheStartAsync();
+        await StoppedCamera.StopAsync(bench);
 
-        Assert.That(start, CameraBench.FailedAsTheModule(PartReason.HardwareFault));
-        Assert.That(stills + openings, Is.EqualTo(1), "the start's own proof");
-        Assert.That(bench.Started, Is.EqualTo((stills, openings)), "in the hour after it");
+        var stills = await StoppedCamera.WatchAsync(bench, FirstPhoto);
+
+        Assert.That(stills, Is.EqualTo(new[] { FirstPhoto }));
+        Assert.That(await bench.ModuleAsync(), Is.EqualTo(SlowedPhotos.Degraded(PartReason.Overheated)));
     }
 
     /// <summary>
@@ -123,6 +133,21 @@ public sealed class HotStartTests(DrivenCamera camera)
         Assert.That(stills, Is.EqualTo(new[] { FirstPhoto }));
         Assert.That(await bench.ModuleAsync(), Is.EqualTo(SlowedPhotos.Degraded(PartReason.HeatUnread)));
         Assert.That(bench.Port.Openings, Is.Zero);
+    }
+
+    /// <summary>A cool camera whose start just failed on its own photo, and that works again from now on.</summary>
+    private async Task<FeedBench> FailedAtTheStartAsync()
+    {
+        // The two cameras prove themselves each in its own way, and both ways fail here.
+        var bench = new FeedBench(camera);
+        bench.Port.FailOpenings(new CaptureFailedException(CameraCause.ExitFailed));
+        bench.Stills.Fail(CameraCause.ExitFailed);
+        var start = await CameraBench.OutcomeOfAsync(bench.Driver.QualifyAsync(CancellationToken.None));
+        bench.Port.FailOpenings(null);
+        bench.Stills.Mend();
+
+        Assert.That(start, CameraBench.FailedAsTheModule(PartReason.HardwareFault));
+        return bench;
     }
 
     /// <summary>A camera whose start came to nothing beside a Pi that was too hot, and is cool from now on.</summary>

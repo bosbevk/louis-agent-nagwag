@@ -56,7 +56,7 @@ internal sealed class MeasuredStills(ICameraHardware stills, CameraHeat heat) : 
         }
         catch (CaptureFailedException failed)
         {
-            heat.JudgeFailedPhoto(failed.SensorCelsius);
+            heat.JudgeFailedPhoto(failed.SensorCelsius, failed.HadTheCamera);
             throw;
         }
         finally

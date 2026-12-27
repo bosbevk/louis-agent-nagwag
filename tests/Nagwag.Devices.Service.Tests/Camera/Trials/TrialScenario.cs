@@ -92,6 +92,7 @@ internal sealed class TrialScenario : IAsyncDisposable
                 .WithCamera(inputs => new DriverOnAPretendHead(DriverOver(inputs)).WithABrokenHead())
                 .WithInfraredLights(_ => scenario.Lights),
             OperatingState.Fault);
+        scenario.AssertTheModuleWorks();
         return scenario;
     }
 
@@ -104,6 +105,20 @@ internal sealed class TrialScenario : IAsyncDisposable
         var scenario = new TrialScenario();
         await scenario.StartAsync(DeviceProfile.FixedCamera, builder => builder.WithCamera(DriverOver),
             OperatingState.Watching);
+        scenario.AssertTheModuleWorks();
+        return scenario;
+    }
+
+    /// <summary>
+    /// Starts the service on that same camera, whose first photo fails, and waits for Fault. The photos go on failing
+    /// until the test mends the camera.
+    /// </summary>
+    public static async Task<TrialScenario> WithAFailedStartAsync()
+    {
+        var scenario = new TrialScenario();
+        scenario.Hardware.Fail(CameraCause.ExitFailed);
+        await scenario.StartAsync(DeviceProfile.FixedCamera, builder => builder.WithCamera(DriverOver),
+            OperatingState.Fault);
         return scenario;
     }
 
@@ -177,8 +192,11 @@ internal sealed class TrialScenario : IAsyncDisposable
                 .AddSingleton<ILogger<EventLedger>>(LedgerLogger))));
 
         await ControllerRig.UntilAsync(() => State == first, $"The device's {first}");
-        Assert.That(Module, Is.EqualTo(PartHealth.Ok(DevicePart.CameraModule)), "the module works at the start");
     }
+
+    /// <summary>Sees that the camera proved itself at the start, before a test does anything to it.</summary>
+    private void AssertTheModuleWorks() =>
+        Assert.That(Module, Is.EqualTo(PartHealth.Ok(DevicePart.CameraModule)), "the module works at the start");
 
     /// <summary>A real camera's driver, over what the service makes one with.</summary>
     private static CameraDriver DriverOver(CameraInputs inputs)

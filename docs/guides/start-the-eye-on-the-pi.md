@@ -219,6 +219,17 @@ If either chip was read too hot, the camera comes back only when that picture re
 minutes more. It has to see the camera switched off, so where it can't read the power file, a stopped camera stays
 stopped.
 
+### When only you can mend it
+
+No code can mend these three today, only a person at the Eye. In all three the health says that `camera_module` is
+`unavailable`.
+
+| What happened | The reason in the health | What the log says | What you do |
+|---|---|---|---|
+| The camera's power file can't be read. It shows only once the camera was stopped, for heat or because it couldn't be closed, or once a broken camera waits while the Pi's temperature can't be read either | `overheated`, `heat_unread`, `cannot_close` or, for a broken camera, its own reason, such as `hardware_fault`, and it stays so | Nothing names the file | Stop the service. `cat /sys/bus/i2c/drivers/imx708/*-001a/power/runtime_status` must print `suspended`. If it doesn't, shut the Pi down, wait ten minutes, start it and read again. Still not: don't run the camera. Before you start the service again, do as [*Run it only as a try*](#run-it-only-as-a-try) says |
+| A camera program can't be ended, or the camera stays on | `cannot_close` | One of: `A still failed: the program that takes it couldn't be ended, so it may still hold the camera. Every still is refused at least until it is gone.` `The camera can't be closed: …, number …, holds no memory in two looks and can't end. No picture is taken. Restart the whole Pi, not only the service.` `The camera stays switched on, though its program is gone. Every picture is refused until it is seen off and a trial picture has come back.` | Wait a minute. If it still says so, restart the whole Pi, not only the service. If it happens again, shut it down and unplug it |
+| The watch over the camera's heat couldn't start | `heat_unread`, from the start on | `camera_module was marked down as heat_unread. Its driver said: …` | Start the service again. If it says so again, restart the Pi |
+
 ### Taking a picture straight on the Pi
 
 Stop the service before anybody takes a picture straight on the Pi, with `rpicam-still` or `rpicam-hello`. A quick one

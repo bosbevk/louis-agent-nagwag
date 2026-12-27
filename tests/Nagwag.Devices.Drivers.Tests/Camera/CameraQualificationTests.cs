@@ -11,8 +11,8 @@ namespace Nagwag.Devices.Drivers.Tests.Camera;
 
 /// <summary>
 /// The camera driver's qualification over the pretend hardware: one still proves the module, and only a qualification
-/// that finished in time lets a capture in. A failed one leaves the module down for the reason it failed, until a
-/// restart, and only a failed one notes anything.
+/// that finished in time lets a capture in. A failed one leaves the module down for the reason it failed, until a trial
+/// has come back, and only a failed one notes anything.
 /// </summary>
 public sealed class CameraQualificationTests
 {
@@ -80,7 +80,8 @@ public sealed class CameraQualificationTests
     }
 
     /// <summary>
-    /// A failed qualification stays down past the hold-off a failed capture has: only a restart brings the module back.
+    /// Time alone never brings a failed qualification back: past the hold-off, and with no trial taken, the module is
+    /// still down.
     /// </summary>
     [Test]
     public async Task AFailedQualification_StaysDown_PastTheHoldOff()

@@ -92,18 +92,22 @@ public sealed class SomebodyElsesProgramTests
     }
 
     /// <summary>
-    /// When the one photo after it fails, the start has failed. In the hour after it nothing more is tried.
+    /// The program has gone, but the photos after it fail for an hour. The camera is tried every 30 seconds all that
+    /// time, and the first one that works brings it back.
     /// </summary>
     [Test]
-    public async Task InUseAtTheStart_ThenAPhotoThatFails_IsAFailedStart()
+    public async Task InUseAtTheStart_ThenPhotosThatFail_IsTriedUntilOneWorks()
     {
         var bench = await StartedBesideAsync(InUse);
         bench.Stills.SetAnotherProgram(null);
         bench.Port.FailOpenings(new CaptureFailedException(CameraCause.JpegInvalid));
 
         await WatchAsync(bench, TimeSpan.FromHours(1), CameraPowerStatus.Off);
+        await AssertModuleAsync(bench, Down(PartReason.BadReadings), openings: 121);
 
-        await AssertModuleAsync(bench, Down(PartReason.BadReadings), openings: 2);
+        LetItGo(bench);
+        await WatchAsync(bench, TimeSpan.FromMinutes(1), CameraPowerStatus.Off);
+        await AssertModuleAsync(bench, PartHealth.Ok(DevicePart.CameraModule), openings: 122);
     }
 
     /// <summary>

@@ -19,8 +19,8 @@ internal sealed record CameraStanding(bool WontClose, CameraLoss? Lost, HeatAllo
         new(ReadWontClose(camera, heat), camera.Lost, HeatAllowance.ReadFrom(heat), heat.ClosedForHeatAt);
 
     /// <summary>
-    /// Refuses a still that this camera may not even take for itself: it can't be closed, or its heat allows none and
-    /// its cooling photo isn't due.
+    /// Refuses a still that this camera may not even take for itself: it can't be closed, or its heat allows none, not
+    /// its cooling photo either, or holds back its next try.
     /// </summary>
     public void ThrowIfItMayTakeNoStill()
     {

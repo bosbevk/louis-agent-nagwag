@@ -29,9 +29,6 @@ public sealed class CameraRecoveryTests
         /// <summary>The driver never qualified.</summary>
         NeverQualified,
 
-        /// <summary>The first still, the qualification's own, failed.</summary>
-        FirstStillFailed,
-
         /// <summary>A still failed, and then the driver was stopped.</summary>
         StoppedAfterAFailure
     }
@@ -66,6 +63,18 @@ public sealed class CameraRecoveryTests
     public async Task ATrial_IsDueWhenTheHoldOffEnds_NotATickBefore()
     {
         var bench = await FailedOnceAsync(CameraCause.ExitFailed);
+
+        Assert.That(DueAroundTheHoldOffsEnd(bench), Is.EqualTo((false, true)));
+    }
+
+    /// <summary>
+    /// A start whose own photo failed owes its trial like any other failure: none a tick before the 30 seconds are
+    /// over, and one at their end.
+    /// </summary>
+    [Test]
+    public async Task AStartWhosePhotoFailed_IsTriedAfterThirtySeconds()
+    {
+        var bench = await FailedAtTheStartAsync();
 
         Assert.That(DueAroundTheHoldOffsEnd(bench), Is.EqualTo((false, true)));
     }
@@ -171,7 +180,6 @@ public sealed class CameraRecoveryTests
     [TestCase(UnowedTrial.ModuleOk)]
     [TestCase(UnowedTrial.HoldOffNotOver)]
     [TestCase(UnowedTrial.NeverQualified)]
-    [TestCase(UnowedTrial.FirstStillFailed)]
     [TestCase(UnowedTrial.StoppedAfterAFailure)]
     public async Task ATrialNobodyOwes_TakesNoStill(UnowedTrial why)
     {
@@ -427,7 +435,6 @@ public sealed class CameraRecoveryTests
         UnowedTrial.ModuleOk => await CameraBench.QualifiedAsync(),
         UnowedTrial.HoldOffNotOver => await FailedOnceAsync(CameraCause.ExitFailed),
         UnowedTrial.NeverQualified => new CameraBench(),
-        UnowedTrial.FirstStillFailed => await FailedAtTheStartAsync(),
         UnowedTrial.StoppedAfterAFailure => await StoppedAfterAFailureAsync(),
         _ => throw new ArgumentOutOfRangeException(nameof(why), why, null)
     };

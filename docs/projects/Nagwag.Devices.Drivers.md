@@ -1100,11 +1100,16 @@ keeps it in one step, lets the still go, and only after that writes a line in th
 proof, even when the deadline passes over it, and it holds up no stop either. Until the module is proved a capture and a
 scene read are refused as the camera module's fault, with no response as the reason, and take no still. A qualification
 whose still fails names the module for the reason its cause gives, and the module stays down for that reason, refusing
-every capture without a still. For `in_use` and `cannot_close` a trial is due once nothing is in the way. That a camera
-couldn't be closed is kept as the start is refused, so it comes back though it was seen off before anybody asked how it
-is. For every other reason it stays down until the device starts again: no hold-off ends that, and no trial is ever due
-for it. A camera that was too hot at its start took no still at all, so that is no failure, and part 36 tells how it
-comes back by itself.
+every capture without a still.
+
+That start isn't the camera's last chance, since nobody restarts an Eye that hangs outside. From the moment a start's
+still has ended, however it ended, a camera that hasn't proved itself owes a trial, and it owes one until a still has come
+back. So a camera whose first still failed is tried again after 30 seconds, for as long as it is broken, and the first
+still that works brings it back. That a camera couldn't be closed is kept as the start is refused, so it comes back though
+it was seen off before anybody asked how it is. A camera that was too hot at its start took no still at all, so that is no
+failure, and part 36 tells how it comes back. Only a start whose watch couldn't begin stays down until the device starts
+again, because nobody would see how warm its trials make it. The driver keeps for that whether the watch began, so a start
+that hangs before it lets no trial in either.
 
 Once it has qualified, a capture reads the clock, takes one still and reads the clock again, and hands the still back
 as the contract's `CameraFrame`, which keeps its own copy of the bytes, with what the port said of the lens for that still.
@@ -1168,10 +1173,10 @@ same trial takes its photo. The look comes before the heat is asked, so a progra
 allows no photo, and only the photo waits. A list that can't be read starts nothing either, and leaves the reason as it
 was.
 
-A start that met another program owes these trials too, though the camera never proved itself. So the camera comes back
-without a restart, as one does that was too hot to start. Any other failed photo still ends that start.
-`AnotherProgramSearch`, in `Camera/Searching/`, does the looking, and a look counts only when no program of the camera's
-own ran meanwhile, since that one is on the same list.
+A start that met another program owes these trials as any other start does that didn't prove the camera. So the camera
+comes back without a restart, also when the photo after that program has gone fails first. `AnotherProgramSearch`, in
+`Camera/Searching/`, does the looking, and a look counts only when no program of the camera's own ran meanwhile, since
+that one is on the same list.
 
 A trial that fails holds the module down for its own reason. One called off leaves the module as it was, and only the
 rest starts again. Asked for when none is due, a trial takes no still and ends well. The driver never starts one by
@@ -1233,7 +1238,15 @@ are ten findings: a still that failed, another program at the camera, an open ca
 on though its program is gone, the one photo of a camera that has cooled down, the module proved again, a round of the
 watch that broke, a child that outlived the stop, a sensor time missing and a sensor time outside the call. Another
 program is noted once, and once more when it is found to be stuck. A round that broke, or that couldn't read who is at
-the camera, is noted once too, until one has ended well. `CameraNotes` keeps what was told already. Each note goes out
+the camera, is noted once too, until one has ended well. `CameraNotes` keeps what was told already.
+
+A camera that stays broken is tried every 30 seconds, so a line for each failed still would fill the log. So each cause is
+noted once, until a still has come back, and after that the same cause is news again. A cause that wasn't noted yet is
+noted at once, whatever came before it, and a camera that can't be closed is one of them. A trial whose look can't read
+who is at the camera is noted once too, until a look could. Two failures of one cause are one note, even when the camera's
+program said something else each time, and the note keeps what it said first.
+
+Each note goes out
 after the state's lock is let go, and a journal that throws is ignored. On a failed still the failure is kept first, then
 noted, then thrown, so a journal that goes wrong never stands in for it. No aim writes a note.
 
@@ -2199,13 +2212,13 @@ one trace is a line in the log. The camera is never opened for it: it takes one 
 other for the pace, somebody who asks 9 seconds later hears that one second is left. The stop holds for everybody else
 until then, so whoever asks for a photo or for how light it is hears that the module is `overheated`.
 
-A camera that was too hot at its start has had no chance to prove itself. `CameraModuleState` keeps that apart from a start
-whose photo failed. Its cooling photo is then its first proof too, and if that one fails, the next comes after ten more
-minutes. That photo can also come whole and cool after its caller left, at a deadline say. It then ends the stop but
-proves nothing, so the camera owes one more photo, 30 seconds later, until one has proved it. A start whose photo failed
-owes nothing, also when the camera gets too hot and cools down later. That one waits for the next start. A start
-that could read neither the Pi nor the camera needs none of this. Its photo came, only without a number, so the
-camera is proved, and it comes back like any other that nobody could read.
+A camera that was too hot at its start has had no chance to prove itself. Its cooling photo is then its first proof too,
+and if that one fails, the next comes after ten more minutes. That photo can also come whole and cool after its caller
+left, at a deadline say. It then ends the stop but proves nothing, so the camera owes one more photo, 30 seconds later,
+until one has proved it. A start whose photo failed owes one in the same way, and when that camera gets too hot
+meanwhile, its next try waits for the ten minutes too. A start that could read neither the Pi nor the camera needs none
+of this. Its photo came, only without a number, so the camera is proved, and it comes back like any other that nobody
+could read.
 
 **A number that is missing, or that no such chip can have, is never cool.** A camera that says 0, -20 or 250 has said
 nothing, so too warm stays too warm. When nothing was too warm, a lost reading takes the stage away: the rule then answers
@@ -2223,8 +2236,27 @@ decides alone.
 **A photo nobody gets still says how warm the camera is.** One whose caller left runs on and comes whole, and its number,
 or the lack of one, counts as any other's. A photo that failed may have said its number first, and that one counts one way
 only: it can slow the camera, stop it, or begin the 2 cool minutes anew, and it never makes anything better. A cool number
-from a photo that failed is no news of a camera that works, and a failed photo without a number is no lost reading.
-`JudgeFailedPhoto` holds that.
+from a photo that failed is no news of a camera that works, and a failed photo without a number is no lost reading. It is
+counted, though, for what comes next. `JudgeFailedPhoto` holds that.
+
+**A broken camera beside a Pi that can't be read is tried less often.** A broken camera is tried 30 seconds after its last
+try has ended. By default a try lasts 9 seconds at most, so the camera is on for less than a quarter of the time. While the
+Pi can be read, one that gets too hot stops the camera, as ever. When the Pi can't be read either, and the camera's photos
+fail before they say a number, nothing would. So once two such photos in a row have failed, `MostSilentFailures`, the next
+try waits until the camera has been seen off for ten minutes. `IsBlindAt` says when that holds, and `HoldsBackATry` of
+`CameraHeat` adds the rest. Both numbers stand in code, so no setting reaches them.
+
+Only a photo whose own program had the camera counts, which `HadTheCamera` of the failure says, whoever asked for it and
+also when that program then wouldn't end. One that couldn't start, or that met somebody else's program, warmed nothing.
+A photo that says a number the camera can have begins the count anew, whether it failed or came whole. A photo that came
+without one is a lost reading, and the stricter rule below holds for it.
+
+This never keeps a camera down that could come back. As soon as the Pi can be read again, the next try comes at the usual 30
+seconds. When the Pi stays silent it comes after the ten minutes, and if the camera was mended meanwhile it is back,
+slowed, for as long as the Pi is silent. One good reading of the Pi gives the usual pace back only while it counts, 32
+seconds, and the silent photos before it aren't forgotten. The ten minutes need somebody to see the camera off, as after a
+stop. So when the Pi can't be read, and neither can the camera's power, the camera stays down until one of the two can be
+read again, and then it goes on by itself.
 
 **When the Pi can't be read either, nobody knows anything of the heat,** and the rule answers `BothLost`: no photo at all. It
 answers so too when a photo without a number comes before the Pi was ever read. That doesn't end because one of the two can
@@ -2307,10 +2339,11 @@ the driver ask it, so what the camera does and what its health says can't drift 
 | `Stopped` | no | no, but for the cooling photo | unavailable, `overheated` |
 
 `IsCoolingPhotoDue` says whether that one photo may come now, and `MayProveItself` is what a start or a trial goes by. A
-caller's photo goes by `MayTakeStills`, which stays no. The driver asks once more just before every still, with
+caller's photo goes by `MayTakeStills`, which stays no. `IsTryHeldBack` says that a trial must wait though the table gives
+it a still, as for the broken camera beside a silent Pi above. The driver asks once more just before every still, with
 `ThrowIfItMayTakeNoStill` of its `CameraStanding`. That is the only question a start meets, and it holds for whoever was let
-in just before the Pi was read too hot. It is asked once the driver has written down that a still begins, so a start that
-is refused is remembered as one that was too hot, and comes back by its cooling photo. A camera that can stay open asks
+in just before the Pi was read too hot, or fell silent. It is asked once the driver has written down that a still begins, so
+a start that is refused owes its proof all the same, and comes back by its cooling photo. A camera that can stay open asks
 again under its own lock as the photo begins, so a trial that had to wait for something takes none when the Pi got warm
 meanwhile.
 
@@ -2517,7 +2550,7 @@ throwing.
 | `Camera/Hardware/CameraStill.cs` | One still: its `Jpeg` bytes, read and never changed, `SensorTimeUtc`, when its sensor says the first row was exposed, if it said, `IsTimeProven`, whether that time stands though the clock was corrected during the call, `SensorCelsius`, how warm the camera's chip said it was, if it said, and `Reading`, the contract's `PictureReading` |
 | `Camera/Hardware/CameraCause.cs` | Why a capture failed: `StartFailed`, `ExitFailed`, `HeldElsewhere`, `JpegInvalid`, `JpegOversized`, `TimeInvalid`, `TimedOut`, `ReadFailed` or `Unreapable` |
 | `Camera/Hardware/CameraLoss.cs` | Why an open camera was lost, its `Failure`, and when, on the device's `TimeProvider` |
-| `Camera/Hardware/CaptureFailedException.cs` | A failed capture: its `Cause`, what the program said as `Detail`, the module's health it gives as `Reason`, somebody else's `Program` when one was seen, `SensorCelsius`, how warm the camera had said it was, or none, and `IsSomebodyElses`, whether another program was in the way |
+| `Camera/Hardware/CaptureFailedException.cs` | A failed capture: its `Cause`, what the program said as `Detail`, the module's health it gives as `Reason`, somebody else's `Program` when one was seen, `SensorCelsius`, how warm the camera had said it was, or none, `IsSomebodyElses`, whether another program was in the way, and `HadTheCamera`, whether its own program ran at the camera |
 | `Camera/Hardware/SeenProgram.cs` | Another program a look found, for the log alone: its `Name`, its `Id`, and its memory in the first look and in the last, none where it couldn't be read |
 | `Camera/Hardware/Feed/ICameraFeedPort.cs` | The port of a camera kept open: `OpenAsync(token)`, a fresh feed its caller owns; `HoldsAChild`, whether a closed feed's program couldn't be ended, no other opened while it is held |
 | `Camera/Hardware/Feed/ICameraFeed.cs` | One open camera: `ReadAsync(token)`, the next picture, or the feed's failure at every read from then on; `DisposeAsync()` ends its program |
@@ -2553,20 +2586,20 @@ throwing.
 | `Camera/CameraEnding.cs` | `HasEndedAsync(ending, token)`: whether what the driver's stop waits for ended well before the stop's deadline |
 | `Camera/MeasuredStills.cs` | Any camera's single stills, filling `ICameraHardware` around another: each still tells `CameraHeat` that its program begins, how warm the camera said it was, for a photo whose caller left or that failed too, and that the program is over; a photo whose caller left is then given to nobody |
 | `Camera/PictureStamps.cs` | `StampOf(still, before, after)`: when a picture was taken, by the sensor's time when it is proven or within the call, else as the call began, with the driver's note for a time that is missing or outside the call |
-| `Camera/CameraModuleState.cs` | What the driver holds of the module, under one lock: `Health(now)` and `ThrowIfDown(now)`, one rule, told each time the `CameraStanding`, where a camera that can't be closed is then kept as the failure a trial clears; `KeepLook(found)`, another program at the camera, or none any more; the stills in flight, which `TakeTheStop` hands the stop, the failure no still has cleared, which `KeepTimeout`, and `KeepLoss` for a trial, set only when none is held, when the camera was last in use, the qualification, which `KeepStill` gives with the first still that came back, a start that was too hot for a still, the stop and a child it couldn't see gone; whether a sensor time was last seen; `IsTrialDue(now)`, a failure, a loss or a cooling photo due after a good start, or what kept a start from trying, with the camera rested for `FailureHoldOff`, 30 s, a trial's still allowed by the heat or another program to look for, and a slowed camera's ten seconds over; `Enter(ended, now)`, which refuses a still that comes too soon for a slowed camera; `Leave(ended, refusal)`, which begins both rests unless no still was taken, where a busy camera begins the 30 seconds alone, and keeps that the camera couldn't be closed; `RefuseAfterAClosing(now)`, what whoever waited hears when the heat closed the camera; and `RefuseUnwatched(detail)`, the refusal of a start whose heat nobody can watch, kept until the device starts again |
+| `Camera/CameraModuleState.cs` | What the driver holds of the module, under one lock: `Health(now)` and `ThrowIfDown(now)`, one rule, told each time the `CameraStanding`, where a camera that can't be closed is then kept as the failure a trial clears; `KeepLook(found)`, another program at the camera, or none any more; the stills in flight, which `TakeTheStop` hands the stop, the failure no still has cleared, which `KeepTimeout`, and `KeepLoss` for a trial, set only when none is held, when the camera was last in use, the qualification, which `KeepStill` gives with the first still that came back, the proof a start still owes, whether the heat is watched, which `MarkWatched` says, the stop and a child it couldn't see gone; whether a sensor time was last seen; `IsTrialDue(now)`, a proof owed, a failure, a loss or a cooling photo due, with the camera watched and rested for `FailureHoldOff`, 30 s, a trial's still allowed by the heat or another program to look for, and a slowed camera's ten seconds over; `Enter(ended, now)`, which refuses a still that comes too soon for a slowed camera; `Leave(ended, refusal)`, which begins both rests unless no still was taken, where a busy camera begins the 30 seconds alone, and keeps that the camera couldn't be closed; `RefuseAfterAClosing(now)`, what whoever waited hears when the heat closed the camera; and `RefuseUnwatched(detail)`, the refusal of a start whose heat nobody can watch, kept until the device starts again |
 | `Camera/Notes/CameraFinding.cs` | What the driver found: `StillFailed`, `ModuleProvedAgain`, `ChildOutlivedStop`, `SensorTimeMissing`, `SensorTimeOutsideCall`, `CameraLost`, `StaysOn`, `AnotherProgram`, `CoolingPhotoTaken` or `RoundBroke` |
-| `Camera/Notes/CameraNotes.cs` | What the driver writes in its journal, each loss, each camera that stays on and each other program told once: `WriteTrouble(lost, isLeftOn)`, `WriteFailedStill(failed)`, `WriteLook(found)`, `WriteRound(hasLooked, found)` and `WriteBrokenRound(broke)`, a round that broke or couldn't look told once until one ends well, and `Write(note)` |
+| `Camera/Notes/CameraNotes.cs` | What the driver writes in its journal, each loss, each camera that stays on and each other program told once: `WriteTrouble(lost, isLeftOn)`, `WriteFailedStill(failed)`, each cause once until `ForgetFailures()`, which a still that came back calls, `WriteLook(found)`, a look that couldn't be taken told once until one could, `WriteRound(hasLooked, found)` and `WriteBrokenRound(broke)`, a round that broke or couldn't look told once until one ends well, and `Write(note)` |
 | `Camera/CameraStanding.cs` | What stands for the module now, read in one go: `WontClose`, `Lost`, `Allowed` and `ClosedForHeatAt`; `ReadFrom(camera, heat)`; and `ThrowIfItMayTakeNoStill()`, asked just before every still |
 | `Camera/Searching/AnotherProgramSearch.cs` | The look for another program: `Look()`, which a trial begins with; `TakeRound(look, power)`, a round of the watch, which looks only while the sensor is on and no program of its own is there, and which decides all of it before it tells any; and `HearIfItCantClose(failed)` |
 | `Camera/Notes/CameraNote.cs` | A `Part`, a `Finding`, the port's `Failure` for a failed still or a lost camera, or what broke a round of the watch, and the `SensorTimeUtc` for one outside the call |
 | `Camera/Notes/ICameraJournal.cs` | `Write(note)`, where the program keeps what the camera's driver found |
-| `Camera/Heat/CameraHeat.cs` | The one place that knows of the camera's heat, asked by many, each call one step under its lock: `JudgeNow()`, `JudgePi(read)`, `JudgeCamera(celsius)` and `JudgeFailedPhoto(celsius)`, which answer with the stage, and with none in place of `Normal` while nobody watches; `BeginProgram()` and `EndProgram()`; `BeginLook()`, `HasBeenIdleSince(look)`, whether no program of the camera's own ran since then, and `TakeLook(look, power, holdsAChild, isSomebodyElses)`; `RestNow()`; `IsCoolingPhotoDue`, whether a stopped camera may take its one photo now, never while nobody watches; and `WontClose` and `IsLeftOn`, whether the camera can't be closed, with `HearOfAHeldProgram()`; `ClosedForHeatAt`, when the heat last closed an open camera, told by `HearOfAClosingForHeat()`; and `LastRoundEndedAt`, when the heat watch last finished a round, or none, told by `HearOfARoundsEnd()`, with `FirstRoundEnded`, done once the first one has |
+| `Camera/Heat/CameraHeat.cs` | The one place that knows of the camera's heat, asked by many, each call one step under its lock: `JudgeNow()`, `JudgePi(read)`, `JudgeCamera(celsius)` and `JudgeFailedPhoto(celsius, hadTheCamera)`, which answer with the stage, and with none in place of `Normal` while nobody watches; `BeginProgram()` and `EndProgram()`; `BeginLook()`, `HasBeenIdleSince(look)`, whether no program of the camera's own ran since then, and `TakeLook(look, power, holdsAChild, isSomebodyElses)`; `RestNow()`; `IsCoolingPhotoDue`, whether a stopped camera may take its one photo now, never while nobody watches; `HoldsBackATry`, whether the next try of a broken one must wait, since nothing says how warm the tries make it; and `WontClose` and `IsLeftOn`, whether the camera can't be closed, with `HearOfAHeldProgram()`; `ClosedForHeatAt`, when the heat last closed an open camera, told by `HearOfAClosingForHeat()`; and `LastRoundEndedAt`, when the heat watch last finished a round, or none, told by `HearOfARoundsEnd()`, with `FirstRoundEnded`, done once the first one has |
 | `Camera/Heat/Watch/HeatWatch.cs` | The loop that keeps an eye on the heat every 10 seconds, started and ended by the camera's driver: `Heat`, the camera's heat it tells; `Start(takeLook)`, which hands each look at the power to whoever started it; `WaitForTheFirstRoundAsync(token)`, at most 2 seconds, which never throws; and `StopAsync()`, at most 2 seconds |
 | `Camera/Heat/Power/CameraLook.cs` | A look at the camera's power that is under way: how many beginnings and ends of programs had been heard before it |
-| `Camera/Heat/HeatLimits.cs` | How warm the two chips may get, in code: `Highest`, the six limits as `Pi` and `Camera`; `CameraCanGive(celsius)`, the range of the camera's chip; `CoolingTime`, the 2 minutes of the way back; `LongestWithoutNumber`, the 5 seconds an open camera's pictures may come without one; `LongestLeftOn`, the 10 seconds it may stay on after its program; `RestBetweenSlowedPhotos`, the 10 seconds a slowed camera rests between two photos; `RestAfterStop`, the 10 minutes a stopped one rests before its cooling photo; `PowerReadDeadline`, 2 seconds; and the heat watch's `WatchPeriod`, 10 seconds from one round to the next, `LongestUnwatched`, the 32 seconds its last finished round counts, `FirstRoundDeadline`, the 2 seconds a start waits for its first round, and `WatchStopDeadline`, the 2 seconds its stop may take; and `OpenCameraCheckPeriod`, the second between two checks of an open camera |
-| `Camera/Heat/Allowing/HeatAllowance.cs` | What one stage allows, in one table: `ForStage(stage)`, `ReadFrom(heat)`, which adds whether the cooling photo is due now, and `NothingWhileItWontClose`, with `MayStayOpen`, `MayTakeStills`, `IsCoolingPhotoDue`, `MayProveItself`, which a start or a trial goes by, `RestBetweenPhotos` and `Health`, and `Refusal()`, what whoever asked for more hears |
+| `Camera/Heat/HeatLimits.cs` | How warm the two chips may get, in code: `Highest`, the six limits as `Pi` and `Camera`; `CameraCanGive(celsius)`, the range of the camera's chip; `CoolingTime`, the 2 minutes of the way back; `LongestWithoutNumber`, the 5 seconds an open camera's pictures may come without one; `LongestLeftOn`, the 10 seconds it may stay on after its program; `RestBetweenSlowedPhotos`, the 10 seconds a slowed camera rests between two photos; `RestAfterStop`, the 10 minutes a stopped one rests before its cooling photo; `MostSilentFailures`, the 2 photos in a row that may fail without a number beside a Pi that can't be read; `PowerReadDeadline`, 2 seconds; and the heat watch's `WatchPeriod`, 10 seconds from one round to the next, `LongestUnwatched`, the 32 seconds its last finished round counts, `FirstRoundDeadline`, the 2 seconds a start waits for its first round, and `WatchStopDeadline`, the 2 seconds its stop may take; and `OpenCameraCheckPeriod`, the second between two checks of an open camera |
+| `Camera/Heat/Allowing/HeatAllowance.cs` | What one stage allows, in one table: `ForStage(stage)`, `ReadFrom(heat)`, which adds whether the cooling photo is due now or the next try must wait, and `NothingWhileItWontClose`, with `MayStayOpen`, `MayTakeStills`, `IsCoolingPhotoDue`, `IsTryHeldBack`, `MayProveItself`, which a start or a trial goes by, `RestBetweenPhotos` and `Health`, and `Refusal()`, what whoever asked for more hears |
 | `Camera/Heat/ChipLimits.cs` | One chip's three limits in °C: `Back`, `Warm` and `Stop` |
-| `Camera/Heat/HeatRule.cs` | How much a warm camera may do: `JudgePi(readBeganAt, celsius)` and `JudgeCamera(at, celsius)`, one more reading or none, `JudgeFailedPhoto(at, celsius)`, what a photo that failed had said, which only makes things worse, and `JudgeAt(now)`, each answering with the `Stage`, which is none while one of the two can't be read, or the Pi's chip isn't trusted again yet, and nothing was too warm; `TakeLook(at, power, isProgramGone)`, `WakeCamera(at)` and `RestAt(now)`, the camera's rest; and `IsCoolingPhotoDueAt(now)`, whether a camera that was stopped, read too hot or with both lost, has rested for long enough beside a cool Pi |
+| `Camera/Heat/HeatRule.cs` | How much a warm camera may do: `JudgePi(readBeganAt, celsius)` and `JudgeCamera(at, celsius)`, one more reading or none, `JudgeFailedPhoto(at, celsius, hadTheCamera)`, what a photo that failed had said, which never makes things better, and `JudgeAt(now)`, each answering with the `Stage`, which is none while one of the two can't be read, or the Pi's chip isn't trusted again yet, and nothing was too warm; `TakeLook(at, power, isProgramGone)`, `WakeCamera(at)` and `RestAt(now)`, the camera's rest; `IsCoolingPhotoDueAt(now)`, whether a camera that was stopped, read too hot or with both lost, has rested for long enough beside a cool Pi; and `IsBlindAt(now)`, whether the Pi can't be read and too many photos in a row failed without a number |
 | `Camera/Heat/CoolSpell.cs` | How long one chip has been cool enough, by its numbers alone: `Take`, `AskAgain`, `End`, `IsCool`, by its last number, and `HasLasted` |
 | `Camera/Heat/HeatStage.cs` | `Normal`, `Warm`, `BothLost` or `Stopped`, from the best to the worst |
 | `Camera/Heat/Power/CameraRest.cs` | How long the camera has rested, counted from the first look that finds it off: `TakeLook`, `LengthAt(now)` and `End` |
@@ -3028,15 +3061,16 @@ caller leaves in that very moment.
 
 `CameraRecoveryTests` holds that a failed still keeps the module down an hour later, though the camera works again. A
 capture and a scene read are refused then, and start no still. A trial is due when the hold-off ends and not a tick
-before, and the hold-off outlasts the sensor's 5 s. A trial that comes back makes the module ok, is noted once and lets
-the next capture in. Five that fail in a row each wait the same 30 s, and so does one called off. A trial nobody owes
-takes no still. While a still is in flight or a child is held none is owed, and the rest counts from when the driver
-last heard of the child. A capture its caller called off starts no hold-off, a failed still is noted with the port's
-failure, and a journal that throws changes nothing. A missed deadline takes the module down as no response, keeps a
-failure held already, and does nothing for a call of another part.
+before, after a start whose still failed too, and the hold-off outlasts the sensor's 5 s. A trial that comes back makes
+the module ok, is noted once and lets the next capture in. Five that fail in a row each wait the same 30 s, and so does
+one called off. A trial nobody owes takes no still. While a still is in flight or a child is held none is owed, and the
+rest counts from when the driver last heard of the child. A capture its caller called off starts no hold-off, a failed
+still is noted with the port's failure, and a journal that throws changes nothing. A missed deadline takes the module down
+as no response, keeps a failure held already, and does nothing for a call of another part.
 
 `CameraQualificationTests` holds what a qualification lets in: one finished in time, and none that failed, was called
-off before or during its still, or called off as its still came back; a failed one stays down past the hold-off.
+off before or during its still, or called off as its still came back; a failed one stays down past the hold-off, until a
+trial has come back.
 A good one notes nothing, and a failed one only its failed still.
 
 `CameraStopTests` holds the stop: a still in flight reaped within the deadline, a child that won't end held until the
@@ -3177,11 +3211,21 @@ holds that the rounds go on while a stop waits for the camera's program, and tha
 whether that program went, wouldn't go or outlasted the stop, or the stop itself broke. `WatchAtTheStartTests` holds that a
 watch that can't start means no photo at all, and that a start waits for the first round. While that round hangs nothing
 is started, and after 2 seconds the proof is one single still with nothing opened. A first round that reads
-75 means no photo, and a stop or a caller who gives up ends the wait at once with none taken. Any other test whose rig
-tells of the heat itself hands its driver a `QuietWatch`, from `Camera/Fakes/`: the real watch, stuck in a round until the
-driver ends it. It has said that its first round is over, so a start waits for nothing, and after that it says nothing of
-its own and sets nothing on the test's clock. A camera nobody goes round for is slowed after 32 seconds, so a rig that
-runs longer has a `SteadyPi` say every 10 seconds that the Pi is cool, as `CameraBench` does.
+75 means no photo, and a stop or a caller who gives up ends the wait at once with none taken. A start that hangs before
+its watch began takes no photo either, however long that lasts, and once it has ended a trial brings the camera back.
+
+In its folder `Broken/`, `BrokenCameraTests` holds what follows a start whose photo failed, on a camera of single stills.
+It is tried every 30 seconds for an hour with one line in the log, comes back once it is mended, and is told again when it
+breaks again. A new cause among the tries is told, a camera that can't be closed too, and so is somebody else's program
+that comes back. A look that can't be read is told once. A failed photo that said 50 makes the next try wait ten minutes.
+The rest of them stand beside a Pi that can't be read: the tries come every ten minutes, a mended camera comes back by the
+Pi or by its rest, whichever comes first, and with nobody to see it off it waits for either to be read again. They hold,
+too, which failures count and what begins the count anew.
+
+Any other test whose rig tells of the heat itself hands its driver a `QuietWatch`, from `Camera/Fakes/`: the real watch,
+stuck in a round until the driver ends it. It has said that its first round is over, so a start waits for nothing, and
+after that it says nothing of its own and sets nothing on the test's clock. A camera nobody goes round for is slowed after
+32 seconds, so a rig that runs longer has a `SteadyPi` say every 10 seconds that the Pi is cool, as `CameraBench` does.
 
 `Camera/Feed/Checking/` holds the check an open camera makes of itself, with the clock moved a tenth of a second at a time
 by `CheckedCamera`. `StuckWatchTests` hangs the watch before and after it has read the Pi, and the camera closes between 32
@@ -3213,10 +3257,10 @@ just after a caller or a trial was let in, and no still begins; somebody asks du
 a photo ends after the watch has gone, and the camera is slowed. `CoolingPhotoTests` holds that photo itself: one single
 still that opens nothing, what each number it can bring leads to, one that fails, and that the camera is slowed for 2
 minutes after it. It also hands in a cool number in three other ways, and none of them ends the stop. `HotStartTests`
-starts a camera beside a hot Pi and sees it come back, by the photo after it when its own was called off, and one whose
-first photo failed never does. `ReasonsAtOnceTests` puts two troubles at the camera at once and reads which one its
-health names. `StoppedCamera` is the rig: a look at the power every 10 seconds, and somebody who asks each
-second whether a trial is due.
+starts a camera beside a hot Pi and sees it come back, by the photo after it when its own was called off. One whose first
+photo failed comes back by one photo as well, after its rest when it got too hot meanwhile. `ReasonsAtOnceTests` puts two
+troubles at the camera at once and reads which one its health names. `StoppedCamera` is the rig: a look at the power every
+10 seconds, and somebody who asks each second whether a trial is due.
 
 Its folder `Unread/` holds the stop with both lost. `BothLostStopTests` has when the photo comes, what keeps it away, and
 that a number read too hot takes the easier way out away. `AfterBothLostTests` has what follows: slowed and never open for
@@ -3232,7 +3276,8 @@ seen off before anybody asked. `CameraLeftOnTests` holds the 10 seconds, that a 
 is never a fault, that a power nobody could read brings none, and that a stop still tells of a camera that stayed on. What
 makes a camera well again, and those 10 seconds, are held on both kinds of camera.
 `SomebodyElsesProgramTests` holds the trials after another program's visit, after a stuck one's end, while the camera is
-too warm and after a start that met one, and that somebody else's photo of a minute begins none of those 10 seconds.
+too warm and after a start that met one, where failed photos after it are tried until one works, and that somebody else's
+photo of a minute begins none of those 10 seconds.
 
 The head's tests start with what its driver stands on, the voltage input, the angle chip, the pulse, the calibration and
 the limits. Then come the parts of it that only think, and the driver itself.

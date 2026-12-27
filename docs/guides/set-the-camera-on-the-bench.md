@@ -113,18 +113,18 @@ changed it. A script you run on the Pi by hand needs `--rotation 180` of its own
 ## The three deadlines
 
 The service gives up on a call, on the start's proof of its parts and on its own stop, each after a deadline. With a
-real camera, a call's deadline must be longer than the still's time plus 2 seconds, which is what a stuck still may
-take to be cleaned up. The start's must be longer by 5 seconds more, which the first still may wait for an older camera
-program to finish. The stop's must be longer than the longest of the three still times plus those 2 seconds. Equal isn't
-enough.
+real camera, a call's deadline must be longer than the longest of the three still times plus 2 seconds. Those are what
+a stuck still may take to be cleaned up. The cold still counts too, since the first photo after a start that was too hot
+runs under this deadline. The start and the stop have more to wait for, as the table says. Equal isn't enough.
 
 | Deadline | Default | Must be longer than |
 |---|---|---|
-| `Camera:CaptureDeadline` | `00:00:10` | the longer of `CameraStill:WarmTimeout` and `CameraStill:FocusTimeout`, plus 2 seconds |
+| `Camera:CaptureDeadline` | `00:00:10` | the longest of `CameraStill:WarmTimeout`, `CameraStill:ColdTimeout` and `CameraStill:FocusTimeout`, plus 2 seconds |
 | `Qualification:Deadline` | `00:00:17` | `CameraStill:ColdTimeout` plus 9 seconds: 2 for the first reading of how warm the Pi is, 5 of waiting for an older camera program, and 2 for a stuck still |
 | `OrderlyStop:Deadline` | `00:00:12` | the longest of `CameraStill:WarmTimeout`, `CameraStill:ColdTimeout` and `CameraStill:FocusTimeout`, plus 4 seconds: 2 for a stuck still, and 2 for the watch over the camera's heat to end |
 
-So if you raise a still's time to 8 seconds or more, raise the deadline above it, and the stop's too.
+So if you raise a still's time to 8 seconds or more, raise the call's deadline and the stop's. For `ColdTimeout`, raise
+the start's too.
 
 ## If it won't start
 
@@ -280,12 +280,23 @@ which checks who is asking, takes the switch out again.
 | `passed the most a still may weigh` | `bad_readings` | `CameraStill:JpegCapBytes`, or a lower `Quality`. What the program said, if anything, is on the same line |
 | `ran past its time` | `no_response` | What the program said, if anything, on the same line. Then `CameraStill:ColdTimeout`, `WarmTimeout` or `FocusTimeout`, and the deadline above it |
 
-If the first still at the start fails, the module stays down until you start the service again. Three cases are
-different: `in_use`, `cannot_close` and a start too hot for a photo. Once nothing is in the way, the camera tries again
-by itself. After a good start, a failed still, or one past its deadline, holds the camera down until it proves itself.
-About every 30 seconds it tries a picture by itself, and throws it away. The service tries only while it is in Fault,
-and a failed camera takes the Eye there. A camera that is too hot waits longer, as
-[Start the Eye on the Pi](start-the-eye-on-the-pi.md#when-the-camera-is-warm-or-stopped) says.
+A failed still, or one past its deadline, holds the camera down until it proves itself. About every 30 seconds it tries
+a picture by itself, and throws it away. The service tries only while it is in Fault, and a failed camera takes the Eye
+there. With `in_use` or `cannot_close`, it first waits until nothing is in the way. A camera that is too hot waits
+longer, as [Start the Eye on the Pi](start-the-eye-on-the-pi.md#when-the-camera-is-warm-or-stopped) says.
+
+If the first still at the start fails, the camera tries again by itself, about every 30 seconds, for as long as it is
+broken. The log says each kind of failure once, until a still has come back. A try that runs past the service's own
+deadline is the exception, and writes its lines each time. A start too hot for a photo waits its ten minutes instead.
+While the Pi's own temperature can't be read either, it tries only about every ten minutes.
+
+A failed photo may not say how warm the camera is. Then, of its own heat, only the pause between the tries keeps it
+cool, so don't leave the Eye alone with a broken camera.
+
+Two starts stay down until you start the service again. In one, the watch over the camera's heat couldn't start. In the
+other, the camera's whole proof missed `Qualification:Deadline`: the health says `driver_timed_out`, and the log says
+that the qualification `missed its deadline`. What only a person can mend is in
+[one table](start-the-eye-on-the-pi.md#when-only-you-can-mend-it).
 
 The Eye also looks at the camera by itself every 10 seconds, photo or no photo. So when another program has the
 camera, the health can say `in_use`, and the log can name that program, though you asked for nothing. So stop the

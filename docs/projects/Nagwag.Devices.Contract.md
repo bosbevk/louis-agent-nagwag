@@ -294,7 +294,7 @@ the start, through `IQualifies` in `Qualification/`: a qualification whose token
 leaves the driver unqualified, so a late success counts for nothing. The contract holds neither the hardware's switching
 nor its limits; they stay with the driver.
 
-A driver's part can also fail after that good start, or get too hot, at the start as well. One that then stays down until
+A driver's part can also fail or get too hot, at that start or after a good one. One that then stays down until
 it has shown it works again says so through `IProvesAgain`, in the same folder. `IsTrialDue` answers at once whether a
 trial may be taken now, and starts nothing. It has to be asked regularly, whatever the device's state. A part still held
 counts as in use only when this is asked, and its rest then starts again. `TakeTrialAsync` takes one trial and hands

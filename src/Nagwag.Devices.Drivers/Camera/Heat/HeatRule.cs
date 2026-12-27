@@ -32,6 +32,9 @@ internal sealed class HeatRule(HeatLimits limits)
     // The last photo came without a number, which a camera that was never asked doesn't.
     private bool _isPhotoWithoutNumber;
 
+    // How many photos in a row have failed without a number, each with the camera on.
+    private int _silentFailures;
+
     // When both were found to be lost, or none while the camera isn't stopped for that. That one of them can be read
     // again doesn't end it.
     private TimeSpan? _bothLostAt;
@@ -86,6 +89,9 @@ internal sealed class HeatRule(HeatLimits limits)
         LoseAnOldReading(at);
         _rest.End();
 
+        // It came, so its number, or that there is none, is judged by itself from here on.
+        _silentFailures = 0;
+
         // The cooling photo begins the camera's cool time anew, so what it was before the stop shortens nothing.
         if (_isCoolingPhoto) _cameraCool.End();
 
@@ -108,13 +114,22 @@ internal sealed class HeatRule(HeatLimits limits)
     }
 
     /// <summary>
-    /// Takes what the camera's chip had said with a photo that failed, or none, and says what the camera may do. It
-    /// only ever makes things worse: a cool number, like none at all, says nothing of a camera that failed.
+    /// Takes what the camera's chip had said with a photo that failed, or none, and whether its program had the camera
+    /// at all, and says what the camera may do. It never makes that more: a cool number ends no stop, and one that is
+    /// missing is only counted.
     /// </summary>
-    public HeatStage? JudgeFailedPhoto(TimeSpan at, double? celsius)
+    public HeatStage? JudgeFailedPhoto(TimeSpan at, double? celsius, bool hadTheCamera)
     {
         LoseAnOldReading(at);
-        if (celsius is not { } given || !HeatLimits.CameraCanGive(given) || given < limits.Camera.Back) return Stage;
+        if (celsius is not { } given || !HeatLimits.CameraCanGive(given))
+        {
+            // A program that never had the camera warmed nothing.
+            if (hadTheCamera) _silentFailures++;
+            return Stage;
+        }
+
+        _silentFailures = 0;
+        if (given < limits.Camera.Back) return Stage;
 
         // It wasn't cool enough, so its cool time begins anew. A photo that failed never ends a stop.
         _cameraCool.End();
@@ -133,6 +148,16 @@ internal sealed class HeatRule(HeatLimits limits)
         // reasons to be stopped, having been read too hot counts.
         return now - (_tooHotAt ?? _bothLostAt) >= HeatLimits.RestAfterStop &&
                _rest.LengthAt(now) >= HeatLimits.RestAfterStop && IsThePiCoolEnough;
+    }
+
+    /// <summary>
+    /// Whether nothing says how warm the next try would make a camera that only fails: the Pi's chip can't be read, and
+    /// too many photos in a row have failed without a number.
+    /// </summary>
+    public bool IsBlindAt(TimeSpan now)
+    {
+        LoseAnOldReading(now);
+        return _piReadAt is null && _silentFailures >= HeatLimits.MostSilentFailures;
     }
 
     /// <summary>Says what the camera may do now, when the Pi's last number may have got too old.</summary>

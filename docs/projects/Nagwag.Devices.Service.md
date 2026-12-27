@@ -129,11 +129,13 @@ itself whether it can stay open.
 
 A real driver chosen never falls back to its twin. One whose lines or port fail leaves the radar and the heat sensor
 down and the device in Fault, and a camera whose first still fails leaves its module down for that reason, and the
-device in Fault until it is started again. Three starts come back by a trial of their own instead: one that met another
-program at the camera, one whose camera couldn't be closed, and one too hot for its first photo. With a good first still
-the Eye is ready and watches, so a picture is refused then as on any other Eye that watches, unless the bench's switch of
-part 18 is on. A camera that started well and fails later stays down until a trial still comes back. The service takes
-that trial itself while in Fault, as part 17 tells.
+device in Fault until a trial still comes back. The service takes that trial itself while in Fault, as part 17 tells, and
+again for as long as the camera is broken, so nobody has to start the Eye again. A start that met another program at the
+camera, one whose camera couldn't be closed and one too hot for its first photo come back the same way, and so does a
+camera that started well and fails later. Two starts still stay down until the device is started again: one whose watch
+over the heat couldn't begin, and one that ran past the qualification's own deadline, which the service holds as
+`driver_timed_out`. With a good first still the Eye is ready and watches, so a picture is refused then as on any other Eye
+that watches, unless the bench's switch of part 18 is on.
 
 The composition also tells the builder which parts it runs as pretend, through the internal `WithComposition`, as a
 `FittedComposition` in `Hosting/Composition/`. The thermal sensor, the speaker, the lights, whose driver is real but
@@ -2538,7 +2540,8 @@ until somebody has asked whether it could take the photo meant for a movement, a
 can't see a type that asks the container for the camera in the middle of its work.
 
 `TrialInFaultTests` runs the whole service in memory through `TrialScenario`. A picture past its deadline stays down
-there too, until a trial comes back. With a trial held, a picture
+there too, until a trial comes back. A camera whose first photo failed is tried again and again, and once it works the
+device goes from Fault to Watching by itself. With a trial held, a picture
 asked for over MCP is refused at the gate, even after a health check. With one held past its call-off, an alert the
 board asks for is kept, and the sensors are read before the trial's deadline and after it. A trial that came back leaves
 no picture, no event, no cause for an alert and no light asked on, and the runner's constructor takes nothing it could

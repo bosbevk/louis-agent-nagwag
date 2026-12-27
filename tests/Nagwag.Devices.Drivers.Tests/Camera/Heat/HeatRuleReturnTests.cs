@@ -85,7 +85,7 @@ public sealed class HeatRuleReturnTests
         _watch.Photograph(StagedHeatWatch.Round + TimeSpan.FromMinutes(1), 64, 44);
 
         _watch.Rule.WakeCamera(_watch.Now);
-        _watch.Rule.JudgeFailedPhoto(_watch.Now, 46);
+        _watch.Rule.JudgeFailedPhoto(_watch.Now, 46, hadTheCamera: true);
 
         Assert.That(_watch.Photograph(TimeSpan.FromMinutes(1), 64, 44), Is.All.EqualTo(HeatStage.Warm));
     }

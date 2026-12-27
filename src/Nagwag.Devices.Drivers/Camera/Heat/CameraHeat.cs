@@ -64,13 +64,13 @@ public sealed class CameraHeat(HeatLimits limits, TimeProvider clock)
     }
 
     /// <summary>
-    /// Takes what the camera's chip had said with a photo that failed, or none, and says what the camera may do. It
-    /// only ever makes things worse.
+    /// Takes what the camera's chip had said with a photo that failed, or none, and whether its program had the camera
+    /// at all, and says what the camera may do. It never makes that more.
     /// </summary>
-    internal HeatStage? JudgeFailedPhoto(double? celsius)
+    internal HeatStage? JudgeFailedPhoto(double? celsius, bool hadTheCamera)
     {
         lock (_gate)
-            return WhileWatched(_rule.JudgeFailedPhoto(Now(), celsius));
+            return WhileWatched(_rule.JudgeFailedPhoto(Now(), celsius, hadTheCamera));
     }
 
     /// <summary>Hears that a program of the camera is about to begin, for a photo or to stay open.</summary>
@@ -231,6 +231,24 @@ public sealed class CameraHeat(HeatLimits limits, TimeProvider clock)
         {
             lock (_gate)
                 return IsWatched && _rule.IsCoolingPhotoDueAt(Now());
+        }
+    }
+
+    /// <summary>
+    /// Whether the next try of a camera that only fails must wait, since neither the Pi nor its photos say how warm the
+    /// tries make it. It waits until somebody has seen the camera off for ten minutes, or the Pi can be read again.
+    /// </summary>
+    internal bool HoldsBackATry
+    {
+        get
+        {
+            lock (_gate)
+            {
+                // A rest that nobody watches is none, as after a stop.
+                var now = Now();
+                bool hasRested = IsWatched && _rule.RestAt(now) >= HeatLimits.RestAfterStop;
+                return _rule.IsBlindAt(now) && !hasRested;
+            }
         }
     }
 

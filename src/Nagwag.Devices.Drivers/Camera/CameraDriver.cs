@@ -81,8 +81,8 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
 
     /// <summary>
     /// Has the camera's heat watched, gives its first reading 2 seconds at most, then takes one usual still and lets it
-    /// go, proving the module. A watch that can't start or a still that fails leaves the module down until the device
-    /// starts again; a camera too hot for one is proved by its cooling photo instead.
+    /// go, proving the module. One that proves nothing owes a trial, for as long as it takes; a watch that can't start
+    /// leaves the module down until the device starts again.
     /// </summary>
     public async Task QualifyAsync(CancellationToken cancellationToken)
     {
@@ -97,9 +97,9 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
     }
 
     /// <summary>
-    /// Whether a trial may begin now: a still failed after a good start, the open camera was lost, somebody else's
-    /// program was in the way, or it was too hot or nobody could tell, and the camera has rested since and can be
-    /// closed. Ask it in every state, since asking while it can't be closed is what starts the rest again.
+    /// Whether a trial may begin now: a still failed, the start's own too, the open camera was lost, somebody else's
+    /// program was in the way, or it was too hot or nobody could tell, and the camera is watched, has rested since and
+    /// can be closed. Ask it in every state, since asking while it can't be closed is what starts the rest again.
     /// </summary>
     public bool IsTrialDue => _state.IsTrialDue(Standing);
 
@@ -243,6 +243,7 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
         try
         {
             _watch.Start(TakeRound);
+            _state.MarkWatched();
         }
         catch (Exception failed)
         {
@@ -293,6 +294,7 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
             // One that comes back after its call-off is thrown away before this, so what is kept here proves the
             // module, whatever ends later.
             hasCleared = _state.KeepStill();
+            _notes.ForgetFailures();
         }
         catch (Exception refusal)
             when (refusal is CameraHeldBackException or CameraBusyException or PartFailedException)

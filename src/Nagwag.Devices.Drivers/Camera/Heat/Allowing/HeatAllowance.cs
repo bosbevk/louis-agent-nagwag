@@ -34,10 +34,15 @@ internal sealed record HeatAllowance
     public bool IsCoolingPhotoDue { get; private init; }
 
     /// <summary>
-    /// Whether it may take the photo of a start or a trial, which goes to nobody. That is more than it may take for a
-    /// caller only when its cooling photo is due.
+    /// Whether the next try of a camera that only fails must wait first, since nothing says how warm its tries make it.
     /// </summary>
-    public bool MayProveItself => MayTakeStills || IsCoolingPhotoDue;
+    public bool IsTryHeldBack { get; private init; }
+
+    /// <summary>
+    /// Whether it may take the photo of a start or a trial, which goes to nobody: one that it may take for a caller
+    /// too, unless its tries are held back, or its cooling photo.
+    /// </summary>
+    public bool MayProveItself => MayTryAStill || IsCoolingPhotoDue;
 
     /// <summary>
     /// How long it rests after one photo before the next: a while when it is slowed, and not at all when it is cool.
@@ -47,6 +52,9 @@ internal sealed record HeatAllowance
 
     /// <summary>The camera module's health, as far as the heat goes.</summary>
     public PartHealth Health { get; }
+
+    /// <summary>Whether it may take a photo now that isn't its cooling photo.</summary>
+    private bool MayTryAStill => MayTakeStills && !IsTryHeldBack;
 
     /// <summary>What this stage allows, or having none, while nobody can tell how warm the camera is.</summary>
     public static HeatAllowance ForStage(HeatStage? stage) => stage switch
@@ -59,18 +67,23 @@ internal sealed record HeatAllowance
         _ => throw new ArgumentOutOfRangeException(nameof(stage), stage, null)
     };
 
-    /// <summary>What this heat allows now, the cooling photo of a stopped camera too.</summary>
+    /// <summary>
+    /// What this heat allows now, the cooling photo of a stopped camera too, and whether one that only fails must wait
+    /// before its next try.
+    /// </summary>
     public static HeatAllowance ReadFrom(CameraHeat heat)
     {
         var allowed = ForStage(heat.JudgeNow());
-        return allowed.MayTakeStills ? allowed : allowed with { IsCoolingPhotoDue = heat.IsCoolingPhotoDue };
+        return allowed.MayTakeStills
+            ? allowed with { IsTryHeldBack = heat.HoldsBackATry }
+            : allowed with { IsCoolingPhotoDue = heat.IsCoolingPhotoDue };
     }
 
     /// <summary>
     /// What to tell whoever asked for more than this. A camera that may still take single stills works and is only held
-    /// back, and one that may take none refuses as the part that is down.
+    /// back, and one that may take none, or whose next try must wait, refuses as the part that is down.
     /// </summary>
-    public Exception Refusal() => MayTakeStills || Health.Reason is not { } reason
+    public Exception Refusal() => MayTryAStill || Health.Reason is not { } reason
         ? CameraHeldBackException.CreateKeptClosed()
         : new PartFailedException(DevicePart.CameraModule, reason);
 

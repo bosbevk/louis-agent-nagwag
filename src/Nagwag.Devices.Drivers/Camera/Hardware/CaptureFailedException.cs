@@ -36,6 +36,9 @@ public sealed class CaptureFailedException : Exception
     /// </summary>
     public bool IsSomebodyElses => Program is not null || Cause is CameraCause.HeldElsewhere;
 
+    /// <summary>Whether its own program ran at the camera, which was on then and may have got warm.</summary>
+    public bool HadTheCamera => !IsSomebodyElses && Cause is not CameraCause.StartFailed;
+
     /// <summary>The camera module's health this failure gives.</summary>
     public PartReason Reason => Cause switch
     {

@@ -14,6 +14,10 @@ internal sealed class CameraNotes(ICameraJournal journal)
     private (int Id, CameraCause Cause)? _notedProgram;
     private bool _lastRoundEndedWell = true;
 
+    // Why stills have failed since the last good one, each told already, and whether the last look couldn't be taken.
+    private readonly HashSet<CameraCause> _notedCauses = [];
+    private bool _notedUnread;
+
     /// <summary>
     /// Notes the loss of an open camera, and a camera that stays on after its program, each once.
     /// </summary>
@@ -26,27 +30,34 @@ internal sealed class CameraNotes(ICameraJournal journal)
     }
 
     /// <summary>
-    /// Notes a still that failed, unless everyone who waited on a lost camera heard of that one loss, or it names
-    /// somebody else's program, and that is told already.
+    /// Notes a still that failed, each cause once until a still has come back, so a camera that stays broken doesn't
+    /// fill the log. One is told already as the loss that everyone who waited heard of, or as somebody else's program.
     /// </summary>
     public void WriteFailedStill(CaptureFailedException failed)
     {
-        bool isToldAlready = IsNoted(failed) || (failed.Program is not null && !TakeNewProgram(failed));
-        if (!isToldAlready)
-            Write(new CameraNote(DevicePart.CameraModule, CameraFinding.StillFailed, failed));
+        if (IsNoted(failed)) return;
+
+        // A program is told by who it is, so one that goes and comes back is told again whatever the stills do.
+        bool isNew = failed.Program is null ? TakeNewCause(failed.Cause) : TakeNewProgram(failed);
+        if (isNew) Write(new CameraNote(DevicePart.CameraModule, CameraFinding.StillFailed, failed));
+    }
+
+    /// <summary>Forgets why stills failed, since one has come back, so the next that fails is told again.</summary>
+    public void ForgetFailures()
+    {
+        lock (_gate)
+            _notedCauses.Clear();
     }
 
     /// <summary>
-    /// Notes somebody else's program that a look found, once for each program and each way it is in the way, and every
-    /// look that couldn't be taken. A program that has gone is told again if it comes back.
+    /// Notes somebody else's program that a look found, once for each program and each way it is in the way, and a look
+    /// that couldn't be taken, once until one could. A program that has gone is told again if it comes back.
     /// </summary>
     public void WriteLook(CaptureFailedException? found)
     {
-        if (found is { IsSomebodyElses: false })
-        {
-            WriteFailedStill(found);
-            return;
-        }
+        bool isUnread = found is { IsSomebodyElses: false };
+        if (TakeUnread(isUnread)) Write(new CameraNote(DevicePart.CameraModule, CameraFinding.StillFailed, found));
+        if (isUnread) return;
 
         if (TakeNewProgram(found))
             Write(new CameraNote(DevicePart.CameraModule, CameraFinding.AnotherProgram, found));
@@ -107,6 +118,24 @@ internal sealed class CameraNotes(ICameraJournal journal)
         {
             bool isNew = isLeftOn && !_notedLeftOn;
             _notedLeftOn = isLeftOn;
+            return isNew;
+        }
+    }
+
+    /// <summary>Keeps why a still failed as noted, and answers whether it wasn't since the last good one.</summary>
+    private bool TakeNewCause(CameraCause cause)
+    {
+        lock (_gate)
+            return _notedCauses.Add(cause);
+    }
+
+    /// <summary>Keeps whether the last look couldn't be taken, and answers whether that is new.</summary>
+    private bool TakeUnread(bool isUnread)
+    {
+        lock (_gate)
+        {
+            bool isNew = isUnread && !_notedUnread;
+            _notedUnread = isUnread;
             return isNew;
         }
     }

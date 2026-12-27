@@ -1,5 +1,8 @@
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Drivers.Board.Heat;
+using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Heat;
+using Nagwag.Devices.Drivers.Camera.Heat.Watch;
 using Nagwag.Devices.Drivers.Tests.Camera.Heat.Watch;
 
 namespace Nagwag.Devices.Drivers.Tests.Camera.Watching;
@@ -36,6 +39,44 @@ public sealed class WatchAtTheStartTests
             Assert.That((camera.Stills.StillsStarted, camera.Port.Openings), Is.EqualTo((0, 0)),
                 "stills taken and openings, eleven minutes later too");
         });
+    }
+
+    /// <summary>
+    /// The start hangs before its watch goes, and the service gives up on it and tells the camera so. An hour later
+    /// there is no watch still, and no trial and no photo. Then the start ends, late and with no photo of its own, and
+    /// one trial brings the camera back.
+    /// </summary>
+    [Test]
+    public async Task AStartThatHangsBeforeItsWatch_TakesNoPhoto_AndIsBackByATrialOnceItEnds()
+    {
+        var camera = new WatchedCamera();
+        var held = new HeldTimers(camera.Clock);
+        var watch = new HeatWatch(camera.Heat, new PiTemperatureReader(camera.Pi, camera.Clock), camera.Power, held);
+        var driver = new CameraDriver(camera.Stills, watch, camera.Journal, camera.Clock);
+        using var deadline = new CancellationTokenSource();
+        var qualifying = Task.Run(() => driver.QualifyAsync(deadline.Token));
+        await WatchBench.AssertBecomesAsync(() => held.IsReached, "the start never came to its watch");
+
+        await deadline.CancelAsync();
+        driver.KeepTimeout([DevicePart.CameraModule]);
+        camera.Clock.Advance(TimeSpan.FromHours(1));
+        bool dueUnwatched = driver.IsTrialDue;
+        await driver.TakeTrialAsync(CancellationToken.None);
+        int stillsUnwatched = camera.Stills.StillsStarted;
+
+        held.LetGo();
+        var start = await CameraBench.OutcomeOfAsync(qualifying);
+        int stillsOfTheStart = camera.Stills.StillsStarted;
+        await WatchBench.AssertBecomesAsync(() => camera.Heat.LastRoundEndedAt is not null, "no round ended");
+        var trial = await CameraBench.OutcomeOfAsync(driver.TakeTrialAsync(CancellationToken.None));
+        var after = await driver.CheckHealthAsync(CancellationToken.None);
+        await driver.StopAsync(CancellationToken.None);
+
+        Assert.That((dueUnwatched, stillsUnwatched), Is.EqualTo((false, 0)), "with no watch");
+        Assert.That(start, Is.InstanceOf<OperationCanceledException>());
+        Assert.That(stillsOfTheStart, Is.Zero, "the late start's own");
+        Assert.That((trial, camera.Stills.StillsStarted), Is.EqualTo(((Exception?)null, 1)), "the trial");
+        Assert.That(after, Is.EqualTo(new[] { PartHealth.Ok(DevicePart.CameraModule) }));
     }
 
     /// <summary>
@@ -154,5 +195,37 @@ public sealed class WatchAtTheStartTests
         Assert.That(await CameraBench.OutcomeOfAsync(camera.Driver.QualifyAsync(CancellationToken.None)),
             CameraBench.FailedAsTheModule(PartReason.ProtectionLockout));
         Assert.That(camera.Pi.StartedReads, Is.Zero);
+    }
+
+    /// <summary>
+    /// A clock that holds whoever asks it for a timer until the test lets go, so a watch over it hangs as it starts.
+    /// </summary>
+    private sealed class HeldTimers(TimeProvider clock) : TimeProvider
+    {
+        private readonly TaskCompletionSource _letGo = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private volatile bool _isReached;
+
+        /// <summary>Whether somebody has asked for a timer.</summary>
+        public bool IsReached => _isReached;
+
+        /// <inheritdoc />
+        public override long TimestampFrequency => clock.TimestampFrequency;
+
+        /// <summary>Gives every timer from now on at once, the held one too.</summary>
+        public void LetGo() => _letGo.TrySetResult();
+
+        /// <inheritdoc />
+        public override DateTimeOffset GetUtcNow() => clock.GetUtcNow();
+
+        /// <inheritdoc />
+        public override long GetTimestamp() => clock.GetTimestamp();
+
+        /// <inheritdoc />
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+        {
+            _isReached = true;
+            _letGo.Task.Wait();
+            return clock.CreateTimer(callback, state, dueTime, period);
+        }
     }
 }

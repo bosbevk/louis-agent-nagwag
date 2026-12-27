@@ -131,9 +131,9 @@ it, over two hundred rounds.
 Its `Camera/Trials/` tests hold how a camera that failed is tried again. `CameraTrialsTests` holds the runner over the
 real camera driver and the pretend hardware: when it takes a trial, what calls one off, and what a trial that never
 answers or breaks leaves. It also holds that a picture past its deadline keeps the camera down until a trial comes back,
-and that a question that breaks is told once and never ends the runner. `TrialInFaultTests` holds a missed deadline and
-a trial on the whole service, built in memory by `TrialScenario`.
-While one hangs, a picture is refused at the gate, an alert is still heard and the sensors are still read. One that came
+and that a question that breaks is told once and never ends the runner. `TrialInFaultTests` holds a missed deadline, a
+trial, and a camera that was broken at the start and comes back, on the whole service, built in memory by `TrialScenario`.
+While a trial hangs, a picture is refused at the gate, an alert is still heard and the sensors are still read. One that came
 back leaves no picture, event, cause for an alert or light behind. Its clock moves one sample period at a time and waits
 for the sensors' next reading, so no reading is ever made late by the test itself. In `Camera/Trials/Returns/`,
 `FailingPhotosTests` starts the same service in Watching, with somebody there all along and a camera that fails at every
@@ -1015,14 +1015,13 @@ a photo nobody gets, because its caller left or because it failed, still stops a
 
 `Camera/Cooling/` runs on that bench too, and holds how a camera that got too hot stops and comes back.
 `StoppedForHeatTests` has the stop and its ten minutes of rest, `CoolingPhotoTests` the one photo that may end it, and
-`HotStartTests` a camera that was too hot at its start. These three run on both kinds of camera. `HeatInTheMiddleTests`
-runs on one of single stills, and there the heat changes while a photo or a trial is under way. `ReasonsAtOnceTests` puts
-two troubles at it at once and reads which one its health names. `StoppedCamera` stops the camera, takes a look at its
-power every 10 seconds, and asks each second whether a trial is due, as the device does. `Unread/` holds the other stop,
-when neither the Pi nor the camera can be read: `BothLostStopTests` how long it lasts, and `AfterBothLostTests` how the camera
-goes on. `Hours/` runs the same rig for
-hours of its clock, in a second or so: `HeatCirclesTests` warms and cools it fifteen times, and `StoppedForHoursTests`
-leaves the Pi a degree too warm all night.
+`HotStartTests` a camera that was too hot at its start, or whose first photo failed. These three run on both kinds of
+camera. `HeatInTheMiddleTests` runs on one of single stills, and there the heat changes while a photo or a trial is under
+way. `ReasonsAtOnceTests` puts two troubles at it at once and reads which one its health names. `StoppedCamera` stops the
+camera, takes a look at its power every 10 seconds, and asks each second whether a trial is due, as the device does.
+`Unread/` holds the other stop, when neither the Pi nor the camera can be read: `BothLostStopTests` how long it lasts, and
+`AfterBothLostTests` how the camera goes on. `Hours/` runs the same rig for hours of its clock, in a second or so:
+`HeatCirclesTests` warms and cools it fifteen times, and `StoppedForHoursTests` leaves the Pi a degree too warm all night.
 
 These tests move their clock half a second at a time and wait for each picture to be read, with `RunOnAsync`. A clock that
 jumps past 2 s before the reader has caught up makes a camera that still sends look quiet, and it is then lost. A race can't
@@ -1065,7 +1064,9 @@ the camera is closed or stopped in that round. `LogThatGoesWrongTests` does it w
 that a round that breaks is told once. `ProofBeforeItsNoteTests` hangs that log too, just as the camera has proved
 itself: the proof stands, and a stop doesn't wait for the log. `WatchAtTheStopTests` holds that the watch ends
 last, however a stop ends, and `WatchAtTheStartTests` that a watch that can't start means no photo at all,
-and that a start waits for the first round.
+and that a start waits for the first round. `BrokenCameraTests`, in `Broken/` below it, goes without that rig: it stands on
+`FeedBench` and moves the clock with `StoppedCamera`. It holds that a camera broken at the start is tried for as long as it
+is broken, that each cause is told once, and that the tries come less often when the Pi can't be read either.
 
 In `Sharing/` below it many tell of the camera's heat and ask about it at once. `HeatAskedByManyTests` holds that each has its
 turn whole, and that a look at the camera's power from before a photo says nothing of it after. `ProgramsEndTheRestTests`

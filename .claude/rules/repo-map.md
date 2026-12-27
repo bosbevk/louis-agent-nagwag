@@ -67,8 +67,8 @@ src/Nagwag.Devices.Drivers     # the drivers that protect a device's hardware, e
                                # rpicam-still for each still, its metadata after it, bounded, ended or kept by ChildReaper,
                                # Running/ (CameraPrograms, VacancyCheck, ProgramWatch), with RpicamLimits, StillSettings,
                                # Arguments/StillArguments and the child's port IStillChild over ProcessStillChild, and in
-                               # Output/ StderrTail, StillOutput, which splits it at the JPEG's last end marker, and
-                               # StillMetadata, which reads the time, lens, focus, its score and the heat; Camera/Feed/, on
+                               # Output/ StderrTail, StillBytes, StillOutput, which splits at the JPEG's last end marker,
+                               # and StillMetadata, which reads the time, lens, focus, its score and heat; Camera/Feed/, on
                                # pretend hardware alone: FedCameraHardware, one still at rest, else one program, checking
                                # itself every second, and one FeedReader, a caller given the first picture after its call
                                # or told it is busy; Camera/Hardware/Feed/, its port ICameraFeedPort, ICameraFeed,
