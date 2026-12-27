@@ -215,7 +215,7 @@ head about 5 mm wide, which is a rough estimate from a photo:
 | Row | Screw | What was seen | Still to do |
 |---|---|---|---|
 | **B** | M2.5 x 8 | it went in well, and the strip stayed put when pulled and twisted. In and out twice more and still tight, as understood from a short yes | a close look at the plastic round the hole |
-| **D** | M2.5 x 6 | its head sat flat, and the strip stayed put when pulled and twisted: "a good fit". In and out only once | twice more, and a close look at the plastic |
+| **D** | M2.5 x 6 | its head sat flat, and the strip stayed put when pulled and twisted: "a good fit". In and out twice more, and it still gets firm each time | a close look at the plastic round the hole. Nothing has been reported on cracks or white lines |
 | **C, A** | | not tried yet | all of it |
 | **E** | | not tried yet | all of it, once there is an M2 x 6 |
 
@@ -225,8 +225,9 @@ read. The ball's front half was sliced with the same settings but for its suppor
 While that half was printing, the printer's screen showed nozzle 260 and bed 105, as in its file. Flow and fans weren't read
 off the printer for either print.
 
-**So the camera's carrier and its cover may be printed.** Before a screw goes into the real parts, put row D's screw in and
-out twice more, and look closely at the plastic round B and D. Before the ball is closed, row C must be good.
+**So the camera's carrier and its cover may be printed.** Before the working camera's screws go
+into the real parts, look closely at the plastic round B and D for a crack or a white line. Until then neither row counts as
+good. Before the ball is closed, row C must be good.
 
 ## What to do with the answer
 
