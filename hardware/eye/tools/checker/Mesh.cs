@@ -12,11 +12,19 @@ public sealed class Mesh
 
     public Mesh(string name, Vector3[] a, Vector3[] b, Vector3[] c) { Name = name; A = a; B = b; C = c; Build(); }
 
+    /// <summary>Reads an STL, binary or text. A file that isn't whole is refused by name: read as empty space, it would be clear of everything.</summary>
     public static Mesh Load(string path, string name = null)
     {
-        var bytes = File.ReadAllBytes(path);
-        int n = BitConverter.ToInt32(bytes, 80);
-        if (n < 0 || bytes.Length != 84 + 50L * n) return LoadAscii(path, name);
+        string file = $"{Path.GetFileName(Path.GetDirectoryName(path))}/{Path.GetFileName(path)}"; if (!File.Exists(path)) throw new InvalidDataException($"{file} isn't there");
+        var bytes = File.ReadAllBytes(path); bool text = bytes.Length > 5 && System.Text.Encoding.ASCII.GetString(bytes, 0, 5) == "solid"; int n = bytes.Length < 84 ? -1 : BitConverter.ToInt32(bytes, 80);
+        bool whole = n > 0 && bytes.Length == 84 + 50L * n;
+        if (!whole && !text) throw new InvalidDataException($"{file} is damaged or empty: it holds {bytes.Length} bytes{(n >= 0 ? $", and its own count of {n} triangles asks for {84 + 50L * n}" : "")}");
+        var mesh = whole ? LoadBinary(bytes, n, path, name) : LoadText(path, file, name);
+        if (mesh.A.Concat(mesh.B).Concat(mesh.C).Any(p => !float.IsFinite(p.X + p.Y + p.Z))) throw new InvalidDataException($"{file} is damaged: a corner in it isn't a number");
+        return mesh;
+    }
+    static Mesh LoadBinary(byte[] bytes, int n, string path, string name)
+    {
         var a = new Vector3[n]; var b = new Vector3[n]; var c = new Vector3[n];
         int o = 84;
         for (int i = 0; i < n; i++, o += 50)
@@ -25,15 +33,16 @@ public sealed class Mesh
         }
         return new Mesh(name ?? Path.GetFileNameWithoutExtension(path), a, b, c);
     }
-    static Mesh LoadAscii(string path, string name)
+    static Mesh LoadText(string path, string file, string name)
     {
-        var vs = new List<Vector3>();
+        var vs = new List<Vector3>(); int facets = 0; bool ended = false;
         foreach (var line in File.ReadLines(path))
         {
-            var t = line.Trim(); if (!t.StartsWith("vertex")) continue;
-            var p = t.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            var t = line.Trim(); if (t.StartsWith("facet")) facets++; if (t.StartsWith("endsolid")) ended = true; if (!t.StartsWith("vertex")) continue;
+            var p = t.Split(' ', StringSplitOptions.RemoveEmptyEntries); if (p.Length != 4) throw new InvalidDataException($"{file} is damaged: a corner in it hasn't three numbers");
             vs.Add(new Vector3(float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[2], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[3], System.Globalization.CultureInfo.InvariantCulture)));
         }
+        if (!ended || facets == 0 || vs.Count != 3 * facets) throw new InvalidDataException($"{file} is damaged or empty: {facets} triangles begun, {vs.Count} corners read, {(ended ? "and its last line is there" : "and its last line is missing")}");
         int n = vs.Count / 3; var a = new Vector3[n]; var b = new Vector3[n]; var c = new Vector3[n];
         for (int i = 0; i < n; i++) { a[i] = vs[3 * i]; b[i] = vs[3 * i + 1]; c[i] = vs[3 * i + 2]; }
         return new Mesh(name ?? Path.GetFileNameWithoutExtension(path), a, b, c);
@@ -180,24 +189,21 @@ public sealed class Mesh
     public double Volume() { double v = 0; for (int i = 0; i < A.Length; i++) v += Vector3.Dot(A[i], Vector3.Cross(B[i], C[i])) / 6.0; return v; }
     public double Area() { double s = 0; for (int i = 0; i < A.Length; i++) s += Vector3.Cross(B[i] - A[i], C[i] - A[i]).Length() / 2.0; return s; }
 
-    /// <summary>How many separate solids the mesh holds, joining triangles that share a corner.</summary>
+    /// <summary>The surface each triangle belongs to, by a number. Two triangles are joined only where they share a whole edge, its two ends exactly the same: a shared corner holds nothing together.</summary>
+    int[] Surfaces()
+    {
+        int n = A.Length; var up = Enumerable.Range(0, n).ToArray(); int Find(int x) { while (up[x] != x) x = up[x] = up[up[x]]; return x; }
+        var seen = new Dictionary<(Vector3, Vector3), int>(); for (int t = 0; t < n; t++) foreach (var e in new[] { (A[t], B[t]), (B[t], C[t]), (C[t], A[t]) }) seen[e] = t;
+        for (int t = 0; t < n; t++) foreach (var (p, q) in new[] { (A[t], B[t]), (B[t], C[t]), (C[t], A[t]) }) if (seen.TryGetValue((q, p), out int o)) up[Find(o)] = Find(t);
+        return Enumerable.Range(0, n).Select(Find).ToArray();
+    }
     // each surface on its own: its box and its signed volume (negative is a hollow inside another)
     public List<(Vector3 lo, Vector3 hi, double vol)> ShellList()
     {
-        var id = new Dictionary<(long, long, long), int>(); int n = A.Length; var parent = new List<int>();
-        int Key(Vector3 v) { var k = ((long)Math.Round(v.X * 1000), (long)Math.Round(v.Y * 1000), (long)Math.Round(v.Z * 1000)); if (!id.TryGetValue(k, out int i)) { i = id.Count; id[k] = i; parent.Add(i); } return i; }
-        int Find(int x) { while (parent[x] != x) { parent[x] = parent[parent[x]]; x = parent[x]; } return x; }
-        var ka = new int[n]; for (int t = 0; t < n; t++) { int a = Key(A[t]), b = Key(B[t]), c = Key(C[t]); ka[t] = a; parent[Find(a)] = Find(b); parent[Find(b)] = Find(c); }
-        var g = new Dictionary<int, (Vector3 lo, Vector3 hi, double vol)>();
-        for (int t = 0; t < n; t++) { int r = Find(ka[t]); (Vector3 lo, Vector3 hi, double vol) e = g.TryGetValue(r, out var x) ? x : (new Vector3(float.MaxValue), new Vector3(float.MinValue), 0.0); e.lo = Vector3.Min(e.lo, Vector3.Min(A[t], Vector3.Min(B[t], C[t]))); e.hi = Vector3.Max(e.hi, Vector3.Max(A[t], Vector3.Max(B[t], C[t]))); e.vol += Vector3.Dot(A[t], Vector3.Cross(B[t], C[t])) / 6.0; g[r] = e; }
+        int n = A.Length; var surface = Surfaces(); var g = new Dictionary<int, (Vector3 lo, Vector3 hi, double vol)>();
+        for (int t = 0; t < n; t++) { int r = surface[t]; (Vector3 lo, Vector3 hi, double vol) e = g.TryGetValue(r, out var x) ? x : (new Vector3(float.MaxValue), new Vector3(float.MinValue), 0.0); e.lo = Vector3.Min(e.lo, Vector3.Min(A[t], Vector3.Min(B[t], C[t]))); e.hi = Vector3.Max(e.hi, Vector3.Max(A[t], Vector3.Max(B[t], C[t]))); e.vol += Vector3.Dot(A[t], Vector3.Cross(B[t], C[t])) / 6.0; g[r] = e; }
         return g.Values.ToList();
     }
-    public int Shells()
-    {
-        var id = new Dictionary<(long, long, long), int>(); int n = A.Length; var parent = new List<int>();
-        int Key(Vector3 v) { var k = ((long)Math.Round(v.X * 1000), (long)Math.Round(v.Y * 1000), (long)Math.Round(v.Z * 1000)); if (!id.TryGetValue(k, out int i)) { i = id.Count; id[k] = i; parent.Add(i); } return i; }
-        int Find(int x) { while (parent[x] != x) { parent[x] = parent[parent[x]]; x = parent[x]; } return x; }
-        for (int t = 0; t < n; t++) { int a = Key(A[t]), b = Key(B[t]), c = Key(C[t]); parent[Find(a)] = Find(b); parent[Find(b)] = Find(c); }
-        var roots = new HashSet<int>(); for (int i = 0; i < parent.Count; i++) roots.Add(Find(i)); return roots.Count;
-    }
+    /// <summary>How many separate solids the mesh holds.</summary>
+    public int Shells() => Surfaces().Distinct().Count();
 }

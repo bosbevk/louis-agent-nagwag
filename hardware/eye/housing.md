@@ -256,7 +256,8 @@ exports in `b7/` are stamped the same way, with one hash over the ball's five so
 The checker, in `tools/checker/`, reads those STLs and writes both hashes and its own at the top of every run. If an
 export is missing, or its stamp doesn't match the source beside it, the checker names it and stops before it checks
 anything, since every answer after that would be about another model. The word `stale-ok` lets a stale export through
-for a quick look while drawing, and the header still names it. A missing one always stops it. Each run keeps a copy of
+for a quick look while drawing. The header names it, and the run's last line says that such a run clears nothing for
+printing. A missing one always stops it. So does a word the checker doesn't know, or a file that is damaged. Each run keeps a copy of
 the `pipe.scad` it read in `runs/`, named by its hash.
 
 The checker tests the model against itself: each printed piece, the ball's ten among them, is one solid and fits the bed,
@@ -271,8 +272,9 @@ sends rays out from the screw's own line in the exported piece, all the way down
 never cut, when no plastic stands round it, when it is the wrong size for its screw and the way it prints, when the
 screw reaches the hole's end before it clamps, or when it doesn't reach its insert or enough thread. It gives the
 thinnest wall round each hole and behind its end too, and marks one under 1 mm as thin. It then sets each bench stand
-under the part it holds, and checks that they meet and don't run into each other. A run with a fault ends with the
-exit code 1, and one stopped by its exports with 2.
+under the part it holds, and checks that they meet and don't run into each other. A run ends with the exit code 0 when
+it is clean, 1 with a fault, 2 when it was stopped, and 3 when it found no fault but clears nothing, because an old
+stamp was let through or one file was read in another's place.
 
 The sizes it expects are the ones under [the screws](#the-screws), and most of those are worked out, not measured. So
 a clean line says that the hole matches the page, and only a printed one shows that the screw holds. The ball's and
@@ -281,11 +283,18 @@ what it is checked against.
 
 **The print files themselves are read too.** A source can hold two drawings that answer to one name, and then its export
 holds both. So every print file, the stands' and the bench holders' too, is compared with its piece drawn again alone, by
-calling the piece's own module. The file must be one closed body, of the same size and volume, with no corner more than
-0.005 mm from the other's surface. The shape is compared, and not the file's own hash, because OpenSCAD can write the
-same triangles in another order on another day. Then each piece of the pipe and the ball is set in its place among its neighbours, and
-a piece that runs more than 0.02 mm into another is a fault. For the camera's carrier, its cover and the air sensor's
-holder, the files themselves are what is set there. `tools/ex.sh` guards the other end: it refuses to export a name that
+calling the piece's own module. The file must be one closed body, held together by whole edges, so two boxes that only
+touch at a corner count as two. It must hold the very same triangles as the drawing, in any order, because OpenSCAD can
+write them in another order on another day. If it doesn't, points 0.6 mm apart on every face of each must lie within
+0.005 mm of the other's surface, and the volumes must agree. The file's stamp and the drawing's are both checked against today's
+source, for the small prints too. A stamp holds the hash of the piece's own source, so a file that source
+borrows from isn't seen: the camera's stand is drawn round the ball, and a new ball wouldn't make its stamp old.
+
+Then each piece is set in its place among its neighbours, the ball at rest between its pins and the two mesh covers in
+their openings among them, and a piece that runs more than 0.02 mm into another is a fault. A soft part's squeeze is
+printed and is no fault. For the camera's carrier, its cover and the air sensor's holder, the files themselves are what
+is set there. `only:` checks just the files whose names begin as given, so the ball's can be checked while the pipe's
+stamps are old. It names every neighbour it left out for an old stamp. `tools/ex.sh` guards the other end: it refuses to export a name that
 has no drawing or more than one.
 
 It doesn't follow the wall's six screws in their plugs, the screws of the motors' horns, whose holes are still to be
@@ -296,6 +305,13 @@ holder and its bench stand were checked again with overlaps worked out in OpenSC
 only at its two screw holes and nothing else. Draft 0.14 ran the same overlaps again with the M2 screws 14.2 out each
 side in place of 14, and found nothing new. The module drawing's two holes are at 28.4 too, so this shows the holder
 against that drawing, and not against the real board.
+
+**The checker is tested on bad files.** `tools/checker/planted/try.sh` gives it 17 that must fail, one at a time, in a
+throwaway folder of plain boxes: a hole that moved, a hole of 0.3 mm that isn't drawn, two boxes that meet at a corner,
+two boxes 0.0004 mm apart, a file cut off, an old stamp, a mistyped job, a ball run into its pin and more. It must also
+pass the folder with nothing wrong, and print a soft part's squeeze. The build before this one, `2bf7a844`, missed all
+17, and the older ones weren't tried. So the runs in `runs/` that read the print files prove less than their last line
+says: that no corner of a file lay off its drawing and the volumes agreed, and not that every hole stood where it is drawn.
 
 **What it still finds.** Eight faults are open, the same ones in both versions. They are all in the screws through the
 two motors' ears, and they stay open, and keep failing, until those screws are measured.
@@ -898,8 +914,8 @@ This is the place to look things up. Everything here is in `hardware/eye/`.
 | `tools/print-files.txt` | every print file, with the module that draws its piece alone |
 | `tools/alone.sh` | draws each of those pieces alone into a folder outside the repository, for the checker's `files` job |
 | `tools/pic.sh` | renders the plain pictures to `pictures/` |
-| `tools/checker/` | the checker's C# source, its project and `build.sh`; it is not part of the solution, and its route check reads `electronics/order-list.md` beside the folder it checks |
-| `tools/builds/` | the source of each checker build, by the first 16 hex digits of its dll's SHA-256: `2aae01dd0636a0cf`, `9a9f46df38b3a8b2`, `acd7b4dee7e404c7`, `9c428e487b7f84c7`, `cf0a94622c6eacb0`, `0d6f10034054b445`, `a388f46466ecd57a` and `2bf7a844c27c8025`, the one in use, all built on Louis's Windows machine |
+| `tools/checker/` | the checker's C# source, its project, `build.sh` and, in `planted/`, the bad files it is tested on; it is not part of the solution, and its route check reads `electronics/order-list.md` beside the folder it checks |
+| `tools/builds/` | the source of each checker build, by the first 16 hex digits of its dll's SHA-256: `2aae01dd0636a0cf`, `9a9f46df38b3a8b2`, `acd7b4dee7e404c7`, `9c428e487b7f84c7`, `cf0a94622c6eacb0`, `0d6f10034054b445`, `a388f46466ecd57a`, `2bf7a844c27c8025` and `37ccad4c7655fb26`, the one in use, all built on Louis's Windows machine |
 | `pictures/` | the look pictures and the plain renders |
 | `camera-stand/` | the stand that holds the camera in the ball's front half, still, on a table, [with its own source, print files and checks](camera-stand/README.md) |
 | `screw-test-piece/` | test print S10, the small piece that shows whether screws hold in ASA, [with its own source, print files and checks](screw-test-piece/README.md) |
@@ -911,7 +927,8 @@ The checker runs as `check <the cut folder> <the b7 folder> <jobs>`, where the j
 `static`, `fasteners`, `holes`, `stands`, `sweep`, `slide`, `rays`, `gears`, `route`, `boxes` and `heat`, or
 `gap:<piece>:<piece>` for the least gap at rest between two pieces, read up to 6 mm. `where:<piece>:<piece>` names the places where two pieces run deepest into each other. `files:<folder>` reads the print files against the drawings
 `tools/alone.sh` put in that folder. `use:<file>=<another>` reads another file in one's place, to see a wrong one caught. The word `no-insert` among them
-reads the version without inserts, by its own file names, and `stale-ok` lets a stale export through. It finds
+reads the version without inserts, by its own file names, `only:<the start of a name>` beside `files:` reads just those
+print files, and `stale-ok` lets a stale export through, in a run that then clears nothing. It finds
 `pipe.scad`, `ball/`, `no-insert/` and `runs/` beside the folder it reads.
 
 ## Sources

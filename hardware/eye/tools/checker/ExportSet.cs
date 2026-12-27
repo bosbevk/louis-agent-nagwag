@@ -44,12 +44,20 @@ sealed class ExportSet
     /// <summary>The pieces that differ without inserts. One that is missing would be read from the other version, so each must be there.</summary>
     static readonly string[] Changed = { "shell_front", "shell_back", "light_tray", "power_tray", "pi_bracket", "hood", "collar_back", "ball0", "ball1", "ball6", "ballcam_carrier" };
 
-    /// <summary>What is wrong with the exports: each one that is missing, unstamped, or stamped from another source.</summary>
-    public (List<string> Missing, List<string> Stale) Faults(IEnumerable<string> pieces)
+    /// <summary>A file's name from the device's folder, as print-files.txt writes it.</summary>
+    public string NameOf(string piece) => Path.GetRelativePath(Eye, PathOf(piece)).Replace('\\', '/');
+    readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> hashes = new();
+    /// <summary>The hash a source has today, by its name in print-files.txt: a ball's source stands for all five.</summary>
+    public string HashOfSource(string source) => source.StartsWith("ball/") ? BallHash : hashes.GetOrAdd(source, s => HashOf(File.ReadAllBytes(Path.Combine(Eye, s))));
+
+    /// <summary>What is wrong with the exports: each one that is missing, unstamped, or stamped from another source. A print file no piece here is read from, the small prints' and the other version's, is looked at too.</summary>
+    public (List<string> Missing, List<string> Stale) Faults(IEnumerable<string> pieces, IEnumerable<PrintFile> files, bool screws)
     {
-        var missing = new List<string>(); var stale = new List<string>();
+        var missing = new List<string>(); var stale = new List<string>(); var all = pieces.Where(p => PathOf(p) == OwnPathOf(p)).Select(p => (Name: p, File: OwnPathOf(p), Hash: p.StartsWith("ball") ? BallHash : PipeHash)).ToList();
         if (NoInsert) missing.AddRange(Changed.Where(p => !OwnPathOf(p).EndsWith("-no-insert.stl")).Select(p => p + " (its -no-insert export)"));
-        foreach (var (name, path, hash) in pieces.Where(p => PathOf(p) == OwnPathOf(p)).Select(p => (p, OwnPathOf(p), p.StartsWith("ball") ? BallHash : PipeHash)).Append(("the screws' list", ScrewList, PipeHash)))
+        var read = all.Select(a => Path.GetFullPath(a.File)).ToHashSet(StringComparer.OrdinalIgnoreCase); if (screws) all.Add(("the screws' list", ScrewList, PipeHash));
+        all.AddRange(files.Select(f => (f, At: Path.GetFullPath(Path.Combine(Eye, f.File)))).Where(x => !read.Contains(x.At) && Swapped(x.At) == x.At).Select(x => (x.f.File, x.At, HashOfSource(x.f.Source))));
+        foreach (var (name, path, hash) in all)
         {
             string stamp = Path.ChangeExtension(path, ".src");
             if (!File.Exists(path)) missing.Add(name);
