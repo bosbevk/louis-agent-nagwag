@@ -19,9 +19,9 @@ src/Nagwag.Devices.Contract    # the device tools' names, their records, and an 
                                # the lights' reading, in DeviceResource, both in Tools/; in Aim/, a mount aimed in one
                                # call, IAimMount, at an AimAngles within its Reach, an AimReach of two AngleRanges, and
                                # AimAxis, the two axes; in Camera/, a camera on one, ICamera, each a CameraFrame with its
-                               # PictureReading, as a PictureRequest asks within its PictureLimits (Pictures/:
-                               # PictureFocus, ViewArea, LensReach, Settings/, Reported/), and judges the scene's light,
-                               # SceneLight; Presence/, Thermal/, Speech/ (with SpeechSound, one finished sound) and
+                               # PictureReading, or a CameraBusyException, as a PictureRequest asks within its
+                               # PictureLimits (Pictures/: PictureFocus, ViewArea, LensReach, Settings/, Reported/), and
+                               # judges its SceneLight; Presence/, Thermal/, Speech/ (SpeechSound, one finished sound) and
                                # Lights/, each part's interface and, for the two sensors, its readings, which refuse a
                                # number that isn't finite, and for the lights their values, LightsOutput, LightsReading and
                                # LightsSample, with LightsReply in Lights/Reporting/; Measuring/, Measurement, a number or
@@ -68,9 +68,9 @@ src/Nagwag.Devices.Drivers     # the drivers that protect a device's hardware, e
                                # (CameraPrograms, VacancyCheck), with RpicamLimits, StillSettings, Arguments/StillArguments
                                # and the child's port IStillChild over ProcessStillChild, and in Output/ StderrTail,
                                # StillOutput, which splits the output at the JPEG's last end marker after the header, and
-                               # StillMetadata, which reads the sensor's time, lens, focus and its score; Camera/Feed/, a
-                               # camera kept open, over the pretend one alone today: FedCameraHardware, one program and one
-                               # FeedReader, each caller given the first picture taken after its call;
+                               # StillMetadata, which reads the sensor's time, lens, focus and its score; Camera/Feed/, on
+                               # pretend hardware alone: FedCameraHardware, one still at rest, else one program and one
+                               # FeedReader, each caller given the first picture taken after its call, or told it is busy;
                                # Camera/Hardware/Feed/, its port ICameraFeedPort, with ICameraFeed, FeedPicture and
                                # FeedLimits; InfraredLights/Hardware/, the lights' port ILightsHardware with its
                                # LightsLimits, over the contract's LightsReading and LightsOutput; and the lights' driver,

@@ -1,3 +1,4 @@
+using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Hardware.Feed;
@@ -5,24 +6,28 @@ using Nagwag.Devices.Drivers.Camera.Hardware.Feed;
 namespace Nagwag.Devices.Drivers.Camera.Feed;
 
 /// <summary>
-/// The camera module kept open: one program gives pictures from its opening until it fails or is closed, and each
-/// caller gets the first one taken after its call. Only a proof or an opening opens it, and it can give only the usual
-/// picture.
+/// The camera module at rest and kept open: at rest each picture is a single still, and once a proof or an opening has
+/// opened it, one program gives each caller the first usual picture taken after its call. The two never have the
+/// module at once.
 /// </summary>
 /// <remarks>
 /// Adapter: it answers as a camera that takes single stills does, so the driver's health, its wait after a failure and
 /// its notes hold for an open camera without a second driver.
 /// </remarks>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
-public sealed class FedCameraHardware(ICameraFeedPort port, FeedLimits limits, TimeProvider clock) : ICameraHardware
+public sealed class FedCameraHardware(ICameraFeedPort port, ICameraHardware stills, FeedLimits limits,
+    TimeProvider clock) : ICameraHardware
 {
     private readonly Lock _gate = new();
     private readonly FeedReader _reader = new(port, clock);
+
+    // A run and a single still are never there together.
+    private readonly StillTurn _turn = new();
     private FeedRun? _run;
     private CameraLoss? _lost;
 
     /// <inheritdoc />
-    public bool HoldsAChild => port.HoldsAChild;
+    public bool HoldsAChild => port.HoldsAChild || stills.HoldsAChild;
 
     /// <summary>Why and when the camera was lost, until a new opening gives its first good picture.</summary>
     public CameraLoss? Lost
@@ -63,22 +68,22 @@ public sealed class FedCameraHardware(ICameraFeedPort port, FeedLimits limits, T
     }
 
     /// <summary>
-    /// Gives the first picture taken after this call. It refuses any but the usual one, and over a closed camera it
-    /// throws why it was lost and opens nothing.
+    /// Gives a single still at rest, as it is asked for, or the open camera's next picture, which is always the usual
+    /// one. It opens nothing, and never waits for a camera that is busy or was lost: it throws that instead.
     /// </summary>
     public async Task<CameraStill> CaptureStillAsync(PictureRequest request, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        if (JoinOrTakeTheRest(request) is not { } joined)
+            return await TakeSingleStillAsync(request, cancellationToken);
 
-        // The program took its settings when it started, so a picture with its own is the caller's mistake and no
-        // failure of the module.
-        if (request != PictureRequest.Usual) throw new ArgumentOutOfRangeException(nameof(request));
-
-        var (_, still) = await JoinUntilGivenAsync(WaitPurpose.Picture, cancellationToken);
+        var still = await WaitAsync(joined.Run, joined.Wait, cancellationToken);
 
         // It may have come just as its caller left, and then it goes to nobody.
         cancellationToken.ThrowIfCancellationRequested();
-        return still;
+
+        // None comes when the camera was closed on purpose under it.
+        return still ?? throw new CameraBusyException();
     }
 
     /// <inheritdoc />
@@ -97,48 +102,114 @@ public sealed class FedCameraHardware(ICameraFeedPort port, FeedLimits limits, T
     }
 
     /// <summary>
-    /// Waits on the camera until it gives this caller a picture, asking again each time the camera is closed on purpose
-    /// under it, and says which run gave it.
+    /// Waits on the camera until it gives this proof or opening a picture, opening it if need be and again each time it
+    /// is closed on purpose under it, and says which run gave it.
     /// </summary>
     private async Task<(FeedRun Run, CameraStill Still)> JoinUntilGivenAsync(WaitPurpose purpose,
         CancellationToken cancellationToken)
     {
-        while (true)
+        // From here until it leaves no new single still goes before it.
+        CountOpeners(1);
+        try
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            var (run, wait) = Enter(purpose);
-
-            // One that is being closed on purpose gives nothing more, so the caller only waits until it is out of the
-            // way.
-            if (wait is null) await run.Ended.WaitAsync(cancellationToken);
-            else if (await WaitAsync(run, wait, cancellationToken) is { } still) return (run, still);
+            while (true)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (JoinOrOpen(purpose, out var inTheWay) is not { } joined)
+                    await inTheWay.WaitAsync(cancellationToken);
+                else if (await WaitAsync(joined.Run, joined.Wait, cancellationToken) is { } still)
+                    return (joined.Run, still);
+            }
+        }
+        finally
+        {
+            CountOpeners(-1);
         }
     }
 
     /// <summary>
-    /// Lets a caller wait on the camera there is, or opens one for it if it may, or throws why there is none. No wait
-    /// means that the camera is being closed on purpose and is in the way.
+    /// Lets a proof or an opening wait on the camera there is, or opens it, or gives neither and says what must end
+    /// first: a single still, or a camera being closed on purpose.
     /// </summary>
-    private (FeedRun Run, PictureWait? Wait) Enter(WaitPurpose purpose)
+    private (FeedRun Run, PictureWait Wait)? JoinOrOpen(WaitPurpose purpose, out Task inTheWay)
     {
         lock (_gate)
         {
-            if (_run is { IsClosing: true } closing) return (closing, null);
+            var ending = _turn.StillEnded ?? (_run is { IsClosing: true } closing ? closing.Ended : null);
+            inTheWay = ending ?? Task.CompletedTask;
+            if (ending is not null) return null;
 
-            var wait = new PictureWait(purpose, clock.GetTimestamp(), limits, clock);
-            if (_run is { } open)
-            {
-                open.Join(wait);
-                return (open, wait);
-            }
+            if (_run is { } open) return (open, open.Join(NewWait(purpose)));
 
-            // A camera that isn't open and wasn't lost is no failure of the module.
-            if (!wait.MayOpen) throw _lost?.Failure ?? (Exception)new InvalidOperationException();
+            // The feed's port refuses beside a program of its own, and knows nothing of the still's.
+            if (stills.HoldsAChild) throw new CaptureFailedException(CameraCause.Unreapable);
 
+            var wait = NewWait(purpose);
             _run = new FeedRun(wait);
             Start(_run);
             return (_run, wait);
         }
+    }
+
+    /// <summary>
+    /// Lets a picture wait on the open camera, or gives nothing when the camera rests, which is then this caller's for
+    /// one single still. It throws why it can do neither.
+    /// </summary>
+    private (FeedRun Run, PictureWait Wait)? JoinOrTakeTheRest(PictureRequest request)
+    {
+        lock (_gate)
+        {
+            if (_run is { IsClosing: false } open)
+            {
+                // The program took its settings when it started, so a picture with its own is the caller's mistake and
+                // no failure of the module.
+                if (request != PictureRequest.Usual) throw new ArgumentOutOfRangeException(nameof(request));
+                return (open, open.Join(NewWait(WaitPurpose.Picture)));
+            }
+
+            // It is closing, a single still runs, or somebody waits to open it, who goes first.
+            if (_run is not null || !_turn.IsFree) throw new CameraBusyException();
+
+            // A single still would hide the loss, and may not begin beside a program that won't go.
+            if (_lost is { } lost) throw lost.Failure;
+            if (port.HoldsAChild) throw new CaptureFailedException(CameraCause.Unreapable);
+
+            _turn.BeginStill();
+            return null;
+        }
+    }
+
+    /// <summary>A caller's wait that begins now.</summary>
+    private PictureWait NewWait(WaitPurpose purpose) => new(purpose, clock.GetTimestamp(), limits, clock);
+
+    /// <summary>
+    /// Takes the single still this caller has the module for, and lets the module go only once that still's program is
+    /// gone, however it ended and whoever left.
+    /// </summary>
+    private async Task<CameraStill> TakeSingleStillAsync(PictureRequest request, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await stills.CaptureStillAsync(request, cancellationToken);
+        }
+        finally
+        {
+            EndSingleStill();
+        }
+    }
+
+    /// <summary>Lets the module go after a single still, for whoever waits to open it.</summary>
+    private void EndSingleStill()
+    {
+        lock (_gate)
+            _turn.EndStill();
+    }
+
+    /// <summary>Counts one more, or one less, who may open the camera.</summary>
+    private void CountOpeners(int change)
+    {
+        lock (_gate)
+            _turn.CountOpeners(change);
     }
 
     /// <summary>

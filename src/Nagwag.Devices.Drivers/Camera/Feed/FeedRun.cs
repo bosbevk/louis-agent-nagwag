@@ -34,8 +34,12 @@ internal sealed class FeedRun
     /// <summary>Done once its program is gone or can't be ended, with the failure it ended on, if any.</summary>
     public Task<CaptureFailedException?> Ended => _ended.Task;
 
-    /// <summary>Lets one more caller wait on it.</summary>
-    public void Join(PictureWait wait) => _waits.Add(wait);
+    /// <summary>Lets one more caller wait on it, and gives that wait back.</summary>
+    public PictureWait Join(PictureWait wait)
+    {
+        _waits.Add(wait);
+        return wait;
+    }
 
     /// <summary>
     /// Gives a good picture to everyone it counts for, and answers whether the camera is open with it, which it isn't
@@ -55,13 +59,13 @@ internal sealed class FeedRun
     }
 
     /// <summary>
-    /// Forgets a caller who gave up, and answers whether the run must end for it: before any good picture, when it was
-    /// the last who may open the camera.
+    /// Forgets a caller who gave up, and answers whether the run must end for it: when nobody keeps the camera open and
+    /// it was the last who may open it.
     /// </summary>
     public bool GiveUp(PictureWait wait)
     {
         _waits.Remove(wait);
-        if (IsOpen || !wait.MayOpen || _waits.Exists(other => other.MayOpen)) return false;
+        if (_held || !wait.MayOpen || _waits.Exists(other => other.MayOpen)) return false;
 
         MarkClosing();
         return true;

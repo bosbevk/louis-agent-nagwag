@@ -191,7 +191,7 @@
             "id": "fed",
             "icon": "shield",
             "title": "FedCameraHardware",
-            "text": "The camera's port over a camera kept open, on its pretend twin alone today: one program and one reader, each caller given the first picture taken after its call, and why the camera was lost kept until it is back."
+            "text": "The camera's port over a camera that can be kept open, on pretend hardware alone today: a single still at rest; once open, one program and one reader, each caller given the first picture taken after its call. A picture that finds it taken hears it is busy."
           }
         ]
       }

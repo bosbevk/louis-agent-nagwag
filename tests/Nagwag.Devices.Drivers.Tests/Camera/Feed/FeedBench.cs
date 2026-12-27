@@ -4,6 +4,7 @@ using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Feed;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Hardware.Feed;
+using Nagwag.Devices.Drivers.Tests.Camera.Feed.Resting;
 using Nagwag.Devices.Drivers.Tests.Camera.Notes;
 using Nagwag.Devices.Drivers.Tests.Clocks;
 using Nagwag.Devices.Emulators.Camera;
@@ -11,8 +12,8 @@ using Nagwag.Devices.Emulators.Camera;
 namespace Nagwag.Devices.Drivers.Tests.Camera.Feed;
 
 /// <summary>
-/// The camera kept open over the pretend feed, with the camera's driver on top of it, on a clock whose time of day and
-/// whose steady count can part.
+/// The camera over the pretend feed and the pretend single stills, with the camera's driver on top of it, on a clock
+/// whose time of day and whose steady count can part.
 /// </summary>
 internal sealed class FeedBench
 {
@@ -26,7 +27,8 @@ internal sealed class FeedBench
     public FeedBench()
     {
         Port = new WatchedFeedPort(Clock);
-        Hardware = new FedCameraHardware(Port, FeedLimits.Provisional, Clock);
+        WatchedStills = new WatchedStills(Stills, Port);
+        Hardware = new FedCameraHardware(Port, WatchedStills, FeedLimits.Provisional, Clock);
         Driver = new CameraDriver(Hardware, Journal, Clock);
     }
 
@@ -36,7 +38,13 @@ internal sealed class FeedBench
     /// <summary>The pretend feed's port, which counts what is asked of it.</summary>
     public WatchedFeedPort Port { get; }
 
-    /// <summary>The camera kept open.</summary>
+    /// <summary>The pretend single stills, which the test holds, fails and counts.</summary>
+    public PretendCameraHardware Stills { get; } = new();
+
+    /// <summary>Those same stills as the camera reaches them, watched beside its other program.</summary>
+    public WatchedStills WatchedStills { get; }
+
+    /// <summary>The camera, at rest until something opens it.</summary>
     public FedCameraHardware Hardware { get; }
 
     /// <summary>Every note the driver sent, in order.</summary>
@@ -61,6 +69,14 @@ internal sealed class FeedBench
         bench.Clock.Advance(Pace);
         Assert.That(await CameraBench.OutcomeOfAsync(qualifying), Is.Null, "the driver didn't qualify");
         return (bench, feed);
+    }
+
+    /// <summary>A camera at rest whose driver has qualified over it, by the one opening its check made.</summary>
+    public static async Task<FeedBench> RestingAsync()
+    {
+        var bench = new FeedBench();
+        await bench.FinishOpeningAsync(bench.Driver.QualifyAsync(CancellationToken.None), opening: 1);
+        return bench;
     }
 
     /// <summary>

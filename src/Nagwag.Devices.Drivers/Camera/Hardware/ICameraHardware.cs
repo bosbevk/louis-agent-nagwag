@@ -1,3 +1,4 @@
+using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Camera.Pictures;
 
 namespace Nagwag.Devices.Drivers.Camera.Hardware;
@@ -22,8 +23,9 @@ public interface ICameraHardware
     Task<CameraStill> ProveAsync(CancellationToken cancellationToken);
 
     /// <summary>
-    /// Takes one still as it is asked for, or refuses a request it can't follow, which is no failure of the module. A
-    /// sensor time or a lens that is missing or can't be read never fails it.
+    /// Takes one still as it is asked for. A request it can't follow is refused, and a camera taken by something else
+    /// may throw a <see cref="CameraBusyException"/>: neither is a failure of the module, and nor is a sensor time or a
+    /// lens that is missing or can't be read.
     /// </summary>
     Task<CameraStill> CaptureStillAsync(PictureRequest request, CancellationToken cancellationToken);
 

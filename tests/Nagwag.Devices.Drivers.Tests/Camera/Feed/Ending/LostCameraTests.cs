@@ -1,3 +1,4 @@
+using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Camera.Hardware;
@@ -82,11 +83,11 @@ public sealed class LostCameraTests
     }
 
     /// <summary>
-    /// A caller asks while a called-off opening is still being ended. It hears why there is no camera, the loss if
-    /// there was one, and never a cancellation, since it called nothing off.
+    /// A caller asks while a called-off opening is still being ended. It hears at once that the camera is busy, after a
+    /// loss too, and never a cancellation, since it called nothing off.
     /// </summary>
     [Test]
-    public async Task ACallDuringACalledOffOpening_HearsWhyThereIsNoCamera([Values] bool afterALoss)
+    public async Task ACallDuringACalledOffOpening_IsBusy([Values] bool afterALoss)
     {
         var bench = afterALoss ? await LostAsync() : new FeedBench();
         bench.Port.HoldClosings();
@@ -104,11 +105,9 @@ public sealed class LostCameraTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(waited, Is.True, "the caller heard it before the program was gone");
-            Assert.That(heard?.GetType(),
-                Is.EqualTo(afterALoss ? typeof(CaptureFailedException) : typeof(InvalidOperationException)));
-            Assert.That((heard as CaptureFailedException)?.Cause,
-                Is.EqualTo(afterALoss ? CameraCause.ExitFailed : (CameraCause?)null));
+            Assert.That(waited, Is.False, "the caller waited for the program to go");
+            Assert.That(heard, Is.TypeOf<CameraBusyException>());
+            Assert.That(bench.Stills.StillsStarted, Is.Zero);
             Assert.That(proofHeard, Is.InstanceOf<OperationCanceledException>());
             Assert.That(bench.Port.Programs, Is.Zero);
         });
@@ -137,18 +136,6 @@ public sealed class LostCameraTests
             Assert.That((await bench.ModuleAsync()).Reason, Is.EqualTo(PartReason.HardwareFault));
             Assert.That((bench.Port.Openings, bench.Port.Programs), Is.EqualTo((1, 0)));
         });
-    }
-
-    /// <summary>A camera that was never open gives nobody a picture, and is not opened by the asking.</summary>
-    [Test]
-    public async Task ACameraNeverOpened_RefusesAPicture_AndStaysClosed()
-    {
-        var bench = new FeedBench();
-
-        var outcome = await CameraBench.OutcomeOfAsync(bench.AskAsync());
-
-        Assert.That(outcome, Is.TypeOf<InvalidOperationException>());
-        Assert.That(bench.Port.Openings, Is.Zero);
     }
 
     /// <summary>
@@ -195,29 +182,6 @@ public sealed class LostCameraTests
             Assert.That(closing, Is.Null);
             Assert.That(lost, Is.Null);
             Assert.That((bench.Port.MostPrograms, bench.Port.Programs), Is.EqualTo((1, 0)));
-        });
-    }
-
-    /// <summary>
-    /// A picture that still waits when the camera is closed on purpose hears that there is no camera, never a
-    /// cancellation, since its caller called nothing off, and it opens nothing.
-    /// </summary>
-    [Test]
-    public async Task APictureThatWaitsWhenTheCameraIsClosed_HearsThereIsNone()
-    {
-        var (bench, _) = await FeedBench.OpenAsync();
-        var asked = bench.AskAsync();
-
-        await CameraBench.OutcomeOfAsync(bench.Hardware.CloseAsync());
-        int programsAfter = bench.Port.Programs;
-        var heard = await CameraBench.OutcomeOfAsync(asked);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(programsAfter, Is.Zero, "the close came back before the program was gone");
-            Assert.That(heard, Is.TypeOf<InvalidOperationException>());
-            Assert.That(bench.Hardware.Lost, Is.Null);
-            Assert.That(bench.Port.Openings, Is.EqualTo(1));
         });
     }
 

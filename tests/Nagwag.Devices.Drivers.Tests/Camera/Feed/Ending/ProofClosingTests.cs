@@ -2,6 +2,7 @@ using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Notes;
+using Nagwag.Devices.Emulators.Camera;
 
 namespace Nagwag.Devices.Drivers.Tests.Camera.Feed.Ending;
 
@@ -126,6 +127,70 @@ public sealed class ProofClosingTests
     }
 
     /// <summary>
+    /// A proof had its picture and left the camera open for an opening that waits for one of its own. That one leaves
+    /// too, so nobody keeps the camera open any more, and it is closed before the opening hears that it was called off.
+    /// </summary>
+    [Test]
+    public async Task AnOpeningThatLeavesAfterTheProofsPicture_ClosesTheCamera()
+    {
+        using var callOff = new CancellationTokenSource();
+        var (bench, _, openings) = await ProvedUnderOpeningsAsync(callOff.Token);
+        int programsBefore = bench.Port.Programs;
+
+        await callOff.CancelAsync();
+        var left = await CameraBench.OutcomeOfAsync(openings.Single());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(programsBefore, Is.EqualTo(1), "the proof closed it under the opening");
+            Assert.That(bench.Port.Programs, Is.Zero, "the camera is open and nobody keeps it so");
+            Assert.That(left, Is.InstanceOf<OperationCanceledException>());
+            Assert.That(bench.Hardware.Lost, Is.Null);
+        });
+    }
+
+    /// <summary>
+    /// Two openings wait after the proof had its picture, and one leaves. The camera stays open for the other, which
+    /// gets its picture.
+    /// </summary>
+    [Test]
+    public async Task OneOfTwoOpeningsThatLeaves_KeepsTheCameraOpenForTheOther()
+    {
+        using var callOff = new CancellationTokenSource();
+        var (bench, feed, openings) = await ProvedUnderOpeningsAsync(callOff.Token, CancellationToken.None);
+
+        await callOff.CancelAsync();
+        var left = await CameraBench.OutcomeOfAsync(openings[0]);
+        feed.SendTakenAt(bench.Clock.GetTimestamp());
+        var stayed = await CameraBench.OutcomeOfAsync(openings[1]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(left, Is.InstanceOf<OperationCanceledException>());
+            Assert.That(stayed, Is.Null);
+            Assert.That((bench.Port.Openings, bench.Port.Programs), Is.EqualTo((1, 1)));
+        });
+    }
+
+    /// <summary>A proof of a camera kept open is called off before its picture, and the camera stays open.</summary>
+    [Test]
+    public async Task AProofCalledOffOverACameraKeptOpen_LeavesItOpen()
+    {
+        var (bench, _) = await FeedBench.OpenAsync();
+        using var callOff = new CancellationTokenSource();
+        var proof = bench.Hardware.ProveAsync(callOff.Token);
+
+        await callOff.CancelAsync();
+        var left = await CameraBench.OutcomeOfAsync(proof);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(left, Is.InstanceOf<OperationCanceledException>());
+            Assert.That((bench.Port.Openings, bench.Port.Programs), Is.EqualTo((1, 1)));
+        });
+    }
+
+    /// <summary>
     /// A proof of a camera somebody keeps open leaves it open, and the same program gives the next picture.
     /// </summary>
     [Test]
@@ -205,5 +270,26 @@ public sealed class ProofClosingTests
             Assert.That(bench.Journal.Findings,
                 Is.EqualTo(new[] { CameraFinding.HeadHasNoMotor, CameraFinding.StillFailed }));
         });
+    }
+
+    /// <summary>
+    /// A camera that a proof opened and has had its picture of, while one opening for each of these callers came too
+    /// late for that picture and waits for the next.
+    /// </summary>
+    private static async Task<(FeedBench Bench, PretendCameraFeed Feed, List<Task> Openings)>
+        ProvedUnderOpeningsAsync(params CancellationToken[] callers)
+    {
+        var bench = new FeedBench();
+        var proof = bench.Hardware.ProveAsync(CancellationToken.None);
+        var feed = await bench.FeedAsync(1);
+        feed.GoQuiet();
+        bench.Clock.Advance(AWhile);
+        long forTheProof = bench.Clock.GetTimestamp();
+        List<Task> openings = [.. callers.Select(caller => bench.Hardware.OpenAsync(caller))];
+        bench.Clock.Advance(AWhile);
+
+        feed.SendTakenAt(forTheProof);
+        await FeedBench.StillOfAsync(proof);
+        return (bench, feed, openings);
     }
 }

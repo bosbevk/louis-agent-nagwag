@@ -122,14 +122,22 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
 
     /// <summary>
     /// Takes one usual still, as a capture does, and answers that it can't judge it: no way of judging this camera's
-    /// frames has been measured, so a level is never guessed.
+    /// frames has been measured, so a level is never guessed. A busy camera gives none, and answers the same.
     /// </summary>
     public async Task<SceneLight> ReadSceneLightAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         _state.ThrowUnlessOk(_hardware.HoldsAChild);
-        await TakeStillAsync(calledOff => _hardware.CaptureStillAsync(PictureRequest.Usual, calledOff),
-            cancellationToken);
+        try
+        {
+            await TakeStillAsync(calledOff => _hardware.CaptureStillAsync(PictureRequest.Usual, calledOff),
+                cancellationToken);
+        }
+        catch (CameraBusyException)
+        {
+            // No frame came to judge, and nothing is wrong with the module.
+        }
+
         return SceneLight.Unknown;
     }
 

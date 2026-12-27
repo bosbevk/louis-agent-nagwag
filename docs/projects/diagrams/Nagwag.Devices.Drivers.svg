@@ -1,4 +1,4 @@
-<svg viewBox="-24 -24 944 2386" width="944" height="2386" role="img" aria-label="Nagwag.Devices.Drivers at a glance" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="-24 -24 944 2403" width="944" height="2403" role="img" aria-label="Nagwag.Devices.Drivers at a glance" xmlns="http://www.w3.org/2000/svg">
   <title>Nagwag.Devices.Drivers at a glance</title>
   <style>svg {
   --ground: #ffffff; --line: #d9dce0; --text: #15171a; --quiet: #5f656d; --chip: #eceef1; --accent: #3b6fc4; --blue-fill: #e3ecfa; --blue-line: #3b78e7; --blue-ink: #1d4ea6; --green-fill: #e2f3e7; --green-line: #2fa354; --green-ink: #17703a; --violet-fill: #e2dfff; --violet-line: #6b4dff; --violet-ink: #3a22c4; --teal-fill: #def2ef; --teal-line: #22a596; --teal-ink: #116f64; --red-fill: #f9e1e6; --red-line: #e2456c; --red-ink: #a51d42; --amber-fill: #fbeedd; --amber-line: #ef9a2d; --amber-ink: #a35d0c;
@@ -198,7 +198,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <stop class="mrq-glass-1" offset="1" />
     </linearGradient>
   </defs>
-  <rect class="ground" x="-24" y="-24" width="944" height="2386" rx="14" />
+  <rect class="ground" x="-24" y="-24" width="944" height="2403" rx="14" />
   <g class="drawing" transform="translate(0 0)">
     <path class="mrq-light" d="M-22 126a470 210 0 1 0 940 0a470 210 0 1 0 -940 0Z" />
     <text class="mrq-title" x="16" y="14" text-anchor="start">Nagwag.Devices.Drivers at a glance</text>
@@ -622,7 +622,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-text" x="708.5" y="1699" text-anchor="start">seconds, and never calls a</text>
       <text class="pic-text" x="708.5" y="1716" text-anchor="start">motor cool that nobody has</text>
       <text class="pic-text" x="708.5" y="1733" text-anchor="start">just read.</text>
-      <rect class="crd-quiet" x="0" y="1773" width="161.6" height="278" rx="14" />
+      <rect class="crd-quiet" x="0" y="1773" width="161.6" height="295" rx="14" />
       <g class="crd-icon quiet" transform="translate(20 1793) scale(0.75)">
         <path d="M7 10h14l-4 -4" />
         <path d="M17 14h-14l4 4" />
@@ -636,7 +636,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-text" x="20" y="1918" text-anchor="start">temperature, or why</text>
       <text class="pic-text" x="20" y="1935" text-anchor="start">there is none, and</text>
       <text class="pic-text" x="20" y="1952" text-anchor="start">never a guess.</text>
-      <rect class="crd-quiet" x="183.6" y="1773" width="161.6" height="278" rx="14" />
+      <rect class="crd-quiet" x="183.6" y="1773" width="161.6" height="295" rx="14" />
       <g class="crd-icon quiet" transform="translate(203.6 1793) scale(0.75)">
         <path d="M5 5m0 1a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1z" />
         <path d="M9 9h6v6h-6z" />
@@ -662,7 +662,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-text" x="203.6" y="1990" text-anchor="start">mark names. What</text>
       <text class="pic-text" x="203.6" y="2007" text-anchor="start">can't be read is</text>
       <text class="pic-text" x="203.6" y="2024" text-anchor="start">never a yes.</text>
-      <rect class="crd-quiet" x="367.2" y="1773" width="161.6" height="278" rx="14" />
+      <rect class="crd-quiet" x="367.2" y="1773" width="161.6" height="295" rx="14" />
       <g class="crd-icon quiet" transform="translate(387.2 1793) scale(0.75)">
         <path d="M3 13a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z" />
         <path d="M15 9a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z" />
@@ -681,7 +681,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-text" x="387.2" y="1969" text-anchor="start">for a number that</text>
       <text class="pic-text" x="387.2" y="1986" text-anchor="start">is too old or can't</text>
       <text class="pic-text" x="387.2" y="2003" text-anchor="start">be true.</text>
-      <rect class="crd-quiet" x="550.8" y="1773" width="161.6" height="278" rx="14" />
+      <rect class="crd-quiet" x="550.8" y="1773" width="161.6" height="295" rx="14" />
       <g class="crd-icon quiet" transform="translate(570.8 1793) scale(0.75)">
         <path d="M7 10h14l-4 -4" />
         <path d="M17 14h-14l4 4" />
@@ -699,62 +699,63 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-text" x="570.8" y="1990" text-anchor="start">hold, and the other</text>
       <text class="pic-text" x="570.8" y="2007" text-anchor="start">says whether the</text>
       <text class="pic-text" x="570.8" y="2024" text-anchor="start">motors have power.</text>
-      <rect class="crd-quiet" x="734.4" y="1773" width="161.6" height="278" rx="14" />
+      <rect class="crd-quiet" x="734.4" y="1773" width="161.6" height="295" rx="14" />
       <g class="crd-icon quiet" transform="translate(754.4 1793) scale(0.75)">
         <path d="M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3" />
       </g>
       <text class="crd-name quiet" x="784.4" y="1807" text-anchor="start">FedCameraHardware</text>
       <text class="pic-text" x="754.4" y="1833" text-anchor="start">The camera's port</text>
-      <text class="pic-text" x="754.4" y="1850" text-anchor="start">over a camera kept</text>
-      <text class="pic-text" x="754.4" y="1867" text-anchor="start">open, on its</text>
-      <text class="pic-text" x="754.4" y="1884" text-anchor="start">pretend twin alone</text>
-      <text class="pic-text" x="754.4" y="1901" text-anchor="start">today: one program</text>
-      <text class="pic-text" x="754.4" y="1918" text-anchor="start">and one reader,</text>
-      <text class="pic-text" x="754.4" y="1935" text-anchor="start">each caller given</text>
-      <text class="pic-text" x="754.4" y="1952" text-anchor="start">the first picture</text>
-      <text class="pic-text" x="754.4" y="1969" text-anchor="start">taken after its</text>
-      <text class="pic-text" x="754.4" y="1986" text-anchor="start">call, and why the</text>
-      <text class="pic-text" x="754.4" y="2003" text-anchor="start">camera was lost</text>
-      <text class="pic-text" x="754.4" y="2020" text-anchor="start">kept until it is</text>
-      <text class="pic-text" x="754.4" y="2037" text-anchor="start">back.</text>
+      <text class="pic-text" x="754.4" y="1850" text-anchor="start">over a camera that</text>
+      <text class="pic-text" x="754.4" y="1867" text-anchor="start">can be kept open,</text>
+      <text class="pic-text" x="754.4" y="1884" text-anchor="start">on pretend hardware</text>
+      <text class="pic-text" x="754.4" y="1901" text-anchor="start">alone today: a</text>
+      <text class="pic-text" x="754.4" y="1918" text-anchor="start">single still at</text>
+      <text class="pic-text" x="754.4" y="1935" text-anchor="start">rest; once open,</text>
+      <text class="pic-text" x="754.4" y="1952" text-anchor="start">one program and one</text>
+      <text class="pic-text" x="754.4" y="1969" text-anchor="start">reader, each caller</text>
+      <text class="pic-text" x="754.4" y="1986" text-anchor="start">given the first</text>
+      <text class="pic-text" x="754.4" y="2003" text-anchor="start">picture taken after</text>
+      <text class="pic-text" x="754.4" y="2020" text-anchor="start">its call. A picture</text>
+      <text class="pic-text" x="754.4" y="2037" text-anchor="start">that finds it taken</text>
+      <text class="pic-text" x="754.4" y="2054" text-anchor="start">hears it is busy.</text>
     </g>
-    <rect class="mrq-rule" x="0" y="2115" width="896" height="1" rx="0" />
+    <rect class="mrq-rule" x="0" y="2132" width="896" height="1" rx="0" />
     <g class="pic-brand" transform="translate(0 0)">
-      <text class="pic-name" x="880" y="2137" text-anchor="end" aria-label="louis-agent">l<tspan class="pic-mark" dy="1.5">•</tspan><tspan dy="-1.5">uis-agent</tspan></text>
+      <text class="pic-name" x="880" y="2154" text-anchor="end" aria-label="louis-agent">l<tspan class="pic-mark" dy="1.5">•</tspan><tspan dy="-1.5">uis-agent</tspan></text>
     </g>
   </g>
-  <rect class="notebar" x="0" y="2165" width="896" height="173" rx="8" />
-  <g class="note-icon" transform="translate(12 2175) scale(0.6667)">
+  <rect class="notebar" x="0" y="2182" width="896" height="173" rx="8" />
+  <g class="note-icon" transform="translate(12 2192) scale(0.6667)">
     <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" />
     <path d="M12 9h.01" />
     <path d="M11 12h1v4h1" />
   </g>
-  <text class="notes" x="38" y="2187">
+  <text class="notes" x="38" y="2204">
     <tspan class="note-head">The drivers that protect or watch a device's hardware, each written once over a small hardware port that the pretend</tspan>
   </text>
-  <text class="notes" x="38" y="2204">
+  <text class="notes" x="38" y="2221">
     <tspan class="note-head">hardware fills too:</tspan>
     <tspan class="note-rest">the lights' driver over its port, and the presence sensor's driver, which joins the watches over</tspan>
   </text>
-  <text class="notes" x="38" y="2221">
+  <text class="notes" x="38" y="2238">
     <tspan class="note-rest">the radar and the heat sensor with the loops that read the radar's serial port and both sensors' lines, which the</tspan>
   </text>
-  <text class="notes" x="38" y="2238">
+  <text class="notes" x="38" y="2255">
     <tspan class="note-rest">board's real serial port and GPIO pins fill through SerialRadarPort and GpioLines; and the camera's driver over its</tspan>
   </text>
-  <text class="notes" x="38" y="2255">
+  <text class="notes" x="38" y="2272">
     <tspan class="note-rest">port, filled on the board by RpicamCameraHardware over Raspberry Pi's still utility, and by FedCameraHardware over a</tspan>
   </text>
-  <text class="notes" x="38" y="2272">
+  <text class="notes" x="38" y="2289">
     <tspan class="note-rest">camera that is kept open, which only the pretend one is today; and the head's driver, whose one loop alone tells the</tspan>
   </text>
-  <text class="notes" x="38" y="2289">
+  <text class="notes" x="38" y="2306">
     <tspan class="note-rest">two motors anything, over ports that Ads1115, PwmPulseOutput, OneWireTemperatureProbe, GpioHeartbeatLine and</tspan>
   </text>
-  <text class="notes" x="38" y="2306">
+  <text class="notes" x="38" y="2323">
     <tspan class="note-rest">GpioSupplySense fill on the board; and what the board's own list says of it, read through ProcDeviceTree; and how</tspan>
   </text>
-  <text class="notes" x="38" y="2323">
+  <text class="notes" x="38" y="2340">
     <tspan class="note-rest">warm its chip is, read through SysfsPiThermometer.</tspan>
   </text>
 </svg>

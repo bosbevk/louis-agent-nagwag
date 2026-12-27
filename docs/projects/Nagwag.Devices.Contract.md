@@ -104,6 +104,10 @@ taken, the way an aim completes only once the motor has stopped. `ReadSceneLight
 one frame, while the caller waits, and answers a `SceneLight`: dark, light, or unknown. A frame it can't judge answers
 unknown, never an exception; only a module that can't give a frame fails, as a capture does.
 
+A camera may be busy when somebody asks, with another picture, or because it is just starting or closing. Then it takes
+none, and the caller hears a `CameraBusyException` and may ask again in a few seconds. That says nothing against the
+camera, so it names no part and nothing is marked down for it. A scene read that meets a busy camera answers unknown.
+
 Whoever asks for a picture hands over a `PictureRequest`, in `Camera/Pictures/`. It says what that one picture is asked
 for with, so nothing it asks carries over to the next. Today it asks for one thing, where the picture is to be sharp. A
 request that says nothing of that is the camera's usual picture, `PictureRequest.Usual`. A scene read takes no request.
@@ -469,6 +473,7 @@ This is the place to look things up.
 | `Camera/Pictures/Settings/PictureLimits.cs` | What one camera lets a picture be asked for with: `Lens`, a `LensReach`, and `Allows(request)`; `Provisional`, the Eye's own, 10 dioptres until the bench |
 | `Camera/Pictures/Reported/PictureReading.cs` | What the camera says of how it took one picture: `LensDioptres`, `Focus`, a `FocusResult`, and `FocusScore`, none for what it left out; `NotSaid`, the reading that says nothing |
 | `Camera/Pictures/Reported/FocusResult.cs` | What came of focus, in the camera's own word: `Held`, `Found`, `NotFound` or `NotSaid` |
+| `Camera/CameraBusyException.cs` | What a picture's caller hears when the camera was busy and took none; no failure of a part |
 | `Camera/SceneLight.cs` | How lit the scene is, as one frame shows it: `Dark`, `Light` or `Unknown` |
 | `Camera/CameraFrame.cs` | One picture: `Jpeg`, its own copy, read-only and never empty, `TakenAtUtc`, and `Reading`, its `PictureReading` |
 | `Presence/IPresenceSensor.cs` | The radar and the heat sensor: `Parts`, the two parts it answers for, said once, `RadarReachMetres`, the furthest its radar senses, `ReadAsync(cancellationToken)`, and each one's health through `IReportsHealth` |

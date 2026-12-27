@@ -813,9 +813,13 @@ In `Camera/Feed/` they hold the camera that is kept open, over the pretend feed,
 in `FeedBench`. There is one program and one reader however many ask, and each caller gets the first picture taken after its
 call. Asking for a picture never opens the camera, a proof closes it again unless somebody keeps it open, and an opening
 that comes while it closes waits for the old program to go. `Ending/` holds what is left when it breaks, dies, won't go, is
-closed on purpose or is stopped. `FeedRaceTests` makes two threads meet 200 times over, one of them a little later each
-round where it would otherwise always lose or always win. Many of these wait on real time for something that must not
-happen, so the folder takes about five seconds.
+closed on purpose or is stopped. `Resting/` holds the camera at rest, where a picture is one single still over the pretend
+stills. One that finds the camera taken hears at once that it is busy, and an opening waits for the still and goes first.
+`FeedRaceTests` makes two threads meet 200 times over, one of them a little later each round where it would otherwise always
+lose or always win, and `Resting/` has one such race of its own. Many of these wait on real time for something that must not
+happen, so the folder takes about eight seconds. `CalledOffCaptureTests`, in `Camera/Hardware/`, asks one thing of all that
+fill the camera's port, the pretend stills, the real adapter and this camera: a call that is called off gives no still, and
+a failure is told whoever left.
 
 Its `Presence/` tests hold the presence sensor's driver over the pretend lines and the pretend radar. Each line and the
 radar's frames are read into their own half of the answer, and a part that turns faulty is thrown once, at the next read.

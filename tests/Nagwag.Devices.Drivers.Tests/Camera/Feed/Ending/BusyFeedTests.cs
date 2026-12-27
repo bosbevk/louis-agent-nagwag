@@ -1,7 +1,9 @@
+using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Drivers.Camera.Feed;
 using Nagwag.Devices.Drivers.Camera.Hardware.Feed;
 using Nagwag.Devices.Drivers.Tests.Clocks;
+using Nagwag.Devices.Emulators.Camera;
 
 namespace Nagwag.Devices.Drivers.Tests.Camera.Feed.Ending;
 
@@ -27,7 +29,7 @@ public sealed class BusyFeedTests
 
     /// <summary>
     /// A picture that was on its way when the camera was closed counts for nobody, so whoever waited for it hears that
-    /// there is no camera.
+    /// the camera is busy.
     /// </summary>
     [Test]
     public async Task APictureOnItsWayAsTheCameraIsClosed_IsGivenToNobody()
@@ -43,7 +45,7 @@ public sealed class BusyFeedTests
         var heard = await CameraBench.OutcomeOfAsync(asked);
 
         Assert.That(await CameraBench.OutcomeOfAsync(closing), Is.Null);
-        Assert.That(heard, Is.InstanceOf<InvalidOperationException>());
+        Assert.That(heard, Is.TypeOf<CameraBusyException>());
     }
 
     /// <summary>A camera kept open over a busy feed, with its clock and its port.</summary>
@@ -51,7 +53,7 @@ public sealed class BusyFeedTests
     {
         var clock = new SteppedClock();
         var port = new BusyFeedPort(clock);
-        var hardware = new FedCameraHardware(port, FeedLimits.Provisional, clock);
+        var hardware = new FedCameraHardware(port, new PretendCameraHardware(), FeedLimits.Provisional, clock);
         var opening = hardware.OpenAsync(CancellationToken.None);
         clock.Advance(FeedBench.Pace);
         await FeedBench.StillOfAsync(opening);

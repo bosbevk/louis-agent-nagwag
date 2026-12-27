@@ -399,7 +399,8 @@ moment the test likes, too early for a caller or even later than now, unless the
 fails a read still waiting with an `ObjectDisposedException`, as the radar's link does.
 
 The drivers' `FedCameraHardware` runs over this twin, with the camera's real driver on top of it, as part 35 of
-[their page](Nagwag.Devices.Drivers.md) tells. The device service opens no feed.
+[their page](Nagwag.Devices.Drivers.md) tells. While it isn't open it takes its single stills from a
+`PretendCameraHardware`. The device service opens no feed.
 
 ## Structure
 
