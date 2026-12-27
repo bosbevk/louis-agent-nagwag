@@ -3,6 +3,7 @@ using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using ModelContextProtocol;
+using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using Nagwag.Devices.Contract.Events;
 using Nagwag.Devices.Contract.Health.Reporting;
@@ -85,12 +86,15 @@ internal sealed class UncountedDrive : IAsyncDisposable
     }
 
     /// <summary>The health page, read over MCP as a caller reads it.</summary>
-    public async Task<HealthReply> PageAsync()
+    public static async Task<HealthReply> ReadPageAsync(McpClient client)
     {
-        var read = await Scenario.Client.ReadResourceAsync(HealthReply.Address);
+        var read = await client.ReadResourceAsync(HealthReply.Address);
         var text = read.Contents.OfType<TextResourceContents>().Single().Text;
         return JsonSerializer.Deserialize<HealthReply>(text, McpJsonUtilities.DefaultOptions)!;
     }
+
+    /// <summary>This drive's own health page.</summary>
+    public Task<HealthReply> PageAsync() => ReadPageAsync(Scenario.Client);
 
     /// <summary>What the device says of being ready, on its page and to .NET's health checks.</summary>
     public async Task<(Readiness Page, HealthStatus DotNet)> SaidAsync()

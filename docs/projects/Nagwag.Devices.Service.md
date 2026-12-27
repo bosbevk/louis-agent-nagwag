@@ -1448,7 +1448,9 @@ One long stay can be several events while the sensors can't be read properly: wi
 check that keeps failing and answering again. That is true in every state but Watching and Boot. Somebody who moves now
 and then with the radar out, or who stays while the check sees the sensors for only 30 seconds in every minute, is one
 more event about every two to four minutes. In Detection, Verification and the states after them such an event waits, by
-row 26. It is on purpose: an extra event, never a missing one.
+row 26. It is on purpose: an extra event, never a missing one, since a stretch nobody could read may hide somebody new.
+A check alone does it only when the stretches it can't see them are long, ten seconds or more at the default window:
+with 5 seconds seen and 5 unseen a stay is one event, and with 25 and 25 it is one more every two and a half minutes.
 
 There is one exception, a clock that is set back. The edges see it when a reading's time is earlier than the time of the
 reading before it. Nothing then tells how long ago anyone was sighted or said, so the next sighting counts as a new

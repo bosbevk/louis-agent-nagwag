@@ -455,6 +455,11 @@ down says it waits, degraded, never ready: with the sensors' check failing, with
 every read faulting one sensor, and then somebody who walks past opens no event. A visit under way stays as it is, its
 event driving, and a camera in Fault for the speaker still watches again. Its `UncountedDrive` moves the clock a sample
 at a time, never past a health check, a turn of the head or a read still at work, which `CameraScenario`'s clock knows.
+Beside it, `OneSensorBrokenTests` runs the real driver on the real clock with one sensor broken for good, each in turn,
+and holds that the page says ready all along and that the other sensor's sighting is written down. `FlappingCheckTests`
+holds what a check that keeps failing and answering costs: somebody who stays is written down again every two and a half
+minutes at 25 seconds each way and only once at 5, visitors in the seen stretches get an event each, and the first good
+reading counts after failed samples.
 `CameraControllerTests` drives the controller through
 `ControllerRig`, which puts it together by hand over the pretend parts and flow, on a clock the test moves; its
 `WakeAsync` waits for the event that wakes the camera itself, never only for the state, since the controller opens the
