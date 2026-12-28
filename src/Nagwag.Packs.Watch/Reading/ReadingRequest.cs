@@ -9,8 +9,8 @@ using Nagwag.Packs.Watch.Reading.Form;
 namespace Nagwag.Packs.Watch.Reading;
 
 /// <summary>
-/// What we send a model to read some pictures: our own fixed words, the pictures, each after its number, and the form
-/// to answer in. It offers no tools, and there is no place in it for a caller's own words.
+/// What we send a model about some pictures. To read them that is our own fixed words, the pictures, each after its
+/// number, and the form to answer in, with no tools and no place for a caller's own words.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0123-ask-the-type.md">the framework's ADR 0123: ask the type</seealso>
 internal sealed record ReadingRequest(IReadOnlyList<ChatMessage> Messages, ChatOptions Options)

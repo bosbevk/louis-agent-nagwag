@@ -38,6 +38,9 @@ public enum AwakeLogMessage
     [Description("nothing new, so the sensors' line was shown")]
     NothingNewButLine,
 
+    [Description("it never ended its turn, so the program went by the people in the photo")]
+    NeverEnded,
+
     [Description("quiet was asked for meanwhile, so nothing was told")]
     Quiet
 }

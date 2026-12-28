@@ -32,6 +32,12 @@ public sealed class DamagedSettingsException : Exception
     {
     }
 
+    /// <summary>A setting in its range is still too small for another one: which, and the least it may be.</summary>
+    public DamagedSettingsException(SettingRoomHoles room)
+        : base(MessageText.Format(SettingUserText.SettingLeavesNoRoom, room))
+    {
+    }
+
     /// <summary>A key no setting takes, or a section that holds no settings, by its name alone.</summary>
     public DamagedSettingsException(SettingUserText why, SettingKeyHoles key) : base(MessageText.Format(why, key))
     {

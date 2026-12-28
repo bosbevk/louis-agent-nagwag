@@ -829,9 +829,11 @@ only the log knows it looked again. [The pack](Nagwag.Packs.Watch.md#how-many-lo
 door, a window, a gate or a vehicle, climbs in, hides or carries something off, lies hurt, or there is fire or smoke, it
 is told to say that first and to tell you to get up and look now.
 
-It has three tools and no others: `LookNow`, which takes one new photo and has it read, `Conclude`, which ends its turn,
-and the framework's clock. So it can't turn the Eye, speak, light a lamp or ask you for a yes. It never gets the photo, only
-the reader's words. Its conversation is its own too: your chat's agent hears nothing of it.
+It has three tools and no others: `LookNow`, which takes one new photo, has it read and then answers its questions about
+that same photo, `Conclude`, which ends its turn, and the framework's clock. So when a man holds something and the reading
+doesn't say what, it asks, and tells you "A man stands at the gate with a crowbar in his hand." It
+can't turn the Eye, speak, light a lamp or ask you for a yes. It never gets the photo, only the reader's words. Its
+conversation is its own too: your chat's agent hears nothing of it.
 
 No photo of it opens by itself. Type `show me` or `wys my` and the program opens the one it told you of last, with
 nothing asked of the Eye, also hours later. A `yes` or `ja` does the same, but only while the offer is the last thing the
@@ -839,9 +841,10 @@ chat said, and never at a yes-or-no question. Capitals and a full stop don't mat
 the newest 50, until the chat ends. When nobody could look the chat says so in the program's own words, such as "14:02
 I can't look again until 14:40. The sensors still notice." The exact cause goes to the log.
 
-Code holds it back, not the model. It is woken at most twelve times an hour, one turn at a time, takes one photo a turn,
-and never starts while you wait for an answer or have a question open. A turn that calls too many tools, takes too long
-or costs too much is broken off, and you are told. `quiet` stops it with the rest. The
+Code holds it back, not the model. It is woken at most twelve times an hour, one turn at a time, takes one photo a turn
+and has four looks at it, and never starts while you wait for an answer or have a question open. A turn that calls too
+many tools, takes too long or costs too much is broken off, and you are told. If its photo showed somebody you weren't
+told of, you read "I see somebody. Want to see it?" instead. `quiet` stops it with the rest. The
 [watch pack's page](Nagwag.Packs.Watch.md#how-many-looks-an-hour) tells how a visit is followed.
 
 Three things to know. With `Pictures:GoToTheAi` at `false` it is woken and can only say that it can't look. A real camera
@@ -967,7 +970,8 @@ same command when the key is missing.
 | `Awake:TurnsAnHour`, `:KeptForNewVisits` | `12`, `3` | How often an hour it may be woken, 1 to 12, and how many of those only a new visit may use, 0 to 12 |
 | `Awake:LookAgainAfter`, `:ThenEvery`, `:VisitOverAfter` | 2, 5 and 10 minutes | When it looks again in one visit, then how often, and how long nothing moves before the next is a new visit |
 | `Awake:WaitForPerson`, `:TurnTime` | 5 minutes, 1 minute | The longest a turn waits while you are busy in the chat, and the longest it takes |
-| `Awake:ToolCalls`, `:TurnDollars`, `:AnswerLetters` | `6`, `0.02`, `240` | What one turn may call and cost, and the letters of its answer you are shown; none can be set higher |
+| `Awake:ToolCalls`, `:TurnDollars`, `:AnswerLetters` | `6`, `0.02`, `240` | What one turn may call and cost, and the letters of its answer you are shown; only the calls can be set higher, to 8 |
+| `Awake:Looks` | blank | How many looks one turn has at its photo, 1 to 7; blank, it has as many as `:ToolCalls`, `:TurnTime` and `:TurnDollars` leave room for, up to 4. A number of your own that doesn't fit them stops the start |
 | `Awake:PhotosKept`, `:PhotoBytes` | `50`, 128 MiB written in bytes | How many offered photos stay in memory, 1 to 200, and how large together, 16 to 512 MiB |
 | `EyePhotos:Time` | 30 seconds | How long one try at a photo may take once it has the camera's turn, 15 to 60 seconds |
 | `EyePhotos:TurnWait` | 20 seconds | How long you wait for the camera's turn before you hear that it is busy, 20 to 60 seconds |

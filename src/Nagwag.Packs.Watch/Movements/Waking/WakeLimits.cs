@@ -26,6 +26,15 @@ public sealed record WakeLimits(LookLimits Looks, TimeSpan LookAgainAfter, TimeS
     /// </summary>
     public EventPhotoLimits Photo { get; init; } = EventPhotoLimits.Default;
 
+    /// <summary>How many looks one turn has at its one photo, the first of them the one that takes it.</summary>
+    public int LooksInATurn { get; init; } = 4;
+
+    /// <summary>
+    /// The last stretch of a turn, in which no question about its photo runs any more, so one that hangs can't keep the
+    /// AI from ending with what it has. It is no setting, since it only protects that end.
+    /// </summary>
+    public static TimeSpan KeptForTheEnd { get; } = TimeSpan.FromSeconds(10);
+
     /// <summary>
     /// The longest a movement's line may be held while somebody is to look after it. It is no setting: whatever the
     /// others are, the person hears of a movement within this.
@@ -33,7 +42,8 @@ public sealed record WakeLimits(LookLimits Looks, TimeSpan LookAgainAfter, TimeS
     public static TimeSpan MostHeld { get; } = TimeSpan.FromMinutes(5);
 
     /// <summary>
-    /// The limits a program runs with. A person may make a turn's time, calls and cost smaller, never larger.
+    /// The limits a program runs with. A person may make a turn's time and cost smaller, never larger. More calls than
+    /// these are there for more looks.
     /// </summary>
     public static WakeLimits Default { get; } = new(LookLimits.Default,
         LookAgainAfter: TimeSpan.FromMinutes(2),
@@ -67,8 +77,37 @@ public sealed record WakeLimits(LookLimits Looks, TimeSpan LookAgainAfter, TimeS
     public static AllowedRange<TimeSpan> TurnTimeRange { get; } =
         new(TimeSpan.FromSeconds(30), TimeSpan.FromMinutes(1));
 
-    /// <summary>With fewer than two it can't look and end its turn.</summary>
-    public static AllowedRange<int> ToolCallsRange { get; } = new(2, 6);
+    /// <summary>With fewer than two it can't look and end its turn. The most is every look and that end.</summary>
+    public static AllowedRange<int> ToolCallsRange { get; } = new(2, 8);
+
+    /// <summary>The bounds of the looks one turn has at its photo.</summary>
+    public static AllowedRange<int> LooksInATurnRange { get; } = new(1, 7);
+
+    /// <summary>What each look after the first adds to the least a turn has to have.</summary>
+    /// <remarks>
+    /// The usual time and cost of one, the AI's own request after it counted in, are estimates and weren't measured. A
+    /// question that hangs is held by <see cref="KeptForTheEnd"/>.
+    /// </remarks>
+    private static (TimeSpan Time, decimal Dollars) LaterLook { get; } = (TimeSpan.FromSeconds(5), 0.0015m);
+
+    /// <summary>The fewest calls a turn with this many looks has to have: each of them, and its end.</summary>
+    public static int LeastCallsFor(int looks) => ToolCallsRange.Least + looks - 1;
+
+    /// <summary>The shortest a turn with this many looks may be.</summary>
+    public static TimeSpan LeastTimeFor(int looks) => TurnTimeRange.Least + (looks - 1) * LaterLook.Time;
+
+    /// <summary>The least a turn with this many looks has to be allowed to cost.</summary>
+    public static decimal LeastDollarsFor(int looks) => TurnDollarsRange.Least + (looks - 1) * LaterLook.Dollars;
+
+    /// <summary>The most looks that fit a turn with these calls, this time and this cost, up to the default.</summary>
+    public static int MostLooksFor(int calls, TimeSpan time, decimal dollars)
+    {
+        var looks = Default.LooksInATurn;
+        while (looks > LooksInATurnRange.Least &&
+               (LeastCallsFor(looks) > calls || LeastTimeFor(looks) > time || LeastDollarsFor(looks) > dollars))
+            looks--;
+        return looks;
+    }
 
     /// <summary>The bounds of what one turn may cost.</summary>
     public static AllowedRange<decimal> TurnDollarsRange { get; } = new(0.005m, 0.02m);

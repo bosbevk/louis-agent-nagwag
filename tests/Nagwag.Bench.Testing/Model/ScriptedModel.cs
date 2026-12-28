@@ -9,7 +9,7 @@ namespace Nagwag.Bench.Testing.Model;
 /// </summary>
 public sealed class ScriptedModel : IChatClient
 {
-    private readonly Queue<ChatResponse> _replies = [];
+    private readonly Queue<Func<CancellationToken, Task<ChatResponse>>> _replies = [];
 
     /// <summary>How many calls its script holds so far.</summary>
     private int _calls;
@@ -39,23 +39,40 @@ public sealed class ScriptedModel : IChatClient
     /// Adds a reply to its script, one that makes these calls together. Each call gets the next number as its id, so
     /// two models with the same script write the same words.
     /// </summary>
-    public void AddReply(params IEnumerable<FunctionCallContent> calls) => _replies.Enqueue(Reply(
+    public void AddReply(params IEnumerable<FunctionCallContent> calls) => Add(Reply(
         [.. calls.Select(call => new FunctionCallContent($"call_{++_calls}", call.Name, call.Arguments))]));
 
     /// <summary>
     /// Adds a reply to its script that makes no call, and says it is done. It may give a reason why it ended there,
     /// such as that it had no room for more.
     /// </summary>
-    public void AddDone(ChatFinishReason? because = null) => _replies.Enqueue(Reply([Done], because));
+    public void AddDone(ChatFinishReason? because = null) => Add(Reply([Done], because));
 
     /// <summary>Adds a reply to its script that makes no call, and says these words.</summary>
-    public void AddWords(string words) => _replies.Enqueue(Reply([new TextContent(words)]));
+    public void AddWords(string words) => Add(Reply([new TextContent(words)]));
+
+    /// <summary>Adds the same as a late reply: it comes once the test gives this sign, and never before.</summary>
+    public void AddWords(string words, Task sign) => _replies.Enqueue(async stop =>
+    {
+        await sign.WaitAsync(stop);
+        return Reply([new TextContent(words)]);
+    });
+
+    /// <summary>
+    /// Adds a time that no reply comes. Its request hangs until the test gives this sign, and is broken off then, as
+    /// one is whose time is up, so what it cost is never known.
+    /// </summary>
+    public void AddHanging(Task sign) => _replies.Enqueue(async stop =>
+    {
+        await sign.WaitAsync(stop);
+        throw new OperationCanceledException();
+    });
 
     /// <summary>Forgets the last result, so an old one is never taken for a new one.</summary>
     public void ForgetLastRead() => LastRead = "";
 
     /// <inheritdoc />
-    public Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null,
+    public async Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null,
         CancellationToken cancellationToken = default)
     {
         List<ChatMessage> sent = [.. messages];
@@ -68,10 +85,10 @@ public sealed class ScriptedModel : IChatClient
         var scripted = _replies.TryDequeue(out var next);
         if (!scripted && Failure is not null) throw Failure();
 
-        var response = next ?? Reply([Done]);
+        var response = next is null ? Reply([Done]) : await next(cancellationToken);
         response.ModelId = Name;
         response.Usage = Usage;
-        return Task.FromResult(response);
+        return response;
     }
 
     /// <inheritdoc />
@@ -90,6 +107,9 @@ public sealed class ScriptedModel : IChatClient
     public void Dispose()
     {
     }
+
+    /// <summary>Adds a reply that comes at once.</summary>
+    private void Add(ChatResponse reply) => _replies.Enqueue(_ => Task.FromResult(reply));
 
     /// <summary>One reply that holds this, and why it ended when it says so.</summary>
     private static ChatResponse Reply(IList<AIContent> contents, ChatFinishReason? because = null) =>
