@@ -129,10 +129,8 @@ public sealed class SecondSightingTests
 
         // The set-back lands between two readings, each stamped before the clock moves on: stamped late, the reading
         // after it wouldn't look earlier than the one before.
-        await LetTheReadingBeStampedAsync();
         _clock.Jump(TimeSpan.FromSeconds(-0.9));
         await _rig.ReadOnceAsync(Nobody());
-        await LetTheReadingBeStampedAsync();
 
         await _rig.ReadForAsync(Nobody(), TimeSpan.FromSeconds(3.5));
         await _rig.SettleAsync();
@@ -148,13 +146,6 @@ public sealed class SecondSightingTests
             Assert.That(OpenedEvents.LinesIn(_rig.LedgerLogger), Has.Count.EqualTo(2));
         });
     }
-
-    /// <summary>
-    /// Gives the sampler a moment of real time to stamp the reading it took, since a reading of nobody gives no sign
-    /// of that.
-    /// </summary>
-    private static Task LetTheReadingBeStampedAsync() =>
-        Task.Delay(TimeSpan.FromMilliseconds(100), CancellationToken.None);
 
     /// <summary>Takes the camera from Watching to this state without its clock moving.</summary>
     private async Task ReachAsync(OperatingState state)

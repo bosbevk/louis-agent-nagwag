@@ -25,6 +25,7 @@ using Nagwag.Devices.Service.Lights;
 using Nagwag.Devices.Service.Presence;
 using Nagwag.Devices.Service.Settings;
 using Nagwag.Devices.Service.State;
+using Nagwag.Devices.Service.Tests.Clocks;
 using Nagwag.Devices.Service.Tests.Control.Lights;
 using Nagwag.Devices.Service.Tests.Control.Presence;
 using Nagwag.Devices.Service.Tests.Health.Fakes;
@@ -84,6 +85,7 @@ internal sealed class ControllerRig : IAsyncDisposable
         ICamera camera, FakeTimeProvider clock, RigLights? lights = null, PresenceOptions? presence = null)
     {
         Clock = clock;
+        SamplerClock = new SamplerClock(clock);
         Camera = camera;
         Lights = lights;
         States = new CameraStates(Clock);
@@ -123,7 +125,7 @@ internal sealed class ControllerRig : IAsyncDisposable
         var evidence = new PresenceEvidence(Register);
         var presenceOptions = Options.Create(presence ?? new PresenceOptions());
         var sampler = new PresenceSampler(
-            Presence, evidence, calls, Register, States, Queue, options, presenceOptions, Clock, SamplerLogger);
+            Presence, evidence, calls, Register, States, Queue, options, presenceOptions, SamplerClock, SamplerLogger);
         var reader = new FlowReader(Flow, Queue, Clock, FlowLogger);
         _controller = new CameraController(
             Signal, States, Ledger, Register, Queue, actions, Ongoing, sampler, reader, Logger);
@@ -168,6 +170,11 @@ internal sealed class ControllerRig : IAsyncDisposable
 
     /// <summary>The clock, at nine at night when a test starts.</summary>
     public FakeTimeProvider Clock { get; }
+
+    /// <summary>
+    /// The same clock as the presence sampler reads it; a sampler of a test's own over this rig's sensors takes it too.
+    /// </summary>
+    public SamplerClock SamplerClock { get; }
 
     /// <summary>The camera the controller turns.</summary>
     public ICamera Camera { get; }
@@ -323,8 +330,8 @@ internal sealed class ControllerRig : IAsyncDisposable
     }
 
     /// <summary>
-    /// One sample period passes, in which the sensors read this, and it waits until a reading has taken it. The
-    /// sampler may not have stamped that reading yet.
+    /// One sample period passes, in which the sensors read this, and it waits until the sampler is through with that
+    /// reading. What it changed is queued by then, so a <see cref="SettleAsync"/> after it covers it.
     /// </summary>
     public async Task ReadOnceAsync(PresenceReading reading)
     {
@@ -335,9 +342,9 @@ internal sealed class ControllerRig : IAsyncDisposable
 
         // It yields instead of sleeping, since some minutes are hundreds of readings.
         var waited = Stopwatch.StartNew();
-        while (Presence.Taken == taken)
+        while (Presence.Taken == taken || SamplerClock.RoundsEnded < Presence.Taken)
         {
-            Assert.That(waited.Elapsed, Is.LessThan(Patience), "The next reading never came.");
+            Assert.That(waited.Elapsed, Is.LessThan(Patience), "The sampler never got through the next reading.");
             await Task.Yield();
         }
     }
