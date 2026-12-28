@@ -191,8 +191,10 @@ off as the camera's state changed, so not all of it was said.", never "ask again
 finishing after its state ended, is answered as said in full, said once. An utterance with no ticket gets the gate's
 fixed failure, and one let in under a state since left is refused; nothing is said either way. Its `Speech/` tests hold
 the limits and the turn on their own: `SpeechLimitsTests` counts 200 characters as a person counts them, emoji and
-accents included, and gives each refusal its own text; `SpeechTurnTests` holds one turn at a time, the five-second rest
-counted from silence in whole seconds rounded up, and one turn given when fifty ask at once. It holds the turn taken
+accents included, and gives each refusal its own text. `SpeechSettingsTests` checks the four defaults and follows
+the changed settings to the speaker's limits and the new character limit to the tool's words and its input's.
+`SpeechTurnTests` holds one turn at a time, the five-second rest counted from silence in whole seconds rounded up,
+and one turn given when fifty ask at once. It holds the turn taken
 with a ticket too: a current one takes it with the call's token joined to the lease, which the call's cancellation
 cancels, and one from an earlier state is refused as stale, even while the speaker speaks, and leaves it free. A current
 ticket while it speaks is refused as speaking, and fifty asking at once with a ticket get one turn.

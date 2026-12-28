@@ -232,6 +232,32 @@ public class SpeechToolsTests
         });
     }
 
+    /// <summary>The answer keeps the half second, even where a decimal is written with a comma.</summary>
+    [Test]
+    [SetCulture("de-DE")]
+    public async Task ADeadlineOfSevenAndAHalfSeconds_IsSaidAsItIs()
+    {
+        var speaker = new HeldSpeaker();
+        var limits = Limits with { Deadline = TimeSpan.FromSeconds(7.5) };
+        await using var mcp = await ServedAsync(speaker, Admitting.Now(_states), limits);
+        var call = CallAsync(mcp.Client, Hello);
+        try
+        {
+            await speaker.Speaking.WaitAsync(Patience);
+            _clock.Advance(limits.Deadline);
+            await speaker.Cancelled.WaitAsync(Patience);
+        }
+        finally
+        {
+            speaker.LetGo();
+        }
+
+        var cutOff = await call;
+        Assert.That(cutOff.IsError, Is.True);
+        Assert.That(TextOf(cutOff), Is.EqualTo(
+            "The speaker was cut off after 7.5 seconds, so not all of it was said."));
+    }
+
     /// <summary>
     /// A call its caller cancels cancels the speaker's token, and the turn is freed only once the speaker has
     /// stopped: until then an utterance is refused as speaking, after it as resting.
@@ -363,11 +389,15 @@ public class SpeechToolsTests
     private Task<InMemoryMcp> ServedAsync(ISpeaker speaker) => ServedAsync(speaker, Admitting.Now(_states));
 
     /// <summary>The same server, its calls let in, or not, by these filters.</summary>
-    private Task<InMemoryMcp> ServedAsync(ISpeaker speaker, Action<McpRequestFilters>? filters)
+    private Task<InMemoryMcp> ServedAsync(ISpeaker speaker, Action<McpRequestFilters>? filters) =>
+        ServedAsync(speaker, filters, Limits);
+
+    /// <summary>The tool and its turn share the limits given to this speaker.</summary>
+    private Task<InMemoryMcp> ServedAsync(ISpeaker speaker, Action<McpRequestFilters>? filters, SpeechLimits limits)
     {
-        var turn = new SpeechTurn(Limits, _clock, _states);
+        var turn = new SpeechTurn(limits, _clock, _states);
         return InMemoryMcp.StartAsync(
-            new SpeechTools(speaker, Limits, turn, _clock, LonePartCalls.Create()).ServerTools, [], filters: filters);
+            new SpeechTools(speaker, limits, turn, _clock, LonePartCalls.Create()).ServerTools, [], filters: filters);
     }
 
     /// <summary>

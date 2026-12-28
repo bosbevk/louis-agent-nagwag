@@ -28,9 +28,7 @@ using Nagwag.Devices.Service.Hosting.Stopping;
 using Nagwag.Devices.Service.Messages.Start;
 using Nagwag.Devices.Service.Messages.Start.Holes;
 using Nagwag.Devices.Service.Presence;
-using Nagwag.Devices.Service.Speech;
 using Nagwag.Devices.Service.State;
-using Nagwag.Devices.Service.Tools;
 
 namespace Nagwag.Devices.Service.Hosting;
 
@@ -147,7 +145,7 @@ internal sealed class FittedParts(DeviceProfile profile)
         if (_presence is not null || _thermal is not null)
             FittedSensors.Register(services, _presence?.Service, _thermal);
         if (_speaker is { } speaker)
-            AddSpeaker(services, speaker);
+            FittedSpeaker.Register(services, speaker);
         if (_lights is { } lights)
             FittedLights.Register(services, lights.Service);
         AddHealth(services, pretendParts);
@@ -173,19 +171,6 @@ internal sealed class FittedParts(DeviceProfile profile)
                 : null)
             .OfType<StoppingDriver>()
     ];
-
-    /// <summary>
-    /// Serves the speaker: its limits held in code, one turn for it on the device's clock, and its tool.
-    /// </summary>
-    private static void AddSpeaker(IServiceCollection services, ISpeaker speaker)
-    {
-        services.AddSingleton(speaker);
-        services.AddSingleton(SpeechLimits.Default);
-        services.AddSingleton<SpeechTurn>();
-        services.AddSingleton<SpeechTools>();
-        services.AddOptions<McpServerOptions>()
-            .Configure<SpeechTools>((server, speechTools) => AddTools(server, speechTools.ServerTools));
-    }
 
     /// <summary>
     /// Keeps the device's health: a register of the parts given, each answered for by its own driver, the one way

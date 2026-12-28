@@ -31,5 +31,7 @@
   "SpeechToolMessage.Speaking": "The speaker is still speaking. Ask again once it has finished.",
   "SpeechToolMessage.Spoken": "The utterance was said in full.",
   "SpeechToolMessage.StateChanged": "The camera's state changed after this call was let in, so the speaker wasn't asked. Ask again.",
-  "SpeechToolMessage.TooLong": "The text is {Characters} characters, more than the {MaxCharacters} the speaker says at once. Nothing was\nsaid."
+  "SpeechToolMessage.TextDescription": "The plain words to say, at most {MaxCharacters} characters, on one line, with no markup.",
+  "SpeechToolMessage.TooLong": "The text is {Characters} characters, more than the {MaxCharacters} the speaker says at once. Nothing was\nsaid.",
+  "SpeechToolMessage.ToolDescription": "Says one utterance aloud through the device's speaker, at the device's own volume. Plain words only, at most\n{MaxCharacters} characters, one utterance at a time with a short rest after each; the device checks it and refuses\nanything else."
 }
