@@ -256,10 +256,10 @@ and wait. **Only the limit decides.** One scene is one start.
 | Two camera cases, the stopped still included (P-S2) | under 1 minute | 3 minutes |
 | One scene's eight presence cases | under 1 minute, or up to 2 with a silent radar | 7 minutes |
 | The camera's thirteen cases | 1 to 3 minutes | 13 minutes |
-| The strip under a folder of photos (`BenchStripTests`) | not timed on the Pi | 8 minutes |
+| The strip under a folder of photos (`BenchStripTests`) | 18 s for ten photos, 51 s for 43 | 8 minutes |
 | Any other number of cases | not worked out | 60 s, plus 45 s for each presence case and 55 s for each camera case, rounded up to whole minutes |
 
-The normal lengths are estimates, since no start on the Pi has been timed.
+The normal lengths are estimates but for the strip's, the only one timed on the Pi.
 
 One case drives no part: `BenchStripTests` puts the Eye's strip under every JPEG in the folder `NAGWAG_BENCH_PHOTOS`
 names, and is Ignored without it. It ends itself after five minutes. Its pictures go to `strips/` in the run's folder.

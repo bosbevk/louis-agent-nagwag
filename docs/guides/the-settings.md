@@ -110,8 +110,8 @@ setting, so none goes in either file. The Eye holds none today.
 ## The zone the camera hangs in
 
 `Device:TimeZone` is the zone the camera hangs in, by its IANA name, such as `Africa/Johannesburg`, and it sets the time
-on a photo's strip. Left empty, the Eye doesn't start. If the computer doesn't know the name, the Eye starts, and a
-pretend Eye's log says once that photos come without their strip.
+on a photo's strip. Left empty, or with a name the computer doesn't know, the Eye starts, and its log says
+once that photos come without their strip.
 
 ## Change one
 

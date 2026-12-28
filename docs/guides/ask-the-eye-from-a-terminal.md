@@ -201,16 +201,13 @@ name at `true`, the program tells you to take it away, and at anything else it d
 agent says when it was taken, in UTC, and never gets the picture itself. From a pretend Eye it is a stored night
 picture.
 
-A photo from a pretend Eye has a strip under it with "louis-agent Eye", "Pretend", and the date and time where the camera
-hangs, while the agent gives the time in UTC. When a photo has none, the program says so:
+A photo from the Eye has a strip under it with "louis-agent Eye" and the date and time where the camera hangs, and
+"Pretend" too from a pretend Eye, while the agent gives the time in UTC. When a photo has none, the program says so:
 
 ```text
-This photo is from the Eye, but has no strip: it is switched off there.
 This photo is from the Eye, but has no strip: the Eye couldn't put it on.
 This photo is from the Eye, but has no strip. The Eye didn't say why.
 ```
-
-A real Eye has its strip switched off today, so each of its photos brings the first line.
 
 Photos the program opens are kept in `%LOCALAPPDATA%\louis-agent Eye\bench-photos`, closed to other people on the computer
 though its administrators can open it, and deleted when you type `exit`. Save a copy from the viewer to keep one. A
