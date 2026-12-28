@@ -488,6 +488,12 @@ should name the UTC one and not work out the other. Without that, "12:35 UTC" be
 wrong. The pack believes the rows only when `IsUnderThePhoto()` does, so a photo with no strip, or with rows that make no
 sense, is told of in the same words as before there were strips.
 
+An Eye could also be wrong about its own picture. So as a photo is read, `TakenPicture` adds the strip's rows to the
+photo's and compares the sum with the height the JPEG says it has. `JpegHead` finds that height in the first few bytes
+and looks at no pixel. If the two differ, or the picture doesn't say its height, `Strip` is none. Otherwise the reader
+could be told to pass over the photo's own lowest rows, and whoever lies there. The person then reads that the Eye didn't
+say why there is no strip.
+
 When there is no photo, the answer says which of the eight ways it went wrong, always in our own words. A refusal's own
 words from the Eye name tools and states, so they go to the log, and the answer says what they mean: the camera wouldn't
 take one, may not as things stand, or is resting. By then a photo that was cut off, or found the camera busy, was already asked for again, as
@@ -875,7 +881,8 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the on
 | `Photos/IAskGuard.cs` | Has the last say before the camera is asked for a photo nobody asked for, hears of each ask that is made, and of one the Eye refused without taking anything |
 | `Photos/EyePhoto.cs` | The photo: `Jpeg`, the Eye's sentence, `Said`, and what the Eye told of the strip under it, `Strip`, or none; `ToPictureToRead()` is the photo as a model reads it |
 | `Photos/PhotoLimits.cs` | How much one reply may hold, how long one try may take, how many of the Eye's letters are kept and how long a person waits for the turn: `Default` has 16 MiB, 30 seconds, 500 and 20 seconds, and the range each may be set in. Also the 11 seconds the Eye has to answer, which has none |
-| `Photos/TakenPicture.cs` | The picture the Eye says it took, read from its answer by `Of`; `CodeOf`, the code a refusal carries; `FailureOf`, the failure a refusal is; and `ReadPhoto`, which checks what was fetched against it |
+| `Photos/TakenPicture.cs` | The picture the Eye says it took, read from its answer by `Of`; `CodeOf`, the code a refusal carries; `FailureOf`, the failure a refusal is; and `ReadPhoto`, which checks what was fetched against it, the strip's rows too |
+| `Photos/JpegHead.cs` | How many rows a JPEG says it has, by `FindHeight`, or none |
 | `Photos/Failures/PhotoFailure.cs` | Why there is no photo, eight codes |
 | `Photos/Failures/PhotoFailedException.cs` | A photo that isn't there: `Why`, and the Eye's own words in `Said` when it refused |
 | `Photos/Showing/PhotoTools.cs` | The tool, `ShowPhoto`: takes a new picture and hands it to the person's screen |
@@ -1066,7 +1073,9 @@ limits and the heat's stop as the Eye gives them, a read that failed, and words 
 photo, byte for byte, and sixteen pairs that are wrong in one way each give none. A refusal hands on the Eye's words, and
 the exception's own text has none of them. One by a change of state is a cut-off with none of them, and that code beside
 a picture that was taken changes nothing. Far too many words are cut, with a photo and with a refusal, and what would
-drive a screen is taken out of them. `EyePhotoTests` holds that a photo's own text has none of the Eye's words either.
+drive a screen is taken out of them. A strip is kept only when its rows and the photo's make the picture's own height, and
+`JpegHeadTests` holds that twisted bytes give no height and never an error. `EyePhotoTests` holds that a photo's own text
+has none of the Eye's words either.
 `PhotoLimitsTests` holds the limits, and `EyePhotographerTests` that with no address the Eye is lost.
 
 In `Photos/Asking/` a pretend camera says when it is warm, busy or changing its state, on a clock the test moves, so none

@@ -65,18 +65,40 @@ public sealed class TakenPictureTests
         });
     }
 
-    /// <summary>The strip the Eye tells of in the link's note goes with the photo.</summary>
-    [Test]
-    public void TheStripTheEyeTells_GoesWithThePhoto()
+    /// <summary>
+    /// The strip the Eye tells of goes with the photo only when its rows and the photo's make the picture's own height.
+    /// The plain photo, a picture one row off and one that doesn't say its height all come without it.
+    /// </summary>
+    [TestCase(1357, true)]
+    [TestCase(1296, false)]
+    [TestCase(1356, false)]
+    [TestCase(1358, false)]
+    [TestCase(null, false)]
+    public void TheStripTheEyeTells_IsBelievedByThePicturesOwnHeight(int? height, bool isBelieved)
     {
         var strip = new StripReply(StripOutcome.PutOn, 61, 1296);
-        var takenAt = new DateTimeOffset(2026, 12, 24, 20, 15, 0, TimeSpan.Zero);
-        var link = Link(Jpeg.Length);
-        link.Meta = new FrameReply(takenAt, null, IsAdjusted: false, PictureReading.NotSaid, strip).WriteMeta();
 
-        var photo = TakenPicture.Of(Taken(link), PhotoLimits.Default).ReadPhoto(Fetched(Picture(Jpeg)));
+        var photo = PhotoWith(strip, height is { } rows ? JpegOfHeight(rows) : Jpeg);
 
-        Assert.That(photo.Strip, Is.EqualTo(strip));
+        Assert.That(photo.Strip, Is.EqualTo(isBelieved ? strip : null));
+    }
+
+    /// <summary>Rows far past any picture's add up to no height by mistake.</summary>
+    [Test]
+    public void RowsPastAnyPicture_AreNotBelieved()
+    {
+        var strip = new StripReply(StripOutcome.PutOn, int.MaxValue, int.MaxValue);
+
+        Assert.That(PhotoWith(strip, JpegOfHeight(65534)).Strip, Is.Null);
+    }
+
+    /// <summary>Why the Eye put no strip on is kept, since the person is told of it.</summary>
+    [Test]
+    public void AStripThatWasntPutOn_KeepsItsReason()
+    {
+        var without = StripReply.WithoutStrip(StripOutcome.NotPutOn);
+
+        Assert.That(PhotoWith(without, JpegOfHeight(1296)).Strip, Is.EqualTo(without));
     }
 
     /// <summary>Anything but the one picture that was taken is no photo, whichever of its marks is wrong.</summary>
@@ -202,6 +224,19 @@ public sealed class TakenPictureTests
         // Compared letter by letter, since a hidden one doesn't count when text is compared as a reader sees it.
         Assert.That(failure?.Said?.ToCharArray(), Is.EqualTo(said.ToCharArray()));
     }
+
+    /// <summary>The photo when the Eye tells this of its strip and the fetch brings this picture.</summary>
+    private static EyePhoto PhotoWith(StripReply strip, byte[] jpeg)
+    {
+        var takenAt = new DateTimeOffset(2026, 12, 24, 20, 15, 0, TimeSpan.Zero);
+        var link = Link(jpeg.Length);
+        link.Meta = new FrameReply(takenAt, null, IsAdjusted: false, PictureReading.NotSaid, strip).WriteMeta();
+        return TakenPicture.Of(Taken(link), PhotoLimits.Default).ReadPhoto(Fetched(Picture(jpeg)));
+    }
+
+    /// <summary>The start of a JPEG that says it is this many rows high, and its end.</summary>
+    private static byte[] JpegOfHeight(int rows) =>
+        [0xFF, 0xD8, 0xFF, 0xC0, 0, 7, 8, (byte)(rows >> 8), (byte)rows, 9, 0, 0xFF, 0xD9];
 
     /// <summary>The two answers of one picture, under a name.</summary>
     private static TestCaseData Pair(string name, CallToolResult answer, ReadResourceResult fetched) =>

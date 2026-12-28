@@ -77,6 +77,33 @@ public sealed class FrameStripFailureTests
         Assert.That((await rig.PutOnAsync(FrameStripRig.Photo())).HasStrip, Is.True);
     }
 
+    /// <summary>
+    /// A wait that can't be timed costs the strip alone: the photo comes as it was, its drawing is told to stop, the
+    /// log says why, and a later photo has its strip.
+    /// </summary>
+    [Test]
+    public async Task ATimerThatCannotBeMade_LeavesThePhotoAsItWas()
+    {
+        var first = true;
+        var rig = new FrameStripRig(stop =>
+        {
+            // Holds the first drawing until it is told to stop, since one that has ended needs no timer.
+            if (first)
+                stop.WaitHandle.WaitOne(FrameStripRig.Hold);
+            first = false;
+            return FrameStripRig.Painted;
+        }, clock: new FirstTimerFails());
+        var photo = FrameStripRig.Photo();
+
+        Assert.That(await rig.PutOnAsync(photo), Is.EqualTo(new FrameWithStrip(photo, 0, 0)));
+        await rig.UntilOneHasItsStripAsync();
+        Assert.That(rig.Log.Lines.Select(told => told.Text), Is.EqualTo(new[]
+        {
+            "A photo came without its strip: the drawing failed with OutOfMemoryException.",
+            "Photos have their strip again."
+        }));
+    }
+
     /// <summary>A photo of 3 MiB is drawn, with 128 KiB more, and one byte past 3 MiB is never handed over.</summary>
     [Test]
     public async Task APhotoPastTheLimit_IsNeverPainted()
@@ -156,6 +183,22 @@ public sealed class FrameStripFailureTests
     /// <summary>A failure as a case, named for what the painter does.</summary>
     private static TestCaseData Failure(string name, Func<PaintedStrip> fail, string line) =>
         new TestCaseData(fail, line).SetArgDisplayNames(name);
+
+    /// <summary>The computer's own clock, out of memory the first time it is asked for a timer.</summary>
+    private sealed class FirstTimerFails : TimeProvider
+    {
+        private bool _failed;
+
+        /// <summary>Refuses the first, and makes the others.</summary>
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+        {
+            if (_failed)
+                return base.CreateTimer(callback, state, dueTime, period);
+
+            _failed = true;
+            throw new OutOfMemoryException();
+        }
+    }
 
     /// <summary>A computer out of threads the first time it is asked, and with one for each drawing after.</summary>
     private sealed class FirstStartFails : TaskScheduler

@@ -24,16 +24,21 @@ internal sealed class FrameStripRig
 
     private static readonly DateTimeOffset Taken = new(2026, 12, 24, 12, 35, 59, TimeSpan.Zero);
 
-    /// <summary>The turn, over this painter, with a log that keeps its lines unless another is given.</summary>
+    /// <summary>
+    /// The turn, over this painter, with a log that keeps its lines and the clock the test moves unless others are
+    /// given.
+    /// </summary>
     public FrameStripRig(
         Func<CancellationToken, PaintedStrip> paint,
         Func<DateTimeOffset, StripWords>? words = null,
         ILogger<FrameStrip>? log = null,
-        TaskScheduler? scheduler = null)
+        TaskScheduler? scheduler = null,
+        TimeProvider? clock = null)
     {
         Painter = new StandInPainter(paint);
         Strip = new FrameStrip(
-            Painter, words ?? (taken => new StripWords($"{taken:O}", true)), StripLimits.Default, Clock, log ?? Log)
+            Painter, words ?? (taken => new StripWords($"{taken:O}", true)), StripLimits.Default, clock ?? Clock,
+            log ?? Log)
         {
             Scheduler = scheduler ?? TaskScheduler.Default
         };

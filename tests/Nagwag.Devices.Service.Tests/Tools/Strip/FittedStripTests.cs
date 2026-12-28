@@ -64,9 +64,12 @@ public sealed class FittedStripTests
     }
 
     /// <summary>
-    /// A zone this computer doesn't know, a key pasted there by mistake too, never stops the start. The log says so
-    /// once, by the setting's name and never by what stands there, and each photo comes without its strip.
+    /// A zone left empty or one this computer doesn't know, a key pasted there by mistake too, never stops the start.
+    /// The log says so once, by the setting's name and never by what stands there, and each photo comes without its
+    /// strip.
     /// </summary>
+    [TestCase("")]
+    [TestCase(" ")]
     [TestCase("Africa/Nowhere")]
     [TestCase("MADE-UP-KEY")]
     public async Task AZoneNobodyKnows_CostsTheStripAlone(string zone)
@@ -90,7 +93,9 @@ public sealed class FittedStripTests
                 """
             }));
             Assert.That(SaidOfTheStrip(logs), Has.Length.EqualTo(1));
-            Assert.That(logs.Entries.Select(entry => entry.Text), Has.None.Contain(zone));
+            // An empty one has nothing that could be repeated.
+            if (!string.IsNullOrWhiteSpace(zone))
+                Assert.That(logs.Entries.Select(entry => entry.Text), Has.None.Contain(zone));
             Assert.That(FrameReply.FindIn(first.Meta)?.Strip, Is.EqualTo(without));
             Assert.That(FrameReply.FindIn(second.Meta)?.Strip, Is.EqualTo(without));
             Assert.That(read, Is.EqualTo(File.ReadAllBytes(Night001)));

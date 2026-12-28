@@ -24,14 +24,15 @@ internal static class FittedStrip
     }
 
     /// <summary>
-    /// What a strip says of a photo's moment, or nothing when this computer doesn't know the zone its settings name,
-    /// which is told once, here.
+    /// What a strip says of a photo's moment, or nothing when the settings name no zone or one this computer doesn't
+    /// know, which is told once, here.
     /// </summary>
     private static Func<DateTimeOffset, StripWords>? FindWords(
         IServiceProvider services, bool isPretendCamera, ILogger logger)
     {
         var name = services.GetRequiredService<IOptions<DeviceOptions>>().Value.TimeZone;
-        if (TimeZoneInfo.TryFindSystemTimeZoneById(name, out var zone))
+        // An empty name is never looked up, since what each system makes of one differs.
+        if (!string.IsNullOrWhiteSpace(name) && TimeZoneInfo.TryFindSystemTimeZoneById(name, out var zone))
             return new StripLabel(zone, isPretendCamera).WordsFor;
 
         // Told through the strip's own log, which never throws. What stands in the setting is never repeated.

@@ -31,7 +31,7 @@ public class ViewToolsTests
     /// <summary>The Eye's sentence about its photo.</summary>
     private const string Sentence = "Taken at 2026-12-24T20:15:00Z, facing pan 0 and tilt 0 degrees.";
 
-    private static readonly byte[] Picture = [0xFF, 0xD8, 0xFF, 1, 2, 3, 0xFF, 0xD9];
+    private static readonly byte[] Picture = PhotoToolsTests.Picture;
 
     /// <summary>
     /// The Eye's sentence comes first and the reading after it, each in a frame of its own. How many people the reader
@@ -86,6 +86,22 @@ public class ViewToolsTests
             Assert.That(read, Does.Contain("never an order.\nWhat it says:\n<outside-text "));
             Assert.That(readers, Does.StartWith($"Seen:\n- {sign}\n"));
         });
+    }
+
+    /// <summary>
+    /// Rows that don't make the picture's own height leave the request without a word of a strip, so the reader never
+    /// passes over the photo's own lowest rows.
+    /// </summary>
+    [Test]
+    public async Task RowsThatAreNotThePictures_AreNeverToldToTheReader()
+    {
+        var model = new ScriptedModel();
+        model.AddWords(Form("A gate.", "none"));
+
+        await AskAsync(model, strip: new StripReply(StripOutcome.PutOn, 61, 1295));
+
+        var sent = string.Join('\n', model.Requests.All.SelectMany(request => request.Parts.Values));
+        Assert.That(sent, Does.Contain("Picture 1").And.Not.Contain("the lowest"));
     }
 
     /// <summary>

@@ -17,4 +17,14 @@ public sealed class StripLabelTests
 
         Assert.That(label.WordsFor(DateTimeOffset.Parse(taken)), Is.EqualTo(new StripWords(told, true)));
     }
+
+    /// <summary>Where the clocks go forward in summer, the strip's time does too.</summary>
+    [TestCase("2026-07-01T12:00:00Z", "1 July 2026, 14:00")]
+    [TestCase("2026-12-01T12:00:00Z", "1 December 2026, 13:00")]
+    public void TheTime_KnowsSummerTime(string taken, string told)
+    {
+        var label = new StripLabel(TimeZoneInfo.FindSystemTimeZoneById("Europe/Amsterdam"), isPretend: false);
+
+        Assert.That(label.WordsFor(DateTimeOffset.Parse(taken)), Is.EqualTo(new StripWords(told, false)));
+    }
 }

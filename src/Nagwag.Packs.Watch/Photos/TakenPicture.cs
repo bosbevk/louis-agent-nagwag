@@ -68,9 +68,19 @@ internal sealed record TakenPicture(string Address, long Size, string Said)
 
         var jpeg = Decode(picture);
         return jpeg.Length == Size && jpeg.Span.StartsWith(JpegStart) && jpeg.Span.EndsWith(JpegEnd)
-            ? new EyePhoto(jpeg, Said) { Strip = Strip }
+            ? new EyePhoto(jpeg, Said) { Strip = BelieveStrip(jpeg.Span) }
             : throw new PhotoFailedException(PhotoFailure.NotAPhoto);
     }
+
+    /// <summary>
+    /// What the Eye told of the strip, unless it put one on whose rows and the photo's don't make this picture's own
+    /// height. A wrong count would have the photo's lowest rows, and whoever lies there, passed over as ours.
+    /// </summary>
+    private StripReply? BelieveStrip(ReadOnlySpan<byte> jpeg) =>
+        Strip is { Outcome: StripOutcome.PutOn } strip
+        && JpegHead.FindHeight(jpeg) != (long)strip.PhotoRows + strip.StripRows
+            ? null
+            : Strip;
 
     /// <summary>The Eye's words in this answer, cleaned, and no more than this many letters of them.</summary>
     private static string SaidIn(CallToolResult answer, int letters) => OutsideWords.Clean(

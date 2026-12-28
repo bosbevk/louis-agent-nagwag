@@ -92,11 +92,5 @@ public enum SettingsMessage
         most 63, not starting or ending with a hyphen. What is written there isn't one, so the device service did not
         start.
         """)]
-    AreaNotPlain,
-
-    [Description("""
-        The time zone in the settings, Device:TimeZone, is empty, so the device service did not start. Give its name in
-        the IANA list, such as Africa/Johannesburg.
-        """)]
-    TimeZoneMissing
+    AreaNotPlain
 }

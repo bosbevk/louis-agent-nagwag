@@ -37,7 +37,23 @@ public sealed class FrameStrip(
     public async Task<FrameWithStrip> PutOnAsync(CameraFrame frame, long calledAt, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
+        try
+        {
+            return await DrawInTimeAsync(frame, calledAt, token).ConfigureAwait(false);
+        }
+        // Whatever went wrong around the drawing, such as a timer that can't be made, the photo itself is good. Only a
+        // call that has ended gets none.
+        catch (Exception failure)
+        {
+            token.ThrowIfCancellationRequested();
+            TellFailure(failure);
+            return new FrameWithStrip(frame, 0, 0);
+        }
+    }
 
+    /// <summary>The photo with its strip, or as it was once its wait is over or it needs none.</summary>
+    private async Task<FrameWithStrip> DrawInTimeAsync(CameraFrame frame, long calledAt, CancellationToken token)
+    {
         // Whoever found no words has told the log, so it isn't told again for each photo.
         if (words is null)
             return new FrameWithStrip(frame, 0, 0);
@@ -50,14 +66,10 @@ public sealed class FrameStrip(
         if (Interlocked.Exchange(ref _isDrawing, true))
             return new FrameWithStrip(frame, 0, 0);
 
-        // It has no timer and is tied to no other token, so there is nothing to let go. The drawing may still read it
-        // long after this call has gone.
-        var stop = new CancellationTokenSource();
+        var (drawing, stop) = StartDrawing(frame, words);
         try
         {
-            var drawn = await StartDrawing(frame, words, stop.Token)
-                .WaitAsync(wait, clock, token)
-                .ConfigureAwait(false);
+            var drawn = await drawing.WaitAsync(wait, clock, token).ConfigureAwait(false);
             if (drawn.Missing is { } missing)
                 return WithoutStrip(frame, missing);
 
@@ -76,26 +88,33 @@ public sealed class FrameStrip(
         }
     }
 
-    /// <summary>Starts the drawing on a thread of its own. When none can be had, the turn goes straight back.</summary>
-    private Task<Drawn> StartDrawing(
-        CameraFrame frame, Func<DateTimeOffset, StripWords> wordsFor, CancellationToken stop)
+    /// <summary>
+    /// Starts the drawing on a thread of its own, with what tells it to stop. When it can't start, the turn goes
+    /// straight back.
+    /// </summary>
+    private (Task<Drawn> Drawing, CancellationTokenSource Stop) StartDrawing(
+        CameraFrame frame, Func<DateTimeOffset, StripWords> wordsFor)
     {
         // Such a thread keeps no program alive, and whoever waits for the drawing doesn't go on there.
         const TaskCreationOptions ownThread =
             TaskCreationOptions.LongRunning | TaskCreationOptions.RunContinuationsAsynchronously;
         try
         {
-            return Task.Factory.StartNew(
-                () => Draw(frame, wordsFor, stop), CancellationToken.None, ownThread, Scheduler);
+            // It has no timer and is tied to no other token, so there is nothing to let go. The drawing may still read
+            // it long after its call has gone.
+            var stop = new CancellationTokenSource();
+            var drawing = Task.Factory.StartNew(
+                () => Draw(frame, wordsFor, stop.Token), CancellationToken.None, ownThread, Scheduler);
+            return (drawing, stop);
         }
-        catch (Exception failure)
+        catch
         {
             Volatile.Write(ref _isDrawing, false);
-            return Task.FromResult(new Drawn(new FrameWithStrip(frame, 0, 0), MissingAfter(failure)));
+            throw;
         }
     }
 
-    /// <summary>Draws the strip, and gives the turn back once the painter has really ended. It never throws.</summary>
+    /// <summary>Draws the strip, and gives the turn back once the painter has really ended.</summary>
     private Drawn Draw(CameraFrame frame, Func<DateTimeOffset, StripWords> wordsFor, CancellationToken stop)
     {
         try
@@ -124,6 +143,20 @@ public sealed class FrameStrip(
     {
         _log.TellMissing(missing.Reason, missing.Line);
         return new FrameWithStrip(frame, 0, 0);
+    }
+
+    /// <summary>Tells the log of this failure, as far as that can be done.</summary>
+    private void TellFailure(Exception failure)
+    {
+        try
+        {
+            var missing = MissingAfter(failure);
+            _log.TellMissing(missing.Reason, missing.Line);
+        }
+        catch (Exception)
+        {
+            // A computer with no memory may have none for the words either. The photo matters more than its line.
+        }
     }
 
     /// <summary>This reason, in its own words.</summary>

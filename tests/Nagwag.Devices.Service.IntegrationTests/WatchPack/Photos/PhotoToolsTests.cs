@@ -33,7 +33,8 @@ public class PhotoToolsTests
     private static readonly PhotoLimits Short =
         PhotoLimits.Default with { ReplyBytes = 64 * 1024, Time = TimeSpan.FromSeconds(2) };
 
-    private static readonly byte[] Picture = [0xFF, 0xD8, 0xFF, 1, 2, 3, 0xFF, 0xD9];
+    /// <summary>The start of a JPEG that says it is 1357 rows high, and its end.</summary>
+    internal static readonly byte[] Picture = [0xFF, 0xD8, 0xFF, 0xC0, 0, 7, 8, 0x05, 0x4D, 9, 0, 0xFF, 0xD9];
 
     /// <summary>
     /// A photo the screen took is said to be handed over, and no more than that. The words name a screen and nothing
@@ -61,15 +62,17 @@ public class PhotoToolsTests
 
     /// <summary>
     /// With a strip under the photo the AI is told that it shows the local time, and to name the Eye's in UTC. Rows we
-    /// can't believe are told of as no strip.
+    /// can't believe, too many or not the picture's own height, are told of as no strip.
     /// </summary>
-    [TestCase(61, HandedOverWithStrip)]
-    [TestCase(129, "The photo was handed to the person's screen. Whether they have seen it isn't known. " +
-                   "The Eye says of it:")]
-    public async Task APhotoWithAStrip_IsToldWithItsTwoTimes(int stripRows, string expected)
+    [TestCase(61, 1296, HandedOverWithStrip)]
+    [TestCase(61, 1295, "The photo was handed to the person's screen. Whether they have seen it isn't known. " +
+                        "The Eye says of it:")]
+    [TestCase(129, 1228, "The photo was handed to the person's screen. Whether they have seen it isn't known. " +
+                         "The Eye says of it:")]
+    public async Task APhotoWithAStrip_IsToldWithItsTwoTimes(int stripRows, int photoRows, string expected)
     {
         await using var eye = await StagedEye.StartAsync(Picture);
-        eye.Strip = new StripReply(StripOutcome.PutOn, stripRows, 1296);
+        eye.Strip = new StripReply(StripOutcome.PutOn, stripRows, photoRows);
 
         var read = await AskAsync(eye.Address, new NotedScreen());
 

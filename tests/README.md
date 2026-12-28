@@ -143,10 +143,11 @@ camera is free while one is drawn. A caller who leaves, or a state that ends, du
 comes back leaves no photo in the store, and nor does one whose photo left no time for a strip. A slow photo comes
 without a strip, and one a little less slow gets the time that is left. `FittedStripTests` hold it on a whole composed
 device: a pretend Eye's photo says "Pretend" and the time in the settings' zone, a real camera's, over the pretend
-hardware, says the time alone, and a zone nobody knows is told once at the start, never repeated, and costs the strip
-alone. `StillProgramStripTests` hold a real Eye's photos closer to the camera, on its own driver over a still program the
-test plays. An ordinary photo and a close-up have their strip, with no "Pretend". One that no strip fits under comes byte
-for byte as the camera gave it, and one that waited for a close-up and then took 6.8 seconds comes at once without one.
+hardware, says the time alone, and an empty zone or one nobody knows is told once at the start, never repeated,
+and costs the strip alone. `StillProgramStripTests` hold a real Eye's photos closer to the camera, on its own
+driver over a still program the test plays. An ordinary photo and a close-up have their strip, with no
+"Pretend". One that no strip fits under comes byte for byte as the camera gave it, and one that waited for a close-up
+and then took 6.8 seconds comes at once without one.
 
 Its `Camera/CameraWorkTests` hold the camera's work taken with a ticket, on its own. A ticket of the state now takes
 the camera with the call's token joined to the lease, which the call's cancellation cancels. One from an earlier
@@ -267,10 +268,10 @@ a strip can be joined to.
 to stop and its photo comes at two seconds, no sooner, just as it was. A drawing that doesn't hear it keeps the turn
 until it really ends, so of fifty photos at once never two are drawn together. A caller who leaves gets their
 cancellation. `FrameStripTimeTests` holds what a call has left for its strip: the whole two seconds, less, or none, when
-nothing is drawn. `FrameStripFailureTests` holds that each way a painter, its words or its thread can fail leaves the very
-same photo and gives the turn back, that a photo past its size is never painted, and that the log tells a reason once
-and nothing of the picture. `Words/StripLabelTests` holds the time in the zone's own hours and in English on a German
-computer.
+nothing is drawn. `FrameStripFailureTests` holds that each way a painter, its words, its thread or its timer can fail
+leaves the very same photo and gives the turn back, that a photo past its size is never painted, and that the log
+tells a reason once and nothing of the picture. `Words/StripLabelTests` holds the time in the zone's own hours,
+in summer too, and in English on a German computer.
 
 Its `Presence/PresenceEvidenceTests` hold the one filter presence is read through, over a register the pretend
 sensors answered: a half counts only when its sensor was ok and seen by its health check before the read and after
@@ -744,7 +745,7 @@ values that would be refused in the settings file while a service runs, and hold
 every driver it has asked to stop, that no argument, variable or line of the file has a settings file followed, and that
 every source keeps its place over the others. `PastedKeyTests` puts a made-up key in each setting that is checked, and
 holds that all that is said names the setting and never repeats the key. In `Settings/`, `DeviceTimeZoneTests` holds
-that an empty time zone stops the start naming its key, and that a known one is taken.
+that a known time zone is taken.
 `CameraOptionsValidatorTests` holds that each axis's range is checked on its own against the camera's own reach on that
 axis, even when another part that turns is registered after it with a wider reach: each
 axis refused backwards, without 0 and past the reach, each refusal naming its axis and that axis's two keys, a tilt's
@@ -1685,7 +1686,8 @@ motors, and when two reads may be of the same Eye. In
 `Health/Words/`, its `HealthWordsTests` hold what the agent hears of how the Eye is: broken parts first, in words of
 ours, with the Eye's own limits for its chip. In `Photos/`, its
 `TakenPictureTests` hold that only the one picture that was taken, whole, is a photo, that a refusal by a change of state
-is told from any other, and that the Eye's words are cut and cleaned. Its `EyePhotoTests` hold that a photo's own text
+is told from any other, that the Eye's words are cut and cleaned, and that a strip is believed only by the picture's own
+height, which its `JpegHeadTests` read from good and twisted bytes. Its `EyePhotoTests` hold that a photo's own text
 has none of those words, its `PhotoLimitsTests` how large and how slow one may be, and its `EyePhotographerTests` that
 with no address the Eye is lost. In `Asking/` there, over a `StagedCamera` that says when it is warm, busy or changing its
 state, its `CameraTurnTests` hold how a photo gets its turn at the camera and that the turn always comes back, and its
