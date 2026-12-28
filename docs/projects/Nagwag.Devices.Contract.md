@@ -49,8 +49,10 @@ resource by it, so the two can't drift apart. The tests hold every resource's na
 
 A tool that says no says it in words, for a person or a model to read. A program shouldn't have to read those words to
 know what to do next, since a changed sentence would then change what it does. So a refusal can carry a code too, a
-member of the enum `ToolRefusal`. Today there is one, `StateChanged`, which travels as `state_changed`: the device's
-state changed after it let the call in, and that alone ended the call, so the same call may work now.
+member of the enum `ToolRefusal`. Today there are two. `StateRefused` travels as `state_refused`: the state the device is
+in doesn't allow the call, nothing was asked of any part, and the same call works only once the device is in another
+state. `StateChanged` travels as `state_changed`: the device's state changed after it let the call in, and that alone
+ended the call, so the same call may work now.
 
 The code travels as a `RefusalNote` in the answer's own `_meta`, the field MCP has for metadata, beside the words and not
 among them: `{"nagwag/refusal":{"code":"state_changed"}}`. `RefusalNote.MetaOf(why)` writes it and
@@ -511,7 +513,7 @@ This is the place to look things up.
 |---|---|
 | `Tools/DeviceTool.cs` | The tools a device offers, each with the name it travels by: `camera_set_pan`, `camera_set_tilt`, `camera_capture_frame`, `motion_get_presence`, `thermal_get_hotspots`, `audio_speak` and `infrared_set_illumination` |
 | `Tools/DeviceResource.cs` | The resources a device serves for reading, each with the name it is listed under: `camera_frame`, `health` and `infrared` |
-| `Tools/ToolRefusal.cs` | Why a call was refused, where a program may act on it: `state_changed`, the only one |
+| `Tools/ToolRefusal.cs` | Why a call was refused, where a program may act on it: `state_refused` or `state_changed` |
 | `Tools/RefusalNote.cs` | That code as it travels beside a refusal's words, under `nagwag/refusal` in the answer's `_meta`: `MetaOf(why)` writes it, and `FindIn(meta)` reads it or gives none |
 | `Aim/AngleRange.cs` | One axis's range of angles, from `MinDegrees` to `MaxDegrees`, that answers `Allows(degrees)`, `Nearest(degrees)` and `IsFixed`, whether the two are the same angle |
 | `Aim/AimAngles.cs` | Where a head faces: `PanDegrees` and `TiltDegrees`, `Home`, both at 0 |

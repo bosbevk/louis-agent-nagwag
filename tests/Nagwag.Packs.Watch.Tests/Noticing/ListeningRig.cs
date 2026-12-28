@@ -1,4 +1,5 @@
 using Nagwag.Packs.Watch.Noticing;
+using Nagwag.Packs.Watch.Noticing.Asking;
 
 namespace Nagwag.Packs.Watch.Tests.Noticing;
 
@@ -26,7 +27,7 @@ internal sealed class ListeningRig : IAsyncDisposable
     {
         _script = script;
         _start = Clock.GetTimestamp();
-        _listener = MovementListener.Start(AskAsync, Told.Add, ListeningLimits.Default, Clock);
+        _listener = MovementListener.Start(AskAsync, Hear, End, ListeningLimits.Default, Clock);
     }
 
     /// <summary>The clock the listener goes by.</summary>
@@ -34,6 +35,15 @@ internal sealed class ListeningRig : IAsyncDisposable
 
     /// <summary>Everything that was told, in its order.</summary>
     public List<Notice> Told { get; } = [];
+
+    /// <summary>The faults it was told that the listening ended by.</summary>
+    public List<Exception> Ended { get; } = [];
+
+    /// <summary>What happens as a notice is told, once it is kept. It is nothing at first.</summary>
+    public Action<Notice> OnTold { get; set; } = _ => { };
+
+    /// <summary>What happens as it is told of such a fault, once that is kept. It is nothing at first.</summary>
+    public Action OnEnded { get; set; } = () => { };
 
     /// <summary>When each ask came, in seconds since the start.</summary>
     public List<double> Asked { get; } = [];
@@ -56,6 +66,20 @@ internal sealed class ListeningRig : IAsyncDisposable
 
     /// <summary>Ends the listening, as the chat's end does.</summary>
     public ValueTask DisposeAsync() => _listener.DisposeAsync();
+
+    /// <summary>Keeps a notice, and then does what the test wants done with it.</summary>
+    private void Hear(Notice notice)
+    {
+        Told.Add(notice);
+        OnTold(notice);
+    }
+
+    /// <summary>Keeps the fault that ended the listening, and then does what the test wants done with it.</summary>
+    private void End(Exception fault)
+    {
+        Ended.Add(fault);
+        OnEnded();
+    }
 
     /// <summary>Answers one ask by the script, and stops when the ask is given up.</summary>
     private async Task<PresenceAnswer> AskAsync(CancellationToken givenUp)

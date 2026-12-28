@@ -77,6 +77,19 @@ public sealed class OpeningLineTests
     public void APart_IsNamedAsNotOk_OnlyWhenItIsDegradedOrUnavailable(PartHealth part, string gained) =>
         Assert.That(Describe([part]), Is.EqualTo($"{NonePretend}{gained}"));
 
+    /// <summary>
+    /// A radar or a motion sensor that broke before the chat opened is told by the Eye's own name for it, since the
+    /// chat can't notice anything with it.
+    /// </summary>
+    [Test]
+    public void ASensorBrokenBeforeTheChat_IsTold([Values(DevicePart.Radar, DevicePart.HeatSensor)] DevicePart sensor)
+    {
+        var broken = new PartHealth(sensor, PartCondition.Unavailable, PartReason.NoResponse);
+        var name = sensor == DevicePart.Radar ? "radar" : "heat_sensor";
+
+        Assert.That(Describe([broken]), Is.EqualTo($"{NonePretend} Not ok: {name} (no_response)."));
+    }
+
     /// <summary>The cases above hold every condition a part can be in, so a new one has to get its words.</summary>
     [Test]
     public void EveryCondition_HasItsCase() =>

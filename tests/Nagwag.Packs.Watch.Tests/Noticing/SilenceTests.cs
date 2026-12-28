@@ -224,6 +224,90 @@ public sealed class SilenceTests
         Assert.That(rig.Told, Is.EqualTo(one));
     }
 
+    /// <summary>
+    /// A notice that can't be told, such as to a log that fails, is lost alone: the next one of the same answer is
+    /// told, the asking goes on, and a later movement is told as usual.
+    /// </summary>
+    [TestCase(typeof(IOException))]
+    [TestCase(typeof(ObjectDisposedException))]
+    [TestCase(typeof(OperationCanceledException))]
+    public async Task ATellThatThrows_NeverEndsTheListening(Type kind)
+    {
+        await using var rig = new ListeningRig(now => now switch
+        {
+            1 or 2 => Reply.Nothing,
+            3 or 6 => Reply.Yes,
+            _ => Reply.No
+        });
+        rig.OnTold = notice =>
+        {
+            if (notice is Notice.Gap) throw (Exception)Activator.CreateInstance(kind, "The disk is full.")!;
+        };
+
+        rig.Pass(8);
+
+        Notice[] all =
+        [
+            new Notice.Gap(ListeningRig.At(0), ListeningRig.At(3), ListeningRig.Both),
+            new Notice.Movement(ListeningRig.At(3), NoticingSensors.MotionSensor),
+            new Notice.Movement(ListeningRig.At(6), NoticingSensors.MotionSensor)
+        ];
+        Assert.Multiple(() =>
+        {
+            Assert.That(rig.Told, Is.EqualTo(all));
+            Assert.That(rig.Asked, Has.Count.EqualTo(9));
+            Assert.That(rig.Ended, Is.Empty);
+        });
+    }
+
+    /// <summary>
+    /// While a notice is told nothing is asked. A tell that takes long therefore leaves a gap, which is told as one,
+    /// so the listening never stood still without a word.
+    /// </summary>
+    [Test]
+    public async Task ATellThatTakesLong_IsToldAsAGap()
+    {
+        await using var rig = new ListeningRig(now => now is 1 ? Reply.Yes : Reply.No);
+        rig.OnTold = notice =>
+        {
+            if (notice is Notice.Movement) rig.Clock.Advance(TimeSpan.FromSeconds(4));
+        };
+
+        rig.Pass(3);
+
+        Notice[] all =
+        [
+            new Notice.Movement(ListeningRig.At(1), NoticingSensors.MotionSensor),
+            new Notice.Gap(ListeningRig.At(1), ListeningRig.At(5), ListeningRig.Both)
+        ];
+        Assert.That(rig.Told, Is.EqualTo(all));
+    }
+
+    /// <summary>
+    /// A fault of the listening's own ends it, which is told once with the fault. The chat's end comes as usual then,
+    /// even when that couldn't be told either.
+    /// </summary>
+    [Test]
+    public async Task AFaultOfItsOwn_IsTold_AndTheChatStillEnds([Values] bool canBeTold)
+    {
+        var rig = new ListeningRig(_ => Reply.No);
+        rig.OnEnded = () =>
+        {
+            if (!canBeTold) throw new IOException("The disk is full.");
+        };
+        rig.Pass(2.5);
+
+        rig.Clock.IsBroken = true;
+        rig.Pass(1);
+        rig.Clock.IsBroken = false;
+        rig.Pass(10);
+
+        Assert.That(rig.Ended.Select(fault => fault.GetType()),
+            Is.EqualTo(new[] { typeof(InvalidOperationException) }));
+        Assert.That(async () => await rig.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(10)),
+            Throws.Nothing);
+    }
+
     /// <summary>Once it is let go it asks nothing more, not even when that is in the middle of an ask.</summary>
     [TestCase(false)]
     [TestCase(true)]

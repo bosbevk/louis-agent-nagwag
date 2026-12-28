@@ -4,6 +4,7 @@ using LouisAgent.Core.Agent.Toolsets;
 using LouisAgent.Core.Hosting.Builder;
 using Microsoft.Extensions.Hosting;
 using Nagwag.Bench.Cli;
+using Nagwag.Bench.Cli.Listening;
 using Nagwag.Bench.Cli.Messages;
 using Nagwag.Bench.Cli.Messages.Holes;
 using Nagwag.Bench.Cli.Opening;
@@ -50,8 +51,13 @@ try
     BenchComposition.AddTo(builder, photos, new WindowsPhotoViewer(), () => Console.Error, picturesGoToClaude,
         hasNoMotors: opening.HasNoMotors);
 
-    // The chat reads what a person types from the console, so each line passes here first.
-    using var lines = new TypedLines(Console.In, opening, () => EyeHealthReader.ReadAsync(eye));
+    // The chat reads what a person types from the console, so each line passes here first. The first one it waits for
+    // also starts the listening to the Eye's sensors, which ends with the chat.
+    await using var listening = new ChatListening(eye, args);
+    using var lines = new TypedLines(Console.In, opening, () => EyeHealthReader.ReadAsync(eye))
+    {
+        WhenFirstAsked = listening.Start
+    };
     Console.SetIn(lines);
     var said = ChatOpening.Describe(opening, picturesGoToClaude);
     await builder.Build().RunCliAsync(args, BenchComposition.Toolsets, said, ChatLook.Of(opening));

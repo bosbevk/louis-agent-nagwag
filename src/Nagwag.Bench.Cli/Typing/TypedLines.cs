@@ -16,12 +16,20 @@ namespace Nagwag.Bench.Cli.Typing;
 /// <seealso href="https://refactoring.guru/design-patterns/decorator">Decorator</seealso>
 internal sealed class TypedLines(TextReader typed, HealthRead opening, Func<Task<HealthRead>> readHealth) : TextReader
 {
+    private bool _wasAsked;
+
+    /// <summary>What happens once, as the chat waits for its first line, so when it is open.</summary>
+    public Action WhenFirstAsked { get; init; } = () => { };
+
     /// <summary>Whether the lines ended because another Eye, or none, answers now.</summary>
     public bool HasEnded { get; private set; }
 
     /// <summary>The next line for the chat; none once the person's input has ended, or the Eye changed.</summary>
     public override string? ReadLine()
     {
+        if (!_wasAsked) WhenFirstAsked();
+        _wasAsked = true;
+
         if (HasEnded || typed.ReadLine() is not { } line) return null;
         if (string.IsNullOrWhiteSpace(line)) return line;
 

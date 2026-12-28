@@ -274,6 +274,13 @@ The committed settings keep the log's ordinary lines off your screen, since a ch
 warnings and errors still show. The framework logs an unaccepted tool's words as a warning, so you always get to read
 them before you accept. Everything else is in the run's log file, in the repository's `logs/` folder.
 
+That file also has what the Eye's sensors notice while your chat is open. `ChatListening` asks the Eye about its motion
+sensor and its radar each second, from the moment the chat first waits for your line until it ends. A movement is one
+line there, with its time in UTC and the sensor that noticed it, and so is a time in which nothing could be read. Nothing
+of it reaches your screen or the model. The asks go over a connection of their own, so they never hold up what you ask or
+order, and the chat still ends within about a second when one of them hangs. A single question listens to nothing, and
+neither do the evals. [The watch pack's page](Nagwag.Packs.Watch.md) tells what counts as a movement.
+
 Those log lines are the only place where the Eye's own words reach your screen at a stop. The framework takes out their
 line breaks and writes any character that doesn't show as its number, so they can't pass for the program's words or
 drive the terminal. The reason under them holds none of the Eye's words. It is made of our own settings'
@@ -630,7 +637,8 @@ purpose `tool`. You aren't asked for a yes, since you just asked what can be see
 | `Opening/ChatOpening.cs` | All that is said before your first question: which Eye this is, and that a picture may go to Claude when it may |
 | `Opening/OpeningLine.cs` | Makes the line that says which Eye this is, from the read of the Eye's health |
 | `Opening/ChatLook.cs` | The chat's card and the row for the Eye's camera, made from that same read |
-| `Typing/TypedLines.cs` | Looks at each line you type before the chat gets it, and ends the chat when the Eye changed |
+| `Typing/TypedLines.cs` | Looks at each line you type before the chat gets it, and ends the chat when the Eye changed; `WhenFirstAsked` happens once, as the chat waits for its first line |
+| `Listening/ChatListening.cs` | Listens to the Eye's sensors while a chat is open, for its log alone; a single question listens to nothing |
 | `Photos/PhotoFolder.cs` | Keeps photos in a folder closed to others, clears what earlier chats left, and deletes a chat's own when it ends |
 | `Photos/PhotoName.cs` | The name a photo gets, and whether a file's name is one of ours |
 | `Photos/Failures/` | A photo that couldn't be kept, and the three reasons: no place for it, a folder that isn't private, a file that couldn't be written |
@@ -834,6 +842,10 @@ motors only when the head isn't fitted, and is refused when the head works, has 
 named, or when the health can't be read. And when the other kind takes the Eye's place, with the same parts pretend, the
 next line you type ends the chat. `ChatProgram`, in `BenchCli/Starting/`, is what these tests and `BenchStartTests` start
 the program with.
+
+`ChatListeningTests`, in `BenchCli/Listening/`, starts the real program at a pretend Eye. A movement is a line of its log
+and nothing on the screen, and the chat then ends within three seconds though an ask hangs. A single question and a chat
+as the evals open one ask the Eye for no reading of their own.
 
 `EyeHealthReaderTests`, in `BenchCli/Opening/`, reads the opening line over a real connection: from the plain
 pretend Eye, word for word as the how-to has it, from one whose lights work, from one whose answer is too big or holds

@@ -10,8 +10,14 @@ namespace Nagwag.Devices.Contract.Tools;
 public enum ToolRefusal
 {
     /// <summary>
+    /// The state the device is in doesn't allow the call, so nothing was asked of any part, and it can only work once
+    /// the device is in another state.
+    /// </summary>
+    [WireName("state_refused")] StateRefused,
+
+    /// <summary>
     /// The device's state changed after it let the call in, and that alone ended the call, so the same call may work
-    /// now.
+    /// now. Speech that was cut off never carries it, since some of it was heard already.
     /// </summary>
     [WireName("state_changed")] StateChanged
 }

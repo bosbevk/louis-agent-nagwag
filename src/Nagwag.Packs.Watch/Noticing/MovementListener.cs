@@ -1,3 +1,5 @@
+using Nagwag.Packs.Watch.Noticing.Asking;
+
 namespace Nagwag.Packs.Watch.Noticing;
 
 /// <summary>
@@ -7,6 +9,7 @@ internal sealed class MovementListener : IAsyncDisposable
 {
     private readonly Func<CancellationToken, Task<PresenceAnswer>> _ask;
     private readonly Action<Notice> _tell;
+    private readonly Action<Exception> _tellEnd;
     private readonly ListeningLimits _limits;
     private readonly TimeProvider _clock;
     private readonly NoticeWatch _watch;
@@ -15,10 +18,11 @@ internal sealed class MovementListener : IAsyncDisposable
 
     /// <summary>A listener that is asking already.</summary>
     private MovementListener(Func<CancellationToken, Task<PresenceAnswer>> ask, Action<Notice> tell,
-        ListeningLimits limits, TimeProvider clock)
+        Action<Exception> tellEnd, ListeningLimits limits, TimeProvider clock)
     {
         _ask = ask;
         _tell = tell;
+        _tellEnd = tellEnd;
         _limits = limits;
         _clock = clock;
         _watch = new NoticeWatch(limits, clock);
@@ -28,10 +32,12 @@ internal sealed class MovementListener : IAsyncDisposable
     /// <summary>Starts listening at once.</summary>
     /// <param name="ask">Asks the Eye once. It stops when its token says so.</param>
     /// <param name="tell">Gets each notice, one at a time. The next ask waits for it, so it must be quick.</param>
+    /// <param name="tellEnd">Gets the fault that ended the listening, if one ever does. It is the last word.</param>
     /// <param name="limits">How often to ask, and how long to wait.</param>
     /// <param name="clock">The time, for the asks and for the notices.</param>
     public static MovementListener Start(Func<CancellationToken, Task<PresenceAnswer>> ask, Action<Notice> tell,
-        ListeningLimits limits, TimeProvider clock) => new(ask, tell, limits, clock);
+        Action<Exception> tellEnd, ListeningLimits limits, TimeProvider clock) =>
+        new(ask, tell, tellEnd, limits, clock);
 
     /// <summary>Stops asking, and comes back when nothing more will be told.</summary>
     public async ValueTask DisposeAsync()
@@ -64,6 +70,11 @@ internal sealed class MovementListener : IAsyncDisposable
         catch (OperationCanceledException) when (stop.IsCancellationRequested)
         {
             // It was let go, which is how listening ends.
+        }
+        catch (Exception fault)
+        {
+            // A fault of its own. Nobody waits for this task until the end, so without a word nobody would know.
+            Guard(() => _tellEnd(fault));
         }
     }
 
@@ -138,6 +149,19 @@ internal sealed class MovementListener : IAsyncDisposable
     /// <summary>Hands on each notice, in its order.</summary>
     private void Tell(IReadOnlyList<Notice> notices)
     {
-        foreach (var notice in notices) _tell(notice);
+        foreach (var notice in notices) Guard(() => _tell(notice));
+    }
+
+    /// <summary>Tells something. One that can't be told is lost alone, and everything after it goes on.</summary>
+    private static void Guard(Action tell)
+    {
+        try
+        {
+            tell();
+        }
+        catch (Exception)
+        {
+            // Whoever listens is the only one to tell, and just couldn't be told.
+        }
     }
 }

@@ -5,7 +5,7 @@
 > [decision record 0021](../adr/0021-speech-is-made-on-the-main-computer.md), and where the pack sits among Nagwag's
 > projects is in [the building block view](../architecture/05-building-block-view.md).
 
-![Nagwag.Packs.Watch at a glance: a library with three tools, PhotoTools, which takes a photo and hands it to the person's screen, ViewTools, which has that photo read by a model too, and WarmthTools, which says how warm the Eye's small computer is, with PictureReader, which asks that model, PictureReading, the form it fills in, and ReadingFailure, why a photo wasn't read, and beside them what a voice provider is, a voice's profile, why a voice makes no sound, the pretend voice, Azure's voice, Piper's voice, the voice chosen for each language, the settings that choose it, the check of those settings, and the stand-in that speaks when the chosen voice can't; and beside the voices one connection to the Eye, EyeConnection, the read of the Eye's health over it, EyeHealthReader, what such a read brought, HealthRead, EyePhotographer, which takes one photo and says why when there is none, and MovementListener, which asks about the motion sensor and the radar each second and tells a Notice when there is something to tell](diagrams/Nagwag.Packs.Watch.svg)
+![Nagwag.Packs.Watch at a glance: a library with three tools, PhotoTools, which takes a photo and hands it to the person's screen, ViewTools, which has that photo read by a model too, and WarmthTools, which says how warm the Eye's small computer is, with PictureReader, which asks that model, PictureReading, the form it fills in, and ReadingFailure, why a photo wasn't read, and beside them what a voice provider is, a voice's profile, why a voice makes no sound, the pretend voice, Azure's voice, Piper's voice, the voice chosen for each language, the settings that choose it, the check of those settings, and the stand-in that speaks when the chosen voice can't; and beside the voices one connection to the Eye, EyeConnection, the read of the Eye's health over it, EyeHealthReader, what such a read brought, HealthRead, EyePhotographer, which takes one photo and says why when there is none, and MovementListener, which asks about the motion sensor and the radar each second and tells a Notice when there is something to tell, which LoggedListening writes in the chat's log](diagrams/Nagwag.Packs.Watch.svg)
 
 A pack is the framework's word for a set of tools an agent is built with. This one is for the tools that are Nagwag's own.
 It's a library. Of Nagwag's projects it takes the devices' contract alone. Beside that it takes two of the framework's
@@ -21,7 +21,8 @@ connection both go over. The bench's command line uses both. The read tells you 
 another one takes its place. It is also behind a tool, `ReadEyeTemperatures`, which says how warm the Eye's small
 computer is. The photo is behind the pack's other two. `ShowPhoto` takes a picture and puts it on your screen.
 `DescribeView` does that too, and then has a model say in words what the picture shows.
-The listening for a movement belongs here too, but no program uses it yet.
+The listening for a movement belongs here too. A chat in the bench's command line starts it, and it tells the chat's log
+and nobody else.
 
 The second is speech. Nagwag has to say something aloud: a greeting, a warning, an answer. The Eye has the speaker, but it
 hangs outside, where it can be stolen, and a good voice may need a key. So the sound is made on the main computer. Only
@@ -569,9 +570,19 @@ the tool lets go at once, and the read finishes on its own.
 
 ### 16. Noticing a movement
 
-The Eye never calls us, so to hear of a movement the pack has to ask. `MovementListener.Start` starts the asking and goes
-on until you let it go. It is handed the ask itself, so it knows nothing of a connection. No program starts one yet, and
-the ask that goes to a real Eye isn't built.
+The Eye never calls us, so to hear of a movement the pack has to ask. `LoggedListening.Start(eye, log)` is all a program
+needs for that: it asks until you let it go, and writes what it hears in the log. A chat in the bench's command line
+starts one, and the evals and a single question don't. Beneath it `MovementListener` does the asking. It is handed the
+ask itself, so it knows nothing of a connection.
+
+`EyeSensorReader` is the ask that goes to an Eye. It calls `motion_get_presence` and no other tool, over a connection of
+its own that it keeps from one ask to the next. The agent's own calls go over another one, so an ask that hangs never
+stands in their way. A connection on which anything went wrong is closed, and the next ask opens a new one. So an Eye that
+was switched off and comes back is heard again by itself.
+
+`PresenceAnswer.ReadFrom` makes yes, no or no reading of what the Eye said. An empty half stays empty. The Eye's heat
+half is the motion sensor's. An error is a refusal only when its code says that the Eye's state was the reason. Any
+other error is no reading, and so is an answer that isn't exactly the shape of one.
 
 It asks once a second, and one answer has a half for each of the Eye's two sensors, the motion sensor and the radar. Each
 half is a yes, a no, or empty when that sensor gave no reading. Each sensor has its own last answer, whatever the other
@@ -611,6 +622,14 @@ was isn't told as lost. When neither ever was, that is told after five seconds, 
 bring. It measures by the steady clock, which only runs on, and takes the times it tells from the time of day, in UTC. So a
 computer that sets its clock right makes no movement, no silence and no gap.
 
+`NoticeLog` writes each notice as one line, such as `The Eye noticed something at 2026-12-28T21:04:05.678Z, by the motion
+sensor.` It is an ordinary line and never a warning, since a warning would land on your screen in the middle of a chat.
+
+The listening must never stop without a word while the chat goes on. An ask that blocks its thread is given up like any
+other. A notice that can't be written, such as on a full disk, is lost alone, and the next one is written. While a line
+takes long to write nothing is asked, and that shows afterwards as a gap. A fault of the listening's own would end it, and
+the log then says so, with the fault. At the end of a chat it all lets go within about a second, whatever still hangs.
+
 ## Structure
 
 What asks the Eye is in `Connection/`, `Health/`, `Photos/` and `Warmth/`, and what asks a model about a picture is in
@@ -649,11 +668,15 @@ What asks the Eye is in `Connection/`, `Health/`, `Photos/` and `Warmth/`, and w
 | `Reading/Failures/ReadingFailure.cs` | Why pictures weren't read, six codes |
 | `Reading/Failures/ReadingFailedException.cs` | Pictures that weren't read: `Why`, and nothing the model said |
 | `Outside/OutsideWords.cs` | Makes an Eye's or a model's words fit for a screen: `Clean(words, letters)` and `CountLetters(words)` |
-| `Noticing/MovementListener.cs` | Asks again and again and tells each notice: `Start(ask, tell, limits, clock)`, and `DisposeAsync`, which ends it |
+| `Noticing/Logging/LoggedListening.cs` | What a program starts: `Start(eye, log)`, and `DisposeAsync`, which ends it within about a second |
+| `Noticing/Logging/NoticeLog.cs` | Writes each notice as one line of the log, and the end by a fault |
+| `Noticing/Asking/EyeSensorReader.cs` | Reads the Eye's two sensors over a connection of its own: `ReadAsync(givenUp)` |
+| `Noticing/Asking/PresenceAnswer.cs` | What one ask told: `MotionSensor` and `Radar`, each yes, no or no reading, or that the Eye `IsRefused`; `ReadFrom(answer)` makes it from the Eye's answer |
+| `Noticing/MovementListener.cs` | Asks again and again and tells each notice: `Start(ask, tell, tellEnd, limits, clock)`, and `DisposeAsync`, which ends it |
 | `Noticing/NoticeWatch.cs` | What an answer is worth telling, by when it comes: `Take(answer)`, `Look()` for a silence, and `FindTimeLeft()` until one |
 | `Noticing/Notice.cs` | What is told: `Movement`, `Joined`, `CantHear`, `HeardAgain` or `Gap`, each with its times in UTC and its sensors in `By` |
 | `Noticing/NoticingSensors.cs` | Which sensor a notice is about: `MotionSensor`, `Radar` or both |
-| `Noticing/PresenceAnswer.cs` | What one ask told: `MotionSensor` and `Radar`, each yes, no or no reading, or that the Eye `IsRefused` |
+| `Noticing/SensorWatch.cs` | One sensor's last reading, its last yes and its silence, for `NoticeWatch` |
 | `Noticing/ListeningLimits.cs` | Every time the listening goes by: `Default` asks each second, waits 2 seconds, tells a silence at 5 and a gap over 2, wants the radar's last yes 10 seconds old, and joins two sensors within 3 |
 | `Speaking/SpokenLanguage.cs` | The languages Nagwag speaks: `afrikaans` and `english` |
 | `Speaking/Voices/IVoiceProvider.cs` | What every provider keeps: `FindWhyOut(profile)` and `MakeAsync(profile, words, cancellationToken)` |
@@ -684,6 +707,7 @@ What asks the Eye is in `Connection/`, `Health/`, `Photos/` and `Warmth/`, and w
 | `Messages/ViewTool/ViewToolMessage.cs` | What the agent reads once it asked what the camera sees, with the holes in `Holes/` |
 | `Messages/WarmthTool/WarmthToolMessage.cs` | What the agent reads once it asked how warm the Eye is, with the holes of two in `Holes/` |
 | `Messages/Reader/ReaderMessage.cs` | All that we tell the reading model, with the holes in `Holes/` |
+| `Messages/NoticeLog/NoticeLogMessage.cs` | The six lines the listening writes in the log and the names of the sensors in them, with the holes of five in `Holes/` |
 | `Messages/VoiceSettings/VoiceSettingsMessage.cs` | The words that refuse a setting: the line itself and its eighteen reasons, with their holes in `Holes/` |
 | `Messages/VoiceLog/VoiceLogMessage.cs` | The four lines in the log: made, failed, failed with a status, and a Piper that won't go, with the holes of the first three in `Holes/` |
 
@@ -809,8 +833,19 @@ answers from a script. The first holds when a yes of the motion sensor is a move
 one movement in one answer, one that joins at 3 seconds and not at 3.1, a radar at yes that hides no walk past, and each
 sensor lost by its own name and with its own time. `SilenceTests` holds what is told when no reading comes: nothing at 4.9
 seconds and once at 5, the last reading's time after a row of refusals, a gap at 2.1 seconds and none at 1.9. It also
-holds that no failure ends the asking, that two asks never run side by side, and that nothing is asked after the end.
-`ListeningRig` is the listener they share.
+holds that no failure ends the asking, a notice that can't be told among them, that two asks never run side by side, that
+nothing is asked after the end, and that a fault of the listening's own is told. `ListeningRig` is the listener they
+share.
+
+`PresenceAnswerTests`, in `Noticing/Asking/`, holds what the Eye's answer is read as, each error with and without its code
+and each half that is empty or wrong. In `Noticing/Logging/`, `NoticeLogTests` holds every line's words, and that one
+movement of many asks is not a line for each. `LoggedListeningTests` holds that neither an ask nor a log that blocks its
+thread holds up the start or the end.
+
+`EyeListeningTests`, in the device service's integration tests, listens to a whole pretend Eye. A movement of 2.4 seconds
+is noticed ten times out of ten, wherever between two asks it starts. Following somebody for 6 seconds, when the Eye lets
+nobody read its sensors, isn't told as silence. An Eye that goes away and comes back is heard again. And while the asks
+hang, another caller is still answered within a second.
 
 `PretendVoiceTests` holds that a sound lasts 80 ms for each letter, an accented one counted once. A length of the test's
 own is kept to the sample, as a quiet 440 Hz tone. A slow voice isn't done at 1,999 ms and is at 2,000, whether it gives
@@ -942,9 +977,11 @@ you get is still the one in its last answer.
 These tests ask no real model about a photo. They hold what is sent and what is done with an answer, and not how well a
 model sees. What the reader says can be wrong, and nothing here checks it against the picture.
 
-Nothing starts a `MovementListener` yet but its tests, and it has never asked an Eye, a pretend one or a real one. So
-nobody has seen yet whether 3 and 10 seconds fit a real walk past both sensors. It also can't tell a sensor that isn't
-there from one that has been broken since the start. Once the other one was heard, it says nothing of such a sensor.
+The listening has heard only a pretend Eye so far. So nobody has seen yet whether 3 and 10 seconds fit a real walk past
+both sensors. And only the log hears of a movement: nothing is said or shown in the chat.
+
+It also can't tell a sensor that isn't there from one that has been broken since the start. Once the other one was heard,
+it says nothing of such a sensor. The chat's opening line does name one that is broken as the chat opens.
 
 No program can speak yet, and the voices aren't ready for one. `StandInVoice` is handed the providers by name and
 doesn't check that they are all there. So a program that forgot to hand Piper's in would get an exception as soon as

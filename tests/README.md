@@ -373,10 +373,11 @@ and fails each of the six tools in its driver, the motor failing a pan and a til
 whole number, or none, never reaches the camera, and its caller is asked to check its arguments.
 
 Its `Gate/Codes/` tests hold the code that stands beside a refusal, for a program to act on. `RefusalCodeTests` runs the
-whole service, and finds the code beside a picture and a pan that an alert cut off, and beside nothing else: not a pan
-whose head went down as its state ended, not a call the gate refuses, not an angle past its limit, not a busy camera.
-Speech never has it. `StoppedSpeaker` plays until it is told to stop, and then stops or breaks, and either way the
-sentence was asked for once.
+whole service, and finds one code beside a picture and a pan that an alert cut off, another beside a call its state
+doesn't allow, and none beside anything else: not a pan whose head went down as its state ended, not a part that isn't
+ok, not an angle past its limit, not a busy camera. Speech that was cut off never has one. `EveryActionTests` holds that
+every action in every state still gets the yes or no the permissions have for it. `StoppedSpeaker` plays until it is told
+to stop, and then stops or breaks, and either way the sentence was asked for once.
 
 Its `Gate/Failures/PartsDown/` tests hold a part that goes down while a call runs. Asking again only helps when the
 parts the call needs still work, so that is what they pin, each holding its call until the part is down and the state
@@ -897,8 +898,15 @@ then, when the reader couldn't tell whether anybody is in it. The true answers c
 The others come from `StagedEye`, a small server that speaks the same protocol, on a port the computer picks. A test can
 put anything in the place of its answers, and it counts what it was asked.
 
+Beside them, in `WatchPack/Noticing/`, `EyeListeningTests` listens to the pretend Eye's sensors on the real clock, so it
+takes about a minute. It holds that a movement of 2.4 seconds is always noticed, that a refusal by the Eye's state is no
+silence, that each half of the answer goes to its own sensor, that an Eye that comes back is heard again, and that asks
+that hang hold nobody else up. `ChatListeningTests`, in `BenchCli/Listening/`, holds that the real chat listens, for its
+log alone, and that a single question and the evals don't.
+
 What those tests share is in `Nagwag.Bench.Testing`, a library beside the tests that holds none itself. In `Eye/` is the
-pretend Eye, the device service on its own port with pretend parts that count what reaches them. `Chat/` has the bench's
+pretend Eye, the device service on its own port with pretend parts that count what reaches them. Its `Calls/` keeps every
+tool that was called, whoever called it, and can hold the calls of one tool. `Chat/` has the bench's
 own agent, and `Model/` the scripted model it runs on, which keeps every request it is sent. `Warmth/` has the call that
 asks how warm the Eye is. `Evals/` has an eval's file, its conversations, its player and its facts, with their words in
 `Messages/`. `Photos/` has a viewer that opens nothing and a photo folder that isn't yours. `Pictures/` has the pictures
@@ -1514,8 +1522,10 @@ couldn't tell whether anybody is in a photo just when the agent is, for every an
 `EyeConnectionTests`, in `Connection/`, holds that the pack's connection can't be used from outside it. `WatchPackTests`
 holds that no tool is made with a model that is missing. In `Noticing/`, on a clock the test moves, its `MovementTests`
 hold when a yes of the motion sensor is a movement of its own, its `RadarTests` the same for the radar, and when the two
-sensors are one movement and which of them a notice names, and its `SilenceTests` what is told when no reading comes, and
-that no failure ends the asking.
+sensors are one movement and which of them a notice names, and its `SilenceTests` what is told when no reading comes, that
+no failure ends the asking, and that a fault of the listening's own is told. In its `Asking/`, `PresenceAnswerTests` holds
+what the Eye's answer is read as, and in its `Logging/`, `NoticeLogTests` holds the words of each line of the log and
+`LoggedListeningTests` that nothing that blocks its thread holds up the start or the end.
 
 Those in `Reading/` have pictures read by a model the test plays. `PictureReaderTests` holds what goes out: the pictures
 in their order, no tools, and nothing that leads the model to an answer. `ReadingRequestSnapshotTests` holds our own

@@ -1904,9 +1904,13 @@ would be missed.
 
 That "ask again" carries a code beside its words, `state_changed`, in the answer's `_meta`, so a program can ask again
 without reading the sentence. [The contract](Nagwag.Devices.Contract.md) has its form. The camera's take, which refuses a
-picture or a turn let in just before the state changed, gives the same code. No other refusal has one: not what a state
-or a part doesn't allow, not a busy camera, not an angle past its limit. The code only says why. The device never does
-anything twice by itself, and whether to ask again is for whoever reads it. Speech never carries it, even when its
+picture or a turn let in just before the state changed, gives the same code. A call the gate refuses because the state
+doesn't allow its action has a code too, `state_refused`. With it, whoever listens to the Eye's sensors knows that the
+Eye is there and won't be read now, which is something else than silence. Speech refused that way has it as well, since
+nothing was said. No other refusal has a code: not a part that isn't ok, not a busy camera, not an angle past its limit.
+
+A code only says why. It lets nobody in and keeps nobody out. The device never does anything twice by itself, and
+whether to ask again is for whoever reads it. Speech that was cut off never carries `state_changed`, even when its
 speaker breaks as the state ends and the gate answers for it, because some of the sentence was already heard. Every
 refusal of the gate and the camera's tools is made by `RefusedAnswer`, which has to be told the code or that there is
 none.
@@ -3301,9 +3305,12 @@ none, never reaches the camera: its caller is asked to check its arguments, and 
 held.
 
 `Gate/Codes/` holds the code beside a refusal, on the whole service. `RefusalCodeTests` holds that a picture and a pan
-cut off by an alert carry it, the pan having reached the head once. A pan whose head went down has none, though its state
-ended too, and neither has a call the gate refuses, an angle past its limit or a busy camera. Speech cut off by its state
-has none and is said once, also when `StoppedSpeaker` breaks as it stops and the gate answers for it.
+cut off by an alert carry `state_changed`, the pan having reached the head once, and that a call its state doesn't allow
+carries `state_refused`, both letter for letter as they travel. A pan whose head went down has none, though its state
+ended too, and neither has any other refusal, a busy camera or a call that worked. Speech cut off by its state has none
+and is said once, also when `StoppedSpeaker` breaks as it stops and the gate answers for it. `EveryActionTests` asks for
+every action in every state, with the bench's picture switch off and on, and holds that each gets exactly the yes or no
+the permissions have for it, the code with each no.
 
 `Gate/Failures/PartsDown/` holds a part that goes down while a call runs. `PartDownDuringCallTests` holds a probe
 behind the camera's own gate, let in while watching, until its part is down and its state has ended: whether it then

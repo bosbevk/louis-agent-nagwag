@@ -152,6 +152,24 @@ public sealed class TypedLinesTests
         AssertEnds(lines);
     }
 
+    /// <summary>What waits for the chat to open happens once, before the first line is typed.</summary>
+    [Test]
+    public void WhatWaitsForTheChat_HappensOnce_BeforeTheFirstLine()
+    {
+        var happened = new List<string>();
+        using var lines = new TypedLines(new SlowTypist(() => happened.Add("typed")), Pretend,
+            () => Task.FromResult(Pretend))
+        {
+            WhenFirstAsked = () => happened.Add("opened")
+        };
+        Assert.That(happened, Is.Empty);
+
+        lines.ReadLine();
+        lines.ReadLine();
+
+        Assert.That(happened, Is.EqualTo(new[] { "opened", "typed", "typed" }));
+    }
+
     /// <summary>A blank line and the end of the input pass as they are, and the Eye isn't asked for either.</summary>
     [Test]
     public void ABlankLine_AndTheEnd_PassUnasked()
