@@ -6,6 +6,7 @@ using Microsoft.Extensions.Options;
 using Nagwag.Bench.Cli.Photos;
 using Nagwag.Bench.Cli.Photos.Viewing;
 using Nagwag.Bench.Cli.Starting;
+using Nagwag.Bench.Cli.Starting.Sections.Reaching;
 using Nagwag.Bench.Cli.Starting.Switches;
 using Nagwag.Testing;
 
@@ -227,6 +228,7 @@ public sealed class EverySettingTests
         BenchComposition.FindMissingKey(builder.Configuration);
         BenchComposition.FindAddressToAsk(builder.Configuration);
         var limits = ChatLimits.ReadFrom(builder.Configuration);
+        EyeLineOptions.ReadFrom(builder.Configuration);
         var picturesGoToClaude = PictureConsent.IsGiven(builder.Configuration);
         EventPhotoSwitch.ReadFrom(builder.Configuration);
         LookSwitch.IsOn(builder.Configuration);

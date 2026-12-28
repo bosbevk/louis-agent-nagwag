@@ -33,7 +33,7 @@ internal sealed class ChatProgram : IDisposable
     private static readonly string[] SettingPrefixes =
     [
         "Agent__", "Llm__", "McpServers__", "Pictures__", "EyePhotos__", "EyeHealth__", "EventPhotos__",
-        "ChatLines__", "Awake__", "PictureReading__", "EyeWithMotors__", "EyeWithoutMotors__", "EyeParts__"
+        "ChatLines__", "Awake__", "PictureReading__", "EyeWithMotors__", "EyeWithoutMotors__", "EyeParts__", "EyeLine__"
     ];
 
     /// <summary>How long the program may take to start, find what is missing and end.</summary>
@@ -101,6 +101,8 @@ internal sealed class ChatProgram : IDisposable
         start.Environment["Agent__RatesUrl"] = nowhere;
         start.Environment["Llm__Profiles__anthropic__Endpoint"] = nowhere;
         start.Environment[EyeAddressVariable] = nowhere;
+        // With nothing at that address the program would open a line to the Eye on the bench with the person's ssh.
+        start.Environment["EyeLine__Host"] = "";
         // Every part, so these programs open on the whole list of tools. A test that means one part to be missing
         // says so among its own settings.
         foreach (var (setting, value) in EyeParts.EveryPartSettings)

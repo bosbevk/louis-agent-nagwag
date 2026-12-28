@@ -71,8 +71,10 @@ internal static class SettingsSection
         var rule = rules.FirstOrDefault(one => one.Name.Equals(setting.Key, StringComparison.OrdinalIgnoreCase));
         if (rule is null) throw NotTaken(setting);
 
-        // A null or a blank would be read as nought, or leave the default without a word.
-        if (!setting.GetChildren().Any() && !string.IsNullOrWhiteSpace(setting.Value) && rule.CanRead(setting)) return;
+        // A null or a blank would be read as nought, or leave the default without a word, so only a rule that gives a
+        // blank a meaning takes one.
+        var isWritten = rule.MayBeBlank ? setting.Value is not null : !string.IsNullOrWhiteSpace(setting.Value);
+        if (!setting.GetChildren().Any() && isWritten && rule.CanRead(setting)) return;
 
         var unread = new SettingRangeHoles(setting.Path, rule.Least, rule.Most);
         throw new DamagedSettingsException(BenchUserText.SettingUnread, unread);

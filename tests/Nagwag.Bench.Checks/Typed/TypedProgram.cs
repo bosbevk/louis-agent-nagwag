@@ -83,6 +83,8 @@ public sealed class TypedProgram : IAsyncDisposable
         Force(start, "LOCALAPPDATA", personsData);
         // A photo that opened by itself would be a window on the person's screen, and a call at the Eye no line typed.
         Force(start, EventPhotoSwitch.Setting, "false");
+        // No line of its own to the person's Eye: the lines typed go to the address above and nowhere else.
+        Force(start, "EyeLine:Host", "");
         // Every part, so the lines typed meet the same tools whatever the person's own Eye has.
         foreach (var (setting, value) in EyeParts.EveryPartSettings)
             Force(start, setting, value!);

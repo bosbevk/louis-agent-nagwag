@@ -46,8 +46,8 @@ public class TypedProgramTests
 
     /// <summary>
     /// It is the built program, started in the folder that holds its settings. The user secrets with the key are read
-    /// only in Development, and that, the Eye's address, where its photos go and that none opens by itself are all that
-    /// differs from the terminal it is started in.
+    /// only in Development, and that, the Eye's address, where its photos go, that none opens by itself and that it
+    /// opens no line of its own are all that differs from the terminal it is started in.
     /// </summary>
     [Test]
     public void TheProgram_IsStartedAsAPersonStartsIt()
@@ -63,12 +63,14 @@ public class TypedProgramTests
             Assert.That(start.WorkingDirectory, Is.EqualTo(BenchProgram.Folder));
             Assert.That(start.Environment["DOTNET_ENVIRONMENT"], Is.EqualTo("Development"));
             Assert.That(start.Environment["LOCALAPPDATA"], Is.EqualTo(PersonsData), "never the person's own photos");
+            Assert.That(start.Environment["EyeLine__Host"], Is.Empty, "never a line to the person's own Eye");
             Assert.That(changed, Is.SubsetOf(new[]
             {
                 ("DOTNET_ENVIRONMENT", "Development"),
                 ("LOCALAPPDATA", PersonsData),
                 ("McpServers__Servers__eye__Address", Eye.ToString()),
                 ("Pictures__OpenByThemselves", "false"),
+                ("EyeLine__Host", ""),
                 ("EyeParts__MotionSensor", "true"),
                 ("EyeParts__Radar", "true"),
                 ("EyeParts__HeatCamera", "true"),

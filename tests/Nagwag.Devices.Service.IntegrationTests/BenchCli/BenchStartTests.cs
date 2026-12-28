@@ -46,11 +46,11 @@ public class BenchStartTests
     public void RemoveItsFolder() => _chat.Dispose();
 
     /// <summary>
-    /// Started from another folder the program has no settings at all, so that is what it says, and never that a key
-    /// is missing too.
+    /// Double-clicked or started from anywhere, the program reads the settings that are its own, so it gets as far as
+    /// looking for the key.
     /// </summary>
     [Test]
-    public async Task FromAnotherFolder_TheProgram_NamesTheFileItMisses_AndWhereItLooked()
+    public async Task FromAnotherFolder_TheProgram_FindsItsOwnSettings()
     {
         var start = _chat.Prepare();
         start.WorkingDirectory = _chat.Folder;
@@ -59,10 +59,8 @@ public class BenchStartTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(written, Does.Contain($"There is no appsettings.json in {_chat.Folder},"));
-            Assert.That(written, Does.Contain("cd src/Nagwag.Bench.Cli"));
-            Assert.That(written, Does.Not.Contain("ApiKey"));
-            Assert.That(written, Does.Not.Contain("Anthropic key"));
+            Assert.That(written, Does.Not.Contain("There is no appsettings.json"));
+            Assert.That(written, Does.Contain("There is no Anthropic key"));
         });
     }
 
@@ -95,11 +93,13 @@ public class BenchStartTests
     {
         var settings = JsonNode.Parse(await File.ReadAllTextAsync(BenchProgram.PathOf("appsettings.json")))!.AsObject();
         settings.Remove("McpServers");
-        // A folder beside the logs' one: the framework refuses logs inside the folder a program runs in.
-        var folder = Directory.CreateDirectory(Path.Combine(_chat.Folder, "no-eye")).FullName;
-        await File.WriteAllTextAsync(Path.Combine(folder, "appsettings.json"), settings.ToJsonString());
+        // A copy of the program with these beside it, as a published one has its own. It stands beside the logs'
+        // folder, since the framework refuses logs inside the folder a program's files are in.
+        var copy = CopyTheProgram(Path.Combine(_chat.Folder, "no-eye"));
+        await File.WriteAllTextAsync(Path.Combine(copy, "appsettings.json"), settings.ToJsonString());
         var start = _chat.Prepare();
-        start.WorkingDirectory = folder;
+        start.ArgumentList[0] = Path.Combine(copy, Path.GetFileName(BenchProgram.Assembly));
+        start.WorkingDirectory = copy;
         start.Environment[KeyVariable] = StandInKey;
         start.Environment.Remove(EyeAddressVariable);
 
@@ -129,6 +129,21 @@ public class BenchStartTests
             Assert.That(written, Does.Contain("No model is chosen: the setting Llm:Profile is blank."));
             Assert.That(written, Does.Not.Contain("Anthropic key"), "the stop speaks alone");
         });
+    }
+
+    /// <summary>The built program and its prices, copied to this folder.</summary>
+    private static string CopyTheProgram(string folder)
+    {
+        var built = Path.GetDirectoryName(BenchProgram.Assembly)!;
+        foreach (var file in Directory.GetFiles(built, "*", SearchOption.AllDirectories))
+        {
+            var copied = Path.Combine(folder, Path.GetRelativePath(built, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(copied)!);
+            File.Copy(file, copied);
+        }
+
+        File.Copy(BenchProgram.PathOf("prices.json"), Path.Combine(folder, "prices.json"));
+        return folder;
     }
 
     /// <summary>With no key the program names the setting, before it looks for an Eye.</summary>

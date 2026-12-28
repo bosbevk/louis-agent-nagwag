@@ -37,17 +37,26 @@ stops. What you type after `--` is only ever your question. `Program.cs` never h
 you type can change one. The question needs its quotes. Without them `dotnet run -- pan to 20` comes in as three
 separate words, and the framework's chat would ask only the first.
 
-Run in Rider starts it there too, because the launch profile names the program's own folder as its `workingDirectory`.
-Without that line Rider starts it in the build output, where there are no settings. `dotnet run` takes no notice of the
-line. It starts the program in the folder your terminal is in, so go to the program's folder first.
-`StartingFolderTests`, in `tests/Nagwag.Rules.Tests`, holds that the profile keeps the line.
+You can also have it as a program you double-click. From the repository's root,
+`dotnet publish src/Nagwag.Bench.Cli -c Release -o bin/chat` puts `Nagwag.Bench.Cli.exe` in `bin/chat`, with
+louis-agent's mark as its icon. It still needs .NET 11 on the computer. The window is titled "louis-agent Eye", and
+when the program ends with a message in a window of its own, it waits for a key, so you can read it.
+
+Where you start it from makes no difference to its settings. A published program reads `appsettings.json` and
+`prices.json` beside itself, and one built from source finds them in its project folder above the build output, so
+`ProgramFolder` never looks in your current folder. Relative paths in the settings count from that same folder. Your
+user secrets are read when nothing sets `DOTNET_ENVIRONMENT`, as on a double-click. The launch profile still names the
+program's own folder, and `StartingFolderTests`, in `tests/Nagwag.Rules.Tests`, holds that.
 
 It needs an Eye to ask. The pretend one will do, started in another terminal with
-`dotnet run --project src/Nagwag.Devices.Service -- --Device:Area=front-yard`. The Eye on the bench is reached through
-an SSH tunnel to its Pi:
-`ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:5100:127.0.0.1:5100 nagwag-eye@nagwag-eye.local`. Both answer on port
-5100, so only one of them can run at a time. If you set another port, the first 5100 is the one in this program's own
-`McpServers:Servers:eye:Address`, and the second is the Eye's `Connection:Port`.
+`dotnet run --project src/Nagwag.Devices.Service -- --Device:Area=front-yard`. For the Eye on the bench you do nothing:
+when nothing answers on the Eye's address, the program opens the line itself, with Windows' own `ssh` and no window,
+and ends it as it ends, however it ends. A line or a pretend Eye that answers already is used and left alone. The ssh
+asks for no password and takes no key it doesn't know, so your key has to get you in by itself, and you connect by hand
+once first. If the line can't be opened, one line says why, and what ssh wrote goes to the log. A line that drops while
+you chat is opened again, with a longer wait each time. The `EyeLine` settings say whom it reaches and how long it
+takes; a blank `EyeLine:Host` opens no line. Only Windows does this; elsewhere you open the tunnel yourself. The code is
+in `Reaching/`.
 
 When something is wrong, the program tells you in plain words what to do and ends with exit code 1. No model has been
 asked by then, so it has cost nothing. It looks at your question first. If that came in as more than one word, it shows
@@ -64,8 +73,8 @@ fault. The command `dotnet user-secrets` prints that same error itself on a file
 it before you run that command again, as the program's own words say.
 
 Next it checks that its own settings file was there at all, because without that every other setting is missing or looks
-wrong. Started from another folder, it names the `appsettings.json` it wanted and the folder it looked in, and gives
-the two commands that start it in its own.
+wrong. If it isn't, it names the `appsettings.json` it wanted and the folder it looked in, and gives the command that
+publishes the program again.
 
 A file can be whole and still hold something a setting doesn't take, such as a word where a number belongs. That may be
 your key, kept under the wrong name, so here too the program shows the setting's name and never what it holds.
@@ -804,6 +813,12 @@ then comes above yours, which stays whole.
 |---|---|
 | `Program.cs` | The start: it looks for what is wrong, asks which Eye this is, builds the host for that kind of Eye, runs the chat with the Eye's tools, and gives the exit code |
 | `BenchComposition.cs` | The agent's parts, the four sets of tools it is given, the model that may read a photo, the Eye's address when it is one that may be asked, whether a model is chosen, and the setting of a key that is missing |
+| `Launching/ProgramFolder.cs` | Which folder holds the program's settings and prices, however it was started, and the environment a double-click gets |
+| `Launching/ConsoleWindow.cs` | The window's title, and the wait for a key when a window of the program's own would vanish with its last words |
+| `Reaching/EyeLine.cs`, `LineOutcome.cs` | The program's own line to the Eye: opened when nothing answers, opened again when it drops, ended with the program; and how a try came out |
+| `Reaching/SshCommand.cs`, `SshChild.cs` | Which `ssh` is started and with what, and the one child the program started |
+| `Reaching/SshWords.cs`, `LoopbackPort.cs` | What `ssh` wrote, cleaned, for the log, and what it says went wrong; and whether something answers on this computer |
+| `Starting/Sections/Reaching/EyeLineOptions.cs`, `EyeLineRanges.cs` | Whom the line reaches and its times, from `EyeLine`, and what each may be |
 | `Starting/BenchHost.cs` | Makes the host builder, which reads the settings files once, for this program and for the evals' one |
 | `Starting/ChatLimits.cs` | The chat's limits in one record, for reading a picture, taking a photo, asking how the Eye is, a photo that opens by itself and the lines it says first: `ReadFrom(settings)` |
 | `Starting/Sections/SettingsSection.cs` | Reads one section of our own settings strictly, and refuses what it doesn't take by name |
@@ -851,7 +866,7 @@ then comes above yours, which stays whole.
 | `Messages/Eye/TypedUserText.cs` | What the chat answers to `quiet` and `listen`, and to a line it doesn't run |
 | `Messages/Eye/MovementUserText.cs`, `LinkUserText.cs` | The sentences the chat says by itself, on movements and photos, and on what it can and can't hear, with their holes in `Holes/` |
 | `Messages/Eye/PartUserText.cs` | What you read a part of the Eye called, where `BenchUserText` has no name for it |
-| `Messages/LinesLog/LinesLogMessage.cs` | The two lines in the log on a line that was lost and on the end of the loop that says them, with their holes in `Holes/` |
+| `Messages/LinesLog/LinesLogMessage.cs` | The lines in the log on a line that was lost and on the end of the loop that says them, and on what `ssh` wrote and the line to the Eye dropping and coming back, with their holes in `Holes/` |
 | `Messages/LinesLog/OpeningLogMessage.cs` | The line in the log on the Eye at the chat's start |
 | `Messages/Holes/` | What fills the texts of a stop: the framework's reason with the setting this kind of Eye's hash goes in, the folder that holds no settings, the setting a key is missing from, which settings file can't be read and why, and which settings hold something they don't take |
 | `Messages/Holes/Sections/` | What fills the line that refuses one of our own settings: its name, and the two ends it may take |
@@ -885,7 +900,8 @@ same command when the key is missing.
 | Setting | Value | What it does |
 |---|---|---|
 | `Agent:WorkspaceRoot` | `.` | The agent's working folder, the project's own |
-| `Agent:LogDirectory` | `../../logs` | The repository's `logs/`, which git ignores: the log, the usage and the audit record |
+| `Agent:LogDirectory` | `../../logs` | Two folders above the program's own: the repository's `logs/`, which git ignores, for the log, the usage and the audit record |
+| `EyeLine` | `nagwag-eye@nagwag-eye.local` | Whom the program's own line to the Eye reaches, and its times; no key or password is a setting |
 | `Agent:LogContent` | `hashed` | The log shows a mark in place of what you and the Eye said |
 | `Agent:ConsoleLog` | `warnings` | Only the log's warnings and errors reach your screen; the log file has every line |
 | `Agent:PricesFile` | `prices.json` | Where the prices are |

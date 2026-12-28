@@ -108,6 +108,36 @@ public sealed class BuildFileAllowListTests
         Assert.That(FindProblems(_base), Is.EqualTo(new[] { $"{path}: the property {name} is not allowed" }));
     }
 
+    /// <summary>The bench's command line may have an icon of its own, and files that only a publish copies.</summary>
+    [Test]
+    public void TheBenchsIcon_AndItsPublishedFiles_Pass()
+    {
+        PlantAGoodTree();
+        Plant(BenchCli, ProjectFile(
+            """
+            <PropertyGroup><ApplicationIcon>app.ico</ApplicationIcon></PropertyGroup>
+            <ItemGroup><None Update="appsettings.json" CopyToPublishDirectory="PreserveNewest" /></ItemGroup>
+            """));
+
+        Assert.That(FindProblems(_base), Is.Empty);
+    }
+
+    /// <summary>An icon that isn't the bench's own, or isn't an icon inside its project, is named.</summary>
+    [Test]
+    [TestCase(BenchCli, "../other.ico")]
+    [TestCase(BenchCli, "app.png")]
+    [TestCase("src/A/A.csproj", "app.ico")]
+    public void AnIconElsewhere_IsNamed(string path, string icon)
+    {
+        PlantAGoodTree();
+        Plant(path, BuildFile(path, $"<PropertyGroup><ApplicationIcon>{icon}</ApplicationIcon></PropertyGroup>"));
+
+        Assert.That(FindProblems(_base), Is.EqualTo(new[]
+        {
+            $"{path}: the ApplicationIcon {icon} is not allowed, only an .ico inside Nagwag.Bench.Cli"
+        }));
+    }
+
     /// <summary>A tool under hardware/, such as the housing's checker, may also say how it builds and runs.</summary>
     [Test]
     public void AHardwareToolsOwnProperties_Pass()

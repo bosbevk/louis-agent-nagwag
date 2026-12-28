@@ -34,6 +34,9 @@ public static class BuildFileAllowList
     /// <summary>The property that names a store of secrets, which the content check holds to one project.</summary>
     internal const string UserSecretsId = "UserSecretsId";
 
+    /// <summary>The property that names a program's icon, which the content check holds to one project's own.</summary>
+    internal const string ApplicationIcon = "ApplicationIcon";
+
     /// <summary>
     /// The attributes a list's package version may carry beside a condition, which name its package and set its
     /// version.
@@ -55,7 +58,7 @@ public static class BuildFileAllowList
     [
         "TargetFramework", "Nullable", "ImplicitUsings", "IsPackable", "Authors", "Company", "Copyright",
         "RepositoryUrl", "RepositoryType", "RootNamespace", "OutputType", "IsTestProject", "AllowUnsafeBlocks",
-        UserSecretsId, "GenerateEmbeddedFilesManifest"
+        UserSecretsId, "GenerateEmbeddedFilesManifest", ApplicationIcon
     ];
 
     /// <summary>
@@ -82,7 +85,7 @@ public static class BuildFileAllowList
         ["PackageReference"] = [Include],
         [Using] = [Include],
         ["InternalsVisibleTo"] = [Include],
-        ["None"] = ["Update", "CopyToOutputDirectory"],
+        ["None"] = ["Update", "CopyToOutputDirectory", "CopyToPublishDirectory"],
         [EmbeddedResource] = [Include]
     };
 

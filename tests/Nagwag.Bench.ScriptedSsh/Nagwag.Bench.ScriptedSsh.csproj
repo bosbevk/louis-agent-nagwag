@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- A test's own program: it stands in for ssh, playing what the host name it is given asks for, so a test can start
+       it as a real child and see the chat's line to the Eye opened, refused and ended. Asked to hold, it opens such a
+       line itself, so a test can end it the hard way and see the line go with it. It never reaches a network: it
+       listens on this computer alone. It ships nowhere, and only the service's integration tests start it. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Nagwag.Bench.ScriptedSsh</RootNamespace>
+    <IsTestProject>false</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Nagwag.Bench.Cli\Nagwag.Bench.Cli.csproj" />
+  </ItemGroup>
+
+</Project>

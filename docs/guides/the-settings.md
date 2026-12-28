@@ -232,6 +232,13 @@ It reads them once, as it starts. They never go in the Eye's `eye.env`.
 | `Awake:AnswerLetters` | The most letters of its answer you see | `240` | `80` to `240` |
 | `Awake:PhotosKept` | How many offered photos stay in memory while the chat runs, the newest ones | `50` | `1` to `200` |
 | `Awake:PhotoBytes` | How large those may be together, in bytes | `134217728`, which is 128 MiB | `16777216` to `536870912`, which is 16 to 512 MiB |
+| `EyeLine:EyePort` | The port the Eye's service listens on, on the Eye itself | `5100` | `1` to `65535` |
+| `EyeLine:Patience` | How long the chat waits for the line to the Eye at its start | `00:00:20`, 20 seconds | `00:00:05` to `00:01:00` |
+| `EyeLine:ConnectTime` | How long ssh may take to connect | `00:00:10`, ten seconds | `00:00:03` to `00:00:30` |
+| `EyeLine:AliveEvery` | How often ssh checks that the line still lives | `00:00:10`, ten seconds | `00:00:05` to `00:01:00` |
+| `EyeLine:AliveMisses` | How many of those checks may stay unanswered before the line ends | `3` | `1` to `10` |
+| `EyeLine:RetryAfter` | How long the chat waits before it opens a lost line again, the first time | `00:00:02`, two seconds | `00:00:01` to `00:00:30` |
+| `EyeLine:RetryAtMost` | The longest that wait grows to | `00:01:00`, one minute | `00:00:30` to `00:10:00` |
 
 Keep your own number in the chat's user secrets, from the program's folder:
 

@@ -2,6 +2,7 @@ using System.ComponentModel;
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Bench.Cli.Messages.Holes;
 using Nagwag.Bench.Cli.Messages.Holes.Opening;
+using Nagwag.Bench.Cli.Messages.Holes.Reaching;
 using Nagwag.Bench.Cli.Messages.Holes.Sections;
 
 namespace Nagwag.Bench.Cli.Messages;
@@ -50,11 +51,10 @@ public enum BenchUserText
     QuestionNotQuoted,
 
     [Description("""
-        There is no appsettings.json in {Folder}, where this program reads its settings, so it has none of them.
+        There is no appsettings.json in {Folder}, beside this program, so it has none of its settings.
 
-        Start it in its own folder. From the repository's root:
-          cd src/Nagwag.Bench.Cli
-          dotnet run
+        Publish it again. From the repository's root:
+          dotnet publish src/Nagwag.Bench.Cli -c Release -o bin/chat
         """)]
     [Holes(typeof(NoSettingsFileHoles))]
     NoSettingsFile,
@@ -126,7 +126,8 @@ public enum BenchUserText
     [Description("""
         There is no Anthropic key: the setting {Setting} is missing or blank.
 
-        Keep the key in your user secrets, outside the repository. From this folder, in PowerShell 7.1 or newer:
+        Keep the key in your user secrets, outside the repository.
+        From src/Nagwag.Bench.Cli, in PowerShell 7.1 or newer:
           dotnet user-secrets set "{Setting}" (Read-Host "Paste your key" -MaskInput)
         It asks for the key and shows only asterisks, so the key never stands on your screen.
         """)]
@@ -136,16 +137,16 @@ public enum BenchUserText
     [Description("""
         {Reason}.
 
-        If the Eye didn't answer, start it or open the tunnel to it, and then start this program again.
+        If the Eye didn't answer, start it, and then start this program again.
         The pretend Eye, from the repository's root:
           dotnet run --project src/Nagwag.Devices.Service -- --Device:Area=front-yard
-        The tunnel to the Eye on the bench:
+        The program opens the line to the Eye on the bench itself. By hand it is:
           ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:5100:127.0.0.1:5100 nagwag-eye@nagwag-eye.local
         If you set another port, change it there: the first 5100 is the one in this program's address for the Eye,
         the second is the Eye's own.
 
         If it asks for the hash, first read what the Eye says of its tools, in the lines above.{OtherName}
-        Then, from this folder:
+        Then, from src/Nagwag.Bench.Cli:
           dotnet user-secrets set "{HashSetting}" "<the hash>"
 
         How to do both is in docs/guides/ask-the-eye-from-a-terminal.md.
@@ -207,5 +208,43 @@ public enum BenchUserText
         It was closed, or another one took its place. What you just typed was not run.
         Start the program again, and it says which Eye you have.
         """)]
-    AnotherEye
+    AnotherEye,
+
+    [Description("Reached the Eye at {Host}. This program opened the line, and closes it when it ends.")]
+    [Holes(typeof(EyeHostHoles))]
+    LineOpened,
+
+    [Description("Couldn't reach the Eye: ssh wasn't found. Add OpenSSH Client to Windows' optional features.")]
+    LineNoSsh,
+
+    [Description("""
+        Couldn't reach the Eye: it didn't accept your key. Try it by hand: ssh {Account}@{Host}
+        It has to get in without asking you for a password.
+        """)]
+    [Holes(typeof(EyeLoginHoles))]
+    LineKeyRefused,
+
+    [Description("""
+        Couldn't reach the Eye: this computer doesn't know the Eye's key, or the key has changed.
+        Connect once by hand and read what ssh says: ssh {Account}@{Host}
+        """)]
+    [Holes(typeof(EyeLoginHoles))]
+    LineHostKeyUnknown,
+
+    [Description("Couldn't open the line to the Eye: something else holds its port on this computer.")]
+    LinePortTaken,
+
+    [Description("Couldn't reach the Eye at {Host}. Is it on, and on your network?")]
+    [Holes(typeof(EyeHostHoles))]
+    LineNotReached,
+
+    [Description("""
+        {Key} isn't a plain name. Use letters, digits, dots, hyphens and underscores, with no hyphen first.
+        Mend it, or take it away, wherever you set it. Left blank, the program opens no line to the Eye.
+        """)]
+    [Holes(typeof(SettingKeyHoles))]
+    SettingNotAName,
+
+    [Description("Press any key to close this window.")]
+    PressAKey
 }

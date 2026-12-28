@@ -3,8 +3,8 @@
   <!-- The bench's command line: you order the Eye in plain words from a terminal, and a small agent turns each order
        into a call to the device service over MCP. It references the contract, the watch pack and the storage, whose
        private folder holds the photos, never the service, the drivers or the pretend devices. It reads appsettings.json
-       from the folder it is started in, which is this one, so the file is never copied to the build output, where the
-       service's own could take its place. -->
+       and prices.json from beside itself once published, and from this folder when built from source, so neither is
+       copied to the build output, where the service's own could take its place. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <RootNamespace>Nagwag.Bench.Cli</RootNamespace>
@@ -12,7 +12,14 @@
     <UserSecretsId>nagwag-bench-cli</UserSecretsId>
     <!-- Keeps the embedded prompts' folder paths, or the framework never finds them. -->
     <GenerateEmbeddedFilesManifest>true</GenerateEmbeddedFilesManifest>
+    <!-- louis-agent's mark. -->
+    <ApplicationIcon>louis-agent.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <ItemGroup>
+    <None Update="appsettings.json" CopyToPublishDirectory="PreserveNewest" />
+    <None Update="prices.json" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="LouisAgent.Cli" />
@@ -34,6 +41,9 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Nagwag.Bench.Cli.Tests" />
     <InternalsVisibleTo Include="Nagwag.Bench.Testing" />
+    <!-- The line to the Eye, tried with a stand-in for ssh. -->
+    <InternalsVisibleTo Include="Nagwag.Bench.ScriptedSsh" />
+    <InternalsVisibleTo Include="Nagwag.Devices.Service.IntegrationTests" />
   </ItemGroup>
 
 </Project>

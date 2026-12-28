@@ -1,9 +1,10 @@
 # The tests
 
 One test project for each project in `src/`, named for it with `.Tests` at the end, or `.IntegrationTests` for a test
-that starts a process or binds a real socket. Beside them are nine more: `Nagwag.Rules.Tests`, which holds the rules
+that starts a process or binds a real socket. Beside them are ten more: `Nagwag.Rules.Tests`, which holds the rules
 that read the whole repository and runs whole on every step, four shared test libraries, `Nagwag.Storage.Testing`,
-`Nagwag.Testing`, `Nagwag.Bench.Testing` and `Nagwag.Devices.Contract.Testing`, and four programs of the tests' own:
+`Nagwag.Testing`, `Nagwag.Bench.Testing` and `Nagwag.Devices.Contract.Testing`, and five programs of the tests' own:
+`Nagwag.Bench.ScriptedSsh`, which stands in for `ssh` so the chat's line to the Eye is tried with no network,
 `Nagwag.Devices.Service.FailingHost`, `Nagwag.Devices.Drivers.ScriptedRpicamStill`, which plays the camera's still
 utility and stands in for Piper, `Nagwag.Bench.AlertEye`, which you start by hand to have a pretend Eye with an alert on
 that you can order from the chat, and `Nagwag.Bench.Checks`, which you start by hand to play an eval with the real model,
