@@ -15,9 +15,12 @@ reliability (14), then safety (15), observability (17), and testing and shipping
 A setting promises three things. Leave it alone and you get the *default*. Change it, and anything inside its *range*
 works. Go outside, and the program doesn't start, and it says which setting is wrong and what it may be.
 
-The chat never repeats what you wrote, since a key is among its settings. .NET's own message quotes a value it can't
-read, and that value could be a key pasted on the wrong line. The Eye holds no key, and its refusal does give the value
-you wrote.
+The chat and the Eye both name the setting and never repeat what you wrote there. .NET's own message quotes a value it
+can't read, and that value could be a key pasted on the wrong line. The chat has a key among its settings today, and the
+broker's key comes to the Eye's settings later.
+
+That doesn't cover everything on the Eye. A damaged settings file and .NET's own log settings may still be quoted. A few
+older checks, such as on a wait or a pin, still show the number they read.
 
 The default is what most people run. The range is what guards you, since it is everything anybody can do to the program
 later. So some ranges open one way only. The time before a new visit may be shorter than two minutes and never longer,
@@ -82,6 +85,9 @@ file.
 
 The fix is to read once. A changed file now counts from the next start. Check a value and use that same value, never a
 second reading of it.
+
+The Eye reads its files once too. It used to follow them while it ran. A wrong value saved then could make its own
+stop fail before the lights were dark and the camera had stopped.
 
 ## A good refusal in the wrong place
 

@@ -17,16 +17,15 @@ public sealed class PresenceSensorsSettingsTests
     [Test]
     public async Task Start_WithTheWiresLookedAtEveryFifthOfASecond_IsRefused() =>
         Assert.That(await RefusalOfAStartAsync("--PresenceSensors:LinesPeriod=00:00:00.2"), Does.Contain(
-            "PresenceSensors:LinesPeriod is 00:00:00.2000000, and for now it may only be 00:00:00.1000000."));
+            "PresenceSensors:LinesPeriod is outside its range: for now it may only be 00:00:00.1000000."));
 
     /// <summary>
-    /// .NET reads 24:00:00 as twenty-four days, so whoever writes a day that way is told what was read and what to
-    /// write.
+    /// .NET reads 24:00:00 as twenty-four days, so whoever writes a day that way is told how a day is written.
     /// </summary>
     [Test]
-    public async Task ADayWrittenAsTwentyFourHours_IsRefused_SayingHowItWasRead() =>
+    public async Task ADayWrittenAsTwentyFourHours_IsRefused_SayingHowToWriteIt() =>
         Assert.That(await RefusalOfAStartAsync("--PresenceSensors:FaultWindow=24:00:00"), Does.Contain(
-            "PresenceSensors:FaultWindow is 24.00:00:00, and for now it may only be 1.00:00:00."));
+            "PresenceSensors:FaultWindow is outside its range: for now it may only be 1.00:00:00."));
 
     /// <summary>With no setting at all, the driver keeps to its own limits.</summary>
     [Test]

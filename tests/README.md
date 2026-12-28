@@ -611,8 +611,9 @@ Its `Guards/` tests hold who may reach the service. `LoopbackGuardTests` holds, 
 [::1] pass, that every other address and every setting that would give the service an address is refused and named,
 and that a setting there but empty is refused too. Its partner, `ReloadTests`, binds a real socket, so it lives in
 the integration tests' `Guards/`: it starts the service on Kestrel from a settings folder of its own, writes a Kestrel
-endpoint for 127.0.0.2 into its settings file while it runs, and holds that the endpoint is never bound: the service
-still lists the two loopback addresses, and 127.0.0.2 refuses a connection. `NullSettingGuardTests` holds that a
+endpoint for 127.0.0.2 and another port into its settings file while it runs, and holds that neither is read or bound:
+the service still lists the two loopback addresses on its own port, and both new ones refuse a connection.
+`NullSettingGuardTests` holds that a
 setting of the service's own that is there but null, or an empty object, stops the composition, naming its whole key, and
 that the builder refuses a null by itself, for a device put together by hand. It finds each setting through the service's
 options types, so a new one is tried by itself. It is refused over what the service's own file fills too, and with a
@@ -671,7 +672,11 @@ key beside the port, a foreign `Host` is still answered 400, and only a page on 
 `Settings/Changed/`, `ChangedSettingsTests` holds the start's line of the settings that aren't at their default: their
 keys in order and never a value, one written at its default in another spelling left out, a misspelt section left out
 while the start goes on, and every setting of every options type, changed alone, named alone. `OwnSettingsTests` holds
-that every options type is one of the service's own sections or left out for a reason. In `Settings/`,
+that every options type is one of the service's own sections or left out for a reason. `SettingsReadOnceTests` saves
+values that would be refused in the settings file while a service runs, and holds that the stop still ends clean, with
+every driver it has asked to stop, that no argument, variable or line of the file has a settings file followed, and that
+every source keeps its place over the others. `PastedKeyTests` puts a made-up key in each setting that is checked, and
+holds that all that is said names the setting and never repeats the key. In `Settings/`,
 `CameraOptionsValidatorTests` holds that each axis's range is checked on its own against the camera's own reach on that
 axis, even when another part that turns is registered after it with a wider reach: each
 axis refused backwards, without 0 and past the reach, each refusal naming its axis and that axis's two keys, a tilt's
@@ -791,7 +796,8 @@ service's own `CameraComposition`, as the service's real program does, on the pr
 with an exit code that isn't zero, and that what it wrote names the flow's failure, so the code can't be another start's
 refusal, such as a port already taken. It starts the service's own program too, with a setting refused while the device
 is being put together, such as a port outside its range, and with its port already taken. Each time the program ends with
-code 1 and says which setting or address it was, never as a crash.
+code 1 and says which setting or address it was, never as a crash. A made-up key pasted into a setting is nowhere in
+what it wrote.
 `Hosting/LogNobodyReadsTests` starts the service's own program through `ServiceProgram` and leaves its log
 unread through 3,000 requests. Every request is answered, a stop still ends the
 program, and the log, once read again, says that it dropped lines before it writes the next one. With somebody reading,
@@ -808,7 +814,8 @@ it is skipped and says why. `Hosting/KestrelTests` starts the service on Kestrel
 through the project's own `RealCamera` builder, and holds that it listens on the two loopback addresses only and that an
 address beyond them, 127.0.0.2, stops it. With port 5123 set it holds the same, there and nowhere else, asking the
 computer itself who listens. A port outside its range is refused before anything listens, and one already taken on either
-address stops the start, naming it. `Guards/ReloadTests` holds that a reload of the settings never binds. They
+address stops the start, naming it. `Guards/ReloadTests` holds that an address or a port written into the settings file
+while the service runs is never bound. They
 bind port 5100, or the port a test sets, on loopback like the service, so they never run in parallel, and a running copy
 of the service makes them fail. Run them with `dotnet test tests/Nagwag.Devices.Service.IntegrationTests`.
 

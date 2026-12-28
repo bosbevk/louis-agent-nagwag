@@ -75,10 +75,10 @@ public enum SettingsMessage
     StillOutlastsStop,
 
     [Description("""
-        The device's id in the settings, Device:Id "{Id}", must be a plain name: lowercase letters, digits and
-        hyphens, at most 63, not starting or ending with a hyphen. So the device service did not start.
+        The device's id in the settings, Device:Id, must be a plain name: lowercase letters, digits and hyphens, at
+        most 63, not starting or ending with a hyphen. What is written there isn't one, so the device service did not
+        start.
         """)]
-    [Holes(typeof(DeviceIdNotPlainHoles))]
     DeviceIdNotPlain,
 
     [Description("""
@@ -88,9 +88,9 @@ public enum SettingsMessage
     AreaMissing,
 
     [Description("""
-        The camera's area in the settings, Device:Area "{Area}", must be a plain name: lowercase letters, digits and
-        hyphens, at most 63, not starting or ending with a hyphen. So the device service did not start.
+        The camera's area in the settings, Device:Area, must be a plain name: lowercase letters, digits and hyphens, at
+        most 63, not starting or ending with a hyphen. What is written there isn't one, so the device service did not
+        start.
         """)]
-    [Holes(typeof(AreaNotPlainHoles))]
     AreaNotPlain
 }

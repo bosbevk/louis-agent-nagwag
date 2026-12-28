@@ -26,7 +26,7 @@ public sealed class PhotosSettingsTests
         var refusal = await InMemoryDeviceHost.RefusalOfAStartAsync(builder);
 
         Assert.That(refusal,
-            Does.Contain("Photos:MaxAge is 02:00:00, and it may be from 00:01:00 to 01:00:00."));
+            Does.Contain("Photos:MaxAge is outside its range: it may be from 00:01:00 to 01:00:00."));
     }
 
     /// <summary>

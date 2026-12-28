@@ -58,8 +58,8 @@ internal static class ChangedSettings
         if (written.Value is null)
             return false;
 
-        // A setting a part reads has already stopped the start if it can't be read, so one that gets this far is one
-        // nothing on this device reads, and saying so must not stop it either.
+        // One that can't be read has already stopped the start. Should one ever get this far, a line in the log must
+        // not be what stops it.
         try
         {
             return !Equals(written.Get(type), start);

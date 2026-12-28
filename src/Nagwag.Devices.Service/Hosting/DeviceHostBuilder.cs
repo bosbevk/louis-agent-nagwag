@@ -73,7 +73,7 @@ public sealed class DeviceHostBuilder
 
     /// <summary>Starts putting together a device of this profile, with the program's arguments.</summary>
     public static DeviceHostBuilder Create(DeviceProfile profile, string[] args) =>
-        new(WebApplication.CreateBuilder(args), profile);
+        new(DeviceWebHost.CreateBuilder(args), profile);
 
     /// <summary>
     /// Starts putting together the kind of device its own settings choose, with the program's arguments, and hands
@@ -83,7 +83,7 @@ public sealed class DeviceHostBuilder
     {
         // The choices are read once, from the very settings the service runs with, so what it composes is what it
         // says; a word or a key the settings don't know stops it here, before anything is built.
-        var web = WebApplication.CreateBuilder(args);
+        var web = DeviceWebHost.CreateBuilder(args);
         chosen = CompositionOptions.From(web.Configuration);
         return new DeviceHostBuilder(web, chosen.ToProfile());
     }

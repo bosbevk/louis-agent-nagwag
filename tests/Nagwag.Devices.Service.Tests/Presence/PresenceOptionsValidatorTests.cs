@@ -22,7 +22,7 @@ public class PresenceOptionsValidatorTests
         var refusal = await InMemoryDeviceHost.RefusalOfAStartAsync(builder);
 
         Assert.That(refusal,
-            Does.Contain("Presence:ReadDeadline is 00:00:01.0100000, and for now it may only be 00:00:01."));
+            Does.Contain("Presence:ReadDeadline is outside its range: for now it may only be 00:00:01."));
     }
 
     /// <summary>With no setting at all it is one second, as it always was.</summary>

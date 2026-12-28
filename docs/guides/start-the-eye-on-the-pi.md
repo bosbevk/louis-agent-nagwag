@@ -180,8 +180,9 @@ The log tells you, where `5100` is the port unless you [set another](the-setting
 The Eye kept running and left those lines out. So the log isn't whole, and a line that's missing from it proves nothing.
 [When a log counts](../../.claude/skills/test-on-the-bench/when-a-log-counts.md) says how to judge one.
 
-Now ask it once. Wait 35 seconds first, because it checks its parts every 30, and a real radar counts only after a check
-finds it well. It listens to the Pi itself and nobody else, so ask from a second window **on the Pi**:
+Now ask it once. Wait 35 seconds first, because it checks its parts every 30 unless set otherwise, and a real radar
+counts only after a check finds it well. It listens to the Pi itself and nobody else, so ask from a second window
+**on the Pi**:
 
 ```bash
 curl -s http://127.0.0.1:5100/mcp \

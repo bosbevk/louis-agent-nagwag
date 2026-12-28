@@ -72,6 +72,8 @@ internal static class OwnSettings
 
         RefuseNullsAndUnknowns(configuration);
 
+        if (UnknownSettingGuard.FindUnreadable(configuration.GetSection(LogQueue.Key), typeof(int)) is { } unreadable)
+            throw new InvalidOperationException(RefusalOf(unreadable));
         if (LogQueue.FindRefusal(configuration) is { } noQueue)
             throw new InvalidOperationException(noQueue);
 
@@ -82,8 +84,8 @@ internal static class OwnSettings
     }
 
     /// <summary>
-    /// Refuses any setting in these sections that is there but holds nothing, and then any that nothing takes or that
-    /// is one value where a group belongs, naming its key and never its value.
+    /// Refuses any setting in these sections that is there but holds nothing, and then any that nothing takes, that is
+    /// one value where a group belongs or that can't be read, naming its key and never its value.
     /// </summary>
     public static void RefuseNullsAndUnknowns(IConfiguration configuration)
     {
@@ -101,10 +103,16 @@ internal static class OwnSettings
     /// <summary>The words that refuse what the guard found.</summary>
     private static string RefusalOf(UnknownSettingGuard.Finding found)
     {
-        if (found.IsAValueForAGroup)
+        if (found.Fault == UnknownSettingGuard.Fault.ValueForAGroup)
         {
             var group = new ValueForAGroupHoles(found.Key);
             return MessageText.Format(UnknownSettingsMessage.ValueForAGroup, group);
+        }
+
+        if (found.Fault == UnknownSettingGuard.Fault.Unreadable)
+        {
+            var unreadable = new UnreadableSettingHoles(found.Key);
+            return MessageText.Format(UnknownSettingsMessage.UnreadableSetting, unreadable);
         }
 
         var unknown = new UnknownSettingHoles(found.Key);

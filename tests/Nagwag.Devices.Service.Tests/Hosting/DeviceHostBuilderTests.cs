@@ -375,7 +375,7 @@ public class DeviceHostBuilderTests
         Assert.That(service.Services.GetRequiredService<IOptions<DeviceOptions>>().Value.Id, Is.EqualTo("camera"));
     }
 
-    /// <summary>A device id that isn't a plain name stops the start, and the refusal names the id.</summary>
+    /// <summary>A device id that isn't a plain name stops the start, and the refusal names the setting.</summary>
     [TestCase("")]
     [TestCase("Gate-Camera")]
     [TestCase("gate camera")]
@@ -385,8 +385,7 @@ public class DeviceHostBuilderTests
     [TestCase("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")]
     public async Task ADeviceIdThatIsNotAPlainName_IsRefused(string id)
     {
-        var notPlain = new DeviceIdNotPlainHoles(id);
-        var refusal = MessageText.Format(SettingsMessage.DeviceIdNotPlain, notPlain);
+        var refusal = MessageText.Template(SettingsMessage.DeviceIdNotPlain);
 
         var failures = await RefusalsAsync([$"--Device:Id={id}"], new PretendCamera());
 
@@ -423,7 +422,7 @@ public class DeviceHostBuilderTests
         Assert.That(failures, Is.EqualTo(new[] { refusal }));
     }
 
-    /// <summary>An area that isn't a plain name stops the start, and the refusal names the area.</summary>
+    /// <summary>An area that isn't a plain name stops the start, and the refusal names the setting.</summary>
     [TestCase("Front-Yard")]
     [TestCase("front yard")]
     [TestCase("front_yard")]
@@ -432,8 +431,7 @@ public class DeviceHostBuilderTests
     [TestCase("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")]
     public async Task AnAreaThatIsNotAPlainName_IsRefused(string area)
     {
-        var notPlain = new AreaNotPlainHoles(area);
-        var refusal = MessageText.Format(SettingsMessage.AreaNotPlain, notPlain);
+        var refusal = MessageText.Template(SettingsMessage.AreaNotPlain);
 
         var failures = await RefusalsAsync([$"--Device:Area={area}"], new PretendCamera());
 
@@ -475,7 +473,7 @@ public class DeviceHostBuilderTests
 
         Assert.That(failures, Is.EqualTo(new[]
         {
-            "Controller:PresenceSamplePeriod is 00:00:01, and for now it may only be 00:00:00.5000000.", refusal
+            "Controller:PresenceSamplePeriod is outside its range: for now it may only be 00:00:00.5000000.", refusal
         }));
     }
 

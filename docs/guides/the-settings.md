@@ -20,7 +20,7 @@ numbers there on the Pi, since a new version replaces the whole folder. Put them
 |---|---|---|---|
 | `Photos:MaxAge` | How long a photo is kept before it is gone | `00:10:00`, ten minutes | `00:01:00` to `01:00:00` |
 | `Photos:MaxFrames` | The most photos kept at once. The oldest goes first | `20` | `2` to `100` |
-| `Photos:MaxBytes` | The most memory all the kept photos take together, in bytes | `16777216`, which is 16 MiB | `16777216` to `67108864`, which is 64 MiB |
+| `Photos:MaxBytes` | The most memory all the kept photos take together, in bytes | `16777216`, which is 16 MiB | `16777216` to `33554432`, which is 32 MiB |
 | `Controller:NewVisitAfter` | With the radar out, how long after somebody was last written down the next one can have an event of their own | `00:02:00`, two minutes | `00:00:10` to `00:02:00` |
 | `Controller:FailedReadsToTell` | How many reads of the sensors must fail in a row before the Eye says so | `3` | `1` to `3` |
 | `Controller:ClearPeriod` | How long the Eye waits after a visit or an alarm before it watches again | `00:00:30`, thirty seconds | `00:00:05` to `00:00:30` |
@@ -50,6 +50,9 @@ count or by memory, the oldest goes. A restart empties them all.
 **A longer `Photos:MaxAge` means pictures of people stay in the Eye longer, and can be read longer.** A higher count or
 more memory means more of them stay.
 
+`Photos:MaxBytes` stops at 32 MiB, which is about 60 photos of the usual half a megabyte. The photos share the Eye's
+512 MB with everything else it does, and more hasn't been measured on the Pi.
+
 **A shorter `Controller:NewVisitAfter` gives more people an event of their own while the radar is out.** An event is the
 Eye's note that somebody was noticed. In made-up nights, about 7 in 10 people had one at two minutes, and about 9 in 10
 at thirty seconds. The price is more events, about 46 a night instead of 27, and some of them are the same person again.
@@ -75,9 +78,13 @@ the sensors faster wouldn't help either. In made-up nights it mostly gave slight
 `PresenceSensors` numbers marked `only` are held too. In made-up nights with a failing sensor or wire, other values made
 the Eye notice less somewhere, even where they helped elsewhere.
 
-A shorter `PresenceSensors:UnreadableNoteGap` only makes the log say more often that a wire can't be read.
+A shorter `PresenceSensors:UnreadableNoteGap` only makes the log say more often that a wire can't be read. With a longer
+one, a wire that heals and fails again inside the gap writes no second line. The Eye's health still shows it while it
+fails.
 
-`Retries:WorkTriesAgain` counts the tries after the first, so `3` means four in all.
+`Retries:WorkTriesAgain` counts the tries after the first, so `3` means four in all. Above `3`, the Eye says later that
+it has given this work up for now. At `6` the rests between tries add up to about 19 seconds instead of 7, not counting
+the tries themselves. Each failed try is still in the log at once, and the Eye notices no less.
 
 **If you change `Connection:Port`, change what reaches for it.** In
 [the tunnel's command](ask-the-eye-from-a-terminal.md#the-eye-on-the-bench), the second number is the Eye's port. The

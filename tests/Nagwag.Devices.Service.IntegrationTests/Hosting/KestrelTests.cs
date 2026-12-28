@@ -75,7 +75,8 @@ public class KestrelTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(refused?.Message, Is.EqualTo("Connection:Port is 1023, and it may be from 1024 to 65535."));
+            Assert.That(refused?.Message,
+                Is.EqualTo("Connection:Port is outside its range: it may be from 1024 to 65535."));
             Assert.That(ListenersOn(1023), Is.Empty);
         });
     }

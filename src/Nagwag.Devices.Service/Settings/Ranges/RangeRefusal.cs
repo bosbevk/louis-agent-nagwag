@@ -9,7 +9,7 @@ namespace Nagwag.Devices.Service.Settings.Ranges;
 /// <summary>The words that refuse a setting outside its range, and the start's answer made of them.</summary>
 internal static class RangeRefusal
 {
-    /// <summary>The words that refuse this value of the key, or none when the range allows it.</summary>
+    /// <summary>The words that refuse the key's value and never repeat it, or none when the range allows it.</summary>
     public static string? Find<T>(string key, T value, AllowedRange<T> range)
         where T : IComparable<T>
     {
@@ -18,11 +18,11 @@ internal static class RangeRefusal
 
         if (range.IsOneValue)
         {
-            var only = new SettingNotItsOnlyValueHoles(key, value, range.Least);
+            var only = new SettingNotItsOnlyValueHoles(key, range.Least);
             return MessageText.Format(RangeMessage.SettingNotItsOnlyValue, only);
         }
 
-        var outside = new SettingOutsideRangeHoles(key, value, range.Least, range.Most);
+        var outside = new SettingOutsideRangeHoles(key, range.Least, range.Most);
         return MessageText.Format(RangeMessage.SettingOutsideRange, outside);
     }
 

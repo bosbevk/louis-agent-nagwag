@@ -35,8 +35,8 @@ public class HealthOptionsValidatorTests
 
         Assert.That(Validate(options).Failures, Is.EqualTo(new[]
         {
-            "Health:RefreshPeriod is 00:00:00, and it may be from 00:00:05 to 00:00:30.",
-            "Health:CheckDeadline is 00:00:06, and for now it may only be 00:00:05."
+            "Health:RefreshPeriod is outside its range: it may be from 00:00:05 to 00:00:30.",
+            "Health:CheckDeadline is outside its range: for now it may only be 00:00:05."
         }));
     }
 

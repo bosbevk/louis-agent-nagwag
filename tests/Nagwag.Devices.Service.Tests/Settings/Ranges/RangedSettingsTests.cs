@@ -24,7 +24,7 @@ public sealed class RangedSettingsTests
         new("Connection:Port", "1024", "65535", "1023", "65536"),
         new("Photos:MaxAge", "00:01:00", "01:00:00", "00:00:59.9999999", "01:00:00.0000001"),
         new("Photos:MaxFrames", "2", "100", "1", "101"),
-        new("Photos:MaxBytes", "16777216", "67108864", "16777215", "67108865"),
+        new("Photos:MaxBytes", "16777216", "33554432", "16777215", "33554433"),
         new("Controller:NewVisitAfter", "00:00:10", "00:02:00", "00:00:09.9999999", "00:02:00.0000001"),
         new("Controller:FailedReadsToTell", "1", "3", "0", "4"),
         new("Controller:PresenceSamplePeriod",
@@ -61,7 +61,7 @@ public sealed class RangedSettingsTests
     /// <summary>Each setting just past each end of its range, with the words that refuse it.</summary>
     private static IEnumerable<TestCaseData> PastTheEnds() =>
         Settings.SelectMany(setting => new[] { setting.Below, setting.Above }.Select(value => new TestCaseData(
-            setting.Key, value, $"{setting.Key} is {value}, and {setting.MayBe}.")));
+            setting.Key, value, $"{setting.Key} is outside its range: {setting.MayBe}.")));
 
     /// <summary>Each setting written blank, with a comma for a point, and with a unit after it.</summary>
     private static IEnumerable<TestCaseData> Unreadable() =>
@@ -88,16 +88,9 @@ public sealed class RangedSettingsTests
 
     /// <summary>A blank or unreadable value stops the start, never standing in as the default or as zero.</summary>
     [TestCaseSource(nameof(Unreadable))]
-    public async Task ASettingNothingCanRead_IsRefused_NamingItsKey(string key, string value)
-    {
-        var refusal = await RefusalOfAStartAsync($"--{key}={value}");
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(refusal, Does.Contain("Failed to convert configuration value"));
-            Assert.That(refusal, Does.Contain($"'{key}'"));
-        });
-    }
+    public async Task ASettingNothingCanRead_IsRefused_NamingItsKey(string key, string value) =>
+        Assert.That(await RefusalOfAStartAsync($"--{key}={value}"),
+            Does.Contain($"{key} can't be read, so the device service did not start."));
 
     /// <summary>A null or an empty object from a settings file is refused before .NET reads it as zero.</summary>
     [Test]
@@ -131,7 +124,7 @@ public sealed class RangedSettingsTests
     [Test]
     public void ASettingWithOneValue_IsRefusedSayingOnlyIt() =>
         Assert.That(RangeRefusal.Find("Some:Key", 4, new AllowedRange<int>(3, 3)),
-            Is.EqualTo("Some:Key is 4, and for now it may only be 3."));
+            Is.EqualTo("Some:Key is outside its range: for now it may only be 3."));
 
     /// <summary>All that was said as a camera with this setting started.</summary>
     private static Task<string> RefusalOfAStartAsync(string setting) =>

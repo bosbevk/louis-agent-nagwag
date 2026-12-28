@@ -18,9 +18,10 @@ public sealed record FrameLimits(int MaxFrames, long MaxBytes, TimeSpan MaxAge)
     public static AllowedRange<int> MaxFramesRange { get; } = new(2, 100);
 
     /// <summary>
-    /// How much memory the pictures may take: never under 16 MiB, so the two largest the camera can make both fit.
+    /// How much memory the pictures may take: never under 16 MiB, so the two largest the camera can make both fit, and
+    /// never over 32, since the Pi has 512 MB for everything and more hasn't been measured there.
     /// </summary>
-    public static AllowedRange<long> MaxBytesRange { get; } = new(16 * MiB, 64 * MiB);
+    public static AllowedRange<long> MaxBytesRange { get; } = new(16 * MiB, 32 * MiB);
 
     /// <summary>The limits these three numbers make.</summary>
     public static FrameLimits Create(int maxFrames, long maxBytes, TimeSpan maxAge) =>

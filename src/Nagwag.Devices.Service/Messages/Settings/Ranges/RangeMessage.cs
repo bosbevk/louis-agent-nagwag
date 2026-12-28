@@ -8,11 +8,11 @@ namespace Nagwag.Devices.Service.Messages.Settings.Ranges;
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0009-message-text-as-enum-templates.md">the framework's ADR 0009: message text as enum templates</seealso>
 public enum RangeMessage
 {
-    [Description("{Key} is {Value}, and it may be from {Least} to {Most}.")]
+    [Description("{Key} is outside its range: it may be from {Least} to {Most}.")]
     [Holes(typeof(SettingOutsideRangeHoles))]
     SettingOutsideRange,
 
-    [Description("{Key} is {Value}, and for now it may only be {Only}.")]
+    [Description("{Key} is outside its range: for now it may only be {Only}.")]
     [Holes(typeof(SettingNotItsOnlyValueHoles))]
     SettingNotItsOnlyValue
 }

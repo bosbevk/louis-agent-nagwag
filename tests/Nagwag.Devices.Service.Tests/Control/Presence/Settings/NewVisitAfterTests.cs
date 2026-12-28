@@ -30,7 +30,7 @@ public sealed class NewVisitAfterTests
         var refusal = await InMemoryDeviceHost.RefusalOfAStartAsync(builder);
 
         Assert.That(refusal,
-            Does.Contain("Controller:NewVisitAfter is 00:03:00, and it may be from 00:00:10 to 00:02:00."));
+            Does.Contain("Controller:NewVisitAfter is outside its range: it may be from 00:00:10 to 00:02:00."));
     }
 
     /// <summary>With no setting at all it is two minutes, as it always was.</summary>

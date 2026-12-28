@@ -60,7 +60,7 @@ public sealed class FullLogTests
         var refused = Assert.Catch(() => builder.Build());
 
         Assert.That(refused?.Message,
-            Is.EqualTo($"Logging:Console:MaxQueueLength is {asked}, and it may be from 1 to 2500."));
+            Is.EqualTo("Logging:Console:MaxQueueLength is outside its range: it may be from 1 to 2500."));
     }
 
     /// <summary>The log's form and the time on each line are still the settings' own.</summary>

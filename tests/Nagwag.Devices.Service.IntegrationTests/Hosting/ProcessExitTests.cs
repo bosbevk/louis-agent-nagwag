@@ -48,14 +48,30 @@ public class ProcessExitTests
     /// A setting refused while the service is still being built ends the program as any failed run does, in the
     /// service's own words and with its own code, never as a crash.
     /// </summary>
-    [TestCase("Connection:Port=1023", "Connection:Port is 1023, and it may be from 1024 to 65535.")]
-    [TestCase("Logging:Console:MaxQueueLength=0", "Logging:Console:MaxQueueLength is 0, and it may be from 1 to 2500.")]
+    [TestCase("Connection:Port=1023", "Connection:Port is outside its range: it may be from 1024 to 65535.")]
+    [TestCase("Logging:Console:MaxQueueLength=0",
+        "Logging:Console:MaxQueueLength is outside its range: it may be from 1 to 2500.")]
     [TestCase("Connection:Stray=1", "No setting takes Connection:Stray, so the device service did not start")]
     public async Task ASettingRefusedAsItIsBuilt_EndsTheProgram_AndNeverCrashesIt(string setting, string words)
     {
         var ended = await RunToItsEndAsync(typeof(DeviceRun), $"--{setting}");
 
         AssertFailedInItsOwnWords(ended, words);
+    }
+
+    /// <summary>
+    /// A key pasted on the wrong line ends the program with the setting named, and nothing it wrote repeats the key.
+    /// </summary>
+    [TestCase("Photos:MaxAge")]
+    [TestCase("Device:Id")]
+    public async Task AKeyPastedInASetting_EndsTheProgram_AndIsNeverWritten(string setting)
+    {
+        const string pasted = "MADE-UP-KEY";
+
+        var ended = await RunToItsEndAsync(typeof(DeviceRun), $"--{setting}={pasted}");
+
+        AssertFailedInItsOwnWords(ended, setting);
+        Assert.That(ended.Written, Does.Not.Contain(pasted).IgnoreCase);
     }
 
     /// <summary>A port already in use ends the program the same way, naming the address, and never hangs it.</summary>

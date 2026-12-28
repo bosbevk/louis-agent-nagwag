@@ -13,7 +13,7 @@ namespace Nagwag.Devices.Service.Settings.Logging;
 internal static class LogQueue
 {
     /// <summary>.NET's key for it.</summary>
-    private const string Key = "Logging:Console:MaxQueueLength";
+    public const string Key = "Logging:Console:MaxQueueLength";
 
     // A field, not a setting's range on the settings page: past its most nothing is refused, only held to it.
     private static readonly AllowedRange<int> Lengths = new(1, 2500);
@@ -24,7 +24,7 @@ internal static class LogQueue
     /// </summary>
     public static string? FindRefusal(IConfiguration configuration)
     {
-        // One that is no number is left to .NET, which names the key of that itself.
+        // One that is no number has been refused before this, as any setting nothing can read is.
         var isLength = int.TryParse(configuration[Key], CultureInfo.InvariantCulture, out var length);
         return isLength && length < Lengths.Least ? RangeRefusal.Find(Key, length, Lengths) : null;
     }
