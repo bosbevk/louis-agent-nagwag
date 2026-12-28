@@ -167,7 +167,30 @@ public sealed class NewsWordsTests
         "14:02:10 The motion sensor and the radar noticed something 3 times since 14:02:06.")]
     public void SeveralMovementsInOneLine_AreCounted(EyeNews kind, string line)
     {
-        Assert.That(new NewsWords(Clock(Now)).Line(new News(kind, When) { Times = 3 }), Is.EqualTo(line));
+        // Within one second of the clock there is only one time to name.
+        var news = new News(kind, When) { Times = 3, LastAt = When.AddMilliseconds(999) };
+
+        Assert.That(new NewsWords(Clock(Now)).Line(news), Is.EqualTo(line));
+    }
+
+    /// <summary>Movements at different times are named by the first and the last, in a line and in a message.</summary>
+    [TestCase(RadarNoticed, Subject.Radar,
+        "14:02:06 to 14:02:09 The radar noticed something, 3 times.",
+        "14:02:10 The radar noticed something 3 times from 14:02:06 to 14:02:09.")]
+    [TestCase(BothNoticed, Subject.Both,
+        "14:02:06 to 14:02:09 The motion sensor and the radar noticed something, 3 times.",
+        "14:02:10 The motion sensor and the radar noticed something 3 times from 14:02:06 to 14:02:09.")]
+    public void SeveralMovementsApart_NameTheFirstAndTheLast(EyeNews kind, Subject about, string line, string message)
+    {
+        var words = new NewsWords(Clock(Now));
+        var last = When.AddSeconds(3);
+        var counted = new GatheredNews.Entry(about, 3, kind, When) { LastAt = last };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(words.Line(new News(kind, When) { Times = 3, LastAt = last }), Is.EqualTo(line));
+            Assert.That(words.Message(new GatheredNews([counted])), Is.EqualTo(message));
+        });
     }
 
     /// <summary>Each hole gets its own local date, even when the UTC day has stayed the same.</summary>

@@ -24,7 +24,10 @@ public sealed class NextLookTests
 
         rig.FindNothingNew(PeopleSeen.One);
         rig.MoveAfterSeconds(40);
-        rig.MoveAfterSeconds(80);
+        // Ten seconds before the look falls due: a movement at that very moment may be heard after it.
+        rig.MoveAfterSeconds(70);
+        await rig.UntilLookIsSetAsync(seconds: 10);
+        rig.Clock.Advance(TimeSpan.FromSeconds(10));
         await rig.UntilWokenAsync(2);
 
         rig.FindNothingNew(PeopleSeen.None);
@@ -43,6 +46,39 @@ public sealed class NextLookTests
                 new AwakeNews(passes, Said: null, Why: null, HasPhoto: true, Sees: PeopleSeen.One)
             }));
             Assert.That(rig.Shown.Select(news => news.When), Is.EqualTo(new[] { leaves }));
+        });
+    }
+
+    /// <summary>
+    /// The clock can bring a look before the movement of that same moment is heard. Whoever sat down then and left is
+    /// told of once, in a line that names when they were first and last noticed.
+    /// </summary>
+    [Test]
+    public async Task AMovementHeardAfterTheLookOfItsMoment_IsToldOfWithTheNext()
+    {
+        await using var rig = new AwakeRig();
+        rig.Move();
+        await rig.UntilWokenAsync(1);
+        rig.FindNothingNew(PeopleSeen.One);
+        rig.MoveAfterSeconds(40);
+        await rig.UntilLookIsSetAsync(seconds: 80);
+        rig.Clock.Advance(TimeSpan.FromSeconds(80));
+        await rig.UntilWokenAsync(2);
+
+        rig.FindNothingNew(PeopleSeen.None);
+        var sits = rig.Move();
+        // The next look comes a minute early, before the line of this movement has to be shown.
+        await rig.UntilLookIsSetAsync(seconds: 240);
+        var leaves = rig.MoveAfterSeconds(210);
+        await rig.UntilLookIsSetAsync(seconds: 30);
+        rig.Clock.Advance(TimeSpan.FromSeconds(30));
+        await rig.UntilWokenAsync(3);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(rig.Told, Has.Count.EqualTo(1));
+            Assert.That(rig.Shown.Select(news => (news.When, news.LastAt, news.Times)),
+                Is.EqualTo(new[] { (sits, (DateTimeOffset?)leaves, 2) }));
         });
     }
 
