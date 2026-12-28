@@ -30,7 +30,7 @@ internal sealed class ViewerPhotoScreen(PhotoFolder photos, IPhotoViewer viewer,
 
     /// <inheritdoc />
     public Task<string?> ShowAsync(EyePhoto photo, CancellationToken cancellationToken) =>
-        Task.FromResult(Show(photo));
+        Task.FromResult(Show(photo, cancellationToken));
 
     /// <inheritdoc />
     public void ShowPeopleUnknown()
@@ -47,12 +47,17 @@ internal sealed class ViewerPhotoScreen(PhotoFolder photos, IPhotoViewer viewer,
         }
     }
 
-    /// <summary>Keeps the photo and opens it, and says what went wrong.</summary>
-    private string? Show(EyePhoto photo)
+    /// <summary>Keeps the photo and opens it, unless it was stopped, and says what went wrong.</summary>
+    private string? Show(EyePhoto photo, CancellationToken stop)
     {
+        // A window that opens once the chat has ended belongs to nobody, so it is looked at again after the disk, which
+        // may have taken its time.
+        stop.ThrowIfCancellationRequested();
         try
         {
-            return viewer.TryOpen(photos.Keep(photo)) ? null : MessageText.Format(BenchToolMessage.ViewerDidNotOpen);
+            var kept = photos.Keep(photo);
+            stop.ThrowIfCancellationRequested();
+            return viewer.TryOpen(kept) ? null : MessageText.Format(BenchToolMessage.ViewerDidNotOpen);
         }
         catch (PhotoNotKeptException)
         {

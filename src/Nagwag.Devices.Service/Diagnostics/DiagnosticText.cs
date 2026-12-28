@@ -10,7 +10,7 @@ namespace Nagwag.Devices.Service.Diagnostics;
 /// </summary>
 /// <remarks>
 /// It goes no further than the log. A clean message can still name a path or a host, so what leaves the device is a
-/// code of its own, never this text.
+/// code of its own, never this text. Only what a caller sent goes back, to that same caller.
 /// </remarks>
 /// <seealso href="https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html">OWASP's Logging Cheat Sheet: sanitise CR, LF and delimiters, and limit the size</seealso>
 public static class DiagnosticText
@@ -20,6 +20,9 @@ public static class DiagnosticText
 
     /// <summary>The most a name somebody else gave keeps, which leaves room for what is said of it.</summary>
     private const int MaxNameLength = 64;
+
+    /// <summary>The most of what a caller sent that a refusal says back to him.</summary>
+    private const int MaxSentLength = 100;
 
     /// <summary>
     /// The marks, embeddings, overrides and isolates that turn the direction text is shown in. A zero-width joiner is
@@ -40,6 +43,9 @@ public static class DiagnosticText
 
     /// <summary>A name somebody else gave, on one clean line, cut short so it never fills the log.</summary>
     public static string NameOnOneLine(string name) => CutAtAWholeCharacter(OnOneLine(name), MaxNameLength);
+
+    /// <summary>What a caller sent, on one clean line, cut short, for the refusal that says it back to him.</summary>
+    public static string WhatWasSent(string sent) => CutAtAWholeCharacter(OnOneLine(sent), MaxSentLength);
 
     /// <summary>
     /// The end of what a driver said, on one clean line, since a program says why it failed last; none at all when it

@@ -12,9 +12,10 @@ public sealed record BenchOptions
     public const string Section = "Bench";
 
     /// <summary>
-    /// Whether a caller may take a picture while the camera watches, as text; null when no text stands there.
+    /// Whether a caller may take a picture while the camera watches, as text, on unless a person writes otherwise; null
+    /// when no text stands there.
     /// </summary>
-    public string? PicturesInWatching { get; init; } = bool.FalseString;
+    public string? PicturesInWatching { get; init; } = bool.TrueString;
 
     /// <summary>
     /// The switches as these settings write them. A key under the section that no switch has is refused, naming it.

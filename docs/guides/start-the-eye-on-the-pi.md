@@ -122,8 +122,9 @@ starting anything, and read all three again.
 
    `front-yard` is an example of an area's name. The four `Logging` settings go together: without `FormatterName`, the
    log has no times. The log is on your screen and in `~/eye.log`, which each start writes over, so give a run you want
-   to keep its own name. Keep the `| tee`. Don't send the log straight to a file with `>`: if the card fills up, a later
-   line could hold the service still.
+   to keep its own name. Keep the `| tee`, so you see the log as it comes. If the card fills up, `tee` gives up on the
+   file at the first write that fails. The log goes on on your screen, but the file stops there, even once there is room
+   again. To have a file again, start the Eye again.
 
 6. **See that it runs**, by [the log and one question](#see-that-it-runs).
 7. **Stop it** with Ctrl+C in its own window. The log's last line should be `Application is shutting down...`, and then
@@ -205,9 +206,13 @@ To ask from the PC, you need a tunnel. [The Eye on the bench](ask-the-eye-from-a
 
 ## When the camera is warm or stopped
 
-When the camera is too warm it takes one photo in ten seconds. Ask sooner and it says how many seconds are left. That
-is no fault. It does the same when it can't read one of its two temperatures, the Pi's or the camera's. The health
-then says `degraded`, with `overheated` or `heat_unread`.
+When the camera is too warm it slows down. While nothing moves, all callers together get at most one photo a minute,
+counted from the end of the last one. For ten minutes after a movement, and as long as somebody whom both sensors
+noticed is still there, it takes one photo in ten seconds. Ask too soon and it says how many seconds are left. The chat
+waits up to ten of them by itself and asks again. While the camera is busy, it asks again too, for eleven seconds.
+
+None of this is a fault. The camera slows the same way when it can't read one of its two temperatures, the Pi's or the
+camera's. The health then says `degraded`, with `overheated` or `heat_unread`.
 
 When it is too hot, or can read neither, it takes no photo and the health says `unavailable`. A stopped camera comes
 back by itself. Once it has been switched off for ten minutes and the Pi is cool, it takes one picture and throws it

@@ -20,7 +20,7 @@ namespace Nagwag.Devices.Emulators.Tests.Camera.Rigs;
 /// that never moves. It judges no scene, so a scene read must answer that it can't tell, and its module fails as a
 /// port that stopped answering.
 /// </summary>
-public sealed class CameraDriverRig : ICameraFaultRig, ICameraFocusRig
+public sealed class CameraDriverRig : ICameraFaultRig, ICameraFramingRig
 {
     /// <summary>When every picture is taken, on the rig's clock.</summary>
     private static readonly DateTimeOffset Taken = new(2026, 12, 22, 21, 0, 0, TimeSpan.Zero);
@@ -65,6 +65,12 @@ public sealed class CameraDriverRig : ICameraFaultRig, ICameraFocusRig
 
     /// <inheritdoc />
     public void SetFocusScore(int? score) => _hardware.Lens.SetFocusScore(score);
+
+    /// <inheritdoc />
+    public void SetLight(LightReading light) => _hardware.Sensor.SetLight(light);
+
+    /// <inheritdoc />
+    public void SayNothingOfFraming() => _hardware.Sensor.SayNothingOfFraming();
 
     /// <summary>Stops the driver, so no still is left running.</summary>
     public ValueTask DisposeAsync() => new(_driver.StopAsync(CancellationToken.None));

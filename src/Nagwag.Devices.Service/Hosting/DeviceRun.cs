@@ -1,8 +1,10 @@
+using Nagwag.Devices.Service.Hosting.Logging;
+
 namespace Nagwag.Devices.Service.Hosting;
 
 /// <summary>
-/// Builds a device and runs it to its end. A run that fails, or never got a device, ends the program with a failing
-/// code, though nobody reads its last words.
+/// Builds a device and runs it to its end, over a console that never fails a write. A run that fails, or never got a
+/// device, ends the program with a failing code, though nobody reads its last words.
 /// </summary>
 public static class DeviceRun
 {
@@ -17,6 +19,9 @@ public static class DeviceRun
     {
         try
         {
+            // Before the device is built, since its log takes the console as it finds it then.
+            UnfailingWriter.WrapTheConsole();
+
             // Built in here, so a setting refused before there is a device ends the program as any failure does,
             // never as a crash. The device's own stop and its letting go are both over before a failure leaves this
             // block, so the end below cuts neither short.

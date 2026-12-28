@@ -1,11 +1,20 @@
 using LouisAgent.Abstractions.Packs;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Logging;
 using Nagwag.Packs.Watch.Health;
+using Nagwag.Packs.Watch.Movements;
+using Nagwag.Packs.Watch.Movements.Hearing;
+using Nagwag.Packs.Watch.Movements.Holding;
+using Nagwag.Packs.Watch.Movements.Logging;
+using Nagwag.Packs.Watch.Noticing;
+using Nagwag.Packs.Watch.Noticing.Logging;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Describing;
 using Nagwag.Packs.Watch.Photos.Showing;
 using Nagwag.Packs.Watch.Reading;
+using Nagwag.Packs.Watch.Telling;
+using Nagwag.Packs.Watch.Telling.Sources;
 using Nagwag.Packs.Watch.Warmth;
 
 namespace Nagwag.Packs.Watch;
@@ -38,6 +47,11 @@ public sealed class WatchPack : IAgentPack
     /// </summary>
     private static readonly IFileProvider SharedPrompts = EmbeddedPrompts.Of(typeof(WatchPack).Assembly);
 
+    private readonly Uri? _eye;
+    private readonly EyePhotographer _photographer;
+    private readonly IPhotoScreen _screen;
+    private readonly EyeHealthLimits _healthLimits;
+
     /// <summary>The tools for this Eye.</summary>
     /// <param name="eye">Where the Eye answers, or none when the settings name no Eye.</param>
     /// <param name="limits">How large a photo may be and how long it may take.</param>
@@ -56,6 +70,10 @@ public sealed class WatchPack : IAgentPack
         ReadingLimits readingLimits, EyeHealthLimits healthLimits, Func<bool> tryTakeReading, bool hasNoMotors)
     {
         var photographer = new EyePhotographer(eye, limits);
+        _eye = eye;
+        _photographer = photographer;
+        _screen = screen;
+        _healthLimits = healthLimits;
         Toolsets =
         [
             new PackToolset(Photos, "Takes a photo with the Eye and shows it to the person",
@@ -83,6 +101,60 @@ public sealed class WatchPack : IAgentPack
 
     /// <inheritdoc />
     public IReadOnlyList<string> Requires => [];
+
+    /// <summary>
+    /// Starts listening to this Eye's two sensors and, where the program wants that, opens a photo by itself for a
+    /// movement both of them noticed. Those are taken in turn with the tools' own, and no AI hears of them.
+    /// </summary>
+    /// <param name="opening">The read of the Eye's health the program opened with, which says what Eye this is.</param>
+    /// <param name="opensPhotos">Whether a photo may open by itself at all.</param>
+    /// <param name="photos">How often one may, and how long it may take.</param>
+    /// <param name="log">Where the notices and the photos are written down.</param>
+    /// <param name="tell">
+    /// Gets the news in all of it, one at a time and before the log does, with the listening's own end and another Eye
+    /// among it. The next ask of the Eye waits for it, so it must be quick. A fault in it costs that news alone.
+    /// </param>
+    /// <param name="listened">The sensors the Eye has, which alone are listened to.</param>
+    public EventListening StartListening(HealthRead opening, bool opensPhotos, EventPhotoLimits photos, ILogger log,
+        Action<News> tell, NoticingSensors listened = NoticingSensors.MotionSensor | NoticingSensors.Radar) =>
+        StartListening(opening, opensPhotos, photos, log, listened,
+            sensors => [new NewsHearer(new NewsSource(sensors, TimeProvider.System), tell)]);
+
+    /// <summary>The same, with whoever hears all of it before a photo is thought of and before the log.</summary>
+    /// <param name="opening">The read of the Eye's health the program opened with.</param>
+    /// <param name="opensPhotos">Whether a photo may open by itself at all.</param>
+    /// <param name="photos">How often one may, and how long it may take.</param>
+    /// <param name="log">Where the notices and the photos are written down.</param>
+    /// <param name="listened">The sensors the Eye has, which alone are listened to.</param>
+    /// <param name="makeHearers">
+    /// Makes them for the sensors that are listened to. It is given those here, so the two never differ.
+    /// </param>
+    internal EventListening StartListening(HealthRead opening, bool opensPhotos, EventPhotoLimits photos, ILogger log,
+        NoticingSensors listened, Func<NoticingSensors, IReadOnlyList<IEventHearer>> makeHearers)
+    {
+        var heard = new HeardEvents(makeHearers(listened), log);
+        var byItself = opensPhotos ? StartPhotos(opening, photos, log, heard) : null;
+        var listening = LoggedListening.Start(_eye, log, notice =>
+        {
+            heard.Hear(notice);
+            byItself?.Hear(notice);
+        }, listened, heard.HearTheEnd);
+        return new EventListening(listening, byItself, heard.HearAnotherEye);
+    }
+
+    /// <summary>Starts waiting for movements that a photo opens for.</summary>
+    private EventPhotos StartPhotos(HealthRead opening, EventPhotoLimits photos, ILogger log, HeardEvents heard)
+    {
+        var hold = new PhotoLock(opening, () => EyeHealthReader.ReadAsync(_eye, _healthLimits));
+        var written = new PhotoLog(log);
+        return EventPhotos.Start(
+            (guard, stop) => _photographer.TakeByItselfAsync(photos.UntilAsked, photos.Try, guard, stop),
+            _screen, hold, use =>
+            {
+                heard.Hear(use);
+                written.Write(use);
+            }, written, photos, TimeProvider.System);
+    }
 
     /// <summary>What reads a photo with this model, or nothing when there is none.</summary>
     private static PictureReader? ReaderWith(Func<IChatClient>? model, ReadingLimits limits)

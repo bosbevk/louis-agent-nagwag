@@ -34,6 +34,18 @@ public sealed class PictureReadingTests
     [Test]
     public void ANegativeScore_IsRefused() => AssertRefused(null, -1, nameof(PictureReading.FocusScore));
 
+    /// <summary>
+    /// A negative exposure time, or a gain that is negative or isn't a finite number, is refused, naming it.
+    /// </summary>
+    [TestCase(-1, 1d, nameof(LightReading.ExposureTime))]
+    [TestCase(1, -0.1, nameof(LightReading.Gain))]
+    [TestCase(1, double.NaN, nameof(LightReading.Gain))]
+    [TestCase(1, double.PositiveInfinity, nameof(LightReading.Gain))]
+    public void ALightNoPictureCanHave_IsRefused(int milliseconds, double gain, string wrong) =>
+        Assert.That(() => new LightReading(TimeSpan.FromMilliseconds(milliseconds), gain),
+            Throws.TypeOf<ArgumentOutOfRangeException>()
+                .With.Property(nameof(ArgumentOutOfRangeException.ParamName)).EqualTo(wrong));
+
     /// <summary>The reading can't be made, and the refusal names this number.</summary>
     private static void AssertRefused(double? lensDioptres, int? score, string wrong) =>
         Assert.That(() => new PictureReading(lensDioptres, FocusResult.Found, score),

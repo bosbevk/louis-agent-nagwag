@@ -5,7 +5,7 @@ namespace Nagwag.Devices.Drivers.Tests.Camera.Feed.Resting;
 
 /// <summary>
 /// An opening that meets a single still waits until that still's program is gone, and then goes first: no new still
-/// slips in before it.
+/// slips in before it. A picture that meets an opening waits for that opening's program.
 /// </summary>
 public sealed class WaitingOpeningTests
 {
@@ -61,6 +61,31 @@ public sealed class WaitingOpeningTests
                 StillEnding.Fails => Is.TypeOf<CaptureFailedException>(),
                 _ => Is.InstanceOf<OperationCanceledException>()
             });
+            Assert.That((bench.Port.Openings, bench.Port.Programs), Is.EqualTo((1, 1)));
+        });
+    }
+
+    /// <summary>
+    /// A picture is asked for while the camera opens. It gets its picture from that program, no still is begun beside
+    /// it, and the opening ends well.
+    /// </summary>
+    [Test]
+    public async Task APictureDuringAnOpening_GetsItsPicture_AndNoStillIsBegun()
+    {
+        var bench = new FeedBench();
+        var opening = bench.Hardware.OpenAsync(CancellationToken.None);
+        await bench.FeedAsync(1);
+
+        var asked = bench.AskAsync();
+        await bench.FinishOpeningAsync(opening, opening: 1);
+        var heard = await CameraBench.OutcomeOfAsync(asked);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(heard, Is.Null);
+            Assert.That(bench.Stills.StillsStarted, Is.Zero, "a still was begun beside the opening camera");
+            Assert.That(bench.WatchedStills.MetTheFeed, Is.False);
+            Assert.That((bench.Port.Openings, bench.Port.Programs), Is.EqualTo((1, 1)));
         });
     }
 
@@ -125,8 +150,9 @@ public sealed class WaitingOpeningTests
     }
 
     /// <summary>
-    /// A picture and an opening meet at a camera at rest, the opening a little later each round. It always gets its
-    /// picture, the other gets one or is busy, and a still never runs beside the open camera.
+    /// A picture and an opening meet at a camera at rest, the opening a little later each round. Whatever order falls
+    /// out is safe: the opening gets its picture, the other call gets one or is busy, and a still never runs beside the
+    /// open camera. Which comes first is the machine's luck, so each order has a test of its own above.
     /// </summary>
     [Test]
     public async Task APictureThatMeetsAnOpening_NeverRunsBesideIt()
@@ -156,8 +182,7 @@ public sealed class WaitingOpeningTests
             singleStills += bench.Stills.StillsStarted;
         }
 
-        // Each came first in some round, which shows that they met.
+        // Said for whoever reads the run, and asked nothing of: a machine may give one order in every round.
         await TestContext.Out.WriteLineAsync($"{singleStills} of {Rounds} pictures were single stills");
-        Assert.That(singleStills, Is.InRange(1, Rounds - 1), "the same one always came first");
     }
 }

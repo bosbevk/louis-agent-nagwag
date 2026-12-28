@@ -105,7 +105,8 @@ public sealed class NullSettingGuardTests
     /// </summary>
     [Test]
     public void NothingOverWhatTheServicesFileFills_IsRefused(
-        [Values("Composition", "Camera:Pan", "PresenceWiring")] string key, [Values("null", "{}")] string nothing) =>
+        [Values("Composition", "Camera:Pan", "PresenceWiring", "CameraStill:Settle")] string key,
+        [Values("null", "{}")] string nothing) =>
         Assert.That(RefusalOf(ShippedSettings().AddJsonStream(Json(key, nothing))), Is.EqualTo(NothingIn(key)));
 
     /// <summary>
@@ -174,14 +175,14 @@ public sealed class NullSettingGuardTests
     }
 
     /// <summary>
-    /// The settings the service ships with pass by themselves, with the three that stand there as an empty text for
+    /// The settings the service ships with pass by themselves, with the two that stand there as an empty text for
     /// somebody to fill elsewhere.
     /// </summary>
     [Test]
     public void TheServicesOwnFile_WithItsEmptyTexts_Passes()
     {
         var shipped = ShippedSettings().Build();
-        string[] empty = ["Device:Area", "Lights:HistoryFolder", "CameraStill:LensDioptres"];
+        string[] empty = ["Device:Area", "Lights:HistoryFolder"];
 
         Assert.That(empty.Select(key => shipped[key]), Is.All.EqualTo(string.Empty));
         Assert.That(RefusalOf(ShippedSettings()), Is.Null);

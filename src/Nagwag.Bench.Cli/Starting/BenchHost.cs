@@ -3,6 +3,8 @@ using LouisAgent.Core.Hosting.Builder.ProgramFiles;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Nagwag.Bench.Cli.Messages.Holes;
+using Nagwag.Bench.Cli.Starting.Parts;
+using Nagwag.Bench.Cli.Starting.Switches;
 
 namespace Nagwag.Bench.Cli.Starting;
 
@@ -26,8 +28,8 @@ public static class BenchHost
     /// are read as it is made, and never again, so a file changed later counts from the next start.
     /// </summary>
     /// <exception cref="DamagedSettingsException">
-    /// One of those files can't be read as settings, the program's own isn't there, or a setting of the model, the
-    /// agent or the chat's limits holds something it doesn't take.
+    /// One of those files can't be read as settings, the program's own isn't there, a setting of the model, the agent
+    /// or the chat's limits holds something it doesn't take, or a section of ours has a setting nobody knows.
     /// </exception>
     public static HostApplicationBuilder CreateBuilder(out ChatLimits limits,
         HostApplicationBuilderSettings? settings = null)
@@ -48,6 +50,9 @@ public static class BenchHost
         RequireReadable(builder.Configuration);
         // Our own sections too, so a wrong number is told before anything is asked of the Eye.
         limits = ChatLimits.ReadFrom(builder.Configuration);
+        PictureSwitches.RequireNoOther(builder.Configuration);
+        // Read for its refusal alone: whoever needs the parts reads them again from these settings.
+        EyeParts.ReadFrom(builder.Configuration);
         return builder;
     }
 

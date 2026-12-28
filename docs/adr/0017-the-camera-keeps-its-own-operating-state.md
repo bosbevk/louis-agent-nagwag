@@ -1,6 +1,6 @@
 # 0017. The camera keeps its own operating state; the siren's board keeps the farm's safety state
 
-**Status:** Accepted · **Date:** 2026-12-07 · **Recorded:** 2026-12-07 (Louis, approving N2.2.1's plan: "I approve the separation of the camera's local operating state from the siren board's farm safety state. The controller/caller distinction, event-specific fail-safe, overlapping alarm causes and Fault behaviour are the right architectural decisions.") · **Amended:** 2026-12-07, a presence reading counts only while its health check can see its sensor, and the heat sensor's quiet alone is never absence, both on the review of PR #33; 2026-12-12, a caller asks by action, `Allows(state, action)`, the action resolved from the tool and its arguments before admission, on N2.2.1.2.4's plan; 2026-12-21, the wake rule, turning in Verification, an event keeps its settings and the light's states (Louis, 21 December 2026, "yes to all five", the record words as one set); 2026-12-21, the camera turns itself, and only a picture ends a visit (Louis, 21 December 2026, "yes to both rules and the siren setting, finish unattended"); 2026-12-22, a bench switch lets a caller turn and tilt the camera, take a picture, speak and light the Eye in Watching too, on the Pi bench with a pretend event flow (Louis, 22 December 2026, "yes", to the exact words, after his pick the same day, "B: a bench switch (Recommended)"); 2026-12-24, a picture in Watching may come sooner, by a switch of its own that allows nothing else and is off while a real motor is wired in (Louis, 24 December 2026, "3, yes", to the exact words); 2026-12-26, the start's log and the Eye's health say when that switch is on, the environment and the start line set it too, and three of its conditions are kept by hand (Louis, 24 December 2026, "yes", to the exact words on the environment and the start line, and 26 December 2026, "yes put them in record 0017", to the other two sentences)
+**Status:** Accepted · **Date:** 2026-12-07 · **Recorded:** 2026-12-07 (Louis, approving N2.2.1's plan: "I approve the separation of the camera's local operating state from the siren board's farm safety state. The controller/caller distinction, event-specific fail-safe, overlapping alarm causes and Fault behaviour are the right architectural decisions.") · **Amended:** 2026-12-07, a presence reading counts only while its health check can see its sensor, and the heat sensor's quiet alone is never absence, both on the review of PR #33; 2026-12-12, a caller asks by action, `Allows(state, action)`, the action resolved from the tool and its arguments before admission, on N2.2.1.2.4's plan; 2026-12-21, the wake rule, turning in Verification, an event keeps its settings and the light's states (Louis, 21 December 2026, "yes to all five", the record words as one set); 2026-12-21, the camera turns itself, and only a picture ends a visit (Louis, 21 December 2026, "yes to both rules and the siren setting, finish unattended"); 2026-12-22, a bench switch lets a caller turn and tilt the camera, take a picture, speak and light the Eye in Watching too, on the Pi bench with a pretend event flow (Louis, 22 December 2026, "yes", to the exact words, after his pick the same day, "B: a bench switch (Recommended)"); 2026-12-24, a picture in Watching may come sooner, by a switch of its own that allows nothing else and is off while a real motor is wired in (Louis, 24 December 2026, "3, yes", to the exact words); 2026-12-24, a caller may ask for one picture with settings of its own (Louis, 24 December 2026, "3, yes", to the exact words); 2026-12-26, the start's log and the Eye's health say when that switch is on, the environment and the start line set it too, and three of its conditions are kept by hand (Louis, 24 December 2026, "yes", to the exact words on the environment and the start line, and 26 December 2026, "yes put them in record 0017", to the other two sentences); 2026-12-28, a picture's own switch is on by default (Louis, asked for a yes to its sentence with what speaks against it: "you are asking me again, now I ask you choose the option which will make the camera smarter")
 
 ![0017 at a glance: the camera's local controller runs its nine operating states and acts on its own, a caller asks through one Allows(state, action) policy, the fail-safe alarm is decided per event from the armed state stamped on it, Fault is reported and never switches the camera off, the siren's board keeps the armed state, the events, the verdict's check and the house siren, and a presence sensor its health check can't see, or the heat sensor's quiet alone, is never evidence that nobody is there; on the bench a switch only Louis sets lets a caller take a picture in Watching](diagrams/0017-the-camera-keeps-its-own-operating-state.svg)
 
@@ -85,9 +85,35 @@ Louis, 24 December 2026, "3, yes", to these exact words.
 > A picture in Watching may come before the sweep is gone, by a switch of its own that allows nothing else. While a real
 > motor is wired in it is off, whatever its file says. Every other condition of the bench switch holds, its end too.
 
-This switch is built, as `Bench:PicturesInWatching`. The bench switch above is not. The start's log and the Eye's health say when this one is on. The code also takes it from the environment or the start line, so whoever starts the Eye can set it. The code can't tell the Pi's bench from another computer, so that condition and two more are kept by hand.
+This switch is built, as `Bench:PicturesInWatching`. The bench switch above is not. The start's log and the Eye's health say when this one is on. The code also takes it from the environment or the start line, so whoever starts the Eye can set it. The code can't tell the Pi's bench from another computer.
+
+Louis, 28 December 2026, asked for a yes to this sentence with what speaks against it:
+"you are asking me again, now I ask you choose the option which will make the camera smarter". That is on.
+
+> It is on by default, and only Louis turns it off. Unreadable, it is off.
+
+For this switch alone, it takes the place of "off by default … Missing or unreadable, it is off". So a missing
+setting is on, wherever the event flow is pretend and no real motor is fitted, on the Pi's bench or not, and only Louis
+gives the setting that turns it off. A real motor and a real event flow still keep it off, it still allows nothing but a
+picture, and it still ends with N2.4.
+
+### A picture with its own settings, amended 2026-12-24
+
+Louis, 24 December 2026, "3, yes", to these exact words.
+
+> A caller may ask for one picture with its own zoom, focus, exposure, colour, size and finish, each within the Eye's
+> limits, in every state that lets a caller take a picture and in no other, armed or in an event too. The usual settings
+> come back however that picture ends; if the Eye can't tell that they have, that is a camera fault. The picture gives way
+> when the Eye itself, or a call for an ordinary picture, needs the camera. The Eye marks it. It is never one of the clear
+> pictures that record 0006 and this one ask for, nor a reading of the light. It is still read like every other picture of
+> the event, so it can add a reason to wake the house, never take one away.
+
+Built: zoom, focus, light, sharpness and size, by the tool `camera_capture_adjusted`. Exposure time and colours aren't
+built yet.
 
 ## What it costs
+
+Of a picture with settings of its own: an unclear picture of this kind during an event can wake the house for an animal.
 
 A camera whose link to the board is lost moves only on its own evidence and its fail-safe, so its state may lag the board's, and it may sound for an event the board would have handled. Every new tool needs its row in the permission table, and every silent cell stays refused until someone settles it. The camera keeps a small record of its own events and their stamps, beside the board's.
 

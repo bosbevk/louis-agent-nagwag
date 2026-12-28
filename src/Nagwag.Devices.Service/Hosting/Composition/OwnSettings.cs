@@ -20,6 +20,7 @@ using Nagwag.Devices.Service.Settings.Connection;
 using Nagwag.Devices.Service.Settings.Logging;
 using Nagwag.Devices.Service.Settings.Retries;
 using Nagwag.Devices.Service.Settings.Stills;
+using Nagwag.Devices.Service.Speech;
 
 namespace Nagwag.Devices.Service.Hosting.Composition;
 
@@ -53,7 +54,8 @@ internal static class OwnSettings
             [PresenceSensorsOptions.Section] = typeof(PresenceSensorsOptions),
             [PresenceWiringOptions.Section] = typeof(PresenceWiringOptions),
             [QualificationOptions.Section] = typeof(QualificationOptions),
-            [RetriesOptions.Section] = typeof(RetriesOptions)
+            [RetriesOptions.Section] = typeof(RetriesOptions),
+            [SpeechOptions.Section] = typeof(SpeechOptions)
         };
 
     /// <summary>

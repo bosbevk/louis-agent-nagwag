@@ -22,6 +22,7 @@ public sealed class CountedCamera(PretendCamera pretend) : ICamera
     private byte[]? _shown;
     private int _picturesAsked;
     private TaskCompletionSource? _held;
+    private TimeSpan _holdsFor;
 
     /// <summary>How many pictures it was asked for, those that were cut off too.</summary>
     public int PicturesAsked => Volatile.Read(ref _picturesAsked);
@@ -80,11 +81,12 @@ public sealed class CountedCamera(PretendCamera pretend) : ICamera
     }
 
     /// <summary>
-    /// Has the next picture never come: it holds on until whoever asked gives up, and the one after it comes as ever.
-    /// What this gives back is done once that picture was asked for.
+    /// Has the next picture take this long, or never come when no time is given: then it holds on until whoever asked
+    /// gives up. What this gives back is done once that picture was asked for, and the one after it comes as ever.
     /// </summary>
-    public Task HoldNextPicture()
+    public Task HoldNextPicture(TimeSpan? holdsFor = null)
     {
+        _holdsFor = holdsFor ?? Timeout.InfiniteTimeSpan;
         var held = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         Volatile.Write(ref _held, held);
         return held.Task;
@@ -111,8 +113,9 @@ public sealed class CountedCamera(PretendCamera pretend) : ICamera
         Interlocked.Increment(ref _picturesAsked);
         if (Interlocked.Exchange(ref _held, null) is { } held)
         {
+            var holdsFor = _holdsFor;
             held.SetResult();
-            await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+            await Task.Delay(holdsFor, cancellationToken);
         }
 
         var frame = InPlaceOf(await _pretend.CaptureAsync(request, cancellationToken));

@@ -254,6 +254,9 @@ public sealed class BenchHostTests
     [TestCase("""{ "EyeHealth": { "Extra": "hidden" } }""", "EyeHealth:Extra", "hidden")]
     [TestCase("""{ "EyeHealth": { "Patience": "00:00:16" } }""", "EyeHealth:Patience", "00:00:16")]
     [TestCase("""{ "EyePhotos": { "SaidLetters": 99 } }""", "EyePhotos:SaidLetters", "99")]
+    [TestCase("""{ "EyePhotos": { "TurnWait": "00:00:19" } }""", "EyePhotos:TurnWait", "00:00:19")]
+    [TestCase("""{ "EyePhotos": { "TurnWait": "00:01:01" } }""", "EyePhotos:TurnWait", "00:01:01")]
+    [TestCase("""{ "EventPhotos": { "LookFor": "00:00:11" } }""", "EventPhotos:LookFor", "00:00:11")]
     public void ABadEyeSetting_StopsTheStart(string file, string key, string value)
     {
         File.WriteAllText(SettingsFile, file);
@@ -261,6 +264,31 @@ public sealed class BenchHostTests
         var stopped = Assert.Throws<DamagedSettingsException>(() => CreateBuilder())!;
 
         Assert.That(stopped.Message, Does.Contain(key).And.Not.Contain(value));
+    }
+
+    /// <summary>
+    /// A misspelt switch would stay off without a word, so one no setting takes stops the start, by its name alone.
+    /// What the switches themselves hold never does: anything but true is off.
+    /// </summary>
+    [TestCase("""{ "Pictures": { "OpenByThemselfs": "hidden" } }""", "No setting takes Pictures:OpenByThemselfs.")]
+    [TestCase("""{ "Pictures": { "OpenByThemselves": { "Extra": "hidden" } } }""",
+        "No setting takes Pictures:OpenByThemselves:Extra.")]
+    [TestCase("""{ "Pictures": "hidden" }""", "Pictures holds no group of settings.")]
+    [TestCase("""{ "Pictures": null }""", "Pictures holds no group of settings.")]
+    [TestCase("""{ "Pictures": { "GoToClaude": "maybe", "openbythemselves": "maybe" } }""", null)]
+    [TestCase("""{ "Pictures": { "GoToClaude": null, "OpenByThemselves": null } }""", null)]
+    public void AStrayPictureSetting_StopsTheStart(string file, string? said)
+    {
+        File.WriteAllText(SettingsFile, file);
+        if (said is null)
+        {
+            Assert.That(() => CreateBuilder(), Throws.Nothing);
+            return;
+        }
+
+        var stopped = Assert.Throws<DamagedSettingsException>(() => CreateBuilder())!;
+
+        Assert.That(stopped.Message, Is.EqualTo($"{said} Take it away, wherever you set it."));
     }
 
     /// <summary>A file with nothing wrong is read as ever.</summary>

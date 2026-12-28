@@ -2,7 +2,7 @@ using Nagwag.Packs.Watch.Photos;
 
 namespace Nagwag.Packs.Watch.Tests.Photos;
 
-/// <summary>The three limits a program takes a photo with.</summary>
+/// <summary>The limits a program takes a photo with.</summary>
 public sealed class PhotoLimitsTests
 {
     /// <summary>

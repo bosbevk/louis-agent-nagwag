@@ -13,8 +13,12 @@ namespace Nagwag.Bench.Cli.Tests.Typing;
 /// What becomes of each line a person types before the chat gets it: it passes as it was typed, and nothing typed after
 /// another Eye took over gets through.
 /// </summary>
+[FixtureLifeCycle(LifeCycle.InstancePerTestCase)]
 public sealed class TypedLinesTests
 {
+    /// <summary>What the program answered by itself.</summary>
+    private readonly KeptAnswers _answers = new();
+
     /// <summary>A pretend Eye that watches.</summary>
     private static readonly HealthRead Pretend = Eye(OperatingState.Watching, DevicePart.Speaker);
 
@@ -94,13 +98,81 @@ public sealed class TypedLinesTests
         AssertEnds(lines);
     }
 
-    /// <summary>An Eye that could be read as the chat opened and can't be now ends the input too.</summary>
+    /// <summary>
+    /// An Eye that could be read as the chat opened and can't be now is only away. Its line comes to nothing, which at
+    /// a question is a no, the person is told, and once the Eye is back the next line goes on.
+    /// </summary>
     [Test]
-    public void AnEyeNoLongerRead_EndsTheInput()
+    public void AnEyeNoLongerRead_RunsNothing_AndTheChatStays()
     {
-        using var lines = Lines("y", Pretend, () => Unread);
+        var health = new Queue<HealthRead>([Unread, Pretend]);
+        using var lines = Lines("y\nagain", Pretend, health.Dequeue);
 
-        AssertEnds(lines);
+        Assert.Multiple(() =>
+        {
+            Assert.That(lines.ReadLine(), Is.Empty);
+            Assert.That(_answers.Given, Is.EqualTo((string[])["SayEyeIsAway"]));
+            Assert.That(lines.HasEnded, Is.False);
+            Assert.That(lines.ReadLine(), Is.EqualTo("again"));
+            Assert.That(_answers.Given, Has.Count.EqualTo(1));
+        });
+    }
+
+    /// <summary>The words work with the Eye away too, as nobody looks at it for them. None reaches the AI.</summary>
+    [TestCase("quiet", "Quiet")]
+    [TestCase(" Quiet ", "Quiet")]
+    [TestCase("QUIET", "Quiet")]
+    [TestCase("listen", "Listen")]
+    public void AWordAlone_IsTheProgramsOwn(string typed, string answer)
+    {
+        using var lines = Lines(typed, Pretend, () => throw new AssertionException("The Eye was asked."));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(lines.ReadLine(), Is.Empty);
+            Assert.That(_answers.Given, Is.EqualTo((string[])[answer]));
+            Assert.That(lines.HasEnded, Is.False);
+        });
+    }
+
+    /// <summary>A word with anything beside it is a question like any other.</summary>
+    [TestCase("please be quiet")]
+    [TestCase("quiet please")]
+    [TestCase("listen!")]
+    [TestCase("1")]
+    public void AWordInASentence_GoesToTheAi(string typed)
+    {
+        using var lines = Lines(typed, Pretend, () => Pretend);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(lines.ReadLine(), Is.EqualTo(typed));
+            Assert.That(_answers.Given, Is.Empty);
+        });
+    }
+
+    /// <summary>Leaving needs no Eye, so one that hangs never keeps a person in the chat.</summary>
+    [TestCase("exit")]
+    [TestCase(" EXIT ")]
+    public void Exit_PassesUnasked(string typed)
+    {
+        using var lines = Lines(typed, Pretend, () => throw new AssertionException("The Eye was asked."));
+
+        Assert.That(lines.ReadLine(), Is.EqualTo(typed));
+    }
+
+    /// <summary>Another Eye is said once, by the line that found it, and only where the first Eye was known.</summary>
+    [Test]
+    public void AnotherEye_IsSaid_WhereTheFirstWasKnown()
+    {
+        using var known = Lines("y\ny", Pretend, () => Real);
+        AssertEnds(known);
+        AssertEnds(known);
+        Assert.That(_answers.Given, Is.EqualTo((string[])["SayAnotherEye"]));
+
+        using var neverRead = Lines("y", Unread, () => Real);
+        AssertEnds(neverRead);
+        Assert.That(_answers.Given, Has.Count.EqualTo(1), "Its opening warned of it, and the program's last words do.");
     }
 
     /// <summary>An Eye nobody could read as the chat opened, and that answers now, may be any Eye.</summary>
@@ -147,9 +219,28 @@ public sealed class TypedLinesTests
     public void TheHealthIsRead_AfterTheLineIsTyped()
     {
         var now = Pretend;
-        using var lines = new TypedLines(new SlowTypist(() => now = Real), Pretend, () => Task.FromResult(now));
+        using var lines = new TypedLines(new SlowTypist(() => now = Real), Pretend, () => Task.FromResult(now),
+            _answers);
 
         AssertEnds(lines);
+    }
+
+    /// <summary>What waits for the chat to open happens once, before the first line is typed.</summary>
+    [Test]
+    public void WhatWaitsForTheChat_HappensOnce_BeforeTheFirstLine()
+    {
+        var happened = new List<string>();
+        using var lines = new TypedLines(new SlowTypist(() => happened.Add("typed")), Pretend,
+            () => Task.FromResult(Pretend), _answers)
+        {
+            WhenFirstAsked = () => happened.Add("opened")
+        };
+        Assert.That(happened, Is.Empty);
+
+        lines.ReadLine();
+        lines.ReadLine();
+
+        Assert.That(happened, Is.EqualTo(new[] { "opened", "typed", "typed" }));
     }
 
     /// <summary>A blank line and the end of the input pass as they are, and the Eye isn't asked for either.</summary>
@@ -175,8 +266,8 @@ public sealed class TypedLinesTests
         });
 
     /// <summary>These typed lines, before a chat that opened with this Eye, where this one answers now.</summary>
-    private static TypedLines Lines(string typed, HealthRead opening, Func<HealthRead> now) =>
-        new(new StringReader(typed), opening, () => Task.FromResult(now()));
+    private TypedLines Lines(string typed, HealthRead opening, Func<HealthRead> now) =>
+        new(new StringReader(typed), opening, () => Task.FromResult(now()), _answers);
 
     /// <summary>The health of an Eye in this state with these parts pretend.</summary>
     private static HealthRead Eye(OperatingState state, params DevicePart[] pretend) =>

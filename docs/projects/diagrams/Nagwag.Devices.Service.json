@@ -49,7 +49,7 @@
             "id": "tool",
             "icon": "settings",
             "title": "The camera's tools",
-            "text": "camera_set_pan and camera_set_tilt, each refused past its range and answering both angles, and camera_capture_frame, answered as a link."
+            "text": "camera_set_pan and camera_set_tilt, each refused past its range and answering both angles, and camera_capture_frame and camera_capture_adjusted, each answered as a link."
           },
           {
             "id": "readings",
@@ -61,7 +61,7 @@
             "id": "speech",
             "icon": "message",
             "title": "One utterance",
-            "text": "audio_speak: plain, at most 200 characters, one at a time, a rest after, cut off at 15 s."
+            "text": "audio_speak: plain words, one at a time, a rest after. Its length, time and volume are settings."
           },
           {
             "id": "lights",

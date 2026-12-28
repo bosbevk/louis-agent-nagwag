@@ -9,16 +9,19 @@ namespace Nagwag.Devices.Contract.Tests.Tools;
 /// </summary>
 public class RefusalNoteTests
 {
-    /// <summary>A refusal by a change of state is written exactly so, and read back as the same.</summary>
-    [Test]
-    public void AChangeOfState_IsWrittenAndReadBack()
+    /// <summary>
+    /// A refusal by the state, and one by a change of it, are each written exactly so, and read back as the same.
+    /// </summary>
+    [TestCase(ToolRefusal.StateRefused, """{"nagwag/refusal":{"code":"state_refused"}}""")]
+    [TestCase(ToolRefusal.StateChanged, """{"nagwag/refusal":{"code":"state_changed"}}""")]
+    public void EachRefusal_IsWrittenAndReadBack(ToolRefusal why, string written)
     {
-        var meta = RefusalNote.MetaOf(ToolRefusal.StateChanged);
+        var meta = RefusalNote.MetaOf(why);
 
         Assert.Multiple(() =>
         {
-            Assert.That(meta.ToJsonString(), Is.EqualTo("""{"nagwag/refusal":{"code":"state_changed"}}"""));
-            Assert.That(RefusalNote.FindIn(meta), Is.EqualTo(ToolRefusal.StateChanged));
+            Assert.That(meta.ToJsonString(), Is.EqualTo(written));
+            Assert.That(RefusalNote.FindIn(meta), Is.EqualTo(why));
         });
     }
 
@@ -39,7 +42,7 @@ public class RefusalNoteTests
     [TestCase("""{"nagwag/refusal":{"code":0}}""")]
     [TestCase("""{"nagwag/refusal":{"code":""}}""")]
     [TestCase("""{"nagwag/refusal":{"code":"\ud800"}}""")]
-    [TestCase("""{"nagwag/refusal":{"code":"state_refused"}}""")]
+    [TestCase("""{"nagwag/refusal":{"code":"state_lost"}}""")]
     [TestCase("""{"nagwag/refusal":{"code":"STATE_CHANGED"}}""")]
     [TestCase("""{"nagwag/refusal":{"code":"StateChanged"}}""")]
     [TestCase("""{"nagwag/refusal":{"code":"state_changed "}}""")]
@@ -50,9 +53,44 @@ public class RefusalNoteTests
     [TestCase("""{"Nagwag/Refusal":{"code":"state_changed"}}""")]
     public void AnythingElse_IsNoNote(string meta) => Assert.That(Read(meta), Is.Null);
 
-    /// <summary>An answer with nothing beside its words has no note.</summary>
+    /// <summary>An answer with nothing beside its words has no note, and no seconds.</summary>
     [Test]
-    public void NothingBesideTheWords_IsNoNote() => Assert.That(RefusalNote.FindIn(null), Is.Null);
+    public void NothingBesideTheWords_IsNoNote() =>
+        Assert.That((RefusalNote.FindIn(null), RefusalNote.FindSecondsIn(null)),
+            Is.EqualTo(((ToolRefusal?)null, (int?)null)));
+
+    /// <summary>A photo asked for too soon carries its seconds beside the code, and a busy camera none.</summary>
+    [TestCase(ToolRefusal.TooSoon, 7, """{"nagwag/refusal":{"code":"too_soon"},"nagwag/seconds-left":7}""")]
+    [TestCase(ToolRefusal.CameraBusy, null, """{"nagwag/refusal":{"code":"camera_busy"}}""")]
+    public void TheSecondsLeft_AreWrittenBesideTheCode_AndReadBack(ToolRefusal why, int? seconds, string written)
+    {
+        var meta = RefusalNote.MetaOf(why, seconds);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(meta.ToJsonString(), Is.EqualTo(written));
+            Assert.That((RefusalNote.FindIn(meta), RefusalNote.FindSecondsIn(meta)), Is.EqualTo((why, seconds)));
+        });
+    }
+
+    /// <summary>Only a whole number from 1 to 60 is a wait, and reading anything else never fails.</summary>
+    [TestCase("1", 1)]
+    [TestCase("60", 60)]
+    [TestCase("0", null)]
+    [TestCase("-1", null)]
+    [TestCase("61", null)]
+    [TestCase("7.5", null)]
+    [TestCase("99999999999", null)]
+    [TestCase("\"7\"", null)]
+    [TestCase("null", null)]
+    [TestCase("[7]", null)]
+    [TestCase("""7,"nagwag/seconds-left":8""", null)]
+    public void TheSecondsLeft_AreAWholeNumberFrom1To60_OrNone(string written, int? seconds)
+    {
+        var meta = JsonNode.Parse($$"""{"nagwag/seconds-left":{{written}}}""")!.AsObject();
+
+        Assert.That(RefusalNote.FindSecondsIn(meta), Is.EqualTo(seconds));
+    }
 
     /// <summary>The refusal in this <c>_meta</c>, read as it came over the wire.</summary>
     private static ToolRefusal? Read(string meta) => RefusalNote.FindIn(JsonNode.Parse(meta)!.AsObject());

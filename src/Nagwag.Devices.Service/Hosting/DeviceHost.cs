@@ -2,6 +2,8 @@ using System.Runtime.ExceptionServices;
 using LouisAgent.Abstractions.Messages;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
+using Microsoft.Extensions.Options;
+using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Health.Reporting.Switches;
 using Nagwag.Devices.Service.Gate.Actions;
 using Nagwag.Devices.Service.Guards;
@@ -13,6 +15,7 @@ using Nagwag.Devices.Service.Lights;
 using Nagwag.Devices.Service.Messages.Start;
 using Nagwag.Devices.Service.Messages.Start.Holes;
 using Nagwag.Devices.Service.Settings.Changed;
+using Nagwag.Devices.Service.Settings.Stills;
 
 namespace Nagwag.Devices.Service.Hosting;
 
@@ -69,6 +72,7 @@ public sealed class DeviceHost : IAsyncDisposable
                 LogPretendParts(composition);
             LogNoMotors();
             LogPictureSwitch();
+            LogUsualFocus();
             LogChangedSettings();
             await QualifyAsync(start.Token);
             _app.Services.GetRequiredService<StartupSignal>().Open();
@@ -143,7 +147,7 @@ public sealed class DeviceHost : IAsyncDisposable
 
     /// <summary>
     /// Warns whoever runs the device, once, that the bench's picture switch is on, or why it opens nothing when
-    /// somebody turned it on or wrote what can't be read.
+    /// it is set on, as it is by default, or its setting can't be read.
     /// </summary>
     private void LogPictureSwitch()
     {
@@ -153,6 +157,24 @@ public sealed class DeviceHost : IAsyncDisposable
 
         var logger = _app.Services.GetRequiredService<ILogger<DeviceHost>>();
         logger.LogWarning("{Switch}", MessageText.Template(warning));
+    }
+
+    /// <summary>
+    /// Warns whoever runs a device with a camera, once, that its usual photos are set to look for focus, or that the
+    /// setting does nothing beside a camera that can be kept open.
+    /// </summary>
+    private void LogUsualFocus()
+    {
+        if (_app.Services.GetService<ICamera>() is not { } camera)
+            return;
+        if (!_app.Services.GetRequiredService<IOptions<CameraStillOptions>>().Value.UsualPicturesSearchForFocus)
+            return;
+
+        var warning = camera.MayKeepItsModuleOpen
+            ? DeviceServiceStartMessage.UsualPicturesSearchBesideOpenCamera
+            : DeviceServiceStartMessage.UsualPicturesSearchForFocus;
+        var logger = _app.Services.GetRequiredService<ILogger<DeviceHost>>();
+        logger.LogWarning("{Setting}", MessageText.Template(warning));
     }
 
     /// <summary>Names, once, the settings that aren't at their default.</summary>

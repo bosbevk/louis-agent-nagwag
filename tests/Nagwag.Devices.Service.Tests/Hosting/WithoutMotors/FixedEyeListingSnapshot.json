@@ -17,6 +17,193 @@
       }
     },
     {
+      "name": "camera_capture_adjusted",
+      "title": "camera.capture_adjusted",
+      "description": "Takes one picture where the camera faces now, with settings of its own that hold for this picture alone. Every\ngroup may be left out, and what is left out is as usual. For the camera's usual picture use\ncamera_capture_frame, which comes first: this one is called off when other work needs the camera.\nLimits: a part at least 0.08 of the view wide and high; a width of 368 to 2304 pixels, and never higher than\n1296; light from -3 to 3; sharpness from 0 to 4; a lens distance from 0 to 10 dioptres. A value outside them is\nrefused, never changed to fit.\nAnswers a link to the JPEG, read with resources/read while the device still keeps it, when and where it was\ntaken, and what the camera says of its focus, the part it shows and its real pixels.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "focus": {
+            "description": "Where the picture is to be sharp. Left out, the lens stays at its usual place.",
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "mode": {
+                "description": "held keeps the lens at its usual place. automatic has the camera look for focus, which takes longer. at_distance\nsends the lens to lens_dioptres.",
+                "type": "string",
+                "enum": [
+                  "held",
+                  "automatic",
+                  "at_distance"
+                ]
+              },
+              "range": {
+                "description": "Only with automatic: how near and far it looks. normal leaves out what is very near, macro is only what is near,\nfull is everything. Left out, normal.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "normal",
+                  "macro",
+                  "full",
+                  null
+                ]
+              },
+              "speed": {
+                "description": "Only with automatic: fast is quicker than normal and may settle less well. Left out, normal.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "normal",
+                  "fast",
+                  null
+                ]
+              },
+              "window": {
+                "description": "Only with automatic: the part to focus on, as shares of the whole view, also when the picture shows only a part.\nLeft out, the part the picture shows, or the camera's usual window for the whole view.",
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "left": {
+                    "description": "Where it starts, from 0 at the view's left edge to 1 at its right.",
+                    "type": "number"
+                  },
+                  "top": {
+                    "description": "Where it starts, from 0 at the view's top edge to 1 at its bottom.",
+                    "type": "number"
+                  },
+                  "width": {
+                    "description": "How wide it is, as a share of the view's width. left and width together are at most 1.",
+                    "type": "number"
+                  },
+                  "height": {
+                    "description": "How high it is, as a share of the view's height. top and height together are at most 1.",
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "left",
+                  "top",
+                  "width",
+                  "height"
+                ],
+                "additionalProperties": false
+              },
+              "lens_dioptres": {
+                "description": "Only with at_distance, and needed there: 1 divided by the distance in metres. So 0 is far away, 2 is half a\nmetre and 10 is 10 cm.",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "mode"
+            ],
+            "additionalProperties": false
+          },
+          "picture": {
+            "description": "What part of the view the picture shows, and how wide it comes. Left out, the whole view at its usual width.",
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "area": {
+                "description": "The part to show, as shares of the whole view, never of an earlier picture's part. Left out, the whole view.",
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "left": {
+                    "description": "Where it starts, from 0 at the view's left edge to 1 at its right.",
+                    "type": "number"
+                  },
+                  "top": {
+                    "description": "Where it starts, from 0 at the view's top edge to 1 at its bottom.",
+                    "type": "number"
+                  },
+                  "width": {
+                    "description": "How wide it is, as a share of the view's width. left and width together are at most 1.",
+                    "type": "number"
+                  },
+                  "height": {
+                    "description": "How high it is, as a share of the view's height. top and height together are at most 1.",
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "left",
+                  "top",
+                  "width",
+                  "height"
+                ],
+                "additionalProperties": false
+              },
+              "width": {
+                "description": "How wide the picture comes, in pixels. The height follows from the part's shape. Wider than the part's real\npixels only enlarges it and adds no detail. Left out, the part's real pixels, or as many as are allowed.",
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "light": {
+            "description": "How light the picture is. Left out, as the camera judges.",
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "ev": {
+                "description": "How much lighter, above 0, or darker, below 0. Each whole step is double or half the light. It changes only the\npicture and lights no lamp.",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "finish": {
+            "description": "How the picture is finished. Left out, as usual.",
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "sharpness": {
+                "description": "How much edges are sharpened: 0 is not at all and 1 is usual. More makes edges stand out and adds no detail.",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": null,
+      "hints": {
+        "readOnly": true,
+        "destructive": false,
+        "idempotent": false,
+        "openWorld": true
+      }
+    },
+    {
       "name": "motion_get_presence",
       "title": "motion.get_presence",
       "description": "Reads whether anyone is there, as two separate readings: the radar, with whether it sees something move and\nhow far away in metres, and the heat sensor, with whether it feels a body's warmth. The heat sensor goes on\nsaying so for about 2 seconds after the movement ends. A radar that sees something with its metres null\ncan't say how far: the distance is unknown, neither near nor far, never 0.\nNothing detected is a reading, not an error. A sensor that isn't working gives no reading at all: its half is\nempty, and leftOut names it, with its condition and why. A sensor whose health check can't see it now gives\nno reading either, even if its last health was ok: its half is empty, and unseen names it. leftOut and unseen\nsay how each sensor stands after the read. A sensor whose trust changed between the checks taken just before\nand just after the read gives no reading this time, even if it is ok and seen now: its half is empty, and\nchangedDuringRead names it. That is no hardware failure, and asking again gives a fresh reading. A sensor\ncan be named in more than one of these. An empty half is never evidence that nobody is there, nor that\nsomeone is: read leftOut, unseen and changedDuringRead to know why it is empty.",
@@ -350,7 +537,7 @@
       "title": "device.health",
       "uri": "nagwag://health",
       "mimeType": "application/json",
-      "description": "How the device is doing now: its state, whether it is ready, each part's health and its held work.\nIt also says how warm the chip in its small computer is, and which parts are pretend. Where the camera's\nheat is watched, it says the same of the camera's chip, at which numbers heat slows and stops photos,\nwhich of the two it does now, when the last stop for heat began and ended, and whether the camera can be\nseen off. That stage goes by heat alone: the camera's own line says whether it takes pictures.\nnewestEvent is the last event the device opened since it started, or null. Its isDriving says only whether\nthat event sets the device's state now. None of this says whether anyone is there: ask motion_get_presence\nfor that."
+      "description": "How the device is doing now: its state, whether it is ready, each part's health and its held work.\nIt also says how warm the chip in its small computer is, and which parts are pretend. Where the camera's\nheat is watched, it says the same of the camera's chip, at which numbers heat slows and stops photos,\nwhich of the two it does now, when the last stop for heat began and ended, and whether the camera can be\nseen off. That stage goes by heat alone. The camera takes pictures only if its own line among the parts\nisn't unavailable and the stage isn't stopped, and that line can be one health check old.\nnewestEvent is the last event the device opened since it started, or null. Its isDriving says only whether\nthat event sets the device's state now. None of this says whether anyone is there: ask motion_get_presence\nfor that."
     }
   ],
   "resourceTemplates": [
@@ -359,7 +546,7 @@
       "title": "camera.frame",
       "uriTemplate": "nagwag://camera/camera/frames/{captureId}",
       "mimeType": "image/jpeg",
-      "description": "A picture the camera took, as a camera_capture_frame link gave it."
+      "description": "A picture the camera took, as a camera_capture_frame or camera_capture_adjusted link gave it."
     }
   ]
 }

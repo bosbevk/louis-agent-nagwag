@@ -12,7 +12,7 @@ namespace Nagwag.Devices.Emulators.Tests.Camera.Rigs;
 /// The pretend camera with its own night pictures, in a lit scene, on a clock that never moves, with its module and
 /// its head failed through the health a test sets.
 /// </summary>
-public sealed class PretendCameraRig : ICameraFaultRig, ICameraFocusRig, IAimMountRig
+public sealed class PretendCameraRig : ICameraFaultRig, ICameraFramingRig, IAimMountRig
 {
     /// <summary>When every picture is taken, on the rig's clock.</summary>
     private static readonly DateTimeOffset Taken = new(2026, 12, 6, 22, 15, 0, TimeSpan.Zero);
@@ -58,6 +58,12 @@ public sealed class PretendCameraRig : ICameraFaultRig, ICameraFocusRig, IAimMou
 
     /// <inheritdoc />
     public void SetFocusScore(int? score) => _camera.Lens.SetFocusScore(score);
+
+    /// <inheritdoc />
+    public void SetLight(LightReading light) => _camera.Sensor.SetLight(light);
+
+    /// <inheritdoc />
+    public void SayNothingOfFraming() => _camera.Sensor.SayNothingOfFraming();
 
     /// <summary>The head has a hardware fault.</summary>
     public void FailHead() =>

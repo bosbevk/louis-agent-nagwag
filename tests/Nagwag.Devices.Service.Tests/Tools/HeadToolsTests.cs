@@ -251,7 +251,7 @@ public class HeadToolsTests(AimAxis axis)
     public async Task AMove_ReachesTheCameraAsOneAim_KeepingTheAxisItRead()
     {
         var camera = new HeldCamera(stopsAt: AimAngles.Home);
-        var work = new CameraWork(_states);
+        var work = new CameraWork(_states, TimeProvider.System);
         var leftAt = new AimAngles(20, 10);
         using (await work.TakeWhenFreeAsync(CameraJob.AimAt(leftAt), _states.Ticket, CancellationToken.None))
         {
@@ -474,7 +474,7 @@ public class HeadToolsTests(AimAxis axis)
 
     /// <summary>The head's tools for this camera, within these ranges or the eye's.</summary>
     private IEnumerable<McpServerTool> ToolsFor(ICamera camera, AimReach? ranges = null) =>
-        new HeadTools(ranges ?? EyeRanges, camera, new CameraWork(_states), LonePartCalls.Create(),
+        new HeadTools(ranges ?? EyeRanges, camera, new CameraWork(_states, TimeProvider.System), LonePartCalls.Create(),
             DefaultSettings.AimDeadline).ServerTools;
 
     /// <summary>

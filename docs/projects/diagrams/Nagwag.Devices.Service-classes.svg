@@ -622,15 +622,16 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="cls-member" x="1875" y="3420" text-anchor="start">SetPanAsync(degrees, call, token)</text>
       <text class="cls-member" x="1875" y="3434" text-anchor="start">SetTiltAsync(degrees, call, token)</text>
       <text class="cls-member" x="1875" y="3448" text-anchor="start">-MoveAsync(axis, tool, degrees, call, token)</text>
-      <rect class="cls-cover" x="1861" y="3986" width="406" height="110" rx="14" />
-      <rect class="mrq-glass" x="1861" y="3986" width="406" height="110" rx="14" />
-      <rect class="cls-badge tone-green" x="1875" y="4004" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="1889" y="4022.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="1913" y="4014" text-anchor="start">CameraTools</text>
-      <text class="pic-note" x="1913" y="4030" text-anchor="start">class</text>
-      <path class="cls-divide" d="M1875 4050H2253" />
-      <text class="cls-member" x="1875" y="4068" text-anchor="start">ServerTools</text>
-      <text class="cls-member" x="1875" y="4082" text-anchor="start">CaptureFrameAsync(call, token)</text>
+      <rect class="cls-cover" x="1861" y="3979" width="406" height="124" rx="14" />
+      <rect class="mrq-glass" x="1861" y="3979" width="406" height="124" rx="14" />
+      <rect class="cls-badge tone-green" x="1875" y="3997" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1889" y="4015.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="1913" y="4007" text-anchor="start">CameraTools</text>
+      <text class="pic-note" x="1913" y="4023" text-anchor="start">class</text>
+      <path class="cls-divide" d="M1875 4043H2253" />
+      <text class="cls-member" x="1875" y="4061" text-anchor="start">ServerTools</text>
+      <text class="cls-member" x="1875" y="4075" text-anchor="start">CaptureFrameAsync(call, token)</text>
+      <text class="cls-member" x="1875" y="4089" text-anchor="start">CaptureAdjustedAsync(call, token)</text>
       <rect class="cls-cover" x="1861" y="4310" width="406" height="110" rx="14" />
       <rect class="mrq-glass" x="1861" y="4310" width="406" height="110" rx="14" />
       <rect class="cls-badge tone-green" x="1875" y="4328" width="28" height="28" rx="9" />
@@ -756,15 +757,16 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="cls-member" x="1875" y="10217" text-anchor="start">a background service: the camera's</text>
       <text class="cls-member" x="1875" y="10231" text-anchor="start">states, once the signal is open</text>
       <text class="cls-member" x="1875" y="10245" text-anchor="start">the controller picture shows it</text>
-      <rect class="cls-cover" x="2645" y="1070" width="420" height="110" rx="14" />
-      <rect class="mrq-glass" x="2645" y="1070" width="420" height="110" rx="14" />
-      <rect class="cls-badge tone-green" x="2659" y="1088" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="2673" y="1106.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="2697" y="1098" text-anchor="start">CameraPictures</text>
-      <text class="pic-note" x="2697" y="1114" text-anchor="start">class</text>
-      <path class="cls-divide" d="M2659 1134H3051" />
-      <text class="cls-member" x="2659" y="1152" text-anchor="start">TakeAsync(ticket, token): Taking</text>
-      <text class="cls-member" x="2659" y="1166" text-anchor="start">Taken(frame, aim) or Refused(why)</text>
+      <rect class="cls-cover" x="2645" y="1063" width="420" height="124" rx="14" />
+      <rect class="mrq-glass" x="2645" y="1063" width="420" height="124" rx="14" />
+      <rect class="cls-badge tone-green" x="2659" y="1081" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="2673" y="1099.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="2697" y="1091" text-anchor="start">CameraPictures</text>
+      <text class="pic-note" x="2697" y="1107" text-anchor="start">class</text>
+      <path class="cls-divide" d="M2659 1127H3051" />
+      <text class="cls-member" x="2659" y="1145" text-anchor="start">TakeAsync(ticket, token): Taking</text>
+      <text class="cls-member" x="2659" y="1159" text-anchor="start">BorrowAsync(request, ticket, token): Taking</text>
+      <text class="cls-member" x="2659" y="1173" text-anchor="start">Taken(frame, aim) or Refused(why)</text>
       <rect class="cls-cover" x="2645" y="1725" width="420" height="96" rx="14" />
       <rect class="mrq-glass" x="2645" y="1725" width="420" height="96" rx="14" />
       <rect class="mrq-edge" x="2669" y="1724.5" width="372" height="1.6" rx="0" />
@@ -782,8 +784,8 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-name" x="2697" y="2063" text-anchor="start">SpeechLimits</text>
       <text class="pic-note" x="2697" y="2079" text-anchor="start">record</text>
       <path class="cls-divide" d="M2659 2099H3051" />
-      <text class="cls-member" x="2659" y="2117" text-anchor="start">MaxCharacters 200, Deadline 15 s</text>
-      <text class="cls-member" x="2659" y="2131" text-anchor="start">Cooldown 5 s, VolumePercent 70</text>
+      <text class="cls-member" x="2659" y="2117" text-anchor="start">MaxCharacters, Deadline</text>
+      <text class="cls-member" x="2659" y="2131" text-anchor="start">Cooldown, VolumePercent</text>
       <text class="cls-member" x="2659" y="2145" text-anchor="start">TryAccept(text, out refusal)</text>
       <rect class="cls-cover" x="2645" y="2366" width="420" height="110" rx="14" />
       <rect class="mrq-glass" x="2645" y="2366" width="420" height="110" rx="14" />
@@ -1002,36 +1004,41 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="cls-member" x="2659" y="11838" text-anchor="start">AlwaysAllowed, LeaseBound</text>
       <text class="cls-member" x="2659" y="11852" text-anchor="start">WithPicturesInWatching(): a copy</text>
       <text class="cls-member" x="2659" y="11866" text-anchor="start">Allows(state, action)</text>
-      <rect class="cls-cover" x="3197" y="739" width="434" height="124" rx="14" />
-      <rect class="mrq-glass" x="3197" y="739" width="434" height="124" rx="14" />
-      <rect class="cls-badge tone-green" x="3211" y="757" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="3225" y="775.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="3249" y="767" text-anchor="start">CameraWork</text>
-      <text class="pic-note" x="3249" y="783" text-anchor="start">class</text>
-      <path class="cls-divide" d="M3211 803H3617" />
-      <text class="cls-member" x="3211" y="821" text-anchor="start">TryTake(job, ticket, token, out joined, out refusal)</text>
-      <text class="cls-member" x="3211" y="835" text-anchor="start">TakeWhenFreeAsync(job, ticket, token)</text>
-      <text class="cls-member" x="3211" y="849" text-anchor="start">Free()</text>
-      <rect class="cls-cover" x="3197" y="2366" width="434" height="110" rx="14" />
-      <rect class="mrq-glass" x="3197" y="2366" width="434" height="110" rx="14" />
-      <rect class="mrq-edge" x="3221" y="2365.5" width="386" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="3211" y="2384" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="3225" y="2402.5" text-anchor="middle">E</text>
-      <text class="pic-name" x="3249" y="2394" text-anchor="start">SpeechToolMessage</text>
-      <text class="pic-note" x="3249" y="2410" text-anchor="start">enum</text>
-      <path class="cls-divide" d="M3211 2430H3617" />
-      <text class="cls-member" x="3211" y="2448" text-anchor="start">TooLong, Blank, NotPlain, ControlCharacter</text>
-      <text class="cls-member" x="3211" y="2462" text-anchor="start">Speaking, CoolingDown, CutOff, CutOffByStateChange, Spoken</text>
-      <rect class="cls-cover" x="3197" y="3338" width="434" height="110" rx="14" />
-      <rect class="mrq-glass" x="3197" y="3338" width="434" height="110" rx="14" />
-      <rect class="mrq-edge" x="3221" y="3337.5" width="386" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="3211" y="3356" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="3225" y="3374.5" text-anchor="middle">R</text>
-      <text class="pic-name" x="3249" y="3366" text-anchor="start">FrameStamp</text>
-      <text class="pic-note" x="3249" y="3382" text-anchor="start">record</text>
-      <path class="cls-divide" d="M3211 3402H3617" />
-      <text class="cls-member" x="3211" y="3420" text-anchor="start">State, Generation: from the admitting ticket</text>
-      <text class="cls-member" x="3211" y="3434" text-anchor="start">Of(ticket)</text>
+      <rect class="cls-cover" x="3197" y="718" width="434" height="166" rx="14" />
+      <rect class="mrq-glass" x="3197" y="718" width="434" height="166" rx="14" />
+      <rect class="cls-badge tone-green" x="3211" y="736" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="3225" y="754.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="3249" y="746" text-anchor="start">CameraWork</text>
+      <text class="pic-note" x="3249" y="762" text-anchor="start">class</text>
+      <path class="cls-divide" d="M3211 782H3617" />
+      <text class="cls-member" x="3211" y="800" text-anchor="start">TryTake(job, ticket, token, out joined, out refusal)</text>
+      <text class="cls-member" x="3211" y="814" text-anchor="start">TakeWhenFreeAsync(job, ticket, token)</text>
+      <text class="cls-member" x="3211" y="828" text-anchor="start">TakeForPictureAsync(ticket, token)</text>
+      <text class="cls-member" x="3211" y="842" text-anchor="start">TryBorrow(ticket, token, out borrowed, out refusal)</text>
+      <text class="cls-member" x="3211" y="856" text-anchor="start">KeepForReturnAfter(told)</text>
+      <text class="cls-member" x="3211" y="870" text-anchor="start">Free()</text>
+      <rect class="cls-cover" x="3197" y="2359" width="434" height="124" rx="14" />
+      <rect class="mrq-glass" x="3197" y="2359" width="434" height="124" rx="14" />
+      <rect class="mrq-edge" x="3221" y="2358.5" width="386" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="3211" y="2377" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="3225" y="2395.5" text-anchor="middle">E</text>
+      <text class="pic-name" x="3249" y="2387" text-anchor="start">SpeechToolMessage</text>
+      <text class="pic-note" x="3249" y="2403" text-anchor="start">enum</text>
+      <path class="cls-divide" d="M3211 2423H3617" />
+      <text class="cls-member" x="3211" y="2441" text-anchor="start">ToolDescription, TextDescription</text>
+      <text class="cls-member" x="3211" y="2455" text-anchor="start">TooLong, Blank, NotPlain, ControlCharacter</text>
+      <text class="cls-member" x="3211" y="2469" text-anchor="start">Speaking, CoolingDown, CutOff, CutOffByStateChange, Spoken</text>
+      <rect class="cls-cover" x="3197" y="3331" width="434" height="124" rx="14" />
+      <rect class="mrq-glass" x="3197" y="3331" width="434" height="124" rx="14" />
+      <rect class="mrq-edge" x="3221" y="3330.5" width="386" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="3211" y="3349" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="3225" y="3367.5" text-anchor="middle">R</text>
+      <text class="pic-name" x="3249" y="3359" text-anchor="start">FrameStamp</text>
+      <text class="pic-note" x="3249" y="3375" text-anchor="start">record</text>
+      <path class="cls-divide" d="M3211 3395H3617" />
+      <text class="cls-member" x="3211" y="3413" text-anchor="start">State, Generation: from the admitting ticket</text>
+      <text class="cls-member" x="3211" y="3427" text-anchor="start">IsAdjusted</text>
+      <text class="cls-member" x="3211" y="3441" text-anchor="start">Of(ticket, isAdjusted)</text>
       <rect class="cls-cover" x="3197" y="3648" width="434" height="138" rx="14" />
       <rect class="mrq-glass" x="3197" y="3648" width="434" height="138" rx="14" />
       <rect class="mrq-edge" x="3221" y="3647.5" width="386" height="1.6" rx="0" />
@@ -1180,21 +1187,21 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <tspan class="note-rest">to, or the presence driver, made with PresenceInputs, the lines, the serial port and its own log, once the service's settings and clock exist. The builder hands each part to FittedParts, refuses a part the profile needs that it wasn't given, a real driver beside any flow but the pretend one, and, through OwnSettings, a setting that would open an address, which LoopbackGuard finds, or one of the service's own that is null, and registers the device's id and its area as DeviceOptions checked by DeviceOptionsValidator. FittedParts registers what each part brings: for a camera its range as CameraOptions checked by</tspan>
   </text>
   <text class="notes" x="38" y="12174">
-    <tspan class="note-rest">CameraOptionsValidator, the frame store, the address, the frame resource and the camera's tools; for the sensors SensorTools, one tool per sensor given, its PresenceReply made by PresenceEvidence, which keeps each half only when its sensor was ok and seen by its health check before and after the read, with no change of trust between, and which the controller's sampler reads presence through too; for a speaker, SpeechTools with SpeechLimits and a SpeechTurn; for the lights, LightsTools, whose one tool switches them on or off through LightsTurn, one switch at a time, an on only while the state it was let in under</tspan>
+    <tspan class="note-rest">CameraOptionsValidator, the frame store, the address, the frame resource and the camera's tools; for the sensors SensorTools, one tool per sensor given, its PresenceReply made by PresenceEvidence, which keeps each half only when its sensor was ok and seen by its health check before and after the read, with no change of trust between, and which the controller's sampler reads presence through too; for a speaker, SpeechTools with SpeechLimits, from the checked Speech settings, and a SpeechTurn; for the lights, LightsTools, whose one tool switches them on or off through LightsTurn, one switch at a time, an on only while</tspan>
   </text>
   <text class="notes" x="38" y="12191">
-    <tspan class="note-rest">holds, and LightsResource, which serves their latest trusted reading at nagwag://infrared from the driver's memory; and each part's health, in a register the health picture shows. For a camera given its event flow, FittedParts also registers CameraController, which the controller picture shows. The builder puts StartupGate first and OriginGuard before /mcp; the service checks its real addresses once started, qualifies its drivers, as the start-and-stop picture shows, and only then opens StartupSignal. The gate reads StartupSignal, and the controller waits for it. The camera's tools take it for one job at a time</tspan>
+    <tspan class="note-rest">the state it was let in under holds, and LightsResource, which serves their latest trusted reading at nagwag://infrared from the driver's memory; and each part's health, in a register the health picture shows. For a camera given its event flow, FittedParts also registers CameraController, which the controller picture shows. The builder puts StartupGate first and OriginGuard before /mcp; the service checks its real addresses once started, qualifies its drivers, as the start-and-stop picture shows, and only then opens StartupSignal. The gate reads StartupSignal, and the controller waits for it. The camera's tools take</tspan>
   </text>
   <text class="notes" x="38" y="12208">
-    <tspan class="note-rest">through the one CameraWork the builder makes, and the speaker's tool takes it for one utterance at a time through SpeechTurn; both take their turn under the gate of the camera's state, and the lease picture shows how. The builder has CallGates put both gates in: it asks PictureSwitch, from the settings and the fitted parts, whether a picture may be taken in Watching too, and gives the tool gate the camera's CallPermissions or its copy with that one cell open. CallGates adds ToolGate in front of every tool call: it reads the camera's ticket once, reads the call's action through ToolActions, the lights' on or off from</tspan>
+    <tspan class="note-rest">it for one job at a time through the one CameraWork the builder makes, and the speaker's tool takes it for one utterance at a time through SpeechTurn; both take their turn under the gate of the camera's state, and the lease picture shows how. The builder has CallGates put both gates in: it asks PictureSwitch, from the settings and the fitted parts, whether a picture may be taken in Watching too, and gives the tool gate the camera's CallPermissions or its copy with that one cell open. CallGates adds ToolGate in front of every tool call: it reads the camera's ticket once, reads the call's action through ToolActions,</tspan>
   </text>
   <text class="notes" x="38" y="12225">
-    <tspan class="note-rest">their one argument, refused in GateToolMessage's words when it isn't exactly one, asks CallPermissions whether its state allows the action, then asks the register, for each need ActionNeeds names, whether a part meeting it is ok, and either refuses in GateToolMessage's words or lets the call in, AdmittedCall carrying the StateTicket and the action in the call's own request context to the tool, which takes its turn under it and refuses a call no gate let in. When a call it let in throws, ToolGate settles it: the caller's cancellation goes back as a fresh one on the caller's token; before the tool began, which</tspan>
+    <tspan class="note-rest">the lights' on or off from their one argument, refused in GateToolMessage's words when it isn't exactly one, asks CallPermissions whether its state allows the action, then asks the register, for each need ActionNeeds names, whether a part meeting it is ok, and either refuses in GateToolMessage's words or lets the call in, AdmittedCall carrying the StateTicket and the action in the call's own request context to the tool, which takes its turn under it and refuses a call no gate let in. When a call it let in throws, ToolGate settles it: the caller's cancellation goes back as a fresh one on the caller's token; before the</tspan>
   </text>
   <text class="notes" x="38" y="12242">
-    <tspan class="note-rest">AdmittedCall marks first, the SDK's own protocol error is thrown on and any other failure asks the caller to check its arguments, logged in GateLogMessage's words; once it began, a call of an action bound to its state, cut off by a change of it, is answered ask again and logged in GateLogMessage's words, and anything else is logged in those words and leaves as ToolFailedException, whose one fixed message is GateToolMessage's. The camera's tools keep each picture with a FrameStamp made from that ticket. CallGates adds ReadGate in front of every resource read: it reads the matched resource by its contract name and lets</tspan>
+    <tspan class="note-rest">tool began, which AdmittedCall marks first, the SDK's own protocol error is thrown on and any other failure asks the caller to check its arguments, logged in GateLogMessage's words; once it began, a call of an action bound to its state, cut off by a change of it, is answered ask again and logged in GateLogMessage's words, and anything else is logged in those words and leaves as ToolFailedException, whose one fixed message is GateToolMessage's. The camera's tools keep each picture with a FrameStamp made from that ticket. CallGates adds ReadGate in front of every resource read: it reads the matched resource by its</tspan>
   </text>
   <text class="notes" x="38" y="12259">
-    <tspan class="note-rest">a picture, the health and the lights' reading be read in every state, and answers anything it has no rule for with ResourceNotFound, the SDK's own words from ReadToolMessage, which FrameResource answers an address that finds no picture with too. When a read it let through throws, ReadGate settles it as ToolGate does: the SDK's own answers leave as thrown, the caller's cancellation goes back as the caller's, and anything else is logged in ReadMessage's words and leaves as ReadFailedException, whose one fixed message is ReadToolMessage's.</tspan>
+    <tspan class="note-rest">contract name and lets a picture, the health and the lights' reading be read in every state, and answers anything it has no rule for with ResourceNotFound, the SDK's own words from ReadToolMessage, which FrameResource answers an address that finds no picture with too. When a read it let through throws, ReadGate settles it as ToolGate does: the SDK's own answers leave as thrown, the caller's cancellation goes back as the caller's, and anything else is logged in ReadMessage's words and leaves as ReadFailedException, whose one fixed message is ReadToolMessage's.</tspan>
   </text>
 </svg>

@@ -6,6 +6,7 @@ using Nagwag.Devices.Service.Control.Events;
 using Nagwag.Devices.Service.Control.Presence;
 using Nagwag.Devices.Service.Health.Noticed;
 using Nagwag.Devices.Service.State;
+using Nagwag.Devices.Service.Tests.Camera.Pace;
 using Nagwag.Devices.Service.Tests.Clocks;
 
 namespace Nagwag.Devices.Service.Tests.Control.Presence.Nights;
@@ -50,7 +51,8 @@ internal sealed class NightRun : IDisposable
         _notesWhileBusy = notesWhileBusy;
         _states = new CameraStates(_clock);
         _ledger = new EventLedger(
-            ControllerRig.Area, new ClosedRequests(), _newest, _states, NullLogger<EventLedger>.Instance);
+            ControllerRig.Area, new ClosedRequests(), _newest, OpenPace.Create(), _states,
+            NullLogger<EventLedger>.Instance);
         Feed(StateInput.PartsReady(afterFirstCheck: true));
     }
 

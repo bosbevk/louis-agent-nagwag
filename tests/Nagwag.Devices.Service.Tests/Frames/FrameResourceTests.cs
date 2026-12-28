@@ -21,7 +21,7 @@ public class FrameResourceTests
     private const string AgreedBefore2026 = "2025-11-25";
 
     /// <summary>The stamp every picture here is kept with; reading one back doesn't look at it.</summary>
-    private static readonly FrameStamp Stamp = new(OperatingState.Detection, 1);
+    private static readonly FrameStamp Stamp = new(OperatingState.Detection, 1, IsAdjusted: false);
 
     private FakeTimeProvider _clock = null!;
     private FrameStore _store = null!;

@@ -4,6 +4,7 @@ using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Contract.Tools;
@@ -14,6 +15,7 @@ using Nagwag.Devices.Drivers.Camera.Hardware.Feed;
 using Nagwag.Devices.Drivers.Camera.Heat;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.Camera;
+using Nagwag.Devices.Service.Camera.Pace;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Gate;
 using Nagwag.Devices.Service.Gate.Actions;
@@ -236,9 +238,11 @@ internal sealed class OpenCameraRig : IAsyncDisposable
     {
         var overdue = new OverdueCalls(Clock, _logging.CreateLogger<OverdueCalls>());
         var calls = new PartCalls(Register, overdue, camera: Driver);
-        var work = new CameraWork(States);
+        var work = new CameraWork(States, Clock);
         var head = new HeadTools(Ranges, Driver, work, calls, Settings.AimDeadline);
-        var tools = new CameraTools(Driver, Frames, Address, work, calls, Settings.CaptureDeadline, turns: true);
+        var pace = new CallersPace(Driver, Clock);
+        var tools = new CameraTools(Driver, Frames, Address, work, calls, pace, Settings.CaptureDeadline, turns: true,
+            PictureRequest.Usual);
         _mcp = await InMemoryMcp.StartAsync([.. head.ServerTools, .. tools.ServerTools],
             [new FrameResource(Frames, Address)], filters: filters);
     }

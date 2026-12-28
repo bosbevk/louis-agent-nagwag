@@ -191,8 +191,7 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IReportsWa
         // The health round comes whether or not anybody asks for a picture, so a trouble is soon noted. Only a log that
         // is stuck may lose that note, and the answer below says the trouble all the same.
         NoteTrouble();
-        var module = _state.Health(Standing);
-        return Task.FromResult<IReadOnlyList<PartHealth>>([module]);
+        return Task.FromResult<IReadOnlyList<PartHealth>>([_state.Health(Standing)]);
     }
 
     /// <inheritdoc />
@@ -311,10 +310,11 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IReportsWa
             _notes.ForgetFailures();
         }
         catch (Exception refusal)
-            when (refusal is CameraHeldBackException or CameraBusyException or PartFailedException)
+            when (refusal is CameraHeldBackException or CameraBusyException or PartFailedException
+                  || PictureRequest.IsRefusedBy(refusal))
         {
-            // The camera is stopped or held back by its heat, busy, or can't be closed. No still was taken, so nothing
-            // is kept of it and no rest between two photos begins.
+            // The camera is stopped or held back by its heat, busy, can't be closed, or can't take such a picture. No
+            // still was taken, so nothing is kept of it and no rest between two photos begins.
             refused = refusal;
             if (refusal is CameraHeldBackException) throw _state.RefuseAfterAClosing(Standing);
             throw;

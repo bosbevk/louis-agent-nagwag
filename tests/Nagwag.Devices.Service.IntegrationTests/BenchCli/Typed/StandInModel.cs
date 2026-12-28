@@ -17,6 +17,7 @@ internal sealed class StandInModel : IAsyncDisposable
 {
     private readonly WebApplication _server;
     private readonly ConcurrentQueue<Block[]> _replies = [];
+    private readonly ConcurrentQueue<string> _bodies = [];
     private readonly TaskCompletionSource _asked = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource _hungUp = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly bool _keepsSilent;
@@ -38,6 +39,9 @@ internal sealed class StandInModel : IAsyncDisposable
 
     /// <summary>How often it was asked.</summary>
     public int Requests => Volatile.Read(ref _requests);
+
+    /// <summary>What it was sent in each request it answered, as it came.</summary>
+    public IReadOnlyList<string> Bodies => [.. _bodies];
 
     /// <summary>How many of its replies nobody asked for yet.</summary>
     public int Unused => _replies.Count;
@@ -70,18 +74,21 @@ internal sealed class StandInModel : IAsyncDisposable
     public ValueTask DisposeAsync() => _server.DisposeAsync();
 
     /// <summary>Answers one request with the next reply, or never.</summary>
-    private Task AnswerAsync(HttpContext context)
+    private async Task AnswerAsync(HttpContext context)
     {
         Interlocked.Increment(ref _requests);
         _asked.TrySetResult();
         if (!_keepsSilent)
         {
+            using var body = new StreamReader(context.Request.Body);
+            _bodies.Enqueue(await body.ReadToEndAsync());
             var reply = _replies.TryDequeue(out var next) ? next : [WriteWords("Done.")];
-            return StreamAsync(context.Response, reply);
+            await StreamAsync(context.Response, reply);
+            return;
         }
 
         context.RequestAborted.Register(() => _hungUp.TrySetResult());
-        return _hungUp.Task;
+        await _hungUp.Task;
     }
 
     /// <summary>Streams a reply the way Anthropic's Messages API does.</summary>

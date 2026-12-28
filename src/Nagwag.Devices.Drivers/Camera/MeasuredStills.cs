@@ -29,12 +29,21 @@ internal sealed class MeasuredStills(ICameraHardware stills, CameraHeat heat) : 
     public CaptureFailedException? FindAnotherProgram() => stills.FindAnotherProgram();
 
     /// <inheritdoc />
+    public bool Allows(PictureRequest request) => stills.Allows(request);
+
+    /// <inheritdoc />
     public Task<CameraStill> ProveAsync(CancellationToken cancellationToken) =>
         MeasureAsync(() => stills.ProveAsync(cancellationToken), cancellationToken);
 
     /// <inheritdoc />
-    public Task<CameraStill> CaptureStillAsync(PictureRequest request, CancellationToken cancellationToken) =>
-        MeasureAsync(() => stills.CaptureStillAsync(request, cancellationToken), cancellationToken);
+    public Task<CameraStill> CaptureStillAsync(PictureRequest request, CancellationToken cancellationToken)
+    {
+        // Refused before the heat hears of a program, since none begins and the camera rests on.
+        if (!Allows(request))
+            return Task.FromException<CameraStill>(new ArgumentOutOfRangeException(nameof(request)));
+
+        return MeasureAsync(() => stills.CaptureStillAsync(request, cancellationToken), cancellationToken);
+    }
 
     /// <inheritdoc />
     public Task StopAsync() => stills.StopAsync();

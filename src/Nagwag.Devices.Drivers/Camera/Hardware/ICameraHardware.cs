@@ -43,6 +43,12 @@ public interface ICameraHardware
     CaptureFailedException? FindAnotherProgram();
 
     /// <summary>
+    /// Whether a single still may be asked for like this. Ask it before the still counts as one, since a refused one
+    /// begins nothing; a camera that doesn't say has no limits of its own.
+    /// </summary>
+    bool Allows(PictureRequest request) => true;
+
+    /// <summary>
     /// Takes one usual still to prove the module, for its start and its trials alone. Where the camera can be kept
     /// open, this opens it and closes it again, unless something else keeps it open. While the heat allows no opening,
     /// and for the cooling photo of a camera that was stopped, it takes a single still instead.

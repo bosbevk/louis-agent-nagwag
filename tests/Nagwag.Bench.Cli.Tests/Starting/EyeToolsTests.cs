@@ -1,6 +1,7 @@
 using LouisAgent.Core.Mcp;
 using Microsoft.Extensions.Configuration;
 using Nagwag.Bench.Cli.Starting;
+using Nagwag.Bench.Cli.Starting.Parts;
 using Nagwag.Testing;
 
 namespace Nagwag.Bench.Cli.Tests.Starting;
@@ -110,6 +111,8 @@ public sealed class EyeToolsTests
     {
         var settings = new ConfigurationManager();
         settings.AddJsonFile(RepositoryFolder.PathOf("src/Nagwag.Bench.Cli/appsettings.json"));
+        // Every part, so these cases are about the kinds of Eye alone.
+        settings.AddInMemoryCollection(EyeParts.EveryPartSettings);
         settings.AddInMemoryCollection(persons.ToDictionary(set => set.Setting, string? (set) => set.Value));
 
         EyeTools.LayOver(settings, hasNoMotors);

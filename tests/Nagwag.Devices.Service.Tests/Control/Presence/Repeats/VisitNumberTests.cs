@@ -8,6 +8,7 @@ using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Presence;
 using Nagwag.Devices.Service.Settings;
 using Nagwag.Devices.Service.State;
+using Nagwag.Devices.Service.Tests.Camera.Pace;
 using static Nagwag.Devices.Service.Control.Presence.PresenceChange;
 using static Nagwag.Devices.Service.Tests.Control.Presence.PresenceEdgesTests;
 
@@ -338,8 +339,8 @@ public sealed class VisitNumberTests
         var calls = new PartCalls(rig.Register, rig.Overdue, camera: null);
         var options = Options.Create(new ControllerOptions());
         var presenceOptions = Options.Create(new PresenceOptions());
-        return new PresenceSampler(rig.Presence, new PresenceEvidence(rig.Register), calls, rig.Register, rig.States,
-            queue, options, presenceOptions, rig.SamplerClock, rig.SamplerLogger);
+        return new PresenceSampler(rig.Presence, new PresenceEvidence(rig.Register), calls, OpenPace.CreateSigns(),
+            rig.Register, rig.States, queue, options, presenceOptions, rig.SamplerClock, rig.SamplerLogger);
     }
 
     /// <summary>How many times the log says that somebody was sensed.</summary>

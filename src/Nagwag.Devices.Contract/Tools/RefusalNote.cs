@@ -1,4 +1,3 @@
-using System.Text.Json;
 using System.Text.Json.Nodes;
 using LouisAgent.Choices;
 
@@ -15,37 +14,36 @@ public sealed record RefusalNote(string Code)
     /// <summary>What the note is called in an answer's <c>_meta</c>.</summary>
     public const string Key = "nagwag/refusal";
 
-    /// <summary>How the note is written and read: a name it doesn't know, or one that is missing, is refused.</summary>
-    private static readonly JsonSerializerOptions Wire = new(JsonSerializerDefaults.Strict)
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
-    };
+    /// <summary>What the seconds left until the same call may work are called there, beside the note.</summary>
+    public const string SecondsKey = "nagwag/seconds-left";
 
-    /// <summary>The <c>_meta</c> of an answer refused for this reason.</summary>
-    public static JsonObject MetaOf(ToolRefusal why)
+    /// <summary>The longest wait a device asks for. A reader takes a longer one for none.</summary>
+    public const int MostSeconds = 60;
+
+    /// <summary>
+    /// The <c>_meta</c> of an answer refused for this reason, with the seconds left when the device can tell.
+    /// </summary>
+    public static JsonObject MetaOf(ToolRefusal why, int? secondsLeft = null)
     {
         var note = new RefusalNote(why.Wire());
-        return new JsonObject { [Key] = JsonSerializer.SerializeToNode(note, Wire) };
+        var meta = new JsonObject { [Key] = AnswerNote.Write(note) };
+        if (secondsLeft is { } seconds) meta[SecondsKey] = seconds;
+        return meta;
     }
 
     /// <summary>
     /// The refusal this <c>_meta</c> tells of. It comes from outside, so one that can't be read, or that nobody knows,
     /// is none.
     /// </summary>
-    public static ToolRefusal? FindIn(JsonObject? meta)
-    {
-        try
-        {
-            return Find(meta?[Key]?.Deserialize<RefusalNote>(Wire)?.Code);
-        }
-        // A name that stands there twice, and a text with half of a letter pair in it, are found out only as they are
-        // looked at, and neither is a JsonException.
-        catch (Exception unreadable)
-            when (unreadable is JsonException or ArgumentException or InvalidOperationException)
-        {
-            return null;
-        }
-    }
+    public static ToolRefusal? FindIn(JsonObject? meta) =>
+        Find(AnswerNote.ReadFrom<RefusalNote>(meta, Key)?.Code);
+
+    /// <summary>
+    /// The seconds left that this <c>_meta</c> tells of, a whole number from 1 to <see cref="MostSeconds"/>. Anything
+    /// else there is none, so nobody waits on it.
+    /// </summary>
+    public static int? FindSecondsIn(JsonObject? meta) =>
+        AnswerNote.ReadFrom<int?>(meta, SecondsKey) is { } seconds and >= 1 and <= MostSeconds ? seconds : null;
 
     /// <summary>The refusal that travels by exactly this name, or none.</summary>
     private static ToolRefusal? Find(string? code)

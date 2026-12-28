@@ -35,6 +35,12 @@ public sealed class EyeWarmthReadTests
         "picturesInWatching":"off","newestEvent":null{{Warmth}}}
         """;
 
+    /// <summary>A stop that is still going on.</summary>
+    private const string OpenStop = """{"beganAtUtc":"2027-01-10T17:41:12Z","endedAtUtc":null}""";
+
+    /// <summary>A stop that is over.</summary>
+    private const string EndedStop = """{"beganAtUtc":"2027-01-10T17:41:12Z","endedAtUtc":"2027-01-10T17:52:00Z"}""";
+
     /// <summary>
     /// The page the cases below change is read as it stands: the number, when it was read and when the Eye answered.
     /// </summary>
@@ -131,7 +137,30 @@ public sealed class EyeWarmthReadTests
     [TestCase("slowed, stopped", "\"overheated\"", TestName = "UnreadWarmth_TwoStagesInOne")]
     public async Task AStageThatContradictsItself_IsUnread(string stage, string reason)
     {
-        // An Eye that tells what its camera may do tells of its chip too, and of the limits of both.
+        var whole = WithTheCamera("slowed", "\"overheated\"", "null");
+        var wrong = WithTheCamera(stage, reason, "null");
+
+        Assert.That((await ReadAsync(whole)).Health?.Warmth.Camera?.Stage, Is.EqualTo(WarmthStage.Slowed));
+        AssertIsUnread(await ReadAsync(wrong));
+    }
+
+    /// <summary>A camera is stopped exactly while its last stop has no end, or the page is refused.</summary>
+    [TestCase("stopped", OpenStop, true, TestName = "AStopGoingOn_BesideStopped_IsRead")]
+    [TestCase("slowed", EndedStop, true, TestName = "AStopThatIsOver_BesideSlowed_IsRead")]
+    [TestCase("stopped", "null", false, TestName = "UnreadWarmth_StoppedWithNoStop")]
+    [TestCase("stopped", EndedStop, false, TestName = "UnreadWarmth_StoppedAfterItsStopEnded")]
+    [TestCase("slowed", OpenStop, false, TestName = "UnreadWarmth_SlowedBesideAStopWithNoEnd")]
+    public async Task AStageAndItsLastStop_MustFit(string stage, string lastStop, bool isRead)
+    {
+        var read = await ReadAsync(WithTheCamera(stage, "\"overheated\"", lastStop));
+
+        Assert.That(read.Health is not null, Is.EqualTo(isRead), read.Failure);
+    }
+
+    /// <summary>The whole page of an Eye that tells what its camera may do, with this said of it.</summary>
+    private static string WithTheCamera(string stage, string reason, string lastStop)
+    {
+        // Such an Eye tells of its camera's chip too, and of the limits of both.
         const string bothChips =
             """
             {"of":"pi_chip","celsius":{"measured":true,"value":71.204},"readAtUtc":"2027-01-10T18:00:03Z",
@@ -139,12 +168,9 @@ public sealed class EyeWarmthReadTests
             {"of":"camera_chip","celsius":{"measured":false,"value":null},"readAtUtc":null,
             "missing":"resting","limits":{"warmFrom":48,"stopFrom":50,"coolUnder":45}}
             """;
-        const string slowed = """{"stage":"slowed","reason":"overheated","lastStop":null,"seesTheCameraOff":true}""";
-        var whole = Whole.Replace(Chip, bothChips).Replace("\"camera\":null", $"\"camera\":{slowed}");
-        var wrong = whole.Replace("\"slowed\",\"reason\":\"overheated\"", $"\"{stage}\",\"reason\":{reason}");
-
-        Assert.That((await ReadAsync(whole)).Health?.Warmth.Camera?.Stage, Is.EqualTo(WarmthStage.Slowed));
-        AssertIsUnread(await ReadAsync(wrong));
+        var camera =
+            $$"""{"stage":"{{stage}}","reason":{{reason}},"lastStop":{{lastStop}},"seesTheCameraOff":true}""";
+        return Whole.Replace(Chip, bothChips).Replace("\"camera\":null", $"\"camera\":{camera}");
     }
 
     /// <summary>Holds that nothing of the page is kept once this one thing in it has changed.</summary>

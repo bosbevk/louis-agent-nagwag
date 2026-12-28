@@ -84,9 +84,10 @@ isn't there, or one with a folder in it such as `../a.jpg`, is refused with an `
 shown stays as it was. A folder with no picture in it is refused at its first capture, with an
 `InvalidOperationException`. A capture whose caller has already given up takes no picture.
 
-A capture is asked for with the contract's `PictureRequest`. The camera keeps the Eye's own `Limits`, a lens sent no nearer
-than 10 dioptres. Past them it refuses by itself, with an `ArgumentOutOfRangeException` naming `request`, and its module
-stays well. A module that a test failed is asked about first. `Requests` keeps what each picture it began was asked for
+A capture is asked for with the contract's `PictureRequest`. The camera keeps the Eye's own `Limits`: a lens sent no
+nearer than 10 dioptres, a part at least 0.08 of the view wide and high, a width from 368 to 2304 pixels, no picture higher
+than 1296, light from -3 to 3 and sharpness from 0 to 4. Past them it refuses by itself, with an
+`ArgumentOutOfRangeException` naming `request`, and its module stays well. A module that a test failed is asked about first. `Requests` keeps what each picture it began was asked for
 with, in order, and never one it refused.
 
 The picture is the one shown, whatever the request asks. What the request changes is the reading that comes with it, which
@@ -94,6 +95,12 @@ the camera's `PretendLens` gives. While the lens is held it stands at 1 dioptre,
 2 dioptres, half a metre, as found, and a picture at a distance says that distance, held. A test calls `EndSearches` to
 make every search from then on end another way, as not found or not said, with the lens where it says or nowhere the camera
 can say. No picture has a focus score until a test gives one with `SetFocusScore`.
+
+The rest of the reading comes from the camera's `PretendImageSensor`. It says what part of the view was asked for, how
+many of the Eye's 4608 by 2592 pixels that part has and how large the picture is, though the JPEG itself is the same night
+picture, never cut or resized. Every picture was exposed 20 ms at a gain of 2 until a test calls `SetLight`, and after
+`SayNothingOfFraming` the camera says nothing of the framing. The real camera says what its own program printed
+instead, so the part it shows may be a pixel off what was asked.
 
 ### 5. Ten night pictures, each with its licence
 
@@ -439,8 +446,9 @@ This is the place to look things up.
 
 | File | What it is |
 |---|---|
-| `Camera/PretendCamera.cs` | A camera with no hardware: starts at 0, turns at once, reach -35 to 35, no turn for a token already cancelled; `WithoutMotors()`, one that never turns, refuses every aim and has only its camera module; takes the shown picture from `PicturesFolder`, stamped by `Clock`; `Show(fileName)`; its camera module, and its head's position if it has motors, ok until `Answer(health)`; with its head failed a pan fails naming the head, and with its module failed a picture fails naming the module, though not while the module is only degraded; `Limits`, the contract's `PictureLimits.Provisional`, a picture past them refused; `MayKeepItsModuleOpen`, no; `Lens`, a `PretendLens`; `Requests`, what each picture it began was asked for with; `Scene`, what a scene read answers, and `SceneReads` |
+| `Camera/PretendCamera.cs` | A camera with no hardware: starts at 0, turns at once, reach -35 to 35, no turn for a token already cancelled; `WithoutMotors()`, one that never turns, refuses every aim and has only its camera module; takes the shown picture from `PicturesFolder`, stamped by `Clock`; `Show(fileName)`; its camera module, and its head's position if it has motors, ok until `Answer(health)`; with its head failed a pan fails naming the head, and with its module failed a picture fails naming the module, though not while the module is only degraded; `Limits`, the contract's `PictureLimits.Provisional`, a picture past them refused; `MayKeepItsModuleOpen`, no; `Lens`, a `PretendLens`; `Sensor`, a `PretendImageSensor`; `Requests`, what each picture it began was asked for with; `Scene`, what a scene read answers, and `SceneReads` |
 | `Camera/PretendLens.cs` | What a pretend camera says of its lens: held at `HeldAtDioptres`, 1; a search found at 2 dioptres until `EndSearches(result, lensDioptres)`; sent to a distance, held there; no score until `SetFocusScore(score)` |
+| `Camera/Sensor/PretendImageSensor.cs` | What a pretend camera says of a picture's framing and light: the framing worked out from what was asked until `SayNothingOfFraming()`; 20 ms and a gain of 2 until `SetLight(light)` |
 | `Camera/Pictures/` | Ten night pictures, `night-001.jpg` to `night-010.jpg`, with `pictures.json`, their scenes, expected observations and licences, and `CREDITS.md` |
 | `Presence/PretendPresenceSensor.cs` | Nothing sensed at first; a radar reach of 5 metres; `Sense(reading)`, then `ReadAsync` answers it; its radar and heat sensor ok, each until `Answer(health)` |
 | `Presence/PretendRadarPort.cs` | The radar's serial port with no radar, filling `IRadarSerialPort`: each `OpenAsync` a fresh link; `OpenedAsync(number)`, `FailNextOpen()` and `Tries` |
@@ -460,7 +468,7 @@ This is the place to look things up.
 | `Lights/LightsCall.cs` | `Switch`, `ReadOutput` or `Read`, the calls a test may hold or fail |
 | `Camera/PretendCameraFeedPort.cs` | The open camera's port with no camera, filling the drivers' `ICameraFeedPort`: each `OpenAsync` a fresh feed on the clock it was given; `OpenedAsync(number)`; `HoldsAChild`, once a feed that refuses to end is closed, each open refused until its program ends at last |
 | `Camera/PretendCameraFeed.cs` | One pretend open camera, filling `ICameraFeed`: a picture every half second with its timestamp, or as often as `SendEvery(pace)` says; `SendTakenAt(timestamp)`, one more by hand, taken whenever the test says; `SetSensorCelsius(celsius)`, how warm the chip is in each picture sent from then on, 40 °C by default; `PicturesSent`, how many it sent, read or not; `GoQuiet()`, `SendOversized()`, `SendBroken()`, `SendWithoutTime()`, `Die()`, `RefuseToEnd()` and `EndAtLast()`; closing it fails a waiting read |
-| `Camera/PretendCameraHardware.cs` | The camera module's hardware with no camera, filling the drivers' `ICameraHardware`: each still a copy of the first night picture by name, with the sensor time `SetSensorTime(at)` gave, none by default, the temperature `SetSensorCelsius(celsius)` gave, 40 °C by default, and the reading its `Lens`, a `PretendLens`, gives; `Fail(cause, celsius)`, how warm the camera had said it was left out by default, until `Mend()`; `HoldsAChild`, from a still that failed as unreapable until `Mend()`, each still refused meanwhile; `Hold()`, which a call-off ends at once with no picture, and `HoldPastItsCallOff()`, which only the test ends, as a real photo runs on, and which then gives its picture whether or not it was called off; `StillsStarted`, and `Requests`, what each of them was asked for with |
+| `Camera/PretendCameraHardware.cs` | The camera module's hardware with no camera, filling the drivers' `ICameraHardware`: each still a copy of the first night picture by name, with the sensor time `SetSensorTime(at)` gave, none by default, the temperature `SetSensorCelsius(celsius)` gave, 40 °C by default, and the reading its `Lens`, a `PretendLens`, and its `Sensor`, a `PretendImageSensor`, give; `Fail(cause, celsius)`, how warm the camera had said it was left out by default, until `Mend()`; `HoldsAChild`, from a still that failed as unreapable until `Mend()`, each still refused meanwhile; `Hold()`, which a call-off ends at once with no picture, and `HoldPastItsCallOff()`, which only the test ends, as a real photo runs on, and which then gives its picture whether or not it was called off; `StillsStarted`, and `Requests`, what each of them was asked for with |
 | `Camera/Heat/PretendCameraPower.cs` | The switch of the camera's power with no camera, filling the drivers' `ICameraPower`: off at first; `Show(status)` and `FailReads()`; `HangRead()`, a `HungCall`; `StartedReads` |
 | `Camera/HeldCapture.cs` | One held still: `Reached`, once it waits at the hold, `Release()`, which gives the still, called off or not, and `Fail(cause)` |
 | `Head/PretendServo.cs` | One motor of the head and its angle wire, filling the drivers' `IPulseOutput` and `IVoltageInput`: turns to its pulse on the given clock, by the given calibration; `TakePowerFrom(supply, wireWakesAfter)`, from when on it turns only with that switch's power and its wire reads 0.02 V without it; `Freeze()`, `JamAt(degrees)`, `StartLateBy(delay)`, `LandOffBy(degrees)`, `DriftBy(degrees)`, `TurnByHandTo(degrees)`, `SagWhenLimpBy(degreesPerSecond)`, `Wander(degrees)`, `StickWireAt(volts)`, `FailReads()`, `FailWrites()` and `FailPulses()` until `Mend()`; `MisreadOnceAs(degrees)` for one reading; `HangRead()` and `HangWrite()`, each a `HungCall`; `Degrees`, `Pulse`, `Writes`, `Stops` and `AnsweredReads` |
@@ -594,8 +602,8 @@ not ok. A driver that threw at every read would lose the good sensor's half too,
 can break a real sensor on cue.
 
 The camera has a contract of its own, written against the contract's `ICamera` and `IAimMount` alone, and its checks
-live in the same library. It is split into five, `CameraContract`, `CameraFaultContract`, `CameraFocusContract`,
-`AimMountContract` and `FixedCameraContract`, because not every camera can do everything. Each is a class of checks in
+live in the same library. It is split into six, `CameraContract`, `CameraFaultContract`, `CameraFocusContract`,
+`CameraFramingContract`, `AimMountContract` and `FixedCameraContract`, because not every camera can do everything. Each is a class of checks in
 `Camera/Contract/`, with its list of them, `Cases`, and each asks for a rig in the role it needs.
 
 The roles are interfaces in the library's `Camera/Rigs/`. An `ICameraRig` gives the camera, the clock it stamps its
@@ -603,7 +611,8 @@ pictures with, the light of the scene in front of it, and the `Parts` the camera
 unless the rig says otherwise. An `ICameraFaultRig` can also make the camera module stop giving frames. An
 `ICameraFocusRig` can say what comes of each picture's focus and its score, and sees what each picture that was begun
 was asked for with. No real lens can be told to find nothing, so the camera on the bench never plays it. An
-`IAimMountRig` gives a mount with a head that turns and says where that head rests, and it can make the head fail or lose
+`ICameraFramingRig` is a focus rig that can also say what the camera tells of a picture's light, or make it say nothing of
+the framing. An `IAimMountRig` gives a mount with a head that turns and says where that head rests, and it can make the head fail or lose
 where it is.
 
 Here, in `Camera/Contract/`, one generic fixture for each contract runs its list on a new rig for every check. A rig is
@@ -614,13 +623,13 @@ compile and never run. There are four rigs, in `Camera/Rigs/`.
 `PretendCameraRig` is the pretend camera with its own night pictures, in a lit scene, on a clock fixed at 22:15 UTC on
 6 December 2026. It plays every role, failing its module as not answering, its head as a hardware fault and its position
 as lost, each through the health a test sets. `FixedPretendCameraRig` is the pretend camera made without motors, in a lit
-scene, on the real clock. It names `ICamera.FixedParts` as its parts, and it is a camera rig, a fault rig and a focus rig,
-so all three of those contracts run on it whole. It is never an aim rig. `CameraDriverRig` is the real camera driver from
+scene, on the real clock. It names `ICamera.FixedParts` as its parts, and it is a camera rig, a fault rig, a focus rig
+and a framing rig, so those contracts run on it whole. It is never an aim rig. `CameraDriverRig` is the real camera driver from
 [Nagwag.Devices.Drivers](Nagwag.Devices.Drivers.md) over `PretendCameraHardware`, qualified as the device service
 qualifies it, on a clock fixed at 21:00 UTC on 22 December 2026, with a journal nobody reads, since the contract asks
 nothing of what the driver notes. It judges no scene, so its scene is `Unknown`, and it fails its module as a port
-that stopped answering in time. It has no motors, so it names `ICamera.FixedParts` too, and is a camera rig, a fault rig
-and a focus rig, but never an aim rig. Only the clock's time of day is fixed, and its monotonic clock runs in real time.
+that stopped answering in time. It has no motors, so it names `ICamera.FixedParts` too, and is a camera rig, a fault rig,
+a focus rig and a framing rig, but never an aim rig. Only the clock's time of day is fixed, and its monotonic clock runs in real time.
 The fault contract doesn't lean on that time, since a failed still keeps the module down until a trial comes back, and
 nothing there takes one.
 
@@ -651,6 +660,13 @@ camera had, or none. A search that found nothing, or of which the camera says no
 JPEG and the module ok. A lens is sent to both ends of the camera's reach. Past either end by 0.1, or to a distance that
 isn't finite, the camera itself refuses, naming `request`: nothing is begun, the module stays ok and the next picture
 comes. Two searches that differ in range, speed and window each reach the hardware as they were asked.
+
+`CameraFramingContract` holds that a part comes back with its real pixels and as wide as them, that the whole view and a
+large part come no wider than 2304 and a tall one no higher than 1296, that a width asked for is kept and the
+height follows the part's shape. A darker, sharper picture reaches the hardware as asked and says how it was exposed. The next usual picture after a close-up is as
+it was before, and a camera that says nothing of the framing or the light still gives a whole picture. Each setting is
+taken at both of its ends, and just past them, or as no finite number, the camera refuses it, naming `request`, with
+nothing begun.
 
 `AimMountContract` runs on the pretend camera and on the head's real driver, and takes every angle from the mount's own
 reach, or from its rig. It holds that a new mount faces where its head rests, which for the pretend camera is home, that

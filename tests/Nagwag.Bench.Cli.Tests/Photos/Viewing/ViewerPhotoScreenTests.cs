@@ -110,6 +110,30 @@ public sealed class ViewerPhotoScreenTests
     }
 
     /// <summary>
+    /// Once whoever wanted the photo has stopped, as at the end of a chat, no window opens any more: not when they did
+    /// before the photo was kept, and not when they did while it was being written.
+    /// </summary>
+    [TestCase(false)]
+    [TestCase(true)]
+    public void AfterAStop_NoWindowOpens(bool whileItIsWritten)
+    {
+        using var stop = new CancellationTokenSource();
+        using var photos = PhotoFolder.Open(_data, leavesItsPhotos: false, TimeProvider.System, path =>
+        {
+            stop.Cancel();
+            return new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete);
+        });
+        var viewer = new NotedViewer();
+        if (!whileItIsWritten) stop.Cancel();
+
+        Assert.That(() => new ViewerPhotoScreen(photos, viewer, NoNotes).ShowAsync(Photo, stop.Token),
+            Throws.InstanceOf<OperationCanceledException>());
+        Assert.That(viewer.Given, Is.Empty);
+        if (!whileItIsWritten)
+            Assert.That(Directory.GetFiles(_data, "*", SearchOption.AllDirectories), Is.Empty, "nothing was kept");
+    }
+
+    /// <summary>
     /// That nobody could tell whether anybody is in the photo is one fixed line, written to the notes as they are at
     /// that moment. The chat puts its own there only once it runs, long after the screen was made.
     /// </summary>

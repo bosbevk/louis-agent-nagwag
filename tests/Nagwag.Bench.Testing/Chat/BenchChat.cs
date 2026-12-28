@@ -1,4 +1,5 @@
 using LouisAgent.Cli;
+using LouisAgent.Cli.Lines;
 using LouisAgent.Core.Agent;
 using LouisAgent.Core.Agent.Approvals;
 using LouisAgent.Core.Agent.Toolsets;
@@ -10,16 +11,23 @@ using LouisAgent.SessionStream.Wire.Replies.Approvals;
 using LouisAgent.SessionStream.Wire.Requests.Approvals;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging.Abstractions;
 using Nagwag.Bench.Cli;
 using Nagwag.Bench.Cli.Approvals;
 using Nagwag.Bench.Cli.Opening;
 using Nagwag.Bench.Cli.Starting;
+using Nagwag.Bench.Cli.Starting.Parts;
+using Nagwag.Bench.Cli.Telling;
 using Nagwag.Bench.Cli.Typing;
 using Nagwag.Bench.Testing.Eye;
 using Nagwag.Bench.Testing.Model;
 using Nagwag.Bench.Testing.Photos;
+using Nagwag.Packs.Watch;
 using Nagwag.Packs.Watch.Health;
+using Nagwag.Packs.Watch.Noticing;
+using Nagwag.Packs.Watch.Telling;
 
 namespace Nagwag.Bench.Testing.Chat;
 
@@ -56,6 +64,12 @@ public sealed class BenchChat
     /// <summary>All the model was sent so far.</summary>
     public KeptRequests Sent => _model.Requests;
 
+    /// <summary>
+    /// The chat's tools for its Eye, for a test that starts what the program starts beside its chat; none in a chat
+    /// that was given no place for its photos.
+    /// </summary>
+    public WatchPack? Pack { get; private init; }
+
     /// <summary>Opens a chat on the committed settings alone.</summary>
     public static Task RunAsync(Func<BenchChat, Task> chat) => RunAsync([], chat);
 
@@ -74,6 +88,16 @@ public sealed class BenchChat
             (engine, _) => chat(new BenchChat(model, engine)));
     }
 
+    /// <summary>The same, on an Eye of this kind, which must be the one running.</summary>
+    public static Task RunOnAsync(bool hasNoMotors, Dictionary<string, string?> settings,
+        Func<BenchChat, Task> chat)
+    {
+        var model = new ScriptedModel();
+        return RunHostAsync(model, settings, host => host.RunAgentAsync((context, _) =>
+            chat(new BenchChat(model, context.Engines.GetOrCreate(BenchComposition.Toolsets)))),
+            hasNoMotors: hasNoMotors);
+    }
+
     /// <summary>
     /// Opens a chat with this model, these settings laid over the committed ones, whose photos are kept and opened
     /// here.
@@ -81,7 +105,10 @@ public sealed class BenchChat
     public static Task RunAsync(ScriptedModel model, Dictionary<string, string?> settings, PretendPhotos photos,
         Func<BenchChat, Task> chat) =>
         RunHostAsync(model, settings, host => host.RunAgentAsync((context, _) =>
-            chat(new BenchChat(model, context.Engines.GetOrCreate(BenchComposition.Toolsets)))), photos: photos);
+            chat(new BenchChat(model, context.Engines.GetOrCreate(BenchComposition.Toolsets))
+            {
+                Pack = host.Services.GetRequiredService<WatchPack>()
+            })), photos: photos);
 
     /// <summary>
     /// Opens a chat on the committed settings, with this rule for what waits for a yes in place of the bench's own.
@@ -145,23 +172,46 @@ public sealed class BenchChat
     public static Task<string> TypeOnAsync(ScriptedModel model, bool hasNoMotors,
         params IReadOnlyList<string> typed) => TypeInTerminalAsync(model, hasNoMotors, [], photos: null, typed);
 
-    /// <summary>A chat at the terminal from its first line to his leaving it.</summary>
+    /// <summary>
+    /// The same, beside an Eye whose health the test says and that has news for the chat's own lines.
+    /// </summary>
+    /// <param name="model">The model he talks to.</param>
+    /// <param name="opening">The read of the Eye's health the chat opens with.</param>
+    /// <param name="now">Reads it again, before each line that isn't the program's own.</param>
+    /// <param name="before">What happens before he types a line, by that line, and where it hands in news.</param>
+    /// <param name="typed">What he types.</param>
+    public static Task<string> TypeBesideAsync(ScriptedModel model, HealthRead opening, Func<HealthRead> now,
+        Action<string, Action<News>> before, params IReadOnlyList<string> typed) =>
+        TypeInTerminalAsync(model, hasNoMotors: false, [], photos: null, typed, (opening, now, before));
+
+    /// <summary>
+    /// A chat at the terminal from its first line to his leaving it. As the program does, it puts its own look at each
+    /// line over the reader only once the agent is made, since that brings a reader too.
+    /// </summary>
     private static async Task<string> TypeInTerminalAsync(ScriptedModel model, bool hasNoMotors,
-        Dictionary<string, string?> settings, PretendPhotos? photos, IReadOnlyList<string> typed)
+        Dictionary<string, string?> settings, PretendPhotos? photos, IReadOnlyList<string> typed,
+        (HealthRead Opening, Func<HealthRead> Now, Action<string, Action<News>> Before)? beside = null)
     {
         var (input, output) = (Console.In, Console.Out);
         var shown = new StringWriter();
-        // What he types passes the program's own look at each line first. The Eye never changes here.
-        var eye = HealthRead.Unread(new TimeoutException());
-        using var lines = new TypedLines(new StringReader($"{string.Join('\n', typed)}\nexit\n"), eye,
-            () => Task.FromResult(eye));
+        // The Eye never changes here, unless the test says so.
+        var never = HealthRead.Unread(new TimeoutException());
+        var (eye, now, before) = beside ?? (never, () => never, (_, _) => { });
+        ToldLines? told = null;
         try
         {
-            Console.SetIn(lines);
+            Console.SetIn(new Typist([.. typed, "exit"], line => before(line, news => told!.Tell(news))));
             Console.SetOut(shown);
-            await RunHostAsync(model, settings,
-                host => host.RunCliAsync([], BenchComposition.Toolsets, "A pretend Eye.", ChatLook.Of(eye)),
-                photos: photos, notes: shown, hasNoMotors: hasNoMotors);
+            await RunHostAsync(model, settings, async host =>
+            {
+                var chat = host.Services.GetRequiredService<ChatLines>();
+                ShowLine show = text => chat.TryShow(text, out var line) ? line.TryReplace : null;
+                await using var lines = told = new ToldLines(LineLimits.Default, show,
+                    NoticingSensors.MotionSensor | NoticingSensors.Radar, TimeProvider.System, NullLogger.Instance);
+                using var looked = new TypedLines(Console.In, eye, () => Task.FromResult(now()), lines);
+                Console.SetIn(looked);
+                await host.RunCliAsync([], BenchComposition.Toolsets, "A pretend Eye.", ChatLook.Of(eye));
+            }, photos: photos, notes: shown, hasNoMotors: hasNoMotors);
         }
         finally
         {
@@ -314,28 +364,54 @@ public sealed class BenchChat
             // Blank, so no exchange rates are fetched from the network.
             ["Agent:RatesUrl"] = "",
             ["Llm:Profiles:anthropic:Provider"] = ScriptedProvider.ProviderName,
-            [EyeTools.HashSettingFor(hasNoMotors)] = await AcceptAsync(builder.Configuration, hasNoMotors)
+            [EyeTools.HashSettingFor(hasNoMotors)] =
+                await AcceptAsync(builder.Configuration, hasNoMotors, PartsOf(settings))
         };
-        builder.Configuration.AddInMemoryCollection(forThisTest).AddInMemoryCollection(settings);
+        // Every part, unless the test says which ones are missing.
+        builder.Configuration.AddInMemoryCollection(EyeParts.EveryPartSettings)
+            .AddInMemoryCollection(forThisTest).AddInMemoryCollection(settings);
 
         var picturesGoToClaude = PictureConsent.IsGiven(builder.Configuration);
         var limits = ChatLimits.ReadFrom(builder.Configuration);
-        BenchComposition.AddTo(builder, photos.Folder, photos.Viewer, () => notes, picturesGoToClaude, limits, agent =>
-        {
-            agent.Provider(new ScriptedProvider(model));
-            // The rule named last is the one that counts.
-            if (policy is not null) agent.Approvals(policy);
-        }, hasNoMotors);
+        var pack = BenchComposition.AddTo(builder, photos.Folder, photos.Viewer, () => notes, picturesGoToClaude,
+            limits, agent =>
+            {
+                agent.Provider(new ScriptedProvider(model));
+                // The rule named last is the one that counts.
+                if (policy is not null) agent.Approvals(policy);
+            }, hasNoMotors);
+        // Kept for a test that starts what the program starts beside its chat.
+        builder.Services.AddSingleton(pack);
         return builder.Build();
     }
 
-    /// <summary>Accepts the tools the settings name as the running Eye words them now, as a person would.</summary>
-    private static Task<string> AcceptAsync(IConfiguration settings, bool hasNoMotors)
+    /// <summary>Accepts the tools the chat will have, as the running Eye words them now, as a person would.</summary>
+    private static Task<string> AcceptAsync(IConfiguration settings, bool hasNoMotors, EyeParts parts)
     {
         var eye = BenchComposition.FindAddressToAsk(settings);
 
         Assert.That(eye, Is.Not.Null,
             $"The committed settings give no address for the server {BenchComposition.Eye}.");
-        return PretendEye.HashOfAsync(eye!, EyeTools.FindNames(settings, hasNoMotors));
+        return PretendEye.HashOfAsync(eye!, EyeTools.FindNames(settings, hasNoMotors, parts));
+    }
+
+    /// <summary>The parts a chat with these settings of the test's has: every part but those they say no to.</summary>
+    private static EyeParts PartsOf(Dictionary<string, string?> settings) => EyeParts.ReadFrom(
+        new ConfigurationBuilder().AddInMemoryCollection(EyeParts.EveryPartSettings)
+            .AddInMemoryCollection(settings).Build());
+
+    /// <summary>Someone who types these lines, and before each of whom something may happen.</summary>
+    private sealed class Typist(IReadOnlyList<string> lines, Action<string> before) : TextReader
+    {
+        private int _typed;
+
+        /// <inheritdoc />
+        public override string? ReadLine()
+        {
+            if (_typed == lines.Count) return null;
+            var line = lines[_typed++];
+            before(line);
+            return line;
+        }
     }
 }
