@@ -52,17 +52,18 @@ public class CloserLookTests
         try
         {
             string lines = "";
+            var requests = model.Requests.All;
             await BenchChat.RunAsync(model, settings, photos, async chat =>
             {
                 await using var woken = await WokenChat.StartAsync(chat, eye);
                 await MoveAsync(eye);
                 await UntilAsync(() => woken.Lines.Count == 1, "What it says");
-                woken.Type("show me");
+                requests = [.. model.Requests.All];
+                await chat.SayAsync(woken.Type("show me")!, Call("ShowToldPhoto", ("number", 1)));
                 await UntilAsync(() => photos.Viewer.Given.Count == 1, "The photo");
                 lines = string.Join('\n', woken.Lines);
             });
 
-            var requests = model.Requests.All;
             Assert.That(requests, Has.Count.EqualTo(5), "its own three and the reader's two");
             var toTheReader = string.Join('\n', requests[3].Parts.Values);
             var cut = CutIn(toTheReader);
