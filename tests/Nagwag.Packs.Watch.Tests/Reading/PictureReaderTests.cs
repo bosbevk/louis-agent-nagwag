@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.Extensions.AI;
+using Nagwag.Devices.Contract.Camera.Strip;
 using Nagwag.Packs.Watch.Reading;
 using Nagwag.Packs.Watch.Reading.Form;
 using Nagwag.Packs.Watch.Tests.Reading.Fakes;
@@ -59,6 +60,23 @@ public sealed class PictureReaderTests
             "Picture 1:", "image/jpeg FFD8FFE001FFD9", "Picture 2:", "image/jpeg FFD8FFE002FFD9", "Picture 3:",
             "image/jpeg FFD8FFE003FFD9", "What do these pictures show?"
         }));
+    }
+
+    /// <summary>The note goes only with a strip we can believe, since its rows come from outside.</summary>
+    [TestCase(61, true)]
+    [TestCase(129, false)]
+    public async Task OurNote_GoesOnlyWithAStripWeCanBelieve(int stripRows, bool noted)
+    {
+        var model = PretendModel.Saying("");
+        var strip = new StripReply(StripOutcome.PutOn, stripRows, 1296);
+        var reader = new PictureReader(model, ReadingLimits.Default, TimeProvider.System);
+        PictureToRead[] pictures = [new(ReadingTry.Jpeg(1), strip)];
+
+        // Only what went out is looked at, so the answer needn't be a form.
+        await ReadingTry.CatchFailureAsync(reader.ReadAsync(pictures, CancellationToken.None));
+
+        var words = string.Concat(model.Asks.Select(ask => ask.Words()));
+        Assert.That(words.Contains("lies a strip", StringComparison.Ordinal), Is.EqualTo(noted));
     }
 
     /// <summary>Nothing in the request says why the pictures were taken, or asks what may be behind them.</summary>

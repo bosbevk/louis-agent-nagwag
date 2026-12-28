@@ -34,7 +34,7 @@ public sealed class ReadingSizeTests
     public async Task PicturesGoOut_UpToBothLimits(int[] sizes, bool sent)
     {
         var model = PretendModel.Saying(Form);
-        var pictures = sizes.Select(size => new ReadOnlyMemory<byte>(new byte[size])).ToList();
+        var pictures = sizes.Select(size => new PictureToRead(new byte[size], null)).ToList();
 
         var tried = await ReadingTry.CatchFailureAsync(
             new PictureReader(model, Small, TimeProvider.System).ReadAsync(pictures, CancellationToken.None));

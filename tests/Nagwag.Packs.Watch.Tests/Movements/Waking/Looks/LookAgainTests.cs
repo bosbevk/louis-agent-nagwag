@@ -1,4 +1,5 @@
 using Microsoft.Extensions.AI;
+using Nagwag.Devices.Contract.Camera.Strip;
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Turns.Looks;
@@ -39,6 +40,24 @@ public sealed class LookAgainTests
                 "<outside-text kind=\"tool-result\" name=\"LookNow\"[^>]*>\nIt looks like a crowbar.\n</outside-text"));
             Assert.That(told, Does.EndWith("Looks left: 2."));
         });
+    }
+
+    /// <summary>A photo with a strip goes to the reader with our note, to be read and to be asked about.</summary>
+    [Test]
+    public async Task APhotoWithAStrip_GoesToTheReaderWithOurNote()
+    {
+        using var rig = new LookRig(looks: 4);
+        // A JPEG that says it is 1357 rows high: the photo's 1296 and the strip's 61.
+        rig.Camera.Still = [0xFF, 0xD8, 0xFF, 0xC0, 0, 7, 8, 0x05, 0x4D, 9, 0, 0xFF, 0xD9];
+        rig.Camera.Strip = new StripReply(StripOutcome.PutOn, 61, 1296);
+        rig.Say(LookRig.Reading);
+        rig.Say(LookRig.Answer);
+        await rig.LookAsync();
+        await rig.LookAsync(Question);
+
+        const string rows = "the lowest 61 of this picture's 1357";
+        Assert.That(rig.Model.Asks.Select(ask => ask.Shown().Count(part => part.Contains(rows))),
+            Is.EqualTo(new[] { 1, 1 }));
     }
 
     /// <summary>A reader that can't tell is never told as one that is sure.</summary>

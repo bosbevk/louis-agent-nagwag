@@ -32,12 +32,17 @@ internal sealed class TimedStill : IStillChild
     /// Gives the smallest picture that counts as whole, which says that the camera is cool, and ends well, unless it
     /// was ended before.
     /// </summary>
-    public async Task FinishAsync()
+    public Task FinishAsync()
+    {
+        int filling = RpicamLimits.Provisional.SmallestJpegBytes - 4;
+        return FinishAsync([0xFF, 0xD8, .. new byte[filling], 0xFF, 0xD9]);
+    }
+
+    /// <summary>Gives this picture, says that the camera is cool, and ends well, unless it was ended before.</summary>
+    public async Task FinishAsync(byte[] picture)
     {
         Assert.That(HasExited, Is.False, "the program was ended before it could give its picture");
-        int filling = RpicamLimits.Provisional.SmallestJpegBytes - 4;
-        byte[] picture = [0xFF, 0xD8, .. new byte[filling], 0xFF, 0xD9, .. "SensorTemperature=40.000000\n"u8];
-        await _output.Writer.WriteAsync(picture);
+        await _output.Writer.WriteAsync((byte[])[.. picture, .. "SensorTemperature=40.000000\n"u8]);
         End(exitCode: 0);
     }
 

@@ -32,7 +32,7 @@ public sealed class PictureSightTests
     {
         var reader = new PictureReader(PretendModel.Saying(form), ReadingLimits.Default, TimeProvider.System, sight);
 
-        var reading = await reader.ReadAsync([new byte[] { 0xFF, 0xD8, 0xFF, 0xD9 }], CancellationToken.None);
+        var reading = await reader.ReadAsync(ReadingTry.Jpegs(1), CancellationToken.None);
 
         Assert.That(reading.People, Is.EqualTo(people));
     }

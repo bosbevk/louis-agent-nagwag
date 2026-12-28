@@ -1,4 +1,6 @@
 using ModelContextProtocol.Protocol;
+using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.Strip;
 using Nagwag.Devices.Contract.Tools;
 using Nagwag.Packs.Watch.Outside;
 using Nagwag.Packs.Watch.Photos.Failures;
@@ -12,6 +14,9 @@ namespace Nagwag.Packs.Watch.Photos;
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0123-ask-the-type.md">the framework's ADR 0123: ask the type</seealso>
 internal sealed record TakenPicture(string Address, long Size, string Said)
 {
+    /// <summary>What the Eye told of the strip under it, or none when it told nothing that can be read.</summary>
+    public StripReply? Strip { get; init; }
+
     /// <summary>The bytes a JPEG starts with: its start marker, and the first byte of the marker after it.</summary>
     private static ReadOnlySpan<byte> JpegStart => [0xFF, 0xD8, 0xFF];
 
@@ -29,6 +34,9 @@ internal sealed record TakenPicture(string Address, long Size, string Said)
         ResourceLinkBlock[] links = [.. answer.Content.OfType<ResourceLinkBlock>()];
         return links is [{ Size: { } size } link]
             ? new TakenPicture(link.Uri, size, SaidIn(answer, limits.SaidLetters))
+            {
+                Strip = FrameReply.FindIn(link.Meta)?.Strip
+            }
             : throw new PhotoFailedException(PhotoFailure.NotAPhoto);
     }
 
@@ -60,9 +68,19 @@ internal sealed record TakenPicture(string Address, long Size, string Said)
 
         var jpeg = Decode(picture);
         return jpeg.Length == Size && jpeg.Span.StartsWith(JpegStart) && jpeg.Span.EndsWith(JpegEnd)
-            ? new EyePhoto(jpeg, Said)
+            ? new EyePhoto(jpeg, Said) { Strip = BelieveStrip(jpeg.Span) }
             : throw new PhotoFailedException(PhotoFailure.NotAPhoto);
     }
+
+    /// <summary>
+    /// What the Eye told of the strip, unless it put one on whose rows and the photo's don't make this picture's own
+    /// height. A wrong count would have the photo's lowest rows, and whoever lies there, passed over as ours.
+    /// </summary>
+    private StripReply? BelieveStrip(ReadOnlySpan<byte> jpeg) =>
+        Strip is { Outcome: StripOutcome.PutOn } strip
+        && JpegHead.FindHeight(jpeg) != (long)strip.PhotoRows + strip.StripRows
+            ? null
+            : Strip;
 
     /// <summary>The Eye's words in this answer, cleaned, and no more than this many letters of them.</summary>
     private static string SaidIn(CallToolResult answer, int letters) => OutsideWords.Clean(

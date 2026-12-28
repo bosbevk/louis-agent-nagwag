@@ -9,6 +9,9 @@ using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
+using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.Pictures.Reported;
+using Nagwag.Devices.Contract.Camera.Strip;
 using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Service.Gate;
 
@@ -72,6 +75,9 @@ internal sealed class StagedEye : IAsyncDisposable
 
     /// <summary>What it says when it refuses to take a picture, or none while it takes one.</summary>
     public string? Refusal { get; set; }
+
+    /// <summary>The strip it tells of beside its picture, or none, as an Eye that says nothing of one.</summary>
+    public StripReply? Strip { get; set; }
 
     /// <summary>What it puts beside the words of its refusal, in the answer's <c>_meta</c>, or none.</summary>
     public JsonObject? RefusalMeta { get; set; }
@@ -192,9 +198,17 @@ internal sealed class StagedEye : IAsyncDisposable
         {
             Uri = PictureAddress,
             Name = "one",
-            Size = _picture.Length
+            Size = _picture.Length,
+            Meta = Strip is { } strip ? NoteOf(strip) : null
         };
         return new CallToolResult { Content = [link, new TextContentBlock { Text = Sentence }] };
+    }
+
+    /// <summary>The note a picture's link carries, for a picture with this strip.</summary>
+    private static JsonObject NoteOf(StripReply strip)
+    {
+        var takenAt = new DateTimeOffset(2026, 12, 24, 20, 15, 0, TimeSpan.Zero);
+        return new FrameReply(takenAt, null, IsAdjusted: false, PictureReading.NotSaid, strip).WriteMeta();
     }
 
     /// <summary>The picture, or the device's own answer for one it no longer has.</summary>

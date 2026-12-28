@@ -30,6 +30,9 @@ public class TrialRepliesTests
     /// <summary>What stands in both replies for the name a picture was given.</summary>
     private const string AnyName = "<name>";
 
+    /// <summary>What stands in both replies for how many bytes a picture has.</summary>
+    private const string AnySize = "<size>";
+
     /// <summary>A reply as it stands in the trial's file, a quote written as itself and not as a code.</summary>
     private static readonly JsonSerializerOptions AsAPersonWrites =
         new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
@@ -43,7 +46,7 @@ public class TrialRepliesTests
 
     /// <summary>
     /// The same calls, made by a model the test plays, get the same replies whole, a refusal's words too. Of a picture
-    /// only its time and its name may differ.
+    /// only its time, its name and its size may differ, since the strip under it shows the time it was taken.
     /// </summary>
     [TestCaseSource(nameof(WithCalls))]
     public async Task EachReply_IsWhatTheEyeSays(int number)
@@ -118,7 +121,8 @@ public class TrialRepliesTests
 
         Assert.That(OutsideText.TryReadInside(reply, out var inside), Is.True, $"It has no frame: {reply}");
         var named = Swap(inside ?? "", "its address left out: ", " (kind: ", AnyName);
-        return Swap(named, "Taken at ", ", facing ", AnyTime);
+        var sized = Swap(named, "size: ", " bytes", AnySize);
+        return Swap(sized, "Taken at ", ", facing ", AnyTime);
     }
 
     /// <summary>

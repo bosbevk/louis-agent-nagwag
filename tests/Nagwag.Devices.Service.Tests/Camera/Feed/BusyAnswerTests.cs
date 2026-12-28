@@ -11,6 +11,7 @@ using Nagwag.Devices.Service.Messages.Camera;
 using Nagwag.Devices.Service.Settings;
 using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tests.Camera.Pace;
+using Nagwag.Devices.Service.Tests.Frames.Strip;
 using Nagwag.Devices.Service.Tests.Health.Fakes;
 using Nagwag.Devices.Service.Tests.Tools.Fakes;
 using Nagwag.Devices.Service.Tools;
@@ -79,7 +80,8 @@ public class BusyAnswerTests
         using var store = new FrameStore(FrameLimits.Default, clock);
         using var states = new CameraStates(clock);
         var tools = new CameraTools(camera, store, new FrameAddress("gate-camera"), new CameraWork(states, clock),
-            LonePartCalls.Create(), OpenPace.Create(), Settings.CaptureDeadline, turns: true, PictureRequest.Usual);
+            LonePartCalls.Create(), OpenPace.Create(), Settings.CaptureDeadline, turns: true, PictureRequest.Usual,
+            FrameStripRig.CreateWordless());
         var ended = new TaskCompletionSource<object>(TaskCreationOptions.RunContinuationsAsynchronously);
         await using var mcp = await InMemoryMcp.StartAsync(tools.ServerTools, [], filters: Watched(ended, states));
         using var cancel = new CancellationTokenSource();

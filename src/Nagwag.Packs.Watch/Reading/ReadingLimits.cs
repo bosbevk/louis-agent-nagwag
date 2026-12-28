@@ -66,7 +66,7 @@ public sealed record ReadingLimits(TimeSpan OnePicture, TimeSpan SeveralPictures
     public TimeSpan TimeFor(int pictures) => pictures == 1 ? OnePicture : SeveralPictures;
 
     /// <summary>Whether each of these pictures, and all of them together, are small enough to send.</summary>
-    public bool Allows(IReadOnlyList<ReadOnlyMemory<byte>> pictures) =>
-        pictures.All(picture => picture.Length <= PictureBytes)
-        && pictures.Sum(picture => (long)picture.Length) <= TogetherBytes;
+    public bool Allows(IReadOnlyList<PictureToRead> pictures) =>
+        pictures.All(picture => picture.Jpeg.Length <= PictureBytes)
+        && pictures.Sum(picture => (long)picture.Jpeg.Length) <= TogetherBytes;
 }

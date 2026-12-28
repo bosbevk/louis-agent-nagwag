@@ -16,14 +16,14 @@ internal static class PeopleRequest
     /// <summary>What the frame says the list came from.</summary>
     private const string ListSource = "earlier_pictures";
 
-    /// <summary>The request for this JPEG.</summary>
-    /// <param name="jpeg">The picture.</param>
+    /// <summary>The request for this picture.</summary>
+    /// <param name="picture">The picture, with what is known of a strip under it.</param>
     /// <param name="listed">Those to hold its people against; with none, nothing is said or asked of them.</param>
     /// <param name="limits">How much may be answered.</param>
-    public static ReadingRequest Build(ReadOnlyMemory<byte> jpeg, IReadOnlyList<ListedPerson> listed,
+    public static ReadingRequest Build(PictureToRead picture, IReadOnlyList<ListedPerson> listed,
         ReadingLimits limits)
     {
-        var plain = ReadingRequest.Build([jpeg], limits);
+        var plain = ReadingRequest.Build([picture], limits);
         var (system, user) = (plain.Messages[0], plain.Messages[1]);
         var compares = listed.Count > 0;
 

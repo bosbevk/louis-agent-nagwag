@@ -121,6 +121,50 @@ public class PicturesManifestTests
         });
     }
 
+    /// <summary>
+    /// Every picture is of the one kind the Eye's camera writes, so a strip can be joined to it: a plain baseline JPEG
+    /// with its colour at half size on the second rounding table, the four full code tables, no restart markers, and
+    /// whole groups of 16 dots on both sides.
+    /// </summary>
+    [Test]
+    public void EveryPicture_IsOfTheKindTheEyesCameraWrites()
+    {
+        Assert.Multiple(() =>
+        {
+            foreach (var name in PictureNames())
+            {
+                var kind = ReadKind(File.ReadAllBytes(Path.Combine(Folder, name)));
+                Assert.That(kind.Frame, Is.EqualTo(0xC0), name);
+                Assert.That(kind.Parts, Is.EqualTo(new byte[] { 1, 0x22, 0, 2, 0x11, 1, 3, 0x11, 1 }), name);
+                Assert.That(kind.CodeCounts, Is.EquivalentTo(new[] { 12, 162, 12, 162 }), name);
+                Assert.That(kind.HasRestarts, Is.False, name);
+                Assert.That(kind.Width % 16, Is.Zero, name);
+                Assert.That(kind.Height % 16, Is.Zero, name);
+            }
+        });
+    }
+
+    /// <summary>What a picture's head says, read segment by segment up to the coded data.</summary>
+    private static PictureKind ReadKind(byte[] file)
+    {
+        var (frame, parts, width, height, hasRestarts) = (0, Array.Empty<byte>(), 0, 0, false);
+        var codeCounts = new List<int>();
+        for (var at = 2; file[at + 1] != 0xDA; at += 2 + (file[at + 2] << 8 | file[at + 3]))
+        {
+            var marker = file[at + 1];
+            var body = file.AsSpan(at + 4, (file[at + 2] << 8 | file[at + 3]) - 2);
+            hasRestarts |= marker == 0xDD;
+            if (marker is >= 0xC0 and <= 0xCF and not 0xC4)
+                (frame, height, width) = (marker, body[1] << 8 | body[2], body[3] << 8 | body[4]);
+            if (marker == frame)
+                parts = body[6..].ToArray();
+            for (var table = body; marker == 0xC4 && table.Length > 0; table = table[(17 + codeCounts[^1])..])
+                codeCounts.Add(table[1..17].ToArray().Sum(count => count));
+        }
+
+        return new PictureKind(frame, parts, codeCounts, width, height, hasRestarts);
+    }
+
     /// <summary>The names of the pictures in the folder.</summary>
     private static string[] PictureNames() =>
         Directory.GetFiles(Folder, "*.jpg").Select(path => Path.GetFileName(path)).ToArray();
@@ -132,6 +176,15 @@ public class PicturesManifestTests
         var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
         return JsonSerializer.Deserialize<PicturesManifest>(json, options)!;
     }
+
+    /// <summary>The kind of JPEG a picture is, as its head tells it.</summary>
+    private sealed record PictureKind(
+        int Frame,
+        byte[] Parts,
+        IReadOnlyList<int> CodeCounts,
+        int Width,
+        int Height,
+        bool HasRestarts);
 
     /// <summary>The pretend camera's pictures.json: what the pictures are, and each one in turn.</summary>
     private sealed record PicturesManifest(string About, IReadOnlyList<ManifestPicture> Pictures);

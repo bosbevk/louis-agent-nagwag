@@ -16,7 +16,8 @@ public sealed class PastedKeyTests
 
     /// <summary>
     /// Each setting of the service's own that holds more than free text, found through the options types so a new one
-    /// is held by itself, and then the texts that are checked and the log's queue.
+    /// is held by itself, and then the texts that are checked and the log's queue. A time zone nobody knows stops no
+    /// start, so <c>FittedStripTests</c> holds what is said of one.
     /// </summary>
     private static IEnumerable<string> EverySettingThatIsChecked() =>
     [

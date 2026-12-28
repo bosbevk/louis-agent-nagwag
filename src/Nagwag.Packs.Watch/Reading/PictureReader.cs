@@ -18,7 +18,7 @@ public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeP
     /// What the model says these JPEGs show, numbered from 1 in the order they are given. When they aren't read, a
     /// <see cref="ReadingFailedException"/> says why, but whoever stops it themselves gets their own cancellation back.
     /// </summary>
-    public Task<PictureReading> ReadAsync(IReadOnlyList<ReadOnlyMemory<byte>> pictures,
+    public Task<PictureReading> ReadAsync(IReadOnlyList<PictureToRead> pictures,
         CancellationToken cancellationToken)
     {
         ArgumentOutOfRangeException.ThrowIfZero(pictures.Count, nameof(pictures));
@@ -30,9 +30,9 @@ public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeP
     /// <summary>
     /// The same of one JPEG, with each person in it listed by themselves and held against these of earlier pictures.
     /// </summary>
-    public Task<LookReading> ReadLookAsync(ReadOnlyMemory<byte> jpeg, IReadOnlyList<ListedPerson> listed,
+    public Task<LookReading> ReadLookAsync(PictureToRead picture, IReadOnlyList<ListedPerson> listed,
         CancellationToken cancellationToken) =>
-        SendAsync([jpeg], () => PeopleRequest.Build(jpeg, listed, limits), answer =>
+        SendAsync([picture], () => PeopleRequest.Build(picture, listed, limits), answer =>
         {
             var compares = listed.Count > 0;
             // The list stands last, so an answer that ran out of room in it has the whole reading.
@@ -58,13 +58,13 @@ public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeP
     /// What the model answers to this question about this JPEG. It fails and is stopped as a reading is, and the model
     /// is told of no reading before it.
     /// </summary>
-    public Task<PictureAnswer> AskAsync(ReadOnlyMemory<byte> jpeg, PictureQuestion question,
+    public Task<PictureAnswer> AskAsync(PictureToRead picture, PictureQuestion question,
         CancellationToken cancellationToken) =>
-        SendAsync([jpeg], () => AskingRequest.Build(jpeg, question, limits),
+        SendAsync([picture], () => AskingRequest.Build(picture, question, limits),
             answer => AnswerForm.Read(WholeTextOf(answer), limits), limits.TimeFor(pictures: 1), cancellationToken);
 
     /// <summary>Sends the model one request about these pictures, within this time, and reads its answer.</summary>
-    private async Task<T> SendAsync<T>(IReadOnlyList<ReadOnlyMemory<byte>> pictures, Func<ReadingRequest> build,
+    private async Task<T> SendAsync<T>(IReadOnlyList<PictureToRead> pictures, Func<ReadingRequest> build,
         Func<ChatResponse, T> read, TimeSpan longest, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -106,8 +106,10 @@ public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeP
         return answer.Text;
     }
 
-    /// <summary>Why the model gave no answer, by the kind of error alone.</summary>
+    /// <summary>
+    /// Why the model gave no answer, by the kind of error alone. The caller's own stop never gets here, so only a time
+    /// that is up, ours or the client's own, ends anything.
+    /// </summary>
     private static ReadingFailure WhyOf(Exception failure) =>
-        // The caller's own stop never gets here, so only a time that is up, ours or the client's own, ends anything.
         failure is OperationCanceledException ? ReadingFailure.TimedOut : ReadingFailure.ModelFailed;
 }

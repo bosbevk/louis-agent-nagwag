@@ -1,6 +1,7 @@
 using Nagwag.Bench.Cli.Photos;
 using Nagwag.Bench.Cli.Photos.Failures;
 using Nagwag.Bench.Cli.Photos.Viewing;
+using Nagwag.Devices.Contract.Camera.Strip;
 using Nagwag.Packs.Watch.Photos;
 
 namespace Nagwag.Bench.Cli.Tests.Photos.Viewing;
@@ -190,6 +191,53 @@ public sealed class ViewerPhotoScreenTests
         var screen = new ViewerPhotoScreen(photos, new NotedViewer(), () => throw new UnauthorizedAccessException());
 
         Assert.That(screen.ShowPeopleUnknown, Throws.Nothing);
+    }
+
+    /// <summary>
+    /// A photo that opened with no strip we can believe under it gets one line, which says why where the Eye did. One
+    /// with its strip gets none.
+    /// </summary>
+    [TestCase(null, 0, 0, "This photo is from the Eye, but has no strip. The Eye didn't say why.")]
+    [TestCase(StripOutcome.NotPutOn, 0, 0,
+        "This photo is from the Eye, but has no strip: the Eye couldn't put it on.")]
+    [TestCase(StripOutcome.PutOn, 129, 1296, "This photo is from the Eye, but has no strip. The Eye didn't say why.")]
+    [TestCase(StripOutcome.PutOn, 61, 1296, null)]
+    public async Task APhotoWithNoStrip_IsToldToThePerson(StripOutcome? outcome, int stripRows, int photoRows,
+        string? line)
+    {
+        using var photos = PhotoFolder.Open(_data, leavesItsPhotos: false, TimeProvider.System);
+        var notes = new StringWriter();
+        var screen = new ViewerPhotoScreen(photos, new NotedViewer(), () => notes);
+        var strip = outcome is { } what ? new StripReply(what, stripRows, photoRows) : null;
+
+        await screen.ShowAsync(Photo with { Strip = strip }, CancellationToken.None);
+
+        Assert.That(notes.ToString(), Is.EqualTo(line is null ? "" : $"{line}{Environment.NewLine}"));
+    }
+
+    /// <summary>A photo that didn't open is not told of: the person has nothing in front of them.</summary>
+    [Test]
+    public async Task APhotoThatDidntOpen_GetsNoLineAboutItsStrip()
+    {
+        using var photos = PhotoFolder.Open(_data, leavesItsPhotos: false, TimeProvider.System);
+        var notes = new StringWriter();
+        var screen = new ViewerPhotoScreen(photos, new NotedViewer { Takes = false }, () => notes);
+
+        await screen.ShowAsync(Photo, CancellationToken.None);
+
+        Assert.That(notes.ToString(), Is.Empty);
+    }
+
+    /// <summary>A line about the strip that can't be written costs only the line, and the photo stays shown.</summary>
+    [Test]
+    public async Task ALineAboutTheStripThatCantBeWritten_CostsOnlyTheLine()
+    {
+        using var photos = PhotoFolder.Open(_data, leavesItsPhotos: false, TimeProvider.System);
+        var screen = new ViewerPhotoScreen(photos, new NotedViewer(), () => throw new UnauthorizedAccessException());
+
+        var said = await screen.ShowAsync(Photo, CancellationToken.None);
+
+        Assert.That(said, Is.Null);
     }
 
     /// <summary>What the console's stream is once nobody reads it any more: every write fails.</summary>

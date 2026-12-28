@@ -6,10 +6,12 @@ using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Camera.Pictures;
+using Nagwag.Devices.Contract.Camera.Strip;
 using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Service.Camera;
 using Nagwag.Devices.Service.Camera.Pace;
 using Nagwag.Devices.Service.Frames;
+using Nagwag.Devices.Service.Frames.Strip;
 using Nagwag.Devices.Service.Gate;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Messages.Camera;
@@ -35,19 +37,21 @@ public sealed class CameraTools
     private readonly FrameAddress _address;
     private readonly CameraPictures _pictures;
     private readonly bool _turns;
+    private readonly FrameStrip _strip;
 
     /// <summary>
-    /// The tools of a camera that keeps its pictures here, each picture within this deadline and an ordinary one asked
-    /// for as this device's usual. Whether the device turns is for its kind to say, never for how far the camera
-    /// reaches, which may be nowhere on motors too.
+    /// The tools of a camera that keeps its pictures here, each within this deadline and given its strip by this, and
+    /// an ordinary one asked for as this device's usual. Whether the device turns is for its kind to say, never for how
+    /// far the camera reaches, which may be nowhere on motors too.
     /// </summary>
     public CameraTools(ICamera camera, FrameStore store, FrameAddress address, CameraWork work, PartCalls calls,
-        CallersPace pace, TimeSpan captureDeadline, bool turns, PictureRequest usual)
+        CallersPace pace, TimeSpan captureDeadline, bool turns, PictureRequest usual, FrameStrip strip)
     {
         _camera = camera;
         _store = store;
         _address = address;
         _turns = turns;
+        _strip = strip;
         _pictures = new CameraPictures(camera, work, calls, pace, captureDeadline, usual);
 
         // The package would show no arguments for the adjusted one, which reads its own strictly. So its schema is set.
@@ -76,10 +80,12 @@ public sealed class CameraTools
     public async Task<CallToolResult> CaptureFrameAsync(
         RequestContext<CallToolRequestParams> call, CancellationToken cancellationToken)
     {
+        // Noted before anything the call may wait for, since its strip gets only the time that is left.
+        var calledAt = _strip.NoteCall();
         var ticket = AdmittedCall.TicketFor(call, DeviceTool.CameraCaptureFrame);
 
         var taking = await _pictures.TakeAsync(ticket, cancellationToken);
-        return Answer(taking, ticket, adjusted: null);
+        return await AnswerAsync(taking, calledAt, ticket, adjusted: null, cancellationToken);
     }
 
     /// <summary>
@@ -95,12 +101,15 @@ public sealed class CameraTools
         4; a lens distance from 0 to 10 dioptres. A value outside them is refused, never changed to fit.
         Both sides of a picture are multiples of 16. To fill them without stretching anything it shows a little more
         than the part asked for, or a little less of a part that fills the view, and the answer says what it shows.
+        The device may put a strip with its name and the time under it. No size here or in the answer counts it.
         Answers a link to the JPEG, read with resources/read while the device still keeps it, when and where it was
         taken, and what the camera says of its focus, the part it shows and its real pixels.
         """)]
     public async Task<CallToolResult> CaptureAdjustedAsync(
         RequestContext<CallToolRequestParams> call, CancellationToken cancellationToken)
     {
+        // Noted first here too, for its strip.
+        var calledAt = _strip.NoteCall();
         var ticket = AdmittedCall.TicketFor(call, DeviceTool.CameraCaptureAdjusted);
 
         // Read before the camera is asked for, so a call that can't be read is in nobody's way.
@@ -108,7 +117,7 @@ public sealed class CameraTools
             return RefusedAnswer.Create(refusal, code: null);
 
         var taking = await _pictures.BorrowAsync(request, ticket, cancellationToken);
-        return Answer(taking, ticket, request);
+        return await AnswerAsync(taking, calledAt, ticket, request, cancellationToken);
     }
 
     /// <summary>
@@ -133,21 +142,43 @@ public sealed class CameraTools
     /// What the caller hears: the picture's link, or why there is none. An adjusted picture is answered with what was
     /// asked for it, and an ordinary one with nothing.
     /// </summary>
-    private CallToolResult Answer(CameraPictures.Taking taking, StateTicket ticket, PictureRequest? adjusted) =>
-        taking switch
+    private async Task<CallToolResult> AnswerAsync(CameraPictures.Taking taking, long calledAt, StateTicket ticket,
+        PictureRequest? adjusted, CancellationToken cancellationToken)
+    {
+        switch (taking)
         {
-            CameraPictures.Taking.Taken taken => KeepAndLink(taken.Frame, taken.Aim, ticket, adjusted),
-            CameraPictures.Taking.Refused refused =>
-                RefusedAnswer.Create(refused.Why, refused.Code, refused.SecondsLeft),
-            _ => throw new ArgumentOutOfRangeException(nameof(taking), taking, null)
-        };
+            case CameraPictures.Taking.Taken taken:
+                var (frame, strip) = await FinishAsync(taken.Frame, calledAt, ticket, cancellationToken);
+                return KeepAndLink(frame, taken.Aim, strip, ticket, adjusted);
+            case CameraPictures.Taking.Refused refused:
+                return RefusedAnswer.Create(refused.Why, refused.Code, refused.SecondsLeft);
+            default:
+                throw new ArgumentOutOfRangeException(nameof(taking), taking, null);
+        }
+    }
 
     /// <summary>
-    /// Keeps a picture under its call's ticket, and answers its link, when and where it was taken, and for one with
-    /// settings of its own what the camera says of it.
+    /// The photo as it is given out, with its strip where one can be put on, and what became of that. A call or a state
+    /// that ended meanwhile throws, so its photo is never kept.
+    /// </summary>
+    private async Task<(CameraFrame Frame, StripReply Strip)> FinishAsync(
+        CameraFrame frame, long calledAt, StateTicket ticket, CancellationToken cancellationToken)
+    {
+        // The camera is free by now, so the drawing holds nobody else up, and its state may have been left since.
+        using var untilEnded = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, ticket.Lease);
+        var given = await _strip.PutOnAsync(frame, calledAt, untilEnded.Token);
+
+        // A photo that comes back without its strip needn't have looked at the token once more.
+        untilEnded.Token.ThrowIfCancellationRequested();
+        return (given.Frame, given.WriteReply());
+    }
+
+    /// <summary>
+    /// Keeps a picture under its call's ticket, and answers its link, when and where it was taken, why it has no strip
+    /// if it has none, and for one with settings of its own what the camera says of it.
     /// </summary>
     private CallToolResult KeepAndLink(
-        CameraFrame frame, AimAngles aim, StateTicket ticket, PictureRequest? adjusted)
+        CameraFrame frame, AimAngles aim, StripReply strip, StateTicket ticket, PictureRequest? adjusted)
     {
         // The store keeps every picture but one larger than all it may hold, which is refused, naming both sizes.
         var stamp = FrameStamp.Of(ticket, isAdjusted: adjusted is not null);
@@ -158,7 +189,7 @@ public sealed class CameraTools
         }
 
         // A program reads its values here, and the mark from the stamp, so the two can't differ.
-        var reply = new FrameReply(frame.TakenAtUtc, _turns ? aim : null, stamp.IsAdjusted, frame.Reading);
+        var reply = new FrameReply(frame.TakenAtUtc, _turns ? aim : null, stamp.IsAdjusted, frame.Reading, strip);
         var link = new ResourceLinkBlock
         {
             Uri = _address.Write(id),
@@ -167,12 +198,23 @@ public sealed class CameraTools
             Size = frame.Jpeg.Length,
             Meta = reply.WriteMeta()
         };
-        var taken = _turns ? DescribeAimed(frame, aim) : DescribeFixed(frame);
-        var words = adjusted is null
-            ? taken
-            : $"{taken} {AdjustedPictureWords.Describe(frame.Reading, adjusted.Focus)}";
+        string?[] sentences =
+        [
+            _turns ? DescribeAimed(frame, aim) : DescribeFixed(frame),
+            FindMissingWords(strip.Outcome),
+            adjusted is null ? null : AdjustedPictureWords.Describe(frame.Reading, adjusted.Focus)
+        ];
+        var words = string.Join(' ', sentences.OfType<string>());
         return new CallToolResult { Content = [link, new TextContentBlock { Text = words }] };
     }
+
+    /// <summary>Why a photo has no strip, or nothing when it has one.</summary>
+    private static string? FindMissingWords(StripOutcome strip) => strip switch
+    {
+        StripOutcome.PutOn => null,
+        StripOutcome.NotPutOn => MessageText.Template(CameraToolMessage.StripNotPutOn),
+        _ => throw new ArgumentOutOfRangeException(nameof(strip), strip, null)
+    };
 
     /// <summary>When this picture was taken, and both angles the camera faced.</summary>
     private static string DescribeAimed(CameraFrame frame, AimAngles aim)

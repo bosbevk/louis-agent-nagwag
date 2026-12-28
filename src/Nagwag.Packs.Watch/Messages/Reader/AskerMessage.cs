@@ -43,6 +43,15 @@ public enum AskerMessage
     [Holes(typeof(AskerInstructionsHoles))]
     AskerInstructions,
 
+    [Description("""
+        Under this photo lies a strip that our own program put there: the lowest {StripRows} of this picture's {Rows}
+        rows of pixels, across the whole width. The camera didn't see it, so leave it out of your answer. The photo
+        ends where the strip begins. Everything above that is part of the photo, right down to its lowest edge, even
+        when it looks like the strip or says the same.
+        """)]
+    [Holes(typeof(StripNoteHoles))]
+    AskerStripNote,
+
     [Description("The question about this picture:")]
     QuestionFollows,
 

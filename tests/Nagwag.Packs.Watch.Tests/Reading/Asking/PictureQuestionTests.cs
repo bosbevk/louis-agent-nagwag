@@ -1,4 +1,5 @@
 using Microsoft.Extensions.AI;
+using Nagwag.Devices.Contract.Camera.Strip;
 using Nagwag.Packs.Watch.Reading;
 using Nagwag.Packs.Watch.Reading.Asking;
 using Nagwag.Packs.Watch.Reading.Failures;
@@ -32,6 +33,34 @@ public sealed class PictureQuestionTests
 
         Golden.Match(GoldenFile, string.Join("\n\n",
             [$"# system\n\n{ask.Messages[0].Text}", "# user", .. ask.Shown()]));
+    }
+
+    /// <summary>
+    /// A picture with a strip has a note right before it, which asks for no copying as a reading's does. The rest goes
+    /// out as it does without one.
+    /// </summary>
+    [Test]
+    public async Task APictureWithAStrip_HasTheQuestionsOwnNoteBeforeIt()
+    {
+        var reading = PretendModel.Saying("");
+        var asking = PretendModel.Saying(Form);
+        var picture = new PictureToRead(ReadingTry.Jpeg(1), new StripReply(StripOutcome.PutOn, 61, 1296));
+
+        await ReadingTry.CatchFailureAsync(
+            new PictureReader(reading, ReadingLimits.Default, TimeProvider.System)
+                .ReadAsync([picture], CancellationToken.None));
+        await AskAsync(asking, strip: picture.Strip);
+
+        var plain = await SendAsync(Plain);
+        var asked = asking.Asks.Single().Shown();
+        const string copying = "Copy all writing";
+        Assert.Multiple(() =>
+        {
+            Assert.That(asked[0], Does.Contain("the lowest 61 of this picture's 1357"));
+            Assert.That(asked.Skip(1), Is.EqualTo(plain.Shown()));
+            Assert.That(asked, Has.None.Contains(copying));
+            Assert.That(reading.Asks.Single().Shown(), Has.One.Contains(copying));
+        });
     }
 
     /// <summary>It gets one picture, no tools and the form alone to answer in.</summary>
@@ -136,10 +165,12 @@ public sealed class PictureQuestionTests
     }
 
     /// <summary>Has that model asked this about one small picture.</summary>
-    private static Task<PictureAnswer> AskAsync(PretendModel model, string words = Plain)
+    private static Task<PictureAnswer> AskAsync(
+        PretendModel model, string words = Plain, StripReply? strip = null)
     {
         var reader = new PictureReader(model, ReadingLimits.Default, TimeProvider.System);
-        return reader.AskAsync(ReadingTry.Jpeg(1), reader.QuestionFrom(words)!, CancellationToken.None);
+        return reader.AskAsync(new PictureToRead(ReadingTry.Jpeg(1), strip), reader.QuestionFrom(words)!,
+            CancellationToken.None);
     }
 
     /// <summary>Why these words of a model are no answer.</summary>

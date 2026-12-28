@@ -85,9 +85,10 @@ projects it takes the devices' contract alone, for `ViewArea`.
 
 ## Tests
 
-`Nagwag.Pictures.Tests` draws its own photos and opens the cuts and marked copies to check their pixels. It looks at
-lines and plates, never at the shapes of letters.
-`DrawingLibraryTests` in `Nagwag.Rules.Tests` checks which project takes SkiaSharp.
+`Nagwag.Pictures.Tests` draws its own photos and opens the cuts and marked copies to check their pixels. Of the marks it
+looks at lines and plates, never at the shapes of letters. It also draws the baked letters of the Eye's strip, since
+only it may draw: `BakedLettersTests` compares the sheets in the device service with what the two fonts beside it draw,
+on Windows. `DrawingLibraryTests` in `Nagwag.Rules.Tests` checks which project takes SkiaSharp.
 
 ## Limits and plans
 

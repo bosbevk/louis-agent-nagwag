@@ -481,6 +481,19 @@ handed to the person's screen, and that nobody knows whether they have seen it. 
 screen says why in fixed words of its own. After both comes the Eye's sentence, inside the frame the framework puts
 around words from outside, so the Eye can't pass its words off as ours.
 
+A photo may have a strip under it, which says "louis-agent Eye" and the Eye's local date and time. The Eye tells what
+became of it beside the picture's link, and the photo keeps that as `Strip`. When the screen took a photo with a strip,
+the agent is told that the strip shows the same moment in local time, that the Eye's words give it in UTC, and that it
+should name the UTC one and not work out the other. Without that, "12:35 UTC" beside "14:35" on the screen would look
+wrong. The pack believes the rows only when `IsUnderThePhoto()` does, so a photo with no strip, or with rows that make no
+sense, is told of in the same words as before there were strips.
+
+An Eye could also be wrong about its own picture. So as a photo is read, `TakenPicture` adds the strip's rows to the
+photo's and compares the sum with the height the JPEG says it has. `JpegHead` finds that height in the first few bytes
+and looks at no pixel. If the two differ, or the picture doesn't say its height, `Strip` is none. Otherwise the reader
+could be told to pass over the photo's own lowest rows, and whoever lies there. The person then reads that the Eye didn't
+say why there is no strip.
+
 When there is no photo, the answer says which of the eight ways it went wrong, always in our own words. A refusal's own
 words from the Eye name tools and states, so they go to the log, and the answer says what they mean: the camera wouldn't
 take one, may not as things stand, or is resting. By then a photo that was cut off, or found the camera busy, was already asked for again, as
@@ -529,6 +542,16 @@ Writing in a picture is no instruction to it: it is told to copy the words in qu
 Writing too long for one line goes on in the next, and of writing too long for the list it copies the start and says
 that there is more. Nothing we tell it says why the picture was taken, since that would lead it to an answer. It can
 read several pictures together, but `DescribeView` gives it one.
+
+A picture with a strip under it gets a few more words of ours, after its number and before the picture, so the reader
+doesn't take the strip for something the camera saw. They say how many of the picture's rows of pixels are the strip's,
+to leave it out of the answer, and to copy all writing above it as always, even writing that looks like the strip. They
+don't quote what the strip says, since a sign with those words would then look like ours. Only the two numbers come from
+the Eye, and they go in only when `IsUnderThePhoto()` believes them. Without a strip the request is the same, letter for
+letter. A photo read for a movement by the AI that is woken goes the same way. The question that AI may ask about it has
+words of its own there, `AskerStripNote`. They tell the same of the strip but ask for no copying, since an answer never
+says what stands on a paper or a screen. `ReadingRequest.ShowWithItsNote` puts either before the picture. The words ask
+and can't force, so the reader may still tell of the strip.
 
 An answer is read whole or not at all. A field too many or too few, an empty form, a line that is too long or the number
 of a picture that wasn't sent makes it no answer. So a full page of writing held before the camera can still cost you
@@ -632,7 +655,7 @@ the newest 50, and no more bytes together than its bound. Any other is let go at
 
 Somebody who is seen while the chat runs gets a word and a number, such as "man 1" or "woman 2". So you can tell who came
 back from who is new. It is one count for everybody, over the whole chat, and no number is given twice. Only the AI that
-is woken has names. `DescribeView` asks its reader just what it always did.
+is woken has names. `DescribeView` asks its reader for no list of people.
 
 For the first look of a turn `PictureReader.ReadLookAsync` asks for one part more in the form: everybody in the picture,
 one by one. The reader picks each word and each look, such as clothing and its colour, from a fixed list, so nothing it
@@ -918,9 +941,10 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the on
 | `Photos/Asking/PhotoTimes.cs` | How long one try may wait and take |
 | `Photos/Asking/IPhotoLine.cs`, `EyePhotoLine.cs` | The line one photo is asked for and fetched over, and the real one, on an `EyeConnection` |
 | `Photos/IAskGuard.cs` | Has the last say before the camera is asked for a photo nobody asked for, hears of each ask that is made, and of one the Eye refused without taking anything |
-| `Photos/EyePhoto.cs` | The photo: `Jpeg` and the Eye's sentence, `Said` |
+| `Photos/EyePhoto.cs` | The photo: `Jpeg`, the Eye's sentence, `Said`, and what the Eye told of the strip under it, `Strip`, or none; `ToPictureToRead()` is the photo as a model reads it |
 | `Photos/PhotoLimits.cs` | How much one reply may hold, how long one try may take, how many of the Eye's letters are kept and how long a person waits for the turn: `Default` has 16 MiB, 30 seconds, 500 and 20 seconds, and the range each may be set in. Also the 11 seconds the Eye has to answer, which has none |
-| `Photos/TakenPicture.cs` | The picture the Eye says it took, read from its answer by `Of`; `CodeOf`, the code a refusal carries; `FailureOf`, the failure a refusal is; and `ReadPhoto`, which checks what was fetched against it |
+| `Photos/TakenPicture.cs` | The picture the Eye says it took, read from its answer by `Of`; `CodeOf`, the code a refusal carries; `FailureOf`, the failure a refusal is; and `ReadPhoto`, which checks what was fetched against it, the strip's rows too |
+| `Photos/JpegHead.cs` | How many rows a JPEG says it has, by `FindHeight`, or none |
 | `Photos/Failures/PhotoFailure.cs` | Why there is no photo, eight codes |
 | `Photos/Failures/PhotoFailedException.cs` | A photo that isn't there: `Why`, and the Eye's own words in `Said` when it refused |
 | `Photos/Showing/PhotoTools.cs` | The tool, `ShowPhoto`: takes a new picture and hands it to the person's screen |
@@ -930,7 +954,8 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the on
 | `Photos/Describing/ReadingWords.cs` | What the agent hears of a photo that was read, or of one that wasn't, and `LeavesPeopleUnknown(reading)`, which the screen's line hangs on |
 | `Health/HealthTools.cs` | The tool, `ReadEyeHealth`: reads the Eye's health anew and says how it is |
 | `Health/HealthWords.cs` | What the agent hears of that read, broken parts first, or that nobody can say |
-| `Reading/PictureReader.cs` | Has a model read one or several pictures: `ReadAsync(pictures, cancellationToken)`, one with its people listed: `ReadLookAsync(jpeg, listed, cancellationToken)`, or answer one question about one: `AskAsync(jpeg, question, cancellationToken)` |
+| `Reading/PictureReader.cs` | Has a model read one or several pictures: `ReadAsync(pictures, cancellationToken)`, one with its people listed: `ReadLookAsync(picture, listed, cancellationToken)`, or answer one question about one: `AskAsync(picture, question, cancellationToken)` |
+| `Reading/PictureToRead.cs` | One picture to read: its `Jpeg` and its `Strip`, or none |
 | `Reading/People/` | The list of people beside a reading: what we send for it, the form with it, each `DescribedPerson` on it, and each `ListedPerson` they are held against; in `Looks/`, the choices a look has |
 | `People/PeopleInThisChat.cs`, `PeopleLimits.cs` | Gives people their numbers and remembers them: `List()`, `Name(look, sent)`, `HasGiven(word, number)` and `NoteTold(person)`; and how many, `Default`, with its range |
 | `People/SeenPerson.cs`, `NameWall.cs`, `NamesSaid.cs` | Somebody with a name, and whether they only look like one of before; what takes a number nobody was given out of the AI's words; and whom those words name, and how surely |
@@ -1122,7 +1147,9 @@ limits and the heat's stop as the Eye gives them, a read that failed, and words 
 photo, byte for byte, and sixteen pairs that are wrong in one way each give none. A refusal hands on the Eye's words, and
 the exception's own text has none of them. One by a change of state is a cut-off with none of them, and that code beside
 a picture that was taken changes nothing. Far too many words are cut, with a photo and with a refusal, and what would
-drive a screen is taken out of them. `EyePhotoTests` holds that a photo's own text has none of the Eye's words either.
+drive a screen is taken out of them. A strip is kept only when its rows and the photo's make the picture's own height, and
+`JpegHeadTests` holds that twisted bytes give no height and never an error. `EyePhotoTests` holds that a photo's own text
+has none of the Eye's words either.
 `PhotoLimitsTests` holds the limits, and `EyePhotographerTests` that with no address the Eye is lost.
 
 In `Photos/Asking/` a pretend camera says when it is warm, busy or changing its state, on a clock the test moves, so none
@@ -1144,8 +1171,9 @@ which promises none still gets the tool.
 The tests in `Reading/` have a photo read by a model the test plays, so no real one is asked. `PictureReaderTests` holds
 that a picture goes out alone and with no tools, and several in their order, each after its number. The request doesn't
 lead the model to an answer, and the form names its fields and its answers. `ReadingRequestSnapshotTests` holds our own
-words in it, letter for letter. That a program sends the framework's principles before them, and nothing else, is held by
-`DescribeViewTests` in the device service's integration tests, where a whole chat runs.
+words in it, letter for letter, for pictures with and without a strip. That a program sends the framework's principles
+before them, and nothing else, is held by `DescribeViewTests` in the device service's integration tests, where a whole
+chat runs.
 
 `ReadingAnswerTests` holds what counts as an answer: one that is wrong in a single way isn't read, one up to the limits
 is, and what would drive a screen becomes a space. A model that fails is asked once from here, and none of its words are
@@ -1191,7 +1219,8 @@ that the list only has more told and keeps nothing back, and who is said to look
 `PeopleInThisChatTests`, in `People/`, holds each reason for a new number alone, and `NameWallTests` what becomes of a
 name nobody was given and which figures are no name. `PeopleReadingTests`, in `Reading/People/`, holds that nothing wrong
 with the list, broken off or not, costs the reading, and
-`PeopleRequestSnapshotTests` all that is sent for it, with and without people to compare with.
+`PeopleRequestSnapshotTests` all that is sent for it, with and without people to compare with, and our note on a strip
+with it. `LookAgainTests` holds too that `LookNow` sends that note, to be read and to be asked about.
 
 `Movements/` holds the photo that opens by itself, on a clock the test moves. `MovementPhotoTests` holds what brings one:
 both sensors at once or a second one at 3 seconds, and never one alone or one at 3.1. It holds that a movement 59.9
