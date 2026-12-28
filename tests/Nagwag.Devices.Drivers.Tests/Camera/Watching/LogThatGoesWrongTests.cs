@@ -1,5 +1,6 @@
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Camera.Hardware;
+using Nagwag.Devices.Drivers.Camera.Heat;
 using Nagwag.Devices.Drivers.Camera.Heat.Hardware;
 using Nagwag.Devices.Drivers.Camera.Notes;
 using Nagwag.Devices.Drivers.Tests.Camera.Heat.Watch;
@@ -12,6 +13,9 @@ namespace Nagwag.Devices.Drivers.Tests.Camera.Watching;
 /// </summary>
 public sealed class LogThatGoesWrongTests
 {
+    /// <summary>How long real time is given for a look that must not come, which takes a moment when it does.</summary>
+    private static readonly TimeSpan LongEnoughForALook = TimeSpan.FromMilliseconds(500);
+
     // Made anew, so a test whose camera never came lets go of none before it.
     private WatchedCamera _camera = new();
 
@@ -30,6 +34,30 @@ public sealed class LogThatGoesWrongTests
     public void LetTheLogGo() => _camera.Journal.LetGo();
 
     /// <summary>
+    /// While the clock is moved to the next round, that round doesn't get to its look at the camera. One that did could
+    /// go on on the very thread that moves the clock, so a driver that waited for its log would hang the test itself.
+    /// </summary>
+    [Test]
+    public async Task TheRoundsLook_WaitsUntilNobodyMovesTheClock()
+    {
+        _camera = await WatchedCamera.QualifiedAsync();
+        using var looked = new ManualResetEventSlim();
+        _camera.Looked.BeforeALook = looked.Set;
+
+        // Called on the thread that moves the clock, and last in that move, since the round's own beat was set before.
+        var lookedDuringTheMove = false;
+        await using var endOfTheMove = _camera.Clock.CreateTimer(
+            _ => lookedDuringTheMove = looked.Wait(LongEnoughForALook), null, _camera.UntilTheNextRound,
+            Timeout.InfiniteTimeSpan);
+        var look = await _camera.BeginTheNextRoundAsync();
+        Assert.That(lookedDuringTheMove, Is.False, "the round looked at the camera while the clock was being moved");
+
+        look.LetGo();
+        await _camera.AssertRoundEndsAsync();
+        Assert.That(looked.IsSet, Is.True, "the round looked at the camera once it could");
+    }
+
+    /// <summary>
     /// In the very round that reads 75, the look at the camera's power breaks and the log goes wrong as that is told.
     /// The camera closes all the same, and its health says so.
     /// </summary>
@@ -42,8 +70,12 @@ public sealed class LogThatGoesWrongTests
         _camera.Looked.LookFault = new IOException();
         _camera.Pi.Show(75);
 
-        _camera.MoveToTheNextRound();
+        var look = await _camera.BeginTheNextRoundAsync();
+        look.LetGo();
         await AssertToldAsync(CameraFinding.RoundBroke);
+
+        // The 75 is judged beside that look, and the clock moves on for one check only.
+        await WatchBench.AssertBecomesAsync(() => _camera.Heat.JudgeNow() is HeatStage.Stopped, "75 was never judged");
         await _camera.AssertClosesNowAsync();
 
         _camera.Looked.LookFault = null;
@@ -69,7 +101,8 @@ public sealed class LogThatGoesWrongTests
         _camera.Power.Show(CameraPowerStatus.On);
         MakeTheLogGo(Wrong.Hangs);
 
-        _camera.MoveToTheNextRound();
+        var look = await _camera.BeginTheNextRoundAsync();
+        look.LetGo();
         await AssertToldAsync(CameraFinding.AnotherProgram);
 
         Assert.That(_camera.Heat.RestNow(), Is.Null, "it still counts as resting");
