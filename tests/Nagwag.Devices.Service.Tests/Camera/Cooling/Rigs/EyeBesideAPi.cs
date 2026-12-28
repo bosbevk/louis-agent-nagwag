@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
+using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.State;
@@ -131,6 +133,22 @@ internal sealed class EyeBesideAPi : IAsyncDisposable
         await Part<HealthRegister>().RefreshAsync(CancellationToken.None);
         return Module;
     }
+
+    /// <summary>
+    /// Asks the camera's driver itself for a photo, as a call does that was let in just before the Eye went to Fault,
+    /// and gives what the register says of the module by that call alone.
+    /// </summary>
+    public async Task<PartHealth> AskTheDriverForAPhotoAsync()
+    {
+        var asked = Part<PartCalls>().RunAsync([DevicePart.CameraModule],
+            calledOff => Part<ICamera>().CaptureAsync(PictureRequest.Usual, calledOff), CancellationToken.None);
+        Assert.That(await asked.ContinueWith(ended => ended.Exception?.InnerException).WaitAsync(TrialRig.Patience),
+            Is.TypeOf<PartFailedException>(), "the driver refuses the photo");
+        return Module;
+    }
+
+    /// <summary>Moves the clock by the smallest step there is, after which nothing new is due.</summary>
+    public void MoveATick() => _clock.Advance(TimeSpan.FromTicks(1));
 
     /// <summary>Closes the client, then stops the Eye.</summary>
     public async ValueTask DisposeAsync()

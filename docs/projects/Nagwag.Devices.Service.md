@@ -862,7 +862,7 @@ half. An answer that says one of the driver's parts is `not_fitted` or `not_moni
 register's own reasons, `not_checked_yet`, `not_fitted`, `not_monitored`, `no_driver` or `driver_timed_out`, under
 any condition, is set aside whole the same way. A driver says how its parts work, ok, degraded or
 unavailable, and why only by one of its
-seven reasons, as the contract's `PartReasonOwnership` writes them out. Whether a part is fitted, and whether it is
+eleven reasons, as the contract's `PartReasonOwnership` writes them out. Whether a part is fitted, and whether it is
 watched, is the device's setup to say, from its profile and the drivers it was given. So such an answer can never
 turn a fitted part into one the register no longer asks about, nor show a reason only the register gives, and the
 driver's next answer that holds is taken as usual, with no restart. A warning names the driver's parts, the part,
@@ -2767,6 +2767,10 @@ one in ten seconds, and the Eye watches on. At 75 no photo comes though somebody
 comes back by itself after ten minutes, as it does from a start beside a hot Pi, and another program at the camera makes
 those ten minutes begin again. A camera that stays on for a while after each photo is never a fault. `EyeBesideAPi`, in
 `Rigs/`, builds it, and `DeviceSteps` moves the clock of a whole device half a second at a time.
+
+`StopNobodySeesTheEndOfTests` stops that same Eye while its switch can't be read, once too hot and once with both chips
+silent. The health says why it stopped with `camera_off_unseen` beside it, a refused photo leaves both reasons standing, and
+so does the next check. An Eye that is only slowed says one reason.
 
 `DriverFaultTests`, in `Tools/`,
 fails a part the register holds ok while its tool's call is under way, through the whole service that `CameraScenario`

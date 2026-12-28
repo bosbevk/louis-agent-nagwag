@@ -77,6 +77,11 @@ internal sealed class WarmthNotes(HeatLimits limits, TimeProvider clock)
     public void HearThatNobodyWatches() => _isUnwatched = true;
 
     /// <summary>
+    /// Whether anybody can see if the camera is off. Before the first look nothing says that they can't.
+    /// </summary>
+    public bool SeesTheCameraOffAt(TimeSpan now) => !_isUnwatched && (!_hasLooked || IsSwitchReadAt(now));
+
+    /// <summary>
     /// All of it as it stands at this moment, beside what the camera may do and whether a program of it is there.
     /// </summary>
     public WarmthReply TellAt(TimeSpan now, HeatStage? stage, bool isProgramThere)
@@ -111,11 +116,6 @@ internal sealed class WarmthNotes(HeatLimits limits, TimeProvider clock)
 
         return _isSeenOff && IsSwitchReadAt(now) ? MissingTemperature.Resting : MissingTemperature.Unreadable;
     }
-
-    /// <summary>
-    /// Whether anybody can see if the camera is off. Before the first look nothing says that they can't.
-    /// </summary>
-    private bool SeesTheCameraOffAt(TimeSpan now) => !_isUnwatched && (!_hasLooked || IsSwitchReadAt(now));
 
     /// <summary>Whether the camera's switch was read lately enough to say anything of now.</summary>
     private bool IsSwitchReadAt(TimeSpan now) => _switchReadAt is { } at && !IsLate(now, at);

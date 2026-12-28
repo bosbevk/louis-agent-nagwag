@@ -17,7 +17,7 @@ refusal is written in one exact form, and anything else that is read there is no
 readiness travels as `waiting`, `ready` or `lost`, and those three are all there are, and held work's failure as
 `camera_operation_failed` or `controller_work_failed`, the only two. A way of watching that fails travels as
 `presence_sampling_failed` or `health_check_failed`, the only two, and its fault refuses a kind or a part that isn't
-a code. Each of a part's fifteen reasons has its owner written out, the register's five and a driver's ten, and a
+a code. Each of a part's sixteen reasons has its owner written out, the register's five and a driver's eleven, and a
 driver's fault refuses a reason that isn't its own, or a part that isn't one. A health and a fault each keep a second
 reason beside the first, and refuse one that can't stand there. It also holds the contract's
 records to their rules: a picture is never empty and keeps its own copy of the driver's bytes, a hotspot lies on the
@@ -144,15 +144,16 @@ photo and works again at once. In five minutes on the pretend clock the camera c
 at most 21 events, since it rests before each trial. It runs on the real driver as it is, an Eye without motors.
 `TrialInFaultTests` needs a device that stays in Fault whatever its camera does, so it runs on `DriverOnAPretendHead`:
 the real driver for the pictures and the trials, and the pretend camera for a head that is broken for good. In
-`Camera/Cooling/`, `StoppedCameraInFaultTests` starts the whole service with its camera too hot, and holds that after ten
-minutes it takes one photo that nobody gets and leaves Fault. `HotStartScenario` builds that service.
+`Camera/Cooling/`, `StoppedCameraInFaultTests` starts the whole service with its camera too hot, and holds that after
+ten minutes it takes one photo that nobody gets and leaves Fault. `HotStartScenario` builds that service.
 `EyeObeysItsHeatTests` does it with the Eye as the program puts it together: the real driver over pretend single stills,
-beside a pretend Pi and a pretend switch of the camera's power. It holds that a cool Eye is never slowed, that one whose Pi
-can't be read takes one photo in ten seconds, and that one that got too hot goes on noticing people, takes none, and comes
-back by itself. `Rigs/` holds what builds it and moves its clock. In `Camera/Endings/`, `PhotoOfAnEndedStateTests` holds
-that the Eye's own look at the light waits for a photo that runs on after its state ended. In `Camera/Asking/`,
-`OnlyTheseMayAskTheCameraTests` holds the list of the service's types that have something a photo can be had from,
-so a new one is put there on purpose. `HolderScan`, in `Scanning/`, finds them.
+beside a pretend Pi and a pretend switch of the camera's power. It holds that a cool Eye is never slowed, that one whose
+Pi can't be read takes one photo in ten seconds, and that one that got too hot goes on noticing people, takes none, and
+comes back by itself. `StopNobodySeesTheEndOfTests` stops that Eye while nobody can read its camera's switch, and holds
+that its health says both, whoever asks. `Rigs/` holds what builds it and moves its clock. In `Camera/Endings/`,
+`PhotoOfAnEndedStateTests` holds that the Eye's own look at the light waits for a photo that runs on after its state
+ended. In `Camera/Asking/`, `OnlyTheseMayAskTheCameraTests` holds the list of the service's types that have something a
+photo can be had from, so a new one is put there on purpose. `HolderScan`, in `Scanning/`, finds them.
 
 Its `Camera/Feed/` tests call `camera_capture_frame` on the real camera driver over a camera that can be kept open, fed
 by the pretend feed and the pretend single stills, behind the real gate. While the open camera closes, a caller is told
@@ -1064,8 +1065,10 @@ camera. `HeatInTheMiddleTests` runs on one of single stills, and there the heat 
 way. `ReasonsAtOnceTests` puts two troubles at it at once and reads which one its health names. `StoppedCamera` stops the
 camera, takes a look at its power every 10 seconds, and asks each second whether a trial is due, as the device does.
 `Unread/` holds the other stop, when neither the Pi nor the camera can be read: `BothLostStopTests` how long it lasts, and
-`AfterBothLostTests` how the camera goes on. `Hours/` runs the same rig for hours of its clock, in a second or so:
-`HeatCirclesTests` warms and cools it fifteen times, and `StoppedForHoursTests` leaves the Pi a degree too warm all night.
+`AfterBothLostTests` how the camera goes on. `StopNobodySeesTheEndOfTests` holds that a start too hot, with the camera's
+switch unread, is refused with both reasons, as its health says. `Hours/` runs the same rig for hours of its clock, in a
+second or so: `HeatCirclesTests` warms and cools it fifteen times, and `StoppedForHoursTests` leaves the Pi a degree too
+warm all night.
 
 These tests move their clock half a second at a time and wait for each picture to be read, with `RunOnAsync`. A clock that
 jumps past 2 s before the reader has caught up makes a camera that still sends look quiet, and it is then lost. A race can't

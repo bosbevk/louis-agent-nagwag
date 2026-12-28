@@ -87,8 +87,8 @@ internal sealed class CameraModuleState(TimeProvider clock)
     }
 
     /// <summary>
-    /// Refuses a capture or a scene read, for the module's reason, while it is unavailable, given how the camera
-    /// stands. One that is only slowed does its job.
+    /// Refuses a capture or a scene read, with all that the module's health says, while it is unavailable, given how
+    /// the camera stands. One that is only slowed does its job.
     /// </summary>
     public void ThrowIfDown(CameraStanding now)
     {
@@ -97,7 +97,7 @@ internal sealed class CameraModuleState(TimeProvider clock)
             KeepThatItWontClose(now);
             var health = HeldHealth(now);
             if (health is { Condition: PartCondition.Unavailable, Reason: { } reason })
-                throw new PartFailedException(DevicePart.CameraModule, reason);
+                throw new PartFailedException(DevicePart.CameraModule, reason, beside: health.Beside);
         }
     }
 
