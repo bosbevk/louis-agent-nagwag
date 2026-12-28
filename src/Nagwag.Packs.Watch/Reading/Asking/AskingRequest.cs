@@ -19,7 +19,7 @@ internal static class AskingRequest
         var system = new ChatMessage(ChatRole.System, MessageText.Format(AskerMessage.AskerInstructions, room));
         var user = new ChatMessage(ChatRole.User,
         [
-            .. ReadingRequest.ShowWithItsNote(picture),
+            .. ReadingRequest.ShowWithItsNote(picture, AskerMessage.AskerStripNote),
             new TextContent(MessageText.Format(AskerMessage.QuestionFollows)),
             new TextContent(question.Framed()),
             new TextContent(MessageText.Format(AskerMessage.AnswerNow))

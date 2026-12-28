@@ -36,11 +36,11 @@ public sealed class PictureQuestionTests
     }
 
     /// <summary>
-    /// A picture with a strip has the very note a reading gives it, right before the picture. The rest goes out as it
-    /// does without one.
+    /// A picture with a strip has a note right before it, which asks for no copying as a reading's does. The rest goes
+    /// out as it does without one.
     /// </summary>
     [Test]
-    public async Task APictureWithAStrip_HasTheReadingsNoteBeforeIt()
+    public async Task APictureWithAStrip_HasTheQuestionsOwnNoteBeforeIt()
     {
         var reading = PretendModel.Saying("");
         var asking = PretendModel.Saying(Form);
@@ -51,11 +51,16 @@ public sealed class PictureQuestionTests
                 .ReadAsync([picture], CancellationToken.None));
         await AskAsync(asking, strip: picture.Strip);
 
-        // A reading shows the picture's number, the note and the picture.
-        var note = reading.Asks.Single().Shown()[1];
         var plain = await SendAsync(Plain);
-        Assert.That(note, Does.Contain("the lowest 61 of this picture's 1357"));
-        Assert.That(asking.Asks.Single().Shown(), Is.EqualTo(plain.Shown().Prepend(note)));
+        var asked = asking.Asks.Single().Shown();
+        const string copying = "Copy all writing";
+        Assert.Multiple(() =>
+        {
+            Assert.That(asked[0], Does.Contain("the lowest 61 of this picture's 1357"));
+            Assert.That(asked.Skip(1), Is.EqualTo(plain.Shown()));
+            Assert.That(asked, Has.None.Contains(copying));
+            Assert.That(reading.Asks.Single().Shown(), Has.One.Contains(copying));
+        });
     }
 
     /// <summary>It gets one picture, no tools and the form alone to answer in.</summary>

@@ -33,23 +33,26 @@ internal sealed record ReadingRequest(IReadOnlyList<ChatMessage> Messages, ChatO
         return new ReadingRequest([system, user], options);
     }
 
-    /// <summary>One picture, right after our note about the strip under it when it has one we can believe.</summary>
-    public static IEnumerable<AIContent> ShowWithItsNote(PictureToRead picture)
+    /// <summary>
+    /// One picture, right after this note about the strip under it when it has one we can believe. A reading and a
+    /// question each have their own, since only a reading copies the writing in a photo.
+    /// </summary>
+    public static IEnumerable<AIContent> ShowWithItsNote(PictureToRead picture, Enum note)
     {
         if (picture.Strip is { } strip && strip.IsUnderThePhoto())
-            yield return new TextContent(StripNoteOf(strip));
+            yield return new TextContent(StripNoteOf(strip, note));
         yield return new DataContent(picture.Jpeg, MediaTypeNames.Image.Jpeg);
     }
 
     /// <summary>One picture after its label.</summary>
     private static IEnumerable<AIContent> Show(PictureToRead picture, int index) =>
-        ShowWithItsNote(picture).Prepend(new TextContent(LabelOf(index + 1)));
+        ShowWithItsNote(picture, ReaderMessage.StripNote).Prepend(new TextContent(LabelOf(index + 1)));
 
     /// <summary>Tells which rows of a picture are our strip's, in numbers alone and no words of the Eye's.</summary>
-    private static string StripNoteOf(StripReply strip)
+    private static string StripNoteOf(StripReply strip, Enum note)
     {
         var rows = new StripNoteHoles(strip.StripRows, strip.PhotoRows + strip.StripRows);
-        return MessageText.Format(ReaderMessage.StripNote, rows);
+        return MessageText.Format(note, rows);
     }
 
     /// <summary>What a picture is called in the request, the one place that says it.</summary>

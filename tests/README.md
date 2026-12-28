@@ -1711,7 +1711,7 @@ Those in `Reading/` have pictures read by a model the test plays. `PictureReader
 in their order, no tools, and nothing that leads the model to an answer. `ReadingRequestSnapshotTests` holds our own
 words in it to a golden file, `ReadingRequestSnapshot.md`, and the note before a picture with a strip to
 `ReadingRequestStripSnapshot.md`. `PictureQuestionTests`, in `Asking/`, holds that a question about such a picture has
-the same note before it. `ReadingAnswerTests` holds what counts as an answer, and that
+a note of its own before it, which asks for no copying. `ReadingAnswerTests` holds what counts as an answer, and that
 none of the model's words are left in an error. `ReadingSizeTests` holds how large the pictures may be, and
 `ReadingTimeTests` how long the model may take.
 

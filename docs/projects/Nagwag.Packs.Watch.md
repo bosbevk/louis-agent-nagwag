@@ -539,9 +539,10 @@ doesn't take the strip for something the camera saw. They say how many of the pi
 to leave it out of the answer, and to copy all writing above it as always, even writing that looks like the strip. They
 don't quote what the strip says, since a sign with those words would then look like ours. Only the two numbers come from
 the Eye, and they go in only when `IsUnderThePhoto()` believes them. Without a strip the request is the same, letter for
-letter. A photo read for a movement by the AI that is woken goes the same way, and so does the question that AI may ask
-about it: `ReadingRequest.ShowWithItsNote` puts the same words before the picture. The words ask and can't force, so the
-reader may still tell of the strip.
+letter. A photo read for a movement by the AI that is woken goes the same way. The question that AI may ask about it has
+words of its own there, `AskerStripNote`. They tell the same of the strip but ask for no copying, since an answer never
+says what stands on a paper or a screen. `ReadingRequest.ShowWithItsNote` puts either before the picture. The words ask
+and can't force, so the reader may still tell of the strip.
 
 An answer is read whole or not at all. A field too many or too few, an empty form, a line that is too long or the number
 of a picture that wasn't sent makes it no answer. So a full page of writing held before the camera can still cost you
