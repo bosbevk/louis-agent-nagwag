@@ -36,7 +36,7 @@ public sealed class PacedPicturesTests
     {
         _warmth.BeforeAnswering = () => { };
         _states = new CameraStates(_clock);
-        _work = new CameraWork(_states);
+        _work = new CameraWork(_states, _clock);
         _pace = new CallersPace(_warmth, _clock);
     }
 

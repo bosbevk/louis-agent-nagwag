@@ -756,15 +756,16 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="cls-member" x="1875" y="10217" text-anchor="start">a background service: the camera's</text>
       <text class="cls-member" x="1875" y="10231" text-anchor="start">states, once the signal is open</text>
       <text class="cls-member" x="1875" y="10245" text-anchor="start">the controller picture shows it</text>
-      <rect class="cls-cover" x="2645" y="1070" width="420" height="110" rx="14" />
-      <rect class="mrq-glass" x="2645" y="1070" width="420" height="110" rx="14" />
-      <rect class="cls-badge tone-green" x="2659" y="1088" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="2673" y="1106.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="2697" y="1098" text-anchor="start">CameraPictures</text>
-      <text class="pic-note" x="2697" y="1114" text-anchor="start">class</text>
-      <path class="cls-divide" d="M2659 1134H3051" />
-      <text class="cls-member" x="2659" y="1152" text-anchor="start">TakeAsync(ticket, token): Taking</text>
-      <text class="cls-member" x="2659" y="1166" text-anchor="start">Taken(frame, aim) or Refused(why)</text>
+      <rect class="cls-cover" x="2645" y="1063" width="420" height="124" rx="14" />
+      <rect class="mrq-glass" x="2645" y="1063" width="420" height="124" rx="14" />
+      <rect class="cls-badge tone-green" x="2659" y="1081" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="2673" y="1099.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="2697" y="1091" text-anchor="start">CameraPictures</text>
+      <text class="pic-note" x="2697" y="1107" text-anchor="start">class</text>
+      <path class="cls-divide" d="M2659 1127H3051" />
+      <text class="cls-member" x="2659" y="1145" text-anchor="start">TakeAsync(ticket, token): Taking</text>
+      <text class="cls-member" x="2659" y="1159" text-anchor="start">BorrowAsync(request, ticket, token): Taking</text>
+      <text class="cls-member" x="2659" y="1173" text-anchor="start">Taken(frame, aim) or Refused(why)</text>
       <rect class="cls-cover" x="2645" y="1725" width="420" height="96" rx="14" />
       <rect class="mrq-glass" x="2645" y="1725" width="420" height="96" rx="14" />
       <rect class="mrq-edge" x="2669" y="1724.5" width="372" height="1.6" rx="0" />
@@ -1002,16 +1003,18 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="cls-member" x="2659" y="11838" text-anchor="start">AlwaysAllowed, LeaseBound</text>
       <text class="cls-member" x="2659" y="11852" text-anchor="start">WithPicturesInWatching(): a copy</text>
       <text class="cls-member" x="2659" y="11866" text-anchor="start">Allows(state, action)</text>
-      <rect class="cls-cover" x="3197" y="739" width="434" height="124" rx="14" />
-      <rect class="mrq-glass" x="3197" y="739" width="434" height="124" rx="14" />
-      <rect class="cls-badge tone-green" x="3211" y="757" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="3225" y="775.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="3249" y="767" text-anchor="start">CameraWork</text>
-      <text class="pic-note" x="3249" y="783" text-anchor="start">class</text>
-      <path class="cls-divide" d="M3211 803H3617" />
-      <text class="cls-member" x="3211" y="821" text-anchor="start">TryTake(job, ticket, token, out joined, out refusal)</text>
-      <text class="cls-member" x="3211" y="835" text-anchor="start">TakeWhenFreeAsync(job, ticket, token)</text>
-      <text class="cls-member" x="3211" y="849" text-anchor="start">Free()</text>
+      <rect class="cls-cover" x="3197" y="725" width="434" height="152" rx="14" />
+      <rect class="mrq-glass" x="3197" y="725" width="434" height="152" rx="14" />
+      <rect class="cls-badge tone-green" x="3211" y="743" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="3225" y="761.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="3249" y="753" text-anchor="start">CameraWork</text>
+      <text class="pic-note" x="3249" y="769" text-anchor="start">class</text>
+      <path class="cls-divide" d="M3211 789H3617" />
+      <text class="cls-member" x="3211" y="807" text-anchor="start">TryTake(job, ticket, token, out joined, out refusal)</text>
+      <text class="cls-member" x="3211" y="821" text-anchor="start">TakeWhenFreeAsync(job, ticket, token)</text>
+      <text class="cls-member" x="3211" y="835" text-anchor="start">TakeForPictureAsync(ticket, token)</text>
+      <text class="cls-member" x="3211" y="849" text-anchor="start">TryBorrow(ticket, token, out borrowed, out refusal)</text>
+      <text class="cls-member" x="3211" y="863" text-anchor="start">Free()</text>
       <rect class="cls-cover" x="3197" y="2359" width="434" height="124" rx="14" />
       <rect class="mrq-glass" x="3197" y="2359" width="434" height="124" rx="14" />
       <rect class="mrq-edge" x="3221" y="2358.5" width="386" height="1.6" rx="0" />

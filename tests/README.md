@@ -133,6 +133,12 @@ state ends stops where it reached, and the camera is free for the next job once 
 once, ends its wait taking nothing when the state changes or the service stops, and never misses a free that races
 it, over two hundred rounds.
 
+Its `Camera/Borrowing/` tests hold a picture that gives way. `BorrowedCameraTests` holds the turn alone: who calls a
+borrowed picture off, who waits and for how long, and that nobody borrows while somebody waits. `BorrowedPhotoTests`
+takes real photos through the real camera driver over the pretend hardware: two never run at once, the borrower's
+sentences, the pace, and a camera that stays healthy. `BorrowedPhotoFaultsTests` holds that a camera failing meanwhile
+is heard as a fault, and `GivingWayRacesTests` four races, two hundred rounds each, after which the camera is free.
+
 Its `Camera/Trials/` tests hold how a camera that failed is tried again. `CameraTrialsTests` holds the runner over the
 real camera driver and the pretend hardware: when it takes a trial, what calls one off, and what a trial that never
 answers or breaks leaves. It also holds that a picture past its deadline keeps the camera down until a trial comes back,

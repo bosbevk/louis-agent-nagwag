@@ -200,7 +200,7 @@ internal sealed class HangingCameraRig : IAsyncDisposable
             ];
             var register = new HealthRegister(DeviceProfile.Camera, sources, NullLogger<HealthRegister>.Instance);
             var calls = new PartCalls(register, overdue, camera: null);
-            return new Parts(clock, camera, frames, states, new CameraWork(states), register, calls);
+            return new Parts(clock, camera, frames, states, new CameraWork(states, clock), register, calls);
         }
     }
 }

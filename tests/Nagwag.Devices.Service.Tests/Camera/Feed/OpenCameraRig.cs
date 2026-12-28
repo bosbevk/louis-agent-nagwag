@@ -238,7 +238,7 @@ internal sealed class OpenCameraRig : IAsyncDisposable
     {
         var overdue = new OverdueCalls(Clock, _logging.CreateLogger<OverdueCalls>());
         var calls = new PartCalls(Register, overdue, camera: Driver);
-        var work = new CameraWork(States);
+        var work = new CameraWork(States, Clock);
         var head = new HeadTools(Ranges, Driver, work, calls, Settings.AimDeadline);
         var pace = new CallersPace(Driver, Clock);
         var tools = new CameraTools(Driver, Frames, Address, work, calls, pace, Settings.CaptureDeadline, turns: true,

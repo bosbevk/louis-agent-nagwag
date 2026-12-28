@@ -43,6 +43,18 @@ public enum CameraToolMessage
     ModuleBusy,
 
     [Description("""
+        The camera was needed for other work that comes first, so this picture was called off and none was kept.
+        Nothing is broken; ask again in a moment.
+        """)]
+    GaveWay,
+
+    [Description("""
+        Other work that comes first is waiting for the camera, so this picture wasn't taken.
+        Nothing is broken; ask again in a moment.
+        """)]
+    JobWaiting,
+
+    [Description("""
         The camera takes fewer pictures for now: it is too warm, or can't tell how warm it is. No picture was taken.
         All callers together get at most one picture every {Pace} seconds.
         Seconds left before it takes the next one: {SecondsLeft}. If it takes none then either, stop asking and say so.

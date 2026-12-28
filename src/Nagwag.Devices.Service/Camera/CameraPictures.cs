@@ -35,40 +35,75 @@ internal sealed class CameraPictures(
     public async Task<Taking> TakeAsync(StateTicket ticket, CancellationToken cancellationToken)
     {
         // In a state left since the call was let in, or while the camera is busy, the camera isn't asked.
-        if (!work.TryTake(CameraJob.Capture, ticket, cancellationToken, out var joined, out var notNow))
+        if (await work.TakeForPictureAsync(ticket, cancellationToken) is { } notNow)
             return new Taking.Refused(notNow.Words, notNow.Code);
 
-        // The joined token goes on to the camera, a fault the module reports, or a picture past its deadline, marks it
-        // down, and the angle is read while the camera is still held, so no pan can move it between the picture and
-        // the angle; however the picture ends, the camera is freed.
+        using var joined = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, ticket.Lease);
+        return await TakeAndFreeAsync(_usual, joined.Token);
+    }
+
+    /// <summary>
+    /// Borrows the camera for one picture asked for with settings of its own, or says why none was taken, a job that
+    /// comes first among the reasons. A call that was cancelled, or whose state ended, throws that instead.
+    /// </summary>
+    public async Task<Taking> BorrowAsync(
+        PictureRequest request, StateTicket ticket, CancellationToken cancellationToken)
+    {
+        if (!work.TryBorrow(ticket, cancellationToken, out var borrowed, out var notNow))
+            return new Taking.Refused(notNow.Words, notNow.Code);
+
+        using (borrowed)
+        {
+            try
+            {
+                return await TakeAndFreeAsync(request, borrowed.Token);
+            }
+            // A caller who left, or a state that ended, in the same moment is answered as that; a failure of the
+            // camera's is no cancellation, and goes on as it is.
+            catch (OperationCanceledException) when (borrowed.HasGivenWay &&
+                                                     !cancellationToken.IsCancellationRequested &&
+                                                     !ticket.Lease.IsCancellationRequested)
+            {
+                return new Taking.Refused(MessageText.Template(CameraToolMessage.GaveWay), ToolRefusal.CameraBusy);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Takes one picture with the camera already held, until this token ends it, and frees the camera however it ended.
+    /// </summary>
+    private async Task<Taking> TakeAndFreeAsync(PictureRequest request, CancellationToken untilEnded)
+    {
+        // The token goes on to the camera, a fault the module reports, or a picture past its deadline, marks it down,
+        // and the angle is read while the camera is still held, so no pan can move it between the picture and the
+        // angle.
         try
         {
             // The pace is asked once the camera is held, so two callers at once can't both be let past it.
             if (await pace.FindWaitAsync() is { } wait)
-                return RefuseAsTooSoon(wait, joined.Token);
+                return RefuseAsTooSoon(wait, untilEnded);
 
-            var frame = await calls.RunAsync(Module, TakeStillAsync, deadline, CallerRelease.WhenTheCallEnds,
-                joined.Token);
+            var frame = await calls.RunAsync(Module, token => TakeStillAsync(request, token), deadline,
+                CallerRelease.WhenTheCallEnds, untilEnded);
 
-            // A driver that answers after the call or its state ended answers for a state the camera has left, so
+            // A driver that answers after its token ended answers for a state the camera has left, or for nobody, so
             // its picture is never kept, decided while the camera is still held.
-            joined.Token.ThrowIfCancellationRequested();
+            untilEnded.ThrowIfCancellationRequested();
             return new Taking.Taken(frame, camera.Aim);
         }
         catch (CameraBusyException)
         {
-            // A call cancelled, or a state ended, meanwhile is answered as that, before the camera being busy.
-            joined.Token.ThrowIfCancellationRequested();
+            // A picture ended meanwhile is answered as that, before the camera being busy.
+            untilEnded.ThrowIfCancellationRequested();
             return new Taking.Refused(MessageText.Template(CameraToolMessage.ModuleBusy), ToolRefusal.CameraBusy);
         }
         catch (CameraHeldBackException heldBack) when (heldBack.Left is { } left)
         {
-            return RefuseAsTooSoon(pace.WaitOf(left), joined.Token);
+            return RefuseAsTooSoon(pace.WaitOf(left), untilEnded);
         }
         finally
         {
             work.Free();
-            joined.Dispose();
         }
     }
 
@@ -76,12 +111,12 @@ internal sealed class CameraPictures(
     /// Takes one still, and has the callers' pace count from its end, however it ended. A camera that was busy or held
     /// back, or can't take such a picture, took none and isn't counted, but one that is down is, though it took none.
     /// </summary>
-    private async Task<CameraFrame> TakeStillAsync(CancellationToken cancellationToken)
+    private async Task<CameraFrame> TakeStillAsync(PictureRequest request, CancellationToken cancellationToken)
     {
         var tookNone = false;
         try
         {
-            return await camera.CaptureAsync(_usual, cancellationToken);
+            return await camera.CaptureAsync(request, cancellationToken);
         }
         catch (Exception refusal) when (refusal is CameraBusyException or CameraHeldBackException
                                         || PictureRequest.IsRefusedBy(refusal))

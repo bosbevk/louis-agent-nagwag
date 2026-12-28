@@ -2,6 +2,7 @@ using LouisAgent.Choices;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
+using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
@@ -12,13 +13,17 @@ using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Heat;
+using Nagwag.Devices.Drivers.Camera.Heat.Hardware;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Emulators.Presence;
 using Nagwag.Devices.Emulators.Speech;
 using Nagwag.Devices.Service.Camera;
+using Nagwag.Devices.Service.Camera.Pace;
 using Nagwag.Devices.Service.Camera.Trials;
 using Nagwag.Devices.Service.Control.Lights;
 using Nagwag.Devices.Service.Frames;
+using Nagwag.Devices.Service.Gate;
+using Nagwag.Devices.Service.Gate.Actions;
 using Nagwag.Devices.Service.Guards;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Health.Failures;
@@ -58,6 +63,7 @@ internal sealed class TrialRig : IDisposable
     /// <summary>The camera's settings at their defaults, its deadlines among them.</summary>
     private static readonly CameraOptions DefaultSettings = new();
 
+    private readonly CameraHeat _heat;
     private readonly CoolPi _pi;
     private readonly PartCalls _calls;
     private readonly FrameStore _frames;
@@ -70,13 +76,14 @@ internal sealed class TrialRig : IDisposable
         // A quiet watch sets no timer on this clock, so none of its own is ever taken for the runner's. The Pi's one is
         // made here, before any other.
         var heat = new CameraHeat(HeatLimits.Highest, Clock);
+        _heat = heat;
         _pi = new CoolPi(heat, Clock);
         Driver = new CameraDriver(Hardware, QuietWatch.BuildOver(heat), new CameraLog(NullLogger<CameraLog>.Instance),
             Clock);
         Trials = new CountedTrials(Driver);
         _frames = new FrameStore(FrameLimits.Default, Clock);
         _states = new CameraStates(Clock);
-        Work = new CameraWork(_states);
+        Work = new CameraWork(_states, Clock);
 
         // The driver answers for its own health, with no deadline round it, so a check always reads what it holds.
         HealthRegister.Source[] sources =
@@ -198,6 +205,9 @@ internal sealed class TrialRig : IDisposable
         Assert.That(_states.Current, Is.EqualTo(state));
     }
 
+    /// <summary>The watch over the camera's power sees that it is off, as once its program has gone.</summary>
+    public void SeeTheCameraOff() => Driver.TakeRound(_heat.BeginLook(), CameraPowerStatus.Off);
+
     /// <summary>Ends Fault, as a health check that finds the parts working does.</summary>
     public void EndFault() => Assert.That(_states.TryChange(StateInput.FaultCleared(), out _), Is.True);
 
@@ -254,14 +264,30 @@ internal sealed class TrialRig : IDisposable
     }
 
     /// <summary>
+    /// What takes callers' pictures over the driver, past the gate and the tools, at this pace or at none.
+    /// </summary>
+    public CameraPictures CreatePictures(CallersPace? pace = null) =>
+        new(Driver, Work, _calls, pace ?? OpenPace.Create(), Deadline, PictureRequest.Usual);
+
+    /// <summary>
     /// Asks the picture tool itself for a picture, past the gate and under the ticket of the state now, and answers
     /// its words.
     /// </summary>
-    public async Task<string> AskForAPictureAsync()
+    public Task<string> AskForAPictureAsync() => AskForAPictureAsync(Admitting.Now(_states));
+
+    /// <summary>Asks the picture tool for a picture through the real gate, and answers its words.</summary>
+    public Task<string> AskAtTheGateAsync()
+    {
+        var gate = new ToolGate(_states, CallPermissions.Camera, Register, NullLogger<ToolGate>.Instance);
+        return AskForAPictureAsync(filters => filters.CallToolFilters.Add(gate.Guard));
+    }
+
+    /// <summary>Asks the picture tool for a picture behind these filters, and answers its words.</summary>
+    private async Task<string> AskForAPictureAsync(Action<McpRequestFilters> filters)
     {
         var tools = new CameraTools(Driver, _frames, new FrameAddress("camera"), Work, _calls,
             OpenPace.Create(), DefaultSettings.CaptureDeadline, turns: true, PictureRequest.Usual);
-        await using var mcp = await InMemoryMcp.StartAsync(tools.ServerTools, [], filters: Admitting.Now(_states));
+        await using var mcp = await InMemoryMcp.StartAsync(tools.ServerTools, [], filters: filters);
         var answer = await mcp.Client.CallToolAsync(DeviceTool.CameraCaptureFrame.Wire()).AsTask().WaitAsync(Patience);
         return string.Concat(answer.Content.OfType<TextContentBlock>().Select(block => block.Text));
     }

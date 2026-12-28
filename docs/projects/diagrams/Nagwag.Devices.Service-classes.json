@@ -267,6 +267,7 @@
         "kind": "class",
         "members": [
           "+TakeAsync(ticket, token): Taking",
+          "+BorrowAsync(request, ticket, token): Taking",
           "  Taken(frame, aim) or Refused(why)"
         ]
       },
@@ -416,6 +417,8 @@
         "members": [
           "+TryTake(job, ticket, token, out joined, out refusal)",
           "+TakeWhenFreeAsync(job, ticket, token)",
+          "+TakeForPictureAsync(ticket, token)",
+          "+TryBorrow(ticket, token, out borrowed, out refusal)",
           "+Free()"
         ]
       },

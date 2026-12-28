@@ -72,6 +72,8 @@
         "members": [
           "+TryTake(job, ticket, token, out joined, out refusal): a caller",
           "+TakeWhenFreeAsync(job, ticket, token)",
+          "+TakeForPictureAsync(ticket, token): 3 s at most",
+          "+TryBorrow(ticket, token, out borrowed, out refusal)",
           "+Free(): wakes a waiting take"
         ]
       },

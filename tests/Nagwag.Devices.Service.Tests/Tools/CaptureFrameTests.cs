@@ -455,7 +455,7 @@ public class CaptureFrameTests
     /// <summary>The same server, its calls let in, or not, by these filters.</summary>
     private Task<InMemoryMcp> ServedAsync(ICamera camera, Action<McpRequestFilters>? filters)
     {
-        var work = new CameraWork(_states);
+        var work = new CameraWork(_states, _clock);
         var calls = LonePartCalls.Create();
         var head = new HeadTools(EyeRanges, camera, work, calls, DefaultSettings.AimDeadline);
         var tools = new CameraTools(camera, _store, GateCamera, work, calls, OpenPace.Create(),

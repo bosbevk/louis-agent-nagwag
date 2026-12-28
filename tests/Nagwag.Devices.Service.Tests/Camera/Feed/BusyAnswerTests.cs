@@ -78,7 +78,7 @@ public class BusyAnswerTests
         var clock = new FakeTimeProvider();
         using var store = new FrameStore(FrameLimits.Default, clock);
         using var states = new CameraStates(clock);
-        var tools = new CameraTools(camera, store, new FrameAddress("gate-camera"), new CameraWork(states),
+        var tools = new CameraTools(camera, store, new FrameAddress("gate-camera"), new CameraWork(states, clock),
             LonePartCalls.Create(), OpenPace.Create(), Settings.CaptureDeadline, turns: true, PictureRequest.Usual);
         var ended = new TaskCompletionSource<object>(TaskCreationOptions.RunContinuationsAsynchronously);
         await using var mcp = await InMemoryMcp.StartAsync(tools.ServerTools, [], filters: Watched(ended, states));
