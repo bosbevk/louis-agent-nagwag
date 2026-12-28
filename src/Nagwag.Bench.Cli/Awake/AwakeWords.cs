@@ -89,7 +89,7 @@ internal sealed class AwakeWords(TimeProvider clock)
     /// <summary>One person's name. Nobody is ever said to be the one of before.</summary>
     private static string NameOf(SeenPerson person)
     {
-        if (!person.IsAgain) return person.TellName();
+        if (!person.OnlyLooksAlike) return person.TellName();
 
         var like = new LooksLikeHoles(person.TellName());
         return MessageText.Format(AwakeUserText.LooksLike, like);

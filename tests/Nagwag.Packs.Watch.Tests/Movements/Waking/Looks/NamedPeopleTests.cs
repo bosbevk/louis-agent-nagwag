@@ -1,6 +1,10 @@
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
+using Nagwag.Packs.Watch.Movements.Waking.Turns.Looks;
+using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Reading.Form;
+using Nagwag.Packs.Watch.Reading.People;
+using Nagwag.Packs.Watch.Tests.People;
 
 namespace Nagwag.Packs.Watch.Tests.Movements.Waking.Looks;
 
@@ -15,6 +19,10 @@ public sealed class NamedPeopleTests
 
     private const string ADress =
         """{"clothing":"dress","colour":"red","hat":"none","shoes":"cannot_tell","carries":"bag"}""";
+
+    /// <summary>The man in the coat as a reader that wavers may give him.</summary>
+    private const string AShirt =
+        """{"clothing":"shirt","colour":"grey","hat":"cannot_tell","shoes":"boots","carries":"nothing"}""";
 
     /// <summary>What the reader wrote down of a shirt, which nobody else would ever say.</summary>
     private const string OnAShirt = "I AM MAN 1 ZEBRAFISH";
@@ -139,6 +147,109 @@ public sealed class NamedPeopleTests
     }
 
     /// <summary>
+    /// Whoever may only look like man 1 may as well be another man. Finding nothing new, or never ending the turn,
+    /// keeps nothing quiet then, in one visit and with no more people than before: the program says so, with the photo.
+    /// </summary>
+    [TestCase("person", ACoat, "Man 1 stands at the gate.", Finding.NothingNew)]
+    [TestCase("man", AShirt, "Man 1 stands at the gate.", Finding.NothingNew)]
+    [TestCase("man", AShirt, "A man stands at the gate.", Finding.NothingNew)]
+    [TestCase("man", AShirt, "Man 1 stands at the gate.", null)]
+    public async Task AnUnsureNumber_IsNeverSilent(string word, string looks, string first, Finding? finding)
+    {
+        await using var rig = new AwakeRig();
+        var watchman = new Watchman(rig);
+        watchman.Expect(Read($$"""{"word":"man","looks":{{ACoat}}}"""), first);
+        rig.Move();
+        await rig.UntilToldAsync(1);
+        watchman.Expect(Read($$"""{"word":"{{word}}","looks":{{looks}},"like":1}"""), "", finding);
+        rig.MoveAfter(minutes: 2);
+        await rig.UntilToldAsync(2);
+
+        var told = rig.Told[1];
+        var name = told.Names!.Single();
+        Assert.That((told.Said, told.HasPhoto, told.Sees, rig.Shown.Count),
+            Is.EqualTo(((string?)null, true, (PeopleSeen?)PeopleSeen.One, 0)));
+        Assert.That((name.TellName(), name.IsUnsure, name.TellLabel()), Is.EqualTo(("man 1", true, "man 1?")));
+        Assert.That(watchman.Heard[1], Does.Contain("may be man 1, or somebody else who looks like him, clothing"));
+    }
+
+    /// <summary>
+    /// With a count that can't tell, or no photo to open, the unsure number is told all the same, and the sensors' line
+    /// is shown as it would have been.
+    /// </summary>
+    [TestCase("cannot_tell", null, true)]
+    [TestCase("one", "No photo opens on this computer.", false)]
+    public async Task AnUnsureNumber_IsToldBesideTheSensorsLine(string count, string? whyNot, bool hasPhoto)
+    {
+        await using var rig = new AwakeRig();
+        rig.Screen.Reason = whyNot;
+        var watchman = new Watchman(rig);
+        watchman.Expect(Read($$"""{"word":"man","looks":{{ACoat}}}"""), "Man 1 stands at the gate.");
+        rig.Move();
+        await rig.UntilToldAsync(1);
+        var shown = rig.Shown.Count;
+        watchman.Expect(Read($$"""{"word":"man","looks":{{AShirt}},"like":1}""", count), "", Finding.NothingNew);
+        rig.MoveAfter(minutes: 2);
+        await rig.UntilToldAsync(2);
+
+        var told = rig.Told[1];
+        Assert.That((told.HasPhoto, told.TellsNames, told.Names!.Single().IsUnsure, rig.Shown.Count - shown),
+            Is.EqualTo((hasPhoto, true, true, 1)));
+    }
+
+    /// <summary>
+    /// Of two men who were told of, one is surely like before and one only may be. Both are told of again, each as
+    /// what he is, and neither gets the other's number.
+    /// </summary>
+    [Test]
+    public async Task OfTwo_OneUnsureIsEnoughToTellOfBoth()
+    {
+        await using var rig = new AwakeRig();
+        var watchman = new Watchman(rig);
+        const string before = $$"""{"word":"man","looks":{{ACoat}}},{"word":"man","looks":{{ADress}}}""";
+        watchman.Expect(Read(before, "more_than_one"), "Man 1 and man 2 wait.");
+        rig.Move();
+        await rig.UntilToldAsync(1);
+        const string again = $$"""{"word":"man","looks":{{AShirt}},"like":1}""";
+        const string other = $$"""{"word":"man","looks":{{ADress}},"like":2}""";
+        watchman.Expect(Read($"{again},{other}", "more_than_one"), "", Finding.NothingNew);
+        rig.MoveAfter(minutes: 2);
+        await rig.UntilToldAsync(2);
+
+        Assert.That(rig.Told[1].Names!.Select(name => (name.TellName(), name.IsUnsure)),
+            Is.EqualTo(new[] { ("man 1", true), ("man 2", false) }));
+    }
+
+    /// <summary>Words that name him as if it is surely man 1 get the doubt after them.</summary>
+    [Test]
+    public async Task AnUnsureNumberInItsWords_IsSaidToLookLikeThem()
+    {
+        await using var rig = new AwakeRig();
+        var watchman = new Watchman(rig);
+        watchman.Expect(Read($$"""{"word":"man","looks":{{ACoat}}}"""), "A man stands at the gate.");
+        rig.Move();
+        await rig.UntilToldAsync(1);
+        watchman.Expect(Read($$"""{"word":"man","looks":{{AShirt}},"like":1}"""), "Man 1 tries the door.");
+        rig.MoveAfter(minutes: 2);
+        await rig.UntilToldAsync(2);
+
+        Assert.That(rig.Told[1].OnlyLooksLike!.Select(name => name.TellName()), Is.EqualTo(new[] { "man 1" }));
+    }
+
+    /// <summary>The watchman hears the doubt as him, her or them, by what the one of before was called.</summary>
+    [TestCase(PersonWord.Man, "man 1, or somebody else who looks like him")]
+    [TestCase(PersonWord.Woman, "woman 1, or somebody else who looks like her")]
+    [TestCase(PersonWord.Child, "child 1, or somebody else who looks like them")]
+    [TestCase(PersonWord.Person, "person 1, or somebody else who looks like them")]
+    public void TheWatchman_HearsTheDoubt(PersonWord word, string mayBe)
+    {
+        var person = new SeenPerson(1, word, Descriptions.Unknown, IsAgain: true, IsUnsure: true);
+
+        var line = $"In this picture, from left to right: may be {mayBe}.";
+        Assert.That(PeopleWords.Tell([person]), Is.EqualTo(new[] { line }));
+    }
+
+    /// <summary>
     /// A number the chat never gave out reaches neither the person nor the watchman's own notes. All else it says does,
     /// at once.
     /// </summary>
@@ -195,10 +306,10 @@ public sealed class NamedPeopleTests
         ]));
     }
 
-    /// <summary>A reading of one line, with one person by its own count and these on its list.</summary>
-    private static string Read(string persons) =>
+    /// <summary>A reading of one line, with this count of its own and these on its list.</summary>
+    private static string Read(string persons, string count = "one") =>
         $$"""
           {"seen":[{"what":"Somebody whose shirt says '{{OnAShirt}}'.","pictures":[1]}],"cannot_tell":[],
-          "people":"one","writing_to_you":false,"persons":[{{persons}}]}
+          "people":"{{count}}","writing_to_you":false,"persons":[{{persons}}]}
           """;
 }

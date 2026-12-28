@@ -52,6 +52,7 @@ public sealed class AwakeWordsTests
     /// </summary>
     [TestCase(PeopleSeen.One, "1", "I see man 1.")]
     [TestCase(PeopleSeen.One, "1 again", "I see somebody who looks like man 1.")]
+    [TestCase(PeopleSeen.One, "1 unsure", "I see somebody who looks like man 1.")]
     [TestCase(PeopleSeen.MoreThanOne, "1,2 again", "I see man 1 and somebody who looks like man 2.")]
     [TestCase(PeopleSeen.MoreThanOne, "1,2,3", "I see man 1, man 2 and man 3.")]
     [TestCase(PeopleSeen.MoreThanOne, "1,2,3,4", "I see more than one person.")]
@@ -62,7 +63,8 @@ public sealed class AwakeWordsTests
         var looks = new PersonLooks(ClothingKind.Coat, ClothingColour.Black, HatKind.None, ShoeKind.Boots,
             CarriedThing.Bag);
         var seen = names.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(name => name.Split(' '))
-            .Select(name => new SeenPerson(int.Parse(name[0]), PersonWord.Man, looks, IsAgain: name.Length > 1));
+            .Select(name => new SeenPerson(int.Parse(name[0]), PersonWord.Man, looks,
+                IsAgain: name is [_, "again"], IsUnsure: name is [_, "unsure"]));
         var news = new AwakeNews(At, Said: null, Why: null, HasPhoto: true, Sees: people, Names: [.. seen]);
 
         Assert.That(new AwakeWords(Clock).Write(news), Is.EqualTo($"22:00  {line} Want to see it?"));

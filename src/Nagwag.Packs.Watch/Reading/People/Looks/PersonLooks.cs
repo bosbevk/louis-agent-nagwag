@@ -23,6 +23,19 @@ public sealed record PersonLooks(ClothingKind Clothing, ClothingColour Colour, H
     /// <summary>The choices that fit almost anybody, so nobody is known by them.</summary>
     private static readonly string[] TellNothing = [Unknown, .. Absent, ClothingKind.Other.Wire()];
 
+    /// <summary>
+    /// Choices that are near each other, every two in one row. A reading wavers between these garments, and a dark one
+    /// of these colours is read as another. The form has no shade, so whether it was dark can't be asked.
+    /// </summary>
+    private static readonly string[][] Near =
+    [
+        [ClothingKind.Hoodie.Wire(), ClothingKind.Shirt.Wire(), ClothingKind.Jacket.Wire(), ClothingKind.Coat.Wire()],
+        [
+            ClothingColour.Black.Wire(), ClothingColour.Grey.Wire(), ClothingColour.Blue.Wire(),
+            ClothingColour.Brown.Wire()
+        ]
+    ];
+
     /// <summary>Every choice with the form's part it is for, always in the same order.</summary>
     private IReadOnlyList<(string Part, string Choice)> All =>
     [
@@ -37,14 +50,19 @@ public sealed record PersonLooks(ClothingKind Clothing, ClothingColour Colour, H
     /// Whether these may be the same person's as those of before: at least one look they can be known by is the same,
     /// and no more differ than are the same. What the picture doesn't show, or isn't on them, is no difference.
     /// </summary>
-    public bool SpeakFor(PersonLooks before)
+    /// <param name="before">The looks of before.</param>
+    /// <param name="isNearAllowed">Whether near choices are no difference either. They are never the same.</param>
+    public bool SpeakFor(PersonLooks before, bool isNearAllowed)
     {
         var both = All.Zip(before.All, (now, then) => (Now: now.Choice, Then: then.Choice)).ToList();
         var same = both.Count(look => look.Now == look.Then && !TellNothing.Contains(look.Now));
-        var different = both.Count(look => look.Now != look.Then && IsSeen(look.Now) && IsSeen(look.Then));
+        var different = both.Count(look => look.Now != look.Then && IsSeen(look.Now) && IsSeen(look.Then) &&
+                                           !(isNearAllowed && AreNear(look.Now, look.Then)));
         return same >= 1 && different <= same;
 
         static bool IsSeen(string choice) => choice != Unknown && !Absent.Contains(choice);
+
+        static bool AreNear(string one, string other) => Near.Any(row => row.Contains(one) && row.Contains(other));
     }
 
     /// <summary>What is known of it: a few words for each choice that says something.</summary>

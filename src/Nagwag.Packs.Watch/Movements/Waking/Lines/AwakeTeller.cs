@@ -104,7 +104,7 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
         var (read, all) = (new NamesSaid(said), new NamesSaid(inFull ?? said));
         return
         [
-            .. people.Where(person => person.IsAgain).Where(person =>
+            .. people.Where(person => person.OnlyLooksAlike).Where(person =>
             {
                 var words = read.Has(person) ? read : all;
                 return words.Has(person) && !words.SaysLooksLike(person);
@@ -114,28 +114,32 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
 
     /// <summary>
     /// The AI has no word for the person: it found nothing worth telling, or never ended its turn. Nothing is told only
-    /// when the photo shows the people the person was told of. The reader's form says so, never the AI's word. Anybody
-    /// else is told of here. Their names only say whom, and never whether anybody is told of.
+    /// when the photo shows the people the person was told of, and nobody in it has an unsure number. The reader's form
+    /// says so, never the AI's word. Anybody else is told of here.
     /// </summary>
     /// <remarks>
-    /// The list of people can only have more told. All that keeps something from the person goes by the reader's count.
+    /// The list of people and their numbers can only have more told. All that keeps something from the person goes by
+    /// the reader's count.
     /// </remarks>
     /// <returns>What came of a turn that found nothing new, for the log.</returns>
     private AwakeLogMessage TellOfPeople(DateTimeOffset movementAt, TurnEnd end, IReadOnlyList<Moved> moved)
     {
         var (photo, form) = (end.Seen!, end.Reading!);
         var showsMore = visit.ShowsMore(end.MostPeople);
+        // Whoever only may be one of before may as well be somebody new, so no count keeps them quiet.
+        var isUnsure = end.Names?.Any(person => person.IsUnsure) is true;
         visit.NoteTold(form.People);
         // No words of the AI's point at anything here, so only people are marked.
         var offered = new OfferedPhoto(photo, end.Marks?.KeepTold(""), end.MostPeople, end.Names?.Count ?? 0);
-        if (showsMore && parts.Offered.TryKeep(offered))
+        var hasPhoto = (showsMore || isUnsure) && parts.Offered.TryKeep(offered);
+        if (hasPhoto || isUnsure)
         {
-            if (IsAnybody(form.People)) parts.Lines.DropSeen(moved);
+            if (hasPhoto && IsAnybody(form.People)) parts.Lines.DropSeen(moved);
             else ShowLine(end, moved);
-            var news = new AwakeNews(movementAt, Said: null, Why: null, HasPhoto: true, Sees: end.MostPeople,
+            var news = new AwakeNews(movementAt, Said: null, Why: null, HasPhoto: hasPhoto, Sees: end.MostPeople,
                 Names: end.Names);
             if (news.TellsNames) NoteTold(news.Names!);
-            Tell(news, offered);
+            Tell(news, hasPhoto ? offered : null);
             return AwakeLogMessage.ToldByTheProgram;
         }
 

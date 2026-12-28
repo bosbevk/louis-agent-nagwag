@@ -81,11 +81,10 @@ public sealed class PeopleInThisChatTests
     }
 
     /// <summary>
-    /// They have to be called the same. Only a person who turns out to be a man keeps the number, and the name with it.
+    /// They have to be called the same. A person who turns out to be a man keeps the number, and the name with it.
     /// </summary>
     [TestCase(PersonWord.Man, PersonWord.Woman, "woman 2")]
     [TestCase(PersonWord.Child, PersonWord.Man, "man 2")]
-    [TestCase(PersonWord.Man, PersonWord.Person, "person 2")]
     [TestCase(PersonWord.Person, PersonWord.Man, "person 1 again")]
     [TestCase(PersonWord.Person, PersonWord.Person, "person 1 again")]
     public void AnotherWord_MakesThemNew(PersonWord before, PersonWord now, string named)
@@ -108,21 +107,15 @@ public sealed class PeopleInThisChatTests
             Is.EqualTo("man 2"));
     }
 
-    /// <summary>With fewer than two choices known somebody has a number, and can't be known again by it.</summary>
-    [TestCase(false, 0)]
-    [TestCase(true, 1)]
-    public void TooLittleToGoBy_IsNumberedAndNotRemembered(bool isColourKnown, int listed)
+    /// <summary>With no choice known somebody has a number, and can't be known again by it.</summary>
+    [Test]
+    public void NothingToGoBy_IsNumberedAndNotRemembered()
     {
         var people = new PeopleInThisChat(PeopleLimits.Default);
-        var looks = Unknown with
-        {
-            Clothing = ClothingKind.Coat,
-            Colour = isColourKnown ? ClothingColour.Black : ClothingColour.CannotTell
-        };
 
-        var named = Name(people, Look(new DescribedPerson(PersonWord.Man, looks, null)));
+        var named = Name(people, Look(new DescribedPerson(PersonWord.Man, Unknown, null)));
 
-        Assert.That((named, people.List().Count), Is.EqualTo(("man 1", listed)));
+        Assert.That((named, people.List().Count), Is.EqualTo(("man 1", 0)));
         Assert.That(Name(people, Look(Man())), Is.EqualTo("man 2"), "the number is used all the same");
     }
 
@@ -131,7 +124,7 @@ public sealed class PeopleInThisChatTests
     public void ChoicesThatFitAlmostAnybody_AreNoneToGoBy()
     {
         var people = new PeopleInThisChat(PeopleLimits.Default);
-        var looks = new PersonLooks(ClothingKind.Other, ClothingColour.Black, HatKind.None, ShoeKind.CannotTell,
+        var looks = new PersonLooks(ClothingKind.Other, ClothingColour.CannotTell, HatKind.None, ShoeKind.CannotTell,
             CarriedThing.Nothing);
 
         Name(people, Look(new DescribedPerson(PersonWord.Man, looks, null)));

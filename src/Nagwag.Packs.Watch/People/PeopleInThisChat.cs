@@ -7,14 +7,20 @@ namespace Nagwag.Packs.Watch.People;
 /// is given twice. It is kept in memory alone, so all of it is gone when the chat ends.
 /// </summary>
 /// <remarks>
-/// A model only says whom somebody looks like. Whether they keep that number is decided here, and in doubt they are
-/// new.
+/// A model only says whom somebody looks like. Whether they keep that number is decided here, and whether that is sure.
+/// A number that only the easier rules let them keep is unsure, and anybody they don't speak for is new.
 /// </remarks>
 /// <param name="limits">How many are remembered.</param>
 public sealed class PeopleInThisChat(PeopleLimits limits)
 {
-    /// <summary>How many choices have to say something, or somebody could be taken for almost anybody.</summary>
-    private const int LeastTelling = 2;
+    /// <summary>How many choices have to say something for somebody to be remembered.</summary>
+    private const int LeastTellingRemembered = 1;
+
+    /// <summary>
+    /// How many choices of a new picture have to say something to know somebody again, or they could be taken for
+    /// almost anybody. A sure number asks as many of the picture of before.
+    /// </summary>
+    private const int LeastTellingAgain = 2;
 
     /// <summary>Held for each look at it and each change, since two pictures may be read at once.</summary>
     private readonly Lock _gate = new();
@@ -55,23 +61,28 @@ public sealed class PeopleInThisChat(PeopleLimits limits)
         {
             // Before anybody new is remembered, or whoever is seen again could be forgotten for them.
             var known = look.Persons.Select(person => FindAgain(person, look, sent)).ToList();
-            foreach (var again in known.OfType<ListedPerson>())
+            foreach (var (listed, _) in known.OfType<(ListedPerson, bool)>())
             {
-                _remembered.Remove(again);
-                _remembered.Add(again);
+                _remembered.Remove(listed);
+                _remembered.Add(listed);
             }
 
             return
             [
-                .. look.Persons.Zip(known, (person, again) => again is null
-                    ? GiveNew(person)
-                    : new SeenPerson(again.Number, again.Word, person.Looks, IsAgain: _told.Contains(again.Number)))
+                .. look.Persons.Zip(known, (person, again) => again is var (listed, isSure)
+                    ? new SeenPerson(listed.Number, listed.Word, person.Looks, IsAgain: _told.Contains(listed.Number),
+                        IsUnsure: !isSure)
+                    : GiveNew(person))
             ];
         }
     }
 
-    /// <summary>Whose number this person keeps; none when anything speaks against it, which makes them new.</summary>
-    private ListedPerson? FindAgain(DescribedPerson person, LookReading look, IReadOnlyList<ListedPerson> sent)
+    /// <summary>
+    /// Whose number this person keeps, and whether that is sure; none when anything speaks against it, which makes them
+    /// new.
+    /// </summary>
+    private (ListedPerson Listed, bool IsSure)? FindAgain(DescribedPerson person, LookReading look,
+        IReadOnlyList<ListedPerson> sent)
     {
         // In a picture with writing meant for the reader nobody keeps a number.
         if (look.Reading.WritingToYou || person.Like is not { } number) return null;
@@ -80,18 +91,31 @@ public sealed class PeopleInThisChat(PeopleLimits limits)
         if (sent.All(listed => listed.Number != number)) return null;
 
         if (_remembered.Find(listed => listed.Number == number) is not { } known) return null;
-        // Who was only a person may turn out a man. The other way round the picture is too poor to go by.
-        if (known.Word != person.Word && known.Word is not PersonWord.Person) return null;
+        if (!MayKeep(known.Word, person.Word)) return null;
+        if (person.Looks.CountTelling() < LeastTellingAgain) return null;
 
-        return person.Looks.CountTelling() >= LeastTelling && person.Looks.SpeakFor(known.Looks) ? known : null;
+        return person.Looks.SpeakFor(known.Looks, isNearAllowed: true) ? (known, IsSure(known, person)) : null;
     }
+
+    /// <summary>
+    /// Whether somebody who was called this may keep the number when called that now. A person may turn out a man, and
+    /// a man may be read too poorly for more than a person. A man never turns out a woman.
+    /// </summary>
+    private static bool MayKeep(PersonWord before, PersonWord now) =>
+        before == now || before is PersonWord.Person || now is PersonWord.Person;
+
+    /// <summary>Whether they keep the number without any of the easier rules.</summary>
+    private static bool IsSure(ListedPerson known, DescribedPerson person) =>
+        (known.Word == person.Word || known.Word is PersonWord.Person) &&
+        known.Looks.CountTelling() >= LeastTellingAgain &&
+        person.Looks.SpeakFor(known.Looks, isNearAllowed: false);
 
     /// <summary>Gives somebody the next number, and remembers them if there is enough to know them by.</summary>
     private SeenPerson GiveNew(DescribedPerson person)
     {
         _given.Add(person.Word);
         var number = _given.Count;
-        if (person.Looks.CountTelling() >= LeastTelling)
+        if (person.Looks.CountTelling() >= LeastTellingRemembered)
         {
             _remembered.Add(new ListedPerson(number, person.Word, person.Looks));
             if (_remembered.Count > limits.Most) _remembered.RemoveAt(0);
