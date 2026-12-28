@@ -1,0 +1,167 @@
+using System.Diagnostics;
+using LouisAgent.Choices;
+using Nagwag.Bench.Cli.Starting;
+using Nagwag.Bench.Cli.Starting.Switches;
+using Nagwag.Bench.Testing.Eye;
+using Nagwag.Devices.Contract.Presence;
+using Nagwag.Devices.Contract.Tools;
+using Nagwag.Devices.Service.IntegrationTests.BenchCli.Starting;
+using static Nagwag.Devices.Service.IntegrationTests.BenchCli.Starting.ChatProgram;
+
+namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Listening;
+
+/// <summary>
+/// The real program with the person's switch on and off. The camera here only ever shows bytes that are no picture, or
+/// nothing at all, so no window can open on the screen of whoever runs the tests.
+/// </summary>
+[Category("Integration")]
+[NonParallelizable]
+public class EventPhotoSwitchTests
+{
+    private const string SomethingNoticed = "The Eye noticed something at ";
+    private const string ByItself = "The photo by itself for the movement of ";
+
+    private static readonly string Presence = DeviceTool.MotionGetPresence.Wire();
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
+
+    /// <summary>What a camera would never give, so no viewer is ever asked to open it.</summary>
+    private static readonly byte[] NoPicture = [1, 2, 3, 4];
+
+    private ChatProgram _chat = null!;
+
+    /// <summary>The program, in an empty folder of the test's own.</summary>
+    [SetUp]
+    public void MakeTheProgramReady() => _chat = new ChatProgram();
+
+    /// <summary>The folder goes once the test is done, with any logs in it.</summary>
+    [TearDown]
+    public void RemoveItsFolder() => _chat.Dispose();
+
+    /// <summary>
+    /// With the switch on, a movement of both sensors has the camera asked once. The chat still ends within three
+    /// seconds in the middle of the next photo, and nothing of either is on the screen.
+    /// </summary>
+    [Test]
+    public async Task TheRealProgram_OpensAPhoto_OnlyWithTheSwitchOn()
+    {
+        await using var eye = await StartInAnAlertAsync();
+        var typed = 0L;
+
+        var written = await RunToItsEndAsync(await PrepareAsync("true"), exitCode: 0, async input =>
+        {
+            await MoveAsync(eye, movement: 1);
+            await UntilAsync(() => ReadLog().Contains(ByItself), "The photo's line in the log");
+            Assert.That(eye.Camera.PicturesAsked, Is.EqualTo(1));
+
+            var held = eye.Camera.HoldNextPicture();
+            await MoveAsync(eye, movement: 2);
+            await held.WaitAsync(Patience);
+            typed = Stopwatch.GetTimestamp();
+            await input.WriteLineAsync("exit");
+        });
+
+        var ended = Stopwatch.GetElapsedTime(typed);
+        Assert.Multiple(() =>
+        {
+            Assert.That(ended, Is.LessThan(TimeSpan.FromSeconds(3)));
+            Assert.That(eye.Camera.PicturesAsked, Is.EqualTo(2));
+            Assert.That(ReadLog(),
+                Does.Match($@"\[INFO\] {ByItself}[\dT:.-]+Z: the camera was asked, but no photo arrived\."));
+            Assert.That(ReadLog().Split(ByItself), Has.Length.EqualTo(2), "one line, for the first photo alone");
+            Assert.That(written, Does.Not.Contain("by itself").And.Not.Contain("open by themselves"));
+        });
+    }
+
+    /// <summary>
+    /// As the program is committed, and with a word nobody can read in the switch, the same movement is a line of the
+    /// log and the camera is never asked. The opening says which of the two it is.
+    /// </summary>
+    [TestCase(null, "Photos don't open by themselves here: that switch is off.")]
+    [TestCase("maybe", "Photos don't open by themselves here: I can't read that switch, " +
+                       "Pictures:OpenByThemselves. Only the word true turns it on.")]
+    public async Task SwitchedOff_NoPhoto_AndTheLineStillComes(string? word, string said)
+    {
+        await using var eye = await StartInAnAlertAsync();
+
+        var written = await RunToItsEndAsync(await PrepareAsync(word), exitCode: 0, async input =>
+        {
+            await MoveAsync(eye, movement: 1);
+            // Far longer than a photo takes to be asked for.
+            await Task.Delay(TimeSpan.FromSeconds(2));
+            await input.WriteLineAsync("exit");
+        });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(eye.Camera.PicturesAsked, Is.Zero);
+            Assert.That(ReadLog(), Does.Contain(SomethingNoticed).And.Not.Contain(ByItself));
+            Assert.That(written.Split(Prompt)[0].TrimEnd(), Does.EndWith(said));
+        });
+    }
+
+    /// <summary>An Eye that senses nobody and lets a photo be asked for, whose camera gives no picture.</summary>
+    private static async Task<PretendEye> StartInAnAlertAsync()
+    {
+        var eye = await PretendEye.StartAsync();
+        eye.Camera.Show(NoPicture);
+        await eye.RaiseAlertAsync();
+        return eye;
+    }
+
+    /// <summary>The program for the Eye that runs, with this word in the switch, or as committed.</summary>
+    private async Task<ProcessStartInfo> PrepareAsync(string? word)
+    {
+        var accepted = (EyeTools.MovingHashSetting, await HashOfAsync(hasNoMotors: false));
+        return word is null
+            ? _chat.PrepareForTheEye(accepted)
+            : _chat.PrepareForTheEye(accepted, (EventPhotoSwitch.Setting, word));
+    }
+
+    /// <summary>Has both sensors notice somebody who came just now, and waits until the log has it.</summary>
+    private async Task MoveAsync(PretendEye eye, int movement)
+    {
+        eye.Presence.Sense(Reading(someone: false));
+        // Only after two asks was a no surely heard, and the radar's yes is news again ten seconds after its last one.
+        await PassAsksAsync(eye, movement == 1 ? 2 : 11);
+        eye.Presence.Sense(Reading(someone: true));
+        await UntilAsync(() => ReadLog().Split(SomethingNoticed).Length == movement + 1,
+            $"The line of movement {movement}");
+        eye.Presence.Sense(Reading(someone: false));
+    }
+
+    /// <summary>All that is in the program's log by now, which it may still have open.</summary>
+    private string ReadLog()
+    {
+        var folder = Path.Combine(_chat.Folder, "logs");
+        if (!Directory.Exists(folder)) return "";
+
+        return string.Concat(Directory.GetFiles(folder, "*.log", SearchOption.AllDirectories).Select(path =>
+        {
+            using var file = new StreamReader(
+                new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete));
+            return file.ReadToEnd();
+        }));
+    }
+
+    /// <summary>Waits until the Eye was asked about its sensors this many times more.</summary>
+    private static Task PassAsksAsync(PretendEye eye, int more)
+    {
+        var enough = eye.Calls.CountOf(Presence) + more;
+        return UntilAsync(() => eye.Calls.CountOf(Presence) >= enough, $"{more} more asks");
+    }
+
+    /// <summary>Waits until this holds, and fails naming it when it never does.</summary>
+    private static async Task UntilAsync(Func<bool> holds, string what)
+    {
+        using var over = new CancellationTokenSource(Patience);
+        while (!holds())
+        {
+            if (over.IsCancellationRequested) Assert.Fail($"{what} never came in {Patience}.");
+            await Task.Delay(TimeSpan.FromMilliseconds(20), CancellationToken.None);
+        }
+    }
+
+    /// <summary>What both sensors read, with someone four metres off or nobody.</summary>
+    private static PresenceReading Reading(bool someone) =>
+        new(new RadarReading(someone, someone ? 4 : 0), new HeatReading(someone));
+}

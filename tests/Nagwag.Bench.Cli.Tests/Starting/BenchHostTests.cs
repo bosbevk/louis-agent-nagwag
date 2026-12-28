@@ -263,6 +263,31 @@ public sealed class BenchHostTests
         Assert.That(stopped.Message, Does.Contain(key).And.Not.Contain(value));
     }
 
+    /// <summary>
+    /// A misspelt switch would stay off without a word, so one no setting takes stops the start, by its name alone.
+    /// What the switches themselves hold never does: anything but true is off.
+    /// </summary>
+    [TestCase("""{ "Pictures": { "OpenByThemselfs": "hidden" } }""", "No setting takes Pictures:OpenByThemselfs.")]
+    [TestCase("""{ "Pictures": { "OpenByThemselves": { "Extra": "hidden" } } }""",
+        "No setting takes Pictures:OpenByThemselves:Extra.")]
+    [TestCase("""{ "Pictures": "hidden" }""", "Pictures holds no group of settings.")]
+    [TestCase("""{ "Pictures": null }""", "Pictures holds no group of settings.")]
+    [TestCase("""{ "Pictures": { "GoToClaude": "maybe", "openbythemselves": "maybe" } }""", null)]
+    [TestCase("""{ "Pictures": { "GoToClaude": null, "OpenByThemselves": null } }""", null)]
+    public void AStrayPictureSetting_StopsTheStart(string file, string? said)
+    {
+        File.WriteAllText(SettingsFile, file);
+        if (said is null)
+        {
+            Assert.That(() => CreateBuilder(), Throws.Nothing);
+            return;
+        }
+
+        var stopped = Assert.Throws<DamagedSettingsException>(() => CreateBuilder())!;
+
+        Assert.That(stopped.Message, Is.EqualTo($"{said} Take it away, wherever you set it."));
+    }
+
     /// <summary>A file with nothing wrong is read as ever.</summary>
     [Test]
     public void AWholeFile_IsRead()

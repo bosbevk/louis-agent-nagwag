@@ -1,18 +1,25 @@
 using LouisAgent.Core.Logging;
 using Nagwag.Bench.Cli.Starting;
+using Nagwag.Packs.Watch;
+using Nagwag.Packs.Watch.Health;
+using Nagwag.Packs.Watch.Movements;
 using Nagwag.Packs.Watch.Noticing.Logging;
 
 namespace Nagwag.Bench.Cli.Listening;
 
 /// <summary>
-/// Listens to the Eye's two sensors while a chat is open, and writes what they notice in the chat's log. A single
-/// question is over in a moment, so it listens to nothing.
+/// Listens to the Eye's two sensors while a chat is open, and writes what they notice in the chat's log. With the
+/// person's switch on, a movement both noticed also opens a photo. A single question is over too soon for either.
 /// </summary>
-/// <param name="eye">Where the Eye answers; none when no address is safe to ask.</param>
+/// <param name="pack">The chat's own tools for its Eye, which take one photo at a time.</param>
+/// <param name="opening">The read of the Eye's health the chat opened with.</param>
+/// <param name="opensPhotos">Whether a photo may open by itself, which the person's switch says.</param>
+/// <param name="photos">How often one may, and how long it may take.</param>
 /// <param name="args">What the program was started with.</param>
-internal sealed class ChatListening(Uri? eye, IReadOnlyList<string> args) : IAsyncDisposable
+internal sealed class ChatListening(WatchPack pack, HealthRead opening, bool opensPhotos, EventPhotoLimits photos,
+    IReadOnlyList<string> args) : IAsyncDisposable
 {
-    private LoggedListening? _listening;
+    private EventListening? _listening;
 
     /// <summary>
     /// Starts listening. It is called once the chat is open, since only then its log file is, and its tools accepted.
@@ -21,10 +28,10 @@ internal sealed class ChatListening(Uri? eye, IReadOnlyList<string> args) : IAsy
     {
         if (SingleQuestion.IsIn(args)) return;
 
-        _listening ??= LoggedListening.Start(eye, AgentLogging.For<LoggedListening>());
+        _listening ??= pack.StartListening(opening, opensPhotos, photos, AgentLogging.For<LoggedListening>());
     }
 
-    /// <summary>Ends the listening, within a second.</summary>
+    /// <summary>Ends the listening, within about a second, and with it a photo that is still on its way.</summary>
     public async ValueTask DisposeAsync()
     {
         if (_listening is { } listening) await listening.DisposeAsync();

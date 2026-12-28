@@ -123,7 +123,7 @@ its heat slows it just the same: the Eye takes no photo of a movement by itself 
 beside the pretend sensors, for a short try, but then the Eye notices nobody.
 
 `ChatPhotoTests`, in `tests/Nagwag.Rules.Tests`, holds the chat to the same. For as long as that check stands, the chat's
-`appsettings.json` may not turn `Pictures:OpenByThemselves` on, a key it doesn't have today. `DriverPlacementTests` holds
+`appsettings.json` may not turn `Pictures:OpenByThemselves` on, which it has as `false`. `DriverPlacementTests` holds
 that in `src/` only the real camera's driver and the pretend camera are a camera, so a new one is seen, and says for
 itself whether it can stay open.
 

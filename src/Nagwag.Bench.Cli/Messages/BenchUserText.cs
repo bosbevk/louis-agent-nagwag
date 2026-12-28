@@ -8,7 +8,8 @@ namespace Nagwag.Bench.Cli.Messages;
 
 /// <summary>
 /// What the program itself says to the person at the terminal: why it can't open a chat, which Eye the chat is with,
-/// why something they typed didn't count, and that a photo doesn't show whether anybody is in it.
+/// that no photo opens by itself, why something they typed didn't count, and that a photo doesn't show whether anybody
+/// is in it.
 /// </summary>
 public enum BenchUserText
 {
@@ -25,6 +26,15 @@ public enum BenchUserText
 
     [Description("Pictures:GoToClaude is on: when you ask what the camera sees, one new picture goes to Claude.")]
     PicturesGoToClaude,
+
+    [Description("Photos don't open by themselves here: that switch is off.")]
+    EventPhotosOff,
+
+    [Description("""
+        Photos don't open by themselves here: I can't read that switch, {Key}. Only the word true turns it on.
+        """)]
+    [Holes(typeof(SettingKeyHoles))]
+    EventPhotosUnread,
 
     [Description("""
         Put your whole question inside quotes. Without them only its first word would be asked, so nothing was:

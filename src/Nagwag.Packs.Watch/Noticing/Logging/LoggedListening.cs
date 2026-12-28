@@ -4,8 +4,8 @@ using Nagwag.Packs.Watch.Noticing.Asking;
 namespace Nagwag.Packs.Watch.Noticing.Logging;
 
 /// <summary>
-/// Listens to an Eye's two sensors for as long as a program likes, and writes what they notice in its log and nowhere
-/// else. Whatever goes wrong with an ask or with the log, the listening goes on.
+/// Listens to an Eye's two sensors for as long as a program likes, and writes what they notice in its log. Whatever
+/// goes wrong with an ask, with the log or with whoever hears the notices besides, the listening goes on.
 /// </summary>
 public sealed class LoggedListening : IAsyncDisposable
 {
@@ -28,11 +28,17 @@ public sealed class LoggedListening : IAsyncDisposable
     /// <summary>
     /// Starts listening to the Eye at this address. With no address nobody can be asked, which the log then says.
     /// </summary>
-    public static LoggedListening Start(Uri? eye, ILogger log)
+    public static LoggedListening Start(Uri? eye, ILogger log) => Start(eye, log, _ => { });
+
+    /// <summary>Starts listening to the Eye at this address, with somebody who hears each notice too.</summary>
+    /// <param name="eye">Where the Eye answers; with none nobody can be asked, which the log then says.</param>
+    /// <param name="log">Where the lines go.</param>
+    /// <param name="hear">Gets each notice, one at a time. The next ask waits for it, so it must be quick.</param>
+    internal static LoggedListening Start(Uri? eye, ILogger log, Action<Notice> hear)
     {
         var limits = ListeningLimits.Default;
         var sensors = new EyeSensorReader(eye, limits.Patience);
-        return Start(sensors.ReadAsync, sensors.DisposeAsync, log, limits);
+        return Start(sensors.ReadAsync, sensors.DisposeAsync, log, limits, hear);
     }
 
     /// <summary>Starts listening to whatever this asks, by these limits.</summary>
@@ -41,15 +47,38 @@ public sealed class LoggedListening : IAsyncDisposable
     /// <param name="log">Where the lines go.</param>
     /// <param name="limits">How often to ask, and how long to wait.</param>
     internal static LoggedListening Start(Func<CancellationToken, Task<PresenceAnswer>> ask, Func<ValueTask> close,
-        ILogger log, ListeningLimits limits)
+        ILogger log, ListeningLimits limits) => Start(ask, close, log, limits, _ => { });
+
+    /// <summary>Starts listening to whatever this asks, with somebody who hears each notice too.</summary>
+    /// <param name="ask">Asks once.</param>
+    /// <param name="close">Closes what was asked over, once the listening has ended.</param>
+    /// <param name="log">Where the lines go.</param>
+    /// <param name="limits">How often to ask, and how long to wait.</param>
+    /// <param name="hear">Gets each notice, one at a time. The next ask waits for it, so it must be quick.</param>
+    internal static LoggedListening Start(Func<CancellationToken, Task<PresenceAnswer>> ask, Func<ValueTask> close,
+        ILogger log, ListeningLimits limits, Action<Notice> hear)
     {
         var notices = new NoticeLog(log);
         // Each ask begins on a thread of its own, so one that blocks its thread is given up like any other, and
         // whoever starts the listening never waits for one.
         var listener = MovementListener.Start(
             givenUp => Task.Run(() => ask(givenUp), CancellationToken.None),
-            notices.Write, notices.WriteEnd, limits, TimeProvider.System);
+            HearAndWrite, notices.WriteEnd, limits, TimeProvider.System);
         return new LoggedListening(listener, close);
+
+        void HearAndWrite(Notice notice)
+        {
+            // Whoever hears it comes first, so a log on a full disk keeps nothing from them. The listener takes a
+            // fault of either.
+            try
+            {
+                hear(notice);
+            }
+            finally
+            {
+                notices.Write(notice);
+            }
+        }
     }
 
     /// <summary>Ends the listening. It comes back within about a second, even when an ask or the log hangs.</summary>

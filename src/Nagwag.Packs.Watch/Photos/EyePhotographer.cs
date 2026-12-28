@@ -9,24 +9,63 @@ using Nagwag.Packs.Watch.Photos.Failures;
 namespace Nagwag.Packs.Watch.Photos;
 
 /// <summary>
-/// Takes one new picture with the Eye at this address and fetches that same one. A picture cut off because the Eye's
-/// state changed is asked for once more, and nothing else is ever tried again.
+/// Takes one new picture with the Eye at this address and fetches that same one, one photo at a time. A person's own,
+/// cut off because the Eye's state changed, is asked for once more, and nothing else is ever tried again.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0016-camera-captures-are-returned-by-reference.md">decision record 0016: camera captures are returned by reference</seealso>
 public sealed class EyePhotographer(Uri? address, PhotoLimits limits)
 {
+    private readonly SemaphoreSlim _turn = new(1, 1);
+
     /// <summary>
     /// The photo of what the camera faces now. When there is none, a <see cref="PhotoFailedException"/> says why, but
     /// whoever stops it themselves gets their own cancellation back.
     /// </summary>
-    public async Task<EyePhoto> TakeAsync(CancellationToken cancellationToken)
+    public Task<EyePhoto> TakeAsync(CancellationToken cancellationToken) =>
+        InTurnAsync(limits.Time, ending => TakeAndFetchAsync(asksAgain: true, ending), cancellationToken);
+
+    /// <summary>
+    /// The photo of what the camera faces now, for something that happened and not for a person who asks. It has this
+    /// time in place of theirs, is asked for once whatever the Eye says, and there is none when the last look says no.
+    /// </summary>
+    /// <param name="time">How long it may take in all, waiting for its turn and the last look too.</param>
+    /// <param name="letGo">How long the Eye has to let its camera go when that time was over.</param>
+    /// <param name="mayTake">The last look, once nobody else has the camera and before it is asked.</param>
+    /// <param name="cancellationToken">Whoever stops it gets their own cancellation back.</param>
+    internal Task<EyePhoto?> TakeByItselfAsync(TimeSpan time, TimeSpan letGo,
+        Func<CancellationToken, Task<bool>> mayTake, CancellationToken cancellationToken) =>
+        InTurnAsync<EyePhoto?>(time, async ending =>
+        {
+            if (!await mayTake(ending)) return null;
+            try
+            {
+                return await TakeAndFetchAsync(asksAgain: false, ending);
+            }
+            catch (Exception) when (ending.IsCancellationRequested)
+            {
+                // The Eye hears only now that nobody waits for it, and refuses whoever asks while its camera is still
+                // at it. That would be the person, whose own photo stands behind this one.
+                await Task.Delay(letGo, cancellationToken);
+                throw;
+            }
+        }, cancellationToken);
+
+    /// <summary>
+    /// Does this once nobody else is at the camera, since the Eye takes one picture at a time. When it doesn't come to
+    /// an end in time, or goes wrong, a <see cref="PhotoFailedException"/> says why.
+    /// </summary>
+    private async Task<TPhoto> InTurnAsync<TPhoto>(TimeSpan time, Func<CancellationToken, Task<TPhoto>> take,
+        CancellationToken cancellationToken)
     {
-        // One time for all of it, the opening too, and the caller's own stop ends it sooner.
+        // One time for all of it, the wait for its turn and the opening too, and the caller's own stop ends it sooner.
         using var ending = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        ending.CancelAfter(limits.Time);
+        ending.CancelAfter(time);
+        var hasTurn = false;
         try
         {
-            return await TakeAndFetchAsync(ending.Token);
+            await _turn.WaitAsync(ending.Token);
+            hasTurn = true;
+            return await take(ending.Token);
         }
         // Looked at first, since the time may be up by now as well.
         catch (Exception) when (cancellationToken.IsCancellationRequested)
@@ -42,10 +81,16 @@ public sealed class EyePhotographer(Uri? address, PhotoLimits limits)
         {
             throw new PhotoFailedException(WhyOf(failure));
         }
+        finally
+        {
+            if (hasTurn) _turn.Release();
+        }
     }
 
     /// <summary>Has the Eye take one picture, and fetches it over the same connection.</summary>
-    private async Task<EyePhoto> TakeAndFetchAsync(CancellationToken ending)
+    /// <param name="asksAgain">Whether a picture the Eye cut off is asked for once more.</param>
+    /// <param name="ending">When its time is over, or whoever wanted it stopped.</param>
+    private async Task<EyePhoto> TakeAndFetchAsync(bool asksAgain, CancellationToken ending)
     {
         // With no address there is no Eye to ask.
         if (address is null) throw new PhotoFailedException(PhotoFailure.EyeLost);
@@ -54,7 +99,7 @@ public sealed class EyePhotographer(Uri? address, PhotoLimits limits)
         var answer = await AskAsync(eye.Client, ending);
         // The Eye let the first one in and then left the state it was in, as it does when it wakes. Whatever comes of
         // the second ask is the answer, a second cut-off too.
-        if (TakenPicture.WasCutOff(answer)) answer = await AskAsync(eye.Client, ending);
+        if (asksAgain && TakenPicture.WasCutOff(answer)) answer = await AskAsync(eye.Client, ending);
 
         var taken = TakenPicture.Of(answer, limits);
         return taken.ReadPhoto(await FetchAsync(eye.Client, taken, ending));

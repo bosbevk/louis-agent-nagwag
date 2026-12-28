@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "Nagwag.Packs.Watch at a glance",
-  "caption": "A library for the agent's own tools. It has three. One takes a photo and hands it to the person's screen, one has a model read that photo as well, and one says how warm the Eye's small computer is. Behind them are one connection to the Eye, the read of its health and the taking of one photo. The bench's command line uses all of these. So does its chat of the listening for a movement, at the bottom, which writes what it hears in the chat's log. Beside all of these are the voices, which no program uses yet. They are what a voice provider is, the pretend voice, Azure's voice, Piper's voice, the choice of a voice for each language with the check of its settings, and who speaks when that voice can't.",
+  "caption": "A library for the agent's own tools. It has three. One takes a photo and hands it to the person's screen, one has a model read that photo as well, and one says how warm the Eye's small computer is. Behind them are one connection to the Eye, the read of its health and the taking of one photo. The bench's command line uses all of these. So does its chat of the listening for a movement, at the bottom, which writes what it hears in the chat's log and can open a photo by itself. Beside all of these are the voices, which no program uses yet. They are what a voice provider is, the pretend voice, Azure's voice, Piper's voice, the choice of a voice for each language with the check of its settings, and who speaks when that voice can't.",
   "cards": {
     "rows": [
       {
@@ -186,6 +186,12 @@
             "icon": "message",
             "title": "Notice",
             "text": "A movement, a second sensor joining it, a sensor lost, heard again, or a gap, each with its sensor and time."
+          },
+          {
+            "id": "eventphotos",
+            "icon": "browser",
+            "title": "EventPhotos",
+            "text": "Opens one photo by itself for a movement both sensors noticed, at most one a minute, with no AI asked."
           }
         ]
       }

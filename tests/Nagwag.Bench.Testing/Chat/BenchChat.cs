@@ -10,6 +10,7 @@ using LouisAgent.SessionStream.Wire.Replies.Approvals;
 using LouisAgent.SessionStream.Wire.Requests.Approvals;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Nagwag.Bench.Cli;
 using Nagwag.Bench.Cli.Approvals;
@@ -19,6 +20,7 @@ using Nagwag.Bench.Cli.Typing;
 using Nagwag.Bench.Testing.Eye;
 using Nagwag.Bench.Testing.Model;
 using Nagwag.Bench.Testing.Photos;
+using Nagwag.Packs.Watch;
 using Nagwag.Packs.Watch.Health;
 
 namespace Nagwag.Bench.Testing.Chat;
@@ -56,6 +58,12 @@ public sealed class BenchChat
     /// <summary>All the model was sent so far.</summary>
     public KeptRequests Sent => _model.Requests;
 
+    /// <summary>
+    /// The chat's tools for its Eye, for a test that starts what the program starts beside its chat; none in a chat
+    /// that was given no place for its photos.
+    /// </summary>
+    public WatchPack? Pack { get; private init; }
+
     /// <summary>Opens a chat on the committed settings alone.</summary>
     public static Task RunAsync(Func<BenchChat, Task> chat) => RunAsync([], chat);
 
@@ -81,7 +89,10 @@ public sealed class BenchChat
     public static Task RunAsync(ScriptedModel model, Dictionary<string, string?> settings, PretendPhotos photos,
         Func<BenchChat, Task> chat) =>
         RunHostAsync(model, settings, host => host.RunAgentAsync((context, _) =>
-            chat(new BenchChat(model, context.Engines.GetOrCreate(BenchComposition.Toolsets)))), photos: photos);
+            chat(new BenchChat(model, context.Engines.GetOrCreate(BenchComposition.Toolsets))
+            {
+                Pack = host.Services.GetRequiredService<WatchPack>()
+            })), photos: photos);
 
     /// <summary>
     /// Opens a chat on the committed settings, with this rule for what waits for a yes in place of the bench's own.
@@ -320,12 +331,15 @@ public sealed class BenchChat
 
         var picturesGoToClaude = PictureConsent.IsGiven(builder.Configuration);
         var limits = ChatLimits.ReadFrom(builder.Configuration);
-        BenchComposition.AddTo(builder, photos.Folder, photos.Viewer, () => notes, picturesGoToClaude, limits, agent =>
-        {
-            agent.Provider(new ScriptedProvider(model));
-            // The rule named last is the one that counts.
-            if (policy is not null) agent.Approvals(policy);
-        }, hasNoMotors);
+        var pack = BenchComposition.AddTo(builder, photos.Folder, photos.Viewer, () => notes, picturesGoToClaude,
+            limits, agent =>
+            {
+                agent.Provider(new ScriptedProvider(model));
+                // The rule named last is the one that counts.
+                if (policy is not null) agent.Approvals(policy);
+            }, hasNoMotors);
+        // Kept for a test that starts what the program starts beside its chat.
+        builder.Services.AddSingleton(pack);
         return builder.Build();
     }
 

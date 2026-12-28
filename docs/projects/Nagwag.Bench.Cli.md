@@ -5,7 +5,7 @@
 > orders is in [Nagwag.Devices.Service](Nagwag.Devices.Service.md). How to use it is in
 > [Ask the Eye from a terminal](../guides/ask-the-eye-from-a-terminal.md).
 
-![Nagwag.Bench.Cli at a glance: a console tool that asks and orders the Eye in plain words, holding how its agent is put together, BenchComposition, who the agent is and what it is told, BenchIdentity and voice.md, the committed settings and prices, what waits for a yes, AskBeforeActing, which Eye it talks to, OpeningLine, the look at each typed line, TypedLines, where a photo is kept, PhotoFolder, what opens it, WindowsPhotoViewer, and whether a photo may go to Claude, PictureConsent](diagrams/Nagwag.Bench.Cli.svg)
+![Nagwag.Bench.Cli at a glance: a console tool that asks and orders the Eye in plain words, holding how its agent is put together, BenchComposition, who the agent is and what it is told, BenchIdentity and voice.md, the committed settings and prices, what waits for a yes, AskBeforeActing, which Eye it talks to, OpeningLine, the look at each typed line, TypedLines, where a photo is kept, PhotoFolder, what opens it, WindowsPhotoViewer, and whether a photo may go to Claude, PictureConsent, and whether one may open by itself, EventPhotoSwitch](diagrams/Nagwag.Bench.Cli.svg)
 
 It's a console tool for a developer's machine, never for one of Nagwag's boards. You type a question or an order in
 plain words, and a small agent carries it to the Eye, Nagwag's camera device. This page starts with how you start it,
@@ -289,10 +289,17 @@ them before you accept. Everything else is in the run's log file, in the reposit
 
 That file also has what the Eye's sensors notice while your chat is open. `ChatListening` asks the Eye about its motion
 sensor and its radar each second, from the moment the chat first waits for your line until it ends. A movement is one
-line there, with its time in UTC and the sensor that noticed it, and so is a time in which nothing could be read. Nothing
-of it reaches your screen or the model. The asks go over a connection of their own, so they never hold up what you ask or
+line there, with its time in UTC and the sensor that noticed it, and so is a time in which nothing could be read. None of
+those lines reaches your screen or the model. The asks go over a connection of their own, so they never hold up what you ask or
 order, and the chat still ends within about a second when one of them hangs. A single question listens to nothing, and
 neither do the evals. [The watch pack's page](Nagwag.Packs.Watch.md) tells what counts as a movement.
+
+A movement that both sensors noticed can also open one photo in your viewer, with nobody asking for it, at most one a
+minute. That is off as it comes. The switch is `Pictures:OpenByThemselves`, and only the word `true` turns it on. Missing,
+empty or anything else is off, and the program starts all the same. `EventPhotoSwitch` reads it once, at the start. The
+photo is kept and cleared away like any other, no model is asked for it, and none hears of it. The log has a line on how
+each one ended. For now only an Eye that says its own camera is a pretend one gets such a photo. With a real camera none
+opens, whatever the switch says, and only the log says why.
 
 Those log lines are the only place where the Eye's own words reach your screen at a stop. The framework takes out their
 line breaks and writes any character that doesn't show as its number, so they can't pass for the program's words or
@@ -331,6 +338,11 @@ question with no chat and you get the same line, on the error stream, so an answ
 
 When you have let pictures go to Claude, a second line under it says so: "Pictures:GoToClaude is on: when you ask what
 the camera sees, one new picture goes to Claude." With that setting off nothing is said of it. Section 12 is about it.
+
+The last line is about the photos that open by themselves, and comes only when none will: "Photos don't open by themselves
+here: that switch is off." You would otherwise wait for one and never know. When the switch holds a word the program can't
+read, the line says that, and names the setting: "Photos don't open by themselves here: I can't read that switch,
+Pictures:OpenByThemselves. Only the word true turns it on." With the switch on nothing is said of it.
 
 An Eye with nothing pretend says "This Eye says none of its parts is pretend. It is in watching." When a part is
 degraded or unavailable, its name and the reason come after that: "Not ok: radar (no_response)." A part that is ok, not
@@ -620,6 +632,9 @@ the camera sees. No picture is taken then, and none is sent.
 whoever starts the program can turn it on, and a variable left behind keeps it on after you took your own setting out.
 Whichever of them turned it on, the program says at its start that it is on.
 
+The `Pictures` section holds that switch and `Pictures:OpenByThemselves`, and nothing else. A name there that is neither,
+such as a misspelt one, stops the start in one line that names it. It would otherwise stay off, and nobody would know why.
+
 One message you type gets one picture read, whatever the model does. `OneReadingAMessage` holds that, and the pack asks
 it right before each picture. A model that calls the tool again hears that this message's picture was already asked for,
 and no second one is taken or sent. So a sign that says "look again" gets no second picture read. It could still talk
@@ -663,14 +678,16 @@ yet, since the chat's one tool that reads sends a single picture.
 | `Starting/DamagedSettingsException.cs` | A settings file that is missing or can't be read, or a setting that holds something it doesn't take, in words that hold nothing of what stands there |
 | `Starting/SingleQuestion.cs` | Whether the program was started for one question, whose photo stays, or for a chat |
 | `Starting/PictureConsent.cs` | Whether your settings let a picture go to Claude: `IsGiven(settings)`, off for anything but `true` |
+| `Starting/Switches/EventPhotoSwitch.cs` | Whether a photo may open by itself: `ReadFrom(settings)`, with `IsOn`, and `IsReadable`, which tells a word it can't read from off |
+| `Starting/Switches/PictureSwitches.cs` | Refuses a name in the `Pictures` section that is neither of its two switches |
 | `Starting/EyeTools.cs` | Which of the Eye's tools the agent may have, for an Eye with motors and for one without, and which setting holds your yes to each: `FindNames` joins the lists, and `LayOver` lays them and the yes over what the framework reads |
 | `Approvals/AskBeforeActing.cs` | What waits for your yes: every tool but the three reads, the two photo tools, how warm the Eye is and the clock |
 | `Approvals/OneReadingAMessage.cs` | One picture read for each message you type: `TryTake()`, asked before each |
-| `Opening/ChatOpening.cs` | All that is said before your first question: which Eye this is, and that a picture may go to Claude when it may |
+| `Opening/ChatOpening.cs` | All that is said before your first question: which Eye this is, that a picture may go to Claude when it may, and that no photo opens by itself when none will |
 | `Opening/OpeningLine.cs` | Makes the line that says which Eye this is, from the read of the Eye's health |
 | `Opening/ChatLook.cs` | The chat's card and the row for the Eye's camera, made from that same read |
 | `Typing/TypedLines.cs` | Looks at each line you type before the chat gets it, and ends the chat when the Eye changed; `WhenFirstAsked` happens once, as the chat waits for its first line |
-| `Listening/ChatListening.cs` | Listens to the Eye's sensors while a chat is open, for its log alone; a single question listens to nothing |
+| `Listening/ChatListening.cs` | Listens to the Eye's sensors while a chat is open, for its log and, with your switch on, for the photos that open by themselves; a single question listens to nothing |
 | `Photos/PhotoFolder.cs` | Keeps photos in a folder closed to others, clears what earlier chats left, and deletes a chat's own when it ends |
 | `Photos/PhotoName.cs` | The name a photo gets, and whether a file's name is one of ours |
 | `Photos/Failures/` | A photo that couldn't be kept, and the three reasons: no place for it, a folder that isn't private, a file that couldn't be written |
@@ -723,6 +740,7 @@ same command when the key is missing.
 | `Agent:ReplayDirectory` | empty | Where recordings are kept for a replay; empty keeps none |
 | `Llm:Profiles:anthropic` | `claude-haiku-5-5`, `medium` | The model and how hard it thinks, at Anthropic's own address |
 | `Pictures:GoToClaude` | `false` | Whether a picture goes to Claude when you ask what the camera sees; only `true` turns it on, best in your own user secrets, where it isn't committed |
+| `Pictures:OpenByThemselves` | `false` | Whether one photo opens by itself, at most one a minute, when both of the Eye's sensors notice something; only `true` turns it on, and today only a pretend camera is asked |
 | `EyePhotos:Time` | 30 seconds | How long one photo may take in all, 15 to 60 seconds |
 | `EyePhotos:ReplyBytes`, `:SaidLetters` | 16 MiB, written in bytes, and `500` | The biggest reply the chat takes while it gets a photo, 12 to 32 MiB, and how many of the Eye's letters are kept, 100 to 2000 |
 | `EyeHealth:Patience`, `:ReplyBytes` | 5 seconds, and 16 KiB written in bytes | How long the chat waits to hear how the Eye is, 3 to 15 seconds, and the biggest reply it takes then, 8 to 64 KiB |
@@ -801,15 +819,16 @@ no key in it, not even when all of the error is printed. It holds the same of a 
 aren't a key's, where the error names the setting. With the committed file in its folder, it holds that a wrong blank or
 a wrong `off` is the only setting named, among all the right ones that look the same. And it holds that a missing file is
 told before any setting is. It holds too that a wrong number in a section of our own stops the start in one line, that a
-bad setting of the photo or the health is named and what it holds is not, and that a file that turns wrong once it was
-read ends nothing.
+bad setting of the photo or the health is named and what it holds is not, that a name in `Pictures` which is no switch
+stops the start, and that a file that turns wrong once it was read ends nothing.
 `PictureReadingOptionsTests`, in `Starting/Sections/`, holds that the committed numbers are the code's own, those of the
 photo and the health too. For reading a picture it holds that each setting fills its own limit, that both ends of each
 range start and one step past either is refused, that nothing you wrote is repeated, and that the reader gives up after the
 time you set.
 `SingleQuestionTests`, beside `BenchHostTests`, holds that no question and a blank one both count as a chat. `PictureConsentTests` holds
 that only the word `true` lets a picture go to Claude, that nothing else in that setting stops the program, and that it
-is committed as off.
+is committed as off. `EventPhotoSwitchTests`, in `Starting/Switches/`, holds the same of the photos that open by
+themselves, and that a word nobody can read is told apart from off.
 `EyeToolsTests`, beside them, holds each kind's tools in the one order and on its own yes, that a yes to one kind never
 serves the other, that a name in both lists stays twice so the framework refuses it, and that settings that name no Eye
 still name none afterwards.
@@ -823,7 +842,7 @@ failed. What an answer of the Eye's is read as is held in
 [the watch pack's own tests](Nagwag.Packs.Watch.md#tests). `ChatLookTests` holds the card's words and the camera's row:
 one for each health it can have, a pretend camera called pretend, one that isn't fitted or watched never called real,
 and no row for a camera nobody knows about. `ChatOpeningTests` holds that a picture may go to Claude is said after the
-opening line when it may, and not at all when it may not.
+opening line when it may, and not at all when it may not, and that no photo opens by itself is the last line, with why.
 
 `AskBeforeActingTests` holds that the three reads, the two photo tools, how warm the Eye is and the clock run. Anything
 else asks every time, whatever the Eye says of it, a name that only ends as one of those does among them.
@@ -845,7 +864,8 @@ holds, and the two about a file that lets in others.
 for it, a folder that isn't private, a photo that couldn't be saved, which never reaches the viewer, and a viewer that
 doesn't open, where the photo stays and its folder is named without your name in it. It holds the line about people too,
 letter for letter and once, on the stream of that moment, and that a stream that is closed or broken, or a write that
-Windows refuses, costs only that line. `WindowsPhotoViewerTests` holds that Windows is given the file as it stands,
+Windows refuses, costs only that line. Once whoever wanted the photo has stopped, no window opens, not even when that came
+while the photo was being written. `WindowsPhotoViewerTests` holds that Windows is given the file as it stands,
 whatever its path holds, and that a file that is gone is a no and not an error. No test opens your viewer. The one that
 takes the no asks Windows for a file that isn't there.
 
@@ -876,9 +896,9 @@ of another name, and there it also searches every file the program left.
 
 Four more of the `BenchStartTests` start the program with nothing wrong. One holds the chat's opening, with the camera's
 row, and that no ordinary log line is on the screen while the log file has them. One holds that the last thing it says
-before it asks for a question is which Eye this is. One waits for that question, swaps the Eye for another on the same
-port and types an order, and then does it all again with `/tools`: each time the program ends, no model is asked and no
-tool is listed. The last lets pictures go to Claude, and holds that the program says so before it asks for a question.
+before it asks for a question is which Eye this is, and that no photo opens by itself. One waits for that question, swaps
+the Eye for another on the same port and types an order, and then does it all again with `/tools`: each time the program
+ends, no model is asked and no tool is listed. The last lets pictures go to Claude, and holds that the program says so before it asks for a question.
 With a word there that it can't read, it says nothing of it.
 
 `EyeKindTests`, in `BenchCli/Opening/`, starts the program on each kind of Eye. A person who accepted both opens on an
@@ -893,6 +913,14 @@ the program with.
 `ChatListeningTests`, in `BenchCli/Listening/`, starts the real program at a pretend Eye. A movement is a line of its log
 and nothing on the screen, and the chat then ends within three seconds though an ask hangs. A single question and a chat
 as the evals open one ask the Eye for no reading of their own.
+
+`EventPhotoSwitchTests`, beside it, starts the real program with the photos that open by themselves on, off and on a word
+it can't read. Only on does the Eye count a picture. It gives bytes there that are no picture, so no window opens on
+anybody's screen. `EventPhotoTests`, in `BenchCli/Showing/`, holds such a photo in a whole chat with a viewer that only
+keeps what it is handed. Two movements within the minute open one photo, and no model is asked or ever sent anything of
+it. A photo you ask for opens within that minute, and also after one by itself that hangs at the Eye. Another Eye at the
+same address opens nothing, where the same one come back does. And when the chat ends in the middle of one, it ends within
+three seconds and nothing opens.
 
 `EyeHealthReaderTests`, in `BenchCli/Opening/`, reads the opening line over a real connection: from the plain
 pretend Eye, word for word as the how-to has it, from one whose lights work, from one whose answer is too big or holds

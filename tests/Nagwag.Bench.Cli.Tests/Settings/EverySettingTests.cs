@@ -6,6 +6,7 @@ using Microsoft.Extensions.Options;
 using Nagwag.Bench.Cli.Photos;
 using Nagwag.Bench.Cli.Photos.Viewing;
 using Nagwag.Bench.Cli.Starting;
+using Nagwag.Bench.Cli.Starting.Switches;
 using Nagwag.Testing;
 
 namespace Nagwag.Bench.Cli.Tests.Settings;
@@ -52,6 +53,7 @@ public sealed class EverySettingTests
         "Llm:Profiles:anthropic:Endpoint",
         "Llm:Profiles:anthropic:Thinking",
         "Pictures:GoToClaude",
+        "Pictures:OpenByThemselves",
         "McpServers:Servers:eye:Address",
         "McpServers:Servers:eye:Trusted",
         "McpServers:Servers:eye:Tools",
@@ -224,6 +226,7 @@ public sealed class EverySettingTests
         BenchComposition.FindAddressToAsk(builder.Configuration);
         var limits = ChatLimits.ReadFrom(builder.Configuration);
         var picturesGoToClaude = PictureConsent.IsGiven(builder.Configuration);
+        EventPhotoSwitch.ReadFrom(builder.Configuration);
         // With no place for them no folder is made or cleared.
         using var photos = PhotoFolder.Open(null, leavesItsPhotos: false, TimeProvider.System);
         BenchComposition.AddTo(builder, photos, new WindowsPhotoViewer(), () => TextWriter.Null, picturesGoToClaude,

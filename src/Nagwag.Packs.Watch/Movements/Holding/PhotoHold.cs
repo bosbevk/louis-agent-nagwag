@@ -1,0 +1,24 @@
+namespace Nagwag.Packs.Watch.Movements.Holding;
+
+/// <summary>Why the camera wasn't even asked for a movement's photo.</summary>
+/// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0024-choices-are-enums.md">the framework's ADR 0024: choices are enums</seealso>
+internal enum PhotoHold
+{
+    /// <summary>No photo can be opened or kept on this computer.</summary>
+    NoScreen,
+
+    /// <summary>Its time was over before its turn came, or before the Eye had said how it is.</summary>
+    NoTurn,
+
+    /// <summary>The Eye's health couldn't be read just now.</summary>
+    HealthUnread,
+
+    /// <summary>It couldn't be read when the chat opened, so nobody knows whether this is still the same Eye.</summary>
+    OpeningUnread,
+
+    /// <summary>Another Eye answers now than the one the chat opened with.</summary>
+    AnotherEye,
+
+    /// <summary>The Eye doesn't say that its camera is a pretend one.</summary>
+    RealCamera
+}

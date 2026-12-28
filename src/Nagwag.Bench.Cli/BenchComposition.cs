@@ -84,17 +84,27 @@ public static class BenchComposition
     /// Whether the Eye itself says that it can't turn, which the AI is told too. Left out it has motors, so an Eye that
     /// doesn't list the turning tools is refused, never let in.
     /// </param>
-    public static void AddTo(IHostApplicationBuilder builder, PhotoFolder photos, IPhotoViewer viewer,
+    /// <returns>
+    /// The agent's tools for its Eye. A photo that opens by itself is taken through the same ones, since the Eye takes
+    /// one at a time.
+    /// </returns>
+    public static WatchPack AddTo(IHostApplicationBuilder builder, PhotoFolder photos, IPhotoViewer viewer,
         Func<TextWriter> notes, bool picturesGoToClaude, ChatLimits limits,
         Action<LouisAgentBuilder>? besides = null, bool hasNoMotors = false)
     {
         EyeTools.LayOver(builder.Configuration, hasNoMotors);
 
         IChatClient? counted = null;
+        // No address when the settings name no Eye, and when theirs can't be right, which naming the servers below then
+        // refuses. There is none too for this computer's number written with a closing dot, which the framework takes
+        // and we don't ask.
+        var eye = FindAddressToAsk(builder.Configuration);
+        var pack = new WatchPack(eye, limits.Photos, new ViewerPhotoScreen(photos, viewer, notes),
+            picturesGoToClaude ? () => counted! : null, limits.Reading, limits.Health, new OneReadingAMessage().TryTake,
+            hasNoMotors);
         builder.AddLouisAgent(agent =>
         {
-            var screen = new ViewerPhotoScreen(photos, viewer, notes);
-            Compose(agent, screen, picturesGoToClaude ? () => counted! : null, limits, hasNoMotors);
+            Compose(agent, pack);
             besides?.Invoke(agent);
         });
 
@@ -105,24 +115,16 @@ public static class BenchComposition
             counted = models.Instance;
             return services.GetRequiredService<AgentCatalog>();
         }, services.GetRequiredService<HostServices>(), services.GetRequiredService<CoreSettings>())));
+        return pack;
     }
 
     /// <summary>Names the agent's parts on the framework's builder.</summary>
-    private static void Compose(LouisAgentBuilder agent, ViewerPhotoScreen screen, Func<IChatClient>? readingModel,
-        ChatLimits limits, bool hasNoMotors)
-    {
+    private static void Compose(LouisAgentBuilder agent, WatchPack pack) =>
         agent
             .Anthropic()
             .Console()
             .AddMcpServers()
             .Approvals(new AskBeforeActing(Eye))
-            .AddIdentity<BenchIdentity>();
-
-        // Naming the servers above refuses an address that can't be right, so here there is none when the settings name
-        // no Eye. There is none too for this computer's number written with a closing dot, which the framework takes
-        // and we don't ask.
-        var eye = FindAddressToAsk(agent.Configuration);
-        agent.AddPack(new WatchPack(eye, limits.Photos, screen, readingModel, limits.Reading, limits.Health,
-            new OneReadingAMessage().TryTake, hasNoMotors));
-    }
+            .AddIdentity<BenchIdentity>()
+            .AddPack(pack);
 }

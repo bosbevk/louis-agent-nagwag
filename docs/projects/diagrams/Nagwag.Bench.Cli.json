@@ -78,6 +78,12 @@
             "icon": "cloud",
             "title": "PictureConsent",
             "text": "Whether a photo may go to Claude to be read. Off, unless your own settings say true."
+          },
+          {
+            "id": "eventphotos",
+            "icon": "settings",
+            "title": "EventPhotoSwitch",
+            "text": "Whether a photo may open by itself when both sensors notice something. Off, unless your settings say true."
           }
         ]
       }

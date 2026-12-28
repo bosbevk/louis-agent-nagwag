@@ -208,9 +208,11 @@ public class BenchStartTests
 
         const string parts =
             "camera_module, head_position, radar, heat_sensor, thermal_sensor, infrared_lights, speaker, board_link";
-        var beforeItAsks = written.Split(Prompt)[0].TrimEnd();
+        // Each system's console ends a line its own way.
+        var beforeItAsks = written.Split(Prompt)[0].TrimEnd().ReplaceLineEndings("\n");
         Assert.That(beforeItAsks, Does.EndWith(
-            $"Pretend on this Eye: {parts}. An order to one of those does nothing real. The Eye is in watching."));
+            $"Pretend on this Eye: {parts}. An order to one of those does nothing real. The Eye is in watching.\n" +
+            "Photos don't open by themselves here: that switch is off."));
     }
 
     /// <summary>

@@ -1,4 +1,3 @@
-using System.Globalization;
 using LouisAgent.Abstractions.Logging;
 using LouisAgent.Abstractions.Messages;
 using Microsoft.Extensions.Logging;
@@ -13,9 +12,6 @@ namespace Nagwag.Packs.Watch.Noticing.Logging;
 /// </summary>
 internal sealed class NoticeLog(ILogger log)
 {
-    /// <summary>ISO 8601 in UTC to the thousandth, so a line can be laid beside the Eye's own log.</summary>
-    private const string Iso8601Utc = "yyyy-MM-dd'T'HH:mm:ss.fff'Z'";
-
     /// <summary>Writes what this notice tells.</summary>
     public void Write(Notice notice)
     {
@@ -30,11 +26,12 @@ internal sealed class NoticeLog(ILogger log)
     /// <summary>The line for this notice, and what goes into it.</summary>
     private static (NoticeLogMessage Message, object Holes) Describe(Notice notice, string by) => notice switch
     {
-        Notice.Movement movement => (NoticeLogMessage.Movement, new MovementHoles(WriteTime(movement.At), by)),
-        Notice.Joined joined => (NoticeLogMessage.Joined, new JoinedHoles(WriteTime(joined.MovementAt), by)),
-        Notice.CantHear lost => (NoticeLogMessage.CantHear, new CantHearHoles(WriteTime(lost.Since), by)),
-        Notice.HeardAgain again => (NoticeLogMessage.HeardAgain, new HeardAgainHoles(WriteTime(again.At), by)),
-        Notice.Gap gap => (NoticeLogMessage.Gap, new GapHoles(WriteTime(gap.From), WriteTime(gap.To), by)),
+        Notice.Movement movement => (NoticeLogMessage.Movement, new MovementHoles(UtcLogTime.Write(movement.At), by)),
+        Notice.Joined joined => (NoticeLogMessage.Joined, new JoinedHoles(UtcLogTime.Write(joined.MovementAt), by)),
+        Notice.CantHear lost => (NoticeLogMessage.CantHear, new CantHearHoles(UtcLogTime.Write(lost.Since), by)),
+        Notice.HeardAgain again => (NoticeLogMessage.HeardAgain, new HeardAgainHoles(UtcLogTime.Write(again.At), by)),
+        Notice.Gap gap =>
+            (NoticeLogMessage.Gap, new GapHoles(UtcLogTime.Write(gap.From), UtcLogTime.Write(gap.To), by)),
         _ => throw new ArgumentOutOfRangeException(nameof(notice), notice, null)
     };
 
@@ -46,8 +43,4 @@ internal sealed class NoticeLog(ILogger log)
         NoticingSensors.MotionSensor | NoticingSensors.Radar => NoticeLogMessage.BothSensors,
         _ => throw new ArgumentOutOfRangeException(nameof(sensors), sensors, null)
     });
-
-    /// <summary>This time as every line writes it.</summary>
-    private static string WriteTime(DateTimeOffset at) =>
-        at.UtcDateTime.ToString(Iso8601Utc, CultureInfo.InvariantCulture);
 }
