@@ -211,6 +211,9 @@ as the SDK gives an address nothing serves: -32602 under the version agreed by d
 asks for `2025-11-25`. `FrameStoreTests` holds the store's limits on a clock the test moves, that a picture keeps its
 own stamp until it goes, and that the store answers its own part ok. In `Frames/Keeping/`, `PhotosSettingsTests`
 holds the store's three settings: left alone they are what the store always held to, and each one changed reaches it.
+In `Frames/Strip/Jpeg/`, the tests hold that a photo is read to where its coded data ends, a real camera photo with a
+preview in its Exif among them, that each limit is walked at its edge and refused past it, and that a cut or damaged
+photo is walked or refused as unknown, never anything else.
 
 Its `Presence/PresenceEvidenceTests` hold the one filter presence is read through, over a register the pretend
 sensors answered: a half counts only when its sensor was ok and seen by its health check before the read and after
