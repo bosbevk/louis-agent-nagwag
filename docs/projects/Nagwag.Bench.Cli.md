@@ -1011,7 +1011,7 @@ same command when the key is missing.
 | `Agent:UsageLedger` | `true` | Whether every model request is recorded in the log folder |
 | `Agent:ReplayDirectory` | empty | Where recordings are kept for a replay; empty keeps none |
 | `Llm:Profiles:anthropic` | `claude-haiku-5-5`, `medium` | The model and how hard it thinks, at Anthropic's own address |
-| `Llm:Profiles:sonnet`, `:ollama` | `claude-sonnet-5-5`, `low`; `qwen3:4b-instruct-2507-q4_K_M` | Two more models to choose with `Llm:Profile`, the second on your own computer |
+| `Llm:Profiles:sonnet`, `:ollama` | `claude-sonnet-5-6`, `low`; `qwen3:4b-instruct-2507-q4_K_M` | Two more models to choose with `Llm:Profile`, the second on your own computer |
 | `ModelPictures:<profile>:CanSee` | `yes`, `yes`, `no` | Whether that model can see a picture: `yes`, `no` or `untried` |
 | `ModelPictures:<profile>:Places` | `pixels`, `pixels`, `none` | Whether that model says where in a picture something is: `pixels` or `none` |
 | `ModelPictures:<profile>:LongestSide` | `2576`, `2576`, not there | The longest side, in pixels, at which it sees a picture |

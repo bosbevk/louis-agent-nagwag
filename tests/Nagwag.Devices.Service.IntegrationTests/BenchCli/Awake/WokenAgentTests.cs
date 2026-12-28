@@ -1,4 +1,5 @@
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.Time.Testing;
 using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Cli.Starting.Switches;
 using Nagwag.Bench.Testing.Awake;
@@ -6,6 +7,7 @@ using Nagwag.Bench.Testing.Chat;
 using Nagwag.Bench.Testing.Eye;
 using Nagwag.Bench.Testing.Model;
 using Nagwag.Bench.Testing.Photos;
+using Nagwag.Devices.Contract.State;
 using Nagwag.Testing;
 using static Nagwag.Devices.Service.IntegrationTests.BenchCli.Showing.MovementStage;
 
@@ -206,6 +208,45 @@ public class WokenAgentTests
             {
                 Assert.That(after!.EventId, Is.EqualTo(before), "the Eye has no newer event");
                 Assert.That(woken.Lines[0], Does.EndWith($"  {Said} {Offer}"));
+                Assert.That(eye.Camera.PicturesAsked, Is.EqualTo(1));
+            });
+        });
+    }
+
+    /// <summary>
+    /// The Eye reads its sensors by itself, and can come to a movement too late to see it. Then it opens no event and
+    /// goes on watching. Whoever is woken needs none: the person has its words and its photo all the same.
+    /// </summary>
+    [Test]
+    public async Task AMovementTheEyeOpenedNoEventFor_IsToldToo()
+    {
+        // The Eye reads its sensors by its clock, which stands still here, so it never comes to this movement. It takes
+        // a picture while it watches, as the program is committed.
+        await using var eye = await PretendEye.StartAsync(clock: new FakeTimeProvider(), picturesInWatching: true);
+        eye.Camera.Show(Picture);
+        using var photos = new PretendPhotos();
+        var model = new ScriptedModel { Usage = Small };
+        model.AddReply(Call("LookNow"));
+        model.AddWords(Reading);
+        model.AddReply(End("SomethingNew", Said));
+
+        await BenchChat.RunAsync(model, Switches(), photos, async chat =>
+        {
+            await using var woken = await WokenChat.StartAsync(chat, eye);
+            // The AI is asked only once the chat has the movement.
+            await Showing.MovementStage.MoveAsync(eye, () => model.Requests.All.Count > 0, movement: 1,
+                opensAnEvent: false);
+            await UntilAsync(() => woken.Lines.Count == 1, "What it says");
+            woken.Type("show me");
+            await UntilAsync(() => photos.Viewer.Given.Count == 1, "The photo");
+            var newest = await ReadNewestEventAsync(eye);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(newest, Is.Null, "the Eye opened no event");
+                Assert.That(eye.State, Is.EqualTo(OperatingState.Watching));
+                Assert.That(woken.Lines[0], Does.EndWith($"  {Said} {Offer}"));
+                Assert.That(photos.Viewer.Given.Single().Jpeg, Is.EqualTo(Picture));
                 Assert.That(eye.Camera.PicturesAsked, Is.EqualTo(1));
             });
         });

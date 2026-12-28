@@ -1,10 +1,7 @@
 using System.Diagnostics;
-using LouisAgent.Choices;
 using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Cli.Starting.Switches;
 using Nagwag.Bench.Testing.Eye;
-using Nagwag.Devices.Contract.Presence;
-using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Service.IntegrationTests.BenchCli.Showing;
 using Nagwag.Devices.Service.IntegrationTests.BenchCli.Starting;
 using static Nagwag.Devices.Service.IntegrationTests.BenchCli.Starting.ChatProgram;
@@ -28,7 +25,6 @@ public class EventPhotoSwitchTests
     private const string OnlyWindowsOpens =
         "The real program shows photos on Windows only, so anywhere else it asks for none.";
 
-    private static readonly string Presence = DeviceTool.MotionGetPresence.Wire();
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
 
     /// <summary>What a camera would never give, so no viewer is ever asked to open it.</summary>
@@ -220,27 +216,14 @@ public class EventPhotoSwitchTests
             : _chat.PrepareForTheEye([accepted, (EventPhotoSwitch.Setting, word), .. others]);
     }
 
-    /// <summary>Has both sensors notice somebody who came just now, and waits until the log has it.</summary>
-    private async Task MoveAsync(PretendEye eye, int movement)
-    {
-        eye.Presence.Sense(Reading(someone: false));
-        // Only after two asks was a no surely heard, and the radar's yes is news again ten seconds after its last one.
-        await PassAsksAsync(eye, movement == 1 ? 2 : 11);
-        eye.Presence.Sense(Reading(someone: true));
-        await UntilAsync(() => ReadLog().Split(SomethingNoticed).Length == movement + 1,
-            $"The line of movement {movement}");
-        eye.Presence.Sense(Reading(someone: false));
-    }
+    /// <summary>
+    /// Has both sensors notice somebody who came just now, until the program's log has it and the Eye has its event.
+    /// </summary>
+    private Task MoveAsync(PretendEye eye, int movement) =>
+        MovementStage.MoveAsync(eye, () => ReadLog().Split(SomethingNoticed).Length == movement + 1, movement);
 
     /// <summary>All that is in the program's log by now, which it may still have open.</summary>
     private string ReadLog() => _chat.ReadLog();
-
-    /// <summary>Waits until the Eye was asked about its sensors this many times more.</summary>
-    private static Task PassAsksAsync(PretendEye eye, int more)
-    {
-        var enough = eye.Calls.CountOf(Presence) + more;
-        return UntilAsync(() => eye.Calls.CountOf(Presence) >= enough, $"{more} more asks");
-    }
 
     /// <summary>Waits until this holds, and fails naming it when it never does.</summary>
     private static async Task UntilAsync(Func<bool> holds, string what)
@@ -252,8 +235,4 @@ public class EventPhotoSwitchTests
             await Task.Delay(TimeSpan.FromMilliseconds(20), CancellationToken.None);
         }
     }
-
-    /// <summary>What both sensors read, with someone four metres off or nobody.</summary>
-    private static PresenceReading Reading(bool someone) =>
-        new(new RadarReading(someone, someone ? 4 : 0), new HeatReading(someone));
 }
