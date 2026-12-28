@@ -85,6 +85,41 @@ public class CloserLookTests
         }
     }
 
+    /// <summary>
+    /// A call that names a place nothing has costs no look, and two of them beside every look of a turn still leave a
+    /// call for its end, with the limits as they come. The person reads the AI's own words.
+    /// </summary>
+    [Test]
+    public async Task RefusedCalls_LeaveTheTurnACallForItsEnd()
+    {
+        var night = await File.ReadAllBytesAsync(
+            RepositoryFolder.PathOf("src/Nagwag.Devices.Emulators/Camera/Pictures/night-001.jpg"));
+        await using var eye = await StartInAnAlertAsync(picture: night);
+        using var photos = new PretendPhotos();
+        var model = new ScriptedModel { Usage = Small };
+        model.AddReply(Call("LookNow"));
+        model.AddWords(Reading);
+        foreach (var place in new[] { "the door", "gate" })
+            model.AddReply(Call("LookCloser", ("place", place), ("question", Question)));
+        for (var look = 0; look < 3; look++)
+        {
+            model.AddReply(Call("LookCloser", ("place", "man 1"), ("question", Question)));
+            model.AddWords("""{"answer":"A crowbar.","can_tell":true,"sure":"sure","people":"one"}""");
+        }
+
+        model.AddReply(End("SomethingNew", Said));
+
+        await BenchChat.RunAsync(model, Switches(), photos, async chat =>
+        {
+            await using var woken = await WokenChat.StartAsync(chat, eye);
+            await MoveAsync(eye);
+            await UntilAsync(() => woken.Lines.Count == 1, "What it says");
+
+            Assert.That(woken.Lines[0], Does.Contain(Said));
+            Assert.That(model.Requests.All, Has.Count.EqualTo(11), "seven of its own and four of the reader");
+        });
+    }
+
     /// <summary>The picture in a request, from the address that carries its bytes.</summary>
     private static byte[] CutIn(string request)
     {

@@ -3,6 +3,7 @@ using Nagwag.Packs.Watch.Messages.AwakeTool;
 using Nagwag.Packs.Watch.Messages.AwakeTool.Holes;
 using Nagwag.Packs.Watch.Photos.Showing;
 using Nagwag.Packs.Watch.Reading.Asking;
+using Nagwag.Packs.Watch.Reading.Form;
 
 namespace Nagwag.Packs.Watch.Movements.Waking.Turns.Looks;
 
@@ -17,7 +18,7 @@ internal static class AnswerWords
     /// <param name="words">What frames its own words, under the tool's name.</param>
     public static string Tell(PictureAnswer answer, PhotoWords words)
     {
-        var answered = new AnsweredHoles(TellJudged(answer), words.Frame(answer.Answer));
+        var answered = new AnsweredHoles(TellJudgedAndSeen(answer), words.Frame(answer.Answer));
         return MessageText.Format(AwakeToolMessage.Answered, answered);
     }
 
@@ -32,6 +33,14 @@ internal static class AnswerWords
         var left = new LooksLeftHoles(asking.Looks);
         return MessageText.Format(AwakeToolMessage.LooksLeft, left);
     }
+
+    /// <summary>How sure the reader is, and the people it counted, since the program keeps that count.</summary>
+    private static string TellJudgedAndSeen(PictureAnswer answer) => answer.People switch
+    {
+        PeopleSeen.One => $"{TellJudged(answer)} {MessageText.Format(AwakeToolMessage.AnswerSeesOne)}",
+        PeopleSeen.MoreThanOne => $"{TellJudged(answer)} {MessageText.Format(AwakeToolMessage.AnswerSeesMore)}",
+        _ => TellJudged(answer)
+    };
 
     /// <summary>How the reader's own choices are said. One that can't tell is never said to be sure.</summary>
     private static AwakeToolMessage MessageOf(PictureAnswer answer) => answer switch

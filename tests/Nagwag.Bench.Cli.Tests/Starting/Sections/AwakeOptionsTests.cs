@@ -33,9 +33,21 @@ public sealed class AwakeOptionsTests
         });
     }
 
+    /// <summary>
+    /// A call that is refused costs no look but is a call all the same, so the defaults leave a turn calls to spare
+    /// beside its looks and its end.
+    /// </summary>
+    [Test]
+    public void TheDefaultCalls_LeaveRoomForRefusals()
+    {
+        var limits = ChatLimits.ReadFrom(Set()).Waking;
+
+        Assert.That(limits.ToolCalls - WakeLimits.LeastCallsFor(limits.LooksInATurn), Is.GreaterThanOrEqualTo(2));
+    }
+
     /// <summary>No setting lets it be woken, call, spend, say or keep more than the limits in code.</summary>
     [TestCase("TurnsAnHour", "13")]
-    [TestCase("ToolCalls", "9")]
+    [TestCase("ToolCalls", "15")]
     [TestCase("Looks", "0")]
     [TestCase("Looks", "8")]
     [TestCase("TurnDollars", "0.03")]
@@ -80,7 +92,7 @@ public sealed class AwakeOptionsTests
     /// </summary>
     [TestCase("ToolCalls", "2", 1, 1)]
     [TestCase("ToolCalls", "4", 3, 3)]
-    [TestCase("ToolCalls", "8", 4, 4)]
+    [TestCase("ToolCalls", "14", 4, 4)]
     [TestCase("TurnTime", "00:00:30", 1, 1)]
     [TestCase("TurnTime", "00:00:44", 2, 1)]
     [TestCase("TurnTime", "00:00:50", 4, 3)]

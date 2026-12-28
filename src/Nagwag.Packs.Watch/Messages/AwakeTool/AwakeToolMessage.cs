@@ -47,6 +47,12 @@ public enum AwakeToolMessage
     [Description("It can't tell from this picture.")]
     AnswerUnknown,
 
+    [Description("It sees one person in the picture.")]
+    AnswerSeesOne,
+
+    [Description("It sees more than one person in the picture.")]
+    AnswerSeesMore,
+
     [Description("Your question wasn't answered. What you were told of the picture before still stands, so go by " +
                  "that.")]
     NotAnswered,

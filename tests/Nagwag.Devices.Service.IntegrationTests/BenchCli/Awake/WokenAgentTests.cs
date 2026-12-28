@@ -274,7 +274,7 @@ public class WokenAgentTests
 
         model.AddReply(End("SomethingNew", Said));
 
-        await BenchChat.RunAsync(model, Switches(), photos, async chat =>
+        await BenchChat.RunAsync(model, WithSixCalls(), photos, async chat =>
         {
             await using var woken = await WokenChat.StartAsync(chat, eye);
             await MoveAsync(eye);
@@ -334,7 +334,7 @@ public class WokenAgentTests
         var model = new ScriptedModel { Usage = isPriced ? Small : null };
         for (var call = 0; call < calls; call++) model.AddReply(Call("GetToday"));
 
-        await BenchChat.RunAsync(model, Switches(), photos, async chat =>
+        await BenchChat.RunAsync(model, WithSixCalls(), photos, async chat =>
         {
             await using var woken = await WokenChat.StartAsync(chat, eye);
             await MoveAsync(eye);
@@ -407,6 +407,9 @@ public class WokenAgentTests
             Assert.That(model.Requests.All, Is.Empty);
         });
     }
+
+    /// <summary>The switches, with a turn of six calls, so few calls are too many.</summary>
+    private static Dictionary<string, string?> WithSixCalls() => new(Switches()) { ["Awake:ToolCalls"] = "6" };
 
     /// <summary>The tools a request offers.</summary>
     private static string[] ToolsOf(KeptRequest request) =>

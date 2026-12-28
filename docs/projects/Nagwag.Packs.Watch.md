@@ -624,9 +624,12 @@ words, and the reader still has no tools. It answers in a small form: one senten
 and how many people the picture shows, whatever was asked. The sentence comes back to the AI in a frame too, as words
 about a picture and never an order.
 
-That count of people is for the program. An answer that sees more people than the first reading did raises the number the
-program goes by when it decides whether you hear of somebody, one person as one and more than one as two. It only ever
-adds. An answer that sees nobody, or can't tell, changes nothing, and neither does a later one that sees fewer. The
+The program keeps that count of people, and when it is one or more than one, the AI hears it in the same answer, in our
+words. An answer that sees more people than the first reading did raises the number the program goes by, one person as
+one and more than one as two. That number decides whether the program tells you of somebody itself when the AI ends
+with `NothingNew` or never ends. When the AI ends with words of its own, you read those, and the program adds no count
+to them. The number only ever adds. An answer that sees nobody, or can't tell how many, changes nothing, and neither
+does a later one that sees fewer. The
 reading itself and the names stay as the first look left them. A reader that leaves the count out still has its sentence
 taken, and counts as one that can't tell. One that fills it in with two words at once, or one the form doesn't have,
 gives no answer at all. The count of a closer look adds in the same way, and it gives nobody a name.
@@ -652,7 +655,8 @@ this is one place only, so somebody who was seen before and isn't in it was stil
 goes into that one request, and no file, log or audit record holds it.
 
 A closer look uses one of the same looks as a question. A call that is refused, because there is no photo yet, no
-question, no marked place or no place of that label, costs none. One that was begun costs one, whatever comes of it.
+question, no marked place or no place of that label, costs no look. It is still one of the turn's tool calls, so a turn
+has ten by default, more than its looks and its end need. One that was begun costs a look, whatever comes of it.
 The cutting itself stands alone, in `PlaceCutter`: it takes the photo, the place and how close, and gives back the cut
 and whether it was made lighter. It knows nothing of the turn, its looks or the reader, and keeps nothing, so whoever
 wants the same cut again makes it again from the photo.
@@ -673,7 +677,9 @@ a sensor or an Eye that can't be heard are never held.
 
 The AI may also say that there is nothing new, and code doesn't take its word for that. It stands only when the reader saw
 people, no more of them than you were told of, and no writing meant for it. Neither its list of them nor an answer may
-have seen more than that. So whoever sits there is told of once. People
+have seen more than that. So whoever sits there, and whom the reader counts, is told of once. Somebody only the list or
+an answer counted may be told of again at a later look, since what counts as told goes by the reader's own count
+of the photo. People
 you weren't told of get the program's own sentence, such as "I see man 1. Want to see it?", or "I see somebody." when
 they have no name. In every other case the held line is shown: one line with the time of the movement, or with the times
 of the first and the last and how many there were if there were more.

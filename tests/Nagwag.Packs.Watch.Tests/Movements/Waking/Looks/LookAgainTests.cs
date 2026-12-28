@@ -170,6 +170,23 @@ public sealed class LookAgainTests
     }
 
     /// <summary>
+    /// The program keeps the people an answer counted, so the AI hears of them in that answer, in our words and not
+    /// in the reader's frame.
+    /// </summary>
+    [TestCase("one", "It sees one person in the picture.")]
+    [TestCase("more_than_one", "It sees more than one person in the picture.")]
+    public async Task ThePeopleAnAnswerCounted_AreToldTheAi(string people, string words)
+    {
+        using var rig = new LookRig(looks: 2);
+        rig.Say(LookRig.Reading.Replace("\"people\":\"one\"", "\"people\":\"none\"", StringComparison.Ordinal));
+        rig.Say(Seeing(people));
+        await rig.LookAsync();
+        var told = await rig.LookAsync(Question);
+
+        Assert.That(told[..told.IndexOf("<outside-text", StringComparison.Ordinal)], Does.Contain(words));
+    }
+
+    /// <summary>
     /// Somebody a later answer sees, where the first reading saw nobody, is told of by the program with that photo,
     /// though the AI ends its turn with nothing new.
     /// </summary>
