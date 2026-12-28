@@ -9,7 +9,7 @@ namespace Nagwag.Devices.Service.Hosting;
 
 /// <summary>
 /// What the device does of its own around the host's start and stop: the start's qualification of its drivers, the
-/// lights' inhibit, and the orderly stop, each bound by a deadline the device's clock can make.
+/// lights' inhibit, which both ends share, and the orderly stop, each bound by a deadline the device's clock can make.
 /// </summary>
 internal static class StartAndStop
 {
@@ -24,7 +24,7 @@ internal static class StartAndStop
         services.AddOptions<QualificationOptions>().BindConfiguration(QualificationOptions.Section).ValidateOnStart();
         services.AddSingleton(provider => new StartupQualification(
             qualifying(provider), provider.GetRequiredService<PartCalls>(),
-            provider.GetRequiredService<HealthRegister>(),
+            provider.GetRequiredService<HealthRegister>(), provider.GetRequiredService<LightsInhibit>(),
             provider.GetRequiredService<IOptions<QualificationOptions>>(), provider.GetRequiredService<TimeProvider>(),
             provider.GetRequiredService<ILogger<StartupQualification>>()));
 

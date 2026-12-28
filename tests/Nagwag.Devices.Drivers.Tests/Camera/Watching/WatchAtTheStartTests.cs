@@ -119,6 +119,32 @@ public sealed class WatchAtTheStartTests
     }
 
     /// <summary>
+    /// The start was called off before it got to the camera at all, and the camera is told that it was late. Its watch
+    /// begins all the same, so one trial brings the camera back, with the only photo of all.
+    /// </summary>
+    [Test]
+    public async Task AStartCalledOffBeforeItBegan_IsBackByATrial()
+    {
+        var camera = new WatchedCamera();
+        var driver = new CameraDriver(camera.Stills, camera.Watch, camera.Journal, camera.Clock);
+        var start = await CameraBench.OutcomeOfAsync(driver.QualifyAsync(new CancellationToken(canceled: true)));
+        driver.KeepTimeout([DevicePart.CameraModule]);
+
+        await WatchBench.AssertBecomesAsync(() => camera.Heat.LastRoundEndedAt is not null, "no round ended");
+        int stillsOfTheStart = camera.Stills.StillsStarted;
+        var taking = driver.TakeTrialAsync(CancellationToken.None);
+        var trial = await CameraBench.OutcomeOfAsync(taking);
+        var after = await driver.CheckHealthAsync(CancellationToken.None);
+        await driver.StopAsync(CancellationToken.None);
+
+        Assert.That(start, Is.InstanceOf<OperationCanceledException>());
+        Assert.That(stillsOfTheStart, Is.Zero, "the start's own");
+        Assert.That((trial, camera.Stills.StillsStarted), Is.EqualTo(((Exception?)null, 1)), "the trial");
+        Assert.That(await taking, Is.True, "it says that its photo came back");
+        Assert.That(after, Is.EqualTo(new[] { PartHealth.Ok(DevicePart.CameraModule) }));
+    }
+
+    /// <summary>
     /// The first read of the Pi hangs. Until its 2 seconds are over nothing is taken and nothing opened. Then the start
     /// takes one single still, and the camera works, slowed, since nobody can tell yet how warm the Pi is.
     /// </summary>

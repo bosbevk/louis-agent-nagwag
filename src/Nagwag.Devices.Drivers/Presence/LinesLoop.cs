@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Presence.Hardware;
 using Nagwag.Devices.Drivers.Presence.HeatSensor;
@@ -8,8 +9,12 @@ namespace Nagwag.Devices.Drivers.Presence;
 
 /// <summary>
 /// Reads the heat sensor's line and the radar's line once a period until the driver stops it, and hands each read to
-/// its part's watch; a line that can't be read leaves only its own part unknown.
+/// its part's watch; a line that can't be read, or hangs, leaves only its own part unknown.
 /// </summary>
+/// <remarks>
+/// Bulkhead: each line has a loop and a thread of its own, as a ship has walls between its holds. With one loop for
+/// both, a read that hangs would leave the other sensor unread too, and that one still works.
+/// </remarks>
 internal sealed class LinesLoop(
     ISensorLine pirLine,
     ISensorLine radarOutLine,
@@ -19,27 +24,39 @@ internal sealed class LinesLoop(
     IPresenceJournal journal,
     TimeProvider time)
 {
-    // When each line's failed read was last noted, by its cause.
-    private readonly Dictionary<PresenceCause, long> _unreadableNotedAt = [];
+    // When each line's failed read was last noted, by its cause. Both loops write here, each only its own line's cause.
+    private readonly ConcurrentDictionary<PresenceCause, long> _unreadableNotedAt = [];
 
-    /// <summary>Reads both lines now.</summary>
-    public void ReadOnce()
-    {
-        ReadHeatLine();
-        ReadRadarLine();
-    }
+    // Whoever waits for these goes on elsewhere, never on the thread that must read the line again.
+    private readonly TaskCompletionSource _heatLineRead = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly TaskCompletionSource _radarLineRead = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    /// <summary>Ends once each line's first read has come back, well or not.</summary>
+    public Task FirstReads => Task.WhenAll(_heatLineRead.Task, _radarLineRead.Task);
 
     /// <summary>
-    /// Reads both lines each period until the stop token is cancelled, then ends quietly. Its timer is made before
-    /// this first returns, so the first period counts from the call.
+    /// Reads each line at once and then each period, until the stop token is cancelled and both reads under way have
+    /// come back. It returns at once itself, even beside a line that hangs.
     /// </summary>
-    public async Task RunAsync(CancellationToken stopping)
+    public Task RunAsync(CancellationToken stopping) =>
+        Task.WhenAll(
+            Task.Run(() => KeepReadingAsync(ReadHeatLine, _heatLineRead, stopping), CancellationToken.None),
+            Task.Run(() => KeepReadingAsync(ReadRadarLine, _radarLineRead, stopping), CancellationToken.None));
+
+    /// <summary>Reads one line now and then each period, until the stop token is cancelled, and ends quietly.</summary>
+    private async Task KeepReadingAsync(Action read, TaskCompletionSource firstRead, CancellationToken stopping)
     {
+        // The timer comes first, so a period counts from the start and not from a slow first read.
         using var timer = new PeriodicTimer(limits.LinesPeriod, time);
         try
         {
-            while (await timer.WaitForNextTickAsync(stopping))
-                ReadOnce();
+            do
+            {
+                // A loop that gets its thread only after the stop reads nothing.
+                stopping.ThrowIfCancellationRequested();
+                read();
+                firstRead.TrySetResult();
+            } while (await timer.WaitForNextTickAsync(stopping));
         }
         catch (OperationCanceledException) when (stopping.IsCancellationRequested)
         {
@@ -48,7 +65,7 @@ internal sealed class LinesLoop(
     }
 
     /// <summary>Hands the heat sensor's watch one read of its line, or that it couldn't be read.</summary>
-    private void ReadHeatLine()
+    public void ReadHeatLine()
     {
         if (!TryRead(pirLine, out var high, out var failure))
         {
@@ -60,8 +77,10 @@ internal sealed class LinesLoop(
     }
 
     /// <summary>Hands the radar's watch one read of its line, or that it couldn't be read.</summary>
-    private void ReadRadarLine()
+    public void ReadRadarLine()
     {
+        // Said before the read, so the watch knows of one that never comes back.
+        radar.BeginOutRead(time.GetTimestamp());
         var readable = TryRead(radarOutLine, out var high, out var failure);
         var at = time.GetTimestamp();
         var changes = readable ? radar.ObserveOut(high, at) : radar.ObserveOutUnreadable(at);

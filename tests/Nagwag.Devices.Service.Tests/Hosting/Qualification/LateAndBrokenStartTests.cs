@@ -16,8 +16,8 @@ namespace Nagwag.Devices.Service.Tests.Hosting.Qualification;
 
 /// <summary>
 /// The whole service after a start that didn't go well. A camera whose proof was late or broke is down, and one trial
-/// brings it back with nobody asking. A presence sensor whose proof broke stays down and is said to be, so its silence
-/// is never read as nobody there.
+/// brings it back with nobody asking. A presence sensor whose proof broke is said to be down until it reads well, so
+/// its silence is never read as nobody there.
 /// </summary>
 [NonParallelizable]
 public sealed class LateAndBrokenStartTests
@@ -85,13 +85,17 @@ public sealed class LateAndBrokenStartTests
     }
 
     /// <summary>
-    /// The presence sensor's proof breaks. The camera is in Fault and names the radar and the heat sensor, a reading
-    /// is refused, never answered as nobody there, and the other parts work.
+    /// The presence sensor's proof breaks. The camera is in Fault and names the radar and the heat sensor, and a
+    /// reading is refused, never answered as nobody there. Once both read well a health check lets them back in.
     /// </summary>
     [Test]
-    public async Task APresenceSensorWhoseProofBreaks_IsNamed_AndNeverSaysNobodyIsThere()
+    public async Task APresenceSensorWhoseProofBreaks_NeverSaysNobodyIsThere_AndIsBackOnceItReadsWell()
     {
+        var radarDown = new PartHealth(DevicePart.Radar, PartCondition.Unavailable, PartReason.NoResponse);
+        var heatDown = new PartHealth(DevicePart.HeatSensor, PartCondition.Unavailable, PartReason.NoResponse);
         var sensor = new HeldSensor { BreaksWith = new InvalidOperationException("nobody foresaw this") };
+        sensor.Answer(radarDown);
+        sensor.Answer(heatDown);
         await using var device = await InMemoryDeviceHost.StartAsync(parts => CompleteCamera
             .Give(parts, new PretendCamera())
             .WithPresenceSensor(_ => sensor)
@@ -101,26 +105,33 @@ public sealed class LateAndBrokenStartTests
         var register = device.Services.GetRequiredService<HealthRegister>();
         await TrialRig.UntilAsync(() => states.Current == OperatingState.Fault, "The device's Fault");
 
-        // The sensor itself would answer that it is ok, so the check shows that the hold keeps it out.
         await register.RefreshAsync(CancellationToken.None);
-        var answer = await device.Client.CallToolAsync(DeviceTool.MotionGetPresence.Wire()).AsTask()
-            .WaitAsync(TrialRig.Patience);
+        var refused = await AskWhoIsThereAsync(device);
+        var said = string.Concat(refused.Content.OfType<TextContentBlock>().Select(block => block.Text));
+        var down = register.Parts.Where(health => health.Condition == PartCondition.Unavailable).ToList();
+        var stateWhileDown = states.Current;
 
-        var said = string.Concat(answer.Content.OfType<TextContentBlock>().Select(block => block.Text));
-        var down = register.Parts.Where(health => health.Condition == PartCondition.Unavailable);
+        sensor.Answer(PartHealth.Ok(DevicePart.Radar));
+        sensor.Answer(PartHealth.Ok(DevicePart.HeatSensor));
+        await register.RefreshAsync(CancellationToken.None);
+        await TrialRig.UntilAsync(() => states.Current == OperatingState.Watching, "The device's return");
+        var answered = await AskWhoIsThereAsync(device);
+
         Assert.Multiple(() =>
         {
-            Assert.That(down, Is.EquivalentTo(new[]
-            {
-                new PartHealth(DevicePart.Radar, PartCondition.Unavailable, PartReason.NoResponse),
-                new PartHealth(DevicePart.HeatSensor, PartCondition.Unavailable, PartReason.NoResponse)
-            }));
-            Assert.That(answer.IsError, Is.True);
-            Assert.That(answer.StructuredContent, Is.Null);
+            Assert.That(down, Is.EquivalentTo(new[] { radarDown, heatDown }));
+            Assert.That(refused.IsError, Is.True);
+            Assert.That(refused.StructuredContent, Is.Null);
             Assert.That(said, Does.Contain("radar").And.Contain("heat_sensor").And.Contain("no_response"));
-            Assert.That(states.Current, Is.EqualTo(OperatingState.Fault));
+            Assert.That(stateWhileDown, Is.EqualTo(OperatingState.Fault));
+            Assert.That(answered.IsError, Is.Not.True);
+            Assert.That(answered.StructuredContent, Is.Not.Null);
         });
     }
+
+    /// <summary>Asks the device over MCP whether somebody is there.</summary>
+    private static Task<CallToolResult> AskWhoIsThereAsync(InMemoryDeviceHost device) =>
+        device.Client.CallToolAsync(DeviceTool.MotionGetPresence.Wire()).AsTask().WaitAsync(TrialRig.Patience);
 
     /// <summary>Fails unless the module is ok, the camera watches, and it took this many photos in all.</summary>
     private static async Task AssertIsBackAsync(TrialScenario scenario, int stills)

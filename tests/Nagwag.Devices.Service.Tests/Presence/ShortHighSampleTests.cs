@@ -179,10 +179,9 @@ public class ShortHighSampleTests
             _clock.Advance(Step);
             _passed += Step;
 
-            // The start read both lines once. The radar's line is read last, so once it has been read the heat sensor's
-            // read before it has been taken in too.
+            // The start read both lines once, and each has a loop of its own since, so both are waited for.
             var due = 1 + (int)(_passed / LinesPeriod);
-            await ControllerRig.UntilAsync(() => _radarOut.Reads >= due, "A read of the lines");
+            await ControllerRig.UntilAsync(() => _pir.Reads >= due && _radarOut.Reads >= due, "A read of the lines");
             await ControllerRig.UntilAsync(() => _samples.HasEndedAllBy(_passed), "A sample's end");
         }
     }

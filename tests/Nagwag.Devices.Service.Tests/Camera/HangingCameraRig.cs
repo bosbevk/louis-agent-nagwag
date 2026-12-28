@@ -139,8 +139,8 @@ internal sealed class HangingCameraRig : IAsyncDisposable
     public Task StopAsync()
     {
         StoppingDriver[] drivers = [new(Camera, ICamera.Parts)];
-        var stop = new OrderlyStop(new LightsInhibit(null, Calls, Clock), null, drivers, Qualification(), Calls,
-            Register, Options.Create(new OrderlyStopOptions()), Clock, NullLogger<OrderlyStop>.Instance);
+        var stop = new OrderlyStop(NoLights(), null, drivers, Qualification(), Calls, Register,
+            Options.Create(new OrderlyStopOptions()), Clock, NullLogger<OrderlyStop>.Instance);
         return stop.RunAsync();
     }
 
@@ -160,8 +160,11 @@ internal sealed class HangingCameraRig : IAsyncDisposable
 
     /// <summary>The start's qualification of the camera alone, within the default deadline.</summary>
     private StartupQualification Qualification() =>
-        new([new QualifyingDriver(Camera, ICamera.Parts)], Calls, Register,
+        new([new QualifyingDriver(Camera, ICamera.Parts)], Calls, Register, NoLights(),
             Options.Create(new QualificationOptions()), Clock, NullLogger<StartupQualification>.Instance);
+
+    /// <summary>The inhibit of a device with no lights, which holds nothing.</summary>
+    private LightsInhibit NoLights() => new(null, Calls, Clock);
 
     /// <summary>What the rig is made of, made before the tools that are served over them.</summary>
     private sealed record Parts(

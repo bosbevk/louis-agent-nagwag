@@ -28,7 +28,7 @@ namespace Nagwag.Devices.Service.Tests.Hosting.Stopping;
 /// The service's stop over the real lights' driver and the pretend lights' hardware, with a history in a fake folder:
 /// lit lights are left dark, whether the controller failed, the inhibit did or the inhibit never came back, with their
 /// clean off saved, so a restart qualifies them. A stop during a held qualification saves nothing, nor lights them when
-/// it finishes late, and lights whose qualification broke halfway stay dark and are inhibited.
+/// it finishes late, and lights whose qualification broke halfway are held dark long before it.
 /// </summary>
 [NonParallelizable]
 public sealed class RealLightsStopTests
@@ -172,11 +172,12 @@ public sealed class RealLightsStopTests
     }
 
     /// <summary>
-    /// Lights whose qualification breaks halfway, so late that their driver says they are ok, are held as not ok, the
-    /// answer a caller's on is let in by. They were never lit, and the stop inhibits them.
+    /// Lights whose qualification breaks as their own watch begins have nothing that guards them, so the start holds
+    /// them dark: an output that sticks on after it gives no light, long before the stop. The device and the driver
+    /// itself both say that they are down, and an on is refused.
     /// </summary>
     [Test]
-    public async Task LightsThatBreakHalfwayTheirQualification_AreHeld_NeverLit_AndInhibitedAtTheStop()
+    public async Task LightsThatBreakHalfwayTheirQualification_AreHeldDarkFromThenOn()
     {
         _lightsClock = new BeatlessClock();
         var rig = Build(_hardware, new CuedFailureFlow(new InvalidOperationException()));
@@ -190,20 +191,25 @@ public sealed class RealLightsStopTests
         if (running.IsCompleted)
             await running;
 
+        _hardware.StickOn();
         await register.RefreshAsync(CancellationToken.None);
         var said = (await rig.Driver!.CheckHealthAsync(CancellationToken.None)).Single();
         var need = register.Check(new CapabilityRule([DevicePart.InfraredLights]));
         var (litBefore, inhibitedBefore) = (_hardware.IsLit, _hardware.IsInhibited);
+        var on = await CaughtAsync(rig.Driver.TurnOnAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(10)));
         service.Services.GetRequiredService<IHostApplicationLifetime>().StopApplication();
         await running.WaitAsync(TimeSpan.FromSeconds(10));
 
         var held = new PartHealth(DevicePart.InfraredLights, PartCondition.Unavailable, PartReason.NoResponse);
         Assert.Multiple(() =>
         {
-            Assert.That(said, Is.EqualTo(PartHealth.Ok(DevicePart.InfraredLights)), "the driver's own word");
+            Assert.That(said.Condition, Is.EqualTo(PartCondition.Unavailable), "the driver's own word");
+            // The inhibit alone makes that word so, and a driver with nothing watching it mustn't lean on it.
+            Assert.That(rig.Driver.IsQualified, Is.False);
             Assert.That(need.IsMet, Is.False);
             Assert.That(need.Failing, Is.EqualTo(new[] { held }));
-            Assert.That((litBefore, inhibitedBefore), Is.EqualTo((false, false)), "until the stop");
+            Assert.That((litBefore, inhibitedBefore), Is.EqualTo((false, true)), "stuck on, before the stop");
+            Assert.That(on, Is.InstanceOf<PartFailedException>());
             Assert.That((_hardware.IsLit, _hardware.IsInhibited), Is.EqualTo((false, true)), "after the stop");
         });
     }

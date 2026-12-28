@@ -28,6 +28,9 @@ internal sealed class HeldSensor : IPresenceSensor, IStops, IQualifies
     /// </summary>
     public Task QualificationBegan => _qualificationBegan.Task;
 
+    /// <summary>What the next health check says of this health's part, ok until a test sets it.</summary>
+    public void Answer(PartHealth health) => _pretend.Answer(health);
+
     /// <inheritdoc />
     public double RadarReachMetres => _pretend.RadarReachMetres;
 

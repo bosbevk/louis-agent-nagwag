@@ -37,7 +37,7 @@ public sealed class HeatInTheMiddleTests
         {
             if (++looks == (isATrial ? 3 : 2)) bench.Pi.Say(HeatLimits.Highest.Pi.Stop);
         };
-        var photo = isATrial
+        Task photo = isATrial
             ? driver.TakeTrialAsync(CancellationToken.None)
             : driver.CaptureAsync(PictureRequest.Usual, CancellationToken.None);
         var heard = await CameraBench.OutcomeOfAsync(photo);

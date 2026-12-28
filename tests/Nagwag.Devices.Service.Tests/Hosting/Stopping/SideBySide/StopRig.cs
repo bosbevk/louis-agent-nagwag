@@ -77,7 +77,8 @@ internal sealed class StopRig : IDisposable
         }
 
         // Each attempt begins on a thread of its own, so the clock moves only once every driver was asked to qualify.
-        var qualification = new StartupQualification(qualifying, calls, Register,
+        var inhibit = new LightsInhibit(lights, calls, Clock);
+        var qualification = new StartupQualification(qualifying, calls, Register, inhibit,
             Options.Create(new QualificationOptions { Deadline = Deadline }), Clock,
             NullLogger<StartupQualification>.Instance);
         var start = qualification.RunAsync(CancellationToken.None);
@@ -90,8 +91,7 @@ internal sealed class StopRig : IDisposable
         await start.WaitAsync(Patience).ConfigureAwait(false);
 
         var options = Options.Create(new OrderlyStopOptions { Deadline = Deadline });
-        return new OrderlyStop(new LightsInhibit(lights, calls, Clock), lights, drivers, qualification, calls, Register,
-            options, Clock, Log);
+        return new OrderlyStop(inhibit, lights, drivers, qualification, calls, Register, options, Clock, Log);
     }
 
     /// <summary>

@@ -161,7 +161,8 @@ public abstract class BenchPresenceRig : IBenchRig, IPresenceRig
     /// <summary>Fails with the name of each pin the driver couldn't read, since it starts all the same.</summary>
     private void ThrowForAnUnreadPin()
     {
-        // The driver reads both pins once before its start returns, so by now it has noted any it couldn't read.
+        // The start waits for the first read of both pins, so by now the driver has noted any it couldn't read. A read
+        // that never came back is noted nowhere here: its sensor's own health says that it doesn't answer.
         var unread = _journal.UnreadPins;
         if (unread.Count == 0) return;
 

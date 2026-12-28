@@ -1,9 +1,9 @@
-using System.Collections.Concurrent;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.Qualification;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Emulators.Presence;
 using Nagwag.Devices.Emulators.Speech;
@@ -11,15 +11,16 @@ using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Health.TimedOut;
 using Nagwag.Devices.Service.Hosting.Qualification;
+using Nagwag.Devices.Service.Lights;
 using Nagwag.Devices.Service.Tests.Health.Fakes;
+using Nagwag.Devices.Service.Tests.Hosting.Qualification.LeftOut;
 
 namespace Nagwag.Devices.Service.Tests.Hosting.Qualification;
 
 /// <summary>
 /// The start's qualification: each driver side by side through the part calls, within the deadline on the device's
-/// clock; one that misses it walked away from, its part held as timed out, and its attempt kept until it ends; and one
-/// that breaks left out, its part held too. The camera, which a trial brings back, is held never:
-/// <see cref="LateAndBrokenStartTests"/> has it.
+/// clock. Lights that miss it or break are held down and held dark; the camera and the sensors, which come back by
+/// themselves, are in <see cref="LateAndBrokenStartTests"/> and <see cref="LeftOutSensorsTests"/>.
 /// </summary>
 public sealed class StartupQualificationTests
 {
@@ -57,7 +58,7 @@ public sealed class StartupQualificationTests
 
     /// <summary>
     /// A driver that hangs is walked away from at the deadline, whether or not it honours its token: its part is held
-    /// as driver_timed_out, its token cancelled, and the start goes on with no wait past the deadline.
+    /// as driver_timed_out, its token cancelled, and lights are held dark, once. The start then goes on.
     /// </summary>
     [Test]
     public async Task AtTheDeadline_AHungDriverIsHeld_AndTheStartGoesOn()
@@ -77,6 +78,7 @@ public sealed class StartupQualificationTests
             Assert.That(stillWaiting, Is.True);
             Assert.That(HealthOf(DevicePart.InfraredLights).Reason, Is.EqualTo(PartReason.DriverTimedOut));
             Assert.That(lights.QualificationToken.IsCancellationRequested, Is.True);
+            Assert.That(lights.Asked, Is.EqualTo(new[] { "qualify", "inhibit" }));
             Assert.That(_log.Lines, Has.Count.EqualTo(1));
             Assert.That(_log.Lines[0].Level, Is.EqualTo(LogLevel.Warning));
         });
@@ -165,7 +167,9 @@ public sealed class StartupQualificationTests
         });
     }
 
-    /// <summary>A fault a driver throws in qualification marks its part down, as every call's does.</summary>
+    /// <summary>
+    /// A fault the lights throw in qualification marks them down, as every call's does, and has them held dark.
+    /// </summary>
     [Test]
     public async Task AFaultInQualification_MarksItsPartDown()
     {
@@ -174,7 +178,11 @@ public sealed class StartupQualificationTests
 
         await QualificationOf(lights).RunAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(5));
 
-        Assert.That(HealthOf(DevicePart.InfraredLights).Reason, Is.EqualTo(PartReason.HardwareFault));
+        Assert.Multiple(() =>
+        {
+            Assert.That(HealthOf(DevicePart.InfraredLights).Reason, Is.EqualTo(PartReason.HardwareFault));
+            Assert.That(lights.Asked, Is.EqualTo(new[] { "qualify", "inhibit" }));
+        });
     }
 
     /// <summary>
@@ -314,10 +322,88 @@ public sealed class StartupQualificationTests
     }
 
     /// <summary>
+    /// An inhibit that throws, or never comes back, as the start leaves the lights out: the start goes on, two seconds
+    /// later at most, with one error in the log, and the lights are held down whatever they say.
+    /// </summary>
+    [Test]
+    public async Task AnInhibitThatGoesWrong_NeitherBreaksNorHoldsTheStart([Values] bool hangs)
+    {
+        var letGo = new TaskCompletionSource();
+        var lights = new HeldLights(held: false)
+        {
+            Fault = new InvalidOperationException("nobody foresaw this"),
+            InhibitFails = true,
+            InhibitHeldUntil = hangs ? letGo.Task : null
+        };
+        var running = QualificationOf(lights).RunAsync(CancellationToken.None);
+        await UntilAsync(() => lights.Asked.Contains("inhibit"), "The lights' inhibit");
+
+        try
+        {
+            if (hangs)
+                await AssertItWaitsTwoSecondsAsync(running);
+            await Assert.ThatAsync(() => running.WaitAsync(Patience), Throws.Nothing);
+        }
+        finally
+        {
+            letGo.SetResult();
+        }
+
+        await _register.RefreshAsync(CancellationToken.None);
+        const string words = "The lights' inhibit failed as the start went on without them: ";
+        var errors = _log.Lines.Where(line => line.Level == LogLevel.Error).Select(line => line.Text).ToList();
+        Assert.Multiple(() =>
+        {
+            Assert.That(errors, Has.Count.EqualTo(1).And.All.StartsWith(words));
+            Assert.That(HealthOf(DevicePart.InfraredLights).Reason, Is.EqualTo(PartReason.NoResponse));
+        });
+    }
+
+    /// <summary>
+    /// A camera late at the start is told before its module is marked down, so a health check begun after the mark
+    /// finds a camera that knows already.
+    /// </summary>
+    [Test]
+    public async Task ALateCamera_IsToldBeforeItsModuleIsMarked()
+    {
+        var camera = new LateCamera(() => HealthOf(DevicePart.CameraModule).Reason);
+        IReadOnlyList<QualifyingDriver> drivers = [new(camera, [DevicePart.CameraModule])];
+        var running = QualificationOver(drivers, new HeldLights()).RunAsync(CancellationToken.None);
+
+        _time.Advance(Deadline);
+        await running.WaitAsync(Patience);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(camera.HeldWhenTold, Is.EqualTo(new PartReason?[] { PartReason.NotCheckedYet }));
+            Assert.That(HealthOf(DevicePart.CameraModule).Reason, Is.EqualTo(PartReason.DriverTimedOut));
+        });
+    }
+
+    /// <summary>Fails unless the start still waits just before two seconds, and leaves the clock at two.</summary>
+    private async Task AssertItWaitsTwoSecondsAsync(Task running)
+    {
+        _time.Advance(TimeSpan.FromSeconds(2) - TimeSpan.FromTicks(1));
+        await Task.Delay(Moment);
+        Assert.That(running.IsCompleted, Is.False, "the start gave the inhibit its two seconds");
+        _time.Advance(TimeSpan.FromTicks(1));
+    }
+
+    /// <summary>
     /// The start's qualification over these lights, the first for the infrared lights and a second, if given, for the
     /// speaker, each with its own place in the register.
     /// </summary>
     private StartupQualification QualificationOf(HeldLights lights, HeldLights? speaker = null)
+    {
+        List<QualifyingDriver> drivers = [new(lights, [DevicePart.InfraredLights])];
+        if (speaker is not null)
+            drivers.Add(new QualifyingDriver(speaker, [DevicePart.Speaker]));
+        return QualificationOver(drivers, lights, speaker);
+    }
+
+    /// <summary>The start's qualification of these drivers, over a register with these lights and speaker.</summary>
+    private StartupQualification QualificationOver(
+        IReadOnlyList<QualifyingDriver> drivers, HeldLights lights, HeldLights? speaker = null)
     {
         HealthRegister.Source[] sources =
         [
@@ -328,13 +414,11 @@ public sealed class StartupQualificationTests
             new(lights, [DevicePart.InfraredLights])
         ];
         _register = new HealthRegister(DeviceProfile.Camera, sources, NullLogger<HealthRegister>.Instance);
-        List<QualifyingDriver> drivers = [new(lights, [DevicePart.InfraredLights])];
-        if (speaker is not null)
-            drivers.Add(new QualifyingDriver(speaker, [DevicePart.Speaker]));
         var options = Options.Create(new QualificationOptions { Deadline = Deadline });
         var overdue = new OverdueCalls(_time, NullLogger<OverdueCalls>.Instance);
         var calls = new PartCalls(_register, overdue, camera: null);
-        return new StartupQualification(drivers, calls, _register, options, _time, _log);
+        var inhibit = new LightsInhibit(lights, calls, _time);
+        return new StartupQualification(drivers, calls, _register, inhibit, options, _time, _log);
     }
 
     /// <summary>One part's health as the register holds it now.</summary>
@@ -353,39 +437,24 @@ public sealed class StartupQualificationTests
     }
 
     /// <summary>
-    /// Holds the start back each time it would look at how a driver's proof ended, until the test lets it, so what
-    /// happens in between is no race.
+    /// A camera whose proof never ends, and which keeps how the register held its module as it was told that it had
+    /// missed its deadline.
     /// </summary>
-    private sealed class HeldLooks : SynchronizationContext
+    private sealed class LateCamera(Func<PartReason?> held) : IQualifies, IProvesAgain
     {
-        private readonly ConcurrentQueue<(SendOrPostCallback Look, object? State)> _held = [];
+        /// <summary>Why the register held the module, each time it was told.</summary>
+        public List<PartReason?> HeldWhenTold { get; } = [];
 
-        /// <summary>How many looks are held now.</summary>
-        public int Held => _held.Count;
+        /// <summary>Never.</summary>
+        public bool IsTrialDue => false;
 
-        /// <summary>Begins this call with its looks held, and the test's own thread left as it was.</summary>
-        public Task Begin(Func<Task> call)
-        {
-            var before = Current;
-            SetSynchronizationContext(this);
-            try
-            {
-                return call();
-            }
-            finally
-            {
-                SetSynchronizationContext(before);
-            }
-        }
+        /// <summary>Never ends, whatever its token says.</summary>
+        public Task QualifyAsync(CancellationToken cancellationToken) => new TaskCompletionSource().Task;
 
-        /// <summary>Lets every look held now go on.</summary>
-        public void LetGo()
-        {
-            while (_held.TryDequeue(out var next))
-                next.Look(next.State);
-        }
+        /// <summary>Takes none, since none is due.</summary>
+        public Task<bool> TakeTrialAsync(CancellationToken cancellationToken) => Task.FromResult(false);
 
-        /// <inheritdoc />
-        public override void Post(SendOrPostCallback d, object? state) => _held.Enqueue((d, state));
+        /// <summary>Keeps what the register held.</summary>
+        public void KeepTimeout(IReadOnlyList<DevicePart> parts) => HeldWhenTold.Add(held());
     }
 }

@@ -29,11 +29,11 @@ internal sealed class CountedTrials(IProvesAgain camera) : IProvesAgain
     }
 
     /// <summary>The camera's own trial, counted once it has ended, however it did.</summary>
-    public async Task TakeTrialAsync(CancellationToken cancellationToken)
+    public async Task<bool> TakeTrialAsync(CancellationToken cancellationToken)
     {
         try
         {
-            await camera.TakeTrialAsync(cancellationToken);
+            return await camera.TakeTrialAsync(cancellationToken);
         }
         finally
         {

@@ -98,7 +98,9 @@ internal sealed class CameraTrials(
     private static bool IsTheStop(Exception failure, CancellationToken stoppingToken) =>
         failure is OperationCanceledException && stoppingToken.IsCancellationRequested;
 
-    /// <summary>Takes a trial if one is due and the device is in Fault, and lets callers in if it came back.</summary>
+    /// <summary>
+    /// Takes a trial if one is due and the device is in Fault, then checks the health if it ended well.
+    /// </summary>
     private async Task LookAsync(IProvesAgain owing, CancellationToken stoppingToken)
     {
         // The driver is asked first, in any state: a program it couldn't end counts as the camera in use only when it
@@ -116,7 +118,8 @@ internal sealed class CameraTrials(
     }
 
     /// <summary>
-    /// Takes one trial under Fault's ticket, once the camera is free, and says whether it came back.
+    /// Takes one trial under Fault's ticket, once the camera is free, and says whether it ended well, a photo taken or
+    /// not, since one that only found somebody in its way can change the health too.
     /// </summary>
     private async Task<bool> TryProveAsync(IProvesAgain owing, StateTicket fault, CancellationToken stoppingToken)
     {
@@ -127,9 +130,9 @@ internal sealed class CameraTrials(
             {
                 // Held to the call's end, so the camera is never freed while the still's program may be running,
                 // but for one that runs past the deadline.
-                await calls.RunAsync(Module, owing.TakeTrialAsync, options.Value.CaptureDeadline,
-                    CallerRelease.WhenTheCallEnds, joined.Token);
-                _trialsBreak = false;
+                if (await calls.RunAsync(Module, owing.TakeTrialAsync, options.Value.CaptureDeadline,
+                        CallerRelease.WhenTheCallEnds, joined.Token))
+                    _trialsBreak = false;
                 return true;
             }
             finally

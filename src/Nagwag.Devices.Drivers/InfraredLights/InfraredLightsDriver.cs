@@ -78,10 +78,11 @@ public sealed class InfraredLightsDriver : IInfraredLights, IQualifies, IRecommi
             ReadHistory(notes, cancellationToken);
             await InspectAsync(first!, _monitor.RunningTime, notes, cancellationToken);
 
-            // A start the caller gave up on counts for nothing, however well it went, and starts no loop.
+            // A start the caller gave up on counts for nothing, however well it went, and starts no loop. The watch
+            // begins before the lights may say that they are ok, so none are ever ok with nothing watching them.
             cancellationToken.ThrowIfCancellationRequested();
-            _state.MarkQualified();
             _monitor.Start();
+            _state.MarkQualified();
         }, cancellationToken);
 
     /// <inheritdoc />

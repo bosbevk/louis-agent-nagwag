@@ -57,6 +57,9 @@ internal sealed class RadarFeed
     /// <summary>That many frames refused at that time.</summary>
     public void Refused(int count, TimeSpan at) => _noted.AddRange(_watch.ObserveRefused(count, MoveTo(at)));
 
+    /// <summary>A read of the radar's line that begins at that time, with no answer yet.</summary>
+    public void OutAsked(TimeSpan at) => _watch.BeginOutRead(MoveTo(at));
+
     /// <summary>One read of the radar's line at that time.</summary>
     public void Out(bool high, TimeSpan at) => _noted.AddRange(_watch.ObserveOut(high, MoveTo(at)));
 

@@ -56,8 +56,8 @@ public sealed class OrderlyStopTests
     }
 
     /// <summary>
-    /// Lights that never qualified in this start are inhibited, and their stop is never asked; their abandoned
-    /// attempt, never completing, is logged and handed back as a failure of the stop.
+    /// Lights that never qualified are inhibited as the start leaves them out and once more at the stop, and their own
+    /// stop is never asked. Their abandoned attempt, never completing, is logged and handed back as a failure.
     /// </summary>
     [Test]
     public async Task LightsThatNeverQualified_AreOnlyInhibited()
@@ -75,7 +75,7 @@ public sealed class OrderlyStopTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(lights.Asked, Is.EqualTo(new[] { "qualify", "inhibit" }));
+            Assert.That(lights.Asked, Is.EqualTo(new[] { "qualify", "inhibit", "inhibit" }));
             Assert.That(_rig.Log.Lines, Has.Count.EqualTo(1));
             Assert.That(failures, Has.Count.EqualTo(1));
         });

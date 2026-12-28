@@ -687,8 +687,10 @@ each reading to end before it moves the clock, and it fails at once when the Eye
 The start and the stop have tests of their own, and some of them take the durable write's fake,
 `Nagwag.Storage.Testing`, for the lights' history. In `Hosting/Qualification/` they hold that each driver proves itself
 within a deadline before the gate opens, and that one which is late or breaks never ends the start. On the whole service,
-`LateAndBrokenStartTests` holds that one trial then brings a camera back, and that a presence sensor stays down and is
-named, never read as nobody there. In `Hosting/Stopping/` they hold that the stop darkens the lights first, then ends
+`LateAndBrokenStartTests` holds that one trial then brings a camera back, and that a presence sensor is down and named,
+never read as nobody there, until it reads well. Their `LeftOut/` folder runs the real drivers: lights the start went on
+without stay dark though their output sticks on afterwards, and sensors that were late notice somebody again with no
+restart. In `Hosting/Stopping/` they hold that the stop darkens the lights first, then ends
 each driver with work of its own, within its deadline. Its `SideBySide/` tests hold that the parts are stopped side by
 side, on a clock only the test moves: a photo that runs on, a stop that hangs and one that blocks its thread each take
 no time from the others, and lights that never answer are waited for 2 seconds, with time left for a photo that hangs.
@@ -1067,7 +1069,8 @@ the camera is closed or stopped in that round. `LogThatGoesWrongTests` does it w
 that a round that breaks is told once. `ProofBeforeItsNoteTests` hangs that log too, just as the camera has proved
 itself: the proof stands, and a stop doesn't wait for the log. `WatchAtTheStopTests` holds that the watch ends
 last, however a stop ends, and `WatchAtTheStartTests` that a watch that can't start means no photo at all,
-that a start waits for the first round, and that one given up on meanwhile takes no photo before that round has ended.
+that a start waits for the first round, that one given up on meanwhile takes no photo before that round has ended, and
+that one called off before it began is back by a trial.
 `BrokenCameraTests`, in `Broken/` below it, goes without that rig: it stands on
 `FeedBench` and moves the clock with `StoppedCamera`. It holds that a camera broken at the start is tried for as long as it
 is broken, that each cause is told once, and that the tries come less often when the Pi can't be read either.
@@ -1080,7 +1083,9 @@ is heard once, however it came.
 Its `Presence/` tests hold the presence sensor's driver over the pretend lines and the pretend radar. Each line and the
 radar's frames are read into their own half of the answer, and a part that turns faulty is thrown once, at the next read.
 A movement the heat sensor's line shows for only a moment is still said for 2 seconds, and only the answer is held so,
-never what the line's health is judged by.
+never what the line's health is judged by. In `Hanging/` one line hangs, from the start or in the middle of a run, while
+somebody walks past the other sensor, which still notices them. Those run on the computer's own clock with short limits,
+since a test's clock runs every loop on the one thread that moves it, and the hung line would hold the other too.
 Under them they hold what the driver is made of: when a heat sensor's line that sticks high is a fault, when the radar's
 frames say it isn't well, how a lost link is opened again, and which broken frames are refused. The board's real pins are
 tested in `Gpio/`, on the GPIO library's own controller over `FakeGpioDriver`, a fake of the pins, so nothing there needs a

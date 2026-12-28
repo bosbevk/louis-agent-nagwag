@@ -480,7 +480,7 @@ public class PartCallsTests
         public bool IsTrialDue => false;
 
         /// <summary>Does nothing, since none is due.</summary>
-        public Task TakeTrialAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task<bool> TakeTrialAsync(CancellationToken cancellationToken) => Task.FromResult(false);
 
         /// <summary>Keeps what it was told, and what the register held.</summary>
         public void KeepTimeout(IReadOnlyList<DevicePart> parts)

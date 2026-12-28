@@ -34,6 +34,7 @@ public sealed class PresenceSensorDriver : IPresenceSensor, IQualifies, IStops, 
     private readonly RadarWatch _radar;
     private readonly LinesLoop _lines;
     private readonly RadarReaderLoop _reader;
+    private readonly PresenceLimits _limits;
     private readonly TimeProvider _time;
     private Task _running = Task.CompletedTask;
     private bool _started;
@@ -43,6 +44,7 @@ public sealed class PresenceSensorDriver : IPresenceSensor, IQualifies, IStops, 
     public PresenceSensorDriver(ISensorLine pirLine, ISensorLine radarOutLine, IRadarSerialPort radarPort,
         PresenceLimits limits, IPresenceJournal journal, TimeProvider time)
     {
+        _limits = limits;
         _time = time;
         _heat = new HeatSensorWatch(limits, time);
         _radar = new RadarWatch(limits, time);
@@ -55,19 +57,20 @@ public sealed class PresenceSensorDriver : IPresenceSensor, IQualifies, IStops, 
     public double RadarReachMetres => 5.0;
 
     /// <summary>
-    /// Reads both lines once and starts the loops, then returns; a part that fails here shows in its health, never as
-    /// a failed start. A start the caller gave up on starts nothing.
+    /// Begins the watching, then waits a moment for both lines' first read; a part that fails or hangs here shows in
+    /// its health, never as a failed start. A start that was called off ends as a cancellation, and the watching goes
+    /// on until the stop.
     /// </summary>
-    public Task QualifyAsync(CancellationToken cancellationToken)
+    public async Task QualifyAsync(CancellationToken cancellationToken)
     {
-        if (cancellationToken.IsCancellationRequested) return Task.FromCanceled(cancellationToken);
-        if (!TakeTheStart()) return Task.CompletedTask;
+        // The wait is over once a line that wasn't read would be stale anyway, so a longer one could tell nobody more.
+        // It ends without a word then, since the sensor's own health says that its line never answered.
+        if (StartTheLoops())
+            await _lines.FirstReads.WaitAsync(_limits.HeatLineStaleAge, _time, cancellationToken)
+                .ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 
-        _lines.ReadOnce();
-        if (cancellationToken.IsCancellationRequested) return Task.FromCanceled(cancellationToken);
-
-        StartTheLoops();
-        return Task.CompletedTask;
+        // Asked last, so a start that got its thread too late has begun the watching all the same.
+        cancellationToken.ThrowIfCancellationRequested();
     }
 
     /// <inheritdoc />
@@ -93,8 +96,8 @@ public sealed class PresenceSensorDriver : IPresenceSensor, IQualifies, IStops, 
     }
 
     /// <summary>
-    /// Ends both loops and closes the radar's link, and walks away when the caller's token ends, as a cancellation,
-    /// even from a link that hangs on its close. A second stop does nothing more.
+    /// Ends every loop and closes the radar's link, and walks away when the caller's token ends, as a cancellation,
+    /// even from a line that hangs or a link that hangs on its close. A second stop does nothing more.
     /// </summary>
     public async Task StopAsync(CancellationToken cancellationToken)
     {
@@ -115,39 +118,28 @@ public sealed class PresenceSensorDriver : IPresenceSensor, IQualifies, IStops, 
 
         await _stopping.CancelAsync();
 
-        // The source goes once the loops that hold its token have ended, never under them; a hung link keeps it.
+        // The source goes once the loops that hold its token have ended, never under them; a hung one keeps it.
         _ = running.ContinueWith(_ => _stopping.Dispose(), CancellationToken.None,
             TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
         return running;
     }
 
-    /// <summary>Whether this call is the one start, before any stop.</summary>
-    private bool TakeTheStart()
+    /// <summary>
+    /// Starts every loop on the driver's stop token, and answers whether this call did: never a second time, nor after
+    /// a stop.
+    /// </summary>
+    private bool StartTheLoops()
     {
         lock (_gate)
         {
             if (_started || _stopped) return false;
 
-            _started = true;
-            return true;
-        }
-    }
-
-    /// <summary>
-    /// Starts both loops on the driver's stop token, unless a stop came first. The lines' loop is called here, not
-    /// handed to the pool, so its first period counts from now; the reader's starts with an open, on a thread of its
-    /// own.
-    /// </summary>
-    private void StartTheLoops()
-    {
-        lock (_gate)
-        {
-            if (_stopped) return;
-
+            // Each loop begins on a thread of its own, so nothing here waits for a line or a link. A read that hung
+            // under this lock would hold every health check and every reading with it.
             var stopping = _stopping.Token;
-            var lines = _lines.RunAsync(stopping);
-            var reader = Task.Run(() => _reader.RunAsync(stopping));
-            _running = Task.WhenAll(lines, reader);
+            _started = true;
+            _running = Task.WhenAll(_lines.RunAsync(stopping), Task.Run(() => _reader.RunAsync(stopping)));
+            return true;
         }
     }
 

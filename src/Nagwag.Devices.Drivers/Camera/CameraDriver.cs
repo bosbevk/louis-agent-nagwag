@@ -86,8 +86,9 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
     /// </summary>
     public async Task QualifyAsync(CancellationToken cancellationToken)
     {
-        cancellationToken.ThrowIfCancellationRequested();
+        // First of all, since a start called off before it got here still owes a trial, and no trial comes unwatched.
         StartTheWatch();
+        cancellationToken.ThrowIfCancellationRequested();
 
         // Before the still and no part of it: a start that ends here has taken no photo, so no rest begins for one.
         using (var ended = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _stopping.Token))
@@ -105,14 +106,14 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
 
     /// <summary>
     /// Looks for somebody else's program when a trial is due and, with none there and the heat allowing it, takes one
-    /// usual still and lets it go. One that comes back makes the module ok, one that fails holds it down for its own
-    /// reason, and one called off changes nothing but what is known of the heat and when the next may come.
+    /// usual still and answers whether it came back, which makes the module ok. One that fails holds it down for its
+    /// own reason, and one called off changes nothing but what is known of the heat and when the next may come.
     /// </summary>
-    public async Task TakeTrialAsync(CancellationToken cancellationToken)
+    public async Task<bool> TakeTrialAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (!IsTrialDue)
-            return;
+            return false;
 
         // The port forgets a loss at the first good picture, which comes before this trial has come back.
         NoteTrouble();
@@ -120,12 +121,13 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
 
         // The look comes before the heat is asked, so whoever is in the way is seen to go while it is too warm too.
         if (_search.Look() is not null || Standing.Allowed is not { MayProveItself: true } allowed)
-            return;
+            return false;
 
         // Never through the refusal a capture meets: the module is down, and this still is the only way out of that.
         await TakeStillAsync(_hardware.ProveAsync, cancellationToken);
         if (allowed.IsCoolingPhotoDue)
             _notes.Write(new CameraNote(DevicePart.CameraModule, CameraFinding.CoolingPhotoTaken));
+        return true;
     }
 
     /// <summary>
