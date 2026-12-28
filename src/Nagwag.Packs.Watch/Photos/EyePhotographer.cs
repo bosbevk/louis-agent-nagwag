@@ -17,16 +17,31 @@ public sealed class EyePhotographer(Uri? address, PhotoLimits limits)
 {
     private readonly SemaphoreSlim _turn = new(1, 1);
 
+    /// <summary>How many photos a person asked for wait for their turn or have it.</summary>
+    private int _asked;
+
     /// <summary>
     /// The photo of what the camera faces now. When there is none, a <see cref="PhotoFailedException"/> says why, but
     /// whoever stops it themselves gets their own cancellation back.
     /// </summary>
-    public Task<EyePhoto> TakeAsync(CancellationToken cancellationToken) =>
-        InTurnAsync(limits.Time, ending => TakeAndFetchAsync(guard: null, ending), cancellationToken);
+    public async Task<EyePhoto> TakeAsync(CancellationToken cancellationToken)
+    {
+        Interlocked.Increment(ref _asked);
+        try
+        {
+            return await InTurnAsync(limits.Time, _turn.WaitAsync, ending => TakeAndFetchAsync(guard: null, ending),
+                cancellationToken);
+        }
+        finally
+        {
+            Interlocked.Decrement(ref _asked);
+        }
+    }
 
     /// <summary>
     /// The photo of what the camera faces now, for something that happened and not for a person who asks. It has this
-    /// time in place of theirs, both tries together, and there is none when its guard says no to the first.
+    /// time in place of theirs, both tries together, and there is none when its guard says no to the first. It lets
+    /// every photo a person asked for go first.
     /// </summary>
     /// <param name="time">How long it may take in all, waiting for its turn and the guard's looks too.</param>
     /// <param name="letGo">How long the Eye has to let its camera go when that time was over.</param>
@@ -34,7 +49,7 @@ public sealed class EyePhotographer(Uri? address, PhotoLimits limits)
     /// <param name="cancellationToken">Whoever stops it gets their own cancellation back.</param>
     internal Task<EyePhoto?> TakeByItselfAsync(TimeSpan time, TimeSpan letGo, IAskGuard guard,
         CancellationToken cancellationToken) =>
-        InTurnAsync<EyePhoto?>(time, async ending =>
+        InTurnAsync<EyePhoto?>(time, WaitBehindAskedAsync, async ending =>
         {
             if (!await guard.MayAskAsync(ending)) return null;
             try
@@ -51,12 +66,29 @@ public sealed class EyePhotographer(Uri? address, PhotoLimits limits)
             }
         }, cancellationToken);
 
+    /// <summary>Waits for the turn, and passes it on for as long as a person's own photo waits for one.</summary>
+    private async Task WaitBehindAskedAsync(CancellationToken ending)
+    {
+        await _turn.WaitAsync(ending);
+        while (Volatile.Read(ref _asked) > 0)
+        {
+            // Whoever waits already gets it before this one, which stands behind them from here on.
+            _turn.Release();
+            await Task.Yield();
+            await _turn.WaitAsync(ending);
+        }
+    }
+
     /// <summary>
     /// Does this once nobody else is at the camera, since the Eye takes one picture at a time. When it doesn't come to
     /// an end in time, or goes wrong, a <see cref="PhotoFailedException"/> says why.
     /// </summary>
-    private async Task<TPhoto> InTurnAsync<TPhoto>(TimeSpan time, Func<CancellationToken, Task<TPhoto>> take,
-        CancellationToken cancellationToken)
+    /// <param name="time">How long it may take in all.</param>
+    /// <param name="waitForTurn">Comes back with the turn, or fails without it.</param>
+    /// <param name="take">What to do in it.</param>
+    /// <param name="cancellationToken">Whoever stops it gets their own cancellation back.</param>
+    private async Task<TPhoto> InTurnAsync<TPhoto>(TimeSpan time, Func<CancellationToken, Task> waitForTurn,
+        Func<CancellationToken, Task<TPhoto>> take, CancellationToken cancellationToken)
     {
         // One time for all of it, the wait for its turn and the opening too, and the caller's own stop ends it sooner.
         using var ending = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -64,7 +96,7 @@ public sealed class EyePhotographer(Uri? address, PhotoLimits limits)
         var hasTurn = false;
         try
         {
-            await _turn.WaitAsync(ending.Token);
+            await waitForTurn(ending.Token);
             hasTurn = true;
             return await take(ending.Token);
         }

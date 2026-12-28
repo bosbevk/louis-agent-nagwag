@@ -15,7 +15,7 @@ public sealed class LooksInAnHourTests
     {
         var looks = new LooksInAnHour(LookLimits.Default, new ListeningClock(Began));
 
-        var taken = Enumerable.Range(1, 13).Select(_ => looks.TryTake()).ToList();
+        var taken = Enumerable.Range(1, 13).Select(_ => looks.TryTake(newVisit: true)).ToList();
 
         Assert.That(taken, Is.EqualTo(Enumerable.Repeat(true, 12).Append(false)));
     }
@@ -29,15 +29,15 @@ public sealed class LooksInAnHourTests
     {
         var clock = new ListeningClock(Began);
         var looks = new LooksInAnHour(LookLimits.Default with { MostAnHour = 2 }, clock);
-        var first = looks.TryTake();
+        var first = looks.TryTake(newVisit: true);
         clock.Advance(TimeSpan.FromMinutes(10));
-        var second = looks.TryTake();
+        var second = looks.TryTake(newVisit: true);
 
         clock.Advance(TimeSpan.FromMinutes(50) - TimeSpan.FromTicks(1));
-        var justBefore = looks.TryTake();
+        var justBefore = looks.TryTake(newVisit: true);
         clock.Advance(TimeSpan.FromTicks(1));
-        var onTheHour = looks.TryTake();
-        var rightAfter = looks.TryTake();
+        var onTheHour = looks.TryTake(newVisit: true);
+        var rightAfter = looks.TryTake(newVisit: true);
 
         Assert.That((first, second, justBefore, onTheHour, rightAfter),
             Is.EqualTo((true, true, false, true, false)));
@@ -50,13 +50,29 @@ public sealed class LooksInAnHourTests
     {
         var clock = new ListeningClock(Began);
         var looks = new LooksInAnHour(LookLimits.Default with { MostAnHour = 1 }, clock);
-        var first = looks.TryTake();
+        var first = looks.TryTake(newVisit: true);
 
         clock.Jump(TimeSpan.FromHours(hours));
-        var afterTheJump = looks.TryTake();
+        var afterTheJump = looks.TryTake(newVisit: true);
         clock.Advance(TimeSpan.FromMinutes(60));
-        var anHourLater = looks.TryTake();
+        var anHourLater = looks.TryTake(newVisit: true);
 
         Assert.That((first, afterTheJump, anHourLater), Is.EqualTo((true, false, true)));
+    }
+
+    /// <summary>
+    /// A visit that goes on leaves the kept looks to new ones, and is told how long it is until it may look again.
+    /// </summary>
+    [Test]
+    public void AVisitThatGoesOn_LeavesTheKeptLooks_AndKnowsWhenItIsNext()
+    {
+        var clock = new ListeningClock(Began);
+        var looks = new LooksInAnHour(new LookLimits(MostAnHour: 3, KeptForNewVisits: 1), clock);
+        looks.TryTake(newVisit: true);
+        clock.Advance(TimeSpan.FromMinutes(10));
+        looks.TryTake(newVisit: false);
+
+        Assert.That((looks.TryTake(newVisit: false), looks.UntilFree(newVisit: false), looks.UntilFree(newVisit: true)),
+            Is.EqualTo((false, TimeSpan.FromMinutes(50), TimeSpan.Zero)));
     }
 }

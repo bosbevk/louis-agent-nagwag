@@ -75,6 +75,40 @@ public class ChatListeningTests
     }
 
     /// <summary>
+    /// The real program with the switch on says at its start which model is woken, and wakes it for a movement while
+    /// the person types nothing. A model that never answers doesn't hold up the chat's end.
+    /// </summary>
+    [Test]
+    public async Task TheRealProgram_WakesTheAi_AndEndsWhileItHangs()
+    {
+        await using var eye = await PretendEye.StartAsync(EyeScene.SomeoneNoticed);
+        await using var model = await StandInModel.StartAsync(keepsSilent: true);
+        var start = _chat.PrepareForTheEye((EyeTools.MovingHashSetting, await HashOfAsync(hasNoMotors: false)),
+            ("Llm:Profiles:anthropic:Endpoint", model.Address), ("Pictures:LookByThemselves", "true"));
+        var typed = 0L;
+
+        var written = await RunToItsEndAsync(start, exitCode: 0, async input =>
+        {
+            eye.Presence.Sense(new PresenceReading(new RadarReading(false, 0), new HeatReading(false)));
+            var asks = eye.Calls.CountOf(Presence);
+            await UntilAsync(() => eye.Calls.CountOf(Presence) >= asks + 2, "An ask of the sensors");
+            eye.Presence.Sense(new PresenceReading(new RadarReading(true, 4), new HeatReading(true)));
+            await UntilAsync(() => model.Requests > 0, "The woken AI");
+
+            typed = Stopwatch.GetTimestamp();
+            await input.WriteLineAsync("exit");
+        });
+
+        var ended = Stopwatch.GetElapsedTime(typed);
+        Assert.Multiple(() =>
+        {
+            Assert.That(written, Does.Contain("claude-haiku-5-5 is woken by itself, but it can't look"));
+            Assert.That(written, Does.Contain("The motion sensor and the radar noticed something."));
+            Assert.That(ended, Is.LessThan(TimeSpan.FromSeconds(3)));
+        });
+    }
+
+    /// <summary>
     /// The real program with one question, whose model takes its time, asks the Eye for no reading of its own.
     /// </summary>
     [Test]

@@ -1,5 +1,6 @@
 using Microsoft.Extensions.AI;
 using Nagwag.Packs.Watch.Health;
+using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Describing;
 using Nagwag.Packs.Watch.Photos.Showing;
@@ -27,7 +28,7 @@ public sealed class WatchPackTests
     private static IEnumerable<object> MakeViewTools(Func<IChatClient>? readingModel)
     {
         var pack = new WatchPack(eye: null, PhotoLimits.Default, new NoScreen(), readingModel, ReadingLimits.Default,
-            EyeHealthLimits.Default, () => true, hasNoMotors: false);
+            EyeHealthLimits.Default, () => true, hasNoMotors: false, WakeLimits.Default);
         return [.. pack.Toolsets.Single(set => set.Name == WatchPack.View).CreateTools(null!)];
     }
 

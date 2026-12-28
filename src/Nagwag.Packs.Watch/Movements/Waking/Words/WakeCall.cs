@@ -1,0 +1,13 @@
+using Nagwag.Packs.Watch.Noticing;
+
+namespace Nagwag.Packs.Watch.Movements.Waking.Words;
+
+/// <summary>All that the AI is told when it is woken.</summary>
+/// <param name="Moved">Every movement since it was last told of any, the oldest first.</param>
+/// <param name="Lost">The sensors known to be broken or silent now, which may have missed something.</param>
+/// <param name="IsNewVisit">Whether this is the first time it is woken for this visit.</param>
+/// <param name="CanLook">Whether it has a tool to look with.</param>
+/// <param name="Before">What it last told the person in this chat; none when it told nothing yet.</param>
+/// <param name="LastFailed">Whether its last turn came to nothing, which the person was told then.</param>
+public sealed record WakeCall(IReadOnlyList<Moved> Moved, NoticingSensors Lost, bool IsNewVisit, bool CanLook,
+    ToldBefore? Before, bool LastFailed);

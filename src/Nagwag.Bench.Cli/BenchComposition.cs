@@ -12,6 +12,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Nagwag.Bench.Cli.Approvals;
+using Nagwag.Bench.Cli.Awake;
 using Nagwag.Bench.Cli.Identity;
 using Nagwag.Bench.Cli.Photos;
 using Nagwag.Bench.Cli.Photos.Viewing;
@@ -85,13 +86,16 @@ public static class BenchComposition
     /// Whether the Eye itself says that it can't turn, which the AI is told too. Left out it has motors, so an Eye that
     /// doesn't list the turning tools is refused, never let in.
     /// </param>
+    /// <param name="wakes">
+    /// Whether the AI is woken for what the sensors notice. Left out it isn't, and nothing of that is made.
+    /// </param>
     /// <returns>
     /// The agent's tools for its Eye. A photo that opens by itself is taken through the same ones, since the Eye takes
     /// one at a time.
     /// </returns>
     public static WatchPack AddTo(IHostApplicationBuilder builder, PhotoFolder photos, IPhotoViewer viewer,
         Func<TextWriter> notes, bool picturesGoToClaude, ChatLimits limits,
-        Action<LouisAgentBuilder>? besides = null, bool hasNoMotors = false)
+        Action<LouisAgentBuilder>? besides = null, bool hasNoMotors = false, bool wakes = false)
     {
         EyeTools.LayOver(builder.Configuration, hasNoMotors);
 
@@ -102,10 +106,12 @@ public static class BenchComposition
         var eye = FindAddressToAsk(builder.Configuration);
         var pack = new WatchPack(eye, limits.Photos, new ViewerPhotoScreen(photos, viewer, notes),
             picturesGoToClaude ? () => counted! : null, limits.Reading, limits.Health, new OneReadingAMessage().TryTake,
-            hasNoMotors);
+            hasNoMotors, limits.Waking, wakes);
         builder.AddLouisAgent(agent =>
         {
             Compose(agent, pack);
+            // After the bench's own, since the first one named is whom the person talks to.
+            if (wakes) agent.AddIdentity<AwakeIdentity>();
             besides?.Invoke(agent);
         });
 
@@ -118,6 +124,14 @@ public static class BenchComposition
         }, services.GetRequiredService<HostServices>(), services.GetRequiredService<CoreSettings>())));
         return pack;
     }
+
+    /// <summary>The AI that is woken, for a host the agent was added to with that on.</summary>
+    internal static AwakeAgent MakeAwakeAgent(IServiceProvider services, WatchPack pack, ChatLimits limits) =>
+        new(() => services.GetRequiredService<AgentHostContext>().Engines, pack.AwakeToolsets, limits.Waking);
+
+    /// <summary>The name of the model the settings choose, as its maker calls it.</summary>
+    internal static string FindModelName(IConfiguration settings) =>
+        CoreSettingsBinding.From(settings).Llm.HostProfile().Model;
 
     /// <summary>Names the agent's parts on the framework's builder.</summary>
     private static void Compose(LouisAgentBuilder agent, WatchPack pack) =>

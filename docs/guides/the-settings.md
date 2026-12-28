@@ -220,6 +220,18 @@ It reads them once, as it starts. They never go in the Eye's `eye.env`.
 | `ChatLines:LineGap` | The least time before the same sensor may have another line | `00:00:10`, ten seconds | `00:00:05` to `00:01:00` |
 | `ChatLines:GatherAfter` | How long the oldest thing that was only counted waits for the message that tells it | `00:10:00`, ten minutes | `00:01:00` to `00:10:00` |
 | `ChatLines:SameAgainAfter` | How long makes a run of the same thing, and how often the chat then tells it | `01:00:00`, one hour | `00:10:00` to `01:00:00` |
+| `Awake:TurnsAnHour` | How often the AI is woken in an hour, at most | `12` | `1` to `12` |
+| `Awake:KeptForNewVisits` | How many of those are kept for a new visit | `3` | `0` to `12` |
+| `Awake:LookAgainAfter` | How long after a visit's first look the second may come | `00:02:00`, two minutes | `00:01:00` to `00:10:00` |
+| `Awake:ThenEvery` | How long after each later look the next may come | `00:05:00`, five minutes | `00:01:00` to `00:30:00` |
+| `Awake:VisitOverAfter` | How long nothing is noticed before whoever comes next is a new visit | `00:10:00`, ten minutes | `00:02:00` to `00:30:00` |
+| `Awake:WaitForPerson` | The longest the AI waits while you are busy in the chat | `00:05:00`, five minutes | `00:00:10` to `00:10:00` |
+| `Awake:TurnTime` | The longest one turn may take | `00:01:00`, one minute | `00:00:30` to `00:01:00` |
+| `Awake:ToolCalls` | The most tools one turn may call | `6` | `2` to `6` |
+| `Awake:TurnDollars` | What one turn may cost, in US dollars | `0.02` | `0.005` to `0.02` |
+| `Awake:AnswerLetters` | The most letters of its answer you see | `240` | `80` to `240` |
+| `Awake:PhotosKept` | How many offered photos stay in memory while the chat runs, the newest ones | `50` | `1` to `200` |
+| `Awake:PhotoBytes` | How large those may be together, in bytes | `134217728`, which is 128 MiB | `16777216` to `536870912`, which is 16 to 512 MiB |
 
 Keep your own number in the chat's user secrets, from the program's folder:
 

@@ -1,3 +1,4 @@
+using Nagwag.Bench.Cli.Messages.Awake.Holes;
 using Nagwag.Bench.Cli.Opening;
 using Nagwag.Bench.Cli.Starting.Parts;
 using Nagwag.Bench.Cli.Starting.Switches;
@@ -74,6 +75,24 @@ public sealed class ChatOpeningTests
 
         Assert.That(ChatOpening.Describe(Eye, picturesGoToClaude: false, off, parts), Is.EqualTo(
             $"{OpeningLine.Of(Eye, parts)}\nPhotos don't open by themselves here: that switch is off."));
+    }
+
+    /// <summary>
+    /// With the AI woken it says so by the model's own name, and that it can't look where no picture may go to one.
+    /// That no photo opens by itself is then no news: it offers them.
+    /// </summary>
+    [TestCase(true, "Pictures:GoToClaude is on: when you ask what the camera sees, one new picture goes to Claude.\n" +
+                    "When the sensors notice something, one new picture goes to a-model by itself, at most 12 an " +
+                    "hour, and it tells you what it is.")]
+    [TestCase(false, "When the sensors notice something, a-model is woken by itself, but it can't look: " +
+                     "Pictures:GoToClaude is off.")]
+    public void ThatTheAiIsWoken_IsSaid_WithTheModelsName(bool goToClaude, string lines)
+    {
+        var off = new EventPhotoSwitch(IsOn: false, IsReadable: true);
+
+        Assert.That(
+            ChatOpening.Describe(Eye, goToClaude, off, EyeParts.Everything, new WakingHoles("a-model", "12")),
+            Is.EqualTo($"{Line()}\n{lines}"));
     }
 
     /// <summary>The words for the Eye, which everything else comes after.</summary>

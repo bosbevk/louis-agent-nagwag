@@ -4,7 +4,9 @@ using LouisAgent.Core.Agent.Approvals;
 using LouisAgent.Core.Agent.EngineTools.Clock;
 using LouisAgent.Core.Agent.Tools;
 using LouisAgent.Core.Mcp;
+using Nagwag.Bench.Cli.Awake;
 using Nagwag.Devices.Contract.Tools;
+using Nagwag.Packs.Watch;
 using Nagwag.Packs.Watch.Photos.Describing;
 using Nagwag.Packs.Watch.Photos.Showing;
 using Nagwag.Packs.Watch.Warmth;
@@ -38,10 +40,22 @@ internal sealed class AskBeforeActing(string server) : IApprovalPolicy
     ];
 
     /// <summary>
+    /// The tools of the AI that is woken. It has no others, and nobody is asked for a yes in its turn, so any other
+    /// would be refused.
+    /// </summary>
+    private static readonly HashSet<string> RunsAwake =
+        [nameof(ClockTools.GetToday), WatchPack.LookingTool, WatchPack.EndingTool];
+
+    /// <summary>
     /// Runs a tool on the list, and asks about any other every time, so no yes to an act reaches further than its one
     /// call. A reading the model asks for beside an act is asked about too, by the framework and not by this rule, and
     /// there a yes may count for the rest of the chat.
     /// </summary>
-    public ToolApproval Decide(ToolEffect effect, string tool, TurnIdentity? identity) =>
-        _runs.Contains(tool) ? ToolApproval.Run : ToolApproval.AskEachTime;
+    public ToolApproval Decide(ToolEffect effect, string tool, TurnIdentity? identity)
+    {
+        if (identity?.Name == AwakeIdentity.IdentityName)
+            return RunsAwake.Contains(tool) ? ToolApproval.Run : ToolApproval.Refuse;
+
+        return _runs.Contains(tool) ? ToolApproval.Run : ToolApproval.AskEachTime;
+    }
 }

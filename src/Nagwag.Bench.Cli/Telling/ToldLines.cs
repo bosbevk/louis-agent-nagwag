@@ -42,6 +42,7 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
     private News? _lastWord;
 
     private int _timeWaits;
+    private volatile bool _isOfferLast;
 
     /// <summary>One that tells already.</summary>
     /// <param name="limits">How often the chat may speak first.</param>
@@ -53,8 +54,12 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
     {
         _door = new LineDoor(limits, clock);
         _words = new LineWords(clock, log);
-        _last = new WaitingText(show);
-        _show = show;
+        _show = text =>
+        {
+            _isOfferLast = false;
+            return show(text);
+        };
+        _last = new WaitingText(_show);
         _sensors = sensors;
         _clock = clock;
         _telling = Task.Run(TellAsync);
@@ -62,6 +67,26 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
 
     /// <summary>Hands in news. What comes of it is said when its turn comes.</summary>
     public void Tell(News news) => _turns.Writer.TryWrite(() => Take(news));
+
+    /// <summary>
+    /// Whether the last thing said here offers the person a photo, with no line of theirs gone to the AI since.
+    /// </summary>
+    public bool IsOfferLast => _isOfferLast;
+
+    /// <summary>Says something that is no news of the sensors, under all that was said before it.</summary>
+    public void Say(string text, bool offersPhoto) => _turns.Writer.TryWrite(() =>
+    {
+        // What stands above it is never put in other words from now on, or it would tell something newer than this.
+        _last.LetGo();
+        _show(text);
+        _isOfferLast = offersPhoto;
+    });
+
+    /// <summary>Whoever keeps the photos opens one, and these lines have none.</summary>
+    public bool TryShowPhoto(bool onlyJustOffered) => false;
+
+    /// <inheritdoc />
+    public void ForgetOffer() => _isOfferLast = false;
 
     /// <inheritdoc />
     public void Quiet() => Answer(() =>

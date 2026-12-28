@@ -1,0 +1,37 @@
+using System.ComponentModel;
+using LouisAgent.Abstractions.Messages;
+using Nagwag.Packs.Watch.Messages.AwakeLog.Holes;
+
+namespace Nagwag.Packs.Watch.Messages.AwakeLog;
+
+/// <summary>
+/// What the log keeps of each time the AI was woken, or should have been. No line holds its words, a photo's or the
+/// Eye's.
+/// </summary>
+/// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0009-message-text-as-enum-templates.md">the framework's ADR 0009: message text as enum templates</seealso>
+public enum AwakeLogMessage
+{
+    [Description("The AI was woken for the movement of {MovementAtUtc}: {Outcome}.")]
+    [Holes(typeof(AwakeHoles))]
+    Woken,
+
+    [Description("Nobody looked at the movement of {MovementAtUtc} ({Outcome}).")]
+    [Holes(typeof(AwakeHoles))]
+    NotSeen,
+
+    [Description("The AI's turn for the movement of {MovementAtUtc} was lost to a fault ({Fault}).")]
+    [Holes(typeof(AwakeFaultHoles))]
+    Fault,
+
+    [Description("""
+        Another Eye answers now, so the listening stopped. This chat notices nothing more, so open it again.
+        """)]
+    AnotherEye,
+
+    [Description("it told the person")] Told,
+
+    [Description("nothing new")] NothingNew,
+
+    [Description("quiet was asked for meanwhile, so nothing was told")]
+    Quiet
+}

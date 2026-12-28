@@ -18,17 +18,39 @@ internal sealed class LooksInAnHour(LookLimits limits, TimeProvider clock)
     private readonly Queue<long> _taken = new();
 
     /// <summary>Takes one look if there is room for it. Ask before anything is sent.</summary>
-    public bool TryTake()
+    /// <param name="newVisit">Whether it is the first look of a new visit, which may use those kept for one.</param>
+    public bool TryTake(bool newVisit)
     {
         lock (_gate)
         {
             // The steady clock, so setting the computer's time frees nothing.
             var now = clock.GetTimestamp();
-            while (_taken.TryPeek(out var oldest) && clock.GetElapsedTime(oldest, now) >= Window) _taken.Dequeue();
-            if (_taken.Count >= limits.MostAnHour) return false;
+            ForgetOlder(now);
+            if (_taken.Count >= limits.MostFor(newVisit)) return false;
 
             _taken.Enqueue(now);
             return true;
         }
+    }
+
+    /// <summary>How long until there is room for one of this kind; no time at all when there is now.</summary>
+    public TimeSpan UntilFree(bool newVisit)
+    {
+        lock (_gate)
+        {
+            var now = clock.GetTimestamp();
+            ForgetOlder(now);
+            var most = limits.MostFor(newVisit);
+            if (_taken.Count < most) return TimeSpan.Zero;
+
+            // The look whose leaving brings the count under the most. With room for none, asked again in an hour.
+            return most == 0 ? Window : Window - clock.GetElapsedTime(_taken.ElementAt(_taken.Count - most), now);
+        }
+    }
+
+    /// <summary>Forgets each look that no longer counts.</summary>
+    private void ForgetOlder(long now)
+    {
+        while (_taken.TryPeek(out var oldest) && clock.GetElapsedTime(oldest, now) >= Window) _taken.Dequeue();
     }
 }

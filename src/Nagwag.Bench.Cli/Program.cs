@@ -1,3 +1,4 @@
+using System.Globalization;
 using LouisAgent.Abstractions.Messages;
 using LouisAgent.Cli;
 using LouisAgent.Cli.Lines;
@@ -9,6 +10,7 @@ using Microsoft.Extensions.Hosting;
 using Nagwag.Bench.Cli;
 using Nagwag.Bench.Cli.Listening;
 using Nagwag.Bench.Cli.Messages;
+using Nagwag.Bench.Cli.Messages.Awake.Holes;
 using Nagwag.Bench.Cli.Messages.Eye;
 using Nagwag.Bench.Cli.Messages.Holes;
 using Nagwag.Bench.Cli.Opening;
@@ -20,6 +22,7 @@ using Nagwag.Bench.Cli.Starting.Switches;
 using Nagwag.Bench.Cli.Telling;
 using Nagwag.Bench.Cli.Typing;
 using Nagwag.Packs.Watch.Health;
+using Nagwag.Packs.Watch.Noticing;
 
 // Usage: dotnet run [-- "one question"], from this folder, which holds the settings. With no question it opens a chat.
 // The chat asks its first argument alone, so words without quotes would lose all but one.
@@ -58,9 +61,12 @@ try
     var picturesGoToClaude = PictureConsent.IsGiven(builder.Configuration);
     var eventPhotos = EventPhotoSwitch.ReadFrom(builder.Configuration);
     var parts = EyeParts.ReadFrom(builder.Configuration);
+    // Only a chat listens, and only to sensors that are there, so nothing else could ever wake the AI.
+    var wakes = LookSwitch.IsOn(builder.Configuration) && !SingleQuestion.IsIn(args) &&
+                parts.Sensors is not NoticingSensors.None;
     // The console's error stream is looked up at each note, since the chat may have put its own in place by then.
     var pack = BenchComposition.AddTo(builder, photos, new WindowsPhotoViewer(), () => Console.Error,
-        picturesGoToClaude, limits, hasNoMotors: opening.HasNoMotors);
+        picturesGoToClaude, limits, hasNoMotors: opening.HasNoMotors, wakes: wakes);
 
     // Where a line of the program's own goes while the chat is open, above what the person is typing.
     var host = builder.Build();
@@ -70,11 +76,17 @@ try
     // The chat reads what a person types from the console, so each line passes here first. The first one it waits for
     // also starts the listening to the Eye's sensors, which ends with the chat. Ours is put over the reader the agent
     // brought with it, which keeps a half-typed line whole when one of the program's comes.
+    var pause = new ChatPause();
     await using var listening =
-        new ChatListening(pack, opening, eventPhotos.IsOn, limits, parts.Sensors, show, args);
+        new ChatListening(pack, opening, eventPhotos.IsOn, limits, parts.Sensors, show, args)
+        {
+            Awake = wakes ? BenchComposition.MakeAwakeAgent(host.Services, pack, limits) : null,
+            Pause = pause
+        };
     using var lines =
         new TypedLines(Console.In, opening, () => EyeHealthReader.ReadAsync(eye, limits.Health), listening)
         {
+            Pause = pause,
             // The chat is open by now, and so is its log file.
             WhenFirstAsked = () =>
             {
@@ -83,7 +95,11 @@ try
             }
         };
     Console.SetIn(lines);
-    var said = ChatOpening.Describe(opening, picturesGoToClaude, eventPhotos, parts);
+    var waking = wakes
+        ? new WakingHoles(BenchComposition.FindModelName(builder.Configuration),
+            limits.Waking.Looks.MostAnHour.ToString(CultureInfo.InvariantCulture))
+        : null;
+    var said = ChatOpening.Describe(opening, picturesGoToClaude, eventPhotos, parts, waking);
     await host.RunCliAsync(args, BenchComposition.Toolsets, said, ChatLook.Of(opening));
     if (!lines.HasEnded) return 0;
 

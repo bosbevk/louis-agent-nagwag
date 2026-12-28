@@ -540,13 +540,26 @@ picture.
 
 #### How many looks an hour
 
-`Movements/Looking/` is the first piece of having a model read a photo that opened by itself. **Nothing uses it yet**, so
-no photo goes anywhere through it, and there is no setting for it.
+A program may have an AI woken for what the sensors notice, by handing `StartListening` an `IAwakeHost`. The bench's chat
+does, [behind a switch](Nagwag.Bench.Cli.md#14-the-ai-that-is-woken). `Movements/Waking/` decides in code when it is
+woken and what a turn may do. The host only knows how to wake it, when the person has room for it, and where a line goes.
 
-Each such look would be paid for, so `LooksInAnHour` allows twelve in any 60 minutes. A look is to be taken before its
-photo is sent, and there is no giving one back, however it ends. The count goes by the steady clock, which only runs
-forward, so setting the computer's time frees no look. `LookEnd` names the three ways a look will end: read, not read,
-or the hour was full.
+Each turn is paid for, so `LooksInAnHour` allows twelve in any 60 minutes, and keeps three of them for new visits. There
+is no giving one back, however it ends. The count goes by the steady clock, which only runs forward, so setting the
+computer's time frees none. `LookEnd` names the three ways a look can end: read, not read, or the hour was full.
+
+Movements that follow each other are one visit, which `VisitBook` keeps. A visit begins once every sensor that can be
+heard noticed something, so one is enough when the other is broken, silent or not there. The AI is woken at its start, two
+minutes later, and then every five, but only if something moved since. After ten quiet minutes the visit is over. What
+moves while a turn runs or waits joins the next one.
+
+In its turn it may take one photo, through `LookNow`, and has to end with `Conclude`: something new, nothing new, or it
+can't tell. `AwakeTurn` refuses an end that says what is there, or that nothing is, when no picture was seen. Its photo
+goes through the same `PhotoLock` as one that opens by itself, so a real camera gives none, and the Eye's one event for a
+visit gives one. When there is none, the person is told why by code, once in the visit, and never in the AI's words.
+
+A photo that was told of is kept by `OfferedPhotos`, in memory alone, until the person asks for it or the program ends:
+the newest 50, and no more bytes together than its bound. Any other is let go at once.
 
 ### 15. Saying how warm the Eye is
 
@@ -760,7 +773,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the on
 
 | File | What it is |
 |---|---|
-| `WatchPack.cs` | The pack itself: its name, `watch`, its three sets of tools, `photos`, `view` and `warmth`, and `StartListening(…, tell, listened)`, which listens to the sensors and hands each piece of news to `tell` |
+| `WatchPack.cs` | The pack itself: its name, `watch`, its three sets of tools, `photos`, `view` and `warmth`, two more that only an AI that is woken has, `ending` and `looking`, in `AwakeToolsets`, and `StartListening(…, tell, listened, awake)`, which listens to the sensors, hands each piece of news to `tell` and wakes the AI through `awake` |
 | `skills/eye-that-cant-turn/SKILL.md` | The guide the `photos` set brings on an Eye without motors |
 | `Connection/EyeConnection.cs` | The pack's own, one open connection to an Eye: `OpenAsync(address, replyBytes, patience, cancellationToken)`, the MCP `Client` on it, and `DisposeAsync` |
 | `Connection/CappedReplyHandler.cs` | Gives up on a reply that is too big, for that one connection |
@@ -800,7 +813,14 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the on
 | `Movements/Holding/PhotoLock.cs`, `PhotoHold.cs` | The look at the Eye right before each ask, `LookAsync(ending)`, with the event that was used last, `Use(asked)`; and the ten reasons why a movement brought no photo though nothing broke |
 | `Movements/Holding/PhotoAttempt.cs` | One turn at the camera: why it wasn't asked, or how many times it was |
 | `Movements/Logging/PhotoLog.cs` | Writes what became of each photo as one line of the log |
-| `Movements/Looking/LooksInAnHour.cs`, `LookLimits.cs`, `LookEnd.cs` | The count of the last hour's looks, `TryTake()`, how many an hour, `Default`, and the three ends of a look. Nothing uses them yet |
+| `Movements/Looking/LooksInAnHour.cs`, `LookLimits.cs`, `LookEnd.cs` | The count of the last hour's turns, `TryTake(newVisit)` and `UntilFree(newVisit)`, how many an hour, `Default`, and the three ends of a look, which nothing uses yet |
+| `Movements/Holding/EventWait.cs` | Waits a few seconds for the Eye to open its event: `FindHoldAsync(stop)` |
+| `Movements/Waking/AwakeWatch.cs`, `VisitBook.cs` | Wakes the AI, one turn at a time, and tells what came of it; and the visit that goes on, with when its next turn is due |
+| `Movements/Waking/IAwakeHost.cs`, `AwakeParts.cs` | What a program gives to have an AI woken; and all that the waking works with |
+| `Movements/Waking/WakeLimits.cs`, `AwakeLog.cs` | How often, how long and how much, `Default`, each with its range; and its lines in the log |
+| `Movements/Waking/Turns/` | The one turn that runs and how it ended, its two tools, `LookNow` and `Conclude`, and which failure is told as what |
+| `Movements/Waking/Offering/OfferedPhotos.cs` | The photos the person was told of, in memory alone |
+| `Movements/Waking/Words/` | What the AI is told when it is woken, what the person is told afterwards, and why nobody could look |
 | `Noticing/Logging/LoggedListening.cs` | The listening: `Start(eye, log)`, and `DisposeAsync`, which ends it within about a second |
 | `Noticing/Logging/NoticeLog.cs` | Writes each notice as one line of the log, and the end by a fault |
 | `Noticing/Logging/UtcLogTime.cs` | A time as both logs write it, in UTC to the millisecond |
@@ -997,6 +1017,9 @@ costs one piece of news alone, and that the listening's own end is told before t
 and each half that is empty or wrong. In `Noticing/Logging/`, `NoticeLogTests` holds every line's words, and that one
 movement of many asks is not a line for each. `LoggedListeningTests` holds that neither an ask nor a log that blocks its
 thread holds up the start or the end.
+
+`Movements/Waking/` holds the AI that is woken, on such a clock and with a script in the model's place: `VisitTests` when
+it is woken, over a whole hour too, and `AwakeTurnTests` what one turn may do and what becomes of its photo.
 
 `Movements/` holds the photo that opens by itself, on a clock the test moves. `MovementPhotoTests` holds what brings one:
 both sensors at once or a second one at 3 seconds, and never one alone or one at 3.1. It holds that a movement 59.9

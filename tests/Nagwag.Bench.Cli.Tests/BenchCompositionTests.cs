@@ -8,6 +8,7 @@ using Nagwag.Bench.Cli.Photos.Viewing;
 using Nagwag.Bench.Cli.Starting;
 using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Movements;
+using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Reading;
 using Nagwag.Packs.Watch.Telling;
@@ -30,7 +31,7 @@ public sealed class BenchCompositionTests
     /// <summary>The chat's limits as they are when nobody set one.</summary>
     private static readonly ChatLimits Untouched =
         new(ReadingLimits.Default, PhotoLimits.Default, EyeHealthLimits.Default, EventPhotoLimits.Default,
-            LineLimits.Default);
+            LineLimits.Default, WakeLimits.Default);
 
     /// <summary>
     /// The key is looked for where the chosen model takes it from, and that setting is the one named when it is

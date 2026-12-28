@@ -1,4 +1,5 @@
 using LouisAgent.Choices;
+using LouisAgent.Core.Usage.Records;
 using Nagwag.Packs.Watch.Health;
 
 namespace Nagwag.Bench.Cli.Typing;
@@ -26,11 +27,23 @@ internal sealed class TypedLines(TextReader typed, HealthRead opening, Func<Task
 
     private bool _wasAsked;
 
+    /// <summary>Whether the last line went to the AI, whose answer then stands under any offer.</summary>
+    private bool _wentOn;
+
     /// <summary>What happens once, as the chat waits for its first line, so when it is open.</summary>
     public Action WhenFirstAsked { get; init; } = () => { };
 
+    /// <summary>Is told when the chat waits for a new line and when one came.</summary>
+    public ChatPause Pause { get; init; } = new();
+
     /// <summary>Whether the lines ended because another Eye answers now.</summary>
     public bool HasEnded { get; private set; }
+
+    /// <summary>
+    /// Whether the chat asks for a new line and not for the answer to a question of its own. It opens a scope for the
+    /// costs of each line it answers, and asks its questions inside that.
+    /// </summary>
+    private static bool IsAtThePrompt => UsageScope.Current is null;
 
     /// <summary>The next line for the chat; none once the person's input has ended, or the Eye changed.</summary>
     public override string? ReadLine()
@@ -38,17 +51,35 @@ internal sealed class TypedLines(TextReader typed, HealthRead opening, Func<Task
         if (!_wasAsked) WhenFirstAsked();
         _wasAsked = true;
 
-        if (HasEnded || typed.ReadLine() is not { } line) return null;
+        if (HasEnded || ReadTyped() is not { } line) return null;
         if (string.IsNullOrWhiteSpace(line)) return line;
 
         // Before the look at the Eye, which can take seconds: leaving and asking for quiet need no Eye at all.
         return SettingChoice.TryParse<ChatWord>(line, out var word) && word is { } known
             ? Obey(known, line)
-            : LookAtTheEye(line);
+            : PassOn(line);
     }
 
-    /// <summary>Does what one of the program's own words says. The AI never gets any of them.</summary>
-    private string Obey(ChatWord word, string line)
+    /// <summary>Waits for what the person types next.</summary>
+    private string? ReadTyped()
+    {
+        if (!IsAtThePrompt) return typed.ReadLine();
+
+        if (_wentOn) answers.ForgetOffer();
+        _wentOn = false;
+        Pause.Begin();
+        try
+        {
+            return typed.ReadLine();
+        }
+        finally
+        {
+            Pause.End();
+        }
+    }
+
+    /// <summary>Does what one of the program's own words says. The AI gets one only if it means nothing.</summary>
+    private string? Obey(ChatWord word, string line)
     {
         switch (word)
         {
@@ -58,17 +89,26 @@ internal sealed class TypedLines(TextReader typed, HealthRead opening, Func<Task
             case ChatWord.Listen:
                 answers.Listen();
                 return Nothing;
+            // A yes to one of the chat's own questions is never one to an offer.
+            case ChatWord.ShowMe or ChatWord.Yes:
+                return IsAtThePrompt && answers.TryShowPhoto(onlyJustOffered: word is ChatWord.Yes)
+                    ? Nothing
+                    : PassOn(line);
             default:
                 return line;
         }
     }
 
     /// <summary>Lets the line through only to the Eye the chat opened with.</summary>
-    private string? LookAtTheEye(string line)
+    private string? PassOn(string line)
     {
         // The chat's own read blocks its thread too, so there is nothing to await for.
         var now = readHealth().GetAwaiter().GetResult();
-        if (now.IsSameEyeAs(opening)) return line;
+        if (now.IsSameEyeAs(opening))
+        {
+            _wentOn = true;
+            return line;
+        }
 
         // One that was read at the opening and can't be now is only away. It may be back in a moment.
         if (opening.Health is not null && now.Health is null)

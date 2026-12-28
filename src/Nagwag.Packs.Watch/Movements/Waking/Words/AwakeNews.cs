@@ -1,0 +1,10 @@
+namespace Nagwag.Packs.Watch.Movements.Waking.Words;
+
+/// <summary>One thing the person is told once the AI was to be woken: its words, or why there are none.</summary>
+/// <param name="MovementAt">When the movement began that it is about, in UTC.</param>
+/// <param name="Said">The AI's own words, cleaned and cut to their bound; none when code says why.</param>
+/// <param name="Why">Why nobody can say what moved; none when the AI said something.</param>
+/// <param name="EyeSaid">What the Eye said when it refused a photo, cleaned; none when it didn't.</param>
+/// <param name="HasPhoto">Whether the photo it speaks of can be opened, so the person is offered it.</param>
+public sealed record AwakeNews(DateTimeOffset MovementAt, string? Said, NoLook? Why, string? EyeSaid = null,
+    bool HasPhoto = false);

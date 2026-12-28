@@ -7,6 +7,9 @@ using Nagwag.Packs.Watch.Movements;
 using Nagwag.Packs.Watch.Movements.Hearing;
 using Nagwag.Packs.Watch.Movements.Holding;
 using Nagwag.Packs.Watch.Movements.Logging;
+using Nagwag.Packs.Watch.Movements.Waking;
+using Nagwag.Packs.Watch.Movements.Waking.Offering;
+using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Noticing;
 using Nagwag.Packs.Watch.Noticing.Logging;
 using Nagwag.Packs.Watch.Photos;
@@ -38,6 +41,18 @@ public sealed class WatchPack : IAgentPack
     /// <summary>The toolset that says how warm the Eye is.</summary>
     public const string Warmth = "warmth";
 
+    /// <summary>The toolset the AI that is woken for a movement ends its turn with.</summary>
+    public const string Ending = "ending";
+
+    /// <summary>The toolset it looks with. There is none while no picture may go to a model.</summary>
+    public const string Looking = "looking";
+
+    /// <summary>The tool every turn the AI is woken for ends with, by the name it knows it by.</summary>
+    public const string EndingTool = nameof(EndingTools.Conclude);
+
+    /// <summary>The tool it looks with, by that name.</summary>
+    public const string LookingTool = nameof(LookTools.LookNow);
+
     /// <summary>The guide that tells an agent its Eye can't turn.</summary>
     private const string CantTurnGuide = "eye-that-cant-turn";
 
@@ -51,6 +66,10 @@ public sealed class WatchPack : IAgentPack
     private readonly EyePhotographer _photographer;
     private readonly IPhotoScreen _screen;
     private readonly EyeHealthLimits _healthLimits;
+    private readonly WakeLimits _waking;
+
+    /// <summary>The turn of the AI that is woken for a movement, which its own tools write in.</summary>
+    private readonly AwakeTurn _turn = new();
 
     /// <summary>The tools for this Eye.</summary>
     /// <param name="eye">Where the Eye answers, or none when the settings name no Eye.</param>
@@ -66,15 +85,20 @@ public sealed class WatchPack : IAgentPack
     /// for what, is the program's own rule.
     /// </param>
     /// <param name="hasNoMotors">Whether the Eye can't turn, which the agent is then told.</param>
+    /// <param name="waking">When the AI is woken for a movement, and what one of its turns may use.</param>
+    /// <param name="wakes">Whether it ever is. Left out it isn't, and its tools aren't here at all.</param>
     public WatchPack(Uri? eye, PhotoLimits limits, IPhotoScreen screen, Func<IChatClient>? readingModel,
-        ReadingLimits readingLimits, EyeHealthLimits healthLimits, Func<bool> tryTakeReading, bool hasNoMotors)
+        ReadingLimits readingLimits, EyeHealthLimits healthLimits, Func<bool> tryTakeReading, bool hasNoMotors,
+        WakeLimits waking, bool wakes = false)
     {
         var photographer = new EyePhotographer(eye, limits);
         _eye = eye;
         _photographer = photographer;
         _screen = screen;
         _healthLimits = healthLimits;
-        Toolsets =
+        _waking = waking;
+        AwakeToolsets = !wakes ? [] : readingModel is null ? [Ending] : [Ending, Looking];
+        PackToolset[] all =
         [
             new PackToolset(Photos, "Takes a photo with the Eye and shows it to the person",
                 Skill: hasNoMotors ? CantTurnGuide : null, MissingSettings: _ => [],
@@ -86,12 +110,27 @@ public sealed class WatchPack : IAgentPack
                 ToolTypes: [typeof(ViewTools)]),
             new PackToolset(Warmth, "Says how warm the Eye's own small computer is", Skill: null,
                 MissingSettings: _ => [], CreateTools: _ => [new WarmthTools(eye, healthLimits)],
-                ToolTypes: [typeof(WarmthTools)])
+                ToolTypes: [typeof(WarmthTools)]),
+            new PackToolset(Ending, "Ends a turn the AI was woken for", Skill: null, MissingSettings: _ => [],
+                CreateTools: _ => [new EndingTools(_turn)], ToolTypes: [typeof(EndingTools)]),
+            new PackToolset(Looking, "Takes a photo nobody asked for and says what it shows", Skill: null,
+                MissingSettings: _ => [],
+                CreateTools: _ =>
+                    [new LookTools(_turn, photographer, ReaderWith(readingModel, readingLimits)!, waking.Photo)],
+                ToolTypes: [typeof(LookTools)])
         ];
+        // The framework puts every toolset there is before its first model, so one that isn't wanted isn't there.
+        Toolsets =
+            [.. all.Where(set => set.Name is not (Ending or Looking) || AwakeToolsets.Contains(set.Name))];
     }
 
     /// <inheritdoc />
     public string Name => PackName;
+
+    /// <summary>
+    /// The toolsets that only the AI that is woken may have. They look and end its turn, and do nothing else.
+    /// </summary>
+    public IReadOnlyList<string> AwakeToolsets { get; }
 
     /// <inheritdoc />
     public IReadOnlyList<PackToolset> Toolsets { get; }
@@ -115,10 +154,15 @@ public sealed class WatchPack : IAgentPack
     /// among it. The next ask of the Eye waits for it, so it must be quick. A fault in it costs that news alone.
     /// </param>
     /// <param name="listened">The sensors the Eye has, which alone are listened to.</param>
+    /// <param name="awake">
+    /// Whom the AI is woken through, where the pack was made with limits for that; none when it isn't. Then no photo
+    /// opens by itself, since the AI looks at the same movements.
+    /// </param>
     public EventListening StartListening(HealthRead opening, bool opensPhotos, EventPhotoLimits photos, ILogger log,
-        Action<News> tell, NoticingSensors listened = NoticingSensors.MotionSensor | NoticingSensors.Radar) =>
+        Action<News> tell, NoticingSensors listened = NoticingSensors.MotionSensor | NoticingSensors.Radar,
+        IAwakeHost? awake = null) =>
         StartListening(opening, opensPhotos, photos, log, listened,
-            sensors => [new NewsHearer(new NewsSource(sensors, TimeProvider.System), tell)]);
+            sensors => [new NewsHearer(new NewsSource(sensors, TimeProvider.System), tell)], awake);
 
     /// <summary>The same, with whoever hears all of it before a photo is thought of and before the log.</summary>
     /// <param name="opening">The read of the Eye's health the program opened with.</param>
@@ -129,23 +173,41 @@ public sealed class WatchPack : IAgentPack
     /// <param name="makeHearers">
     /// Makes them for the sensors that are listened to. It is given those here, so the two never differ.
     /// </param>
+    /// <param name="awake">Whom the AI is woken through; none when it isn't.</param>
     internal EventListening StartListening(HealthRead opening, bool opensPhotos, EventPhotoLimits photos, ILogger log,
-        NoticingSensors listened, Func<NoticingSensors, IReadOnlyList<IEventHearer>> makeHearers)
+        NoticingSensors listened, Func<NoticingSensors, IReadOnlyList<IEventHearer>> makeHearers,
+        IAwakeHost? awake = null)
     {
-        var heard = new HeardEvents(makeHearers(listened), log);
-        var byItself = opensPhotos ? StartPhotos(opening, photos, log, heard) : null;
+        var waking = awake is null ? null : StartWaking(opening, listened, log, awake);
+        // The AI hears each notice last, so the person has the sensor's own line first.
+        var heard = new HeardEvents(waking is null ? makeHearers(listened) : [.. makeHearers(listened), waking], log);
+        var byItself = opensPhotos && waking is null ? StartPhotos(opening, photos, log, heard) : null;
         var listening = LoggedListening.Start(_eye, log, notice =>
         {
             heard.Hear(notice);
             byItself?.Hear(notice);
         }, listened, heard.HearTheEnd);
-        return new EventListening(listening, byItself, heard.HearAnotherEye);
+        return new EventListening(listening, byItself, heard.HearAnotherEye, waking);
     }
+
+    /// <summary>Starts waiting for movements the AI is woken for.</summary>
+    private AwakeWatch StartWaking(HealthRead opening, NoticingSensors fitted, ILogger log, IAwakeHost host)
+    {
+        // Without its tools there is nothing to wake.
+        if (AwakeToolsets.Count == 0) throw new InvalidOperationException();
+        var parts = new AwakeParts(host, _turn, LockFor(opening), new OfferedPhotos(_waking, _screen),
+            CanLook: AwakeToolsets.Contains(Looking), new AwakeLog(log));
+        return new AwakeWatch(parts, _waking, fitted, TimeProvider.System);
+    }
+
+    /// <summary>What a photo that nobody asked for goes through.</summary>
+    private PhotoLock LockFor(HealthRead opening) =>
+        new(opening, () => EyeHealthReader.ReadAsync(_eye, _healthLimits));
 
     /// <summary>Starts waiting for movements that a photo opens for.</summary>
     private EventPhotos StartPhotos(HealthRead opening, EventPhotoLimits photos, ILogger log, HeardEvents heard)
     {
-        var hold = new PhotoLock(opening, () => EyeHealthReader.ReadAsync(_eye, _healthLimits));
+        var hold = LockFor(opening);
         var written = new PhotoLog(log);
         return EventPhotos.Start(
             (guard, stop) => _photographer.TakeByItselfAsync(photos.Time, photos.LetGo, guard, stop),

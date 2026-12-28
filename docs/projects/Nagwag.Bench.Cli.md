@@ -455,7 +455,7 @@ Start the program again, and it says which Eye you have.
 A blank line isn't checked, since it orders nothing and is a no to a question. With an Eye that has stopped answering,
 the look can take as long as `EyeHealth:Patience` gives it, 5 seconds unless you set another. The program's own three
 words, `exit`, `quiet` and `listen`, are taken before the look, so none of them waits for an Eye. Section 13 is about the
-last two.
+last two, and section 14 about `show me`, which is taken before it too.
 
 Three things get past this look, and it helps to know them. The Eye can be swapped in the moment between the look and
 the call. It can be swapped inside one turn, while the model is still calling tools and you type nothing. And two Eyes
@@ -688,8 +688,8 @@ the camera sees. No picture is taken then, and none is sent.
 whoever starts the program can turn it on, and a variable left behind keeps it on after you took your own setting out.
 Whichever of them turned it on, the program says at its start that it is on.
 
-The `Pictures` section holds that switch and `Pictures:OpenByThemselves`, and nothing else. A name there that is neither,
-such as a misspelt one, stops the start in one line that names it. It would otherwise stay off, and nobody would know why.
+The `Pictures` section holds that switch, `Pictures:OpenByThemselves` and `Pictures:LookByThemselves`, and nothing else. A
+name there that is none of them, such as a misspelt one, stops the start in one line that names it. It would otherwise stay off, and nobody would know why.
 
 One message you type gets one picture read, whatever the model does. `OneReadingAMessage` holds that, and the pack asks
 it right before each picture. A model that calls the tool again hears that this message's picture was already asked for,
@@ -769,6 +769,32 @@ between two of them, and gets one back for every ten minutes in which it noticed
 is told together, ten minutes after the oldest of it. All but the ten minutes for a line back are settings, in the table
 under *Configuration*.
 
+### 14. The AI that is woken
+
+With `Pictures:LookByThemselves` on, the program wakes a second agent when your sensors notice something. It runs on the
+same model as your chat and has a goal of its own, in `agents/awake/voice.md`: to find out what moved and tell you what a
+watchman would. The sensors' own line comes first, as ever. Then you read, for example, "14:02:10 The AI: A man sits at
+the desk, hands behind his head. Nothing that needs you. Want to see it? Type show me." When there is nothing worth
+telling it says nothing, and only the log knows it looked.
+
+It has three tools and no others: `LookNow`, which takes one new photo and has it read, `Conclude`, which ends its turn,
+and the framework's clock. So it can't turn the Eye, speak, light a lamp or ask you for a yes. It never gets the photo, only
+the reader's words. Its conversation is its own too: your chat's agent hears nothing of it.
+
+No photo of it opens by itself. Type `show me` and the program opens the one it told you of last, with nothing asked of the
+Eye, also hours later. A `yes` does the same, but only while the offer is the last thing the chat said, and never at a
+yes-or-no question. Those photos stay in memory alone, the newest 50, until the chat ends. When nobody could look the
+chat says why in the program's own words, such as "14:02:10 The AI can't tell what it was: the camera was busy."
+
+Code holds it back, not the model. It is woken at most twelve times an hour, one turn at a time, takes one photo a turn,
+and never starts while you wait for an answer or have a question open. A turn that calls too many tools, takes too long
+or costs too much is broken off, and you are told. `quiet` stops it with the rest. The
+[watch pack's page](Nagwag.Packs.Watch.md#how-many-looks-an-hour) tells how a visit is followed.
+
+Three things to know. `Pictures:GoToClaude` has to be on too, or it is woken and can only say that it can't look. With a
+real camera it takes no photo yet and says so. And it can't see that you are half-way through typing a line: its own line
+then comes above yours, which stays whole.
+
 ## Structure
 
 | File | What it is |
@@ -788,7 +814,12 @@ under *Configuration*.
 | `Starting/SingleQuestion.cs` | Whether the program was started for one question, whose photo stays, or for a chat |
 | `Starting/PictureConsent.cs` | Whether your settings let a picture go to Claude: `IsGiven(settings)`, off for anything but `true` |
 | `Starting/Switches/EventPhotoSwitch.cs` | Whether a photo may open by itself: `ReadFrom(settings)`, with `IsOn`, and `IsReadable`, which tells a word it can't read from off |
-| `Starting/Switches/PictureSwitches.cs` | Refuses a name in the `Pictures` section that is neither of its two switches |
+| `Starting/Switches/LookSwitch.cs` | Whether the AI is woken for what the sensors notice: `IsOn(settings)`, which stops the start at a word it can't read |
+| `Starting/Switches/PictureSwitches.cs` | Refuses a name in the `Pictures` section that is none of its three switches |
+| `Starting/Sections/Waking/AwakeOptions.cs` | How often the AI is woken and what one of its turns may use, from `Awake`: `ReadFrom(settings)` and `ToLimits(photo)` |
+| `Awake/AwakeAgent.cs`, `TurnBudget.cs` | The AI that is woken, with its own conversation, and the most one of its turns may cost |
+| `Awake/AwakeIdentity.cs`, `agents/awake/voice.md` | Who it is, and its instructions |
+| `Awake/AwakePrompt.cs`, `AwakeWords.cs`, `AwakeHost.cs` | What it reads each time, the line you read, and what joins both to the open chat, with their texts in `Messages/Awake/` |
 | `Starting/EyeTools.cs` | Which of the Eye's tools the agent may have, for an Eye with motors and for one without, and which setting holds your yes to each: `FindNames` joins the lists and leaves out those of missing parts, and `LayOver` lays them and the yes over what the framework reads |
 | `Starting/Parts/EyeParts.cs`, `EyePart.cs` | What your Eye has, from the `EyeParts` section: `ReadFrom(settings)`, which tools and health parts it lacks, and which sensors there are to listen to |
 | `Starting/Parts/WholeList.cs` | A source of settings that lays a list over the ones under it whole, so the list of tools can get shorter |
@@ -799,7 +830,8 @@ under *Configuration*.
 | `Opening/OpeningDetail.cs` | Writes in the chat's log what those lines leave out: each part's reason, by the Eye's own names |
 | `Opening/ChatLook.cs` | The chat's card and the row for the Eye's camera, made from that same read |
 | `Typing/TypedLines.cs` | Looks at each line you type before the chat gets it: it obeys the program's own words, runs nothing while the Eye is away, and ends the chat when the Eye changed; `WhenFirstAsked` happens once, as the chat waits for its first line |
-| `Typing/ChatWord.cs`, `ITypedAnswers.cs` | The three words, `exit`, `quiet` and `listen`; and what happens for a line that never reaches the AI |
+| `Typing/ChatWord.cs`, `ITypedAnswers.cs` | The program's own words, `exit`, `quiet`, `listen`, `show me` and `yes`; and what happens for a line that never reaches the AI |
+| `Typing/ChatPause.cs` | Whether the chat waits for a new line, which a turn of the woken AI waits for |
 | `Listening/ChatListening.cs` | What runs beside an open chat: the listening to the Eye's sensors, for its log and, with your switch on, for the photos that open by themselves, and the lines the chat says; a single question has none of it |
 | `Telling/ToldLines.cs` | Says in the chat what the door lets through and answers your words: `Tell(news)`, from any thread, and `DisposeAsync`, within a second |
 | `Telling/WaitingText.cs`, `ShowLine.cs` | The last text the door gave, which may still wait and can then be replaced; and how a line is shown |
@@ -863,6 +895,12 @@ same command when the key is missing.
 | `Llm:Profiles:anthropic` | `claude-haiku-5-5`, `medium` | The model and how hard it thinks, at Anthropic's own address |
 | `Pictures:GoToClaude` | `false` | Whether a picture goes to Claude when you ask what the camera sees; only `true` turns it on, best in your own user secrets, where it isn't committed |
 | `Pictures:OpenByThemselves` | `false` | Whether one photo opens by itself for each event of the Eye that both of its sensors noticed; only `true` turns it on, and today only a pretend camera is asked |
+| `Pictures:LookByThemselves` | `false` | Whether the AI is woken when the sensors notice something, looks and tells you; no photo then opens by itself, and a word that is neither `true` nor `false` stops the start |
+| `Awake:TurnsAnHour`, `:KeptForNewVisits` | `12`, `3` | How often an hour it may be woken, 1 to 12, and how many of those only a new visit may use, 0 to 12 |
+| `Awake:LookAgainAfter`, `:ThenEvery`, `:VisitOverAfter` | 2, 5 and 10 minutes | When it looks again in one visit, then how often, and how long nothing moves before the next is a new visit |
+| `Awake:WaitForPerson`, `:TurnTime` | 5 minutes, 1 minute | The longest a turn waits while you are busy in the chat, and the longest it takes |
+| `Awake:ToolCalls`, `:TurnDollars`, `:AnswerLetters` | `6`, `0.02`, `240` | What one turn may call and cost, and the letters of its answer you are shown; none can be set higher |
+| `Awake:PhotosKept`, `:PhotoBytes` | `50`, 128 MiB written in bytes | How many offered photos stay in memory, 1 to 200, and how large together, 16 to 512 MiB |
 | `EyePhotos:Time` | 30 seconds | How long one photo may take in all, 15 to 60 seconds |
 | `EyePhotos:ReplyBytes`, `:SaidLetters` | 16 MiB, written in bytes, and `500` | The biggest reply the chat takes while it gets a photo, 12 to 32 MiB, and how many of the Eye's letters are kept, 100 to 2000 |
 | `EyeHealth:Patience`, `:ReplyBytes` | 5 seconds, and 16 KiB written in bytes | How long the chat waits to hear how the Eye is, 3 to 15 seconds, and the biggest reply it takes then, 8 to 64 KiB |
@@ -993,6 +1031,11 @@ question is one text, that a sentence or a screen that breaks costs one line, th
 the news, nor your words, nor the end, and that the loop's own end is said. The second holds the answers to `quiet` and
 `listen`: that quiet never hides that nothing is heard, and that listen names what still can't be. `NewsWordsTests` holds
 every sentence to the letter.
+
+`Awake/` holds the woken AI's words, both ways, and its instructions in a golden file. `OfferedPhotoTests` and
+`OfferLineTests` hold when `show me` and `yes` open a photo and when they are only a line. `WokenAgentTests`, in
+`tests/Nagwag.Devices.Service.IntegrationTests`, plays whole turns with a pretend Eye and a scripted model: the exact
+tools, that no picture reaches it, that a sign's words stay in their frame, and that a turn past its bounds is broken off.
 
 `PhotoFolderTests` and `PhotoNameTests`, in `Photos/`, hold what section 11 tells, in a temporary folder in place of
 yours: a second chat clears a leftover and never the first one's photo, a chat takes its own photos along and no other's,

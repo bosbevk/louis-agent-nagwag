@@ -70,7 +70,7 @@ internal sealed class NewsWords(TimeProvider clock)
     }
 
     /// <summary>The date belongs only to a time outside the local day when the person sees the text.</summary>
-    private string Time(DateTimeOffset when, DateTimeOffset now)
+    internal string Time(DateTimeOffset when, DateTimeOffset now)
     {
         var local = TimeZoneInfo.ConvertTime(when, clock.LocalTimeZone);
         string pattern = local.Date == now.Date ? "HH:mm:ss" : "d MMMM HH:mm:ss";

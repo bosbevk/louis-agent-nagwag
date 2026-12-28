@@ -51,7 +51,8 @@ public static class BenchHost
         // Our own sections too, so a wrong number is told before anything is asked of the Eye.
         limits = ChatLimits.ReadFrom(builder.Configuration);
         PictureSwitches.RequireNoOther(builder.Configuration);
-        // Read for its refusal alone: whoever needs the parts reads them again from these settings.
+        // Both read for their refusal alone: whoever needs them reads them again from these settings.
+        LookSwitch.IsOn(builder.Configuration);
         EyeParts.ReadFrom(builder.Configuration);
         return builder;
     }

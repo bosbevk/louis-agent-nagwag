@@ -19,6 +19,7 @@ using Nagwag.Bench.Cli.Approvals;
 using Nagwag.Bench.Cli.Opening;
 using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Cli.Starting.Parts;
+using Nagwag.Bench.Cli.Starting.Switches;
 using Nagwag.Bench.Cli.Telling;
 using Nagwag.Bench.Cli.Typing;
 using Nagwag.Bench.Testing.Eye;
@@ -70,6 +71,9 @@ public sealed class BenchChat
     /// </summary>
     public WatchPack? Pack { get; private init; }
 
+    /// <summary>What the chat's host holds, for the same test; none in a chat that has no such pack.</summary>
+    internal IServiceProvider? Services { get; private init; }
+
     /// <summary>Opens a chat on the committed settings alone.</summary>
     public static Task RunAsync(Func<BenchChat, Task> chat) => RunAsync([], chat);
 
@@ -107,7 +111,8 @@ public sealed class BenchChat
         RunHostAsync(model, settings, host => host.RunAgentAsync((context, _) =>
             chat(new BenchChat(model, context.Engines.GetOrCreate(BenchComposition.Toolsets))
             {
-                Pack = host.Services.GetRequiredService<WatchPack>()
+                Pack = host.Services.GetRequiredService<WatchPack>(),
+                Services = host.Services
             })), photos: photos);
 
     /// <summary>
@@ -379,7 +384,7 @@ public sealed class BenchChat
                 agent.Provider(new ScriptedProvider(model));
                 // The rule named last is the one that counts.
                 if (policy is not null) agent.Approvals(policy);
-            }, hasNoMotors);
+            }, hasNoMotors, LookSwitch.IsOn(builder.Configuration));
         // Kept for a test that starts what the program starts beside its chat.
         builder.Services.AddSingleton(pack);
         return builder.Build();

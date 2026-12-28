@@ -12,6 +12,8 @@ using Nagwag.Devices.Service.Settings.Retries;
 using Nagwag.Devices.Service.Speech;
 using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Movements;
+using Nagwag.Packs.Watch.Movements.Looking;
+using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Reading;
 using Nagwag.Packs.Watch.Telling;
@@ -103,7 +105,19 @@ public sealed class SettingsPageTests
         ["ChatLines:InHand"] = ReadFrom(LineLimits.StockRange),
         ["ChatLines:LineGap"] = ReadFrom(LineLimits.LineGapRange),
         ["ChatLines:GatherAfter"] = ReadFrom(LineLimits.GatherAfterRange),
-        ["ChatLines:SameAgainAfter"] = ReadFrom(LineLimits.HourRange)
+        ["ChatLines:SameAgainAfter"] = ReadFrom(LineLimits.HourRange),
+        ["Awake:TurnsAnHour"] = ReadFrom(LookLimits.MostAnHourRange),
+        ["Awake:KeptForNewVisits"] = ReadFrom(LookLimits.KeptForNewVisitsRange),
+        ["Awake:LookAgainAfter"] = ReadFrom(WakeLimits.LookAgainAfterRange),
+        ["Awake:ThenEvery"] = ReadFrom(WakeLimits.ThenEveryRange),
+        ["Awake:VisitOverAfter"] = ReadFrom(WakeLimits.VisitOverAfterRange),
+        ["Awake:WaitForPerson"] = ReadFrom(WakeLimits.WaitForPersonRange),
+        ["Awake:TurnTime"] = ReadFrom(WakeLimits.TurnTimeRange),
+        ["Awake:ToolCalls"] = ReadFrom(WakeLimits.ToolCallsRange),
+        ["Awake:TurnDollars"] = ReadFrom(WakeLimits.TurnDollarsRange),
+        ["Awake:AnswerLetters"] = ReadFrom(WakeLimits.AnswerLettersRange),
+        ["Awake:PhotosKept"] = ReadFrom(WakeLimits.PhotosKeptRange),
+        ["Awake:PhotoBytes"] = ReadFrom(WakeLimits.PhotoBytesRange)
     };
 
     private static readonly Table EyesTable = new(EyesHeading, SettingsFile, Ranges);

@@ -54,6 +54,7 @@ public sealed class EverySettingTests
         "Llm:Profiles:anthropic:Thinking",
         "Pictures:GoToClaude",
         "Pictures:OpenByThemselves",
+        "Pictures:LookByThemselves",
         "EyeParts",
         "McpServers:Servers:eye:Address",
         "McpServers:Servers:eye:Trusted",
@@ -228,6 +229,7 @@ public sealed class EverySettingTests
         var limits = ChatLimits.ReadFrom(builder.Configuration);
         var picturesGoToClaude = PictureConsent.IsGiven(builder.Configuration);
         EventPhotoSwitch.ReadFrom(builder.Configuration);
+        LookSwitch.IsOn(builder.Configuration);
         // With no place for them no folder is made or cleared.
         using var photos = PhotoFolder.Open(null, leavesItsPhotos: false, TimeProvider.System);
         BenchComposition.AddTo(builder, photos, new WindowsPhotoViewer(), () => TextWriter.Null, picturesGoToClaude,
