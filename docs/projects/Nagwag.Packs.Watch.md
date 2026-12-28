@@ -670,7 +670,8 @@ from the door" stay as they are.
 #### Marks on a photo
 
 A mark is a box round something in a photo, with a few words beside it: a person's name, or a letter for anything else.
-The pack has the shape of a mark and the checks on it. No model is asked for places yet, and nothing draws a mark.
+The pack has the shape of a mark and the checks on it, and [Nagwag.Pictures](Nagwag.Pictures.md) can draw one. No
+model is asked for places yet, and nothing in the program opens a marked photo.
 
 A model says a place in whole pixels of the whole picture as it sees it. A picture over its limits is made smaller by
 the model before it looks, so `SeenSize.Of` works out that size first, the way Anthropic's page on

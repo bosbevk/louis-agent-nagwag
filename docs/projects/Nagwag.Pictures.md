@@ -1,8 +1,9 @@
 # Nagwag.Pictures
 
-> **Explanation.** How to get a closer look at one place in a photo and lift its dark tones.
+> **Explanation.** How to get a closer look at one place in a photo, and how to mark places on a copy of it.
 
-Nagwag.Pictures is a library that cuts a rectangle from a full-size JPEG. Only its tests call it so far.
+Nagwag.Pictures is a library that cuts a rectangle from a full-size JPEG and draws boxes with labels on a copy of
+one. Only its tests call it so far.
 
 ## Purpose
 
@@ -39,24 +40,43 @@ The cutter shrinks the cut only if its longer side exceeds the requested length.
 the whole photo, leaving the original and its comments behind. The result gives the new size, the box it came
 from and whether it became brighter.
 
+### 4. Draw the marks
+
+`PictureMarker.Mark` takes the JPEG, the height of the strip, the boxes with their labels and a note for the whole
+picture. It gives back a new JPEG of the same size and leaves the one it was given as it was. It refuses a photo as
+the cutter does, and a box that reaches outside the photo or onto the strip. All the words come from the caller.
+
+Every box is a thin broken line in purple, `#6b4dff`, with a light edge on both sides, so it shows on a dark photo and
+on a bright one. It lies wholly inside its box. A label stands in white on a purple plate, above its box when there
+is room. Otherwise it goes below or inside, and never past the photo's edge. It doesn't lie over another plate while
+there is a free place anywhere. The note stands at the lower left, just above the strip. Nothing is drawn over the
+strip.
+
+Line and letters grow with the photo: at 2304 pixels wide the line is 3 and the letters are 32. On a computer with no
+typeface the plate is still drawn, sized by the number of letters, and nothing can be read on it.
+
 ## Structure
 
 | File | What to look for |
 |---|---|
 | `Opening/PictureSize.cs` | Width and height in pixels |
 | `Opening/OpeningLimits.cs` | Size limits and JPEG quality |
-| `Opening/OpenedPicture.cs` | Reading the JPEG and removing the strip |
-| `Opening/PictureFault.cs` | Reasons for refusing a cut |
+| `Opening/OpenedPicture.cs` | Reading the JPEG, with its strip or without |
+| `Opening/PictureFault.cs` | Reasons for refusing a photo or a box |
 | `Opening/PictureRefusedException.cs` | The fault without words from the JPEG |
 | `Cutting/PictureBox.cs` | The four edges, the box of a place and whether a box fits |
 | `Cutting/CutOrder.cs` | The cut, its longest side and the optional box for the light |
 | `Cutting/PictureCutter.cs` | Cutting, sizing and writing the JPEG |
 | `Cutting/Brightener.cs` | Measuring the light and lifting the tones |
 | `Cutting/PictureCut.cs` | The result |
+| `Marking/LabelledBox.cs` | A box and the words beside it |
+| `Marking/PictureMarker.cs` | The marked copy |
+| `Marking/MarkPen.cs` | The line, the plate, their colours and sizes |
+| `Marking/PlateSpot.cs` | Where a label's plate goes |
 
 ## Configuration
 
-There are no settings. The caller gives the strip height and the order with each photo.
+There are no settings. The caller gives the strip height with each photo, and the order or the boxes and words.
 
 ## Extending it
 
@@ -65,7 +85,8 @@ projects it takes the devices' contract alone, for `ViewArea`.
 
 ## Tests
 
-`Nagwag.Pictures.Tests` draws its own photos and opens the cuts to check their contents.
+`Nagwag.Pictures.Tests` draws its own photos and opens the cuts and marked copies to check their pixels. It looks at
+lines and plates, never at the shapes of letters.
 `DrawingLibraryTests` in `Nagwag.Rules.Tests` checks which project takes SkiaSharp.
 
 ## Limits and plans
