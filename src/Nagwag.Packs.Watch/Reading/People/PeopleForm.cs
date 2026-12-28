@@ -1,9 +1,12 @@
 using System.Text;
 using System.Text.Json;
+using LouisAgent.Choices;
 using Microsoft.Extensions.AI;
+using Nagwag.Packs.Watch.Marks.Checking;
 using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Packs.Watch.Reading.Form;
 using Nagwag.Packs.Watch.Reading.People.Looks;
+using Nagwag.Packs.Watch.Reading.People.Places;
 
 namespace Nagwag.Packs.Watch.Reading.People;
 
@@ -40,27 +43,43 @@ internal static class PeopleForm
     /// <param name="answer">What the model said.</param>
     /// <param name="compares">Whether a list went along.</param>
     /// <param name="limits">What the reading is held to.</param>
-    public static LookReading Read(string answer, bool compares, ReadingLimits limits)
+    /// <param name="seen">The picture as the model saw it, when it was asked for places; none when it wasn't.</param>
+    public static LookReading Read(string answer, bool compares, ReadingLimits limits, SeenSize? seen = null)
     {
-        var (rest, list) = Split(answer);
+        var (rest, list, marks) = Split(answer, seen is not null);
+        IReadOnlyList<SaidPlace> places = [];
+        // Taken out first, so a wrong place never costs the person who stands there.
+        if (seen is not null) (list, places) = PlacedForm.TakeOutPlaces(list);
+
         IReadOnlyList<DescribedPerson> persons = compares
             ? ReadList<DescribedPerson>(list)
             : [.. ReadList<NewPerson>(list).Select(person => new DescribedPerson(person.Word, person.Looks, null))];
-        return new LookReading(ReadingForm.Read(rest, pictures: 1, limits), [.. persons.Take(MostRead)]);
+        persons = [.. persons.Take(MostRead)];
+        return new LookReading(ReadingForm.Read(rest, pictures: 1, limits), persons)
+        {
+            Marks = seen is null
+                ? null
+                : MarkCheck.Check([.. persons.Select(MarkOf), .. PlacedForm.ReadMarks(marks)], seen)
+        };
+
+        SaidMark MarkOf(DescribedPerson person, int at) => new(person.Word.Wire(), places[at], PersonAt: at);
     }
 
     /// <summary>
-    /// What an answer that ran out of room says. One that got as far as its list has the whole reading and nobody
-    /// listed; any other is a failure.
+    /// What an answer that ran out of room says. One that got as far as its marks has everybody listed, and one that
+    /// got as far as its people has the whole reading and nobody listed; any other is a failure.
     /// </summary>
-    public static LookReading ReadCut(string answer, ReadingLimits limits)
+    public static LookReading ReadCut(string answer, bool compares, ReadingLimits limits, SeenSize? seen = null)
     {
-        var reading = FindBeforeList(answer) ?? throw new ReadingFailedException(ReadingFailure.CutShort);
-        return new LookReading(ReadingForm.Read(reading, pictures: 1, limits), []);
+        if (seen is not null && FindBefore(PlacedForm.MarksName, answer) is { } beforeMarks)
+            return Read(beforeMarks, compares, limits, seen);
+
+        var reading = FindBefore(ListName, answer) ?? throw new ReadingFailedException(ReadingFailure.CutShort);
+        return Read(reading, compares, limits, seen);
     }
 
-    /// <summary>All that stands before the list, closed as a form of its own; none when no list was begun.</summary>
-    private static string? FindBeforeList(string answer)
+    /// <summary>All that stands before this list, closed as a form of its own; none when it was never begun.</summary>
+    private static string? FindBefore(string list, string answer)
     {
         var bytes = Encoding.UTF8.GetBytes(answer);
         // It is told that more may come, so it reads up to where the answer broke off.
@@ -70,7 +89,7 @@ internal static class PeopleForm
             while (reader.Read())
             {
                 if (reader is not { TokenType: JsonTokenType.PropertyName, CurrentDepth: 1 } ||
-                    !reader.ValueTextEquals(ListName))
+                    !reader.ValueTextEquals(list))
                     continue;
 
                 var before = Encoding.UTF8.GetString(bytes.AsSpan(0, (int)reader.TokenStartIndex));
@@ -86,10 +105,12 @@ internal static class PeopleForm
     }
 
     /// <summary>
-    /// The answer without its list, as a reading alone would be, and that list. One that is broken in the list loses
-    /// the list. Any other that can't be taken apart is left whole, and is refused as a reading.
+    /// The answer without its lists, as a reading alone would be, and those lists. One that is broken in a list loses
+    /// that one and what follows. Any other that can't be taken apart is left whole, and is refused as a reading.
     /// </summary>
-    private static (string Reading, string? List) Split(string answer)
+    /// <param name="answer">What the model said.</param>
+    /// <param name="hasMarks">Whether it was asked for marks. If not, a list of them belongs to no form.</param>
+    private static (string Reading, string? List, string? Marks) Split(string answer, bool hasMarks)
     {
         try
         {
@@ -98,24 +119,32 @@ internal static class PeopleForm
             using (var writer = new Utf8JsonWriter(rest))
             {
                 writer.WriteStartObject();
-                foreach (var part in whole.RootElement.EnumerateObject().Where(part => part.Name != ListName))
+                foreach (var part in whole.RootElement.EnumerateObject().Where(part => !IsList(part.Name)))
                     part.WriteTo(writer);
                 writer.WriteEndObject();
             }
 
-            var list = whole.RootElement.TryGetProperty(ListName, out var found) ? found.GetRawText() : null;
-            return (Encoding.UTF8.GetString(rest.ToArray()), list);
+            return (Encoding.UTF8.GetString(rest.ToArray()), Find(whole, ListName),
+                hasMarks ? Find(whole, PlacedForm.MarksName) : null);
         }
         catch (JsonException)
         {
-            return (FindBeforeList(answer) ?? answer, null);
+            return hasMarks && FindBefore(PlacedForm.MarksName, answer) is { } beforeMarks
+                ? Split(beforeMarks, hasMarks: false)
+                : (FindBefore(ListName, answer) ?? answer, null, null);
         }
         // For one that is no object, and for words that can't be written as bytes.
         catch (Exception failure) when (failure is InvalidOperationException or ArgumentException)
         {
-            return (answer, null);
+            return (answer, null, null);
         }
+
+        bool IsList(string name) => name == ListName || (hasMarks && name == PlacedForm.MarksName);
     }
+
+    /// <summary>One list of a whole answer, as it was written; none when it isn't there.</summary>
+    private static string? Find(JsonDocument whole, string list) =>
+        whole.RootElement.TryGetProperty(list, out var found) ? found.GetRawText() : null;
 
     /// <summary>The people on this list; none when it isn't there, or anything in it is wrong.</summary>
     private static IReadOnlyList<TPerson> ReadList<TPerson>(string? list)

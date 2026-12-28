@@ -1,3 +1,4 @@
+using Nagwag.Packs.Watch.Marks;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Photos;
@@ -20,6 +21,11 @@ internal sealed record TurnEnd(Finding? Finding = null, string Answer = "", NoLo
     string? EyeSaid = null, EyePhoto? Seen = null, PictureReading? Reading = null,
     IReadOnlyList<SeenPerson>? Names = null)
 {
+    /// <summary>
+    /// Where the people and things in its photo are, by their labels; none at all when the reader gives no places.
+    /// </summary>
+    public LabelledMarks? Marks { get; init; }
+
     /// <summary>The people its photo shows, by the reader's count or its list, whichever says more.</summary>
     public PeopleSeen MostPeople =>
         LookReading.CountMost(Reading?.People ?? PeopleSeen.CannotTell, Names?.Count ?? 0);

@@ -237,7 +237,7 @@ public sealed class AwakeTurnTests
         var shown = await rig.Offered.TryShowLastAsync(CancellationToken.None);
 
         Assert.That((rig.Told[0].HasPhoto, opened, shown, rig.Screen.Handed.Single()),
-            Is.EqualTo((true, 0, true, EventPhotosRig.APhoto)));
+            Is.EqualTo((true, 0, ShownPhoto.Shown, EventPhotosRig.APhoto)));
     }
 
     /// <summary>With no screen for photos the AI still says what it is, and offers nothing.</summary>
@@ -262,7 +262,7 @@ public sealed class AwakeTurnTests
         var limits = WakeLimits.Default with { PhotosKept = number, PhotoBytes = bytes };
         var offered = new OfferedPhotos(limits, new KeptScreen());
         EyePhoto[] photos = [.. Enumerable.Range(1, 3).Select(id => new EyePhoto(new byte[10], $"Photo {id}."))];
-        foreach (var photo in photos) offered.TryKeep(photo);
+        foreach (var photo in photos) offered.TryKeep(new OfferedPhoto(photo));
 
         Assert.That((offered.Count, offered.Last), Is.EqualTo((kept, kept == 0 ? null : photos[2])));
     }

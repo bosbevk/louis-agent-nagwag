@@ -1,4 +1,5 @@
 using Nagwag.Packs.Watch.Movements.Waking;
+using Nagwag.Packs.Watch.Movements.Waking.Offering;
 using Nagwag.Packs.Watch.Noticing.Logging;
 
 namespace Nagwag.Packs.Watch.Movements;
@@ -47,11 +48,11 @@ public sealed class EventListening : IAsyncDisposable
     public bool HasOffered => _awake?.Offered.Last is not null;
 
     /// <summary>
-    /// Opens the photo the person was offered last on their screen, as they ask. The Eye is asked for nothing. It says
-    /// no when that photo can't be opened.
+    /// Opens the photo the person was offered last on their screen, with its marks, as they ask. The Eye is asked for
+    /// nothing. It says when that photo can't be opened.
     /// </summary>
-    public async Task<bool> TryShowOfferedAsync(CancellationToken cancellationToken) =>
-        _awake is not null && await _awake.Offered.TryShowLastAsync(cancellationToken);
+    public Task<ShownPhoto> TryShowOfferedAsync(CancellationToken cancellationToken) =>
+        _awake?.Offered.TryShowLastAsync(cancellationToken) ?? Task.FromResult(ShownPhoto.NotShown);
 
     /// <summary>Ends all of it, side by side. It comes back within about a second, whatever still hangs.</summary>
     public async ValueTask DisposeAsync()

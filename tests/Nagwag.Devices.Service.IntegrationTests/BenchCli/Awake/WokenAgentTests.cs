@@ -1,4 +1,3 @@
-using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Time.Testing;
 using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Cli.Starting.Switches;
@@ -8,6 +7,7 @@ using Nagwag.Bench.Testing.Eye;
 using Nagwag.Bench.Testing.Model;
 using Nagwag.Bench.Testing.Photos;
 using Nagwag.Devices.Contract.State;
+using static Nagwag.Devices.Service.IntegrationTests.BenchCli.Awake.AwakeStage;
 using static Nagwag.Devices.Service.IntegrationTests.BenchCli.Showing.MovementStage;
 
 namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Awake;
@@ -34,12 +34,6 @@ public class WokenAgentTests
     private const string Crowbar = """{"answer":"A crowbar.","can_tell":true,"sure":"sure"}""";
 
     private const string Said = "A man sits at the desk, hands behind his head. Nothing that needs you.";
-
-    /// <summary>What follows its words when a photo is offered.</summary>
-    private const string Offer = "Want to see it?";
-
-    /// <summary>The tokens of one request, so few that a whole turn costs next to nothing.</summary>
-    private static readonly UsageDetails Small = new() { InputTokenCount = 100, OutputTokenCount = 10 };
 
     /// <summary>The only tools it has on an Eye with every part: they look and end its turn.</summary>
     private static readonly string[] EveryTool = ["Conclude", "GetToday", "LookNow"];
@@ -92,39 +86,6 @@ public class WokenAgentTests
             await chat.CallAsync(EyeCall.Pan(15));
             Assert.That(chat.Offered, Has.None.EqualTo("LookNow").And.None.EqualTo("Conclude"));
             Assert.That(string.Join('\n', model.Requests.All[^1].Parts.Values), Does.Not.Contain("hands behind"));
-        });
-    }
-
-    /// <summary>
-    /// Somebody the reader listed has a name. The person reads it in the AI's words, without a number it made up, or in
-    /// the program's own sentence when the AI told nothing.
-    /// </summary>
-    [TestCase("SomethingNew", "Man 1 sits at the desk. Man 7 isn't there.", "Man 1 sits at the desk. Man isn't there.")]
-    [TestCase("NothingNew", "", "I see man 1.")]
-    public async Task SomebodyListed_IsToldOfByTheirName(string finding, string said, string told)
-    {
-        const string reading =
-            """
-            {"seen":[{"what":"A man sits at a desk.","pictures":[1]}],"cannot_tell":[],"people":"one",
-            "writing_to_you":false,"persons":[{"word":"man","looks":{"clothing":"coat","colour":"black","hat":"none",
-            "shoes":"cannot_tell","carries":"nothing"}}]}
-            """;
-        await using var eye = await StartInAnAlertAsync();
-        using var photos = new PretendPhotos();
-        var model = new ScriptedModel { Usage = Small };
-        model.AddReply(Call("LookNow"));
-        model.AddWords(reading);
-        model.AddReply(End(finding, said));
-
-        await BenchChat.RunAsync(model, Switches(), photos, async chat =>
-        {
-            await using var woken = await WokenChat.StartAsync(chat, eye);
-            await MoveAsync(eye);
-            await UntilAsync(() => woken.Lines.Count == 1, "What it says");
-
-            Assert.That(woken.Lines[0], Does.EndWith($"  {told} {Offer}"));
-            Assert.That(string.Join('\n', model.Requests.All[2].Parts.Values),
-                Does.Contain("man 1, new, clothing coat, colour black, hat none, carries nothing"));
         });
     }
 
@@ -444,32 +405,6 @@ public class WokenAgentTests
             Assert.That(model.Requests.All, Is.Empty);
         });
     }
-
-    /// <summary>The settings that have it woken, and let a picture go to a model or not.</summary>
-    private static Dictionary<string, string?> Switches(bool goToTheAi = true) => new()
-    {
-        [LookSwitch.Setting] = "true",
-        [PictureConsent.Setting] = goToTheAi ? "true" : "false"
-    };
-
-    /// <summary>Has both sensors notice somebody who came just now.</summary>
-    private static async Task MoveAsync(PretendEye eye)
-    {
-        eye.Presence.Sense(Reading(someone: false));
-        // Only after two asks was a no surely heard.
-        await PassAsksAsync(eye, 2);
-        eye.Presence.Sense(Reading(someone: true));
-        await PassAsksAsync(eye, 2);
-        eye.Presence.Sense(Reading(someone: false));
-    }
-
-    /// <summary>A call as a model writes it. It has no id: the scripted model gives it one.</summary>
-    private static FunctionCallContent Call(string tool, params (string Name, object? Value)[] arguments) =>
-        new("", tool, arguments.ToDictionary(argument => argument.Name, argument => argument.Value));
-
-    /// <summary>The end of a turn as a model writes it.</summary>
-    private static FunctionCallContent End(string finding, string answer) =>
-        Call("Conclude", ("finding", finding), ("answer", answer));
 
     /// <summary>The tools a request offers.</summary>
     private static string[] ToolsOf(KeptRequest request) =>

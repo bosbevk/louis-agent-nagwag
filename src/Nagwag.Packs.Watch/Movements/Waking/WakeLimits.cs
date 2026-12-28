@@ -107,16 +107,23 @@ public sealed record WakeLimits(LookLimits Looks, TimeSpan LookAgainAfter, TimeS
     /// <summary>What the list of people adds to the first look at most: its time, and its cost as estimated.</summary>
     private static (TimeSpan Time, decimal Dollars) PeopleList => (ReadingLimits.TimeForPeople, 0.0005m);
 
+    /// <summary>What the places add on top of it, from a model that gives them.</summary>
+    private static (TimeSpan Time, decimal Dollars) PlacesInIt => (ReadingLimits.TimeForPlaces, 0.0006m);
+
     /// <summary>
     /// The most looks that fit a turn with these calls, this time and this cost, up to the default. The list of people
-    /// counts here alone, so it takes a look away before it stops a start that a person's own looks fitted.
+    /// and the places count here alone, so they take a look away before they stop a start that a person's own looks
+    /// fitted.
     /// </summary>
-    public static int MostLooksFor(int calls, TimeSpan time, decimal dollars)
+    public static int MostLooksFor(int calls, TimeSpan time, decimal dollars, bool givesPlaces)
     {
+        var added = givesPlaces
+            ? (Time: PeopleList.Time + PlacesInIt.Time, Dollars: PeopleList.Dollars + PlacesInIt.Dollars)
+            : PeopleList;
         var looks = Default.LooksInATurn;
         while (looks > LooksInATurnRange.Least &&
-               (LeastCallsFor(looks) > calls || LeastTimeFor(looks) + PeopleList.Time > time ||
-                LeastDollarsFor(looks) + PeopleList.Dollars > dollars))
+               (LeastCallsFor(looks) > calls || LeastTimeFor(looks) + added.Time > time ||
+                LeastDollarsFor(looks) + added.Dollars > dollars))
             looks--;
         return looks;
     }

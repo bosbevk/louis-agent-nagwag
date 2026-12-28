@@ -1,4 +1,7 @@
+using LouisAgent.Core.Config;
+using LouisAgent.Core.Config.Settings;
 using Microsoft.Extensions.Configuration;
+using Nagwag.Bench.Cli.Starting.Models;
 using Nagwag.Bench.Cli.Starting.Sections;
 using Nagwag.Bench.Cli.Starting.Sections.Lines;
 using Nagwag.Bench.Cli.Starting.Sections.Waking;
@@ -25,12 +28,14 @@ public sealed record ChatLimits(ReadingLimits Reading, PhotoLimits Photos, EyeHe
     public static ChatLimits ReadFrom(IConfiguration settings)
     {
         var eventPhotos = EventPhotosOptions.ReadFrom(settings).ToLimits();
-        return new ChatLimits(PictureReadingOptions.ReadFrom(settings).ToLimits(),
+        var profile = settings[ConfigurationPath.Combine(CoreSettingsBinding.LlmSection, nameof(LlmSettings.Profile))];
+        var places = ModelPictures.PlacesOf(settings, profile ?? "");
+        return new ChatLimits(PictureReadingOptions.ReadFrom(settings).ToLimits() with { Places = places },
             EyePhotosOptions.ReadFrom(settings).ToLimits(),
             EyeHealthOptions.ReadFrom(settings).ToLimits(),
             eventPhotos,
             ChatLinesOptions.ReadFrom(settings).ToLimits(),
-            AwakeOptions.ReadFrom(settings).ToLimits(eventPhotos) with
+            AwakeOptions.ReadFrom(settings).ToLimits(eventPhotos, places is not null) with
             {
                 People = RememberedPeopleOptions.ReadFrom(settings).ToLimits()
             });

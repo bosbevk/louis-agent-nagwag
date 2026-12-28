@@ -5,6 +5,7 @@ using LouisAgent.Core.Pricing.Prices;
 using Microsoft.Extensions.Configuration;
 using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Cli.Starting.Models;
+using Nagwag.Packs.Watch.Marks.Checking;
 using Nagwag.Packs.Watch.Reading;
 using Nagwag.Testing;
 
@@ -84,6 +85,43 @@ public sealed class ChosenModelTests
     public void ASettingNobodyHas_StopsTheStart() =>
         Assert.That(() => ModelPictures.RequireReadable(Settings(("ModelPictures:ollama:CanSees", "yes"))),
             Throws.TypeOf<DamagedSettingsException>().With.Message.Contains("ModelPictures:ollama:CanSees"));
+
+    /// <summary>
+    /// The committed model that gives places has the size it sees whole. The dearer one and the one on this computer
+    /// give none, and neither does a profile with no entry, or one that says nothing of it.
+    /// </summary>
+    [TestCase("anthropic", true)]
+    [TestCase("sonnet", false)]
+    [TestCase("ollama", false)]
+    [TestCase("mine", false)]
+    public void Places_AreTheProfilesOwn(string profile, bool gives)
+    {
+        var settings = Settings(("ModelPictures:mine:CanSee", "yes"));
+        ModelPictures.RequireReadable(settings);
+
+        Assert.That(ModelPictures.PlacesOf(settings, profile), Is.EqualTo(gives ? new SeenLimits(2576, 4784) : null));
+    }
+
+    /// <summary>
+    /// A word nobody knows and a size that is no size stop the start by the setting's name, and never repeat what
+    /// stands there.
+    /// </summary>
+    [TestCase("Places", "yards")]
+    [TestCase("LongestSide", "")]
+    [TestCase("LongestSide", "wide")]
+    [TestCase("LongestSide", "0")]
+    [TestCase("MostTokens", "-5")]
+    [TestCase("MostTokens", "1.5")]
+    public void PlacesThatCantBeRead_StopTheStart(string name, string value)
+    {
+        var setting = $"ModelPictures:anthropic:{name}";
+
+        var refused = Assert.Throws<DamagedSettingsException>(() =>
+            ModelPictures.RequireReadable(Settings((setting, value))));
+
+        Assert.That(refused!.Message, Does.StartWith($"{setting} can't be read."));
+        if (value.Length > 1) Assert.That(refused.Message, Does.Not.Contain(value));
+    }
 
     /// <summary>
     /// The committed models have their prices, the one on this computer at nothing. Another has none.

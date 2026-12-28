@@ -135,6 +135,19 @@ public enum SettingUserText
     SightUnread,
 
     [Description("""
+        {Key} can't be read. It is pixels or none. Mend it, or take it away, wherever you set it.
+        """)]
+    [Holes(typeof(SettingKeyHoles))]
+    PlacesUnread,
+
+    [Description("""
+        {Key} can't be read. A model that gives places in pixels needs a whole number above 0 there. Mend it, or set
+        Places beside it to none.
+        """)]
+    [Holes(typeof(SettingKeyHoles))]
+    SeenSizeUnread,
+
+    [Description("""
         {Key} isn't a plain name. Use letters, digits, dots, hyphens and underscores, with no hyphen first.
         Mend it, or take it away, wherever you set it. Left blank, the program opens no line to the Eye.
         """)]

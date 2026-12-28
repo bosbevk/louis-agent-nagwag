@@ -49,5 +49,9 @@ public enum PeopleMessage
 
     [Description("{Word} {Number}")]
     [Holes(typeof(NameHoles))]
-    Name
+    Name,
+
+    [Description("{Word} {Number}?")]
+    [Holes(typeof(NameHoles))]
+    NameAlike
 }

@@ -1,3 +1,4 @@
+using Nagwag.Packs.Watch.Marks.Checking;
 using Nagwag.Packs.Watch.Movements;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Photos;
@@ -18,17 +19,20 @@ internal sealed class Watchman
     private readonly List<string> _heard = [];
     private (string Reading, string Said, Finding? Finding) _next;
 
-    /// <summary>One that is woken by this rig.</summary>
-    public Watchman(AwakeRig rig)
+    /// <summary>One that is woken by this rig, whose reader gives places when it has limits for them.</summary>
+    public Watchman(AwakeRig rig, SeenLimits? places = null)
     {
         _rig = rig;
         Reader = new PretendModel(_ => LookRig.Reply(_next.Reading));
-        var camera = new StagedCamera(rig.Clock);
-        _tools = new LookTools(rig.Turn, new EyePhotographer(camera.OpenAsync, PhotoLimits.Default, rig.Clock),
-            new PictureReader(Reader, ReadingLimits.Default, TimeProvider.System), EventPhotoLimits.Default,
-            rig.People);
+        Camera = new StagedCamera(rig.Clock);
+        _tools = new LookTools(rig.Turn, new EyePhotographer(Camera.OpenAsync, PhotoLimits.Default, rig.Clock),
+            new PictureReader(Reader, ReadingLimits.Default with { Places = places }, TimeProvider.System),
+            EventPhotoLimits.Default, rig.People);
         rig.Model = (_, stop) => TakeTurnAsync(stop);
     }
+
+    /// <summary>The Eye's camera.</summary>
+    public StagedCamera Camera { get; }
 
     /// <summary>The model that reads the photos.</summary>
     public PretendModel Reader { get; }

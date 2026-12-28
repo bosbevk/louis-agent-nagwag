@@ -63,6 +63,43 @@ public sealed class PhotoFolderTests
         });
     }
 
+    /// <summary>
+    /// A photo and its copy with marks are both kept, each as it is, and both go when the chat ends or, left behind, at
+    /// the next start.
+    /// </summary>
+    [Test]
+    public void AMarkedCopy_IsKeptBesideItsPhoto_AndGoesWithIt([Values] bool leavesItsPhotos)
+    {
+        byte[] marked = [0xFF, 0xD8, 0xFF, 9, 0xFF, 0xD9];
+        var chat = PhotoFolder.Open(_data, leavesItsPhotos, TimeProvider.System);
+
+        var copy = chat.KeepMarked(Photo, marked);
+
+        var plain = copy.Replace("-marked", "");
+        Assert.That(FilesLeft(),
+            Is.EquivalentTo((string[])[Path.GetFileName(copy), Path.GetFileName(plain)]).And.Length.EqualTo(2));
+        Assert.That((ReadAsAViewer(copy), ReadAsAViewer(plain)), Is.EqualTo((marked, Photo.Jpeg.ToArray())));
+
+        chat.Dispose();
+        Assert.That(FilesLeft(), Has.Length.EqualTo(leavesItsPhotos ? 2 : 0));
+        using var next = OpenAChat();
+        Assert.That(FilesLeft(), Is.Empty);
+    }
+
+    /// <summary>When either can't be written nothing of the two stays on the disk.</summary>
+    [Test]
+    public void AMarkedCopyThatCantBeWritten_LeavesNothing([Values(1, 2)] int failing)
+    {
+        var files = 0;
+        using var chat = PhotoFolder.Open(_data, leavesItsPhotos: false, TimeProvider.System, path =>
+            ++files == failing
+                ? new HalfWritten(path)
+                : new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.Read, bufferSize: 0));
+
+        Assert.That(() => chat.KeepMarked(Photo, new byte[10]), Throws.InstanceOf<PhotoNotKeptException>());
+        Assert.That(FilesLeft(), Is.Empty);
+    }
+
     /// <summary>A chat that ends takes its own photos along, and another chat's stay.</summary>
     [Test]
     public void AChatThatEnds_TakesItsOwnPhotosAlone()

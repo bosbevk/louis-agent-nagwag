@@ -8,6 +8,7 @@ using Nagwag.Bench.Cli.Typing;
 using Nagwag.Packs.Watch;
 using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Movements;
+using Nagwag.Packs.Watch.Movements.Waking.Offering;
 using Nagwag.Packs.Watch.Noticing;
 using Nagwag.Packs.Watch.Noticing.Logging;
 
@@ -106,17 +107,23 @@ internal sealed class ChatListening(WatchPack pack, HealthRead opening, bool ope
     /// <summary>Opens the photo that was offered last, and says whether it did.</summary>
     private async Task ShowPhotoAsync(EventListening listening, ToldLines told)
     {
-        var isShown = false;
+        var shown = ShownPhoto.NotShown;
         try
         {
-            isShown = await listening.TryShowOfferedAsync(_end.Token);
+            shown = await listening.TryShowOfferedAsync(_end.Token);
         }
         catch (Exception)
         {
             // Whatever went wrong, the person hears that it didn't open. After the chat's end nobody is left to.
         }
 
-        told.Say(MessageText.Format(isShown ? TypedUserText.PhotoShown : TypedUserText.PhotoNotShown),
-            offersPhoto: false);
+        TypedUserText[] lines = shown switch
+        {
+            ShownPhoto.Shown => [TypedUserText.PhotoShown],
+            ShownPhoto.WithNobodyMarked => [TypedUserText.PhotoShown, TypedUserText.NobodyMarked],
+            ShownPhoto.WithSomethingUnmarked => [TypedUserText.PhotoShown, TypedUserText.SomethingUnmarked],
+            _ => [TypedUserText.PhotoNotShown]
+        };
+        foreach (var line in lines) told.Say(MessageText.Format(line), offersPhoto: false);
     }
 }

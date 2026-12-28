@@ -76,18 +76,19 @@ public sealed class AwakeOptionsTests
 
     /// <summary>
     /// A person's own number for something else never stops the start: with no looks of their own the turn has as many
-    /// as fit, and four at most. The shipped file with that one number over it says the same.
+    /// as fit, and four at most. The shipped file's model gives places as well, whose time and cost count too.
     /// </summary>
-    [TestCase("ToolCalls", "2", 1)]
-    [TestCase("ToolCalls", "4", 3)]
-    [TestCase("ToolCalls", "8", 4)]
-    [TestCase("TurnTime", "00:00:30", 1)]
-    [TestCase("TurnTime", "00:00:44", 2)]
-    [TestCase("TurnTime", "00:00:50", 4)]
-    [TestCase("TurnDollars", "0.005", 1)]
-    [TestCase("TurnDollars", "0.0095", 3)]
-    [TestCase("TurnDollars", "0.01", 4)]
-    public void WithNoLooksOfTheirOwn_TheMostThatFitAreTaken(string name, string value, int looks)
+    [TestCase("ToolCalls", "2", 1, 1)]
+    [TestCase("ToolCalls", "4", 3, 3)]
+    [TestCase("ToolCalls", "8", 4, 4)]
+    [TestCase("TurnTime", "00:00:30", 1, 1)]
+    [TestCase("TurnTime", "00:00:44", 2, 1)]
+    [TestCase("TurnTime", "00:00:50", 4, 3)]
+    [TestCase("TurnTime", "00:00:55", 4, 4)]
+    [TestCase("TurnDollars", "0.005", 1, 1)]
+    [TestCase("TurnDollars", "0.0095", 3, 3)]
+    [TestCase("TurnDollars", "0.01", 4, 3)]
+    public void WithNoLooksOfTheirOwn_TheMostThatFitAreTaken(string name, string value, int looks, int withPlaces)
     {
         var shipped = new ConfigurationBuilder()
             .AddJsonFile(RepositoryFolder.PathOf("src/Nagwag.Bench.Cli/appsettings.json"))
@@ -98,7 +99,7 @@ public sealed class AwakeOptionsTests
         {
             Assert.That(ReadLooks(Set((name, value))), Is.EqualTo(looks));
             Assert.That(ReadLooks(Set((name, value), ("Looks", ""))), Is.EqualTo(looks), "a blank is none of theirs");
-            Assert.That(ReadLooks(shipped), Is.EqualTo(looks), "the shipped file has none of theirs either");
+            Assert.That(ReadLooks(shipped), Is.EqualTo(withPlaces), "the shipped file has none of theirs either");
         });
     }
 

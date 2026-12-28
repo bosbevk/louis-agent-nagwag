@@ -8,6 +8,7 @@ namespace Nagwag.Packs.Watch.Tests.Movements;
 internal sealed class KeptScreen : IPhotoScreen
 {
     private readonly ConcurrentQueue<EyePhoto> _handed = new();
+    private readonly ConcurrentQueue<(EyePhoto Photo, ReadOnlyMemory<byte> Copy)> _marked = new();
 
     /// <summary>Every photo it was handed, in order, whether or not it took it.</summary>
     public IReadOnlyList<EyePhoto> Handed => [.. _handed];
@@ -26,6 +27,20 @@ internal sealed class KeptScreen : IPhotoScreen
     {
         _handed.Enqueue(photo);
         return Shows(cancellationToken);
+    }
+
+    /// <summary>Whether it takes a copy with marks on it; it knows none until a test says so.</summary>
+    public bool TakesMarks { get; set; }
+
+    /// <summary>Every such copy it took, with its photo.</summary>
+    public IReadOnlyList<(EyePhoto Photo, ReadOnlyMemory<byte> Copy)> Marked => [.. _marked];
+
+    /// <inheritdoc />
+    public Task<bool> TryShowMarkedAsync(EyePhoto photo, ReadOnlyMemory<byte> marked,
+        CancellationToken cancellationToken)
+    {
+        if (TakesMarks) _marked.Enqueue((photo, marked));
+        return Task.FromResult(TakesMarks);
     }
 
     /// <summary>Nobody reads a photo that opened by itself, so nobody can fail to see people in it.</summary>
