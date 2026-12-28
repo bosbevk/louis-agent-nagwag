@@ -28,6 +28,7 @@ using Nagwag.Devices.Service.Settings.Retries;
 using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tests.Camera.Cooling;
 using Nagwag.Devices.Service.Tests.Camera.Cooling.Rigs;
+using Nagwag.Devices.Service.Tests.Camera.Pace;
 using Nagwag.Devices.Service.Tests.Health.Fakes;
 using Nagwag.Devices.Service.Tests.Health.Reporting;
 using Nagwag.Devices.Service.Tests.Tools.Fakes;
@@ -259,7 +260,7 @@ internal sealed class TrialRig : IDisposable
     public async Task<string> AskForAPictureAsync()
     {
         var tools = new CameraTools(Driver, _frames, new FrameAddress("camera"), Work, _calls,
-            DefaultSettings.CaptureDeadline, turns: true);
+            OpenPace.Create(), DefaultSettings.CaptureDeadline, turns: true);
         await using var mcp = await InMemoryMcp.StartAsync(tools.ServerTools, [], filters: Admitting.Now(_states));
         var answer = await mcp.Client.CallToolAsync(DeviceTool.CameraCaptureFrame.Wire()).AsTask().WaitAsync(Patience);
         return string.Concat(answer.Content.OfType<TextContentBlock>().Select(block => block.Text));

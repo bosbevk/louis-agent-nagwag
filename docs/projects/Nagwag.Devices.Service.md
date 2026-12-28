@@ -665,10 +665,30 @@ part is marked down, no trial is owed and the log gets no warning. If the call w
 meanwhile, it is answered as that instead.
 
 A camera that its heat has slowed down takes one photo in ten seconds, as [the drivers' page](Nagwag.Devices.Drivers.md)
-tells in its section 36. Who asks sooner hears, marked `isError` too: "The camera takes fewer pictures for now: it is too
-warm, or can't tell how warm it is. No picture was taken. Seconds left before it takes the next one: 7. If it takes none
-then either, stop asking and say so." The seconds are the driver's own, 10 at most and never 0. This is no failure either,
+tells in its section 36. That is the driver's own rest, and it never gives. If anybody could ask at that pace all night,
+somebody who only keeps asking could have the very photo a movement needs. So on a slowed camera `CallersPace` lets in all
+callers together once in 60 seconds, counted from the end of the last caller's picture, one that failed or was cut off
+too. In the ten minutes after a movement it steps back, and only the driver's ten seconds hold.
+
+Who asks sooner hears, marked `isError` too: "The camera takes fewer pictures for now: it is too warm, or can't tell how
+warm it is. No picture was taken. All callers together get at most one picture every 60 seconds. Seconds left before it
+takes the next one: 55. If it takes none then either, stop asking and say so." In the ten minutes it says 10 seconds in
+place of 60. The seconds are rounded up and never 0. They are the pace's own while it holds. Once it lets a caller on, the
+driver may still rest after a photo the Eye took for itself, and then they are the driver's. This is no failure either,
 so the same holds as for a busy camera, a cancelled call and an ended state too.
+
+`MovementSigns` says what a movement is here, from every reading of the sensors, the Eye's own and a caller's. One begins
+when a sensor notices something and neither had for ten seconds. Each time both sensors notice within ten seconds, the ten
+minutes begin again. The heat sensor doesn't feel somebody who stands still, so once both noticed them the radar alone
+goes on for them, and an agent's later looks in one visit are never a minute apart, however long it lasts. One sensor that
+says yes for hours, with never a word from the other, may be a loose wire. It gives its ten minutes once, and then the
+minute holds again. An event that opens begins the ten minutes too. All of it happens before the health page or the
+sensors' own tool shows anything, so nobody who asks because of what they read there is held for a minute.
+
+The pace asks the camera how warm it is while it holds the camera, and waits a quarter of a second at most. A camera that
+fails to say, or never answers, holds nobody back there, and the caller goes on to the driver, which keeps its own limits.
+What the Eye photographs for itself, a trial or the photo after a stop, never passes the pace. One thing it can't do yet:
+the device doesn't know one caller from another, so somebody who keeps asking within the ten minutes can still take a turn.
 
 The service makes no check of its own for Watching, or for whether the camera is open. The gate decides who may ask, and
 the driver of a camera kept open decides at each call whether the picture is the open camera's next one or a single
@@ -2008,8 +2028,10 @@ would be missed.
 
 That "ask again" carries a code beside its words, `state_changed`, in the answer's `_meta`, so a program can ask again
 without reading the sentence. [The contract](Nagwag.Devices.Contract.md) has its form. The camera's take, which refuses a
-picture or a turn let in just before the state changed, gives the same code. No other refusal has one: not what a state
-or a part doesn't allow, not a busy camera, not an angle past its limit. The code only says why. The device never does
+picture or a turn let in just before the state changed, gives the same code. Two more go with the camera: `camera_busy`
+when it does another job, starts or closes, and `too_soon` when it takes fewer pictures for now, with the seconds left as
+a whole number beside it. No other refusal has one: not what a state or a part doesn't allow, not a camera that takes no
+pictures until it is cool, not an angle past its limit. The code only says why. The device never does
 anything twice by itself, and whether to ask again is for whoever reads it. Speech never carries it, even when its
 speaker breaks as the state ends and the gate answers for it, because some of the sentence was already heard. Every
 refusal of the gate and the camera's tools is made by `RefusedAnswer`, which has to be told the code or that there is
@@ -2095,6 +2117,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Hosting/Fitting/FittedSensors.cs` | What the sensors bring once fitted: the presence sensor's descriptor, with the `PresenceLog`, the one `PresenceLimits`, made from the `PresenceSensors` settings, that the start's checks read and the real driver is given, and those settings and the `PresenceWiring` ones with their checks as the service starts, under a pretend sensor too, and for either sensor `PresenceEvidence` and `SensorTools`, given the presence sensor the container holds, put in the server's list by `FittedParts.AddTools` |
 | `Hosting/Fitting/FittedSpeaker.cs` | The speaker and its settings, checked at the start, one `SpeechLimits` shared by `SpeechTurn` and `SpeechTools`, and the tool put in the server's list by `FittedParts.AddTools` |
 | `Hosting/Fitting/FittedLights.cs` | What the lights bring once fitted: their settings, the `ProtectionLog`, the driver the factory makes, `LightsTurn`, `SceneReads` and `ControllerLights`, since lights come with a camera today, and `LightsTools`, the tool served beside the other parts', and `LightsResource`, their reading, put in the server's list by `FittedParts.AddResource` |
+| `Hosting/Fitting/Warmth/FittedCallersPace.cs` | The one `CallersPace` of a device, given the camera when its driver watches the heat, and the one `MovementSigns` that tells it |
 | `Hosting/Fitting/Warmth/FittedThermometer.cs` | What every device has for its warmth: the Pi's own thermometer, `SysfsPiThermometer`, unless a test gave another first, the one `PiTemperatureReader` over it on the device's clock, which a real camera's heat watch asks too, and `EyeWarmth`, given the camera when its driver watches the heat |
 | `Lights/Reporting/LightsResource.cs` | The lights' latest trusted reading through `resources/read`, at `nagwag://infrared`, listed under the contract's `infrared` with the title `infrared.reading`: the driver's `ReadLatest` through `PartCalls`, as the contract's `LightsReply`, one JSON text written with the MCP SDK's settings; a stale or stopped reading is a failed read that marks the lights down |
 | `Lights/LightsTurn.cs`, `Lights/LightsRequester.cs` | The one way the service switches the lights: one switch at a time, waiting and never refused as busy, an *on* only while its state holds, each through `PartCalls`, each success one line naming who asked, a caller's remembered under the camera's generation for `CallerSwitchedIn`, and the controller's own *on* and read-back, `TryTurnOnAsync` and `TryReadOutputAsync`, held back inside the turn after a caller's switch in that generation, which `SwitchAsync` refuses to stand in for; and who asked, `Caller` or `Controller` |
@@ -2147,7 +2170,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Control/Presence/PresenceChange.cs` | The four changes the sensors make: `Sensed`, `Gone`, `InZone` and `Left`, written on the log as `sensed`, `gone`, `in_zone` and `left` |
 | `Control/Presence/HalfEvidence.cs`, `Control/Presence/HalfEvidences.cs` | What one half of a presence reading said, as a presence change's log line names it: `seen`, `not_seen`, or `not_counted` for a half that wasn't kept; and `HalfEvidences.Of`, which reads it from the radar's or the heat sensor's kept reading, seen when it detected someone, not seen when it didn't, and not counted when there is no reading |
 | `Gate/ToolGate.cs` | The call filter in front of every tool call: a name that isn't exactly one of the device's tools' served names refused, then the camera's ticket read once and the call's action resolved by `ToolActions`; an action always allowed let in; otherwise an action its state doesn't allow refused `isError` naming the tool and the state, then one with a need the register calls unmet refused naming each failing part, how it is and why, in words `PartsInWords` gives the controller's lights too; and an allowed call admitted with the ticket and the action and handed on, the action kept for its settling. A call let in that throws is settled in order: the caller's cancellation a fresh one on the caller's token; before its tool began, the SDK's `McpProtocolException` thrown on as it was, and any other failure `isError` "check each one and call again" by the tool's name, with one Information line, cleaned; a cut-off lease of an action bound to it, with the action's needs still met by the register, asked after the lease, `isError` "ask again" with one Information line; anything else logged at Warning, a part's failure by its code, a missed deadline as `driver_timed_out`, a cancellation whose part went down by the codes of the parts down, and any other cleaned, then `ToolFailedException` |
-| `Gate/RefusedAnswer.cs` | `Create(words, code)`, a refusal as its caller gets it: the words, marked `isError`, and the contract's `RefusalNote` beside them when there is a code. The gate, `CameraTools` and `HeadTools` make every refusal with it |
+| `Gate/RefusedAnswer.cs` | `Create(words, code, secondsLeft)`, a refusal as its caller gets it: the words, marked `isError`, and the contract's `RefusalNote` beside them when there is a code, with its seconds left if it has them. The gate, `CameraTools` and `HeadTools` make every refusal with it |
 | `Gate/Failures/ReadFailedException.cs` | A read's failure as it leaves the device: an `McpException` whose message is the fixed `ReadToolMessage.ReadFailed`, with no inner exception |
 | `Gate/Failures/ToolFailedException.cs` | A tool's failure as it leaves the device: an `McpException` whose message is the fixed `GateToolMessage.ToolFailed`, with no inner exception and nothing of the failure |
 | `Gate/Actions/DeviceAction.cs` | What a call does once its arguments are read: one action for each tool whose name says it all, and the lights' on and off |
@@ -2179,7 +2202,10 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Tools/CameraTools.cs` | `camera_capture_frame`, its title, hints and description, a call with no ticket thrown for the gate, a picture asked of `CameraPictures`, kept and answered as a link and a line, which names the two angles only on a device that turns, and a picture too large refused |
 | `Tools/HeadTools.cs` | `camera_set_pan` and `camera_set_tilt`, served only on a profile that turns, with their titles, hints and descriptions, a call with no ticket thrown for the gate, the two moves over one private move given the axis, each answering both angles, a move's refusal past its axis's range, the camera taken for a move under the call's ticket and the head asked through `PartCalls` within `Camera:AimDeadline`, held to the call's end |
 | `Camera/CameraPictures.cs` | A caller's picture: the camera taken under the call's ticket, the module asked through `PartCalls` within `Camera:CaptureDeadline` and held to the call's end, the angle read while the camera is held, the camera freed, and the picture with its angle handed back, or why there is none, a camera that says it is busy, or that this was too soon, among the reasons |
-| `Camera/CameraWork.cs` | The job the camera is busy with, so one job reaches it at a time, refused at once otherwise, kept under the gate of `CameraStates`; every take brings a ticket, a job from an earlier state is refused, the one `Refusal` with a code, and a taken one hands back the call's token joined to the lease; `TakeWhenFreeAsync`, the controller's take and a trial's, waits for a caller's job instead, until its state changes or the service stops; `Free` wakes it |
+| `Camera/Pace/CallersPace.cs` | How often all callers together may have a picture of a slowed camera, 60 seconds apart, or only the driver's 10 in the ten minutes after a movement: `Quicken()`, `NoteStillEnded()`, `FindWaitAsync()`, a `CallersWait` or none, and `WaitOf(restLeft)` for the driver's own rest |
+| `Camera/Pace/CallersWait.cs` | How long a caller must wait and the pace that holds, both in whole seconds, the wait rounded up |
+| `Camera/Pace/MovementSigns.cs` | What in the sensors' readings begins a movement or says its picture is due, told to `CallersPace` by `PresenceSampler` and `SensorTools` before anybody is told what was read |
+| `Camera/CameraWork.cs` | The job the camera is busy with, so one job reaches it at a time, refused at once otherwise, kept under the gate of `CameraStates`; every take brings a ticket, a job from an earlier state is refused, each `Refusal` with its code, and a taken one hands back the call's token joined to the lease; `TakeWhenFreeAsync`, the controller's take and a trial's, waits for a caller's job instead, until its state changes or the service stops; `Free` wakes it |
 | `Camera/CameraJob.cs` | One job for the camera, a closed set of four records made by the controller's `AimAt(aim)`, a caller's `Move(axis, degrees)`, `Capture`, a picture, or `ReadScene`, the controller's read of the scene's light: `Aiming`, `Moving`, `Capturing` and `ReadingScene` |
 | `Camera/CameraBusy.cs` | The job under way, which says why the next one is refused |
 | `Camera/CameraLog.cs` | The camera driver's `ICameraJournal`: each `CameraNote` written as one line in the program's own words, a failed still told by its `CameraCause`, another program at the camera told on one line with its name, cleaned and cut to 64 letters, its number and its memory in two looks, and an error once it is stuck, an open camera that was lost told with that cause's name, a child that may still hold the camera an error, as a camera that stays on without its program is, the camera proving itself again information, and the rest a warning, a round of the heat's watch that broke among them, with the end of what the camera's program said, or else the failure underneath, through `DiagnosticText` on the same line, registered only for a camera the container makes and handed to its driver in its `CameraInputs` |
@@ -2805,11 +2831,18 @@ a `QuietWatch`, so it takes the looks at the camera's power itself.
 
 `EyeObeysItsHeatTests`, beside it, does this with the Eye as its program puts it together: the real camera's driver over
 pretend single stills, no motors, and the watch that really goes round, beside a pretend Pi and a pretend switch of the
-camera's power. With both chips cool its photos come as fast as they are asked for. With a Pi that can't be read they come
-one in ten seconds, and the Eye watches on. At 75 no photo comes though somebody moves, and they are still noticed. Then it
-comes back by itself after ten minutes, as it does from a start beside a hot Pi, and another program at the camera makes
-those ten minutes begin again. A camera that stays on for a while after each photo is never a fault. `EyeBesideAPi`, in
-`Rigs/`, builds it, and `DeviceSteps` moves the clock of a whole device half a second at a time.
+camera's power. With both chips cool its photos come as fast as they are asked for. With a Pi that can't be read a
+caller waits out the ten seconds after the Eye's own photo and then a minute, and the Eye watches on. At 75 no photo
+comes though somebody moves, and they are still noticed. Then it comes back by itself after ten minutes, as it does from a
+start beside a hot Pi, and another program at the camera makes those ten minutes begin again. A camera that stays on for a
+while after each photo is never a fault. `EyeBesideAPi`, in `Rigs/`, builds it, and `DeviceSteps` moves the clock of a
+whole device half a second at a time.
+
+`MovementsTurnTests`, in `Camera/Pace/`, asks that same Eye, slowed, for photos. The radar alone has seen something for
+twelve minutes, and a caller is told 55 seconds. Then the motion sensor joins, and they are told 5 and get their photo. It
+holds an agent's later looks in one visit, a caller who heard of somebody from the sensors' tool, and a photo the movement
+itself cut off. `CallersPaceTests` holds the pace and the signs alone, to the tick, with a camera that never says how warm
+it is, and `PacedPicturesTests` which pictures count and that the camera is always free again.
 
 `StopNobodySeesTheEndOfTests` stops that same Eye and then has its switch unread for a round, once too hot and once with
 both chips silent. The health says why it stopped with `camera_off_unseen` beside it, a refused photo leaves both reasons
@@ -3617,7 +3650,7 @@ held.
 
 `Gate/Codes/` holds the code beside a refusal, on the whole service. `RefusalCodeTests` holds that a picture and a pan
 cut off by an alert carry it, the pan having reached the head once. A pan whose head went down has none, though its state
-ended too, and neither has a call the gate refuses, an angle past its limit or a busy camera. Speech cut off by its state
+ended too, and neither has a call the gate refuses or an angle past its limit. A busy camera has its own. Speech cut off by its state
 has none and is said once, also when `StoppedSpeaker` breaks as it stops and the gate answers for it.
 
 `Gate/Failures/PartsDown/` holds a part that goes down while a call runs. `PartDownDuringCallTests` holds a probe

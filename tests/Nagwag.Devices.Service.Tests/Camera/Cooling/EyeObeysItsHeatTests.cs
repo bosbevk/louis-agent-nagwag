@@ -46,11 +46,11 @@ public sealed class EyeObeysItsHeatTests
     }
 
     /// <summary>
-    /// A Pi whose warmth nobody can read isn't cool. The Eye watches on, with one photo in ten seconds, and says that
-    /// it can't tell how warm its camera is.
+    /// A Pi whose warmth nobody can read isn't cool. The Eye watches on and rests ten seconds after its own photo at
+    /// the start, and callers get one a minute while nothing moves. It says that it can't tell how warm its camera is.
     /// </summary>
     [Test]
-    public async Task ThePiCantBeRead_OnePhotoInTenSeconds_AndItWatchesOn()
+    public async Task ThePiCantBeRead_PhotosComeSlower_AndItWatchesOn()
     {
         await using var eye = await EyeBesideAPi.StartAsync(piCelsius: null);
 
@@ -63,7 +63,7 @@ public sealed class EyeObeysItsHeatTests
 
         AssertTooSoon(early, secondsLeft: 1);
         AssertAPhoto(taken);
-        AssertTooSoon(again, secondsLeft: 9);
+        AssertTooSoon(again, secondsLeft: 59);
         Assert.That((await eye.CheckTheModuleAsync(), eye.State),
             Is.EqualTo((Slowed(PartReason.HeatUnread), OperatingState.Watching)));
     }

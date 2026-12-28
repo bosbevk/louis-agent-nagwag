@@ -2,6 +2,7 @@ using LouisAgent.Abstractions.Messages;
 using Nagwag.Devices.Contract.Events;
 using Nagwag.Devices.Contract.Health.Reporting.Noticed;
 using Nagwag.Devices.Contract.State;
+using Nagwag.Devices.Service.Camera.Pace;
 using Nagwag.Devices.Service.Control.Presence;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Health.Noticed;
@@ -24,7 +25,8 @@ namespace Nagwag.Devices.Service.Control.Events;
 /// </remarks>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0017-the-camera-keeps-its-own-operating-state.md">decision record 0017: the camera keeps its own operating state</seealso>
 public sealed class EventLedger(
-    string area, ClosedRequests closed, NewestEvent newestEvent, CameraStates states, ILogger<EventLedger> logger)
+    string area, ClosedRequests closed, NewestEvent newestEvent, CallersPace pace, CameraStates states,
+    ILogger<EventLedger> logger)
 {
     private readonly Dictionary<DeviceEventId, EventRecord> _records = [];
     private long _opened;
@@ -191,6 +193,9 @@ public sealed class EventLedger(
         _records.Add(record.Id, record);
 
         var noticed = new NoticedEvent(record.Id, sighting.NoticedAtUtc, sighting.NoticedBy, IsDriving: false);
+
+        // Before the health page shows the event, so nobody who read of it there is held back for a minute.
+        pace.Quicken();
         newestEvent.Open(noticed);
         _lastVisit = sighting.Visit;
         if (transition.From != transition.To)

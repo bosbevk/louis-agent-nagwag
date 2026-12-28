@@ -148,11 +148,14 @@ the real driver for the pictures and the trials, and the pretend camera for a he
 ten minutes it takes one photo that nobody gets and leaves Fault. `HotStartScenario` builds that service.
 `EyeObeysItsHeatTests` does it with the Eye as the program puts it together: the real driver over pretend single stills,
 beside a pretend Pi and a pretend switch of the camera's power. It holds that a cool Eye is never slowed, that one whose
-Pi can't be read takes one photo in ten seconds, and that one that got too hot goes on noticing people, takes none, and
+Pi can't be read takes photos slower, and that one that got too hot goes on noticing people, takes none, and
 comes back by itself. `StopNobodySeesTheEndOfTests` stops that Eye while nobody can read its camera's switch, and holds
 that its health says both, whoever asks. `EyeNoticesThroughItsHeatTests` walks that Eye through every stage of its heat
 and back: each movement is an event of its own, its sensors are read every half second all the way, and an event that is
-on as the camera turns warm stays the same one. `Rigs/` holds what builds it and moves its clock. In `Camera/Endings/`,
+on as the camera turns warm stays the same one. `Rigs/` holds what builds it and moves its clock. In `Camera/Pace/`,
+`MovementsTurnTests` asks that Eye, slowed, for photos, and holds that a movement's photo is ten seconds away at most, not
+a minute. `CallersPaceTests` holds the callers' pace and the signs of a movement alone, and `PacedPicturesTests` which
+pictures count and that the camera is free again however the asking ends. In `Camera/Endings/`,
 `PhotoOfAnEndedStateTests` holds that the Eye's own look at the light waits for a photo that runs on after its state
 ended. In `Camera/Asking/`, `OnlyTheseMayAskTheCameraTests` holds the list of the service's types that have something a
 photo can be had from, so a new one is put there on purpose. `HolderScan`, in `Scanning/`, finds them.
@@ -387,8 +390,9 @@ and fails each of the six tools in its driver, the motor failing a pan and a til
 whole number, or none, never reaches the camera, and its caller is asked to check its arguments.
 
 Its `Gate/Codes/` tests hold the code that stands beside a refusal, for a program to act on. `RefusalCodeTests` runs the
-whole service, and finds the code beside a picture and a pan that an alert cut off, and beside nothing else: not a pan
-whose head went down as its state ended, not a call the gate refuses, not an angle past its limit, not a busy camera.
+whole service, and finds the code beside a picture and a pan that an alert cut off, and another beside a busy camera, but
+beside nothing else: not a pan whose head went down as its state ended, not a call the gate refuses, not an angle past its
+limit.
 Speech never has it. `StoppedSpeaker` plays until it is told to stop, and then stops or breaks, and either way the
 sentence was asked for once.
 

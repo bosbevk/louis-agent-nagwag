@@ -141,6 +141,10 @@ internal sealed class EyeBesideAPi : IAsyncDisposable
     public async Task<CallToolResult> AskForAPhotoAsync() =>
         await _client.CallToolAsync(DeviceTool.CameraCaptureFrame.Wire()).AsTask().WaitAsync(TrialRig.Patience);
 
+    /// <summary>Asks its sensors who is there, over MCP, as an agent would.</summary>
+    public async Task<CallToolResult> AskWhoIsThereAsync() =>
+        await _client.CallToolAsync(DeviceTool.MotionGetPresence.Wire()).AsTask().WaitAsync(TrialRig.Patience);
+
     /// <summary>Its health page, read over MCP as a caller reads it.</summary>
     public Task<HealthReply> PageAsync() => UncountedDrive.ReadPageAsync(_client).WaitAsync(TrialRig.Patience);
 

@@ -13,5 +13,15 @@ public enum ToolRefusal
     /// The device's state changed after it let the call in, and that alone ended the call, so the same call may work
     /// now.
     /// </summary>
-    [WireName("state_changed")] StateChanged
+    [WireName("state_changed")] StateChanged,
+
+    /// <summary>
+    /// The camera takes fewer photos for now and this one came before its time. The seconds left travel beside it.
+    /// </summary>
+    [WireName("too_soon")] TooSoon,
+
+    /// <summary>
+    /// The camera is at work on something else. Nobody can tell when that ends, so no seconds travel beside it.
+    /// </summary>
+    [WireName("camera_busy")] CameraBusy
 }

@@ -117,7 +117,7 @@ public sealed class CameraWork(CameraStates states)
 
         if (!TryTakeFree(job, out var busy))
         {
-            refusal = new Refusal(busy.Refusal(), Code: null);
+            refusal = new Refusal(busy.Refusal(), ToolRefusal.CameraBusy);
             return false;
         }
 

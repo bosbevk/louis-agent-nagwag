@@ -22,6 +22,7 @@ using Nagwag.Devices.Service.Health.TimedOut;
 using Nagwag.Devices.Service.Messages.Gate;
 using Nagwag.Devices.Service.Presence;
 using Nagwag.Devices.Service.State;
+using Nagwag.Devices.Service.Tests.Camera.Pace;
 using Nagwag.Devices.Service.Tests.Control.Presence;
 using Nagwag.Devices.Service.Tests.Gate.Fakes;
 using Nagwag.Devices.Service.Tests.Tools.Fakes;
@@ -499,7 +500,7 @@ public class SensorToolsTests
         new(presence, thermal, new PresenceEvidence(register),
             new PartCalls(register, new OverdueCalls(new FakeTimeProvider(), NullLogger<OverdueCalls>.Instance),
                 camera: null),
-            Options.Create(new PresenceOptions()));
+            OpenPace.CreateSigns(), Options.Create(new PresenceOptions()));
 
     /// <summary>
     /// The pretend sensors, both sensing someone at two metres, so a half left out would have read plausibly, served
