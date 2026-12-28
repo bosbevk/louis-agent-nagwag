@@ -1,7 +1,6 @@
 using LouisAgent.Abstractions.Messages;
 using LouisAgent.Cli;
 using LouisAgent.Core.Agent.Catalog;
-using LouisAgent.Core.Anthropic;
 using LouisAgent.Core.Config;
 using LouisAgent.Core.Config.Settings;
 using LouisAgent.Core.Hosting;
@@ -16,14 +15,18 @@ using Nagwag.Bench.Cli.Approvals;
 using Nagwag.Bench.Cli.Awake;
 using Nagwag.Bench.Cli.Identity;
 using Nagwag.Bench.Cli.Messages;
-using Nagwag.Bench.Cli.Messages.Awake.Holes;
+using Nagwag.Bench.Cli.Messages.Holes;
+using Nagwag.Bench.Cli.Messages.Holes.Models;
+using Nagwag.Bench.Cli.Messages.Holes.Sections;
 using Nagwag.Bench.Cli.Opening;
 using Nagwag.Bench.Cli.Photos;
 using Nagwag.Bench.Cli.Photos.Viewing;
 using Nagwag.Bench.Cli.Starting;
+using Nagwag.Bench.Cli.Starting.Models;
 using Nagwag.Bench.Cli.Starting.Parts;
 using Nagwag.Bench.Cli.Thinking;
 using Nagwag.Packs.Watch;
+using Nagwag.Packs.Watch.Reading;
 
 namespace Nagwag.Bench.Cli;
 
@@ -55,11 +58,56 @@ public static class BenchComposition
     public static string? FindMissingKey(IConfiguration settings)
     {
         var models = CoreSettingsBinding.From(settings).Llm;
-        if (models.HostProfile().ApiKey is not null) return null;
+        var model = models.HostProfile();
+        if (model.ApiKey is not null) return null;
 
-        return ConfigurationPath.Combine(CoreSettingsBinding.LlmSection, nameof(LlmSettings.Profiles), models.Profile,
-            nameof(LlmOptions.ApiKey));
+        _ = Uri.TryCreate(model.Endpoint, UriKind.Absolute, out var address);
+        // A provider the program hasn't got is the chat's own stop. A test's stand-in is one, and it keeps its key.
+        if (ChatProvider.Of(model.Provider)?.NeedsKey(address) == false) return null;
+
+        return NameOfSetting(models.Profile, nameof(LlmOptions.ApiKey));
     }
+
+    /// <summary>
+    /// Why the chat can't start on the model the settings choose, in words that say which setting to mend; none when it
+    /// can.
+    /// </summary>
+    internal static string? FindWhyNoModel(IConfiguration settings)
+    {
+        if (!HasModel(settings)) return MessageText.Format(SettingUserText.NoModelChosen);
+
+        var models = CoreSettingsBinding.From(settings).Llm;
+        var model = models.HostProfile();
+        if (ChatProvider.Of(model.Provider) is null)
+        {
+            var unknown = new UnknownProviderHoles(model.Provider, ChatProvider.Names);
+            return MessageText.Format(SettingUserText.UnknownProvider, unknown);
+        }
+
+        // Before the key, so nobody is asked for one that couldn't go to this address.
+        if (FindWrongAddress(settings) is { } wrong) return wrong;
+        if (FindMissingKey(settings) is not { } setting) return null;
+
+        var noKey = new NoModelKeyHoles(model.Model, setting);
+        return MessageText.Format(SettingUserText.NoModelKey, noKey);
+    }
+
+    /// <summary>
+    /// Why the chosen model can't be asked at the address its profile gives, in words that name the setting and never
+    /// what stands in it; none when it can.
+    /// </summary>
+    public static string? FindWrongAddress(IConfiguration settings)
+    {
+        var models = CoreSettingsBinding.From(settings).Llm;
+        if (ModelAddress.FindWrong(models.HostProfile()) is not { } why) return null;
+
+        var address = new SettingKeyHoles(NameOfSetting(models.Profile, nameof(LlmOptions.Endpoint)));
+        return MessageText.Format(why, address);
+    }
+
+    /// <summary>What a setting of this profile is called.</summary>
+    private static string NameOfSetting(string profile, string setting) =>
+        ConfigurationPath.Combine(CoreSettingsBinding.LlmSection, nameof(LlmSettings.Profiles), profile, setting);
 
     /// <summary>
     /// Where the Eye may be asked something, from the setting the framework calls its tools at. None unless that is a
@@ -113,11 +161,15 @@ public static class BenchComposition
         // and we don't ask.
         var eye = FindAddressToAsk(builder.Configuration);
         var parts = EyeParts.ReadFrom(builder.Configuration);
+        var sight = ModelPictures.SightOf(builder.Configuration,
+            CoreSettingsBinding.From(builder.Configuration).Llm.Profile);
+        // No picture goes to a model that can't see, whatever the person's switch says.
+        var looks = picturesGoToTheAi && sight != PictureSight.No;
         // The last is the same rule as the chat's first line, so the AI never says it watches where the start didn't.
         var pack = new WatchPack(eye, limits.Photos, new ViewerPhotoScreen(photos, viewer, notes),
-            picturesGoToTheAi ? () => counted! : null, limits.Reading, limits.Health, new OneReadingAMessage().TryTake,
+            looks ? () => counted! : null, limits.Reading, limits.Health, new OneReadingAMessage().TryTake,
             hasNoMotors, limits.Waking, wakes, parts.Lacks,
-            ChatOpening.FindWatching(picturesGoToTheAi, wakes, canNotice) == BenchUserText.Watching);
+            ChatOpening.FindWatching(looks, wakes, canNotice) == BenchUserText.Watching, sight);
         builder.AddLouisAgent(agent =>
         {
             Compose(agent, pack);
@@ -132,48 +184,47 @@ public static class BenchComposition
         {
             counted = models.Instance;
             return services.GetRequiredService<AgentCatalog>();
-        }, services.GetRequiredService<HostServices>(), services.GetRequiredService<CoreSettings>())));
+        }, services.GetRequiredService<HostServices>(),
+            WithTheChosenAlone(services.GetRequiredService<CoreSettings>()))));
         return pack;
+    }
+
+    /// <summary>
+    /// These settings with the chosen model's profile alone. The framework makes a client for every profile it is
+    /// given, so a profile nobody chose would stop the start for a key nobody needs.
+    /// </summary>
+    private static CoreSettings WithTheChosenAlone(CoreSettings settings)
+    {
+        var models = settings.Llm;
+        if (!models.Profiles.TryGetValue(models.Profile, out var chosen)) return settings;
+
+        var alone = new LlmSettings { Profile = models.Profile, Profiles = new() { [models.Profile] = chosen } };
+        return settings with { Llm = alone };
     }
 
     /// <summary>The AI that is woken, for a host the agent was added to with that on.</summary>
     internal static AwakeAgent MakeAwakeAgent(IServiceProvider services, WatchPack pack, ChatLimits limits) =>
         new(() => services.GetRequiredService<AgentHostContext>().Engines, pack.AwakeToolsets, limits.Waking);
 
-    /// <summary>
-    /// The model the settings choose, which is the one a photo goes to: its name as its maker calls it, and where it
-    /// runs, this computer or the host in its address.
-    /// </summary>
-    internal static WakingHoles FindReader(IConfiguration settings)
-    {
-        var model = CoreSettingsBinding.From(settings).Llm.HostProfile();
-        return new WakingHoles(model.Model, FindPlace(model.Endpoint));
-    }
-
-    /// <summary>Where a model at this address runs. With none it is wherever its maker has it.</summary>
-    private static string FindPlace(string? endpoint)
-    {
-        if (!Uri.TryCreate(endpoint, UriKind.Absolute, out var address))
-            return MessageText.Format(BenchUserText.MakersAddress);
-
-        return IsThisComputer(address) ? MessageText.Format(BenchUserText.ThisComputer) : address.Host;
-    }
-
     /// <summary>Whether this address is this computer's own.</summary>
     // The framework takes this computer's name with its closing dot too, which .NET doesn't call loopback.
-    private static bool IsThisComputer(Uri address) => address.IsLoopback || address.DnsSafeHost == "localhost.";
+    internal static bool IsThisComputer(Uri address) => address.IsLoopback || address.DnsSafeHost == "localhost.";
 
     /// <summary>
-    /// Names the agent's parts on the framework's builder. The provider stands in the place of
-    /// <c>agent.Anthropic()</c>, since the framework finds a provider by its name and takes one a name.
+    /// Names the agent's parts on the framework's builder. Each provider stands in the place of what
+    /// <c>agent.Anthropic()</c>, <c>Ollama()</c> and <c>OpenAi()</c> name, since the framework finds a provider by its
+    /// name and takes one a name.
     /// </summary>
-    private static void Compose(LouisAgentBuilder agent, WatchPack pack) =>
+    private static void Compose(LouisAgentBuilder agent, WatchPack pack)
+    {
+        foreach (var provider in ChatProvider.All)
+            agent.Provider(new UnshownThinkingProvider(provider.Provider));
         agent
-            .Provider(new UnshownThinkingProvider(AnthropicProvider.Instance))
             .Console()
             .ChatLines()
             .AddMcpServers()
             .Approvals(new AskBeforeActing(Eye))
             .AddIdentity<BenchIdentity>()
             .AddPack(pack);
+    }
 }

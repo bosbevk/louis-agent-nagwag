@@ -1,4 +1,4 @@
 namespace Nagwag.Bench.Cli.Messages.Holes;
 
-/// <summary>The setting that holds the key of the model the settings choose.</summary>
-public sealed record NoModelKeyHoles(string Setting);
+/// <summary>The model the settings choose, and the setting that holds its key.</summary>
+public sealed record NoModelKeyHoles(string Model, string Setting);

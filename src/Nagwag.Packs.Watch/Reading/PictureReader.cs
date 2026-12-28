@@ -10,7 +10,8 @@ namespace Nagwag.Packs.Watch.Reading;
 /// given the pictures, our fixed words, a question only in a frame, and no tools, and is asked once from here. The
 /// client it is asked through may add the framework's principles, and may ask a busy model again within the same time.
 /// </summary>
-public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeProvider time)
+public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeProvider time,
+    PictureSight sight = PictureSight.Yes)
 {
     /// <summary>
     /// What the model says these JPEGs show, numbered from 1 in the order they are given. When they aren't read, a
@@ -21,8 +22,17 @@ public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeP
     {
         ArgumentOutOfRangeException.ThrowIfZero(pictures.Count, nameof(pictures));
         return SendAsync(pictures, () => ReadingRequest.Build(pictures, limits),
-            answer => ReadingForm.Read(answer, pictures.Count, limits), cancellationToken);
+            answer => Believe(ReadingForm.Read(answer, pictures.Count, limits)), cancellationToken);
     }
+
+    /// <summary>
+    /// The reading as far as this model is believed. One nobody tried may not see at all and fill in the form from
+    /// nothing, so when it names nothing it saw, that nobody is there is only that it can't tell.
+    /// </summary>
+    private PictureReading Believe(PictureReading reading) =>
+        sight == PictureSight.Untried && reading is { Seen.Count: 0, People: PeopleSeen.None }
+            ? reading with { People = PeopleSeen.CannotTell }
+            : reading;
 
     /// <summary>The question in these words, held to its room; none when they ask nothing.</summary>
     public PictureQuestion? QuestionFrom(string? words) => PictureQuestion.From(words, limits);

@@ -41,6 +41,11 @@ public class DescribeViewTests
         "Having a picture read is switched off, so no picture was taken and none was sent. Only the person " +
         "can switch it on, in this program's settings, before it starts.";
 
+    /// <summary>What the AI hears where its model can't see.</summary>
+    private const string CantSee =
+        "The AI model in use can't see pictures, so no picture was taken and none was sent. What the camera sees " +
+        "isn't known.";
+
     /// <summary>A small picture by its start and its end.</summary>
     private static readonly byte[] Picture = [0xFF, 0xD8, 0xFF, .. Encoding.ASCII.GetBytes(Middle), 0xFF, 0xD9];
 
@@ -77,6 +82,31 @@ public class DescribeViewTests
                 Assert.That(eye.Camera.Taken, Is.Empty);
                 Assert.That(photos.Viewer.Given, Is.Empty);
                 Assert.That(FindWithPicture(model), Is.Empty);
+                Assert.That(model.Requests.All, Has.Count.EqualTo(2), "the chat's own two, and none to read a picture");
+            });
+        });
+    }
+
+    /// <summary>
+    /// With a model that can't see, no picture is taken and none leaves, and the AI hears that, whatever the person's
+    /// switch says.
+    /// </summary>
+    [Test]
+    public async Task WithAModelThatCantSee_NoPictureLeaves()
+    {
+        var settings = new Dictionary<string, string?> { ["ModelPictures:anthropic:CanSee"] = "no" };
+        await using var eye = await PretendEye.StartAsync(EyeScene.SomeoneNoticed);
+        using var photos = new PretendPhotos();
+        var model = new ScriptedModel();
+
+        await BenchChat.RunAsync(model, settings, photos, async chat =>
+        {
+            var told = await chat.DescribeViewAsync(Answer);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(told.Read, Is.EqualTo(CantSee));
+                Assert.That(eye.Camera.Taken, Is.Empty);
                 Assert.That(model.Requests.All, Has.Count.EqualTo(2), "the chat's own two, and none to read a picture");
             });
         });

@@ -1,10 +1,12 @@
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Bench.Cli.Messages;
 using Nagwag.Bench.Cli.Messages.Awake.Holes;
+using Nagwag.Bench.Cli.Messages.Holes.Models;
 using Nagwag.Bench.Cli.Messages.Holes.Opening;
 using Nagwag.Bench.Cli.Messages.Holes.Reaching;
 using Nagwag.Bench.Cli.Messages.Holes.Sections;
 using Nagwag.Bench.Cli.Reaching;
+using Nagwag.Bench.Cli.Starting.Models;
 using Nagwag.Bench.Cli.Starting.Parts;
 using Nagwag.Bench.Cli.Starting.Sections.Reaching;
 using Nagwag.Bench.Cli.Starting.Switches;
@@ -13,6 +15,7 @@ using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Noticing;
+using Nagwag.Packs.Watch.Reading;
 
 namespace Nagwag.Bench.Cli.Opening;
 
@@ -53,25 +56,59 @@ public static class ChatOpening
     /// <param name="picturesGoToTheAi">Whether a picture may go to a model at all.</param>
     /// <param name="eventPhotos">Whether a photo may open by itself.</param>
     /// <param name="parts">What the Eye has.</param>
-    /// <param name="reader">The model a picture goes to, and where it runs.</param>
-    /// <param name="wakes">Whether the AI is woken for what the sensors notice.</param>
+    /// <param name="model">The model in use: where it runs, whether it sees and whether its price is known.</param>
+    /// <param name="wakes">
+    /// Whether the settings have the AI woken for what the sensors notice. One whose price isn't known isn't woken.
+    /// </param>
     public static string Describe(HealthRead opening, bool picturesGoToTheAi, EventPhotoSwitch eventPhotos,
-        EyeParts parts, WakingHoles reader, bool wakes)
+        EyeParts parts, ChosenModel model, bool wakes)
     {
         var sensors = WorkingSensors.Of(opening, parts);
+        var first = FindFirstLine(picturesGoToTheAi, wakes, sensors.CanNotice, model);
         List<string?> lines = opening.Health is { } health
             ?
             [
-                MessageText.Format(FindWatching(picturesGoToTheAi, wakes, sensors.CanNotice)),
+                MessageText.Format(first, new ModelHoles(model.Name)),
                 OpeningLine.DescribeWrong(health, parts), DescribeFault(health), DescribeUnreal(health),
                 DescribePretendSensor(sensors)
             ]
             : [OpeningLine.Of(opening, parts)];
         // A switch nobody can read is said wherever it decides something.
-        if (!wakes && !eventPhotos.IsReadable) lines.Add(FindWhyNoneOpens(eventPhotos, parts));
-        if (picturesGoToTheAi) lines.Add(MessageText.Format(BenchUserText.PhotosGoTo, reader));
+        if (!(wakes && model.HasPrice) && !eventPhotos.IsReadable)
+            lines.Add(FindWhyNoneOpens(eventPhotos, parts));
+        // The first line may have said already that the model can't see.
+        if (picturesGoToTheAi && first != BenchUserText.CantSee) lines.AddRange(DescribePictures(model));
 
         return string.Join('\n', lines.OfType<string>());
+    }
+
+    /// <summary>
+    /// The first line: that it watches, or why it doesn't. A model that can't see, or one whose price isn't known, is
+    /// said before whatever the person could switch on.
+    /// </summary>
+    private static BenchUserText FindFirstLine(bool picturesGoToTheAi, bool wakes, bool canNotice, ChosenModel model)
+    {
+        if (!wakes) return BenchUserText.NotWatching;
+        if (model.Sight == PictureSight.No) return BenchUserText.CantSee;
+
+        return model.HasPrice
+            ? FindWatching(picturesGoToTheAi, wakes, canNotice)
+            : BenchUserText.PriceUnknown;
+    }
+
+    /// <summary>Where a photo goes and how far the model is known to see, or that none goes to it.</summary>
+    private static IReadOnlyList<string> DescribePictures(ChosenModel model)
+    {
+        if (model.Sight == PictureSight.No)
+        {
+            var blind = new ModelHoles(model.Name);
+            return [MessageText.Format(ModelUserText.NoneGoes, blind)];
+        }
+
+        var goes = MessageText.Format(BenchUserText.PhotosGoTo, new WakingHoles(model.Name, model.Where));
+        return model.Sight == PictureSight.Untried
+            ? [goes, MessageText.Format(ModelUserText.SightUntried)]
+            : [goes];
     }
 
     /// <summary>All the screen leaves out or says in short, on one line, for the log.</summary>

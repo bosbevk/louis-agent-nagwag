@@ -15,8 +15,10 @@
     <PackageVersion Include="LouisAgent.Abstractions.Testing" Version="0.3.0" />
     <PackageVersion Include="LouisAgent.Choices" Version="0.3.0" />
     <PackageVersion Include="LouisAgent.Cli" Version="0.5.0" />
-    <PackageVersion Include="LouisAgent.Core.Anthropic" Version="0.6.0" />
+    <PackageVersion Include="LouisAgent.Core.Anthropic" Version="0.6.1" />
     <PackageVersion Include="LouisAgent.Core.Mcp" Version="0.5.0" />
+    <PackageVersion Include="LouisAgent.Core.Ollama" Version="0.6.1" />
+    <PackageVersion Include="LouisAgent.Core.OpenAi" Version="0.6.1" />
     <PackageVersion Include="LouisAgent.Diagrams" Version="0.2.0" />
     <PackageVersion Include="LouisAgent.Diagrams.Engine" Version="0.2.0" />
     <PackageVersion Include="LouisAgent.Evals" Version="0.5.0" />
