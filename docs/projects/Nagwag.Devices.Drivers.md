@@ -530,10 +530,10 @@ answers `no_response`, and so does one never read; a failed read is no fault and
 
 A good read counts only for a while. The watch also keeps the time of its last good read, and once that is
 `HeatLineStaleAge` old, a tick less still being fine, the heat sensor answers `no_response` too, though the last read
-worked. So a read that never comes back, a journal that hangs the loop, or a start given up before its loops ran
-leaves the sensor unheard, never ok for ever, and the next good read brings it back. Only the lockout comes before
-it: a sensor locked out stays locked out however long its line goes unread. Going unread this way is not a failed
-read, so it doesn't start the stuck time or the clearing hold again.
+worked. So a read that never comes back, or a start given up before its loops ran, leaves the sensor unheard, never
+ok for ever, and the next good read brings it back. Only the lockout comes before it: a sensor locked out stays locked
+out however long its line goes unread. Going unread this way is not a failed read, so it doesn't start the stuck
+time or the clearing hold again.
 
 A failed read is still given back, once for each spell. The first read that fails, at the start or after a read that
 worked, gives back `HeatSensorLineUnreadable`, and the failed reads after it in the same spell give back nothing, so
@@ -761,9 +761,12 @@ monotonic time. Each read is caught on its own: a heat sensor line that fails le
 radar line that fails leaves the radar's line unknown, as section 19 says. Neither ends the loop.
 The timer is made before the start returns, so the first period counts from the start. The second loop is the radar's
 reader loop of section 20. Both run on the driver's own stop token, never a caller's, so a caller that gives up never
-stops the watching. Every change a watch gives back goes to the journal once the watch is let go, and a journal that
-throws is ignored. The note that a line couldn't be read, `HeatSensorLineUnreadable` or `RadarLineUnreadable`, carries
-the failure the read threw as its `Failure`; every other note from the same read carries none.
+stops the watching. Every change a watch gives back is noted once the watch is let go, and neither loop ever waits for
+the journal. The driver gives both of them `PresenceNotes`, which only hands each note to a `NoteQueue`, the queue the
+head's notes go through too, as section 30 tells. So somebody who walks past is still noticed while the journal hangs,
+and a journal that throws loses only that one note. The note that a line couldn't be read, `HeatSensorLineUnreadable`
+or `RadarLineUnreadable`, carries the failure the read threw as its `Failure`; every other note from the same read
+carries none.
 
 A line whose every other read fails starts a new spell five times a second, which would fill the log. So the loop writes
 that note at once, and then at most once in `UnreadableNoteGap`, 60 seconds unless the service's setting says otherwise,
@@ -1105,8 +1108,8 @@ stop, ends that wait at once, and then no photo is taken.
 Only a proof that comes in time lets a capture in: a qualification whose caller gave up first takes no still, and one
 called off while its still is taken ends as a cancellation, however good the still was, and with the still utility only
 once that still's program is gone. A still that came back before the call-off is the proof, there and then. The driver
-keeps it in one step, lets the still go, and only after that writes a line in the log. So a log that hangs can't undo a
-proof, even when the deadline passes over it, and it holds up no stop either. Until the module is proved a capture and a
+keeps it in one step, lets the still go, and only after that notes it for the log. So a log that hangs can't undo a
+proof, and it holds up neither a caller nor, for more than a second, a stop. Until the module is proved a capture and a
 scene read are refused as the camera module's fault, with no response as the reason, and take no still. A qualification
 whose still fails names the module for the reason its cause gives, and the module stays down for that reason, refusing
 every capture without a still.
@@ -1226,9 +1229,9 @@ closing that can't see its program gone fails the stop as a child left behind do
 
 The watch over the heat is ended last, however the closing went, since a camera that still runs still warms up. So the
 rounds go on while the stop waits, and none begins once it is over. A round that is under way gets 2 seconds to end, and
-those come on top of the stop's own deadline, which the watch doesn't look at. What the driver had to tell its journal as
-the stop began, a loss say, it tells only after all that. So a journal that hangs holds up neither the closing nor the
-watch's end, though it does hold up the stop itself.
+those come on top of the stop's own deadline, which the watch doesn't look at. The program may end right after the stop,
+and what was noted in it, a camera that stays on say, is what a person needs to read. So once the camera is closed, the
+stop waits for its journal to have written every note, for a second at most and never past its caller's deadline.
 
 A capture can also end with its child unreaped and no stop in sight. Its child may still hold the camera, so while the
 port says it holds one the module is down for `cannot_close`, however long ago the still failed. The health check
@@ -1255,9 +1258,12 @@ noted at once, whatever came before it, and a camera that can't be closed is one
 who is at the camera is noted once too, until a look could. Two failures of one cause are one note, even when the camera's
 program said something else each time, and the note keeps what it said first.
 
-Each note goes out
-after the state's lock is let go, and a journal that throws is ignored. On a failed still the failure is kept first, then
-noted, then thrown, so a journal that goes wrong never stands in for it. No aim writes a note.
+**Nothing but the stop, for that one second, ever waits for the journal.** A round of the heat's watch, a photo, a
+trial or a health check hands its note over and goes on. `CameraNotes` decides whether it is news and gives it to a
+`NoteQueue`, the same queue that takes the head's notes, as section 30 tells: one note at a time, in order, sixteen
+waiting at most, and a seventeenth is lost. A journal that throws loses that one note and is handed the next. Each note
+goes out after the state's lock is let go. On a failed still the failure is kept first, then noted, then thrown. No aim
+writes a note.
 
 A loss is noted once, by the first caller who waited for it, or else by whatever the driver is asked first after it: a health
 check, a picture, a look at the light, a trial or the stop. The health check comes round by itself, so a loss is written
@@ -1705,10 +1711,11 @@ the loop finds in that very moment may stand before them. One that had mended by
 temperature that hasn't come yet is no fault in its first 7 s, `SampleStaleAge`, though health already says `no_response`.
 
 The notes go to an `IHeadJournal`, which the program behind the driver fills. **Neither the loop nor a caller ever waits for
-it.** Everyone hands a note to `HeadNotes`, which writes them one at a time and in order, on a thread it has only while
-there are notes to write. So a note may come a moment after its call has ended. Sixteen may wait. When the journal is so
-slow that a seventeenth comes, that new one is lost, since the older ones tell how the trouble began. A journal that throws
-loses that one note and is handed the next.
+it.** Everyone hands a note to `HeadNotes`, and its `NoteQueue` writes them one at a time and in order, on a thread it
+has only while there are notes to write. So a note may come a moment after its call has ended. Sixteen may wait. When
+the journal is so slow that a seventeenth comes, that new one is lost, since the older ones tell how the trouble began.
+A journal that throws loses that one note and is handed the next, and when the computer can't start that thread,
+nobody hears of it, the notes stay, and the next one tries again.
 
 A journal that never comes back keeps that one thread, and nothing else. The head's stop doesn't know of it, so `StopAsync`
 and `DisposeAsync` end as they always do, and the thread never keeps the program from ending. If the journal does come back
@@ -2475,9 +2482,8 @@ driver, since only that knows whether another program is at the camera. So a pro
 only then writes a note of it. If the round breaks, it tells `CameraHeat` that nobody knows, which ends the camera's rest,
 notes that once, and the watch goes on.
 
-A note goes to the journal from the round itself. A journal that hangs there holds up no closing: the Pi was judged beside
-it, and an open camera asks about its heat by itself. It does hold up the watch. No other round begins, so 32 seconds later
-nobody knows how warm it is any more, and the stop waits its 2 seconds for that round.
+A round only hands its note over, as section 25 tells. So a journal that hangs, for good even, holds up no round: the
+next ones go on looking, and a camera that turns too hot meanwhile is still closed in the round that sees it.
 
 A loop that is stuck looks just like one that has nothing to say. So `CameraHeat` keeps when the last round ended, in
 `LastRoundEndedAt`, and never when one began. Once that is more than 32 seconds ago, `HeatLimits.LongestUnwatched`, nobody
@@ -2555,7 +2561,9 @@ throwing.
 | `Presence/Radar/RadarWatch.cs` | The radar's health from its frames and its line: `ObserveFrame(report, at)`, `ObserveRefused(count, at)`, `ObserveOut(high, at)`, `ObserveOutUnreadable(at)` and `ObserveLinkLost(at)`, each giving back what changed, `Report(now)`, which also shows the fault it answers, `HealthAt(now)`, the same health without it counting as shown, and `Reading(now)`, the contract's `RadarReading`, at no distance when only its line says someone is there |
 | `Presence/Notes/PresenceCause.cs` | What a watch found: the heat sensor's `HeatSensorStuckHigh`, `HeatSensorRecovered`, `HeatSensorLockedOut` or `HeatSensorLineUnreadable`, and the radar's `RadarSilent`, `RadarFramesRefused`, `RadarNoiseDetection`, `RadarCrossCheckFailed`, `RadarLineUnreadable`, `RadarLineLost`, `RadarLinkLost` or `RadarRecovered` |
 | `Presence/Notes/PresenceNote.cs` | A `Part`, a `Cause` and the `Failure` behind it, if any |
-| `Presence/Notes/IPresenceJournal.cs` | `Write(note)`, where the program keeps what the watch found |
+| `Notes/NoteQueue.cs` | The queue every driver's notes but the lights' go through: `Hand(note)`, which never waits, for 16 at most, the newest lost once it is full, written in order by a thread it has only while there are notes, and `AllWritten`, done once none is left |
+| `Presence/Notes/IPresenceJournal.cs` | `Write(note)`, where the program keeps what the watch found, one at a time |
+| `Presence/Notes/PresenceNotes.cs` | The journal both loops are given: `Write(note)`, which hands the note to a `NoteQueue` for the program's own journal, and `AllWritten` |
 | `Camera/Hardware/ICameraHardware.cs` | The camera's port: `ProveAsync(token)`, one usual still that shows whether the camera works, a camera that can be kept open opened for it and closed again unless something else keeps it open; `CaptureStillAsync(request, token)`, one still, as the contract's `PictureRequest` asks, as a `CameraStill`; a request it can't follow is refused, and a camera taken by something else may say it is busy, neither a failure of the module; a sensor time or a lens that is missing or can't be read never fails it; one called off that still came whole is given all the same by a camera with no heat of its own, for whoever tells that heat, and never by one that has told its own; `StopAsync()`, which closes a camera that can be kept open for good and has nothing to do where none is; `HoldsAChild`, whether a program that couldn't be ended may still hold the camera, and `Lost`, why and when a camera kept open was lost, both answered at once; `FindAnotherProgram()`, one look for another program at the camera, which starts nothing; and `CanStayOpen`, whether it can be kept open, and then tells the camera's heat of its programs itself |
 | `Camera/Hardware/CameraStill.cs` | One still: its `Jpeg` bytes, read and never changed, `SensorTimeUtc`, when its sensor says the first row was exposed, if it said, `IsTimeProven`, whether that time stands though the clock was corrected during the call, `SensorCelsius`, how warm the camera's chip said it was, if it said, and `Reading`, the contract's `PictureReading` |
 | `Camera/Hardware/CameraCause.cs` | Why a capture failed: `StartFailed`, `ExitFailed`, `HeldElsewhere`, `JpegInvalid`, `JpegOversized`, `TimeInvalid`, `TimedOut`, `ReadFailed` or `Unreapable` |
@@ -2598,11 +2606,11 @@ throwing.
 | `Camera/PictureStamps.cs` | `StampOf(still, before, after)`: when a picture was taken, by the sensor's time when it is proven or within the call, else as the call began, with the driver's note for a time that is missing or outside the call |
 | `Camera/CameraModuleState.cs` | What the driver holds of the module, under one lock: `Health(now)` and `ThrowIfDown(now)`, one rule, told each time the `CameraStanding`, where a camera that can't be closed is then kept as the failure a trial clears; `KeepLook(found)`, another program at the camera, or none any more; the stills in flight, which `TakeTheStop` hands the stop, the failure no still has cleared, which `KeepTimeout`, and `KeepLoss` for a trial, set only when none is held, when the camera was last in use, the qualification, which `KeepStill` gives with the first still that came back, the proof a start still owes, whether the heat is watched, which `MarkWatched` says, the stop and a child it couldn't see gone; whether a sensor time was last seen; `IsTrialDue(now)`, a proof owed, a failure, a loss or a cooling photo due, with the camera watched and rested for `FailureHoldOff`, 30 s, a trial's still allowed by the heat or another program to look for, and a slowed camera's ten seconds over; `Enter(ended, now)`, which refuses a still that comes too soon for a slowed camera; `Leave(ended, refusal)`, which begins both rests unless no still was taken, where a busy camera begins the 30 seconds alone, and keeps that the camera couldn't be closed; `RefuseAfterAClosing(now)`, what whoever waited hears when the heat closed the camera; and `RefuseUnwatched(detail)`, the refusal of a start whose heat nobody can watch, kept until the device starts again |
 | `Camera/Notes/CameraFinding.cs` | What the driver found: `StillFailed`, `ModuleProvedAgain`, `ChildOutlivedStop`, `SensorTimeMissing`, `SensorTimeOutsideCall`, `CameraLost`, `StaysOn`, `AnotherProgram`, `CoolingPhotoTaken` or `RoundBroke` |
-| `Camera/Notes/CameraNotes.cs` | What the driver writes in its journal, each loss, each camera that stays on and each other program told once: `WriteTrouble(lost, isLeftOn)`, `WriteFailedStill(failed)`, each cause once until `ForgetFailures()`, which a still that came back calls, `WriteLook(found)`, a look that couldn't be taken told once until one could, `WriteRound(hasLooked, found)` and `WriteBrokenRound(broke)`, a round that broke or couldn't look told once until one ends well, and `Write(note)` |
+| `Camera/Notes/CameraNotes.cs` | What the driver writes in its journal, each loss, each camera that stays on and each other program told once: `WriteTrouble(lost, isLeftOn)`, `WriteFailedStill(failed)`, each cause once until `ForgetFailures()`, which a still that came back calls, `WriteLook(found)`, a look that couldn't be taken told once until one could, `WriteRound(hasLooked, found)` and `WriteBrokenRound(broke)`, a round that broke or couldn't look told once until one ends well, and `Write(note)`, which hands it to a `NoteQueue` and never waits; `AllWritten`; and `WriteOutAfterAsync(stop, token)`, the stop with its second's wait for the last notes |
 | `Camera/CameraStanding.cs` | What stands for the module now, read in one go: `WontClose`, `Lost`, `Allowed` and `ClosedForHeatAt`; `ReadFrom(camera, heat)`; and `ThrowIfItMayTakeNoStill()`, asked just before every still |
 | `Camera/Searching/AnotherProgramSearch.cs` | The look for another program: `Look()`, which a trial begins with; `TakeRound(look, power)`, a round of the watch, which looks only while the sensor is on and no program of its own is there, and which decides all of it before it tells any; and `HearIfItCantClose(failed)` |
 | `Camera/Notes/CameraNote.cs` | A `Part`, a `Finding`, the port's `Failure` for a failed still or a lost camera, or what broke a round of the watch, and the `SensorTimeUtc` for one outside the call |
-| `Camera/Notes/ICameraJournal.cs` | `Write(note)`, where the program keeps what the camera's driver found |
+| `Camera/Notes/ICameraJournal.cs` | `Write(note)`, where the program keeps what the camera's driver found, one at a time |
 | `Camera/Heat/CameraHeat.cs` | The one place that knows of the camera's heat, asked by many, each call one step under its lock: `JudgeNow()`, `JudgePi(read)`, `JudgeCamera(celsius)` and `JudgeFailedPhoto(celsius, hadTheCamera)`, which answer with the stage, and with none in place of `Normal` while nobody watches; `BeginProgram()` and `EndProgram()`; `BeginLook()`, `HasBeenIdleSince(look)`, whether no program of the camera's own ran since then, and `TakeLook(look, power, holdsAChild, isSomebodyElses)`; `RestNow()`; `IsCoolingPhotoDue`, whether a stopped camera may take its one photo now, never while nobody watches; `HoldsBackATry`, whether the next try of a broken one must wait, since nothing says how warm the tries make it; and `WontClose` and `IsLeftOn`, whether the camera can't be closed, with `HearOfAHeldProgram()`; `ClosedForHeatAt`, when the heat last closed an open camera, told by `HearOfAClosingForHeat()`; and `LastRoundEndedAt`, when the heat watch last finished a round, or none, told by `HearOfARoundsEnd()`, with `FirstRoundEnded`, done once the first one has |
 | `Camera/Heat/Watch/HeatWatch.cs` | The loop that keeps an eye on the heat every 10 seconds, started and ended by the camera's driver: `Heat`, the camera's heat it tells; `Start(takeLook)`, which hands each look at the power to whoever started it; `WaitForTheFirstRoundAsync(token)`, at most 2 seconds, which never throws; and `StopAsync()`, at most 2 seconds |
 | `Camera/Heat/Power/CameraLook.cs` | A look at the camera's power that is under way: how many beginnings and ends of programs had been heard before it |
@@ -2642,7 +2650,7 @@ throwing.
 | `Motors/Temperature/TemperatureSample.cs` | What both probes answered in one round, and when that round began; a later answer of the pan's that is too warm or a fault may take the place of its older one |
 | `Motors/Temperature/WarmthPair.cs` | What stands against each motor's warmth: `ReasonOf(axis)`, `Faults`, what of that is a fault to note, and `First`, where too warm comes before a probe that can't be read; `Awaited`, while the first temperatures are still due, and `Unread`, once they are too old or too late |
 | `Motors/Notes/IHeadJournal.cs` | Where the driver sends how each start and each turn ended, and each fault that no such note tells: `Write(note)`, one at a time |
-| `Motors/Notes/HeadNotes.cs` | The one writer of the notes: `Hand(note)`, which never waits, for a queue of 16 that a thread beside the loop writes to the journal in order |
+| `Motors/Notes/HeadNotes.cs` | The one way to the head's journal: `Hand(note)`, which gives it to a `NoteQueue` and never waits |
 | `Motors/Notes/FaultNotes.cs` | Which faults were told already: `Look(found, foundUtc)`, which notes what is new while the head holds, `BeginTurn()`, which forgets them, and `EndTurn(told)` and `EndStart(told)`, with the fault that one's own note tells, which note what it left out |
 | `Motors/Notes/HeadFault.cs` | One fault of the head: a `Reason`, and the `Axis` of the motor whose fault alone it is, or none |
 | `Motors/Notes/HeadNote.cs` | One start or one turn once it has ended, or one fault that no such note tells: its `HeadFinding`, when, in UTC, the `Reason`, the `Axis` of the motor whose fault alone that was, and a `Motor` for each axis with where it stood still, in volts and degrees, and its trims; for a turn the aim asked and how long it took; and for a start `SwitchOpenedAfter`, how long the switch took to open |
@@ -2902,9 +2910,10 @@ that then turns faulty is thrown once at the first read; that a radar whose faul
 that only a read has seen ok since, isn't thrown when it goes silent again; that sixteen reads at once after the onset
 see one throw; that a read and a check whose caller has given up end as a cancellation and the loops carry on; that a
 start with the port failing returns, the radar answering no response and the heat sensor ok; that a start already given
-up reads no line and opens no port; that a heat sensor read that hangs, a journal that hangs and a start given up
-during its read each leave the heat sensor at no response once its last good read is stale, the hung read's onset thrown
-once and the sensor ok again when it is let go; that the stop ends both loops and closes the link, a read held past its
+up reads no line and opens no port; that a heat sensor read that hangs and a start given up during its read each leave
+the heat sensor at no response once its last good read is stale, the hung read's onset thrown once and the sensor ok
+again when it is let go; that somebody who walks past while the journal hangs on both loops' notes is said by both
+sensors, the radar with the distance; that the stop ends both loops and closes the link, a read held past its
 token included; that the stop walks away at the caller's deadline from a link that hangs on its close, having asked it
 to close, with `StuckRadarPort`; and that a stop before the start, given twice, leaves nothing to start. `ShortHighTests`
 runs the driver within `PresenceLimits.Provisional`, the limits it has on the device. It holds that a high of 150 ms
@@ -3054,7 +3063,8 @@ and in nanoseconds. `ScriptedRpicamStill` also stands in for Piper, the program 
 
 The camera's driver is tested in `Camera/` over the pretend camera hardware, on a fake clock, through
 `CameraBench`, whose journal, `RecordingCameraJournal` in `Camera/Notes/`, keeps every note and can be made to throw or
-to hang.
+to hang. A note comes a moment after what it tells of, so whoever reads that journal first waits, up to a bound, until
+the driver has none left to write.
 `CameraDriverTests` holds that a capture hands the port the very request it was given, and that the start's check and a
 trial each take the usual still, whatever was asked for before. It holds that the driver's limits reach exactly as near
 as the adapter's own, and that a picture past them fails as the module while the module is down. It holds each cause's
@@ -3217,12 +3227,17 @@ stay open over pretend thermometers, and no service. `WatchedByItsDriverTests` t
 somebody waiting for a picture of a silent open camera, and with a single still that heeds no call-off. The camera closes,
 or is stopped, in that very round. `LogThatGoesWrongTests` does it while the journal hangs or throws, and holds that another
 program is decided on before it is told and that rounds that break, or can't read who is there, are told once until one ends
-well. `ProofBeforeItsNoteTests` holds up the log as it is told that the camera works again: the deadline that passes
-meanwhile undoes nothing of that proof, and a stop ends without waiting for the log. `WatchAtTheStopTests`
-holds that the rounds go on while a stop waits for the camera's program, and that none comes after it,
-whether that program went, wouldn't go or outlasted the stop, or the stop itself broke. `WatchAtTheStartTests` holds that a
-watch that can't start means no photo at all, and that a start waits for the first round. While that round hangs nothing
-is started, and after 2 seconds the proof is one single still with nothing opened. A first round that reads
+well. `HeldLogTests`, in `Camera/Notes/`, hangs the log for good over one round's line. The Pi turns too hot in a
+later round, and the camera, at rest or open, says so and takes no photo. A photo, a health check and a trial beside
+such a log are answered too, and once it goes on it gets every line in order.
+
+`ProofBeforeItsNoteTests` holds up the log as it is told that the camera works again: the deadline that passes meanwhile
+undoes nothing of that proof, and a stop still ends. `WatchAtTheStopTests` holds that the rounds go on while a stop
+waits for the camera's program, and that none comes after it, whether that program went, wouldn't go or outlasted the
+stop, or the stop itself broke. It also holds that the stop's own line is written before the stop ends, and that a log
+that hangs for good keeps neither the camera open nor the stop from ending. `WatchAtTheStartTests` holds that a watch
+that can't start means no photo at all, and that a start waits for the first round. While that round hangs nothing is
+started, and after 2 seconds the proof is one single still with nothing opened. A first round that reads
 75 means no photo, and a stop or a caller who gives up ends the wait at once with none taken. A start that hangs before
 its watch began takes no photo either, however long that lasts, and once it has ended a trial brings the camera back.
 
@@ -3549,6 +3564,10 @@ none, that a journal that throws at every note changes nothing a caller sees and
 call has ended, and the next aim lands, while a slow journal still holds its note. It lets the stop of a stalled pan hang in
 a turn, and finds the stall noted behind the unanswered turn while the stop still hangs. A pulse that hangs with nothing
 else wrong leaves the turn's own note alone. A stall just before the head's stop is noted too.
+
+`NoteQueueTests`, in `Notes/`, hands over 20,000 notes, each just as the writer looks for one more and is about to go,
+and every one is written. It also refuses the writer its thread, once and until the queue is full: nothing is thrown,
+nobody waits, and the next note has all that waited written in order.
 
 `RecordingHeadJournal` keeps the notes, and throws or waits when a test asks. A note comes a moment after what it tells of,
 so every test waits for it, up to a bound. `HeadNotesQueueTests`, beside it, hands over twenty more notes while the first is
