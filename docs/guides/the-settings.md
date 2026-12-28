@@ -185,8 +185,9 @@ line.
 ## The chat's numbers
 
 The [chat](ask-the-eye-from-a-terminal.md) on your computer has numbers of its own, for getting a photo from the Eye,
-reading the Eye's health and having Claude read a picture. It reads them once, as it starts. They never go in the Eye's
-`eye.env`.
+reading the Eye's health, having Claude read a picture and
+[opening a photo by itself](ask-the-eye-from-a-terminal.md#let-a-photo-open-by-itself). It reads them once, as it
+starts. They never go in the Eye's `eye.env`.
 
 | Setting | What it says | Default | Allowed |
 |---|---|---|---|
@@ -204,6 +205,9 @@ reading the Eye's health and having Claude read a picture. It reads them once, a
 | `EyePhotos:SaidLetters` | How many letters of the Eye's own words about a photo are kept | `500` | `100` to `2000` |
 | `EyeHealth:Patience` | How long the chat waits for the Eye's health, each time it asks | `00:00:05`, five seconds | `00:00:03` to `00:00:15` |
 | `EyeHealth:ReplyBytes` | The largest answer the chat takes when it asks for the Eye's health, in bytes | `16384`, which is 16 KiB | `8192` to `65536`, which is 8 to 64 KiB |
+| `EventPhotos:Between` | The least rest between two photos that open by themselves | `00:01:00`, one minute | `00:00:30` to `00:10:00` |
+| `EventPhotos:LookEvery` | How often the chat looks whether the Eye has opened its event | `00:00:01`, one second | `00:00:00.5000000` to `00:00:02` |
+| `EventPhotos:LookFor` | How long the chat goes on looking, from the movement | `00:00:03`, three seconds | `00:00:02` to `00:00:10` |
 
 Keep your own number in the chat's user secrets, from the program's folder:
 

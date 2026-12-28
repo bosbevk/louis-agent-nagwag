@@ -9,8 +9,8 @@ using Nagwag.Packs.Watch.Photos.Showing;
 namespace Nagwag.Packs.Watch.Movements;
 
 /// <summary>
-/// Opens one photo on the person's screen for a movement both sensors noticed, at most one a minute, with no AI asked.
-/// Whatever goes wrong with one costs that photo alone.
+/// Opens one photo on the person's screen for an event of the Eye that both sensors noticed, at most one a minute, with
+/// no AI asked. Whatever goes wrong with one costs that photo alone.
 /// </summary>
 /// <remarks>
 /// Producer and consumer, over a queue that holds one. The listening may never wait for a photo, or it would miss the
@@ -18,7 +18,7 @@ namespace Nagwag.Packs.Watch.Movements;
 /// </remarks>
 internal sealed class EventPhotos : IAsyncDisposable
 {
-    private readonly Func<Func<CancellationToken, Task<bool>>, CancellationToken, Task<EyePhoto?>> _take;
+    private readonly Func<IAskGuard, CancellationToken, Task<EyePhoto?>> _take;
     private readonly IPhotoScreen _screen;
     private readonly PhotoLock _hold;
     private readonly Action<PhotoUse> _tell;
@@ -38,13 +38,14 @@ internal sealed class EventPhotos : IAsyncDisposable
     private readonly TaskCompletionSource _anotherEye = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly Task _taking;
 
-    /// <summary>When a photo last reached the screen, by the steady clock; none while none has.</summary>
-    private long? _openedAt;
+    /// <summary>
+    /// When the last photo ended that the camera was asked for, by the steady clock; none while it never was.
+    /// </summary>
+    private long? _endedAt;
 
     /// <summary>One that waits for movements already.</summary>
-    private EventPhotos(Func<Func<CancellationToken, Task<bool>>, CancellationToken, Task<EyePhoto?>> take,
-        IPhotoScreen screen, PhotoLock hold, Action<PhotoUse> tell, PhotoLog log, EventPhotoLimits limits,
-        TimeProvider clock)
+    private EventPhotos(Func<IAskGuard, CancellationToken, Task<EyePhoto?>> take, IPhotoScreen screen, PhotoLock hold,
+        Action<PhotoUse> tell, PhotoLog log, EventPhotoLimits limits, TimeProvider clock)
     {
         _take = take;
         _screen = screen;
@@ -65,17 +66,16 @@ internal sealed class EventPhotos : IAsyncDisposable
 
     /// <summary>Starts waiting for movements.</summary>
     /// <param name="take">
-    /// Takes one photo, within its time. It asks what it is handed right before the camera, and gives none when that
-    /// says no.
+    /// Takes one photo, within its time. It asks the guard it is handed right before each ask of the camera, and gives
+    /// none when that says no to the first.
     /// </param>
     /// <param name="screen">Where the person sees it.</param>
-    /// <param name="hold">Looks at the Eye right before each photo.</param>
+    /// <param name="hold">Looks at the Eye right before each ask.</param>
     /// <param name="tell">Gets each use of the camera, once it is known how it ended.</param>
     /// <param name="log">Where it says why the camera wasn't asked.</param>
-    /// <param name="limits">How often one may open, and how long the end waits for one.</param>
-    /// <param name="clock">The time, for the minute and for what is told.</param>
-    public static EventPhotos Start(
-        Func<Func<CancellationToken, Task<bool>>, CancellationToken, Task<EyePhoto?>> take, IPhotoScreen screen,
+    /// <param name="limits">How often one may open, how long to look for its event, and how long the end waits.</param>
+    /// <param name="clock">The time, for the minute, the looking and what is told.</param>
+    public static EventPhotos Start(Func<IAskGuard, CancellationToken, Task<EyePhoto?>> take, IPhotoScreen screen,
         PhotoLock hold, Action<PhotoUse> tell, PhotoLog log, EventPhotoLimits limits, TimeProvider clock) =>
         new(take, screen, hold, tell, log, limits, clock);
 
@@ -121,18 +121,19 @@ internal sealed class EventPhotos : IAsyncDisposable
     }
 
     /// <summary>
-    /// Whether a photo reached the screen too short a time before this movement was heard, or only after it was.
+    /// Whether the last photo ended too short a time before this movement was heard, or only after it was.
     /// </summary>
     private bool IsTooSoon(Due due) =>
-        _openedAt is { } opened && _clock.GetElapsedTime(opened, due.HeardAt) < _limits.Between;
+        _endedAt is { } ended && _clock.GetElapsedTime(ended, due.HeardAt) < _limits.Between;
 
-    /// <summary>Photographs a movement, and gives why the camera wasn't asked, if it wasn't.</summary>
+    /// <summary>Photographs a movement, and gives what the Eye said against it, if anything.</summary>
     private async Task<PhotoHold?> TryPhotographAsync(Due due, CancellationToken stop)
     {
         try
         {
             var hold = await PhotographAsync(due, stop);
-            if (hold is { } why) _log.Write(due.MovementAt, why);
+            // Another Eye ends the photos whether or not a full disk still takes the line that says so.
+            if (hold is { } why) Guard(() => _log.Write(due.MovementAt, why));
             return hold;
         }
         catch (Exception fault)
@@ -144,63 +145,85 @@ internal sealed class EventPhotos : IAsyncDisposable
     }
 
     /// <summary>
-    /// Looks at the Eye, takes one photo and hands it to the screen, each once. How it ended is told, unless the camera
-    /// wasn't asked.
+    /// Tries for a photo until the Eye has opened an event for this movement, or has had its time to. Gives what the
+    /// last look said against it, if anything.
     /// </summary>
     private async Task<PhotoHold?> PhotographAsync(Due due, CancellationToken stop)
     {
         if (_screen.WhyNot() is not null) return PhotoHold.NoScreen;
 
-        PhotoHold? hold = null;
-        var wasAsked = false;
-        EyePhoto? photo;
+        while (true)
+        {
+            var hold = await TakeOneAsync(due, stop);
+            // Time brings an event, and nothing else that was missing.
+            if (hold is not (PhotoHold.NoEvent or PhotoHold.UsedEvent)) return hold;
+
+            var left = _limits.LookFor - _clock.GetElapsedTime(due.HeardAt);
+            if (left <= TimeSpan.Zero) return hold;
+
+            // Nobody has the camera's turn meanwhile, so a photo a person asks for never waits for this.
+            await Task.Delay(left < _limits.LookEvery ? left : _limits.LookEvery, _clock, stop);
+        }
+    }
+
+    /// <summary>
+    /// Has one turn at the camera, and hands the photo to the screen. How it ended is told, unless the camera wasn't
+    /// asked.
+    /// </summary>
+    private async Task<PhotoHold?> TakeOneAsync(Due due, CancellationToken stop)
+    {
+        var attempt = new PhotoAttempt(_hold);
+        PhotoEnd end;
         try
         {
-            photo = await _take(async ending =>
-            {
-                hold = await _hold.FindHoldAsync(ending);
-                wasAsked = hold is null;
-                return wasAsked;
-            }, stop);
+            if (await _take(attempt, stop) is not { } photo) return attempt.Hold;
+
+            end = await ShowAsync(photo, stop);
         }
         catch (PhotoFailedException failed)
         {
-            // Its time can be over before anybody asked the camera, and then nothing was used.
-            if (!wasAsked) return PhotoHold.NoTurn;
+            if (attempt.Tries == 0) return HoldOf(failed.Why);
 
-            Tell(due, failed.Why is PhotoFailure.Refused or PhotoFailure.CutOff
-                ? PhotoEnd.Refused
-                : PhotoEnd.DidntArrive);
-            return null;
+            end = EndOf(failed.Why);
+        }
+        finally
+        {
+            // Before it is told, which may fail too: a camera that was asked rests for the minute whatever came.
+            if (attempt.Tries > 0) _endedAt = _clock.GetTimestamp();
         }
 
-        if (photo is null) return hold;
-
-        Tell(due, await ShowAsync(photo, stop) ? PhotoEnd.Opened : PhotoEnd.CouldntOpen);
-        return null;
+        _tell(new PhotoUse(due.MovementAt, end, attempt.Tries, _clock.GetUtcNow()));
+        // The look before a second try may have found another Eye, which ends the photos as a first look does.
+        return attempt.Hold is PhotoHold.AnotherEye ? attempt.Hold : null;
     }
 
     /// <summary>Hands the photo to the screen, unless it was stopped, and gives whether that took it.</summary>
-    private async Task<bool> ShowAsync(EyePhoto photo, CancellationToken stop)
+    private async Task<PhotoEnd> ShowAsync(EyePhoto photo, CancellationToken stop)
     {
         stop.ThrowIfCancellationRequested();
         try
         {
-            if (await _screen.ShowAsync(photo, stop) is not null) return false;
+            return await _screen.ShowAsync(photo, stop) is null ? PhotoEnd.Opened : PhotoEnd.CouldntOpen;
         }
         catch (Exception)
         {
             // A full disk, a viewer that breaks: whatever it was, the person has no photo.
             stop.ThrowIfCancellationRequested();
-            return false;
+            return PhotoEnd.CouldntOpen;
         }
-
-        _openedAt = _clock.GetTimestamp();
-        return true;
     }
 
-    /// <summary>Tells how a photo ended, now that it is known.</summary>
-    private void Tell(Due due, PhotoEnd end) => _tell(new PhotoUse(due.MovementAt, end, _clock.GetUtcNow()));
+    /// <summary>Why the camera was never asked, when it failed before that.</summary>
+    private static PhotoHold HoldOf(PhotoFailure why) =>
+        why is PhotoFailure.TimedOut ? PhotoHold.NoTurn : PhotoHold.EyeLost;
+
+    /// <summary>How a photo ended that failed once the camera was asked.</summary>
+    private static PhotoEnd EndOf(PhotoFailure why) => why switch
+    {
+        PhotoFailure.Refused => PhotoEnd.Refused,
+        PhotoFailure.CutOff => PhotoEnd.CutOff,
+        _ => PhotoEnd.DidntArrive
+    };
 
     /// <summary>Writes something. What can't be written, as on a full disk, is lost alone.</summary>
     private static void Guard(Action write)

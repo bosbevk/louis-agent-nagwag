@@ -10,6 +10,9 @@ internal enum PhotoHold
     /// <summary>Its time was over before its turn came, or before the Eye had said how it is.</summary>
     NoTurn,
 
+    /// <summary>The Eye said how it is, and then couldn't be reached to ask its camera.</summary>
+    EyeLost,
+
     /// <summary>The Eye's health couldn't be read just now.</summary>
     HealthUnread,
 
@@ -20,5 +23,11 @@ internal enum PhotoHold
     AnotherEye,
 
     /// <summary>The Eye doesn't say that its camera is a pretend one.</summary>
-    RealCamera
+    RealCamera,
+
+    /// <summary>The Eye has opened no event at all since it started.</summary>
+    NoEvent,
+
+    /// <summary>The Eye's newest event had its one try already, or was there before the chat was.</summary>
+    UsedEvent
 }

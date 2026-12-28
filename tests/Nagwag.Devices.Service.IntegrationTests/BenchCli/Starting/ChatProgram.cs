@@ -30,7 +30,10 @@ internal sealed class ChatProgram : IDisposable
 
     /// <summary>The settings a machine may hold for a real run, by how their variables start.</summary>
     private static readonly string[] SettingPrefixes =
-        ["Agent__", "Llm__", "McpServers__", "Pictures__", "EyeWithMotors__", "EyeWithoutMotors__"];
+    [
+        "Agent__", "Llm__", "McpServers__", "Pictures__", "EyePhotos__", "EyeHealth__", "EventPhotos__",
+        "PictureReading__", "EyeWithMotors__", "EyeWithoutMotors__"
+    ];
 
     /// <summary>How long the program may take to start, find what is missing and end.</summary>
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(60);

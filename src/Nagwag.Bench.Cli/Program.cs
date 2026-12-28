@@ -14,7 +14,6 @@ using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Cli.Starting.Switches;
 using Nagwag.Bench.Cli.Typing;
 using Nagwag.Packs.Watch.Health;
-using Nagwag.Packs.Watch.Movements;
 
 // Usage: dotnet run [-- "one question"], from this folder, which holds the settings. With no question it opens a chat.
 // The chat asks its first argument alone, so words without quotes would lose all but one.
@@ -58,7 +57,7 @@ try
 
     // The chat reads what a person types from the console, so each line passes here first. The first one it waits for
     // also starts the listening to the Eye's sensors, which ends with the chat.
-    await using var listening = new ChatListening(pack, opening, eventPhotos.IsOn, EventPhotoLimits.Default, args);
+    await using var listening = new ChatListening(pack, opening, eventPhotos.IsOn, limits.EventPhotos, args);
     using var lines = new TypedLines(Console.In, opening, () => EyeHealthReader.ReadAsync(eye, limits.Health))
     {
         WhenFirstAsked = listening.Start

@@ -32,6 +32,9 @@ public enum PhotoLogMessage
     [Description("the camera was asked, and the Eye said no")]
     Refused,
 
+    [Description("the camera was asked, but the Eye broke it off since its state changed")]
+    CutOff,
+
     [Description("it came, but couldn't be opened here")]
     CouldntOpen,
 
@@ -41,6 +44,9 @@ public enum PhotoLogMessage
     [Description("not asked for, since its time was over before its turn came")]
     NoTurn,
 
+    [Description("not asked for, since the Eye couldn't be reached")]
+    EyeLost,
+
     [Description("not asked for, since the Eye's health couldn't be read")]
     HealthUnread,
 
@@ -48,5 +54,11 @@ public enum PhotoLogMessage
     OpeningUnread,
 
     [Description("not asked for, since the Eye doesn't say that its camera is a pretend one")]
-    RealCamera
+    RealCamera,
+
+    [Description("not asked for, since the Eye opened no event for it")]
+    NoEvent,
+
+    [Description("not asked for, since the Eye's newest event already had its one try")]
+    UsedEvent
 }

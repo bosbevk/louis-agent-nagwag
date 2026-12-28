@@ -116,10 +116,19 @@ First comes the health the Eye reports for its camera, then whether that camera 
 isn't fitted, or that nobody watches, is never called real: its row ends after its health. When the program couldn't read
 that, or the Eye can't see its camera now, there is no row.
 
-The line just above `You:` is about the whole Eye. On the plain pretend Eye it should read:
+Just above `You:` are two more lines. The first is about the whole Eye, and the second says that no photo will open by
+itself. On the plain pretend Eye they should read:
 
 ```text
 Pretend on this Eye: camera_module, head_position, radar, heat_sensor, thermal_sensor, infrared_lights, speaker, board_link. An order to one of those does nothing real. The Eye is in watching. Not ok: infrared_lights (protection_lockout).
+Photos don't open by themselves here: that switch is off.
+```
+
+That last line is there so you don't sit waiting for a photo. [The switch](#let-a-photo-open-by-itself) is yours. If it
+holds a word the program can't read, the line says this instead, and the switch counts as off:
+
+```text
+Photos don't open by themselves here: I can't read that switch, Pictures:OpenByThemselves. Only the word true turns it on.
 ```
 
 "Not ok: infrared_lights (protection_lockout)" is normal here. The pretend Eye's settings name no folder for the
@@ -286,6 +295,45 @@ When no photo comes, the agent tells you why:
 | The photo folder can't be closed to others | A file in that folder may let somebody else in, or the folder is only a link to another. Look there first. No picture was taken |
 | The photo was saved, but your viewer didn't open | Open it yourself in the folder it names, before you end the chat |
 
+## Let a photo open by itself
+
+The chat can put a photo on your screen without you asking. It does so when both sensors, the motion sensor and the
+radar, noticed one movement. No AI is asked for it, and none hears of it.
+
+You don't get a photo for every movement. The Eye opens one event for each visit, and one event brings one photo at
+most. After the camera was asked, a new movement has to wait a minute, however that photo turned out. You can change
+that minute under [`EventPhotos`](the-settings.md#the-chats-numbers). The photo is kept and deleted like the ones you
+ask for.
+
+For now this works only beside an Eye that says its camera is a pretend one. With a real camera none opens, whatever
+the switch says. The plain pretend Eye's sensors never notice anyone, so it opens none either.
+
+The switch is off as it comes. To turn it on, stop the chat, then in `src/Nagwag.Bench.Cli`:
+
+```powershell
+dotnet user-secrets set "Pictures:OpenByThemselves" true
+dotnet run
+```
+
+Only the word `true` turns it on. The program reads it once, as it starts, and then says nothing about photos opening
+by themselves. To turn it off again, stop the chat, remove it and start again:
+
+```powershell
+dotnet user-secrets remove "Pictures:OpenByThemselves"
+dotnet run
+```
+
+An environment variable, `Pictures__OpenByThemselves`, sets it too, and it wins over your user secrets. So whoever
+starts the program can turn it on that way. If the line saying it is off doesn't come back after you removed your own
+setting, that variable is set somewhere.
+
+A misspelt name under `Pictures` stops the start, and the stop names it. Otherwise your switch would stay off and you
+wouldn't know why.
+
+The chat's log file tells how each one went, in a line such as `The photo by itself for the movement of …: opened.`,
+with the time in place of the dots. When the camera wasn't asked, the line says why. A movement that comes too soon
+after a photo gets no line about one.
+
 ## Let Claude say what the camera sees
 
 `what do you see?` asks for more than a photo. It needs a setting of yours, `Pictures:GoToClaude`, which is off until you
@@ -306,7 +354,7 @@ Pictures:GoToClaude is on: when you ask what the camera sees, one new picture go
 ```
 
 To turn it off again, stop the chat, remove it and start again. The program goes back to the `false` of its own
-`appsettings.json`, and says nothing about pictures:
+`appsettings.json`, and says nothing about pictures going to Claude:
 
 ```powershell
 dotnet user-secrets remove "Pictures:GoToClaude"
@@ -677,10 +725,10 @@ Each stop at the start ends the program, before any model is asked.
 | `Put your whole question inside quotes` | You typed a question or an order after `--` without quotes | Type it as the stop shows, or `dotnet run` alone for a chat |
 | `What stands in that file isn't shown here` | A settings file, such as your `secrets.json`, can't be read any more, often after a change by hand. The stop names it | Mend or delete that file, before you run `dotnet user-secrets` again. If you deleted `secrets.json`, set the key and the hash again |
 | `A setting holds something it doesn't take` | A setting under `Agent`, `Llm` or `Limits` holds a value that doesn't fit, perhaps a key kept under the wrong name. The stop names the setting where it can, never the value | Take it away where you set it. In your user secrets, from `src/Nagwag.Bench.Cli`: `dotnet user-secrets remove "<the setting>"` |
-| `… is outside its range: it may be from … to …` | A `PictureReading`, `EyePhotos` or `EyeHealth` setting is outside [its range](the-settings.md#the-chats-numbers). The line names the setting, never the value | Mend it, or take it away, wherever you set it |
+| `… is outside its range: it may be from … to …` | A `PictureReading`, `EyePhotos`, `EyeHealth` or `EventPhotos` setting is outside [its range](the-settings.md#the-chats-numbers). The line names the setting, never the value | Mend it, or take it away, wherever you set it |
 | `… can't be read. It may be from … to …` | One of those settings is blank, or holds something that isn't a number or a time | Mend it, or take it away, wherever you set it |
-| `No setting takes …` | A name under one of those three groups is one no setting has, often a misspelling | Take it away, wherever you set it |
-| `… holds no group of settings` | Something stands where one of those three groups of settings belongs | Take it away, wherever you set it |
+| `No setting takes …` | A name under one of those four groups, or under `Pictures`, is one no setting has, often a misspelling | Take it away, wherever you set it |
+| `… holds no group of settings` | Something stands where one of those four groups of settings, or `Pictures`, belongs | Take it away, wherever you set it |
 | `There is no appsettings.json in …` | You started it from another folder | `cd src/Nagwag.Bench.Cli`, from the repository's root |
 | `No model is chosen` | `Llm:Profile` is set to a blank | Take the blank away wherever you set it, or name a profile of your own there |
 | `There is no Anthropic key` | The model profile you chose has no key, or a blank one. The stop names its setting | Run the command it shows, and paste your key when it asks |

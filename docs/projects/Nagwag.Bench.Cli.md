@@ -79,12 +79,13 @@ its settings only after the Eye has been asked how it is. A file that turned wro
 program in an error that quotes what stands there. So `BenchHost` switches that reading again off, and what you change in
 a file while the program runs counts from the next start.
 
-Some numbers are our own: how a picture is read, under `PictureReading`, how a photo is taken, under `EyePhotos`, and
-how the Eye is asked how it is, under `EyeHealth`. `BenchHost` checks them in the same place, so a wrong one stops you
-before anything is asked of the Eye. A number outside its range, something that can't be read as a number, a key no
-setting takes, or a `null` where a group belongs each stop the start in one line. It names the setting and, for a number,
-the two ends it may take. It never repeats what you wrote, since that may be your key pasted in the wrong place. A setting
-you leave out keeps its default. A group's own name, misspelt, is not refused, and then the defaults stand.
+Some numbers are our own: how a picture is read, under `PictureReading`, how a photo is taken, under `EyePhotos`, how
+the Eye is asked how it is, under `EyeHealth`, and how often a photo may open by itself, under `EventPhotos`. `BenchHost`
+checks them in the same place, so a wrong one stops you before anything is asked of the Eye. A number outside its range,
+something that can't be read as a number, a key no setting takes, or a `null` where a group belongs each stop the start
+in one line. It names the setting and, for a number, the two ends it may take. It never repeats what you wrote, since
+that may be your key pasted in the wrong place. A setting you leave out keeps its default. A group's own name, misspelt,
+is not refused, and then the defaults stand.
 
 Then it looks at which model profile the settings choose. If you left that choice blank, it says so and never asks for a
 key, since no setting would hold one. Then it looks for your Anthropic key in that profile. If that is missing or blank,
@@ -296,10 +297,16 @@ neither do the evals. [The watch pack's page](Nagwag.Packs.Watch.md) tells what 
 
 A movement that both sensors noticed can also open one photo in your viewer, with nobody asking for it, at most one a
 minute. That is off as it comes. The switch is `Pictures:OpenByThemselves`, and only the word `true` turns it on. Missing,
-empty or anything else is off, and the program starts all the same. `EventPhotoSwitch` reads it once, at the start. The
-photo is kept and cleared away like any other, no model is asked for it, and none hears of it. The log has a line on how
-each one ended. For now only an Eye that says its own camera is a pretend one gets such a photo. With a real camera none
-opens, whatever the switch says, and only the log says why.
+empty or anything else is off, and the program starts all the same. `EventPhotoSwitch` reads it once, at the start.
+
+Somebody who stays at your gate brings one photo and not one a minute. The Eye opens one event for each visit, and each
+event has one try, whether or not a photo came of it. If the Eye hasn't opened its event yet when the chat hears the
+movement, the chat looks for it again for a few seconds, and a photo you ask for yourself doesn't wait for that. How long
+it takes until the next one, and how often and how long the chat looks, are yours to set under `EventPhotos`.
+
+The photo is kept and cleared away like any other, no model is asked for it, and none hears of it. The log has a line on
+how each one ended, or on why the camera wasn't asked. For now only an Eye that says its own camera is a pretend one gets
+such a photo. With a real camera none opens, whatever the switch says, and only the log says why.
 
 Those log lines are the only place where the Eye's own words reach your screen at a stop. The framework takes out their
 line breaks and writes any character that doesn't show as its number, so they can't pass for the program's words or
@@ -669,12 +676,13 @@ yet, since the chat's one tool that reads sends a single picture.
 | `Program.cs` | The start: it looks for what is wrong, asks which Eye this is, builds the host for that kind of Eye, runs the chat with the Eye's tools, and gives the exit code |
 | `BenchComposition.cs` | The agent's parts, the four sets of tools it is given, the model that may read a photo, the Eye's address when it is one that may be asked, whether a model is chosen, and the setting of a key that is missing |
 | `Starting/BenchHost.cs` | Makes the host builder, which reads the settings files once, for this program and for the evals' one |
-| `Starting/ChatLimits.cs` | The chat's limits in one record, for reading a picture, taking a photo and asking how the Eye is: `ReadFrom(settings)` |
+| `Starting/ChatLimits.cs` | The chat's limits in one record, for reading a picture, taking a photo, asking how the Eye is and a photo that opens by itself: `ReadFrom(settings)` |
 | `Starting/Sections/SettingsSection.cs` | Reads one section of our own settings strictly, and refuses what it doesn't take by name |
 | `Starting/Sections/SettingRule.cs` | One setting of a section: its name, its range, and whether what is written can be read |
 | `Starting/Sections/PictureReadingOptions.cs` | The limits of having a picture read, from `PictureReading`: `ReadFrom(settings)` and `ToLimits()` |
 | `Starting/Sections/EyePhotosOptions.cs` | The limits of taking a photo, from `EyePhotos`: `ReadFrom(settings)` and `ToLimits()` |
 | `Starting/Sections/EyeHealthOptions.cs` | The limits of asking how the Eye is, from `EyeHealth`: `ReadFrom(settings)` and `ToLimits()` |
+| `Starting/Sections/EventPhotosOptions.cs` | How often a photo may open by itself and how long the chat looks for the Eye's event, from `EventPhotos`: `ReadFrom(settings)` and `ToLimits()` |
 | `Starting/DamagedSettingsException.cs` | A settings file that is missing or can't be read, or a setting that holds something it doesn't take, in words that hold nothing of what stands there |
 | `Starting/SingleQuestion.cs` | Whether the program was started for one question, whose photo stays, or for a chat |
 | `Starting/PictureConsent.cs` | Whether your settings let a picture go to Claude: `IsGiven(settings)`, off for anything but `true` |
@@ -740,10 +748,12 @@ same command when the key is missing.
 | `Agent:ReplayDirectory` | empty | Where recordings are kept for a replay; empty keeps none |
 | `Llm:Profiles:anthropic` | `claude-haiku-5-5`, `medium` | The model and how hard it thinks, at Anthropic's own address |
 | `Pictures:GoToClaude` | `false` | Whether a picture goes to Claude when you ask what the camera sees; only `true` turns it on, best in your own user secrets, where it isn't committed |
-| `Pictures:OpenByThemselves` | `false` | Whether one photo opens by itself, at most one a minute, when both of the Eye's sensors notice something; only `true` turns it on, and today only a pretend camera is asked |
+| `Pictures:OpenByThemselves` | `false` | Whether one photo opens by itself for each event of the Eye that both of its sensors noticed; only `true` turns it on, and today only a pretend camera is asked |
 | `EyePhotos:Time` | 30 seconds | How long one photo may take in all, 15 to 60 seconds |
 | `EyePhotos:ReplyBytes`, `:SaidLetters` | 16 MiB, written in bytes, and `500` | The biggest reply the chat takes while it gets a photo, 12 to 32 MiB, and how many of the Eye's letters are kept, 100 to 2000 |
 | `EyeHealth:Patience`, `:ReplyBytes` | 5 seconds, and 16 KiB written in bytes | How long the chat waits to hear how the Eye is, 3 to 15 seconds, and the biggest reply it takes then, 8 to 64 KiB |
+| `EventPhotos:Between` | 1 minute | The least time from the end of one photo by itself to the movement that may bring the next, 30 seconds to 10 minutes |
+| `EventPhotos:LookEvery`, `:LookFor` | 1 and 3 seconds | How long the chat waits before it looks again for the Eye's event, half a second to 2 seconds, and how long after a movement it goes on looking, 2 to 10 seconds |
 | `PictureReading:OnePicture`, `:SeveralPictures` | 20 and 30 seconds | How long Claude may take over one picture, 10 to 30 seconds, and over several, 30 to 120 |
 | `PictureReading:PictureBytes`, `:TogetherBytes` | 7 and 20 MiB, written in bytes | The biggest picture that is sent, 3 to 7 MiB, and all of them together, 7 to 20 MiB |
 | `PictureReading:AnswerTokens` | `4000` | The longest answer you pay for, 1000 to 8000 tokens |
@@ -824,7 +834,7 @@ stops the start, and that a file that turns wrong once it was read ends nothing.
 `PictureReadingOptionsTests`, in `Starting/Sections/`, holds that the committed numbers are the code's own, those of the
 photo and the health too. For reading a picture it holds that each setting fills its own limit, that both ends of each
 range start and one step past either is refused, that nothing you wrote is repeated, and that the reader gives up after the
-time you set.
+time you set. `EventPhotosOptionsTests`, beside it, holds the same ends for the three times of a photo by itself.
 `SingleQuestionTests`, beside `BenchHostTests`, holds that no question and a blank one both count as a chat. `PictureConsentTests` holds
 that only the word `true` lets a picture go to Claude, that nothing else in that setting stops the program, and that it
 is committed as off. `EventPhotoSwitchTests`, in `Starting/Switches/`, holds the same of the photos that open by
@@ -916,11 +926,14 @@ as the evals open one ask the Eye for no reading of their own.
 
 `EventPhotoSwitchTests`, beside it, starts the real program with the photos that open by themselves on, off and on a word
 it can't read. Only on does the Eye count a picture. It gives bytes there that are no picture, so no window opens on
-anybody's screen. `EventPhotoTests`, in `BenchCli/Showing/`, holds such a photo in a whole chat with a viewer that only
-keeps what it is handed. Two movements within the minute open one photo, and no model is asked or ever sent anything of
-it. A photo you ask for opens within that minute, and also after one by itself that hangs at the Eye. Another Eye at the
-same address opens nothing, where the same one come back does. And when the chat ends in the middle of one, it ends within
-three seconds and nothing opens.
+anybody's screen. A second movement has the camera asked again after the time your own settings give, and a chat that ends
+in the middle of such a photo ends within three seconds. `EventPhotoTests`, in `BenchCli/Showing/`, holds such a photo in a
+whole chat with a viewer that only keeps what it is handed. Two movements within the minute are two events to the Eye, and
+open one photo, and no model is asked or ever sent anything of it. A photo you ask for opens within that minute, and also
+after one by itself that hangs at the Eye. Another Eye at the same address opens nothing, where the same one come back
+does. And when the chat ends in the middle of one, it ends within three seconds and nothing opens. `WakingEyePhotoTests`,
+beside it, holds a photo that the Eye breaks off as it wakes: it is asked for once more and opens, and no model hears of
+either try. It holds too that an Eye in Fault still gives a movement its line and its photo.
 
 `EyeHealthReaderTests`, in `BenchCli/Opening/`, reads the opening line over a real connection: from the plain
 pretend Eye, word for word as the how-to has it, from one whose lights work, from one whose answer is too big or holds

@@ -9,8 +9,8 @@ using Nagwag.Packs.Watch.Photos.Failures;
 namespace Nagwag.Packs.Watch.Photos;
 
 /// <summary>
-/// Takes one new picture with the Eye at this address and fetches that same one, one photo at a time. A person's own,
-/// cut off because the Eye's state changed, is asked for once more, and nothing else is ever tried again.
+/// Takes one new picture with the Eye at this address and fetches that same one, one photo at a time. One that was cut
+/// off because the Eye's state changed is asked for once more, and nothing else is ever tried again.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0016-camera-captures-are-returned-by-reference.md">decision record 0016: camera captures are returned by reference</seealso>
 public sealed class EyePhotographer(Uri? address, PhotoLimits limits)
@@ -22,26 +22,27 @@ public sealed class EyePhotographer(Uri? address, PhotoLimits limits)
     /// whoever stops it themselves gets their own cancellation back.
     /// </summary>
     public Task<EyePhoto> TakeAsync(CancellationToken cancellationToken) =>
-        InTurnAsync(limits.Time, ending => TakeAndFetchAsync(asksAgain: true, ending), cancellationToken);
+        InTurnAsync(limits.Time, ending => TakeAndFetchAsync(guard: null, ending), cancellationToken);
 
     /// <summary>
     /// The photo of what the camera faces now, for something that happened and not for a person who asks. It has this
-    /// time in place of theirs, is asked for once whatever the Eye says, and there is none when the last look says no.
+    /// time in place of theirs, both tries together, and there is none when its guard says no to the first.
     /// </summary>
-    /// <param name="time">How long it may take in all, waiting for its turn and the last look too.</param>
+    /// <param name="time">How long it may take in all, waiting for its turn and the guard's looks too.</param>
     /// <param name="letGo">How long the Eye has to let its camera go when that time was over.</param>
-    /// <param name="mayTake">The last look, once nobody else has the camera and before it is asked.</param>
+    /// <param name="guard">Asked right before each try, while nobody else has the camera.</param>
     /// <param name="cancellationToken">Whoever stops it gets their own cancellation back.</param>
-    internal Task<EyePhoto?> TakeByItselfAsync(TimeSpan time, TimeSpan letGo,
-        Func<CancellationToken, Task<bool>> mayTake, CancellationToken cancellationToken) =>
+    internal Task<EyePhoto?> TakeByItselfAsync(TimeSpan time, TimeSpan letGo, IAskGuard guard,
+        CancellationToken cancellationToken) =>
         InTurnAsync<EyePhoto?>(time, async ending =>
         {
-            if (!await mayTake(ending)) return null;
+            if (!await guard.MayAskAsync(ending)) return null;
             try
             {
-                return await TakeAndFetchAsync(asksAgain: false, ending);
+                return await TakeAndFetchAsync(guard, ending);
             }
-            catch (Exception) when (ending.IsCancellationRequested)
+            // An Eye that answered, if only to say no, has let its camera go already.
+            catch (Exception failure) when (failure is not PhotoFailedException && ending.IsCancellationRequested)
             {
                 // The Eye hears only now that nobody waits for it, and refuses whoever asks while its camera is still
                 // at it. That would be the person, whose own photo stands behind this one.
@@ -88,26 +89,50 @@ public sealed class EyePhotographer(Uri? address, PhotoLimits limits)
     }
 
     /// <summary>Has the Eye take one picture, and fetches it over the same connection.</summary>
-    /// <param name="asksAgain">Whether a picture the Eye cut off is asked for once more.</param>
+    /// <param name="guard">Has a say before each ask; none for a photo a person asks for.</param>
     /// <param name="ending">When its time is over, or whoever wanted it stopped.</param>
-    private async Task<EyePhoto> TakeAndFetchAsync(bool asksAgain, CancellationToken ending)
+    private async Task<EyePhoto> TakeAndFetchAsync(IAskGuard? guard, CancellationToken ending)
     {
         // With no address there is no Eye to ask.
         if (address is null) throw new PhotoFailedException(PhotoFailure.EyeLost);
 
         await using var eye = await EyeConnection.OpenAsync(address, limits.ReplyBytes, limits.Time, ending);
-        var answer = await AskAsync(eye.Client, ending);
+        var answer = await AskAsync(eye.Client, guard, ending);
         // The Eye let the first one in and then left the state it was in, as it does when it wakes. Whatever comes of
         // the second ask is the answer, a second cut-off too.
-        if (asksAgain && TakenPicture.WasCutOff(answer)) answer = await AskAsync(eye.Client, ending);
+        if (TakenPicture.WasCutOff(answer) && await MayAskAgainAsync(guard, ending))
+            answer = await AskAsync(eye.Client, guard, ending);
 
         var taken = TakenPicture.Of(answer, limits);
         return taken.ReadPhoto(await FetchAsync(eye.Client, taken, ending));
     }
 
     /// <summary>Asks the Eye to take a picture, once.</summary>
-    private static ValueTask<CallToolResult> AskAsync(McpClient eye, CancellationToken ending) =>
-        eye.CallToolAsync(DeviceTool.CameraCaptureFrame.Wire(), cancellationToken: ending);
+    private static ValueTask<CallToolResult> AskAsync(McpClient eye, IAskGuard? guard, CancellationToken ending)
+    {
+        // A call that is already over never reaches the Eye, so it may not count as an ask.
+        ending.ThrowIfCancellationRequested();
+        guard?.NoteAsked();
+        return eye.CallToolAsync(DeviceTool.CameraCaptureFrame.Wire(), cancellationToken: ending);
+    }
+
+    /// <summary>
+    /// Whether a photo that was cut off may be asked for once more. With no answer from the guard it may not, and then
+    /// it stays the photo that was cut off.
+    /// </summary>
+    private static async Task<bool> MayAskAgainAsync(IAskGuard? guard, CancellationToken ending)
+    {
+        if (guard is null) return true;
+        try
+        {
+            return await guard.MayAskAsync(ending);
+        }
+        catch (Exception)
+        {
+            // Its time was over, or the look broke. Whoever stopped it themselves still gets their own stop back.
+            return false;
+        }
+    }
 
     /// <summary>What the Eye gives for the picture it just took, or a failure when it no longer has it.</summary>
     private static async Task<ReadResourceResult> FetchAsync(McpClient eye, TakenPicture taken,

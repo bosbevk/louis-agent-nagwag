@@ -20,6 +20,7 @@ internal sealed class PhotoLog(ILogger log)
         PhotoEnd.Opened => PhotoLogMessage.Opened,
         PhotoEnd.DidntArrive => PhotoLogMessage.DidntArrive,
         PhotoEnd.Refused => PhotoLogMessage.Refused,
+        PhotoEnd.CutOff => PhotoLogMessage.CutOff,
         PhotoEnd.CouldntOpen => PhotoLogMessage.CouldntOpen,
         _ => throw new ArgumentOutOfRangeException(nameof(use), use.End, null)
     });
@@ -38,9 +39,12 @@ internal sealed class PhotoLog(ILogger log)
         {
             PhotoHold.NoScreen => PhotoLogMessage.NoScreen,
             PhotoHold.NoTurn => PhotoLogMessage.NoTurn,
+            PhotoHold.EyeLost => PhotoLogMessage.EyeLost,
             PhotoHold.HealthUnread => PhotoLogMessage.HealthUnread,
             PhotoHold.OpeningUnread => PhotoLogMessage.OpeningUnread,
             PhotoHold.RealCamera => PhotoLogMessage.RealCamera,
+            PhotoHold.NoEvent => PhotoLogMessage.NoEvent,
+            PhotoHold.UsedEvent => PhotoLogMessage.UsedEvent,
             _ => throw new ArgumentOutOfRangeException(nameof(hold), hold, null)
         });
     }

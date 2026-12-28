@@ -1,3 +1,4 @@
+using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Movements;
 using Nagwag.Packs.Watch.Noticing;
 using Nagwag.Packs.Watch.Photos;
@@ -7,8 +8,8 @@ using Nagwag.Packs.Watch.Tests.Noticing;
 namespace Nagwag.Packs.Watch.Tests.Movements;
 
 /// <summary>
-/// Which movement brings a photo by itself, how often, and what is kept of each: only one that both sensors noticed, at
-/// most one a minute from when a photo reached the screen, and each taken once.
+/// Which movement brings a photo by itself, how often, and what is kept of each: only one that both sensors noticed,
+/// and none in the minute after the camera was asked for another, however that ended.
 /// </summary>
 public sealed class MovementPhotoTests
 {
@@ -29,7 +30,7 @@ public sealed class MovementPhotoTests
         var both = rig.Move();
         await rig.UntilUsedAsync(1);
 
-        Assert.That(rig.Uses, Is.EqualTo(new[] { new PhotoUse(both, PhotoEnd.Opened, both) }));
+        Assert.That(rig.Uses, Is.EqualTo(new[] { new PhotoUse(both, PhotoEnd.Opened, Tries: 1, both) }));
         Assert.That(rig.Screen.Handed, Has.Count.EqualTo(1));
     }
 
@@ -40,6 +41,7 @@ public sealed class MovementPhotoTests
         await using var rig = new EventPhotosRig();
         rig.Photos.Hear(new Notice.Movement(EventPhotosRig.Began, NoticingSensors.Radar));
         rig.Clock.Advance(TimeSpan.FromSeconds(3));
+        rig.OpenAnEvent();
         rig.Photos.Hear(new Notice.Joined(EventPhotosRig.Began, NoticingSensors.MotionSensor));
         await rig.UntilUsedAsync(1);
 
@@ -70,6 +72,8 @@ public sealed class MovementPhotoTests
             _ => Reply.No
         });
         listening.OnTold = rig.Photos.Hear;
+        // The Eye opens its event for whatever it was, so nothing but the notice decides here.
+        rig.OpenAnEvent();
 
         listening.Pass(60);
         await rig.UntilAsync(() => !rig.Photos.HasOneWaiting, "The look at what was noticed");
@@ -83,20 +87,34 @@ public sealed class MovementPhotoTests
     }
 
     /// <summary>
-    /// The minute runs from when a photo reached the screen, not from its movement: here that took five seconds.
+    /// The minute runs from the end of a photo, not from its movement: here that took five seconds. It is the same for
+    /// one that opened, one that failed in any way and one a fault of our own lost, or a camera that fails would be
+    /// asked again and again.
     /// </summary>
-    [Test]
-    public async Task At59Point9Seconds_NoSecondPhoto_At60_One()
+    [TestCase("opened")]
+    [TestCase("refused")]
+    [TestCase("didn't arrive")]
+    [TestCase("couldn't be opened")]
+    [TestCase("a fault")]
+    public async Task At59Point9Seconds_NoSecondPhoto_At60_One(string end)
     {
         await using var rig = new EventPhotosRig();
         var first = EventPhotosRig.Began;
         rig.Camera = _ =>
         {
-            if (rig.Asked == 1) rig.Clock.Advance(TimeSpan.FromSeconds(5));
-            return Task.FromResult(EventPhotosRig.APhoto);
+            rig.Clock.Advance(TimeSpan.FromSeconds(5));
+            return end switch
+            {
+                "refused" => throw new PhotoFailedException(PhotoFailure.Refused),
+                "didn't arrive" => throw new PhotoFailedException(PhotoFailure.TimedOut),
+                "a fault" => throw new InvalidOperationException(),
+                _ => Task.FromResult(EventPhotosRig.APhoto)
+            };
         };
+        if (end == "couldn't be opened") rig.Screen.Shows = _ => Task.FromResult<string?>("their viewer didn't open");
         rig.Move();
-        await rig.UntilUsedAsync(1);
+        await rig.UntilSaidAsync(1);
+        rig.Camera = _ => Task.FromResult(EventPhotosRig.APhoto);
 
         rig.Clock.Advance(TimeSpan.FromSeconds(59.9));
         rig.Move();
@@ -104,19 +122,20 @@ public sealed class MovementPhotoTests
         await rig.UntilAsync(() => !rig.Photos.HasOneWaiting, "The look at the movement that came too soon");
         rig.Clock.Advance(TimeSpan.FromSeconds(0.1));
         var second = rig.Move();
-        await rig.UntilUsedAsync(2);
+        await rig.UntilAsync(() => rig.Uses.Any(use => use.MovementAt == second), "The photo after the minute");
 
-        Assert.That(rig.Uses.Select(use => use.MovementAt), Is.EqualTo(new[] { first, second }));
+        // A fault of our own is a line of the log, and is told as no use.
+        Assert.That(rig.Uses.Select(use => use.MovementAt),
+            Is.EqualTo(end == "a fault" ? new[] { second } : new[] { first, second }));
         Assert.That(second, Is.EqualTo(first.AddSeconds(65)));
         Assert.That(rig.HealthReads, Is.EqualTo(2), "the Eye isn't even asked how it is within the minute");
     }
 
     /// <summary>
-    /// Each way a photo can end is told as itself, with the movement's own time, and is never tried again. The next
-    /// movement brings another, since the minute runs only from a photo that opened.
+    /// Each way a photo can fail is told as itself, with the movement's own time, and is never tried again. The next
+    /// movement brings another once the minute is over.
     /// </summary>
     [TestCase(PhotoFailure.Refused, PhotoEnd.Refused)]
-    [TestCase(PhotoFailure.CutOff, PhotoEnd.Refused)]
     [TestCase(PhotoFailure.Gone, PhotoEnd.DidntArrive)]
     [TestCase(PhotoFailure.EyeLost, PhotoEnd.DidntArrive)]
     [TestCase(PhotoFailure.TimedOut, PhotoEnd.DidntArrive)]
@@ -135,14 +154,15 @@ public sealed class MovementPhotoTests
         var askedForTheFirst = rig.Asked;
 
         rig.Camera = _ => Task.FromResult(EventPhotosRig.APhoto);
+        rig.Clock.Advance(rig.Limits.Between);
         var next = rig.Move();
         await rig.UntilUsedAsync(2);
 
         Assert.Multiple(() =>
         {
-            Assert.That(rig.Uses[0], Is.EqualTo(new PhotoUse(moved, (PhotoEnd)end, moved.AddSeconds(2))));
+            Assert.That(rig.Uses[0], Is.EqualTo(new PhotoUse(moved, (PhotoEnd)end, Tries: 1, moved.AddSeconds(2))));
             Assert.That(askedForTheFirst, Is.EqualTo(1));
-            Assert.That(rig.Uses[1], Is.EqualTo(new PhotoUse(next, PhotoEnd.Opened, next)));
+            Assert.That(rig.Uses[1], Is.EqualTo(new PhotoUse(next, PhotoEnd.Opened, Tries: 1, next)));
             Assert.That(rig.Screen.Handed, Has.Count.EqualTo(1));
             Assert.That(rig.Log.Lines.Select(line => line.Text), Has.None.Contains("own words"));
         });
@@ -166,33 +186,32 @@ public sealed class MovementPhotoTests
         await rig.UntilUsedAsync(1);
 
         Assert.That(tooSoon, Is.Empty);
-        Assert.That(rig.Uses.Single(),
-            Is.EqualTo(new PhotoUse(EventPhotosRig.Began, PhotoEnd.Opened, EventPhotosRig.Began.AddSeconds(4))));
+        Assert.That(rig.Uses.Single(), Is.EqualTo(
+            new PhotoUse(EventPhotosRig.Began, PhotoEnd.Opened, Tries: 1, EventPhotosRig.Began.AddSeconds(4))));
     }
 
     /// <summary>
-    /// Of the movements that come while a photo runs the first one waits, and no other. It gets a photo when the one
-    /// that ran failed, and none when that one opened, since it came before the minute was over.
+    /// Of the movements that come while a photo runs the first one waits, and no other. It gets a photo when the camera
+    /// wasn't asked for the one that ran, and none when it was, since then it came before the minute was over.
     /// </summary>
     [TestCase(true)]
     [TestCase(false)]
-    public async Task AMovementWhileAPhotoRuns_WaitsItsTurn(bool opened)
+    public async Task AMovementWhileAPhotoRuns_WaitsItsTurn(bool wasAsked)
     {
         await using var rig = new EventPhotosRig();
-        var running = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
-        rig.Screen.Shows = _ => running.Task;
+        var running = new TaskCompletionSource<HealthRead>(TaskCreationOptions.RunContinuationsAsynchronously);
+        rig.Health = () => running.Task;
         var ran = rig.Move();
-        await rig.UntilAsync(() => rig.Screen.Handed.Count == 1, "The photo at the screen");
+        await rig.UntilAsync(() => rig.HealthReads == 1, "The look at the Eye");
 
         rig.Clock.Advance(TimeSpan.FromSeconds(1));
         var waited = rig.Move();
         rig.Clock.Advance(TimeSpan.FromSeconds(1));
         rig.Move();
-        // One that opens starts the minute, which would keep back a third that waited too.
-        var why = opened ? null : "the viewer didn't open";
-        rig.Screen.Shows = _ => Task.FromResult(why);
-        running.SetResult(why);
-        await rig.UntilUsedAsync(opened ? 1 : 2);
+        rig.Health = () => Task.FromResult(rig.Healthy());
+        // The first photo opened starts the minute, which would keep back a third that waited too.
+        running.SetResult(wasAsked ? rig.Healthy() : HealthRead.Unread(new TimeoutException()));
+        await rig.UntilUsedAsync(1);
         await rig.UntilAsync(() => !rig.Photos.HasOneWaiting, "The end of the waiting");
         // One far later comes after whatever became of those above.
         rig.Clock.Advance(TimeSpan.FromMinutes(2));
@@ -200,7 +219,7 @@ public sealed class MovementPhotoTests
         await rig.UntilAsync(() => rig.Uses.Any(use => use.MovementAt == later), "The later photo");
 
         Assert.That(rig.Uses.Select(use => use.MovementAt),
-            Is.EqualTo(opened ? new[] { ran, later } : new[] { ran, waited, later }));
+            Is.EqualTo(new[] { wasAsked ? ran : waited, later }));
     }
 
     /// <summary>
@@ -238,6 +257,7 @@ public sealed class MovementPhotoTests
         var limits = EventPhotoLimits.Default;
 
         Assert.That(limits, Is.EqualTo(new EventPhotoLimits(Between: TimeSpan.FromMinutes(1),
+            LookEvery: TimeSpan.FromSeconds(1), LookFor: TimeSpan.FromSeconds(3),
             Time: TimeSpan.FromSeconds(8), LetGo: TimeSpan.FromSeconds(1), End: TimeSpan.FromSeconds(1))));
         Assert.That(limits.Time + limits.LetGo, Is.LessThan(PhotoLimits.TimeRange.Least));
     }

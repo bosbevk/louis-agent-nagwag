@@ -7,6 +7,7 @@ using Nagwag.Bench.Cli.Photos;
 using Nagwag.Bench.Cli.Photos.Viewing;
 using Nagwag.Bench.Cli.Starting;
 using Nagwag.Packs.Watch.Health;
+using Nagwag.Packs.Watch.Movements;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Reading;
 using Nagwag.Testing;
@@ -27,7 +28,7 @@ public sealed class BenchCompositionTests
 
     /// <summary>The chat's limits as they are when nobody set one.</summary>
     private static readonly ChatLimits Untouched =
-        new(ReadingLimits.Default, PhotoLimits.Default, EyeHealthLimits.Default);
+        new(ReadingLimits.Default, PhotoLimits.Default, EyeHealthLimits.Default, EventPhotoLimits.Default);
 
     /// <summary>
     /// The key is looked for where the chosen model takes it from, and that setting is the one named when it is
@@ -148,7 +149,8 @@ public sealed class BenchCompositionTests
         {
             ["PictureReading:ToldLines"] = "99",
             ["EyePhotos:ReplyBytes"] = "1",
-            ["EyeHealth:ReplyBytes"] = "1"
+            ["EyeHealth:ReplyBytes"] = "1",
+            ["EventPhotos:Between"] = "00:00:01"
         };
         builder.Configuration.AddInMemoryCollection(changedSince);
         using var photos = PhotoFolder.Open(null, leavesItsPhotos: false, TimeProvider.System);

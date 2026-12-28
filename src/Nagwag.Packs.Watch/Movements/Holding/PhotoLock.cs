@@ -1,26 +1,49 @@
+using Nagwag.Devices.Contract.Events;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Packs.Watch.Health;
 
 namespace Nagwag.Packs.Watch.Movements.Holding;
 
 /// <summary>
-/// Looks at the Eye right before each photo that nobody asked for. Only the Eye the chat opened with may take one, and
-/// only while it says itself that its camera is a pretend one.
+/// Looks at the Eye right before each ask for a photo that nobody asked for. Only the Eye the chat opened with may take
+/// one, only while it says itself that its camera is a pretend one, and only one for each event it opens.
 /// </summary>
 /// <param name="opening">The read of the Eye's health the chat opened with.</param>
 /// <param name="readHealth">Reads the Eye's health now.</param>
 internal sealed class PhotoLock(HealthRead opening, Func<Task<HealthRead>> readHealth)
 {
-    /// <summary>Why the camera may not be asked now, or none when it may. It gives up when it is told to.</summary>
-    public async Task<PhotoHold?> FindHoldAsync(CancellationToken ending)
+    /// <summary>
+    /// The last event the camera was asked for, or the one that was there when the chat opened. The Eye shows its
+    /// newest alone, and an id never comes back, so one is enough to remember.
+    /// </summary>
+    private DeviceEventId? _used = opening.Health?.NewestEvent?.EventId;
+
+    /// <summary>What the Eye says now. It gives up when it is told to.</summary>
+    public async Task<Look> LookAsync(CancellationToken ending)
     {
         // Two unread healths tell nothing of whether it is one Eye, so nothing is asked of whatever answers now.
-        if (opening.Health is null) return PhotoHold.OpeningUnread;
+        if (opening.Health is null) return new Look(PhotoHold.OpeningUnread, Newest: null);
 
         var now = await readHealth().WaitAsync(ending);
+        return new Look(FindHold(now), now.Health?.NewestEvent?.EventId);
+    }
+
+    /// <summary>The camera is asked for this event, so no other photo is. None leaves the last one as it is.</summary>
+    public void Use(DeviceEventId? asked) => _used = asked ?? _used;
+
+    /// <summary>Why the camera may not be asked, by this read of the Eye's health, or none when it may.</summary>
+    private PhotoHold? FindHold(HealthRead now)
+    {
         if (now.Health is not { } health) return PhotoHold.HealthUnread;
         if (!now.IsSameEyeAs(opening)) return PhotoHold.AnotherEye;
+        if (!health.PretendParts.Contains(DevicePart.CameraModule)) return PhotoHold.RealCamera;
+        if (health.NewestEvent is not { } newest) return PhotoHold.NoEvent;
 
-        return health.PretendParts.Contains(DevicePart.CameraModule) ? null : PhotoHold.RealCamera;
+        return newest.EventId == _used ? PhotoHold.UsedEvent : null;
     }
+
+    /// <summary>One look at the Eye.</summary>
+    /// <param name="Hold">Why its camera may not be asked, or none when it may.</param>
+    /// <param name="Newest">The newest event it opened; none when it has opened none, or didn't say.</param>
+    internal sealed record Look(PhotoHold? Hold, DeviceEventId? Newest);
 }

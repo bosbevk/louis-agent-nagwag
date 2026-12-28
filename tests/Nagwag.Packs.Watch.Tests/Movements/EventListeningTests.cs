@@ -58,6 +58,7 @@ public sealed class EventListeningTests
     public async Task ALogThatTakesNoLine_CostsNoPhoto()
     {
         await using var rig = new EventPhotosRig();
+        rig.OpenAnEvent();
         var asks = 0;
         await using var listening = LoggedListening.Start(_ =>
         {

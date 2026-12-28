@@ -38,38 +38,61 @@ public class EventPhotoSwitchTests
     public void RemoveItsFolder() => _chat.Dispose();
 
     /// <summary>
-    /// With the switch on, a movement of both sensors has the camera asked once. The chat still ends within three
-    /// seconds in the middle of the next photo, and nothing of either is on the screen.
+    /// With the switch on, a movement of both sensors has the camera asked, and nothing of it is on the screen. The
+    /// time to the next one is the person's own: here a second movement comes after their half a minute, well within
+    /// the minute the program is committed with, and has the camera asked again.
     /// </summary>
     [Test]
-    public async Task TheRealProgram_OpensAPhoto_OnlyWithTheSwitchOn()
+    public async Task TheRealProgram_OpensAPhoto_AndKeepsToThePersonsOwnTime()
     {
         await using var eye = await StartInAnAlertAsync();
-        var typed = 0L;
+        var prepared = await PrepareAsync("true", ("EventPhotos:Between", "00:00:30"));
 
-        var written = await RunToItsEndAsync(await PrepareAsync("true"), exitCode: 0, async input =>
+        var written = await RunToItsEndAsync(prepared, exitCode: 0, async input =>
         {
             await MoveAsync(eye, movement: 1);
             await UntilAsync(() => ReadLog().Contains(ByItself), "The photo's line in the log");
             Assert.That(eye.Camera.PicturesAsked, Is.EqualTo(1));
 
-            var held = eye.Camera.HoldNextPicture();
+            // The next movement itself takes some eleven seconds more.
+            await Task.Delay(TimeSpan.FromSeconds(21));
             await MoveAsync(eye, movement: 2);
+            await UntilAsync(() => ReadLog().Split(ByItself).Length == 3, "The second photo's line in the log");
+            await input.WriteLineAsync("exit");
+        });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(eye.Camera.PicturesAsked, Is.EqualTo(2));
+            Assert.That(ReadLog(),
+                Does.Match($@"\[INFO\] {ByItself}[\dT:.-]+Z: the camera was asked, but no photo arrived\."));
+            Assert.That(written, Does.Not.Contain("by itself").And.Not.Contain("open by themselves"));
+        });
+    }
+
+    /// <summary>
+    /// The chat ends within three seconds of the word for it, also in the middle of a photo by itself, and says nothing
+    /// of that photo.
+    /// </summary>
+    [Test]
+    public async Task TheRealProgram_EndsInTime_InTheMiddleOfAPhoto()
+    {
+        await using var eye = await StartInAnAlertAsync();
+        var held = eye.Camera.HoldNextPicture();
+        var typed = 0L;
+
+        await RunToItsEndAsync(await PrepareAsync("true"), exitCode: 0, async input =>
+        {
+            await MoveAsync(eye, movement: 1);
             await held.WaitAsync(Patience);
             typed = Stopwatch.GetTimestamp();
             await input.WriteLineAsync("exit");
         });
 
         var ended = Stopwatch.GetElapsedTime(typed);
-        Assert.Multiple(() =>
-        {
-            Assert.That(ended, Is.LessThan(TimeSpan.FromSeconds(3)));
-            Assert.That(eye.Camera.PicturesAsked, Is.EqualTo(2));
-            Assert.That(ReadLog(),
-                Does.Match($@"\[INFO\] {ByItself}[\dT:.-]+Z: the camera was asked, but no photo arrived\."));
-            Assert.That(ReadLog().Split(ByItself), Has.Length.EqualTo(2), "one line, for the first photo alone");
-            Assert.That(written, Does.Not.Contain("by itself").And.Not.Contain("open by themselves"));
-        });
+        Assert.That(ended, Is.LessThan(TimeSpan.FromSeconds(3)));
+        Assert.That(eye.Camera.PicturesAsked, Is.EqualTo(1));
+        Assert.That(ReadLog(), Does.Contain(SomethingNoticed).And.Not.Contain(ByItself));
     }
 
     /// <summary>
@@ -108,13 +131,15 @@ public class EventPhotoSwitchTests
         return eye;
     }
 
-    /// <summary>The program for the Eye that runs, with this word in the switch, or as committed.</summary>
-    private async Task<ProcessStartInfo> PrepareAsync(string? word)
+    /// <summary>
+    /// The program for the Eye that runs, with this word in the switch, or as committed, and with these other settings.
+    /// </summary>
+    private async Task<ProcessStartInfo> PrepareAsync(string? word, params (string Setting, string Value)[] others)
     {
         var accepted = (EyeTools.MovingHashSetting, await HashOfAsync(hasNoMotors: false));
         return word is null
-            ? _chat.PrepareForTheEye(accepted)
-            : _chat.PrepareForTheEye(accepted, (EventPhotoSwitch.Setting, word));
+            ? _chat.PrepareForTheEye([accepted, .. others])
+            : _chat.PrepareForTheEye([accepted, (EventPhotoSwitch.Setting, word), .. others]);
     }
 
     /// <summary>Has both sensors notice somebody who came just now, and waits until the log has it.</summary>

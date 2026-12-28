@@ -10,6 +10,7 @@ using Nagwag.Devices.Service.Presence.Driver;
 using Nagwag.Devices.Service.Settings.Connection;
 using Nagwag.Devices.Service.Settings.Retries;
 using Nagwag.Packs.Watch.Health;
+using Nagwag.Packs.Watch.Movements;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Reading;
 
@@ -89,7 +90,10 @@ public sealed class SettingsPageTests
         ["EyePhotos:ReplyBytes"] = ReadFrom(PhotoLimits.ReplyBytesRange),
         ["EyePhotos:SaidLetters"] = ReadFrom(PhotoLimits.SaidLettersRange),
         ["EyeHealth:Patience"] = ReadFrom(EyeHealthLimits.PatienceRange),
-        ["EyeHealth:ReplyBytes"] = ReadFrom(EyeHealthLimits.ReplyBytesRange)
+        ["EyeHealth:ReplyBytes"] = ReadFrom(EyeHealthLimits.ReplyBytesRange),
+        ["EventPhotos:Between"] = ReadFrom(EventPhotoLimits.BetweenRange),
+        ["EventPhotos:LookEvery"] = ReadFrom(EventPhotoLimits.LookEveryRange),
+        ["EventPhotos:LookFor"] = ReadFrom(EventPhotoLimits.LookForRange)
     };
 
     private static readonly Table EyesTable = new(EyesHeading, SettingsFile, Ranges);

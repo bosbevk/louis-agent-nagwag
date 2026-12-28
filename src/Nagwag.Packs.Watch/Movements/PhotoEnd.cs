@@ -10,8 +10,14 @@ internal enum PhotoEnd
     /// <summary>The Eye never said no, and yet no whole photo came: lost, too late, too big or none at all.</summary>
     DidntArrive,
 
-    /// <summary>The Eye said no, or broke it off itself because its state changed.</summary>
+    /// <summary>The Eye said no.</summary>
     Refused,
+
+    /// <summary>
+    /// The Eye broke off the last try because its state changed. After two tries that was so both times; after one,
+    /// it couldn't be asked once more.
+    /// </summary>
+    CutOff,
 
     /// <summary>It came, and couldn't be kept or opened on this computer.</summary>
     CouldntOpen

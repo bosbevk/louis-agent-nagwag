@@ -944,9 +944,12 @@ that hang hold nobody else up. `ChatListeningTests`, in `BenchCli/Listening/`, h
 log, and that a single question and the evals don't.
 
 A photo that opens by itself is held in three places. `PhotoTurnTests`, in `WatchPack/Photos/Turns/`, holds that it and a
-person's own take turns at the Eye. `EventPhotoTests`, in `BenchCli/Showing/`, holds it in a whole chat, with a viewer that
-only keeps what it is handed. `EventPhotoSwitchTests`, in `BenchCli/Listening/`, starts the real program with the switch
-on and off, and its camera gives bytes that are no picture, so no window opens on the screen of whoever runs the tests.
+person's own take turns at the Eye, and how one that was cut off is tried again; its `StagedGuard` answers each look as a
+test says. `EventPhotoTests`, in `BenchCli/Showing/`, holds it in a whole chat, with a viewer that only keeps what it is
+handed, and `WakingEyePhotoTests`, beside it, with an Eye whose state changes under the photo and one in Fault. What
+these two share is in `MovementStage` there. `EventPhotoSwitchTests`, in `BenchCli/Listening/`, starts the real program
+with the switch on and off, and its camera gives bytes that are no picture, so no window opens on the screen of whoever
+runs the tests.
 
 What those tests share is in `Nagwag.Bench.Testing`, a library beside the tests that holds none itself. In `Eye/` is the
 pretend Eye, the device service on its own port with pretend parts that count what reaches them. Its `Calls/` keeps every
@@ -1544,7 +1547,8 @@ that turns wrong once it was read ends nothing, and
 `PictureConsentTests` that only the word `true` lets a picture go to Claude, and `EventPhotoSwitchTests`, in `Switches/`,
 the same of the photos that open by themselves. `PictureReadingOptionsTests`, in
 `Starting/Sections/`, holds each number for having a picture read to its range, and refuses anything else by name, and
-holds that the committed numbers for a photo and for the Eye's health are the code's own.
+holds that the committed numbers for a photo, for the Eye's health and for a photo by itself are the code's own.
+`EventPhotosOptionsTests`, beside it, holds each number of a photo by itself to its range.
 `ChatOpeningTests`, in `Opening/`, holds that the chat then says so before your first question. `VoiceProfilesFileTests`
 holds that a settings file listing one of the watch pack's voices twice is refused. The tests in `Photos/` hold which
 photos are kept, and which are deleted and when, in a temporary folder. Those in `Photos/Viewing/` hold how Windows is
@@ -1575,7 +1579,9 @@ no failure ends the asking, and that a fault of the listening's own is told. In 
 what the Eye's answer is read as, and in its `Logging/`, `NoticeLogTests` holds the words of each line of the log and
 `LoggedListeningTests` that nothing that blocks its thread holds up the start or the end. In `Movements/`, its
 `MovementPhotoTests` hold which movement opens a photo by itself and when the next may, its `PhotoTroubleTests` that
-whatever goes wrong costs that one photo alone, and its `EventListeningTests` that another Eye ends the listening too.
+whatever goes wrong costs that one photo alone, and its `EventListeningTests` that another Eye ends the listening too. In
+`Holding/` there, `OneEventOnePhotoTests` hold that one event of the Eye brings one photo at most, and `SecondTryTests`
+the one more try after a cut-off. All of them share `EventPhotosRig`, whose clock says when the next look is waited for.
 
 Those in `Reading/` have pictures read by a model the test plays. `PictureReaderTests` holds what goes out: the pictures
 in their order, no tools, and nothing that leads the model to an answer. `ReadingRequestSnapshotTests` holds our own

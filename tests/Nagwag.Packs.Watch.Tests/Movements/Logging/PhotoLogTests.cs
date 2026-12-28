@@ -19,7 +19,7 @@ public sealed class PhotoLogTests
         var here = new DateTimeOffset(2027, 1, 10, 20, 0, 7, 250, TimeSpan.FromHours(2));
 
         foreach (var end in Enum.GetValues<PhotoEnd>())
-            new PhotoLog(log).Write(new PhotoUse(here, end, here.AddSeconds(3)));
+            new PhotoLog(log).Write(new PhotoUse(here, end, Tries: 1, here.AddSeconds(3)));
 
         const string photo = "The photo by itself for the movement of 2027-01-10T18:00:07.250Z:";
         Assert.That(log.Lines, Is.EqualTo(new[]
@@ -27,6 +27,7 @@ public sealed class PhotoLogTests
             (LogLevel.Information, $"{photo} opened."),
             (LogLevel.Information, $"{photo} the camera was asked, but no photo arrived."),
             (LogLevel.Information, $"{photo} the camera was asked, and the Eye said no."),
+            (LogLevel.Information, $"{photo} the camera was asked, but the Eye broke it off since its state changed."),
             (LogLevel.Information, $"{photo} it came, but couldn't be opened here.")
         }));
     }

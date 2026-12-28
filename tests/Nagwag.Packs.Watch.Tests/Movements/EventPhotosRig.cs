@@ -1,8 +1,9 @@
 using System.Collections.Concurrent;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Time.Testing;
+using Nagwag.Devices.Contract.Events;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
+using Nagwag.Devices.Contract.Health.Reporting.Noticed;
 using Nagwag.Devices.Contract.Health.Reporting.Switches;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Packs.Watch.Health;
@@ -14,6 +15,7 @@ using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Failures;
 using Nagwag.Packs.Watch.Tests.Health;
 using Nagwag.Packs.Watch.Tests.Speaking.Voices;
+using Nagwag.Testing.Clocks;
 
 namespace Nagwag.Packs.Watch.Tests.Movements;
 
@@ -29,7 +31,11 @@ internal sealed class EventPhotosRig : IAsyncDisposable
     /// <summary>How long a test waits in real time for what should come at once.</summary>
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(20);
 
+    /// <summary>The parts of an Eye with nothing real in it.</summary>
+    private static readonly DevicePart[] AllPretend = [DevicePart.CameraModule, DevicePart.HeadPosition];
+
     private readonly ConcurrentQueue<PhotoUse> _uses = new();
+    private volatile NoticedEvent? _newest;
     private int _asked;
     private int _healthReads;
 
@@ -42,18 +48,21 @@ internal sealed class EventPhotosRig : IAsyncDisposable
         ILogger? log = null)
     {
         Limits = limits ?? EventPhotoLimits.Default;
+        Health = () => Task.FromResult(Healthy());
+        var written = new PhotoLog(log ?? Log);
         Photos = EventPhotos.Start(TakeAsync, Screen, new PhotoLock(opening ?? Pretend, ReadHealthAsync), use =>
         {
             _uses.Enqueue(use);
             onUse?.Invoke();
-        }, new PhotoLog(log ?? Log), Limits, Clock);
+            written.Write(use);
+        }, written, Limits, Clock);
     }
 
-    /// <summary>An Eye with nothing real in it.</summary>
-    public static HealthRead Pretend { get; } = HealthWith([DevicePart.CameraModule, DevicePart.HeadPosition]);
+    /// <summary>An Eye with nothing real in it, which has opened no event yet.</summary>
+    public static HealthRead Pretend { get; } = HealthWith(AllPretend);
 
-    /// <summary>The time, for the minute and for what is told.</summary>
-    public FakeTimeProvider Clock { get; } = new(Began);
+    /// <summary>The time, for the minute, the pauses between two looks and what is told.</summary>
+    public DeadlineClock Clock { get; } = new(Began);
 
     /// <summary>The person's screen.</summary>
     public KeptScreen Screen { get; } = new();
@@ -67,14 +76,14 @@ internal sealed class EventPhotosRig : IAsyncDisposable
     /// <summary>What is tested.</summary>
     public EventPhotos Photos { get; }
 
-    /// <summary>What the Eye's health is each time it is read.</summary>
-    public Func<Task<HealthRead>> Health { get; set; } = () => Task.FromResult(Pretend);
+    /// <summary>What the Eye's health is each time it is read; well, until a test says otherwise.</summary>
+    public Func<Task<HealthRead>> Health { get; set; }
 
     /// <summary>How the camera answers when it is asked; with a photo until a test says otherwise.</summary>
     public Func<CancellationToken, Task<EyePhoto>> Camera { get; set; } = _ => Task.FromResult(APhoto);
 
-    /// <summary>Whether its time is over before its turn at the camera comes.</summary>
-    public bool TurnNeverComes { get; set; }
+    /// <summary>What goes wrong before the camera is asked, if anything, and whether that is after the look.</summary>
+    public (PhotoFailure Why, bool AfterTheLook)? NeverAsked { get; set; }
 
     /// <summary>How often the camera was asked.</summary>
     public int Asked => Volatile.Read(ref _asked);
@@ -89,11 +98,34 @@ internal sealed class EventPhotosRig : IAsyncDisposable
     public static EyePhoto APhoto { get; } = new(new byte[] { 0xFF, 0xD8, 0xFF, 0xD9 }, "Taken just now.");
 
     /// <summary>A health that names these parts pretend.</summary>
-    public static HealthRead HealthWith(IReadOnlyList<DevicePart> pretend) => HealthRead.Of(new HealthReply(
-        OperatingState.Watching, Readiness.Ready, [], null, [], pretend, SwitchState.Off, null, PiWarmth.Unread));
+    public static HealthRead HealthWith(IReadOnlyList<DevicePart> pretend, NoticedEvent? newest = null,
+        OperatingState state = OperatingState.Watching) => HealthRead.Of(new HealthReply(state, Readiness.Ready, [],
+        null, [], pretend, SwitchState.Off, newest, PiWarmth.Unread));
 
-    /// <summary>A movement both sensors noticed now, heard at once. Gives back when it began.</summary>
+    /// <summary>A new event, as the Eye opens one.</summary>
+    public static NoticedEvent AnEvent() =>
+        new(DeviceEventId.New(), Began, [DevicePart.Radar], IsDriving: true);
+
+    /// <summary>What the Eye says of itself now, with its newest event, in this state.</summary>
+    public HealthRead Healthy(OperatingState state = OperatingState.Watching) => HealthWith(AllPretend, _newest, state);
+
+    /// <summary>Has the Eye open an event of its own.</summary>
+    public void OpenAnEvent() => _newest = AnEvent();
+
+    /// <summary>Has the Eye forget its events, as it does when it starts again.</summary>
+    public void ForgetTheEvents() => _newest = null;
+
+    /// <summary>
+    /// A movement both sensors noticed now, for which the Eye opens an event, heard at once. Gives back when it began.
+    /// </summary>
     public DateTimeOffset Move()
+    {
+        OpenAnEvent();
+        return MoveWithNoNewEvent();
+    }
+
+    /// <summary>The same movement, for which the Eye opens no event of its own.</summary>
+    public DateTimeOffset MoveWithNoNewEvent()
     {
         var now = Clock.GetUtcNow();
         Photos.Hear(new Notice.Movement(now, NoticingSensors.MotionSensor | NoticingSensors.Radar));
@@ -115,17 +147,53 @@ internal sealed class EventPhotosRig : IAsyncDisposable
     /// <summary>Waits until the camera's use was told this many times, and its line is written.</summary>
     public Task UntilUsedAsync(int times) => UntilAsync(() => Uses.Count >= times, $"The use of photo {times}");
 
+    /// <summary>Waits until its log has this many lines.</summary>
+    public Task UntilSaidAsync(int lines) => UntilAsync(() => Log.Lines.Count >= lines, $"Line {lines} of the log");
+
+    /// <summary>Waits until it paused this many times to look again, so the clock can bring the next look.</summary>
+    public Task UntilPausedAsync(int times) =>
+        UntilAsync(() => Clock.CountSet(Limits.LookEvery) >= times, $"Pause {times} before another look");
+
+    /// <summary>Lets every look for one movement pass, one second after the other, until there is no other.</summary>
+    /// <param name="paused">How many pauses there were before it.</param>
+    public async Task PassTheLooksAsync(int paused = 0)
+    {
+        for (var pause = 1; pause <= 3; pause++)
+        {
+            await UntilPausedAsync(paused + pause);
+            Clock.Advance(Limits.LookEvery);
+        }
+    }
+
     /// <summary>Lets it go.</summary>
     public ValueTask DisposeAsync() => Photos.DisposeAsync();
 
-    /// <summary>What the Eye would do: asked how it is first, and then for a photo.</summary>
-    private async Task<EyePhoto?> TakeAsync(Func<CancellationToken, Task<bool>> mayTake, CancellationToken stop)
+    /// <summary>
+    /// What the photographer does: it asks its guard before each ask, and asks once more when the Eye broke off.
+    /// </summary>
+    private async Task<EyePhoto?> TakeAsync(IAskGuard guard, CancellationToken stop)
     {
-        if (TurnNeverComes) throw new PhotoFailedException(PhotoFailure.TimedOut);
-        if (!await mayTake(stop)) return null;
+        if (NeverAsked is { AfterTheLook: false } early) throw new PhotoFailedException(early.Why);
+        if (!await guard.MayAskAsync(stop)) return null;
+        if (NeverAsked is { } late) throw new PhotoFailedException(late.Why);
 
+        try
+        {
+            return await AskAsync(guard, stop);
+        }
+        catch (PhotoFailedException failed) when (failed.Why is PhotoFailure.CutOff)
+        {
+            if (!await guard.MayAskAsync(stop)) throw;
+            return await AskAsync(guard, stop);
+        }
+    }
+
+    /// <summary>Asks the camera once, and counts it.</summary>
+    private Task<EyePhoto> AskAsync(IAskGuard guard, CancellationToken stop)
+    {
+        guard.NoteAsked();
         Interlocked.Increment(ref _asked);
-        return await Camera(stop);
+        return Camera(stop);
     }
 
     /// <summary>Reads the Eye's health, and counts it.</summary>

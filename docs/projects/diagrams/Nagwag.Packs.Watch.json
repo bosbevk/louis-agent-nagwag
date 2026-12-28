@@ -191,7 +191,7 @@
             "id": "eventphotos",
             "icon": "browser",
             "title": "EventPhotos",
-            "text": "Opens one photo by itself for a movement both sensors noticed, at most one a minute, with no AI asked."
+            "text": "Opens one photo by itself for an event of the Eye that both sensors noticed, at most one a minute, with no AI asked."
           }
         ]
       }

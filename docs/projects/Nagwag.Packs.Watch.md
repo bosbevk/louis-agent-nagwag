@@ -644,24 +644,45 @@ seconds. Then the photo belongs to the movement, with the time at which the move
 
 The listening must not wait for a photo, or it would miss the next movement. So it only leaves word with `EventPhotos`,
 which takes the photos beside it, one after the other. While one is on its way one more movement can wait, and any other
-gets no photo. A minute has to go by from the moment a photo reached your screen before a new movement can bring another.
-A photo that failed doesn't start that minute.
+gets no photo.
 
-Right before each photo `PhotoLock` reads the Eye's health. The Eye must be the one the chat opened with, and it must
-say itself that its camera is a pretend one. With a real camera, or a health that can't be read, no photo is asked for.
-When another Eye answers, the photos end and the listening ends with them, since what that Eye notices isn't this chat's.
-A line in the log says to open the chat again.
+Somebody who stands and talks at the gate moves again and again, and you don't want a photo of each time. The Eye
+already knows that this is one visit: it opens one event for it, with an id of its own. So one event brings one photo at
+most. Right before each photo `PhotoLock` reads the Eye's health, which names the newest event, and remembers the id the
+camera was last asked for. Whether the Eye then said no or lost the photo makes no difference, the event had its try. An
+event that was open before the chat was is used too, since that visitor was there already. After a restart the Eye has
+no event to show, and the first new one it opens brings a photo as ever.
+
+The Eye notices with rules of its own, so its event may come a moment after the chat heard the movement. When there is
+no new event yet, the chat looks again every second, until three seconds after it heard the movement. It gives the
+camera back between two looks, so a photo you ask for yourself never waits for that.
+
+That same look keeps your camera yours. The Eye must be the one the chat opened with, and it must say itself that its
+camera is a pretend one. With a real camera, or a health that can't be read, no photo is asked for, and there is no
+second look. When another Eye answers, the photos end and the listening ends with them, since what that Eye notices isn't
+this chat's. A line in the log says to open the chat again.
+
+Once the camera was asked, a minute has to go by before a new movement can bring another photo. It counts from the end of
+the photo, whether that opened, was refused or never came, or a camera that fails would be asked again and again. A
+movement within that minute uses nothing up, so a later one of the same visit can still bring its photo. If the camera
+was never asked, there is no minute. The minute, the second between two looks and the three seconds are settings, in the
+bench's `EventPhotos` section.
 
 The Eye takes one picture at a time, so `EyePhotographer` lets one caller at it at a time. A photo you ask for yourself
 waits for one that opens by itself, and the minute never holds yours back. The other one gives up after eight seconds,
-where yours has thirty. The Eye then gets one more second to let its camera go, since it says no to whoever asks while
-its camera is busy. A photo by itself is asked for once. It isn't asked for again when it was cut off, as yours is, nor
-when the Eye said no because it is too warm or needs a rest.
+where yours has thirty. If it was still waiting for the picture then, the Eye gets one more second to let its camera go,
+since it says no to whoever asks while its camera is busy.
 
-How each one ended is a `PhotoUse`, with the movement's time and a `PhotoEnd`: it opened, it didn't arrive, the Eye
-refused it, or it came and couldn't be opened here. A photo that was cut off counts as refused. There is a use only when
-the camera was asked. `PhotoLog` writes each as one ordinary line, and it writes there too why a camera wasn't asked. A
-movement within the minute, and one that comes while another already waits, get no line about a photo.
+An Eye that has just noticed somebody is waking up, and a change of its state breaks off the photo it is taking. That
+photo is asked for once more, as yours is, but only after another look at the Eye's health. If the camera isn't a
+pretend one by then, or another Eye answers, or nothing does, it isn't asked again. Both tries stay in the same turn and
+the same eight seconds. It isn't asked for again when the Eye said no because it is too warm or needs a rest.
+
+How each one ended is a `PhotoUse`, with the movement's time, how many times the camera was asked and a `PhotoEnd`: it
+opened, it didn't arrive, the Eye refused it, the Eye broke it off, or it came and couldn't be opened here. There is a
+use only when the camera was asked. `PhotoLog` writes each as one ordinary line, and it writes there too why a camera
+wasn't asked, once for a movement however many looks there were. A movement within the minute, and one that comes while
+another already waits, get no line about a photo.
 
 Whatever goes wrong costs that one photo: a disk that is full, a viewer that breaks, a fault of our own. The log then has
 the kind of the fault and none of its words, since those may name a file. A viewer that never comes back does hold up the
@@ -683,7 +704,8 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the on
 | `Health/EyeHealthReader.cs` | Reads an Eye's health: `ReadAsync(address, limits)` |
 | `Health/EyeHealthLimits.cs` | How long one read may take and how much its reply may hold: `Default` has 5 seconds and 16 KB, and the range each may be set in |
 | `Health/HealthRead.cs` | What one read brought, the `Health` or the kind of `Failure`; `HasNoMotors`, whether the Eye says it can't turn; and `IsSameEyeAs`, whether two reads may be of the same Eye |
-| `Photos/EyePhotographer.cs` | Takes one photo and fetches it: `TakeAsync(cancellationToken)`, for the address and the limits it was made with, asking once more for one that was cut off; and `TakeByItselfAsync`, for one nobody asked for, which is asked for once. One of either at a time |
+| `Photos/EyePhotographer.cs` | Takes one photo and fetches it: `TakeAsync(cancellationToken)`, for the address and the limits it was made with, asking once more for one that was cut off; and `TakeByItselfAsync`, for one nobody asked for, which asks its guard before each ask. One of either at a time |
+| `Photos/IAskGuard.cs` | Has the last say before the camera is asked for a photo nobody asked for, and hears of each ask that is made |
 | `Photos/EyePhoto.cs` | The photo: `Jpeg` and the Eye's sentence, `Said` |
 | `Photos/PhotoLimits.cs` | How much one reply may hold, how long it all may take and how many of the Eye's letters are kept: `Default` has 16 MiB, 30 seconds and 500, and the range each may be set in |
 | `Photos/TakenPicture.cs` | The picture the Eye says it took, read from its answer by `Of`; `WasCutOff`, whether an answer is a refusal by a change of the Eye's state; and `ReadPhoto`, which checks what was fetched against it |
@@ -709,9 +731,10 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the on
 | `Outside/OutsideWords.cs` | Makes an Eye's or a model's words fit for a screen: `Clean(words, letters)` and `CountLetters(words)` |
 | `Movements/EventListening.cs` | What `WatchPack.StartListening` gives a program: the listening with the photos it opens, and `DisposeAsync`, which ends both |
 | `Movements/EventPhotos.cs` | Takes the photos nobody asked for, one after the other: `Hear(notice)`, which never waits |
-| `Movements/EventPhotoLimits.cs` | The times those go by: `Default` has a minute between two, 8 seconds for one, a second for the Eye to let its camera go, and a second for the end |
-| `Movements/PhotoUse.cs`, `PhotoEnd.cs` | One use of the camera, with the movement's time, how it ended and when that was known; and the four ends |
-| `Movements/Holding/PhotoLock.cs`, `PhotoHold.cs` | The look at the Eye right before each photo, `FindHoldAsync(ending)`, and the six reasons why its camera isn't asked |
+| `Movements/EventPhotoLimits.cs` | The times those go by: `Default` has a minute between two, a look at the Eye every second for 3 seconds, 8 seconds for one, a second for the Eye to let its camera go, and a second for the end; and the range each of the first three may be set in |
+| `Movements/PhotoUse.cs`, `PhotoEnd.cs` | One use of the camera, with the movement's time, how it ended, after how many tries and when that was known; and the five ends |
+| `Movements/Holding/PhotoLock.cs`, `PhotoHold.cs` | The look at the Eye right before each ask, `LookAsync(ending)`, with the event that was used last, `Use(asked)`; and the nine reasons why its camera isn't asked |
+| `Movements/Holding/PhotoAttempt.cs` | One turn at the camera: why it wasn't asked, or how many times it was |
 | `Movements/Logging/PhotoLog.cs` | Writes what became of each photo as one line of the log |
 | `Noticing/Logging/LoggedListening.cs` | The listening: `Start(eye, log)`, and `DisposeAsync`, which ends it within about a second |
 | `Noticing/Logging/NoticeLog.cs` | Writes each notice as one line of the log, and the end by a fault |
@@ -894,11 +917,15 @@ thread holds up the start or the end.
 
 `Movements/` holds the photo that opens by itself, on a clock the test moves. `MovementPhotoTests` holds what brings one:
 both sensors at once or a second one at 3 seconds, and never one alone or one at 3.1. It holds that a movement 59.9
-seconds after a photo opened brings none and one at 60 does, how each photo ended, and that whoever tells of a movement
-never waits. `PhotoTroubleTests` holds what goes wrong: a screen that throws, a full disk, an Eye that doesn't say its
-camera is pretend or can't be read, another Eye, and an end in the middle of a photo. `EventListeningTests` holds that
-another Eye ends the listening too, once, and that a log which takes no line costs no photo. `PhotoLogTests`, in
-`Logging/`, holds the words of each line.
+seconds after the end of a photo brings none and one at 60 does, however that photo ended, and that whoever tells of a
+movement never waits. In `Holding/`, `OneEventOnePhotoTests` holds that one event brings one photo in every state of the
+Eye, what uses an event up and what doesn't, that an event which comes up to three seconds late still brings its photo,
+and that however many looks there were, the log has one line. `SecondTryTests` holds the one more try after a cut-off:
+that the Eye is looked at again first, that there is no third, and that both tries are one photo to the minute.
+`PhotoTroubleTests` holds what goes wrong: a screen that throws, a full disk, an Eye that doesn't say its camera is
+pretend or can't be read, another Eye, and an end in the middle of a photo, between its two tries or between two looks.
+`EventListeningTests` holds that another Eye ends the listening too, once, and that a log which takes no line costs no
+photo. `PhotoLogTests`, in `Logging/`, holds the words of each line.
 
 `EyeListeningTests`, in the device service's integration tests, listens to a whole pretend Eye. A movement of 2.4 seconds
 is noticed ten times out of ten, wherever between two asks it starts. Following somebody for 6 seconds, when the Eye lets
@@ -995,8 +1022,10 @@ one after exactly two asks, and a second ask that fails in another way is told a
 together run out of the one time, and a caller who stops at the second gets their own stop back.
 
 `PhotoTurnTests`, in `Turns/` there, holds that a photo by itself and yours take turns. Yours waits for one that hangs and
-then comes, one that hangs behind yours gives up with nothing asked, and one by itself is asked for once whatever the Eye
-says. The whole chat with such a photo is held by the bench's tests, as [its page](Nagwag.Bench.Cli.md#tests) tells.
+then comes, one that hangs behind yours gives up with nothing asked, and yours waits for nothing while the other only
+looks for its event. One by itself is asked for twice only when it was cut off. Its second try stays in the same turn and
+the same time, and without a yes from the look before it there is none. The whole chat with such a photo is held by the
+bench's tests, as [its page](Nagwag.Bench.Cli.md#tests) tells.
 
 `ViewToolsTests`, next to `PhotoToolsTests`, holds the same for a photo that is read, with a model the test plays. What the reader
 said stays in its own frame, words that speak to the agent among it, and each way not to be read is said to leave the

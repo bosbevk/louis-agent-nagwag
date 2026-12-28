@@ -3,6 +3,7 @@ using Nagwag.Devices.Contract.Health;
 using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Movements;
 using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Photos.Failures;
 
 namespace Nagwag.Packs.Watch.Tests.Movements;
 
@@ -28,6 +29,7 @@ public sealed class PhotoTroubleTests
         await rig.UntilUsedAsync(1);
 
         rig.Screen.Shows = _ => Task.FromResult<string?>(null);
+        rig.Clock.Advance(rig.Limits.Between);
         rig.Move();
         await rig.UntilUsedAsync(2);
 
@@ -48,6 +50,7 @@ public sealed class PhotoTroubleTests
         await rig.UntilAsync(() => rig.Log.Lines.Count > 0, "The line of the fault");
 
         rig.Camera = _ => Task.FromResult(EventPhotosRig.APhoto);
+        rig.Clock.Advance(rig.Limits.Between);
         rig.Move();
         await rig.UntilUsedAsync(1);
 
@@ -95,7 +98,7 @@ public sealed class PhotoTroubleTests
     public async Task WhenItsTurnNeverComes_NothingIsToldAsUsed()
     {
         await using var rig = new EventPhotosRig();
-        rig.TurnNeverComes = true;
+        rig.NeverAsked = (PhotoFailure.TimedOut, AfterTheLook: false);
         rig.Move();
 
         await rig.UntilAsync(() => rig.Log.Lines.Count > 0, "The line that says why");
@@ -127,7 +130,7 @@ public sealed class PhotoTroubleTests
         Assert.That(rig.Photos.AnotherEye.IsCompleted, Is.False);
         if (said.Health is not null) return;
 
-        rig.Health = () => Task.FromResult(EventPhotosRig.Pretend);
+        rig.Health = () => Task.FromResult(rig.Healthy());
         rig.Move();
         await rig.UntilUsedAsync(1);
     }
@@ -156,7 +159,7 @@ public sealed class PhotoTroubleTests
         rig.Move();
         await rig.Photos.AnotherEye.WaitAsync(TimeSpan.FromSeconds(20));
 
-        rig.Health = () => Task.FromResult(EventPhotosRig.Pretend);
+        rig.Health = () => Task.FromResult(rig.Healthy());
         rig.Move();
         // Long enough for a loop that went on to have taken that one.
         await Task.Delay(TimeSpan.FromMilliseconds(200));
@@ -170,10 +173,13 @@ public sealed class PhotoTroubleTests
 
     /// <summary>
     /// The end in the middle of a photo comes at once, and nothing opens or is told afterwards: while the Eye is asked
-    /// how it is, while its camera is asked, and while the screen has the photo.
+    /// how it is, while its camera is asked, between its two tries, in the second one, and while the screen has the
+    /// photo.
     /// </summary>
     [TestCase("health")]
     [TestCase("camera")]
+    [TestCase("between the tries")]
+    [TestCase("second try")]
     [TestCase("screen")]
     public async Task TheEnd_InTheMiddleOfAPhoto_OpensAndTellsNothing(string where)
     {
@@ -181,6 +187,14 @@ public sealed class PhotoTroubleTests
         var held = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         if (where == "health") rig.Health = () => HoldAsync<HealthRead>(held, CancellationToken.None);
         if (where == "camera") rig.Camera = stop => HoldAsync<EyePhoto>(held, stop);
+        if (where is "between the tries" or "second try")
+            rig.Camera = stop =>
+            {
+                if (rig.Asked == 2) return HoldAsync<EyePhoto>(held, stop);
+                if (where == "between the tries")
+                    rig.Health = () => HoldAsync<HealthRead>(held, CancellationToken.None);
+                throw new PhotoFailedException(PhotoFailure.CutOff);
+            };
         if (where == "screen") rig.Screen.Shows = stop => HoldAsync<string?>(held, stop);
         rig.Move();
         await held.Task.WaitAsync(TimeSpan.FromSeconds(20));
@@ -197,6 +211,51 @@ public sealed class PhotoTroubleTests
             Assert.That(rig.Log.Lines, Is.Empty);
             Assert.That(rig.Screen.Handed, Has.Count.EqualTo(where == "screen" ? 1 : 0));
         });
+    }
+
+    /// <summary>The end in the pause between two looks comes at once too, with no line and no other look.</summary>
+    [Test]
+    public async Task TheEnd_BetweenTwoLooks_ComesAtOnce()
+    {
+        var rig = new EventPhotosRig();
+        rig.MoveWithNoNewEvent();
+        await rig.UntilPausedAsync(1);
+
+        var began = Stopwatch.GetTimestamp();
+        await rig.DisposeAsync();
+        var took = Stopwatch.GetElapsedTime(began);
+        rig.Clock.Advance(TimeSpan.FromSeconds(10));
+        await Task.Delay(TimeSpan.FromMilliseconds(200));
+
+        Assert.That(took, Is.LessThan(TimeSpan.FromSeconds(0.9)));
+        Assert.That(rig.HealthReads, Is.EqualTo(1));
+        Assert.That(rig.Log.Lines, Is.Empty);
+    }
+
+    /// <summary>
+    /// A look that breaks, or one that can't be written down, costs that movement its photo at most. The looking for
+    /// the next one goes on, and another Eye still ends the photos though no line can say so.
+    /// </summary>
+    [Test]
+    public async Task ALookThatBreaks_OrCantBeWritten_EndsNothing()
+    {
+        await using var rig = new EventPhotosRig(log: new FullLog());
+        rig.Health = () => throw new InvalidOperationException("words that may name a file");
+        rig.Move();
+        await rig.UntilAsync(() => rig.HealthReads == 1 && !rig.Photos.HasOneWaiting, "The look that breaks");
+
+        rig.Health = () => Task.FromResult(HealthRead.Unread(new TimeoutException()));
+        rig.Move();
+        await rig.UntilAsync(() => rig.HealthReads == 2 && !rig.Photos.HasOneWaiting, "The look with no line");
+
+        rig.Health = () => Task.FromResult(rig.Healthy());
+        rig.Move();
+        await rig.UntilUsedAsync(1);
+
+        rig.Health = () => Task.FromResult(EventPhotosRig.HealthWith([DevicePart.CameraModule]));
+        rig.Clock.Advance(rig.Limits.Between);
+        rig.Move();
+        await rig.Photos.AnotherEye.WaitAsync(TimeSpan.FromSeconds(20));
     }
 
     /// <summary>
