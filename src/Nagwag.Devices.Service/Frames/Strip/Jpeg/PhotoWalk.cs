@@ -3,27 +3,19 @@ namespace Nagwag.Devices.Service.Frames.Strip.Jpeg;
 /// <summary>Reads a picture's codes from front to back, to find where they stop, without opening the picture.</summary>
 internal static class PhotoWalk
 {
-    private const int GroupSide = 16;
-    private const int ValuesInABlock = 64;
     private const int MostFirstBits = 11;
     private const int MostRestBits = 10;
     private const int LargestFirst = 2047;
-
-    /// <summary>The symbol for sixteen noughts in a row, the one without a value that doesn't end its block.</summary>
-    private const int SixteenNoughts = 0xF0;
-
-    /// <summary>How many blocks a group holds of the brightness and of each colour.</summary>
-    private static ReadOnlySpan<int> BlocksOfPart => [4, 1, 1];
 
     /// <summary>Walks every block of the picture to its end mark, hearing a cancelled call once for each row.</summary>
     public static PhotoEnd WalkToTheEnd(ReadOnlySpan<byte> file, PhotoHead head, CancellationToken token)
     {
         var reader = new BitReader(file[head.DataAt..]);
-        var last = new int[BlocksOfPart.Length];
-        for (var row = 0; row < head.Height / GroupSide; row++)
+        var last = new int[PhotoHead.BlocksOfPart.Length];
+        for (var row = 0; row < head.Height / PhotoHead.GroupSide; row++)
         {
             token.ThrowIfCancellationRequested();
-            for (var group = 0; group < head.Width / GroupSide; group++)
+            for (var group = 0; group < head.Width / PhotoHead.GroupSide; group++)
                 WalkGroup(ref reader, head, last);
         }
 
@@ -42,8 +34,8 @@ internal static class PhotoWalk
     {
         for (var part = 0; part < last.Length; part++)
         {
-            var kind = part == 0 ? 0 : 1;
-            for (var block = 0; block < BlocksOfPart[part]; block++)
+            var kind = PhotoHead.KindFor(part);
+            for (var block = 0; block < PhotoHead.BlocksOfPart[part]; block++)
                 last[part] = WalkBlock(ref reader, head.Firsts[kind], head.Rests[kind], last[part]);
         }
     }
@@ -55,16 +47,16 @@ internal static class PhotoWalk
         UnknownPhotoException.ThrowUnless(size <= MostFirstBits);
         var value = last + reader.TakeSigned(size);
         UnknownPhotoException.ThrowUnless(value is >= -LargestFirst and <= LargestFirst);
-        for (var at = 1; at < ValuesInABlock; at++)
+        for (var at = 1; at < PhotoHead.ValuesInABlock; at++)
         {
             var symbol = rests.Next(ref reader);
             var bits = symbol & 0x0F;
-            if (bits == 0 && symbol != SixteenNoughts)
+            if (bits == 0 && symbol != CodeTable.SixteenNoughts)
                 break;
 
             // The high half of the symbol counts the noughts before this value.
             at += symbol >> 4;
-            UnknownPhotoException.ThrowUnless(at < ValuesInABlock);
+            UnknownPhotoException.ThrowUnless(at < PhotoHead.ValuesInABlock);
             UnknownPhotoException.ThrowUnless(bits <= MostRestBits);
             reader.Skip(bits);
         }

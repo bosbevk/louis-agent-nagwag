@@ -12,6 +12,7 @@ public sealed class PhotoWalkTests
     private const string FromTheCamera =
         "hardware/eye/bench/2026-12-20-camera-ir-and-colour/photos/colour-test.jpg";
 
+    /// <summary>A whole photo is walked to its end mark, ours and one from the camera.</summary>
     [TestCase(Sign, 1280, 720)]
     [TestCase(FromTheCamera, 4608, 2592)]
     public void APhoto_IsWalkedToItsEndMark(string path, int width, int height)
@@ -25,6 +26,7 @@ public sealed class PhotoWalkTests
         AssertEndsAtTheEndMark(file, end);
     }
 
+    /// <summary>The camera's preview ends with a mark of its own, which is not the photo's.</summary>
     [Test]
     public void APreviewInTheExif_IsSteppedOver_ItsEndMarkNotTakenForThePhotos()
     {
@@ -40,6 +42,7 @@ public sealed class PhotoWalkTests
         });
     }
 
+    /// <summary>A cancelled call is heard as the walk starts a row.</summary>
     [Test]
     public void ACancelledCall_StopsTheWalk()
     {

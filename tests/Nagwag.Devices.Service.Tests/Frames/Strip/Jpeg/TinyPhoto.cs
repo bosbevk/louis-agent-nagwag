@@ -23,6 +23,7 @@ internal static class TinyPhoto
         foreach (var segment in extra)
             file.AddRange(segment);
 
+        file.AddRange(Segment(0xDB, [0, .. Enumerable.Repeat((byte)3, 64), 1, .. Enumerable.Repeat((byte)5, 64)]));
         file.AddRange(Segment(0xC0,
         [
             8, (byte)(height >> 8), (byte)height, (byte)(width >> 8), (byte)width, 3, 1, 0x22, 0, 2, 0x11, 1, 3, 0x11,

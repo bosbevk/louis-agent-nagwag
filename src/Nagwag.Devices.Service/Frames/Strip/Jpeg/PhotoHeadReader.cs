@@ -13,16 +13,16 @@ internal static class PhotoHeadReader
     private const int MostSegments = 64;
     private const int MostSymbols = 256;
 
-    /// <summary>The side of the square that one brightness and colour group covers.</summary>
-    private const int GroupSide = 16;
-
     private const byte Marker = 0xFF;
     private const byte StartOfImage = 0xD8;
     private const byte Baseline = 0xC0;
     private const byte Codes = 0xC4;
     private const byte LastFrameKind = 0xCF;
     private const byte Scan = 0xDA;
+    private const byte Roundings = 0xDB;
     private const byte RestartInterval = 0xDD;
+    private const byte JfifSegment = 0xE0;
+    private const byte ExifSegment = 0xE1;
 
     /// <summary>Brightness at full size, two colours at half.</summary>
     private static ReadOnlySpan<byte> Parts => [1, 0x22, 0, 2, 0x11, 1, 3, 0x11, 1];
@@ -36,7 +36,9 @@ internal static class PhotoHeadReader
         UnknownPhotoException.ThrowUnless(file is [Marker, StartOfImage, ..]);
         var firsts = new CodeTable?[2];
         var rests = new CodeTable?[2];
-        var (width, height) = (0, 0);
+        var roundings = new byte[]?[2];
+        var exif = new List<Range>();
+        var (width, height, heightAt, hasJfif) = (0, 0, 0, false);
         var at = 2;
         for (var segment = 0; segment < MostSegments; segment++)
         {
@@ -46,23 +48,38 @@ internal static class PhotoHeadReader
             UnknownPhotoException.ThrowUnless(length >= 2);
             UnknownPhotoException.ThrowUnless(at + 2 + length <= file.Length);
             var body = file.Slice(at + 4, length - 2);
+            var start = at;
             at += 2 + length;
             switch (marker)
             {
                 case Scan:
                     UnknownPhotoException.ThrowUnless(body.SequenceEqual(WholeScan) && width > 0);
-                    return new PhotoHead(width, height, at, BothOf(firsts), BothOf(rests));
+                    return new PhotoHead(
+                        width, height, at, BothOf(firsts), BothOf(rests), BothOf(roundings), heightAt, exif, hasJfif);
                 case Baseline:
+                    UnknownPhotoException.ThrowUnless(width == 0);
                     (width, height) = ReadSize(body);
+
+                    // The height stands after the marker, the length and the depth of a value.
+                    heightAt = start + 5;
                     break;
                 case Codes:
                     ReadCodes(body, firsts, rests);
+                    break;
+                case Roundings:
+                    ReadRoundings(body, roundings);
                     break;
                 case RestartInterval:
                     UnknownPhotoException.ThrowUnless(body is [0, 0]);
                     break;
                 case > Baseline and <= LastFrameKind:
                     throw new UnknownPhotoException();
+                case JfifSegment:
+                    hasJfif |= body.StartsWith("JFIF\0"u8);
+                    break;
+                case ExifSegment:
+                    exif.Add(start..at);
+                    break;
             }
         }
 
@@ -76,7 +93,7 @@ internal static class PhotoHeadReader
         int height = BinaryPrimitives.ReadUInt16BigEndian(body[1..]);
         int width = BinaryPrimitives.ReadUInt16BigEndian(body[3..]);
         UnknownPhotoException.ThrowUnless(width is > 0 and <= MostWidth && height is > 0 and <= MostHeight);
-        UnknownPhotoException.ThrowUnless(width % GroupSide == 0 && height % GroupSide == 0);
+        UnknownPhotoException.ThrowUnless(width % PhotoHead.GroupSide == 0 && height % PhotoHead.GroupSide == 0);
         return (width, height);
     }
 
@@ -99,7 +116,20 @@ internal static class PhotoHeadReader
         }
     }
 
+    /// <summary>Reads the rounding tables of one segment into their places.</summary>
+    private static void ReadRoundings(ReadOnlySpan<byte> body, byte[]?[] roundings)
+    {
+        while (body.Length > 0)
+        {
+            // The first byte is the table's number, 0 or 1; anything in its high half would mean longer values.
+            UnknownPhotoException.ThrowUnless(body.Length >= 65 && body[0] < 2);
+            roundings[body[0]] = body.Slice(1, 64).ToArray();
+            body = body[65..];
+        }
+    }
+
     /// <summary>A kind's two tables, both of which a whole scan needs.</summary>
-    private static CodeTable[] BothOf(CodeTable?[] tables) =>
+    private static T[] BothOf<T>(T?[] tables)
+        where T : class =>
         tables is [{ } brightness, { } colour] ? [brightness, colour] : throw new UnknownPhotoException();
 }
