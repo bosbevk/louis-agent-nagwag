@@ -1,3 +1,4 @@
+using Nagwag.Packs.Watch.Marks;
 using Nagwag.Packs.Watch.Messages.AwakeTool;
 using Nagwag.Packs.Watch.Movements.Holding;
 using Nagwag.Packs.Watch.Movements.Waking.Turns.Looks;
@@ -105,6 +106,10 @@ internal sealed class AwakeTurn
     /// <summary>The people in this turn's photo have these names. Told before the photo is said to be seen.</summary>
     public void NoteNames(IReadOnlyList<SeenPerson> names, CancellationToken stop) =>
         Change(turn => turn with { Names = names }, stop);
+
+    /// <summary>These places in this turn's photo have a label. Told before the photo is said to be seen.</summary>
+    public void NoteMarks(LabelledMarks? marks, CancellationToken stop) =>
+        Change(turn => turn with { Marks = marks }, stop);
 
     /// <summary>The look showed nothing, for this reason.</summary>
     public void NoteTrouble(NoLook why, string? eyeSaid, CancellationToken stop) =>

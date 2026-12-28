@@ -4,9 +4,10 @@
        and the other has a model read that photo into a typed record as well, and tells the agent what it says. Of the
        Eye they need one connection to it, the read of its health and one photo taken and fetched. For the tool that will
        say a sentence aloud it is what a voice provider is, the pretend voice, Azure's voice, Piper's voice, the voice
-       chosen for each language, and the stand-in that speaks when a chosen voice can't. Of our projects it takes the
-       contract alone, for the health's own words, the tools' names and the finished sound a speaker plays, and never the
-       device service, the drivers or the pretend devices. It takes the framework only as released packages from its feed
+       chosen for each language, and the stand-in that speaks when a chosen voice can't. Of our projects it takes two:
+       the contract, for the health's own words, the tools' names and the finished sound a speaker plays, and the
+       pictures, for a photo's size and the marks on a copy of it. It never takes the device service, the drivers or the
+       pretend devices. It takes the framework only as released packages from its feed
        (decision record 0015). The guide that tells an agent its Eye can't turn is built into it. The listening
        for a movement is here too, which the bench's chat starts and which gives it the news to show, and the photo
        that may open by itself for one. -->
@@ -29,6 +30,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Nagwag.Devices.Contract\Nagwag.Devices.Contract.csproj" />
+    <ProjectReference Include="..\Nagwag.Pictures\Nagwag.Pictures.csproj" />
   </ItemGroup>
 
   <ItemGroup>

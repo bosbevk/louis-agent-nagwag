@@ -14,6 +14,12 @@ internal sealed record ReadingTry(PictureReading? Reading, ReadingFailedExceptio
     public static ReadOnlyMemory<byte> Jpeg(byte inside) =>
         new byte[] { 0xFF, 0xD8, 0xFF, 0xE0, inside, 0xFF, 0xD9 };
 
+    /// <summary>One that says it has this size, and holds no pixels.</summary>
+    public static ReadOnlyMemory<byte> Sized(int width, int height) => new byte[]
+    {
+        0xFF, 0xD8, 0xFF, 0xC0, 0, 7, 8, (byte)(height >> 8), (byte)height, (byte)(width >> 8), (byte)width, 0xFF, 0xD9
+    };
+
     /// <summary>Reads this many small pictures with that model, within a program's own limits.</summary>
     public static Task<ReadingTry> ReadPicturesAsync(PretendModel model, int pictures = 1)
     {

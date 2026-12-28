@@ -1,11 +1,40 @@
 using System.ComponentModel;
+using LouisAgent.Abstractions.Messages;
+using Nagwag.Packs.Watch.Messages.Marks.Holes;
 
 namespace Nagwag.Packs.Watch.Messages.Marks;
 
-/// <summary>Our own words for a mark on a photo, where the model's aren't taken.</summary>
+/// <summary>
+/// What a model is told of the places it gives, our own words for a mark on a photo where the model's aren't taken, and
+/// what stands on a marked copy.
+/// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0009-message-text-as-enum-templates.md">the framework's ADR 0009: message text as enum templates</seealso>
 public enum MarkMessage
 {
+    // It is told of fewer letters than a name and a reason may have, since a model counts them badly.
+    [Description("""
+        The form also has places, and one last part, marks. They take nothing away from the others either.
+
+        left, top, right, bottom: where each person is, as the four edges of a box close round all of them that can be
+        seen. Give each place in whole pixels of this picture, which is {Width} wide and {Height} high, counted from its
+        top left corner. When you see something but can't say where it is, leave its four numbers null.
+
+        marks: what else is worth a closer look, the most important first, at most {MostThings}. That is an animal, a
+        vehicle, and anything small, dark or unclear that somebody should look at again. People never go here, since
+        they stand in persons. Leave out what is ordinary for the place. It is empty when there is nothing. For each:
+
+        kind: animal, vehicle, writing, or thing for anything else.
+
+        name: what it is, in at most 25 letters, such as "dog" or "small dark shape". Don't guess what it is.
+
+        why: why it is worth a closer look, in at most 60 letters, such as "it lies by the gate".
+
+        A name and a why are plain words without quotes. They never hold writing from the picture, who somebody is, or
+        that anything is safe or dangerous.
+        """)]
+    [Holes(typeof(PlacesHoles))]
+    Places,
+
     [Description("to see what they are doing")]
     PersonWhy,
 
@@ -16,5 +45,12 @@ public enum MarkMessage
     HasWriting,
 
     [Description("it isn't clear what it is")]
-    Unclear
+    Unclear,
+
+    [Description("{Label}: {Name}, {Why}")]
+    [Holes(typeof(ThingHoles))]
+    Thing,
+
+    [Description("The AI's marks. Pointers, not proof.")]
+    Note
 }

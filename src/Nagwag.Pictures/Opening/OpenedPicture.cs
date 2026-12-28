@@ -40,7 +40,7 @@ internal static class OpenedPicture
             throw new PictureRefusedException(PictureFault.TooLarge);
         if (stripHeight < 0) throw new PictureRefusedException(PictureFault.BoxOutside);
 
-        var size = ReadSize(jpeg);
+        var size = FindSize(jpeg) ?? throw new PictureRefusedException(PictureFault.Unreadable);
         int height = size.Height - stripHeight;
         if (height <= 0) throw new PictureRefusedException(PictureFault.BoxOutside);
         if (size.Width > OpeningLimits.MaxWidth || height > OpeningLimits.MaxHeight)
@@ -63,15 +63,16 @@ internal static class OpenedPicture
         throw new PictureRefusedException(PictureFault.Unreadable);
     }
 
-    /// <summary>Read the frame header even when the dimensions are too large for a codec to open.</summary>
-    private static PictureSize ReadSize(ReadOnlySpan<byte> jpeg)
+    /// <summary>
+    /// The size in the frame header, even when it is too large for a codec to open; none when it can't be read.
+    /// </summary>
+    public static PictureSize? FindSize(ReadOnlySpan<byte> jpeg)
     {
         const byte marker = 0xff;
         const byte start = 0xd8;
         const byte scan = 0xda;
         const byte end = 0xd9;
-        if (jpeg.Length < 2 || jpeg[0] != marker || jpeg[1] != start)
-            throw new PictureRefusedException(PictureFault.Unreadable);
+        if (jpeg.Length < 2 || jpeg[0] != marker || jpeg[1] != start) return null;
 
         jpeg = jpeg[2..];
         while (jpeg.Length >= 4 && jpeg[0] == marker)
@@ -95,6 +96,6 @@ internal static class OpenedPicture
             jpeg = jpeg[length..];
         }
 
-        throw new PictureRefusedException(PictureFault.Unreadable);
+        return null;
     }
 }

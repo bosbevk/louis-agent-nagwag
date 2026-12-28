@@ -2,7 +2,8 @@ namespace Nagwag.Rules.Tests.Projects.References;
 
 /// <summary>
 /// Keeps the bench's command line a caller of the device service and nothing more: of our projects it reaches the
-/// contract, the watch pack and the storage alone, so it can run no device and switch no siren.
+/// contract, the watch pack, the pictures that pack draws on, and the storage alone, so it can run no device and switch
+/// no siren.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 public sealed class BenchCliReferencesTests
@@ -10,6 +11,7 @@ public sealed class BenchCliReferencesTests
     private const string BenchCli = "Nagwag.Bench.Cli";
     private const string Contract = "Nagwag.Devices.Contract";
     private const string Pack = "Nagwag.Packs.Watch";
+    private const string Pictures = "Nagwag.Pictures";
     private const string Storage = "Nagwag.Storage";
 
     /// <summary>Projects it must never reach: those that run a device, play one or sound the siren.</summary>
@@ -27,12 +29,13 @@ public sealed class BenchCliReferencesTests
     public void DeleteTheBase() => TemporaryFolder.Remove(_base);
 
     /// <summary>
-    /// The contract, the watch pack and the storage are the only projects of ours the command line reaches; a failure
-    /// names any other.
+    /// The contract, the watch pack with the drawing it uses, and the storage are the only projects of ours the command
+    /// line reaches; a failure names any other.
     /// </summary>
     [Test]
     public void TheBenchCli_ReachesTheContractThePackAndTheStorageAlone() =>
-        Assert.That(FindReached(RepositoryFiles.FindRoot()), Is.EquivalentTo(new[] { Contract, Pack, Storage }));
+        Assert.That(FindReached(RepositoryFiles.FindRoot()),
+            Is.EquivalentTo(new[] { Contract, Pack, Pictures, Storage }));
 
     /// <summary>A project referenced beside those is found.</summary>
     [Test]

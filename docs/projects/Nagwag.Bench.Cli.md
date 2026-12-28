@@ -39,8 +39,10 @@ separate words, and the framework's chat would ask only the first.
 
 You can also have it as a program you double-click. From the repository's root,
 `dotnet publish src/Nagwag.Bench.Cli -c Release -o bin/chat` puts one program in `bin/chat`,
-`louis-agent Eye.exe`, with louis-agent's mark as its icon, and only its three settings files beside it. It still needs
-.NET 11 on the computer. The window is titled "louis-agent Eye", and when the program ends with a message in a window of
+`louis-agent Eye.exe`, with louis-agent's mark as its icon. Beside it are its three settings files and
+`libSkiaSharp.dll`, which draws the marks on a photo. As the last step delete `libSkiaSharp.pdb` there. It is 101 MB,
+only helps whoever repairs that library, and no setting leaves it out. About 39 MB stays. It still needs .NET 11 on the
+computer. The window is titled "louis-agent Eye", and when the program ends with a message in a window of
 its own, it waits for a key, so you can read it. A published program's screen is the chat's alone: no log line shows on
 it, not even a warning, and every one is in its log. The framework can only quieten its console down to warnings, so
 `QuietConsole` reaches for the framework's own console level.
@@ -681,7 +683,8 @@ nothing away either, since that folder isn't ours. The same goes when Windows do
 counts as none, since the folder you happen to be in would complete it. The program starts all the same.
 
 A photo's name is ours, such as `photo-20261224T201500Z-0123456789abcdef.jpg`: the time in UTC and sixteen letters of
-chance. Nothing the Eye says is in it. A write that fails halfway, on a full disk for example, leaves no half photo behind.
+chance. Nothing the Eye says is in it. A copy with the AI's marks is kept beside its photo, under the same name with
+`-marked` before `.jpg`, and comes and goes with it. A write that fails halfway, on a full disk for example, leaves no half photo behind.
 
 The photos go when the chat ends. A single question is over before your viewer has even opened the photo, so there it stays
 until you next start the program. So does one your viewer won't let go of, and one from a program that was cut off. If you
@@ -755,6 +758,11 @@ tested how well it sees, and an empty answer about people is told as "can't tell
 never woken, since a turn's limit is in dollars, and the start says so. The prices are those at `Agent:PricesUrl` when
 you set it and it answers within `Limits:Host:PricesUrlTimeout`, and those in `prices.json` when it doesn't, as the
 framework reads them for its costs.
+
+`Places` beside it says whether the model can point at things in a picture: `pixels`, or `none`, which a missing one is
+too. With `pixels` the program must know how large the model sees a picture, so `LongestSide` and `MostTokens` have to be
+there. The watchman's photos then get [marks](Nagwag.Packs.Watch.md#marks-on-a-photo). With `none` nothing is asked and
+the photos open without any.
 
 The two profiles beside `anthropic` carry the aliases `nagwag-sonnet` and `nagwag-qwen`, since no two profiles may share
 an alias at one `Thinking`. So a profile of your own may be called `sonnet` or `qwen`.
@@ -868,10 +876,12 @@ can't turn the Eye, speak, light a lamp or ask you for a yes. It never gets the 
 conversation is its own too: your chat's agent hears nothing of it.
 
 No photo of it opens by itself. Type `show me` or `wys my` and the program opens the one it told you of last, with
-nothing asked of the Eye, also hours later. A `yes` or `ja` does the same, but only while the offer is the last thing the
-chat said, and never at a yes-or-no question. Capitals and a full stop don't matter. Those photos stay in memory alone,
-the newest 50, until the chat ends. When nobody could look the chat says so in the program's own words, such as "14:02
-I can't look again until 14:40. The sensors still notice." The exact cause goes to the log.
+nothing asked of the Eye, also hours later. It opens with the AI's marks: a box with their name round each person, and one
+with a letter round each thing it told you of, as in "Something lies by the gate (B)." The chat says "Here is that
+photo.", and "I couldn't point at them on the photo." when it shows people and none has a box. A `yes` or `ja` does the
+same, but only while the offer is the last thing the chat said, and never at a yes-or-no question. Capitals and a full
+stop don't matter. Those photos stay in memory alone, the newest 50, until the chat ends. When nobody could look
+the chat says so in the program's own words, such as "14:02 I can't look again until 14:40. The sensors still notice." The exact cause goes to the log.
 
 Code holds it back, not the model. It is woken at most twelve times an hour, one turn at a time, takes one photo a turn
 and has four looks at it, and never starts while you wait for an answer or have a question open. A turn that calls too
@@ -967,9 +977,10 @@ see that you are half-way through typing a line: its own line then comes above y
 | `prices.json` | What the agent's model costs per million tokens, and the one that judges its answers, with the day the prices were copied |
 | `Properties/launchSettings.json` | What a start sets: the Development environment, and the program's own folder as the one Rider starts it in, which `dotnet run` leaves out |
 
-Of Nagwag's projects it references three, `Nagwag.Devices.Contract`, `Nagwag.Packs.Watch` and `Nagwag.Storage`, and never
-the device service, the drivers or the pretend devices, straight or through another. `BenchCliReferencesTests`, in
-`tests/Nagwag.Rules.Tests`, holds that.
+Of Nagwag's projects it references three, `Nagwag.Devices.Contract`, `Nagwag.Packs.Watch` and `Nagwag.Storage`. Through
+the pack it also gets `Nagwag.Pictures`, which draws the marks. It never gets the device service,
+the drivers or the pretend devices, straight or through another. `BenchCliReferencesTests`, in `tests/Nagwag.Rules.Tests`,
+holds that.
 
 ## Configuration
 
@@ -1002,6 +1013,9 @@ same command when the key is missing.
 | `Llm:Profiles:anthropic` | `claude-haiku-5-5`, `medium` | The model and how hard it thinks, at Anthropic's own address |
 | `Llm:Profiles:sonnet`, `:ollama` | `claude-sonnet-5-5`, `low`; `qwen3:4b-instruct-2507-q4_K_M` | Two more models to choose with `Llm:Profile`, the second on your own computer |
 | `ModelPictures:<profile>:CanSee` | `yes`, `yes`, `no` | Whether that model can see a picture: `yes`, `no` or `untried` |
+| `ModelPictures:<profile>:Places` | `pixels`, `pixels`, `none` | Whether that model says where in a picture something is: `pixels` or `none` |
+| `ModelPictures:<profile>:LongestSide` | `2576`, `2576`, not there | The longest side, in pixels, at which it sees a picture |
+| `ModelPictures:<profile>:MostTokens` | `4784`, `4784`, not there | The most tokens a picture may be for it |
 | `Pictures:GoToTheAi` | `true` | Whether a picture goes to the AI, when you ask what the camera sees and when it looks by itself; a word that is neither `true` nor `false` stops the start |
 | `Pictures:OpenByThemselves` | `false` | Whether one photo opens by itself for each event of the Eye that both of its sensors noticed; only `true` turns it on, and today only a pretend camera is asked |
 | `Pictures:LookByThemselves` | `true` | Whether the AI is woken when the sensors notice something, looks and tells you; no photo then opens by itself, and a word that is neither `true` nor `false` stops the start |
@@ -1023,7 +1037,7 @@ same command when the key is missing.
 | `ChatLines:GatherAfter`, `:SameAgainAfter` | 10 minutes, 1 hour | How long the oldest thing that was only counted waits for the message that tells it, 1 to 10 minutes; and how long the same thing goes on before it is told only that often, 10 minutes to an hour |
 | `PictureReading:OnePicture`, `:SeveralPictures` | 20 and 30 seconds | How long Claude may take over one picture, 10 to 30 seconds, and over several, 30 to 120 |
 | `PictureReading:PictureBytes`, `:TogetherBytes` | 7 and 20 MiB, written in bytes | The biggest picture that is sent, 3 to 7 MiB, and all of them together, 7 to 20 MiB |
-| `PictureReading:AnswerTokens` | `4000` | The longest answer you pay for, 1000 to 8000 tokens; the AI that is woken may have 1,000 more, for its list of people, up to 8,000 in all |
+| `PictureReading:AnswerTokens` | `4000` | The longest answer you pay for, 1000 to 8000 tokens; the AI that is woken may have 1,000 more, for its list of people, and 1,000 more for places, up to 8,000 in all |
 | `PictureReading:ToldLines`, `:ToldLetters` | `12`, `200` | The room Claude is told each list and line has, 4 to 18 and 100 to 300 |
 | `PictureReading:HeldLines`, `:HeldLetters` | `18`, `300` | Past this an answer is refused, 18 to 36 and 300 to 600 |
 | `McpServers:Servers:eye` | `http://127.0.0.1:5100/mcp` | Where the Eye is, the four tools every Eye has, and that its word on what only reads is trusted, which reaches the audit record and never decides what asks you |

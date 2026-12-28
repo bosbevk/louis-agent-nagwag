@@ -3,7 +3,8 @@
 > **Explanation.** How to get a closer look at one place in a photo, and how to mark places on a copy of it.
 
 Nagwag.Pictures is a library that cuts a rectangle from a full-size JPEG and draws boxes with labels on a copy of
-one. Only its tests call it so far.
+one. [The watch pack](Nagwag.Packs.Watch.md#marks-on-a-photo) draws its marks with it and reads a photo's size with it.
+Only its tests call the cutter so far.
 
 ## Purpose
 
@@ -59,7 +60,7 @@ typeface the plate is still drawn, sized by the number of letters, and nothing c
 
 | File | What to look for |
 |---|---|
-| `Opening/PictureSize.cs` | Width and height in pixels |
+| `Opening/PictureSize.cs` | Width and height in pixels, and `TryRead(jpeg)`, which finds them without decoding a pixel, or none |
 | `Opening/OpeningLimits.cs` | Size limits and JPEG quality |
 | `Opening/OpenedPicture.cs` | Reading the JPEG, with its strip or without |
 | `Opening/PictureFault.cs` | Reasons for refusing a photo or a box |

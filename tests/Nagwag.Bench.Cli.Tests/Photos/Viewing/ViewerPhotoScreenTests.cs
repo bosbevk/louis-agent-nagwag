@@ -3,6 +3,7 @@ using Nagwag.Bench.Cli.Photos.Failures;
 using Nagwag.Bench.Cli.Photos.Viewing;
 using Nagwag.Devices.Contract.Camera.Strip;
 using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Photos.Showing;
 
 namespace Nagwag.Bench.Cli.Tests.Photos.Viewing;
 
@@ -213,6 +214,38 @@ public sealed class ViewerPhotoScreenTests
         await screen.ShowAsync(Photo with { Strip = strip }, CancellationToken.None);
 
         Assert.That(notes.ToString(), Is.EqualTo(line is null ? "" : $"{line}{Environment.NewLine}"));
+    }
+
+    /// <summary>The copy with the marks is what opens, and the line of a missing strip comes with it too.</summary>
+    [Test]
+    public async Task ACopyWithMarks_IsWhatOpens()
+    {
+        byte[] marked = [0xFF, 0xD8, 0xFF, 9, 0xFF, 0xD9];
+        using var photos = PhotoFolder.Open(_data, leavesItsPhotos: false, TimeProvider.System);
+        var (viewer, notes) = (new NotedViewer(), new StringWriter());
+        IPhotoScreen screen = new ViewerPhotoScreen(photos, viewer, () => notes);
+
+        var isShown = await screen.TryShowMarkedAsync(Photo, marked, CancellationToken.None);
+
+        Assert.That((isShown, viewer.Given.Count), Is.EqualTo((true, 1)));
+        Assert.That(viewer.Given[0], Does.EndWith("-marked.jpg"));
+        Assert.That(notes.ToString(), Does.StartWith("This photo is from the Eye, but has no strip."));
+    }
+
+    /// <summary>A copy that can't be kept or opened is a silent no, since the photo itself comes next.</summary>
+    [Test]
+    public async Task ACopyThatCantBeShown_IsANo([Values] bool isKept)
+    {
+        using var photos = PhotoFolder.Open(_data, leavesItsPhotos: false, TimeProvider.System, path =>
+            isKept
+                ? new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.Read)
+                : new HalfWritten(path));
+        var notes = new StringWriter();
+        IPhotoScreen screen = new ViewerPhotoScreen(photos, new NotedViewer { Takes = false }, () => notes);
+
+        var isShown = await screen.TryShowMarkedAsync(Photo, new byte[10], CancellationToken.None);
+
+        Assert.That((isShown, notes.ToString()), Is.EqualTo((false, "")));
     }
 
     /// <summary>A photo that didn't open is not told of: the person has nothing in front of them.</summary>

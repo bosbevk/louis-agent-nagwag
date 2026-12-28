@@ -6,6 +6,7 @@ using Nagwag.Bench.Testing.Chat;
 using Nagwag.Bench.Testing.Eye;
 using Nagwag.Bench.Testing.Model;
 using Nagwag.Bench.Testing.Photos;
+using Nagwag.Testing;
 using static Nagwag.Devices.Service.IntegrationTests.BenchCli.Showing.MovementStage;
 
 namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Awake;
@@ -123,6 +124,50 @@ public class WokenAgentTests
             Assert.That(woken.Lines[0], Does.EndWith($"  {told} {Offer}"));
             Assert.That(string.Join('\n', model.Requests.All[2].Parts.Values),
                 Does.Contain("man 1, new, clothing coat, colour black, hat none, carries nothing"));
+        });
+    }
+
+    /// <summary>
+    /// The photo opens with a mark round the person the model pointed at. When it gave no place, the photo opens as it
+    /// was taken, and the person reads that nobody could be pointed at.
+    /// </summary>
+    [TestCase("\"left\":100,\"top\":100,\"right\":300,\"bottom\":600", true)]
+    [TestCase("\"left\":null,\"top\":null,\"right\":null,\"bottom\":null", false)]
+    public async Task TheirPhoto_OpensWithItsMarks(string place, bool isMarked)
+    {
+        var reading =
+            $$"""
+              {"seen":[{"what":"A man.","pictures":[1]}],"cannot_tell":[],"people":"one","writing_to_you":false,
+              "persons":[{"word":"man","looks":{"clothing":"coat","colour":"black","hat":"none","shoes":"cannot_tell",
+              "carries":"nothing"},{{place}}}],"marks":[]}
+              """;
+        var night = await File.ReadAllBytesAsync(
+            RepositoryFolder.PathOf("src/Nagwag.Devices.Emulators/Camera/Pictures/night-001.jpg"));
+        await using var eye = await StartInAnAlertAsync(picture: night);
+        using var photos = new PretendPhotos();
+        var model = new ScriptedModel { Usage = Small };
+        model.AddReply(Call("LookNow"));
+        model.AddWords(reading);
+        model.AddReply(End("SomethingNew", "Man 1 is at the gate."));
+
+        await BenchChat.RunAsync(model, Switches(), photos, async chat =>
+        {
+            await using var woken = await WokenChat.StartAsync(chat, eye);
+            await MoveAsync(eye);
+            await UntilAsync(() => woken.Lines.Count == 1, "What it says");
+            woken.Type("show me");
+            await UntilAsync(() => woken.Lines.Count == (isMarked ? 2 : 3), "The photo");
+
+            string[] lines = isMarked
+                ? ["Here is that photo."]
+                : ["Here is that photo.", "I couldn't point at them on the photo."];
+            Assert.Multiple(() =>
+            {
+                Assert.That(woken.Lines.Skip(1), Is.EqualTo(lines));
+                Assert.That(photos.Viewer.Given.Single().Path.EndsWith("-marked.jpg", StringComparison.Ordinal),
+                    Is.EqualTo(isMarked));
+                Assert.That((eye.Camera.PicturesAsked, model.Requests.All.Count), Is.EqualTo((1, 3)));
+            });
         });
     }
 
