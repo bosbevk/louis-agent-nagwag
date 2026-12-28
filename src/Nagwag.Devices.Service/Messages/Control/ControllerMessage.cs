@@ -32,7 +32,7 @@ public enum ControllerMessage
     WorkFailed,
 
     [Description("""
-        The camera's own work in {State} failed four times ({Failure}), so it is held until the camera's state changes.
+        The camera's own work in {State} failed {Times} times ({Failure}), so it is held until the state changes.
         """)]
     [Holes(typeof(WorkHeldHoles))]
     WorkHeld,
@@ -51,8 +51,8 @@ public enum ControllerMessage
     PresenceChanged,
 
     [Description("""
-        The event flow lost its connection to the siren's board ({Error}), so the camera opens it again, waiting one,
-        two, then four seconds between tries, until it opens.
+        The event flow lost its connection to the siren's board ({Error}), so the camera opens it again, waiting
+        {First} at first and twice as long each time after, up to {Longest}, until it opens.
         """)]
     [Holes(typeof(EventFlowLostHoles))]
     EventFlowLost,

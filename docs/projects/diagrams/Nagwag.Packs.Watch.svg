@@ -428,8 +428,8 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="crd-name quiet" x="279.5" y="832" text-anchor="start">EyePhotographer</text>
       <text class="pic-text" x="249.5" y="858" text-anchor="start">Has the Eye take one</text>
       <text class="pic-text" x="249.5" y="875" text-anchor="start">picture and fetches that</text>
-      <text class="pic-text" x="249.5" y="892" text-anchor="start">same one, within 30</text>
-      <text class="pic-text" x="249.5" y="909" text-anchor="start">seconds.</text>
+      <text class="pic-text" x="249.5" y="892" text-anchor="start">same one, within the time</text>
+      <text class="pic-text" x="249.5" y="909" text-anchor="start">it is given.</text>
       <rect class="crd-quiet" x="459" y="798" width="207.5" height="125" rx="14" />
       <g class="crd-icon quiet" transform="translate(479 818) scale(0.75)">
         <path d="M14 3v4a1 1 0 0 0 1 1h4" />

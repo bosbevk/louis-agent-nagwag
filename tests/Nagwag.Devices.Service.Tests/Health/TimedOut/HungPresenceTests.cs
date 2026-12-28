@@ -1,21 +1,12 @@
-using LouisAgent.Abstractions.Messages;
 using LouisAgent.Choices;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
 using Nagwag.Devices.Contract.Health.Reporting.Switches;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.Health.Reporting;
-using Nagwag.Devices.Service.Messages.HealthSettings;
-using Nagwag.Devices.Service.Messages.HealthSettings.Holes;
-using Nagwag.Devices.Service.Messages.PresenceSettings;
-using Nagwag.Devices.Service.Messages.PresenceSettings.Holes;
 using Nagwag.Devices.Service.Presence;
-using Nagwag.Devices.Service.Settings;
 using Nagwag.Devices.Service.Tests.Gate.Failures.PartsDown;
-using Nagwag.Devices.Service.Tests.Hosting;
 using Nagwag.Devices.Service.Tests.State;
 
 namespace Nagwag.Devices.Service.Tests.Health.TimedOut;
@@ -23,8 +14,7 @@ namespace Nagwag.Devices.Service.Tests.Health.TimedOut;
 /// <summary>
 /// The whole service, as its builder puts it together, with a presence sensor that hangs deaf to its token: the
 /// presence tool fails at the read's deadline and the sensors go down, while the thermal sensor, the camera and the
-/// other parts' health still answer; a hung health check ends its refresh at the check's deadline; and a deadline
-/// the clock can't keep stops the start, naming its setting.
+/// other parts' health still answer; and a hung health check ends its refresh at the check's deadline.
 /// </summary>
 public class HungPresenceTests
 {
@@ -118,30 +108,6 @@ public class HungPresenceTests
         });
     }
 
-    /// <summary>A presence read's deadline the clock can't make stops the start, and the refusal names it.</summary>
-    [Test]
-    public async Task AReadDeadlineTheClockCantMake_StopsTheStart()
-    {
-        var outside = new ReadDeadlineOutsideLimitsHoles(TimeSpan.Zero, WaitLimits.Shortest, WaitLimits.Longest);
-        var refusal = MessageText.Format(PresenceSettingsMessage.ReadDeadlineOutsideLimits, outside);
-
-        var failures = await RefusalsAsync("--Presence:ReadDeadline=00:00:00");
-
-        Assert.That(failures, Is.EqualTo(new[] { refusal }));
-    }
-
-    /// <summary>A health check's deadline the clock can't make stops the start, and the refusal names it.</summary>
-    [Test]
-    public async Task ACheckDeadlineTheClockCantMake_StopsTheStart()
-    {
-        var outside = new CheckDeadlineOutsideLimitsHoles(TimeSpan.Zero, WaitLimits.Shortest, WaitLimits.Longest);
-        var refusal = MessageText.Format(HealthSettingsMessage.CheckDeadlineOutsideLimits, outside);
-
-        var failures = await RefusalsAsync("--Health:CheckDeadline=00:00:00");
-
-        Assert.That(failures, Is.EqualTo(new[] { refusal }));
-    }
-
     /// <summary>Calls a tool of the service with no arguments, as the brain would, waited for in real time.</summary>
     private Task<CallToolResult> CallAsync(DeviceTool tool) =>
         _scenario.Client.CallToolAsync(tool.Wire()).AsTask().WaitAsync(CameraScenario.Patience);
@@ -166,23 +132,6 @@ public class HungPresenceTests
             .Report(_scenario.States.Current, [], SwitchState.Off, newestEvent: null, PiWarmth.Unread).Monitoring
             .Select(fault => $"{fault.Monitor}: {string.Join(", ", fault.Parts)}")
     ];
-
-    /// <summary>Why the options refused the service as it started, or nothing when it started.</summary>
-    private static async Task<IEnumerable<string>?> RefusalsAsync(params string[] args)
-    {
-        try
-        {
-            await using var service = CompleteCamera.Create(new PretendCamera(), args)
-                .WithWebHost(web => web.UseTestServer()).Build();
-            InMemoryDeviceHost.TellAddresses(service, InMemoryDeviceHost.LoopbackAddresses);
-            await service.StartAsync();
-            return null;
-        }
-        catch (OptionsValidationException refused)
-        {
-            return refused.Failures;
-        }
-    }
 
     /// <summary>The words of a result, all in one.</summary>
     private static string TextOf(CallToolResult result) =>

@@ -117,7 +117,7 @@
             "id": "photographer",
             "icon": "box",
             "title": "EyePhotographer",
-            "text": "Has the Eye take one picture and fetches that same one, within 30 seconds."
+            "text": "Has the Eye take one picture and fetches that same one, within the time it is given."
           },
           {
             "id": "photo",

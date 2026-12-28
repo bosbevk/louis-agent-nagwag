@@ -1,0 +1,25 @@
+{
+  "kind": "flow",
+  "type": "activity",
+  "title": "Change a setting: the steps",
+  "caption": "Write your line, load the file, and start the Eye in the same window. A refusal names what to mend.",
+  "flow": {
+    "direction": "down",
+    "nodes": [
+      { "id": "write", "label": "Write your line\nin the Eye's file", "icon": "file", "tone": "blue", "shape": "terminal" },
+      { "id": "load", "label": "Load the file in\nthe start window", "icon": "terminal", "tone": "green" },
+      { "id": "start", "label": "Start the Eye\nin that window", "icon": "play", "tone": "green" },
+      { "id": "up", "label": "Did it start?", "icon": "branch", "tone": "green", "shape": "decision" },
+      { "id": "see", "label": "See that it runs", "icon": "checks", "tone": "blue", "shape": "terminal" },
+      { "id": "mend", "label": "Mend what the\nrefusal names", "icon": "code", "tone": "green" }
+    ],
+    "edges": [
+      { "from": "write", "to": "load" },
+      { "from": "load", "to": "start" },
+      { "from": "start", "to": "up" },
+      { "from": "up", "to": "see", "word": "yes" },
+      { "from": "up", "to": "mend", "word": "no" },
+      { "from": "mend", "to": "load" }
+    ]
+  }
+}

@@ -247,7 +247,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
         <path d="M7 16l0 .01" />
       </g>
       <text class="crd-headline" x="448" y="92" text-anchor="middle">Nagwag.Devices.Service</text>
-      <text class="crd-summary" x="448" y="124" text-anchor="middle">A program. MCP over Streamable HTTP at /mcp, port 5100.</text>
+      <text class="crd-summary" x="448" y="124" text-anchor="middle">A program. MCP over Streamable HTTP at /mcp, port 5100 unless set.</text>
       <rect class="mrq-glass" x="0" y="186" width="207.5" height="178" rx="14" />
       <rect class="mrq-edge" x="28" y="185.5" width="151.5" height="1.6" rx="0" />
       <rect class="crd-tint" x="18" y="204" width="34" height="34" rx="10" />
@@ -391,8 +391,8 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
         <path d="M4 12v6a8 3 0 0 0 16 0v-6" />
       </g>
       <text class="crd-name quiet" x="50" y="824" text-anchor="start">Its pictures</text>
-      <text class="pic-text" x="20" y="850" text-anchor="start">Kept in memory, at most 20 and 16 MiB</text>
-      <text class="pic-text" x="20" y="867" text-anchor="start">for ten minutes, and read back with</text>
+      <text class="pic-text" x="20" y="850" text-anchor="start">Kept in memory, by default 20, 16 MiB</text>
+      <text class="pic-text" x="20" y="867" text-anchor="start">and ten minutes at most, read back with</text>
       <text class="pic-text" x="20" y="884" text-anchor="start">resources/read.</text>
       <rect class="crd-quiet" x="306" y="790" width="284" height="108" rx="14" />
       <g class="crd-icon quiet" transform="translate(326 810) scale(0.75)">

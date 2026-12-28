@@ -26,9 +26,11 @@ using var photos = PhotoFolder.Open(Environment.GetEnvironmentVariable("LOCALAPP
 
 // The builder gets no arguments: they are what the person asks, never the program's settings.
 HostApplicationBuilder builder;
+ChatLimits limits;
 try
 {
-    builder = BenchHost.CreateBuilder();
+    // Read here and handed on: a file changed while the Eye is asked how it is can then never end the chat in a crash.
+    builder = BenchHost.CreateBuilder(out limits);
 }
 catch (DamagedSettingsException damaged)
 {
@@ -41,7 +43,7 @@ if (FindWhatIsMissing(builder) is { } missing) return Stop(missing);
 // agent may have. It is read before the agent is made, so only at an address that is safe to ask. The agent never
 // sees the health, but is told in our own words when the Eye can't turn.
 var eye = BenchComposition.FindAddressToAsk(builder.Configuration);
-var opening = await EyeHealthReader.ReadAsync(eye);
+var opening = await EyeHealthReader.ReadAsync(eye, limits.Health);
 
 try
 {
@@ -49,12 +51,12 @@ try
     var picturesGoToClaude = PictureConsent.IsGiven(builder.Configuration);
     // The console's error stream is looked up at each note, since the chat may have put its own in place by then.
     BenchComposition.AddTo(builder, photos, new WindowsPhotoViewer(), () => Console.Error, picturesGoToClaude,
-        hasNoMotors: opening.HasNoMotors);
+        limits, hasNoMotors: opening.HasNoMotors);
 
     // The chat reads what a person types from the console, so each line passes here first. The first one it waits for
     // also starts the listening to the Eye's sensors, which ends with the chat.
     await using var listening = new ChatListening(eye, args);
-    using var lines = new TypedLines(Console.In, opening, () => EyeHealthReader.ReadAsync(eye))
+    using var lines = new TypedLines(Console.In, opening, () => EyeHealthReader.ReadAsync(eye, limits.Health))
     {
         WhenFirstAsked = listening.Start
     };

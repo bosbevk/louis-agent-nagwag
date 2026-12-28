@@ -34,9 +34,6 @@ public sealed class PresenceSampler(
     TimeProvider clock,
     ILogger<PresenceSampler> logger)
 {
-    /// <summary>How many samples in a row must fail before sampling is reported as failing.</summary>
-    private const int FailingAfter = 3;
-
     /// <summary>A sample that read nothing: no half counts, so it is nothing known, never nobody there.</summary>
     private static readonly PresenceReply NothingRead = new(null, null, [], [], []);
 
@@ -121,13 +118,14 @@ public sealed class PresenceSampler(
     private void NoteFailure(Exception failure)
     {
         _failedInARow++;
-        if (_failedInARow == FailingAfter)
+        var readsToTell = options.Value.FailedReadsToTell;
+        if (_failedInARow == readsToTell)
             register.MarkMonitoringFailed(MonitoringKind.PresenceSampling, IPresenceSensor.Parts);
 
         // A part's own fault has its line already, a read that missed its deadline always has, and a read refused while
         // an earlier call runs late goes by that call's, so here each gets one only once it makes sampling fail.
         var isToldElsewhere =
-            failure is PartFailedException or DriverTimedOutException && _failedInARow < FailingAfter;
+            failure is PartFailedException or DriverTimedOutException && _failedInARow < readsToTell;
         if (_isSaid || isToldElsewhere)
             return;
 

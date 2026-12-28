@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using ModelContextProtocol.Client;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Service.Guards;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Hosting;
 
@@ -68,6 +69,33 @@ internal sealed class InMemoryDeviceHost : IAsyncDisposable
 
         var client = await ConnectAsync(server);
         return new InMemoryDeviceHost(service, server, client);
+    }
+
+    /// <summary>
+    /// All that was said as this service refused to be built or to start, or nothing when it started and then stopped
+    /// clean: a refusal may come more than once, or inside another.
+    /// </summary>
+    public static async Task<string> RefusalOfAStartAsync(DeviceHostBuilder builder)
+    {
+        var patience = TimeSpan.FromSeconds(10);
+        try
+        {
+            await using var service = builder.WithWebHost(web => web.UseTestServer()).Build();
+            TellAddresses(service, LoopbackAddresses);
+            var started = service.Services.GetRequiredService<StartupSignal>()
+                .WaitUntilOpenAsync(CancellationToken.None);
+
+            // A refused start ends the run by itself; one that opens is asked to stop, so nothing outlives the test.
+            var running = service.RunAsync();
+            await Task.WhenAny(started, running).WaitAsync(patience);
+            service.Services.GetRequiredService<IHostApplicationLifetime>().StopApplication();
+            await running.WaitAsync(patience);
+            return "";
+        }
+        catch (Exception refused)
+        {
+            return refused.ToString();
+        }
     }
 
     /// <summary>A client connected to the /mcp of the service on this test server, over Streamable HTTP.</summary>

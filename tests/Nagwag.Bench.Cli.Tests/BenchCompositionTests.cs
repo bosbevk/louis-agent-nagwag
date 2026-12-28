@@ -5,6 +5,10 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Nagwag.Bench.Cli.Photos;
 using Nagwag.Bench.Cli.Photos.Viewing;
+using Nagwag.Bench.Cli.Starting;
+using Nagwag.Packs.Watch.Health;
+using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Reading;
 using Nagwag.Testing;
 
 namespace Nagwag.Bench.Cli.Tests;
@@ -20,6 +24,10 @@ public sealed class BenchCompositionTests
 
     /// <summary>Where the settings say the Eye answers.</summary>
     private const string AddressSetting = "McpServers:Servers:eye:Address";
+
+    /// <summary>The chat's limits as they are when nobody set one.</summary>
+    private static readonly ChatLimits Untouched =
+        new(ReadingLimits.Default, PhotoLimits.Default, EyeHealthLimits.Default);
 
     /// <summary>
     /// The key is looked for where the chosen model takes it from, and that setting is the one named when it is
@@ -121,9 +129,32 @@ public sealed class BenchCompositionTests
         // With no place for them no folder is made or cleared.
         using var photos = PhotoFolder.Open(null, leavesItsPhotos: false, TimeProvider.System);
 
-        BenchComposition.AddTo(builder, photos, new WindowsPhotoViewer(), () => TextWriter.Null, picturesGoToClaude);
+        BenchComposition.AddTo(builder, photos, new WindowsPhotoViewer(), () => TextWriter.Null, picturesGoToClaude,
+            Untouched);
 
         Assert.That(builder.Services.Count(service => service.ServiceType == typeof(AgentHostContext)), Is.EqualTo(1));
+    }
+
+    /// <summary>
+    /// The chat's limits are read as the chat starts and handed on. So a file that turns wrong while the Eye is being
+    /// asked how it is never ends the chat in a crash.
+    /// </summary>
+    [Test]
+    public void TheAgent_IsMade_WithoutReadingTheLimitsAgain()
+    {
+        var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
+        builder.Configuration.AddJsonFile(RepositoryFolder.PathOf("src/Nagwag.Bench.Cli/appsettings.json"));
+        var changedSince = new Dictionary<string, string?>
+        {
+            ["PictureReading:ToldLines"] = "99",
+            ["EyePhotos:ReplyBytes"] = "1",
+            ["EyeHealth:ReplyBytes"] = "1"
+        };
+        builder.Configuration.AddInMemoryCollection(changedSince);
+        using var photos = PhotoFolder.Open(null, leavesItsPhotos: false, TimeProvider.System);
+
+        Assert.DoesNotThrow(() => BenchComposition.AddTo(builder, photos, new WindowsPhotoViewer(),
+            () => TextWriter.Null, picturesGoToClaude: true, Untouched));
     }
 
     /// <summary>The Eye's address as the framework binds it, under the name its toolset is asked for by.</summary>

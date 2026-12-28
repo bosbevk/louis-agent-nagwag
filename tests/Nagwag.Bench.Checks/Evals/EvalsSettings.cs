@@ -57,7 +57,10 @@ public static class EvalsSettings
     /// The command line's own host builder, wherever this program was started: its folder holds the settings and its
     /// name finds the user secrets, which .NET reads only in Development.
     /// </summary>
-    public static HostApplicationBuilder CreateBuilder()
+    public static HostApplicationBuilder CreateBuilder() => CreateBuilder(out _);
+
+    /// <summary>The same builder, with the chat's limits read as it is made.</summary>
+    internal static HostApplicationBuilder CreateBuilder(out ChatLimits limits)
     {
         var asTheCommandLine = new HostApplicationBuilderSettings
         {
@@ -65,7 +68,7 @@ public static class EvalsSettings
             ContentRootPath = BenchProgram.Folder,
             EnvironmentName = Environments.Development
         };
-        var builder = BenchHost.CreateBuilder(asTheCommandLine);
+        var builder = BenchHost.CreateBuilder(out limits, asTheCommandLine);
         var given = builder.Configuration[LogDirectory];
         // Left blank it would be the command line's own folder, where git takes every file.
         var folder = Path.Combine(PathFrom(string.IsNullOrWhiteSpace(given) ? UsualLogs : given), Name);

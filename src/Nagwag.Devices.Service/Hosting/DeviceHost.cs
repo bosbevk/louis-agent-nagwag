@@ -12,6 +12,7 @@ using Nagwag.Devices.Service.Hosting.Stopping;
 using Nagwag.Devices.Service.Lights;
 using Nagwag.Devices.Service.Messages.Start;
 using Nagwag.Devices.Service.Messages.Start.Holes;
+using Nagwag.Devices.Service.Settings.Changed;
 
 namespace Nagwag.Devices.Service.Hosting;
 
@@ -68,6 +69,7 @@ public sealed class DeviceHost : IAsyncDisposable
                 LogPretendParts(composition);
             LogNoMotors();
             LogPictureSwitch();
+            LogChangedSettings();
             await QualifyAsync(start.Token);
             _app.Services.GetRequiredService<StartupSignal>().Open();
             return;
@@ -151,6 +153,15 @@ public sealed class DeviceHost : IAsyncDisposable
 
         var logger = _app.Services.GetRequiredService<ILogger<DeviceHost>>();
         logger.LogWarning("{Switch}", MessageText.Template(warning));
+    }
+
+    /// <summary>Names, once, the settings that aren't at their default.</summary>
+    private void LogChangedSettings()
+    {
+        // A category of its own, so the line stands apart from what the host warns of.
+        var logger = _app.Services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(ChangedSettings));
+        var changed = ChangedSettings.DescribeFrom(_app.Configuration, OwnSettings.Sections);
+        logger.LogInformation("{Settings}", changed);
     }
 
     /// <summary>What the start warns of a picture switch that stands like this; nothing for a plain off.</summary>

@@ -68,8 +68,8 @@ public sealed class CameraTools
     /// comes back after the call or its state ended.
     /// </summary>
     [Description("""
-        Takes one picture where the camera faces now. Answers a link to the JPEG, read with resources/read for ten
-        minutes, and when and where it was taken.
+        Takes one picture where the camera faces now. Answers a link to the JPEG, read with resources/read while the
+        device still keeps it, and when and where it was taken.
         """)]
     public async Task<CallToolResult> CaptureFrameAsync(
         RequestContext<CallToolRequestParams> call, CancellationToken cancellationToken)

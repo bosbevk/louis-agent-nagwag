@@ -144,7 +144,7 @@ public class EyeKindTests
     public async Task TheOtherKind_AtTheSameAddress_EndsTheChat([Values] bool startsWithoutMotors)
     {
         await using var eye = await PretendEye.StartAsync(hasNoMotors: startsWithoutMotors);
-        var before = (await EyeHealthReader.ReadAsync(eye.Address)).Health!;
+        var before = (await EyeHealthReader.ReadAsync(eye.Address, EyeHealthLimits.Default)).Health!;
         PartHealth[] otherParts =
         [
             .. before.Parts.Where(part => part.Part != DevicePart.HeadPosition),

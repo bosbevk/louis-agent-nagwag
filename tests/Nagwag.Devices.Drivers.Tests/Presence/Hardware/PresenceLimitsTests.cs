@@ -1,4 +1,5 @@
 using Nagwag.Devices.Drivers.Presence.Hardware;
+using NUnit.Framework.Constraints;
 using static Nagwag.Devices.Drivers.Tests.Presence.Hardware.SampleLimits;
 
 namespace Nagwag.Devices.Drivers.Tests.Presence.Hardware;
@@ -8,6 +9,7 @@ public sealed class PresenceLimitsTests
 {
     private static readonly TimeSpan Period = TimeSpan.FromMilliseconds(500);
     private static readonly TimeSpan Tick = TimeSpan.FromTicks(1);
+    private static readonly PresenceLimits Own = PresenceLimits.Provisional;
 
     /// <summary>
     /// A stuck bound no longer than two reads of the line could call a working pulse stuck between two samples,
@@ -182,6 +184,38 @@ public sealed class PresenceLimitsTests
                     .EqualTo("goodFramesToRecover"));
         });
 
+    /// <summary>
+    /// Made from settings, the driver takes its own seven numbers, and a stricter one, by itself refuses the least bit
+    /// looser, and takes neither more nor fewer faults, nor another window, before it gives a sensor up.
+    /// </summary>
+    [Test]
+    public void LimitsMadeFromSettings_AreNeverLooserThanTheDriversOwn() =>
+        Assert.Multiple(() =>
+        {
+            Assert.That(CreateWith(), Is.EqualTo(PresenceLimits.Provisional));
+            Assert.That(CreateWith(linesPeriod: Own.LinesPeriod / 2).LinesPeriod, Is.EqualTo(Own.LinesPeriod / 2));
+            Assert.That(() => CreateWith(linesPeriod: Own.LinesPeriod + Tick), RefusedFor("linesPeriod"));
+            Assert.That(() => CreateWith(linkSilenceBound: Own.LinkSilenceBound + Tick),
+                RefusedFor("linkSilenceBound"));
+            Assert.That(() => CreateWith(reopenFirstDelay: Own.ReopenFirstDelay + Tick),
+                RefusedFor("reopenFirstDelay"));
+            Assert.That(() => CreateWith(reopenMaxDelay: Own.ReopenMaxDelay + Tick), RefusedFor("reopenMaxDelay"));
+            Assert.That(() => CreateWith(faultsToLatch: Own.FaultsToLatch + 1), RefusedFor("faultsToLatch"));
+            Assert.That(() => CreateWith(faultsToLatch: Own.FaultsToLatch - 1), RefusedFor("faultsToLatch"));
+            Assert.That(() => CreateWith(faultWindow: Own.FaultWindow + Tick), RefusedFor("faultWindow"));
+            Assert.That(() => CreateWith(faultWindow: Own.FaultWindow - Tick), RefusedFor("faultWindow"));
+        });
+
+    /// <summary>Settings that don't hold together are refused the same way.</summary>
+    [Test]
+    public void LimitsMadeFromSettingsInAWrongOrder_AreRefused() =>
+        Assert.Multiple(() =>
+        {
+            Assert.That(() => CreateWith(reopenMaxDelay: Own.ReopenFirstDelay - Tick), RefusedFor("reopenMaxDelay"));
+            Assert.That(() => CreateWith(linkSilenceBound: Own.StaleAge), RefusedFor("linkSilenceBound"));
+            Assert.That(() => CreateWith(unreadableNoteGap: TimeSpan.Zero), RefusedFor("unreadableNoteGap"));
+        });
+
     /// <summary>The provisional limits hold together.</summary>
     [Test]
     public void TheProvisionalLimits_HoldTogether()
@@ -207,4 +241,19 @@ public sealed class PresenceLimitsTests
             },
             Is.All.True);
     }
+
+    /// <summary>Limits made as the settings make them, each number the driver's own unless given.</summary>
+    private static PresenceLimits CreateWith(TimeSpan? linesPeriod = null, TimeSpan? linkSilenceBound = null,
+        int? faultsToLatch = null, TimeSpan? faultWindow = null, TimeSpan? reopenFirstDelay = null,
+        TimeSpan? reopenMaxDelay = null, TimeSpan? unreadableNoteGap = null) =>
+        PresenceLimits.Create(linesPeriod: linesPeriod ?? Own.LinesPeriod,
+            linkSilenceBound: linkSilenceBound ?? Own.LinkSilenceBound,
+            faultsToLatch: faultsToLatch ?? Own.FaultsToLatch, faultWindow: faultWindow ?? Own.FaultWindow,
+            reopenFirstDelay: reopenFirstDelay ?? Own.ReopenFirstDelay,
+            reopenMaxDelay: reopenMaxDelay ?? Own.ReopenMaxDelay,
+            unreadableNoteGap: unreadableNoteGap ?? Own.UnreadableNoteGap);
+
+    /// <summary>A refusal that names this number.</summary>
+    private static Constraint RefusedFor(string number) =>
+        Throws.TypeOf<ArgumentOutOfRangeException>().With.Property("ParamName").EqualTo(number);
 }

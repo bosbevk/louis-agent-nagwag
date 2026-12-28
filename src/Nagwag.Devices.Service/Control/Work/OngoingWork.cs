@@ -1,5 +1,6 @@
 using LouisAgent.Abstractions.Messages;
 using LouisAgent.Choices;
+using Microsoft.Extensions.Options;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.State;
@@ -8,6 +9,7 @@ using Nagwag.Devices.Service.Diagnostics;
 using Nagwag.Devices.Service.Health.Failures;
 using Nagwag.Devices.Service.Messages.Control;
 using Nagwag.Devices.Service.Messages.Control.Holes;
+using Nagwag.Devices.Service.Settings.Retries;
 using Nagwag.Devices.Service.State;
 
 namespace Nagwag.Devices.Service.Control.Work;
@@ -29,11 +31,15 @@ public sealed class OngoingWork(
     RecoveryReturn? recoveryReturn,
     ControlQueue queue,
     TimeProvider clock,
+    IOptions<RetriesOptions> retries,
     ILogger<OngoingWork> logger)
 {
     private Task _running = Task.CompletedTask;
     private int _failures;
     private int _lastFailure;
+
+    /// <summary>How often the work of this state has failed since it was entered.</summary>
+    public int FailureCount => _failures;
 
     /// <summary>Starts the work of a state just entered, its earlier failures forgotten.</summary>
     public void Start(OperatingState state, StateTicket ticket, CancellationToken stoppingToken)
@@ -61,7 +67,7 @@ public sealed class OngoingWork(
     {
         _failures++;
         failure = (WorkFailure)Volatile.Read(ref _lastFailure);
-        if (!WorkRetries.TryFindPause(_failures, out var pause))
+        if (!WorkRetries.TryFindPause(_failures, retries.Value.WorkTriesAgain, out var pause))
             return false;
 
         _running = RestAsync(pause, ticket, stoppingToken);

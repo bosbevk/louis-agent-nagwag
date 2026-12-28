@@ -28,27 +28,11 @@ public enum ControllerSettingsMessage
 
     [Description("""
         The presence sensors are read every {SamplePeriod}, Controller:PresenceSamplePeriod, and two of those aren't
-        shorter than the corroboration window, Controller:CorroborationWindow {CorroborationWindow}, so one late
-        reading could end a visit. So the device service did not start.
-        """)]
-    [Holes(typeof(SamplePeriodNotShorterHoles))]
-    SamplePeriodNotShorter,
-
-    [Description("""
-        The presence sensors are read every {SamplePeriod}, Controller:PresenceSamplePeriod, and two of those aren't
         shorter than the {SightingHold} the motion sensor's driver holds a sighting, so a short movement could be
         missed. So the device service did not start.
         """)]
     [Holes(typeof(SamplePeriodPastTheHoldHoles))]
     SamplePeriodPastTheHold,
-
-    [Description("""
-        Recovery holds its view for {ObserveTime}, Controller:RecoveryObserveTime, which isn't shorter than its clear
-        period, Controller:ClearPeriod {ClearPeriod}, so the camera would never turn back home. So the
-        device service did not start.
-        """)]
-    [Holes(typeof(ObserveTimeNotShorterHoles))]
-    ObserveTimeNotShorter,
 
     [Description("""
         Watching's sweep step, Controller:SweepStepDegrees {SweepStepDegrees}, is wider than the camera's pan range in
