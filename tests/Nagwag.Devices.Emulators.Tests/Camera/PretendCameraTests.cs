@@ -55,8 +55,10 @@ public class PretendCameraTests
         Assert.Multiple(() =>
         {
             Assert.That(camera.Limits, Is.EqualTo(PictureLimits.Provisional));
-            Assert.That(held.Reading, Is.EqualTo(new PictureReading(1, FocusResult.Held, null)));
-            Assert.That(found.Reading, Is.EqualTo(new PictureReading(2, FocusResult.Found, null)));
+            Assert.That((held.Reading.LensDioptres, held.Reading.Focus, held.Reading.FocusScore),
+                Is.EqualTo(((double?)1, FocusResult.Held, (int?)null)));
+            Assert.That((found.Reading.LensDioptres, found.Reading.Focus, found.Reading.FocusScore),
+                Is.EqualTo(((double?)2, FocusResult.Found, (int?)null)));
         });
     }
 

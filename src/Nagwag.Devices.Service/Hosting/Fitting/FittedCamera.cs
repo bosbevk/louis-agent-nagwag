@@ -210,7 +210,9 @@ internal static class FittedCamera
         var work = services.GetRequiredService<CameraWork>();
         var calls = services.GetRequiredService<PartCalls>();
         var pace = services.GetRequiredService<CallersPace>();
-        return new CameraTools(camera, store, address, work, calls, pace, settings.CaptureDeadline, profile.Turns);
+        var usual = services.GetRequiredService<IOptions<CameraStillOptions>>().Value.ToUsualPicture();
+        return new CameraTools(camera, store, address, work, calls, pace, settings.CaptureDeadline, profile.Turns,
+            usual);
     }
 
     /// <summary>What takes the camera's trials. The pretend camera owes none, so then it has nothing to ask.</summary>

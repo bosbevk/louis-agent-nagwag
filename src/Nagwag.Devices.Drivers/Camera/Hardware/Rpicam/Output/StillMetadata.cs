@@ -8,8 +8,8 @@ namespace Nagwag.Devices.Drivers.Camera.Hardware.Rpicam.Output;
 
 /// <summary>
 /// The text the still utility writes after a picture, one name and value a line: when it was taken, where the lens was,
-/// what came of its focus and how warm the camera was. A value that is missing or can't be read is not said, never a
-/// failure.
+/// what came of its focus, which part of the view it shows, its light and how warm the camera was. A value that is
+/// missing or can't be read is not said, never a failure.
 /// </summary>
 internal sealed class StillMetadata
 {
@@ -27,6 +27,15 @@ internal sealed class StillMetadata
 
     /// <summary>The start of the line that names how warm the camera's own chip was, in °C.</summary>
     private const string TemperatureKey = "SensorTemperature=";
+
+    /// <summary>The start of the line that names which part of the sensor the picture shows.</summary>
+    private const string CropKey = "ScalerCrop=";
+
+    /// <summary>The start of the line that names how long the picture was exposed, in microseconds.</summary>
+    private const string ExposureKey = "ExposureTime=";
+
+    /// <summary>The start of the line that names how many times the sensor raised its signal.</summary>
+    private const string GainKey = "AnalogueGain=";
 
     /// <summary>The focus state of a lens that wasn't searching.</summary>
     private const string Idle = "0";
@@ -67,9 +76,23 @@ internal sealed class StillMetadata
             ? celsius
             : null;
 
-    /// <summary>What the camera says of its lens, read beside the focus this picture was asked for with.</summary>
-    public PictureReading ReadingFor(PictureFocus asked) =>
-        new(ReadNumber(LensKey), FocusAfter(asked), FocusScore());
+    /// <summary>
+    /// What the camera says of its lens, read beside the focus this picture was asked for with, and of the part it
+    /// shows and its light. The text says nothing of the picture's own size.
+    /// </summary>
+    public PictureReading ReadingFor(PictureFocus asked)
+    {
+        var crop = CropReading.ReadFrom(ValueOf(CropKey));
+        return new PictureReading(ReadNumber(LensKey), FocusAfter(asked), ReadWholeNumber(ScoreKey))
+        {
+            Framing = new FramingReading(crop?.Shown, crop?.RealPixels, null),
+            Light = new LightReading(ExposureTime(), ReadNumber(GainKey))
+        };
+    }
+
+    /// <summary>How long the picture was exposed, which the text gives in microseconds, or none.</summary>
+    private TimeSpan? ExposureTime() =>
+        ReadWholeNumber(ExposureKey) is { } time ? TimeSpan.FromMicroseconds(time) : null;
 
     /// <summary>
     /// The number on the line that starts like this, or none. It may hold digits and one dot, so a sign or a comma is
@@ -95,9 +118,9 @@ internal sealed class StillMetadata
         _ => FocusResult.NotSaid
     };
 
-    /// <summary>The camera's score of the focus, or none; a score below nothing is none.</summary>
-    private int? FocusScore() =>
-        int.TryParse(ValueOf(ScoreKey), NumberStyles.None, CultureInfo.InvariantCulture, out int score) ? score : null;
+    /// <summary>The whole number on the line that starts like this, or none; one below nothing is none.</summary>
+    private int? ReadWholeNumber(string key) =>
+        int.TryParse(ValueOf(key), NumberStyles.None, CultureInfo.InvariantCulture, out int number) ? number : null;
 
     /// <summary>
     /// What stands on the line that starts like this, or none when there isn't exactly one, it has no line end or it

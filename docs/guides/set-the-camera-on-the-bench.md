@@ -16,11 +16,12 @@ seconds, and the whole picture was read back by its `nagwag://` address. With th
 pictures also came through the chat. The radar wasn't wired, so it read `no_response`. Those runs were made before an
 Eye without motors was a kind of its own, and that kind hasn't run on the Pi yet.
 
-Know two things before you rely on it. The camera and its driver can look for focus, but no tool, chat or person can
-ask them to yet. So every picture you get holds the lens in one place, and things closer than about half a metre come
-out blurred. And a program that a shell without job control puts in the background, as over `ssh`, ignores SIGINT
-from its start. Stop it with Ctrl+C in its own window, or with SIGTERM when you started it in the background. On Linux,
-closing the window stops it as Ctrl+C does, and so does losing the SSH line when the call had a terminal.
+Know two things before you rely on it. A program can ask for a photo that searches for focus, by the tool
+`camera_capture_adjusted`; the chat can't yet. So unless you turn on `CameraStill:UsualPicturesSearchForFocus`, every
+ordinary picture you get holds the lens in one place, 3 metres by default, and things close to the camera come out
+blurred. And a program that a shell without job control puts in the background, as over `ssh`, ignores SIGINT from its
+start. Stop it with Ctrl+C in its own window, or with SIGTERM when you started it in the background. On Linux, closing
+the window stops it as Ctrl+C does, and so does losing the SSH line when the call had a terminal.
 
 Holding a failed camera down and trying it again has not run on the Pi. Nor has letting a photo run to its end, looking
 for another camera program before a photo, or stopping on a closed window. What this guide says about those, and about
@@ -31,8 +32,8 @@ Pi either.
 
 You need the .NET SDK and a checkout of the repository. A real camera also needs Raspberry Pi's still program at
 `/usr/bin/rpicam-still`. That path is written in the code, and no setting changes it.
-To run the service on the Pi, follow [Start the Eye on the Pi](start-the-eye-on-the-pi.md), and add this page's settings to
-its start line.
+To run the service on the Pi, follow [Start the Eye on the Pi](start-the-eye-on-the-pi.md), and add this page's
+settings to its start line.
 
 The real camera runs only beside the pretend event flow. The service's program always gives it that one, so there's
 nothing for you to set.
@@ -78,7 +79,9 @@ left over in your shell still counts, and so can one another program set, such a
 prints the names only, never what they hold, and finds a name with `DOTNET_` or `ASPNETCORE_` in front too:
 
 ```bash
-env | grep -oiE '^((ASPNETCORE|DOTNET)_)?(Bench|Camera|CameraStill|Composition|Controller|Device|Health|Lights|OrderlyStop|Presence|PresenceWiring|Qualification)((__|:)[^=]*)?=' | tr -d '='
+sections='Bench|Camera|CameraStill|Composition|Controller|Device|Health|Lights|OrderlyStop'
+sections="$sections|Presence|PresenceWiring|Qualification"
+env | grep -oiE "^((ASPNETCORE|DOTNET)_)?($sections)((__|:)[^=]*)?=" | tr -d '='
 ```
 
 ## The still's numbers
@@ -88,20 +91,34 @@ every start, with a pretend camera too, but only a real camera takes a still wit
 
 | Setting | Default | From and to |
 |---|---|---|
-| `CameraStill:Width` | `2304` | 1 to 4608 pixels |
-| `CameraStill:Height` | `1296` | 1 to 2592 pixels |
+| `CameraStill:Width` | `2304` | an even number from 2 to 4608 pixels |
+| `CameraStill:Height` | `1296` | an even number from 2 to 2592 pixels |
 | `CameraStill:Quality` | `93` | 1 to 100 |
 | `CameraStill:JpegCapBytes` | `3145728` | 65536 to 8388608 bytes |
-| `CameraStill:Settle` | `00:00:01` | none to 3 seconds, in whole milliseconds |
+| `CameraStill:Settle` | `00:00:01` | 500 milliseconds to 3 seconds, in whole milliseconds |
 | `CameraStill:WarmTimeout` | `00:00:07` | the settle plus 4 seconds, to 30 seconds |
 | `CameraStill:ColdTimeout` | `00:00:07` | the settle plus 4 seconds, to 30 seconds |
-| `CameraStill:LensDioptres` | blank | 0, which is infinity, to 10; blank is the lens's hyperfocal position |
-| `CameraStill:FocusSettle` | `00:00:03` | 1 millisecond to 3 seconds, in whole milliseconds |
+| `CameraStill:LensDioptres` | `0.33` | 0, which is infinity, to 10, and 0.33 is 3 metres; blank is the lens's hyperfocal position |
+| `CameraStill:FocusSettle` | `00:00:03` | 500 milliseconds to 3 seconds, in whole milliseconds |
 | `CameraStill:FocusTimeout` | `00:00:07` | the focus settle plus 4 seconds, to 30 seconds |
+| `CameraStill:UsualPicturesSearchForFocus` | `False` | True or False. On, a photo that is asked for looks for focus inside its usual time; it does nothing on a camera that can be kept open |
 | `CameraStill:Mounting` | `Upright` | `Upright` or `UpsideDown`, in any letter case |
 
-`FocusSettle` and `FocusTimeout` are for a still that looks for focus, which nothing can ask for yet. For every other
-still, `ColdTimeout` holds until the first good one, and `WarmTimeout` after it.
+The camera's program refuses an odd width or height.
+
+`FocusSettle` and `FocusTimeout` are for a still that looks for focus, which a program can ask for by
+`camera_capture_adjusted`. A photo that
+searches because `UsualPicturesSearchForFocus` is on keeps the usual settle and times. For every other still,
+`ColdTimeout` holds until the first good one, and `WarmTimeout` after it.
+
+A settle shorter than half a second in the Eye's own file, `/etc/nagwag/eye.env`, stops the start, so take it out before
+a new version goes on.
+
+When you hang the Eye, choose the lens's place by the tape. For faces within about 2 metres, set `LensDioptres` to 0.5.
+For faces at 5 to 10 metres, set 0.2. For anything else, leave it at 0.33.
+
+A blank `CameraStill__LensDioptres` in `/etc/nagwag/eye.env` keeps the lens at its maker's place, the hyperfocal
+position. That Eye doesn't get the 3 metres of the default; take the line out to get it.
 
 The 4 seconds are there so that a healthy photo is never killed at work. With the search at its 3 seconds,
 `FocusTimeout` already stands at its lowest, so shorten `FocusSettle` before you lower it.
@@ -178,11 +195,11 @@ curl -s http://127.0.0.1:5100/mcp -H "Content-Type: application/json" \
 ```
 
 The answer's quotes arrive written as `\u0022`. Look at `pretendParts`: a real camera has neither `camera_module` nor
-`head_position` in it. An Eye without motors says `not_fitted` for `head_position`, and `not_fitted` again as the reason,
-so a part that isn't there never reads as a broken one. With its other parts working, its `state` is `watching`.
+`head_position` in it. An Eye without motors says `not_fitted` for `head_position`, and `not_fitted` again as the
+reason, so a part that isn't there never reads as a broken one. With its other parts working, its `state` is `watching`.
 
-Such an Eye lists no turning tools, and a call to one from an old caller is still refused. It doesn't sweep, and it never
-turns back home.
+Such an Eye lists no turning tools, and a call to one from an old caller is still refused. It doesn't sweep, and it
+never turns back home.
 
 ## Allow a picture while the Eye watches
 
@@ -197,9 +214,9 @@ on that computer, or through the tunnel, can take a picture. It opens nothing bu
 is nothing to see, so it may stay on. With the real camera away from the Pi's bench, turn it off, since the code can't
 tell the Pi from another computer.
 
-It has a cost, too. A camera slowed by heat takes one photo in ten seconds, whoever asks. So a photo taken while the Eye
-watches can hold up the next movement's photo by up to ten seconds, more if a program keeps asking. The movement is
-still noticed.
+It has a cost, too. A camera slowed by heat gives all callers together one photo a minute while nothing moves, and rests
+ten seconds after each photo. So a photo taken while the Eye watches can hold up the next movement's photo by up to ten
+seconds. A program that keeps asking after a movement can take that photo's turn. The movement is still noticed.
 
 It counts with the real camera too. That Eye has no motors, and an Eye without motors watches like any other.
 
@@ -221,8 +238,8 @@ To turn it off:
    set -a; . /etc/nagwag/eye.env; set +a
    ```
 
-3. Start the Eye there, and leave the switch out of the start line, since the start line wins over the file. The Eye reads
-   the switch once, at its start.
+3. Start the Eye there, and leave the switch out of the start line, since the start line wins over the file. The Eye
+   reads the switch once, at its start.
 4. Read [`nagwag://health`](#see-which-camera-is-running): `picturesInWatching` says `off`.
 
 A slip leaves it on: one underscore for two (`Bench_PicturesInWatching`), a misspelt `Bench`, or a file that wasn't

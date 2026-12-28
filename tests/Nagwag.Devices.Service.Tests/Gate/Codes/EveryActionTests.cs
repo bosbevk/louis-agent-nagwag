@@ -82,6 +82,7 @@ public class EveryActionTests
             DeviceAction.CameraSetPan => (DeviceTool.CameraSetPan, Given("degrees", 0)),
             DeviceAction.CameraSetTilt => (DeviceTool.CameraSetTilt, Given("degrees", 0)),
             DeviceAction.CameraCaptureFrame => (DeviceTool.CameraCaptureFrame, []),
+            DeviceAction.CameraCaptureAdjusted => (DeviceTool.CameraCaptureAdjusted, []),
             DeviceAction.MotionGetPresence => (DeviceTool.MotionGetPresence, []),
             DeviceAction.ThermalGetHotspots => (DeviceTool.ThermalGetHotspots, []),
             DeviceAction.AudioSpeak => (DeviceTool.AudioSpeak, Given("text", "Hello, this is Nagwag.")),

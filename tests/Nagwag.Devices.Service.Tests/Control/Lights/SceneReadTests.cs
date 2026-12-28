@@ -129,7 +129,7 @@ public sealed class SceneReadTests
     public void AWarningThatThrows_StillFreesTheCamera()
     {
         using var states = new CameraStates(TimeProvider.System);
-        var work = new CameraWork(states);
+        var work = new CameraWork(states, TimeProvider.System);
         var camera = new HeldSceneCamera();
         camera.Fail(new InvalidOperationException(Error));
         var logger = new FailingLogger<SceneReads>();

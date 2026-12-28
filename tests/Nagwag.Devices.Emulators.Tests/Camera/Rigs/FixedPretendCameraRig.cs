@@ -11,7 +11,7 @@ namespace Nagwag.Devices.Emulators.Tests.Camera.Rigs;
 /// The pretend camera without motors, with its own night pictures in a lit scene and on the real clock. It has no head
 /// that could turn, fail or lose where it is, so it is never a mount's rig.
 /// </summary>
-public sealed class FixedPretendCameraRig : ICameraFaultRig, ICameraFocusRig
+public sealed class FixedPretendCameraRig : ICameraFaultRig, ICameraFramingRig
 {
     private readonly PretendCamera _camera = PretendCamera.WithoutMotors();
 
@@ -43,6 +43,12 @@ public sealed class FixedPretendCameraRig : ICameraFaultRig, ICameraFocusRig
 
     /// <inheritdoc />
     public void SetFocusScore(int? score) => _camera.Lens.SetFocusScore(score);
+
+    /// <inheritdoc />
+    public void SetLight(LightReading light) => _camera.Sensor.SetLight(light);
+
+    /// <inheritdoc />
+    public void SayNothingOfFraming() => _camera.Sensor.SayNothingOfFraming();
 
     /// <summary>The pretend camera runs nothing, so there is nothing to let go.</summary>
     public ValueTask DisposeAsync() => default;

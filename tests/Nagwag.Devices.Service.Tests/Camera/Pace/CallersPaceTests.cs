@@ -55,8 +55,8 @@ public sealed class CallersPaceTests
     }
 
     /// <summary>
-    /// A movement holds the minute off for ten minutes, and exactly ten is over. The camera's own rest is told with the
-    /// pace that holds at that moment.
+    /// A movement holds the minute off for ten minutes, and exactly ten is over. The camera's own rest is told as it is
+    /// once the minute has passed, beside the pace that holds then.
     /// </summary>
     [Test]
     public async Task TenMinutesAfterAMovement_TheMinuteHoldsAgain()
@@ -65,14 +65,32 @@ public sealed class CallersPaceTests
         _clock.Advance(10 * Minute - Tick);
         _pace.NoteStillEnded();
         var just = await _pace.FindWaitAsync();
-        var restBefore = _pace.WaitOf(4 * Second);
         _clock.Advance(Tick);
         var over = await _pace.FindWaitAsync();
+        _clock.Advance(Minute);
 
         Assert.That(just, Is.Null);
         Assert.That(over, Is.EqualTo(new CallersWait(Minute - Tick, Minute)));
-        Assert.That((restBefore, _pace.WaitOf(4 * Second)),
-            Is.EqualTo((new CallersWait(4 * Second, 10 * Second), new CallersWait(4 * Second, Minute))));
+        Assert.That(_pace.WaitOf(4 * Second), Is.EqualTo(new CallersWait(4 * Second, Minute)));
+    }
+
+    /// <summary>
+    /// A photo ends 5 seconds before the ten minutes do, and somebody asks 2 seconds later. When the camera rests past
+    /// the ten minutes, they hear what is left of the minute, since that holds when its own rest is over.
+    /// </summary>
+    [TestCase(2, 2, 10)]
+    [TestCase(3, 58, 60)]
+    [TestCase(8, 58, 60)]
+    public void ARestThatOutlastsTheTenMinutes_IsToldAsTheMinute(int restLeft, int secondsLeft, int pace)
+    {
+        _pace.Quicken();
+        _clock.Advance(10 * Minute - 5 * Second);
+        _pace.NoteStillEnded();
+        _clock.Advance(2 * Second);
+
+        var wait = _pace.WaitOf(restLeft * Second);
+
+        Assert.That((wait.SecondsLeft, wait.PaceInSeconds), Is.EqualTo((secondsLeft, pace)));
     }
 
     /// <summary>

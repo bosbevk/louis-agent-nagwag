@@ -15,7 +15,8 @@ public static class ActionNeeds
     public static IReadOnlyList<CapabilityRule> For(DeviceAction action) =>
         action switch
         {
-            DeviceAction.CameraCaptureFrame => [Part(DevicePart.CameraModule), Part(DevicePart.FrameStore)],
+            DeviceAction.CameraCaptureFrame or DeviceAction.CameraCaptureAdjusted =>
+                [Part(DevicePart.CameraModule), Part(DevicePart.FrameStore)],
             DeviceAction.CameraSetPan or DeviceAction.CameraSetTilt => [Part(DevicePart.HeadPosition)],
             DeviceAction.MotionGetPresence => [new CapabilityRule(IPresenceSensor.Parts)],
             DeviceAction.ThermalGetHotspots => [Part(DevicePart.ThermalSensor)],
