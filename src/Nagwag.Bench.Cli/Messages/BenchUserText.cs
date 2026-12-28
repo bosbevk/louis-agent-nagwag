@@ -177,6 +177,15 @@ public enum BenchUserText
     [Description("Couldn't tell whether anybody is in this photo.")]
     PeopleUnknown,
 
+    [Description("This photo is from the Eye, but has no strip: it is switched off there.")]
+    StripSwitchedOff,
+
+    [Description("This photo is from the Eye, but has no strip: the Eye couldn't put it on.")]
+    StripNotPutOn,
+
+    [Description("This photo is from the Eye, but has no strip. The Eye didn't say why.")]
+    StripNotExplained,
+
     [Description("""
         This chat is over: the Eye no longer answers as it did when the chat opened.
         It was closed, or another one took its place. What you just typed was not run.

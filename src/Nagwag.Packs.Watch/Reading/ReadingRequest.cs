@@ -1,6 +1,7 @@
 using System.Net.Mime;
 using LouisAgent.Abstractions.Messages;
 using Microsoft.Extensions.AI;
+using Nagwag.Devices.Contract.Camera.Strip;
 using Nagwag.Packs.Watch.Messages.Reader;
 using Nagwag.Packs.Watch.Messages.Reader.Holes;
 using Nagwag.Packs.Watch.Reading.Form;
@@ -15,7 +16,7 @@ namespace Nagwag.Packs.Watch.Reading;
 internal sealed record ReadingRequest(IReadOnlyList<ChatMessage> Messages, ChatOptions Options)
 {
     /// <summary>The request for these JPEGs, numbered from 1 in the order they are given.</summary>
-    public static ReadingRequest Build(IReadOnlyList<ReadOnlyMemory<byte>> pictures, ReadingLimits limits)
+    public static ReadingRequest Build(IReadOnlyList<PictureToRead> pictures, ReadingLimits limits)
     {
         var room = new InstructionsHoles(limits.Told.Lines, limits.Told.Letters);
         var instructions = MessageText.Format(ReaderMessage.Instructions, room);
@@ -33,10 +34,20 @@ internal sealed record ReadingRequest(IReadOnlyList<ChatMessage> Messages, ChatO
     }
 
     /// <summary>One picture after its label.</summary>
-    private static IEnumerable<AIContent> Show(ReadOnlyMemory<byte> jpeg, int index)
+    private static IEnumerable<AIContent> Show(PictureToRead picture, int index)
     {
         yield return new TextContent(LabelOf(index + 1));
-        yield return new DataContent(jpeg, MediaTypeNames.Image.Jpeg);
+        // Our note stands before the one picture it is about.
+        if (picture.Strip is { } strip && strip.IsUnderThePhoto())
+            yield return new TextContent(StripNoteOf(strip));
+        yield return new DataContent(picture.Jpeg, MediaTypeNames.Image.Jpeg);
+    }
+
+    /// <summary>Tells which rows of a picture are our strip's, in numbers alone and no words of the Eye's.</summary>
+    private static string StripNoteOf(StripReply strip)
+    {
+        var rows = new StripNoteHoles(strip.StripRows, strip.PhotoRows + strip.StripRows);
+        return MessageText.Format(ReaderMessage.StripNote, rows);
     }
 
     /// <summary>What a picture is called in the request, the one place that says it.</summary>

@@ -49,7 +49,7 @@ internal sealed class LookTools(AwakeTurn turn, EyePhotographer photographer, Pi
                 return Fail(attempt.Hold is { } hold ? Troubles.NoLookFor(hold) : NoLook.EyeAway, null,
                     cancellationToken);
 
-            var reading = await reader.ReadAsync([photo.Jpeg], cancellationToken);
+            var reading = await reader.ReadAsync([photo.ToPictureToRead()], cancellationToken);
             turn.NoteSeen(photo, reading, cancellationToken);
             return ReadingWords.Tell(reading, Words);
         }

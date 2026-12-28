@@ -1,6 +1,7 @@
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Bench.Cli.Messages;
 using Nagwag.Bench.Cli.Photos.Failures;
+using Nagwag.Devices.Contract.Camera.Strip;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Showing;
 
@@ -8,7 +9,8 @@ namespace Nagwag.Bench.Cli.Photos.Viewing;
 
 /// <summary>
 /// Shows a photo to the person at the terminal: it is kept in the photo folder, and their own picture viewer opens it.
-/// When whoever read the photo couldn't tell whether anybody is in it, it writes them one line that says so.
+/// It writes them one line when the photo has no strip, and one when whoever read it couldn't tell whether anybody is
+/// in it.
 /// </summary>
 /// <remarks>
 /// Adapter (Gang of Four): the tool in the watch pack knows only that there is a screen, so a web page can show the
@@ -29,21 +31,41 @@ internal sealed class ViewerPhotoScreen(PhotoFolder photos, IPhotoViewer viewer,
     };
 
     /// <inheritdoc />
-    public Task<string?> ShowAsync(EyePhoto photo, CancellationToken cancellationToken) =>
-        Task.FromResult(Show(photo, cancellationToken));
+    public Task<string?> ShowAsync(EyePhoto photo, CancellationToken cancellationToken)
+    {
+        var whyNot = Show(photo, cancellationToken);
+        // Only a photo that really opened is in front of them. Every photo that opens comes through here, one that
+        // opened by itself too.
+        if (whyNot is null && photo.Strip?.IsUnderThePhoto() is not true) Tell(MissingLineFor(photo.Strip?.Outcome));
+        return Task.FromResult(whyNot);
+    }
 
     /// <inheritdoc />
-    public void ShowPeopleUnknown()
+    public void ShowPeopleUnknown() => Tell(BenchUserText.PeopleUnknown);
+
+    /// <summary>
+    /// The line for a photo with no strip, by what the Eye told of it. Rows we can't believe explain nothing.
+    /// </summary>
+    private static BenchUserText MissingLineFor(StripOutcome? outcome) => outcome switch
+    {
+        StripOutcome.SwitchedOff => BenchUserText.StripSwitchedOff,
+        StripOutcome.NotPutOn => BenchUserText.StripNotPutOn,
+        _ => BenchUserText.StripNotExplained
+    };
+
+    /// <summary>Writes the person one line of ours beside the chat.</summary>
+    private void Tell(BenchUserText words)
     {
         // Put together first, so a fault in our own words isn't hidden below.
-        var line = MessageText.Format(BenchUserText.PeopleUnknown);
+        var line = MessageText.Format(words);
         try
         {
             notes().WriteLine(line);
         }
         catch (Exception)
         {
-            // Whatever kept it from being written, the AI still hears the same of the photo, so only this line is lost.
+            // Whatever kept it from being written, the photo and what the AI hears are the same, so only this line is
+            // lost.
         }
     }
 

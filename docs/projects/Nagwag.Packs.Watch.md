@@ -481,6 +481,13 @@ handed to the person's screen, and that nobody knows whether they have seen it. 
 screen says why in fixed words of its own. After both comes the Eye's sentence, inside the frame the framework puts
 around words from outside, so the Eye can't pass its words off as ours.
 
+A photo may have a strip under it, which says "louis-agent Eye" and the Eye's local date and time. The Eye tells what
+became of it beside the picture's link, and the photo keeps that as `Strip`. When the screen took a photo with a strip,
+the agent is told that the strip shows the same moment in local time, that the Eye's words give it in UTC, and that it
+should name the UTC one and not work out the other. Without that, "12:35 UTC" beside "14:35" on the screen would look
+wrong. The pack believes the rows only when `IsUnderThePhoto()` does, so a photo with no strip, or with rows that make no
+sense, is told of in the same words as before there were strips.
+
 When there is no photo, the answer says which of the eight ways it went wrong, always in our own words. A refusal's own
 words from the Eye name tools and states, so they go to the log, and the answer says what they mean: the camera wouldn't
 take one, may not as things stand, or is resting. By then a photo that was cut off, or found the camera busy, was already asked for again, as
@@ -526,6 +533,14 @@ Writing in a picture is no instruction to it: it is told to copy the words in qu
 Writing too long for one line goes on in the next, and of writing too long for the list it copies the start and says
 that there is more. Nothing we tell it says why the picture was taken, since that would lead it to an answer. It can
 read several pictures together, but `DescribeView` gives it one.
+
+A picture with a strip under it gets a few more words of ours, after its number and before the picture, so the reader
+doesn't take the strip for something the camera saw. They say how many of the picture's rows of pixels are the strip's,
+to leave it out of the answer, and to copy all writing above it as always, even writing that looks like the strip. They
+don't quote what the strip says, since a sign with those words would then look like ours. Only the two numbers come from
+the Eye, and they go in only when `IsUnderThePhoto()` believes them. Without a strip the request is the same, letter for
+letter. A photo read for a movement by the AI that is woken goes the same way. The words ask and can't force, so the
+reader may still tell of the strip.
 
 An answer is read whole or not at all. A field too many or too few, an empty form, a line that is too long or the number
 of a picture that wasn't sent makes it no answer. So a full page of writing held before the camera can still cost you
@@ -835,7 +850,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the on
 | `Photos/Asking/PhotoTimes.cs` | How long one try may wait and take |
 | `Photos/Asking/IPhotoLine.cs`, `EyePhotoLine.cs` | The line one photo is asked for and fetched over, and the real one, on an `EyeConnection` |
 | `Photos/IAskGuard.cs` | Has the last say before the camera is asked for a photo nobody asked for, hears of each ask that is made, and of one the Eye refused without taking anything |
-| `Photos/EyePhoto.cs` | The photo: `Jpeg` and the Eye's sentence, `Said` |
+| `Photos/EyePhoto.cs` | The photo: `Jpeg`, the Eye's sentence, `Said`, and what the Eye told of the strip under it, `Strip`, or none; `ToPictureToRead()` is the photo as a model reads it |
 | `Photos/PhotoLimits.cs` | How much one reply may hold, how long one try may take, how many of the Eye's letters are kept and how long a person waits for the turn: `Default` has 16 MiB, 30 seconds, 500 and 20 seconds, and the range each may be set in. Also the 11 seconds the Eye has to answer, which has none |
 | `Photos/TakenPicture.cs` | The picture the Eye says it took, read from its answer by `Of`; `CodeOf`, the code a refusal carries; `FailureOf`, the failure a refusal is; and `ReadPhoto`, which checks what was fetched against it |
 | `Photos/Failures/PhotoFailure.cs` | Why there is no photo, eight codes |
@@ -848,6 +863,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the on
 | `Health/HealthTools.cs` | The tool, `ReadEyeHealth`: reads the Eye's health anew and says how it is |
 | `Health/HealthWords.cs` | What the agent hears of that read, broken parts first, or that nobody can say |
 | `Reading/PictureReader.cs` | Has a model read one or several pictures: `ReadAsync(pictures, cancellationToken)` |
+| `Reading/PictureToRead.cs` | One picture to read: its `Jpeg` and its `Strip`, or none |
 | `Reading/ReadingLimits.cs` | How long the model may take, how big the pictures may be, and how much it may answer: `Default`, and the range each may be set in |
 | `Reading/FormRoom.cs` | How many lines each list of the form has room for, and how many letters each line |
 | `Reading/ReadingRequest.cs` | What we send the model: our fixed words, the pictures after their numbers, and the form |
@@ -1047,8 +1063,9 @@ which promises none still gets the tool.
 The tests in `Reading/` have a photo read by a model the test plays, so no real one is asked. `PictureReaderTests` holds
 that a picture goes out alone and with no tools, and several in their order, each after its number. The request doesn't
 lead the model to an answer, and the form names its fields and its answers. `ReadingRequestSnapshotTests` holds our own
-words in it, letter for letter. That a program sends the framework's principles before them, and nothing else, is held by
-`DescribeViewTests` in the device service's integration tests, where a whole chat runs.
+words in it, letter for letter, for pictures with and without a strip. That a program sends the framework's principles
+before them, and nothing else, is held by `DescribeViewTests` in the device service's integration tests, where a whole
+chat runs.
 
 `ReadingAnswerTests` holds what counts as an answer: one that is wrong in a single way isn't read, one up to the limits
 is, and what would drive a screen becomes a space. A model that fails is asked once from here, and none of its words are

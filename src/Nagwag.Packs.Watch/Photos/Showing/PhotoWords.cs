@@ -20,8 +20,12 @@ internal sealed class PhotoWords(string tool)
         var framed = Frame(photo.Said);
         if (whyNot is null)
         {
+            // A strip shows the Eye's local time beside the UTC of its words, so the AI is told which to name.
+            var message = photo.Strip?.IsUnderThePhoto() is true
+                ? PhotoToolMessage.ShownWithStrip
+                : PhotoToolMessage.Shown;
             var shown = new ShownHoles(framed);
-            return MessageText.Format(PhotoToolMessage.Shown, shown);
+            return MessageText.Format(message, shown);
         }
 
         var notShown = new NotShownHoles(whyNot, framed);

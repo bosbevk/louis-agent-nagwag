@@ -22,8 +22,8 @@ internal sealed record ReadingTry(PictureReading? Reading, ReadingFailedExceptio
     }
 
     /// <summary>This many small pictures, each with its own number inside.</summary>
-    public static IReadOnlyList<ReadOnlyMemory<byte>> Jpegs(int count) =>
-        [.. Enumerable.Range(1, count).Select(number => Jpeg((byte)number))];
+    public static IReadOnlyList<PictureToRead> Jpegs(int count) =>
+        [.. Enumerable.Range(1, count).Select(number => new PictureToRead(Jpeg((byte)number), null))];
 
     /// <summary>Waits for this read to end, and gives its reading, or the failure it threw.</summary>
     public static async Task<ReadingTry> CatchFailureAsync(Task<PictureReading> read)

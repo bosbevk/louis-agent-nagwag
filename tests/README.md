@@ -913,9 +913,10 @@ holds that only that Eye's agent is told that the Eye can't turn. `VoiceToolsTes
 every tool named in what the agent is told is one the model is offered. In `Showing/`, `ShowPhotoTests` asks for a
 picture, and holds that
 the one just taken opens and that the model
-never gets it. `DescribeViewTests` asks what the camera sees, and holds that no picture leaves unless the setting says
-`true`, that then the one just taken is shown and read, in a request of its own that is counted, and that a sign in it
-which says to turn left turns nothing. It also holds that this request opens with the framework's principles and then our
+never gets it. It holds too that the person reads of a photo with no strip before the agent's answer, and gets no such
+line for a photo with its strip or one that didn't open. `DescribeViewTests` asks what the camera sees, and holds that
+no picture leaves unless the setting says `true`, that then the one just taken is shown and read, in a request of its
+own that is counted, and that a sign in it which says to turn left turns nothing. It also holds that this request opens with the framework's principles and then our
 own instructions, and that when the reader can't tell whether anybody is in the photo, the program says so itself, once
 and before the agent's answer. `OneReadingAMessageTests` holds that one typed message has one picture read, however often
 the model asks, also after a yes in between, and that the next message has its own, in the terminal's chat and in an eval.
@@ -1010,7 +1011,9 @@ time, that no refusal without a code is asked twice, that each ask has its own t
 reads after one that a model read, and after each way it wasn't read, and that the person's screen is told once, and only
 then, when the reader couldn't tell whether anybody is in it. The true answers come from the pretend Eye, on port 5100.
 The others come from `StagedEye`, a small server that speaks the same protocol, on a port the computer picks. A test can
-put anything in the place of its answers, and it counts what it was asked.
+put anything in the place of its answers, and it counts what it was asked. It can tell of a strip beside its picture, so
+`PhotoToolsTests` and `ViewToolsTests` hold what the AI and the reader are told of a photo with one, and that a sign in a
+photo that says what the strip says is still handed on whole.
 
 Beside them, in `WatchPack/Noticing/`, `EyeListeningTests` listens to the pretend Eye's sensors on the real clock, so it
 takes about a minute. It holds that a movement of 2.4 seconds is always noticed, that a refusal by the Eye's state is no
@@ -1694,7 +1697,8 @@ keeps its text waiting. In its `Sources/`, `NewsSourceTests` hold what a notice 
 
 Those in `Reading/` have pictures read by a model the test plays. `PictureReaderTests` holds what goes out: the pictures
 in their order, no tools, and nothing that leads the model to an answer. `ReadingRequestSnapshotTests` holds our own
-words in it to a golden file, `ReadingRequestSnapshot.md`. `ReadingAnswerTests` holds what counts as an answer, and that
+words in it to a golden file, `ReadingRequestSnapshot.md`, and the note before a picture with a strip to
+`ReadingRequestStripSnapshot.md`. `ReadingAnswerTests` holds what counts as an answer, and that
 none of the model's words are left in an error. `ReadingSizeTests` holds how large the pictures may be, and
 `ReadingTimeTests` how long the model may take.
 

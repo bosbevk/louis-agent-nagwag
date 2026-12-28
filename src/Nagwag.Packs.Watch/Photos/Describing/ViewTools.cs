@@ -70,7 +70,7 @@ public sealed class ViewTools(EyePhotographer photographer, IPhotoScreen screen,
     {
         try
         {
-            var reading = await reader.ReadAsync([photo.Jpeg], cancellationToken);
+            var reading = await reader.ReadAsync([photo.ToPictureToRead()], cancellationToken);
             // The AI is asked again only after this tool ends, so the person reads this before anything it says.
             if (ReadingWords.LeavesPeopleUnknown(reading)) screen.ShowPeopleUnknown();
             return ReadingWords.Tell(reading, Words);

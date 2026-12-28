@@ -1,6 +1,7 @@
 using LouisAgent.Abstractions.Guardrails.Frames;
 using Microsoft.AspNetCore.Http;
 using ModelContextProtocol.Protocol;
+using Nagwag.Devices.Contract.Camera.Strip;
 using Nagwag.Devices.Service.IntegrationTests.BenchCli.Line;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Failures;
@@ -18,6 +19,15 @@ public class PhotoToolsTests
 {
     /// <summary>What the staged Eye says of the picture it took.</summary>
     private const string Sentence = "Taken at 2026-12-24T20:15:00Z, facing pan 0 and tilt 0 degrees.";
+
+    /// <summary>What the AI hears first of a photo with a strip that the person's screen took.</summary>
+    internal const string HandedOverWithStrip =
+        """
+        The photo was handed to the person's screen. Whether they have seen it isn't known. Under it lies the Eye's
+        own strip, which shows this same moment in the Eye's local time. The Eye's words below give it in UTC. Name
+        that one, with "UTC", and don't work out the other. If they ask for the local time, say that it stands on the
+        strip. The Eye says of it:
+        """;
 
     /// <summary>The program's own limits, but for a time a test can wait out and small replies.</summary>
     private static readonly PhotoLimits Short =
@@ -47,6 +57,23 @@ public class PhotoToolsTests
             Assert.That(ours, Does.Not.Contain("viewer").And.Not.Contain("folder").And.Not.Contain("terminal"));
             Assert.That(screen.Shown.Select(photo => photo.Jpeg.ToArray()), Is.EqualTo(new[] { Picture }));
         });
+    }
+
+    /// <summary>
+    /// With a strip under the photo the AI is told that it shows the local time, and to name the Eye's in UTC. Rows we
+    /// can't believe are told of as no strip.
+    /// </summary>
+    [TestCase(61, HandedOverWithStrip)]
+    [TestCase(129, "The photo was handed to the person's screen. Whether they have seen it isn't known. " +
+                   "The Eye says of it:")]
+    public async Task APhotoWithAStrip_IsToldWithItsTwoTimes(int stripRows, string expected)
+    {
+        await using var eye = await StagedEye.StartAsync(Picture);
+        eye.Strip = new StripReply(StripOutcome.PutOn, stripRows, 1296);
+
+        var read = await AskAsync(eye.Address, new NotedScreen());
+
+        Assert.That(Split(read), Is.EqualTo((expected, Sentence)));
     }
 
     /// <summary>A photo the screen didn't show is told in the screen's own words, with the Eye's after them.</summary>

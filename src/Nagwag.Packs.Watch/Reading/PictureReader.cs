@@ -15,7 +15,7 @@ public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeP
     /// What the model says these JPEGs show, numbered from 1 in the order they are given. When they aren't read, a
     /// <see cref="ReadingFailedException"/> says why, but whoever stops it themselves gets their own cancellation back.
     /// </summary>
-    public async Task<PictureReading> ReadAsync(IReadOnlyList<ReadOnlyMemory<byte>> pictures,
+    public async Task<PictureReading> ReadAsync(IReadOnlyList<PictureToRead> pictures,
         CancellationToken cancellationToken)
     {
         ArgumentOutOfRangeException.ThrowIfZero(pictures.Count, nameof(pictures));
@@ -58,8 +58,10 @@ public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeP
         return ReadingForm.Read(answer.Text, pictures, limits);
     }
 
-    /// <summary>Why the model gave no answer, by the kind of error alone.</summary>
+    /// <summary>
+    /// Why the model gave no answer, by the kind of error alone. The caller's own stop never gets here, so only a time
+    /// that is up, ours or the client's own, ends anything.
+    /// </summary>
     private static ReadingFailure WhyOf(Exception failure) =>
-        // The caller's own stop never gets here, so only a time that is up, ours or the client's own, ends anything.
         failure is OperationCanceledException ? ReadingFailure.TimedOut : ReadingFailure.ModelFailed;
 }

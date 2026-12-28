@@ -240,6 +240,10 @@ put on makes the picture higher than the photo, so the reply says how many rows 
 Without one both are 0 and the whole picture is the photo, and the reply says whether the strip is switched off on that
 device or couldn't be put on this photo. Rows that don't fit what is said can't be made or read.
 
+The rows come from outside, so a program that wants to lean on them asks `IsUnderThePhoto()` first. It says yes only to
+a strip that was put on, has 128 rows at most, has fewer rows than the photo above it, and makes, with the photo, no more
+rows than a JPEG can hold.
+
 What came of focus is a `FocusResult`. `Held` says that the lens was held at one place, its usual one or a distance it
 was sent to. `Found` says that the camera found focus, and `NotFound` that it looked and found none in time, so the
 picture may not be sharp. `NotSaid` says that it told nothing that can be read. Found is the camera's own word and no
@@ -748,7 +752,8 @@ may be asked for. `PictureReadingTests` holds that a lens nearer
 than a caller may ask for is kept, that a camera may leave the lens and the score out, and that a lens distance that is
 negative or isn't finite, and a negative score, are refused by name. It holds the same of a negative exposure time and of
 a gain that is negative or isn't finite. `FrameReplyTests` holds a `FrameReply` to its exact text beside a link, and that
-it reads back the same. `StripReplyTests` holds that a strip's rows fit what is said of it, or are refused.
+it reads back the same. `StripReplyTests` holds that a strip's rows fit what is said of it, or are refused, and which
+strips `IsUnderThePhoto()` believes.
 
 `HotspotTests` holds that a hotspot on the grid is kept, the whole grid and each far corner included, and that one past a
 column or a row edge, under a cell wide or high, or starting off the grid is refused, naming the value that's wrong. It

@@ -1,4 +1,7 @@
 using ModelContextProtocol.Protocol;
+using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.Pictures.Reported;
+using Nagwag.Devices.Contract.Camera.Strip;
 using Nagwag.Devices.Contract.Tools;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Failures;
@@ -60,6 +63,20 @@ public sealed class TakenPictureTests
             Assert.That(photo.Jpeg.ToArray(), Is.EqualTo(Jpeg));
             Assert.That(photo.Said, Is.EqualTo(Sentence));
         });
+    }
+
+    /// <summary>The strip the Eye tells of in the link's note goes with the photo.</summary>
+    [Test]
+    public void TheStripTheEyeTells_GoesWithThePhoto()
+    {
+        var strip = new StripReply(StripOutcome.PutOn, 61, 1296);
+        var takenAt = new DateTimeOffset(2026, 12, 24, 20, 15, 0, TimeSpan.Zero);
+        var link = Link(Jpeg.Length);
+        link.Meta = new FrameReply(takenAt, null, IsAdjusted: false, PictureReading.NotSaid, strip).WriteMeta();
+
+        var photo = TakenPicture.Of(Taken(link), PhotoLimits.Default).ReadPhoto(Fetched(Picture(Jpeg)));
+
+        Assert.That(photo.Strip, Is.EqualTo(strip));
     }
 
     /// <summary>Anything but the one picture that was taken is no photo, whichever of its marks is wrong.</summary>
