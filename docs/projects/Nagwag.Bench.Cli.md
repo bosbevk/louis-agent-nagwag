@@ -1014,7 +1014,7 @@ same command when the key is missing.
 | `Agent:UsageLedger` | `true` | Whether every model request is recorded in the log folder |
 | `Agent:ReplayDirectory` | empty | Where recordings are kept for a replay; empty keeps none |
 | `Llm:Profiles:anthropic` | `claude-haiku-5-5`, `medium` | The model and how hard it thinks, at Anthropic's own address |
-| `Llm:Profiles:sonnet`, `:ollama` | `claude-sonnet-5-5`, `low`; `qwen3:4b-instruct-2507-q4_K_M` | Two more models to choose with `Llm:Profile`, the second on your own computer |
+| `Llm:Profiles:sonnet`, `:ollama` | `claude-sonnet-5-6`, `low`; `qwen3:4b-instruct-2507-q4_K_M` | Two more models to choose with `Llm:Profile`, the second on your own computer |
 | `ModelPictures:<profile>:CanSee` | `yes`, `yes`, `no` | Whether that model can see a picture: `yes`, `no` or `untried` |
 | `ModelPictures:<profile>:Places` | `pixels`, `none`, `none` | Whether that model says where in a picture something is: `pixels` or `none` |
 | `ModelPictures:<profile>:LongestSide` | `2576`, not there, not there | The longest side, in pixels, at which it sees a picture |
@@ -1170,7 +1170,8 @@ every sentence to the letter.
 `OfferLineTests` hold when `show me`, `wys my`, `yes` and `ja` open a photo and when they are only a line.
 `WokenAgentTests`, in `tests/Nagwag.Devices.Service.IntegrationTests`, plays whole turns with a pretend Eye and a
 scripted model: the exact tools, that no picture reaches it, that a sign's words stay in their frame, and that a turn
-past its bounds is broken off.
+past its bounds is broken off. `ListedSomebodyTests` beside it holds the name the person reads and the marks on the photo
+they open.
 
 `PhotoFolderTests` and `PhotoNameTests`, in `Photos/`, hold what section 11 tells, in a temporary folder in place of
 yours: a second chat clears a leftover and never the first one's photo, a chat takes its own photos along and no other's,

@@ -71,16 +71,34 @@ internal static class MovementStage
     public static async Task<NoticedEvent?> ReadNewestEventAsync(PretendEye eye) =>
         (await EyeHealthReader.ReadAsync(eye.Address, EyeHealthLimits.Default)).Health!.NewestEvent;
 
-    /// <summary>Has both sensors notice somebody who came just now, and waits until the log has it.</summary>
-    public static async Task MoveAsync(PretendEye eye, LineLog log, int movement)
+    /// <summary>
+    /// Has both sensors notice somebody who came just now, and waits until the log has it and the Eye has its event.
+    /// </summary>
+    public static Task MoveAsync(PretendEye eye, LineLog log, int movement) => MoveAsync(eye,
+        () => log.Lines.Count(line => line.StartsWith(SomethingNoticed)) == movement, movement);
+
+    /// <summary>
+    /// Has both sensors notice somebody who came just now. They go on doing so until the chat has it and the Eye, which
+    /// reads them by itself and may come later, has opened its event.
+    /// </summary>
+    /// <param name="eye">The Eye they move before.</param>
+    /// <param name="isHeard">Whether the chat has this movement.</param>
+    /// <param name="movement">Which movement before this Eye it is, the first one 1.</param>
+    /// <param name="opensAnEvent">Whether the Eye takes it for a new event. If not, only the chat is waited for.
+    /// </param>
+    public static async Task MoveAsync(PretendEye eye, Func<bool> isHeard, int movement, bool opensAnEvent = true)
     {
         eye.Presence.Sense(Reading(someone: false));
         // Only after two asks was a no surely heard, and the radar's yes is news again ten seconds after its last one.
         await PassAsksAsync(eye, movement == 1 ? 2 : 11);
+        var before = (await ReadNewestEventAsync(eye))?.EventId;
         eye.Presence.Sense(Reading(someone: true));
-        // Both came in one answer, so once its line is there all of the movement was heard.
-        await UntilAsync(() => log.Lines.Count(line => line.StartsWith(SomethingNoticed)) == movement,
-            $"The line of movement {movement}");
+        // Both came in one answer, so once the chat has it, it heard all of the movement.
+        await UntilAsync(isHeard, $"Movement {movement} in the chat");
+        if (opensAnEvent)
+            await UntilAsync(async () => (await ReadNewestEventAsync(eye))?.EventId != before,
+                $"The Eye's event for movement {movement}");
+
         eye.Presence.Sense(Reading(someone: false));
     }
 
@@ -121,10 +139,13 @@ internal static class MovementStage
     }
 
     /// <summary>Waits until this holds, and fails naming it when it never does.</summary>
-    public static async Task UntilAsync(Func<bool> holds, string what)
+    public static Task UntilAsync(Func<bool> holds, string what) => UntilAsync(() => Task.FromResult(holds()), what);
+
+    /// <summary>The same, for what has to be asked for.</summary>
+    public static async Task UntilAsync(Func<Task<bool>> holds, string what)
     {
         using var over = new CancellationTokenSource(Patience);
-        while (!holds())
+        while (!await holds())
         {
             if (over.IsCancellationRequested) Assert.Fail($"{what} never came in {Patience}.");
             await Task.Delay(TimeSpan.FromMilliseconds(10), CancellationToken.None);
