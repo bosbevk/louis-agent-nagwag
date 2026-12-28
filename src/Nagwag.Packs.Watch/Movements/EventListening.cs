@@ -1,42 +1,64 @@
+using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Noticing.Logging;
 
 namespace Nagwag.Packs.Watch.Movements;
 
 /// <summary>
 /// What runs beside a chat: the listening to the Eye's two sensors and, where a program wants them, the photos that
-/// open by themselves. It stops by itself once another Eye answers than the one the chat opened with.
+/// open by themselves or the AI that is woken. It stops by itself once another Eye answers than the one the chat
+/// opened with.
 /// </summary>
 public sealed class EventListening : IAsyncDisposable
 {
     private readonly LoggedListening _listening;
     private readonly EventPhotos? _photos;
+    private readonly AwakeWatch? _awake;
 
     /// <summary>The end of the listening, which must happen only once whoever asks for it first.</summary>
     private readonly Lazy<Task> _listeningEnd;
 
-    /// <summary>Both of them, running already.</summary>
+    /// <summary>All of them, running already.</summary>
     /// <param name="listening">The listening.</param>
     /// <param name="photos">The photos its movements bring; none when no photo opens by itself.</param>
     /// <param name="hearAnotherEye">Is told when another Eye answers, before the listening ends.</param>
-    internal EventListening(LoggedListening listening, EventPhotos? photos, Action hearAnotherEye)
+    /// <param name="awake">What wakes the AI for its movements; none when nothing does.</param>
+    internal EventListening(LoggedListening listening, EventPhotos? photos, Action hearAnotherEye,
+        AwakeWatch? awake = null)
     {
         _listening = listening;
         _photos = photos;
+        _awake = awake;
         _listeningEnd = new Lazy<Task>(() => _listening.DisposeAsync().AsTask());
         if (photos is not null) _ = EndWithAnotherEyeAsync(photos.AnotherEye, hearAnotherEye);
+        if (awake is not null) _ = EndWithAnotherEyeAsync(awake.AnotherEye, hearAnotherEye);
     }
 
     /// <summary>
-    /// While it is quiet no photo opens by itself, not even one that is on its way. The listening goes on, and so does
-    /// its log.
+    /// While it is quiet no photo opens by itself, not even one that is on its way, and the AI isn't woken. The
+    /// listening goes on, and so does its log.
     /// </summary>
-    public void SetQuiet(bool quiet) => _photos?.SetQuiet(quiet);
+    public void SetQuiet(bool quiet)
+    {
+        _photos?.SetQuiet(quiet);
+        _awake?.SetQuiet(quiet);
+    }
 
-    /// <summary>Ends both, side by side. It comes back within about a second, whatever still hangs.</summary>
+    /// <summary>Whether the person was offered a photo that they can still see.</summary>
+    public bool HasOffered => _awake?.Offered.Last is not null;
+
+    /// <summary>
+    /// Opens the photo the person was offered last on their screen, as they ask. The Eye is asked for nothing. It says
+    /// no when that photo can't be opened.
+    /// </summary>
+    public async Task<bool> TryShowOfferedAsync(CancellationToken cancellationToken) =>
+        _awake is not null && await _awake.Offered.TryShowLastAsync(cancellationToken);
+
+    /// <summary>Ends all of it, side by side. It comes back within about a second, whatever still hangs.</summary>
     public async ValueTask DisposeAsync()
     {
         var photosEnd = _photos is null ? Task.CompletedTask : _photos.DisposeAsync().AsTask();
-        await Task.WhenAll(photosEnd, _listeningEnd.Value);
+        var awakeEnd = _awake is null ? Task.CompletedTask : _awake.DisposeAsync().AsTask();
+        await Task.WhenAll(photosEnd, awakeEnd, _listeningEnd.Value);
     }
 
     /// <summary>Ends the listening when another Eye answers, since its movements aren't this chat's.</summary>

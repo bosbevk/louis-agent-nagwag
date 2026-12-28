@@ -14,6 +14,19 @@ internal sealed class KeptAnswers : ITypedAnswers
     /// <inheritdoc />
     public void Listen() => Given.Add(nameof(Listen));
 
+    /// <summary>Whether there is an offered photo to open; none until a test says so.</summary>
+    public bool HasPhoto { get; set; }
+
+    /// <inheritdoc />
+    public bool TryShowPhoto(bool onlyJustOffered)
+    {
+        Given.Add(onlyJustOffered ? "yes" : "show me");
+        return HasPhoto;
+    }
+
+    /// <inheritdoc />
+    public void ForgetOffer() => Given.Add(nameof(ForgetOffer));
+
     /// <inheritdoc />
     public void SayEyeIsAway() => Given.Add(nameof(SayEyeIsAway));
 

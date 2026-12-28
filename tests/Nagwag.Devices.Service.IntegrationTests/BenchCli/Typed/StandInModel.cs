@@ -70,6 +70,17 @@ internal sealed class StandInModel : IAsyncDisposable
     public void AddWords(string words, params IEnumerable<EyeCall> calls) =>
         _replies.Enqueue([WriteWords(words), .. WriteCalls(calls)]);
 
+    /// <summary>
+    /// Its next reply is a thought it shows no text of, signed like this, as one asked to leave thinking out sends it,
+    /// and then this call.
+    /// </summary>
+    public void AddThought(string signature, FunctionCallContent call) => _replies.Enqueue(
+    [
+        new Block(false, """{"type":"thinking","thinking":"","signature":""}""",
+            $$$"""{"type":"signature_delta","signature":"{{{signature}}}"}"""),
+        WriteCall(call)
+    ]);
+
     /// <summary>Stops it and lets its port go.</summary>
     public ValueTask DisposeAsync() => _server.DisposeAsync();
 

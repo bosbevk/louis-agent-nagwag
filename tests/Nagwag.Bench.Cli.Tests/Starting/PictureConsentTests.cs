@@ -1,55 +1,97 @@
+using System.Text;
 using Microsoft.Extensions.Configuration;
 using Nagwag.Bench.Cli.Starting;
 using Nagwag.Testing;
 
 namespace Nagwag.Bench.Cli.Tests.Starting;
 
-/// <summary>When a picture may go to Claude, by what the settings hold.</summary>
+/// <summary>When a picture may go to the AI, by what the settings hold.</summary>
 public sealed class PictureConsentTests
 {
-    /// <summary>Only the one word true is a yes. Anything else is a no, and never stops the program.</summary>
-    [TestCase("true", true)]
-    [TestCase("True", true)]
-    [TestCase("false", false)]
-    [TestCase("", false)]
-    [TestCase("treu", false)]
-    [TestCase("1", false)]
-    [TestCase("yes", false)]
-    [TestCase("on", false)]
-    [TestCase("true, false", false)]
-    [TestCase(null, false)]
-    public void OnlyTheWordTrue_IsAYes(string? held, bool given)
-    {
-        var settings = Build(new Dictionary<string, string?> { [PictureConsent.Setting] = held });
+    /// <summary>It is on until a person says no, and both words count however they are written.</summary>
+    [TestCase("{ }", true)]
+    [TestCase("""{ "Pictures": { } }""", true)]
+    [TestCase("""{ "Pictures": { "GoToTheAi": true } }""", true)]
+    [TestCase("""{ "Pictures": { "gototheai": " True " } }""", true)]
+    [TestCase("""{ "Pictures": { "GoToTheAi": false } }""", false)]
+    [TestCase("""{ "Pictures": { "GoToTheAi": "FALSE" } }""", false)]
+    public void ItIsOn_UntilAPersonSaysNo(string file, bool given) =>
+        Assert.That(PictureConsent.IsGiven(Read(file)), Is.EqualTo(given));
 
-        Assert.That(PictureConsent.IsGiven(settings), Is.EqualTo(given));
+    /// <summary>
+    /// Anything else may be a no somebody misspelt, so it stops the start in one line that names the setting and never
+    /// what it holds.
+    /// </summary>
+    [TestCase("\"\"")]
+    [TestCase("\"  \"")]
+    [TestCase("null")]
+    [TestCase("\"treu\"")]
+    [TestCase("1")]
+    [TestCase("0")]
+    [TestCase("\"no\"")]
+    [TestCase("\"off\"")]
+    [TestCase("\"true, false\"")]
+    [TestCase("""{ "Front": "true" }""")]
+    public void AnyOtherValue_StopsTheStart(string held)
+    {
+        var settings = Read($$"""{ "Pictures": { "GoToTheAi": {{held}} } }""");
+
+        var refused = Assert.Throws<DamagedSettingsException>(() => PictureConsent.IsGiven(settings))!;
+
+        Assert.That(refused.Message, Is.EqualTo(
+            "Pictures:GoToTheAi can't be read. It is true or false. Mend it, or take it away, wherever you set it."));
     }
 
-    /// <summary>With no such setting at all, or with more settings where its value should be, it is a no.</summary>
-    [Test]
-    public void AMissingSetting_AndASection_AreANo()
+    /// <summary>The old name at true gives nothing and stops nothing: the new one decides, and it is told.</summary>
+    [TestCase("""{ "Pictures": { "GoToClaude": true } }""", true)]
+    [TestCase("""{ "Pictures": { "GoToClaude": " True ", "GoToTheAi": true } }""", true)]
+    [TestCase("""{ "Pictures": { "GoToClaude": true, "GoToTheAi": false } }""", false)]
+    public void TheOldNameAtTrue_IsOnlyTold(string file, bool given)
     {
-        var section = new Dictionary<string, string?> { [$"{PictureConsent.Setting}:Front"] = "true" };
+        var settings = Read(file);
 
-        Assert.Multiple(() =>
-        {
-            Assert.That(PictureConsent.IsGiven(Build([])), Is.False);
-            Assert.That(PictureConsent.IsGiven(Build(section)), Is.False);
-        });
+        Assert.That((PictureConsent.IsGiven(settings), PictureConsent.HasOldName(settings)), Is.EqualTo((given, true)));
     }
 
-    /// <summary>The program is committed with the setting there to be found, and off.</summary>
+    /// <summary>
+    /// Whoever once said no under the old name, or wrote what nobody can read, is never overruled: the start stops with
+    /// the new name and the command that sets it, even where the new one says yes.
+    /// </summary>
     [Test]
-    public void AsCommitted_ItIsOff()
+    public void TheOldNameAtAnythingElse_StopsTheStart(
+        [Values("false", "\"False\"", "null", "\"\"", "\"no\"", "\"treu\"", "0", """{ "Front": "true" }""")]
+        string held, [Values("", ", \"GoToTheAi\": true")] string beside)
+    {
+        var settings = Read($$"""{ "Pictures": { "GoToClaude": {{held}}{{beside}} } }""");
+
+        var refused = Assert.Throws<DamagedSettingsException>(() => PictureConsent.IsGiven(settings))!;
+
+        Assert.That(refused.Message, Is.EqualTo(
+            """
+            Pictures:GoToClaude is called Pictures:GoToTheAi now, and yours doesn't say true, so I haven't started.
+            Photos go to the AI unless the new one says false. To keep them from it, from the chat's project folder:
+              dotnet user-secrets set "Pictures:GoToTheAi" false
+            Then take the old one away, wherever you set it. If that is your user secrets:
+              dotnet user-secrets remove "Pictures:GoToClaude"
+            """.ReplaceLineEndings("\n")));
+    }
+
+    /// <summary>The program is committed with the setting there to be found, at what it is without the file.</summary>
+    [Test]
+    public void AsCommitted_ItIsOn_UnderItsNewNameAlone()
     {
         var committed = new ConfigurationBuilder()
             .AddJsonFile(RepositoryFolder.PathOf("src/Nagwag.Bench.Cli/appsettings.json"))
             .Build();
 
-        Assert.That(committed[PictureConsent.Setting], Is.EqualTo("False"));
+        Assert.That((committed["Pictures:GoToTheAi"], PictureConsent.Default, PictureConsent.HasOldName(committed)),
+            Is.EqualTo(("True", true, false)));
     }
 
-    /// <summary>Settings that hold this and nothing else.</summary>
-    private static IConfigurationRoot Build(Dictionary<string, string?> held) =>
-        new ConfigurationBuilder().AddInMemoryCollection(held).Build();
+    /// <summary>The settings a file with these words gives.</summary>
+    private static IConfigurationRoot Read(string file)
+    {
+        using var json = new MemoryStream(Encoding.UTF8.GetBytes(file));
+        return new ConfigurationBuilder().AddJsonStream(json).Build();
+    }
 }

@@ -55,12 +55,13 @@ public class DescribeViewTests
     public void RemoveTheFolder() => Directory.Delete(_logs, recursive: true);
 
     /// <summary>
-    /// With the setting as it is committed, missing, or holding anything but the one word that turns it on, no picture
-    /// is taken and none leaves, and the AI hears that it is switched off.
+    /// With the setting off no picture is taken and none leaves, and the AI hears that it is switched off. Any word
+    /// that is neither yes nor no stops the program before there is a chat.
     /// </summary>
-    [TestCaseSource(nameof(WaysToBeOff))]
-    public async Task UnlessTheSettingIsOn_NoPictureLeaves(Dictionary<string, string?> settings)
+    [Test]
+    public async Task WithTheSettingOff_NoPictureLeaves([Values("false", " FALSE ")] string held)
     {
+        var settings = new Dictionary<string, string?> { [PictureConsent.Setting] = held };
         await using var eye = await PretendEye.StartAsync(EyeScene.SomeoneNoticed);
         eye.Camera.Show(Picture);
         using var photos = new PretendPhotos();
@@ -278,15 +279,6 @@ public class DescribeViewTests
             Assert.That(read.Select(request => request.Model), Is.EqualTo(new[] { name }));
             Assert.That(read.Select(request => (double?)request.Cost?.Amount), Is.EqualTo(new[] { cost }));
         });
-    }
-
-    /// <summary>The ways the setting isn't on: as committed, missing, blank, and words that aren't it.</summary>
-    private static IEnumerable<TestCaseData> WaysToBeOff()
-    {
-        yield return new TestCaseData(new Dictionary<string, string?>()).SetArgDisplayNames("as committed");
-        foreach (var held in new[] { null, "", "false", "treu", "1", "yes", "on", "true, false" })
-            yield return new TestCaseData(new Dictionary<string, string?> { [PictureConsent.Setting] = held })
-                .SetArgDisplayNames(held is null ? "missing" : $"\"{held}\"");
     }
 
     /// <summary>The setting turned on, with the logs in the test's own folder.</summary>

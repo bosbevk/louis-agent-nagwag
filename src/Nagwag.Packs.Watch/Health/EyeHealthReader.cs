@@ -44,6 +44,20 @@ public static class EyeHealthReader
         return read;
     }
 
+    /// <summary>
+    /// The read a program opens with. An Eye that has just started can be slow to answer its first ask, so one that
+    /// failed is tried once more, with the same wait, before it counts as unread.
+    /// </summary>
+    public static Task<HealthRead> ReadOpeningAsync(Uri? address, EyeHealthLimits limits) =>
+        ReadOpeningAsync(() => ReadAsync(address, limits));
+
+    /// <summary>The same, over whatever reads once.</summary>
+    internal static async Task<HealthRead> ReadOpeningAsync(Func<Task<HealthRead>> read)
+    {
+        var first = await read();
+        return first.Health is null ? await read() : first;
+    }
+
     /// <summary>What this answer of the Eye's comes to, once it is there.</summary>
     internal static async Task<HealthRead> ReadAsync(Task<string> answer, EyeHealthLimits limits)
     {

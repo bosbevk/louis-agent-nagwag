@@ -36,13 +36,13 @@ public sealed class LiveBench(ILlmProvider? standIn = null)
     /// </summary>
     /// <param name="eye">The pretend Eye it talks to.</param>
     /// <param name="run">What the player does.</param>
-    /// <param name="picturesGoToClaude">
+    /// <param name="picturesGoToTheAi">
     /// Whether this one run may have a picture read by the model. Only the caller says so: the person's own setting is
     /// never read here.
     /// </param>
     /// <param name="stopping">What stops it before its end.</param>
     public async Task RunAsync(PretendEye eye, Func<EvalPlayer, AgentHostContext, CancellationToken, Task> run,
-        bool picturesGoToClaude = false, CancellationToken stopping = default)
+        bool picturesGoToTheAi = false, CancellationToken stopping = default)
     {
         // Before there is an agent at all, so nothing real can be ordered by one.
         var builder = EvalsSettings.CreateBuilder(out var limits);
@@ -57,7 +57,7 @@ public sealed class LiveBench(ILlmProvider? standIn = null)
         var ended = false;
         try
         {
-            var host = Build(builder, workspace, eye, photos, picturesGoToClaude, limits);
+            var host = Build(builder, workspace, eye, photos, picturesGoToTheAi, limits);
             await host.RunAgentAsync(async (context, hostStopping) =>
             {
                 using var ending = CancellationTokenSource.CreateLinkedTokenSource(stopping, hostStopping);
@@ -86,7 +86,7 @@ public sealed class LiveBench(ILlmProvider? standIn = null)
     /// told to here.
     /// </summary>
     private IHost Build(HostApplicationBuilder builder, string workspace, PretendEye eye, PretendPhotos photos,
-        bool picturesGoToClaude, ChatLimits limits)
+        bool picturesGoToTheAi, ChatLimits limits)
     {
         var forAPlay = new Dictionary<string, string?>
         {
@@ -101,7 +101,7 @@ public sealed class LiveBench(ILlmProvider? standIn = null)
         // Whether a picture is read is the run's to say, whatever the person's own settings hold, so a run costs what
         // it was priced at. No person sits at these chats, so what the program would tell one goes nowhere.
         var nowhere = TextWriter.Null;
-        BenchComposition.AddTo(builder, photos.Folder, photos.Viewer, () => nowhere, picturesGoToClaude, limits,
+        BenchComposition.AddTo(builder, photos.Folder, photos.Viewer, () => nowhere, picturesGoToTheAi, limits,
             agent =>
         {
             if (standIn is not null) agent.Provider(standIn);

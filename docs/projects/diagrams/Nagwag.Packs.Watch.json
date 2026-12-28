@@ -11,7 +11,7 @@
             "icon": "box",
             "title": "Nagwag.Packs.Watch",
             "look": "highlight",
-            "text": "A library. The agent's own tools: today two for a photo and one for the Eye's warmth, what they need of the Eye, and the start of its voices."
+            "text": "A library. The agent's own tools: today two for a photo and one for the Eye's health, what they need of the Eye, and the start of its voices."
           }
         ]
       },
@@ -162,8 +162,8 @@
           {
             "id": "warmthtools",
             "icon": "browser",
-            "title": "WarmthTools",
-            "text": "The tool, ReadEyeTemperatures. It asks the Eye anew each time and says the number in our own words."
+            "title": "HealthTools",
+            "text": "The tool, ReadEyeHealth. It asks the Eye anew each time and says how it is in our own words."
           }
         ]
       },

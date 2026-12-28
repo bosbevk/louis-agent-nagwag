@@ -13,9 +13,15 @@ namespace Nagwag.Bench.Cli.Opening;
 public static class OpeningDetail
 {
     /// <summary>Writes it, for an Eye whose health could be read.</summary>
-    public static void Write(HealthRead opening, ILogger log)
+    /// <param name="opening">The read of the Eye's health.</param>
+    /// <param name="rest">All that the chat's first lines leave out, in the words a person would have read.</param>
+    /// <param name="log">Where it goes.</param>
+    public static void Write(HealthRead opening, string rest, ILogger log)
     {
         if (opening.Health is not { } health) return;
+
+        var notShown = new NotShownHoles(rest);
+        log.Log(LogLevel.Information, OpeningLogMessage.NotShown, notShown);
 
         var notOk = health.Parts
             .Where(part => part.Condition is PartCondition.Degraded or PartCondition.Unavailable)

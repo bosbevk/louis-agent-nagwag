@@ -34,10 +34,23 @@ public static class BuildFileAllowList
     /// <summary>The property that names a store of secrets, which the content check holds to one project.</summary>
     internal const string UserSecretsId = "UserSecretsId";
 
+    /// <summary>The property that names a program's icon, which the content check holds to one project's own.</summary>
+    internal const string ApplicationIcon = "ApplicationIcon";
+
     /// <summary>
     /// The attributes a list's package version may carry beside a condition, which name its package and set its
     /// version.
     /// </summary>
+    internal const string AssemblyName = "AssemblyName";
+
+    internal const string PublishSingleFile = "PublishSingleFile";
+
+    internal const string CopyOutputSymbols = "CopyOutputSymbolsToPublishDirectory";
+
+    internal const string ReferenceRelatedFiles = "AllowedReferenceRelatedFileExtensions";
+
+    internal const string SelfContained = "SelfContained";
+
     internal static readonly string[] PackageVersionAttributes = [Include, "Version"];
 
     private const string ProjectElement = "Project";
@@ -55,7 +68,8 @@ public static class BuildFileAllowList
     [
         "TargetFramework", "Nullable", "ImplicitUsings", "IsPackable", "Authors", "Company", "Copyright",
         "RepositoryUrl", "RepositoryType", "RootNamespace", "OutputType", "IsTestProject", "AllowUnsafeBlocks",
-        UserSecretsId, "GenerateEmbeddedFilesManifest"
+        UserSecretsId, "GenerateEmbeddedFilesManifest", ApplicationIcon, AssemblyName, PublishSingleFile,
+        CopyOutputSymbols, ReferenceRelatedFiles, SelfContained
     ];
 
     /// <summary>
@@ -82,7 +96,7 @@ public static class BuildFileAllowList
         ["PackageReference"] = [Include],
         [Using] = [Include],
         ["InternalsVisibleTo"] = [Include],
-        ["None"] = ["Update", "CopyToOutputDirectory"],
+        ["None"] = ["Update", "CopyToOutputDirectory", "CopyToPublishDirectory"],
         [EmbeddedResource] = [Include]
     };
 

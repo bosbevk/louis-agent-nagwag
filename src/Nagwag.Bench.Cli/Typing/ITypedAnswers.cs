@@ -9,6 +9,16 @@ internal interface ITypedAnswers
     /// <summary>From now on they come again.</summary>
     void Listen();
 
+    /// <summary>
+    /// Opens the photo the person was offered last. It says no when there is none, and then the line goes to the chat
+    /// as any other does.
+    /// </summary>
+    /// <param name="onlyJustOffered">Whether that offer has to be the last thing the program said.</param>
+    bool TryShowPhoto(bool onlyJustOffered);
+
+    /// <summary>A line went to the AI, so a yes after it answers no offer any more.</summary>
+    void ForgetOffer();
+
     /// <summary>The Eye can't be read, so what was typed didn't run.</summary>
     void SayEyeIsAway();
 

@@ -39,6 +39,13 @@ internal sealed class DoorRun
         Take(new News(kind, _clock.GetUtcNow(), movement), held: true);
     }
 
+    /// <summary>The same for news as it is, such as one line of several movements.</summary>
+    public void GiveHeld(double at, News news)
+    {
+        MoveTo(at, held: true);
+        Take(news, held: true);
+    }
+
     /// <summary>Reads on while the screen holds the last text back, including the last instant.</summary>
     public void ThroughHeld(double at)
     {

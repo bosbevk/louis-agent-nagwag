@@ -1,10 +1,14 @@
 using System.ComponentModel;
 using LouisAgent.Abstractions.Messages;
+using Nagwag.Bench.Cli.Messages.Holes.Opening;
 using Nagwag.Bench.Cli.Messages.LinesLog.Holes;
 
 namespace Nagwag.Bench.Cli.Messages.LinesLog;
 
-/// <summary>What the log keeps of a line the chat couldn't say. None holds the line's own words.</summary>
+/// <summary>
+/// What the log keeps of the chat's lines: of a line it couldn't say, never its words, and of the line to the Eye,
+/// what ssh wrote.
+/// </summary>
 public enum LinesLogMessage
 {
     [Description("A line of the chat's own was lost to a fault of ours ({Fault}). The lines go on.")]
@@ -13,5 +17,38 @@ public enum LinesLogMessage
 
     [Description("The chat's own lines stopped for a fault of ours ({Fault}). Open the chat again to have them back.")]
     [Holes(typeof(LineFaultHoles))]
-    LinesEnded
+    LinesEnded,
+
+    [Description("ssh, on the line to the Eye, wrote: {Said}")]
+    [Holes(typeof(SshSaidHoles))]
+    SshSaid,
+
+    [Description("The Eye didn't answer as an Eye when it was asked how it is ({Failure}). By hand the line to it " +
+                 "is: ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:5100:127.0.0.1:5100 " +
+                 "nagwag-eye@nagwag-eye.local. To try without an Eye, start the pretend one. Both are in " +
+                 "docs/guides/ask-the-eye-from-a-terminal.md.")]
+    [Holes(typeof(PretendPartsUnreadHoles))]
+    NoAnswerAtStart,
+
+    [Description("The line to the Eye dropped, so it is opened again.")]
+    LineDropped,
+
+    [Description("The line to the Eye is open again.")]
+    LineOpenedAgain,
+
+    [Description("This program ships no yes to this Eye's tools, whose hash is {Hash}, and no setting of yours " +
+                 "says yes to them. It was refused: {Said}")]
+    [Holes(typeof(UnknownEyeHoles))]
+    UnknownEye,
+
+    [Description("The yes to this Eye's tools is your own, from {Setting}.")]
+    [Holes(typeof(HashSettingHoles))]
+    YesIsThePersons,
+
+    [Description("The yes to this Eye's tools came with this program.")]
+    YesIsTheReleases,
+
+    [Description("{Setting} holds something that is no hash, so it says yes to no Eye.")]
+    [Holes(typeof(HashSettingHoles))]
+    OwnYesIsNoHash
 }

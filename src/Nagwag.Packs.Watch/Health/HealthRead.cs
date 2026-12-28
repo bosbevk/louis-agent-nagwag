@@ -1,3 +1,4 @@
+using System.Net.Sockets;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
 
@@ -14,11 +15,18 @@ public sealed record HealthRead
         new(DevicePart.HeadPosition, PartCondition.NotFitted, PartReason.NotFitted);
 
     /// <summary>A read with one of the two in it, never both.</summary>
-    private HealthRead(HealthReply? health, string? failure)
+    private HealthRead(HealthReply? health, string? failure, bool isSilence = false)
     {
         Health = health;
         Failure = failure;
+        IsSilence = isSilence;
     }
+
+    /// <summary>
+    /// Whether nothing answered at all: no connection, one that closed, or no answer in time. An Eye that answered
+    /// something that is no health did answer.
+    /// </summary>
+    public bool IsSilence { get; }
 
     /// <summary>The health; none when it couldn't be read.</summary>
     public HealthReply? Health { get; }
@@ -39,7 +47,8 @@ public sealed record HealthRead
     /// <summary>
     /// A read that failed. Only the failure's type is kept, since its message may hold words the Eye wrote.
     /// </summary>
-    public static HealthRead Unread(Exception failure) => new(null, failure.GetType().Name);
+    public static HealthRead Unread(Exception failure) =>
+        new(null, failure.GetType().Name, IsNoAnswer(failure));
 
     /// <summary>
     /// Whether this may be the Eye of an earlier read: both can turn or neither can, and both name the same pretend
@@ -52,6 +61,17 @@ public sealed record HealthRead
         ({ } now, { } then) => HasNoMotors == earlier.HasNoMotors &&
                                now.PicturesInWatching == then.PicturesInWatching &&
                                now.PretendParts.SequenceEqual(then.PretendParts),
+        _ => false
+    };
+
+    /// <summary>
+    /// Whether this failure means that nobody answered. A reply with a status, and one too big to take, are answers.
+    /// </summary>
+    private static bool IsNoAnswer(Exception failure) => failure switch
+    {
+        HttpRequestException refused =>
+            refused is { StatusCode: null, HttpRequestError: not HttpRequestError.ConfigurationLimitExceeded },
+        IOException or SocketException or TimeoutException or OperationCanceledException => true,
         _ => false
     };
 }

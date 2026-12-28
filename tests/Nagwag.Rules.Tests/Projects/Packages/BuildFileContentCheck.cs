@@ -51,7 +51,15 @@ public static class BuildFileContentCheck
         new(BuildFileAllowList.EmbeddedResource, (_, file) => IsMarkdownInsideTheProject(file),
             "a Markdown file inside its project"),
         new(BuildFileAllowList.UserSecretsId, (path, store) => path == BenchCli && store == BenchCliStore,
-            $"{BenchCliStore} in Nagwag.Bench.Cli")
+            $"{BenchCliStore} in Nagwag.Bench.Cli"),
+        new(BuildFileAllowList.ApplicationIcon, (path, icon) => path == BenchCli && IsIconInsideTheProject(icon),
+            "an .ico inside Nagwag.Bench.Cli"),
+        new(BuildFileAllowList.AssemblyName, (path, name) => path == BenchCli && name == "louis-agent Eye",
+            "louis-agent Eye in Nagwag.Bench.Cli"),
+        new(BuildFileAllowList.PublishSingleFile, (path, _) => path == BenchCli, "set in Nagwag.Bench.Cli alone"),
+        new(BuildFileAllowList.CopyOutputSymbols, (path, _) => path == BenchCli, "set in Nagwag.Bench.Cli alone"),
+        new(BuildFileAllowList.ReferenceRelatedFiles, (path, _) => path == BenchCli, "set in Nagwag.Bench.Cli alone"),
+        new(BuildFileAllowList.SelfContained, (path, _) => path == BenchCli, "set in Nagwag.Bench.Cli alone")
     ];
 
     /// <summary>What is wrong with the MSBuild file at this path, each as its path and the fault.</summary>
@@ -182,8 +190,15 @@ public static class BuildFileContentCheck
 
     /// <summary>The path names Markdown, and nothing in it can lead out of the project's own folder.</summary>
     private static bool IsMarkdownInsideTheProject(string file) =>
-        file.EndsWith(".md", StringComparison.Ordinal) && !file.StartsWith('/') && !file.StartsWith('\\') &&
-        !HoldsExpansion(file) && !WaysOut.Any(file.Contains);
+        file.EndsWith(".md", StringComparison.Ordinal) && IsInsideTheProject(file);
+
+    /// <summary>The path names an icon, and nothing in it can lead out of the project's own folder.</summary>
+    private static bool IsIconInsideTheProject(string file) =>
+        file.EndsWith(".ico", StringComparison.Ordinal) && IsInsideTheProject(file);
+
+    /// <summary>Nothing in the path can lead out of the project's own folder.</summary>
+    private static bool IsInsideTheProject(string file) =>
+        !file.StartsWith('/') && !file.StartsWith('\\') && !HoldsExpansion(file) && !WaysOut.Any(file.Contains);
 
     /// <summary>The switch is set at least once, and every time to this value.</summary>
     private static bool IsSetTo(List<XElement> elements, string name, string value)

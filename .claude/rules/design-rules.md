@@ -117,9 +117,9 @@ join this list when Louis picks what the app and the wall display show.
   message, not the siren, and changes nothing else: [record 0014][n0014].
 - The framework is taken only as released packages, never its source, and fixed in louis-agent: [record 0015][n0015].
 - A camera's capture answers a `nagwag://` reference, never the picture; the bytes are read through `resources/read`,
-  checked like a tool call, and the address grants nothing; on the bench, when Louis asks what the camera sees, that one
-  new picture goes to Claude in a call with no tools, and the chat's AI gets only the answer, while a setting he alone
-  turns on is on: off if missing or unreadable, changed by no tool of ours, and said at the start: [record 0016][n0016].
+  checked like a tool call, and the address grants nothing; on the bench the AI model Louis chose gets a new picture he
+  asks about, in a call with no tools whose answer alone the chat's AI gets, and one taken as somebody moved, by itself,
+  both on until only he turns them off, no tool of ours, the model and its place said at start: [record 0016][n0016].
 - The camera keeps its own nine operating states and the siren's board the farm's safety state; a caller asks through
   one `Allows(state, action)` the controller's own actions never widen, and the fail-safe alarm is decided per event
   from its stamp, a board in Fault stamped assumed armed; a presence reading counts only while its sensor is healthy and

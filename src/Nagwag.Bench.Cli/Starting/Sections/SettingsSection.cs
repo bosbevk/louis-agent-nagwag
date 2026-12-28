@@ -25,7 +25,7 @@ internal static class SettingsSection
         if (rules.FirstOrDefault(rule => !rule.IsKept(options)) is not { } broken) return options;
 
         var range = new SettingRangeHoles($"{name}:{broken.Name}", broken.Least, broken.Most);
-        throw new DamagedSettingsException(BenchUserText.SettingOutsideRange, range);
+        throw new DamagedSettingsException(SettingUserText.SettingOutsideRange, range);
     }
 
     /// <summary>
@@ -51,7 +51,7 @@ internal static class SettingsSection
         if (section is ConfigurationSection own && own.TryGetValue(null, out var held) && held != "")
         {
             var group = new SettingKeyHoles(name);
-            throw new DamagedSettingsException(BenchUserText.SettingsGroupUnread, group);
+            throw new DamagedSettingsException(SettingUserText.SettingsGroupUnread, group);
         }
 
         return section.GetChildren().ToList();
@@ -61,7 +61,7 @@ internal static class SettingsSection
     private static DamagedSettingsException NotTaken(IConfigurationSection setting)
     {
         var stray = new SettingKeyHoles(setting.Path);
-        return new DamagedSettingsException(BenchUserText.SettingNotTaken, stray);
+        return new DamagedSettingsException(SettingUserText.SettingNotTaken, stray);
     }
 
     /// <summary>Refuses a key no setting has, and what can't be read as its setting's kind of value.</summary>
@@ -71,10 +71,12 @@ internal static class SettingsSection
         var rule = rules.FirstOrDefault(one => one.Name.Equals(setting.Key, StringComparison.OrdinalIgnoreCase));
         if (rule is null) throw NotTaken(setting);
 
-        // A null or a blank would be read as nought, or leave the default without a word.
-        if (!setting.GetChildren().Any() && !string.IsNullOrWhiteSpace(setting.Value) && rule.CanRead(setting)) return;
+        // A null or a blank would be read as nought, or leave the default without a word, so only a rule that gives a
+        // blank a meaning takes one.
+        var isWritten = rule.MayBeBlank ? setting.Value is not null : !string.IsNullOrWhiteSpace(setting.Value);
+        if (!setting.GetChildren().Any() && isWritten && rule.CanRead(setting)) return;
 
         var unread = new SettingRangeHoles(setting.Path, rule.Least, rule.Most);
-        throw new DamagedSettingsException(BenchUserText.SettingUnread, unread);
+        throw new DamagedSettingsException(SettingUserText.SettingUnread, unread);
     }
 }

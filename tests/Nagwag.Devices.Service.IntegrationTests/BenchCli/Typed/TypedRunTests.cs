@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Nagwag.Bench.Checks.Evals.Records;
 using Nagwag.Bench.Checks.Typed;
 using Nagwag.Bench.Checks.Typed.Steps;
+using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Testing.Chat;
 using Nagwag.Bench.Testing.Eye;
 using Nagwag.Devices.Contract.Aim;
@@ -385,13 +386,17 @@ public class TypedRunTests
         });
     }
 
-    /// <summary>With tools nobody accepted there is no chat, and the command line's own words say what to do.</summary>
+    /// <summary>
+    /// With an Eye nobody says yes to, neither the person nor the program's own list, there is no chat, and the command
+    /// line's own words say why. A tool the Eye doesn't list makes it such an Eye.
+    /// </summary>
     [Test]
     public async Task AChatThatNeverOpens_SaysWhy()
     {
         await using var model = await StandInModel.StartAsync();
         await using var eye = await PretendEye.StartAsync();
-        using var settings = await KeepAsync(eye, model, (PersonsSettings.HashSetting, null));
+        using var settings = await KeepAsync(eye, model, (PersonsSettings.HashSetting, null),
+            ($"{EyeTools.EveryEyesSetting}:9", "no_such_tool"));
 
         var (verdict, screen) = await RunAsync(eye, [PanToFive]);
 
@@ -399,7 +404,7 @@ public class TypedRunTests
         {
             Assert.That(verdict, Is.EqualTo(EvalVerdict.Unfinished), screen);
             Assert.That(screen, Does.Contain("The chat never opened, so nothing was asked."));
-            Assert.That(screen, Does.Match(":Hash isn't set.* set the key to [0-9a-f]{64} "));
+            Assert.That(screen, Does.Contain("This program doesn't know this Eye's version"));
             Assert.That(model.Requests, Is.Zero);
         });
     }

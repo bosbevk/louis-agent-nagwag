@@ -255,7 +255,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
         <path d="M12 12l-8 -4.5" />
       </g>
       <text class="crd-headline" x="448" y="92" text-anchor="middle">Nagwag.Packs.Watch</text>
-      <text class="crd-summary" x="448" y="124" text-anchor="middle">A library. The agent's own tools: today two for a photo and one for the Eye's warmth, what they need of the Eye,</text>
+      <text class="crd-summary" x="448" y="124" text-anchor="middle">A library. The agent's own tools: today two for a photo and one for the Eye's health, what they need of the Eye,</text>
       <text class="crd-summary" x="448" y="143" text-anchor="middle">and the start of its voices.</text>
       <rect class="mrq-glass" x="0" y="205" width="207.5" height="150" rx="14" />
       <rect class="mrq-edge" x="28" y="204.5" width="151.5" height="1.6" rx="0" />
@@ -509,13 +509,13 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
         <path d="M4 8h16" />
         <path d="M8 4v4" />
       </g>
-      <text class="crd-name quiet" x="784.4" y="983" text-anchor="start">WarmthTools</text>
+      <text class="crd-name quiet" x="784.4" y="983" text-anchor="start">HealthTools</text>
       <text class="pic-text" x="754.4" y="1009" text-anchor="start">The tool,</text>
-      <text class="pic-text" x="754.4" y="1026" text-anchor="start">ReadEyeTemperatures.</text>
-      <text class="pic-text" x="754.4" y="1043" text-anchor="start">It asks the Eye</text>
-      <text class="pic-text" x="754.4" y="1060" text-anchor="start">anew each time and</text>
-      <text class="pic-text" x="754.4" y="1077" text-anchor="start">says the number in</text>
-      <text class="pic-text" x="754.4" y="1094" text-anchor="start">our own words.</text>
+      <text class="pic-text" x="754.4" y="1026" text-anchor="start">ReadEyeHealth. It</text>
+      <text class="pic-text" x="754.4" y="1043" text-anchor="start">asks the Eye anew</text>
+      <text class="pic-text" x="754.4" y="1060" text-anchor="start">each time and says</text>
+      <text class="pic-text" x="754.4" y="1077" text-anchor="start">how it is in our</text>
+      <text class="pic-text" x="754.4" y="1094" text-anchor="start">own words.</text>
       <rect class="crd-quiet" x="0" y="1151" width="207.5" height="142" rx="14" />
       <g class="crd-icon quiet" transform="translate(20 1171) scale(0.75)">
         <path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" />

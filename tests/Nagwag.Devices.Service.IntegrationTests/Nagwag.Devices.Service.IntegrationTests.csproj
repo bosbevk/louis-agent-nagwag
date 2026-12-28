@@ -25,6 +25,7 @@
     <ProjectReference Include="..\..\src\Nagwag.Packs.Watch\Nagwag.Packs.Watch.csproj" />
     <ProjectReference Include="..\Nagwag.Bench.AlertEye\Nagwag.Bench.AlertEye.csproj" />
     <ProjectReference Include="..\Nagwag.Bench.Checks\Nagwag.Bench.Checks.csproj" />
+    <ProjectReference Include="..\Nagwag.Bench.ScriptedSsh\Nagwag.Bench.ScriptedSsh.csproj" />
     <ProjectReference Include="..\Nagwag.Bench.Testing\Nagwag.Bench.Testing.csproj" />
     <ProjectReference Include="..\Nagwag.Devices.Drivers.ScriptedRpicamStill\Nagwag.Devices.Drivers.ScriptedRpicamStill.csproj" />
     <ProjectReference Include="..\Nagwag.Devices.Service.FailingHost\Nagwag.Devices.Service.FailingHost.csproj" />

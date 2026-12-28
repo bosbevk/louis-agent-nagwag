@@ -104,7 +104,7 @@ public static class EvalsSettings
     public static string? FindWhatIsMissing()
     {
         using var settings = CreateBuilder().Configuration;
-        if (!BenchComposition.HasModel(settings)) return MessageText.Format(BenchUserText.NoModelChosen);
+        if (!BenchComposition.HasModel(settings)) return MessageText.Format(SettingUserText.NoModelChosen);
         if (BenchComposition.FindMissingKey(settings) is not { } setting) return null;
 
         var noKey = new NoKeyHoles(setting);
