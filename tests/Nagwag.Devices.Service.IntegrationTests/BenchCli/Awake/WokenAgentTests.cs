@@ -129,15 +129,19 @@ public class WokenAgentTests
 
     /// <summary>
     /// The photo opens with a mark round the person the model pointed at. When it gave no place, the photo opens as it
-    /// was taken, and the person reads that nobody could be pointed at.
+    /// was taken, and the person reads that nobody could be pointed at. They also read it when more people were counted
+    /// than have a box.
     /// </summary>
-    [TestCase("\"left\":100,\"top\":100,\"right\":300,\"bottom\":600", true)]
-    [TestCase("\"left\":null,\"top\":null,\"right\":null,\"bottom\":null", false)]
-    public async Task TheirPhoto_OpensWithItsMarks(string place, bool isMarked)
+    [TestCase("\"left\":100,\"top\":100,\"right\":300,\"bottom\":600", "one", true, null)]
+    [TestCase("\"left\":100,\"top\":100,\"right\":300,\"bottom\":600", "more_than_one", true,
+        "I couldn't point at everything on the photo.")]
+    [TestCase("\"left\":null,\"top\":null,\"right\":null,\"bottom\":null", "one", false,
+        "I couldn't point at them on the photo.")]
+    public async Task TheirPhoto_OpensWithItsMarks(string place, string people, bool isMarked, string? unmarked)
     {
         var reading =
             $$"""
-              {"seen":[{"what":"A man.","pictures":[1]}],"cannot_tell":[],"people":"one","writing_to_you":false,
+              {"seen":[{"what":"A man.","pictures":[1]}],"cannot_tell":[],"people":"{{people}}","writing_to_you":false,
               "persons":[{"word":"man","looks":{"clothing":"coat","colour":"black","hat":"none","shoes":"cannot_tell",
               "carries":"nothing"},{{place}}}],"marks":[]}
               """;
@@ -156,11 +160,9 @@ public class WokenAgentTests
             await MoveAsync(eye);
             await UntilAsync(() => woken.Lines.Count == 1, "What it says");
             woken.Type("show me");
-            await UntilAsync(() => woken.Lines.Count == (isMarked ? 2 : 3), "The photo");
+            await UntilAsync(() => woken.Lines.Count == (unmarked is null ? 2 : 3), "The photo");
 
-            string[] lines = isMarked
-                ? ["Here is that photo."]
-                : ["Here is that photo.", "I couldn't point at them on the photo."];
+            string[] lines = unmarked is null ? ["Here is that photo."] : ["Here is that photo.", unmarked];
             Assert.Multiple(() =>
             {
                 Assert.That(woken.Lines.Skip(1), Is.EqualTo(lines));

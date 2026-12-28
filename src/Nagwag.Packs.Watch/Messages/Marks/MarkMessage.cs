@@ -51,6 +51,12 @@ public enum MarkMessage
     [Holes(typeof(ThingHoles))]
     Thing,
 
+    [Description("""
+        The person's picture can show a box with its letter round each thing listed above. When you tell of one, put its
+        letter in brackets, such as: "Something lies by the gate (B)." Use only a letter you were given.
+        """)]
+    HowToPoint,
+
     [Description("The AI's marks. Pointers, not proof.")]
     Note
 }

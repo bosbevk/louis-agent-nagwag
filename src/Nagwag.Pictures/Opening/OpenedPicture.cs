@@ -27,9 +27,16 @@ internal static class OpenedPicture
         }
     }
 
-    /// <summary>A native library can fail to load when a drawing type is first used.</summary>
-    public static bool IsMissingLibrary(Exception fault) =>
-        fault.GetBaseException() is DllNotFoundException or EntryPointNotFoundException or BadImageFormatException;
+    /// <summary>
+    /// A native library can fail to load when a drawing type is first used. One of another version loads, and then
+    /// stops that first use as an operation that isn't valid.
+    /// </summary>
+    public static bool IsMissingLibrary(Exception fault) => fault.GetBaseException() switch
+    {
+        DllNotFoundException or EntryPointNotFoundException or BadImageFormatException => true,
+        InvalidOperationException => fault is TypeInitializationException,
+        _ => false
+    };
 
     /// <summary>
     /// The whole picture, its strip with it, once the picture above the strip is one we take. The caller owns it.

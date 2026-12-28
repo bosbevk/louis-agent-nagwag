@@ -17,10 +17,25 @@ public sealed class FindPlaceTests
         Assert.That(Stripped.FindPlace(new SaidPlace(0, 648, 1152, 1296)),
             Is.EqualTo(new ViewArea(0, 0.5, 0.5, 0.5)));
 
-    /// <summary>One row further is the strip, and then there is no place.</summary>
-    [Test]
-    public void APlaceThatReachesIntoTheStrip_IsNone() =>
-        Assert.That(Stripped.FindPlace(new SaidPlace(0, 648, 1152, 1297)), Is.Null);
+    /// <summary>
+    /// Somebody the photo's lower edge cuts off, whose box runs a little into the strip, is boxed down to that edge.
+    /// Further into it there is no place.
+    /// </summary>
+    [TestCase(1297, true)]
+    [TestCase(1324, true)]
+    [TestCase(1325, false)]
+    public void APlaceThatReachesIntoTheStrip_EndsAtThePhoto(int bottom, bool isKept) =>
+        Assert.That(Stripped.FindPlace(new SaidPlace(0, 648, 1152, bottom)),
+            Is.EqualTo(isKept ? new ViewArea(0, 0.5, 0.5, 0.5) : null));
+
+    /// <summary>Up to 28 pixels past any edge of the photo, that edge is taken.</summary>
+    [TestCase(-28, 200, 100, 700, 0, 0.2, 0.1, 0.5)]
+    [TestCase(200, -28, 700, 100, 0.2, 0, 0.5, 0.1)]
+    [TestCase(500, 500, 1028, 1028, 0.5, 0.5, 0.5, 0.5)]
+    public void APlaceJustPastAnEdge_EndsThere(int left, int top, int right, int bottom, double x, double y,
+        double wide, double high) =>
+        Assert.That(Photo.FindPlace(new SaidPlace(left, top, right, bottom)),
+            Is.EqualTo(new ViewArea(x, y, wide, high)));
 
     /// <summary>A good place is the same place, in shares.</summary>
     [Test]
@@ -48,10 +63,15 @@ public sealed class FindPlaceTests
     [TestCase(200, 100, 100, 200)]
     [TestCase(100, 200, 200, 100)]
     [TestCase(100, 100, int.MinValue, 200)]
-    [TestCase(-1, 100, 200, 200)]
-    [TestCase(100, -1, 200, 200)]
-    [TestCase(900, 100, 1001, 200)]
-    [TestCase(100, 900, 200, 1001)]
+    [TestCase(-29, 100, 200, 200)]
+    [TestCase(100, -29, 200, 200)]
+    [TestCase(900, 100, 1029, 200)]
+    [TestCase(100, 900, 200, 1029)]
+    [TestCase(-28, 100, 27, 200)]
+    [TestCase(973, 100, 1028, 200)]
+    [TestCase(1001, 100, 1028, 200)]
+    [TestCase(-28, -28, 1028, 1028)]
+    [TestCase(int.MinValue, int.MinValue, int.MaxValue, int.MaxValue)]
     [TestCase(100, 100, 127, 200)]
     [TestCase(100, 100, 200, 127)]
     [TestCase(0, 0, 1000, 801)]

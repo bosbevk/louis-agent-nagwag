@@ -11,8 +11,11 @@ namespace Nagwag.Packs.Watch.Marks;
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0123-ask-the-type.md">the framework's ADR 0123: ask the type</seealso>
 public sealed record LabelledMarks(IReadOnlyList<LabelledMark> All)
 {
-    /// <summary>Whether anybody is among them.</summary>
-    public bool HasSomebody => All.Any(IsSomebody);
+    /// <summary>How many of them are people.</summary>
+    public int People => All.Count(IsSomebody);
+
+    /// <summary>Whether anything here was given a letter.</summary>
+    public bool HasLetters => People < All.Count;
 
     /// <summary>The letters that stand for a thing.</summary>
     private IReadOnlyList<string> Letters => [.. All.Where(mark => !IsSomebody(mark)).Select(mark => mark.Label)];
@@ -32,8 +35,17 @@ public sealed record LabelledMarks(IReadOnlyList<LabelledMark> All)
     public IReadOnlyList<string> TellThings() =>
         [.. All.Where(mark => !IsSomebody(mark)).Select(TellThing)];
 
-    /// <summary>These words with only those letters in brackets that a thing here was given.</summary>
-    public string TakeOutUnknown(string words) => LabelsSaid.TakeOut(words, Letters);
+    /// <summary>
+    /// These words with only those letters in brackets that a thing here was given. When nothing was given one, such a
+    /// letter points at nothing and is a word like any other, here and in the next two.
+    /// </summary>
+    public string TakeOutUnknown(string words) => HasLetters ? LabelsSaid.TakeOut(words, Letters) : words;
+
+    /// <summary>These words with no letter in brackets, for where this photo isn't seen.</summary>
+    public string TakeOutAll(string words) => HasLetters ? LabelsSaid.TakeOut(words, []) : words;
+
+    /// <summary>These words, which were cut short, without a pointer that lost its end.</summary>
+    public string TakeOutHalf(string words) => HasLetters ? LabelsSaid.TakeOutHalf(words) : words;
 
     /// <summary>Those the person sees on the photo: everybody, and each thing these words point at.</summary>
     public LabelledMarks KeepTold(string words)

@@ -121,6 +121,7 @@ internal sealed class ChatListening(WatchPack pack, HealthRead opening, bool ope
         {
             ShownPhoto.Shown => [TypedUserText.PhotoShown],
             ShownPhoto.WithNobodyMarked => [TypedUserText.PhotoShown, TypedUserText.NobodyMarked],
+            ShownPhoto.WithSomethingUnmarked => [TypedUserText.PhotoShown, TypedUserText.SomethingUnmarked],
             _ => [TypedUserText.PhotoNotShown]
         };
         foreach (var line in lines) told.Say(MessageText.Format(line), offersPhoto: false);

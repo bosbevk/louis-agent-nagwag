@@ -762,7 +762,8 @@ framework reads them for its costs.
 `Places` beside it says whether the model can point at things in a picture: `pixels`, or `none`, which a missing one is
 too. With `pixels` the program must know how large the model sees a picture, so `LongestSide` and `MostTokens` have to be
 there. The watchman's photos then get [marks](Nagwag.Packs.Watch.md#marks-on-a-photo). With `none` nothing is asked and
-the photos open without any.
+the photos open without any. `sonnet` can point at things too, but it ships with `none`: its words cost more, so each look
+would, and how much hasn't been measured yet. To try it, set `pixels` with `2576` and `4784`, as for `anthropic`.
 
 The two profiles beside `anthropic` carry the aliases `nagwag-sonnet` and `nagwag-qwen`, since no two profiles may share
 an alias at one `Thinking`. So a profile of your own may be called `sonnet` or `qwen`.
@@ -878,10 +879,12 @@ conversation is its own too: your chat's agent hears nothing of it.
 No photo of it opens by itself. Type `show me` or `wys my` and the program opens the one it told you of last, with
 nothing asked of the Eye, also hours later. It opens with the AI's marks: a box with their name round each person, and one
 with a letter round each thing it told you of, as in "Something lies by the gate (B)." The chat says "Here is that
-photo.", and "I couldn't point at them on the photo." when it shows people and none has a box. A `yes` or `ja` does the
-same, but only while the offer is the last thing the chat said, and never at a yes-or-no question. Capitals and a full
-stop don't matter. Those photos stay in memory alone, the newest 50, until the chat ends. When nobody could look
-the chat says so in the program's own words, such as "14:02 I can't look again until 14:40. The sensors still notice." The exact cause goes to the log.
+photo.", and "I couldn't point at them on the photo." when it shows people and none has a box. When only some of what it
+told you of has one, it says "I couldn't point at everything on the photo." A `yes` or `ja` does the same, but only while
+the offer is the last thing the chat said, and never at a yes-or-no question. Capitals and a full stop don't matter.
+Those photos stay in memory alone, the newest 50, until the chat ends. When nobody could look the chat says so in the
+program's own words, such as "14:02 I can't look again until 14:40. The sensors still notice." The exact cause goes to
+the log.
 
 Code holds it back, not the model. It is woken at most twelve times an hour, one turn at a time, takes one photo a turn
 and has four looks at it, and never starts while you wait for an answer or have a question open. A turn that calls too
@@ -1013,9 +1016,9 @@ same command when the key is missing.
 | `Llm:Profiles:anthropic` | `claude-haiku-5-5`, `medium` | The model and how hard it thinks, at Anthropic's own address |
 | `Llm:Profiles:sonnet`, `:ollama` | `claude-sonnet-5-5`, `low`; `qwen3:4b-instruct-2507-q4_K_M` | Two more models to choose with `Llm:Profile`, the second on your own computer |
 | `ModelPictures:<profile>:CanSee` | `yes`, `yes`, `no` | Whether that model can see a picture: `yes`, `no` or `untried` |
-| `ModelPictures:<profile>:Places` | `pixels`, `pixels`, `none` | Whether that model says where in a picture something is: `pixels` or `none` |
-| `ModelPictures:<profile>:LongestSide` | `2576`, `2576`, not there | The longest side, in pixels, at which it sees a picture |
-| `ModelPictures:<profile>:MostTokens` | `4784`, `4784`, not there | The most tokens a picture may be for it |
+| `ModelPictures:<profile>:Places` | `pixels`, `none`, `none` | Whether that model says where in a picture something is: `pixels` or `none` |
+| `ModelPictures:<profile>:LongestSide` | `2576`, not there, not there | The longest side, in pixels, at which it sees a picture |
+| `ModelPictures:<profile>:MostTokens` | `4784`, not there, not there | The most tokens a picture may be for it |
 | `Pictures:GoToTheAi` | `true` | Whether a picture goes to the AI, when you ask what the camera sees and when it looks by itself; a word that is neither `true` nor `false` stops the start |
 | `Pictures:OpenByThemselves` | `false` | Whether one photo opens by itself for each event of the Eye that both of its sensors noticed; only `true` turns it on, and today only a pretend camera is asked |
 | `Pictures:LookByThemselves` | `true` | Whether the AI is woken when the sensors notice something, looks and tells you; no photo then opens by itself, and a word that is neither `true` nor `false` stops the start |

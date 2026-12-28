@@ -63,6 +63,64 @@ public sealed class PointingTests
             Is.EqualTo(("A van (A) and a dog are new.", "A van and a dog are new.")));
     }
 
+    /// <summary>
+    /// The watchman hears what the letters are for only when there are some, and after the reader's own words end.
+    /// </summary>
+    [TestCase(Things, true)]
+    [TestCase("[]", false)]
+    public async Task TheLetters_AreExplained_OnlyWhenThereAreSome(string marks, bool isExplained)
+    {
+        await using var rig = new AwakeRig();
+        var watchman = MakeWatchman(rig);
+        watchman.Expect(Read("one", AMan, marks), "Man 1 is at the door.");
+        rig.Move();
+        await rig.UntilToldAsync(1);
+
+        var heard = watchman.Heard.Single();
+        var ours = heard[heard.LastIndexOf("</", StringComparison.Ordinal)..];
+        Assert.That(ours.Contains("Use only a letter you were given.", StringComparison.Ordinal),
+            Is.EqualTo(isExplained));
+    }
+
+    /// <summary>
+    /// On a photo without any letter, a capital in brackets is a word of the watchman's: it stays, in the note and
+    /// with no photo to open too. It doesn't matter whether the reader was asked for places.
+    /// </summary>
+    [Test]
+    public async Task WithNoLetters_TheWordsStayWhole([Values] bool givesPlaces, [Values] bool opens)
+    {
+        const string said = "Man 1 stands at door (D).";
+        const string edges = ",\"left\":125,\"top\":200,\"right\":375,\"bottom\":600";
+        await using var rig = new AwakeRig();
+        if (!opens) rig.Screen.Reason = "No photo opens here.";
+        var watchman = givesPlaces ? MakeWatchman(rig) : new Watchman(rig);
+        var reading = Read("one", givesPlaces ? AMan : AMan.Replace(edges, ""), "[]");
+        watchman.Expect(givesPlaces ? reading : reading.Replace(",\"marks\":[]", ""), said);
+        rig.Move();
+        await rig.UntilToldAsync(1);
+        rig.MoveAfter(minutes: 12);
+        await rig.UntilToldAsync(2);
+
+        Assert.That((rig.Told[0].Said, rig.Calls[1].Before!.Said), Is.EqualTo((said, said)));
+    }
+
+    /// <summary>Two people were listed and one has a place: the photo opens, and it says that not all have a box.
+    /// </summary>
+    [Test]
+    public async Task TwoPeopleAndOneBox_IsSaid()
+    {
+        await using var rig = new AwakeRig();
+        rig.Screen.TakesMarks = true;
+        var watchman = MakeWatchman(rig);
+        var other = $$"""{"word":"man","looks":{{Looks}},"left":null,"top":null,"right":null,"bottom":null}""";
+        watchman.Expect(Read("more_than_one", $"{AMan},{other}"), "Two men are at the door.");
+        rig.Move();
+        await rig.UntilToldAsync(1);
+
+        Assert.That(await rig.Offered.TryShowLastAsync(CancellationToken.None),
+            Is.EqualTo(ShownPhoto.WithSomethingUnmarked));
+    }
+
     /// <summary>With no photo to open, a letter points nowhere, so the person reads none.</summary>
     [Test]
     public async Task WithNoPhotoToOpen_NoLetterIsSaid()

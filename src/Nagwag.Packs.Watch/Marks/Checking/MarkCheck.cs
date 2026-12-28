@@ -22,8 +22,8 @@ public static class MarkCheck
     private const double SamePlace = 0.8;
 
     /// <summary>
-    /// The marks that pass, people first and otherwise in the model's order. A bad one is left out and counted, and of
-    /// two that nearly cover each other the first stays.
+    /// The marks that pass, people first and otherwise in the model's order. Of two that nearly cover each other the
+    /// first stays. Every other one is left out and counted.
     /// </summary>
     /// <param name="said">What the model gave, the most important first.</param>
     /// <param name="seen">The size of the picture it saw.</param>
@@ -34,9 +34,7 @@ public static class MarkCheck
         var kept = new List<PhotoMark>();
         foreach (var mark in read.OfType<PhotoMark>().OrderBy(mark => mark.PersonAt is null))
         {
-            if (kept.Any(other => AreOne(other.Area, mark.Area))) continue;
-
-            if (kept.Count < PhotoMarks.Most) kept.Add(mark);
+            if (kept.Count < PhotoMarks.Most && !kept.Any(other => AreOne(other.Area, mark.Area))) kept.Add(mark);
             else leftOut++;
         }
 

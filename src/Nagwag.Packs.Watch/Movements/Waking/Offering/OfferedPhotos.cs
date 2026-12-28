@@ -20,6 +20,7 @@ internal sealed class OfferedPhotos(WakeLimits limits, IPhotoScreen screen, Func
     private readonly Lock _gate = new();
     private readonly Queue<EyePhoto> _photos = [];
     private long _bytes;
+    private Task<byte[]>? _drawing;
 
     /// <summary>The one offered last, with its marks; none when none was.</summary>
     public OfferedPhoto? LastOffer { get; private set; }
@@ -70,14 +71,24 @@ internal sealed class OfferedPhotos(WakeLimits limits, IPhotoScreen screen, Func
             : ShownPhoto.NotShown;
     }
 
+    /// <summary>Starts a drawing; none while one that took too long still runs, so they never pile up.</summary>
+    private Task<byte[]>? TryDraw(OfferedPhoto offered)
+    {
+        lock (_gate)
+        {
+            if (_drawing is { IsCompleted: false }) return null;
+            return _drawing = Task.Run(() => _draw(offered));
+        }
+    }
+
     /// <summary>Opens a copy with the marks, and says no when there is nothing to mark or it can't be.</summary>
     private async Task<bool> TryShowMarkedAsync(OfferedPhoto offered, CancellationToken stop)
     {
-        if (offered.Marks is not { All.Count: > 0 }) return false;
+        if (offered.Marks is not { All.Count: > 0 } || TryDraw(offered) is not { } drawing) return false;
 
         try
         {
-            var marked = await Task.Run(() => _draw(offered), stop).WaitAsync(LongestDrawing, stop);
+            var marked = await drawing.WaitAsync(LongestDrawing, stop);
             return await screen.TryShowMarkedAsync(offered.Photo, marked, stop);
         }
         catch (Exception) when (!stop.IsCancellationRequested)

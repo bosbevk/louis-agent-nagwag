@@ -11,5 +11,8 @@ public enum ShownPhoto
     Shown,
 
     /// <summary>It opened, and shows people that nobody could point at.</summary>
-    WithNobodyMarked
+    WithNobodyMarked,
+
+    /// <summary>It opened, and somebody or something the person was told of has no mark on it.</summary>
+    WithSomethingUnmarked
 }
