@@ -60,7 +60,7 @@ public class BenchStartTests
         Assert.Multiple(() =>
         {
             Assert.That(written, Does.Not.Contain("There is no appsettings.json"));
-            Assert.That(written, Does.Contain("There is no Anthropic key"));
+            Assert.That(written, Does.Contain("There is no key for the model claude-haiku-5-5"));
         });
     }
 
@@ -81,7 +81,7 @@ public class BenchStartTests
         {
             Assert.That(written, Does.Contain("Put your whole question inside quotes."));
             Assert.That(written, Does.Contain("dotnet run -- \"Do you notice anything?\""));
-            Assert.That(written, Does.Not.Contain("Anthropic key"), "the stop speaks alone");
+            Assert.That(written, Does.Not.Contain("There is no key"), "the stop speaks alone");
         });
     }
 
@@ -127,7 +127,7 @@ public class BenchStartTests
         Assert.Multiple(() =>
         {
             Assert.That(written, Does.Contain("No model is chosen: the setting Llm:Profile is blank."));
-            Assert.That(written, Does.Not.Contain("Anthropic key"), "the stop speaks alone");
+            Assert.That(written, Does.Not.Contain("There is no key"), "the stop speaks alone");
         });
     }
 
@@ -261,7 +261,7 @@ public class BenchStartTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(before.Contains("Photos go to claude-haiku-5-5 at this computer."), Is.EqualTo(said), before);
+            Assert.That(before.Contains("Photos go to claude-haiku-5-5 on this computer."), Is.EqualTo(said), before);
             Assert.That(before.Contains("I'm watching. Your Eye is on."), Is.EqualTo(said), before);
         });
     }
@@ -310,7 +310,7 @@ public class BenchStartTests
         {
             Assert.That(written, Does.StartWith("=== louis-agent Eye ==="), log);
             Assert.That(written, Does.Contain("A security camera you can talk to. Still being built."));
-            Assert.That(written, Does.Contain("Runs on louis-agent 0.6.0"));
+            Assert.That(written, Does.Contain("Runs on louis-agent 0.6.1"));
             Assert.That(written, Does.Match(@"  Camera   ok   pretend\r?\n"));
             Assert.That(log, Does.Contain("[INFO]"));
             Assert.That(written, Does.Not.Contain("[INFO]"));

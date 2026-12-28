@@ -509,6 +509,9 @@ and it counts however the rest goes: a camera that fails, a photo that wasn't sh
 After the photo is taken, it goes to the reader only when the screen took it. So nothing is sent to a model that wasn't
 handed to the person too.
 
+The program also says what that model sees, a `PictureSight`. One that can't see is given no picture, and the agent hears
+so. For one nobody tried, an answer that lists nothing and sees nobody is told as "can't tell".
+
 A program that says there is a model and then gives none is wired wrong. The pack refuses that as it makes the tool.
 Otherwise a photo would be taken and shown first, and the agent would hear only that the model had failed.
 
@@ -857,6 +860,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the on
 | `Health/HealthWords.cs` | What the agent hears of that read, broken parts first, or that nobody can say |
 | `Reading/PictureReader.cs` | Has a model read one or several pictures: `ReadAsync(pictures, cancellationToken)`, or answer one question about one: `AskAsync(jpeg, question, cancellationToken)` |
 | `Reading/Asking/` | The question, cleaned and framed; what we send with it; and the answer's form, with how sure the model is |
+| `Reading/PictureSight.cs` | Whether the model sees pictures: `Yes`, `No` or `Untried` |
 | `Reading/ReadingLimits.cs` | How long the model may take, how big the pictures may be, and how much it may answer: `Default`, and the range each may be set in |
 | `Reading/FormRoom.cs` | How many lines each list of the form has room for, and how many letters each line |
 | `Reading/ReadingRequest.cs` | What we send the model: our fixed words, the pictures after their numbers, and the form |

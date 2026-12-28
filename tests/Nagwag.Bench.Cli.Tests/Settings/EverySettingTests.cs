@@ -6,6 +6,7 @@ using Microsoft.Extensions.Options;
 using Nagwag.Bench.Cli.Photos;
 using Nagwag.Bench.Cli.Photos.Viewing;
 using Nagwag.Bench.Cli.Starting;
+using Nagwag.Bench.Cli.Starting.Models;
 using Nagwag.Bench.Cli.Starting.Sections.Reaching;
 using Nagwag.Bench.Cli.Starting.Switches;
 using Nagwag.Testing;
@@ -53,6 +54,9 @@ public sealed class EverySettingTests
         "Llm:Profiles:anthropic:Alias",
         "Llm:Profiles:anthropic:Endpoint",
         "Llm:Profiles:anthropic:Thinking",
+        "Llm:Profiles:sonnet",
+        "Llm:Profiles:ollama",
+        "ModelPictures",
         "Pictures:GoToTheAi",
         "Pictures:OpenByThemselves",
         "Pictures:LookByThemselves",
@@ -129,6 +133,8 @@ public sealed class EverySettingTests
             "Agent:SkillAuthorityApiKey",
             "Agent:TavilyApiKey",
             "Llm:Profiles:anthropic:ApiKey",
+            "Llm:Profiles:ollama:ApiKey",
+            "Llm:Profiles:sonnet:ApiKey",
             "McpServers:Servers:eye:CarriesToken",
             "McpServers:Servers:eye:Hash",
             "EyeWithoutMotors:Hash"
@@ -230,6 +236,7 @@ public sealed class EverySettingTests
         var limits = ChatLimits.ReadFrom(builder.Configuration);
         EyeLineOptions.ReadFrom(builder.Configuration);
         var picturesGoToTheAi = PictureConsent.IsGiven(builder.Configuration);
+        ModelPictures.RequireReadable(builder.Configuration);
         EventPhotoSwitch.ReadFrom(builder.Configuration);
         LookSwitch.IsOn(builder.Configuration);
         // With no place for them no folder is made or cleared.

@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Bench.Cli.Messages.Holes;
+using Nagwag.Bench.Cli.Messages.Holes.Models;
 using Nagwag.Bench.Cli.Messages.Holes.Sections;
 
 namespace Nagwag.Bench.Cli.Messages;
@@ -91,7 +92,7 @@ public enum SettingUserText
     NoModelChosen,
 
     [Description("""
-        There is no Anthropic key: the setting {Setting} is missing or blank.
+        There is no key for the model {Model}: the setting {Setting} is missing or blank.
 
         Keep the key in your user secrets, outside the repository.
         From the chat's project folder, in PowerShell 7.1 or newer:
@@ -100,6 +101,20 @@ public enum SettingUserText
         """)]
     [Holes(typeof(NoModelKeyHoles))]
     NoModelKey,
+
+    [Description("This program can't talk to {Provider}. It can talk to {Known}.")]
+    [Holes(typeof(UnknownProviderHoles))]
+    UnknownProvider,
+
+    [Description("{Key} is missing or blank: a model that speaks OpenAI's way needs its address.")]
+    [Holes(typeof(SettingKeyHoles))]
+    NoModelAddress,
+
+    [Description("""
+        {Key} can't be read. It is yes, no or untried. Mend it, or take it away, wherever you set it.
+        """)]
+    [Holes(typeof(SettingKeyHoles))]
+    SightUnread,
 
     [Description("""
         {Key} isn't a plain name. Use letters, digits, dots, hyphens and underscores, with no hyphen first.

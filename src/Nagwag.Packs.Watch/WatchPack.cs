@@ -89,10 +89,11 @@ public sealed class WatchPack : IAgentPack
     /// <param name="wakes">Whether it ever is. Left out it isn't, and its tools aren't here at all.</param>
     /// <param name="isMissing">Whether the settings say the Eye has no such part. Left out it has every part.</param>
     /// <param name="watches">Whether the program looks by itself, as its first line says. Left out it doesn't.</param>
+    /// <param name="sight">Whether the model sees pictures. Left out it does.</param>
     public WatchPack(Uri? eye, PhotoLimits limits, IPhotoScreen screen, Func<IChatClient>? readingModel,
         ReadingLimits readingLimits, EyeHealthLimits healthLimits, Func<bool> tryTakeReading, bool hasNoMotors,
         WakeLimits waking, bool wakes = false, Func<DevicePart, bool>? isMissing = null,
-        bool watches = false)
+        bool watches = false, PictureSight sight = PictureSight.Yes)
     {
         var photographer = new EyePhotographer(eye, limits);
         _eye = eye;
@@ -109,7 +110,10 @@ public sealed class WatchPack : IAgentPack
             new PackToolset(View, "Takes a photo with the Eye, shows it to the person and says what it shows",
                 Skill: null, MissingSettings: _ => [],
                 CreateTools: _ =>
-                    [new ViewTools(photographer, screen, ReaderWith(readingModel, readingLimits), tryTakeReading)],
+                [
+                    new ViewTools(photographer, screen, ReaderWith(readingModel, readingLimits, sight),
+                        tryTakeReading, sight)
+                ],
                 ToolTypes: [typeof(ViewTools)]),
             new PackToolset(Health, "Says how the Eye is", Skill: null, MissingSettings: _ => [],
                 CreateTools: _ =>
@@ -120,7 +124,7 @@ public sealed class WatchPack : IAgentPack
             new PackToolset(Looking, "Takes a photo nobody asked for and says what it shows", Skill: null,
                 MissingSettings: _ => [],
                 CreateTools: _ =>
-                    [new LookTools(_turn, photographer, ReaderWith(readingModel, readingLimits)!, waking.Photo)],
+                    [new LookTools(_turn, photographer, ReaderWith(readingModel, readingLimits, sight)!, waking.Photo)],
                 ToolTypes: [typeof(LookTools)])
         ];
         // The framework puts every toolset there is before its first model, so one that isn't wanted isn't there.
@@ -237,13 +241,13 @@ public sealed class WatchPack : IAgentPack
     }
 
     /// <summary>What reads a photo with this model, or nothing when there is none.</summary>
-    private static PictureReader? ReaderWith(Func<IChatClient>? model, ReadingLimits limits)
+    private static PictureReader? ReaderWith(Func<IChatClient>? model, ReadingLimits limits, PictureSight sight)
     {
         if (model is null) return null;
 
         var reading = model();
         // Told as the tools are made, or a photo would be taken and shown before anybody heard of it.
         ArgumentNullException.ThrowIfNull(reading);
-        return new PictureReader(reading, limits, TimeProvider.System);
+        return new PictureReader(reading, limits, TimeProvider.System, sight);
     }
 }

@@ -1,0 +1,138 @@
+using System.Collections.Concurrent;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+
+namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Models;
+
+/// <summary>
+/// A model's server on this computer, which answers "Hello." in the way of whichever provider asks, and keeps where
+/// it was asked and under which key.
+/// </summary>
+internal sealed class ModelStandIn : IDisposable
+{
+    private readonly HttpListener _listener = new();
+    private readonly ConcurrentQueue<string> _asked = new();
+    private readonly ConcurrentQueue<string> _keys = new();
+    private readonly ConcurrentQueue<string> _bodies = new();
+
+    /// <summary>One that listens on a free port.</summary>
+    public ModelStandIn()
+    {
+        Address = $"http://127.0.0.1:{FreePort()}";
+        _listener.Prefixes.Add($"{Address}/");
+        _listener.Start();
+        _ = ServeAsync();
+    }
+
+    /// <summary>Where it listens.</summary>
+    public string Address { get; }
+
+    /// <summary>The paths it was asked at.</summary>
+    public IReadOnlyList<string> Asked => [.. _asked];
+
+    /// <summary>The keys that came with them, none for a request that carried none.</summary>
+    public IReadOnlyList<string> Keys => [.. _keys];
+
+    /// <summary>What each request held, as it came.</summary>
+    public IReadOnlyList<string> Bodies => [.. _bodies];
+
+    /// <inheritdoc />
+    public void Dispose() => _listener.Close();
+
+    /// <summary>Answers until it is closed.</summary>
+    private async Task ServeAsync()
+    {
+        while (_listener.IsListening)
+        {
+            try
+            {
+                Answer(await _listener.GetContextAsync());
+            }
+            catch (Exception) when (!_listener.IsListening)
+            {
+                return;
+            }
+        }
+    }
+
+    /// <summary>Keeps the request and answers it.</summary>
+    private void Answer(HttpListenerContext context)
+    {
+        var path = context.Request.Url!.AbsolutePath;
+        _asked.Enqueue(path);
+        var headers = context.Request.Headers;
+        _keys.Enqueue(headers["x-api-key"] ?? headers["Authorization"] ?? "");
+        using (var sent = new StreamReader(context.Request.InputStream, Encoding.UTF8))
+            _bodies.Enqueue(sent.ReadToEnd());
+
+        var (type, body) = path switch
+        {
+            "/v1/messages" => ("text/event-stream", Anthropic),
+            "/api/chat" => ("application/x-ndjson", Ollama),
+            "/v1/chat/completions" => ("text/event-stream", OpenAi),
+            _ => ("text/plain", "")
+        };
+        context.Response.StatusCode = body.Length > 0 ? 200 : 404;
+        context.Response.ContentType = type;
+        var bytes = Encoding.UTF8.GetBytes(body);
+        context.Response.ContentLength64 = bytes.Length;
+        context.Response.OutputStream.Write(bytes);
+        context.Response.Close();
+    }
+
+    /// <summary>A reply as Anthropic streams one.</summary>
+    private static string Anthropic => Events(
+        ("message_start", """
+            {"type":"message_start","message":{"id":"msg_1","type":"message","role":"assistant","model":"a-model",
+            "content":[],"stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":1,"output_tokens":1}}}
+            """),
+        ("content_block_start", """
+            {"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}
+            """),
+        ("content_block_delta", """
+            {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"Hello."}}
+            """),
+        ("content_block_stop", """{"type":"content_block_stop","index":0}"""),
+        ("message_delta", """
+            {"type":"message_delta","delta":{"stop_reason":"end_turn","stop_sequence":null},
+            "usage":{"output_tokens":2}}
+            """),
+        ("message_stop", """{"type":"message_stop"}"""));
+
+    /// <summary>A reply as Ollama streams one, an object a line.</summary>
+    private static string Ollama => string.Concat(OnOneLine("""
+        {"model":"a-model","created_at":"2026-01-01T00:00:00Z","done":false,
+        "message":{"role":"assistant","content":"Hello."}}
+        """), "\n", OnOneLine("""
+        {"model":"a-model","created_at":"2026-01-01T00:00:00Z","done":true,"done_reason":"stop",
+        "message":{"role":"assistant","content":""},"prompt_eval_count":1,"eval_count":2}
+        """), "\n");
+
+    /// <summary>A reply as OpenAI's chat API streams one.</summary>
+    private static string OpenAi => string.Concat(Data("""
+        {"id":"c1","object":"chat.completion.chunk","created":1,"model":"a-model",
+        "choices":[{"index":0,"delta":{"role":"assistant","content":"Hello."},"finish_reason":null}]}
+        """), Data("""
+        {"id":"c1","object":"chat.completion.chunk","created":1,"model":"a-model",
+        "choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}
+        """), Data("[DONE]"));
+
+    /// <summary>These events, each with its name.</summary>
+    private static string Events(params IReadOnlyList<(string Name, string Data)> events) =>
+        string.Concat(events.Select(one => $"event: {one.Name}\n{Data(one.Data)}"));
+
+    /// <summary>One event's data.</summary>
+    private static string Data(string data) => $"data: {OnOneLine(data)}\n\n";
+
+    /// <summary>These words with no line ending in them.</summary>
+    private static string OnOneLine(string words) => words.ReplaceLineEndings("");
+
+    /// <summary>A port on this computer that nothing listens on.</summary>
+    private static int FreePort()
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        return ((IPEndPoint)listener.LocalEndpoint).Port;
+    }
+}

@@ -2,6 +2,7 @@ using System.ComponentModel;
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Bench.Cli.Messages.Awake.Holes;
 using Nagwag.Bench.Cli.Messages.Holes;
+using Nagwag.Bench.Cli.Messages.Holes.Models;
 using Nagwag.Bench.Cli.Messages.Holes.Opening;
 using Nagwag.Bench.Cli.Messages.Holes.Reaching;
 using Nagwag.Bench.Cli.Messages.Holes.Sections;
@@ -35,19 +36,22 @@ public enum BenchUserText
     [Description("I can't look until you turn on Pictures:GoToTheAi. Your Eye is on.")]
     CantLookYet,
 
+    [Description("{Model} can't see pictures, so I can't look. Your Eye is on.")]
+    [Holes(typeof(ModelHoles))]
+    CantSee,
+
+    [Description("I don't know what {Model} costs, so I don't look by myself. Your Eye is on.")]
+    [Holes(typeof(ModelHoles))]
+    PriceUnknown,
+
     [Description("The Eye is in fault.")] InFault,
 
     [Description("This is a pretend Eye.")]
     PretendEye,
 
-    [Description("Photos go to {Model} at {Place}.")]
+    [Description("Photos go to {Model} {Place}.")]
     [Holes(typeof(WakingHoles))]
     PhotosGoTo,
-
-    [Description("its maker's own address")]
-    MakersAddress,
-
-    [Description("this computer")] ThisComputer,
 
     [Description("""
         Pictures:GoToClaude has a new name: Pictures:GoToTheAi. Only the new one counts, so take the old one away.
