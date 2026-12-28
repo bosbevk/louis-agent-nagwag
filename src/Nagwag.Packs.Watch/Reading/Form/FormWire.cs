@@ -1,7 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
-using LouisAgent.Choices;
 
 namespace Nagwag.Packs.Watch.Reading.Form;
 
@@ -19,19 +18,20 @@ internal static class FormWire
 
     /// <summary>The form these words hold, or none.</summary>
     /// <param name="answer">What the model said.</param>
-    /// <param name="choice">The name of the form's one property that is a choice.</param>
-    /// <param name="read">Gives that choice of a form that was read.</param>
-    public static TForm? Parse<TForm, TChoice>(string answer, string choice, Func<TForm, TChoice> read)
+    /// <param name="choices">
+    /// Each property of the form that is a choice: its name, and the word for what was read of it.
+    /// </param>
+    public static TForm? Parse<TForm>(string answer, params (string Name, Func<TForm, string> Word)[] choices)
         where TForm : class
-        where TChoice : struct, Enum
     {
         try
         {
             var form = JsonSerializer.Deserialize<TForm>(answer, Options);
-            // .NET adds up "one, more_than_one" to a third answer, so the word itself is read.
+            // .NET adds up "one, more_than_one" to a third answer, so each word itself is read.
             using var raw = JsonDocument.Parse(answer);
-            var name = JsonNamingPolicy.SnakeCaseLower.ConvertName(choice);
-            return form is not null && raw.RootElement.GetProperty(name).ValueEquals(read(form).Wire()) ? form : null;
+            return form is not null && choices.All(choice => Says(raw.RootElement, choice.Name, choice.Word(form)))
+                ? form
+                : null;
         }
         // The second is for words that can't even be written as bytes.
         catch (Exception failure) when (failure is JsonException or ArgumentException)
@@ -39,4 +39,12 @@ internal static class FormWire
             return null;
         }
     }
+
+    /// <summary>
+    /// Whether what is written of this choice is just this word. One left out is fine here: the form was only read if
+    /// it may be left out.
+    /// </summary>
+    private static bool Says(JsonElement form, string choice, string word) =>
+        !form.TryGetProperty(JsonNamingPolicy.SnakeCaseLower.ConvertName(choice), out var written) ||
+        written.ValueEquals(word);
 }

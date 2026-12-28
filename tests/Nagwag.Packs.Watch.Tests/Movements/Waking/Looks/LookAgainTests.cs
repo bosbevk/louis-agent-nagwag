@@ -170,6 +170,47 @@ public sealed class LookAgainTests
     }
 
     /// <summary>
+    /// Somebody a later answer sees, where the first reading saw nobody, is told of by the program with that photo,
+    /// though the AI ends its turn with nothing new.
+    /// </summary>
+    [Test]
+    public async Task SomebodyOnlyAnAnswerSees_IsToldOfByTheProgram()
+    {
+        await using var rig = new AwakeRig();
+        var watchman = new Watchman(rig) { Answer = Seeing("one") };
+        var nobody = LookRig.Reading.Replace("\"people\":\"one\"", "\"people\":\"none\"", StringComparison.Ordinal);
+        watchman.Expect(nobody, "", Finding.NothingNew);
+        rig.Move();
+        await rig.UntilWokenAsync(1);
+
+        Assert.That(rig.Told.Select(news => (news.Sees, news.HasPhoto, news.Said)),
+            Is.EqualTo(new[] { ((PeopleSeen?)PeopleSeen.One, true, (string?)null) }));
+        Assert.That(rig.Offered.Count, Is.EqualTo(1));
+    }
+
+    /// <summary>
+    /// The program goes by the most people any answer of the turn saw. A later one that sees fewer, nobody or can't
+    /// tell takes nobody away, and the reading and its names stay as the first look left them.
+    /// </summary>
+    [TestCase(new[] { "none", "cannot_tell" }, PeopleSeen.One)]
+    [TestCase(new[] { "more_than_one", "one", "none" }, PeopleSeen.MoreThanOne)]
+    public async Task AnAnswersPeople_OnlyEverAdd(string[] answers, PeopleSeen most)
+    {
+        using var rig = new LookRig(looks: 4);
+        rig.Say(LookRig.Reading);
+        await rig.LookAsync();
+        foreach (var people in answers)
+        {
+            rig.Say(Seeing(people));
+            await rig.LookAsync(Question);
+        }
+
+        var end = rig.Turn.End();
+        Assert.That((end.Reading!.People, end.Reading.Seen.Count, end.Names!.Count, end.MostPeople),
+            Is.EqualTo((PeopleSeen.One, 1, 0, most)));
+    }
+
+    /// <summary>
     /// A later look that fails costs that look alone: the AI is told so, may ask again, and ends its turn with the
     /// photo and the reading it had.
     /// </summary>
@@ -288,6 +329,10 @@ public sealed class LookAgainTests
             Assert.That((rig.Model.Asks.Count, rig.Camera.Asks), Is.EqualTo((2, 1)));
         });
     }
+
+    /// <summary>An answer that says the picture shows these people.</summary>
+    private static string Seeing(string people) =>
+        $$"""{"answer":"Somebody, maybe.","can_tell":true,"sure":"sure","people":"{{people}}"}""";
 
     /// <summary>Each way a later look can fail.</summary>
     private static IEnumerable<TestCaseData> Failures()

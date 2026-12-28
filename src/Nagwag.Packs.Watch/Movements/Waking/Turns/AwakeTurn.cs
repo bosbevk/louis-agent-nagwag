@@ -106,6 +106,12 @@ internal sealed class AwakeTurn
     public void NoteNames(IReadOnlyList<SeenPerson> names, CancellationToken stop) =>
         Change(turn => turn with { Names = names }, stop);
 
+    /// <summary>
+    /// An answer about this turn's photo saw these people. It can only add to what the program goes by.
+    /// </summary>
+    public void NoteMorePeople(PeopleSeen people, CancellationToken stop) =>
+        Change(turn => turn.NoteAnswered(people), stop);
+
     /// <summary>The look showed nothing, for this reason.</summary>
     public void NoteTrouble(NoLook why, string? eyeSaid, CancellationToken stop) =>
         Change(turn => turn with { Trouble = why, EyeSaid = eyeSaid }, stop);

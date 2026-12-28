@@ -1,3 +1,4 @@
+using LouisAgent.Choices;
 using Microsoft.Extensions.AI;
 using Nagwag.Packs.Watch.Outside;
 using Nagwag.Packs.Watch.Reading.Failures;
@@ -33,7 +34,7 @@ internal static class ReadingForm
 
     /// <summary>The form these words hold, or none.</summary>
     private static PictureReading? Parse(string answer) =>
-        FormWire.Parse<PictureReading, PeopleSeen>(answer, nameof(PictureReading.People), form => form.People);
+        FormWire.Parse<PictureReading>(answer, (nameof(PictureReading.People), form => form.People.Wire()));
 
     /// <summary>
     /// Whether there is something in the form, in no more lines than it has room for, and every line can be read and

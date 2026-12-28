@@ -620,13 +620,25 @@ photo is taken: `AwakeTurn` keeps the one it had read, and `PictureReader.AskAsy
 four looks unless `LooksInATurn` says otherwise, and once you ask for `quiet` it has none left.
 The question is the AI's own words, and a sign in the picture may have
 steered those. So `PictureQuestion` makes it one line of at most 200 letters and puts it in a frame, apart from our own
-words, and the reader still has no tools. It answers in a small form: one sentence, whether it can tell, and how sure it is.
-That comes back to the AI in a frame too, as words about a picture and never an order.
+words, and the reader still has no tools. It answers in a small form: one sentence, whether it can tell, how sure it is,
+and how many people the picture shows, whatever was asked. The sentence comes back to the AI in a frame too, as words
+about a picture and never an order.
 
-The program itself goes by the first reading alone, and no answer changes that. What you read is still the AI's own
-sentence, though, and an answer can sway it. Its voice tells it to pass a doubt on as a doubt, never as nobody, but no
-code holds it to that. A question that comes with the first look is sent after that reading, on its own, and takes a look
-of its own.
+That count of people is for the program. An answer that sees more people than the first reading did raises the number the
+program goes by when it decides whether you hear of somebody, one person as one and more than one as two. It only ever
+adds. An answer that sees nobody, or can't tell, changes nothing, and neither does a later one that sees fewer. The
+reading itself and the names stay as the first look left them. A reader that leaves the count out still has its sentence
+taken, and counts as one that can't tell. One that fills it in with two words at once, or one the form doesn't have,
+gives no answer at all.
+
+What you read is still the AI's own sentence, though, and an answer can sway it. Its voice tells it to pass a doubt on as
+a doubt, never as nobody, but no code holds it to that. A question that comes with the first look is sent after that
+reading, on its own, and takes a look of its own.
+
+The reader can also be told two things about the picture before it sees it. One is that it shows only a part of what the
+camera sees, so a person who is cut off at an edge is still a person. The other is that our program made its dark parts
+lighter, so its colours aren't to be gone by. Today `LookNow` always sends the whole photo as it came, so neither note
+goes out.
 
 A question that fails costs that look, and none runs in the last ten seconds of a turn, so the AI can still end it with
 what it has. One that hangs costs more: nobody knows then what it cost, so the turn asks no model any more. When the AI
@@ -639,7 +651,8 @@ fails or the listening ends, what is held is shown, and so is each movement afte
 a sensor or an Eye that can't be heard are never held.
 
 The AI may also say that there is nothing new, and code doesn't take its word for that. It stands only when the reader saw
-people, no more of them than you were told of, and no writing meant for it. So whoever sits there is told of once. People
+people, no more of them than you were told of, and no writing meant for it. Neither its list of them nor an answer may
+have seen more than that. So whoever sits there is told of once. People
 you weren't told of get the program's own sentence, such as "I see man 1. Want to see it?", or "I see somebody." when
 they have no name. In every other case the held line is shown: one line with the time of the movement, or with the times
 of the first and the last and how many there were if there were more.
@@ -932,7 +945,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the on
 | `Health/HealthTools.cs` | The tool, `ReadEyeHealth`: reads the Eye's health anew and says how it is |
 | `Health/HealthWords.cs` | What the agent hears of that read, broken parts first, or that nobody can say |
 | `Reading/PictureReader.cs` | Has a model read one or several pictures: `ReadAsync(pictures, cancellationToken)`, one with its people listed: `ReadLookAsync(picture, listed, cancellationToken)`, or answer one question about one: `AskAsync(picture, question, cancellationToken)` |
-| `Reading/PictureToRead.cs` | One picture to read: its `Jpeg` and its `Strip`, or none |
+| `Reading/PictureToRead.cs` | One picture to read: its `Jpeg`, its `Strip`, or none, and whether it is a part of what the camera sees (`IsPart`) or was made lighter (`IsLightened`), which a question's request tells the reader |
 | `Reading/People/` | The list of people beside a reading: what we send for it, the form with it, each `DescribedPerson` on it, and each `ListedPerson` they are held against; in `Looks/`, the choices a look has |
 | `People/PeopleInThisChat.cs`, `PeopleLimits.cs` | Gives people their numbers and remembers them: `List()`, `Name(look, sent)`, `HasGiven(word, number)` and `NoteTold(person)`; and how many, `Default`, with its range |
 | `People/SeenPerson.cs`, `NameWall.cs`, `NamesSaid.cs` | Somebody with a name, and whether they only look like one of before; what takes a number nobody was given out of the AI's words; and whom those words name, and how surely |
@@ -1180,8 +1193,9 @@ it is woken, over a whole hour too, and `AwakeTurnTests` what one turn may do an
 `NextLookTests` tells a whole visit as a story, and holds how long a line may be held. `NothingNewTests` holds when
 "nothing new" stands, `UnendedTurnTests` that a turn without an end loses nobody its photo showed, and `SensorLineTests`
 when the sensors' line is shown. `LookAgainTests` holds the questions about the photo, how many there may be, that one
-that fails spoils nothing and that none goes out in quiet. `PictureQuestionTests`, in `Reading/Asking/`, holds what the
-reader is sent for one.
+that fails spoils nothing, that none goes out in quiet, and that an answer's people only ever add.
+`PictureQuestionTests`, in `Reading/Asking/`, holds what the reader is sent for one, with its two notes, and what of an
+answer is taken.
 
 `NamedPeopleTests`, in `Movements/Waking/Looks/`, holds the names from the movement to your line: one man who comes twice
 and a woman after him, and that a kept number changes nothing about who is told of. `ListedPeopleTests`, beside it, holds
