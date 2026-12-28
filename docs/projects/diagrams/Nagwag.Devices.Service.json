@@ -11,7 +11,7 @@
             "icon": "server",
             "title": "Nagwag.Devices.Service",
             "look": "highlight",
-            "text": "A program. MCP over Streamable HTTP at /mcp, port 5100."
+            "text": "A program. MCP over Streamable HTTP at /mcp, port 5100 unless set."
           }
         ]
       },
@@ -99,7 +99,7 @@
             "id": "frames",
             "icon": "database",
             "title": "Its pictures",
-            "text": "Kept in memory, at most 20 and 16 MiB for ten minutes, and read back with resources/read."
+            "text": "Kept in memory, by default 20, 16 MiB and ten minutes at most, read back with resources/read."
           },
           {
             "id": "words",

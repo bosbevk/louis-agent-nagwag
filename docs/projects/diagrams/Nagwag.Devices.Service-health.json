@@ -188,7 +188,7 @@
         "kind": "record",
         "members": [
           "+RefreshPeriod: 30 s by default",
-          "  checked within WaitLimits"
+          "  from 5 s to 30 s"
         ]
       },
       {

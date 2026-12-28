@@ -1,14 +1,10 @@
 using LouisAgent.Abstractions.Messages;
-using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
 using Nagwag.Devices.Drivers.Camera.Heat;
 using Nagwag.Devices.Emulators.Camera;
-using Nagwag.Devices.Service.Guards;
 using Nagwag.Devices.Service.Hosting;
 using Nagwag.Devices.Service.Hosting.Fitting.Checking;
 using Nagwag.Devices.Service.Hosting.Qualification;
@@ -17,6 +13,7 @@ using Nagwag.Devices.Service.Messages.Settings;
 using Nagwag.Devices.Service.Messages.Settings.Holes.Stills;
 using Nagwag.Devices.Service.Settings;
 using Nagwag.Devices.Service.Settings.Stills;
+using static Nagwag.Devices.Service.Tests.Hosting.InMemoryDeviceHost;
 
 namespace Nagwag.Devices.Service.Tests.Hosting.Fitting.Checking;
 
@@ -27,9 +24,6 @@ namespace Nagwag.Devices.Service.Tests.Hosting.Fitting.Checking;
 /// </summary>
 public sealed class RealCameraDeadlinesTests
 {
-    /// <summary>How long a start or a stop may take before the test gives up on it.</summary>
-    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
-
     /// <summary>
     /// A warm still of 8 s, with the 2 s a stuck one takes to be cleaned up, reaches the capture's 10 s exactly, and a
     /// deadline it only equals is refused.
@@ -261,30 +255,4 @@ public sealed class RealCameraDeadlinesTests
             .WithCamera(inputs => new CameraDriver(inputs.Hardware,
                 inputs.BuildWatch(new CameraHeat(HeatLimits.Highest, inputs.Time)), inputs.Journal, inputs.Time))
             .WithCameraHardware(() => new PretendCameraHardware());
-
-    /// <summary>
-    /// All that was said as this service refused to be built or to start, or nothing when it started and then stopped
-    /// clean: a refusal may come more than once, or inside another.
-    /// </summary>
-    private static async Task<string> RefusalOfAStartAsync(DeviceHostBuilder builder)
-    {
-        try
-        {
-            await using var service = builder.WithWebHost(web => web.UseTestServer()).Build();
-            InMemoryDeviceHost.TellAddresses(service, InMemoryDeviceHost.LoopbackAddresses);
-            var started = service.Services.GetRequiredService<StartupSignal>()
-                .WaitUntilOpenAsync(CancellationToken.None);
-
-            // A refused start ends the run by itself; one that opens is asked to stop, so nothing outlives the test.
-            var running = service.RunAsync();
-            await Task.WhenAny(started, running).WaitAsync(Patience);
-            service.Services.GetRequiredService<IHostApplicationLifetime>().StopApplication();
-            await running.WaitAsync(Patience);
-            return "";
-        }
-        catch (Exception refused)
-        {
-            return refused.ToString();
-        }
-    }
 }

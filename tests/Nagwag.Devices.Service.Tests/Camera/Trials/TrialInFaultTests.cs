@@ -9,6 +9,7 @@ using Nagwag.Devices.Service.Camera.Trials;
 using Nagwag.Devices.Service.Guards;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Settings;
+using Nagwag.Devices.Service.Settings.Retries;
 using Nagwag.Devices.Service.State;
 
 namespace Nagwag.Devices.Service.Tests.Camera.Trials;
@@ -27,7 +28,8 @@ public sealed class TrialInFaultTests
     private static readonly Type[] WhatTheRunnerTakes =
     [
         typeof(IProvesAgain), typeof(CameraWork), typeof(CameraStates), typeof(PartCalls), typeof(HealthRegister),
-        typeof(IOptions<CameraOptions>), typeof(TimeProvider), typeof(StartupSignal), typeof(ILogger<CameraTrials>)
+        typeof(IOptions<CameraOptions>), typeof(IOptions<RetriesOptions>), typeof(TimeProvider), typeof(StartupSignal),
+        typeof(ILogger<CameraTrials>)
     ];
 
     /// <summary>

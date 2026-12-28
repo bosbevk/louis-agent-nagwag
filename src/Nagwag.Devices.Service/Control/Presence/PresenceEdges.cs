@@ -21,11 +21,7 @@ namespace Nagwag.Devices.Service.Control.Presence;
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0017-the-camera-keeps-its-own-operating-state.md">decision record 0017: the camera keeps its own operating state</seealso>
 public sealed class PresenceEdges(ControllerOptions options)
 {
-    // How long after somebody was last written down the next sighting may be a new visit, though nobody was said to be
-    // gone. It is no setting, since a longer time would make the camera notice less.
-    private static readonly TimeSpan NewVisitAfter = TimeSpan.FromMinutes(2);
-
-    private readonly Edge _presence = new(PresenceChange.Sensed, PresenceChange.Gone, NewVisitAfter);
+    private readonly Edge _presence = new(PresenceChange.Sensed, PresenceChange.Gone, options.NewVisitAfter);
     private readonly Edge _zone = new(PresenceChange.InZone, PresenceChange.Left, newVisitAfter: null);
     private long _generation;
     private long _look;

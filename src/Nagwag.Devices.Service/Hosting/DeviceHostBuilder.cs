@@ -27,6 +27,8 @@ using Nagwag.Devices.Service.Messages.Start;
 using Nagwag.Devices.Service.Presence;
 using Nagwag.Devices.Service.Presence.Wiring;
 using Nagwag.Devices.Service.Settings;
+using Nagwag.Devices.Service.Settings.Connection;
+using Nagwag.Devices.Service.Settings.Logging;
 using Nagwag.Devices.Service.State;
 using Nagwag.Storage;
 
@@ -46,14 +48,8 @@ namespace Nagwag.Devices.Service.Hosting;
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0137-a-host-composes-through-one-builder.md">the framework's ADR 0137: the shape of a builder</seealso>
 public sealed class DeviceHostBuilder
 {
-    /// <summary>The port the service listens on, on the loopback address.</summary>
-    private const int Port = 5100;
-
     /// <summary>Where MCP is served.</summary>
     private const string McpPath = "/mcp";
-
-    /// <summary>The most lines that may wait for the log.</summary>
-    private const int LongestLogQueue = 2500;
 
     /// <summary>The names this machine answers to, with no port: a request addressed to any other is refused.</summary>
     private static readonly string[] LoopbackHosts = ["localhost", "127.0.0.1", "[::1]"];
@@ -63,7 +59,7 @@ public sealed class DeviceHostBuilder
     private readonly List<Action<IWebHostBuilder>> _webHostChanges = [];
     private readonly FittedParts _parts;
     private Func<DurableWriter> _historyWriter = DurableWriter.Create;
-    private Func<ISensorLines> _presenceLines = GpioLines.Create;
+    private Func<TimeSpan, ISensorLines> _presenceLines = GpioLines.Create;
     private Func<string, IRadarSerialPort> _radarPort = name => new SerialRadarPort(name);
     private FittedComposition? _composition;
 
@@ -77,7 +73,7 @@ public sealed class DeviceHostBuilder
 
     /// <summary>Starts putting together a device of this profile, with the program's arguments.</summary>
     public static DeviceHostBuilder Create(DeviceProfile profile, string[] args) =>
-        new(WebApplication.CreateBuilder(args), profile);
+        new(DeviceWebHost.CreateBuilder(args), profile);
 
     /// <summary>
     /// Starts putting together the kind of device its own settings choose, with the program's arguments, and hands
@@ -87,7 +83,7 @@ public sealed class DeviceHostBuilder
     {
         // The choices are read once, from the very settings the service runs with, so what it composes is what it
         // says; a word or a key the settings don't know stops it here, before anything is built.
-        var web = WebApplication.CreateBuilder(args);
+        var web = DeviceWebHost.CreateBuilder(args);
         chosen = CompositionOptions.From(web.Configuration);
         return new DeviceHostBuilder(web, chosen.ToProfile());
     }
@@ -200,10 +196,10 @@ public sealed class DeviceHostBuilder
     }
 
     /// <summary>
-    /// Gives the presence driver other lines, such as a test's pretend ones. Only this project and its tests can call
-    /// it, so the program always reads the board's own pins.
+    /// Gives the presence driver other lines, such as a test's pretend ones, made with how long letting them go may
+    /// take. Only this project and its tests can call it, so the program always reads the board's own pins.
     /// </summary>
-    internal DeviceHostBuilder WithPresenceLines(Func<ISensorLines> lines)
+    internal DeviceHostBuilder WithPresenceLines(Func<TimeSpan, ISensorLines> lines)
     {
         _presenceLines = lines;
         return this;
@@ -256,14 +252,16 @@ public sealed class DeviceHostBuilder
         OwnSettings.Check(_web.Configuration);
 
         // Only this machine may reach the service until it checks a caller's token, so the loopback address is
-        // written here, where no setting can change it.
+        // written here, where no setting can change it. A setting names the port on it and nothing more.
+        ConnectionOptions.AddTo(_web.Services);
         _web.WebHost.ConfigureKestrel(kestrel =>
         {
-            // Kestrel reads no settings, at start or on a reload: settings may change what the service does, never
-            // where it listens.
+            // Kestrel reads no settings itself, at start or on a reload, so none can hand it another address. The
+            // port is asked for as the server is made, and one outside its range stops the start here.
             kestrel.Configure(new ConfigurationBuilder().Build(), reloadOnChange: false);
-            kestrel.Listen(IPAddress.Loopback, Port);
-            kestrel.Listen(IPAddress.IPv6Loopback, Port);
+            var port = kestrel.ApplicationServices.GetRequiredService<IOptions<ConnectionOptions>>().Value.Port;
+            kestrel.Listen(IPAddress.Loopback, port);
+            kestrel.Listen(IPAddress.IPv6Loopback, port);
         });
 
         // The device's id is an option, checked as the service starts to be a plain name, since every address the
@@ -285,18 +283,14 @@ public sealed class DeviceHostBuilder
         // A log nobody reads must never hold a sensor's loop, so a full queue drops the line and says how many. It is
         // written here, where no setting can change it, and a setting can only make the queue shorter, since one with
         // no end would fill the memory and drop nothing.
-        _web.Services.PostConfigure<ConsoleLoggerOptions>(console =>
-        {
-            console.QueueFullMode = ConsoleLoggerQueueFullMode.DropWrite;
-            console.MaxQueueLength = Math.Min(console.MaxQueueLength, LongestLogQueue);
-        });
+        _web.Services.PostConfigure<ConsoleLoggerOptions>(LogQueue.Hold);
 
         _web.Services.TryAddSingleton(TimeProvider.System);
         _web.Services.AddSingleton<CameraStates>();
         // The presence lines are the container's, made only when a real presence driver asks for them, so nothing
         // opens a pin for a pretend sensor, and the container lets them go.
         var presenceLines = _presenceLines;
-        _web.Services.AddSingleton<ISensorLines>(_ => presenceLines());
+        _web.Services.AddSingleton<ISensorLines>(services => presenceLines(StartAndStop.PinReleaseIn(services)));
         // The composition is handed down as a value, never put in the container: health serves its pretend parts, and
         // a device put together by hand has none.
         _parts.Register(_web.Services, _composition?.PretendParts ?? []);
@@ -319,7 +313,8 @@ public sealed class DeviceHostBuilder
         _web.Services.AddSingleton<StartupGate>();
         var app = _web.Build();
         app.UseMiddleware<StartupGate>();
-        app.UseMiddleware<OriginGuard>(LoopbackHosts, Port);
+        // The names go in as one argument: bare, each would be taken for an argument of its own.
+        app.UseMiddleware<OriginGuard>((object)LoopbackHosts);
         app.MapMcp(McpPath);
         return new DeviceHost(app, _profile, _composition);
     }
@@ -338,7 +333,7 @@ public sealed class DeviceHostBuilder
 
     /// <summary>
     /// What the presence driver is made with: the lines on the pins its wiring names and the port it names, the
-    /// service's log for its notes, and the device's clock.
+    /// limits the start's checks read too, the service's log for its notes, and the device's clock.
     /// </summary>
     private PresenceInputs PresenceInputsIn(IServiceProvider services)
     {
@@ -349,7 +344,8 @@ public sealed class DeviceHostBuilder
         var heatSensorLine = lines.TakeLine(wiring.HeatSensorPin);
         var radarOutLine = lines.TakeLine(wiring.RadarOutPin);
         var radarPort = _radarPort(wiring.RadarPortName);
-        return new PresenceInputs(heatSensorLine, radarOutLine, radarPort, services.GetRequiredService<PresenceLog>(),
+        return new PresenceInputs(heatSensorLine, radarOutLine, radarPort,
+            services.GetRequiredService<PresenceLimits>(), services.GetRequiredService<PresenceLog>(),
             services.GetRequiredService<TimeProvider>());
     }
 }

@@ -1,5 +1,6 @@
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Devices.Service.Control;
+using Nagwag.Devices.Service.Frames.Keeping;
 using Nagwag.Devices.Service.Guards;
 using Nagwag.Devices.Service.Health.Reporting;
 using Nagwag.Devices.Service.Hosting.Qualification;
@@ -12,8 +13,12 @@ using Nagwag.Devices.Service.Messages.Start.Holes;
 using Nagwag.Devices.Service.Messages.UnknownSettings;
 using Nagwag.Devices.Service.Messages.UnknownSettings.Holes;
 using Nagwag.Devices.Service.Presence;
+using Nagwag.Devices.Service.Presence.Driver;
 using Nagwag.Devices.Service.Presence.Wiring;
 using Nagwag.Devices.Service.Settings;
+using Nagwag.Devices.Service.Settings.Connection;
+using Nagwag.Devices.Service.Settings.Logging;
+using Nagwag.Devices.Service.Settings.Retries;
 using Nagwag.Devices.Service.Settings.Stills;
 
 namespace Nagwag.Devices.Service.Hosting.Composition;
@@ -31,24 +36,29 @@ internal static class OwnSettings
     /// stops the start. .NET's own, such as the log's, are its business, and the bench's switches say it themselves:
     /// one nobody can read is off.
     /// </summary>
-    private static readonly Dictionary<string, Type> Sections = new(StringComparer.OrdinalIgnoreCase)
-    {
-        [CameraOptions.Section] = typeof(CameraOptions),
-        [CameraStillOptions.Section] = typeof(CameraStillOptions),
-        [CompositionOptions.Section] = typeof(CompositionOptions),
-        [ControllerOptions.Section] = typeof(ControllerOptions),
-        [DeviceOptions.Section] = typeof(DeviceOptions),
-        [HealthOptions.Section] = typeof(HealthOptions),
-        [LightsOptions.Section] = typeof(LightsOptions),
-        [OrderlyStopOptions.Section] = typeof(OrderlyStopOptions),
-        [PresenceOptions.Section] = typeof(PresenceOptions),
-        [PresenceWiringOptions.Section] = typeof(PresenceWiringOptions),
-        [QualificationOptions.Section] = typeof(QualificationOptions)
-    };
+    internal static IReadOnlyDictionary<string, Type> Sections { get; } =
+        new Dictionary<string, Type>(StringComparer.OrdinalIgnoreCase)
+        {
+            [CameraOptions.Section] = typeof(CameraOptions),
+            [CameraStillOptions.Section] = typeof(CameraStillOptions),
+            [CompositionOptions.Section] = typeof(CompositionOptions),
+            [ConnectionOptions.Section] = typeof(ConnectionOptions),
+            [ControllerOptions.Section] = typeof(ControllerOptions),
+            [DeviceOptions.Section] = typeof(DeviceOptions),
+            [HealthOptions.Section] = typeof(HealthOptions),
+            [LightsOptions.Section] = typeof(LightsOptions),
+            [OrderlyStopOptions.Section] = typeof(OrderlyStopOptions),
+            [PhotosOptions.Section] = typeof(PhotosOptions),
+            [PresenceOptions.Section] = typeof(PresenceOptions),
+            [PresenceSensorsOptions.Section] = typeof(PresenceSensorsOptions),
+            [PresenceWiringOptions.Section] = typeof(PresenceWiringOptions),
+            [QualificationOptions.Section] = typeof(QualificationOptions),
+            [RetriesOptions.Section] = typeof(RetriesOptions)
+        };
 
     /// <summary>
     /// Refuses a setting that would give the service an address, then any in these sections that holds nothing or would
-    /// fill nothing, and then a blank way of sitting for the camera, each in words that name its key.
+    /// fill nothing, then a log queue with no room and a blank way of sitting for the camera, each naming its key.
     /// </summary>
     public static void Check(IConfiguration configuration)
     {
@@ -62,6 +72,11 @@ internal static class OwnSettings
 
         RefuseNullsAndUnknowns(configuration);
 
+        if (UnknownSettingGuard.FindUnreadable(configuration.GetSection(LogQueue.Key), typeof(int)) is { } unreadable)
+            throw new InvalidOperationException(RefusalOf(unreadable));
+        if (LogQueue.FindRefusal(configuration) is { } noQueue)
+            throw new InvalidOperationException(noQueue);
+
         // The binder reads an empty word as the first choice, upright, so one exported empty by mistake is refused.
         var mounting = configuration[CameraStillOptions.KeyOf(nameof(CameraStillOptions.Mounting))];
         if (mounting is not null && string.IsNullOrWhiteSpace(mounting))
@@ -69,8 +84,8 @@ internal static class OwnSettings
     }
 
     /// <summary>
-    /// Refuses any setting in these sections that is there but holds nothing, and then any that nothing takes or that
-    /// is one value where a group belongs, naming its key and never its value.
+    /// Refuses any setting in these sections that is there but holds nothing, and then any that nothing takes, that is
+    /// one value where a group belongs or that can't be read, naming its key and never its value.
     /// </summary>
     public static void RefuseNullsAndUnknowns(IConfiguration configuration)
     {
@@ -88,10 +103,16 @@ internal static class OwnSettings
     /// <summary>The words that refuse what the guard found.</summary>
     private static string RefusalOf(UnknownSettingGuard.Finding found)
     {
-        if (found.IsAValueForAGroup)
+        if (found.Fault == UnknownSettingGuard.Fault.ValueForAGroup)
         {
             var group = new ValueForAGroupHoles(found.Key);
             return MessageText.Format(UnknownSettingsMessage.ValueForAGroup, group);
+        }
+
+        if (found.Fault == UnknownSettingGuard.Fault.Unreadable)
+        {
+            var unreadable = new UnreadableSettingHoles(found.Key);
+            return MessageText.Format(UnknownSettingsMessage.UnreadableSetting, unreadable);
         }
 
         var unknown = new UnknownSettingHoles(found.Key);

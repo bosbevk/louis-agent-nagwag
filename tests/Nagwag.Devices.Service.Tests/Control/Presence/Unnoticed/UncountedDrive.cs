@@ -22,7 +22,7 @@ namespace Nagwag.Devices.Service.Tests.Control.Presence.Unnoticed;
 /// The whole service in memory, with people who walk past its presence sensors and what it then says of itself. Its
 /// clock never moves past a health check, a turn of the head or a read that is still at work.
 /// </summary>
-internal sealed class UncountedDrive : IAsyncDisposable
+internal sealed class UncountedDrive(CameraScenario scenario) : IAsyncDisposable
 {
     /// <summary>How long somebody who walks past is in view, and the quiet after them.</summary>
     private static readonly TimeSpan Passing = TimeSpan.FromSeconds(2);
@@ -39,8 +39,14 @@ internal sealed class UncountedDrive : IAsyncDisposable
         new HealthOptions().CheckDeadline, new CameraOptions().AimDeadline, new PresenceOptions().ReadDeadline
     ];
 
+    /// <summary>The service with every setting at its default.</summary>
+    public UncountedDrive()
+        : this(new CameraScenario())
+    {
+    }
+
     /// <summary>The service itself.</summary>
-    public CameraScenario Scenario { get; } = new();
+    public CameraScenario Scenario { get; } = scenario;
 
     /// <summary>Somebody in view of both sensors, four metres off.</summary>
     public static PresenceReading Moving() => new(new RadarReading(true, 4), new HeatReading(true));
