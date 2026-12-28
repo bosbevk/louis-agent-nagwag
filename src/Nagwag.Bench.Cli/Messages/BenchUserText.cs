@@ -157,8 +157,7 @@ public enum BenchUserText
     OtherHashName,
 
     [Description("""
-        Pretend on this Eye: {Parts}.
-        An order to one of those does nothing real.
+        Pretend, so nothing real happens there: {Parts}.
         The Eye is in {State}.
         """)]
     [Holes(typeof(PretendPartsHoles))]
@@ -189,13 +188,9 @@ public enum BenchUserText
     [Description("Its photo switch is on, so you can ask for a photo while it watches.")]
     PhotosWhileWatching,
 
-    [Description("Not ok: {Parts}.")]
+    [Description("Something is wrong with: {Parts}.")]
     [Holes(typeof(PartsNotOkHoles))]
     PartsNotOk,
-
-    [Description("It can't see: {Parts}.")]
-    [Holes(typeof(PartsUnseenHoles))]
-    PartsUnseen,
 
     [Description("""
         I couldn't read which parts of this Eye are pretend ({Failure}).

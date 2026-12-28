@@ -54,11 +54,11 @@ public class EyeHealthReaderTests
 
     /// <summary>Every part of the device service, as the line names them when all of them are pretend.</summary>
     private const string EveryPart =
-        "camera_module, head_position, radar, heat_sensor, thermal_sensor, infrared_lights, speaker, board_link";
+        "camera, head, radar, motion sensor, heat camera, infrared lights, speaker, link to the siren's board";
 
-    /// <summary>What is said of the device service, every part pretend, before anything that isn't ok.</summary>
+    /// <summary>What is said of the device service, every part pretend.</summary>
     private const string EveryPartPretend =
-        $"Pretend on this Eye: {EveryPart}.\nAn order to one of those does nothing real.\nThe Eye is in watching.";
+        $"Pretend, so nothing real happens there: {EveryPart}.\nThe Eye is in watching.";
 
     /// <summary>The settings that choose a part's driver or the head, as a terminal may hold them.</summary>
     private static readonly Dictionary<string, string> DriverVariables = new()
@@ -69,16 +69,15 @@ public class EyeHealthReaderTests
     };
 
     /// <summary>
-    /// Of the plain pretend Eye the line is, word for word, the one the how-to tells a person to expect: every part
-    /// pretend, and its lights locked out, since its settings name no folder for their history.
+    /// The plain pretend Eye's lights are locked out, since its settings name no folder for their history. They are
+    /// only pretend, so nothing is said to be wrong.
     /// </summary>
     [Test]
-    public async Task ThePlainPretendEye_IsSaidAsTheHowToHasIt()
+    public async Task ThePlainPretendEye_HasNothingSaidToBeWrong()
     {
         await using var eye = await PretendEye.StartAsync(keepsItsOwnLights: true);
 
-        Assert.That(await ReadLineAsync(CommittedAddress()),
-            Is.EqualTo($"Not ok: infrared_lights (protection_lockout).\n{EveryPartPretend}"));
+        Assert.That(await ReadLineAsync(CommittedAddress()), Is.EqualTo(EveryPartPretend));
     }
 
     /// <summary>

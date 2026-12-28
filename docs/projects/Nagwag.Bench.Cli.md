@@ -354,8 +354,8 @@ A pretend Eye answers just like a real one. It says the camera turned, and nothi
 apart either, so the program tells you itself, before your first question:
 
 ```
-Pretend on this Eye: head_position, speaker.
-An order to one of those does nothing real.
+Something is wrong with: camera, radar.
+Pretend, so nothing real happens there: head, speaker.
 The Eye is in watching.
 Not here yet: heat camera, speaker.
 ```
@@ -796,6 +796,7 @@ under *Configuration*.
 | `Approvals/OneReadingAMessage.cs` | One picture read for each message you type: `TryTake()`, asked before each |
 | `Opening/ChatOpening.cs` | All that is said before your first question: which Eye this is, that a picture may go to Claude when it may, and that no photo opens by itself when none will |
 | `Opening/OpeningLine.cs` | Makes the lines that say which Eye this is, from the read of the Eye's health and your `EyeParts` |
+| `Opening/OpeningDetail.cs` | Writes in the chat's log what those lines leave out: each part's reason, by the Eye's own names |
 | `Opening/ChatLook.cs` | The chat's card and the row for the Eye's camera, made from that same read |
 | `Typing/TypedLines.cs` | Looks at each line you type before the chat gets it: it obeys the program's own words, runs nothing while the Eye is away, and ends the chat when the Eye changed; `WhenFirstAsked` happens once, as the chat waits for its first line |
 | `Typing/ChatWord.cs`, `ITypedAnswers.cs` | The three words, `exit`, `quiet` and `listen`; and what happens for a line that never reaches the AI |
@@ -814,10 +815,12 @@ under *Configuration*.
 | `Messages/BenchUserText.cs` | What the program says to you: the card's words, which Eye this is, why there is no chat, why something you typed didn't count, or that a photo doesn't show whether anybody is in it |
 | `Messages/Eye/TypedUserText.cs` | What the chat answers to `quiet` and `listen`, and to a line it doesn't run |
 | `Messages/Eye/MovementUserText.cs`, `LinkUserText.cs` | The sentences the chat says by itself, on movements and photos, and on what it can and can't hear, with their holes in `Holes/` |
+| `Messages/Eye/PartUserText.cs` | What you read a part of the Eye called, where `BenchUserText` has no name for it |
 | `Messages/LinesLog/LinesLogMessage.cs` | The two lines in the log on a line that was lost and on the end of the loop that says them, with their holes in `Holes/` |
+| `Messages/LinesLog/OpeningLogMessage.cs` | The line in the log on the Eye at the chat's start |
 | `Messages/Holes/` | What fills the texts of a stop: the framework's reason with the setting this kind of Eye's hash goes in, the folder that holds no settings, the setting a key is missing from, which settings file can't be read and why, and which settings hold something they don't take |
 | `Messages/Holes/Sections/` | What fills the line that refuses one of our own settings: its name, and the two ends it may take |
-| `Messages/Holes/Opening/` | What fills the opening lines: the pretend parts with the state, the state alone, the parts that aren't ok, the parts it can't see, the parts that aren't here yet, and the kind of failure |
+| `Messages/Holes/Opening/` | What fills the opening lines: the pretend parts with the state, the state alone, the parts something is wrong with, the parts that aren't here yet, and the kind of failure |
 | `Identity/BenchIdentity.cs` | Who the agent is: its name, its default voice, the one source of its prompts, and Nagwag's own pack |
 | `agents/bench/voice.md` | The voice: its header, then the words the model reads |
 | `agents/bench/bench.eval.json` | The conversations the eval plays with the real model; the program itself never reads it |
@@ -966,9 +969,9 @@ with no tool left on it stops the start, and that your own parts change nothing 
 capitals, and names it. It is here for the voices in [Nagwag.Packs.Watch](Nagwag.Packs.Watch.md). This program uses that
 pack to read how the Eye is, and not for its voices yet.
 
-`OpeningLineTests` holds the opening lines for each kind of read: what isn't ok and what the Eye can't see first, what
-is pretend, once what isn't here yet, once that an Eye without motors can't turn, the photo switch only when it is on,
-and a read that failed. What an answer of the Eye's is read as is held in
+`OpeningLineTests` holds the opening lines for each kind of read: one line for what is wrong, one for what is pretend,
+never a pretend part as wrong, each part in everyday words, once what isn't here yet, once that an Eye without motors
+can't turn, the photo switch only when it is on, and a read that failed. What an answer of the Eye's is read as is held in
 [the watch pack's own tests](Nagwag.Packs.Watch.md#tests). `ChatLookTests` holds the card's words and the camera's row:
 one for each health it can have, a pretend camera called pretend, one that isn't fitted or watched never called real,
 and no row for a camera nobody knows about. `ChatOpeningTests` holds that a picture may go to Claude is said after the

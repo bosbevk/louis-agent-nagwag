@@ -1,6 +1,7 @@
 using LouisAgent.Abstractions.Messages;
 using LouisAgent.Choices;
 using Nagwag.Bench.Cli.Messages;
+using Nagwag.Bench.Cli.Messages.Eye;
 using Nagwag.Bench.Cli.Messages.Holes.Opening;
 using Nagwag.Bench.Cli.Starting.Parts;
 using Nagwag.Devices.Contract.Health;
@@ -11,9 +12,9 @@ using Nagwag.Packs.Watch.Health;
 namespace Nagwag.Bench.Cli.Opening;
 
 /// <summary>
-/// The lines that tell a person which Eye the chat is with, a sentence to a line: first what isn't ok and what it can't
-/// see, then its pretend parts, its state, what it hasn't got and whether its photo switch is on. Only our own words
-/// and the contract's are ever shown, never a text the Eye wrote.
+/// The lines that tell a person which Eye the chat is with: one for what is wrong with it, one for what is pretend,
+/// then its state, what it hasn't got and whether its photo switch is on. Only our own words and the contract's are
+/// ever shown, never a text the Eye wrote.
 /// </summary>
 public static class OpeningLine
 {
@@ -25,8 +26,8 @@ public static class OpeningLine
         string?[] said = opening.Health is { } health
             ?
             [
-                DescribeNotOk(health, parts), DescribeUnseen(health, parts), DescribePretend(health),
-                DescribeMissing(parts), DescribeMotors(opening.HasNoMotors), DescribePhotos(health)
+                DescribeWrong(health, parts), DescribePretend(health), DescribeMissing(parts),
+                DescribeMotors(opening.HasNoMotors), DescribePhotos(health)
             ]
             : [DescribeUnread(opening.Failure!), DescribeMissing(parts)];
         return string.Join('\n', said.Where(line => line is not null));
@@ -51,6 +52,26 @@ public static class OpeningLine
         _ => throw new ArgumentOutOfRangeException(nameof(part), part, null)
     });
 
+    /// <summary>What a person calls this part of the Eye's health.</summary>
+    private static string NameOf(DevicePart part) => part switch
+    {
+        DevicePart.CameraModule => MessageText.Template(PartUserText.Camera),
+        DevicePart.FrameStore => MessageText.Template(PartUserText.PictureStore),
+        DevicePart.HeadPosition => MessageText.Template(PartUserText.Head),
+        DevicePart.ServoSupply => MessageText.Template(PartUserText.MotorPower),
+        DevicePart.CoreSupply => MessageText.Template(PartUserText.BoardPower),
+        DevicePart.Radar => NameOf(EyePart.Radar),
+        // The Eye calls its motion sensor the heat sensor.
+        DevicePart.HeatSensor => NameOf(EyePart.MotionSensor),
+        DevicePart.ThermalSensor => NameOf(EyePart.HeatCamera),
+        DevicePart.Sonar => MessageText.Template(PartUserText.Sonar),
+        DevicePart.InfraredLights => MessageText.Template(PartUserText.InfraredLights),
+        DevicePart.Microphones => MessageText.Template(PartUserText.Microphones),
+        DevicePart.Speaker => NameOf(EyePart.Speaker),
+        DevicePart.BoardLink => MessageText.Template(PartUserText.BoardLink),
+        _ => throw new ArgumentOutOfRangeException(nameof(part), part, null)
+    };
+
     /// <summary>That the Eye can't turn, since it has no motors; nothing when it has.</summary>
     private static string? DescribeMotors(bool hasNoMotors) =>
         hasNoMotors ? MessageText.Format(BenchUserText.NoMotors) : null;
@@ -72,7 +93,7 @@ public static class OpeningLine
             return MessageText.Format(BenchUserText.NoPretendParts, nonePretend);
         }
 
-        var pretend = new PretendPartsHoles(string.Join(", ", health.PretendParts.Select(part => part.Wire())), state);
+        var pretend = new PretendPartsHoles(string.Join(", ", health.PretendParts.Select(NameOf)), state);
         return MessageText.Format(BenchUserText.PretendParts, pretend);
     }
 
@@ -82,33 +103,22 @@ public static class OpeningLine
     private static string? DescribePhotos(HealthReply health) =>
         health.PicturesInWatching == SwitchState.On ? MessageText.Template(BenchUserText.PhotosWhileWatching) : null;
 
-    /// <summary>The parts that are worse than they should be, each with its reason; nothing when none is.</summary>
-    private static string? DescribeNotOk(HealthReply health, EyeParts parts)
-    {
-        var notOk = health.Parts
-            .Where(part => part.Condition is PartCondition.Degraded or PartCondition.Unavailable)
-            .Where(part => !parts.Lacks(part.Part))
-            .Select(part => $"{part.Part.Wire()} ({part.Reason!.Value.Wire()})")
-            .ToList();
-        if (notOk.Count == 0) return null;
-
-        var broken = new PartsNotOkHoles(string.Join(", ", notOk));
-        return MessageText.Format(BenchUserText.PartsNotOk, broken);
-    }
-
     /// <summary>
-    /// The parts the Eye can't see now, each with the watching that fails; nothing when it sees them all.
+    /// Every real part that is worse than it should be, or that the Eye can't see now, each named once; nothing when
+    /// there is none. A pretend part has nothing real to be wrong.
     /// </summary>
-    private static string? DescribeUnseen(HealthReply health, EyeParts parts)
+    private static string? DescribeWrong(HealthReply health, EyeParts parts)
     {
-        var unseen = health.Monitoring
-            .SelectMany(fault => fault.Parts, (fault, part) => (Part: part, fault.Monitor))
-            .Where(one => !parts.Lacks(one.Part))
-            .Select(one => $"{one.Part.Wire()} ({one.Monitor.Wire()})")
+        var wrong = health.Parts
+            .Where(part => part.Condition is PartCondition.Degraded or PartCondition.Unavailable)
+            .Select(part => part.Part)
+            .Union(health.Monitoring.SelectMany(fault => fault.Parts))
+            .Where(part => !parts.Lacks(part) && !health.PretendParts.Contains(part))
+            .Select(NameOf)
             .ToList();
-        if (unseen.Count == 0) return null;
+        if (wrong.Count == 0) return null;
 
-        var named = new PartsUnseenHoles(string.Join(", ", unseen));
-        return MessageText.Format(BenchUserText.PartsUnseen, named);
+        var named = new PartsNotOkHoles(string.Join(", ", wrong));
+        return MessageText.Format(BenchUserText.PartsNotOk, named);
     }
 }

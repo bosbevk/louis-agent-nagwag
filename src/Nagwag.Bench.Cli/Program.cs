@@ -3,6 +3,7 @@ using LouisAgent.Cli;
 using LouisAgent.Cli.Lines;
 using LouisAgent.Core.Agent.Toolsets;
 using LouisAgent.Core.Hosting.Builder;
+using LouisAgent.Core.Logging;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Nagwag.Bench.Cli;
@@ -74,7 +75,12 @@ try
     using var lines =
         new TypedLines(Console.In, opening, () => EyeHealthReader.ReadAsync(eye, limits.Health), listening)
         {
-            WhenFirstAsked = listening.Start
+            // The chat is open by now, and so is its log file.
+            WhenFirstAsked = () =>
+            {
+                OpeningDetail.Write(opening, AgentLogging.For<ChatListening>());
+                listening.Start();
+            }
         };
     Console.SetIn(lines);
     var said = ChatOpening.Describe(opening, picturesGoToClaude, eventPhotos, parts);

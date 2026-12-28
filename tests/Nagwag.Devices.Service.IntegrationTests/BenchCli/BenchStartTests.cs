@@ -207,12 +207,17 @@ public class BenchStartTests
         var written = await RunToItsEndAsync(await BenchWithTheEyeAcceptedAsync(), exitCode: 0);
 
         const string parts =
-            "camera_module, head_position, radar, heat_sensor, thermal_sensor, infrared_lights, speaker, board_link";
+            "camera, head, radar, motion sensor, heat camera, infrared lights, speaker, link to the siren's board";
         // Each system's console ends a line its own way.
         var beforeItAsks = written.Split(Prompt)[0].TrimEnd().ReplaceLineEndings("\n");
         Assert.That(beforeItAsks, Does.EndWith(
-            $"Pretend on this Eye: {parts}.\nAn order to one of those does nothing real.\nThe Eye is in watching.\n" +
+            $"Pretend, so nothing real happens there: {parts}.\nThe Eye is in watching.\n" +
             "Photos don't open by themselves here: that switch is off."));
+
+        // What the screen says in short stands whole in the chat's log.
+        var logs = Directory.EnumerateFiles(Path.Combine(_chat.Folder, "logs"), "*", SearchOption.AllDirectories);
+        Assert.That(string.Concat(logs.Select(File.ReadAllText)),
+            Does.Contain("The Eye at the chat's start is in watching. Not ok: "));
     }
 
     /// <summary>
