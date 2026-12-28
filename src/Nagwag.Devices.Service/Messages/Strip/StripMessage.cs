@@ -14,6 +14,9 @@ public enum StripMessage
     [Description("A photo came without its strip: the drawing took too long.")]
     TooLate,
 
+    [Description("A photo came without its strip: the photo itself took too long to leave time for one.")]
+    NoTimeLeft,
+
     [Description("A photo came without its strip: the photo is too large for one.")]
     PhotoTooLarge,
 

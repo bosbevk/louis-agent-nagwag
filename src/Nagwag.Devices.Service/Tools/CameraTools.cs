@@ -81,10 +81,11 @@ public sealed class CameraTools
     public async Task<CallToolResult> CaptureFrameAsync(
         RequestContext<CallToolRequestParams> call, CancellationToken cancellationToken)
     {
+        var calledAt = NoteCall();
         var ticket = AdmittedCall.TicketFor(call, DeviceTool.CameraCaptureFrame);
 
         var taking = await _pictures.TakeAsync(ticket, cancellationToken);
-        return await AnswerAsync(taking, ticket, adjusted: null, cancellationToken);
+        return await AnswerAsync(taking, calledAt, ticket, adjusted: null, cancellationToken);
     }
 
     /// <summary>
@@ -107,6 +108,7 @@ public sealed class CameraTools
     public async Task<CallToolResult> CaptureAdjustedAsync(
         RequestContext<CallToolRequestParams> call, CancellationToken cancellationToken)
     {
+        var calledAt = NoteCall();
         var ticket = AdmittedCall.TicketFor(call, DeviceTool.CameraCaptureAdjusted);
 
         // Read before the camera is asked for, so a call that can't be read is in nobody's way.
@@ -114,7 +116,7 @@ public sealed class CameraTools
             return RefusedAnswer.Create(refusal, code: null);
 
         var taking = await _pictures.BorrowAsync(request, ticket, cancellationToken);
-        return await AnswerAsync(taking, ticket, request, cancellationToken);
+        return await AnswerAsync(taking, calledAt, ticket, request, cancellationToken);
     }
 
     /// <summary>
@@ -136,16 +138,22 @@ public sealed class CameraTools
     }
 
     /// <summary>
+    /// When this call came in, taken before anything it may wait for, since its strip gets only the time that is left.
+    /// Without a strip nobody asks.
+    /// </summary>
+    private long NoteCall() => Strip?.NoteCall() ?? 0;
+
+    /// <summary>
     /// What the caller hears: the picture's link, or why there is none. An adjusted picture is answered with what was
     /// asked for it, and an ordinary one with nothing.
     /// </summary>
-    private async Task<CallToolResult> AnswerAsync(CameraPictures.Taking taking, StateTicket ticket,
+    private async Task<CallToolResult> AnswerAsync(CameraPictures.Taking taking, long calledAt, StateTicket ticket,
         PictureRequest? adjusted, CancellationToken cancellationToken)
     {
         switch (taking)
         {
             case CameraPictures.Taking.Taken taken:
-                var (frame, strip) = await FinishAsync(taken.Frame, ticket, cancellationToken);
+                var (frame, strip) = await FinishAsync(taken.Frame, calledAt, ticket, cancellationToken);
                 return KeepAndLink(frame, taken.Aim, strip, ticket, adjusted);
             case CameraPictures.Taking.Refused refused:
                 return RefusedAnswer.Create(refused.Why, refused.Code, refused.SecondsLeft);
@@ -159,14 +167,14 @@ public sealed class CameraTools
     /// that ended meanwhile throws, so its photo is never kept.
     /// </summary>
     private async Task<(CameraFrame Frame, StripReply Strip)> FinishAsync(
-        CameraFrame frame, StateTicket ticket, CancellationToken cancellationToken)
+        CameraFrame frame, long calledAt, StateTicket ticket, CancellationToken cancellationToken)
     {
         if (Strip is null)
             return (frame, StripReply.WithoutStrip(StripOutcome.SwitchedOff));
 
         // The camera is free by now, so the drawing holds nobody else up, and its state may have been left since.
         using var untilEnded = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, ticket.Lease);
-        var given = await Strip.PutOnAsync(frame, untilEnded.Token);
+        var given = await Strip.PutOnAsync(frame, calledAt, untilEnded.Token);
 
         // A photo that comes back without its strip needn't have looked at the token once more.
         untilEnded.Token.ThrowIfCancellationRequested();

@@ -33,15 +33,17 @@ internal sealed record ReadingRequest(IReadOnlyList<ChatMessage> Messages, ChatO
         return new ReadingRequest([system, user], options);
     }
 
-    /// <summary>One picture after its label.</summary>
-    private static IEnumerable<AIContent> Show(PictureToRead picture, int index)
+    /// <summary>One picture, right after our note about the strip under it when it has one we can believe.</summary>
+    public static IEnumerable<AIContent> ShowWithItsNote(PictureToRead picture)
     {
-        yield return new TextContent(LabelOf(index + 1));
-        // Our note stands before the one picture it is about.
         if (picture.Strip is { } strip && strip.IsUnderThePhoto())
             yield return new TextContent(StripNoteOf(strip));
         yield return new DataContent(picture.Jpeg, MediaTypeNames.Image.Jpeg);
     }
+
+    /// <summary>One picture after its label.</summary>
+    private static IEnumerable<AIContent> Show(PictureToRead picture, int index) =>
+        ShowWithItsNote(picture).Prepend(new TextContent(LabelOf(index + 1)));
 
     /// <summary>Tells which rows of a picture are our strip's, in numbers alone and no words of the Eye's.</summary>
     private static string StripNoteOf(StripReply strip)

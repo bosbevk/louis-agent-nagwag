@@ -43,7 +43,13 @@ public sealed class StrippedPhotoTests : IDisposable
 
     private readonly FrameStore _store = new(FrameLimits.Default, TimeProvider.System);
     private readonly CameraStates _states = new(TimeProvider.System);
-    private readonly PretendCamera _camera = new();
+    private readonly PretendCamera _camera;
+
+    /// <summary>What happens while the camera takes a photo, nothing unless a test says so.</summary>
+    private Action _asAPhotoIsTaken = () => { };
+
+    /// <summary>The camera stamps each photo as it takes it, and that is when the test's own act happens.</summary>
+    public StrippedPhotoTests() => _camera = new PretendCamera { Clock = new TellingClock(() => _asAPhotoIsTaken()) };
 
     /// <summary>The store's timer and the state's lease go with them.</summary>
     public void Dispose()
@@ -97,6 +103,37 @@ public sealed class StrippedPhotoTests : IDisposable
         await using var mcp = await ServedAsync(rig.Strip);
 
         var answer = await rig.RunOutOfTimeAsync(CallAsync(mcp, Ordinary));
+
+        await AssertPlainPhotoAsync(mcp, answer, StripOutcome.NotPutOn, NotPutOn);
+    }
+
+    /// <summary>
+    /// A photo that took nearly all of its call's time comes at once, without a strip and with nothing drawn.
+    /// </summary>
+    [TestCase(Ordinary)]
+    [TestCase(Adjusted)]
+    public async Task ASlowPhoto_ComesWithoutAStrip(string tool)
+    {
+        var rig = new FrameStripRig(_ => FrameStripRig.Painted);
+        _asAPhotoIsTaken = () => rig.Clock.Advance(TimeSpan.FromSeconds(9.6));
+        await using var mcp = await ServedAsync(rig.Strip);
+
+        var answer = await CallAsync(mcp, tool);
+
+        await AssertPlainPhotoAsync(mcp, answer, StripOutcome.NotPutOn, NotPutOn);
+        Assert.That(rig.Painter.Calls, Is.Zero);
+    }
+
+    /// <summary>A strip under a slow photo gets only what is left of the call's time.</summary>
+    [TestCase(Ordinary)]
+    [TestCase(Adjusted)]
+    public async Task AStripUnderASlowPhoto_GetsTheTimeThatIsLeft(string tool)
+    {
+        var rig = new FrameStripRig(HoldUntilStopped);
+        _asAPhotoIsTaken = () => rig.Clock.Advance(TimeSpan.FromSeconds(8.75));
+        await using var mcp = await ServedAsync(rig.Strip);
+
+        var answer = await rig.RunOutOfTimeAsync(CallAsync(mcp, tool), TimeSpan.FromSeconds(1.25));
 
         await AssertPlainPhotoAsync(mcp, answer, StripOutcome.NotPutOn, NotPutOn);
     }
@@ -158,13 +195,14 @@ public sealed class StrippedPhotoTests : IDisposable
 
     /// <summary>
     /// A photo that comes without its strip in the very moment its state ends isn't kept either: the strip's log ends
-    /// the state here, when nothing waits for the painter any more.
+    /// the state here, when nothing waits for the painter any more, or when the photo left no time to draw.
     /// </summary>
     [Test]
-    public async Task AStateThatEndsAsThePhotoComesBack_KeepsNoPhoto()
+    public async Task AStateThatEndsAsThePhotoComesBack_KeepsNoPhoto([Values] bool leavesNoTime)
     {
         var log = new TellingLogger(LeaveTheState);
         var rig = new FrameStripRig(_ => throw new InvalidOperationException(), log: log);
+        if (leavesNoTime) _asAPhotoIsTaken = () => rig.Clock.Advance(TimeSpan.FromSeconds(9.6));
         var gate = await GateAsync();
         await using var mcp = await ServedAsync(rig.Strip, filters => filters.CallToolFilters.Add(gate.Guard));
 
@@ -276,6 +314,17 @@ public sealed class StrippedPhotoTests : IDisposable
 
     /// <summary>The words of an answer.</summary>
     private static string TextOf(CallToolResult answer) => answer.Content.OfType<TextContentBlock>().Single().Text;
+
+    /// <summary>The real clock, which does this each time somebody asks it the time.</summary>
+    private sealed class TellingClock(Action asked) : TimeProvider
+    {
+        /// <summary>Does what the test gave it, and tells the time.</summary>
+        public override DateTimeOffset GetUtcNow()
+        {
+            asked();
+            return base.GetUtcNow();
+        }
+    }
 
     /// <summary>A log that does this as a line is written.</summary>
     private sealed class TellingLogger(Action told) : ILogger<FrameStrip>

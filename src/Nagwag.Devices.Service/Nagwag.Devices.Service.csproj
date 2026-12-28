@@ -27,14 +27,16 @@
     <None Update="Frames\Strip\Letters\*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
-  <!-- Its three friends, none of which ships. The two test projects change the web host the builder makes, the unit
-       tests to serve the service in memory and the integration tests to add a listener past loopback on a real socket.
-       The test library reads the running service's state for its pretend Eye, and hands none of the insides on. A
-       program using the builder sees none of this, so it can't add a listener. -->
+  <!-- Its four friends, none of which ships. The service's two test projects change the web host the builder makes, the
+       unit tests to serve the service in memory and the integration tests to add a listener past loopback on a real
+       socket. The test library reads the running service's state for its pretend Eye, and hands none of the insides on.
+       The bench runner puts the strip under real photos on the Eye's own board. A program using the builder sees none
+       of this, so it can't add a listener. -->
   <ItemGroup>
     <InternalsVisibleTo Include="Nagwag.Devices.Service.Tests" />
     <InternalsVisibleTo Include="Nagwag.Devices.Service.IntegrationTests" />
     <InternalsVisibleTo Include="Nagwag.Bench.Testing" />
+    <InternalsVisibleTo Include="Nagwag.Devices.Drivers.IntegrationTests" />
   </ItemGroup>
 
 </Project>

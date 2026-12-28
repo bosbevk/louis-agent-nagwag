@@ -539,7 +539,8 @@ doesn't take the strip for something the camera saw. They say how many of the pi
 to leave it out of the answer, and to copy all writing above it as always, even writing that looks like the strip. They
 don't quote what the strip says, since a sign with those words would then look like ours. Only the two numbers come from
 the Eye, and they go in only when `IsUnderThePhoto()` believes them. Without a strip the request is the same, letter for
-letter. A photo read for a movement by the AI that is woken goes the same way. The words ask and can't force, so the
+letter. A photo read for a movement by the AI that is woken goes the same way, and so does the question that AI may ask
+about it: `ReadingRequest.ShowWithItsNote` puts the same words before the picture. The words ask and can't force, so the
 reader may still tell of the strip.
 
 An answer is read whole or not at all. A field too many or too few, an empty form, a line that is too long or the number
@@ -880,7 +881,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the on
 | `Photos/Describing/ReadingWords.cs` | What the agent hears of a photo that was read, or of one that wasn't, and `LeavesPeopleUnknown(reading)`, which the screen's line hangs on |
 | `Health/HealthTools.cs` | The tool, `ReadEyeHealth`: reads the Eye's health anew and says how it is |
 | `Health/HealthWords.cs` | What the agent hears of that read, broken parts first, or that nobody can say |
-| `Reading/PictureReader.cs` | Has a model read one or several pictures: `ReadAsync(pictures, cancellationToken)`, or answer one question about one: `AskAsync(jpeg, question, cancellationToken)` |
+| `Reading/PictureReader.cs` | Has a model read one or several pictures: `ReadAsync(pictures, cancellationToken)`, or answer one question about one: `AskAsync(picture, question, cancellationToken)` |
 | `Reading/PictureToRead.cs` | One picture to read: its `Jpeg` and its `Strip`, or none |
 | `Reading/Asking/` | The question, cleaned and framed; what we send with it; and the answer's form, with how sure the model is |
 | `Reading/ReadingLimits.cs` | How long the model may take, how big the pictures may be, and how much it may answer: `Default`, and the range each may be set in |

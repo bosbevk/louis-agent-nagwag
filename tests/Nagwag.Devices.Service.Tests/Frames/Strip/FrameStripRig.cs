@@ -57,23 +57,27 @@ internal sealed class FrameStripRig
     public static CameraFrame Photo(int bytes = 5) =>
         new(new byte[bytes], Taken, new PictureReading(2.6, FocusResult.Found, 9672));
 
-    /// <summary>Asks for a strip, and fails rather than hang when nothing comes.</summary>
-    public Task<FrameWithStrip> PutOnAsync(CameraFrame photo, CancellationToken token = default) =>
-        Strip.PutOnAsync(photo, token).WaitAsync(Patience, CancellationToken.None);
+    /// <summary>
+    /// Asks for a strip, for a call that came in just now unless told when, and fails rather than hang when nothing
+    /// comes.
+    /// </summary>
+    public Task<FrameWithStrip> PutOnAsync(
+        CameraFrame photo, CancellationToken token = default, long? calledAt = null) =>
+        Strip.PutOnAsync(photo, calledAt ?? Strip.NoteCall(), token).WaitAsync(Patience, CancellationToken.None);
 
     /// <summary>
-    /// Moves the clock to the end of the wait of a photo asked for just now, whose drawing has begun, and sees that it
-    /// comes then and no sooner.
+    /// Moves the clock to the end of the wait of a photo whose drawing has begun, two seconds unless told otherwise,
+    /// and sees that it comes then and no sooner.
     /// </summary>
-    public async Task<TPhoto> RunOutOfTimeAsync<TPhoto>(Task<TPhoto> waiting)
+    public async Task<TPhoto> RunOutOfTimeAsync<TPhoto>(Task<TPhoto> waiting, TimeSpan? drawingMayTake = null)
     {
         await Painter.WaitUntilBegunAsync().ConfigureAwait(false);
-        var limit = TimeSpan.FromSeconds(2);
+        var limit = drawingMayTake ?? TimeSpan.FromSeconds(2);
         await UntilAsync(() => Clock.CountSet(limit) > 0, "no limit was set").ConfigureAwait(false);
 
         Clock.Advance(limit - TimeSpan.FromMilliseconds(1));
         await Task.Delay(AMoment).ConfigureAwait(false);
-        Assert.That(waiting.IsCompleted, Is.False, "the photo came before its two seconds were over");
+        Assert.That(waiting.IsCompleted, Is.False, "the photo came before its time was over");
 
         Clock.Advance(TimeSpan.FromMilliseconds(1));
         return await waiting.ConfigureAwait(false);

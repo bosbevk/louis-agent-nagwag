@@ -140,7 +140,8 @@ in the stamp, that the ordinary tool takes no settings, and the numbers in the d
 Its `Tools/Strip/StrippedPhotoTests` hold the strip on a photo a caller gets, over a painter the test plays. Both tools'
 photos are kept with it and say its rows, a strip that fails, is late or is switched off leaves the very same photo and
 says why, and the camera is free while one is drawn. A caller who leaves, or a state that ends, during the drawing or in
-the moment it comes back leaves no photo in the store. `FittedStripTests` hold it on a whole composed device: a pretend
+the moment it comes back leaves no photo in the store, and nor does one whose photo left no time for a strip. A slow
+photo comes without a strip, and one a little less slow gets the time that is left. `FittedStripTests` hold it on a whole composed device: a pretend
 Eye's photo says "Pretend" and the time in the settings' zone, a real camera's, over the pretend hardware, is as it was
 taken, and a zone nobody knows is told once at the start, never repeated, and costs the strip alone.
 
@@ -262,7 +263,8 @@ a strip can be joined to.
 `Frames/Strip/FrameStripTests` holds the turn, over a painter the test plays and a clock it moves. A late drawing is told
 to stop and its photo comes at two seconds, no sooner, just as it was. A drawing that doesn't hear it keeps the turn
 until it really ends, so of fifty photos at once never two are drawn together. A caller who leaves gets their
-cancellation. `FrameStripFailureTests` holds that each way a painter, its words or its thread can fail leaves the very
+cancellation. `FrameStripTimeTests` holds what a call has left for its strip: the whole two seconds, less, or none, when
+nothing is drawn. `FrameStripFailureTests` holds that each way a painter, its words or its thread can fail leaves the very
 same photo and gives the turn back, that a photo past its size is never painted, and that the log tells a reason once
 and nothing of the picture. `Words/StripLabelTests` holds the time in the zone's own hours and in English on a German
 computer.
@@ -1033,7 +1035,8 @@ handed, and `WakingEyePhotoTests`, beside it, with an Eye whose state changes un
 these two share is in `MovementStage` there. `EventPhotoSwitchTests`, in `BenchCli/Listening/`, starts the real program
 with the switch on and off, and its camera gives bytes that are no picture, so no window opens on the screen of whoever
 runs the tests. The three of them that need a photo run on Windows only, as the program shows photos nowhere else, and
-`EventPhotoTests` holds the same on every system with its pretend viewer.
+`EventPhotoTests` holds the same on every system with its pretend viewer. It also holds that the Eye's longest answer,
+with its strip, and a close-up's too, comes before the chat has stopped waiting.
 
 What those tests share is in `Nagwag.Bench.Testing`, a library beside the tests that holds none itself. In `Eye/` is the
 pretend Eye, the device service on its own port with pretend parts that count what reaches them. Its `Calls/` keeps every
@@ -1044,7 +1047,7 @@ asks how warm the Eye is. `Evals/` has an eval's file, its conversations, its pl
 an eval's conversation can put before the camera: two drawn for it, a sign and one that is too dark, and two of the
 pretend camera's own. `Stops/` hears your Ctrl+C for the two programs you start by hand, and keeps the pretend Eye's host
 from hearing it too. And `BenchProgram` finds the command line as it was built with the tests, and the folder a person
-starts it in. The library is one of the service's three friends, and a friend of the bench's command line too.
+starts it in. The library is one of the service's four friends, and a friend of the bench's command line too.
 
 `Nagwag.Bench.Checks`, the program that asks the real model, uses that library and is a friend of neither. Its `LiveBench`
 makes the agent just as the command line does, but on a pretend Eye. Its `EvalRun` plays one conversation or all of them,
@@ -1634,6 +1637,15 @@ and adapter over children that a test scripts: one gives a still, one hangs unti
 It stands beside a pretend Pi and a pretend switch of the camera's power, or its camera would be slowed on any computer
 that can't say how warm it is.
 
+One bench case drives no part. `BenchStripTests`, in `Pictures/Bench/`, puts the device service's strip under every JPEG
+in the folder that `NAGWAG_BENCH_PHOTOS` names, and is Ignored when none is named. It asks no gate, so it runs on a PC
+too. Each photo's rows, bytes, time and memory go into `measurements.csv`, by the photo's number alone, and the pictures
+into `strips/` in the run's folder, which it first closes to everybody but its owner. The time in a strip is made up. It
+fails when a photo gets no strip, when the photo's own data isn't the same byte for byte, when the first takes over a
+second and a half, or when one adds more than 12 MiB. The memory is measured on Linux only. A photo of the camera's
+largest size, 2592 rows, gets no strip on the Eye. Here it is given the usual photo's, to try the joining on it, and
+over the time or the memory it reads Inconclusive. The case ends itself after five minutes.
+
 A test that drives a real part carries the `Bench` category beside `Integration`, and only in an integration project.
 `IntegrationPlacementTests` holds both. The check on GitHub leaves that category out of this project's step, with
 `--filter "Category!=Bench"`.
@@ -1698,7 +1710,8 @@ keeps its text waiting. In its `Sources/`, `NewsSourceTests` hold what a notice 
 Those in `Reading/` have pictures read by a model the test plays. `PictureReaderTests` holds what goes out: the pictures
 in their order, no tools, and nothing that leads the model to an answer. `ReadingRequestSnapshotTests` holds our own
 words in it to a golden file, `ReadingRequestSnapshot.md`, and the note before a picture with a strip to
-`ReadingRequestStripSnapshot.md`. `ReadingAnswerTests` holds what counts as an answer, and that
+`ReadingRequestStripSnapshot.md`. `PictureQuestionTests`, in `Asking/`, holds that a question about such a picture has
+the same note before it. `ReadingAnswerTests` holds what counts as an answer, and that
 none of the model's words are left in an error. `ReadingSizeTests` holds how large the pictures may be, and
 `ReadingTimeTests` how long the model may take.
 

@@ -5,6 +5,7 @@ using Nagwag.Bench.Testing.Photos;
 using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
 using Nagwag.Devices.Service.Camera;
 using Nagwag.Devices.Service.Camera.Pace;
+using Nagwag.Devices.Service.Frames.Strip;
 using Nagwag.Devices.Service.IntegrationTests.WatchPack.Noticing;
 using Nagwag.Devices.Service.Settings;
 using Nagwag.Packs.Watch.Movements;
@@ -106,17 +107,27 @@ public class EventPhotoTests
 
     /// <summary>
     /// An ordinary photo that waited for a borrowed camera as long as it may, and then took as long as a real still
-    /// may, still comes while the program waits for it, with half a second for its way.
+    /// may, still comes while the program waits for it, with half a second for its way. So does a close-up, which never
+    /// waits for the camera, with a whole strip. No strip makes either later than that.
     /// </summary>
     [Test]
     public void APhotoAfterTheLongestWait_StillComesInTime()
     {
         var still = new StillSettings();
         var longestStill = new[] { still.WarmTimeout, still.ColdTimeout, still.FocusTimeout }.Max();
+        var strip = StripLimits.Default;
 
-        var latest = CameraWork.LongestWaitForABorrowed + CallersPace.WarmthDeadline + longestStill;
+        var latestCloseUp = CallersPace.WarmthDeadline + longestStill;
+        var latest = CameraWork.LongestWaitForABorrowed + latestCloseUp;
 
-        Assert.That(latest + TimeSpan.FromSeconds(0.5), Is.LessThan(PhotoLimits.Default.UntilAnswered));
+        var inTime = PhotoLimits.Default.UntilAnswered - TimeSpan.FromSeconds(0.5);
+        Assert.Multiple(() =>
+        {
+            Assert.That(latest, Is.LessThan(inTime), "a photo");
+            Assert.That(strip.LatestEnd, Is.LessThanOrEqualTo(latest), "a strip after any photo");
+            Assert.That(strip.FindWaitAfter(latest), Is.Null, "a strip after the slowest photo");
+            Assert.That(latestCloseUp + strip.FindWaitAfter(latestCloseUp), Is.LessThan(inTime), "a close-up");
+        });
     }
 
     /// <summary>

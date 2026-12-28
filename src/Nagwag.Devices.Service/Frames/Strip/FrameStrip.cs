@@ -24,11 +24,17 @@ public sealed class FrameStrip(
     /// <summary>What starts a drawing, on a thread of its own unless told otherwise.</summary>
     internal TaskScheduler Scheduler { get; init; } = TaskScheduler.Default;
 
+    /// <summary>The moment a call for a photo comes in, on the steady clock its strip's time is counted by.</summary>
+    public long NoteCall() => clock.GetTimestamp();
+
     /// <summary>
-    /// The photo with its strip, or just as it was when it is too large, another is being drawn, or the drawing fails
-    /// or takes too long. A call that ends first gets its cancellation and no photo.
+    /// The photo with its strip, or just as it was when it is too large, its call has no time left, another is being
+    /// drawn, or the drawing fails or takes too long. A call that ends first gets its cancellation and no photo.
     /// </summary>
-    public async Task<FrameWithStrip> PutOnAsync(CameraFrame frame, CancellationToken token)
+    /// <param name="frame">The photo as the camera gave it.</param>
+    /// <param name="calledAt">What <see cref="NoteCall"/> gave as the call came in.</param>
+    /// <param name="token">Ends with the call.</param>
+    public async Task<FrameWithStrip> PutOnAsync(CameraFrame frame, long calledAt, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
 
@@ -37,6 +43,8 @@ public sealed class FrameStrip(
             return new FrameWithStrip(frame, 0, 0);
         if (frame.Jpeg.Length > limits.MostPhotoBytes)
             return WithoutStrip(frame, MissingFor(StripMessage.PhotoTooLarge));
+        if (limits.FindWaitAfter(clock.GetElapsedTime(calledAt)) is not { } wait)
+            return WithoutStrip(frame, MissingFor(StripMessage.NoTimeLeft));
 
         // Somebody else's photo has the turn, or a late drawing still does. That is no fault, so nothing is logged.
         if (Interlocked.Exchange(ref _isDrawing, true))
@@ -48,7 +56,7 @@ public sealed class FrameStrip(
         try
         {
             var drawn = await StartDrawing(frame, words, stop.Token)
-                .WaitAsync(limits.LongestWait, clock, token)
+                .WaitAsync(wait, clock, token)
                 .ConfigureAwait(false);
             if (drawn.Missing is { } missing)
                 return WithoutStrip(frame, missing);

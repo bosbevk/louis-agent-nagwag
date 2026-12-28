@@ -200,9 +200,10 @@ sensor given. The speaker brings its settings, its limits, its turn and its tool
 sensor starts, but doesn't list `thermal_get_hotspots`.
 
 A test has one more move, `WithWebHost`, to change the web host, such as to serve the service in memory. It's
-`internal`, and only three projects can see the service's insides, through `InternalsVisibleTo` in its project file: its
-two test projects, and `Nagwag.Bench.Testing`, a library under `tests/` whose pretend Eye reads the running service's
-state. None of the three ships, and a test, `WallsTests`, fails when a fourth is let in. So a program using the builder
+`internal`, and only four projects can see the service's insides, through `InternalsVisibleTo` in its project file: its
+two test projects, `Nagwag.Bench.Testing`, a library under `tests/` whose pretend Eye reads the running service's state,
+and the bench runner, `Nagwag.Devices.Drivers.IntegrationTests`, which puts the strip under real photos. None of the
+four ships, and a test, `WallsTests`, fails when a fifth is let in. So a program using the builder
 can't change the web host at all, and can't add a listener of its own in code. That's encapsulation, not a check
 Kestrel makes: inside the service's own project, a listener added in code would still bind, and only the read-back below
 would catch it.
@@ -776,11 +777,18 @@ the size in the words and the real pixels all still tell of the photo alone. Onl
 picture's. The `FrameReply` holds how many rows are the strip's and how many the photo's, so a program can tell the two
 apart.
 
-The photo always comes. A strip that can't be drawn, is late after two seconds, or meets another being drawn leaves the
-photo just as it was, and so does a photo too narrow for the letters. The values then say `not_put_on`, and the words
-say so too. A real camera has no strip today, which is said as `switched_off`: `FittedStrip` gives one only to a pretend
-camera. A picture answers within 15 seconds at most as things are set, 3 of waiting for a borrowed one, 10 for the camera
-and 2 for the strip.
+The photo always comes. A strip that can't be drawn, is late, or meets another being drawn leaves the photo just as it
+was, and so does a photo too narrow for the letters. The values then say `not_put_on`, and the words say so too. A real
+camera has no strip today, which is said as `switched_off`: `FittedStrip` gives one only to a pretend camera.
+
+A strip gets two seconds at most, and never more than the photo left of the call's time. Whoever asks from the watch pack
+waits 11 seconds for the answer and then leaves, and a photo nobody waited for is no use with a strip under it. So no
+strip is drawn past 10 seconds after the call came in, counted on the steady clock. A photo that took up to 8 seconds
+leaves the whole two. After that the strip gets what is left, and with less than half a second left none is begun. An
+ordinary photo's longest way is 3 seconds of waiting for a borrowed camera, a quarter for the heat's reading and 7 for
+the still, 10.25 in all, and the strip adds nothing to that. A close-up doesn't wait for the camera, so its longest is
+9.25 with the strip. These numbers are in the code, in `StripLimits`, and no setting moves them, since the 11 seconds
+can't be set either. `EventPhotoTests` holds the two sides against each other.
 
 A caller may leave, or the camera's state may end, while the strip is drawn. The call's token and its state's are looked
 at once more after the drawing, so such a photo is never kept, and the caller hears that the state changed and may ask
@@ -2339,8 +2347,8 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Frames/FrameStamp.cs` | What a picture is kept with: the camera's state and generation from the ticket its capture was let in under, and `IsAdjusted`, whether it had settings of its own, made by `Of(ticket, isAdjusted)` |
 | `Frames/FrameAddress.cs` | A picture's address on this device, its template, and reading one back only when it rebuilds to itself |
 | `Frames/FrameResource.cs` | The pictures through `resources/read`, listed under the contract's `camera_frame`: an address of its own read from the store, anything else answered by `ResourceNotFound` |
-| `Frames/Strip/FrameStrip.cs` | Puts the strip under a photo, by `PutOnAsync(frame, token)`, for `CameraTools`. With no words to put there, since nobody knows the time zone, every photo goes without. One is drawn at a time, on a thread of its own, and a photo that comes while the turn is taken goes without at once. After 2 seconds the drawing is told to stop and the photo comes as it was; the turn goes back only when the painter has really ended. A failed drawing, a photo over 3 MiB or a picture more than 128 KiB larger than its photo gives the very same photo too, and a call that ends gets its cancellation |
-| `Frames/Strip/IStripPainter.cs`, `PaintedStrip.cs`, `FrameWithStrip.cs`, `StripLimits.cs` | The port a painter fills and what it gives; the photo that comes out, with `HasStrip`, how many of its rows are the strip's and the photo's, and `WriteReply()`, the contract's `StripReply` of it; and the wait and the two sizes |
+| `Frames/Strip/FrameStrip.cs` | Puts the strip under a photo, by `PutOnAsync(frame, calledAt, token)`, for `CameraTools`, which takes `NoteCall()` as each call comes in. With no words to put there, since nobody knows the time zone, every photo goes without. One is drawn at a time, on a thread of its own, and a photo that comes while the turn is taken goes without at once, as does one whose call has no time left. After 2 seconds, or what is left, the drawing is told to stop and the photo comes as it was; the turn goes back only when the painter has really ended. A failed drawing, a photo over 3 MiB or a picture more than 128 KiB larger than its photo gives the very same photo too, and a call that ends gets its cancellation |
+| `Frames/Strip/IStripPainter.cs`, `PaintedStrip.cs`, `FrameWithStrip.cs`, `StripLimits.cs` | The port a painter fills and what it gives; the photo that comes out, with `HasStrip`, how many of its rows are the strip's and the photo's, and `WriteReply()`, the contract's `StripReply` of it; and the two sizes with the times, whose `FindWaitAfter(sinceTheCall)` says how long a strip may still take, if at all |
 | `Frames/Strip/StripLog.cs` | Tells each reason for no strip once, a warning, and once that photos have it again; a log that fails holds no photo back. A turn already taken is no fault and isn't told |
 | `Frames/Strip/Words/` | `StripWords`, the photo's time in words and whether the camera is pretend, and `StripLabel`, which makes them for one zone from the photo's own time, cut to the minute, always in English: "24 December 2026, 14:35" |
 | `Messages/Strip/` | `StripMessage`, the log's lines about the strip, which name an error by its kind alone and tell nothing of a picture or its time; its hole in `Holes/` |

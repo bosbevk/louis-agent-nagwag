@@ -186,7 +186,7 @@ public sealed class FrameStripTests
     /// <summary>Asks for a strip, and says whether the caller goes on in the pool once it comes.</summary>
     private static async Task<bool> GoesOnInThePoolAsync(FrameStrip strip)
     {
-        await strip.PutOnAsync(FrameStripRig.Photo(), CancellationToken.None).ConfigureAwait(false);
+        await strip.PutOnAsync(FrameStripRig.Photo(), strip.NoteCall(), CancellationToken.None).ConfigureAwait(false);
         return Thread.CurrentThread.IsThreadPoolThread;
     }
 

@@ -33,7 +33,7 @@ public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeP
     /// </summary>
     public Task<PictureAnswer> AskAsync(PictureToRead picture, PictureQuestion question,
         CancellationToken cancellationToken) =>
-        SendAsync([picture], () => AskingRequest.Build(picture.Jpeg, question, limits),
+        SendAsync([picture], () => AskingRequest.Build(picture, question, limits),
             answer => AnswerForm.Read(answer, limits), cancellationToken);
 
     /// <summary>Sends the model one request about these pictures, within its time, and reads its answer.</summary>

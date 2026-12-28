@@ -1,4 +1,5 @@
 using Microsoft.Extensions.AI;
+using Nagwag.Devices.Contract.Camera.Strip;
 using Nagwag.Packs.Watch.Reading;
 using Nagwag.Packs.Watch.Reading.Asking;
 using Nagwag.Packs.Watch.Reading.Failures;
@@ -32,6 +33,29 @@ public sealed class PictureQuestionTests
 
         Golden.Match(GoldenFile, string.Join("\n\n",
             [$"# system\n\n{ask.Messages[0].Text}", "# user", .. ask.Shown()]));
+    }
+
+    /// <summary>
+    /// A picture with a strip has the very note a reading gives it, right before the picture. The rest goes out as it
+    /// does without one.
+    /// </summary>
+    [Test]
+    public async Task APictureWithAStrip_HasTheReadingsNoteBeforeIt()
+    {
+        var reading = PretendModel.Saying("");
+        var asking = PretendModel.Saying(Form);
+        var picture = new PictureToRead(ReadingTry.Jpeg(1), new StripReply(StripOutcome.PutOn, 61, 1296));
+
+        await ReadingTry.CatchFailureAsync(
+            new PictureReader(reading, ReadingLimits.Default, TimeProvider.System)
+                .ReadAsync([picture], CancellationToken.None));
+        await AskAsync(asking, strip: picture.Strip);
+
+        // A reading shows the picture's number, the note and the picture.
+        var note = reading.Asks.Single().Shown()[1];
+        var plain = await SendAsync(Plain);
+        Assert.That(note, Does.Contain("the lowest 61 of this picture's 1357"));
+        Assert.That(asking.Asks.Single().Shown(), Is.EqualTo(plain.Shown().Prepend(note)));
     }
 
     /// <summary>It gets one picture, no tools and the form alone to answer in.</summary>
@@ -136,10 +160,11 @@ public sealed class PictureQuestionTests
     }
 
     /// <summary>Has that model asked this about one small picture.</summary>
-    private static Task<PictureAnswer> AskAsync(PretendModel model, string words = Plain)
+    private static Task<PictureAnswer> AskAsync(
+        PretendModel model, string words = Plain, StripReply? strip = null)
     {
         var reader = new PictureReader(model, ReadingLimits.Default, TimeProvider.System);
-        return reader.AskAsync(new PictureToRead(ReadingTry.Jpeg(1), Strip: null), reader.QuestionFrom(words)!,
+        return reader.AskAsync(new PictureToRead(ReadingTry.Jpeg(1), strip), reader.QuestionFrom(words)!,
             CancellationToken.None);
     }
 
