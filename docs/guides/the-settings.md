@@ -21,6 +21,10 @@ numbers there on the Pi, since a new version replaces the whole folder. Put them
 | `Photos:MaxAge` | How long a photo is kept before it is gone | `00:10:00`, ten minutes | `00:01:00` to `01:00:00` |
 | `Photos:MaxFrames` | The most photos kept at once. The oldest goes first | `20` | `2` to `100` |
 | `Photos:MaxBytes` | The most memory all the kept photos take together, in bytes | `16777216`, which is 16 MiB | `16777216` to `33554432`, which is 32 MiB |
+| `Speech:MaxCharacters` | The longest text the Eye says at once, in characters | `200` | `20` to `200` |
+| `Speech:Deadline` | How long it may speak before it is cut off | `00:00:15`, fifteen seconds | `00:00:05` to `00:00:15` |
+| `Speech:Cooldown` | How long it rests after it has spoken | `00:00:05`, five seconds | `00:00:01` to `00:01:00` |
+| `Speech:VolumePercent` | How loud it speaks, in percent | `70` | `10` to `70` |
 | `Controller:NewVisitAfter` | With the radar out, how long after somebody was last written down the next one can have an event of their own | `00:02:00`, two minutes | `00:00:10` to `00:02:00` |
 | `Controller:FailedReadsToTell` | How many reads of the sensors must fail in a row before the Eye says so | `3` | `1` to `3` |
 | `Controller:ClearPeriod` | How long the Eye waits after a visit or an alarm before it watches again | `00:00:30`, thirty seconds | `00:00:05` to `00:00:30` |
@@ -52,6 +56,10 @@ more memory means more of them stay.
 
 `Photos:MaxBytes` stops at 32 MiB, which is about 60 photos of the usual half a megabyte. The photos share the Eye's
 512 MB with everything else it does, and more hasn't been measured on the Pi.
+
+**If you change `Speech:MaxCharacters`, the chat asks you to accept the Eye's tools again.** The number is part of what
+the Eye says about speaking, so the chat stops with "The tools of the server eye aren't the ones …" until you have read
+those words and accepted them. The Eye's speaker is still a pretend one, so today you hear nothing at any volume.
 
 **A shorter `Controller:NewVisitAfter` gives more people an event of their own while the radar is out.** An event is the
 Eye's note that somebody was noticed. In made-up nights, about 7 in 10 people had one at two minutes, and about 9 in 10

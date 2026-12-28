@@ -2222,8 +2222,8 @@ devices; the contract comes with them.
 
 `appsettings.json` holds eighteen sections. One is `Logging`, .NET's own, and each of the seventeen options types
 has one. `AppSettingsTests` in `tests/Nagwag.Rules.Tests` checks that each setting is at its type's default.
-`Logging`, `Camera`, `Device`, `Photos` and `Speech` are told here, and the others each have a part of their own below.
-`Logging:LogLevel` sets `Default` to
+`Logging`, `Camera`, `Device`, `Photos` and `Speech` are told here, and the others each have a part of their own
+below. `Logging:LogLevel` sets `Default` to
 `Information` and `Microsoft.AspNetCore` to `Warning`. One thing about the log is no setting. If nobody reads it, a
 queue of lines waits, and once it is full new lines are dropped, so a stuck log never holds a sensor's loop. The queue
 is 2,500 lines long, as `Logging:Console:MaxQueueLength` stands in the file. That setting can make it shorter, never
