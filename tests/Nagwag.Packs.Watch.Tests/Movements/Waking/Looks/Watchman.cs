@@ -19,11 +19,14 @@ internal sealed class Watchman
     private readonly List<string> _heard = [];
     private (string Reading, string Said, Finding? Finding) _next;
 
+    /// <summary>What the reader says now.</summary>
+    private string _reply = "";
+
     /// <summary>One that is woken by this rig, whose reader gives places when it has limits for them.</summary>
     public Watchman(AwakeRig rig, SeenLimits? places = null)
     {
         _rig = rig;
-        Reader = new PretendModel(_ => LookRig.Reply(_next.Reading));
+        Reader = new PretendModel(_ => LookRig.Reply(_reply));
         Camera = new StagedCamera(rig.Clock);
         _tools = new LookTools(rig.Turn, new EyePhotographer(Camera.OpenAsync, PhotoLimits.Default, rig.Clock),
             new PictureReader(Reader, ReadingLimits.Default with { Places = places }, TimeProvider.System),
@@ -43,6 +46,9 @@ internal sealed class Watchman
     /// <summary>What happens once it has looked and before it ends its turn; nothing until a test says so.</summary>
     public Action BeforeItsEnd { get; set; } = () => { };
 
+    /// <summary>What the reader answers to its question in each turn; with none it asks nothing.</summary>
+    public string? Answer { get; set; }
+
     /// <summary>From now on the reader answers this, and it says this; no finding leaves its turn open.</summary>
     public void Expect(string reading, string said, Finding? finding = Finding.SomethingNew) =>
         _next = (reading, said, finding);
@@ -50,7 +56,14 @@ internal sealed class Watchman
     /// <summary>One turn.</summary>
     private async Task TakeTurnAsync(CancellationToken stop)
     {
+        _reply = _next.Reading;
         _heard.Add(await _tools.LookNow(cancellationToken: stop));
+        if (Answer is { } answer)
+        {
+            _reply = answer;
+            await _tools.LookNow("Is anybody there?", stop);
+        }
+
         BeforeItsEnd();
         if (_next.Finding is { } finding) _rig.Turn.TryConclude(finding, _next.Said, stop);
     }

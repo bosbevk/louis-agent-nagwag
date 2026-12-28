@@ -23,6 +23,10 @@ public enum AwakeLogMessage
     [Holes(typeof(AwakeFaultHoles))]
     Fault,
 
+    [Description("A closer look at the photo for the movement of {MovementAtUtc} couldn't be cut ({Fault}).")]
+    [Holes(typeof(AwakeFaultHoles))]
+    CutFailed,
+
     [Description("""
         Another Eye answers now, so the listening stopped. This chat notices nothing more, so open it again.
         """)]

@@ -24,12 +24,17 @@ public sealed record LabelledMarks(IReadOnlyList<LabelledMark> All)
     /// Where in the photo this label points; none for one that nothing there was given. Somebody who only looks like
     /// one of before is found by the plain name too.
     /// </summary>
-    public ViewArea? FindPlace(string label)
+    public ViewArea? FindPlace(string label) => FindMark(label)?.Mark.Area;
+
+    /// <summary>The mark this label stands beside, found as its place is.</summary>
+    public LabelledMark? FindMark(string label)
     {
         var asked = Plain(label);
-        return All.FirstOrDefault(mark => Plain(mark.Label).Equals(asked, StringComparison.OrdinalIgnoreCase))
-            ?.Mark.Area;
+        return All.FirstOrDefault(mark => Plain(mark.Label).Equals(asked, StringComparison.OrdinalIgnoreCase));
     }
+
+    /// <summary>Every label in one line, people first.</summary>
+    public string TellLabels() => string.Join(", ", All.Select(mark => mark.Label));
 
     /// <summary>One line for each thing, with its letter, what it is and why it is worth a look.</summary>
     public IReadOnlyList<string> TellThings() =>

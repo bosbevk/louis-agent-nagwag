@@ -28,10 +28,7 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
     private readonly TimeProvider _clock;
     private readonly VisitBook _visit;
     private readonly LooksInAnHour _looks;
-
-    private readonly Channel<Notice> _notices =
-        Channel.CreateUnbounded<Notice>(new UnboundedChannelOptions { SingleReader = true });
-
+    private readonly Channel<Notice> _notices = Channel.CreateUnbounded<Notice>(new() { SingleReader = true });
     private readonly CancellationTokenSource _stop = new();
     private readonly TaskCompletionSource _anotherEye = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly Task _watching;
@@ -247,6 +244,7 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
             end = _parts.Turn.End();
         }
 
+        _parts.Log.WriteCutFault(movementAt, end.CutFault);
         if (quietChanges == Volatile.Read(ref _quietChanges))
         {
             _teller.TellEnd(movementAt, end, call.Moved);

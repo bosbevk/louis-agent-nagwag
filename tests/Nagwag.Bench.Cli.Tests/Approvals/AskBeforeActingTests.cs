@@ -60,15 +60,17 @@ public sealed class AskBeforeActingTests
     [TestCase("other_motion_get_presence", ToolApproval.AskEachTime)]
     [TestCase("motion_get_presence", ToolApproval.AskEachTime)]
     [TestCase("eye_Motion_Get_Presence", ToolApproval.AskEachTime)]
+    [TestCase("LookCloser", ToolApproval.AskEachTime)]
     public void ANameOffTheList_IsAskedAbout(string tool, ToolApproval expected) =>
         Assert.That(Rule.Decide(EffectsAnEyeMaySay[0], tool, identity: null), Is.EqualTo(expected));
 
     /// <summary>
-    /// The AI that is woken runs its own three tools and is refused every other, so nothing in its turn ever asks the
+    /// The AI that is woken runs its own tools and is refused every other, so nothing in its turn ever asks the
     /// person for a yes.
     /// </summary>
     [TestCase("GetToday", ToolApproval.Run)]
     [TestCase("LookNow", ToolApproval.Run)]
+    [TestCase("LookCloser", ToolApproval.Run)]
     [TestCase("Conclude", ToolApproval.Run)]
     [TestCase("ShowPhoto", ToolApproval.Refuse)]
     [TestCase("ShowToldPhoto", ToolApproval.Refuse)]

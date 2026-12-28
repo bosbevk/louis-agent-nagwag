@@ -4,6 +4,7 @@ using LouisAgent.Abstractions.Tools;
 using Nagwag.Packs.Watch.Marks;
 using Nagwag.Packs.Watch.Messages.AwakeTool;
 using Nagwag.Packs.Watch.Messages.Marks;
+using Nagwag.Packs.Watch.Movements.Waking.Turns.Closer;
 using Nagwag.Packs.Watch.Movements.Waking.Turns.Looks;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.People;
@@ -23,8 +24,8 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Turns;
 /// one for each event, and it opens on nobody's screen. The AI never gets the photo, only what the reader says of it.
 /// </summary>
 /// <remarks>
-/// The turn keeps the first reading alone. An answer is told to the AI and kept nowhere, so none can take away what the
-/// program goes by.
+/// The turn keeps the first reading alone. An answer's words are told to the AI and kept nowhere. Of an answer the turn
+/// keeps only that it saw more people, so none can take away what the program goes by.
 /// </remarks>
 /// <param name="turn">The turn that runs, which holds its one photo and its looks.</param>
 /// <param name="photographer">What takes the photo.</param>
@@ -91,7 +92,8 @@ internal sealed class LookTools(AwakeTurn turn, EyePhotographer photographer, Pi
             var told = read.Reading with { People = read.MostPeople };
             var reading = ReadingWords.Tell(told, Words, marks?.TellThings() ?? []);
             string[] pointing = marks is { HasLetters: true } ? [MessageText.Format(MarkMessage.HowToPoint)] : [];
-            return string.Join('\n', [reading, .. pointing, .. PeopleWords.Tell(names), after]);
+            return string.Join('\n',
+                [reading, .. pointing, .. PeopleWords.Tell(names), .. CloserWords.TellPlaces(marks), after]);
         }
         catch (PhotoFailedException failure)
         {
@@ -108,7 +110,7 @@ internal sealed class LookTools(AwakeTurn turn, EyePhotographer photographer, Pi
         look switch
         {
             TurnLook.Again again => await AnswerAsync(again.Photo, asked!, again.Asking, stop),
-            TurnLook.None none => MessageText.Format(none.Why),
+            TurnLook.None none => none.Told,
             _ => throw new InvalidOperationException()
         };
 
@@ -126,7 +128,9 @@ internal sealed class LookTools(AwakeTurn turn, EyePhotographer photographer, Pi
         using var either = CancellationTokenSource.CreateLinkedTokenSource(stop, asking.Over);
         try
         {
-            return AnswerWords.Tell(await reader.AskAsync(photo.ToPictureToRead(), question, either.Token), Words);
+            var answer = await reader.AskAsync(photo.ToPictureToRead(), question, either.Token);
+            turn.NoteMorePeople(answer.People, stop);
+            return AnswerWords.Tell(answer, Words);
         }
         catch (Exception failure) when (failure is ReadingFailedException or OperationCanceledException &&
                                         !stop.IsCancellationRequested)

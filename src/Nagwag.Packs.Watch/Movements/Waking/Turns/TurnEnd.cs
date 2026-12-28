@@ -17,9 +17,12 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Turns;
 /// <param name="Names">
 /// What the people in it are called, as far as they were listed. Nobody is told of by these alone.
 /// </param>
+/// <param name="Answered">
+/// The most people any answer about its photo said it shows: none of them, one, or two for more than one.
+/// </param>
 internal sealed record TurnEnd(Finding? Finding = null, string Answer = "", NoLook? Trouble = null,
     string? EyeSaid = null, EyePhoto? Seen = null, PictureReading? Reading = null,
-    IReadOnlyList<SeenPerson>? Names = null)
+    IReadOnlyList<SeenPerson>? Names = null, int Answered = 0)
 {
     /// <summary>
     /// Where the people and things in its photo are, by their labels; none at all when the reader gives no places.
@@ -29,7 +32,26 @@ internal sealed record TurnEnd(Finding? Finding = null, string Answer = "", NoLo
     /// <summary>Whether its photo shows somebody with an unsure number, which the person has to hear.</summary>
     public bool HasUnsure => Names?.Any(person => person.IsUnsure) is true;
 
-    /// <summary>The people its photo shows, by the reader's count or its list, whichever says more.</summary>
+    /// <summary>The fault of the first closer look whose cut failed, by its name alone; none when none did.</summary>
+    public string? CutFault { get; init; }
+
+    /// <summary>
+    /// The people its photo shows, by the reader's count, its list or an answer about it, whichever says most.
+    /// </summary>
     public PeopleSeen MostPeople =>
-        LookReading.CountMost(Reading?.People ?? PeopleSeen.CannotTell, Names?.Count ?? 0);
+        LookReading.CountMost(Reading?.People ?? PeopleSeen.CannotTell, Math.Max(Names?.Count ?? 0, Answered));
+
+    /// <summary>
+    /// The same end with what one more answer saw. It only ever adds: nobody seen, or a picture that didn't let it
+    /// tell, changes nothing.
+    /// </summary>
+    public TurnEnd NoteAnswered(PeopleSeen people) => this with { Answered = Math.Max(Answered, CountOf(people)) };
+
+    /// <summary>How many people an answer's word stands for.</summary>
+    private static int CountOf(PeopleSeen people) => people switch
+    {
+        PeopleSeen.One => 1,
+        PeopleSeen.MoreThanOne => 2,
+        _ => 0
+    };
 }

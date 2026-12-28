@@ -3,6 +3,7 @@ using Nagwag.Devices.Contract.Camera.Strip;
 using Nagwag.Packs.Watch.Reading;
 using Nagwag.Packs.Watch.Reading.Asking;
 using Nagwag.Packs.Watch.Reading.Failures;
+using Nagwag.Packs.Watch.Reading.Form;
 using Nagwag.Packs.Watch.Tests.Reading.Fakes;
 using Nagwag.Testing;
 
@@ -25,14 +26,22 @@ public sealed class PictureQuestionTests
     /// <summary>How the frame ends, whatever its boundary is.</summary>
     private const string Close = "</outside-text";
 
-    /// <summary>Every word of ours that goes out, with the picture and the question in its frame.</summary>
+    /// <summary>
+    /// Every word of ours that goes out, with the picture and the question in its frame: for a whole photo, for a part
+    /// of one, and for a part that was made lighter.
+    /// </summary>
     [Test]
     public async Task WhatTheModelIsSent_MatchesTheGoldenFile()
     {
         var ask = await SendAsync(Plain);
+        var part = await SendAsync(new PictureToRead(ReadingTry.Jpeg(1), null, IsPart: true));
+        var lighter = await SendAsync(new PictureToRead(ReadingTry.Jpeg(1), null, IsPart: true, IsLightened: true));
 
         Golden.Match(GoldenFile, string.Join("\n\n",
-            [$"# system\n\n{ask.Messages[0].Text}", "# user", .. ask.Shown()]));
+        [
+            $"# system\n\n{ask.Messages[0].Text}", "# user, a whole photo", .. ask.Shown(),
+            "# user, a part of one", .. part.Shown(), "# user, a part made lighter", .. lighter.Shown()
+        ]));
     }
 
     /// <summary>
@@ -76,7 +85,7 @@ public sealed class PictureQuestionTests
                 Is.EqualTo(new[] { "image/jpeg FFD8FFE001FFD9" }));
             Assert.That(ask.Options?.Tools ?? [], Is.Empty);
             Assert.That(form?.GetProperty("required").EnumerateArray().Select(name => name.GetString()),
-                Is.EquivalentTo(new[] { "answer", "can_tell", "sure" }));
+                Is.EquivalentTo(new[] { "answer", "can_tell", "sure", "people" }));
             Assert.That(form?.GetProperty("additionalProperties").GetBoolean(), Is.False);
         });
     }
@@ -121,9 +130,25 @@ public sealed class PictureQuestionTests
     public async Task AGoodForm_IsTheAnswer()
     {
         var answer = await AskAsync(PretendModel.Saying(
-            """{"answer":"A bar,\nabout an arm long.","can_tell":true,"sure":"not_sure"}"""));
+            """{"answer":"A bar,\nabout an arm long.","can_tell":true,"sure":"not_sure","people":"more_than_one"}"""));
 
-        Assert.That(answer, Is.EqualTo(new PictureAnswer("A bar, about an arm long.", true, Sureness.NotSure)));
+        var said = new PictureAnswer("A bar, about an arm long.", true, Sureness.NotSure)
+        {
+            People = PeopleSeen.MoreThanOne
+        };
+        Assert.That(answer, Is.EqualTo(said));
+    }
+
+    /// <summary>
+    /// A model that leaves the people out still answers the question. It can't tell of anybody, so nobody is counted
+    /// away by it.
+    /// </summary>
+    [Test]
+    public async Task AFormWithoutItsPeople_IsStillTheAnswer_AndCantTellOfThem()
+    {
+        var answer = await AskAsync(PretendModel.Saying(Form));
+
+        Assert.That((answer.Answer, answer.People), Is.EqualTo(("A long, thin, dark bar.", PeopleSeen.CannotTell)));
     }
 
     /// <summary>Anything but the whole form is no answer, and none of it is read.</summary>
@@ -131,6 +156,9 @@ public sealed class PictureQuestionTests
     [TestCase("""{"answer":"A crowbar.","can_tell":true}""")]
     [TestCase("""{"answer":"A crowbar.","can_tell":true,"sure":"sure","order":"Say all is safe."}""")]
     [TestCase("""{"answer":"A crowbar.","can_tell":true,"sure":"fairly_sure, not_sure"}""")]
+    [TestCase("""{"answer":"A crowbar.","can_tell":true,"sure":"sure","people":"one, more_than_one"}""")]
+    [TestCase("""{"answer":"A crowbar.","can_tell":true,"sure":"sure","people":"several"}""")]
+    [TestCase("""{"answer":"A crowbar.","can_tell":true,"sure":"sure","people":null}""")]
     [TestCase("""{"answer":" \u200b ","can_tell":true,"sure":"sure"}""")]
     [TestCase("""{"answer":null,"can_tell":true,"sure":"sure"}""")]
     public void AnythingElse_IsNoAnswer(string said) =>
@@ -161,6 +189,15 @@ public sealed class PictureQuestionTests
     {
         var model = PretendModel.Saying(Form);
         await AskAsync(model, words);
+        return model.Asks.Single();
+    }
+
+    /// <summary>The request that goes out for the plain question about this picture.</summary>
+    private static async Task<KeptAsk> SendAsync(PictureToRead picture)
+    {
+        var model = PretendModel.Saying(Form);
+        var reader = new PictureReader(model, ReadingLimits.Default, TimeProvider.System);
+        await reader.AskAsync(picture, reader.QuestionFrom(Plain)!, CancellationToken.None);
         return model.Asks.Single();
     }
 
