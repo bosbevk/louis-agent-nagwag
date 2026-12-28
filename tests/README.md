@@ -23,7 +23,8 @@ reason beside the first, and refuse one that can't stand there. It also holds th
 records to their rules: a picture is never empty and keeps its own copy of the driver's bytes, a hotspot lies on the
 32 by 24 grid, a radar's distance is never negative, and neither a distance nor a hotspot's peak may be NaN or
 endless. The part of the view a picture is to focus on lies wholly inside it, no side under a hundredth, and a lens is
-sent nowhere past its reach. An aim's reach brings an aim outside it to the nearest one it
+sent nowhere past its reach. A picture that asks for nothing shows the whole view, as bright and as sharp as usual, and
+no exposure time or gain below 0 is kept. An aim's reach brings an aim outside it to the nearest one it
 allows, each axis to its own range's end, and
 an aim answers and moves each axis on its own. And it holds that the camera's states are Rev L's nine, in its order,
 each with its own wire name. It holds the event flow's two ids, an event's and an alert request's, which are never
@@ -56,11 +57,14 @@ whose token is already cancelled switches nothing, that a second hold of a kind 
 while one already reached may be followed by another, that a stopped current or a stopped temperature is read by no read
 while the other still is, that a current measured again is read again, and that a leak keeps its current past the
 inhibit. The camera's and the presence sensor's contracts run here too, on the pretend parts and on the real drivers over
-pretend hardware, so a twin and its real driver can't drift apart. The camera's contract has five parts. The three about
-pictures, a picture's focus and a failing module run on the real camera's driver, and the one about aiming on the head's,
-`HeadDriver`, over two pretend motors. The fifth is about a camera without motors, which answers for its module alone and
-refuses every aim. It runs on the pretend camera made without them and on the real camera's driver, which has none
-either, and the three about pictures run on both too. The
+pretend hardware, so a twin and its real driver can't drift apart. The camera's contract has six parts. The four about
+pictures, a picture's focus, its framing, light and finish, and a failing module run on the real camera's driver, and the
+one about aiming on the head's, `HeadDriver`, over two pretend motors. The sixth is about a camera without motors, which
+answers for its module alone and refuses every aim. It runs on the pretend camera made without them and on the real
+camera's driver, which has none either, and the four about pictures run on both too. The framing part holds what a
+picture may be asked for with: a part at least 0.08 of the view wide and high, a width from 368 to 2304 pixels, light
+from -3 to 3 and sharpness from 0 to 4, anything past them refused with nothing begun. None of it is on the real camera
+yet. The
 presence contract meets the real driver in three scenes: an empty room, someone there, and a radar that never sends a
 frame. Its fault contract, for one of the two sensors broken for good, meets the driver with someone there: it may cost
 one read at most, and the other sensor still answers. The checks of both live in `Nagwag.Devices.Contract.Testing`, a
@@ -1060,7 +1064,8 @@ caller gave, while the start's check and a trial always ask for the usual one. I
 scene's light takes no still, and fails only once the camera is known to be down. Under
 `Camera/Hardware/Rpicam/` they hold the adapter over the still utility on a double of its child, `FakeStillChild`: one
 child at a time, bounded in time and size, and a picture judged whole or not. They hold what each picture asks the utility
-for, that a search for focus has a time of its own, that a distance past the lens's reach starts nothing, and that
+for, that a search for focus has a time of its own, that a distance past the lens's reach starts nothing, nor does a
+picture with a framing, a light or a finish of its own, which the utility isn't told of yet, and that
 the next usual picture is asked for as always, however one with its own focus ended. In `Endings/` they hold that a photo
 that is called off runs on to its end: its program is killed only when its own time is over, and one that hangs, ends
 badly or won't go is still told as that failure. They hold the same of a photo that nobody could read: its program ends

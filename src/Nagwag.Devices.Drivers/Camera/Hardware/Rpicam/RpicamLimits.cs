@@ -149,9 +149,14 @@ public sealed record RpicamLimits
         _ => null
     };
 
-    /// <summary>Whether a picture may be asked for like this: the lens never sent past what it reaches.</summary>
+    /// <summary>
+    /// Whether a picture may be asked for like this: nothing of its own but its focus, and the lens never sent past
+    /// what it reaches.
+    /// </summary>
+    // The utility isn't told of a framing, a light or a finish, so a picture with one would quietly come without it.
     public bool Allows(PictureRequest request) =>
-        request.Focus is not PictureFocus.AtDistance at || AllowsLens(at.LensDioptres);
+        request with { Focus = PictureRequest.Usual.Focus } == PictureRequest.Usual
+        && (request.Focus is not PictureFocus.AtDistance at || AllowsLens(at.LensDioptres));
 
     /// <summary>Whether these bytes are a whole still: long enough, and starting and ending as a JPEG does.</summary>
     public bool IsWholeJpeg(ReadOnlySpan<byte> bytes) =>

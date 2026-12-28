@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Time.Testing;
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Camera.Pictures.Reported;
+using Nagwag.Devices.Contract.Camera.Pictures.Settings;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware;
@@ -13,8 +14,9 @@ using Nagwag.Devices.Drivers.Tests.Camera.Notes;
 namespace Nagwag.Devices.Drivers.Tests.Camera.Hardware.Rpicam;
 
 /// <summary>
-/// A picture with a focus of its own, on a camera that has given a still before: the longer time is for a search
-/// alone, a distance past the lens's reach starts nothing, and however the picture ends the next one is usual again.
+/// A picture with settings of its own, on a camera that has given a still before: the longer time is for a search
+/// alone, a distance past the lens's reach or a setting the utility isn't told of starts nothing, and however a picture
+/// with its own focus ends the next one is usual again.
 /// </summary>
 public sealed class FocusedCaptureTests
 {
@@ -162,6 +164,34 @@ public sealed class FocusedCaptureTests
         int before = _started.Count;
 
         var refused = CaptureAsync(new PictureFocus.AtDistance(lensDioptres));
+        Assert.That(_started, Has.Count.EqualTo(before));
+        Assert.That(await FakeStillChild.OutcomeOfAsync(refused), Is.TypeOf<ArgumentOutOfRangeException>()
+            .With.Property(nameof(ArgumentException.ParamName)).EqualTo("request"));
+
+        await TakeAUsualStillAsync();
+    }
+
+    /// <summary>A picture with a framing, a light or a finish of its own.</summary>
+    private static IEnumerable<TestCaseData> PicturesTheUtilityIsNotToldOf() =>
+    [
+        new TestCaseData(new PictureRequest { Framing = new PictureFraming { Width = 1536 } })
+            .SetArgDisplayNames(nameof(PictureRequest.Framing)),
+        new TestCaseData(new PictureRequest { Light = new PictureLight { Ev = -0.7 } })
+            .SetArgDisplayNames(nameof(PictureRequest.Light)),
+        new TestCaseData(new PictureRequest { Finish = new PictureFinish { Sharpness = 1.5 } })
+            .SetArgDisplayNames(nameof(PictureRequest.Finish))
+    ];
+
+    /// <summary>
+    /// The utility isn't told of a framing, a light or a finish, so a picture that asks for one is refused with nothing
+    /// started, never taken without it.
+    /// </summary>
+    [TestCaseSource(nameof(PicturesTheUtilityIsNotToldOf))]
+    public async Task APictureTheUtilityIsNotToldOf_IsRefused_StartingNothing(PictureRequest request)
+    {
+        int before = _started.Count;
+
+        var refused = _camera.CaptureStillAsync(request, CancellationToken.None);
         Assert.That(_started, Has.Count.EqualTo(before));
         Assert.That(await FakeStillChild.OutcomeOfAsync(refused), Is.TypeOf<ArgumentOutOfRangeException>()
             .With.Property(nameof(ArgumentException.ParamName)).EqualTo("request"));

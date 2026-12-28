@@ -1,3 +1,5 @@
+using Nagwag.Devices.Contract.Camera.Pictures.Settings;
+
 namespace Nagwag.Devices.Contract.Camera.Pictures;
 
 /// <summary>
@@ -16,4 +18,13 @@ public sealed record PictureRequest
 
     /// <summary>Where it is to be sharp; the lens held as always, unless it is asked otherwise.</summary>
     public PictureFocus Focus { get; init; } = new PictureFocus.Held();
+
+    /// <summary>What part of the view it shows and how wide it comes; all of it unless asked otherwise.</summary>
+    public PictureFraming Framing { get; init; } = new();
+
+    /// <summary>How much lighter or darker it is; as the camera judges unless asked otherwise.</summary>
+    public PictureLight Light { get; init; } = new();
+
+    /// <summary>How it is finished; as usual unless asked otherwise.</summary>
+    public PictureFinish Finish { get; init; } = new();
 }

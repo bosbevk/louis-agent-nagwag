@@ -903,7 +903,7 @@ project takes the package, which `HardwareLibrariesTests` holds as it does for t
 The camera module takes its pictures through Raspberry Pi's still utility, and `ICameraHardware`, in
 `Camera/Hardware/`, is everything the rest of the drivers may ask of it. Its main call, `CaptureStillAsync`, takes a
 still as the contract's `PictureRequest` asks and hands back a `CameraStill`. That holds the JPEG's bytes and the
-contract's `PictureReading`, what the camera says of its lens. When the sensor said, it holds the moment the sensor's
+contract's `PictureReading`, what the camera says of its lens, its framing and its light. When the sensor said, it holds the moment the sensor's
 first row was exposed too, in UTC, and whether that moment is proven, which only a camera that is kept open can say. A
 request the port can't follow is refused with nothing started, and that is no failure of the module.
 
@@ -951,6 +951,11 @@ for.
 
 Every child is told all of its settings, and the adapter remembers no request. So however a picture with a focus of its own
 ended, the next usual one is asked for exactly as always.
+
+A picture may also be asked for with a part of the view and a width, with more or less light and with sharper edges, within
+the limits [the contract's doc](Nagwag.Devices.Contract.md) tells. The utility isn't told of any of these yet, so this is
+not on the real camera: the adapter refuses such a picture with an `ArgumentOutOfRangeException` before any child starts,
+and never takes it without what it asked for. Its reading says nothing of the framing or the light either.
 
 Two things the utility would swallow without a word, so the adapter doesn't let them reach it. It takes a distance past the
 lens's reach, so one is refused with an `ArgumentOutOfRangeException` before any child starts. That is the caller's mistake,
@@ -2660,7 +2665,7 @@ both chips are `unreadable`, never on their way, and nobody sees whether the cam
 | `Camera/Hardware/Rpicam/Arguments/StillArguments.cs` | `For(request)`, what the utility is started with for one picture: turned as the camera sits, and its lens held as the settings say, sent to a distance, or searching for focus within a settle of its own or, when asked to keep the usual time, the usual one |
 | `Camera/Hardware/Rpicam/Arguments/CameraMounting.cs` | How the camera sits in its housing: `Upright` or `UpsideDown`, read in any letter case, never as a number |
 | `Camera/Hardware/Rpicam/ChildReaper.cs` | `EndAsync(child)`: a child killed and waited for within the reap bound, true once it is gone, or kept; `HoldsAChild`, whether a kept child may still run, letting go of one that has ended; `Dispose` lets go of a kept one |
-| `Camera/Hardware/Rpicam/RpicamLimits.cs` | The camera's limits, refused when they don't hold together; `FindSettingOutside`, `Allows(request)`, whether the lens can be sent where a picture asks, `IsWholeJpeg`, `LeftoverWait`, how long the first still waits for an older camera program, `LongestCapture`, `LongestFirstCapture`, the same with that wait before it, and `Provisional`, the values until the bench |
+| `Camera/Hardware/Rpicam/RpicamLimits.cs` | The camera's limits, refused when they don't hold together; `FindSettingOutside`, `Allows(request)`, whether a picture asks for nothing of its own but its focus and the lens can be sent where it asks, `IsWholeJpeg`, `LeftoverWait`, how long the first still waits for an older camera program, `LongestCapture`, `LongestFirstCapture`, the same with that wait before it, and `Provisional`, the values until the bench |
 | `Camera/Hardware/Rpicam/StillSettings.cs` | A still's working numbers: size, quality, cap, warm and cold timeouts, settle and lens position, and the settle and timeout of a still that looks for focus; and `Mounting`, how the camera sits |
 | `Camera/Hardware/Rpicam/Output/StderrTail.cs` | The end of the utility's errors, and how much it said in all, read to the end, or as far as it came when the still's time ran out |
 | `Camera/Hardware/Rpicam/Output/StillBytes.cs` | `ReadAsync(output, capBytes, token)`: all the utility writes on its output, to the end or as far as it came when the still's time ran out, and none as soon as it passes the cap |
@@ -3117,7 +3122,8 @@ It also holds that a held still, one at a distance and a searching one are each 
 a way of sitting that is neither of the two starts no child.
 `FocusedCaptureTests` holds that a search has its own two times while the others, and a search asked to keep the usual
 time, run under the usual one, that a distance past
-the reach starts nothing, and that a picture with a focus of its own leaves the driver's module well. It also holds that
+the reach starts nothing, so does a picture with a framing, a light or a finish of its own, and that a picture with a
+focus of its own leaves the driver's module well. It also holds that
 the next usual picture is asked for as always after such a picture came, failed, ran out of time, was called off, or had
 a program that couldn't be ended and went later. And it holds that what the camera says of its lens comes back with the
 picture, read beside what that picture was asked for with, and that a proof is one usual still.
@@ -3191,7 +3197,7 @@ stop outranking the hold-off's end. It also holds that a stop gives a log that h
 child was left behind and the stop then fails.
 
 The driver also keeps the same contract the pretend camera keeps. The pretend devices' tests run every case of
-`CameraContract`, `CameraFaultContract`, `CameraFocusContract` and `FixedCameraContract`, from
+`CameraContract`, `CameraFaultContract`, `CameraFocusContract`, `CameraFramingContract` and `FixedCameraContract`, from
 `Nagwag.Devices.Contract.Testing`, on it through `CameraDriverRig`, as
 [the pretend devices' doc](Nagwag.Devices.Emulators.md) tells.
 

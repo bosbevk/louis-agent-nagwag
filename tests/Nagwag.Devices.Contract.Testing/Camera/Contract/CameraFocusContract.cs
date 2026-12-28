@@ -60,8 +60,8 @@ public static class CameraFocusContract
         Assert.Multiple(() =>
         {
             Assert.That(held.Focus, Is.EqualTo(FocusResult.Held));
-            Assert.That(search, Is.EqualTo(new PictureReading(2.6, FocusResult.Found, 9672)));
-            Assert.That(atDistance, Is.EqualTo(new PictureReading(4.5, FocusResult.Held, 9672)));
+            Assert.That(LensPartOf(search), Is.EqualTo(new PictureReading(2.6, FocusResult.Found, 9672)));
+            Assert.That(LensPartOf(atDistance), Is.EqualTo(new PictureReading(4.5, FocusResult.Held, 9672)));
             Assert.That(held.LensDioptres, Is.Not.EqualTo(2.6).And.Not.EqualTo(4.5));
             Assert.That(heldAgain, Is.EqualTo(held));
         });
@@ -96,8 +96,9 @@ public static class CameraFocusContract
 
         Assert.Multiple(() =>
         {
-            Assert.That(notFound.Reading, Is.EqualTo(new PictureReading(3, FocusResult.NotFound, null)));
-            Assert.That(notSaid.Reading, Is.EqualTo(PictureReading.NotSaid));
+            Assert.That(LensPartOf(notFound.Reading),
+                Is.EqualTo(new PictureReading(3, FocusResult.NotFound, null)));
+            Assert.That(LensPartOf(notSaid.Reading), Is.EqualTo(PictureReading.NotSaid));
             Assert.That(IsWhole(notFound), Is.True);
             Assert.That(IsWhole(notSaid), Is.True);
             Assert.That(module, Is.EqualTo(PartHealth.Ok(DevicePart.CameraModule)));
@@ -168,6 +169,10 @@ public static class CameraFocusContract
     /// <summary>One capture, which fails the test when it never ends, so no test hangs without a name.</summary>
     private static Task<CameraFrame> CaptureAsync(ICameraFocusRig rig, PictureRequest request) =>
         rig.Camera.CaptureAsync(request, CancellationToken.None).WaitAsync(CaptureWait);
+
+    /// <summary>What a reading says of the lens alone, without the framing and the light.</summary>
+    private static PictureReading LensPartOf(PictureReading reading) =>
+        reading with { Framing = FramingReading.NotSaid, Light = LightReading.NotSaid };
 
     /// <summary>What the camera says of a picture asked for like this.</summary>
     private static async Task<PictureReading> ReadingOfAsync(ICameraFocusRig rig, PictureRequest request) =>
