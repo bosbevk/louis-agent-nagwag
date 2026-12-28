@@ -23,6 +23,7 @@ public sealed record GatheredNews(IReadOnlyList<GatheredNews.Entry> Entries)
         private TimeSpan? _changeDue;
         private EyeNews _now;
         private EyeNews _told;
+        private News? _standing;
         private bool _ongoing;
         private bool _hadLine;
 
@@ -32,19 +33,64 @@ public sealed record GatheredNews(IReadOnlyList<GatheredNews.Entry> Entries)
         /// <summary>Whether this subject can start a message now.</summary>
         public bool Due(TimeSpan now) => _changeDue <= now || _countDue <= now;
 
-        /// <summary>Quiet drops unsaid news before it can bring other subjects forward.</summary>
+        /// <summary>Whether this trouble is still with us.</summary>
+        public bool Ongoing => _ongoing;
+
+        /// <summary>Quiet drops unsaid news and ends the run for anything it stops.</summary>
         public void Hush()
         {
-            if (!HasNews || !For(_now).QuietStops) return;
+            if (!For(_now).QuietStops) return;
             _items.Clear();
             _countDue = null;
             _changeDue = null;
+            _hadLine = false;
+            ForgetRun();
+        }
+
+        /// <summary>Remembers a change of hearing even when the person asked for quiet.</summary>
+        public void Hear(News news)
+        {
+            if (_now != news.Kind) _standing = news;
+            _now = news.Kind;
+            _ongoing = !Ends(news.Kind);
+        }
+
+        /// <summary>When a sensor comes back with the other, its own trouble ends too.</summary>
+        public void Together(News news, TimeSpan now)
+        {
+            Hear(news);
+            if (!_ongoing && _last.HasValue) _last = now;
+            if (!_ongoing) _hadLine = false;
+        }
+
+        /// <summary>A line about both sensors tells the person how this one stands too.</summary>
+        public void Told()
+        {
+            _told = _now;
+            _changeDue = null;
+        }
+
+        /// <summary>When listening resumes, tell a loss from its start, or close a loss the person heard of.</summary>
+        public News? Resume(TimeSpan now)
+        {
+            if (_standing is null || !_standing.Rule.QuietStops) return null;
+            if (!_ongoing && _told is not (EyeNews.MotionLost or EyeNews.RadarLost)) return null;
+            if (_ongoing) _last = now;
+            _hadLine = _ongoing;
+            _told = _now;
+            return _standing;
         }
 
         /// <summary>A quiet spell ends a run, leaving any time already promised to a count in place.</summary>
         public void PassTime(TimeSpan now)
         {
             if (_ongoing || _last is not { } last || now - last < limits.FreshAfter) return;
+            ForgetRun();
+        }
+
+        /// <summary>Starts the next occurrence afresh without moving a message already due.</summary>
+        private void ForgetRun()
+        {
             _firstCounted = null;
             _hourDue = null;
             _last = null;
@@ -71,31 +117,27 @@ public sealed record GatheredNews(IReadOnlyList<GatheredNews.Entry> Entries)
             return true;
         }
 
-        /// <summary>The end of a trouble announced before quiet was requested still gets its line.</summary>
-        public bool EndsALine(EyeNews kind) => _hadLine && Ends(kind);
-
         /// <summary>Whether this answer ends the trouble altogether.</summary>
         private static bool Ends(EyeNews kind) => kind is EyeNews.EyeHeard or EyeNews.MotionHeard or EyeNews.RadarHeard
             or EyeNews.BothHeard or EyeNews.OnlyRadarHeard or EyeNews.OnlyMotionHeard;
 
         /// <summary>Whether the trouble is new, or its end belongs to a line the person heard.</summary>
-        public bool Tell(News news, TimeSpan now, bool mayCount)
+        public bool Tell(News news, TimeSpan now)
         {
             bool ends = Ends(news.Kind);
             bool partial = news.Kind is EyeNews.RadarHeardFirst or EyeNews.MotionHeardFirst;
             if ((ends || partial) && !_ongoing) return false;
             bool first = !_last.HasValue;
             _last = now;
-            _now = news.Kind;
             if (about == Subject.Photos)
             {
-                if (!first && mayCount) Count(news, now);
+                if (!first) Count(news, now);
                 return first;
             }
 
             bool begins = !ends && !partial;
             if (begins && !_ongoing) _hadLine = first;
-            _ongoing = !ends;
+            Hear(news);
             bool line = begins ? first : _hadLine;
             if (ends) _hadLine = false;
             if (line) _told = _now;

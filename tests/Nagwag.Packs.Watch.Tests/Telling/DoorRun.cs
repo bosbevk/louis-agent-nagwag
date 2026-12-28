@@ -31,6 +31,21 @@ internal sealed class DoorRun
         return movement;
     }
 
+    /// <summary>Asks for quiet before a message due at this instant.</summary>
+    public void Quiet(double at) => Request(at, Door.Quiet);
+
+    /// <summary>Asks to listen again and keeps every line that comes at once.</summary>
+    public void Listen(double at) => Request(at, Door.Listen);
+
+    /// <summary>Gives the request its turn on the same clock as the news.</summary>
+    private void Request(double at, Func<(IReadOnlyList<News> Lines, GatheredNews? Message)> request)
+    {
+        MoveTo(at);
+        var (lines, message) = request();
+        foreach (var line in lines) Lines.Add((at, line));
+        if (message is not null) Messages.Add((at, message));
+    }
+
     /// <summary>Reads on, including the last instant.</summary>
     public void Through(double at)
     {

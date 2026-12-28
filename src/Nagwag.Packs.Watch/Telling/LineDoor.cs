@@ -15,8 +15,10 @@ public sealed class LineDoor(LineLimits limits, TimeProvider clock)
     private readonly Dictionary<Subject, GatheredNews.Waiting> _subjects = Enum.GetValues<Subject>()
         .ToDictionary(subject => subject, subject => new GatheredNews.Waiting(subject, limits));
     private readonly ConditionalWeakTable<News.Walk, Sighting> _walks = new();
+    private SensorHearing? _hearing;
     private TimeSpan _nextMessage;
     private bool _ended;
+    private bool _quiet;
 
     /// <summary>How many lines the motion sensor has to spend.</summary>
     public int MotionInHand
@@ -37,17 +39,12 @@ public sealed class LineDoor(LineLimits limits, TimeProvider clock)
     }
 
     /// <summary>Takes news before a message due at the same instant. With no news it checks the time.</summary>
-    public (News? Line, GatheredNews? Message) Take(News? news = null, bool quiet = false)
+    public (News? Line, GatheredNews? Message) Take(News? news = null)
     {
         lock (_gate)
         {
             if (_ended) return default;
-            var now = clock.GetElapsedTime(_start);
-            foreach (var subject in _subjects.Values)
-            {
-                subject.PassTime(now);
-                if (quiet) subject.Hush();
-            }
+            var now = PassTime();
 
             if (news?.Kind == AnotherEye)
             {
@@ -55,36 +52,80 @@ public sealed class LineDoor(LineLimits limits, TimeProvider clock)
                 return (news, null);
             }
 
-            var line = news is null ? null : Accept(news, now, quiet);
+            var line = news is null ? null : Accept(news, now);
             return (line, Gather(now));
         }
     }
 
-    /// <summary>Delivers one line or leaves the news with its subject.</summary>
-    private News? Accept(News news, TimeSpan now, bool quiet)
+    /// <summary>Stops ordinary lines and drops what was waiting for them.</summary>
+    public (IReadOnlyList<News> Lines, GatheredNews? Message) Quiet() => SetQuiet(true);
+
+    /// <summary>Resumes ordinary lines and says which sensors can be heard now.</summary>
+    public (IReadOnlyList<News> Lines, GatheredNews? Message) Listen() => SetQuiet(false);
+
+    /// <summary>Gives the request its turn before a message due at the same instant.</summary>
+    private (IReadOnlyList<News> Lines, GatheredNews? Message) SetQuiet(bool quiet)
     {
-        var rule = news.Rule;
-        var walk = news.Movement is { } movement ? _walks.GetOrCreateValue(movement) : new Sighting();
-        if (news.Kind is MotionNoticed or RadarNoticed or BothNoticed)
-            return Notice(news, walk, now, quiet);
-
-        if (news.Kind == PhotoOpened || rule.About == Subject.Photos)
+        lock (_gate)
         {
-            bool mayCount = !walk.HadPhoto && Withdraw(news, walk);
-            walk.Finished = true;
-            walk.HadPhoto = true;
-            if (quiet) return null;
-            if (news.Kind == PhotoOpened) return news with { When = walk.First?.When ?? news.When };
-            return _subjects[Subject.Photos].Tell(news, now, mayCount) ? news : null;
-        }
+            if (_ended) return ([], null);
+            var now = PassTime();
+            if (_quiet == quiet) return ([], Gather(now));
+            _quiet = quiet;
+            if (quiet)
+            {
+                foreach (var subject in _subjects.Values) subject.Hush();
+                foreach (var walk in _walks) walk.Value.Finished = true;
+                return ([], Gather(now));
+            }
 
-        var subject = _subjects[rule.About!.Value];
-        if (quiet && rule.QuietStops && !subject.EndsALine(news.Kind)) return null;
-        return subject.Tell(news, now, true) ? news : null;
+            var lines = Hearing.Resume(now);
+            return (lines, Gather(now));
+        }
+    }
+
+    /// <summary>Ends runs that have been quiet long enough before taking the next piece of news.</summary>
+    private TimeSpan PassTime()
+    {
+        var now = clock.GetElapsedTime(_start);
+        foreach (var subject in _subjects.Values) subject.PassTime(now);
+        return now;
+    }
+
+    private SensorHearing Hearing => _hearing ??= new SensorHearing(_subjects);
+
+    /// <summary>Delivers one line or leaves the news with its subject.</summary>
+    private News? Accept(News news, TimeSpan now)
+    {
+        if (news.Kind is MotionNoticed or RadarNoticed or BothNoticed)
+            return Notice(news, SightingOf(news), now);
+
+        if (news.Kind == PhotoOpened || news.Rule.About == Subject.Photos)
+            return Photo(news, SightingOf(news), now);
+
+        return Hearing.Take(news, now, _quiet);
+    }
+
+    /// <summary>Finds the same sighting for both sensors and the photo they share.</summary>
+    private Sighting SightingOf(News news) =>
+        news.Movement is { } movement ? _walks.GetOrCreateValue(movement) : new Sighting();
+
+    /// <summary>A counted failure leaves a shared sighting under both sensors until a line tells it.</summary>
+    private News? Photo(News news, Sighting walk, TimeSpan now)
+    {
+        bool opened = news.Kind == PhotoOpened;
+        if (_quiet || (!opened && walk.HadPhoto)) return null;
+        walk.HadPhoto = true;
+        bool line = opened || _subjects[Subject.Photos].Tell(news, now);
+        if (!line && walk.Count == _subjects[Subject.Both]) return null;
+        Withdraw(news, walk);
+        walk.Finished = true;
+        if (!line) return null;
+        return opened ? news with { When = walk.First?.When ?? news.When } : news;
     }
 
     /// <summary>A sighting tells one movement once, even when a second sensor joins it later.</summary>
-    private News? Notice(News news, Sighting walk, TimeSpan now, bool quiet)
+    private News? Notice(News news, Sighting walk, TimeSpan now)
     {
         if (news.Kind is MotionNoticed or BothNoticed)
         {
@@ -98,7 +139,13 @@ public sealed class LineDoor(LineLimits limits, TimeProvider clock)
             _subjects[Subject.Radar].Notice(now);
         }
 
-        if (quiet || walk.Finished) return null;
+        if (_quiet)
+        {
+            walk.First ??= news;
+            walk.Finished = true;
+        }
+
+        if (walk.Finished) return null;
         if (walk.First is { } first)
         {
             if (first.Kind == news.Kind || first.Kind == BothNoticed) return null;
@@ -155,6 +202,7 @@ public sealed class LineDoor(LineLimits limits, TimeProvider clock)
             .Where(pair => pair.Value.HasNews)
             .Select(pair => pair.Value.Gather(now))
             .ToArray();
+        if (entries.Any(entry => entry.About == Subject.BothLost)) Hearing.ToldTogether();
         return new GatheredNews(entries);
     }
 

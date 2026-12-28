@@ -111,7 +111,7 @@ public sealed class LineDoorTests
         run.Give(623, RadarNoticed);
         run.Through(1223);
 
-        run.ExpectLines((0, RadarNoticed), (20, MotionNoticed), (60, EyeLost), (90, EyeHeard));
+        run.ExpectLines((0, RadarNoticed), (20, MotionNoticed), (60, EyeLost), (90, EyeHeard), (620, RadarNoticed));
         run.ExpectMessages((603, Subject.Eye, 1, EyeHeard), (603, Subject.Motion, 1, MotionNoticed),
             (603, Subject.Radar, 1, RadarNoticed), (1223, Subject.Radar, 1, RadarNoticed));
     }
@@ -189,7 +189,7 @@ public sealed class LineDoorTests
         return run;
     }
 
-    /// <summary>A photo or its failure takes the movement out of what the sensors alone would tell.</summary>
+    /// <summary>A counted failure leaves both sensors' sighting waiting. An opened photo tells it.</summary>
     [Test]
     public void EachMovement_StandsInOneSentence()
     {
@@ -205,9 +205,68 @@ public sealed class LineDoorTests
 
         run.ExpectLines((0, BothNoticed), (2, PhotoMissing), (11, PhotoOpened));
         Assert.That(run.Lines.Last().Line.When, Is.EqualTo(DateTimeOffset.UnixEpoch.AddSeconds(7)));
-        run.ExpectMessages((609, Subject.Photos, 1, PhotoMissing), (609, Subject.Both, 1, BothNoticed));
+        run.ExpectMessages((605, Subject.Photos, 1, PhotoMissing), (605, Subject.Both, 2, BothNoticed));
         Assert.That(run.Messages.Single().News.Entries.Select(entry => entry.Since),
-            Is.EqualTo(new[] { DateTimeOffset.UnixEpoch.AddSeconds(10), DateTimeOffset.UnixEpoch.AddSeconds(9) }));
+            Is.EqualTo(new[] { DateTimeOffset.UnixEpoch.AddSeconds(10), DateTimeOffset.UnixEpoch.AddSeconds(5) }));
+    }
+
+    /// <summary>A movement's own line leaves its photo failure to be told separately.</summary>
+    [Test]
+    public void APhotoCanFail_AfterBothSensorsHadTheirLine()
+    {
+        var run = new DoorRun();
+        for (int at = 0; at <= 1200; at += 240)
+        {
+            var walk = run.Give(at, BothNoticed);
+            run.Give(at + 2, at == 1200 ? PhotoOpened : PhotoMissing, walk);
+        }
+        run.Through(30 * Minute);
+
+        run.ExpectLines((0, BothNoticed), (2, PhotoMissing), (240, BothNoticed), (480, BothNoticed),
+            (720, BothNoticed), (960, BothNoticed), (1200, BothNoticed), (1202, PhotoOpened));
+        Assert.That(run.Lines.Last().Line.When, Is.EqualTo(DateTimeOffset.UnixEpoch.AddMinutes(20)));
+        run.ExpectMessages((842, Subject.Photos, 3, PhotoMissing), (1562, Subject.Photos, 1, PhotoMissing));
+    }
+
+    /// <summary>The first failure tells the waiting movement in its own line.</summary>
+    [Test]
+    public void APhotoFailureLine_TakesTheMovementOutOfTheCount()
+    {
+        var run = new DoorRun();
+        run.Give(0, BothNoticed);
+        var walk = run.Give(5, BothNoticed);
+        run.Give(7, PhotoMissing, walk);
+        run.Through(11 * Minute);
+
+        run.ExpectLines((0, BothNoticed), (7, PhotoMissing));
+        run.ExpectMessages();
+    }
+
+    /// <summary>Both sensors together bring the hourly photo count forward and start its next hour.</summary>
+    [Test]
+    public void BothSensors_BringThePhotoFailuresWithThem()
+    {
+        var run = new DoorRun();
+        for (int minute = 0; minute <= 81; minute += 9) run.Give(minute * Minute, OpenFailed);
+        var lines = new List<(double, EyeNews)> { (0, OpenFailed) };
+        for (int at = 87 * Minute; at < 90 * Minute; at += 15)
+        {
+            run.Give(at, MotionNoticed);
+            run.Give(at + 5, RadarNoticed);
+            lines.Add((at, MotionNoticed));
+            lines.Add((at + 5, RadarNoticed));
+        }
+        run.Give(90 * Minute, OpenFailed);
+        var walk = run.Give(90 * Minute, BothNoticed);
+        run.Give(90 * Minute + 2, OpenFailed, walk);
+        for (int minute = 99; minute <= 117; minute += 9) run.Give(minute * Minute, OpenFailed);
+        run.Through(161 * Minute);
+
+        run.ExpectLines(lines.ToArray());
+        run.ExpectMessages((19 * Minute, Subject.Photos, 2, OpenFailed),
+            (37 * Minute, Subject.Photos, 2, OpenFailed), (55 * Minute, Subject.Photos, 2, OpenFailed),
+            (73 * Minute, Subject.Photos, 2, OpenFailed), (100 * Minute, Subject.Photos, 4, OpenFailed),
+            (100 * Minute, Subject.Both, 1, BothNoticed), (160 * Minute, Subject.Photos, 2, OpenFailed));
     }
 
     /// <summary>Every kind has a rule for speaking first and a choice about keeping quiet.</summary>
