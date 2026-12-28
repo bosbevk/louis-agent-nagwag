@@ -242,7 +242,13 @@ In `Frames/Strip/Jpeg/`, the tests hold that a photo is read to where its coded 
 preview in its Exif among them, that each limit is walked at its edge and refused past it, and that a cut or damaged
 photo is joined or refused as unknown, never anything else. In `Frames/Strip/Joining/`, `StripJoinerTests` reads a
 joined photo block by block: the photo's blocks are untouched, the strip's are under them and the height is the two
-added, within the joiner's limits.
+added, within the joiner's limits. In `Frames/Strip/Drawing/`, `JoinedStripPainterTests` paints real strips on flat
+photos and reads them block by block: a camera photo keeps every block and gets its ground, name and time under it,
+"Pretend" shows only when asked for, a photo no letters fit gets no strip, a missing or damaged sheet fails the drawing
+alone and an ended token stops it. The sheets themselves are held in `Nagwag.Pictures.Tests`, where
+`Strip/BakedLettersTests` draws them again from the fonts beside it; `LOUIS_UPDATE_GOLDEN=1` writes them. In
+`Nagwag.Devices.Emulators.Tests`, `PicturesManifestTests` also holds that each night picture is of the one kind of JPEG
+a strip can be joined to.
 
 `Frames/Strip/FrameStripTests` holds the turn, over a painter the test plays and a clock it moves. A late drawing is told
 to stop and its photo comes at two seconds, no sooner, just as it was. A drawing that doesn't hear it keeps the turn

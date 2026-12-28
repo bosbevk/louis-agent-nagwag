@@ -61,8 +61,10 @@ Keep calls to SkiaSharp inside this library. Callers exchange JPEG bytes and pix
 
 ## Tests
 
-`Nagwag.Pictures.Tests` draws its own photos and opens the cuts to check their contents.
-`DrawingLibraryTests` in `Nagwag.Rules.Tests` checks which project takes SkiaSharp.
+`Nagwag.Pictures.Tests` draws its own photos and opens the cuts to check their contents. It also draws the baked
+letters of the Eye's strip, since only it may draw: `BakedLettersTests` compares the sheets in the device service with
+what the two fonts beside it draw, on Windows. `DrawingLibraryTests` in `Nagwag.Rules.Tests` checks which project takes
+SkiaSharp.
 
 ## Limits and plans
 
