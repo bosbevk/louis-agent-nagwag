@@ -1,4 +1,4 @@
 namespace Nagwag.Bench.Cli.Messages.Holes.Opening;
 
-/// <summary>The parts that don't work as they should, each with its reason, by the contract's own names.</summary>
+/// <summary>The real parts that don't work or can't be seen, by the names a person knows them by.</summary>
 public sealed record PartsNotOkHoles(string Parts);

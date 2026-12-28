@@ -123,7 +123,7 @@ its heat slows it just the same: the Eye takes no photo of a movement by itself 
 beside the pretend sensors, for a short try, but then the Eye notices nobody.
 
 `ChatPhotoTests`, in `tests/Nagwag.Rules.Tests`, holds the chat to the same. For as long as that check stands, the chat's
-`appsettings.json` may not turn `Pictures:OpenByThemselves` on, a key it doesn't have today. `DriverPlacementTests` holds
+`appsettings.json` may not turn `Pictures:OpenByThemselves` on, which it has as `false`. `DriverPlacementTests` holds
 that in `src/` only the real camera's driver and the pretend camera are a camera, so a new one is seen, and says for
 itself whether it can stay open.
 
@@ -2028,11 +2028,15 @@ would be missed.
 
 That "ask again" carries a code beside its words, `state_changed`, in the answer's `_meta`, so a program can ask again
 without reading the sentence. [The contract](Nagwag.Devices.Contract.md) has its form. The camera's take, which refuses a
-picture or a turn let in just before the state changed, gives the same code. Two more go with the camera: `camera_busy`
-when it does another job, starts or closes, and `too_soon` when it takes fewer pictures for now, with the seconds left as
-a whole number beside it. No other refusal has one: not what a state or a part doesn't allow, not a camera that takes no
-pictures until it is cool, not an angle past its limit. The code only says why. The device never does
-anything twice by itself, and whether to ask again is for whoever reads it. Speech never carries it, even when its
+picture or a turn let in just before the state changed, gives the same code. A call the gate refuses because the state
+doesn't allow its action has a code too, `state_refused`. With it, whoever listens to the Eye's sensors knows that the
+Eye is there and won't be read now, which is something else than silence. Speech refused that way has it as well, since
+nothing was said. Two more go with the camera: `camera_busy` when it does another job, starts or closes, and `too_soon`
+when it takes fewer pictures for now, with the seconds left as a whole number beside it. No other refusal has a code: not
+a part that isn't ok, not a camera that takes no pictures until it is cool, not an angle past its limit.
+
+A code only says why. It lets nobody in and keeps nobody out. The device never does anything twice by itself, and
+whether to ask again is for whoever reads it. Speech that was cut off never carries `state_changed`, even when its
 speaker breaks as the state ends and the gate answers for it, because some of the sentence was already heard. Every
 refusal of the gate and the camera's tools is made by `RefusedAnswer`, which has to be told the code or that there is
 none.
@@ -3649,9 +3653,12 @@ none, never reaches the camera: its caller is asked to check its arguments, and 
 held.
 
 `Gate/Codes/` holds the code beside a refusal, on the whole service. `RefusalCodeTests` holds that a picture and a pan
-cut off by an alert carry it, the pan having reached the head once. A pan whose head went down has none, though its state
-ended too, and neither has a call the gate refuses or an angle past its limit. A busy camera has its own. Speech cut off by its state
-has none and is said once, also when `StoppedSpeaker` breaks as it stops and the gate answers for it.
+cut off by an alert carry `state_changed`, the pan having reached the head once, and that a call its state doesn't allow
+carries `state_refused`, both letter for letter as they travel. A pan whose head went down has none, though its state
+ended too, and neither has any other refusal or a call that worked. A busy camera has its own, `camera_busy`. Speech cut off by its
+state has none and is said once, also when `StoppedSpeaker` breaks as it stops and the gate answers for it. `EveryActionTests` asks for
+every action in every state, with the bench's picture switch off and on, and holds that each gets exactly the yes or no
+the permissions have for it, the code with each no.
 
 `Gate/Failures/PartsDown/` holds a part that goes down while a call runs. `PartDownDuringCallTests` holds a probe
 behind the camera's own gate, let in while watching, until its part is down and its state has ended: whether it then

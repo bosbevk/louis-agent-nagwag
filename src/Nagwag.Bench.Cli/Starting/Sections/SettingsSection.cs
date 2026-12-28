@@ -17,6 +17,34 @@ internal static class SettingsSection
         IReadOnlyList<SettingRule<TOptions>> rules)
         where TOptions : new()
     {
+        var written = ReadGroup(settings, name);
+        foreach (var setting in written)
+            RequireReadable(setting, rules);
+
+        var options = written.Count > 0 ? settings.GetSection(name).Get<TOptions>()! : new TOptions();
+        if (rules.FirstOrDefault(rule => !rule.IsKept(options)) is not { } broken) return options;
+
+        var range = new SettingRangeHoles($"{name}:{broken.Name}", broken.Least, broken.Most);
+        throw new DamagedSettingsException(BenchUserText.SettingOutsideRange, range);
+    }
+
+    /// <summary>
+    /// Refuses whatever stands in the section of this name beside these settings or under one of them. What they hold
+    /// themselves isn't looked at, for a switch that is off on any word it can't read.
+    /// </summary>
+    /// <exception cref="DamagedSettingsException">Something written there isn't taken.</exception>
+    public static void RequireOnly(IConfiguration settings, string name, params IReadOnlyList<string> known)
+    {
+        foreach (var setting in ReadGroup(settings, name))
+        {
+            if (!known.Contains(setting.Path, StringComparer.OrdinalIgnoreCase)) throw NotTaken(setting);
+            if (setting.GetChildren().FirstOrDefault() is { } under) throw NotTaken(under);
+        }
+    }
+
+    /// <summary>What stands in the section of this name, which has to be a group of settings.</summary>
+    private static List<IConfigurationSection> ReadGroup(IConfiguration settings, string name)
+    {
         var section = settings.GetSection(name);
         // A null, {} or word in the section's own place leaves what stands under it, so the section itself is asked.
         // A blank there counts as left out.
@@ -26,15 +54,14 @@ internal static class SettingsSection
             throw new DamagedSettingsException(BenchUserText.SettingsGroupUnread, group);
         }
 
-        var written = section.GetChildren().ToList();
-        foreach (var setting in written)
-            RequireReadable(setting, rules);
+        return section.GetChildren().ToList();
+    }
 
-        var options = written.Count > 0 ? section.Get<TOptions>()! : new TOptions();
-        if (rules.FirstOrDefault(rule => !rule.IsKept(options)) is not { } broken) return options;
-
-        var range = new SettingRangeHoles($"{name}:{broken.Name}", broken.Least, broken.Most);
-        throw new DamagedSettingsException(BenchUserText.SettingOutsideRange, range);
+    /// <summary>What says that no setting takes this one, by its name.</summary>
+    private static DamagedSettingsException NotTaken(IConfigurationSection setting)
+    {
+        var stray = new SettingKeyHoles(setting.Path);
+        return new DamagedSettingsException(BenchUserText.SettingNotTaken, stray);
     }
 
     /// <summary>Refuses a key no setting has, and what can't be read as its setting's kind of value.</summary>
@@ -42,11 +69,7 @@ internal static class SettingsSection
         IReadOnlyList<SettingRule<TOptions>> rules)
     {
         var rule = rules.FirstOrDefault(one => one.Name.Equals(setting.Key, StringComparison.OrdinalIgnoreCase));
-        if (rule is null)
-        {
-            var stray = new SettingKeyHoles(setting.Path);
-            throw new DamagedSettingsException(BenchUserText.SettingNotTaken, stray);
-        }
+        if (rule is null) throw NotTaken(setting);
 
         // A null or a blank would be read as nought, or leave the default without a word.
         if (!setting.GetChildren().Any() && !string.IsNullOrWhiteSpace(setting.Value) && rule.CanRead(setting)) return;

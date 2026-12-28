@@ -9,16 +9,19 @@ namespace Nagwag.Devices.Contract.Tests.Tools;
 /// </summary>
 public class RefusalNoteTests
 {
-    /// <summary>A refusal by a change of state is written exactly so, and read back as the same.</summary>
-    [Test]
-    public void AChangeOfState_IsWrittenAndReadBack()
+    /// <summary>
+    /// A refusal by the state, and one by a change of it, are each written exactly so, and read back as the same.
+    /// </summary>
+    [TestCase(ToolRefusal.StateRefused, """{"nagwag/refusal":{"code":"state_refused"}}""")]
+    [TestCase(ToolRefusal.StateChanged, """{"nagwag/refusal":{"code":"state_changed"}}""")]
+    public void EachRefusal_IsWrittenAndReadBack(ToolRefusal why, string written)
     {
-        var meta = RefusalNote.MetaOf(ToolRefusal.StateChanged);
+        var meta = RefusalNote.MetaOf(why);
 
         Assert.Multiple(() =>
         {
-            Assert.That(meta.ToJsonString(), Is.EqualTo("""{"nagwag/refusal":{"code":"state_changed"}}"""));
-            Assert.That(RefusalNote.FindIn(meta), Is.EqualTo(ToolRefusal.StateChanged));
+            Assert.That(meta.ToJsonString(), Is.EqualTo(written));
+            Assert.That(RefusalNote.FindIn(meta), Is.EqualTo(why));
         });
     }
 
@@ -39,7 +42,7 @@ public class RefusalNoteTests
     [TestCase("""{"nagwag/refusal":{"code":0}}""")]
     [TestCase("""{"nagwag/refusal":{"code":""}}""")]
     [TestCase("""{"nagwag/refusal":{"code":"\ud800"}}""")]
-    [TestCase("""{"nagwag/refusal":{"code":"state_refused"}}""")]
+    [TestCase("""{"nagwag/refusal":{"code":"state_lost"}}""")]
     [TestCase("""{"nagwag/refusal":{"code":"STATE_CHANGED"}}""")]
     [TestCase("""{"nagwag/refusal":{"code":"StateChanged"}}""")]
     [TestCase("""{"nagwag/refusal":{"code":"state_changed "}}""")]

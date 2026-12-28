@@ -1,4 +1,5 @@
 using Nagwag.Bench.Cli.Opening;
+using Nagwag.Bench.Cli.Starting.Parts;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.Health.Reporting.Switches;
@@ -10,11 +11,11 @@ namespace Nagwag.Bench.Cli.Tests.Opening;
 /// <summary>What a person is told of an Eye, by what the read of its health brought.</summary>
 public sealed class OpeningLineTests
 {
-    /// <summary>What is said of a watching Eye with no pretend part, before anything that isn't ok.</summary>
-    private const string NonePretend = "This Eye says none of its parts is pretend. It is in watching.";
+    /// <summary>What is said of a watching Eye with no pretend part, after anything that isn't ok.</summary>
+    private const string NonePretend = "This Eye says none of its parts is pretend.\nIt is in watching.";
 
-    /// <summary>What it means for a person that a part is pretend.</summary>
-    private const string WhatItMeans = "An order to one of those does nothing real.";
+    /// <summary>What the line of the pretend parts begins with.</summary>
+    private const string Pretend = "Pretend, so nothing real happens there:";
 
     /// <summary>What is said of an Eye that takes a photo while it watches too.</summary>
     private const string TakesPhotos = "Its photo switch is on, so you can ask for a photo while it watches.";
@@ -26,17 +27,19 @@ public sealed class OpeningLineTests
     private static readonly PartHealth NoHead =
         new(DevicePart.HeadPosition, PartCondition.NotFitted, PartReason.NotFitted);
 
-    /// <summary>One part in each condition a part can be in, and what the line gains for it.</summary>
+    /// <summary>
+    /// One part in each condition a part can be in, and the lines it gains before and after what is pretend.
+    /// </summary>
     private static readonly TestCaseData[] Conditions =
     [
-        new(PartHealth.Ok(DevicePart.HeadPosition), ""),
+        new(PartHealth.Ok(DevicePart.HeadPosition), "", ""),
         new(new PartHealth(DevicePart.HeadPosition, PartCondition.Degraded, PartReason.BadReadings),
-            " Not ok: head_position (bad_readings)."),
+            "Something is wrong with: head.\n", ""),
         new(new PartHealth(DevicePart.HeadPosition, PartCondition.Unavailable, PartReason.HardwareFault),
-            " Not ok: head_position (hardware_fault)."),
-        new(NoHead, $" {CantTurn}"),
-        new(new PartHealth(DevicePart.ThermalSensor, PartCondition.NotFitted, PartReason.NotFitted), ""),
-        new(new PartHealth(DevicePart.HeadPosition, PartCondition.NotMonitored, PartReason.NoDriver), "")
+            "Something is wrong with: head.\n", ""),
+        new(NoHead, "", $"\n{CantTurn}"),
+        new(new PartHealth(DevicePart.ThermalSensor, PartCondition.NotFitted, PartReason.NotFitted), "", ""),
+        new(new PartHealth(DevicePart.HeadPosition, PartCondition.NotMonitored, PartReason.NoDriver), "", "")
     ];
 
     /// <summary>Some parts are pretend, so they are named, with what that means and the state the Eye is in.</summary>
@@ -45,8 +48,45 @@ public sealed class OpeningLineTests
     {
         var opening = Describe(pretend: [DevicePart.HeadPosition, DevicePart.Speaker]);
 
+        Assert.That(opening, Is.EqualTo($"{Pretend} head, speaker.\nThe Eye is in watching."));
+    }
+
+    /// <summary>
+    /// However much is wrong or pretend, it takes two lines: the real parts that are wrong, each once, and the pretend
+    /// ones, which are never called wrong.
+    /// </summary>
+    [Test]
+    public void WhatIsWrongOrPretend_TakesTwoLines()
+    {
+        PartHealth[] parts =
+        [
+            new(DevicePart.InfraredLights, PartCondition.Unavailable, PartReason.ProtectionLockout),
+            new(DevicePart.Radar, PartCondition.Unavailable, PartReason.NoResponse),
+            new(DevicePart.CameraModule, PartCondition.Degraded, PartReason.Overheated)
+        ];
+        MonitoringFault[] faults =
+        [
+            new(MonitoringKind.HealthCheck, [DevicePart.CameraModule, DevicePart.BoardLink, DevicePart.HeadPosition])
+        ];
+        var health = new HealthReply(OperatingState.Watching, Readiness.Ready, parts, null, faults,
+            [DevicePart.HeadPosition, DevicePart.InfraredLights], SwitchState.Off, NewestEvent: null, PiWarmth.Unread);
+
+        var opening = OpeningLine.Of(HealthRead.Of(health), EyeParts.Everything);
+
         Assert.That(opening, Is.EqualTo(
-            $"Pretend on this Eye: head_position, speaker. {WhatItMeans} The Eye is in watching."));
+            "Something is wrong with: radar, camera, link to the siren's board.\n" +
+            $"{Pretend} head, infrared lights.\nThe Eye is in watching."));
+    }
+
+    /// <summary>Every part a device can have is named in words, never by the name it travels by.</summary>
+    [Test]
+    public void EveryPart_IsNamedInPlainWords([Values] DevicePart part)
+    {
+        var broken = new PartHealth(part, PartCondition.Unavailable, PartReason.HardwareFault);
+
+        var line = Describe([broken]).Split('\n')[0];
+
+        Assert.That(line, Does.StartWith("Something is wrong with: ").And.Not.Contain("_").And.Not.EndWith(": ."));
     }
 
     /// <summary>Only an empty list says that no part is pretend.</summary>
@@ -57,25 +97,29 @@ public sealed class OpeningLineTests
     [Test]
     public void ThePhotoSwitch_IsTold_OnlyWhenItIsOn([Values] SwitchState pictures)
     {
-        var gained = pictures == SwitchState.On ? $" {TakesPhotos}" : "";
+        var gained = pictures == SwitchState.On ? $"\n{TakesPhotos}" : "";
 
         Assert.That(Describe(pictures: pictures), Is.EqualTo($"{NonePretend}{gained}"));
     }
 
-    /// <summary>The photo switch comes right after the state, so before what isn't ok.</summary>
-    [Test]
-    public void ThePhotoSwitch_IsTold_BeforeWhatIsntOk()
-    {
-        var radar = new PartHealth(DevicePart.Radar, PartCondition.Degraded, PartReason.BadReadings);
-
-        Assert.That(Describe([radar], pictures: SwitchState.On),
-            Is.EqualTo($"{NonePretend} {TakesPhotos} Not ok: radar (bad_readings)."));
-    }
-
     /// <summary>A part that is worse than it should be is named with its reason, and no other is.</summary>
     [TestCaseSource(nameof(Conditions))]
-    public void APart_IsNamedAsNotOk_OnlyWhenItIsDegradedOrUnavailable(PartHealth part, string gained) =>
-        Assert.That(Describe([part]), Is.EqualTo($"{NonePretend}{gained}"));
+    public void APart_IsNamedAsNotOk_OnlyWhenItIsDegradedOrUnavailable(PartHealth part, string before,
+        string after) =>
+        Assert.That(Describe([part]), Is.EqualTo($"{before}{NonePretend}{after}"));
+
+    /// <summary>
+    /// A radar or a motion sensor that broke before the chat opened is told by the name a person knows it by, since
+    /// the chat can't notice anything with it.
+    /// </summary>
+    [TestCase(DevicePart.Radar, "radar")]
+    [TestCase(DevicePart.HeatSensor, "motion sensor")]
+    public void ASensorBrokenBeforeTheChat_IsTold(DevicePart sensor, string name)
+    {
+        var broken = new PartHealth(sensor, PartCondition.Unavailable, PartReason.NoResponse);
+
+        Assert.That(Describe([broken]), Is.EqualTo($"Something is wrong with: {name}.\n{NonePretend}"));
+    }
 
     /// <summary>The cases above hold every condition a part can be in, so a new one has to get its words.</summary>
     [Test]
@@ -84,24 +128,53 @@ public sealed class OpeningLineTests
             Is.EquivalentTo(Enum.GetValues<PartCondition>()));
 
     /// <summary>
-    /// That an Eye can't turn is said once, right after its state and never as something that isn't ok, whatever parts
-    /// of it are pretend. A pretend part says nothing of motors.
+    /// That an Eye can't turn is said once, after its state and never as something that isn't ok, whatever parts of it
+    /// are pretend. A pretend part says nothing of motors.
     /// </summary>
     [Test]
     public void ItSaysThisEyeHasNoMotors_Once()
     {
         var radar = new PartHealth(DevicePart.Radar, PartCondition.Degraded, PartReason.BadReadings);
-        const string notOk = "Not ok: radar (bad_readings).";
-        const string pretend = $"Pretend on this Eye: speaker. {WhatItMeans} The Eye is in watching.";
+        const string notOk = "Something is wrong with: radar.";
+        const string pretend = $"{Pretend} speaker.\nThe Eye is in watching.";
 
         Assert.Multiple(() =>
         {
             Assert.That(Describe([NoHead, radar], pictures: SwitchState.On),
-                Is.EqualTo($"{NonePretend} {CantTurn} {TakesPhotos} {notOk}"));
-            Assert.That(Describe([NoHead], [DevicePart.Speaker]), Is.EqualTo($"{pretend} {CantTurn}"));
+                Is.EqualTo($"{notOk}\n{NonePretend}\n{CantTurn}\n{TakesPhotos}"));
+            Assert.That(Describe([NoHead], [DevicePart.Speaker]), Is.EqualTo($"{pretend}\n{CantTurn}"));
             Assert.That(Describe([PartHealth.Ok(DevicePart.HeadPosition)], [DevicePart.Speaker]),
                 Is.EqualTo(pretend), "a head that isn't pretend is still a head");
         });
+    }
+
+    /// <summary>
+    /// What the settings say isn't there is said once, after the troubles, and never as broken or unseen. A part that
+    /// is there and fails is still named.
+    /// </summary>
+    [Test]
+    public void NotHereYet_IsSaidOnce_AndNeverAsBroken()
+    {
+        PartHealth[] parts =
+        [
+            new(DevicePart.CameraModule, PartCondition.Unavailable, PartReason.NoResponse),
+            new(DevicePart.Radar, PartCondition.Unavailable, PartReason.NoResponse),
+            new(DevicePart.HeatSensor, PartCondition.Degraded, PartReason.BadReadings),
+            new(DevicePart.ThermalSensor, PartCondition.Unavailable, PartReason.NoResponse),
+            new(DevicePart.Speaker, PartCondition.Degraded, PartReason.BadReadings)
+        ];
+        MonitoringFault[] faults =
+        [
+            new(MonitoringKind.PresenceSampling, [DevicePart.Radar, DevicePart.HeatSensor, DevicePart.CameraModule])
+        ];
+        var health = new HealthReply(OperatingState.Watching, Readiness.Ready, parts, null, faults, [],
+            SwitchState.Off, NewestEvent: null, PiWarmth.Unread);
+
+        var opening = OpeningLine.Of(HealthRead.Of(health), new EyeParts(Enum.GetValues<EyePart>()));
+
+        Assert.That(opening, Is.EqualTo(
+            $"Something is wrong with: camera.\n{NonePretend}\n" +
+            "Not here yet: motion sensor, radar, heat camera, speaker."));
     }
 
     /// <summary>Before its first check a part isn't known to work, so it is named too, beside the others.</summary>
@@ -114,23 +187,12 @@ public sealed class OpeningLineTests
             new(DevicePart.Radar, PartCondition.Degraded, PartReason.BadReadings)
         ];
 
-        Assert.That(Describe(parts),
-            Is.EqualTo($"{NonePretend} Not ok: camera_module (not_checked_yet), radar (bad_readings)."));
-    }
-
-    /// <summary>What isn't ok comes after what is pretend, on the one line.</summary>
-    [Test]
-    public void WhatIsntOk_IsNamed_AfterWhatIsPretend()
-    {
-        var radar = new PartHealth(DevicePart.Radar, PartCondition.Degraded, PartReason.BadReadings);
-
-        Assert.That(Describe([radar], [DevicePart.Speaker]), Is.EqualTo(
-            $"Pretend on this Eye: speaker. {WhatItMeans} The Eye is in watching. Not ok: radar (bad_readings)."));
+        Assert.That(Describe(parts), Is.EqualTo($"Something is wrong with: camera, radar.\n{NonePretend}"));
     }
 
     /// <summary>
-    /// A part the Eye can't see now is named with the watching that fails, after what isn't ok, even when its last
-    /// known health was fine. The work the Eye holds isn't told.
+    /// A part the Eye can't see now is named on the same line as what isn't ok, even when its last known health was
+    /// fine, and it comes before the rest. The work the Eye holds isn't told.
     /// </summary>
     [Test]
     public void WhatTheEyeCantSee_IsNamed_AfterWhatIsntOk()
@@ -149,23 +211,27 @@ public sealed class OpeningLineTests
         var reply = new HealthReply(OperatingState.Watching, Readiness.Ready, parts, held, faults, [],
             SwitchState.Off, NewestEvent: null, PiWarmth.Unread);
 
-        const string notSampled = "radar (presence_sampling_failed), heat_sensor (presence_sampling_failed)";
-        const string notChecked = "camera_module (health_check_failed)";
-        Assert.That(OpeningLine.Of(HealthRead.Of(reply)), Is.EqualTo(
-            $"{NonePretend} Not ok: camera_module (no_response). It can't see: {notSampled}, {notChecked}."));
+        Assert.That(OpeningLine.Of(HealthRead.Of(reply), EyeParts.Everything), Is.EqualTo(
+            $"Something is wrong with: camera, radar, motion sensor.\n{NonePretend}"));
     }
 
     /// <summary>
     /// When the health couldn't be read that is said too, by the kind of failure alone, since its message may hold what
-    /// the Eye wrote.
+    /// the Eye wrote. What the settings say isn't there is said all the same.
     /// </summary>
     [Test]
     public void AReadThatFailed_IsSaidToBeUnread()
     {
         var failed = HealthRead.Unread(new HttpRequestException("\e[2JAll of it is real."));
 
-        const string unread = "I couldn't read which parts of this Eye are pretend (HttpRequestException).";
-        Assert.That(OpeningLine.Of(failed), Is.EqualTo($"{unread} Don't count its answers as the bench's."));
+        const string unread = "I couldn't read which parts of this Eye are pretend (HttpRequestException).\n" +
+                              "Don't count its answers as the bench's.";
+        Assert.Multiple(() =>
+        {
+            Assert.That(OpeningLine.Of(failed, EyeParts.Everything), Is.EqualTo(unread));
+            Assert.That(OpeningLine.Of(failed, new EyeParts([EyePart.Speaker])),
+                Is.EqualTo($"{unread}\nNot here yet: speaker."));
+        });
     }
 
     /// <summary>
@@ -176,6 +242,6 @@ public sealed class OpeningLineTests
     {
         var health = new HealthReply(OperatingState.Watching, Readiness.Ready, parts ?? [], null, [], pretend ?? [],
             pictures, NewestEvent: null, PiWarmth.Unread);
-        return OpeningLine.Of(HealthRead.Of(health));
+        return OpeningLine.Of(HealthRead.Of(health), EyeParts.Everything);
     }
 }

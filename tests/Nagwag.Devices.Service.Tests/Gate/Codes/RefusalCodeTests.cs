@@ -16,12 +16,16 @@ using static Nagwag.Devices.Contract.Tools.DeviceTool;
 namespace Nagwag.Devices.Service.Tests.Gate.Codes;
 
 /// <summary>
-/// The code beside a refusal's words, on the whole service. Only a call that its state's end alone cut off, or that
-/// found the camera busy, carries one here, so a program never asks again for what was refused, or failed, otherwise.
+/// The code beside a refusal's words, on the whole service. Only a call the state refused, one that its state's end
+/// alone cut off, or one that found the camera busy carries one here, so a program never takes any other failure for
+/// one of those.
 /// </summary>
 public class RefusalCodeTests
 {
     private const string Hello = "Hello, this is Nagwag.";
+
+    /// <summary>What stands beside a call the state refused, letter for letter.</summary>
+    private const string RefusedByState = """{"code":"state_refused"}""";
 
     /// <summary>
     /// A picture or a pan cut off by an alert says the state changed, in words and as a code, and a pan so cut off has
@@ -44,7 +48,7 @@ public class RefusalCodeTests
         {
             Assert.That(result.IsError, Is.True);
             Assert.That(TextOf(result), Is.EqualTo("The camera's state changed while this call ran; ask again."));
-            Assert.That(CodeOf(result), Is.EqualTo(ToolRefusal.StateChanged));
+            Assert.That(NoteIn(result), Is.EqualTo("""{"code":"state_changed"}"""));
             Assert.That(camera.Asked, Is.EqualTo(turns));
         });
     }
@@ -70,19 +74,26 @@ public class RefusalCodeTests
         {
             Assert.That(detection.Lease.IsCancellationRequested, Is.True, "its state ended too");
             Assert.That(TextOf(result), Is.EqualTo(FixedFailure.TextFor(CameraSetPan)));
-            Assert.That(CodeOf(result), Is.Null);
+            Assert.That(NoteIn(result), Is.Null);
         });
     }
 
-    /// <summary>Every refusal that no program may act on keeps its words and carries no code.</summary>
-    [TestCase("camera_capture_frame", "{}", "isn't allowed while the camera is in Watching", false)]
-    [TestCase("camera_fly", "{}", "isn't a tool of this device", true)]
-    [TestCase("thermal_get_hotspots", "{}", "isn't allowed while the camera is in Detection", true)]
-    [TestCase("infrared_set_illumination", """{"output":"ON"}""", "don't match its input schema exactly", true)]
-    [TestCase("camera_set_pan", """{"degrees":"left"}""", "couldn't be read against its input schema", true)]
-    [TestCase("camera_set_pan", """{"degrees":400}""", "It did not move.", true)]
-    [TestCase("motion_get_presence", "{}", "needs a part that isn't ok", true)]
-    public async Task ACallRefusedForAnythingElse_CarriesNone(string tool, string arguments, string words, bool isAwake)
+    /// <summary>
+    /// A call the state doesn't allow says so, in words and as a code, speech too, since none of it was heard. Every
+    /// other refusal keeps its words and carries no code, and neither does a call that worked.
+    /// </summary>
+    [TestCase("camera_capture_frame", "{}", "isn't allowed while the camera is in Watching", false, RefusedByState)]
+    [TestCase("thermal_get_hotspots", "{}", "isn't allowed while the camera is in Detection", true, RefusedByState)]
+    [TestCase("audio_speak", """{"text":"Hello."}""", "isn't allowed while the camera is in Detection", true,
+        RefusedByState)]
+    [TestCase("camera_fly", "{}", "isn't a tool of this device", true, null)]
+    [TestCase("infrared_set_illumination", """{"output":"ON"}""", "don't match its input schema exactly", true, null)]
+    [TestCase("camera_set_pan", """{"degrees":"left"}""", "couldn't be read against its input schema", true, null)]
+    [TestCase("camera_set_pan", """{"degrees":400}""", "It did not move.", true, null)]
+    [TestCase("motion_get_presence", "{}", "needs a part that isn't ok", true, null)]
+    [TestCase("camera_set_pan", """{"degrees":20}""", null, true, null)]
+    public async Task OnlyAStateRefusal_CarriesTheCode(string tool, string arguments, string? words, bool isAwake,
+        string? note)
     {
         await using var scenario = new CameraScenario();
         await scenario.StartWatchingAsync();
@@ -94,9 +105,9 @@ public class RefusalCodeTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(result.IsError, Is.True);
-            Assert.That(TextOf(result), Does.Contain(words));
-            Assert.That(CodeOf(result), Is.Null);
+            Assert.That(result.IsError is true, Is.EqualTo(words is not null));
+            Assert.That(TextOf(result), Does.Contain(words ?? ""));
+            Assert.That(NoteIn(result), Is.EqualTo(note));
         });
     }
 
@@ -150,7 +161,7 @@ public class RefusalCodeTests
         {
             Assert.That(result.IsError, Is.True);
             Assert.That(TextOf(result), Is.EqualTo(words));
-            Assert.That(CodeOf(result), Is.Null);
+            Assert.That(NoteIn(result), Is.Null);
             Assert.That(speaker.TimesAsked, Is.EqualTo(1));
         });
     }
@@ -175,8 +186,8 @@ public class RefusalCodeTests
         return scenario.Client.CallToolAsync(tool.Wire(), arguments).AsTask().WaitAsync(CameraScenario.Patience);
     }
 
-    /// <summary>The code beside the words of this answer, or none.</summary>
-    private static ToolRefusal? CodeOf(CallToolResult result) => RefusalNote.FindIn(result.Meta);
+    /// <summary>The note beside the words of this answer, as it travelled, or none.</summary>
+    private static string? NoteIn(CallToolResult result) => result.Meta?["nagwag/refusal"]?.ToJsonString();
 
     /// <summary>The words of a result, all in one.</summary>
     private static string TextOf(CallToolResult result) =>

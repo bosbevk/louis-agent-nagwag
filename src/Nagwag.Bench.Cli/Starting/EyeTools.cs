@@ -1,5 +1,8 @@
+using LouisAgent.Choices;
 using LouisAgent.Core.Mcp;
 using Microsoft.Extensions.Configuration;
+using Nagwag.Bench.Cli.Starting.Parts;
+using Nagwag.Devices.Contract.Tools;
 
 namespace Nagwag.Bench.Cli.Starting;
 
@@ -34,31 +37,42 @@ public static class EyeTools
     public static string HashSettingFor(bool hasNoMotors) => hasNoMotors ? FixedHashSetting : MovingHashSetting;
 
     /// <summary>The tools the agent may have on this kind of Eye, by name, in the order the model gets them.</summary>
-    public static IReadOnlyList<string> FindNames(IConfiguration settings, bool hasNoMotors)
+    /// <param name="settings">Where the lists are.</param>
+    /// <param name="hasNoMotors">Whether the Eye itself says that it can't turn.</param>
+    /// <param name="parts">What the Eye has; none gives the whole list of its kind.</param>
+    public static IReadOnlyList<string> FindNames(IConfiguration settings, bool hasNoMotors, EyeParts? parts = null)
     {
         var everyEyes = ReadList(settings, EveryEyesSetting);
         var turning = hasNoMotors ? [] : ReadList(settings, TurningSetting);
+        var missing = FindToolsOf(parts ?? EyeParts.Everything);
         // A name that stands in both stays twice, and the framework refuses it.
-        return [.. everyEyes.Concat(turning).Order(StringComparer.Ordinal)];
+        return [.. everyEyes.Concat(turning).Where(name => !missing.Contains(name)).Order(StringComparer.Ordinal)];
     }
 
     /// <summary>
-    /// Lays this kind's tools and the person's yes to them over what the framework reads, before it reads them.
-    /// Settings that name no Eye stay as they are.
+    /// Lays the tools of this kind of Eye and these parts, and the person's yes to them, over what the framework reads,
+    /// before it reads them. Settings that name no Eye stay as they are.
     /// </summary>
     public static void LayOver(IConfigurationManager settings, bool hasNoMotors)
     {
         if (settings[McpServersOptions.KeyOf(BenchComposition.Eye, nameof(McpServerOptions.Address))] is null) return;
 
-        var laid = FindNames(settings, hasNoMotors).Index()
-            .ToDictionary(tool => ConfigurationPath.Combine(EveryEyesSetting, $"{tool.Index}"),
-                string? (tool) => tool.Item);
+        var names = FindNames(settings, hasNoMotors, EyeParts.ReadFrom(settings));
         // Blank when nobody accepted this kind yet, which the framework takes as no yes at all. So the yes to the
         // other kind never stands in for it.
-        if (hasNoMotors) laid[MovingHashSetting] = settings[FixedHashSetting] ?? "";
+        if (hasNoMotors)
+        {
+            var yes = new Dictionary<string, string?> { [MovingHashSetting] = settings[FixedHashSetting] ?? "" };
+            settings.AddInMemoryCollection(yes);
+        }
 
-        settings.AddInMemoryCollection(laid);
+        settings.Add(new WholeList(EveryEyesSetting, names));
     }
+
+    /// <summary>The names of the tools that are for a part this Eye hasn't got.</summary>
+    private static HashSet<string> FindToolsOf(EyeParts missing) =>
+        Enum.GetValues<DeviceTool>().Where(missing.Lacks).Select(tool => tool.Wire())
+            .ToHashSet(StringComparer.Ordinal);
 
     /// <summary>The names under this setting; none when it isn't there.</summary>
     private static List<string> ReadList(IConfiguration settings, string setting) =>

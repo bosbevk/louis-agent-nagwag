@@ -165,7 +165,7 @@ public class EyeKindTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(written, Does.Contain("This chat is over: the Eye no longer answers as it did"));
+            Assert.That(written, Does.Contain("Another Eye answers now, so I've stopped listening."));
             Assert.That(written, Does.Not.Contain("Assistant: "));
         });
     }
