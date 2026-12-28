@@ -1,10 +1,12 @@
 using LouisAgent.Core.Mcp.Listing;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Client;
+using Nagwag.Bench.Testing.Eye.Calls;
 using Nagwag.Bench.Testing.Stops;
 using Nagwag.Devices.Contract.Events;
 using Nagwag.Devices.Contract.Health;
@@ -15,6 +17,7 @@ using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Emulators.Events;
 using Nagwag.Devices.Emulators.Speech;
 using Nagwag.Devices.Service.Health;
+using Nagwag.Devices.Service.Health.Noticed;
 using Nagwag.Devices.Service.Health.Reporting;
 using Nagwag.Devices.Service.Hosting;
 using Nagwag.Devices.Service.State;
@@ -27,6 +30,9 @@ namespace Nagwag.Bench.Testing.Eye;
 /// </summary>
 public sealed class PretendEye : IAsyncDisposable
 {
+    /// <summary>The area it stands in.</summary>
+    private const string Area = "front-yard";
+
     /// <summary>How long the Eye may take to do what a test waits for.</summary>
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
 
@@ -38,7 +44,7 @@ public sealed class PretendEye : IAsyncDisposable
     private static readonly string[] Settings =
     [
         $"--contentRoot={AppContext.BaseDirectory}",
-        "--Device:Area=front-yard",
+        $"--Device:Area={Area}",
         "--Controller:SweepDwell=01:00:00",
         "--Composition:Camera=Pretend",
         "--Composition:Presence=Pretend",
@@ -92,6 +98,7 @@ public sealed class PretendEye : IAsyncDisposable
             .WithWebHost(web => web.ConfigureServices(services =>
             {
                 services.AddSingleton(clock).AddSingleton<IHostLifetime, KeylessLifetime>();
+                services.AddSingleton<IStartupFilter>(Calls);
                 if (thermometer is not null) services.AddSingleton(thermometer);
             }))
             .WithCamera(Camera)
@@ -115,6 +122,9 @@ public sealed class PretendEye : IAsyncDisposable
 
     /// <summary>Its lights, unless it keeps its own.</summary>
     public CountedLights Lights { get; } = new();
+
+    /// <summary>Every call of its tools.</summary>
+    public ToolCalls Calls { get; } = new();
 
     /// <summary>Where it serves its tools, read from the port it really listens on.</summary>
     public Uri Address { get; private set; } = null!;
@@ -183,6 +193,23 @@ public sealed class PretendEye : IAsyncDisposable
         Presence.Sense(new PresenceReading(new RadarReading(true, 4), new HeatReading(false)));
 
         await UntilAsync(() => State == OperatingState.Detection, "The camera's notice of someone");
+    }
+
+    /// <summary>
+    /// Has the camera notice someone and the event flow confirm it, and waits until the camera follows them. In that
+    /// state nobody may read its sensors.
+    /// </summary>
+    public async Task TrackSomeoneAsync()
+    {
+        await NoticeSomeoneAsync();
+        var newest = _service.Services.GetRequiredService<NewestEvent>();
+        await UntilAsync(() => newest.In(State) is not null, "The event of the one it noticed");
+        var noticed = newest.In(State)!.EventId;
+
+        _flow.Send(new FlowInput.EventOutcome(noticed, Area, OutcomeKind.Accepted));
+        await UntilAsync(() => State == OperatingState.Verification, "The closer look");
+        _flow.Send(new FlowInput.EventOutcome(noticed, Area, OutcomeKind.Confirmed));
+        await UntilAsync(() => State == OperatingState.Tracking, "The following");
     }
 
     /// <summary>Has the event flow ask for an alert, a state the Eye may speak in, and waits until it is on.</summary>

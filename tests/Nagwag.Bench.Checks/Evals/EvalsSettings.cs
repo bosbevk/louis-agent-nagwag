@@ -8,6 +8,7 @@ using Nagwag.Bench.Checks.Messages.Holes;
 using Nagwag.Bench.Cli;
 using Nagwag.Bench.Cli.Messages;
 using Nagwag.Bench.Cli.Starting;
+using Nagwag.Bench.Cli.Starting.Parts;
 using Nagwag.Bench.Testing;
 
 namespace Nagwag.Bench.Checks.Evals;
@@ -81,7 +82,8 @@ public static class EvalsSettings
             ["Agent:UsageLedger"] = "true",
             ["Agent:DisplayCurrency"] = "ZAR"
         };
-        builder.Configuration.AddInMemoryCollection(forARun);
+        // Every part, whatever the person's own Eye has, so a run is offered the same tools on every computer.
+        builder.Configuration.AddInMemoryCollection(forARun).AddInMemoryCollection(EyeParts.EveryPartSettings);
         return builder;
     }
 

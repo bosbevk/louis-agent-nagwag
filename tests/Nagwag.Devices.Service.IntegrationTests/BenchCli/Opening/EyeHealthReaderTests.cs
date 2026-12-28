@@ -10,6 +10,7 @@ using ModelContextProtocol.Protocol;
 using Nagwag.Bench.Cli;
 using Nagwag.Bench.Cli.Opening;
 using Nagwag.Bench.Cli.Starting;
+using Nagwag.Bench.Cli.Starting.Parts;
 using Nagwag.Bench.Testing;
 using Nagwag.Bench.Testing.Eye;
 using Nagwag.Devices.Contract.Events;
@@ -39,7 +40,7 @@ public class EyeHealthReaderTests
     /// letters alone, so nothing an Eye wrote fits in it.
     /// </summary>
     private const string Unread =
-        $@"^I couldn't read which parts of this Eye are pretend \([A-Za-z]+\)\. {DontCount}\z";
+        $@"^I couldn't read which parts of this Eye are pretend \([A-Za-z]+\)\.\n{DontCount}\z";
 
     /// <summary>How that ends, whatever the failure.</summary>
     private const string DontCount = @"Don't count its answers as the bench's\.";
@@ -53,11 +54,11 @@ public class EyeHealthReaderTests
 
     /// <summary>Every part of the device service, as the line names them when all of them are pretend.</summary>
     private const string EveryPart =
-        "camera_module, head_position, radar, heat_sensor, thermal_sensor, infrared_lights, speaker, board_link";
+        "camera, head, radar, motion sensor, heat camera, infrared lights, speaker, link to the siren's board";
 
-    /// <summary>What is said of the device service, every part pretend, before anything that isn't ok.</summary>
+    /// <summary>What is said of the device service, every part pretend.</summary>
     private const string EveryPartPretend =
-        $"Pretend on this Eye: {EveryPart}. An order to one of those does nothing real. The Eye is in watching.";
+        $"Pretend, so nothing real happens there: {EveryPart}.\nThe Eye is in watching.";
 
     /// <summary>The settings that choose a part's driver or the head, as a terminal may hold them.</summary>
     private static readonly Dictionary<string, string> DriverVariables = new()
@@ -68,16 +69,15 @@ public class EyeHealthReaderTests
     };
 
     /// <summary>
-    /// Of the plain pretend Eye the line is, word for word, the one the how-to tells a person to expect: every part
-    /// pretend, and its lights locked out, since its settings name no folder for their history.
+    /// The plain pretend Eye's lights are locked out, since its settings name no folder for their history. They are
+    /// only pretend, so nothing is said to be wrong.
     /// </summary>
     [Test]
-    public async Task ThePlainPretendEye_IsSaidAsTheHowToHasIt()
+    public async Task ThePlainPretendEye_HasNothingSaidToBeWrong()
     {
         await using var eye = await PretendEye.StartAsync(keepsItsOwnLights: true);
 
-        Assert.That(await ReadLineAsync(CommittedAddress()),
-            Is.EqualTo($"{EveryPartPretend} Not ok: infrared_lights (protection_lockout)."));
+        Assert.That(await ReadLineAsync(CommittedAddress()), Is.EqualTo(EveryPartPretend));
     }
 
     /// <summary>
@@ -119,7 +119,7 @@ public class EyeHealthReaderTests
     /// An answer is read up to a size no true one comes near. The same health is read when it is small and said to be
     /// unread when it is drowned in blanks.
     /// </summary>
-    [TestCase(0, @"^This Eye says none of its parts is pretend\. It is in watching\.\z",
+    [TestCase(0, @"^This Eye says none of its parts is pretend\.\nIt is in watching\.\z",
         TestName = "ASmallAnswer_IsRead")]
     [TestCase(100_000, Unread, TestName = "AnAnswerTooBig_IsNot")]
     public async Task AnAnswer_IsRead_UpToASize(int blanks, string expected)
@@ -259,5 +259,5 @@ public class EyeHealthReaderTests
 
     /// <summary>What the person is told of the Eye at this address.</summary>
     private static async Task<string> ReadLineAsync(Uri? address) =>
-        OpeningLine.Of(await EyeHealthReader.ReadAsync(address, EyeHealthLimits.Default));
+        OpeningLine.Of(await EyeHealthReader.ReadAsync(address, EyeHealthLimits.Default), EyeParts.Everything);
 }

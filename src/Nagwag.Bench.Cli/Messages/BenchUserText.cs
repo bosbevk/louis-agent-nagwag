@@ -8,7 +8,8 @@ namespace Nagwag.Bench.Cli.Messages;
 
 /// <summary>
 /// What the program itself says to the person at the terminal: why it can't open a chat, which Eye the chat is with,
-/// why something they typed didn't count, and that a photo doesn't show whether anybody is in it.
+/// that no photo opens by itself, why something they typed didn't count, and that a photo doesn't show whether anybody
+/// is in it.
 /// </summary>
 public enum BenchUserText
 {
@@ -25,6 +26,19 @@ public enum BenchUserText
 
     [Description("Pictures:GoToClaude is on: when you ask what the camera sees, one new picture goes to Claude.")]
     PicturesGoToClaude,
+
+    [Description("Photos don't open by themselves here: that switch is off.")]
+    EventPhotosOff,
+
+    [Description("Photos don't open by themselves here: that takes the motion sensor and the radar.")]
+    EventPhotosTakeBothSensors,
+
+    [Description("""
+        Photos don't open by themselves here: I can't read that switch, {Key}.
+        Only the word true turns it on.
+        """)]
+    [Holes(typeof(SettingKeyHoles))]
+    EventPhotosUnread,
 
     [Description("""
         Put your whole question inside quotes. Without them only its first word would be asked, so nothing was:
@@ -96,6 +110,12 @@ public enum BenchUserText
     SettingsGroupUnread,
 
     [Description("""
+        {Key} can't be read. It is true or false. Mend it, or take it away, wherever you set it.
+        """)]
+    [Holes(typeof(SettingKeyHoles))]
+    EyePartUnread,
+
+    [Description("""
         No model is chosen: the setting Llm:Profile is blank.
 
         Take that blank away, wherever you set it, and the program uses the one in appsettings.json.
@@ -136,30 +156,45 @@ public enum BenchUserText
     [Description("This Eye has no motors, so use the name below: those lines still show the other one.")]
     OtherHashName,
 
-    [Description("Pretend on this Eye: {Parts}. An order to one of those does nothing real. The Eye is in {State}.")]
+    [Description("""
+        Pretend, so nothing real happens there: {Parts}.
+        The Eye is in {State}.
+        """)]
     [Holes(typeof(PretendPartsHoles))]
     PretendParts,
 
-    [Description("This Eye says none of its parts is pretend. It is in {State}.")]
+    [Description("""
+        This Eye says none of its parts is pretend.
+        It is in {State}.
+        """)]
     [Holes(typeof(NoPretendPartsHoles))]
     NoPretendParts,
 
     [Description("This Eye has no motors, so it can't turn.")]
     NoMotors,
 
+    [Description("Not here yet: {Parts}.")]
+    [Holes(typeof(NotHereYetHoles))]
+    NotHereYet,
+
+    [Description("motion sensor")] MotionSensorPart,
+
+    [Description("radar")] RadarPart,
+
+    [Description("heat camera")] HeatCameraPart,
+
+    [Description("speaker")] SpeakerPart,
+
     [Description("Its photo switch is on, so you can ask for a photo while it watches.")]
     PhotosWhileWatching,
 
-    [Description("Not ok: {Parts}.")]
+    [Description("Something is wrong with: {Parts}.")]
     [Holes(typeof(PartsNotOkHoles))]
     PartsNotOk,
 
-    [Description("It can't see: {Parts}.")]
-    [Holes(typeof(PartsUnseenHoles))]
-    PartsUnseen,
-
     [Description("""
-        I couldn't read which parts of this Eye are pretend ({Failure}). Don't count its answers as the bench's.
+        I couldn't read which parts of this Eye are pretend ({Failure}).
+        Don't count its answers as the bench's.
         """)]
     [Holes(typeof(PretendPartsUnreadHoles))]
     PretendPartsUnread,

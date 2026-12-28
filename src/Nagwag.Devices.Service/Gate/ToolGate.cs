@@ -223,7 +223,8 @@ public sealed class ToolGate(
         if (!permissions.Allows(state, action))
         {
             var notNow = new StateRefusedHoles(tool.Wire(), state);
-            return RefusedAnswer.Create(MessageText.Format(GateToolMessage.StateRefused, notNow), code: null);
+            var words = MessageText.Format(GateToolMessage.StateRefused, notNow);
+            return RefusedAnswer.Create(words, ToolRefusal.StateRefused);
         }
 
         var failing = FailingPartsOf(action);

@@ -54,7 +54,8 @@ dotnet run --project src/Nagwag.Devices.Service -- --Device:Area=front-yard
 ```
 
 This is the plain pretend Eye. Its sensors never notice anyone, so it only watches: it stays in Watching, the state it
-rests in. You can ask what its sensors notice and whether anything is warm, and ask for a picture, since
+rests in. You can ask what its sensors notice and, once you [say yes to the heat camera](#say-yes-to-a-part), whether
+anything is warm. You can ask for a picture too, since
 [its photo switch](set-the-camera-on-the-bench.md#allow-a-picture-while-the-eye-watches) is on by default. It refuses a
 turn and a sentence, even after you've said yes. That is the Eye working as it should.
 
@@ -95,14 +96,34 @@ Eye that says they only read is a sign that something is wrong. Don't accept tha
 Eye's word for it either. Of the Eye's tools it lets only the three readings run without your yes, the sensors, the warm
 places and the picture, whatever the Eye says of them.
 
-If it stops like this again later, the words changed. Read them again before you set the new hash: which tool changed,
-what it can now do, and which limits it names. A committed copy of what each kind of pretend Eye lists is kept with its
-tests, so the latest changes show there:
+If it stops like this again later, the words changed, or
+[you changed which parts your Eye has](#say-yes-to-a-part). Read them again before you set the new hash: which tool
+changed, what it can now do, and which limits it names. A committed copy of what each kind of pretend Eye lists is kept
+with its tests, so the latest changes show there:
 
 ```powershell
 git log -p -3 -- tests/Nagwag.Devices.Service.Tests/Hosting/DeviceListingSnapshot.json `
   tests/Nagwag.Devices.Service.Tests/Hosting/WithoutMotors/FixedEyeListingSnapshot.json
 ```
+
+## Say yes to a part
+
+The chat goes by what your Eye really has. As it comes, that is a motion sensor and a radar, and no heat camera or
+speaker yet. So it offers the AI no tool to speak and none to read the heat camera. To try either on the pretend Eye,
+say yes to it first.
+
+If the program says a settings file can't be read, mend or delete that file before you go on. `dotnet user-secrets`
+prints what stands in a file it can't read, your key with it. Stop the chat, then in `src/Nagwag.Bench.Cli`:
+
+```powershell
+dotnet user-secrets set "EyeParts:Speaker" true
+dotnet user-secrets set "EyeParts:HeatCamera" true
+dotnet run
+```
+
+Set only the one you want. The list of tools is longer now, so the program stops once more for you to read and accept
+it, as in [the first start](#start-the-program-the-first-time). It does that again each time you change a part. To go
+back, remove your setting with `dotnet user-secrets remove "EyeParts:Speaker"`, or `"EyeParts:HeatCamera"`.
 
 ## Ask it something
 
@@ -117,21 +138,39 @@ First comes the health the Eye reports for its camera, then whether that camera 
 isn't fitted, or that nobody watches, is never called real: its row ends after its health. When the program couldn't read
 that, or the Eye can't see its camera now, there is no row.
 
-The line just above `You:` is about the whole Eye. On the plain pretend Eye it should read:
+Just above `You:` come a few more lines, a sentence to a line. They say which Eye you have, and that no photo will open
+by itself. On the plain pretend Eye they should read:
 
 ```text
-Pretend on this Eye: camera_module, head_position, radar, heat_sensor, thermal_sensor, infrared_lights, speaker, board_link. An order to one of those does nothing real. The Eye is in watching. Its photo switch is on, so you can ask for a photo while it watches. Not ok: infrared_lights (protection_lockout).
+Not ok: infrared_lights (protection_lockout).
+Pretend on this Eye: camera_module, head_position, radar, heat_sensor, thermal_sensor, infrared_lights, speaker, board_link.
+An order to one of those does nothing real.
+The Eye is in watching.
+Not here yet: heat camera, speaker.
+Its photo switch is on, so you can ask for a photo while it watches.
+Photos don't open by themselves here: that switch is off.
 ```
 
 "Not ok: infrared_lights (protection_lockout)" is normal here. The pretend Eye's settings name no folder for the
 lights' protection history, and without that history it keeps its lights locked out. When the Eye can't see one of its
-parts now, the line ends with "It can't see:", that part, and the watching that fails.
+parts now, the next line starts with "It can't see:" and names that part and the watching that fails.
 
-On an Eye without motors the line leaves `head_position` out of its pretend parts, and says right after the state:
-"This Eye has no motors, so it can't turn." With motors or
-without, while [the photo switch](set-the-camera-on-the-bench.md#allow-a-picture-while-the-eye-watches) is on, the line
-says so next: "Its photo switch is on, so you can ask for a photo while it watches." The line is for you alone, and the
-agent never sees it. On an Eye without motors the agent is told that it can't turn too, in words of our own, as
+"Not here yet" names what your settings say the Eye hasn't got. It goes away for a part you
+[say yes to](#say-yes-to-a-part). A part you haven't got is never called broken. A pretend one is still named as pretend.
+
+The last line is there so you don't sit waiting for a photo. [The switch](#let-a-photo-open-by-itself) is yours. If it
+holds a word the program can't read, two lines say so instead, and the switch counts as off:
+
+```text
+Photos don't open by themselves here: I can't read that switch, Pictures:OpenByThemselves.
+Only the word true turns it on.
+```
+
+On an Eye without motors `head_position` is left out of its pretend parts. After "Not here yet" comes "This Eye has no
+motors, so it can't turn." With motors or without, while
+[the photo switch](set-the-camera-on-the-bench.md#allow-a-picture-while-the-eye-watches) is on, the next line is
+"Its photo switch is on, so you can ask for a photo while it watches." These lines are for you alone, and the agent
+never sees them. On an Eye without motors the agent is told that it can't turn too, in words of our own, as
 *Order it about* says.
 
 ### When it can't read which parts are pretend
@@ -139,7 +178,9 @@ agent never sees it. On an Eye without motors the agent is told that it can't tu
 Sometimes you get this instead, with another word in the brackets:
 
 ```text
-I couldn't read which parts of this Eye are pretend (HttpRequestException). Don't count its answers as the bench's.
+I couldn't read which parts of this Eye are pretend (HttpRequestException).
+Don't count its answers as the bench's.
+Not here yet: heat camera, speaker.
 ```
 
 The program asked the Eye how it is, and got no answer it could use within five seconds,
@@ -160,9 +201,29 @@ from the same commit, and start the program again.
 
 ### When the Eye changes under you
 
-Each time you type a line, the program first checks the Eye against how it was when the chat opened. It must be the
-same kind of Eye, with motors or without, have the same pretend parts, and its photo switch must stand the same. If one
-of these differs, or can't be read any more, the chat ends and nothing you just typed runs:
+Each time you type a line, the program first checks the Eye against how it was when the chat opened. It asks three
+things: is it the same kind of Eye, with motors or without, are the same parts pretend, and does its photo switch stand
+the same? A line with nothing on it, and [the program's own words](#quiet-listen-and-exit), skip the check.
+
+When the Eye can't be read just then, the chat stays open. What you typed didn't run, and if a question was waiting for
+your yes, it counts as no:
+
+```text
+I can't hear the Eye right now, so what you typed didn't run, and a waiting question counts as no. Try it again in a moment.
+```
+
+The check can hold a line for up to five seconds, unless set, before it says that.
+
+When another Eye answers, the chat ends and what you typed doesn't run:
+
+```text
+Another Eye answers now, so I've stopped listening. Start the program again, and it says which Eye you have.
+
+This chat is over. What you just typed was not run.
+```
+
+A chat that opened without reading the Eye's health has nothing to compare with. It goes on while the health still can't
+be read. Once it can, the chat ends:
 
 ```text
 This chat is over: the Eye no longer answers as it did when the chat opened.
@@ -170,13 +231,32 @@ It was closed, or another one took its place. What you just typed was not run.
 Start the program again, and it says which Eye you have.
 ```
 
-When the Eye doesn't answer, that check can hold each line you type for up to five seconds, unless set. `exit` is a
-line too, so typed after the Eye has gone, it ends with "This chat is over" as well.
-
 It can't tell two pretend Eyes of one kind apart while their photo switches stand the same, since both name the same
 parts. The one with an alert on further down has its switch off, so it differs from the plain one. Start the plain one
 with `--Bench:PicturesInWatching=false` and they are such a pair. So start the program again whenever you swap Eyes,
 even if the chat would go on.
+
+### Quiet, listen and exit
+
+Three words are for the program itself. Type one alone on a line, in capitals or not, and the AI never gets it. A
+sentence with the word in it, such as `be quiet`, goes to the AI like any other. So does a word you put on the command as
+your one question.
+
+`quiet` stops what the chat does by itself: its own lines about the sensors, and photos opening by themselves. It
+answers:
+
+```text
+Quiet now: until you type listen, no lines and no photos by themselves. I'll still tell you if I can't hear the Eye.
+```
+
+It doesn't stop the noticing, so [the log](#what-it-costs-and-where-the-logs-are) goes on as before. It doesn't stop you
+asking for a photo either. And it never keeps from you that nothing is noticed any more: the Eye can't be heard, neither
+can both sensors or the only one you have, or the listening has ended.
+
+`listen` brings the lines and photos back, and answers `Listening again.` On an Eye with neither sensor, both words
+answer `This Eye has no sensor I can listen to.` `exit` ends the chat, even when the Eye is away.
+
+At a question that waits for your yes, `quiet` and `listen` do their work and count as a no.
 
 ### Type your question
 
@@ -191,8 +271,9 @@ what do you see?
 ```
 
 The plain Eye answers the first three and takes the picture, and *See a photo* below says what you get. An Eye with
-motors may say that it is still turning, and then you ask again. The last one needs *Let Claude say what the camera
-sees*, further down.
+motors may say that it is still turning, and then you ask again. The second one needs
+[the heat camera](#say-yes-to-a-part), so without it the agent has nothing to read. The last one needs *Let Claude say
+what the camera sees*, further down.
 
 Ask how warm it is, and you get the temperature of the chip in the Eye's small computer, with how many seconds ago it
 was read. It isn't the room's or the air's. The chat still says that nothing judges the number, so the agent is told not
@@ -215,7 +296,6 @@ Type `/tools` in the chat, and you get every tool the agent has, under what the 
 
 ```text
 Needs your yes before it runs:
-- `eye_audio_speak`: `Says one utterance aloud through the device's...`
 - `eye_camera_set_pan`: `Turns the camera to face an absolute pan angle,...`
 - `eye_camera_set_tilt`: `Tilts the camera to face an absolute tilt angle,...`
 
@@ -226,7 +306,6 @@ Doesn't need your yes:
 - `ShowPhoto`: `Takes a new picture where the camera faces now and opens it...`
 - `eye_camera_capture_frame`: `Takes one picture where the camera faces now.`
 - `eye_motion_get_presence`: `Reads whether anyone is there, as two...`
-- `eye_thermal_get_hotspots`: `Reads the warm regions the thermal sensor...`
 ```
 
 The two headings are the program's own word. The names that start with `eye_` are the Eye's tools, and what stands after
@@ -234,13 +313,15 @@ one is what the Eye says of it. Three tools take a picture: `ShowPhoto` and `Des
 `eye_camera_capture_frame` doesn't. No model is asked, so it costs nothing, and `/help` lists the other commands. Type
 them in a chat: as the one question on the command line, `/tools` goes to the model like any other.
 
-That list is of an Eye with motors. An Eye without motors lists neither turning tool, so the agent has no way to turn
-it.
+That list is of an Eye with motors, as it comes. With the speaker on, `eye_audio_speak` needs your yes too. With the heat
+camera on, `eye_thermal_get_hotspots` joins the ones that don't. An Eye without motors lists neither turning tool, so the
+agent has no way to turn it.
 
 ## Start an Eye with an alert on
 
 To have the head turn or hear a sentence, you need an Eye in another state. An alert is the one state that takes a
-picture, a turn and a sentence, and a small program holds a pretend Eye there for you. It costs nothing.
+picture, a turn and a sentence, and a small program holds a pretend Eye there for you. It costs nothing. For the
+sentence, [say yes to the speaker](#say-yes-to-a-part) first.
 
 Start it before the chat. Close the program, and stop the plain Eye with Ctrl+C, since only one Eye can use port 5100. A
 tunnel to a real Eye on that port has to be closed too, or your orders would go to that Eye. Then, at the repository's
@@ -290,6 +371,52 @@ When no photo comes, the agent tells you why:
 | The photo folder can't be closed to others | A file in that folder may let somebody else in, or the folder is only a link to another. Look there first. No picture was taken |
 | The photo was saved, but your viewer didn't open | Open it yourself in the folder it names, before you end the chat |
 
+## Let a photo open by itself
+
+The chat can put a photo on your screen without you asking. It does so when both sensors, the motion sensor and the
+radar, noticed one movement. No AI is asked for it, and none hears of it.
+
+You don't get a photo for every movement. The Eye opens one event for each visit, and one event brings one photo at
+most. After the camera was asked, a new movement has to wait a minute, however that photo turned out. You can change
+that minute under [`EventPhotos`](the-settings.md#the-chats-numbers). The photo is kept and deleted like the ones you
+ask for.
+
+It takes both sensors. With `EyeParts:MotionSensor` or `EyeParts:Radar` set to `false`, none opens. With both set to
+`false` the chat listens to nothing at all. When the switch is on and a sensor isn't there, the opening says so:
+
+```text
+Photos don't open by themselves here: that takes the motion sensor and the radar.
+```
+
+For now this works only beside an Eye that says its camera is a pretend one. With a real camera none opens, whatever
+the switch says. The plain pretend Eye's sensors never notice anyone, so it opens none either.
+
+The switch is off as it comes. To turn it on, stop the chat, then in `src/Nagwag.Bench.Cli`:
+
+```powershell
+dotnet user-secrets set "Pictures:OpenByThemselves" true
+dotnet run
+```
+
+Only the word `true` turns it on. The program reads it once, as it starts. With both sensors it then says nothing about
+photos opening by themselves. To turn it off again, stop the chat, remove it and start again:
+
+```powershell
+dotnet user-secrets remove "Pictures:OpenByThemselves"
+dotnet run
+```
+
+An environment variable, `Pictures__OpenByThemselves`, sets it too, and it wins over your user secrets. So whoever
+starts the program can turn it on that way. If the line saying it is off doesn't come back after you removed your own
+setting, that variable is set somewhere.
+
+A misspelt name under `Pictures` stops the start, and the stop names it. Otherwise your switch would stay off and you
+wouldn't know why.
+
+The chat's log file tells how each one went, in a line such as `The photo by itself for the movement of …: opened.`,
+with the time in place of the dots. When the camera wasn't asked, the line says why. A movement that comes too soon
+after a photo gets no line about one.
+
 ## Let Claude say what the camera sees
 
 `what do you see?` asks for more than a photo. It needs a setting of yours, `Pictures:GoToClaude`, which is off until you
@@ -310,7 +437,7 @@ Pictures:GoToClaude is on: when you ask what the camera sees, one new picture go
 ```
 
 To turn it off again, stop the chat, remove it and start again. The program goes back to the `false` of its own
-`appsettings.json`, and says nothing about pictures:
+`appsettings.json`, and says nothing about pictures going to Claude:
 
 ```powershell
 dotnet user-secrets remove "Pictures:GoToClaude"
@@ -381,12 +508,12 @@ say good evening
 
 Left is the camera's own left, which is your right when it faces you. To move by an amount, the agent takes a picture
 to learn the angle, works out the new one, and orders that. That picture opens nothing on your screen. From pan -17, 10
-left is -27. A turn past 35 degrees either way is refused, and the camera doesn't move. The pretend speaker makes no
-sound, so you won't hear the sentence.
+left is -27. A turn past 35 degrees either way is refused, and the camera doesn't move. The last order needs
+[the speaker](#say-yes-to-a-part). The pretend speaker makes no sound, so you won't hear the sentence.
 
-An Eye without motors has a tool for the last of these only. Having no tool to turn it isn't enough, though. Before the
-agent was told about such an Eye, a real model asked how many degrees to turn it. So now, on an Eye without motors
-alone, the agent gets a short guide of ours after its voice. It says that this Eye can't turn.
+An Eye without motors has a tool for the last of these only, with the speaker on. Having no tool to turn it isn't
+enough, though. Before the agent was told about such an Eye, a real model asked how many degrees to turn it. So now, on
+an Eye without motors alone, the agent gets a short guide of ours after its voice. It says that this Eye can't turn.
 
 Ask it to turn, in whatever words, and it is told to say in one short sentence that this Eye has no motors. It may then
 offer a photo of what the Eye faces now. Or it may say that you can move the Eye by hand and ask for a new photo. It
@@ -454,6 +581,17 @@ $env:Agent__LogContent = "full"
 Remove-Item Env:Agent__LogContent
 ```
 
+A chat's log file also keeps when the Eye's sensors noticed something. While the chat is open it asks the Eye about its
+motion sensor and its radar, about once a second. Each new notice gets a line that names which sensor, with the time in
+UTC to a thousandth of a second. A sensor notices something, never somebody, since it can't tell which. None of this
+shows on your screen or goes to the model, and it costs nothing. Only a chat listens, so a single question doesn't.
+
+The log also says when a stretch went by with no reading, so something may have been missed. If the listening ever ends
+by a fault, the log says that too, and the chat notices nothing more. Open the chat again to start listening.
+
+Take care with this file. It tells when somebody may have moved about at home. It stays in that `logs/` folder on this
+computer, and git ignores it.
+
 ## Check how often it gets an order right
 
 One try says little, since a model answers differently each time. An eval plays the same conversation several times and
@@ -465,7 +603,9 @@ Five of them put a stored picture before the camera: a dog twice, an empty view,
 to tell. Those pictures go to the model, whatever your own setting says. The eval asks the real model, so each run costs
 a little money.
 
-First keep your key and the hash of the Eye with motors, as above, since the eval uses both. Close any pretend Eye and
+First keep your key and the hash of the Eye with motors, as above, since the eval uses both. The eval, the replay and the
+typed lines go by every part, whatever your settings say. So the hash has to be the one you accepted with the
+[speaker and the heat camera on](#say-yes-to-a-part). Close any pretend Eye and
 any tunnel to the Pi, because the eval starts its own Eye on port 5100. Then, at the repository's root, build once:
 
 ```powershell
@@ -671,21 +811,23 @@ Each stop at the start ends the program, before any model is asked.
 | `Put your whole question inside quotes` | You typed a question or an order after `--` without quotes | Type it as the stop shows, or `dotnet run` alone for a chat |
 | `What stands in that file isn't shown here` | A settings file, such as your `secrets.json`, can't be read any more, often after a change by hand. The stop names it | Mend or delete that file, before you run `dotnet user-secrets` again. If you deleted `secrets.json`, set the key and the hash again |
 | `A setting holds something it doesn't take` | A setting under `Agent`, `Llm` or `Limits` holds a value that doesn't fit, perhaps a key kept under the wrong name. The stop names the setting where it can, never the value | Take it away where you set it. In your user secrets, from `src/Nagwag.Bench.Cli`: `dotnet user-secrets remove "<the setting>"` |
-| `… is outside its range: it may be from … to …` | A `PictureReading`, `EyePhotos` or `EyeHealth` setting is outside [its range](the-settings.md#the-chats-numbers). The line names the setting, never the value | Mend it, or take it away, wherever you set it |
+| `… is outside its range: it may be from … to …` | A `PictureReading`, `EyePhotos`, `EyeHealth`, `EventPhotos` or `ChatLines` setting is outside [its range](the-settings.md#the-chats-numbers). The line names the setting, never the value | Mend it, or take it away, wherever you set it |
 | `… can't be read. It may be from … to …` | One of those settings is blank, or holds something that isn't a number or a time | Mend it, or take it away, wherever you set it |
-| `No setting takes …` | A name under one of those three groups is one no setting has, often a misspelling | Take it away, wherever you set it |
-| `… holds no group of settings` | Something stands where one of those three groups of settings belongs | Take it away, wherever you set it |
+| `EyeParts:… can't be read. It is true or false. …` | A part's setting holds something else, a blank or a null too | Mend it, or take it away, wherever you set it |
+| `No setting takes …` | A name under one of those five groups, or under `Pictures` or `EyeParts`, is one no setting has, often a misspelling | Take it away, wherever you set it |
+| `… holds no group of settings` | Something stands where one of those five groups of settings, or `Pictures` or `EyeParts`, belongs | Take it away, wherever you set it |
 | `There is no appsettings.json in …` | You started it from another folder | `cd src/Nagwag.Bench.Cli`, from the repository's root |
 | `No model is chosen` | `Llm:Profile` is set to a blank | Take the blank away wherever you set it, or name a profile of your own there |
 | `There is no Anthropic key` | The model profile you chose has no key, or a blank one. The stop names its setting | Run the command it shows, and paste your key when it asks |
 | `Unknown toolset(s): eye` | The settings name no Eye | Put the `eye` server back under `McpServers:Servers` in `appsettings.json` |
 | `The server eye hasn't answered since this host started` | No Eye is on port 5100, or the port you set, or the tunnel is closed | Start an Eye or open the tunnel, then start the program again. With [another port](the-settings.md#the-numbers), check the tunnel's numbers and the chat's address |
 | `McpServers:Servers:eye:Hash isn't set`, or `EyeWithoutMotors:Hash isn't set` | You haven't accepted the words of this kind of Eye's tools | Read them, set the hash under the name the stop shows, start again |
-| `The tools of the server eye aren't the ones … was set for` | The words changed since you accepted them | Read them again, set the new hash under the name the stop shows |
+| `The tools of the server eye aren't the ones … was set for` | The words changed since you accepted them, or you changed which parts your Eye has | Read them again, set the new hash under the name the stop shows |
 | `… which the server eye doesn't list` | This Eye lacks a tool the settings name. An Eye counts as one with motors unless its health says its head isn't fitted | Check that the Eye and the program are from the same commit. Health is only read from an Eye at `http` on this computer, or at `https` |
 
 In the chat, `Error:` and a reason means the reply failed, for example because the model refused your key. `[stopped]`
-is your Ctrl+C. `This chat is over` means the Eye changed, as under *Ask it something*. A call that says it was not run
+is your Ctrl+C. `This chat is over` means the Eye changed, as under *Ask it something*. `I can't hear the Eye right now`
+leaves the chat open, so try your line again. A call that says it was not run
 because the server couldn't be reached did nothing. One that says it may or may not have run needs a look at the Eye
 before you order it again. A stop with a long .NET stack trace is something the program doesn't know, such as an address
 that isn't one.
