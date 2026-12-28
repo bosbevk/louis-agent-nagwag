@@ -111,6 +111,24 @@ public enum SettingUserText
     NoModelAddress,
 
     [Description("""
+        {Key} has to start with https://, since a key goes to it and it isn't this computer. Mend it, wherever you set it.
+        """)]
+    [Holes(typeof(SettingKeyHoles))]
+    ModelAddressNeedsHttps,
+
+    [Description("""
+        {Key} can't be read. It is a whole address that starts with https:// or http://. Mend it, wherever you set it.
+        """)]
+    [Holes(typeof(SettingKeyHoles))]
+    ModelAddressUnread,
+
+    [Description("""
+        {Key} holds a user name or a password, and an address may hold neither. Take them out, wherever you set it.
+        """)]
+    [Holes(typeof(SettingKeyHoles))]
+    ModelAddressWithUser,
+
+    [Description("""
         {Key} can't be read. It is yes, no or untried. Mend it, or take it away, wherever you set it.
         """)]
     [Holes(typeof(SettingKeyHoles))]

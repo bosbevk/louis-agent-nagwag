@@ -21,6 +21,10 @@ public enum ModelUserText
     [Description("at an address your settings don't give")]
     AtUnknownAddress,
 
+    [Description("{Place}, and the way there isn't protected")]
+    [Holes(typeof(ModelPlaceHoles))]
+    WayNotProtected,
+
     [Description("Nobody has tested how well it sees.")]
     SightUntried,
 

@@ -219,8 +219,9 @@ and it should say so in one short sentence, without listing what it can do. How 
 `ReadEyeHealth`: what is broken first, what is pretend, and how warm it is. It never says that your house is safe.
 
 You don't see it think. While it does, the chat shows one short sign. It thinks as hard as `Thinking` says, but the
-program's provider, `UnshownThinkingProvider`, asks for none of the thinking's text. The chat still shows a line for
-each tool call.
+program's provider, `UnshownThinkingProvider`, asks for none of the thinking's text, and passes none on when a model
+sends it beside its answer all the same. A model that writes its thoughts inside the answer itself is shown as it
+answers. The chat still shows a line for each tool call.
 
 It is just as plain about what the sensors can't tell. The radar and the heat sensor notice movement or warmth. They
 never say that someone is there, or that nobody is, so the agent is told not to say it either.
@@ -718,14 +719,28 @@ that one reaches the framework, so another profile's missing key stops nothing. 
 `sonnet` and `ollama`, a small model on your own computer. A profile of your own says its `Provider`, `anthropic`,
 `ollama` or `openai-compatible`, its `Model`, its `Alias` and its `Endpoint`, which the last of the three needs.
 
-Where the model runs is told from the address alone: "at Anthropic", "in Ollama's cloud", "on this computer", or the
-host. A user name, a path or a key in the address is never on the screen. The framework's own log line still writes the
-address whole.
+An address is a whole one, starting with `https://` or `http://`, with no user name or password in it. A key goes over
+https, or to this computer. Any other address stops the start, in words that name the profile's `Endpoint` and never
+what stands in it. `ModelAddress` holds that, for this program and for the evals' one. A model on another computer at
+home that wants no key may have an `http` address, and the line on your photos then ends "and the way there isn't
+protected". A model or a price table on this computer is asked straight, and every other address goes by your computer's
+own proxy as before: `LoopbackBypassProxy` is set for that as the program starts.
+
+Where the model runs is told from the address and the model's name: "at Anthropic", "in Ollama's cloud", "on this
+computer", or the host. A tag that ends in `cloud`, as in `gemma4:cloud`, is Ollama's word for a model in its cloud, so
+such a model is never told as on this computer, whichever provider speaks to it. A path or a key is never on the screen.
+The framework's own log line writes the address whole. When a server's error repeats your key, `UnshownKeyClient` puts
+`***` in its place before the chat or the log gets the words.
 
 `ModelPictures:<profile>:CanSee` is `yes`, `no` or `untried`, and a missing one is `untried`. With `no`, no picture is
 taken for the model and the start says it can't look. With `untried` the picture goes to it, the start says nobody has
-tested how well it sees, and an empty answer about people is told as "can't tell". A model with no line in `prices.json`
-is never woken, since a turn's limit is in dollars, and the start says so.
+tested how well it sees, and an empty answer about people is told as "can't tell". A model with no price is
+never woken, since a turn's limit is in dollars, and the start says so. The prices are those at `Agent:PricesUrl` when
+you set it and it answers within `Limits:Host:PricesUrlTimeout`, and those in `prices.json` when it doesn't, as the
+framework reads them for its costs.
+
+The two profiles beside `anthropic` carry the aliases `nagwag-sonnet` and `nagwag-qwen`, since no two profiles may share
+an alias at one `Thinking`. So a profile of your own may be called `sonnet` or `qwen`.
 
 It was called `Pictures:GoToClaude` before. That name at `true` stops nothing, and one line tells you to take it away. At
 anything else it stops the start, and says how to write your no under the new name.
@@ -855,15 +870,16 @@ see that you are half-way through typing a line: its own line then comes above y
 |---|---|
 | `Program.cs` | The start: it looks for what is wrong, asks which Eye this is, builds the host for that kind of Eye, runs the chat with the Eye's tools, and gives the exit code |
 | `BenchComposition.cs` | The agent's parts, the four sets of tools it is given, the model that may read a photo, the Eye's address when it is one that may be asked, whether a model is chosen, why the chosen one can't be asked, and the setting of a key that is missing |
-| `Starting/Models/` | `ChatProvider`, the ways of talking to a model; `ChosenModel`, its name, where it runs, what it sees and whether its price is known; `ModelPictures`, the word for what each profile sees |
+| `Starting/Models/` | `ChatProvider`, the ways of talking to a model; `ChosenModel`, its name, where it runs, what it sees and whether its price is known; `ModelAddress`, which address it may be asked at; `ModelPictures`, the word for what each profile sees |
 | `Launching/ProgramFolder.cs` | Which folder holds the program's settings and prices, however it was started, where a published one's logs go, and the environment a double-click gets |
 | `Launching/ConsoleWindow.cs` | The window's title, and the wait for a key when a window of the program's own would vanish with its last words |
 | `Launching/QuietConsole.cs` | No log line on a published program's screen |
+| `Launching/LoopbackBypassProxy.cs` | Has this computer's own addresses asked straight, and every other one by the computer's own proxy |
 | `Reaching/EyeLine.cs`, `LineOutcome.cs` | The program's own line to the Eye: opened when nothing answers, opened again when it drops, ended with the program; and how a try came out |
 | `Reaching/SshCommand.cs`, `SshChild.cs` | Which `ssh` is started and with what, and the one child the program started |
 | `Reaching/SshWords.cs`, `LoopbackPort.cs` | What `ssh` wrote, cleaned, for the log, and what it says went wrong; and whether something answers on this computer |
 | `Starting/Sections/Reaching/EyeLineOptions.cs`, `EyeLineRanges.cs` | Whom the line reaches and its times, from `EyeLine`, and what each may be |
-| `Thinking/` | `UnshownThinkingProvider`, the model's provider with the thinking's text left out, with the client and the resumed chat's way it wraps |
+| `Thinking/` | `UnshownThinkingProvider`, the model's provider with the thinking's text left out, with the client and the resumed chat's way it wraps; `UnshownKeyClient`, which hides the key in what a failure says |
 | `Starting/BenchHost.cs` | Makes the host builder, which reads the settings files once, for this program and for the evals' one |
 | `Starting/ChatLimits.cs` | The chat's limits in one record, for reading a picture, taking a photo, asking how the Eye is, a photo that opens by itself and the lines it says first: `ReadFrom(settings)` |
 | `Starting/Sections/SettingsSection.cs` | Reads one section of our own settings strictly, and refuses what it doesn't take by name |
@@ -1045,7 +1061,11 @@ has a price, that only the log's warnings reach the screen while all of it is ke
 the launch profile sets is the environment's name. `BenchCompositionTests` holds that a missing or blank key counts as
 none, that it is looked for in the profile the settings choose, that the health is read from the address the framework
 calls the Eye's tools at, never at an address with a user or a password in it or over plain `http` on another machine,
-and that the agent's host is registered once.
+and that the agent's host is registered once. `ModelAddressTests`, in `Starting/Models/`, holds which address a model may
+be asked at, and `ModelAnswerTests`, in `Thinking/`, that no thought in text and no key comes back from one.
+`LoopbackBypassProxyTests`, in `Launching/`, holds that this computer is asked straight. `ModelProvidersTests` and
+`ModelPricesTests`, in the integration tests' `BenchCli/Models/`, hold the same of the real program and of the prices at
+an address, on stand-ins on this computer.
 `EverySettingTests`, in `Settings/`, puts the chat together over the committed file, once for each kind of Eye, with one
 more source on top, which holds nothing and writes down each key it is asked for. So a setting the chat asks
 for and the file lacks turns it red, a new one in a newer package of the framework's too, and so does a key in the file

@@ -78,22 +78,31 @@ public static class BenchComposition
 
         var models = CoreSettingsBinding.From(settings).Llm;
         var model = models.HostProfile();
-        if (ChatProvider.Of(model.Provider) is not { } provider)
+        if (ChatProvider.Of(model.Provider) is null)
         {
             var unknown = new UnknownProviderHoles(model.Provider, ChatProvider.Names);
             return MessageText.Format(SettingUserText.UnknownProvider, unknown);
         }
 
-        if (provider.NeedsAddress && model.Endpoint is null)
-        {
-            var noAddress = new SettingKeyHoles(NameOfSetting(models.Profile, nameof(LlmOptions.Endpoint)));
-            return MessageText.Format(SettingUserText.NoModelAddress, noAddress);
-        }
-
+        // Before the key, so nobody is asked for one that couldn't go to this address.
+        if (FindWrongAddress(settings) is { } wrong) return wrong;
         if (FindMissingKey(settings) is not { } setting) return null;
 
         var noKey = new NoModelKeyHoles(model.Model, setting);
         return MessageText.Format(SettingUserText.NoModelKey, noKey);
+    }
+
+    /// <summary>
+    /// Why the chosen model can't be asked at the address its profile gives, in words that name the setting and never
+    /// what stands in it; none when it can.
+    /// </summary>
+    public static string? FindWrongAddress(IConfiguration settings)
+    {
+        var models = CoreSettingsBinding.From(settings).Llm;
+        if (ModelAddress.FindWrong(models.HostProfile()) is not { } why) return null;
+
+        var address = new SettingKeyHoles(NameOfSetting(models.Profile, nameof(LlmOptions.Endpoint)));
+        return MessageText.Format(why, address);
     }
 
     /// <summary>What a setting of this profile is called.</summary>

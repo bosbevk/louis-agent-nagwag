@@ -1,5 +1,6 @@
 using LouisAgent.Abstractions.Messages;
 using LouisAgent.Core.Config;
+using LouisAgent.Core.Config.Limits;
 using LouisAgent.Core.Config.Settings;
 using LouisAgent.Core.Pricing.Prices;
 using Microsoft.Extensions.Configuration;
@@ -24,8 +25,8 @@ public sealed record ChosenModel(string Name, string Where, PictureSight Sight, 
     private const string AnthropicsHost = "api.anthropic.com";
 
     /// <summary>
-    /// The model these settings choose, with what these prices say of it. With none to read here, it is taken to have
-    /// a price.
+    /// The model these settings choose, with what these prices say of it. Where nobody looked for them, it is taken to
+    /// have a price.
     /// </summary>
     public static ChosenModel From(IConfiguration settings, PriceTable? prices)
     {
@@ -36,22 +37,50 @@ public sealed record ChosenModel(string Name, string Where, PictureSight Sight, 
     }
 
     /// <summary>
-    /// The prices that can be read before the program's host stands, without a word on the screen: the file's. None
-    /// where they come from an address, which only the host asks.
+    /// The prices the framework's host will use, read before it stands and without a word on the screen: those of the
+    /// address the settings give, when it answers within the same wait, and the file's when it doesn't.
     /// </summary>
+    /// <exception cref="InvalidDataException">
+    /// What answers there is no price table, which stops the framework's host too.
+    /// </exception>
     // The framework's own loader writes a log line, and at this point it would land on the person's screen.
-    public static PriceTable? FindPrices(AgentOptions agent)
-    {
-        if (agent.PricesUrl is not null) return null;
+    public static async Task<PriceTable> FindPricesAsync(AgentOptions agent, HostLimits limits) =>
+        await AskForPricesAsync(agent.PricesUrl, limits.PricesUrlTimeout)
+        ?? (agent.PricesFile is { } file ? PriceTable.Load(file) : PriceTable.Empty);
 
-        return agent.PricesFile is { } file ? PriceTable.Load(file) : PriceTable.Empty;
+    /// <summary>The prices at this address; none without one, or when it gives none in time.</summary>
+    private static async Task<PriceTable?> AskForPricesAsync(string? given, TimeSpan patience)
+    {
+        // What is no web address is the framework's to refuse, in its own words.
+        if (!Uri.TryCreate(given, UriKind.Absolute, out var address) || address.Scheme is not ("http" or "https"))
+            return null;
+
+        using var http = new HttpClient { Timeout = patience };
+        try
+        {
+            return await PriceTable.LoadAsync(http, address);
+        }
+        catch (Exception silent) when (silent is HttpRequestException or TaskCanceledException)
+        {
+            return null;
+        }
     }
 
-    /// <summary>Where a model at this profile's address runs.</summary>
+    /// <summary>Where a model at this profile's address runs, and whether the way there is protected.</summary>
     private static string FindPlace(LlmOptions model)
     {
         if (!Uri.TryCreate(model.Endpoint, UriKind.Absolute, out var address) || address.Host.Length == 0)
             return MessageText.Format(ModelUserText.AtUnknownAddress);
+
+        var place = NamePlace(model, address);
+        return ModelAddress.IsProtected(address)
+            ? place
+            : MessageText.Format(ModelUserText.WayNotProtected, new ModelPlaceHoles(place));
+    }
+
+    /// <summary>The words for where a model at this address runs.</summary>
+    private static string NamePlace(LlmOptions model, Uri address)
+    {
         if (address.Host == AnthropicsHost) return MessageText.Format(ModelUserText.AtAnthropic);
         // Before this computer's own, since a model here can be passed on to the cloud.
         if (IsInTheCloud(model, address)) return MessageText.Format(ModelUserText.InOllamasCloud);
@@ -60,9 +89,13 @@ public sealed record ChosenModel(string Name, string Where, PictureSight Sight, 
         return MessageText.Format(ModelUserText.AtHost, new ModelHostHoles(address.Host));
     }
 
-    /// <summary>Whether this model runs in Ollama's cloud.</summary>
+    /// <summary>
+    /// Whether this model runs in Ollama's cloud. Ollama marks such a model in its tag, the part after the colon, and
+    /// takes requests in OpenAI's way too, so a tag that says so counts whoever's way is spoken.
+    /// </summary>
+    /// <seealso href="https://docs.ollama.com/api/openai-compatibility">Ollama: OpenAI's way, its cloud models too</seealso>
     private static bool IsInTheCloud(LlmOptions model, Uri address) =>
         address.Host == ChatProvider.OllamasCloud
-        || ChatProvider.Of(model.Provider) is { PassesOnToItsCloud: true }
-        && model.Model.EndsWith("cloud", StringComparison.OrdinalIgnoreCase);
+        || model.Model.EndsWith("cloud", StringComparison.OrdinalIgnoreCase)
+        && (model.Model.Contains(':') || ChatProvider.Of(model.Provider) is { PassesOnToItsCloud: true });
 }

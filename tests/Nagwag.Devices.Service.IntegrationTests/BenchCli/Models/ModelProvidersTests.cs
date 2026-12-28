@@ -105,6 +105,96 @@ public class ModelProvidersTests
         });
     }
 
+    /// <summary>
+    /// Prices from an address say too whether the model may look by itself, and no line on the screen speaks of them.
+    /// </summary>
+    [TestCase("claude-haiku-5-5", "I'm watching. Your Eye is on.")]
+    [TestCase("another-model",
+        "I don't know what claude-haiku-5-5 costs, so I don't look by myself. Your Eye is on.")]
+    public async Task PricesFromAnAddress_SayWhetherItLooksByItself(string priced, string first)
+    {
+        await using var eye = await PretendEye.StartAsync();
+        using var model = new ModelStandIn { Prices = ModelStandIn.TableOf(priced) };
+        var start = await OnAsync("anthropic", "anthropic", model.Address);
+        start.Environment[KeyVariable] = StandInKey;
+        start.Environment["Agent__PricesUrl"] = $"{model.Address}/prices.json";
+        start.Environment["Pictures__LookByThemselves"] = "true";
+        start.Environment["Pictures__GoToTheAi"] = "true";
+
+        var written = await RunToItsEndAsync(start, exitCode: 0);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(written, Does.Contain(first));
+            Assert.That(written, Does.Not.Contain("prices"));
+        });
+    }
+
+    /// <summary>The thoughts a model sends beside its answer are never shown, in either way of sending them.</summary>
+    [TestCase("ollama", "ollama", "")]
+    [TestCase("mine", "openai-compatible", "/v1")]
+    public async Task AModelsThoughts_AreNotShown(string profile, string provider, string under)
+    {
+        await using var eye = await PretendEye.StartAsync();
+        using var model = new ModelStandIn { Thought = "marker-thought" };
+        var start = await OnAsync(profile, provider, $"{model.Address}{under}");
+        start.ArgumentList.Add(Question);
+
+        var written = await RunToItsEndAsync(start, exitCode: 0);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(written, Does.Contain("Hello."));
+            Assert.That(written, Does.Not.Contain("marker-thought"));
+        });
+    }
+
+    /// <summary>A model on this computer is asked straight, whichever proxy the computer uses for the rest.</summary>
+    [TestCase("anthropic", "anthropic", "")]
+    [TestCase("ollama", "ollama", "")]
+    [TestCase("mine", "openai-compatible", "/v1")]
+    public async Task AModelOnThisComputer_IsAskedStraight(string profile, string provider, string under)
+    {
+        await using var eye = await PretendEye.StartAsync();
+        using var model = new ModelStandIn();
+        using var proxy = new ProxyStandIn();
+        var start = await OnAsync(profile, provider, $"{model.Address}{under}");
+        start.Environment[KeyVariable] = StandInKey;
+        start.Environment[$"Llm__Profiles__{profile}__MaxRetries"] = "0";
+        start.Environment.Remove("NO_PROXY");
+        start.Environment["HTTP_PROXY"] = proxy.Address;
+        start.Environment["HTTPS_PROXY"] = proxy.Address;
+        start.ArgumentList.Add(Question);
+
+        await RunToItsEndAsync(start, exitCode: 0);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(proxy.Callers, Is.Zero);
+            Assert.That(model.Asked, Is.Not.Empty);
+        });
+    }
+
+    /// <summary>What a model's server says of the key is told with the key hidden, on screen and in the log.</summary>
+    [Test]
+    public async Task AServersWordsOnTheKey_AreShownWithoutIt()
+    {
+        await using var eye = await PretendEye.StartAsync();
+        using var model = new ModelStandIn { Refusal = "marker-key is no key here" };
+        var start = await OnAsync("mine", "openai-compatible", $"{model.Address}/v1");
+        start.Environment["Llm__Profiles__mine__ApiKey"] = "marker-key";
+        start.ArgumentList.Add(Question);
+
+        var written = await RunToItsEndAsync(start, exitCode: 1);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(model.Keys, Is.Not.Empty.And.All.EqualTo("Bearer marker-key"));
+            Assert.That(written, Does.Contain("*** is no key here"));
+            Assert.That($"{written}{_chat.ReadLog()}".Contains("marker-key"), Is.False);
+        });
+    }
+
     /// <summary>A provider the program hasn't got is said in words, with the ones it has.</summary>
     [Test]
     public async Task AProviderTheProgramHasNot_IsSaidInWords()
@@ -150,10 +240,10 @@ public class ModelProvidersTests
     /// What stands in an address beside its host, and the key, are in no line of the start.
     /// </summary>
     [Test]
-    public async Task TheStart_SaysNoUserNoPathAndNoKey()
+    public async Task TheStart_SaysNoPathAndNoKey()
     {
         await using var eye = await PretendEye.StartAsync();
-        var start = await OnAsync("anthropic", "anthropic", "http://marker-user@127.0.0.1:9/marker-path");
+        var start = await OnAsync("anthropic", "anthropic", "http://127.0.0.1:9/marker-path");
         start.Environment[KeyVariable] = "marker-key";
         start.Environment["Pictures__GoToTheAi"] = "true";
 

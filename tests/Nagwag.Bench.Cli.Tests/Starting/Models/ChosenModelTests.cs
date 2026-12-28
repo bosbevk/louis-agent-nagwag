@@ -1,4 +1,6 @@
 using LouisAgent.Core.Config;
+using LouisAgent.Core.Config.Limits;
+using LouisAgent.Core.Config.Settings;
 using LouisAgent.Core.Pricing.Prices;
 using Microsoft.Extensions.Configuration;
 using Nagwag.Bench.Cli.Starting;
@@ -25,7 +27,12 @@ public sealed class ChosenModelTests
     [TestCase("ollama", "a-model", "https://ollama.com", "in Ollama's cloud")]
     [TestCase("openai-compatible", "a-model", "https://ollama.com/v1", "in Ollama's cloud")]
     [TestCase("ollama", "gpt-oss:120b-cloud", "http://127.0.0.1:11434", "in Ollama's cloud")]
+    [TestCase("openai-compatible", "gpt-oss:120b-cloud", "http://127.0.0.1:11434/v1", "in Ollama's cloud")]
+    [TestCase("anthropic", "a-model:cloud", "http://127.0.0.1:11434", "in Ollama's cloud")]
     [TestCase("openai-compatible", "a-cloud", "http://127.0.0.1:1234/v1", "on this computer")]
+    [TestCase("ollama", "a-model", "http://192.0.2.20:11434", "at 192.0.2.20, and the way there isn't protected")]
+    [TestCase("ollama", "a-model:cloud", "http://192.0.2.20:11434",
+        "in Ollama's cloud, and the way there isn't protected")]
     [TestCase("ollama", "a-model", "http://127.0.0.1:11434", "on this computer")]
     [TestCase("ollama", "a-model", "http://localhost.:11434/v1", "on this computer")]
     [TestCase("anthropic", "a-model", "", "at an address your settings don't give")]
@@ -112,21 +119,29 @@ public sealed class ChosenModelTests
     }
 
     /// <summary>
-    /// Prices from an address are asked for by the program's host alone, so such a model is taken to have one. With
-    /// neither an address nor a file there are none.
+    /// With neither an address nor a file there are no prices. Where nobody looked, the model is taken to have one.
     /// </summary>
     [Test]
-    public void WhereThePricesAreNotHere_TheModelIsTakenToHaveOne()
+    public async Task WithNoPricesSet_TheModelHasNone()
     {
-        var fromAnAddress = ChosenModel.FindPrices(new AgentOptions { PricesUrl = "https://prices.example" });
-        var fromNowhere = ChosenModel.FindPrices(new AgentOptions());
+        var fromNowhere = await ChosenModel.FindPricesAsync(new AgentOptions(), new HostLimits());
 
         Assert.Multiple(() =>
         {
-            Assert.That(ChosenModel.From(Settings(), fromAnAddress).HasPrice, Is.True);
             Assert.That(ChosenModel.From(Settings(), fromNowhere).HasPrice, Is.False);
+            Assert.That(ChosenModel.From(Settings(), prices: null).HasPrice, Is.True);
         });
     }
+
+    /// <summary>
+    /// The profiles beside the first are known by aliases of our own, so a person's profile may take the plain word.
+    /// </summary>
+    [TestCase("anthropic", "sonnet", "low")]
+    [TestCase("ollama", "qwen", "off")]
+    public void AProfileOfTheirOwn_MayTakeThePlainWord(string provider, string alias, string thinking) =>
+        Assert.That(() => CoreSettingsBinding.From(Settings(("Llm:Profile", "mine"),
+            ("Llm:Profiles:mine:Provider", provider), ("Llm:Profiles:mine:Alias", alias),
+            ("Llm:Profiles:mine:Thinking", thinking))).Llm.HostProfile().Alias, Is.EqualTo(alias));
 
     /// <summary>The committed settings with these over them.</summary>
     private static IConfiguration Settings(params IReadOnlyList<(string Setting, string? Value)> changed) =>

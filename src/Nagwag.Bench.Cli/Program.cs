@@ -54,6 +54,9 @@ using var photos = PhotoFolder.Open(Environment.GetEnvironmentVariable("LOCALAPP
 
 QuietConsole.KeepIfPublished(ProgramFolder.Find(AppContext.BaseDirectory));
 
+// Before any web client is made: a model or a price table on this computer is asked straight, by no proxy.
+LoopbackBypassProxy.Use();
+
 // The builder gets no arguments: they are what the person asks, never the program's settings.
 HostApplicationBuilder builder;
 ChatLimits limits;
@@ -138,8 +141,9 @@ try
     var looksByItself = LookSwitch.IsOn(builder.Configuration) && !SingleQuestion.IsIn(args) &&
                         parts.Sensors is not NoticingSensors.None;
     // Read as the framework will read it. A turn of the woken AI has a limit in money, which holds no model whose
-    // price nobody knows, so that one is never woken.
-    var prices = ChosenModel.FindPrices(CoreSettingsBinding.From(builder.Configuration).Agent);
+    // price nobody knows, so that one is never woken. Where none could be woken, no price is looked for.
+    var core = CoreSettingsBinding.From(builder.Configuration);
+    var prices = looksByItself ? await ChosenModel.FindPricesAsync(core.Agent, core.Limits.Host) : null;
     var model = ChosenModel.From(builder.Configuration, prices);
     var wakes = looksByItself && model.HasPrice;
     // The console's error stream is looked up at each note, since the chat may have put its own in place by then.

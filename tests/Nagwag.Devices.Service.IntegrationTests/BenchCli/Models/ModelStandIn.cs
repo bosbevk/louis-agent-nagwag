@@ -37,6 +37,21 @@ internal sealed class ModelStandIn : IDisposable
     /// <summary>What each request held, as it came.</summary>
     public IReadOnlyList<string> Bodies => [.. _bodies];
 
+    /// <summary>A thought it sends ahead of its answer, in Ollama's way and in OpenAI's; blank, none.</summary>
+    public string Thought { get; init; } = "";
+
+    /// <summary>What it says as it refuses everybody; blank, it refuses nobody.</summary>
+    public string Refusal { get; init; } = "";
+
+    /// <summary>The price table it answers at <c>/prices.json</c>; blank, it has none there.</summary>
+    public string Prices { get; init; } = "";
+
+    /// <summary>A price table with this one model in it.</summary>
+    public static string TableOf(string model) => $$"""
+        {"models":{"{{model}}":
+        {"input":1,"output":1,"cache_read":1,"cache_write_5m":1,"cache_write_1h":1} } }
+        """;
+
     /// <inheritdoc />
     public void Dispose() => _listener.Close();
 
@@ -68,12 +83,14 @@ internal sealed class ModelStandIn : IDisposable
 
         var (type, body) = path switch
         {
+            _ when Refusal.Length > 0 => ("application/json", $$$"""{"error":{"message":"{{{Refusal}}}"}}"""),
             "/v1/messages" => ("text/event-stream", Anthropic),
             "/api/chat" => ("application/x-ndjson", Ollama),
             "/v1/chat/completions" => ("text/event-stream", OpenAi),
+            "/prices.json" => ("application/json", Prices),
             _ => ("text/plain", "")
         };
-        context.Response.StatusCode = body.Length > 0 ? 200 : 404;
+        context.Response.StatusCode = Refusal.Length > 0 ? 401 : body.Length > 0 ? 200 : 404;
         context.Response.ContentType = type;
         var bytes = Encoding.UTF8.GetBytes(body);
         context.Response.ContentLength64 = bytes.Length;
@@ -101,7 +118,10 @@ internal sealed class ModelStandIn : IDisposable
         ("message_stop", """{"type":"message_stop"}"""));
 
     /// <summary>A reply as Ollama streams one, an object a line.</summary>
-    private static string Ollama => string.Concat(OnOneLine("""
+    private string Ollama => string.Concat(OnOneLine($$"""
+        {"model":"a-model","created_at":"2026-01-01T00:00:00Z","done":false,
+        "message":{"role":"assistant","content":"","thinking":"{{Thought}}"} }
+        """), "\n", OnOneLine("""
         {"model":"a-model","created_at":"2026-01-01T00:00:00Z","done":false,
         "message":{"role":"assistant","content":"Hello."}}
         """), "\n", OnOneLine("""
@@ -110,7 +130,10 @@ internal sealed class ModelStandIn : IDisposable
         """), "\n");
 
     /// <summary>A reply as OpenAI's chat API streams one.</summary>
-    private static string OpenAi => string.Concat(Data("""
+    private string OpenAi => string.Concat(Data($$"""
+        {"id":"c1","object":"chat.completion.chunk","created":1,"model":"a-model",
+        "choices":[{"index":0,"delta":{"role":"assistant","reasoning_content":"{{Thought}}"},"finish_reason":null}]}
+        """), Data("""
         {"id":"c1","object":"chat.completion.chunk","created":1,"model":"a-model",
         "choices":[{"index":0,"delta":{"role":"assistant","content":"Hello."},"finish_reason":null}]}
         """), Data("""
