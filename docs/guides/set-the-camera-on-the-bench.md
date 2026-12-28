@@ -104,7 +104,7 @@ every start, with a pretend camera too, but only a real camera takes a still wit
 | `CameraStill:UsualPicturesSearchForFocus` | `False` | True or False. On, a photo that is asked for looks for focus inside its usual time; it does nothing on a camera that can be kept open |
 | `CameraStill:Mounting` | `Upright` | `Upright` or `UpsideDown`, in any letter case |
 
-The camera's program refuses an odd width or height.
+The camera's program refuses an odd width or height. The strip also needs both in multiples of 16, or a photo gets none.
 
 `FocusSettle` and `FocusTimeout` are for a still that looks for focus, which a program can ask for by
 `camera_capture_adjusted`. A photo that

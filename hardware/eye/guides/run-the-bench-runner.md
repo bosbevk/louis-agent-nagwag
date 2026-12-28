@@ -256,9 +256,13 @@ and wait. **Only the limit decides.** One scene is one start.
 | Two camera cases, the stopped still included (P-S2) | under 1 minute | 3 minutes |
 | One scene's eight presence cases | under 1 minute, or up to 2 with a silent radar | 7 minutes |
 | The camera's thirteen cases | 1 to 3 minutes | 13 minutes |
+| The strip under a folder of photos (`BenchStripTests`) | not timed on the Pi | 8 minutes |
 | Any other number of cases | not worked out | 60 s, plus 45 s for each presence case and 55 s for each camera case, rounded up to whole minutes |
 
 The normal lengths are estimates, since no start on the Pi has been timed.
+
+One case drives no part: `BenchStripTests` puts the Eye's strip under every JPEG in the folder `NAGWAG_BENCH_PHOTOS`
+names, and is Ignored without it. It ends itself after five minutes. Its pictures go to `strips/` in the run's folder.
 
 Follow it with `journalctl -fu nagwag-eye-runner -o short-iso`. Ctrl+C ends the following, never the runner. A quiet
 screen in the first minute is no hang, and neither is one case's name staying for up to 75 s. If `journalctl` shows
@@ -510,7 +514,8 @@ Then, on the laptop, once the teardown is done:
 scp -r nagwag-eye@nagwag-eye.local:/home/nagwag-eye/nagwag-bench/<yyyy-MM-dd>-<slug> <a folder on the PC>
 ```
 
-**No camera picture is kept.** A still goes to the check that asked for it, and nowhere else. No camera's alarm is built
+**No camera picture is kept** but by `BenchStripTests`, which keeps the photos you gave it, with their strip. A still
+goes to the check that asked for it, and nowhere else. No camera's alarm is built
 yet, and the runner builds none. So "the camera's alarm relies on no reader" (and on no LED, button or microphone) holds
 in the runner only because there is no alarm here. No bench run proves it; the alarm's own plan does.
 

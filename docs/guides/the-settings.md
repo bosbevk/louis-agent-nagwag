@@ -107,6 +107,12 @@ The other settings in `appsettings.json` are told in
 [the device service's page](../projects/Nagwag.Devices.Service.md#configuration). A password or a key is never a
 setting, so none goes in either file. The Eye holds none today.
 
+## The zone the camera hangs in
+
+`Device:TimeZone` is the zone the camera hangs in, by its IANA name, such as `Africa/Johannesburg`, and it sets the time
+on a photo's strip. Left empty, the Eye doesn't start. If the computer doesn't know the name, the Eye starts, and a
+pretend Eye's log says once that photos come without their strip.
+
 ## Change one
 
 Do this by day, with nothing armed, and at a time when you can start the Eye yourself. A mistake in the file can leave

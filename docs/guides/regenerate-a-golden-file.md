@@ -67,6 +67,14 @@ one at the very end, and UTF-8 with no byte order mark. A `\n` inside a pinned t
 break, and the model is sent it just as it's written. A test finds its golden by climbing from where the tests run to
 the folder that holds `Nagwag.slnx`, so the path in the table is the path it reads.
 
+## The strip's letters
+
+One more golden isn't text. The sheets of letters the Eye draws its strip from,
+`src/Nagwag.Devices.Service/Frames/Strip/Letters/*.pgm`, are drawn from two fonts by `BakedLettersTests`, in
+`tests/Nagwag.Pictures.Tests/Strip`. To draw them again, run
+`dotnet test tests/Nagwag.Pictures.Tests --filter "BakedLettersTests"` on Windows with the variable set as below, and
+look at a strip drawn from them before you commit, since a sheet's diff shows nothing you can read.
+
 ## When a golden test fails
 
 The failure tells you which kind it is. A golden file that isn't there fails naming the file and the variable that
@@ -123,9 +131,10 @@ compare, and `git status` stays clean.
 
 ## Find the golden files
 
-The tests that call `Golden.Match` are the golden tests. The helper behind it, `Golden`, is the only code that reads the
-variable. It sits in `tests/Nagwag.Testing`, a library the test projects share and that holds no tests. So this lists the
-golden tests, and from their folders the projects whose goldens a run may write:
+The tests that call `Golden.Match` are the text goldens' tests. The helper behind it, `Golden`, sits in
+`tests/Nagwag.Testing`, a library the test projects share and that holds no tests. Only `BakedLettersTests` reads the
+variable for itself. So this lists the text goldens' tests, and from their folders the projects whose goldens a run may
+write:
 
 ```bash
 git grep -l "Golden.Match" -- '*.cs'
