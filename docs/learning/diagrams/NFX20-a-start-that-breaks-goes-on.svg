@@ -252,8 +252,9 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
         <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" />
         <path d="M12 7v5l3 3" />
       </g>
-      <text class="crd-name" x="676" y="227" text-anchor="start">Lights and sensors wait</text>
-      <text class="pic-text" x="630" y="262" text-anchor="start">Held until the program stops.</text>
+      <text class="crd-name" x="676" y="227" text-anchor="start">Sensors come back</text>
+      <text class="pic-text" x="630" y="262" text-anchor="start">Once they read well. Lights stay dark</text>
+      <text class="pic-text" x="630" y="280" text-anchor="start">until a restart.</text>
     </g>
     <rect class="mrq-rule" x="0" y="364" width="896" height="1" rx="0" />
     <g class="pic-brand" transform="translate(0 0)">
@@ -268,9 +269,9 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
   </g>
   <text class="notes" x="38" y="436">
     <tspan class="note-head">A start that is late or breaks goes on:</tspan>
-    <tspan class="note-rest">each part proves itself in a compartment of its own, and only a camera may</tspan>
+    <tspan class="note-rest">each part proves itself in a compartment of its own, and the camera and the</tspan>
   </text>
   <text class="notes" x="38" y="453">
-    <tspan class="note-rest">try again.</tspan>
+    <tspan class="note-rest">sensors may come back.</tspan>
   </text>
 </svg>

@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "NFX20 at a glance",
-  "caption": "A start that is late or breaks goes on: each part proves itself in a compartment of its own, and only a camera may try again.",
+  "caption": "A start that is late or breaks goes on: each part proves itself in a compartment of its own, and the camera and the sensors may come back.",
   "cards": {
     "rows": [
       {
@@ -32,8 +32,8 @@
           {
             "id": "held",
             "icon": "clock",
-            "title": "Lights and sensors wait",
-            "text": "Held until the program stops."
+            "title": "Sensors come back",
+            "text": "Once they read well. Lights stay dark until a restart."
           }
         ]
       }

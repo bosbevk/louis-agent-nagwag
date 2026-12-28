@@ -297,7 +297,8 @@ cool, so don't leave the Eye alone with a broken camera.
 One start stays down until you start the service again: the one where the watch over the camera's heat couldn't start. A
 start whose whole proof missed `Qualification:Deadline`, or broke in a way nobody foresaw, comes back by a try too. The
 log then says that the qualification `missed its deadline`, or that it `broke with no part at fault`, and the health
-says `driver_timed_out` or `no_response`. What only a person can mend is in
+says `driver_timed_out` or `no_response`. The radar and the motion sensor come back by themselves as well, at the next
+health check that finds them reading well. What only a person can mend is in
 [one table](start-the-eye-on-the-pi.md#when-only-you-can-mend-it).
 
 The Eye also looks at the camera by itself every 10 seconds, photo or no photo. So when another program has the
