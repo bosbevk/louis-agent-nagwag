@@ -38,7 +38,7 @@ public class DamagedSettingsTests
     {
         var written = await RunOnADamagedFileAsync(BenchProgram.Assembly, asked: "", exitCode: 1);
 
-        Assert.That(written, Does.Not.Contain("Anthropic key"), "the stop speaks alone");
+        Assert.That(written, Does.Not.Contain("There is no key"), "the stop speaks alone");
     }
 
     /// <summary>

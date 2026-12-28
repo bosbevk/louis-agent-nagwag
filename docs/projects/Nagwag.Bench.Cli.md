@@ -102,8 +102,9 @@ that may be your key pasted in the wrong place. A setting you leave out keeps it
 is not refused, and then the defaults stand.
 
 Then it looks at which model profile the settings choose. If you left that choice blank, it says so and never asks for a
-key, since no setting would hold one. Then it looks for your Anthropic key in that profile. If that is missing or blank,
-it names that very setting and the command that keeps it.
+key, since no setting would hold one. A provider the program can't talk to, or a model that speaks OpenAI's way with no
+address, is said the same way. Where the model needs a key, at Anthropic or in Ollama's cloud, and that profile's is
+missing or blank, it names that very setting and the command that keeps it.
 
 Last it asks the Eye how it is, and then for its tools. An Eye that doesn't answer the first ask stops the start, and
 section 6 tells what you read then. If you haven't accepted its tools yet, or if the settings name no
@@ -123,7 +124,7 @@ alert on instead, `Nagwag.Bench.AlertEye`, which *Tests* below explains.
 
 `Program.cs` holds that order and little more. What it says to you is in `BenchUserText`, apart from the missing file,
 where the framework's own words already say it all. All it knows about the agent's parts sits in one place,
-`BenchComposition`. That names Claude as the model, a chat in the terminal, the Eye's tools over MCP, our own three
+`BenchComposition`. That names the three ways of talking to a model, a chat in the terminal, the Eye's tools over MCP, our own three
 tools, what waits for your yes, and who the agent is. MCP is the standard way a program offers tools to an agent. The
 tests build the agent from the same place, so what they prove is what you run. They hand it another photo folder and a
 viewer that opens nothing.
@@ -218,8 +219,9 @@ and it should say so in one short sentence, without listing what it can do. How 
 `ReadEyeHealth`: what is broken first, what is pretend, and how warm it is. It never says that your house is safe.
 
 You don't see it think. While it does, the chat shows one short sign. It thinks as hard as `Thinking` says, but the
-program's provider, `UnshownThinkingProvider`, asks for none of the thinking's text. The chat still shows a line for
-each tool call.
+program's provider, `UnshownThinkingProvider`, asks for none of the thinking's text, and passes none on when a model
+sends it beside its answer all the same. A model that writes its thoughts inside the answer itself is shown as it
+answers. The chat still shows a line for each tool call.
 
 It is just as plain about what the sensors can't tell. The radar and the heat sensor notice movement or warmth. They
 never say that someone is there, or that nobody is, so the agent is told not to say it either.
@@ -388,7 +390,7 @@ apart either, so the program tells you itself, before your first question:
 I'm watching. Your Eye is on.
 Something is wrong with: radar.
 This is a pretend Eye.
-Photos go to claude-haiku-5-5 at api.anthropic.com.
+Photos go to claude-haiku-5-5 at Anthropic.
 ```
 
 It learns that from `nagwag://health`, the address where a device says how it is. `EyeHealthReader`, in
@@ -708,7 +710,37 @@ The setting is `Pictures:GoToTheAi`. With `false` there no picture is taken for 
 so the agent can tell you why it can't say what the camera sees. Anything that is neither `true` nor `false`, a blank
 too, stops the start in one line, since it may be a no you misspelt. `PictureConsent` reads it once, at the start, and no
 tool can change it. While it is on, the start says where your photos go, such as
-"Photos go to claude-haiku-5-5 at api.anthropic.com." A model on your own computer is "at this computer".
+"Photos go to claude-haiku-5-5 at Anthropic." A model on your own computer is "on this computer".
+
+### Another model
+
+The program runs its own loop on louis-agent, so the model may be any company's. `Llm:Profile` picks a profile, and only
+that one reaches the framework, so another profile's missing key stops nothing. The file holds three: `anthropic`,
+`sonnet` and `ollama`, a small model on your own computer. A profile of your own says its `Provider`, `anthropic`,
+`ollama` or `openai-compatible`, its `Model`, its `Alias` and its `Endpoint`, which the last of the three needs.
+
+An address is a whole one, starting with `https://` or `http://`, with no user name or password in it. A key goes over
+https, or to this computer. Any other address stops the start, in words that name the profile's `Endpoint` and never
+what stands in it. `ModelAddress` holds that, for this program and for the evals' one. A model on another computer at
+home that wants no key may have an `http` address, and the line on your photos then ends "and the way there isn't
+protected". A model or a price table on this computer is asked straight, and every other address goes by your computer's
+own proxy as before: `LoopbackBypassProxy` is set for that as the program starts.
+
+Where the model runs is told from the address and the model's name: "at Anthropic", "in Ollama's cloud", "on this
+computer", or the host. A tag that ends in `cloud`, as in `gemma4:cloud`, is Ollama's word for a model in its cloud, so
+such a model is never told as on this computer, whichever provider speaks to it. A path or a key is never on the screen.
+The framework's own log line writes the address whole. When a server's error repeats your key, `UnshownKeyClient` puts
+`***` in its place before the chat or the log gets the words.
+
+`ModelPictures:<profile>:CanSee` is `yes`, `no` or `untried`, and a missing one is `untried`. With `no`, no picture is
+taken for the model and the start says it can't look. With `untried` the picture goes to it, the start says nobody has
+tested how well it sees, and an empty answer about people is told as "can't tell". A model with no price is
+never woken, since a turn's limit is in dollars, and the start says so. The prices are those at `Agent:PricesUrl` when
+you set it and it answers within `Limits:Host:PricesUrlTimeout`, and those in `prices.json` when it doesn't, as the
+framework reads them for its costs.
+
+The two profiles beside `anthropic` carry the aliases `nagwag-sonnet` and `nagwag-qwen`, since no two profiles may share
+an alias at one `Thinking`. So a profile of your own may be called `sonnet` or `qwen`.
 
 It was called `Pictures:GoToClaude` before. That name at `true` stops nothing, and one line tells you to take it away. At
 anything else it stops the start, and says how to write your no under the new name.
@@ -837,15 +869,17 @@ see that you are half-way through typing a line: its own line then comes above y
 | File | What it is |
 |---|---|
 | `Program.cs` | The start: it looks for what is wrong, asks which Eye this is, builds the host for that kind of Eye, runs the chat with the Eye's tools, and gives the exit code |
-| `BenchComposition.cs` | The agent's parts, the four sets of tools it is given, the model that may read a photo, the Eye's address when it is one that may be asked, whether a model is chosen, and the setting of a key that is missing |
+| `BenchComposition.cs` | The agent's parts, the four sets of tools it is given, the model that may read a photo, the Eye's address when it is one that may be asked, whether a model is chosen, why the chosen one can't be asked, and the setting of a key that is missing |
+| `Starting/Models/` | `ChatProvider`, the ways of talking to a model; `ChosenModel`, its name, where it runs, what it sees and whether its price is known; `ModelAddress`, which address it may be asked at; `ModelPictures`, the word for what each profile sees |
 | `Launching/ProgramFolder.cs` | Which folder holds the program's settings and prices, however it was started, where a published one's logs go, and the environment a double-click gets |
 | `Launching/ConsoleWindow.cs` | The window's title, and the wait for a key when a window of the program's own would vanish with its last words |
 | `Launching/QuietConsole.cs` | No log line on a published program's screen |
+| `Launching/LoopbackBypassProxy.cs` | Has this computer's own addresses asked straight, and every other one by the computer's own proxy |
 | `Reaching/EyeLine.cs`, `LineOutcome.cs` | The program's own line to the Eye: opened when nothing answers, opened again when it drops, ended with the program; and how a try came out |
 | `Reaching/SshCommand.cs`, `SshChild.cs` | Which `ssh` is started and with what, and the one child the program started |
 | `Reaching/SshWords.cs`, `LoopbackPort.cs` | What `ssh` wrote, cleaned, for the log, and what it says went wrong; and whether something answers on this computer |
 | `Starting/Sections/Reaching/EyeLineOptions.cs`, `EyeLineRanges.cs` | Whom the line reaches and its times, from `EyeLine`, and what each may be |
-| `Thinking/` | `UnshownThinkingProvider`, the model's provider with the thinking's text left out, with the client and the resumed chat's way it wraps |
+| `Thinking/` | `UnshownThinkingProvider`, the model's provider with the thinking's text left out, with the client and the resumed chat's way it wraps; `UnshownKeyClient`, which hides the key in what a failure says |
 | `Starting/BenchHost.cs` | Makes the host builder, which reads the settings files once, for this program and for the evals' one |
 | `Starting/ChatLimits.cs` | The chat's limits in one record, for reading a picture, taking a photo, asking how the Eye is, a photo that opens by itself and the lines it says first: `ReadFrom(settings)` |
 | `Starting/Sections/SettingsSection.cs` | Reads one section of our own settings strictly, and refuses what it doesn't take by name |
@@ -945,6 +979,8 @@ same command when the key is missing.
 | `Agent:UsageLedger` | `true` | Whether every model request is recorded in the log folder |
 | `Agent:ReplayDirectory` | empty | Where recordings are kept for a replay; empty keeps none |
 | `Llm:Profiles:anthropic` | `claude-haiku-5-5`, `medium` | The model and how hard it thinks, at Anthropic's own address |
+| `Llm:Profiles:sonnet`, `:ollama` | `claude-sonnet-5-5`, `low`; `qwen3:4b-instruct-2507-q4_K_M` | Two more models to choose with `Llm:Profile`, the second on your own computer |
+| `ModelPictures:<profile>:CanSee` | `yes`, `yes`, `no` | Whether that model can see a picture: `yes`, `no` or `untried` |
 | `Pictures:GoToTheAi` | `true` | Whether a picture goes to the AI, when you ask what the camera sees and when it looks by itself; a word that is neither `true` nor `false` stops the start |
 | `Pictures:OpenByThemselves` | `false` | Whether one photo opens by itself for each event of the Eye that both of its sensors noticed; only `true` turns it on, and today only a pretend camera is asked |
 | `Pictures:LookByThemselves` | `true` | Whether the AI is woken when the sensors notice something, looks and tells you; no photo then opens by itself, and a word that is neither `true` nor `false` stops the start |
@@ -992,8 +1028,9 @@ NuGet reads `GITHUB_PACKAGES_USERNAME` and `GITHUB_PACKAGES_TOKEN` to fetch pack
 At every start the framework also asks a public service for the day's exchange rates, to show a cost in your own
 currency. Nothing of yours is in that question, and with no answer the costs are shown in US dollars.
 
-Its project file names four packages, each at the version on its line of `Directory.Packages.props`. Three are the
-framework's: `LouisAgent.Cli`, `LouisAgent.Core.Anthropic` and `LouisAgent.Core.Mcp`. The fourth is
+Its project file names six packages, each at the version on its line of `Directory.Packages.props`. Five are the
+framework's: `LouisAgent.Cli`, `LouisAgent.Core.Anthropic`, `LouisAgent.Core.Ollama`, `LouisAgent.Core.OpenAi` and
+`LouisAgent.Core.Mcp`. The sixth is
 `Microsoft.Extensions.FileProviders.Embedded`, which builds the voice in. The client that reads the Eye's health,
 `ModelContextProtocol`, is the watch pack's. `LouisAgent.Cli` brings `Spectre.Console` along, an open package that draws
 the coloured screen, and none of our own code uses it.
@@ -1024,7 +1061,11 @@ has a price, that only the log's warnings reach the screen while all of it is ke
 the launch profile sets is the environment's name. `BenchCompositionTests` holds that a missing or blank key counts as
 none, that it is looked for in the profile the settings choose, that the health is read from the address the framework
 calls the Eye's tools at, never at an address with a user or a password in it or over plain `http` on another machine,
-and that the agent's host is registered once.
+and that the agent's host is registered once. `ModelAddressTests`, in `Starting/Models/`, holds which address a model may
+be asked at, and `ModelAnswerTests`, in `Thinking/`, that no thought in text and no key comes back from one.
+`LoopbackBypassProxyTests`, in `Launching/`, holds that this computer is asked straight. `ModelProvidersTests` and
+`ModelPricesTests`, in the integration tests' `BenchCli/Models/`, hold the same of the real program and of the prices at
+an address, on stand-ins on this computer.
 `EverySettingTests`, in `Settings/`, puts the chat together over the committed file, once for each kind of Eye, with one
 more source on top, which holds nothing and writes down each key it is asked for. So a setting the chat asks
 for and the file lacks turns it red, a new one in a newer package of the framework's too, and so does a key in the file

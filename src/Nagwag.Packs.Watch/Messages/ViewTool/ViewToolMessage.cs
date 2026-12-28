@@ -15,6 +15,10 @@ public enum ViewToolMessage
                  "can switch it on, in this program's settings, before it starts.")]
     SwitchedOff,
 
+    [Description("The AI model in use can't see pictures, so no picture was taken and none was sent. What the " +
+                 "camera sees isn't known.")]
+    CantSee,
+
     [Description("No new picture was taken and none was sent. Only one picture is read for each message the person " +
                  "types, and this message's one was already asked for. Answer from what you were told of it. If they " +
                  "want another look, they can ask again.")]

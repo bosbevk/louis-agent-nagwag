@@ -3,7 +3,6 @@ using LouisAgent.Core.Hosting;
 using LouisAgent.Core.Mcp;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
-using Nagwag.Bench.Cli.Messages.Awake.Holes;
 using Nagwag.Bench.Cli.Photos;
 using Nagwag.Bench.Cli.Photos.Viewing;
 using Nagwag.Bench.Cli.Starting;
@@ -69,6 +68,28 @@ public sealed class BenchCompositionTests
     }
 
     /// <summary>
+    /// A key is asked for where the model is Anthropic's or in Ollama's own cloud, and nowhere else.
+    /// </summary>
+    [TestCase("anthropic", "https://api.anthropic.com", true)]
+    [TestCase("ollama", "https://ollama.com", true)]
+    [TestCase("ollama", "http://127.0.0.1:11434", false)]
+    [TestCase("ollama", "", false)]
+    [TestCase("openai-compatible", "https://models.example/v1", false)]
+    public void AKey_IsAskedFor_OnlyWhereAModelNeedsOne(string provider, string address, bool asked)
+    {
+        var settings = new ConfigurationBuilder()
+            .AddJsonFile(RepositoryFolder.PathOf("src/Nagwag.Bench.Cli/appsettings.json"))
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Llm:Profiles:anthropic:Provider"] = provider,
+                ["Llm:Profiles:anthropic:Endpoint"] = address
+            })
+            .Build();
+
+        Assert.That(BenchComposition.FindMissingKey(settings), Is.EqualTo(asked ? CommittedKey : null));
+    }
+
+    /// <summary>
     /// The Eye is read where the framework calls its tools, so what the program says of an Eye is said of the one that
     /// gets the orders, on the committed address and on another alike.
     /// </summary>
@@ -120,27 +141,6 @@ public sealed class BenchCompositionTests
             .Build();
 
         Assert.That(BenchComposition.FindAddressToAsk(settings), Is.EqualTo(asked ? new Uri(address!) : null));
-    }
-
-    /// <summary>
-    /// A photo goes to the model the settings choose, and the person reads which that is and where it runs, whoever
-    /// made it.
-    /// </summary>
-    [TestCase(null, null, "claude-haiku-5-5", "api.anthropic.com")]
-    [TestCase("a-model", "http://127.0.0.1:11434", "a-model", "this computer")]
-    [TestCase("a-model", "http://localhost.:11434/v1", "a-model", "this computer")]
-    [TestCase("a-model", "https://models.example:8443/v1", "a-model", "models.example")]
-    [TestCase("a-model", "", "a-model", "its maker's own address")]
-    public void TheReader_IsTheModelOfTheSettings(string? model, string? address, string name, string place)
-    {
-        var changed = new Dictionary<string, string?>();
-        if (model is not null) changed["Llm:Profiles:anthropic:Model"] = model;
-        if (address is not null) changed["Llm:Profiles:anthropic:Endpoint"] = address;
-        var settings = new ConfigurationBuilder()
-            .AddJsonFile(RepositoryFolder.PathOf("src/Nagwag.Bench.Cli/appsettings.json"))
-            .AddInMemoryCollection(changed).Build();
-
-        Assert.That(BenchComposition.FindReader(settings), Is.EqualTo(new WakingHoles(name, place)));
     }
 
     /// <summary>

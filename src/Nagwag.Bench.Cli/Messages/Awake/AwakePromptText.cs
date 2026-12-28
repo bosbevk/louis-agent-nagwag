@@ -30,8 +30,8 @@ public enum AwakePromptText
     [Holes(typeof(SensorsHoles))]
     Lost,
 
-    [Description("You can't look: the person hasn't allowed pictures to go to you. Tell them that something moved " +
-                 "and that you can't look, and end your turn with CannotTell.")]
+    [Description("You can't look: no picture can go to you. Tell them that something moved and that you can't " +
+                 "look, and end your turn with CannotTell.")]
     CantLook,
 
     [Description("""

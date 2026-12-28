@@ -1,6 +1,6 @@
 using System.Text.Json;
-using Nagwag.Bench.Cli.Messages.Awake.Holes;
 using Nagwag.Bench.Cli.Opening;
+using Nagwag.Bench.Cli.Starting.Models;
 using Nagwag.Bench.Cli.Starting.Parts;
 using Nagwag.Bench.Cli.Starting.Switches;
 using Nagwag.Devices.Contract.Health;
@@ -8,6 +8,7 @@ using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.Health.Reporting.Switches;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Packs.Watch.Health;
+using Nagwag.Packs.Watch.Reading;
 
 namespace Nagwag.Bench.Cli.Tests.Opening;
 
@@ -19,6 +20,12 @@ public sealed class ChatOpeningTests
 {
     private const string Watching = "I'm watching. Your Eye is on.";
     private const string Goes = "Photos go to a-model at a-place.";
+    private const string Untested = "Nobody has tested how well it sees.";
+    private const string CantSee = "a-model can't see pictures, so I can't look. Your Eye is on.";
+    private const string NoPrice = "I don't know what a-model costs, so I don't look by myself. Your Eye is on.";
+
+    /// <summary>A model that sees and whose price is known.</summary>
+    private static readonly ChosenModel Model = new("a-model", "at a-place", PictureSight.Yes, HasPrice: true);
 
     private const string NobodyToNotice =
         "I can't notice anybody: this Eye has no working sensors. Your Eye is on.";
@@ -98,6 +105,40 @@ public sealed class ChatOpeningTests
         Assert.That(said.Contains(Goes), Is.EqualTo(goToTheAi));
     }
 
+    /// <summary>A model nobody tried is tried, and the person reads that nobody has.</summary>
+    [Test]
+    public void AnUntriedModel_IsSaidToBeUntested() =>
+        Assert.That(Describe(Eye([]), model: Model with { Sight = PictureSight.Untried }),
+            Is.EqualTo($"{Watching}\n{Goes}\n{Untested}"));
+
+    /// <summary>
+    /// With a model that can't see, the first line says so and no line says a photo goes to it, whatever the person's
+    /// switch says. Where the program isn't looking anyway, one line says that none goes to it.
+    /// </summary>
+    [TestCase(true, true, CantSee)]
+    [TestCase(true, false, CantSee)]
+    [TestCase(false, true, "I'm not watching by myself. Your Eye is on.\na-model can't see pictures, so none goes " +
+                           "to it.")]
+    [TestCase(false, false, "I'm not watching by myself. Your Eye is on.")]
+    public void AModelThatCantSee_IsSaid(bool wakes, bool goToTheAi, string said) =>
+        Assert.That(Describe(Eye([]), goToTheAi, wakes: wakes, model: Model with { Sight = PictureSight.No }),
+            Is.EqualTo(said));
+
+    /// <summary>
+    /// A model whose price isn't known doesn't look by itself, and the start says why. A photo asked for still goes to
+    /// it.
+    /// </summary>
+    [Test]
+    public void AModelWithNoPrice_IsSaidNotToLook()
+    {
+        var unpriced = Model with { HasPrice = false };
+
+        Assert.That(Describe(Eye([]), model: unpriced), Is.EqualTo($"{NoPrice}\n{Goes}"));
+        // A switch nobody can read decides again, since nothing looks.
+        Assert.That(Describe(Eye([]), photos: new EventPhotoSwitch(IsOn: false, IsReadable: false), model: unpriced),
+            Does.Contain("I can't read that switch"));
+    }
+
     /// <summary>A switch nobody can read is still said on the screen.</summary>
     [Test]
     public void ASwitchNobodyCanRead_IsSaid()
@@ -135,9 +176,8 @@ public sealed class ChatOpeningTests
 
     /// <summary>The start's lines for this Eye.</summary>
     private static string Describe(HealthRead eye, bool goToTheAi = true, EventPhotoSwitch? photos = null,
-        bool wakes = true) =>
-        ChatOpening.Describe(eye, goToTheAi, photos ?? Off, EyeParts.Everything, new WakingHoles("a-model", "a-place"),
-            wakes);
+        bool wakes = true, ChosenModel? model = null) =>
+        ChatOpening.Describe(eye, goToTheAi, photos ?? Off, EyeParts.Everything, model ?? Model, wakes);
 
     /// <summary>An Eye with these pretend parts.</summary>
     private static HealthRead Eye(IReadOnlyList<DevicePart> pretend, OperatingState state = OperatingState.Watching,

@@ -1,0 +1,152 @@
+using LouisAgent.Core.Config;
+using LouisAgent.Core.Config.Limits;
+using LouisAgent.Core.Config.Settings;
+using LouisAgent.Core.Pricing.Prices;
+using Microsoft.Extensions.Configuration;
+using Nagwag.Bench.Cli.Starting;
+using Nagwag.Bench.Cli.Starting.Models;
+using Nagwag.Packs.Watch.Reading;
+using Nagwag.Testing;
+
+namespace Nagwag.Bench.Cli.Tests.Starting.Models;
+
+/// <summary>
+/// What the program says of the model the settings choose: where it runs, told from its address, what it sees and
+/// whether its price is known.
+/// </summary>
+public sealed class ChosenModelTests
+{
+    /// <summary>The committed prices.</summary>
+    private static readonly PriceTable Prices =
+        PriceTable.Load(RepositoryFolder.PathOf("src/Nagwag.Bench.Cli/prices.json"));
+
+    /// <summary>Where a model runs is told from its address, whoever's way it speaks.</summary>
+    [TestCase("anthropic", "a-model", "https://api.anthropic.com", "at Anthropic")]
+    [TestCase("anthropic", "a-model", "https://models.example:8443/v1", "at models.example")]
+    [TestCase("openai-compatible", "a-model", "https://api.anthropic.com/v1", "at Anthropic")]
+    [TestCase("ollama", "a-model", "https://ollama.com", "in Ollama's cloud")]
+    [TestCase("openai-compatible", "a-model", "https://ollama.com/v1", "in Ollama's cloud")]
+    [TestCase("ollama", "gpt-oss:120b-cloud", "http://127.0.0.1:11434", "in Ollama's cloud")]
+    [TestCase("openai-compatible", "gpt-oss:120b-cloud", "http://127.0.0.1:11434/v1", "in Ollama's cloud")]
+    [TestCase("anthropic", "a-model:cloud", "http://127.0.0.1:11434", "in Ollama's cloud")]
+    [TestCase("openai-compatible", "a-cloud", "http://127.0.0.1:1234/v1", "on this computer")]
+    [TestCase("ollama", "a-model", "http://192.0.2.20:11434", "at 192.0.2.20, and the way there isn't protected")]
+    [TestCase("ollama", "a-model:cloud", "http://192.0.2.20:11434",
+        "in Ollama's cloud, and the way there isn't protected")]
+    [TestCase("ollama", "a-model", "http://127.0.0.1:11434", "on this computer")]
+    [TestCase("ollama", "a-model", "http://localhost.:11434/v1", "on this computer")]
+    [TestCase("anthropic", "a-model", "", "at an address your settings don't give")]
+    [TestCase("ollama", "a-model", "localhost:11434", "at an address your settings don't give")]
+    [TestCase("openai-compatible", "a-model", "https://marker-user:marker-key@models.example/marker-path?marker",
+        "at models.example")]
+    public void Where_IsToldFromTheAddress(string provider, string name, string address, string where)
+    {
+        var model = ChosenModel.From(Settings(("Llm:Profiles:anthropic:Provider", provider),
+            ("Llm:Profiles:anthropic:Model", name), ("Llm:Profiles:anthropic:Endpoint", address)), Prices);
+
+        Assert.That((model.Name, model.Where), Is.EqualTo((name, where)));
+    }
+
+    /// <summary>
+    /// What a model sees is the word for its profile. Missing or blank, nobody has tried.
+    /// </summary>
+    [TestCase("yes", PictureSight.Yes)]
+    [TestCase(" No ", PictureSight.No)]
+    [TestCase("untried", PictureSight.Untried)]
+    [TestCase("", PictureSight.Untried)]
+    [TestCase(null, PictureSight.Untried)]
+    public void Sight_IsTheProfilesWord(string? word, PictureSight sight)
+    {
+        var model = ChosenModel.From(Settings(("ModelPictures:anthropic:CanSee", word)), Prices);
+
+        Assert.That(model.Sight, Is.EqualTo(sight));
+    }
+
+    /// <summary>A profile with no word of its own is one nobody has tried.</summary>
+    [Test]
+    public void AProfileOfTheirOwn_IsUntried()
+    {
+        var model = ChosenModel.From(Settings(("Llm:Profile", "mine"), ("Llm:Profiles:mine:Alias", "mine")), Prices);
+
+        Assert.That(model.Sight, Is.EqualTo(PictureSight.Untried));
+    }
+
+    /// <summary>Any other word, a number too, stops the start and names its setting.</summary>
+    [TestCase("maybe")]
+    [TestCase("1")]
+    [TestCase("true")]
+    public void AnyOtherWord_StopsTheStart(string word) =>
+        Assert.That(() => ModelPictures.RequireReadable(Settings(("ModelPictures:ollama:CanSee", word))),
+            Throws.TypeOf<DamagedSettingsException>().With.Message.Contains("ModelPictures:ollama:CanSee"));
+
+    /// <summary>A setting nobody has, under a model, stops the start too.</summary>
+    [Test]
+    public void ASettingNobodyHas_StopsTheStart() =>
+        Assert.That(() => ModelPictures.RequireReadable(Settings(("ModelPictures:ollama:CanSees", "yes"))),
+            Throws.TypeOf<DamagedSettingsException>().With.Message.Contains("ModelPictures:ollama:CanSees"));
+
+    /// <summary>
+    /// The committed models have their prices, the one on this computer at nothing. Another has none.
+    /// </summary>
+    [TestCase("anthropic", true)]
+    [TestCase("sonnet", true)]
+    [TestCase("ollama", true)]
+    [TestCase("mine", false)]
+    public void APrice_IsKnown_ForEveryCommittedModel(string profile, bool hasPrice)
+    {
+        var model = ChosenModel.From(Settings(("Llm:Profile", profile), ("Llm:Profiles:mine:Alias", "mine"),
+            ("Llm:Profiles:mine:Model", "a-model-nobody-priced")), Prices);
+
+        Assert.That(model.HasPrice, Is.EqualTo(hasPrice));
+    }
+
+    /// <summary>
+    /// The free price is the committed local model's alone. A paid model whose name starts as that one's does has no
+    /// known price, so it is never counted as free.
+    /// </summary>
+    [Test]
+    public void APaidModel_NamedLikeTheFreeOne_HasNoPrice()
+    {
+        var paid = ChosenModel.From(Settings(("Llm:Profile", "mine"), ("Llm:Profiles:mine:Alias", "mine"),
+            ("Llm:Profiles:mine:Model", "qwen3-max")), Prices);
+        var local = Prices.Find(ChosenModel.From(Settings(("Llm:Profile", "ollama")), Prices).Name);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(paid.HasPrice, Is.False);
+            Assert.That((local?.Input, local?.Output), Is.EqualTo(((decimal?)0m, (decimal?)0m)));
+        });
+    }
+
+    /// <summary>
+    /// With neither an address nor a file there are no prices. Where nobody looked, the model is taken to have one.
+    /// </summary>
+    [Test]
+    public async Task WithNoPricesSet_TheModelHasNone()
+    {
+        var fromNowhere = await ChosenModel.FindPricesAsync(new AgentOptions(), new HostLimits());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(ChosenModel.From(Settings(), fromNowhere).HasPrice, Is.False);
+            Assert.That(ChosenModel.From(Settings(), prices: null).HasPrice, Is.True);
+        });
+    }
+
+    /// <summary>
+    /// The profiles beside the first are known by aliases of our own, so a person's profile may take the plain word.
+    /// </summary>
+    [TestCase("anthropic", "sonnet", "low")]
+    [TestCase("ollama", "qwen", "off")]
+    public void AProfileOfTheirOwn_MayTakeThePlainWord(string provider, string alias, string thinking) =>
+        Assert.That(() => CoreSettingsBinding.From(Settings(("Llm:Profile", "mine"),
+            ("Llm:Profiles:mine:Provider", provider), ("Llm:Profiles:mine:Alias", alias),
+            ("Llm:Profiles:mine:Thinking", thinking))).Llm.HostProfile().Alias, Is.EqualTo(alias));
+
+    /// <summary>The committed settings with these over them.</summary>
+    private static IConfiguration Settings(params IReadOnlyList<(string Setting, string? Value)> changed) =>
+        new ConfigurationBuilder()
+            .AddJsonFile(RepositoryFolder.PathOf("src/Nagwag.Bench.Cli/appsettings.json"))
+            .AddInMemoryCollection(changed.ToDictionary(one => one.Setting, one => one.Value))
+            .Build();
+}

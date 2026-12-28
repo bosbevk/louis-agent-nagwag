@@ -17,7 +17,9 @@ acts in the world waits for your yes, every time.
 You need this repository on your machine, building, and .NET 11. Some packages come from the framework's feed, which
 asks for a GitHub username and token; [`nuget.config`](../../nuget.config) says which environment variables hold them.
 
-You also need an Anthropic key, kept in .NET's user secrets. The command takes PowerShell 7.1 or newer, the version
+You also need a key for the model the chat talks to, kept in .NET's user secrets. As it comes that is Claude Haiku at
+Anthropic, so it's an Anthropic key; [another model](#pick-another-model) may need another key, or none. The command
+takes PowerShell 7.1 or newer, the version
 [that added `-MaskInput`](https://learn.microsoft.com/powershell/module/microsoft.powershell.utility/read-host#-maskinput):
 
 ```powershell
@@ -158,6 +160,55 @@ An act asks each time. A reading asked in the same reply as an order also offers
 lets a turn or a sentence run. Ctrl+C while a call is already running is another matter: the order may have run, so
 look at the Eye before you order again.
 
+## Pick another model
+
+The chat can talk to any company's model, and `Llm:Profile` picks a profile. Three come with the program: `anthropic`
+(Claude Haiku, the one as it comes), `sonnet` (Claude Sonnet) and `ollama`. The last is a small model on your own
+computer that can't see pictures. Your user secrets win over the `appsettings.json` beside the program, which publishing
+again may write over.
+
+```powershell
+dotnet user-secrets set "Llm:Profile" "sonnet"
+```
+
+Each profile has its own key, under `Llm:Profiles:<name>:ApiKey`, so `sonnet` wants one even if it's the same as
+`anthropic`'s. A model on your own computer needs none. To add your own, give it a name, `Provider` (`anthropic`,
+`ollama` or `openai-compatible`), `Model`, `Alias` (your own short word, in lower case) and `Endpoint`, which
+`openai-compatible` can't do without. `ModelPictures:<name>:CanSee` is `yes`, `no` or `untried`. It belongs to the
+profile, so check it when you put another model in one.
+
+For the address, use one you trust, over `https`, or a model on your own computer. Write it whole, with no user name or
+password in it. A key goes only over `https` or to this computer. A model on another computer at home that wants no key
+may use `http`. If an address won't do, the start names the setting to mend.
+
+**We haven't tried this example.** It is [`qwen3-vl:4b`](https://ollama.com/library/qwen3-vl), which Ollama lists as
+taking pictures and using tools. Get it with `ollama pull qwen3-vl:4b`, then from `src/Nagwag.Bench.Cli`:
+
+```powershell
+dotnet user-secrets set "Llm:Profiles:home:Provider" "ollama"
+dotnet user-secrets set "Llm:Profiles:home:Model" "qwen3-vl:4b"
+dotnet user-secrets set "Llm:Profiles:home:Alias" "home"
+dotnet user-secrets set "Llm:Profiles:home:Endpoint" "http://127.0.0.1:11434"
+dotnet user-secrets set "ModelPictures:home:CanSee" "untried"
+dotnet user-secrets set "Llm:Profile" "home"
+```
+
+The model also needs a price, or the chat doesn't look by itself. Add this line under `models` in `prices.json`, beside
+the program, or in `src/Nagwag.Bench.Cli/prices.json` before you publish again. It costs nothing on your own computer:
+
+```json
+"qwen3-vl:4b": { "input": 0, "output": 0, "cache_read": 0, "cache_write_5m": 0, "cache_write_1h": 0 }
+```
+
+A line counts for every model whose name starts with its key, so write the whole name, or a paid model could be counted
+as free. With `Agent:PricesUrl` set, the prices there count instead, and the file's when it doesn't answer.
+
+The start tells you where you stand. A model that can't see gets no picture, and it says it can't look. For an `untried`
+one it says nobody has tested how well it sees, and an answer naming nothing and nobody is told as "can't tell". With no
+price it says it doesn't know the cost, so it doesn't look by itself. While a photo may go to a model, it says which and
+where, such as "on this computer". For an `http` model on another computer, that line ends "and the way there isn't
+protected".
+
 ## Let the AI say what the camera sees
 
 Both photo switches are on as the program comes. With `Pictures:GoToTheAi`, a photo goes to the AI model you chose.
@@ -167,6 +218,9 @@ says what it sees in one or two sentences and offers the photo:
 ```text
 14:02  A man sits at the desk, hands behind his head. Nothing that needs you. Want to see it?
 ```
+
+When the first reading leaves something unclear, the watchman may ask about that same photo with a question of its own.
+That makes four looks at one photo in all: the first reading and up to three questions.
 
 While somebody stays and the sensors keep noticing, it looks again after about 2 minutes, and then about every 5. When
 nothing is new, it says nothing. When its photo shows nobody and it has nothing else to tell you, you get the sensors'
@@ -248,7 +302,7 @@ A stop at the start ends the program before any model is asked.
 | `A setting holds something it doesn't take`, `is outside its range`, `can't be read`, `No setting takes`, `holds no group of settings` or `isn't a plain name` | Mend the setting it names, or take it away wherever you set it |
 | `Pictures:GoToClaude is called Pictures:GoToTheAi now` | Set your no under the new name and remove the old one, as it shows |
 | `There is no appsettings.json in …` | Publish the program again |
-| `No model is chosen` or `There is no Anthropic key` | Do what it shows |
+| `No model is chosen`, `There is no key for the model …`, `This program can't talk to …`, `a model that speaks OpenAI's way needs its address`, `has to start with https://` or `holds a user name or a password` | Do what it shows; see [Pick another model](#pick-another-model) |
 | `Your Eye isn't on. Switch it on and start me again.` | Said for a question, or input from elsewhere. Check the Eye's power and your Wi-Fi, and see [the line](#the-line-to-the-eye) |
 | `Your Eye answered with something I don't understand` | Update the Eye or the program: they may be from different commits |
 | `Something went wrong, and I had to stop` | The folder it names holds the whole failure in a `crash-….log` |

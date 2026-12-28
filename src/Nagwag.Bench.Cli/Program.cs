@@ -3,6 +3,7 @@ using LouisAgent.Abstractions.Messages;
 using LouisAgent.Cli;
 using LouisAgent.Cli.Lines;
 using LouisAgent.Core.Agent.Toolsets;
+using LouisAgent.Core.Config.Settings;
 using LouisAgent.Core.Hosting.Builder;
 using LouisAgent.Core.Logging;
 using Microsoft.Extensions.DependencyInjection;
@@ -25,6 +26,7 @@ using Nagwag.Bench.Cli.Reaching;
 using Nagwag.Bench.Cli.Reaching.Waiting;
 using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Cli.Starting.Accepting;
+using Nagwag.Bench.Cli.Starting.Models;
 using Nagwag.Bench.Cli.Starting.Parts;
 using Nagwag.Bench.Cli.Starting.Sections.Reaching;
 using Nagwag.Bench.Cli.Starting.Switches;
@@ -52,6 +54,9 @@ using var photos = PhotoFolder.Open(Environment.GetEnvironmentVariable("LOCALAPP
 
 QuietConsole.KeepIfPublished(ProgramFolder.Find(AppContext.BaseDirectory));
 
+// Before any web client is made: a model or a price table on this computer is asked straight, by no proxy.
+LoopbackBypassProxy.Use();
+
 // The builder gets no arguments: they are what the person asks, never the program's settings.
 HostApplicationBuilder builder;
 ChatLimits limits;
@@ -72,7 +77,7 @@ ProgramFolder.PlaceLogs(builder.Configuration, builder.Environment.ContentRootPa
     Environment.GetEnvironmentVariable("LOCALAPPDATA"));
 ProgramFolder.PlacePaths(builder.Configuration, builder.Environment.ContentRootPath);
 logFolder = builder.Configuration["Agent:LogDirectory"] is { Length: > 0 } set ? set : logFolder;
-if (FindWhatIsMissing(builder) is { } missing) return Stop(missing);
+if (BenchComposition.FindWhyNoModel(builder.Configuration) is { } missing) return Stop(missing);
 
 // Which Eye this is, shown to the person before the first question, and whether it can turn, which says what tools the
 // agent may have. It is read before the agent is made, so only at an address that is safe to ask. The agent never
@@ -133,8 +138,14 @@ try
     }
 
     // Only a chat listens, and only to sensors that are there, so nothing else could ever wake the AI.
-    var wakes = LookSwitch.IsOn(builder.Configuration) && !SingleQuestion.IsIn(args) &&
-                parts.Sensors is not NoticingSensors.None;
+    var looksByItself = LookSwitch.IsOn(builder.Configuration) && !SingleQuestion.IsIn(args) &&
+                        parts.Sensors is not NoticingSensors.None;
+    // Read as the framework will read it. A turn of the woken AI has a limit in money, which holds no model whose
+    // price nobody knows, so that one is never woken. Where none could be woken, no price is looked for.
+    var core = CoreSettingsBinding.From(builder.Configuration);
+    var prices = looksByItself ? await ChosenModel.FindPricesAsync(core.Agent, core.Limits.Host) : null;
+    var model = ChosenModel.From(builder.Configuration, prices);
+    var wakes = looksByItself && model.HasPrice;
     // The console's error stream is looked up at each note, since the chat may have put its own in place by then.
     var pack = BenchComposition.AddTo(builder, photos, new WindowsPhotoViewer(), () => Console.Error,
         picturesGoToTheAi, limits, hasNoMotors: opening.HasNoMotors, wakes: wakes,
@@ -176,8 +187,7 @@ try
             }
         };
     Console.SetIn(lines);
-    var said = ChatOpening.Describe(opening, picturesGoToTheAi, eventPhotos, parts,
-        BenchComposition.FindReader(builder.Configuration), wakes);
+    var said = ChatOpening.Describe(opening, picturesGoToTheAi, eventPhotos, parts, model, looksByItself);
     await host.RunCliAsync(args, BenchComposition.Toolsets, said, ChatLook.Of(opening));
     if (!lines.HasEnded) return 0;
 
@@ -198,15 +208,6 @@ catch (ToolsetException refused)
     var notReady = EyeNotReadyHoles.Of(refused, EyeTools.MovingHashSetting,
         EyeTools.HashSettingFor(opening.HasNoMotors));
     return Stop(MessageText.Format(BenchUserText.EyeNotReady, notReady));
-}
-
-// What the program can't start without, once its settings can be read: a model, and that model's key.
-static string? FindWhatIsMissing(HostApplicationBuilder builder)
-{
-    if (!BenchComposition.HasModel(builder.Configuration)) return MessageText.Format(SettingUserText.NoModelChosen);
-    if (BenchComposition.FindMissingKey(builder.Configuration) is not { } setting) return null;
-    var noKey = new NoModelKeyHoles(setting);
-    return MessageText.Format(SettingUserText.NoModelKey, noKey);
 }
 
 // Tells the person why the program ends, a line apart from the log, and gives the exit code of a run that failed.

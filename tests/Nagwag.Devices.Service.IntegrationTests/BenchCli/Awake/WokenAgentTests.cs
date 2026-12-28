@@ -312,8 +312,9 @@ public class WokenAgentTests
     /// With no picture for a model it is woken without its look and is told so. A look it asks for all the same, with a
     /// question too, takes no picture and sends none. A yes then opens nothing and goes to the chat.
     /// </summary>
-    [Test]
-    public async Task WithNoPictureForAModel_ItCannotLook()
+    [TestCase(false, "yes")]
+    [TestCase(true, "no")]
+    public async Task WithNoPictureForAModel_ItCannotLook(bool goToTheAi, string canSee)
     {
         await using var eye = await StartInAnAlertAsync();
         using var photos = new PretendPhotos();
@@ -321,7 +322,10 @@ public class WokenAgentTests
         model.AddReply(Call("LookNow", ("question", "What does the man at the gate hold?")));
         model.AddReply(End("CannotTell", "Something moved, and I can't look."));
 
-        await BenchChat.RunAsync(model, Switches(goToTheAi: false), photos, async chat =>
+        var switches = Switches(goToTheAi);
+        switches["ModelPictures:anthropic:CanSee"] = canSee;
+
+        await BenchChat.RunAsync(model, switches, photos, async chat =>
         {
             await using var woken = await WokenChat.StartAsync(chat, eye);
             await MoveAsync(eye);

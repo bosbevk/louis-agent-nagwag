@@ -34,6 +34,8 @@
     <PackageReference Include="LouisAgent.Cli" />
     <PackageReference Include="LouisAgent.Core.Anthropic" />
     <PackageReference Include="LouisAgent.Core.Mcp" />
+    <PackageReference Include="LouisAgent.Core.Ollama" />
+    <PackageReference Include="LouisAgent.Core.OpenAi" />
     <PackageReference Include="Microsoft.Extensions.FileProviders.Embedded" />
   </ItemGroup>
 

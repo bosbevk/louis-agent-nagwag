@@ -11,8 +11,8 @@ using Microsoft.Extensions.AI;
 namespace Nagwag.Bench.Cli.Thinking;
 
 /// <summary>
-/// A model provider whose thinking a person doesn't see: it asks for none of its text, so the chat shows the answer
-/// alone. In all else it is the provider it holds.
+/// A model provider whose thinking a person doesn't see: it asks for none of its text and passes none on, so the chat
+/// shows the answer alone. Its failures never say the key either. In all else it is the provider it holds.
 /// </summary>
 /// <remarks>
 /// Decorator (Gang of Four) over the framework's strategy. The framework has no setting that hides a thought it asks
@@ -26,7 +26,8 @@ public sealed class UnshownThinkingProvider(ILlmProvider inner) : ILlmProvider
     public string Name => inner.Name;
 
     /// <inheritdoc />
-    public IChatClient Create(LlmOptions options) => new UnshownThinkingClient(inner.Create(options));
+    public IChatClient Create(LlmOptions options) =>
+        new UnshownThinkingClient(new UnshownKeyClient(inner.Create(options), options.ApiKey));
 
     /// <inheritdoc />
     public IUsageMapper CreateUsageMapper() => inner.CreateUsageMapper();
