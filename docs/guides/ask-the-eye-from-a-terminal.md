@@ -43,11 +43,12 @@ computer knows the Eye: `ssh nagwag-eye@nagwag-eye.local`.
 From the repository's root:
 
 ```powershell
-dotnet publish src/Nagwag.Bench.Cli -c Release -o bin/chat
+dotnet publish src/Nagwag.Bench.Cli -c Release -o bin/chat -p:IncludeNativeLibrariesForSelfExtract=true
 ```
 
-In `bin/chat` you now have `louis-agent Eye.exe` with its three settings files beside it, about 39 MB. Publishing also
-leaves `libSkiaSharp.pdb` there, 101 MB that only programmers use. Delete it by hand:
+In `bin/chat` you now have `louis-agent Eye.exe` (38.7 MB) with its three settings files beside it. The switch puts the
+drawing library inside the program; without it `libSkiaSharp.dll` lies beside the program and has to stay there.
+Publishing also leaves `libSkiaSharp.pdb` there, 101 MB that only programmers use. Delete it by hand:
 
 ```powershell
 Remove-Item bin/chat/libSkiaSharp.pdb
@@ -240,11 +241,13 @@ That makes four looks at one photo in all: the first reading and up to three que
 When you say `yes` or type `show me`, the photo opens with a purple box round each person, named "man 1", or "man 1?"
 when they only look like one of before. A thing the watchman told you of has a box with its letter, as in "Something lies
 by the gate (B)." The boxes are the AI's pointers, not proof: one can be off or missing. "I couldn't point at them on the
-photo." means it saw people but boxed none of them, never that nobody is there.
+photo." means it saw people but boxed none of them, never that nobody is there. "I couldn't point at everything on the
+photo." means only some of what it told you of has a box.
 
 The boxes go on a copy, named like the photo with `-marked` before `.jpg`. The photo as the Eye took it is kept beside it
 under its own name, and no AI ever gets the copy. Only a model whose settings say it gives places (`Places` at `pixels`,
 in [the settings](the-settings.md#whether-the-ai-marks-your-photos)) does this. With any other, the plain photo opens.
+Of the models that come with the program only `anthropic` does this; `sonnet` ships without.
 
 While somebody stays and the sensors keep noticing, it looks again after about 2 minutes, and then about every 5. When
 nothing is new, it says nothing. When its photo shows nobody and it has nothing else to tell you, you get the sensors'
@@ -326,6 +329,12 @@ for that.
 ## When it stops
 
 A stop at the start ends the program before any model is asked.
+
+At a start the published program unpacks its drawing part into your own temporary folder. When that folder can't be
+written, Windows' .NET stops before the program runs, with "Failure processing application bundle. Failed to create
+directory […\louis-agent Eye\] for extracting bundled files. Error code: 5". Make sure you may write in your temporary
+folder and that the disk isn't full. Or set `DOTNET_BUNDLE_EXTRACT_BASE_DIR` to a folder of your own that nobody else
+can write to, and start again.
 
 | It says | What to do |
 |---|---|
