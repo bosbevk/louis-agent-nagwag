@@ -325,9 +325,11 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       </g>
       <text class="crd-name quiet" x="738.5" y="432" text-anchor="start">ToldLines</text>
       <text class="pic-text" x="708.5" y="458" text-anchor="start">What the chat says by</text>
-      <text class="pic-text" x="708.5" y="475" text-anchor="start">itself, and its answers to</text>
-      <text class="pic-text" x="708.5" y="492" text-anchor="start">quiet and listen. Nothing</text>
-      <text class="pic-text" x="708.5" y="509" text-anchor="start">tells it of a movement yet.</text>
+      <text class="pic-text" x="708.5" y="475" text-anchor="start">itself: who noticed</text>
+      <text class="pic-text" x="708.5" y="492" text-anchor="start">something, and when it</text>
+      <text class="pic-text" x="708.5" y="509" text-anchor="start">can't hear the Eye. It</text>
+      <text class="pic-text" x="708.5" y="526" text-anchor="start">answers quiet and listen</text>
+      <text class="pic-text" x="708.5" y="543" text-anchor="start">too.</text>
       <rect class="crd-quiet" x="0" y="583" width="207.5" height="142" rx="14" />
       <g class="crd-icon quiet" transform="translate(20 603) scale(0.75)">
         <path d="M5 4h4l3 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2" />

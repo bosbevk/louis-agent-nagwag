@@ -1,9 +1,12 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using Nagwag.Bench.Testing.Chat;
 using Nagwag.Bench.Testing.Photos;
 using Nagwag.Devices.Service.IntegrationTests.WatchPack.Noticing;
 using Nagwag.Devices.Service.Settings;
 using Nagwag.Packs.Watch.Movements;
+using Nagwag.Packs.Watch.Telling;
+using Nagwag.Packs.Watch.Telling.Kinds;
 using static Nagwag.Devices.Service.IntegrationTests.BenchCli.Showing.MovementStage;
 
 namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Showing;
@@ -137,8 +140,8 @@ public class EventPhotoTests
     }
 
     /// <summary>
-    /// When the Eye went away and another one answers at its address, its movement opens nothing. That is said once,
-    /// and nothing it notices is written down any more. The same Eye come back is heard as ever, and opens a photo.
+    /// When the Eye went away and another one answers at its address, its movement opens nothing. That is written down
+    /// and told once, and nothing it notices is any more. The same Eye come back is heard as ever, and opens a photo.
     /// </summary>
     [TestCase(true)]
     [TestCase(false)]
@@ -146,11 +149,12 @@ public class EventPhotoTests
     {
         using var photos = new PretendPhotos();
         var log = new LineLog();
-        var first = await StartInAnAlertAsync();
+        var told = new ConcurrentQueue<News>();
+        await using var first = await StartInAnAlertAsync();
 
         await BenchChat.RunAsync(photos, async chat =>
         {
-            await using var listening = await ListenAsync(chat, first, log, EventPhotoLimits.Default);
+            await using var listening = await ListenAsync(chat, first, log, EventPhotoLimits.Default, told.Enqueue);
             await PassAsksAsync(first, 2);
             await first.DisposeAsync();
             await log.WaitForAsync("No reading of the motion sensor and the radar since ");
@@ -176,6 +180,8 @@ public class EventPhotoTests
                 Assert.That(second.Camera.PicturesAsked, Is.Zero);
                 Assert.That(photos.Viewer.Given, Is.Empty);
                 Assert.That(log.Lines, Has.Count.EqualTo(lines), "nothing more is written down");
+                Assert.That(told.Count(news => news.Kind == EyeNews.AnotherEye), Is.EqualTo(1));
+                Assert.That(told.Last().Kind, Is.EqualTo(EyeNews.AnotherEye), "nothing more is told either");
             });
         });
     }

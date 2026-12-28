@@ -109,7 +109,7 @@ public class ProgramWordsTests
     public async Task TheRealProgram_AnswersItsWords_AndStaysWhileTheEyeIsAway()
     {
         using var program = new ChatProgram();
-        var eye = await PretendEye.StartAsync();
+        await using var eye = await PretendEye.StartAsync();
         var start = await PrepareAsync(program);
         var typed = 0L;
 
@@ -142,19 +142,17 @@ public class ProgramWordsTests
     public async Task TheRealProgram_AtAnotherEye_SaysSoAndEnds()
     {
         using var program = new ChatProgram();
-        var first = await PretendEye.StartAsync();
+        await using var first = await PretendEye.StartAsync();
         var start = await PrepareAsync(program);
-        PretendEye? second = null;
 
         var written = await ChatProgram.RunToItsEndAsync(start, exitCode: 1, async input =>
         {
             await first.DisposeAsync();
-            second = await PretendEye.StartAsync(hasNoMotors: true);
+            await using var second = await PretendEye.StartAsync(hasNoMotors: true);
             await input.WriteLineAsync("take a photo");
             await input.FlushAsync();
             await Task.Delay(TimeSpan.FromSeconds(2));
         });
-        await second!.DisposeAsync();
 
         Assert.Multiple(() =>
         {

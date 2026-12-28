@@ -92,11 +92,11 @@ public class EyePartsChatTests
         {
             await UntilAsync(() => eye.Calls.CountOf(DeviceTool.MotionGetPresence.Wire()) >= 2, "An ask");
             eye.Presence.Sense(Reading(someone: true));
-            await UntilAsync(() => ReadLog(program).Contains(SomethingNoticed), "The line in the log");
+            await UntilAsync(() => program.ReadLog().Contains(SomethingNoticed), "The line in the log");
             await input.WriteLineAsync("exit");
         });
 
-        Assert.That(ReadLog(program).Split('\n').Where(line => line.Contains(SomethingNoticed)),
+        Assert.That(program.ReadLog().Split('\n').Where(line => line.Contains(SomethingNoticed)),
             Has.One.Items.And.All.Contains(noticedBy));
     }
 
@@ -202,19 +202,5 @@ public class EyePartsChatTests
             foreach (var (setting, value) in EyeParts.EveryPartSettings)
                 Assert.That(typed.Environment[setting.Replace(":", "__")], Is.EqualTo(value));
         });
-    }
-
-    /// <summary>All that is in the program's log by now, which it may still have open.</summary>
-    private static string ReadLog(ChatProgram program)
-    {
-        var folder = Path.Combine(program.Folder, "logs");
-        if (!Directory.Exists(folder)) return "";
-
-        return string.Concat(Directory.GetFiles(folder, "*.log", SearchOption.AllDirectories).Select(path =>
-        {
-            using var file = new StreamReader(
-                new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete));
-            return file.ReadToEnd();
-        }));
     }
 }

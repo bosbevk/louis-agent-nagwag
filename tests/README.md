@@ -944,8 +944,11 @@ put anything in the place of its answers, and it counts what it was asked.
 Beside them, in `WatchPack/Noticing/`, `EyeListeningTests` listens to the pretend Eye's sensors on the real clock, so it
 takes about a minute. It holds that a movement of 2.4 seconds is always noticed, that a refusal by the Eye's state is no
 silence, that each half of the answer goes to its own sensor, that an Eye that comes back is heard again, and that asks
-that hang hold nobody else up. `ChatListeningTests`, in `BenchCli/Listening/`, holds that the real chat listens, for its
-log, and that a single question and the evals don't. `ProgramWordsTests`, in `BenchCli/Typing/`, holds the program's own
+that hang hold nobody else up. `ChatListeningTests`, in `BenchCli/Listening/`, holds that the real chat listens, for the
+person and its log and with no AI asked, and that a single question and the evals don't. `LinesInTheChatTests`, beside it,
+holds the lines the real program says by itself: through half a sentence, with the Eye away and back, and none of what
+came between `quiet` and `listen`. Their screen is a plain one, which shows a line only when the chat next writes.
+`ProgramWordsTests`, in `BenchCli/Typing/`, holds the program's own
 words, `quiet` and `listen`, and that the chat stays while the Eye is away, in the framework's own chat and in the real
 program.
 
@@ -955,7 +958,8 @@ test says. `EventPhotoTests`, in `BenchCli/Showing/`, holds it in a whole chat, 
 handed, and `WakingEyePhotoTests`, beside it, with an Eye whose state changes under the photo and one in Fault. What
 these two share is in `MovementStage` there. `EventPhotoSwitchTests`, in `BenchCli/Listening/`, starts the real program
 with the switch on and off, and its camera gives bytes that are no picture, so no window opens on the screen of whoever
-runs the tests.
+runs the tests. The three of them that need a photo run on Windows only, as the program shows photos nowhere else, and
+`EventPhotoTests` holds the same on every system with its pretend viewer.
 
 What those tests share is in `Nagwag.Bench.Testing`, a library beside the tests that holds none itself. In `Eye/` is the
 pretend Eye, the device service on its own port with pretend parts that count what reaches them. Its `Calls/` keeps every
@@ -1594,7 +1598,8 @@ the one more try after a cut-off, and `QuietPhotoTests` that no photo opens unde
 `HeardEventsTests` hold that whoever hears of it all may break and costs nobody else anything. All of them share
 `EventPhotosRig`, whose clock says when the next look is waited for. In `Telling/`, `LineDoorTests`, `QuietTests`,
 `LastLinesTests` and `HeldTextTests` hold what the one door lets through and when, the last of them while an open question
-keeps its text waiting.
+keeps its text waiting. In its `Sources/`, `NewsSourceTests` hold what a notice or a photo becomes as news, and
+`NewsHearerTests` that a program is told each piece in its order and that a fault costs one piece alone.
 
 Those in `Reading/` have pictures read by a model the test plays. `PictureReaderTests` holds what goes out: the pictures
 in their order, no tools, and nothing that leads the model to an answer. `ReadingRequestSnapshotTests` holds our own

@@ -8,6 +8,7 @@ using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Service.IntegrationTests.WatchPack.Noticing;
 using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Movements;
+using Nagwag.Packs.Watch.Telling;
 
 namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Showing;
 
@@ -35,22 +36,35 @@ internal static class MovementStage
 
     /// <summary>
     /// An Eye that senses nobody and lets a photo be asked for, in the one state that lasts whatever its sensors say.
+    /// Its camera gives the small picture, or this one.
     /// </summary>
-    public static async Task<PretendEye> StartInAnAlertAsync(bool hasNoMotors = false)
+    public static async Task<PretendEye> StartInAnAlertAsync(bool hasNoMotors = false, byte[]? picture = null)
     {
         var eye = await PretendEye.StartAsync(hasNoMotors: hasNoMotors);
-        eye.Camera.Show(Picture);
-        await eye.RaiseAlertAsync();
-        return eye;
+        try
+        {
+            eye.Camera.Show(picture ?? Picture);
+            await eye.RaiseAlertAsync();
+            return eye;
+        }
+        catch
+        {
+            // It has the port, which the next test's Eye needs.
+            await eye.DisposeAsync();
+            throw;
+        }
     }
 
-    /// <summary>Starts beside this chat what the program starts, on a health read of this Eye.</summary>
+    /// <summary>
+    /// Starts beside this chat what the program starts, on a health read of this Eye. What it has to say goes here, if
+    /// the test listens.
+    /// </summary>
     public static async Task<EventListening> ListenAsync(BenchChat chat, PretendEye eye, LineLog log,
-        EventPhotoLimits limits)
+        EventPhotoLimits limits, Action<News>? tell = null)
     {
         var opening = await EyeHealthReader.ReadAsync(eye.Address, EyeHealthLimits.Default);
         Assert.That(opening.Health, Is.Not.Null, opening.Failure);
-        return chat.Pack!.StartListening(opening, opensPhotos: true, limits, log, _ => { });
+        return chat.Pack!.StartListening(opening, opensPhotos: true, limits, log, tell ?? (_ => { }));
     }
 
     /// <summary>The newest event the Eye says it opened, or none.</summary>

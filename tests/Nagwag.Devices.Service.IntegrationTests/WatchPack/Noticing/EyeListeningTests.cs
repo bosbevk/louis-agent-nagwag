@@ -95,7 +95,7 @@ public class EyeListeningTests
     public async Task AnEyeThatComesBack_IsHeardAgain()
     {
         var log = new LineLog();
-        var first = await PretendEye.StartAsync();
+        await using var first = await PretendEye.StartAsync();
         await using var listening = LoggedListening.Start(first.Address, log);
         await PassAsksAsync(first, 2);
 

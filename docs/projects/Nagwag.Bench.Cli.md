@@ -308,7 +308,8 @@ line there, with its time in UTC and the sensor that noticed it, and so is a tim
 listens only to the sensors your Eye has. With `EyeParts:Radar` set to `false`, what the Eye says of its radar is left
 unread and the radar is never called lost, and with both sensors a no nothing is asked at all. A sensor you say you
 have is watched from the start, so one that never answers is told as lost after the usual silence. None of
-those lines reaches your screen or the model. The asks go over a connection of their own, so they never hold up what you ask or
+those log lines reaches your screen or the model. What the chat says of it on your screen has words of its own, which
+section 13 tells. The asks go over a connection of their own, so they never hold up what you ask or
 order, and the chat still ends within about a second when one of them hangs. A single question listens to nothing, and
 neither do the evals. [The watch pack's page](Nagwag.Packs.Watch.md) tells what counts as a movement.
 
@@ -732,9 +733,20 @@ both words are answered with "This Eye has no sensor I can listen to."
 
 The chat can also say lines of its own while you do nothing, or half-way through your typing. `ToldLines` says them. It
 hands what happened to the watch pack's one door, which decides what is worth a line, and puts the words it gets back in
-the chat. Section 18 of [the watch pack's page](Nagwag.Packs.Watch.md) tells how that door chooses. Nothing tells
-`ToldLines` of a movement yet, so for now you only hear the answers to your own words and that the Eye is away or
-is another one.
+the chat. Section 18 of [the watch pack's page](Nagwag.Packs.Watch.md) tells how that door chooses.
+
+Walk past the motion sensor and the chat says "14:02:10 The motion sensor noticed something.", in the time of your own
+computer. It names the radar in the same way, or both, and never says somebody, since a sensor can't tell. When the Eye is
+gone for five seconds it says "I can't hear the Eye since 14:02:10, so I may miss something.", and later "I hear the Eye
+again." One sensor that falls silent has a line of its own, which also says that it still hears the other. If the photos
+that open by themselves are on, a line says what became of each one the camera was asked for, and with them off a movement
+has its line all the same. And should the listening end by a fault, the chat says so before its log does. No AI is asked
+because of any of these lines, and none is told of them.
+
+In the terminal's own chat, the one in colour, such a line comes above what you are typing within a second or so, starts
+with a star, and leaves your half-typed sentence and your cursor as they were. While the agent is answering, the line waits
+for the end of a row. In a chat without colour, as when the output goes to a file or `NO_COLOR` is set, it waits until the
+chat next writes, so until after your next Enter, and what gathered meanwhile is one text.
 
 A terminal can hang for as long as you select text in it, and the listening may never wait for that. So everything goes
 through one queue, and one reader has both the door and the screen. Whoever has something to tell leaves it there and
@@ -1037,13 +1049,20 @@ next line you type ends the chat. `ChatProgram`, in `BenchCli/Starting/`, is wha
 the program with.
 
 `ChatListeningTests`, in `BenchCli/Listening/`, starts the real program at a pretend Eye. A movement is a line of its log
-and nothing on the screen, and the chat then ends within three seconds though an ask hangs. A single question and a chat
-as the evals open one ask the Eye for no reading of their own.
+and one on the screen that names the sensor, no AI is asked, and the chat then ends within three seconds though an ask
+hangs. A single question and a chat as the evals open one ask the Eye for no reading of their own.
+
+`LinesInTheChatTests`, beside it, follows such lines through the real program. A movement in the middle of a sentence
+leaves it whole, and the AI is asked for that sentence alone. An Eye that goes away and comes back has a line for each, and
+is listened to again. And what is noticed between `quiet` and `listen` is in the log and never on the screen.
 
 `EventPhotoSwitchTests`, beside it, starts the real program with the photos that open by themselves on, off and on a word
 it can't read. Only on does the Eye count a picture. It gives bytes there that are no picture, so no window opens on
 anybody's screen. A second movement has the camera asked again after the time your own settings give, and a chat that ends
-in the middle of such a photo ends within three seconds. `EventPhotoTests`, in `BenchCli/Showing/`, holds such a photo in a
+in the middle of such a photo ends within three seconds. When it is a photo that finds another Eye first, the chat says so
+once, and not again at your next line. Those three run on Windows only, since the program opens a photo nowhere else. On
+every system one more holds that where no photo can be shown a movement has its line and the camera isn't asked.
+`EventPhotoTests`, in `BenchCli/Showing/`, holds such a photo in a
 whole chat with a viewer that only keeps what it is handed. Two movements within the minute are two events to the Eye, and
 open one photo, and no model is asked or ever sent anything of it. A photo you ask for opens within that minute, and also
 after one by itself that hangs at the Eye. Another Eye at the same address opens nothing, where the same one come back
@@ -1675,7 +1694,8 @@ The look at each typed line leaves three gaps, which section 6 names: the moment
 and two Eyes with the same pretend parts and picture switch.
 
 The tests' screen is a plain one, on which the framework shows a line only when the chat next writes. That a line comes
-above what you are typing, with no key pressed, is the framework's own coloured chat to do, and no test here has seen it.
+above what you are typing, with no key pressed, is the framework's own coloured chat to do. The framework's tests hold
+it, and no test here does.
 When your settings leave the Eye with no tool at all, the program stops before it asks for a question, but with the
 framework's own error and its stack trace and not with a sentence of ours.
 

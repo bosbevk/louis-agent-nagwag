@@ -5,6 +5,7 @@ using Nagwag.Bench.Cli.Starting.Switches;
 using Nagwag.Bench.Testing.Eye;
 using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Contract.Tools;
+using Nagwag.Devices.Service.IntegrationTests.BenchCli.Showing;
 using Nagwag.Devices.Service.IntegrationTests.BenchCli.Starting;
 using static Nagwag.Devices.Service.IntegrationTests.BenchCli.Starting.ChatProgram;
 
@@ -20,6 +21,12 @@ public class EventPhotoSwitchTests
 {
     private const string SomethingNoticed = "The Eye noticed something at ";
     private const string ByItself = "The photo by itself for the movement of ";
+
+    /// <summary>
+    /// Why a test runs on Windows alone. Elsewhere <c>EventPhotoTests</c> holds the same with a pretend screen.
+    /// </summary>
+    private const string OnlyWindowsOpens =
+        "The real program shows photos on Windows only, so anywhere else it asks for none.";
 
     private static readonly string Presence = DeviceTool.MotionGetPresence.Wire();
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
@@ -43,6 +50,7 @@ public class EventPhotoSwitchTests
     /// well within the minute the program is committed with, and has the camera asked again.
     /// </summary>
     [Test]
+    [Platform("Win", Reason = OnlyWindowsOpens)]
     public async Task TheRealProgram_OpensAPhoto_AndKeepsToThePersonsOwnTime()
     {
         await using var eye = await StartInAnAlertAsync();
@@ -78,6 +86,7 @@ public class EventPhotoSwitchTests
     /// of that photo.
     /// </summary>
     [Test]
+    [Platform("Win", Reason = OnlyWindowsOpens)]
     public async Task TheRealProgram_EndsInTime_InTheMiddleOfAPhoto()
     {
         await using var eye = await StartInAnAlertAsync();
@@ -103,18 +112,18 @@ public class EventPhotoSwitchTests
     /// and doesn't say it again: it doesn't run, and the chat ends.
     /// </summary>
     [Test]
+    [Platform("Win", Reason = OnlyWindowsOpens)]
     public async Task TheRealProgram_SaysAnotherEyeOnce_WhenAPhotoFindsItFirst()
     {
         const string another = "Another Eye answers now, so I've stopped listening.";
         const string over = "This chat is over. What you just typed was not run.";
-        var first = await StartInAnAlertAsync();
+        await using var first = await StartInAnAlertAsync();
         var prepared = await PrepareAsync("true");
-        PretendEye? second = null;
 
         var written = await RunToItsEndAsync(prepared, exitCode: 1, async input =>
         {
             await first.DisposeAsync();
-            second = await StartInAnAlertAsync(hasNoMotors: true);
+            await using var second = await StartInAnAlertAsync(hasNoMotors: true);
             await MoveAsync(second, movement: 1);
             await UntilAsync(() => ReadLog().Contains("Another Eye answers now, so the listening stopped."),
                 "The other Eye in the log");
@@ -125,8 +134,8 @@ public class EventPhotoSwitchTests
             await input.WriteLineAsync("take a photo");
             await input.FlushAsync();
             await Task.Delay(TimeSpan.FromSeconds(2));
+            Assert.That(second.Camera.PicturesAsked, Is.Zero);
         });
-        await second!.DisposeAsync();
 
         Assert.Multiple(() =>
         {
@@ -135,7 +144,33 @@ public class EventPhotoSwitchTests
             Assert.That(written, Does.Not.Contain("Quiet now"));
             Assert.That(written.IndexOf(another, StringComparison.Ordinal),
                 Is.LessThan(written.IndexOf(over, StringComparison.Ordinal)));
-            Assert.That(second.Camera.PicturesAsked, Is.Zero);
+        });
+    }
+
+    /// <summary>
+    /// Where no photo can be shown, a movement still has its line on the screen and the camera is never asked, though
+    /// the switch is on. Here there is no place to keep one, and on Linux nothing that opens it either.
+    /// </summary>
+    [Test]
+    public async Task WhereNoPhotoCanBeShown_AMovementHasItsLine_AndNoPictureIsAsked()
+    {
+        await using var eye = await StartInAnAlertAsync();
+        var prepared = await PrepareAsync("true");
+        prepared.Environment["LOCALAPPDATA"] = "no-full-path";
+
+        var written = await RunToItsEndAsync(prepared, exitCode: 0, async input =>
+        {
+            await MoveAsync(eye, movement: 1);
+            await UntilAsync(() => ReadLog().Contains(ByItself), "The line on the photo in the log");
+            await input.WriteLineAsync("exit");
+        });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(eye.Camera.PicturesAsked, Is.Zero);
+            Assert.That(ReadLog(), Does.Contain("Z: not asked for, since no photo can be opened here."));
+            Assert.That(written.Split("The motion sensor and the radar noticed something."), Has.Length.EqualTo(2),
+                written);
         });
     }
 
@@ -168,13 +203,8 @@ public class EventPhotoSwitchTests
     }
 
     /// <summary>An Eye that senses nobody and lets a photo be asked for, whose camera gives no picture.</summary>
-    private static async Task<PretendEye> StartInAnAlertAsync(bool hasNoMotors = false)
-    {
-        var eye = await PretendEye.StartAsync(hasNoMotors: hasNoMotors);
-        eye.Camera.Show(NoPicture);
-        await eye.RaiseAlertAsync();
-        return eye;
-    }
+    private static Task<PretendEye> StartInAnAlertAsync(bool hasNoMotors = false) =>
+        MovementStage.StartInAnAlertAsync(hasNoMotors, NoPicture);
 
     /// <summary>
     /// The program for the Eye that runs, with this word in the switch, or as committed, and with these other settings.
@@ -200,18 +230,7 @@ public class EventPhotoSwitchTests
     }
 
     /// <summary>All that is in the program's log by now, which it may still have open.</summary>
-    private string ReadLog()
-    {
-        var folder = Path.Combine(_chat.Folder, "logs");
-        if (!Directory.Exists(folder)) return "";
-
-        return string.Concat(Directory.GetFiles(folder, "*.log", SearchOption.AllDirectories).Select(path =>
-        {
-            using var file = new StreamReader(
-                new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete));
-            return file.ReadToEnd();
-        }));
-    }
+    private string ReadLog() => _chat.ReadLog();
 
     /// <summary>Waits until the Eye was asked about its sensors this many times more.</summary>
     private static Task PassAsksAsync(PretendEye eye, int more)

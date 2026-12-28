@@ -121,18 +121,7 @@ public class ChatListeningTests
     }
 
     /// <summary>All that is in the program's log by now, which it may still have open.</summary>
-    private string ReadLog()
-    {
-        var folder = Path.Combine(_chat.Folder, "logs");
-        if (!Directory.Exists(folder)) return "";
-
-        return string.Concat(Directory.GetFiles(folder, "*.log", SearchOption.AllDirectories).Select(path =>
-        {
-            using var file = new StreamReader(
-                new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete));
-            return file.ReadToEnd();
-        }));
-    }
+    private string ReadLog() => _chat.ReadLog();
 
     /// <summary>Waits until this holds, and fails naming it when it never does.</summary>
     private static async Task UntilAsync(Func<bool> holds, string what)

@@ -67,7 +67,7 @@
             "id": "told",
             "icon": "message",
             "title": "ToldLines",
-            "text": "What the chat says by itself, and its answers to quiet and listen. Nothing tells it of a movement yet."
+            "text": "What the chat says by itself: who noticed something, and when it can't hear the Eye. It answers quiet and listen too."
           }
         ]
       },

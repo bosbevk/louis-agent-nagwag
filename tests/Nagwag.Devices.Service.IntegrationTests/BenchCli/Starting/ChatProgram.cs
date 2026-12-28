@@ -49,6 +49,20 @@ internal sealed class ChatProgram : IDisposable
     /// <summary>The folder goes, with any logs in it.</summary>
     public void Dispose() => Directory.Delete(Folder, recursive: true);
 
+    /// <summary>All that is in the program's log by now, which it may still have open.</summary>
+    public string ReadLog()
+    {
+        var logs = Path.Combine(Folder, "logs");
+        if (!Directory.Exists(logs)) return "";
+
+        return string.Concat(Directory.GetFiles(logs, "*.log", SearchOption.AllDirectories).Select(path =>
+        {
+            using var file = new StreamReader(
+                new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete));
+            return file.ReadToEnd();
+        }));
+    }
+
     /// <summary>The hash a person would accept for the tools of this kind that the Eye running now lists.</summary>
     public static Task<string> HashOfAsync(bool hasNoMotors, EyeParts? parts = null) =>
         PretendEye.HashOfAsync(BenchComposition.FindAddressToAsk(Committed)!,

@@ -5,7 +5,7 @@
 > [decision record 0021](../adr/0021-speech-is-made-on-the-main-computer.md), and where the pack sits among Nagwag's
 > projects is in [the building block view](../architecture/05-building-block-view.md).
 
-![Nagwag.Packs.Watch at a glance: a library with three tools, PhotoTools, which takes a photo and hands it to the person's screen, ViewTools, which has that photo read by a model too, and WarmthTools, which says how warm the Eye's small computer is, with PictureReader, which asks that model, PictureReading, the form it fills in, and ReadingFailure, why a photo wasn't read, and beside them what a voice provider is, a voice's profile, why a voice makes no sound, the pretend voice, Azure's voice, Piper's voice, the voice chosen for each language, the settings that choose it, the check of those settings, and the stand-in that speaks when the chosen voice can't; and beside the voices one connection to the Eye, EyeConnection, the read of the Eye's health over it, EyeHealthReader, what such a read brought, HealthRead, EyePhotographer, which takes one photo and says why when there is none, and MovementListener, which asks about the motion sensor and the radar each second and tells a Notice when there is something to tell, which LoggedListening writes in the chat's log, EventPhotos, which opens one photo by itself for a movement both sensors noticed, and LineDoor, which decides what the chat says by itself and which no notice reaches yet](diagrams/Nagwag.Packs.Watch.svg)
+![Nagwag.Packs.Watch at a glance: a library with three tools, PhotoTools, which takes a photo and hands it to the person's screen, ViewTools, which has that photo read by a model too, and WarmthTools, which says how warm the Eye's small computer is, with PictureReader, which asks that model, PictureReading, the form it fills in, and ReadingFailure, why a photo wasn't read, and beside them what a voice provider is, a voice's profile, why a voice makes no sound, the pretend voice, Azure's voice, Piper's voice, the voice chosen for each language, the settings that choose it, the check of those settings, and the stand-in that speaks when the chosen voice can't; and beside the voices one connection to the Eye, EyeConnection, the read of the Eye's health over it, EyeHealthReader, what such a read brought, HealthRead, EyePhotographer, which takes one photo and says why when there is none, and MovementListener, which asks about the motion sensor and the radar each second and tells a Notice when there is something to tell, which LoggedListening writes in the chat's log, EventPhotos, which opens one photo by itself for a movement both sensors noticed, NewsHearer, which makes news of each notice and photo for the program, and LineDoor, which decides what the chat says of it by itself](diagrams/Nagwag.Packs.Watch.svg)
 
 A pack is the framework's word for a set of tools an agent is built with. This one is for the tools that are Nagwag's own.
 It's a library. Of Nagwag's projects it takes the devices' contract alone. Beside that it takes two of the framework's
@@ -21,7 +21,8 @@ connection both go over. The bench's command line uses both. The read tells you 
 another one takes its place. It is also behind a tool, `ReadEyeTemperatures`, which says how warm the Eye's small
 computer is. The photo is behind the pack's other two. `ShowPhoto` takes a picture and puts it on your screen.
 `DescribeView` does that too, and then has a model say in words what the picture shows.
-The listening for a movement belongs here too. A chat in the bench's command line starts it, and it tells the chat's log.
+The listening for a movement belongs here too. A chat in the bench's command line starts it, and it tells that chat and its
+log.
 With a switch of yours on, a movement both sensors noticed also opens a photo on your screen, with no AI asked.
 
 The second is speech. Nagwag has to say something aloud: a greeting, a warning, an answer. The Eye has the speaker, but it
@@ -609,11 +610,13 @@ An Eye also refuses. In some states it lets nobody read its sensors, and it drop
 A movement is too short to lose a second over the second kind, so the first refusal is asked again at once. After that the
 asking goes on each second.
 
-What is worth telling comes out as a `Notice`. There are five, and each names its sensor, or both. A movement is one, and a
+What is worth telling comes out as a `Notice`. There are six, and each names its sensor, or both. A movement is one, and a
 second sensor that joins it is another. When five seconds went by with no reading of a sensor and no refusal, it tells that
 it can't hear that sensor, and tells that once. The time in it is that of the sensor's last reading, never of a refusal,
 since a refusal says nothing of the sensor. When a reading comes again it tells that too. A refusal does show that the Eye
-is there, so it is never told as silence. The last is a gap. That is any stretch of more than two seconds without a
+is there, so it is never told as silence. When the Eye itself gave no answer at all for five seconds, the same notice also
+says since when the Eye is silent, and once it answers again that is a notice of its own, whether or not the answer has a
+reading. The last is a gap. That is any stretch of more than two seconds without a
 reading of a sensor, with both its ends, since a movement in it may have been missed. What happens to both sensors at one
 moment is told once, with both names. No notice says that somebody was there, or nobody, because the sensors can't tell.
 
@@ -704,9 +707,8 @@ that hangs.
 
 A chat that speaks without being asked can easily talk too much. So `Telling/` gives it one door: everything the chat
 would say by itself goes in as a piece of `News`, such as a movement, a sensor that went quiet or a photo that didn't
-open, and `LineDoor` says what comes out. The bench's chat has such a door. Today it hears
-when you type `quiet` or `listen`, and when another Eye answers. Nothing hands it the listening's notices yet, so no chat
-tells you of a movement.
+open, and `LineDoor` says what comes out. The bench's chat has such a door, and gives it all that its listening brings,
+and your `quiet` and `listen`.
 
 Two things can come out. A line tells one thing at once. A message tells what was only counted, once it has waited a
 while, with a count for each subject and how that subject stands by then. So the first time something happens you hear
@@ -730,7 +732,14 @@ What brings the news is `HeardEvents`, in `Movements/Hearing/`. All that happens
 use of the camera, the listening's end by a fault, and another Eye. Each goes to every `IEventHearer` in turn, before a
 photo is thought of and before the log has its line, so a disk that hangs keeps nothing from the person. Only one thing is
 told at a time, whichever thread brings it. A hearer that throws loses that one thing, and the next hearer, the listening
-and the photos lose nothing. The log gets the kind of the fault. A program hands in no hearer yet.
+and the photos lose nothing. The log gets the kind of the fault.
+
+A program gets the news by handing `WatchPack.StartListening` one method, `tell`. For it the pack puts in a hearer of its
+own, `NewsHearer`. That has a `NewsSource` turn what happened into `News` and hands each one on, in the order it happened.
+The source remembers what was told before. So an Eye that went away is news once and not once for each sensor, a second
+sensor that joins a movement keeps to that movement, and so does the photo that came of it. A gap is no news, and stays in
+the log. The next ask of the Eye waits until `tell` returns, so it must be quick, and the bench's chat only puts the news
+in a queue there.
 
 ## Structure
 
@@ -741,7 +750,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the on
 
 | File | What it is |
 |---|---|
-| `WatchPack.cs` | The pack itself: its name, `watch`, and its three sets of tools, `photos`, `view` and `warmth` |
+| `WatchPack.cs` | The pack itself: its name, `watch`, its three sets of tools, `photos`, `view` and `warmth`, and `StartListening(…, tell, listened)`, which listens to the sensors and hands each piece of news to `tell` |
 | `skills/eye-that-cant-turn/SKILL.md` | The guide the `photos` set brings on an Eye without motors |
 | `Connection/EyeConnection.cs` | The pack's own, one open connection to an Eye: `OpenAsync(address, replyBytes, patience, cancellationToken)`, the MCP `Client` on it, and `DisposeAsync` |
 | `Connection/CappedReplyHandler.cs` | Gives up on a reply that is too big, for that one connection |
@@ -788,7 +797,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the on
 | `Noticing/Asking/PresenceAnswer.cs` | What one ask told: `MotionSensor` and `Radar`, each yes, no or no reading, or that the Eye `IsRefused`; `ReadFrom(answer)` makes it from the Eye's answer |
 | `Noticing/MovementListener.cs` | Asks again and again and tells each notice: `Start(ask, tell, tellEnd, limits, clock, listened)`, and `DisposeAsync`, which ends it |
 | `Noticing/NoticeWatch.cs` | What an answer is worth telling, by when it comes and which sensors are listened to: `Take(answer)`, `Look()` for a silence, and `FindTimeLeft()` until one |
-| `Noticing/Notice.cs` | What is told: `Movement`, `Joined`, `CantHear`, `HeardAgain` or `Gap`, each with its times in UTC and its sensors in `By` |
+| `Noticing/Notice.cs` | What is told: `Movement`, `Joined`, `CantHear`, `AnswersAgain`, `HeardAgain` or `Gap`, each with its times in UTC and its sensors in `By` |
 | `Noticing/NoticingSensors.cs` | Which sensors are meant, `MotionSensor`, `Radar` or both: those a notice is about, or those listened to |
 | `Noticing/SensorWatch.cs` | One sensor's last reading, its last yes and its silence, for `NoticeWatch` |
 | `Noticing/ListeningLimits.cs` | Every time the listening goes by: `Default` asks each second, waits 2 seconds, tells a silence at 5 and a gap over 2, wants the radar's last yes 10 seconds old, and joins two sensors within 3 |
@@ -797,6 +806,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the on
 | `Telling/LineLimits.cs` | The numbers the door goes by, which whoever makes it gives |
 | `Telling/SensorBucket.cs`, `SensorHearing.cs` | One sensor's stock of lines, and what is known and told of the two sensors together |
 | `Telling/Sightings/SeenMovements.cs` | Tells each movement once, whichever sensor saw it first and whatever became of its photo |
+| `Telling/Sources/NewsSource.cs`, `NewsHearer.cs` | Turns a notice, a photo, the listening's end or another Eye into news, each change once; and the hearer that hands it to the program |
 | `Telling/Kinds/EyeNews.cs`, `NewsRule.cs` | The kinds of news, and for each the subject it is counted under and whether being quiet stops it |
 | `Speaking/SpokenLanguage.cs` | The languages Nagwag speaks: `afrikaans` and `english` |
 | `Speaking/Voices/IVoiceProvider.cs` | What every provider keeps: `FindWhyOut(profile)` and `MakeAsync(profile, words, cancellationToken)` |
@@ -827,7 +837,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the on
 | `Messages/ViewTool/ViewToolMessage.cs` | What the agent reads once it asked what the camera sees, with the holes in `Holes/` |
 | `Messages/WarmthTool/WarmthToolMessage.cs` | What the agent reads once it asked how warm the Eye is, with the holes of two in `Holes/` |
 | `Messages/Reader/ReaderMessage.cs` | All that we tell the reading model, with the holes in `Holes/` |
-| `Messages/NoticeLog/NoticeLogMessage.cs` | The six lines the listening writes in the log and the names of the sensors in them, with the holes of five in `Holes/` |
+| `Messages/NoticeLog/NoticeLogMessage.cs` | The seven lines the listening writes in the log and the names of the sensors in them, with the holes of six in `Holes/` |
 | `Messages/HearingLog/HearingLogMessage.cs` | The line in the log on something a hearer lost to a fault of ours, with its hole in `Holes/` |
 | `Messages/PhotoLog/PhotoLogMessage.cs` | The lines about a photo that opens by itself, with what became of it, and their holes in `Holes/` |
 | `Messages/VoiceSettings/VoiceSettingsMessage.cs` | The words that refuse a setting: the line itself and its eighteen reasons, with their holes in `Holes/` |
@@ -966,6 +976,11 @@ share.
 `LineDoorTests` and `QuietTests`, in `Telling/`, hold the door's lines and messages at their times, on a clock the test
 moves. `HeldTextTests`, beside them, holds the same while a text still waits: it stays one, what is new joins it, and what
 the person saw just then isn't said again.
+
+`NewsSourceTests` and `NewsHearerTests`, in `Telling/Sources/`, hold what a notice or a photo becomes as news. The first
+holds that each movement names who noticed, that a joined sensor and the photo keep to their movement, that a loss is told
+once and that an Eye with one sensor has its own words. The second holds that all of it is told in its order, that a fault
+costs one piece of news alone, and that the listening's own end is told before the log has it.
 
 `PresenceAnswerTests`, in `Noticing/Asking/`, holds what the Eye's answer is read as, each error with and without its code
 and each half that is empty or wrong. In `Noticing/Logging/`, `NoticeLogTests` holds every line's words, and that one
@@ -1129,7 +1144,7 @@ These tests ask no real model about a photo. They hold what is sent and what is 
 model sees. What the reader says can be wrong, and nothing here checks it against the picture.
 
 The listening has heard only a pretend Eye so far. So nobody has seen yet whether 3 and 10 seconds fit a real walk past
-both sensors. And only the log hears of a movement: the chat says nothing of it, not even when a photo opens or fails.
+both sensors.
 
 A photo by itself gives up after eight seconds, and the Eye then has one more to let its camera go. By default the Eye
 calls its camera broken when a picture takes ten seconds, so a photo nobody asked for is given up first. If somebody
