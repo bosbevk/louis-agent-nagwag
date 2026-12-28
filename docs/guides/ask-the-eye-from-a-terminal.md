@@ -164,19 +164,22 @@ look at the Eye before you order again.
 
 The chat can talk to any company's model, and `Llm:Profile` picks a profile. Three come with the program: `anthropic`
 (Claude Haiku, the one as it comes), `sonnet` (Claude Sonnet) and `ollama`. The last is a small model on your own
-computer that can't see pictures. Set it in your user secrets, or in the `appsettings.json` beside the program. Your
-user secrets win, and publishing again may write over that file.
+computer that can't see pictures. Your user secrets win over the `appsettings.json` beside the program, which publishing
+again may write over.
 
 ```powershell
 dotnet user-secrets set "Llm:Profile" "sonnet"
 ```
 
-Each profile has its own key, under `Llm:Profiles:<name>:ApiKey`, so `sonnet` wants one of its own even if it's the
-same key as `anthropic`'s. Set it as above. A model on your own computer needs none.
+Each profile has its own key, under `Llm:Profiles:<name>:ApiKey`, so `sonnet` wants one even if it's the same as
+`anthropic`'s. A model on your own computer needs none. To add your own, give it a name, `Provider` (`anthropic`,
+`ollama` or `openai-compatible`), `Model`, `Alias` (your own short word, in lower case) and `Endpoint`, which
+`openai-compatible` can't do without. `ModelPictures:<name>:CanSee` is `yes`, `no` or `untried`. It belongs to the
+profile, so check it when you put another model in one.
 
-To add one of your own, give it a name and its `Provider`: `anthropic`, `ollama` or `openai-compatible`. Then give its
-`Model`, its `Alias` (your own short word for it, in lower case) and its `Endpoint`, which `openai-compatible` can't do
-without. Last, say with `ModelPictures:<name>:CanSee` whether it sees pictures: `yes`, `no` or `untried`.
+For the address, use one you trust, over `https`, or a model on your own computer. Write it whole, with no user name or
+password in it. A key goes only over `https` or to this computer. A model on another computer at home that wants no key
+may use `http`. If an address won't do, the start names the setting to mend.
 
 **We haven't tried this example.** It is [`qwen3-vl:4b`](https://ollama.com/library/qwen3-vl), which Ollama lists as
 taking pictures and using tools. Get it with `ollama pull qwen3-vl:4b`, then from `src/Nagwag.Bench.Cli`:
@@ -190,22 +193,21 @@ dotnet user-secrets set "ModelPictures:home:CanSee" "untried"
 dotnet user-secrets set "Llm:Profile" "home"
 ```
 
-The model also needs a line in `prices.json`, or the chat doesn't look by itself. Put it under `models`, in the file
-beside the program, or in `src/Nagwag.Bench.Cli/prices.json` before you publish again. It's priced at nothing because
-the model runs on your own computer:
+The model also needs a price, or the chat doesn't look by itself. Add this line under `models` in `prices.json`, beside
+the program, or in `src/Nagwag.Bench.Cli/prices.json` before you publish again. It costs nothing on your own computer:
 
 ```json
 "qwen3-vl:4b": { "input": 0, "output": 0, "cache_read": 0, "cache_write_5m": 0, "cache_write_1h": 0 }
 ```
 
-A line counts for every model whose name starts with its key. So write the whole name, above all on a free line, or a
-paid model could be counted as free.
+A line counts for every model whose name starts with its key, so write the whole name, or a paid model could be counted
+as free. With `Agent:PricesUrl` set, the prices there count instead, and the file's when it doesn't answer.
 
-The start tells you where you stand. For a model that can't see, it says it can't look, and no picture goes to it. For
-an `untried` one it says nobody has tested how well it sees. An answer that names nothing and nobody is then told as
-"can't tell". For one with no price it says it doesn't know what it costs, so it doesn't look by itself. While a photo
-may go to a model, the start also says which model and where, such as "on this computer". That is where your photos go,
-though "on this computer" can't promise they stay there, since a tunnel can lead anywhere.
+The start tells you where you stand. A model that can't see gets no picture, and it says it can't look. For an `untried`
+one it says nobody has tested how well it sees, and an answer naming nothing and nobody is told as "can't tell". With no
+price it says it doesn't know the cost, so it doesn't look by itself. While a photo may go to a model, it says which and
+where, such as "on this computer". For an `http` model on another computer, that line ends "and the way there isn't
+protected".
 
 ## Let the AI say what the camera sees
 
@@ -300,7 +302,7 @@ A stop at the start ends the program before any model is asked.
 | `A setting holds something it doesn't take`, `is outside its range`, `can't be read`, `No setting takes`, `holds no group of settings` or `isn't a plain name` | Mend the setting it names, or take it away wherever you set it |
 | `Pictures:GoToClaude is called Pictures:GoToTheAi now` | Set your no under the new name and remove the old one, as it shows |
 | `There is no appsettings.json in …` | Publish the program again |
-| `No model is chosen`, `There is no key for the model …`, `This program can't talk to …` or `a model that speaks OpenAI's way needs its address` | Do what it shows; see [Pick another model](#pick-another-model) |
+| `No model is chosen`, `There is no key for the model …`, `This program can't talk to …`, `a model that speaks OpenAI's way needs its address`, `has to start with https://` or `holds a user name or a password` | Do what it shows; see [Pick another model](#pick-another-model) |
 | `Your Eye isn't on. Switch it on and start me again.` | Said for a question, or input from elsewhere. Check the Eye's power and your Wi-Fi, and see [the line](#the-line-to-the-eye) |
 | `Your Eye answered with something I don't understand` | Update the Eye or the program: they may be from different commits |
 | `Something went wrong, and I had to stop` | The folder it names holds the whole failure in a `crash-….log` |
