@@ -374,17 +374,26 @@ internal sealed class ControllerRig : IAsyncDisposable
     }
 
     /// <summary>Waits until the controller has taken everything queued so far, without the clock moving.</summary>
-    public async Task SettleAsync()
+    public Task SettleAsync() =>
+        UntilAsync(QueueALateInput(Queue, States, Logger), "The controller's word on the late input");
+
+    /// <summary>
+    /// Queues an input that changes nothing, and answers what tells whether the controller, which writes to this
+    /// logger, has come to it. By then it has taken everything queued before it.
+    /// </summary>
+    public static Func<bool> QueueALateInput(
+        ControlQueue queue, CameraStates states, RecordingLogger<CameraController> logger)
     {
-        // No state has this generation, so the controller drops the input and says so, once it has taken all before it.
-        var dropped = DroppedInputs();
-        var neverCurrent = States.Ticket with { Generation = 0 };
-        Queue.Write(new ControlInput.Made(StateInput.PartsReady(afterFirstCheck: true), neverCurrent));
-        await UntilAsync(() => DroppedInputs() > dropped, "The controller's word on the late input");
+        // No state has this generation, so the controller drops the input and says so.
+        var dropped = DroppedInputsIn(logger);
+        var neverCurrent = states.Ticket with { Generation = 0 };
+        queue.Write(new ControlInput.Made(StateInput.PartsReady(afterFirstCheck: true), neverCurrent));
+        return () => DroppedInputsIn(logger) > dropped;
     }
 
     /// <summary>How many inputs the controller has dropped as made in another state.</summary>
-    private int DroppedInputs() => Logger.Lines.Count(line => line.Text.Contains("was made in the camera's state"));
+    private static int DroppedInputsIn(RecordingLogger<CameraController> logger) =>
+        logger.Lines.Count(line => line.Text.Contains("was made in the camera's state"));
 
     /// <summary>The sensors read this from now on, and time passes until the camera reaches this state.</summary>
     public Task<TimeSpan> SenseUntilAsync(PresenceReading reading, OperatingState state)

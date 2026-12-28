@@ -2,6 +2,7 @@ using System.Diagnostics;
 using LouisAgent.Choices;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using Nagwag.Devices.Contract.Health;
@@ -22,14 +23,15 @@ using Nagwag.Devices.Service.Tests.Camera;
 using Nagwag.Devices.Service.Tests.Control;
 using Nagwag.Devices.Service.Tests.Control.Presence;
 using Nagwag.Devices.Service.Tests.Control.Presence.Unnoticed;
+using Nagwag.Devices.Service.Tests.Health.Fakes;
 using Nagwag.Testing.Clocks;
 
 namespace Nagwag.Devices.Service.Tests.Hosting.WithoutMotors;
 
 /// <summary>
 /// The pretend Eye without motors as its settings compose it, served in memory with the bench's picture switch on, over
-/// a camera that keeps every aim it is asked for. Its clock moves only when a test moves it, and never past a check or
-/// a read that is still at work.
+/// a camera that keeps every aim it is asked for. Its clock moves only when a test moves it, and never past a check, a
+/// read or a change of state that is still at work.
 /// </summary>
 internal sealed class FixedEye : IAsyncDisposable
 {
@@ -47,6 +49,7 @@ internal sealed class FixedEye : IAsyncDisposable
         [new HealthOptions().CheckDeadline, new PresenceOptions().ReadDeadline];
 
     private readonly DeadlineClock _clock = new(ControllerRig.NineAtNight);
+    private readonly RecordingLogger<CameraController> _controllerLogger = new();
     private readonly DeviceHost _service;
     private readonly TestServer _server;
     private McpClient? _client;
@@ -61,7 +64,8 @@ internal sealed class FixedEye : IAsyncDisposable
                 .UseTestServer()
                 .ConfigureServices(services => services
                     .AddSingleton<TimeProvider>(_clock)
-                    .AddSingleton<IPiThermometer>(new PretendPiThermometer())))
+                    .AddSingleton<IPiThermometer>(new PretendPiThermometer())
+                    .AddSingleton<ILogger<CameraController>>(_controllerLogger)))
             .WithCamera(Camera)
             .WithPresenceSensor(Presence)
             .Build();
@@ -150,6 +154,13 @@ internal sealed class FixedEye : IAsyncDisposable
         // Asked before the wait, since the rest after a turn that failed can look like a call that never ends.
         Assert.That(Camera.AimsAsked, Is.Empty, $"The Eye tried to turn in {State}, and it has no head.");
         await UntilNowAsync(() => !Deadlines.Any(_clock.Runs), "The end of the call at work");
+
+        // Ten minutes pass here in a tenth of a second, so a controller that lost its turn for that long would only
+        // begin to recover as they end.
+        var controller = Services.GetRequiredService<ControlQueue>();
+        var states = Services.GetRequiredService<CameraStates>();
+        await UntilNowAsync(ControllerRig.QueueALateInput(controller, states, _controllerLogger),
+            "The end of the controller's work");
         await ControllerRig.UntilTimersRanAsync(_clock);
         Presence.Sense(reading);
         var taken = Presence.Taken;

@@ -61,6 +61,9 @@ public sealed class MovementsTurnTests
         await eye.PassTimeAsync(10 * Second);
         eye.Presence.Sense(FixedEye.Somebody());
         await eye.PassTimeAsync(Step);
+
+        // The Eye wakes a moment after its reading, and that change of state rightly cuts off a photo under way.
+        await eye.ReachesAsync(OperatingState.Detection);
         AssertAPhoto(await eye.AskForAPhotoAsync());
 
         eye.Presence.Sense(ControllerRig.Radar(4));
