@@ -77,7 +77,9 @@ public sealed class GivingWayRacesTests
         }
 
         Tell(ends);
-        Assert.That(ends.Select(end => end.Borrower), Is.All.AnyOf("left", "gave way"));
+        // The call-off never waits, so the borrower hears of it a moment later. A photo that ended in that moment is
+        // whole, and its caller still there.
+        Assert.That(ends.Select(end => end.Borrower), Is.All.AnyOf("left", "gave way", "taken"));
         Assert.That(ends.Select(end => end.Ordinary), Is.All.AnyOf("left", "taken"));
     }
 
