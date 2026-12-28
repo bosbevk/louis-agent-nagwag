@@ -46,9 +46,15 @@ From the repository's root:
 dotnet publish src/Nagwag.Bench.Cli -c Release -o bin/chat
 ```
 
-In `bin/chat` you now have `louis-agent Eye.exe` with its three settings files beside it. Double-click it. When it ends
-with a message in a window of its own, it waits for a key, so you can read it. From source, `dotnet run` in
-`src/Nagwag.Bench.Cli` does the same.
+In `bin/chat` you now have `louis-agent Eye.exe` with its three settings files beside it, about 39 MB. Publishing also
+leaves `libSkiaSharp.pdb` there, 101 MB that only programmers use. Delete it by hand:
+
+```powershell
+Remove-Item bin/chat/libSkiaSharp.pdb
+```
+
+Then double-click the program. When it ends with a message in a window of its own, it waits for a key, so you can read
+it. From source, `dotnet run` in `src/Nagwag.Bench.Cli` does the same.
 
 ## The line to the Eye
 
@@ -231,6 +237,15 @@ words about those seen earlier go along with the next photo to the model you cho
 When the first reading leaves something unclear, the watchman may ask about that same photo with a question of its own.
 That makes four looks at one photo in all: the first reading and up to three questions.
 
+When you say `yes` or type `show me`, the photo opens with a purple box round each person, named "man 1", or "man 1?"
+when they only look like one of before. A thing the watchman told you of has a box with its letter, as in "Something lies
+by the gate (B)." The boxes are the AI's pointers, not proof: one can be off or missing. "I couldn't point at them on the
+photo." means it saw people but boxed none of them, never that nobody is there.
+
+The boxes go on a copy, named like the photo with `-marked` before `.jpg`. The photo as the Eye took it is kept beside it
+under its own name, and no AI ever gets the copy. Only a model whose settings say it gives places (`Places` at `pixels`,
+in [the settings](the-settings.md#whether-the-ai-marks-your-photos)) does this. With any other, the plain photo opens.
+
 While somebody stays and the sensors keep noticing, it looks again after about 2 minutes, and then about every 5. When
 nothing is new, it says nothing. When its photo shows nobody and it has nothing else to tell you, you get the sensors'
 own line with its time, so you can see that they've gone. The next movement after that is looked at right away.
@@ -275,8 +290,8 @@ This photo is from the Eye, but has no strip. The Eye didn't say why.
 Photos the program opens are kept in `%LOCALAPPDATA%\louis-agent Eye\bench-photos`, closed to other people on the computer
 though its administrators can open it, and deleted when you type `exit`. Save a copy from the viewer to keep one. A
 single question's photo, one your viewer still holds and those of a chat that was cut off stay until you next start the
-program. The watchman's photos stay in memory, and one is written there only when you ask to see it. What Windows
-itself keeps hasn't been looked at.
+program. The watchman's photos stay in memory, and one is written there, with its marked copy if it has one, only
+when you ask to see it. What Windows itself keeps hasn't been looked at.
 
 When no photo comes, the agent says why. In Watching, the Eye's
 [photo switch](set-the-camera-on-the-bench.md#allow-a-picture-while-the-eye-watches) may be off. A state change may have
