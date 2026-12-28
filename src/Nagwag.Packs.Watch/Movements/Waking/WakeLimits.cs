@@ -1,6 +1,7 @@
 using Nagwag.Devices.Contract.Ranges;
 using Nagwag.Packs.Watch.Movements.Looking;
 using Nagwag.Packs.Watch.People;
+using Nagwag.Packs.Watch.Reading;
 
 namespace Nagwag.Packs.Watch.Movements.Waking;
 
@@ -103,12 +104,19 @@ public sealed record WakeLimits(LookLimits Looks, TimeSpan LookAgainAfter, TimeS
     /// <summary>The least a turn with this many looks has to be allowed to cost.</summary>
     public static decimal LeastDollarsFor(int looks) => TurnDollarsRange.Least + (looks - 1) * LaterLook.Dollars;
 
-    /// <summary>The most looks that fit a turn with these calls, this time and this cost, up to the default.</summary>
+    /// <summary>What the list of people adds to the first look at most: its time, and its cost as estimated.</summary>
+    private static (TimeSpan Time, decimal Dollars) PeopleList => (ReadingLimits.TimeForPeople, 0.0005m);
+
+    /// <summary>
+    /// The most looks that fit a turn with these calls, this time and this cost, up to the default. The list of people
+    /// counts here alone, so it takes a look away before it stops a start that a person's own looks fitted.
+    /// </summary>
     public static int MostLooksFor(int calls, TimeSpan time, decimal dollars)
     {
         var looks = Default.LooksInATurn;
         while (looks > LooksInATurnRange.Least &&
-               (LeastCallsFor(looks) > calls || LeastTimeFor(looks) > time || LeastDollarsFor(looks) > dollars))
+               (LeastCallsFor(looks) > calls || LeastTimeFor(looks) + PeopleList.Time > time ||
+                LeastDollarsFor(looks) + PeopleList.Dollars > dollars))
             looks--;
         return looks;
     }

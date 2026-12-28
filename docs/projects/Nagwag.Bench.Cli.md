@@ -838,7 +838,7 @@ runs on the same model as your chat and has a goal of its own, in `agents/awake/
 watchman would. While it looks after a movement, the sensors' own line goes to the log alone, so you read one thing, for
 example, "14:02  Man 1 sits at the desk, hands behind his head. Nothing that needs you. Want to see it?" People get a word
 and a number as they are first seen. Somebody who seems to be back is told of as "Looks like man 1 again", since that is
-never certain. [The pack](Nagwag.Packs.Watch.md#people-by-their-number) gives the numbers in code, and forgets them when
+never certain, and the program adds that when the AI's own sentence leaves it out. [The pack](Nagwag.Packs.Watch.md#people-by-their-number) gives the numbers in code, and forgets them when
 the chat ends. Whenever it can't look or fails, you get the sensors' line as ever. Somebody you were told of who just sits there is told of once, and
 only the log knows it looked again. [The pack](Nagwag.Packs.Watch.md#how-many-looks-an-hour) decides that in code. When somebody tries a
 door, a window, a gate or a vehicle, climbs in, hides or carries something off, lies hurt, or there is fire or smoke, it
@@ -1006,7 +1006,7 @@ same command when the key is missing.
 | `ChatLines:GatherAfter`, `:SameAgainAfter` | 10 minutes, 1 hour | How long the oldest thing that was only counted waits for the message that tells it, 1 to 10 minutes; and how long the same thing goes on before it is told only that often, 10 minutes to an hour |
 | `PictureReading:OnePicture`, `:SeveralPictures` | 20 and 30 seconds | How long Claude may take over one picture, 10 to 30 seconds, and over several, 30 to 120 |
 | `PictureReading:PictureBytes`, `:TogetherBytes` | 7 and 20 MiB, written in bytes | The biggest picture that is sent, 3 to 7 MiB, and all of them together, 7 to 20 MiB |
-| `PictureReading:AnswerTokens` | `4000` | The longest answer you pay for, 1000 to 8000 tokens; the AI that is woken may have 1,000 more, for its list of people |
+| `PictureReading:AnswerTokens` | `4000` | The longest answer you pay for, 1000 to 8000 tokens; the AI that is woken may have 1,000 more, for its list of people, up to 8,000 in all |
 | `PictureReading:ToldLines`, `:ToldLetters` | `12`, `200` | The room Claude is told each list and line has, 4 to 18 and 100 to 300 |
 | `PictureReading:HeldLines`, `:HeldLetters` | `18`, `300` | Past this an answer is refused, 18 to 36 and 300 to 600 |
 | `McpServers:Servers:eye` | `http://127.0.0.1:5100/mcp` | Where the Eye is, the four tools every Eye has, and that its word on what only reads is trusted, which reaches the audit record and never decides what asks you |

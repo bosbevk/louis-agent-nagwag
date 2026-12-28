@@ -14,7 +14,7 @@ namespace Nagwag.Packs.Watch.People;
 public sealed class PeopleInThisChat(PeopleLimits limits)
 {
     /// <summary>How many choices have to say something, or somebody could be taken for almost anybody.</summary>
-    private const int LeastKnown = 2;
+    private const int LeastTelling = 2;
 
     /// <summary>Held for each look at it and each change, since two pictures may be read at once.</summary>
     private readonly Lock _gate = new();
@@ -24,6 +24,9 @@ public sealed class PeopleInThisChat(PeopleLimits limits)
 
     /// <summary>What each number was given with, the first being 1. Those who are forgotten are in it too.</summary>
     private readonly List<PersonWord> _given = [];
+
+    /// <summary>The numbers the person read.</summary>
+    private readonly HashSet<int> _told = [];
 
     /// <summary>Those who are remembered now, by their numbers, to send along with the next picture.</summary>
     public IReadOnlyList<ListedPerson> List()
@@ -35,6 +38,12 @@ public sealed class PeopleInThisChat(PeopleLimits limits)
     public bool HasGiven(PersonWord word, int number)
     {
         lock (_gate) return number >= 1 && number <= _given.Count && _given[number - 1] == word;
+    }
+
+    /// <summary>The person read this name. Until then nobody is told of as somebody who looks like them.</summary>
+    public void NoteTold(SeenPerson person)
+    {
+        lock (_gate) _told.Add(person.Number);
     }
 
     /// <summary>Gives everybody this picture lists their number, from left to right.</summary>
@@ -56,7 +65,7 @@ public sealed class PeopleInThisChat(PeopleLimits limits)
             [
                 .. look.Persons.Zip(known, (person, again) => again is null
                     ? GiveNew(person)
-                    : new SeenPerson(again.Number, again.Word, person.Looks, IsAgain: true))
+                    : new SeenPerson(again.Number, again.Word, person.Looks, IsAgain: _told.Contains(again.Number)))
             ];
         }
     }
@@ -70,9 +79,11 @@ public sealed class PeopleInThisChat(PeopleLimits limits)
         if (look.Persons.Count(other => other.Like == number) > 1) return null;
         if (sent.All(listed => listed.Number != number)) return null;
 
-        var known = _remembered.Find(listed => listed.Number == number);
+        if (_remembered.Find(listed => listed.Number == number) is not { } known) return null;
         // Who was only a person may turn out a man. The other way round the picture is too poor to go by.
-        return known is not null && (known.Word == person.Word || known.Word is PersonWord.Person) ? known : null;
+        if (known.Word != person.Word && known.Word is not PersonWord.Person) return null;
+
+        return person.Looks.CountTelling() >= LeastTelling && person.Looks.SpeakFor(known.Looks) ? known : null;
     }
 
     /// <summary>Gives somebody the next number, and remembers them if there is enough to know them by.</summary>
@@ -80,7 +91,7 @@ public sealed class PeopleInThisChat(PeopleLimits limits)
     {
         _given.Add(person.Word);
         var number = _given.Count;
-        if (person.Looks.TellKnown().Count >= LeastKnown)
+        if (person.Looks.CountTelling() >= LeastTelling)
         {
             _remembered.Add(new ListedPerson(number, person.Word, person.Looks));
             if (_remembered.Count > limits.Most) _remembered.RemoveAt(0);

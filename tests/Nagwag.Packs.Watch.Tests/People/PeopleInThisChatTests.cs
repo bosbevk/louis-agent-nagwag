@@ -1,3 +1,4 @@
+using LouisAgent.Choices;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Reading.People;
 using Nagwag.Packs.Watch.Reading.People.Looks;
@@ -125,6 +126,66 @@ public sealed class PeopleInThisChatTests
         Assert.That(Name(people, Look(Man())), Is.EqualTo("man 2"), "the number is used all the same");
     }
 
+    /// <summary>No hat, nothing in the hands and "other" fit almost anybody, so nobody is known by them.</summary>
+    [Test]
+    public void ChoicesThatFitAlmostAnybody_AreNoneToGoBy()
+    {
+        var people = new PeopleInThisChat(PeopleLimits.Default);
+        var looks = new PersonLooks(ClothingKind.Other, ClothingColour.Black, HatKind.None, ShoeKind.CannotTell,
+            CarriedThing.Nothing);
+
+        Name(people, Look(new DescribedPerson(PersonWord.Man, looks, null)));
+
+        Assert.That(people.List(), Is.Empty);
+    }
+
+    /// <summary>
+    /// Man 1 has a black coat, a cap, boots and a bag. Somebody keeps his number when at least two of their looks say
+    /// something, one of those is the same, and no more differ than are the same. What a person puts on, takes off or
+    /// puts down says nothing against them.
+    /// </summary>
+    [TestCase("coat black none cannot_tell nothing", "man 1 again")]
+    [TestCase("coat red cannot_tell cannot_tell cannot_tell", "man 1 again")]
+    [TestCase("coat black other sandals nothing", "man 1 again")]
+    [TestCase("cannot_tell cannot_tell cannot_tell cannot_tell cannot_tell", "man 2")]
+    [TestCase("coat cannot_tell cannot_tell cannot_tell cannot_tell", "man 2")]
+    [TestCase("coat cannot_tell none cannot_tell nothing", "man 2")]
+    [TestCase("other black other cannot_tell cannot_tell", "man 2")]
+    [TestCase("jacket red cannot_tell cannot_tell cannot_tell", "man 2")]
+    [TestCase("coat red beanie cannot_tell cannot_tell", "man 2")]
+    [TestCase("other black cannot_tell sandals cannot_tell", "man 2")]
+    public void TheirLooks_HaveToSpeakForIt(string looks, string named)
+    {
+        var people = new PeopleInThisChat(PeopleLimits.Default);
+        Name(people, Look(Man()));
+
+        Assert.That(Name(people, Look(new DescribedPerson(PersonWord.Man, Wear(looks), 1))), Is.EqualTo(named));
+    }
+
+    /// <summary>Two dark shapes with nothing known of them aren't the same person.</summary>
+    [Test]
+    public void TwoOfWhomNothingIsKnown_AreTwo()
+    {
+        var people = new PeopleInThisChat(PeopleLimits.Default);
+        Name(people, Look(new DescribedPerson(PersonWord.Person, Clear, null)));
+
+        Assert.That(Name(people, Look(new DescribedPerson(PersonWord.Person, Unknown, 1))), Is.EqualTo("person 2"));
+    }
+
+    /// <summary>Whose name nobody read yet isn't said to be of before, and keeps the number all the same.</summary>
+    [Test]
+    public void ANameNobodyRead_IsNotOneOfBefore()
+    {
+        var people = new PeopleInThisChat(PeopleLimits.Default);
+        people.Name(Look(Man()), []);
+
+        var untold = people.Name(Look(Man(like: 1)), people.List());
+        people.NoteTold(untold[0]);
+        var told = people.Name(Look(Man(like: 1)), people.List());
+
+        Assert.That((Tell(untold), Tell(told)), Is.EqualTo(("man 1", "man 1 again")));
+    }
+
     /// <summary>A picture that shows them otherwise doesn't change what they are remembered by.</summary>
     [Test]
     public void TheFirstDescription_Stays()
@@ -132,8 +193,9 @@ public sealed class PeopleInThisChatTests
         var people = new PeopleInThisChat(PeopleLimits.Default);
         Name(people, Look(Man()));
 
-        Name(people, Look(new DescribedPerson(PersonWord.Man, Other, 1)));
+        var named = Name(people, Look(new DescribedPerson(PersonWord.Man, Clear with { Shoes = ShoeKind.Sandals }, 1)));
 
+        Assert.That(named, Is.EqualTo("man 1 again"));
         Assert.That(people.List(), Is.EqualTo(new[] { new ListedPerson(1, PersonWord.Man, Clear) }));
     }
 
@@ -175,8 +237,24 @@ public sealed class PeopleInThisChatTests
             "Nagwag.Packs.Watch.People.PeopleInThisChat"));
     }
 
-    /// <summary>Names those in this picture, whose reader was sent the list as it is now.</summary>
-    private static string Name(PeopleInThisChat people, LookReading look) => Tell(people.Name(look, people.List()));
+    /// <summary>Names those in this picture, whose reader was sent the list as it is, and tells the person.</summary>
+    private static string Name(PeopleInThisChat people, LookReading look)
+    {
+        var seen = people.Name(look, people.List());
+        foreach (var person in seen) people.NoteTold(person);
+        return Tell(seen);
+    }
+
+    /// <summary>Looks by the form's own words: clothing, colour, hat, shoes and what is carried.</summary>
+    private static PersonLooks Wear(string looks)
+    {
+        var words = looks.Split(' ');
+        return new PersonLooks(Of<ClothingKind>(words[0]), Of<ClothingColour>(words[1]), Of<HatKind>(words[2]),
+            Of<ShoeKind>(words[3]), Of<CarriedThing>(words[4]));
+
+        static T Of<T>(string word)
+            where T : struct, Enum => Enum.GetValues<T>().Single(choice => choice.Wire() == word);
+    }
 
     /// <summary>The names, and who only looks like one of before.</summary>
     private static string Tell(IReadOnlyList<SeenPerson> seen) =>

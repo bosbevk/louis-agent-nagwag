@@ -637,22 +637,35 @@ is woken has names. `DescribeView` asks its reader just what it always did.
 For the first look of a turn `PictureReader.ReadLookAsync` asks for one part more in the form: everybody in the picture,
 one by one. The reader picks each word and each look, such as clothing and its colour, from a fixed list, so nothing it
 writes in its own words is ever kept of a person. When somebody is remembered already, those people go along as a list,
-in our words made from those same choices, and the reader may say whom somebody looks like. A list that breaks the form
-costs the names alone, and the reading counts as ever. When the list has more people than the reader counted, the list's
-number counts. The list has 1,000 tokens and 5 seconds of its own, on top of the limits a reading has.
+in our words made from those same choices, and the reader may say whom somebody looks like. A list that breaks the form,
+or that the answer breaks off in, costs the names alone, and the reading before it counts as ever. The list has 1,000
+tokens and 5 seconds of its own, on top of the limits a reading has, though an answer never gets more than 8,000 tokens.
+A reader that uses up all of that time gives no reading, as one without a list does.
 
-The reader never gives a number. `PeopleInThisChat` does, in code, and somebody keeps one of before only when nothing
-speaks against it. That person has to be on the list that was sent and be remembered still, nobody else in the picture
-may have the same number, and the word has to be the same. Only a person who turns out to be a man, a woman or a child
-keeps the number, and is still called "person 1". In a picture with writing meant for the reader nobody keeps one.
-Anybody else is new. Somebody of whom fewer than two looks are known gets a number and isn't remembered, since there is
-too little to know them by. What somebody is remembered by is their first look, and stays that. Past 20 people the one who
-wasn't seen for longest is forgotten. All of it is in memory alone, never in a log, and gone when the chat ends.
+The list can only have you told of more. When it has more people than the reader counted, the larger number decides
+whether you hear of somebody. All that keeps something from you goes by the reader's own count: when it says there is
+nothing new, when it waits before the next look, when the sensors' line is left out and what you count as told of. So
+with a list of one and a count of nobody, you get both the sentence and the sensors' line.
 
-The AI hears the names with its first look, and that somebody "looks like" one of before, never that it is them. Its
-answer then goes past `NameWall`. A name the chat never gave out loses its number there, so "man 7" reaches you as "man",
-and the rest is told as it was said, at once. A number says whom and never whether: who is told of, when a visit is over
-and which line is shown go by how many people were seen, just as before.
+The reader never gives a number. `PeopleInThisChat` does, in code, and somebody keeps one of before only when their looks
+speak for it. At least two of those have to say something, at least one of them has to be the same as before, and no more
+may differ than are the same. No hat, nothing in the hands and "other" say nothing, since they fit almost anybody, and a
+hat that is gone isn't a difference. That person also has to be on the list that was sent and be remembered still, nobody
+else in the picture may have the same number, and the word has to be the same. Only a person who turns out to be a man, a
+woman or a child keeps the number, and is still called "person 1". In a picture with writing meant for the reader nobody
+keeps one. Anybody else is new. Somebody with fewer than two looks that say something gets a number and isn't remembered.
+What somebody is remembered by is their first look, and stays that. Past 20 people the one who wasn't seen for longest is
+forgotten. All of it is in memory alone, never in a log, and gone when the chat ends.
+
+The AI hears the names with its first look, and that somebody "looks like" one of before, never that it is them. When its
+sentence names such a person as if it's sure, the program adds "Looks like man 1 again." after it, for three people at
+most, so what can't wait stays first. A number you never read, say because it was given while you had asked for quiet, is
+plain "man 1" the first time you do.
+
+Its answer also goes past `NameWall`. A name the chat never gave out loses its number there, so "man 7" reaches you as
+"man", and the rest is told as it was said, at once. Only figures one space after the word are a name, and only when
+nothing after them makes them an age, a count, a time or a distance. So "a child 6 or 7 years old" and "a man 2 metres
+from the door" stay as they are.
 
 ### 15. Saying how the Eye is
 
@@ -896,8 +909,8 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the on
 | `Health/HealthWords.cs` | What the agent hears of that read, broken parts first, or that nobody can say |
 | `Reading/PictureReader.cs` | Has a model read one or several pictures: `ReadAsync(pictures, cancellationToken)`, one with its people listed: `ReadLookAsync(jpeg, listed, cancellationToken)`, or answer one question about one: `AskAsync(jpeg, question, cancellationToken)` |
 | `Reading/People/` | The list of people beside a reading: what we send for it, the form with it, each `DescribedPerson` on it, and each `ListedPerson` they are held against; in `Looks/`, the choices a look has |
-| `People/PeopleInThisChat.cs`, `PeopleLimits.cs` | Gives people their numbers and remembers them: `List()`, `Name(look, sent)` and `HasGiven(word, number)`; and how many, `Default`, with its range |
-| `People/SeenPerson.cs`, `NameWall.cs` | Somebody with a name, and whether they only look like one of before; and what takes a number nobody was given out of the AI's words |
+| `People/PeopleInThisChat.cs`, `PeopleLimits.cs` | Gives people their numbers and remembers them: `List()`, `Name(look, sent)`, `HasGiven(word, number)` and `NoteTold(person)`; and how many, `Default`, with its range |
+| `People/SeenPerson.cs`, `NameWall.cs`, `NamesSaid.cs` | Somebody with a name, and whether they only look like one of before; what takes a number nobody was given out of the AI's words; and whom those words name, and how surely |
 | `Reading/Asking/` | The question, cleaned and framed; what we send with it; and the answer's form, with how sure the model is |
 | `Reading/PictureSight.cs` | Whether the model sees pictures: `Yes`, `No` or `Untried` |
 | `Reading/ReadingLimits.cs` | How long the model may take, how big the pictures may be, and how much it may answer: `Default`, and the range each may be set in |
@@ -1143,9 +1156,11 @@ that fails spoils nothing and that none goes out in quiet. `PictureQuestionTests
 reader is sent for one.
 
 `NamedPeopleTests`, in `Movements/Waking/Looks/`, holds the names from the movement to your line: one man who comes twice
-and a woman after him, and that a kept number changes nothing about who is told of. `PeopleInThisChatTests`, in `People/`,
-holds each reason for a new number alone, and `NameWallTests` what becomes of a name nobody was given.
-`PeopleReadingTests`, in `Reading/People/`, holds that nothing wrong with the list costs the reading, and
+and a woman after him, and that a kept number changes nothing about who is told of. `ListedPeopleTests`, beside it, holds
+that the list only has more told and keeps nothing back, and who is said to look like one of before.
+`PeopleInThisChatTests`, in `People/`, holds each reason for a new number alone, and `NameWallTests` what becomes of a
+name nobody was given and which figures are no name. `PeopleReadingTests`, in `Reading/People/`, holds that nothing wrong
+with the list, broken off or not, costs the reading, and
 `PeopleRequestSnapshotTests` all that is sent for it, with and without people to compare with.
 
 `Movements/` holds the photo that opens by itself, on a clock the test moves. `MovementPhotoTests` holds what brings one:

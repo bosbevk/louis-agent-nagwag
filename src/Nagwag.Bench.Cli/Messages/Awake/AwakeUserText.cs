@@ -31,6 +31,10 @@ public enum AwakeUserText
     [Holes(typeof(LooksLikeHoles))]
     LooksLike,
 
+    [Description("{Said} Looks like {Name} again.")]
+    [Holes(typeof(LooksLikeAgainHoles))]
+    LooksLikeAgain,
+
     [Description("{Before} and {Last}")]
     [Holes(typeof(LastOfHoles))]
     AndLast,

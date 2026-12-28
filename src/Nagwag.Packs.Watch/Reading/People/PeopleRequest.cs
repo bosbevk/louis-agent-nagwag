@@ -36,7 +36,7 @@ internal static class PeopleRequest
         if (compares) contents.InsertRange(contents.Count - 1, Show(listed));
 
         var options = plain.Options.Clone();
-        options.MaxOutputTokens = limits.AnswerTokens + ReadingLimits.TokensForPeople;
+        options.MaxOutputTokens = limits.AnswerTokensWithPeople;
         options.ResponseFormat = PeopleForm.FormatFor(compares);
         return new ReadingRequest([
             new ChatMessage(ChatRole.System, string.Join("\n\n", instructions)),

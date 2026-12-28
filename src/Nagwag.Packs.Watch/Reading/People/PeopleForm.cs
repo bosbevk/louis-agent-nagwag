@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.AI;
+using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Packs.Watch.Reading.Form;
 using Nagwag.Packs.Watch.Reading.People.Looks;
 
@@ -49,8 +50,44 @@ internal static class PeopleForm
     }
 
     /// <summary>
-    /// The answer without its list, as a reading alone would be, and that list. An answer that can't be taken apart is
-    /// left whole, and is refused as a reading.
+    /// What an answer that ran out of room says. One that got as far as its list has the whole reading and nobody
+    /// listed; any other is a failure.
+    /// </summary>
+    public static LookReading ReadCut(string answer, ReadingLimits limits)
+    {
+        var reading = FindBeforeList(answer) ?? throw new ReadingFailedException(ReadingFailure.CutShort);
+        return new LookReading(ReadingForm.Read(reading, pictures: 1, limits), []);
+    }
+
+    /// <summary>All that stands before the list, closed as a form of its own; none when no list was begun.</summary>
+    private static string? FindBeforeList(string answer)
+    {
+        var bytes = Encoding.UTF8.GetBytes(answer);
+        // It is told that more may come, so it reads up to where the answer broke off.
+        var reader = new Utf8JsonReader(bytes, isFinalBlock: false, state: default);
+        try
+        {
+            while (reader.Read())
+            {
+                if (reader is not { TokenType: JsonTokenType.PropertyName, CurrentDepth: 1 } ||
+                    !reader.ValueTextEquals(ListName))
+                    continue;
+
+                var before = Encoding.UTF8.GetString(bytes.AsSpan(0, (int)reader.TokenStartIndex));
+                return $"{before.TrimEnd().TrimEnd(',')}}}";
+            }
+        }
+        catch (JsonException)
+        {
+            // It is no form before any list either.
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// The answer without its list, as a reading alone would be, and that list. One that is broken in the list loses
+    /// the list. Any other that can't be taken apart is left whole, and is refused as a reading.
     /// </summary>
     private static (string Reading, string? List) Split(string answer)
     {
@@ -69,8 +106,12 @@ internal static class PeopleForm
             var list = whole.RootElement.TryGetProperty(ListName, out var found) ? found.GetRawText() : null;
             return (Encoding.UTF8.GetString(rest.ToArray()), list);
         }
-        // The other two are for one that is no object, and for words that can't be written as bytes.
-        catch (Exception failure) when (failure is JsonException or InvalidOperationException or ArgumentException)
+        catch (JsonException)
+        {
+            return (FindBeforeList(answer) ?? answer, null);
+        }
+        // For one that is no object, and for words that can't be written as bytes.
+        catch (Exception failure) when (failure is InvalidOperationException or ArgumentException)
         {
             return (answer, null);
         }

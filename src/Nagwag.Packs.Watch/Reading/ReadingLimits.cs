@@ -21,9 +21,14 @@ public sealed record ReadingLimits(TimeSpan OnePicture, TimeSpan SeveralPictures
 
     /// <summary>
     /// The tokens an answer may have besides, when it lists people one by one: as many as the most that are read take.
-    /// It is no setting. An answer that fitted without the list must never break off because of it.
+    /// It is no setting, since the list is there to take nothing from the reading before it.
     /// </summary>
-    public static int TokensForPeople => 1000;
+    private const int TokensForPeople = 1000;
+
+    /// <summary>
+    /// The tokens of an answer that lists people too, never more than a person may set, since a model may take no more.
+    /// </summary>
+    public int AnswerTokensWithPeople => Math.Min(AnswerTokens + TokensForPeople, AnswerTokensRange.Most);
 
     /// <summary>The time it may take besides, for the same reason.</summary>
     public static TimeSpan TimeForPeople { get; } = TimeSpan.FromSeconds(5);

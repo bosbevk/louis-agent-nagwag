@@ -55,8 +55,13 @@ public sealed class PeopleReadingTests
 
         var look = await ReadAsync(Answer(people, $"[{persons}]"));
 
-        Assert.That((look.Reading.People, look.Persons.Count), Is.EqualTo((counted, listed)));
+        Assert.That((look.MostPeople, look.Persons.Count), Is.EqualTo((counted, listed)));
+        Assert.That(look.Reading.People, Is.EqualTo(await CountAloneAsync(people)), "the form's own count stays");
     }
+
+    /// <summary>What the same count is read as with nobody on the list.</summary>
+    private static async Task<PeopleSeen> CountAloneAsync(string people) =>
+        (await ReadAsync(Answer(people, "[]"))).Reading.People;
 
     /// <summary>
     /// A list that is wrong in any one way, or that isn't there, is no list. The rest of the answer is read as ever, so
@@ -97,13 +102,54 @@ public sealed class PeopleReadingTests
         Assert.That(Assert.ThrowsAsync<ReadingFailedException>(() => ReadAsync(answer))!.Why,
             Is.EqualTo(ReadingFailure.NotTheForm));
 
+    /// <summary>
+    /// An answer that broke off anywhere in the list costs the list alone, whether or not the model says that it ran
+    /// out of room.
+    /// </summary>
+    [Test]
+    public async Task AnAnswerCutInTheList_KeepsTheReading([Values("length", "stop")] string because,
+        [Values("", "[", "[{\"word\":\"ma", $"[{AMan}", $"[{AMan},{{")] string begun)
+    {
+        var whole = Answer("one", "|");
+
+        var look = await ReadAsync(whole[..whole.IndexOf('|')] + begun, because);
+
+        Assert.That((look.Reading.People, look.Reading.Seen.Single().What, look.Persons.Count),
+            Is.EqualTo((PeopleSeen.One, "A man stands at the gate.", 0)));
+    }
+
+    /// <summary>
+    /// One that broke off before the list, or whose own lines only speak of one, is no reading, as it always was.
+    /// </summary>
+    [TestCase("""{"seen":[{"what":"A man.","pictures":[1]}],"cannot_tell":[],"people":"one","writing""")]
+    [TestCase("""{"seen":[{"what":"\"persons\":[","pictures":[1]}],"cannot_tell":["persons""")]
+    public void AnAnswerCutBeforeTheList_StaysNone(string answer) =>
+        Assert.That(
+            (Assert.ThrowsAsync<ReadingFailedException>(() => ReadAsync(answer, "length"))!.Why,
+                Assert.ThrowsAsync<ReadingFailedException>(() => ReadAsync(answer))!.Why),
+            Is.EqualTo((ReadingFailure.CutShort, ReadingFailure.NotTheForm)));
+
+    /// <summary>The list's own tokens never ask a model for more than a person may set for an answer.</summary>
+    [TestCase(1000, 2000)]
+    [TestCase(7500, 8000)]
+    [TestCase(8000, 8000)]
+    public async Task TheTokens_StayWithinTheMost(int set, int asked)
+    {
+        var model = PretendModel.Saying(Answer("one", "[]"));
+
+        await new PictureReader(model, ReadingLimits.Default with { AnswerTokens = set }, TimeProvider.System)
+            .ReadLookAsync(ReadingTry.Jpeg(1), Sent, CancellationToken.None);
+
+        Assert.That(model.Asks.Single().Options!.MaxOutputTokens, Is.EqualTo(asked));
+    }
+
     /// <summary>Of a crowd as many as fit are read, and all of them still count as more than one.</summary>
     [Test]
     public async Task ACrowd_IsReadUpToTheMost()
     {
         var look = await ReadAsync(Answer("one", $"[{string.Join(',', Enumerable.Repeat(AnotherMan, 21))}]"));
 
-        Assert.That((look.Persons.Count, look.Reading.People), Is.EqualTo((20, PeopleSeen.MoreThanOne)));
+        Assert.That((look.Persons.Count, look.MostPeople), Is.EqualTo((20, PeopleSeen.MoreThanOne)));
     }
 
     /// <summary>With nobody on the list, neither it nor whom somebody looks like is in the request.</summary>
@@ -149,8 +195,9 @@ public sealed class PeopleReadingTests
           """;
 
     /// <summary>Has this answer read, to a request that sent the list.</summary>
-    private static Task<LookReading> ReadAsync(string answer) =>
-        new PictureReader(PretendModel.Saying(answer), ReadingLimits.Default, TimeProvider.System)
+    private static Task<LookReading> ReadAsync(string answer, string because = "stop") =>
+        new PictureReader(PretendModel.Saying(answer, new ChatFinishReason(because)), ReadingLimits.Default,
+                TimeProvider.System)
             .ReadLookAsync(ReadingTry.Jpeg(1), Sent, CancellationToken.None);
 
     /// <summary>The request that goes out with these on the list.</summary>

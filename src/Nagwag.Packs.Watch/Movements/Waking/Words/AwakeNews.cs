@@ -14,6 +14,21 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Words;
 /// The people in the photo, when the AI had no word for them and the program tells of them itself; none otherwise.
 /// </param>
 /// <param name="Names">What those people are called, as far as they have a name; none otherwise.</param>
+/// <param name="OnlyLooksLike">
+/// Those the AI's words name as if they are surely the ones of before, though each only looks like them. The program
+/// says so after those words; none when nobody is.
+/// </param>
 public sealed record AwakeNews(DateTimeOffset MovementAt, string? Said, NoLook? Why, string? EyeSaid = null,
     bool HasPhoto = false, DateTimeOffset? LooksAgainAt = null, PeopleSeen? Sees = null,
-    IReadOnlyList<SeenPerson>? Names = null);
+    IReadOnlyList<SeenPerson>? Names = null, IReadOnlyList<SeenPerson>? OnlyLooksLike = null)
+{
+    /// <summary>The most people one sentence names. More are easier read as that there are more.</summary>
+    private const int MostNamed = 3;
+
+    /// <summary>
+    /// Whether the program's own sentence has their names: only when those are of everybody who was seen, or it would
+    /// sound as if there is nobody else.
+    /// </summary>
+    public bool TellsNames => (Sees, Names?.Count) is
+        (PeopleSeen.One, 1) or (PeopleSeen.MoreThanOne, >= 2 and <= MostNamed);
+}

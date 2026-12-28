@@ -23,8 +23,8 @@ public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeP
     {
         ArgumentOutOfRangeException.ThrowIfZero(pictures.Count, nameof(pictures));
         return SendAsync(pictures, () => ReadingRequest.Build(pictures, limits),
-            answer => Believe(ReadingForm.Read(answer, pictures.Count, limits)), limits.TimeFor(pictures.Count),
-            cancellationToken);
+            answer => Believe(ReadingForm.Read(WholeTextOf(answer), pictures.Count, limits)),
+            limits.TimeFor(pictures.Count), cancellationToken);
     }
 
     /// <summary>
@@ -34,20 +34,13 @@ public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeP
         CancellationToken cancellationToken) =>
         SendAsync([jpeg], () => PeopleRequest.Build(jpeg, listed, limits), answer =>
         {
-            var look = PeopleForm.Read(answer, listed.Count > 0, limits);
-            return look with { Reading = CountListed(Believe(look.Reading), look.Persons.Count) };
+            var compares = listed.Count > 0;
+            // The list stands last, so an answer that ran out of room in it has the whole reading.
+            var look = answer.FinishReason == ChatFinishReason.Length
+                ? PeopleForm.ReadCut(answer.Text, limits)
+                : PeopleForm.Read(WholeTextOf(answer), compares, limits);
+            return look with { Reading = Believe(look.Reading) };
         }, limits.TimeFor(pictures: 1) + ReadingLimits.TimeForPeople, cancellationToken);
-
-    /// <summary>
-    /// The reading, counting at least this many people. When the form's own count and its list disagree, the one that
-    /// says more people counts, so nobody is lost between them.
-    /// </summary>
-    private static PictureReading CountListed(PictureReading reading, int listed) => (listed, reading.People) switch
-    {
-        (0, _) or (1, PeopleSeen.MoreThanOne) => reading,
-        (1, _) => reading with { People = PeopleSeen.One },
-        _ => reading with { People = PeopleSeen.MoreThanOne }
-    };
 
     /// <summary>
     /// The reading as far as this model is believed. One nobody tried may not see at all and fill in the form from
@@ -67,12 +60,12 @@ public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeP
     /// </summary>
     public Task<PictureAnswer> AskAsync(ReadOnlyMemory<byte> jpeg, PictureQuestion question,
         CancellationToken cancellationToken) =>
-        SendAsync([jpeg], () => AskingRequest.Build(jpeg, question, limits), answer => AnswerForm.Read(answer, limits),
-            limits.TimeFor(pictures: 1), cancellationToken);
+        SendAsync([jpeg], () => AskingRequest.Build(jpeg, question, limits),
+            answer => AnswerForm.Read(WholeTextOf(answer), limits), limits.TimeFor(pictures: 1), cancellationToken);
 
     /// <summary>Sends the model one request about these pictures, within this time, and reads its answer.</summary>
     private async Task<T> SendAsync<T>(IReadOnlyList<ReadOnlyMemory<byte>> pictures, Func<ReadingRequest> build,
-        Func<string, T> read, TimeSpan longest, CancellationToken cancellationToken)
+        Func<ChatResponse, T> read, TimeSpan longest, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (!limits.Allows(pictures)) throw new ReadingFailedException(ReadingFailure.TooBig);
@@ -84,7 +77,7 @@ public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeP
             var request = build();
             var asked = model.GetResponseAsync(request.Messages, request.Options, either.Token);
             // A model that takes no notice of the stop is left behind.
-            return read(WholeTextOf(await asked.WaitAsync(either.Token)));
+            return read(await asked.WaitAsync(either.Token));
         }
         // Looked at first, since the time may be up by now as well.
         catch (Exception) when (cancellationToken.IsCancellationRequested)

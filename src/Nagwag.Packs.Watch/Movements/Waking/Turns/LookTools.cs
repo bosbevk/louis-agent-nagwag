@@ -81,7 +81,9 @@ internal sealed class LookTools(AwakeTurn turn, EyePhotographer photographer, Pi
             var after = asked is null
                 ? AnswerWords.TellLeft(look.Asking)
                 : await LookAgainAsync(turn.TakeLook(asks: true, stop), asked, stop);
-            return string.Join('\n', [ReadingWords.Tell(read.Reading, Words), .. PeopleWords.Tell(names), after]);
+            // The AI hears the larger count, or it could read of nobody and of man 1 in one answer.
+            var told = read.Reading with { People = read.MostPeople };
+            return string.Join('\n', [ReadingWords.Tell(told, Words), .. PeopleWords.Tell(names), after]);
         }
         catch (PhotoFailedException failure)
         {

@@ -11,7 +11,9 @@ namespace Nagwag.Packs.Watch.People;
 /// <param name="Number">That number, which nobody else gets while the chat runs.</param>
 /// <param name="Word">What they were called when they got it, which never changes.</param>
 /// <param name="Looks">What they look like in this picture.</param>
-/// <param name="IsAgain">Whether they only look like the one who got it earlier, which is never certain.</param>
+/// <param name="IsAgain">
+/// Whether they only look like somebody the person read of by this name, which is never certain.
+/// </param>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md">the framework's ADR 0040: records for values, classes for things</seealso>
 public sealed record SeenPerson(int Number, PersonWord Word, PersonLooks Looks, bool IsAgain)
 {

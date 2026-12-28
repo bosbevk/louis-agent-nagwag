@@ -2,6 +2,7 @@ using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Reading.Form;
+using Nagwag.Packs.Watch.Reading.People;
 
 namespace Nagwag.Packs.Watch.Movements.Waking.Turns;
 
@@ -17,4 +18,9 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Turns;
 /// </param>
 internal sealed record TurnEnd(Finding? Finding = null, string Answer = "", NoLook? Trouble = null,
     string? EyeSaid = null, EyePhoto? Seen = null, PictureReading? Reading = null,
-    IReadOnlyList<SeenPerson>? Names = null);
+    IReadOnlyList<SeenPerson>? Names = null)
+{
+    /// <summary>The people its photo shows, by the reader's count or its list, whichever says more.</summary>
+    public PeopleSeen MostPeople =>
+        LookReading.CountMost(Reading?.People ?? PeopleSeen.CannotTell, Names?.Count ?? 0);
+}

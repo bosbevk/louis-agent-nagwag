@@ -68,6 +68,24 @@ public sealed class AwakeWordsTests
         Assert.That(new AwakeWords(Clock).Write(news), Is.EqualTo($"22:00  {line} Want to see it?"));
     }
 
+    /// <summary>
+    /// Whoever the AI's words name as if they are surely one of before is said to look like them, after those words, so
+    /// that what can't wait stays first.
+    /// </summary>
+    [TestCase("Man 1 tries the door. Get up and look now.", "1",
+        "Man 1 tries the door. Get up and look now. Looks like man 1 again.")]
+    [TestCase("Man 1 and man 2 wait", "1,2", "Man 1 and man 2 wait. Looks like man 1 again. Looks like man 2 again.")]
+    public void SomebodyOfBefore_IsSaidToLookLikeThem(string said, string numbers, string told)
+    {
+        var looks = new PersonLooks(ClothingKind.Coat, ClothingColour.Black, HatKind.Cap, ShoeKind.Boots,
+            CarriedThing.Bag);
+        var like = numbers.Split(',')
+            .Select(number => new SeenPerson(int.Parse(number), PersonWord.Man, looks, IsAgain: true));
+        var news = new AwakeNews(At, said, Why: null, HasPhoto: true, OnlyLooksLike: [.. like]);
+
+        Assert.That(new AwakeWords(Clock).Write(news), Is.EqualTo($"22:00  {told} Want to see it?"));
+    }
+
     /// <summary>Why nobody could look is a sentence of the program's own, for each reason another one.</summary>
     [Test]
     public void EachReason_HasItsOwnSentence()
