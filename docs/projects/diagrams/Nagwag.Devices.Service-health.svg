@@ -677,9 +677,9 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <tspan class="note-rest">write or a health-check mark changes whether the part is ok and seen, and TrustOf answers each part's PartTrust at one moment. HealthResource serves nagwag://health, the contract's HealthReply: it asks EyeWarmth how warm the device is, with nothing held, which a camera whose heat is watched says at once and which else waits for the Pi's thermometer, reads the camera's state and</tspan>
   </text>
   <text class="notes" x="38" y="5666">
-    <tspan class="note-rest">NewestEvent's newest event under one hold, lets the hold go, then takes the register's Report, beside the parts the device runs as pretend, which the composition hands down as a value, and how the bench's picture switch stands, having no driver check its part. At the start the service logs those pretend parts once, or that none is pretend, and warns of a picture switch that is on, was</tspan>
+    <tspan class="note-rest">NewestEvent's newest event under one hold, lets the hold go, then takes the register's Report, beside the parts the device runs as pretend, which the composition hands down as a value, and how the bench's picture switch stands, having no driver check its part. At the start the service logs those pretend parts once, or that none is pretend, and warns of a picture switch that is on, is set on</tspan>
   </text>
   <text class="notes" x="38" y="5683">
-    <tspan class="note-rest">turned on but opens nothing, or can't be read, before any part is qualified. Once the start signal opens, HealthRefresher refreshes the register every HealthOptions.RefreshPeriod on the device's clock, and RegisterHealthCheck reads the readiness the device says for .NET's health checks, asking no driver either.</tspan>
+    <tspan class="note-rest">but opens nothing, or can't be read, before any part is qualified. Once the start signal opens, HealthRefresher refreshes the register every HealthOptions.RefreshPeriod on the device's clock, and RegisterHealthCheck reads the readiness the device says for .NET's health checks, asking no driver either.</tspan>
   </text>
 </svg>

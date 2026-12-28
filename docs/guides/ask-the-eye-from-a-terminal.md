@@ -55,8 +55,9 @@ dotnet run --project src/Nagwag.Devices.Service -- --Device:Area=front-yard
 
 This is the plain pretend Eye. Its sensors never notice anyone, so it only watches: it stays in Watching, the state it
 rests in. You can ask what its sensors notice and, once you [say yes to the heat camera](#say-yes-to-a-part), whether
-anything is warm. It refuses a picture, a turn and a sentence, even after you've said yes. That is the Eye working as it
-should.
+anything is warm. You can ask for a picture too, since
+[its photo switch](set-the-camera-on-the-bench.md#allow-a-picture-while-the-eye-watches) is on by default. It refuses a
+turn and a sentence, even after you've said yes. That is the Eye working as it should.
 
 An Eye can also have no motors, as the real one on the bench has none. For a pretend one of that kind, add
 `--Composition:Head=None` to the command. It rests in Watching too, and it lists no turning tools at all.
@@ -146,6 +147,7 @@ Pretend on this Eye: camera_module, head_position, radar, heat_sensor, thermal_s
 An order to one of those does nothing real.
 The Eye is in watching.
 Not here yet: heat camera, speaker.
+Its photo switch is on, so you can ask for a photo while it watches.
 Photos don't open by themselves here: that switch is off.
 ```
 
@@ -165,10 +167,11 @@ Only the word true turns it on.
 ```
 
 On an Eye without motors `head_position` is left out of its pretend parts. After "Not here yet" comes "This Eye has no
-motors, so it can't turn." When
-[the Eye's photo switch](set-the-camera-on-the-bench.md#allow-a-picture-while-the-eye-watches) is on, the next line is
+motors, so it can't turn." With motors or without, while
+[the photo switch](set-the-camera-on-the-bench.md#allow-a-picture-while-the-eye-watches) is on, the next line is
 "Its photo switch is on, so you can ask for a photo while it watches." These lines are for you alone, and the agent
-never sees them. On such an Eye the agent is told that it can't turn too, in words of our own, as *Order it about* says.
+never sees them. On an Eye without motors the agent is told that it can't turn too, in words of our own, as
+*Order it about* says.
 
 ### When it can't read which parts are pretend
 
@@ -229,8 +232,9 @@ Start the program again, and it says which Eye you have.
 ```
 
 It can't tell two pretend Eyes of one kind apart while their photo switches stand the same, since both name the same
-parts. With the switch off, the plain one and the one with an alert on further down are such a pair. So start the
-program again whenever you swap Eyes, even if the chat would go on.
+parts. The one with an alert on further down has its switch off, so it differs from the plain one. Start the plain one
+with `--Bench:PicturesInWatching=false` and they are such a pair. So start the program again whenever you swap Eyes,
+even if the chat would go on.
 
 ### Quiet, listen and exit
 
@@ -266,9 +270,10 @@ take a picture
 what do you see?
 ```
 
-On the plain Eye the first three are answered, and the picture is refused. The second one needs
-[the heat camera](#say-yes-to-a-part), so without it the agent has nothing to read. *See a photo* below has an Eye that takes
-one. The last one needs *Let Claude say what the camera sees*, further down.
+The plain Eye answers the first three and takes the picture, and *See a photo* below says what you get. An Eye with
+motors may say that it is still turning, and then you ask again. The second one needs
+[the heat camera](#say-yes-to-a-part), so without it the agent has nothing to read. The last one needs *Let Claude say
+what the camera sees*, further down.
 
 Ask how warm it is, and you get the temperature of the chip in the Eye's small computer, with how many seconds ago it
 was read. It isn't the room's or the air's. The chat still says that nothing judges the number, so the agent is told not
@@ -314,9 +319,9 @@ agent has no way to turn it.
 
 ## Start an Eye with an alert on
 
-To see a photo or have the head turn, you need an Eye in another state. An alert is the one state that takes a picture,
-a turn and a sentence, and a small program holds a pretend Eye there for you. It costs nothing. For the sentence,
-[say yes to the speaker](#say-yes-to-a-part) first.
+To have the head turn or hear a sentence, you need an Eye in another state. An alert is the one state that takes a
+picture, a turn and a sentence, and a small program holds a pretend Eye there for you. It costs nothing. For the
+sentence, [say yes to the speaker](#say-yes-to-a-part) first.
 
 Start it before the chat. Close the program, and stop the plain Eye with Ctrl+C, since only one Eye can use port 5100. A
 tunnel to a real Eye on that port has to be closed too, or your orders would go to that Eye. Then, at the repository's
@@ -360,7 +365,7 @@ When no photo comes, the agent tells you why:
 
 | What it tells you | What to do |
 |---|---|
-| The Eye isn't allowed to take a picture in its state, such as Watching | Use the Eye with an alert on. On the Pi's bench, [a switch](set-the-camera-on-the-bench.md#allow-a-picture-while-the-eye-watches) can let a watching Eye take one too |
+| The Eye isn't allowed to take a picture in its state, such as Watching | For Watching, its [photo switch](set-the-camera-on-the-bench.md#allow-a-picture-while-the-eye-watches) is off or opens nothing, and the Eye's health says which. Or use the Eye with an alert on |
 | It was cut off, because the Eye's state changed while it was taken | The program has already asked twice. Ask again yourself |
 | Photos open only on Windows | Ask from a Windows computer. No picture was taken |
 | The photo folder can't be closed to others | A file in that folder may let somebody else in, or the folder is only a link to another. Look there first. No picture was taken |
@@ -786,7 +791,8 @@ in that command.
 
 You can ask that Eye for a photo and what its sensors notice. With its real camera it is an Eye without motors, so the
 chat asks for the `EyeWithoutMotors:Hash` yes, and there is no turn to order. It watches, so a photo needs
-[its photo switch](set-the-camera-on-the-bench.md#allow-a-picture-while-the-eye-watches).
+[its photo switch](set-the-camera-on-the-bench.md#allow-a-picture-while-the-eye-watches), which is on unless somebody
+turned it off.
 
 With `Pictures:GoToClaude` on, asking what it sees sends a picture from its real camera to Claude. What follows was
 seen before an Eye without motors was a kind of its own. On 24 December 2026 a photo from its real camera opened on the

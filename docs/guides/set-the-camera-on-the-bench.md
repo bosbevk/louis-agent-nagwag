@@ -5,7 +5,7 @@
 > [the device service's *Configuration*](../projects/Nagwag.Devices.Service.md#configuration); who may run a real
 > camera and where, in [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md#exceptions).
 
-![Setting the camera on the bench at a glance: Composition:Camera picks the pretend or the real driver, the real one with Composition:Head set to None, CameraStill holds the still's numbers, three deadlines sit above what they wait for, and the log and nagwag://health say which camera is running; a switch, off by default, lets a caller take a picture while the Eye watches](diagrams/set-the-camera-on-the-bench.svg)
+![Setting the camera on the bench at a glance: Composition:Camera picks the pretend or the real driver, the real one with Composition:Head set to None, CameraStill holds the still's numbers, three deadlines sit above what they wait for, and the log and nagwag://health say which camera is running; a switch, on by default, lets a caller take a picture while the Eye watches](diagrams/set-the-camera-on-the-bench.svg)
 
 The device service runs the pretend camera unless a setting asks for the real one. Before you ask, read
 [decision record 0004's exceptions](../adr/0004-a-devices-limits-live-in-the-device.md#exceptions): they say who may
@@ -186,14 +186,24 @@ turns back home.
 
 ## Allow a picture while the Eye watches
 
-An Eye that is watching refuses a picture. For a photo of a quiet room, one switch opens that, and only Louis sets it:
-`Bench:PicturesInWatching`. It is off until it's turned on, and it is for the Pi's bench alone. The code can't tell the Pi
-from another computer, so leave it off everywhere else.
+One switch, `Bench:PicturesInWatching`, lets a caller take a picture while the Eye watches. It is on by default, and
+only Louis turns it off. It is there so that an agent that looks into a movement can take a second photo once the camera
+is watching again. With the switch off, a watching Eye refuses a picture.
 [Decision record 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md#a-pictures-own-switch-amended-2026-12-24)
 has the rule.
 
-With the real camera you need it too. That Eye has no motors, and an Eye without motors watches like any other, so
-without the switch it refuses a picture while it watches.
+Know what that opens. The code can't tell who is asking yet, so while the switch is on, any program that reaches the Eye
+on that computer, or through the tunnel, can take a picture. It opens nothing but a picture. With a pretend camera there
+is nothing to see, so it may stay on. With the real camera away from the Pi's bench, turn it off, since the code can't
+tell the Pi from another computer.
+
+It has a cost, too. A camera slowed by heat takes one photo in ten seconds, whoever asks. So a photo taken while the Eye
+watches can hold up the next movement's photo by up to ten seconds, more if a program keeps asking. The movement is
+still noticed.
+
+It counts with the real camera too. That Eye has no motors, and an Eye without motors watches like any other.
+
+To turn it off:
 
 1. On the Pi, put the switch in the Eye's own file, which only an administrator can change. It holds the Eye's settings
    and nothing else. The bench runner's mark has
@@ -202,7 +212,7 @@ without the switch it refuses a picture while it watches.
 
    ```bash
    sudo mkdir -p /etc/nagwag
-   echo 'Bench__PicturesInWatching=true' | sudo tee -a /etc/nagwag/eye.env
+   echo 'Bench__PicturesInWatching=false' | sudo tee -a /etc/nagwag/eye.env
    ```
 
 2. In the window you start the Eye from, load the file. The Eye doesn't read it by itself:
@@ -213,10 +223,17 @@ without the switch it refuses a picture while it watches.
 
 3. Start the Eye there, and leave the switch out of the start line, since the start line wins over the file. The Eye reads
    the switch once, at its start.
-4. Wait until its `state` is `watching`, as [`nagwag://health`](#see-which-camera-is-running) shows, and ask for a picture.
+4. Read [`nagwag://health`](#see-which-camera-is-running): `picturesInWatching` says `off`.
+
+A slip leaves it on: one underscore for two (`Bench_PicturesInWatching`), a misspelt `Bench`, or a file that wasn't
+loaded. The start stops only for a wrong name after `Bench__`. So the proof is `picturesInWatching` saying `off` in the
+health.
+
+To turn it on again, take the line out of the file. Then open a new window, load the file there and start the Eye again,
+since the old window still remembers `false`.
 
 **The Eye says how the switch stands.** `nagwag://health` always has it, in `picturesInWatching`: `on` or `off`,
-`off_with_a_motor` or `off_beside_this_flow` when it says `true` but opens nothing, and `off_unreadable` when it can't be
+`off_with_a_motor` or `off_beside_this_flow` when it is set on but opens nothing, and `off_unreadable` when it can't be
 read, as the table below says. At its start the Eye's log warns once in every case but `off`: that it is on, or why it
 opens nothing. The bench's chat mentions it only when it is on, in its opening line: "Its photo switch is on, so you can
 ask for a photo while it watches."
@@ -226,11 +243,8 @@ it couldn't read which parts are pretend. If the Eye comes back with its switch 
 open, the chat ends at your next line, so start it again.
 
 With the switch off, the answer to your picture says that `camera_capture_frame isn't allowed while the camera is in
-Watching`. A pretend Eye with motors also turns its head while it watches, so it may say that it is still turning. Then
-ask again.
-
-To turn it off, change `true` to `false` in the file, load it again and start the Eye again. Don't just take the line out:
-the window you loaded it in still remembers the old value.
+Watching`. With the switch on, a pretend Eye with motors may say that it is still turning, since it turns its head while
+it watches. Then ask again.
 
 ### What the switch doesn't open
 
@@ -249,8 +263,8 @@ needs works again and it is back to watching.
 
 | The switch is | When |
 |---|---|
-| On | The file says `true`, in any capitals, and nothing below is so |
-| Off | It says `false`, or there is no such setting |
+| On | It says `true`, in any capitals, or there is no such setting, and nothing below is so |
+| Off | It says `false` |
 | Off | It says anything else, such as `yes`, `1` or a blank. The Eye still starts |
 | Off | Any settings file has `Bench` as `null`, `{}` or a single value, even if another says `true`. Take that entry out |
 | Off, whatever the file says | A real motor is fitted, or the event flow isn't the pretend one |
