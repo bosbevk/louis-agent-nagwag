@@ -23,13 +23,29 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
     /// <summary>What the person was told last; none when nothing was yet.</summary>
     public ToldBefore? Before { get; private set; }
 
-    /// <summary>Whether the last turn came to nothing.</summary>
+    /// <summary>Whether the last turn came to nothing, which the person knows by then.</summary>
     public bool LastFailed { get; private set; }
 
-    /// <summary>Tells how a turn ended, in the AI's words only when it ended the turn and its photo came.</summary>
+    /// <summary>
+    /// Tells how a turn ended, in the AI's words only when it ended the turn and its photo came. A turn it never ended
+    /// loses nobody its photo shows: the program tells of them.
+    /// </summary>
     public void TellEnd(DateTimeOffset movementAt, TurnEnd end, IReadOnlyList<Moved> moved)
     {
         if (end.Reading is { } reading) visit.NoteSeen(reading.People);
+        if (end is
+            {
+                Finding: null, Trouble: null, Seen: { } seen,
+                Reading: { People: PeopleSeen.One or PeopleSeen.MoreThanOne } shown
+            })
+        {
+            // The person hears of no failure here. What the AI said last stays its note, since it said nothing now.
+            LastFailed = false;
+            TellOfPeople(movementAt, seen, shown, moved);
+            parts.Log.Write(movementAt, AwakeLogMessage.NeverEnded);
+            return;
+        }
+
         var said = OutsideWords.Clean(end.Answer, limits.AnswerLetters).Trim();
         // Words that show nothing on the screen tell the person nothing.
         var isAnEnd = end.Finding is Finding.NothingNew ||
@@ -44,7 +60,7 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
 
         if (end is { Finding: Finding.NothingNew, Seen: { } nothingIn, Reading: { } form })
         {
-            TellNothingNew(movementAt, nothingIn, form, moved);
+            parts.Log.Write(movementAt, TellOfPeople(movementAt, nothingIn, form, moved));
             return;
         }
 
@@ -63,10 +79,12 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
     }
 
     /// <summary>
-    /// The AI found nothing worth telling, which stands only when the photo shows the people the person was told of.
-    /// The reader's form says so, never the AI's word. Anybody else is told of here.
+    /// The AI has no word for the person: it found nothing worth telling, or never ended its turn. Nothing is told only
+    /// when the photo shows the people the person was told of. The reader's form says so, never the AI's word. Anybody
+    /// else is told of here.
     /// </summary>
-    private void TellNothingNew(DateTimeOffset movementAt, EyePhoto photo, PictureReading form,
+    /// <returns>What came of a turn that found nothing new, for the log.</returns>
+    private AwakeLogMessage TellOfPeople(DateTimeOffset movementAt, EyePhoto photo, PictureReading form,
         IReadOnlyList<Moved> moved)
     {
         var showsMore = visit.ShowsMore(form.People);
@@ -75,20 +93,18 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
         {
             parts.Lines.DropSeen(moved);
             parts.Host.Tell(new AwakeNews(movementAt, Said: null, Why: null, HasPhoto: true, Sees: form.People));
-            parts.Log.Write(movementAt, AwakeLogMessage.ToldByTheProgram);
-            return;
+            return AwakeLogMessage.ToldByTheProgram;
         }
 
         if (!showsMore && !form.WritingToYou && form.People is PeopleSeen.One or PeopleSeen.MoreThanOne)
         {
             // Its photo goes with it: only one the person was told of is kept.
             parts.Lines.DropSeen(moved);
-            parts.Log.Write(movementAt, AwakeLogMessage.NothingNew);
-            return;
+            return AwakeLogMessage.NothingNew;
         }
 
         parts.Lines.ShowSeen(moved);
-        parts.Log.Write(movementAt, AwakeLogMessage.NothingNewButLine);
+        return AwakeLogMessage.NothingNewButLine;
     }
 
     /// <summary>Tells why nobody could look, unless this visit had that already. The log always has it.</summary>

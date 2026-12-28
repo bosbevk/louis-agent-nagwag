@@ -28,6 +28,11 @@ internal sealed record SettingRule<TOptions>(string Name, string Least, string M
             string.Create(CultureInfo.InvariantCulture, $"{range.Most}"), CanBeRead<T>,
             options => range.Allows(read(options)));
 
+    /// <summary>The same for a setting whose blank leaves the number to the program, as leaving it out does.</summary>
+    public static SettingRule<TOptions> ForOptional<T>(string name, Func<TOptions, T?> read, AllowedRange<T> range)
+        where T : struct, IComparable<T> =>
+        For(name, options => read(options) ?? range.Least, range) with { CanRead = CanBeRead<T?>, MayBeBlank = true };
+
     /// <summary>Whether .NET reads what is written here as this kind of value.</summary>
     private static bool CanBeRead<T>(IConfigurationSection setting)
     {

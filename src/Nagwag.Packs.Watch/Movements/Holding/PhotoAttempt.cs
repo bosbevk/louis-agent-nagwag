@@ -19,6 +19,9 @@ internal sealed class PhotoAttempt(PhotoLock hold, Func<bool> wasHushed) : IAskG
     /// <summary>Whether the camera was asked at all, also when the Eye said no before it took anything.</summary>
     public bool WasAsked { get; private set; }
 
+    /// <summary>Whether the person asked for quiet by now.</summary>
+    public bool IsHushed => wasHushed();
+
     /// <summary>How many pictures the camera was at, or may have been.</summary>
     public int Tries { get; private set; }
 
@@ -30,7 +33,7 @@ internal sealed class PhotoAttempt(PhotoLock hold, Func<bool> wasHushed) : IAskG
         // Quiet is looked at last, since it may have been asked for during the look at the Eye.
         Hold = look.Hold switch
         {
-            _ when wasHushed() => PhotoHold.Quiet,
+            _ when IsHushed => PhotoHold.Quiet,
             // The first ask used the event up itself, so what became of the event says nothing against another.
             PhotoHold.NoEvent or PhotoHold.UsedEvent when WasAsked => null,
             var against => against

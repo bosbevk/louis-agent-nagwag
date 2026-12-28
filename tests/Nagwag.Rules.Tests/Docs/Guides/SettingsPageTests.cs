@@ -117,6 +117,7 @@ public sealed class SettingsPageTests
         ["Awake:WaitForPerson"] = ReadFrom(WakeLimits.WaitForPersonRange),
         ["Awake:TurnTime"] = ReadFrom(WakeLimits.TurnTimeRange),
         ["Awake:ToolCalls"] = ReadFrom(WakeLimits.ToolCallsRange),
+        ["Awake:Looks"] = ReadFrom(WakeLimits.LooksInATurnRange),
         ["Awake:TurnDollars"] = ReadFrom(WakeLimits.TurnDollarsRange),
         ["Awake:AnswerLetters"] = ReadFrom(WakeLimits.AnswerLettersRange),
         ["Awake:PhotosKept"] = ReadFrom(WakeLimits.PhotosKeptRange),
@@ -273,7 +274,8 @@ public sealed class SettingsPageTests
         // Before the first bar is nothing; then the name, what it says, the default and what is allowed.
         string[] cells = line.Split('|');
         var ends = CodeIn(cells[4]);
-        return new Row(CodeIn(cells[1])[0], CodeIn(cells[3])[0], ends[0], ends[^1]);
+        // A default with no code in it says that the file leaves the setting blank.
+        return new Row(CodeIn(cells[1])[0], CodeIn(cells[3]).FirstOrDefault(""), ends[0], ends[^1]);
     }
 
     /// <summary>The words between each pair of backticks in a cell.</summary>

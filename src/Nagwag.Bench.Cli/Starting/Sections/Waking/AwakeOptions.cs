@@ -1,4 +1,6 @@
+using System.Globalization;
 using Microsoft.Extensions.Configuration;
+using Nagwag.Bench.Cli.Messages.Holes.Sections;
 using Nagwag.Packs.Watch.Movements;
 using Nagwag.Packs.Watch.Movements.Looking;
 using Nagwag.Packs.Watch.Movements.Waking;
@@ -39,6 +41,11 @@ public sealed record AwakeOptions
     /// <summary>The most tools one turn may call.</summary>
     public int ToolCalls { get; init; } = WakeLimits.Default.ToolCalls;
 
+    /// <summary>
+    /// How many looks one turn has at its one photo; none when the person wrote none, and it has the most that fit.
+    /// </summary>
+    public int? Looks { get; init; }
+
     /// <summary>What one turn may cost, in US dollars.</summary>
     public decimal TurnDollars { get; init; } = WakeLimits.Default.TurnDollars;
 
@@ -67,6 +74,7 @@ public sealed record AwakeOptions
             WakeLimits.WaitForPersonRange),
         SettingRule<AwakeOptions>.For(nameof(TurnTime), options => options.TurnTime, WakeLimits.TurnTimeRange),
         SettingRule<AwakeOptions>.For(nameof(ToolCalls), options => options.ToolCalls, WakeLimits.ToolCallsRange),
+        SettingRule<AwakeOptions>.ForOptional(nameof(Looks), options => options.Looks, WakeLimits.LooksInATurnRange),
         SettingRule<AwakeOptions>.For(nameof(TurnDollars), options => options.TurnDollars,
             WakeLimits.TurnDollarsRange),
         SettingRule<AwakeOptions>.For(nameof(AnswerLetters), options => options.AnswerLetters,
@@ -77,7 +85,28 @@ public sealed record AwakeOptions
 
     /// <summary>The settings, at their defaults where nobody set one.</summary>
     /// <exception cref="DamagedSettingsException">Something written there isn't taken.</exception>
-    public static AwakeOptions ReadFrom(IConfiguration settings) => SettingsSection.Read(settings, Section, Rules);
+    public static AwakeOptions ReadFrom(IConfiguration settings)
+    {
+        var options = SettingsSection.Read(settings, Section, Rules);
+        // Only looks the person wrote can be too many. Without them another number of theirs never stops the start.
+        if (options.Looks is not { } looks) return options;
+
+        RequireRoom(nameof(ToolCalls), options.ToolCalls, WakeLimits.LeastCallsFor(looks));
+        RequireRoom(nameof(TurnTime), options.TurnTime, WakeLimits.LeastTimeFor(looks));
+        RequireRoom(nameof(TurnDollars), options.TurnDollars, WakeLimits.LeastDollarsFor(looks));
+        return options;
+    }
+
+    /// <summary>Refuses a setting that is too small for the looks of one turn.</summary>
+    private static void RequireRoom<T>(string name, T held, T least)
+        where T : IComparable<T>
+    {
+        if (held.CompareTo(least) >= 0) return;
+
+        var room = new SettingRoomHoles($"{Section}:{name}", $"{Section}:{nameof(Looks)}",
+            string.Create(CultureInfo.InvariantCulture, $"{least}"));
+        throw new DamagedSettingsException(room);
+    }
 
     /// <summary>The limits the waking keeps to, with these for a photo that nobody asked for.</summary>
     public WakeLimits ToLimits(EventPhotoLimits photo) => WakeLimits.Default with
@@ -89,6 +118,7 @@ public sealed record AwakeOptions
         WaitForPerson = WaitForPerson,
         TurnTime = TurnTime,
         ToolCalls = ToolCalls,
+        LooksInATurn = Looks ?? WakeLimits.MostLooksFor(ToolCalls, TurnTime, TurnDollars),
         TurnDollars = TurnDollars,
         AnswerLetters = AnswerLetters,
         PhotosKept = PhotosKept,
