@@ -4,18 +4,22 @@ using Nagwag.Packs.Watch.Photos;
 namespace Nagwag.Packs.Watch.Movements.Holding;
 
 /// <summary>
-/// One turn at the camera for a movement's photo: why the camera wasn't asked, or how many times it was. Each ask uses
-/// up the Eye's event that the look right before it found.
+/// One movement's photo at the camera: why the camera wasn't asked, or how many pictures it was at. Each ask uses up
+/// the Eye's event that the look right before it found.
 /// </summary>
 /// <param name="hold">Looks at the Eye, and remembers the event that was used.</param>
-internal sealed class PhotoAttempt(PhotoLock hold) : IAskGuard
+/// <param name="wasHushed">Whether the person asked for quiet since the movement was heard.</param>
+internal sealed class PhotoAttempt(PhotoLock hold, Func<bool> wasHushed) : IAskGuard
 {
     private DeviceEventId? _newest;
 
     /// <summary>What the last look said against asking; none when it said nothing against it.</summary>
     public PhotoHold? Hold { get; private set; }
 
-    /// <summary>How many times the camera was asked in this turn.</summary>
+    /// <summary>Whether the camera was asked at all, also when the Eye said no before it took anything.</summary>
+    public bool WasAsked { get; private set; }
+
+    /// <summary>How many pictures the camera was at, or may have been.</summary>
     public int Tries { get; private set; }
 
     /// <inheritdoc />
@@ -23,16 +27,25 @@ internal sealed class PhotoAttempt(PhotoLock hold) : IAskGuard
     {
         var look = await hold.LookAsync(ending);
         _newest = look.Newest;
-        // The first try used the event up itself, so what became of the event says nothing against a second.
-        var isItsOwn = Tries > 0 && look.Hold is PhotoHold.NoEvent or PhotoHold.UsedEvent;
-        Hold = isItsOwn ? null : look.Hold;
+        // Quiet is looked at last, since it may have been asked for during the look at the Eye.
+        Hold = look.Hold switch
+        {
+            _ when wasHushed() => PhotoHold.Quiet,
+            // The first ask used the event up itself, so what became of the event says nothing against another.
+            PhotoHold.NoEvent or PhotoHold.UsedEvent when WasAsked => null,
+            var against => against
+        };
         return Hold is null;
     }
 
     /// <inheritdoc />
     public void NoteAsked()
     {
+        WasAsked = true;
         Tries++;
         hold.Use(_newest);
     }
+
+    /// <inheritdoc />
+    public void NoteNoStill() => Tries--;
 }

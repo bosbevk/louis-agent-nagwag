@@ -20,9 +20,6 @@ public class EyeKindTests
     /// <summary>The port the committed settings look for the Eye on.</summary>
     private const int EyesPort = 5100;
 
-    /// <summary>What a person reads of an Eye without motors as the chat opens.</summary>
-    private const string CantTurn = "This Eye has no motors, so it can't turn.";
-
     /// <summary>What the chat's own list of its tools names on an Eye that turns.</summary>
     private static readonly string[] Turns = ["`eye_camera_set_pan`", "`eye_camera_set_tilt`"];
 
@@ -36,8 +33,7 @@ public class EyeKindTests
         new TestCaseData(Write(PartHealth.Ok(DevicePart.HeadPosition))).SetArgDisplayNames("a head that works"),
         new TestCaseData(Write(Down(PartReason.HardwareFault))).SetArgDisplayNames("a head that failed"),
         new TestCaseData(Write(Down(PartReason.NotCheckedYet))).SetArgDisplayNames("a head not checked yet"),
-        new TestCaseData(Write()).SetArgDisplayNames("no word of a head"),
-        new TestCaseData("This Eye has no motors.").SetArgDisplayNames("a health nobody can read")
+        new TestCaseData(Write()).SetArgDisplayNames("no word of a head")
     ];
 
     private ChatProgram _chat = null!;
@@ -74,7 +70,6 @@ public class EyeKindTests
                 Assert.That(written, Does.Contain("`eye_camera_capture_frame`"));
                 foreach (var turn in Turns)
                     Assert.That(written.Contains(turn), Is.EqualTo(!hasNoMotors), written);
-                Assert.That(written.Contains(CantTurn), Is.EqualTo(hasNoMotors), written);
             });
         }
     }
@@ -135,6 +130,18 @@ public class EyeKindTests
 
         Assert.That(written,
             Does.Contain("names camera_set_pan, camera_set_tilt, which the server eye doesn't list"));
+    }
+
+    /// <summary>An Eye whose health nobody can read is taken for neither kind, so no chat opens on it.</summary>
+    [Test]
+    public async Task AHealthNobodyCanRead_StartsNothing()
+    {
+        await using var eye = new AnsweringEye("This Eye has no motors.", EyesPort, ToolsWithoutTurns());
+        await eye.StartAsync();
+
+        var written = await ChatProgram.RunToItsStopAsync(await BenchWithBothAcceptedAsync());
+
+        Assert.That(written, Does.Contain("The Eye didn't answer when I asked how it is ("));
     }
 
     /// <summary>

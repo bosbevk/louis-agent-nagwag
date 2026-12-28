@@ -3,10 +3,12 @@ using Nagwag.Devices.Contract.Events;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting.Noticed;
 using Nagwag.Devices.Contract.State;
+using Nagwag.Devices.Service.Camera.Pace;
 using Nagwag.Devices.Service.Control.Events;
 using Nagwag.Devices.Service.Control.Presence;
 using Nagwag.Devices.Service.Health.Noticed;
 using Nagwag.Devices.Service.State;
+using Nagwag.Devices.Service.Tests.Camera.Pace;
 using Nagwag.Devices.Service.Tests.Health;
 using Nagwag.Devices.Service.Tests.Health.Fakes;
 
@@ -26,10 +28,11 @@ internal sealed class LedgerDrive : IDisposable
 
     /// <summary>
     /// A camera in Boot with an empty ledger, over this store of closed requests or a new one. Its lines are kept in
-    /// <see cref="Logger" /> when the test gives no logger of its own.
+    /// <see cref="Logger" /> when the test gives no logger of its own, and it quickens the pace the test gives.
     /// </summary>
-    public LedgerDrive(ClosedRequests? closed = null, ILogger<EventLedger>? logger = null) =>
-        Ledger = new EventLedger(Area, closed ?? new ClosedRequests(), NewestEvent, States, logger ?? Logger);
+    public LedgerDrive(ClosedRequests? closed = null, ILogger<EventLedger>? logger = null, CallersPace? pace = null) =>
+        Ledger = new EventLedger(Area, closed ?? new ClosedRequests(), NewestEvent, pace ?? OpenPace.Create(), States,
+            logger ?? Logger);
 
     /// <summary>The ledger under test.</summary>
     public EventLedger Ledger { get; }

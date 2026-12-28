@@ -15,27 +15,18 @@ internal sealed class AwakeWords(TimeProvider clock)
 {
     private readonly NewsWords _times = new(clock);
 
-    /// <summary>Whether this chat offered a photo already, so the person knows how to answer.</summary>
-    private bool _hasOffered;
-
     /// <summary>The line for this.</summary>
     public string Write(AwakeNews news)
     {
         var at = _times.Minute(news.MovementAt, clock.GetLocalNow());
-        if (news.Said is { } said) return MessageText.Format(FindOffer(news.HasPhoto), new ToldHoles(at, said));
+        if (news.Said is { } said)
+        {
+            var offer = news.HasPhoto ? AwakeUserText.ToldWithPhoto : AwakeUserText.Told;
+            return MessageText.Format(offer, new ToldHoles(at, said));
+        }
 
         var unseen = new NoLookHoles(at, ReasonFor(news));
         return MessageText.Format(AwakeUserText.CantTell, unseen);
-    }
-
-    /// <summary>How what it saw is told: with no offer, with the chat's first one, or with a later one.</summary>
-    private AwakeUserText FindOffer(bool hasPhoto)
-    {
-        if (!hasPhoto) return AwakeUserText.Told;
-
-        var offer = _hasOffered ? AwakeUserText.ToldWithPhoto : AwakeUserText.ToldWithFirstPhoto;
-        _hasOffered = true;
-        return offer;
     }
 
     /// <summary>The whole sentence for why nobody could look, with what the Eye itself said of it.</summary>

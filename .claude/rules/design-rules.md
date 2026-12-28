@@ -122,13 +122,13 @@ join this list when Louis picks what the app and the wall display show.
   turns on is on: off if missing or unreadable, changed by no tool of ours, and said at the start: [record 0016][n0016].
 - The camera keeps its own nine operating states and the siren's board the farm's safety state; a caller asks through
   one `Allows(state, action)` the controller's own actions never widen, and the fail-safe alarm is decided per event
-  from its stamp, a board in Fault stamped assumed armed; a presence reading counts only while its sensor is healthy
-  and its health check can see it; the camera has its own wake rule, an event keeps its settings, and the Eye's light
-  goes dark on entering Watching, and on Recovery and Fault as settings; it may turn itself to keep a person in its
-  picture, a direction saying where to look and never who is there, and once a picture has found a person only a
-  picture ends the visit, never a quiet sensor, and too dark, no answer or a camera that can't turn is not out of
-  sight; on the Pi bench, with a pretend event flow, a switch only Louis sets lets a caller turn, take a picture, speak
-  and light in Watching too, until N2.4; only a picture's own switch is built, off with a real motor: [record 0017][n0017].
+  from its stamp, a board in Fault stamped assumed armed; a presence reading counts only while its sensor is healthy and
+  its health check can see it; the camera has its own wake rule, an event keeps its settings, and the Eye's light goes
+  dark on entering Watching, and on Recovery and Fault as settings; it may turn itself to keep a person in its picture,
+  a direction saying where to look and never who is there, and once a picture has found a person only a picture ends the
+  visit, never a quiet sensor, and too dark, no answer or a camera that can't turn is not out of sight; on the Pi bench,
+  with a pretend event flow, a switch only Louis sets lets a caller turn, take a picture, speak and light in Watching
+  too, until N2.4; only a picture's own switch is built, on by default, off with a real motor: [record 0017][n0017].
 - Raw audio never leaves the camera by default: bounded windows the device owns, only events and transcripts out, and
   a physical mute over every request: [record 0018][n0018].
 - Every package Nagwag uses is one line of `Directory.Packages.props`, a new line waits for Louis's yes, and

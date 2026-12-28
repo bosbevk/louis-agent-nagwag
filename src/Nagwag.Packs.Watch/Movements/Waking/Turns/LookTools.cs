@@ -43,7 +43,7 @@ internal sealed class LookTools(AwakeTurn turn, EyePhotographer photographer, Pi
 
         try
         {
-            var photo = await photographer.TakeByItselfAsync(photos.Time, photos.LetGo, attempt, cancellationToken);
+            var photo = await photographer.TakeByItselfAsync(photos.UntilAsked, photos.Try, attempt, cancellationToken);
             if (photo is null) return Fail(attempt.Hold is { } hold ? Troubles.NoLookFor(hold) : NoLook.EyeAway);
 
             var reading = await reader.ReadAsync([photo.Jpeg], cancellationToken);
@@ -52,7 +52,7 @@ internal sealed class LookTools(AwakeTurn turn, EyePhotographer photographer, Pi
         }
         catch (PhotoFailedException failure)
         {
-            return Fail(Troubles.NoLookFor(failure.Why, wasAsked: attempt.Tries > 0), failure.Said);
+            return Fail(Troubles.NoLookFor(failure.Why, attempt.WasAsked), failure.Said);
         }
         catch (ReadingFailedException)
         {

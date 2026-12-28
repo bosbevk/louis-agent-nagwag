@@ -47,7 +47,8 @@ public sealed class HealthResource(
             It also says how warm the chip in its small computer is, and which parts are pretend. Where the camera's
             heat is watched, it says the same of the camera's chip, at which numbers heat slows and stops photos,
             which of the two it does now, when the last stop for heat began and ended, and whether the camera can be
-            seen off. That stage goes by heat alone: the camera's own line says whether it takes pictures.
+            seen off. That stage goes by heat alone. The camera takes pictures only if its own line among the parts
+            isn't unavailable and the stage isn't stopped, and that line can be one health check old.
             newestEvent is the last event the device opened since it started, or null. Its isDriving says only whether
             that event sets the device's state now. None of this says whether anyone is there: ask motion_get_presence
             for that.

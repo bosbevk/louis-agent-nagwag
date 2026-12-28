@@ -47,7 +47,7 @@ public sealed class ChangedSettingsTests
     {
         var lines = await LinesOfAStartAsync("--Photos:MaxAge=0:10", "--Photos:MaxFrames=020",
             "--Controller:InteractionDistanceMetres=3", "--Composition:Presence=pretend",
-            "--CameraStill:Mounting=upright", "--Device:Id=camera", "--Bench:PicturesInWatching=false");
+            "--CameraStill:Mounting=upright", "--Device:Id=camera", "--Bench:PicturesInWatching=true");
 
         Assert.That(lines, Is.EqualTo(new[] { $"Information: {Said} Device:Area." }));
     }
@@ -60,7 +60,7 @@ public sealed class ChangedSettingsTests
     public async Task EachKindOfSetting_IsNamedWithNoValue()
     {
         var lines = await LinesOfAStartAsync("--Camera:Pan:MinDegrees=-20", "--CameraStill:Mounting=UpsideDown",
-            "--Device:Id=north-gate", "--Bench:PicturesInWatching=True");
+            "--Device:Id=north-gate", "--Bench:PicturesInWatching=False");
 
         var named = "Bench:PicturesInWatching, Camera:Pan:MinDegrees, CameraStill:Mounting, Device:Area, Device:Id";
         Assert.That(lines, Is.EqualTo(new[] { $"Information: {Said} {named}." }));
@@ -149,14 +149,17 @@ public sealed class ChangedSettingsTests
         _ => throw new NotSupportedException($"No other value is written for a {start.GetType().Name} yet.")
     };
 
-    /// <summary>The lines about the defaults that a camera with these arguments logs as it starts.</summary>
+    /// <summary>
+    /// The lines about the defaults that a camera with these arguments logs as it starts, with the bench's picture
+    /// switch back at its default, which every test's own arguments turn off.
+    /// </summary>
     private static async Task<string[]> LinesOfAStartAsync(params string[] args)
     {
         using var logs = new RecordingLogs();
         await using var service = await InMemoryDeviceHost.StartAsync(
             parts => CompleteCamera.Give(parts, new PretendCamera())
                 .WithWebHost(web => web.ConfigureServices(services => services.AddSingleton<ILoggerProvider>(logs))),
-            args);
+            ["--Bench:PicturesInWatching=True", .. args]);
 
         return
         [

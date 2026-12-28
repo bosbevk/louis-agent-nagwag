@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using LouisAgent.Abstractions.Messages;
+using Nagwag.Bench.Cli.Messages.Awake.Holes;
 using Nagwag.Bench.Cli.Messages.Holes;
 using Nagwag.Bench.Cli.Messages.Holes.Opening;
 using Nagwag.Bench.Cli.Messages.Holes.Reaching;
@@ -25,8 +26,39 @@ public enum BenchUserText
 
     [Description("pretend")] PretendPart,
 
-    [Description("Pictures:GoToClaude is on: when you ask what the camera sees, one new picture goes to Claude.")]
-    PicturesGoToClaude,
+    [Description("I'm watching. Your Eye is on.")]
+    Watching,
+
+    [Description("I'm not watching by myself. Your Eye is on.")]
+    NotWatching,
+
+    [Description("I can't look until you turn on Pictures:GoToClaude. Your Eye is on.")]
+    CantLookYet,
+
+    [Description("I don't look by myself with this camera yet. Your Eye is on.")]
+    RealCameraUnasked,
+
+    [Description("The Eye is in fault.")] InFault,
+
+    [Description("Pretend, so nothing real happens there: {Parts}.")]
+    [Holes(typeof(PretendNamesHoles))]
+    PretendNames,
+
+    [Description("Photos go to {Model}.")]
+    [Holes(typeof(WakingHoles))]
+    PhotosGoTo,
+
+    [Description("""
+        The Eye didn't answer when I asked how it is ({Failure}), so I haven't started.
+        Check that it's on, or that the tunnel to it is open, and start me again.
+        The pretend Eye, from the repository's root:
+          dotnet run --project src/Nagwag.Devices.Service -- --Device:Area=front-yard
+        The tunnel to the Eye on the bench:
+          ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:5100:127.0.0.1:5100 nagwag-eye@nagwag-eye.local
+        How to do both is in docs/guides/ask-the-eye-from-a-terminal.md.
+        """)]
+    [Holes(typeof(PretendPartsUnreadHoles))]
+    NoAnswerAtStart,
 
     [Description("Photos don't open by themselves here: that switch is off.")]
     EventPhotosOff,

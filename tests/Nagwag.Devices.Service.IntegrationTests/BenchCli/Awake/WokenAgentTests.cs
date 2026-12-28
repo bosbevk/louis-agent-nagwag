@@ -30,8 +30,8 @@ public class WokenAgentTests
 
     private const string Said = "A man sits at the desk, hands behind his head. Nothing that needs you.";
 
-    /// <summary>What follows its words the first time a photo is offered.</summary>
-    private const string Offer = "Want to see it? Say yes, or show me later.";
+    /// <summary>What follows its words when a photo is offered.</summary>
+    private const string Offer = "Want to see it?";
 
     /// <summary>The tokens of one request, so few that a whole turn costs next to nothing.</summary>
     private static readonly UsageDetails Small = new() { InputTokenCount = 100, OutputTokenCount = 10 };
@@ -40,7 +40,7 @@ public class WokenAgentTests
     private static readonly string[] EveryTool = ["Conclude", "GetToday", "LookNow"];
 
     /// <summary>
-    /// One movement: the sensors' own line first, then what it saw and the offer. The photo opens on no screen until
+    /// One movement: what it saw and the offer, and no line of the sensors' own. The photo opens on no screen until
     /// the person asks, and then that very one, with nothing more asked of the Eye.
     /// </summary>
     [Test]
@@ -57,18 +57,16 @@ public class WokenAgentTests
         {
             await using var woken = await WokenChat.StartAsync(chat, eye);
             await MoveAsync(eye);
-            await UntilAsync(() => woken.Lines.Count == 2, "What it says");
+            await UntilAsync(() => woken.Lines.Count == 1, "What it says");
             var openedByItself = photos.Viewer.Given.Count;
             var passed = woken.Type("show me");
-            await UntilAsync(() => photos.Viewer.Given.Count == 1 && woken.Lines.Count == 3, "The photo");
+            await UntilAsync(() => photos.Viewer.Given.Count == 1 && woken.Lines.Count == 2, "The photo");
             var requests = model.Requests.All.ToList();
 
             Assert.Multiple(() =>
             {
-                Assert.That(woken.Lines[0], Does.EndWith("The motion sensor and the radar noticed something."));
-                Assert.That(woken.Lines[1],
-                    Does.Match(@"^\d\d:\d\d  A man ").And.EndsWith($"{Said} {Offer}"));
-                Assert.That(woken.Lines[2], Is.EqualTo("Here is that photo."));
+                Assert.That(woken.Lines[0], Does.Match(@"^\d\d:\d\d  A man ").And.EndsWith($"{Said} {Offer}"));
+                Assert.That(woken.Lines[1], Is.EqualTo("Here is that photo."));
                 Assert.That((openedByItself, passed), Is.EqualTo((0, "")));
                 Assert.That(photos.Viewer.Given.Single().Jpeg, Is.EqualTo(Picture));
                 Assert.That(eye.Camera.PicturesAsked, Is.EqualTo(1));
@@ -120,13 +118,13 @@ public class WokenAgentTests
         {
             await using var woken = await WokenChat.StartAsync(chat, eye);
             await MoveAsync(eye);
-            await UntilAsync(() => woken.Lines.Count == 2, "What it says");
+            await UntilAsync(() => woken.Lines.Count == 1, "What it says");
             var after = await ReadNewestEventAsync(eye);
 
             Assert.Multiple(() =>
             {
                 Assert.That(after!.EventId, Is.EqualTo(before), "the Eye has no newer event");
-                Assert.That(woken.Lines[1], Does.EndWith($"  {Said} {Offer}"));
+                Assert.That(woken.Lines[0], Does.EndWith($"  {Said} {Offer}"));
                 Assert.That(eye.Camera.PicturesAsked, Is.EqualTo(1));
             });
         });

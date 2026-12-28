@@ -147,20 +147,43 @@ public sealed class VisitTests
         Assert.That((rig.Calls[0].Moved.Single().By, rig.Calls[0].Lost), Is.EqualTo((heard, broken)));
     }
 
-    /// <summary>While both can be heard one alone wakes nobody, and the other joining it does.</summary>
-    [Test]
-    public async Task WhileBothAreHeard_TheSecondSensorWakesIt()
+    /// <summary>
+    /// With both heard, either alone begins a visit and keeps it going, for minutes on end, and the AI is told which.
+    /// </summary>
+    [TestCase(NoticingSensors.Radar)]
+    [TestCase(NoticingSensors.MotionSensor)]
+    public async Task EitherSensorAlone_BeginsAVisit_AndKeepsItGoing(NoticingSensors heard)
     {
         await using var rig = new AwakeRig();
-        rig.MoveAfter(minutes: 0);
+        rig.Move(heard);
         await rig.UntilWokenAsync(1);
-        rig.Clock.Advance(TimeSpan.FromMinutes(20));
-        var alone = rig.Move(NoticingSensors.Radar);
-        rig.Clock.Advance(TimeSpan.FromMinutes(1));
+        rig.Clock.Advance(rig.Limits.LookAgainAfter);
+        rig.Move(heard);
+        await rig.UntilWokenAsync(2);
+        rig.Clock.Advance(rig.Limits.ThenEvery);
+        rig.Move(heard);
+        await rig.UntilWokenAsync(3);
+
+        Assert.That(rig.Calls.Select(call => (call.Moved.Single().By, call.IsNewVisit, call.Lost)), Is.EqualTo(new[]
+        {
+            (heard, true, NoticingSensors.None),
+            (heard, false, NoticingSensors.None),
+            (heard, false, NoticingSensors.None)
+        }));
+    }
+
+    /// <summary>The other sensor joining a movement the AI was told of already asks no further turn.</summary>
+    [Test]
+    public async Task TheOtherSensorJoiningAMovementItLookedAt_AsksNoNewTurn()
+    {
+        await using var rig = new AwakeRig();
         var began = rig.Move(NoticingSensors.Radar);
+        await rig.UntilWokenAsync(1);
         rig.Watch.Hear(new Notice.Joined(began, NoticingSensors.MotionSensor));
+        rig.Clock.Advance(rig.Limits.LookAgainAfter);
+        var later = rig.Move(NoticingSensors.Radar);
         await rig.UntilWokenAsync(2);
 
-        Assert.That(rig.Calls[1].Moved, Is.EqualTo(new[] { new Moved(began, AwakeRig.Both) }), $"and not {alone}");
+        Assert.That(rig.Calls[1].Moved, Is.EqualTo(new[] { new Moved(later, NoticingSensors.Radar) }));
     }
 }

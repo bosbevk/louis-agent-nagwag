@@ -293,15 +293,15 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <tspan class="note-rest">The Eye never sends a picture along with its answer. It gives a link, and the</tspan>
   </text>
   <text class="notes" x="38" y="722">
-    <tspan class="note-rest">picture is fetched there, over the same connection. All the requests, the opening</tspan>
+    <tspan class="note-rest">picture is fetched there, over the same connection. This is one try, which may take</tspan>
   </text>
   <text class="notes" x="38" y="739">
-    <tspan class="note-rest">and the check share one time, 30 seconds by default. Only a picture the Eye cut off</tspan>
+    <tspan class="note-rest">30 seconds by default. A photo first waits for its turn at the camera. One that was</tspan>
   </text>
   <text class="notes" x="38" y="756">
-    <tspan class="note-rest">because its state changed is asked for once more, and nothing else is tried again.</tspan>
+    <tspan class="note-rest">cut off, came too soon or found the camera busy is asked for again, within small</tspan>
   </text>
   <text class="notes" x="38" y="773">
-    <tspan class="note-rest">When something fails, the caller gets the reason as a code.</tspan>
+    <tspan class="note-rest">limits. When something fails, the caller gets the reason as a code.</tspan>
   </text>
 </svg>

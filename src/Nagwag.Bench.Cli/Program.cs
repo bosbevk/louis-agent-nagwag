@@ -12,7 +12,6 @@ using Nagwag.Bench.Cli;
 using Nagwag.Bench.Cli.Launching;
 using Nagwag.Bench.Cli.Listening;
 using Nagwag.Bench.Cli.Messages;
-using Nagwag.Bench.Cli.Messages.Awake.Holes;
 using Nagwag.Bench.Cli.Messages.Eye;
 using Nagwag.Bench.Cli.Messages.Holes;
 using Nagwag.Bench.Cli.Messages.Holes.Reaching;
@@ -75,7 +74,9 @@ var eye = BenchComposition.FindAddressToAsk(builder.Configuration);
 // With nothing answering there, the program opens the line to the Eye itself, and ends it as it ends.
 await using var line = EyeLine.ForThisComputer(eye, lineTo);
 Tell(await line.OpenAsync(), lineTo);
-var opening = await EyeHealthReader.ReadAsync(eye, limits.Health);
+var opening = await EyeHealthReader.ReadOpeningAsync(eye, limits.Health);
+// Without its health nobody knows which tools it has.
+if (ChatOpening.FindWhyNoStart(eye, opening) is { } silent) return Stop(silent);
 
 // Whose yes the Eye got. The refusal of one that got neither is said in one sentence and logged whole.
 EyeYes? yes = null;
@@ -128,17 +129,16 @@ try
             // The chat is open by now, and so is its log file.
             WhenFirstAsked = () =>
             {
-                OpeningDetail.Write(opening, AgentLogging.For<ChatListening>());
+                var rest = ChatOpening.DescribeRest(opening, eventPhotos, parts);
+                OpeningDetail.Write(opening, rest, AgentLogging.For<ChatListening>());
                 yes?.WriteTo(AgentLogging.For<AcceptedEyes>(), EyeTools.HashSettingFor(opening.HasNoMotors));
                 listening.Start();
                 line.Keep();
             }
         };
     Console.SetIn(lines);
-    var waking = wakes
-        ? new WakingHoles(BenchComposition.FindModelName(builder.Configuration))
-        : null;
-    var said = ChatOpening.Describe(opening, picturesGoToClaude, eventPhotos, parts, waking);
+    var said = ChatOpening.Describe(opening, picturesGoToClaude, eventPhotos, parts,
+        BenchComposition.FindModelName(builder.Configuration), wakes);
     await host.RunCliAsync(args, BenchComposition.Toolsets, said, ChatLook.Of(opening));
     if (!lines.HasEnded) return 0;
 

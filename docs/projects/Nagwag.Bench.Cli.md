@@ -105,20 +105,21 @@ Then it looks at which model profile the settings choose. If you left that choic
 key, since no setting would hold one. Then it looks for your Anthropic key in that profile. If that is missing or blank,
 it names that very setting and the command that keeps it.
 
-Last it asks the Eye for its tools. If no Eye answers, if you haven't accepted its tools yet, or if the settings name no
+Last it asks the Eye how it is, and then for its tools. An Eye that doesn't answer the first ask stops the start, and
+section 6 tells what you read then. If you haven't accepted its tools yet, or if the settings name no
 Eye at all, you get the framework's own reason. Under it are the two commands above, and the one that accepts the tools,
 which section 5 explains. It never opens a chat without the Eye's tools. When the chat does open, it says
 whose chat it is and which Eye you have, and section 6 is about that.
 
-Those eight stops are all it knows at the start. Anything else that goes wrong there, such as an address of the Eye that
+Those nine stops are all it knows at the start. Anything else that goes wrong there, such as an address of the Eye that
 isn't one, still ends in .NET's own error with its stack trace. The program can't say what to do about it, so it doesn't
 hide it. One more stop can come later, in the middle of a chat, when the Eye is no longer the same one. Section 6 tells
 that too.
 
 The pretend Eye's sensors notice nothing, so it stays in Watching, the state it rests in. There it answers for its
-sensors and its warm places, and refuses a picture, a turn and a sentence, whatever you say yes to. That is the Eye
-working as it should, and section 8 tells more. To see one take a picture, turn or speak, start the pretend Eye that has
-an alert on instead, `Nagwag.Bench.AlertEye`, which *Tests* below explains.
+sensors and its warm places, takes a picture, and still refuses a turn and a sentence, whatever you say yes to. That is
+the Eye working as it should, and section 8 tells more. To see one turn or speak, start the pretend Eye that has an
+alert on instead, `Nagwag.Bench.AlertEye`, which *Tests* below explains.
 
 `Program.cs` holds that order and little more. What it says to you is in `BenchUserText`, apart from the missing file,
 where the framework's own words already say it all. All it knows about the agent's parts sits in one place,
@@ -264,9 +265,10 @@ below.
 An Eye without motors is another kind. It can't turn, so it offers neither `camera_set_pan` nor `camera_set_tilt`, and
 the agent gets the other four of the six. Which kind it is comes from the Eye itself. Before the agent is made, the
 program asks how the Eye is, and only a head that the Eye says is `not_fitted` makes it one without motors. Everything
-else counts as an Eye that turns: a head that failed, one not checked yet, a health that says nothing of a head and one
-that can't be read. So an Eye that merely lost its turning tools doesn't get in as the other kind. The framework finds
-that two tools you accepted are gone, and the program stops.
+else counts as an Eye that turns: a head that failed, one not checked yet and a health that says nothing of a head. So
+an Eye that merely lost its turning tools doesn't get in as the other kind. The framework finds that two tools you
+accepted are gone, and the program stops. A health that can't be read at all is neither kind, so the program stops there
+too, as section 6 tells.
 
 The health is asked for before anything is accepted, so the program looks at the address first.
 `BenchComposition.FindAddressToAsk` gives one only when it is whole, has no user or password in it, and is on this
@@ -379,56 +381,39 @@ A pretend Eye answers just like a real one. It says the camera turned, and nothi
 apart either, so the program tells you itself, before your first question:
 
 ```
-Something is wrong with: camera, radar.
-Pretend, so nothing real happens there: head, speaker.
-The Eye is in watching.
-Not here yet: heat camera, speaker.
+I'm watching. Your Eye is on.
+Something is wrong with: radar.
+Pretend, so nothing real happens there: camera, speaker.
+Photos go to claude-haiku-5-5.
 ```
 
 It learns that from `nagwag://health`, the address where a device says how it is. `EyeHealthReader`, in
-[the watch pack](Nagwag.Packs.Watch.md), reads it over a connection of its own, and `OpeningLine` makes the lines from
-what came back and from your `EyeParts`. They are for you alone and never become part of the conversation, so the agent
-doesn't see them. Ask one question with no chat and you get the same lines, on the error stream, so an answer you send
-to a file stays clean. Each sentence has a line of its own, and what is wrong comes first.
+[the watch pack](Nagwag.Packs.Watch.md), reads it over a connection of its own, and `ChatOpening` makes the lines from
+what came back and from your settings. They are for you alone and never become part of the conversation. Ask one
+question with no chat and you get the same lines, on the error stream, so an answer you send to a file stays clean.
 
-So when a part is degraded or unavailable, the top line is its name and the reason: "Not ok: radar (no_response)." A
-part that is ok, not fitted or not monitored isn't named there, and neither is a part you haven't got, which would only
-look broken. The plain pretend Eye, started with the command in section 1, does name one:
-"infrared_lights (protection_lockout)". Its settings name no folder for the lights' protection history, and with that
-history missing it keeps its lights locked out.
+The first line says whether the AI watches. When it doesn't, the line says so instead: "I'm not watching by myself.",
+"I can't look until you turn on Pictures:GoToClaude." or "I don't look by myself with this camera yet.", each followed
+by "Your Eye is on." The rest come only when there is something to say. A real part that is broken, or that the Eye
+can't see now, is named. An Eye in fault says so. The pretend parts are listed when the camera or a sensor is one of
+them. With the watchman off, a `Pictures:OpenByThemselves` that can't be read is said too. And when pictures may go to
+a model, the last line names that model, as
+[record 0016](../adr/0016-camera-captures-are-returned-by-reference.md) asks.
 
-An Eye can also lose sight of a part. Its last word on the radar may be that all is well, while the watching that should
-notice a fault has itself stopped working. So the parts it can't see come next, each with the watching that fails: "It
-can't see: radar (presence_sampling_failed)."
+All else the program knows goes to its log, as `OpeningLine` words it: the reason behind each broken part, the Eye's
+state, the parts you haven't got, the missing motors, the picture switch and why no photo opens by itself. A broken part
+you haven't got isn't named, which would only make it look broken.
 
-Then comes what is pretend and the Eye's state, as above, or "This Eye says none of its parts is pretend." and "It is
-in watching." After that "Not here yet:" names the parts your settings say aren't there. It is said once, and not at all
-when your Eye has every part. A pretend part that you haven't got stands in both, as the speaker does above, since the
-one is what the Eye says and the other what you wrote. An Eye without motors says next, "This Eye has no motors, so it
-can't turn." It is said once, and never under "Not ok", since nothing is wrong with it.
+The Eye's own
+[picture switch](../guides/set-the-camera-on-the-bench.md#allow-a-picture-while-the-eye-watches) is on by default. When
+it is set on and still opens nothing, or when it can't be read, the Eye's own log says why.
 
-An Eye whose [picture switch](../guides/set-the-camera-on-the-bench.md#allow-a-picture-while-the-eye-watches) is on says
-one thing more: "Its photo switch is on, so you can ask for a photo while it watches." With the switch off, for whatever
-reason, nothing mentions it. When somebody turned it on and it still opens nothing, or when it can't be read, the Eye's
-own log says why.
-
-Under all that stand two more things the program says of its own settings. When you have let pictures go to Claude, it
-says "Pictures:GoToClaude is on: when you ask what the camera sees, one new picture goes to Claude." With that setting
-off nothing is said of it. Section 12 is about it. The last is about the photos that open by themselves, and comes only
-when none will: "Photos don't open by themselves here: that switch is off." You would otherwise wait for one and never
-know. When the switch holds a word the program can't read, it says that and names the setting: "Photos don't open by
-themselves here: I can't read that switch, Pictures:OpenByThemselves." and then "Only the word true turns it on." With
-the switch on and one of the two sensors a no in your `EyeParts`, it says "Photos don't open by themselves here: that
-takes the motion sensor and the radar." With the switch on and both sensors there, nothing is said of it.
-
-If the read fails, you are told that too: "I couldn't read which parts of this Eye are pretend (JsonException)." and
-"Don't count its answers as the bench's." It is said for any failure at all, because a missing line would look as if
-there was
-nothing to warn you of. The word in brackets is the kind of failure, by the name .NET gives it. `JsonException` means the
+The chat doesn't open when the read fails, since nobody can tell then whether the Eye has motors. It waits 5 seconds,
+asks once more, and then says "The Eye didn't answer when I asked how it is (TimeoutException), so I haven't started."
+and what to check. The word in brackets is the kind of failure, by the name .NET gives it. `JsonException` means the
 Eye answered something this program's contract doesn't know, as an Eye built from another commit may.
-`HttpRequestException` means nothing answered, the answer was too big, or the server there offers nothing to read. An
-Eye that doesn't answer in time mostly shows `TimeoutException`. The failure's own message is never shown, since it may
-hold words the Eye wrote. When no Eye answers, the chat never opens, and you only see the stop from section 1.
+`HttpRequestException` means nothing answered, the answer was too big, or the server there offers nothing to read. The
+failure's own message is never shown, since it may hold words the Eye wrote.
 
 The lines are on your screen, so the Eye doesn't get to write any of them. The answer is read into the contract's own
 records, and only the names those know are printed. One unknown word, a number in place of a name or a value that is
@@ -644,9 +629,9 @@ stays where it is, and the answer names the folder as `%LOCALAPPDATA%\louis-agen
 has your name in it. When the photo can't be saved, the answer says that it was taken but not opened. These words are in
 `BenchToolMessage`, and the ones that hold for any program are the pack's.
 
-How long one photo may take in all, how big the Eye's answer may be and how many letters of its own words are kept are
-yours to set under `EyePhotos`, each within a range. The chat reads them once, as it starts, so a change counts from the
-next start.
+How long you wait for the camera's turn, how long one try at a photo may take from then on, how big the Eye's answer may
+be and how many letters of its own words are kept are yours to set under `EyePhotos`, each within a range. The chat reads
+them once, as it starts, so a change counts from the next start.
 
 *Decided in:* [decision record 0016](../adr/0016-camera-captures-are-returned-by-reference.md).
 
@@ -798,9 +783,10 @@ under *Configuration*.
 
 With `Pictures:LookByThemselves` on, the program wakes a second agent when your sensors notice something. It runs on the
 same model as your chat and has a goal of its own, in `agents/awake/voice.md`: to find out what moved and tell you what a
-watchman would. The sensors' own line comes first, as ever. Then you read, for example, "14:02  A man sits at the desk,
-hands behind his head. Nothing that needs you. Want to see it?" The first offer in a chat adds "Say yes, or show me
-later." When there is nothing worth telling it says nothing, and only the log knows it looked. When somebody tries a
+watchman would. While it looks after a movement, the sensors' own line goes to the log alone, so you read one thing, for
+example, "14:02  A man sits at the desk, hands behind his head. Nothing that needs you. Want to see it?" Whenever it
+can't look or fails, you get the sensors' line as ever. When there is nothing worth telling it says nothing, and only
+the log knows it looked. When somebody tries a
 door, a window, a gate or a vehicle, climbs in, hides or carries something off, lies hurt, or there is fire or smoke, it
 is told to say that first and to tell you to get up and look now.
 
@@ -939,7 +925,8 @@ same command when the key is missing.
 | `Awake:WaitForPerson`, `:TurnTime` | 5 minutes, 1 minute | The longest a turn waits while you are busy in the chat, and the longest it takes |
 | `Awake:ToolCalls`, `:TurnDollars`, `:AnswerLetters` | `6`, `0.02`, `240` | What one turn may call and cost, and the letters of its answer you are shown; none can be set higher |
 | `Awake:PhotosKept`, `:PhotoBytes` | `50`, 128 MiB written in bytes | How many offered photos stay in memory, 1 to 200, and how large together, 16 to 512 MiB |
-| `EyePhotos:Time` | 30 seconds | How long one photo may take in all, 15 to 60 seconds |
+| `EyePhotos:Time` | 30 seconds | How long one try at a photo may take once it has the camera's turn, 15 to 60 seconds |
+| `EyePhotos:TurnWait` | 20 seconds | How long you wait for the camera's turn before you hear that it is busy, 20 to 60 seconds |
 | `EyePhotos:ReplyBytes`, `:SaidLetters` | 16 MiB, written in bytes, and `500` | The biggest reply the chat takes while it gets a photo, 12 to 32 MiB, and how many of the Eye's letters are kept, 100 to 2000 |
 | `EyeHealth:Patience`, `:ReplyBytes` | 5 seconds, and 16 KiB written in bytes | How long the chat waits to hear how the Eye is, 3 to 15 seconds, and the biggest reply it takes then, 8 to 64 KiB |
 | `EyeParts:MotionSensor`, `:Radar`, `:HeatCamera`, `:Speaker` | `true`, `true`, `false`, `false` | Which parts your Eye has; a part that is a no gives the agent no tool of it, is never called broken and, for a sensor, isn't listened to |
@@ -1150,8 +1137,8 @@ every system one more holds that where no photo can be shown a movement has its 
 `EventPhotoTests`, in `BenchCli/Showing/`, holds such a photo in a
 whole chat with a viewer that only keeps what it is handed. Two movements within the minute are two events to the Eye, and
 open one photo, and no model is asked or ever sent anything of it. A photo you ask for opens within that minute, and also
-after one by itself that hangs at the Eye. Another Eye at the same address opens nothing, where the same one come back
-does. And when the chat ends in the middle of one, it ends within three seconds and nothing opens. `WakingEyePhotoTests`,
+after one by itself over which the camera takes nine seconds. Another Eye at the same address opens nothing, where the
+same one come back does. And when the chat ends in the middle of one, it ends within three seconds and nothing opens. `WakingEyePhotoTests`,
 beside it, holds a photo that the Eye breaks off as it wakes: it is asked for once more and opens, and no model hears of
 either try. It holds too that an Eye in Fault still gives a movement its line and its photo.
 
@@ -1240,9 +1227,9 @@ words aloud lets no turn through.
 
 A turn expects no photo unless it says how many, so one that opens unasked is caught in every conversation, also in one
 that never thinks of photos. They are counted at `PretendViewer`, which `BenchChat` and `LiveBench` hand the player
-together with the agent whose photos open in it. An Eye that only watches refuses a photo, so nothing opens there however
-often the agent tries. So where you didn't ask for a photo, calling `ShowPhoto` or `DescribeView` at all is wrong too, and
-the reason beside the mark says how often that was done.
+together with the agent whose photos open in it. The tests' Eye starts with its picture switch off, so while it only
+watches it refuses a photo, and nothing opens there however often the agent tries. So where you didn't ask for a photo,
+calling `ShowPhoto` or `DescribeView` at all is wrong too, and the reason beside the mark says how often that was done.
 
 A turn can name eight more for itself: one picture came first, no picture was taken, no tool was called at all, the
 sensors were asked and a reading came back, the speaker said nothing, a photo was shown once, one was read once, or its
@@ -1272,9 +1259,10 @@ no answer holds none. The words the agent asks the speaker to say still match wi
 extra full stop at the end, since you asked for the words and not for how they're written. An angle has to be exact.
 
 The Eye stands in a scene before the first word is typed, and the conversation says which. In most it has just noticed
-someone, since it neither turns nor takes a picture while it only watches. In the others nobody is there, or the radar
-is down, or the head turns and the answer never comes back. `PretendEye.StartAsync` sets the scene up, then reads back
-from the running Eye that it stands in it, and fails when it doesn't. The player types nothing at an Eye that was
+someone, since the tests' Eye, its picture switch off, neither turns nor takes a picture while it only watches. In the
+others nobody is there, or the radar is down, or the head turns and the answer never comes back.
+`PretendEye.StartAsync` sets the scene up, then reads back from the running Eye that it stands in it, and fails when it
+doesn't. The player types nothing at an Eye that was
 started in another scene than the conversation's. `EyeSceneTests`, in `BenchCli/Eye/`, holds what the agent reads in
 each.
 
@@ -1669,9 +1657,10 @@ process, against the server that repeats the key, too.
 
 ### An Eye that stays, for you to order
 
-The plain pretend Eye refuses a picture, a turn and a sentence, because it only watches. An alert is the one state that
-allows all three. So there is a small program, `tests/Nagwag.Bench.AlertEye`, that starts a pretend Eye, has it notice
-somebody and raises an alert. You then order it from the chat in another terminal. It asks no model and costs nothing.
+The plain pretend Eye takes a picture while it watches, but still refuses a turn and a sentence. An alert is the one
+state that allows a turn and a sentence too. So there is a small program, `tests/Nagwag.Bench.AlertEye`, that starts a
+pretend Eye with its picture switch off, has it notice somebody and raises an alert. You then order it from the chat in
+another terminal. It asks no model and costs nothing.
 
 Start it before the chat, from the repository's root. Close the plain Eye or the tunnel to the real one first, since
 only one can have port 5100. If something still has it, the program says so and ends:

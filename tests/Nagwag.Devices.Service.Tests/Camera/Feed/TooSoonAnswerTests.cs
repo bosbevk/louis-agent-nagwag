@@ -102,10 +102,11 @@ public class TooSoonAnswerTests
         });
     }
 
-    /// <summary>What a caller hears who asks this many seconds too soon.</summary>
+    /// <summary>What a caller hears who asks this many seconds too soon, while nothing moves.</summary>
     private static string TooSoon(int secondsLeft) =>
         $"""
         The camera takes fewer pictures for now: it is too warm, or can't tell how warm it is. No picture was taken.
+        All callers together get at most one picture every 60 seconds.
         Seconds left before it takes the next one: {secondsLeft}. If it takes none then either, stop asking and say so.
         """;
 

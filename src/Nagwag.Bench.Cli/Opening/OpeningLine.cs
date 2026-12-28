@@ -12,9 +12,9 @@ using Nagwag.Packs.Watch.Health;
 namespace Nagwag.Bench.Cli.Opening;
 
 /// <summary>
-/// The lines that tell a person which Eye the chat is with: one for what is wrong with it, one for what is pretend,
-/// then its state, what it hasn't got and whether its photo switch is on. Only our own words and the contract's are
-/// ever shown, never a text the Eye wrote.
+/// All there is to say of which Eye the chat is with: what is wrong with it, what is pretend, its state, what it
+/// hasn't got and whether its photo switch is on. The log gets it whole, and the chat's first lines take from it. Only
+/// our own words and the contract's are ever in it, never a text the Eye wrote.
 /// </summary>
 public static class OpeningLine
 {
@@ -83,6 +83,13 @@ public static class OpeningLine
         return MessageText.Format(BenchUserText.PretendPartsUnread, unread);
     }
 
+    /// <summary>The line that names every pretend part.</summary>
+    internal static string DescribeParts(HealthReply health)
+    {
+        var pretend = new PretendNamesHoles(string.Join(", ", health.PretendParts.Select(NameOf)));
+        return MessageText.Format(BenchUserText.PretendNames, pretend);
+    }
+
     /// <summary>Which parts are pretend, or that none is, and the state the Eye is in.</summary>
     private static string DescribePretend(HealthReply health)
     {
@@ -107,7 +114,7 @@ public static class OpeningLine
     /// Every real part that is worse than it should be, or that the Eye can't see now, each named once; nothing when
     /// there is none. A pretend part has nothing real to be wrong.
     /// </summary>
-    private static string? DescribeWrong(HealthReply health, EyeParts parts)
+    internal static string? DescribeWrong(HealthReply health, EyeParts parts)
     {
         var wrong = health.Parts
             .Where(part => part.Condition is PartCondition.Degraded or PartCondition.Unavailable)

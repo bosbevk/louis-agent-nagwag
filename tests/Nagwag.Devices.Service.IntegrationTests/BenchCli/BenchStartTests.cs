@@ -187,7 +187,7 @@ public class BenchStartTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(written, Does.Contain("The server eye hasn't answered since this host started"));
+            Assert.That(written, Does.Contain("The Eye didn't answer when I asked how it is ("));
             Assert.That(written, Does.Contain(StartThePretendEye));
             Assert.That(written, Does.Contain(OpenTheTunnel));
             Assert.That(written, Does.Contain("How to do both is in docs/guides/ask-the-eye-from-a-terminal.md."));
@@ -212,8 +212,7 @@ public class BenchStartTests
         // Each system's console ends a line its own way.
         var beforeItAsks = written.Split(Prompt)[0].TrimEnd().ReplaceLineEndings("\n");
         Assert.That(beforeItAsks, Does.EndWith(
-            $"Pretend, so nothing real happens there: {parts}.\nThe Eye is in watching.\n" +
-            "Photos don't open by themselves here: that switch is off."));
+            $"I'm not watching by myself. Your Eye is on.\nPretend, so nothing real happens there: {parts}."));
 
         // What the screen says in short stands whole in the chat's log.
         var logs = Directory.EnumerateFiles(Path.Combine(_chat.Folder, "logs"), "*", SearchOption.AllDirectories);
@@ -235,9 +234,7 @@ public class BenchStartTests
 
         var written = await RunToItsEndAsync(start, exitCode: 0);
 
-        const string line =
-            "Pictures:GoToClaude is on: when you ask what the camera sees, one new picture goes to Claude.";
-        Assert.That(written.Split(Prompt)[0].Contains(line), Is.EqualTo(said), written);
+        Assert.That(written.Split(Prompt)[0].Contains("Photos go to claude-"), Is.EqualTo(said), written);
     }
 
     /// <summary>

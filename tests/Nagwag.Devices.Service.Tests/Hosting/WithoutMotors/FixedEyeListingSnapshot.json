@@ -350,7 +350,7 @@
       "title": "device.health",
       "uri": "nagwag://health",
       "mimeType": "application/json",
-      "description": "How the device is doing now: its state, whether it is ready, each part's health and its held work.\nIt also says how warm the chip in its small computer is, and which parts are pretend. Where the camera's\nheat is watched, it says the same of the camera's chip, at which numbers heat slows and stops photos,\nwhich of the two it does now, when the last stop for heat began and ended, and whether the camera can be\nseen off. That stage goes by heat alone: the camera's own line says whether it takes pictures.\nnewestEvent is the last event the device opened since it started, or null. Its isDriving says only whether\nthat event sets the device's state now. None of this says whether anyone is there: ask motion_get_presence\nfor that."
+      "description": "How the device is doing now: its state, whether it is ready, each part's health and its held work.\nIt also says how warm the chip in its small computer is, and which parts are pretend. Where the camera's\nheat is watched, it says the same of the camera's chip, at which numbers heat slows and stops photos,\nwhich of the two it does now, when the last stop for heat began and ended, and whether the camera can be\nseen off. That stage goes by heat alone. The camera takes pictures only if its own line among the parts\nisn't unavailable and the stage isn't stopped, and that line can be one health check old.\nnewestEvent is the last event the device opened since it started, or null. Its isDriving says only whether\nthat event sets the device's state now. None of this says whether anyone is there: ask motion_get_presence\nfor that."
     }
   ],
   "resourceTemplates": [

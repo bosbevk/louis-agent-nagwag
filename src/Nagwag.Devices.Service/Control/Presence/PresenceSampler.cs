@@ -4,6 +4,7 @@ using Microsoft.Extensions.Options;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.Presence;
+using Nagwag.Devices.Service.Camera.Pace;
 using Nagwag.Devices.Service.Diagnostics;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Health.Failures;
@@ -26,6 +27,7 @@ public sealed class PresenceSampler(
     IPresenceSensor presence,
     PresenceEvidence evidence,
     PartCalls calls,
+    MovementSigns signs,
     HealthRegister register,
     CameraStates states,
     ControlQueue queue,
@@ -53,6 +55,9 @@ public sealed class PresenceSampler(
             // in.
             var ticket = states.Ticket;
             var kept = await SampleAsync(cancellationToken);
+
+            // Before anything is queued, so the pace of the callers' pictures knows of a movement before they can.
+            signs.Read(kept);
 
             // A reading carries no time of its own, so it is taken here, once, for the changes and for the sighting.
             var takenAt = clock.GetUtcNow();

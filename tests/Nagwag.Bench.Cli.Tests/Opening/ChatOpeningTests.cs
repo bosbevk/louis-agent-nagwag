@@ -1,100 +1,110 @@
-using Nagwag.Bench.Cli.Messages.Awake.Holes;
 using Nagwag.Bench.Cli.Opening;
 using Nagwag.Bench.Cli.Starting.Parts;
 using Nagwag.Bench.Cli.Starting.Switches;
+using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.Health.Reporting;
+using Nagwag.Devices.Contract.Health.Reporting.Switches;
+using Nagwag.Devices.Contract.State;
 using Nagwag.Packs.Watch.Health;
 
 namespace Nagwag.Bench.Cli.Tests.Opening;
 
 /// <summary>
-/// What a person is told before their first question, by whether a picture may go to Claude and whether a photo may
-/// open by itself.
+/// The few lines a person is told before their first question: whether the program watches, what is broken or pretend,
+/// and where photos go. The rest goes to the log.
 /// </summary>
 public sealed class ChatOpeningTests
 {
-    /// <summary>An Eye nobody could read, which is said too, whatever comes after it.</summary>
-    private static readonly HealthRead Eye = HealthRead.Unread(new TimeoutException());
+    private const string Watching = "I'm watching. Your Eye is on.";
+    private const string Goes = "Photos go to a-model.";
 
-    private static readonly EventPhotoSwitch On = new(IsOn: true, IsReadable: true);
+    private static readonly EventPhotoSwitch Off = new(IsOn: false, IsReadable: true);
 
-    /// <summary>With the setting on that is said on a line of its own, after which Eye it is.</summary>
+    /// <summary>A real Eye with nothing wrong says two lines, and the camera's own reason it can't look.</summary>
     [Test]
-    public void ThatPicturesGoToClaude_IsSaid_AfterWhichEyeItIs() =>
-        Assert.That(ChatOpening.Describe(Eye, picturesGoToClaude: true, On, EyeParts.Everything), Is.EqualTo(
-            $"{Line()}\nPictures:GoToClaude is on: when you ask what the camera sees, one new picture goes to " +
-            "Claude."));
+    public void APretendCamera_IsWatched_AndNamedAsPretend() =>
+        Assert.That(Describe(Eye([DevicePart.CameraModule, DevicePart.Radar])), Is.EqualTo(
+            $"{Watching}\nPretend, so nothing real happens there: camera, radar.\n{Goes}"));
 
-    /// <summary>With no picture for Claude, and photos that open, it says which Eye it is, and nothing more.</summary>
+    /// <summary>Only a pretend camera or sensor is worth a line.</summary>
     [Test]
-    public void WhereNothingIsOutOfTheOrdinary_OnlyTheEyeIsTold() =>
-        Assert.That(ChatOpening.Describe(Eye, picturesGoToClaude: false, On, EyeParts.Everything),
-            Is.EqualTo(Line()));
-
-    /// <summary>That no photo opens by itself is the last line, since whoever waits for one would never know.</summary>
-    [TestCase(true, "Photos don't open by themselves here: that switch is off.")]
-    [TestCase(false, "Photos don't open by themselves here: I can't read that switch, Pictures:OpenByThemselves.\n" +
-                     "Only the word true turns it on.")]
-    public void ThatNoPhotoOpensByItself_IsSaid_AndWhy(bool readable, string line)
+    public void APretendSpeakerAlone_IsNotSaid()
     {
-        var off = new EventPhotoSwitch(IsOn: false, readable);
+        var eye = Eye([DevicePart.Speaker], cameraReal: true);
 
-        Assert.That(ChatOpening.Describe(Eye, picturesGoToClaude: false, off, EyeParts.Everything),
-            Is.EqualTo($"{Line()}\n{line}"));
+        Assert.That(Describe(eye), Is.EqualTo($"I don't look by myself with this camera yet. Your Eye is on.\n{Goes}"));
     }
 
-    /// <summary>
-    /// With the switch on and one of the two sensors missing no photo ever opens, so that is said instead.
-    /// </summary>
-    [TestCase(EyePart.MotionSensor)]
-    [TestCase(EyePart.Radar)]
-    public void TheSwitchOn_WithASensorMissing_SaysWhatItTakes(EyePart missing)
-    {
-        var parts = new EyeParts([missing]);
-
-        Assert.That(ChatOpening.Describe(Eye, picturesGoToClaude: false, On, parts), Is.EqualTo(
-            $"{OpeningLine.Of(Eye, parts)}\n" +
-            "Photos don't open by themselves here: that takes the motion sensor and the radar."));
-    }
-
-    /// <summary>With both sensors there, photos do open, whatever else is missing.</summary>
+    /// <summary>A real part that is broken is named, and a state of fault is said.</summary>
     [Test]
-    public void TheSwitchOn_WithBothSensors_SaysNothing()
+    public void WhatIsWrong_IsSaid()
     {
-        var parts = new EyeParts([EyePart.HeatCamera, EyePart.Speaker]);
+        PartHealth broken = new(DevicePart.Radar, PartCondition.Unavailable, PartReason.BadReadings);
+        var eye = Eye([DevicePart.CameraModule], state: OperatingState.Fault, parts: broken);
 
-        Assert.That(ChatOpening.Describe(Eye, picturesGoToClaude: false, On, parts),
-            Is.EqualTo(OpeningLine.Of(Eye, parts)));
+        Assert.That(Describe(eye), Is.EqualTo(
+            $"{Watching}\nSomething is wrong with: radar.\nThe Eye is in fault.\n" +
+            $"Pretend, so nothing real happens there: camera.\n{Goes}"));
     }
 
-    /// <summary>With the switch off a missing sensor changes nothing, so only the switch is named.</summary>
+    /// <summary>Off, or unable to look, the first line says so instead.</summary>
+    [TestCase(false, true, "I'm not watching by myself. Your Eye is on.")]
+    [TestCase(true, false, "I can't look until you turn on Pictures:GoToClaude. Your Eye is on.")]
+    public void WhereItDoesNotWatch_TheFirstLineSaysSo(bool wakes, bool goToClaude, string first)
+    {
+        var said = Describe(Eye([DevicePart.CameraModule]), goToClaude, wakes: wakes);
+
+        Assert.That(said.Split('\n')[0], Is.EqualTo(first));
+        Assert.That(said.Contains(Goes), Is.EqualTo(goToClaude));
+    }
+
+    /// <summary>A switch nobody can read is still said on the screen.</summary>
     [Test]
-    public void TheSwitchOff_WithASensorMissing_NamesTheSwitchAlone()
+    public void ASwitchNobodyCanRead_IsSaid()
     {
-        var parts = new EyeParts([EyePart.Radar]);
-        var off = new EventPhotoSwitch(IsOn: false, IsReadable: true);
+        var unread = new EventPhotoSwitch(IsOn: false, IsReadable: false);
 
-        Assert.That(ChatOpening.Describe(Eye, picturesGoToClaude: false, off, parts), Is.EqualTo(
-            $"{OpeningLine.Of(Eye, parts)}\nPhotos don't open by themselves here: that switch is off."));
+        Assert.That(Describe(Eye([DevicePart.CameraModule]), photos: unread, wakes: false), Does.Contain(
+            "Photos don't open by themselves here: I can't read that switch, Pictures:OpenByThemselves."));
     }
 
-    /// <summary>
-    /// With the AI woken it says so by the model's own name, and that it can't look where no picture may go to one.
-    /// That no photo opens by itself is then no news: it offers them.
-    /// </summary>
-    [TestCase(true, "Pictures:GoToClaude is on: when you ask what the camera sees, one new picture goes to Claude.\n" +
-                    "When the sensors notice something, one new picture goes to a-model by itself, and I tell you " +
-                    "what's there.")]
-    [TestCase(false, "When the sensors notice something, a-model tells you, but it can't look until you turn on " +
-                     "Pictures:GoToClaude.")]
-    public void ThatTheAiIsWoken_IsSaid_WithTheModelsName(bool goToClaude, string lines)
-    {
-        var off = new EventPhotoSwitch(IsOn: false, IsReadable: true);
+    /// <summary>What the screen leaves out is kept for the log.</summary>
+    [Test]
+    public void TheRest_IsKeptForTheLog() =>
+        Assert.That(ChatOpening.DescribeRest(Eye([DevicePart.Speaker]), Off, new EyeParts([EyePart.HeatCamera])),
+            Is.EqualTo(
+                "Pretend, so nothing real happens there: speaker. The Eye is in watching. " +
+                "Not here yet: heat camera. Photos don't open by themselves here: that switch is off."));
 
-        Assert.That(
-            ChatOpening.Describe(Eye, goToClaude, off, EyeParts.Everything, new WakingHoles("a-model")),
-            Is.EqualTo($"{Line()}\n{lines}"));
+    /// <summary>An Eye that didn't answer is never taken for one with motors, nor for one without.</summary>
+    [Test]
+    public void AnEyeThatDidntAnswer_StopsTheStart()
+    {
+        var unread = HealthRead.Unread(new TimeoutException());
+        var address = new Uri("http://127.0.0.1:5100/mcp");
+
+        Assert.That(ChatOpening.FindWhyNoStart(address, unread), Is.EqualTo(
+            "The Eye didn't answer when I asked how it is (TimeoutException), so I haven't started.\n" +
+            "Check that it's on, or that the tunnel to it is open, and start me again.\n" +
+            "The pretend Eye, from the repository's root:\n" +
+            "  dotnet run --project src/Nagwag.Devices.Service -- --Device:Area=front-yard\n" +
+            "The tunnel to the Eye on the bench:\n" +
+            "  ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:5100:127.0.0.1:5100 nagwag-eye@nagwag-eye.local\n" +
+            "How to do both is in docs/guides/ask-the-eye-from-a-terminal.md."));
+        Assert.That(ChatOpening.FindWhyNoStart(address, Eye([])), Is.Null);
+        // With no address to ask at, the framework's own words say what is wrong with it.
+        Assert.That(ChatOpening.FindWhyNoStart(null, unread), Is.Null);
     }
 
-    /// <summary>The words for the Eye, which everything else comes after.</summary>
-    private static string Line() => OpeningLine.Of(Eye, EyeParts.Everything);
+    /// <summary>The start's lines for this Eye.</summary>
+    private static string Describe(HealthRead eye, bool goToClaude = true, EventPhotoSwitch? photos = null,
+        bool wakes = true) =>
+        ChatOpening.Describe(eye, goToClaude, photos ?? Off, EyeParts.Everything, "a-model", wakes);
+
+    /// <summary>An Eye with these pretend parts.</summary>
+    private static HealthRead Eye(IReadOnlyList<DevicePart> pretend, bool cameraReal = false,
+        OperatingState state = OperatingState.Watching, params PartHealth[] parts) =>
+        HealthRead.Of(new HealthReply(state, Readiness.Ready, parts, null, [],
+            cameraReal ? [.. pretend.Where(part => part != DevicePart.CameraModule)] : pretend, SwitchState.Off,
+            NewestEvent: null, PiWarmth.Unread));
 }

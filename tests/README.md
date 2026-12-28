@@ -149,11 +149,14 @@ the real driver for the pictures and the trials, and the pretend camera for a he
 ten minutes it takes one photo that nobody gets and leaves Fault. `HotStartScenario` builds that service.
 `EyeObeysItsHeatTests` does it with the Eye as the program puts it together: the real driver over pretend single stills,
 beside a pretend Pi and a pretend switch of the camera's power. It holds that a cool Eye is never slowed, that one whose
-Pi can't be read takes one photo in ten seconds, and that one that got too hot goes on noticing people, takes none, and
+Pi can't be read takes photos slower, and that one that got too hot goes on noticing people, takes none, and
 comes back by itself. `StopNobodySeesTheEndOfTests` stops that Eye while nobody can read its camera's switch, and holds
 that its health says both, whoever asks. `EyeNoticesThroughItsHeatTests` walks that Eye through every stage of its heat
 and back: each movement is an event of its own, its sensors are read every half second all the way, and an event that is
-on as the camera turns warm stays the same one. `Rigs/` holds what builds it and moves its clock. In `Camera/Endings/`,
+on as the camera turns warm stays the same one. `Rigs/` holds what builds it and moves its clock. In `Camera/Pace/`,
+`MovementsTurnTests` asks that Eye, slowed, for photos, and holds that a movement's photo is ten seconds away at most, not
+a minute. `CallersPaceTests` holds the callers' pace and the signs of a movement alone, and `PacedPicturesTests` which
+pictures count and that the camera is free again however the asking ends. In `Camera/Endings/`,
 `PhotoOfAnEndedStateTests` holds that the Eye's own look at the light waits for a photo that runs on after its state
 ended. In `Camera/Asking/`, `OnlyTheseMayAskTheCameraTests` holds the list of the service's types that have something a
 photo can be had from, so a new one is put there on purpose. `HolderScan`, in `Scanning/`, finds them.
@@ -389,8 +392,8 @@ whole number, or none, never reaches the camera, and its caller is asked to chec
 
 Its `Gate/Codes/` tests hold the code that stands beside a refusal, for a program to act on. `RefusalCodeTests` runs the
 whole service, and finds one code beside a picture and a pan that an alert cut off, another beside a call its state
-doesn't allow, and none beside anything else: not a pan whose head went down as its state ended, not a part that isn't
-ok, not an angle past its limit, not a busy camera. Speech that was cut off never has one. `EveryActionTests` holds that
+doesn't allow, a third beside a busy camera, and none beside anything else: not a pan whose head went down as its state ended, not a part that isn't
+ok, not an angle past its limit. Speech that was cut off never has one. `EveryActionTests` holds that
 every action in every state still gets the yes or no the permissions have for it. `StoppedSpeaker` plays until it is told
 to stop, and then stops or breaks, and either way the sentence was asked for once.
 
@@ -950,8 +953,8 @@ The third, in `WatchPack/Photos/`, takes photos over a real connection. `EyePhot
 the one just taken, that the largest one, 8 MiB, comes back whole, and what every way to get none comes to.
 `PhotoConnectionTests` holds that closing the connection holds nobody up, and how many lines may be open at once.
 `CutOffPhotoTests` holds that a photo cut off because the Eye's state changed is asked for once more and never a third
-time, that nothing else is asked twice, and that both asks share one time and one stop. For it `PretendEye` starts with
-its photo switch on, by `picturesInWatching`, and its camera holds the next picture until somebody is noticed.
+time, that no refusal without a code is asked twice, that each ask has its own time and that one stop ends both. For it
+`PretendEye` starts with its photo switch on, by `picturesInWatching`, and its camera holds the next picture until somebody is noticed.
 `PhotoToolsTests` holds what the agent reads after a photo, and after each way to get none, and `ViewToolsTests` what it
 reads after one that a model read, and after each way it wasn't read, and that the person's screen is told once, and only
 then, when the reader couldn't tell whether anybody is in it. The true answers come from the pretend Eye, on port 5100.
@@ -1613,7 +1616,10 @@ never rounded up, and by the Eye's clock alone. In `Photos/`, its
 `TakenPictureTests` hold that only the one picture that was taken, whole, is a photo, that a refusal by a change of state
 is told from any other, and that the Eye's words are cut and cleaned. Its `EyePhotoTests` hold that a photo's own text
 has none of those words, its `PhotoLimitsTests` how large and how slow one may be, and its `EyePhotographerTests` that
-with no address the Eye is lost. In `Describing/`, its `ReadingWordsTests` hold that the person is told a reader
+with no address the Eye is lost. In `Asking/` there, over a `StagedCamera` that says when it is warm, busy or changing its
+state, its `CameraTurnTests` hold how a photo gets its turn at the camera and that the turn always comes back, and its
+`AskingAgainTests` when a photo is asked for again and when it gives up, all on a clock the test moves. In
+`Describing/`, its `ReadingWordsTests` hold that the person is told a reader
 couldn't tell whether anybody is in a photo just when the agent is, for every answer the form has and for one it hasn't.
 `EyeConnectionTests`, in `Connection/`, holds that the pack's connection can't be used from outside it. `WatchPackTests`
 holds that no tool is made with a model that is missing. In `Noticing/`, on a clock the test moves, its `MovementTests`
@@ -1625,7 +1631,8 @@ what the Eye's answer is read as, and in its `Logging/`, `NoticeLogTests` holds 
 `MovementPhotoTests` hold which movement opens a photo by itself and when the next may, its `PhotoTroubleTests` that
 whatever goes wrong costs that one photo alone, and its `EventListeningTests` that another Eye ends the listening too. In
 `Holding/` there, `OneEventOnePhotoTests` hold that one event of the Eye brings one photo at most, and `SecondTryTests`
-the one more try after a cut-off, and `QuietPhotoTests` that no photo opens under quiet. In `Hearing/`,
+the one more try after a cut-off, `WaitingMovementTests` what is told of a photo that had to wait, and `QuietPhotoTests`
+that no photo opens under quiet. In `Hearing/`,
 `HeardEventsTests` hold that whoever hears of it all may break and costs nobody else anything. All of them share
 `EventPhotosRig`, whose clock says when the next look is waited for. In `Telling/`, `LineDoorTests`, `QuietTests`,
 `LastLinesTests` and `HeldTextTests` hold what the one door lets through and when, the last of them while an open question

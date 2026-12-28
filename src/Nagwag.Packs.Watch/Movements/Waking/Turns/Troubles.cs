@@ -20,6 +20,8 @@ internal static class Troubles
     public static NoLook NoLookFor(PhotoFailure why, bool wasAsked) => (why, wasAsked) switch
     {
         (PhotoFailure.Refused, _) => NoLook.Refused,
+        // It was at another still the whole time this one waited, so none of its own was made.
+        (PhotoFailure.CameraBusy, _) => NoLook.CameraBusy,
         (PhotoFailure.TimedOut, false) => NoLook.CameraBusy,
         (_, false) => NoLook.EyeAway,
         _ => NoLook.NoPhoto

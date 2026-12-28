@@ -5,8 +5,8 @@ namespace Nagwag.Devices.Service.Gate.Actions;
 
 /// <summary>
 /// The bench's switch that lets a caller take a picture while the camera watches, as it stands for this device. It is
-/// on only when its setting says true, beside the pretend event flow and with no real motor; in every other case it is
-/// off, and says why.
+/// on unless its setting says otherwise, beside the pretend event flow and with no real motor; in every other case it
+/// is off, and says why.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0017-the-camera-keeps-its-own-operating-state.md">decision record 0017: the camera keeps its own operating state</seealso>
 public sealed record PictureSwitch

@@ -49,14 +49,18 @@ resource by it, so the two can't drift apart. The tests hold every resource's na
 
 A tool that says no says it in words, for a person or a model to read. A program shouldn't have to read those words to
 know what to do next, since a changed sentence would then change what it does. So a refusal can carry a code too, a
-member of the enum `ToolRefusal`. Today there are two. `StateRefused` travels as `state_refused`: the state the device is
+member of the enum `ToolRefusal`. Today there are four. `StateRefused` travels as `state_refused`: the state the device is
 in doesn't allow the call, nothing was asked of any part, and the same call works only once the device is in another
 state. `StateChanged` travels as `state_changed`: the device's state changed after it let the call in, and that alone
-ended the call, so the same call may work now.
+ended the call, so the same call may work now. `TooSoon` travels as `too_soon`: the camera takes fewer pictures for now,
+and the next one comes after the seconds left. `CameraBusy` travels as `camera_busy`: the camera does another job, starts
+or closes, and nobody knows for how long.
 
 The code travels as a `RefusalNote` in the answer's own `_meta`, the field MCP has for metadata, beside the words and not
-among them: `{"nagwag/refusal":{"code":"state_changed"}}`. `RefusalNote.MetaOf(why)` writes it and
-`RefusalNote.FindIn(meta)` reads it back, so both sides share one form. What is read comes from outside, so only the
+among them: `{"nagwag/refusal":{"code":"state_changed"}}`. A wait stands beside the code, never in it:
+`{"nagwag/refusal":{"code":"too_soon"},"nagwag/seconds-left":7}`. `RefusalNote.MetaOf(why, secondsLeft)` writes both, and
+`RefusalNote.FindIn(meta)` and `RefusalNote.FindSecondsIn(meta)` read them back, so both sides share one form. Only a whole
+number from 1 to 60 is a wait, and anything else there is none. What is read comes from outside, so only the
 exact form counts. A code nobody knows, one in capitals, a name too many or a note of another shape is no code, and
 reading it never fails. A refusal without a code tells a program only that the answer was no.
 
@@ -546,8 +550,8 @@ This is the place to look things up.
 |---|---|
 | `Tools/DeviceTool.cs` | The tools a device offers, each with the name it travels by: `camera_set_pan`, `camera_set_tilt`, `camera_capture_frame`, `motion_get_presence`, `thermal_get_hotspots`, `audio_speak` and `infrared_set_illumination` |
 | `Tools/DeviceResource.cs` | The resources a device serves for reading, each with the name it is listed under: `camera_frame`, `health` and `infrared` |
-| `Tools/ToolRefusal.cs` | Why a call was refused, where a program may act on it: `state_refused` or `state_changed` |
-| `Tools/RefusalNote.cs` | That code as it travels beside a refusal's words, under `nagwag/refusal` in the answer's `_meta`: `MetaOf(why)` writes it, and `FindIn(meta)` reads it or gives none |
+| `Tools/ToolRefusal.cs` | Why a call was refused, where a program may act on it: `state_refused`, `state_changed`, `too_soon` and `camera_busy` |
+| `Tools/RefusalNote.cs` | That code as it travels beside a refusal's words, under `nagwag/refusal` in the answer's `_meta`, with the whole seconds left, 1 to 60, under `nagwag/seconds-left`: `MetaOf(why, secondsLeft)` writes them, and `FindIn(meta)` and `FindSecondsIn(meta)` read each or give none |
 | `Aim/AngleRange.cs` | One axis's range of angles, from `MinDegrees` to `MaxDegrees`, that answers `Allows(degrees)`, `Nearest(degrees)` and `IsFixed`, whether the two are the same angle |
 | `Ranges/AllowedRange.cs` | The values a setting may take, from `Least` to `Most`, that answers `Allows(value)`, both ends among them and never NaN, and `IsOneValue` |
 | `Aim/AimAngles.cs` | Where a head faces: `PanDegrees` and `TiltDegrees`, `Home`, both at 0 |
@@ -656,7 +660,8 @@ its own name, turning the camera as `camera_set_pan` and tilting it as `camera_s
 `DeviceResourceTests` holds the same of every
 resource, and that a camera's picture is listed as `camera_frame`, a device's health as `health` and the lights'
 reading as `infrared`. `RefusalNoteTests`, in `Tools/` as those two are, holds the note beside a refusal to its exact
-JSON, reads it back, also from beside another note, and holds that each of eighteen forms that aren't it is no code.
+JSON, reads it back, also from beside another note, and holds that each of eighteen forms that aren't it is no code. It
+holds the seconds left the same way, at both ends of 1 to 60 and past them.
 `AngleRangeTests`, in `Aim/`, works on the camera eye's range, -35 to 35. It holds that both ends and the home angle
 are allowed, and that one degree past either end is refused. It holds that a backwards range can't be made, and that
 `Nearest` keeps an angle inside the range and brings one past an end, by one degree or by many, to that end. It holds

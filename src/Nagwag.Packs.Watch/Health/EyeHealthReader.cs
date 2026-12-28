@@ -44,6 +44,20 @@ public static class EyeHealthReader
         return read;
     }
 
+    /// <summary>
+    /// The read a program opens with. An Eye that has just started can be slow to answer its first ask, so one that
+    /// failed is tried once more, with the same wait, before it counts as unread.
+    /// </summary>
+    public static Task<HealthRead> ReadOpeningAsync(Uri? address, EyeHealthLimits limits) =>
+        ReadOpeningAsync(() => ReadAsync(address, limits));
+
+    /// <summary>The same, over whatever reads once.</summary>
+    internal static async Task<HealthRead> ReadOpeningAsync(Func<Task<HealthRead>> read)
+    {
+        var first = await read();
+        return first.Health is null ? await read() : first;
+    }
+
     /// <summary>What this answer of the Eye's comes to, once it is there.</summary>
     internal static async Task<HealthRead> ReadAsync(Task<string> answer, EyeHealthLimits limits)
     {
@@ -80,16 +94,23 @@ public static class EyeHealthReader
 
     /// <summary>
     /// Whether the heat can let a camera do this for this reason: all it is asked, with no reason, or less, with one of
-    /// the two that heat has.
+    /// the two that heat has. It is stopped exactly while its last stop has no end.
     /// </summary>
-    private static bool CanBeTrue(CameraHeatReply camera) => camera switch
+    private static bool CanBeTrue(CameraHeatReply camera)
     {
-        { Stage: WarmthStage.Normal, Reason: null } => true,
+        bool isStopGoingOn = camera.LastStop is { EndedAtUtc: null };
+        if (isStopGoingOn != camera.Stage is WarmthStage.Stopped) return false;
+
+        return camera switch
         {
-            Stage: WarmthStage.Slowed or WarmthStage.Stopped, Reason: PartReason.Overheated or PartReason.HeatUnread
-        } => true,
-        _ => false
-    };
+            { Stage: WarmthStage.Normal, Reason: null } => true,
+            {
+                Stage: WarmthStage.Slowed or WarmthStage.Stopped,
+                Reason: PartReason.Overheated or PartReason.HeatUnread
+            } => true,
+            _ => false
+        };
+    }
 
     /// <summary>
     /// Whether an Eye in this state can have opened this event: one or more of the presence sensors noticed it, each

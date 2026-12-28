@@ -29,6 +29,12 @@ internal sealed class WarmthNotes(HeatLimits limits, TimeProvider clock)
     // That read saw the camera off, and no program of it has begun since.
     private bool _isSeenOff;
 
+    // The last photo came without a number, and no look has seen the camera off since.
+    private bool _isPhotoWithoutNumber;
+
+    // A read of the switch that failed broke the camera's rest during a stop, and it hasn't rested long enough since.
+    private bool _isRestBroken;
+
     // The watch couldn't start, so nobody will read anything until the device starts again.
     private bool _isUnwatched;
 
@@ -41,9 +47,21 @@ internal sealed class WarmthNotes(HeatLimits limits, TimeProvider clock)
         _pi = KeepIfPossible(Thermometer.PiChip, at, celsius) ?? _pi;
     }
 
-    /// <summary>Hears what the camera's chip said with a photo, a failed one too, or that it said nothing.</summary>
-    public void HearTheCamera(TimeSpan at, double? celsius) =>
-        _camera = KeepIfPossible(Thermometer.CameraChip, at, celsius) ?? _camera;
+    /// <summary>Hears what the camera's chip said with a photo that has just come, or that it said nothing.</summary>
+    public void HearAPhoto(TimeSpan at, double? celsius)
+    {
+        // Without a number there is none to tell: the one before it would pass for this moment's.
+        _camera = KeepIfPossible(Thermometer.CameraChip, at, celsius);
+        _isPhotoWithoutNumber = _camera is null;
+    }
+
+    /// <summary>Hears what the camera's chip had said with a photo that failed, if it said anything.</summary>
+    public void HearAFailedPhoto(TimeSpan at, double? celsius)
+    {
+        // One that said nothing takes nothing back, as with the rule.
+        if (KeepIfPossible(Thermometer.CameraChip, at, celsius) is { } said)
+            (_camera, _isPhotoWithoutNumber) = (said, false);
+    }
 
     /// <summary>Hears that a program of the camera is about to begin, which switches the camera on.</summary>
     public void HearAProgramBegin() => _isSeenOff = false;
@@ -58,6 +76,17 @@ internal sealed class WarmthNotes(HeatLimits limits, TimeProvider clock)
 
         // One failed read loses nothing while the last good one still counts, as with the Pi's chip.
         if (power is not CameraPowerStatus.NotKnown) (_switchReadAt, _isSeenOff) = (at, isSeenOff);
+        if (isSeenOff) _isPhotoWithoutNumber = false;
+    }
+
+    /// <summary>
+    /// Hears how long the camera has rested by now, or none, and whether a read of its switch that failed just ended
+    /// its rest.
+    /// </summary>
+    public void HearTheRest(TimeSpan? rest, bool isEndedByAFailedRead = false)
+    {
+        if (rest >= HeatLimits.RestAfterStop) _isRestBroken = false;
+        else if (isEndedByAFailedRead && IsStopped) _isRestBroken = true;
     }
 
     /// <summary>Hears what the camera may do from now on, by which a stop begins or ends.</summary>
@@ -65,9 +94,9 @@ internal sealed class WarmthNotes(HeatLimits limits, TimeProvider clock)
     {
         // From one reason to be stopped to the other it is one stop still, since there were no photos in between.
         bool isStopped = stage is HeatStage.Stopped or HeatStage.BothLost;
-        bool wasStopped = _lastStop is { EndedAtUtc: null };
-        if (isStopped == wasStopped) return;
+        if (isStopped == IsStopped) return;
 
+        _isRestBroken = false;
         _lastStop = isStopped
             ? new CameraStop(clock.GetUtcNow(), EndedAtUtc: null)
             : _lastStop! with { EndedAtUtc = clock.GetUtcNow() };
@@ -77,9 +106,11 @@ internal sealed class WarmthNotes(HeatLimits limits, TimeProvider clock)
     public void HearThatNobodyWatches() => _isUnwatched = true;
 
     /// <summary>
-    /// Whether anybody can see if the camera is off. Before the first look nothing says that they can't.
+    /// Whether anybody can see if the camera is off. Before the first look nothing says that they can't, and in a stop
+    /// whose rest a failed read ended they can't until the camera has rested again.
     /// </summary>
-    public bool SeesTheCameraOffAt(TimeSpan now) => !_isUnwatched && (!_hasLooked || IsSwitchReadAt(now));
+    public bool SeesTheCameraOffAt(TimeSpan now) =>
+        !_isUnwatched && !_isRestBroken && (!_hasLooked || IsSwitchReadAt(now));
 
     /// <summary>
     /// All of it as it stands at this moment, beside what the camera may do and whether a program of it is there.
@@ -111,11 +142,14 @@ internal sealed class WarmthNotes(HeatLimits limits, TimeProvider clock)
     /// </summary>
     private MissingTemperature WhyTheCameraHasNone(TimeSpan now, bool isProgramThere)
     {
-        if (_isUnwatched) return MissingTemperature.Unreadable;
+        if (_isUnwatched || _isPhotoWithoutNumber) return MissingTemperature.Unreadable;
         if (isProgramThere || !_hasLooked) return MissingTemperature.NotReadYet;
 
         return _isSeenOff && IsSwitchReadAt(now) ? MissingTemperature.Resting : MissingTemperature.Unreadable;
     }
+
+    /// <summary>Whether the last stop is still going on.</summary>
+    private bool IsStopped => _lastStop is { EndedAtUtc: null };
 
     /// <summary>Whether the camera's switch was read lately enough to say anything of now.</summary>
     private bool IsSwitchReadAt(TimeSpan now) => _switchReadAt is { } at && !IsLate(now, at);

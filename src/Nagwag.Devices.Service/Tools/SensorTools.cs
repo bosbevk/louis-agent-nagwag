@@ -7,6 +7,7 @@ using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Contract.Thermal;
 using Nagwag.Devices.Contract.Tools;
+using Nagwag.Devices.Service.Camera.Pace;
 using Nagwag.Devices.Service.Gate;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Health.TimedOut;
@@ -28,15 +29,17 @@ public sealed class SensorTools
     private readonly PresenceEvidence _evidence;
     private readonly PartCalls _calls;
     private readonly IOptions<PresenceOptions> _presenceOptions;
+    private readonly MovementSigns _signs;
 
     /// <summary>
     /// The readings of whichever sensors this device has, each half of presence kept only when its sensor's trust holds
-    /// across the read, and read within the presence read's deadline.
+    /// across the read, read within the presence read's deadline, and looked at for the signs of a movement.
     /// </summary>
     public SensorTools(
         IPresenceSensor? presence, IThermalSensor? thermal, PresenceEvidence evidence, PartCalls calls,
-        IOptions<PresenceOptions> presenceOptions)
+        MovementSigns signs, IOptions<PresenceOptions> presenceOptions)
     {
+        _signs = signs;
         _presence = presence;
         _thermal = thermal;
         _evidence = evidence;
@@ -83,7 +86,11 @@ public sealed class SensorTools
 
         // A driver that answers after the call or its state ended answers for a state the camera has left.
         callOrState.Token.ThrowIfCancellationRequested();
-        return _evidence.KeepTrustedHalves(before, reading);
+        var kept = _evidence.KeepTrustedHalves(before, reading);
+
+        // The caller may hear of somebody before the device's own next sample does, and ask for their picture at once.
+        _signs.Read(kept);
+        return kept;
     }
 
     /// <summary>The warm regions the thermal sensor sees now, in the order it found them.</summary>

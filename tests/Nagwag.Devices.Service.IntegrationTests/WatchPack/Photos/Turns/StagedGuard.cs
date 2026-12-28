@@ -27,4 +27,9 @@ internal sealed class StagedGuard(Func<int, CancellationToken, Task<bool>> look)
 
     /// <inheritdoc />
     public void NoteAsked() => Interlocked.Increment(ref _asks);
+
+    /// <inheritdoc />
+    public void NoteNoStill()
+    {
+    }
 }

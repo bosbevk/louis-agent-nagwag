@@ -12,8 +12,8 @@ using Nagwag.Packs.Watch.Photos.Failures;
 namespace Nagwag.Devices.Service.IntegrationTests.WatchPack.Photos;
 
 /// <summary>
-/// A photo the Eye cut off because its state changed is asked for once more, and once only. No other failure is, and
-/// both asks share the one time a photo has.
+/// A photo the Eye cut off because its state changed is asked for once more, and once only, each ask with its own time.
+/// No refusal without a code is asked for again.
 /// </summary>
 [Category("Integration")]
 [NonParallelizable]
@@ -132,10 +132,10 @@ public class CutOffPhotoTests
     }
 
     /// <summary>
-    /// Both asks have the one time together: each of these answers comes in time, and the second is still too late.
+    /// Each ask has the whole time anew: these two answers would be too late together, and each comes in time.
     /// </summary>
     [Test]
-    public async Task TwoSlowAsks_AreTooLateTogether()
+    public async Task TwoSlowAsks_EachHaveTheirOwnTime()
     {
         await using var eye = await StagedEye.StartAsync(Picture);
         eye.CutOffEveryPicture();
@@ -149,7 +149,7 @@ public class CutOffPhotoTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(failure?.Why, Is.EqualTo(PhotoFailure.TimedOut));
+            Assert.That(failure?.Why, Is.EqualTo(PhotoFailure.CutOff));
             AssertAsked(eye, takes: 2);
         });
     }
