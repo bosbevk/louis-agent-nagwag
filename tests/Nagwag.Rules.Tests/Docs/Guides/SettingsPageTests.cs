@@ -18,6 +18,7 @@ using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Reading;
 using Nagwag.Packs.Watch.Telling;
+using Nagwag.Rules.Tests.Projects;
 
 namespace Nagwag.Rules.Tests.Docs.Guides;
 
@@ -288,7 +289,7 @@ public sealed class SettingsPageTests
 
     /// <summary>Every range a type of ours keeps, by the type's and the member's names.</summary>
     private static IEnumerable<(string Name, object? Value)> FindRangesInCode() =>
-        Projects.SelectMany(project => Assembly.Load(project).GetTypes())
+        Projects.SelectMany(project => Assembly.Load(ProjectFile.AssemblyOf(project)).GetTypes())
             .Where(type => !type.ContainsGenericParameters)
             .SelectMany(type => type
                 .GetProperties(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)

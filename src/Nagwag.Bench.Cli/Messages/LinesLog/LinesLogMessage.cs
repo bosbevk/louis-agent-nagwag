@@ -28,7 +28,19 @@ public enum LinesLogMessage
     [Description("The line to the Eye is open again.")]
     LineOpenedAgain,
 
-    [Description("This program ships no yes to this Eye's tools, whose hash is {Hash}. It was refused: {Said}")]
+    [Description("This program ships no yes to this Eye's tools, whose hash is {Hash}, and no setting of yours " +
+                 "says yes to them. It was refused: {Said}")]
     [Holes(typeof(UnknownEyeHoles))]
-    UnknownEye
+    UnknownEye,
+
+    [Description("The yes to this Eye's tools is your own, from {Setting}.")]
+    [Holes(typeof(HashSettingHoles))]
+    YesIsThePersons,
+
+    [Description("The yes to this Eye's tools came with this program.")]
+    YesIsTheReleases,
+
+    [Description("{Setting} holds something that is no hash, so it says yes to no Eye.")]
+    [Holes(typeof(HashSettingHoles))]
+    OwnYesIsNoHash
 }

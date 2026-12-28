@@ -52,7 +52,7 @@ public sealed class PhotoFolder : IDisposable
         if (personsData is null || !Path.IsPathFullyQualified(personsData))
             return new PhotoFolder("", KeepingFault.NoPlace, leavesItsPhotos, clock, create);
 
-        var path = Path.Combine(personsData, "Nagwag", "bench-photos");
+        var path = Path.Combine(personsData, "louis-agent Eye", "bench-photos");
         // The old photos go first, since one of them that lets in others would keep the folder from being private.
         ClearLeftovers(path);
         return new PhotoFolder(path, CloseToOthers(path), leavesItsPhotos, clock, create);

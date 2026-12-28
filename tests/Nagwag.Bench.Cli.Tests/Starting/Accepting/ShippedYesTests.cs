@@ -4,98 +4,141 @@ using Nagwag.Bench.Cli.Starting.Accepting;
 
 namespace Nagwag.Bench.Cli.Tests.Starting.Accepting;
 
-/// <summary>The release's yes to an Eye, when it is given and when a person's own stands instead.</summary>
+/// <summary>
+/// An Eye gets a yes when its hash is the person's own or is on the release's list, and from nothing else.
+/// </summary>
 [TestFixture]
 public sealed class ShippedYesTests
 {
-    private static readonly AcceptedEyes Accepted = new(["moving-old", "moving"], ["fixed"]);
+    private static readonly string Shipped = new('a', 64);
+    private static readonly string Older = new('b', 64);
+    private static readonly string Fixed = new('c', 64);
+    private static readonly string Unshipped = new('d', 64);
+    private static readonly string Stale = new('e', 64);
+    private static readonly AcceptedEyes Accepted = new([Older, Shipped], [Fixed]);
 
-    [TestCase(false, "moving")]
-    [TestCase(true, "fixed")]
-    public async Task AShippedEye_GetsItsOwnKindsHash(bool hasNoMotors, string listed)
+    [Test]
+    public async Task AShippedEye_GetsTheReleasesYes()
     {
-        var settings = new ConfigurationManager();
-
-        var unknown = await ShippedYes.LayAsync(settings, hasNoMotors, Accepted, Lists(listed));
+        var (yes, laid) = await LayAsync(own: null, listed: Shipped);
 
         Assert.Multiple(() =>
         {
-            Assert.That(unknown, Is.Null);
-            Assert.That(settings[EyeTools.HashSettingFor(hasNoMotors)], Is.EqualTo(listed));
+            Assert.That(yes, Is.EqualTo(new EyeYes(YesGiver.Releases, Shipped)));
+            Assert.That(laid, Is.EqualTo(Shipped));
         });
     }
 
     [Test]
-    public async Task AnUnknownEye_GetsNoYesToItsOwnTools_AndIsNamed()
+    public async Task AStaleOwnHash_DoesntShutOutAShippedEye()
     {
-        var settings = new ConfigurationManager();
-
-        var unknown = await ShippedYes.LayAsync(settings, hasNoMotors: false, Accepted, Lists("somebody-elses"));
+        var (yes, laid) = await LayAsync(Stale, Shipped);
 
         Assert.Multiple(() =>
         {
-            Assert.That(unknown, Is.EqualTo("somebody-elses"));
-            Assert.That(settings[EyeTools.MovingHashSetting], Is.EqualTo("moving-old"), "one that was shipped");
+            Assert.That(yes, Is.EqualTo(new EyeYes(YesGiver.Releases, Shipped)));
+            Assert.That(laid, Is.EqualTo(Shipped));
         });
     }
 
     [Test]
-    public async Task TheOtherKindsHash_NeverStandsIn()
+    public async Task AnOwnHash_LetsInAnEyeThatIsntShipped()
     {
-        var settings = new ConfigurationManager();
+        var own = $" {Unshipped.ToUpperInvariant()} ";
 
-        var unknown = await ShippedYes.LayAsync(settings, hasNoMotors: true, Accepted, Lists("moving"));
+        var (yes, laid) = await LayAsync(own, Unshipped);
 
-        Assert.That(unknown, Is.EqualTo("moving"));
+        Assert.Multiple(() =>
+        {
+            Assert.That(yes, Is.EqualTo(new EyeYes(YesGiver.Persons, Unshipped)));
+            Assert.That(laid, Is.EqualTo(own), "theirs stands as they wrote it");
+        });
+    }
+
+    [TestCase(null)]
+    [TestCase("stale")]
+    public async Task AnEyeNeitherHolds_GetsNoYesToItsOwnTools(string? own)
+    {
+        var (yes, laid) = await LayAsync(own is null ? null : Stale, Unshipped);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(yes, Is.EqualTo(new EyeYes(YesGiver.Neither, Unshipped)));
+            Assert.That(laid, Is.EqualTo(Older), "one that was shipped, which this Eye doesn't match");
+        });
+    }
+
+    [TestCase("yes please")]
+    [TestCase("abc123")]
+    public async Task AnOwnValueThatIsNoHash_DoesntStopAShippedEye_AndIsNoted(string own)
+    {
+        var (yes, laid) = await LayAsync(own, Shipped);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(yes, Is.EqualTo(new EyeYes(YesGiver.Releases, Shipped, OwnIsNoHash: true)));
+            Assert.That(laid, Is.EqualTo(Shipped));
+        });
     }
 
     [Test]
-    public async Task APersonsOwnYes_Stands_AndTheEyeIsntAsked()
+    public async Task TheOtherKindsList_NeverStandsIn()
     {
         var settings = new ConfigurationManager();
-        settings[EyeTools.MovingHashSetting] = "their-own";
+
+        var yes = await ShippedYes.LayAsync(settings, hasNoMotors: true, Accepted, Lists(Shipped));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(yes.By, Is.EqualTo(YesGiver.Neither));
+            Assert.That(settings[EyeTools.FixedHashSetting], Is.EqualTo(Fixed));
+        });
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task AnEyeThatCantBeAsked_IsHeldToTheirOwn_OrElseAShippedOne(bool hasItsOwn)
+    {
+        var (yes, laid) = await LayAsync(hasItsOwn ? Stale : null, listed: null);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(yes.By, Is.EqualTo(YesGiver.Unasked));
+            Assert.That(laid, Is.EqualTo(hasItsOwn ? Stale : Older));
+        });
+    }
+
+    [Test]
+    public async Task WithNoList_NothingIsLaid_AndTheEyeIsntAsked()
+    {
+        var settings = new ConfigurationManager();
         var asked = false;
 
-        var unknown = await ShippedYes.LayAsync(settings, hasNoMotors: false, Accepted, () =>
+        var yes = await ShippedYes.LayAsync(settings, hasNoMotors: false, AcceptedEyes.None, () =>
         {
             asked = true;
-            return Task.FromResult<string?>("moving");
+            return Task.FromResult<string?>(Shipped);
         });
 
         Assert.Multiple(() =>
         {
-            Assert.That(unknown, Is.Null);
+            Assert.That(yes.By, Is.EqualTo(YesGiver.Unasked));
             Assert.That(asked, Is.False);
-            Assert.That(settings[EyeTools.MovingHashSetting], Is.EqualTo("their-own"));
-        });
-    }
-
-    [Test]
-    public async Task AnEyeThatCantBeAsked_IsStillHeldToAShippedHash()
-    {
-        var settings = new ConfigurationManager();
-
-        var unknown = await ShippedYes.LayAsync(settings, hasNoMotors: false, Accepted, Lists(null));
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(unknown, Is.Null);
-            Assert.That(settings[EyeTools.MovingHashSetting], Is.EqualTo("moving-old"));
-        });
-    }
-
-    [Test]
-    public async Task WithNoList_NothingIsLaid()
-    {
-        var settings = new ConfigurationManager();
-
-        var unknown = await ShippedYes.LayAsync(settings, hasNoMotors: false, AcceptedEyes.None, Lists("moving"));
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(unknown, Is.Null);
             Assert.That(settings[EyeTools.MovingHashSetting], Is.Null);
         });
+    }
+
+    /// <summary>
+    /// Lays the yes for an Eye with motors, with this in the person's own setting, and gives what is in it after.
+    /// </summary>
+    private static async Task<(EyeYes Yes, string? Laid)> LayAsync(string? own, string? listed)
+    {
+        var settings = new ConfigurationManager();
+        settings[EyeTools.MovingHashSetting] = own;
+
+        var yes = await ShippedYes.LayAsync(settings, hasNoMotors: false, Accepted, Lists(listed));
+
+        return (yes, settings[EyeTools.MovingHashSetting]);
     }
 
     /// <summary>An Eye whose tools come to this hash.</summary>

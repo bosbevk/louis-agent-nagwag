@@ -53,8 +53,7 @@ public enum BenchUserText
     [Description("""
         There is no appsettings.json in {Folder}, beside this program, so it has none of its settings.
 
-        Publish it again. From the repository's root:
-          dotnet publish src/Nagwag.Bench.Cli -c Release -o bin/chat
+        Publish it again, with the publish command on the chat's page.
         """)]
     [Holes(typeof(NoSettingsFileHoles))]
     NoSettingsFile,
@@ -68,7 +67,7 @@ public enum BenchUserText
         If it is secrets.json you may delete it instead. That takes the hash of the Eye's tools away too.
 
         Mend or delete it before you run dotnet user-secrets, which shows what stands in a file it can't read.
-        From then on set a key with that command and never by hand. From src/Nagwag.Bench.Cli, in PowerShell 7.1
+        From then on set a key with that command and never by hand. From the chat's project folder, in PowerShell 7.1
         or newer:
           dotnet user-secrets set "<the setting>" (Read-Host "Paste your key" -MaskInput)
         """)]
@@ -80,7 +79,7 @@ public enum BenchUserText
           {Settings}
 
         What it holds isn't shown here, since it may be a key that was kept under the wrong name.
-        Take it away, wherever you set it. If that is your user secrets, from src/Nagwag.Bench.Cli:
+        Take it away, wherever you set it. If that is your user secrets, from the chat's project folder:
           dotnet user-secrets remove "<the setting>"
         """)]
     [Holes(typeof(WrongSettingHoles))]
@@ -127,7 +126,7 @@ public enum BenchUserText
         There is no Anthropic key: the setting {Setting} is missing or blank.
 
         Keep the key in your user secrets, outside the repository.
-        From src/Nagwag.Bench.Cli, in PowerShell 7.1 or newer:
+        From the chat's project folder, in PowerShell 7.1 or newer:
           dotnet user-secrets set "{Setting}" (Read-Host "Paste your key" -MaskInput)
         It asks for the key and shows only asterisks, so the key never stands on your screen.
         """)]
@@ -138,15 +137,14 @@ public enum BenchUserText
         {Reason}.
 
         If the Eye didn't answer, start it, and then start this program again.
-        The pretend Eye, from the repository's root:
-          dotnet run --project src/Nagwag.Devices.Service -- --Device:Area=front-yard
+        For trying without one, the chat's page says how to start the pretend Eye.
         The program opens the line to the Eye on the bench itself. By hand it is:
           ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:5100:127.0.0.1:5100 nagwag-eye@nagwag-eye.local
         If you set another port, change it there: the first 5100 is the one in this program's address for the Eye,
         the second is the Eye's own.
 
         If it asks for the hash, first read what the Eye says of its tools, in the lines above.{OtherName}
-        Then, from src/Nagwag.Bench.Cli:
+        Then, from the chat's project folder:
           dotnet user-secrets set "{HashSetting}" "<the hash>"
 
         How to do both is in docs/guides/ask-the-eye-from-a-terminal.md.

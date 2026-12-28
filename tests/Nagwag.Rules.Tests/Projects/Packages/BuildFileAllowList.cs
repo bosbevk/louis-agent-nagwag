@@ -41,6 +41,16 @@ public static class BuildFileAllowList
     /// The attributes a list's package version may carry beside a condition, which name its package and set its
     /// version.
     /// </summary>
+    internal const string AssemblyName = "AssemblyName";
+
+    internal const string PublishSingleFile = "PublishSingleFile";
+
+    internal const string CopyOutputSymbols = "CopyOutputSymbolsToPublishDirectory";
+
+    internal const string ReferenceRelatedFiles = "AllowedReferenceRelatedFileExtensions";
+
+    internal const string SelfContained = "SelfContained";
+
     internal static readonly string[] PackageVersionAttributes = [Include, "Version"];
 
     private const string ProjectElement = "Project";
@@ -58,7 +68,8 @@ public static class BuildFileAllowList
     [
         "TargetFramework", "Nullable", "ImplicitUsings", "IsPackable", "Authors", "Company", "Copyright",
         "RepositoryUrl", "RepositoryType", "RootNamespace", "OutputType", "IsTestProject", "AllowUnsafeBlocks",
-        UserSecretsId, "GenerateEmbeddedFilesManifest", ApplicationIcon
+        UserSecretsId, "GenerateEmbeddedFilesManifest", ApplicationIcon, AssemblyName, PublishSingleFile,
+        CopyOutputSymbols, ReferenceRelatedFiles, SelfContained
     ];
 
     /// <summary>

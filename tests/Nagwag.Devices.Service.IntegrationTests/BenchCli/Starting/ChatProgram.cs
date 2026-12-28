@@ -140,12 +140,14 @@ internal sealed class ChatProgram : IDisposable
     }
 
     /// <summary>
-    /// Has this start run a copy with its settings and no list of shipped Eyes, so only a person's own yes counts.
+    /// Has this start run a copy with its settings and no list of shipped Eyes, so only a person's own yes counts. The
+    /// project file beside it has it run as one from source, which shows the framework's lines on its screen.
     /// </summary>
     public ProcessStartInfo FromACopyWithNoList(ProcessStartInfo start)
     {
         var copy = CopyTheProgram(Path.Combine(Folder, "no-list"));
         File.Copy(BenchProgram.PathOf("appsettings.json"), Path.Combine(copy, "appsettings.json"), overwrite: true);
+        File.WriteAllText(Path.Combine(copy, "Nagwag.Bench.Cli.csproj"), "");
         start.ArgumentList[0] = Path.Combine(copy, Path.GetFileName(BenchProgram.Assembly));
         start.WorkingDirectory = copy;
         return start;

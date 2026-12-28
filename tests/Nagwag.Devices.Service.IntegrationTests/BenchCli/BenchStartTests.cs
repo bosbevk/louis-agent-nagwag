@@ -24,9 +24,9 @@ public class BenchStartTests
     /// <summary>What the chat writes just before it asks the model.</summary>
     private const string ModelsTurn = "Assistant: ";
 
-    /// <summary>What a person types to start the pretend Eye.</summary>
+    /// <summary>Where a person reads how to start the pretend Eye.</summary>
     private const string StartThePretendEye =
-        "dotnet run --project src/Nagwag.Devices.Service -- --Device:Area=front-yard";
+        "For trying without one, the chat's page says how to start the pretend Eye.";
 
     /// <summary>What a person types to reach the Eye on the bench.</summary>
     private const string OpenTheTunnel =
@@ -156,7 +156,8 @@ public class BenchStartTests
     {
         const string left = "photo-20261223T201500Z-0123456789abcdef.jpg";
         const string held = "photo-20261223T201500Z-00000000000000aa.jpg";
-        var photos = Directory.CreateDirectory(Path.Combine(_chat.Folder, "data", "Nagwag", "bench-photos")).FullName;
+        var theirs = Path.Combine(_chat.Folder, "data", "louis-agent Eye", "bench-photos");
+        var photos = Directory.CreateDirectory(theirs).FullName;
         await File.WriteAllTextAsync(Path.Combine(photos, left), "left behind");
         await File.WriteAllTextAsync(Path.Combine(photos, held), "still looked at");
 

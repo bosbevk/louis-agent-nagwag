@@ -8,8 +8,8 @@ using static Nagwag.Devices.Service.IntegrationTests.BenchCli.Starting.ChatProgr
 namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Accepting;
 
 /// <summary>
-/// The real program, with no yes of the person's own, against the pretend Eye: let in when its tools are on the list
-/// the program ships with, and refused when they aren't.
+/// The real program against the pretend Eye: let in when its tools are on the list the program ships with or are the
+/// ones the person's own hash names, and refused when neither holds them.
 /// </summary>
 [TestFixture]
 [Category("Integration")]
@@ -44,7 +44,7 @@ public sealed class UnknownEyeTests
     {
         await using var eye = await PretendEye.StartAsync();
         var copy = CopyWithAList(new string('0', 64));
-        var start = _chat.PrepareForTheEye();
+        var start = _chat.PrepareForTheEye((EyeTools.MovingHashSetting, new string('1', 64)));
         start.ArgumentList[0] = Path.Combine(copy, Path.GetFileName(BenchProgram.Assembly));
         start.WorkingDirectory = copy;
         // The published program says for itself where its logs go.
@@ -63,18 +63,47 @@ public sealed class UnknownEyeTests
         });
     }
 
+    /// <summary>A hash a person set for an older Eye never shuts out one the program ships with.</summary>
     [Test]
-    public async Task APersonsOwnYes_WinsOverTheList()
+    public async Task AStaleOwnHash_DoesntShutOutAShippedEye()
     {
         await using var eye = await PretendEye.StartAsync();
         var start = _chat.PrepareForTheEye((EyeTools.MovingHashSetting, new string('1', 64)));
 
-        var written = await RunToItsStopAsync(start);
+        await RunToItsEndAsync(start, exitCode: 0);
 
+        Assert.That(_chat.ReadLog(), Does.Contain("The yes to this Eye's tools came with this program."));
+    }
+
+    [Test]
+    public async Task AnOwnHash_LetsInAnEyeThatIsntShipped()
+    {
+        await using var eye = await PretendEye.StartAsync();
+        var copy = CopyWithAList(new string('0', 64));
+        var own = await HashOfAsync(hasNoMotors: false);
+        var start = _chat.PrepareForTheEye((EyeTools.MovingHashSetting, own));
+        start.ArgumentList[0] = Path.Combine(copy, Path.GetFileName(BenchProgram.Assembly));
+        start.WorkingDirectory = copy;
+
+        await RunToItsEndAsync(start, exitCode: 0);
+
+        Assert.That(_chat.ReadLog(), Does.Contain("The yes to this Eye's tools is your own"));
+    }
+
+    /// <summary>The log names the setting, never what stands in it, which may be a key pasted there.</summary>
+    [Test]
+    public async Task AnOwnValueThatIsNoHash_DoesntStopAShippedEye_AndTheLogSaysSo()
+    {
+        await using var eye = await PretendEye.StartAsync();
+        var start = _chat.PrepareForTheEye((EyeTools.MovingHashSetting, "pasted-by-mistake"));
+
+        await RunToItsEndAsync(start, exitCode: 0);
+
+        var log = _chat.ReadLog();
         Assert.Multiple(() =>
         {
-            Assert.That(written, Does.Contain(EyeTools.MovingHashSetting));
-            Assert.That(written, Does.Not.Contain(Refusal), "that yes is theirs to mend");
+            Assert.That(log, Does.Contain($"{EyeTools.MovingHashSetting} holds something that is no hash"));
+            Assert.That(log, Does.Not.Contain("pasted-by-mistake"));
         });
     }
 

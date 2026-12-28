@@ -7,30 +7,44 @@ using Nagwag.Packs.Watch.Connection;
 namespace Nagwag.Bench.Cli.Starting.Accepting;
 
 /// <summary>
-/// The release's own yes to an Eye, for a person who set none. It only ever lays a hash from the list the program
-/// ships with, so the framework still compares the Eye's tools against it, and nothing is accepted by itself.
+/// An Eye gets a yes when its hash is the person's own or is on the list the program ships with. The one hash that
+/// matched is laid under the person's setting, so the framework still compares the Eye's tools against it, and
+/// nothing is accepted by itself.
 /// </summary>
 internal static class ShippedYes
 {
-    /// <summary>Lays the shipped hash for this kind of Eye under the setting the person would have set.</summary>
+    /// <summary>Lays the hash the framework holds this kind of Eye to, and says whose yes it is.</summary>
     /// <param name="settings">The program's settings.</param>
     /// <param name="hasNoMotors">Whether the Eye says that it can't turn.</param>
-    /// <param name="accepted">The list the program ships with.</param>
+    /// <param name="accepted">The list the program ships with. With none, only the person's setting counts.</param>
     /// <param name="readHash">The hash of what the Eye lists now; none when the Eye can't be asked.</param>
-    /// <returns>The hash of an Eye that isn't on the list; none for any other.</returns>
-    public static async Task<string?> LayAsync(IConfigurationManager settings, bool hasNoMotors, AcceptedEyes accepted,
+    public static async Task<EyeYes> LayAsync(IConfigurationManager settings, bool hasNoMotors, AcceptedEyes accepted,
         Func<Task<string?>> readHash)
     {
         var setting = EyeTools.HashSettingFor(hasNoMotors);
         var shipped = accepted.For(hasNoMotors);
-        if (!string.IsNullOrWhiteSpace(settings[setting]) || shipped.Count == 0) return null;
+        if (shipped.Count == 0) return new EyeYes(YesGiver.Unasked);
 
+        var own = settings[setting];
+        var isNoHash = !string.IsNullOrWhiteSpace(own) && !IsHash(own);
         var listed = await readHash();
-        var isShipped = listed is not null && shipped.Contains(listed);
-        // An Eye that isn't on the list is held to one that is, so the framework refuses it.
+        if (listed is null)
+        {
+            if (!IsHash(own)) settings[setting] = shipped[0];
+            return new EyeYes(YesGiver.Unasked, OwnIsNoHash: isNoHash);
+        }
+
+        if (new ServerToolsHash(listed).Matches(own)) return new EyeYes(YesGiver.Persons, listed);
+
+        var isShipped = shipped.Contains(listed);
+        // An Eye neither holds is held to a shipped hash it doesn't match, so the framework refuses it.
         settings[setting] = isShipped ? listed : shipped[0];
-        return isShipped ? null : listed;
+        return new EyeYes(isShipped ? YesGiver.Releases : YesGiver.Neither, listed, isNoHash);
     }
+
+    /// <summary>Whether this is written as a hash is: 64 hex digits.</summary>
+    private static bool IsHash(string? written) =>
+        written?.Trim() is { Length: 64 } text && text.All(char.IsAsciiHexDigit);
 
     /// <summary>
     /// The hash of what the Eye lists now for the agent's tools, asked within the framework's own limits for a list;

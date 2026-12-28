@@ -20,7 +20,7 @@ public sealed class MessageUseTests
     public void DeleteTheBase() => TemporaryFolder.Remove(_base);
 
     /// <summary>The projects that write messages today are held.</summary>
-    [TestCase("Nagwag.Bench.Cli.dll")]
+    [TestCase("louis-agent Eye.dll")]
     [TestCase("Nagwag.Devices.Service.dll")]
     [TestCase("Nagwag.DocDiagrams.dll")]
     [TestCase("Nagwag.Packs.Watch.dll")]

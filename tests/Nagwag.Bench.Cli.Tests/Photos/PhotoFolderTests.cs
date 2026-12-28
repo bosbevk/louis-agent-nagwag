@@ -23,7 +23,7 @@ public sealed class PhotoFolderTests
     private string _data = "";
 
     /// <summary>Where the photos are, in the folder that stands in for the person's own.</summary>
-    private string Photos => Path.Combine(_data, "Nagwag", "bench-photos");
+    private string Photos => Path.Combine(_data, "louis-agent Eye", "bench-photos");
 
     /// <summary>A temporary folder stands in for the person's own data folder.</summary>
     [SetUp]
@@ -168,8 +168,8 @@ public sealed class PhotoFolderTests
     [TestCase("half-a-path")]
     public void WithNoPlaceForThePersonsFiles_NothingIsKeptOrCleaned(string? personsData)
     {
-        var here = Path.GetFullPath(Path.Combine(personsData ?? "", "Nagwag", "bench-photos"));
-        var top = Path.GetFullPath(personsData is "half-a-path" ? personsData : "Nagwag");
+        var here = Path.GetFullPath(Path.Combine(personsData ?? "", "louis-agent Eye", "bench-photos"));
+        var top = Path.GetFullPath(personsData is "half-a-path" ? personsData : "louis-agent Eye");
         Directory.CreateDirectory(here);
         File.WriteAllText(Path.Combine(here, Leftover), "an old photo");
         try

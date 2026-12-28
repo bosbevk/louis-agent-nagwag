@@ -38,9 +38,12 @@ you type can change one. The question needs its quotes. Without them `dotnet run
 separate words, and the framework's chat would ask only the first.
 
 You can also have it as a program you double-click. From the repository's root,
-`dotnet publish src/Nagwag.Bench.Cli -c Release -o bin/chat` puts `Nagwag.Bench.Cli.exe` in `bin/chat`, with
-louis-agent's mark as its icon. It still needs .NET 11 on the computer. The window is titled "louis-agent Eye", and
-when the program ends with a message in a window of its own, it waits for a key, so you can read it.
+`dotnet publish src/Nagwag.Bench.Cli -c Release -o bin/chat` puts one program in `bin/chat`,
+`louis-agent Eye.exe`, with louis-agent's mark as its icon, and only its three settings files beside it. It still needs
+.NET 11 on the computer. The window is titled "louis-agent Eye", and when the program ends with a message in a window of
+its own, it waits for a key, so you can read it. A published program's screen is the chat's alone: no log line shows on
+it, not even a warning, and every one is in its log. The framework can only quieten its console down to warnings, so
+`QuietConsole` reaches for the framework's own console level.
 
 Where you start it from makes no difference to its settings. A published program reads `appsettings.json` and
 `prices.json` beside itself, and one built from source finds them in its project folder above the build output, so
@@ -73,8 +76,8 @@ fault. The command `dotnet user-secrets` prints that same error itself on a file
 it before you run that command again, as the program's own words say.
 
 Next it checks that its own settings file was there at all, because without that every other setting is missing or looks
-wrong. If it isn't, it names the `appsettings.json` it wanted and the folder it looked in, and gives the command that
-publishes the program again.
+wrong. If it isn't, it names the `appsettings.json` it wanted and the folder it looked in, and says to publish the
+program again, with the command above.
 
 A file can be whole and still hold something a setting doesn't take, such as a word where a number belongs. That may be
 your key, kept under the wrong name, so here too the program shows the setting's name and never what it holds.
@@ -292,23 +295,23 @@ first of them, for whoever needs the Eye's own.
 Then there is the yes. The model reads every word a server says about its tools, so the framework won't hand them over
 until somebody has accepted those words by their hash, a short fingerprint of them. For the Eye versions a release ships
 with, that yes comes with the program, in `accepted-eyes.json` beside it: one hash for each kind of Eye and each set of
-parts. With no hash of your own, `ShippedYes` asks the Eye what it lists and lays the matching one for the framework to
-compare. An Eye that isn't on the list is refused in one sentence, and the log holds the rest. Nothing is ever added to
-the list by itself. `ShippedEyesTests` holds the list to this repository's own Eye, so a changed tool turns it red, and
-this one command renews it:
+parts. `ShippedYes` asks the Eye what it lists, and an Eye gets in when that hash is on the list or is your own. The one
+that matched is what the framework then compares the Eye's tools against, and the log says whose yes it was. An Eye that
+neither holds is refused in one sentence, and the log holds the rest. Nothing is ever added to the list by itself.
+`ShippedEyesTests` holds the list to this repository's own Eye, so a changed tool turns it red, and this one command
+renews it:
 
 ```
 $env:LOUIS_UPDATE_GOLDEN=1; dotnet test tests/Nagwag.Devices.Service.IntegrationTests --filter ShippedEyesTests
 ```
 
-A hash of your own still wins, and you keep it on your own machine:
+A hash of your own lets in an Eye the program doesn't ship a yes to, and you keep it on your own machine:
 
 ```
 dotnet user-secrets set "McpServers:Servers:eye:Hash" "<the hash>"
 ```
 
-If the Eye's words change later, your hash no longer fits. The program stops and you read them again, or you take your
-setting away and the release's yes stands.
+A hash you once set never shuts out a shipped Eye. A value that is no hash says yes to nothing, and the log says so.
 
 Each kind of Eye has a yes of its own, since each offers its own tools. For an Eye without motors the hash goes in
 `EyeWithoutMotors:Hash`, and the stop names that setting in its reason and in the command it shows. The framework knows
@@ -316,12 +319,13 @@ one setting for a hash, so its log lines still name the other one, and the stop 
 So you accept each kind once, and can then go from one to the other with no new question. A yes to one kind is never
 used for the other: with none for this kind, the program stops.
 
-The committed settings keep the log's ordinary lines off your screen, since a chat is easier to follow without them. Only
-warnings and errors still show. The framework logs an unaccepted tool's words as a warning, so you always get to read
-them before you accept. Everything else is in the run's log file, in the repository's `logs/` folder. A published program
-keeps its logs in a `logs` folder beside itself, and its agent's workspace in a `workspace` folder there, since the
-framework refuses logs inside the workspace. Where it may not write there, the logs go to `Nagwag/bench-logs` in your
-local app data, closed to others as the photo folder is.
+The committed settings keep the log's ordinary lines off your screen, since a chat is easier to follow without them. In
+a program run from source, warnings and errors still show. The framework logs an unaccepted tool's words as a warning, so
+there you get to read them before you accept. A published program shows none of them. Everything else is in the run's
+log file, in the repository's `logs/` folder. A published program keeps its logs in a `logs` folder beside itself, and
+its agent's workspace in a `workspace` folder there, since the framework refuses logs inside the workspace. Where it may
+not write there, the logs go to `louis-agent Eye/bench-logs` in your local app data, closed to others as the photo folder
+is.
 
 That file also has what the Eye's sensors notice while your chat is open. `ChatListening` asks the Eye about its motion
 sensor and its radar each second, from the moment the chat first waits for your line until it ends. A movement is one
@@ -348,9 +352,9 @@ The photo is kept and cleared away like any other, no model is asked for it, and
 how each one ended, or on why the camera wasn't asked. For now only an Eye that says its own camera is a pretend one gets
 such a photo. With a real camera none opens, whatever the switch says, and only the log says why.
 
-Those log lines are the only place where the Eye's own words reach your screen at a stop. The framework takes out their
-line breaks and writes any character that doesn't show as its number, so they can't pass for the program's words or
-drive the terminal. The reason under them holds none of the Eye's words. It is made of our own settings'
+In a program run from source, those log lines are the only place where the Eye's own words reach your screen at a stop.
+The framework takes out their line breaks and writes any character that doesn't show as its number, so they can't pass
+for the program's words or drive the terminal. The reason under them holds none of the Eye's words. It is made of our own settings'
 names and a hash the framework worked out itself.
 
 ### 6. Which Eye this is
@@ -636,7 +640,7 @@ things, and not what is in the picture.
 A photo opens only on Windows. On any other computer the tool says so before it asks the Eye for anything, and it does the
 same when the folder for photos can't be used. The Eye still has the last word: while it only watches it refuses, unless
 its picture switch is on, and the model hears why. When the photo was taken but your viewer doesn't open, the photo
-stays where it is, and the answer names the folder as `%LOCALAPPDATA%\Nagwag\bench-photos`, never by the full path, which
+stays where it is, and the answer names the folder as `%LOCALAPPDATA%\louis-agent Eye\bench-photos`, never by the full path, which
 has your name in it. When the photo can't be saved, the answer says that it was taken but not opened. These words are in
 `BenchToolMessage`, and the ones that hold for any program are the pack's.
 
@@ -649,7 +653,7 @@ next start.
 ### 11. Where a photo is kept
 
 A photo of your yard is yours to see, so the program has one folder for it that is closed to everybody else on the
-computer: `%LOCALAPPDATA%\Nagwag\bench-photos`. `PhotoFolder` looks after it.
+computer: `%LOCALAPPDATA%\louis-agent Eye\bench-photos`. `PhotoFolder` looks after it.
 
 [The storage's private folder](Nagwag.Storage.md#9-a-folder-for-one-person-alone) does the closing, each time the program
 starts. If the folder can't be closed, is only a link to another folder, or holds a file somebody else can open,
@@ -827,6 +831,7 @@ then comes above yours, which stays whole.
 | `BenchComposition.cs` | The agent's parts, the four sets of tools it is given, the model that may read a photo, the Eye's address when it is one that may be asked, whether a model is chosen, and the setting of a key that is missing |
 | `Launching/ProgramFolder.cs` | Which folder holds the program's settings and prices, however it was started, where a published one's logs go, and the environment a double-click gets |
 | `Launching/ConsoleWindow.cs` | The window's title, and the wait for a key when a window of the program's own would vanish with its last words |
+| `Launching/QuietConsole.cs` | No log line on a published program's screen |
 | `Reaching/EyeLine.cs`, `LineOutcome.cs` | The program's own line to the Eye: opened when nothing answers, opened again when it drops, ended with the program; and how a try came out |
 | `Reaching/SshCommand.cs`, `SshChild.cs` | Which `ssh` is started and with what, and the one child the program started |
 | `Reaching/SshWords.cs`, `LoopbackPort.cs` | What `ssh` wrote, cleaned, for the log, and what it says went wrong; and whether something answers on this computer |
@@ -850,7 +855,8 @@ then comes above yours, which stays whole.
 | `Awake/AwakeAgent.cs`, `TurnBudget.cs` | The AI that is woken, with its own conversation, and the most one of its turns may cost |
 | `Awake/AwakeIdentity.cs`, `agents/awake/voice.md` | Who it is, and its instructions |
 | `Awake/AwakePrompt.cs`, `AwakeWords.cs`, `AwakeHost.cs` | What it reads each time, the line you read, and what joins both to the open chat, with their texts in `Messages/Awake/` |
-| `Starting/Accepting/AcceptedEyes.cs`, `ShippedYes.cs` | The hashes the release ships with, read from `accepted-eyes.json`, and the yes laid from them when you set none |
+| `Starting/Accepting/AcceptedEyes.cs`, `ShippedYes.cs` | The hashes the release ships with, read from `accepted-eyes.json`, and which hash the framework holds the Eye to: your own or a shipped one |
+| `Starting/Accepting/EyeYes.cs`, `YesGiver.cs` | Whose yes the Eye got, and the line the log says it in |
 | `Starting/EyeTools.cs` | Which of the Eye's tools the agent may have, for an Eye with motors and for one without, and which setting holds your yes to each: `FindNames` joins the lists and leaves out those of missing parts, and `LayOver` lays them and the yes over what the framework reads |
 | `Starting/Parts/EyeParts.cs`, `EyePart.cs` | What your Eye has, from the `EyeParts` section: `ReadFrom(settings)`, which tools and health parts it lacks, and which sensors there are to listen to |
 | `Starting/Parts/WholeList.cs` | A source of settings that lays a list over the ones under it whole, so the list of tools can get shorter |

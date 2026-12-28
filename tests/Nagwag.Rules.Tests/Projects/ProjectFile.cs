@@ -40,6 +40,15 @@ public sealed class ProjectFile
     public string? RootNamespace =>
         _project.Descendants("RootNamespace").Select(element => element.Value.Trim()).FirstOrDefault();
 
+    /// <summary>What its built assembly is named: its own AssemblyName, or else the file's.</summary>
+    public string Assembly =>
+        _project.Descendants("AssemblyName").Select(element => element.Value.Trim()).FirstOrDefault() ??
+        Path.GetFileNameWithoutExtension(FullPath);
+
+    /// <summary>What a project of src/ builds its assembly as, by the project's name.</summary>
+    public static string AssemblyOf(string project) => Read(Path.Combine(RepositoryFiles.FindRoot(),
+        RepositoryFiles.SourceFolder, project, $"{project}.csproj")).Assembly;
+
     /// <summary>The SDK the project file opens with, or null when it names none.</summary>
     public string? Sdk => (string?)_project.Attribute("Sdk");
 

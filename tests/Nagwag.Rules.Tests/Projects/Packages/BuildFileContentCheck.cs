@@ -53,7 +53,13 @@ public static class BuildFileContentCheck
         new(BuildFileAllowList.UserSecretsId, (path, store) => path == BenchCli && store == BenchCliStore,
             $"{BenchCliStore} in Nagwag.Bench.Cli"),
         new(BuildFileAllowList.ApplicationIcon, (path, icon) => path == BenchCli && IsIconInsideTheProject(icon),
-            "an .ico inside Nagwag.Bench.Cli")
+            "an .ico inside Nagwag.Bench.Cli"),
+        new(BuildFileAllowList.AssemblyName, (path, name) => path == BenchCli && name == "louis-agent Eye",
+            "louis-agent Eye in Nagwag.Bench.Cli"),
+        new(BuildFileAllowList.PublishSingleFile, (path, _) => path == BenchCli, "set in Nagwag.Bench.Cli alone"),
+        new(BuildFileAllowList.CopyOutputSymbols, (path, _) => path == BenchCli, "set in Nagwag.Bench.Cli alone"),
+        new(BuildFileAllowList.ReferenceRelatedFiles, (path, _) => path == BenchCli, "set in Nagwag.Bench.Cli alone"),
+        new(BuildFileAllowList.SelfContained, (path, _) => path == BenchCli, "set in Nagwag.Bench.Cli alone")
     ];
 
     /// <summary>What is wrong with the MSBuild file at this path, each as its path and the fault.</summary>

@@ -106,7 +106,7 @@ public sealed class ProgramFolderTests
 
         ProgramFolder.PlaceLogs(settings, _base, data);
 
-        var theirs = Path.Combine(data, "Nagwag", "bench-logs");
+        var theirs = Path.Combine(data, "louis-agent Eye", "bench-logs");
         Assert.Multiple(() =>
         {
             Assert.That(settings["Agent:LogDirectory"], Is.EqualTo(theirs));

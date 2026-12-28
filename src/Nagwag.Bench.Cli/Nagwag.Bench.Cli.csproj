@@ -8,6 +8,14 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <RootNamespace>Nagwag.Bench.Cli</RootNamespace>
+    <!-- What a person sees: published, one file of this name with only its settings beside it. -->
+    <AssemblyName>louis-agent Eye</AssemblyName>
+    <PublishSingleFile>true</PublishSingleFile>
+    <!-- It runs on the computer's .NET, as before; one file alone would otherwise carry all of .NET. -->
+    <SelfContained>false</SelfContained>
+    <CopyOutputSymbolsToPublishDirectory>false</CopyOutputSymbolsToPublishDirectory>
+    <!-- Nor the symbol files of the projects it references. -->
+    <AllowedReferenceRelatedFileExtensions>.xml</AllowedReferenceRelatedFileExtensions>
     <!-- Where a developer's key and the accepted tools' hash live, outside the repository. -->
     <UserSecretsId>nagwag-bench-cli</UserSecretsId>
     <!-- Keeps the embedded prompts' folder paths, or the framework never finds them. -->

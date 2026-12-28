@@ -45,6 +45,9 @@ internal static class ProgramFolder
         return File.Exists(Path.Combine(own, Settings)) ? own : FindProject(own) ?? own;
     }
 
+    /// <summary>Whether the program's folder is its project, so it was built from source and not published.</summary>
+    public static bool IsFromSource(string folder) => File.Exists(Path.Combine(folder, Project));
+
     /// <summary>Has each relative path of the settings mean the program's folder, and no other.</summary>
     public static void PlacePaths(IConfigurationManager settings, string folder)
     {
@@ -59,8 +62,7 @@ internal static class ProgramFolder
     public static void PlaceLogs(IConfigurationManager settings, string folder, string? personsData)
     {
         var set = settings[LogDirectory];
-        var isFromSource = File.Exists(Path.Combine(folder, Project));
-        if (isFromSource || string.IsNullOrWhiteSpace(set) || Path.IsPathFullyQualified(set)) return;
+        if (IsFromSource(folder) || string.IsNullOrWhiteSpace(set) || Path.IsPathFullyQualified(set)) return;
 
         // A path that climbs out of a published folder was written for the source tree.
         var beside = Path.GetFullPath(set, folder);
@@ -108,7 +110,7 @@ internal static class ProgramFolder
     {
         if (personsData is null || !Path.IsPathFullyQualified(personsData)) return null;
 
-        var theirs = Path.Combine(personsData, "Nagwag", "bench-logs");
+        var theirs = Path.Combine(personsData, "louis-agent Eye", "bench-logs");
         try
         {
             PrivateFolder.Make(theirs);

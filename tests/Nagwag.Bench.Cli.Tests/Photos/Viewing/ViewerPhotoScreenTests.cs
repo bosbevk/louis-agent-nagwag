@@ -54,8 +54,8 @@ public sealed class ViewerPhotoScreenTests
         if (isInTheWay)
         {
             // A file where the folder should be, so there is no folder to close.
-            Directory.CreateDirectory(Path.Combine(_data, "Nagwag"));
-            File.WriteAllText(Path.Combine(_data, "Nagwag", "bench-photos"), "in the way");
+            Directory.CreateDirectory(Path.Combine(_data, "louis-agent Eye"));
+            File.WriteAllText(Path.Combine(_data, "louis-agent Eye", "bench-photos"), "in the way");
         }
 
         using var photos = PhotoFolder.Open(hasAPlace ? _data : null, leavesItsPhotos: false, TimeProvider.System);
@@ -78,14 +78,15 @@ public sealed class ViewerPhotoScreenTests
 
         const string expected =
             """
-            The photo was saved, but their picture viewer didn't open. It is in %LOCALAPPDATA%\Nagwag\bench-photos.
+            The photo was saved, but their picture viewer didn't open. It is in {0}.
             The Eye says of it:
             """;
         var folder = Path.GetRelativePath(_data, Path.GetDirectoryName(viewer.Given.Single())!);
+        var named = Path.Combine("louis-agent Eye", "bench-photos");
         Assert.Multiple(() =>
         {
-            Assert.That(said, Is.EqualTo(expected));
-            Assert.That(folder, Is.EqualTo(Path.Combine("Nagwag", "bench-photos")), "the folder that is named");
+            Assert.That(said, Is.EqualTo(expected.Replace("{0}", @"%LOCALAPPDATA%\louis-agent Eye\bench-photos")));
+            Assert.That(folder, Is.EqualTo(named), "the folder that is named");
             Assert.That(File.Exists(viewer.Given.Single()), Is.True);
         });
     }

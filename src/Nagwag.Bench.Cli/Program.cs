@@ -44,6 +44,8 @@ if (args.Length > 1) return Stop(MessageText.Format(BenchUserText.QuestionNotQuo
 using var photos = PhotoFolder.Open(Environment.GetEnvironmentVariable("LOCALAPPDATA"),
     leavesItsPhotos: SingleQuestion.IsIn(args), TimeProvider.System);
 
+QuietConsole.KeepIfPublished(ProgramFolder.Find(AppContext.BaseDirectory));
+
 // The builder gets no arguments: they are what the person asks, never the program's settings.
 HostApplicationBuilder builder;
 ChatLimits limits;
@@ -75,8 +77,8 @@ await using var line = EyeLine.ForThisComputer(eye, lineTo);
 Tell(await line.OpenAsync(), lineTo);
 var opening = await EyeHealthReader.ReadAsync(eye, limits.Health);
 
-// Set for an Eye this release ships no yes to, whose refusal is then said in one sentence and logged whole.
-string? unknownEye = null;
+// Whose yes the Eye got. The refusal of one that got neither is said in one sentence and logged whole.
+EyeYes? yes = null;
 ILogger? log = null;
 try
 {
@@ -84,11 +86,11 @@ try
     var picturesGoToClaude = PictureConsent.IsGiven(builder.Configuration);
     var eventPhotos = EventPhotoSwitch.ReadFrom(builder.Configuration);
     var parts = EyeParts.ReadFrom(builder.Configuration);
-    // With no yes of the person's own, the release's stands in, and only to an Eye on its list.
+    // An Eye gets a yes from the person's own hash or from the release's list, and from nothing else.
     if (eye is not null)
     {
         var answering = opening.Health is null ? null : eye;
-        unknownEye = await ShippedYes.LayAsync(builder.Configuration, opening.HasNoMotors,
+        yes = await ShippedYes.LayAsync(builder.Configuration, opening.HasNoMotors,
             AcceptedEyes.ReadFrom(builder.Environment.ContentRootPath),
             () => ShippedYes.ReadHashAsync(answering, builder.Configuration, opening.HasNoMotors, parts));
     }
@@ -127,6 +129,7 @@ try
             WhenFirstAsked = () =>
             {
                 OpeningDetail.Write(opening, AgentLogging.For<ChatListening>());
+                yes?.WriteTo(AgentLogging.For<AcceptedEyes>(), EyeTools.HashSettingFor(opening.HasNoMotors));
                 listening.Start();
                 line.Keep();
             }
@@ -147,9 +150,9 @@ try
 // The Eye doesn't answer, or its tools aren't the ones a person accepted. Any other failure is left to show itself.
 catch (ToolsetException refused)
 {
-    if (unknownEye is not null)
+    if (yes is { By: YesGiver.Neither, Hash: { } unknown })
     {
-        log?.Log(LogLevel.Information, LinesLogMessage.UnknownEye, new UnknownEyeHoles(unknownEye, refused.Message));
+        log?.Log(LogLevel.Information, LinesLogMessage.UnknownEye, new UnknownEyeHoles(unknown, refused.Message));
         return Stop(MessageText.Format(BenchUserText.UnknownEye));
     }
 

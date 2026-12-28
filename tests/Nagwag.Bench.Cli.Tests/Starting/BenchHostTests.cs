@@ -201,7 +201,7 @@ public sealed class BenchHostTests
         {
             Assert.That(stopped, Is.TypeOf<DamagedSettingsException>());
             Assert.That(stopped.Message, Does.Contain($"There is no appsettings.json in {_folder},"));
-            Assert.That(stopped.Message, Does.Contain("From the repository's root:\n  dotnet publish "));
+            Assert.That(stopped.Message, Does.Contain("with the publish command on the chat's page."));
             Assert.That(stopped.Message, Does.Not.Contain("Rider"));
             Assert.That(stopped.ToString(), Does.Not.Contain(MadeUp));
         });
