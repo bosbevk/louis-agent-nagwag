@@ -20,6 +20,9 @@ public sealed record SeenSize(int Width, int Height, double PhotoRows)
     /// <summary>The fewest pixels a side of a place may have.</summary>
     private const int ShortestPlace = 28;
 
+    /// <summary>How many pixels past the photo's own edge a place may say and still mean that edge.</summary>
+    private const int FurthestPast = 28;
+
     /// <summary>The most of the photo a place may cover, in percent.</summary>
     private const int MostCovered = 80;
 
@@ -58,28 +61,33 @@ public sealed record SeenSize(int Width, int Height, double PhotoRows)
     }
 
     /// <summary>
-    /// The place a model said, in shares of the photo without its strip. There is none when a number is missing, the
-    /// edges are out of order, outside the picture or into the strip, or the place is too small or too large to be
-    /// trusted. It is never moved.
+    /// The place a model said, in shares of the photo without its strip. An edge a little past the photo's own ends
+    /// there. There is no place when a number is missing, an edge is further out, the edges are out of order, or the
+    /// place is too small or too large to be trusted.
     /// </summary>
     public ViewArea? FindPlace(SaidPlace said)
     {
-        if (said is not { Left: { } left, Top: { } top, Right: { } right, Bottom: { } bottom }) return null;
-        // The order of the edges is settled before anything is taken from another, so no number can wrap round.
-        if (left < 0 || top < 0 || right > Width || bottom > PhotoRows || right <= left || bottom <= top) return null;
+        if (FindEdge(said.Left, Width) is not { } left || FindEdge(said.Right, Width) is not { } right ||
+            FindEdge(said.Top, PhotoRows) is not { } top || FindEdge(said.Bottom, PhotoRows) is not { } bottom)
+            return null;
 
         var across = right - left;
         var down = bottom - top;
         if (across < ShortestPlace || down < ShortestPlace) return null;
-        if (100.0 * across * down > MostCovered * Width * PhotoRows) return null;
+        if (100 * across * down > MostCovered * Width * PhotoRows) return null;
 
-        var x = (double)left / Width;
+        var x = left / Width;
         var y = top / PhotoRows;
         // A share and what is left beside it may add up to a hair over 1.
-        var wide = Math.Min((double)across / Width, 1 - x);
+        var wide = Math.Min(across / Width, 1 - x);
         var high = Math.Min(down / PhotoRows, 1 - y);
         return wide < ViewArea.ShortestSide || high < ViewArea.ShortestSide ? null : new ViewArea(x, y, wide, high);
     }
+
+    /// <summary>This edge on a photo this long, or the photo's own when it is a little past that; none further out.
+    /// </summary>
+    private static double? FindEdge(int? said, double length) =>
+        said < -FurthestPast || said > length + FurthestPast ? null : said is { } at ? Math.Clamp(at, 0, length) : null;
 
     /// <summary>Whether a model sees a picture of this size whole.</summary>
     private static bool Fits(int width, int height, SeenLimits limits)

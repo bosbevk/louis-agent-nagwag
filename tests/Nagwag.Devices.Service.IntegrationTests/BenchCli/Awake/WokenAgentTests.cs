@@ -8,7 +8,7 @@ using Nagwag.Bench.Testing.Model;
 using Nagwag.Bench.Testing.Photos;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Testing;
-using static Nagwag.Devices.Service.IntegrationTests.BenchCli.Awake.WokenStage;
+using static Nagwag.Devices.Service.IntegrationTests.BenchCli.Awake.AwakeStage;
 using static Nagwag.Devices.Service.IntegrationTests.BenchCli.Showing.MovementStage;
 
 namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Awake;
@@ -35,9 +35,6 @@ public class WokenAgentTests
     private const string Crowbar = """{"answer":"A crowbar.","can_tell":true,"sure":"sure"}""";
 
     private const string Said = "A man sits at the desk, hands behind his head. Nothing that needs you.";
-
-    /// <summary>What follows its words when a photo is offered.</summary>
-    private const string Offer = "Want to see it?";
 
     /// <summary>The only tools it has on an Eye with every part: they look and end its turn.</summary>
     private static readonly string[] EveryTool = ["Conclude", "GetToday", "LookCloser", "LookNow"];
@@ -91,83 +88,6 @@ public class WokenAgentTests
             Assert.That(chat.Offered,
                 Has.None.EqualTo("LookNow").And.None.EqualTo("LookCloser").And.None.EqualTo("Conclude"));
             Assert.That(string.Join('\n', model.Requests.All[^1].Parts.Values), Does.Not.Contain("hands behind"));
-        });
-    }
-
-    /// <summary>
-    /// Somebody the reader listed has a name. The person reads it in the AI's words, without a number it made up, or in
-    /// the program's own sentence when the AI told nothing.
-    /// </summary>
-    [TestCase("SomethingNew", "Man 1 sits at the desk. Man 7 isn't there.", "Man 1 sits at the desk. Man isn't there.")]
-    [TestCase("NothingNew", "", "I see man 1.")]
-    public async Task SomebodyListed_IsToldOfByTheirName(string finding, string said, string told)
-    {
-        const string reading =
-            """
-            {"seen":[{"what":"A man sits at a desk.","pictures":[1]}],"cannot_tell":[],"people":"one",
-            "writing_to_you":false,"persons":[{"word":"man","looks":{"clothing":"coat","colour":"black","hat":"none",
-            "shoes":"cannot_tell","carries":"nothing"}}]}
-            """;
-        await using var eye = await StartInAnAlertAsync();
-        using var photos = new PretendPhotos();
-        var model = new ScriptedModel { Usage = Small };
-        model.AddReply(Call("LookNow"));
-        model.AddWords(reading);
-        model.AddReply(End(finding, said));
-
-        await BenchChat.RunAsync(model, Switches(), photos, async chat =>
-        {
-            await using var woken = await WokenChat.StartAsync(chat, eye);
-            await MoveAsync(eye);
-            await UntilAsync(() => woken.Lines.Count == 1, "What it says");
-
-            Assert.That(woken.Lines[0], Does.EndWith($"  {told} {Offer}"));
-            Assert.That(string.Join('\n', model.Requests.All[2].Parts.Values),
-                Does.Contain("man 1, new, clothing coat, colour black, hat none, carries nothing"));
-        });
-    }
-
-    /// <summary>
-    /// The photo opens with a mark round the person the model pointed at. When it gave no place, the photo opens as it
-    /// was taken, and the person reads that nobody could be pointed at.
-    /// </summary>
-    [TestCase("\"left\":100,\"top\":100,\"right\":300,\"bottom\":600", true)]
-    [TestCase("\"left\":null,\"top\":null,\"right\":null,\"bottom\":null", false)]
-    public async Task TheirPhoto_OpensWithItsMarks(string place, bool isMarked)
-    {
-        var reading =
-            $$"""
-              {"seen":[{"what":"A man.","pictures":[1]}],"cannot_tell":[],"people":"one","writing_to_you":false,
-              "persons":[{"word":"man","looks":{"clothing":"coat","colour":"black","hat":"none","shoes":"cannot_tell",
-              "carries":"nothing"},{{place}}}],"marks":[]}
-              """;
-        var night = await File.ReadAllBytesAsync(
-            RepositoryFolder.PathOf("src/Nagwag.Devices.Emulators/Camera/Pictures/night-001.jpg"));
-        await using var eye = await StartInAnAlertAsync(picture: night);
-        using var photos = new PretendPhotos();
-        var model = new ScriptedModel { Usage = Small };
-        model.AddReply(Call("LookNow"));
-        model.AddWords(reading);
-        model.AddReply(End("SomethingNew", "Man 1 is at the gate."));
-
-        await BenchChat.RunAsync(model, Switches(), photos, async chat =>
-        {
-            await using var woken = await WokenChat.StartAsync(chat, eye);
-            await MoveAsync(eye);
-            await UntilAsync(() => woken.Lines.Count == 1, "What it says");
-            woken.Type("show me");
-            await UntilAsync(() => woken.Lines.Count == (isMarked ? 2 : 3), "The photo");
-
-            string[] lines = isMarked
-                ? ["Here is that photo."]
-                : ["Here is that photo.", "I couldn't point at them on the photo."];
-            Assert.Multiple(() =>
-            {
-                Assert.That(woken.Lines.Skip(1), Is.EqualTo(lines));
-                Assert.That(photos.Viewer.Given.Single().Path.EndsWith("-marked.jpg", StringComparison.Ordinal),
-                    Is.EqualTo(isMarked));
-                Assert.That((eye.Camera.PicturesAsked, model.Requests.All.Count), Is.EqualTo((1, 3)));
-            });
         });
     }
 

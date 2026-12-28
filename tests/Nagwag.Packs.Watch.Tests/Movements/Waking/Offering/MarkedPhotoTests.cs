@@ -69,6 +69,50 @@ public sealed class MarkedPhotoTests
         Assert.That((screen.Handed.Count, screen.Marked.Count), Is.EqualTo(asked ? (1, 1) : (2, 0)));
     }
 
+    /// <summary>
+    /// Fewer boxes round people than were listed or counted, or a thing told of on a photo that opened without its
+    /// marks, is said too.
+    /// </summary>
+    [TestCase(1, PeopleSeen.One, false, true, ShownPhoto.Shown)]
+    [TestCase(2, PeopleSeen.One, false, true, ShownPhoto.WithSomethingUnmarked)]
+    [TestCase(1, PeopleSeen.MoreThanOne, false, true, ShownPhoto.WithSomethingUnmarked)]
+    [TestCase(0, PeopleSeen.None, true, true, ShownPhoto.Shown)]
+    [TestCase(0, PeopleSeen.None, true, false, ShownPhoto.WithSomethingUnmarked)]
+    [TestCase(1, PeopleSeen.One, true, false, ShownPhoto.WithNobodyMarked)]
+    public async Task WhatWasToldAndIsntMarked_IsSaid(int listed, PeopleSeen people, bool tellsOfAThing,
+        bool takesMarks, ShownPhoto expected)
+    {
+        LabelledMark[] marks =
+        [
+            .. listed > 0 ? Somebody.All : [], .. tellsOfAThing ? [new LabelledMark(AShape, "A")] : (LabelledMark[])[]
+        ];
+        var offered = new OfferedPhoto(_photo, new LabelledMarks(marks), people, listed);
+
+        Assert.That(await ShowAsync(new KeptScreen { TakesMarks = takesMarks }, offered), Is.EqualTo(expected));
+    }
+
+    /// <summary>One drawing runs at a time: asked again while one hangs, the photo opens and no other starts.</summary>
+    [Test]
+    public async Task WhileADrawingHangs_NoOtherStarts()
+    {
+        using var never = new ManualResetEventSlim();
+        var drawings = 0;
+        var offered = new OfferedPhotos(WakeLimits.Default, new KeptScreen { TakesMarks = true }, _ =>
+        {
+            Interlocked.Increment(ref drawings);
+            never.Wait(TimeSpan.FromSeconds(30));
+            return [];
+        });
+        offered.TryKeep(new OfferedPhoto(_photo, Somebody, PeopleSeen.One));
+        await offered.TryShowLastAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(20));
+
+        offered.TryKeep(new OfferedPhoto(_photo with { Said = "Another." }, Somebody, PeopleSeen.One));
+        await offered.TryShowLastAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(20));
+        never.Set();
+
+        Assert.That(drawings, Is.EqualTo(1));
+    }
+
     /// <summary>A photo that can't be drawn on, or a screen that can't take the copy, opens the photo itself.</summary>
     [Test]
     public async Task MarksThatCantBeShown_CostOnlyTheMarks([Values] bool isBroken)

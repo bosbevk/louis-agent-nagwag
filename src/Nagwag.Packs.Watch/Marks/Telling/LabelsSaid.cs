@@ -20,8 +20,9 @@ internal static partial class LabelsSaid
         string[] kept = [.. all.Where(given.Contains)];
         if (kept.Length == all.Length) return label.Value;
 
-        var before = label.Value[..label.Value.IndexOf('(')];
-        return kept.Length == 0 ? "" : $"{before}({string.Join(", ", kept)})";
+        // The space before them and the brackets themselves stay as they were said.
+        var opening = label.Value[..(label.Groups["before"].Length + 1)];
+        return kept.Length == 0 ? "" : $"{opening}{string.Join(", ", kept)}{label.Value[^1]}";
     });
 
     /// <summary>The words without a pointer that was cut off at their end.</summary>
@@ -32,10 +33,11 @@ internal static partial class LabelsSaid
         label.Groups["letter"].Captures.Select(letter => letter.Value);
 
     /// <summary>One capital in brackets, or several with something between them.</summary>
-    [GeneratedRegex(@"\s?\((?<letter>[A-Z])(?:\s*(?:,\s*and|,|and|or|&)\s*(?<letter>[A-Z]))*\)")]
+    [GeneratedRegex(
+        @"(?<before>\s?)[(\[]\s*(?<letter>[A-Z])(?:\s*(?:,\s*and|,|/|and|or|&)\s*(?<letter>[A-Z]))*\s*[)\]]")]
     private static partial Regex Labels();
 
     /// <summary>Such brackets that were never closed.</summary>
-    [GeneratedRegex(@"\s?\((?:[A-Z][A-Z,&\sandor]*)?\z")]
+    [GeneratedRegex(@"\s?[(\[]\s*(?:[A-Z][A-Z,/&\sandor]*)?\z")]
     private static partial Regex HalfALabel();
 }

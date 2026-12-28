@@ -40,12 +40,27 @@ public sealed class LabelledMarksTests
     [TestCase("Two things (A and B) lie there.", "Two things (A and B) lie there.")]
     [TestCase("Two things (D, E and F) lie there.", "Two things lie there.")]
     [TestCase("A van (white) stands there (at 3).", "A van (white) stands there (at 3).")]
+    [TestCase("A shape [A] and a dog [D].", "A shape [A] and a dog.")]
+    [TestCase("Both ( A / D ) are new.", "Both (A) are new.")]
     public void ALetterNobodyWasGiven_IsTakenOut(string said, string told) =>
         Assert.That(Marks.TakeOutUnknown(said), Is.EqualTo(told));
+
+    /// <summary>With no letter given, a capital in brackets is a word like any other.</summary>
+    [Test]
+    public void WithNoLetters_NoneIsTakenOut([Values] bool hasPerson)
+    {
+        const string said = "Man 1 stands at door (D).";
+        var marks = new LabelledMarks(hasPerson ? [Marks.All[0]] : []);
+
+        Assert.That((marks.TakeOutUnknown(said), marks.TakeOutAll(said)), Is.EqualTo((said, said)));
+    }
 
     /// <summary>Everybody is on the photo the person sees, and a thing only when the words point at it.</summary>
     [TestCase("Something lies by the gate (A).", "man 1?,A")]
     [TestCase("Both (A, B) are new.", "man 1?,A,B")]
+    [TestCase("Both (A/B) are new.", "man 1?,A,B")]
+    [TestCase("A van [B] stands there.", "man 1?,B")]
+    [TestCase("A van ( B ) stands there.", "man 1?,B")]
     [TestCase("A van stands there.", "man 1?")]
     [TestCase("", "man 1?")]
     public void AThing_IsShownOnlyWhenToldOf(string said, string shown) =>

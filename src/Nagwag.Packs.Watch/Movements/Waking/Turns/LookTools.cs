@@ -3,6 +3,7 @@ using LouisAgent.Abstractions.Messages;
 using LouisAgent.Abstractions.Tools;
 using Nagwag.Packs.Watch.Marks;
 using Nagwag.Packs.Watch.Messages.AwakeTool;
+using Nagwag.Packs.Watch.Messages.Marks;
 using Nagwag.Packs.Watch.Movements.Waking.Turns.Closer;
 using Nagwag.Packs.Watch.Movements.Waking.Turns.Looks;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
@@ -90,7 +91,9 @@ internal sealed class LookTools(AwakeTurn turn, EyePhotographer photographer, Pi
             // The AI hears the larger count, or it could read of nobody and of man 1 in one answer.
             var told = read.Reading with { People = read.MostPeople };
             var reading = ReadingWords.Tell(told, Words, marks?.TellThings() ?? []);
-            return string.Join('\n', [reading, .. PeopleWords.Tell(names), .. CloserWords.TellPlaces(marks), after]);
+            string[] pointing = marks is { HasLetters: true } ? [MessageText.Format(MarkMessage.HowToPoint)] : [];
+            return string.Join('\n',
+                [reading, .. pointing, .. PeopleWords.Tell(names), .. CloserWords.TellPlaces(marks), after]);
         }
         catch (PhotoFailedException failure)
         {

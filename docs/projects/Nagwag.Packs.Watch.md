@@ -741,10 +741,10 @@ A model says a place in whole pixels of the whole picture as it sees it. A pictu
 the model before it looks, so `SeenSize.Of` works out that size first, the way Anthropic's page on
 [coordinates](https://platform.claude.com/docs/en/build-with-claude/vision-coordinates) does. It is also told how many
 rows are the photo itself, since a picture may carry a strip below it.
-`FindPlace` then turns the pixels into shares of the photo without the strip, the contract's `ViewArea`. There is no
-place when a number is missing, the edges are out of order, outside the picture or into the strip, a side is under 28
-pixels, the place covers more than 80% of the photo, or it is a sliver of the view. A place is never moved to make it
-fit.
+`FindPlace` then turns the pixels into shares of the photo without the strip, the contract's `ViewArea`. An edge up to 28
+pixels past the photo's own, into the strip too, is taken as the photo's edge. So somebody whose feet the photo cuts off
+still gets a box. There is no place when a number is missing, an edge is further out, the edges are out of order, a side
+is under 28 pixels, the place covers more than 80% of the photo, or it is a sliver of the view.
 
 `MarkCheck.Check` does that for every mark a model gave. A mark is also left out when its kind is unknown, when a
 thing's name is empty or over 30 letters, or when its reason is over 70. Words that hold more than letters, digits and
@@ -756,15 +756,21 @@ like one of before, such as "man 1?". Everything else gets a letter, from A on e
 that turn, and `FindPlace(label)` gives the place a label points at, or none for a label nobody was given.
 
 The watchman hears of each thing with its letter, in the same frame as the reader's other words: "B: small dark shape, it
-isn't clear what it is". When it tells you of one, it puts the letter in its sentence, such as "Something lies by the
-gate (B)." Everybody in the photo is marked, and a thing only when the watchman told you of it. A letter that nothing
-there has is taken out of the sentence, and so is every letter when no photo can open. The watchman's own notes keep no
-letters, since the next photo has others.
+isn't clear what it is". Only then does the look's answer also say how to use a letter. When it tells you of a thing, it
+puts the letter in its sentence, such as "Something lies by the gate (B)." Everybody in the photo is marked, and a thing
+only when the watchman told you of it. A letter in brackets that nothing there has is taken out of the sentence, and so
+is every one when no photo can open. The watchman's own notes keep none, since the next photo has others. On a photo
+where nothing got a letter the sentence stays as it was said, so "at door (D)" keeps its D. With letters there, code
+can't tell that D from a pointer, and it goes.
 
 The marks are drawn only once you ask, by `PhotoMarker`, on a copy. The photo itself stays as it was taken, and is what
 any AI gets. No AI ever gets the copy. When it can't be drawn, or takes longer than two seconds, or there is nothing to
-mark, the photo opens as it was taken. When the reader counted people and none of them has a mark on what opened, the chat
-says "I couldn't point at them on the photo.", so no mark never sounds like nobody there.
+mark, the photo opens as it was taken. One drawing runs at a time. While one that took too long still runs, the next photo
+opens without marks.
+
+The chat says when somebody or something it told you of has no mark on the photo that opened. When there are people and
+none has a box, it says "I couldn't point at them on the photo." When only some have one, or a thing told by its letter
+isn't marked, it says "I couldn't point at everything on the photo." More people than the five boxes counts too.
 
 ### 15. Saying how the Eye is
 

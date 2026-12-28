@@ -84,7 +84,7 @@ public sealed class MarkCheckTests
 
         var marks = MarkCheck.Check([Dog() with { Place = At(100) }, second], Photo);
 
-        Assert.That((marks.Marks.Count, marks.Marks[0].Name, marks.LeftOut), Is.EqualTo((kept, "dog", 0)));
+        Assert.That((marks.Marks.Count, marks.Marks[0].Name, marks.LeftOut), Is.EqualTo((kept, "dog", 2 - kept)));
     }
 
     /// <summary>A square of 100 pixels that starts this far across and down.</summary>

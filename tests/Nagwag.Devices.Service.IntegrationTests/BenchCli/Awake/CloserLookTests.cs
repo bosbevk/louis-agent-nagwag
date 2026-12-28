@@ -4,7 +4,7 @@ using Nagwag.Bench.Testing.Chat;
 using Nagwag.Bench.Testing.Model;
 using Nagwag.Bench.Testing.Photos;
 using Nagwag.Testing;
-using static Nagwag.Devices.Service.IntegrationTests.BenchCli.Awake.WokenStage;
+using static Nagwag.Devices.Service.IntegrationTests.BenchCli.Awake.AwakeStage;
 using static Nagwag.Devices.Service.IntegrationTests.BenchCli.Showing.MovementStage;
 
 namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Awake;

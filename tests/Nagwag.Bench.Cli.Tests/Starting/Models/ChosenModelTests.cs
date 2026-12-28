@@ -87,11 +87,11 @@ public sealed class ChosenModelTests
             Throws.TypeOf<DamagedSettingsException>().With.Message.Contains("ModelPictures:ollama:CanSees"));
 
     /// <summary>
-    /// The committed models that give places have the size they see whole, and the one on this computer gives none.
-    /// Neither does a profile with no entry, or one that says nothing of it.
+    /// The committed model that gives places has the size it sees whole. The dearer one and the one on this computer
+    /// give none, and neither does a profile with no entry, or one that says nothing of it.
     /// </summary>
     [TestCase("anthropic", true)]
-    [TestCase("sonnet", true)]
+    [TestCase("sonnet", false)]
     [TestCase("ollama", false)]
     [TestCase("mine", false)]
     public void Places_AreTheProfilesOwn(string profile, bool gives)
@@ -114,7 +114,7 @@ public sealed class ChosenModelTests
     [TestCase("MostTokens", "1.5")]
     public void PlacesThatCantBeRead_StopTheStart(string name, string value)
     {
-        var setting = $"ModelPictures:sonnet:{name}";
+        var setting = $"ModelPictures:anthropic:{name}";
 
         var refused = Assert.Throws<DamagedSettingsException>(() =>
             ModelPictures.RequireReadable(Settings((setting, value))));

@@ -6,9 +6,12 @@ using static Nagwag.Devices.Service.IntegrationTests.BenchCli.Showing.MovementSt
 
 namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Awake;
 
-/// <summary>What the tests of the woken AI set up alike: its switches, a movement and a model's calls.</summary>
-internal static class WokenStage
+/// <summary>What each test of the woken AI needs: its settings, a movement, and what the model writes.</summary>
+internal static class AwakeStage
 {
+    /// <summary>What follows its words when a photo is offered.</summary>
+    public const string Offer = "Want to see it?";
+
     /// <summary>The tokens of one request, so few that a whole turn costs next to nothing.</summary>
     public static readonly UsageDetails Small = new() { InputTokenCount = 100, OutputTokenCount = 10 };
 
