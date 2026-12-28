@@ -24,6 +24,19 @@ internal sealed class KeptAnswers : ITypedAnswers
         return HasPhoto;
     }
 
+    /// <summary>What stands before the next line that goes to the AI; nothing until a test says so.</summary>
+    public string Told { get; set; } = "";
+
+    /// <summary>The lines that something could be put before, in order.</summary>
+    public List<string> Sent { get; } = [];
+
+    /// <inheritdoc />
+    public string PutToldBefore(string line)
+    {
+        Sent.Add(line);
+        return Told + line;
+    }
+
     /// <inheritdoc />
     public void ForgetOffer() => Given.Add(nameof(ForgetOffer));
 

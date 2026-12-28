@@ -54,7 +54,9 @@ internal sealed class ChatListening(WatchPack pack, HealthRead opening, bool ope
         _told = new ToldLines(limits.Lines, show, sensors, TimeProvider.System, AgentLogging.For<ToldLines>());
         if (sensors is NoticingSensors.None) return;
 
-        var awake = Awake is null ? null : new AwakeHost(Awake, Pause, _told.Say, TimeProvider.System);
+        var awake = Awake is null
+            ? null
+            : new AwakeHost(Awake, Pause, _told.Say, TimeProvider.System, pack.Notes);
         // The lines are there before the first ask, so nothing the Eye notices comes too early for them.
         _listening = pack.StartListening(opening, opensPhotos, limits.EventPhotos,
             AgentLogging.For<LoggedListening>(), _told.Tell, sensors, awake);
@@ -85,6 +87,9 @@ internal sealed class ChatListening(WatchPack pack, HealthRead opening, bool ope
         Task.Run(() => ShowPhotoAsync(listening, told)).Wait(LongestWait);
         return true;
     }
+
+    /// <inheritdoc />
+    public string PutToldBefore(string line) => ToldNotesWords.PutBefore(pack.Notes.TakeNew(), line);
 
     /// <inheritdoc />
     public void ForgetOffer() => _told?.ForgetOffer();

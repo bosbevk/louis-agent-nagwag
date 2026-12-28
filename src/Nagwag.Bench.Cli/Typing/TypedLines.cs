@@ -5,12 +5,13 @@ using Nagwag.Packs.Watch.Health;
 namespace Nagwag.Bench.Cli.Typing;
 
 /// <summary>
-/// The lines a person types, each looked at before the chat gets it. While the Eye is away none runs, and once another
-/// Eye answers than the one the chat opened with they end.
+/// The lines a person types, each looked at before the chat gets it. One for the AI gets what the watchman told before
+/// it. While the Eye is away none runs, and once another Eye answers than the one the chat opened with they end.
 /// </summary>
 /// <remarks>
 /// Decorator over the console's own reader. Every question, order and answer reaches the framework's chat through that
-/// reader, and the chat offers a program no other place to step in, so this is the one spot to hold a line back.
+/// reader, and the chat offers a program no other place to step in, so this is the one spot to hold a line back or to
+/// put something before it.
 /// </remarks>
 /// <param name="typed">Where the person types. It stays its owner's to close.</param>
 /// <param name="opening">The read of the Eye's health the chat opened with.</param>
@@ -101,31 +102,31 @@ internal sealed class TypedLines(TextReader typed, HealthRead opening, Func<Task
             case ChatWord.Listen:
                 answers.Listen();
                 return Nothing;
-            // A yes to one of the chat's own questions is never one to an offer.
+            // The AI picks what the word means. The program answers it only while no line reaches the AI.
             case ChatWord.ShowMe or ChatWord.WysMy or ChatWord.Yes or ChatWord.Ja:
-                return IsAtThePrompt && answers.TryShowPhoto(onlyJustOffered: word is ChatWord.Yes or ChatWord.Ja)
-                    ? Nothing
-                    : PassOn(line);
+                return PassOn(line, word);
             default:
                 return line;
         }
     }
 
     /// <summary>Lets the line through only to the Eye the chat opened with.</summary>
-    private string? PassOn(string line)
+    /// <param name="line">The line as it was typed.</param>
+    /// <param name="answer">The word it is, when it is one that answers an offer.</param>
+    private string? PassOn(string line, ChatWord? answer = null)
     {
         // The chat's own read blocks its thread too, so there is nothing to await for.
         var now = readHealth().GetAwaiter().GetResult();
         if (now.IsSameEyeAs(opening))
         {
             _wentOn = true;
-            return line;
+            return IsForTheAi(line) ? answers.PutToldBefore(line) : line;
         }
 
         // One that was read at the opening and can't be now is only away. It may be back in a moment.
         if (opening.Health is not null && now.Health is null)
         {
-            answers.SayEyeIsAway();
+            if (!TryOpenPhoto(answer)) answers.SayEyeIsAway();
             return Nothing;
         }
 
@@ -133,4 +134,17 @@ internal sealed class TypedLines(TextReader typed, HealthRead opening, Func<Task
         if (opening.Health is not null) answers.SayAnotherEye();
         return null;
     }
+
+    /// <summary>
+    /// Whether the AI reads this line. One typed at a question is its answer, and one that starts with a slash is a
+    /// command of the chat's own.
+    /// </summary>
+    private static bool IsForTheAi(string line) => IsAtThePrompt && !line.TrimStart().StartsWith('/');
+
+    /// <summary>
+    /// Opens the last photo for a word that answers an offer, with nothing asked of the AI. A yes to one of the chat's
+    /// own questions is never one to an offer.
+    /// </summary>
+    private bool TryOpenPhoto(ChatWord? answer) => answer is { } word && IsAtThePrompt
+        && answers.TryShowPhoto(onlyJustOffered: word is ChatWord.Yes or ChatWord.Ja);
 }

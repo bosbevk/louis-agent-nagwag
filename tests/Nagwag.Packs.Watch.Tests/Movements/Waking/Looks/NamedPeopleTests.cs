@@ -171,7 +171,7 @@ public sealed class NamedPeopleTests
         rig.Move();
         await rig.UntilToldAsync(1);
 
-        Assert.That(rig.Told[0].Said, Is.EqualTo($"{before}man"));
+        Assert.That(rig.Told[0].Said, Is.EqualTo($"{before}man..."));
     }
 
     /// <summary>The log has what came of each turn, and of the people nothing.</summary>

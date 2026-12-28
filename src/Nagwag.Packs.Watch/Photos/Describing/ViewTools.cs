@@ -5,7 +5,6 @@ using Nagwag.Packs.Watch.Messages.ViewTool;
 using Nagwag.Packs.Watch.Photos.Failures;
 using Nagwag.Packs.Watch.Photos.Showing;
 using Nagwag.Packs.Watch.Reading;
-using Nagwag.Packs.Watch.Reading.Failures;
 
 namespace Nagwag.Packs.Watch.Photos.Describing;
 
@@ -59,32 +58,13 @@ public sealed class ViewTools(EyePhotographer photographer, IPhotoScreen screen,
             var whyNotShown = await screen.ShowAsync(photo, cancellationToken);
             // Only a picture the person was given goes to a model.
             var read = whyNotShown is null
-                ? await ReadAsync(reader, photo, cancellationToken)
+                ? await PhotoReading.ReadAsync(reader, photo, Words, screen, cancellationToken)
                 : MessageText.Format(ViewToolMessage.NotSent);
             return $"{Words.TellShown(photo, whyNotShown)}\n{read}";
         }
         catch (PhotoFailedException failure)
         {
             return Words.TellFailure(failure);
-        }
-    }
-
-    /// <summary>
-    /// What the reader made of this photo, or why it wasn't read. The person is told at once when it couldn't tell
-    /// whether anybody is in it.
-    /// </summary>
-    private async Task<string> ReadAsync(PictureReader reader, EyePhoto photo, CancellationToken cancellationToken)
-    {
-        try
-        {
-            var reading = await reader.ReadAsync([photo.ToPictureToRead()], cancellationToken);
-            // The AI is asked again only after this tool ends, so the person reads this before anything it says.
-            if (ReadingWords.LeavesPeopleUnknown(reading)) screen.ShowPeopleUnknown();
-            return ReadingWords.Tell(reading, Words);
-        }
-        catch (ReadingFailedException failure)
-        {
-            return ReadingWords.TellFailure(failure.Why);
         }
     }
 }

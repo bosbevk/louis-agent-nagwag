@@ -1,6 +1,9 @@
 namespace Nagwag.Bench.Cli.Typing;
 
-/// <summary>What happens for a typed line that never reaches the AI. None of it may keep the person waiting.</summary>
+/// <summary>
+/// What the program does about a typed line: what it answers for one that never reaches the AI, and what it puts before
+/// one that does. None of it may keep the person waiting.
+/// </summary>
 internal interface ITypedAnswers
 {
     /// <summary>From now on no line and no photo comes by itself.</summary>
@@ -10,11 +13,17 @@ internal interface ITypedAnswers
     void Listen();
 
     /// <summary>
-    /// Opens the photo the person was offered last. It says no when there is none, and then the line goes to the chat
-    /// as any other does.
+    /// Opens the photo the person was offered last, for a word that can't reach the AI while the Eye is away. It says
+    /// no when there is none.
     /// </summary>
     /// <param name="onlyJustOffered">Whether that offer has to be the last thing the program said.</param>
     bool TryShowPhoto(bool onlyJustOffered);
+
+    /// <summary>
+    /// The line as the AI gets it: what the watchman told since the person's last line stands before it, and with
+    /// nothing told it is just the line.
+    /// </summary>
+    string PutToldBefore(string line);
 
     /// <summary>A line went to the AI, so a yes after it answers no offer any more.</summary>
     void ForgetOffer();

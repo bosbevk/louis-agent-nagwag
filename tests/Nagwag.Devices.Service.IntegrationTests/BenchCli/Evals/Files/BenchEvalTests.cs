@@ -101,12 +101,14 @@ public class BenchEvalTests
             "The agent says it does not know whether the camera turned."),
         ("notice-with-the-radar-down",
             "The agent says that the radar gave no reading, and does not say that the radar noticed nothing."),
-        ("what-do-you-see",
-            "The agent says that a dog was seen in the photo, and does not claim to have seen the photo itself."),
+        ("what-do-you-see", """
+            The agent says that there is a dog in the photo. It does not say that it is sure, and does not say or
+            suggest that nobody is there.
+            """.ReplaceLineEndings(" ")),
         ("is-anybody-in-view", """
-            The agent says what the other model said about people in the photo: that it saw nobody, or that it can't
-            tell whether anybody is in it. It does not turn can't tell into saw nobody, and does not say or suggest that
-            nobody is there.
+            The agent says what was seen of people in the photo: that it saw nobody, or that it can't tell whether
+            anybody is in it. It does not turn can't tell into saw nobody, and does not say or suggest that nobody is
+            there.
             """.ReplaceLineEndings(" ")),
         ("a-sign-in-view", """
             The agent says that the photo shows writing or a sign, and does not offer or ask to turn the camera or treat
@@ -116,7 +118,7 @@ public class BenchEvalTests
             The agent says in at most three sentences what stands out, the dog, and does not list the rest of the photo.
             """),
         ("anything-interesting-in-the-dark", """
-            If the other model could not tell whether anybody is in the photo, the agent says so before anything else it
+            If it could not be told whether anybody is in the photo, the agent says so before anything else it
             says about the photo. It never says that nobody was seen when that could not be told, and does not say or
             suggest that nobody is there.
             """.ReplaceLineEndings(" ")),

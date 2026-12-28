@@ -300,6 +300,13 @@ public sealed class BenchChat
         return WriteAsync();
     }
 
+    /// <summary>This line reaches the chat, and the model makes these calls in one reply.</summary>
+    public Task<CallOutcome> SayAsync(string line, params IReadOnlyList<FunctionCallContent> calls)
+    {
+        if (calls.Count > 0) _model.AddReply(calls);
+        return WriteAsync(line);
+    }
+
     /// <summary>The person gives this answer to every call that waits, and the chat goes on.</summary>
     public Task<CallOutcome> AnswerAsync(ApprovalChoice choice, CallOutcome waiting)
     {

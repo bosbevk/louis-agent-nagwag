@@ -19,17 +19,20 @@ internal sealed class AwakeWords(TimeProvider clock)
     private readonly NewsWords _times = new(clock);
 
     /// <summary>The line for this.</summary>
-    public string Write(AwakeNews news)
+    public string Write(AwakeNews news) => Read(news).Line;
+
+    /// <summary>The line, and in it the time and the sentence on their own, each made once.</summary>
+    public (string At, string Sentence, string Line) Read(AwakeNews news)
     {
         var at = _times.Minute(news.MovementAt, clock.GetLocalNow());
         if ((TellSaid(news) ?? TellOf(news)) is { } said)
         {
             var offer = news.HasPhoto ? AwakeUserText.ToldWithPhoto : AwakeUserText.Told;
-            return MessageText.Format(offer, new ToldHoles(at, said));
+            return (at, said, MessageText.Format(offer, new ToldHoles(at, said)));
         }
 
-        var unseen = new NoLookHoles(at, ReasonFor(news));
-        return MessageText.Format(AwakeUserText.CantTell, unseen);
+        var reason = ReasonFor(news);
+        return (at, reason, MessageText.Format(AwakeUserText.CantTell, new NoLookHoles(at, reason)));
     }
 
     /// <summary>

@@ -85,6 +85,9 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
     /// <summary>Whoever keeps the photos opens one, and these lines have none.</summary>
     public bool TryShowPhoto(bool onlyJustOffered) => false;
 
+    /// <summary>Nothing is told here that the AI doesn't get from whoever keeps it.</summary>
+    public string PutToldBefore(string line) => line;
+
     /// <inheritdoc />
     public void ForgetOffer() => _isOfferLast = false;
 

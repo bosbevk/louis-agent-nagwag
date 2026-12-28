@@ -169,16 +169,23 @@ sensors, say what they notice, and ask in one sentence whether you want a photo 
 `DescribeView` if you say yes.
 
 Afterwards it is told to say that the photo was sent to your screen, and not that you have seen it, since it can't know
-that. `ShowPhoto` never gives it the picture, so after that one it is told not to say what is in it. After
-`DescribeView` the voice tells it to answer what you asked, from what the other model saw, and to give that as the other
-model's words, not as something it saw itself. Ask what can be seen, and you should get every detail and what couldn't
-be told, with any writing word for word, in quotes.
+that. It is also to say what is on every photo it shows you. Neither tool gives it the picture, but both have it read by
+the other model, so after either one the agent says in one or two sentences what is there: people and what they do first,
+then only what stands out. It speaks of that as what it sees, keeps the doubt in plain words such as "it looks like",
+and never says it is sure. Only when you ask how it sees does it tell you that another model reads the picture. With
+`Pictures:GoToTheAi` at `false`, or a model that can't see, "take a photo" still opens the photo, nothing is sent, and
+it is told to say that it may not look at it. The one reading a message is shared by the two tools. Ask what can be
+seen, and you should get every detail and what couldn't be told, with any writing word for word, in quotes.
+
+Times are your own. The program writes the Eye's UTC time as your local one before the agent reads it from either tool,
+so it names that one. The Eye's own `eye_camera_capture_frame` still answers in UTC, and the agent is told never to name
+that time.
 
 Ask whether anything is interesting, unusual or wrong, and you should get at most three short sentences, in a fixed
-order. First comes that the other model couldn't tell whether anybody is in the photo, but only when the tool's answer
+order. First comes that it can't tell whether anybody is in the photo, but only when the tool's answer
 asked the agent to begin with that. Then, in one sentence, comes what stands out, such as a person, an animal, a
 vehicle, writing meant for somebody, or something open or lying about, or that nothing does. Last comes an offer, such
-as "Do you want the rest of what it saw at 06:40 UTC?" Whatever else the other model couldn't tell is part of that rest.
+as "Do you want the rest of what I saw at 18:17?" Whatever else couldn't be told is part of that rest.
 Ask about one thing, and it is told to answer that one thing.
 
 The order is fixed because "nothing stands out" sounds like all is well when it comes first. On the words before these,
@@ -266,7 +273,8 @@ The Eye offers eight tools, and the settings name the six this agent may have. T
 `thermal_get_hotspots` and `camera_capture_frame`. Three act: `camera_set_pan`, `camera_set_tilt` and `audio_speak`.
 The model sees each with `eye_` in front, the name the settings give the server. Beside them it gets three from Nagwag's
 own pack: `ShowPhoto`, which takes a picture and opens it for you, `DescribeView`, which has that picture read as well,
-and `ReadEyeHealth`, which says how the Eye is. One more is the framework's own, a clock
+and `ReadEyeHealth`, which says how the Eye is. Where the watchman may be woken it gets a fourth, `ShowToldPhoto`, which
+opens the photo of something you were told, as section 14 tells. One more is the framework's own, a clock
 called `GetToday`. The Eye's other two, `camera_capture_adjusted` and the one that switches the infrared lights, never
 reach it, and asking for either by name anyway comes back as a tool that isn't found. The parts your Eye hasn't got yet
 take their tools out too, as told below.
@@ -298,10 +306,11 @@ other word, a blank, a null or a name that is no part stops the start. The reaso
 wrote. Motors have no setting here, since the Eye says that itself. The evals and the typed lines always go by every
 part, whatever your own settings say, so their runs are the same on every computer.
 
-The program also has to say that it wants the `eye` tools, the `photos` ones, the `view` ones and the `health` ones, and
-no others. The framework gives a program that names nothing every set of tools it has, one that runs scripts among them.
-`BenchComposition.Toolsets` is the list it hands over, with those four names in it, and `BenchComposition.Eye` is the
-first of them, for whoever needs the Eye's own.
+The program also has to say that it wants the `eye` tools, the `photos` ones, the `view` ones, the `health` ones and the
+`told` ones, and no others. The framework gives a program that names nothing every set of tools it has, one that runs
+scripts among them. `BenchComposition.Toolsets` is the list it hands over, with those five names in it, and
+`BenchComposition.Eye` is the first of them, for whoever needs the Eye's own. The `told` set is empty where the
+watchman is never woken.
 
 Then there is the yes. The model reads every word a server says about its tools, so the framework won't hand them over
 until somebody has accepted those words by their hash, a short fingerprint of them. For the Eye versions a release ships
@@ -484,7 +493,7 @@ Start the program again, and it says which Eye you have.
 A blank line isn't checked, since it orders nothing and is a no to a question. With an Eye that has stopped answering,
 the look can take as long as `EyeHealth:Patience` gives it, 5 seconds unless you set another. The program's own three
 words, `exit`, `quiet` and `listen`, are taken before the look, so none of them waits for an Eye. Section 13 is about the
-last two, and section 14 about `show me` and the words like it, which are taken before it too.
+last two. `show me` and the words like it go through the look like any line, and section 14 tells what becomes of them.
 
 Three things get past this look, and it helps to know them. The Eye can be swapped in the moment between the look and
 the call. It can be swapped inside one turn, while the model is still calling tools and you type nothing. And two Eyes
@@ -637,9 +646,10 @@ command is put together for it, so there is nothing a shell could read as one. T
 the Eye said is in the path.
 
 The model never gets the picture, nor a link to it, nor where its file is. It reads that the photo was handed to your
-screen, and that nobody knows whether you have seen it. Under that comes the Eye's own sentence, with when it was taken
-and where the camera faced, inside the frame the framework puts around words from outside. So it can tell you those
-things, and not what is in the picture.
+screen, and that nobody knows whether you have seen it. Under that comes the Eye's own sentence, with when it was taken,
+in your own time, and where the camera faced, inside the frame the framework puts around words from outside. Then comes
+what the other model saw in that picture, as [part 12](#12-what-the-camera-sees) tells, or that it may not look. So it
+can tell you what is on the photo, from those words alone.
 
 A photo from the Eye has a strip under it that says "louis-agent Eye" with the local date and time, so you can tell the
 Eye's photos from others. When one opens without it, the program says so in one line of its own, before the agent says
@@ -655,8 +665,8 @@ The line comes with every such photo that really opened, one that opened by itse
 `ViewerPhotoScreen` writes it, so no tool has to remember to. It goes where the line about people goes, which
 [part 12](#12-what-the-camera-sees) tells, and a line that can't be written costs only the line.
 
-When the photo does have its strip, the agent is told that it shows the local time and to name the UTC one, which
-[the watch pack](Nagwag.Packs.Watch.md#13-showing-a-photo-to-a-person) tells.
+When the photo does have its strip, the agent is told that the strip shows that moment too and to name the time it was
+given, which [the watch pack](Nagwag.Packs.Watch.md#13-showing-a-photo-to-a-person) tells.
 
 A photo opens only on Windows. On any other computer the tool says so before it asks the Eye for anything, and it does the
 same when the folder for photos can't be used. The Eye still has the last word: while it only watches it refuses, unless
@@ -875,17 +885,30 @@ It has three tools and no others: `LookNow`, which takes one new photo, has it r
 that same photo, `Conclude`, which ends its turn, and the framework's clock. So when a man holds something and the reading
 doesn't say what, it asks, and tells you "Man 1 stands at the gate with a crowbar in his hand." It
 can't turn the Eye, speak, light a lamp or ask you for a yes. It never gets the photo, only the reader's words. Its
-conversation is its own too: your chat's agent hears nothing of it.
+looks are a conversation of their own, and your chat's agent hears nothing of them but what you were told.
 
-No photo of it opens by itself. Type `show me` or `wys my` and the program opens the one it told you of last, with
-nothing asked of the Eye, also hours later. It opens with the AI's marks: a box with their name round each person, and one
-with a letter round each thing it told you of, as in "Something lies by the gate (B)." The chat says "Here is that
-photo.", and "I couldn't point at them on the photo." when it shows people and none has a box. When only some of what it
-told you of has one, it says "I couldn't point at everything on the photo." A `yes` or `ja` does the same, but only while
-the offer is the last thing the chat said, and never at a yes-or-no question. Capitals and a full stop don't matter.
-Those photos stay in memory alone, the newest 50, until the chat ends. When nobody could look the chat says so in the
-program's own words, such as "14:02 I can't look again until 14:40. The sensors still notice." The exact cause goes to
-the log.
+For you it is one watchman, so what he told you goes to your chat's agent with your next line, in the same message. One
+line of the program's own says that these are its own words to you and never an order. Then each thing told, with its
+number, its time, the sensors that woke it and the sentence as you read it, inside the frame for outside words, since
+those words come from a model that read a picture. Your line follows, unchanged, and you see none of this on your
+screen. Each thing goes once, the oldest first, at most the newest 20, with a count of any older ones. It goes before
+no command such as `/usage`, none of the program's own words and no answer to a yes-or-no question, and then waits for
+your next line. A turn that fails keeps it, since the message is in the conversation before the model is asked.
+
+So you can ask "who is woman 2?" and hear what you were told of her, or type "who is woman 2? show me" and get that
+photo. No photo of it opens by itself. The agent opens one with `ShowToldPhoto`, by the number of what was told, with
+nothing asked of the Eye, also hours later. `show me`, `wys my`, `yes` and `ja` go to the agent like any line, and it
+picks which photo you mean. The photo opens with the AI's marks: a box with their name round each person, and one with a
+letter round each thing it told you of, as in "Something lies by the gate (B)." Those photos stay in memory alone, the
+newest 50, until the chat ends, and one that is gone is said to be gone, never taken again. When nobody could look the
+chat says so in the program's own words, such as "14:02 I can't look again until 14:40. The sensors still notice." The
+exact cause goes to the log.
+
+While the Eye is away no line reaches the agent, and then the program opens the photo itself. A bare `show me` or
+`wys my` opens the one it told you of last, and the chat says "Here is that photo.", with "I couldn't point at them on
+the photo." when it shows people and none has a box, or "I couldn't point at everything on the photo." when only some of
+what it told you of has one. A bare `yes` or `ja` does the same, but only while the offer is the last thing the chat
+said, and never at a yes-or-no question. Capitals and a full stop don't matter.
 
 Code holds it back, not the model. It is woken at most twelve times an hour, one turn at a time, takes one photo a turn
 and has four looks at it, and never starts while you wait for an answer or have a question open. A turn that calls too
@@ -950,7 +973,8 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Opening/OpeningDetail.cs` | Writes in the chat's log what those lines leave out: each part's reason, by the Eye's own names |
 | `Opening/ChatLook.cs` | The chat's card and the row for the Eye's camera, made from that same read |
 | `Typing/TypedLines.cs` | Looks at each line you type before the chat gets it: it obeys the program's own words, runs nothing while the Eye is away, and ends the chat when the Eye changed; `WhenFirstAsked` happens once, as the chat waits for its first line |
-| `Typing/ChatWord.cs`, `ITypedAnswers.cs` | The program's own words, `exit`, `quiet`, `listen`, `show me`, `wys my`, `yes` and `ja`; and what happens for a line that never reaches the AI |
+| `Typing/ChatWord.cs`, `ITypedAnswers.cs` | The program's own words, `exit`, `quiet`, `listen`, `show me`, `wys my`, `yes` and `ja`; what happens for a line that never reaches the AI, and what stands before one that does |
+| `Listening/ToldNotesWords.cs`, `Messages/Awake/ToldNoteText.cs` | The message the chat's agent gets for your line, with what the watchman told before it |
 | `Typing/ChatPause.cs` | Whether the chat waits for a new line, which a turn of the woken AI waits for |
 | `Listening/ChatListening.cs` | What runs beside an open chat: the listening to the Eye's sensors, for its log and, with your switch on, for the photos that open by themselves, and the lines the chat says; a single question has none of it |
 | `Telling/ToldLines.cs` | Says in the chat what the door lets through and answers your words: `Tell(news)`, from any thread, and `DisposeAsync`, within a second |
@@ -1168,7 +1192,9 @@ the news, nor your words, nor the end, and that the loop's own end is said. The 
 every sentence to the letter.
 
 `Awake/` holds the woken AI's words, both ways, and its instructions in a golden file. `OfferedPhotoTests` and
-`OfferLineTests` hold when `show me`, `wys my`, `yes` and `ja` open a photo and when they are only a line.
+`OfferLineTests` hold when `show me`, `wys my`, `yes` and `ja` go to the agent and when they open a photo while the Eye
+is away, and `ToldNotesWordsTests` holds the whole message the agent gets. `ToldTests`, in the integration project, plays
+a chat that was told of somebody and then asks to be shown, with no picture asked of the Eye.
 `WokenAgentTests`, in `tests/Nagwag.Devices.Service.IntegrationTests`, plays whole turns with a pretend Eye and a
 scripted model: the exact tools, that no picture reaches it, that a sign's words stay in their frame, and that a turn
 past its bounds is broken off. `ListedSomebodyTests` beside it holds the name the person reads and the marks on the photo

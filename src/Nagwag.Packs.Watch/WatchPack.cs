@@ -10,6 +10,7 @@ using Nagwag.Packs.Watch.Movements.Holding;
 using Nagwag.Packs.Watch.Movements.Logging;
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Movements.Waking.Offering;
+using Nagwag.Packs.Watch.Movements.Waking.Told;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Noticing;
 using Nagwag.Packs.Watch.Noticing.Logging;
@@ -42,6 +43,12 @@ public sealed class WatchPack : IAgentPack
     /// <summary>The toolset that says how the Eye is.</summary>
     public const string Health = "health";
 
+    /// <summary>
+    /// The toolset that opens the photo of something the watchman told. It is the chat's AI's alone, and it is empty
+    /// where nothing is ever woken.
+    /// </summary>
+    public const string Told = "told";
+
     /// <summary>The toolset the AI that is woken for a movement ends its turn with.</summary>
     public const string Ending = "ending";
 
@@ -56,6 +63,9 @@ public sealed class WatchPack : IAgentPack
 
     /// <summary>The guide that tells an agent its Eye can't turn.</summary>
     private const string CantTurnGuide = "eye-that-cant-turn";
+
+    /// <summary>The guide that tells an agent it is the watchman who told what stands in the chat.</summary>
+    private const string ToldGuide = "told-photos";
 
     /// <summary>
     /// The prompts built into this pack, one source for the whole process: once the framework has read a process's
@@ -111,7 +121,13 @@ public sealed class WatchPack : IAgentPack
         [
             new PackToolset(Photos, "Takes a photo with the Eye and shows it to the person",
                 Skill: hasNoMotors ? CantTurnGuide : null, MissingSettings: _ => [],
-                CreateTools: _ => [new PhotoTools(photographer, screen)], ToolTypes: [typeof(PhotoTools)]),
+                CreateTools: _ =>
+                [
+                    new PhotoTools(photographer, screen,
+                        new PhotoReading(ReaderWith(readingModel, readingLimits, sight), screen, tryTakeReading,
+                            sight))
+                ],
+                ToolTypes: [typeof(PhotoTools)]),
             new PackToolset(View, "Takes a photo with the Eye, shows it to the person and says what it shows",
                 Skill: null, MissingSettings: _ => [],
                 CreateTools: _ =>
@@ -124,6 +140,10 @@ public sealed class WatchPack : IAgentPack
                 CreateTools: _ =>
                     [new HealthTools(eye, healthLimits, isMissing ?? (_ => false), watches)],
                 ToolTypes: [typeof(HealthTools)]),
+            new PackToolset(Told, "Opens the photo of something the watchman told the person",
+                Skill: wakes ? ToldGuide : null, MissingSettings: _ => [],
+                CreateTools: _ => wakes ? [new ToldPhotoTools(Notes)] : [],
+                ToolTypes: wakes ? [typeof(ToldPhotoTools)] : []),
             new PackToolset(Ending, "Ends a turn the AI was woken for", Skill: null, MissingSettings: _ => [],
                 CreateTools: _ => [new EndingTools(_turn)], ToolTypes: [typeof(EndingTools)]),
             new PackToolset(Looking, "Takes a photo nobody asked for and says what it shows", Skill: null,
@@ -145,6 +165,9 @@ public sealed class WatchPack : IAgentPack
 
     /// <inheritdoc />
     public string Name => PackName;
+
+    /// <summary>What the watchman told the person in this chat.</summary>
+    public WatchNotes Notes { get; } = new();
 
     /// <summary>
     /// The toolsets that only the AI that is woken may have. They look and end its turn, and do nothing else.
@@ -225,7 +248,9 @@ public sealed class WatchPack : IAgentPack
         if (AwakeToolsets.Count == 0) throw new InvalidOperationException();
         // Its turns are counted, so it may look again at somebody whose event had a photo.
         var hold = LockFor(opening, opensByItself: false);
-        var parts = new AwakeParts(host, _turn, hold, new OfferedPhotos(_waking, _screen),
+        var offered = new OfferedPhotos(_waking, _screen);
+        Notes.Photos = offered;
+        var parts = new AwakeParts(host, _turn, hold, offered,
             CanLook: AwakeToolsets.Contains(Looking), new AwakeLog(log), lines, _people);
         return new AwakeWatch(parts, _waking, fitted, TimeProvider.System);
     }

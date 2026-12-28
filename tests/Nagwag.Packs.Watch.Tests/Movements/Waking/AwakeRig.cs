@@ -5,6 +5,7 @@ using Nagwag.Packs.Watch.Movements;
 using Nagwag.Packs.Watch.Movements.Holding;
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Movements.Waking.Offering;
+using Nagwag.Packs.Watch.Movements.Waking.Told;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Noticing;
@@ -116,7 +117,7 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
     }
 
     /// <inheritdoc />
-    public void Tell(AwakeNews news) => _told.Enqueue(news);
+    public void Tell(AwakeNews news, NewsOrigin origin) => _told.Enqueue(news);
 
     /// <summary>Has these sensors notice something now, for which the Eye opens an event of its own.</summary>
     public DateTimeOffset Move(NoticingSensors by = Both)

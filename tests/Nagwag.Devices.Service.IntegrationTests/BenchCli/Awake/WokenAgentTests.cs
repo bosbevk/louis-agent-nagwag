@@ -58,7 +58,7 @@ public class WokenAgentTests
             await MoveAsync(eye);
             await UntilAsync(() => woken.Lines.Count == 1, "What it says");
             var openedByItself = photos.Viewer.Given.Count;
-            var passed = woken.Type("show me");
+            var passed = woken.TypeWhileAway("show me");
             await UntilAsync(() => photos.Viewer.Given.Count == 1 && woken.Lines.Count == 2, "The photo");
             var requests = model.Requests.All.ToList();
 
@@ -153,7 +153,7 @@ public class WokenAgentTests
             await Showing.MovementStage.MoveAsync(eye, () => model.Requests.All.Count > 0, movement: 1,
                 opensAnEvent: false);
             await UntilAsync(() => woken.Lines.Count == 1, "What it says");
-            woken.Type("show me");
+            woken.TypeWhileAway("show me");
             await UntilAsync(() => photos.Viewer.Given.Count == 1, "The photo");
             var newest = await ReadNewestEventAsync(eye);
 
@@ -192,7 +192,7 @@ public class WokenAgentTests
             await using var woken = await WokenChat.StartAsync(chat, eye);
             await MoveAsync(eye);
             await UntilAsync(() => woken.Lines.Count == 1, "What it says");
-            woken.Type("show me");
+            woken.TypeWhileAway("show me");
             await UntilAsync(() => photos.Viewer.Given.Count == 1, "The photo");
             var requests = model.Requests.All.ToList();
 
@@ -239,7 +239,7 @@ public class WokenAgentTests
             var toldBefore = woken.Lines.Count;
             sign.SetResult();
             await UntilAsync(() => woken.Lines.Count == 1, "That somebody is there");
-            woken.Type("show me");
+            woken.TypeWhileAway("show me");
             await UntilAsync(() => photos.Viewer.Given.Count == 1, "The photo");
 
             Assert.Multiple(() =>
@@ -277,7 +277,7 @@ public class WokenAgentTests
             await using var woken = await WokenChat.StartAsync(chat, eye);
             await MoveAsync(eye);
             await UntilAsync(() => woken.Lines.Count == 1, "That somebody is there");
-            woken.Type("show me");
+            woken.TypeWhileAway("show me");
             await UntilAsync(() => photos.Viewer.Given.Count == 1, "The photo");
 
             Assert.That(woken.Lines[0], Does.EndWith($"  I see somebody. {Offer}"));
@@ -374,7 +374,9 @@ public class WokenAgentTests
                 Assert.That(woken.Lines[1], Does.EndWith("  Something moved, and I can't look."));
                 Assert.That(ToolsOf(request), Is.EquivalentTo(EveryTool.Except(["LookNow"])));
                 Assert.That(string.Join('\n', request.Parts.Values), Does.Contain("You can't look"));
-                Assert.That(passed, Is.EqualTo(("yes", "show me")));
+                // Both words go to the chat, the first with what was told before it.
+                Assert.That(passed.Item1, Does.StartWith("You are the watchman.").And.EndWith("\nyes"));
+                Assert.That(passed.Item2, Is.EqualTo("show me"));
                 Assert.That(eye.Camera.PicturesAsked, Is.Zero);
             });
         });

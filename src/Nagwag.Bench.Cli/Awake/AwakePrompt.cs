@@ -56,7 +56,7 @@ internal sealed class AwakePrompt(TimeProvider clock)
     }
 
     /// <summary>What these sensors are called.</summary>
-    private static string NameOf(NoticingSensors sensors) => MessageText.Format(sensors switch
+    internal static string NameOf(NoticingSensors sensors) => MessageText.Format(sensors switch
     {
         NoticingSensors.MotionSensor => AwakePromptText.MotionSensor,
         NoticingSensors.Radar => AwakePromptText.Radar,
