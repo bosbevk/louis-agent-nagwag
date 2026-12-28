@@ -27,8 +27,9 @@ public sealed class CallersPace(IReportsWarmth? camera, TimeProvider clock)
     public static TimeSpan QuickFor { get; } = TimeSpan.FromMinutes(10);
 
     /// <summary>
-    /// How long the camera may take to say how warm it is. It is asked while the camera is held, so it is short: with
-    /// the longest picture after it, a caller still has an answer within the eleven seconds a program waits for one.
+    /// How long the camera may take to say how warm it is. It is asked while the camera is held, so it is short: a
+    /// caller who first waited for a borrowed camera still gets every picture that comes within the eleven seconds a
+    /// program waits, though a camera that fails after that wait may tell it too late.
     /// </summary>
     public static TimeSpan WarmthDeadline { get; } = TimeSpan.FromMilliseconds(250);
 

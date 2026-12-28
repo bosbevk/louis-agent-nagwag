@@ -134,7 +134,8 @@ once, ends its wait taking nothing when the state changes or the service stops, 
 it, over two hundred rounds.
 
 Its `Camera/Borrowing/` tests hold a picture that gives way. `BorrowedCameraTests` holds the turn alone: who calls a
-borrowed picture off, who waits and for how long, and that nobody borrows while somebody waits. `BorrowedPhotoTests`
+borrowed picture off, who waits and for how long, and that nobody borrows while somebody waits or was told to come
+back, to the tick. `BorrowedPhotoTests`
 takes real photos through the real camera driver over the pretend hardware: two never run at once, the borrower's
 sentences, the pace, and a camera that stays healthy. `BorrowedPhotoFaultsTests` holds that a camera failing meanwhile
 is heard as a fault, and `GivingWayRacesTests` four races, two hundred rounds each, after which the camera is free.

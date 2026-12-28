@@ -130,10 +130,16 @@ internal sealed class CameraPictures(
         }
     }
 
-    /// <summary>The answer to a caller who must wait, unless the call or its state has ended meanwhile.</summary>
-    private static Taking.Refused RefuseAsTooSoon(CallersWait wait, CancellationToken callOrState)
+    /// <summary>
+    /// The answer to a caller who must wait, unless the call or its state has ended meanwhile. An ordinary one finds
+    /// the camera not borrowed when it comes back.
+    /// </summary>
+    private Taking.Refused RefuseAsTooSoon(CallersWait wait, CancellationToken callOrState)
     {
         callOrState.ThrowIfCancellationRequested();
+
+        // Said while the camera is still held, so nobody borrows it first.
+        work.KeepForReturnAfter(TimeSpan.FromSeconds(wait.SecondsLeft));
         var tooSoon = new TooSoonHoles(wait.PaceInSeconds, wait.SecondsLeft);
         return new Taking.Refused(
             MessageText.Format(CameraToolMessage.TooSoon, tooSoon), ToolRefusal.TooSoon, wait.SecondsLeft);

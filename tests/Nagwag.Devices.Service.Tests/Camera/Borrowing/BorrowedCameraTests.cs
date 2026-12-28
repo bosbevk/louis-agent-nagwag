@@ -160,25 +160,67 @@ public sealed class BorrowedCameraTests : IDisposable
         });
     }
 
-    /// <summary>
-    /// Whoever waited and left, or ran out of the three seconds, takes nothing, and keeps nobody from borrowing the
-    /// camera afterwards.
-    /// </summary>
+    /// <summary>Whoever waited and left takes nothing, and keeps nobody from borrowing the camera afterwards.</summary>
     [Test]
-    public async Task OnceTheOneWhoWaitedIsGone_TheCameraIsLentAgain([Values] bool heLeft)
+    public async Task OnceTheOneWhoWaitedLeft_TheCameraIsLentAgain()
     {
         using var borrowed = Borrow();
         using var caller = new CancellationTokenSource();
         Task taking = _work.TakeForPictureAsync(_states.Ticket, caller.Token);
         Assert.That(await _clock.NextTimerMadeAsync(Patience), Is.True, "it waits");
 
-        if (heLeft) await caller.CancelAsync();
-        else _clock.Advance(Longest);
+        await caller.CancelAsync();
         await taking.WaitAsync(Patience).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 
-        Assert.That(taking.IsCanceled, Is.EqualTo(heLeft));
+        Assert.That(taking.IsCanceled, Is.True);
         Assert.That(TryBorrow(), Is.EqualTo(Busy(TakingAPicture)), "the first one still has it");
         _work.Free();
+        Assert.That(TryBorrow(), Is.Null);
+    }
+
+    /// <summary>
+    /// An ordinary picture refused after its three seconds has five to come back in, and nobody borrows the camera
+    /// meanwhile. When it never comes, the camera is lent again by itself.
+    /// </summary>
+    [Test]
+    public async Task OnceOneWasRefusedAsBusy_NobodyBorrowsTheCamera_UntilItCouldComeBack([Values] bool itComes)
+    {
+        using var borrowed = Borrow();
+        var taking = TakeAsync();
+        Assert.That(await _clock.NextTimerMadeAsync(Patience), Is.True, "it waits");
+        _clock.Advance(Longest);
+        Assert.That(await taking.WaitAsync(Patience), Is.EqualTo(Busy(TakingAPicture)));
+
+        Assert.That(TryBorrow(), Is.EqualTo(Busy(SomebodyWaits)), "while the first one still has it");
+        _work.Free();
+        _clock.Advance(TimeSpan.FromSeconds(5) - Tick);
+        Assert.That(TryBorrow(), Is.EqualTo(Busy(SomebodyWaits)), "a tick before");
+
+        if (itComes)
+        {
+            Assert.That(await TakeAsync().WaitAsync(Patience), Is.Null);
+            _work.Free();
+        }
+
+        _clock.Advance(Tick);
+        Assert.That(TryBorrow(), Is.Null, "once its time was up");
+    }
+
+    /// <summary>
+    /// One ordinary picture was told to come back in ten seconds. Another, refused as busy just after it, has less time
+    /// and takes none of the first one's.
+    /// </summary>
+    [Test]
+    public async Task ALaterRefusal_NeverShortensAnEarlierOnesTime()
+    {
+        Assert.That(await TakeAsync().WaitAsync(Patience), Is.Null);
+        _work.KeepForReturnAfter(TimeSpan.FromSeconds(10));
+        Assert.That(await TakeAsync().WaitAsync(Patience), Is.EqualTo(Busy(TakingAPicture)));
+        _work.Free();
+
+        _clock.Advance(TimeSpan.FromSeconds(15) - Tick);
+        Assert.That(TryBorrow(), Is.EqualTo(Busy(SomebodyWaits)));
+        _clock.Advance(Tick);
         Assert.That(TryBorrow(), Is.Null);
     }
 

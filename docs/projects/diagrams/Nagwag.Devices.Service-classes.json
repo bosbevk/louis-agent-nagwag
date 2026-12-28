@@ -419,6 +419,7 @@
           "+TakeWhenFreeAsync(job, ticket, token)",
           "+TakeForPictureAsync(ticket, token)",
           "+TryBorrow(ticket, token, out borrowed, out refusal)",
+          "+KeepForReturnAfter(told)",
           "+Free()"
         ]
       },

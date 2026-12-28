@@ -24,6 +24,11 @@ internal sealed class BorrowedPhotoTests
         "The camera was needed for other work that comes first, so this picture was called off and none was kept.\n" +
         "Nothing is broken; ask again in a moment.";
 
+    /// <summary>What whoever asks to borrow the camera hears while somebody comes first.</summary>
+    private const string SomebodyWaits =
+        "Other work that comes first is waiting for the camera, so this picture wasn't taken.\n" +
+        "Nothing is broken; ask again in a moment.";
+
     /// <summary>A photo that looks for focus, as no ordinary one does here.</summary>
     private static readonly PictureRequest Focused =
         new() { Focus = new PictureFocus.Automatic(FocusRange.Full, FocusSpeed.Normal) };
@@ -146,12 +151,7 @@ internal sealed class BorrowedPhotoTests
     public async Task OnASlowedCamera_TheOrdinaryOneHearsHowLongToWait([Values] bool afterAMovement)
     {
         using var rig = await WorkingAsync();
-        var pace = new CallersPace(new ShownWarmth(WarmthStage.Slowed), rig.Clock);
-        if (afterAMovement) pace.Quicken();
-        var pictures = rig.CreatePictures(pace);
-        rig.Hardware.SetSensorCelsius(49);
-        await rig.Driver.CaptureAsync(PictureRequest.Usual, CancellationToken.None);
-        rig.Clock.Advance(TimeSpan.FromSeconds(10));
+        var pictures = await SlowAsync(rig, afterAMovement);
         var held = rig.Hardware.Hold();
         var borrowing = pictures.BorrowAsync(Focused, rig.Ticket, CancellationToken.None);
         await held.Reached.WaitAsync(TrialRig.Patience);
@@ -162,6 +162,77 @@ internal sealed class BorrowedPhotoTests
         Assert.That((refused?.Code, refused?.SecondsLeft),
             Is.EqualTo(((ToolRefusal?)ToolRefusal.TooSoon, (int?)(afterAMovement ? 10 : 60))));
         Assert.That(((Taking.Refused)await borrowing).Why, Is.EqualTo(GaveWay));
+    }
+
+    /// <summary>
+    /// An ordinary photo told to wait behind a borrowed one comes when it is back, a second late even: whoever asks to
+    /// borrow the camera until then hears that somebody waits. When it never comes back, the camera is lent again.
+    /// </summary>
+    [Test]
+    public async Task ToldToWait_TheOrdinaryOneComesBeforeANewBorrowedOne(
+        [Values] bool afterAMovement, [Values] bool itComes)
+    {
+        using var rig = await WorkingAsync();
+        var pictures = await SlowAsync(rig, afterAMovement);
+        var held = rig.Hardware.Hold();
+        var borrowing = pictures.BorrowAsync(Focused, rig.Ticket, CancellationToken.None);
+        await held.Reached.WaitAsync(TrialRig.Patience);
+        var refused = (Taking.Refused)await pictures.TakeAsync(rig.Ticket, CancellationToken.None)
+            .WaitAsync(TrialRig.Patience);
+        await borrowing.WaitAsync(TrialRig.Patience);
+
+        var during = await BorrowAsync();
+        rig.Clock.Advance(TimeSpan.FromSeconds(refused.SecondsLeft!.Value + 1));
+        var justBefore = await BorrowAsync();
+        var afterwards = itComes
+            ? await pictures.TakeAsync(rig.Ticket, CancellationToken.None).WaitAsync(TrialRig.Patience)
+            : null;
+        if (!itComes)
+        {
+            rig.Clock.Advance(TimeSpan.FromSeconds(4));
+            afterwards = await BorrowAsync();
+        }
+
+        var somebodyWaits = new Taking.Refused(SomebodyWaits, ToolRefusal.CameraBusy);
+        Assert.Multiple(() =>
+        {
+            Assert.That(during, Is.EqualTo(somebodyWaits), "while the camera rests");
+            Assert.That(justBefore, Is.EqualTo(somebodyWaits), "once it has rested");
+            Assert.That(afterwards, Is.TypeOf<Taking.Taken>(), itComes ? "the ordinary one" : "the borrowed one");
+        });
+
+        Task<Taking> BorrowAsync() =>
+            pictures.BorrowAsync(Focused, rig.Ticket, CancellationToken.None).WaitAsync(TrialRig.Patience);
+    }
+
+    /// <summary>A borrower told to wait keeps the camera from nobody, the next borrower neither.</summary>
+    [Test]
+    public async Task ABorrowerToldToWait_KeepsTheCameraFromNobody()
+    {
+        using var rig = await WorkingAsync();
+        var pictures = await SlowAsync(rig, afterAMovement: true);
+        await pictures.TakeAsync(rig.Ticket, CancellationToken.None).WaitAsync(TrialRig.Patience);
+
+        for (var ask = 0; ask < 2; ask++)
+        {
+            var refused = (Taking.Refused)await pictures.BorrowAsync(Focused, rig.Ticket, CancellationToken.None)
+                .WaitAsync(TrialRig.Patience);
+            Assert.That((refused.Code, refused.SecondsLeft), Is.EqualTo(((ToolRefusal?)ToolRefusal.TooSoon, (int?)10)));
+        }
+    }
+
+    /// <summary>
+    /// Slows this camera by its heat, rested so that a photo may come now, and gives what takes its photos, at the
+    /// callers' minute or as after a movement.
+    /// </summary>
+    private static async Task<CameraPictures> SlowAsync(TrialRig rig, bool afterAMovement)
+    {
+        var pace = new CallersPace(new ShownWarmth(WarmthStage.Slowed), rig.Clock);
+        if (afterAMovement) pace.Quicken();
+        rig.Hardware.SetSensorCelsius(49);
+        await rig.Driver.CaptureAsync(PictureRequest.Usual, CancellationToken.None);
+        rig.Clock.Advance(TimeSpan.FromSeconds(10));
+        return rig.CreatePictures(pace);
     }
 
     /// <summary>An ordinary photo, the Eye's look at the light, its turn and a trial.</summary>

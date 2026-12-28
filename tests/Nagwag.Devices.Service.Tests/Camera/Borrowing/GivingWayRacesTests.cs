@@ -134,9 +134,12 @@ public sealed class GivingWayRacesTests
         Assert.That(ends.Select(end => end.Ordinary), Is.All.EqualTo("taken"));
     }
 
-    /// <summary>The next photo of either kind comes, one after the other.</summary>
+    /// <summary>
+    /// The next photo of either kind comes, one after the other, once one that was refused had its time to come back.
+    /// </summary>
     private static async Task AssertItWorksForEverybodyAsync(Rig rig)
     {
+        rig.Clock.Advance(CameraWork.TimeToComeBack);
         rig.Camera.LetGo();
         var lent = await EndOfAsync(
             rig.Pictures.BorrowAsync(PictureRequest.Usual, rig.Ticket, CancellationToken.None));

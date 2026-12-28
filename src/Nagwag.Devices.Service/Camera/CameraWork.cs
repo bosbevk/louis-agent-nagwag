@@ -26,8 +26,17 @@ public sealed class CameraWork(CameraStates states, TimeProvider clock)
     private BorrowedCamera? _borrowed;
     private TaskCompletionSource? _freed;
 
+    // Since when, and for how long, nobody borrows the camera, on the steady clock, which no change of the time moves.
+    private (long Since, TimeSpan Time)? _kept;
+
     /// <summary>The longest an ordinary picture waits for a borrowed camera to come back.</summary>
     public static TimeSpan LongestWaitForABorrowed { get; } = TimeSpan.FromSeconds(3);
+
+    /// <summary>
+    /// How long nobody borrows the camera, past the moment an ordinary picture was told to come back at. A program asks
+    /// a busy camera again after a second, and the rest is for its way here.
+    /// </summary>
+    public static TimeSpan TimeToComeBack { get; } = TimeSpan.FromSeconds(5);
 
     /// <summary>
     /// Takes the camera for this job under the ticket it was let in with, and hands back the call's token joined to
@@ -65,7 +74,7 @@ public sealed class CameraWork(CameraStates states, TimeProvider clock)
             {
                 // Anything but a borrowed photo is never waited for, one that won the camera just now neither.
                 var left = LongestWaitForABorrowed - clock.GetElapsedTime(since);
-                if (inTheWay.Borrowed is null || left <= TimeSpan.Zero) return BusyWith(inTheWay.Job);
+                if (inTheWay.Borrowed is null || left <= TimeSpan.Zero) return TurnAway(inTheWay.Job);
 
                 inTheWay.Borrowed.CallOff();
 
@@ -115,7 +124,8 @@ public sealed class CameraWork(CameraStates states, TimeProvider clock)
 
     /// <summary>
     /// Lends the free camera for one photo with settings of its own, or says why not: a state that changed since,
-    /// somebody who waits for the camera, or the job under way. It is given back with <see cref="Free"/>.
+    /// somebody who waits for the camera or was told to come back, or the job under way. It is given back with
+    /// <see cref="Free"/>.
     /// </summary>
     public bool TryBorrow(
         StateTicket ticket,
@@ -126,11 +136,13 @@ public sealed class CameraWork(CameraStates states, TimeProvider clock)
         borrowed = null;
         using var held = states.Hold();
 
-        // Whoever waits is asked for before the job under way, and in the moment the camera is free too.
-        refusal = (held.IsCurrent(ticket), _waiting.Count, _underWay) switch
+        // Whoever waits, or was told to come back, is asked for before the job under way, and in the moment the camera
+        // is free too.
+        var isSomebodyFirst = _waiting.Count > 0 || FindKeptLeft() > TimeSpan.Zero;
+        refusal = (held.IsCurrent(ticket), isSomebodyFirst, _underWay) switch
         {
             (false, _, _) => Stale(),
-            (_, > 0, _) => new Refusal(MessageText.Template(CameraToolMessage.JobWaiting), ToolRefusal.CameraBusy),
+            (_, true, _) => new Refusal(MessageText.Template(CameraToolMessage.JobWaiting), ToolRefusal.CameraBusy),
             (_, _, { } underWay) => BusyWith(underWay),
             _ => null
         };
@@ -139,6 +151,16 @@ public sealed class CameraWork(CameraStates states, TimeProvider clock)
         borrowed = new BorrowedCamera(callToken, ticket.Lease);
         (_underWay, _borrowed) = (CameraJob.Capture, borrowed);
         return true;
+    }
+
+    /// <summary>
+    /// Has nobody borrow the camera until the ordinary picture that has it now, and was told to come back after this
+    /// long, had time to. It does nothing for a borrowed one, and ends by itself.
+    /// </summary>
+    public void KeepForReturnAfter(TimeSpan told)
+    {
+        using var held = states.Hold();
+        if (_borrowed is null) KeepUntilAfter(told);
     }
 
     /// <summary>Frees the camera once its job has ended, however it ended, and wakes whoever waits for it.</summary>
@@ -177,6 +199,33 @@ public sealed class CameraWork(CameraStates states, TimeProvider clock)
         _underWay = job;
         return null;
     }
+
+    /// <summary>
+    /// The refusal of an ordinary picture behind the job under way. Whatever that job is, nobody borrows the camera
+    /// until the picture could come back, which is said before it stops counting as waiting.
+    /// </summary>
+    private Refusal TurnAway(CameraJob underWay)
+    {
+        using var held = states.Hold();
+        KeepUntilAfter(TimeSpan.Zero);
+        return BusyWith(underWay);
+    }
+
+    /// <summary>
+    /// Keeps the camera from borrowers until somebody told to come back after this long had time to, and never for
+    /// shorter than somebody before was promised. The gate is already held.
+    /// </summary>
+    private void KeepUntilAfter(TimeSpan told)
+    {
+        var time = told + TimeToComeBack;
+        if (time > FindKeptLeft()) _kept = (clock.GetTimestamp(), time);
+    }
+
+    /// <summary>
+    /// How long the camera is still kept from borrowers, and zero or less when it isn't. The gate is already held.
+    /// </summary>
+    private TimeSpan FindKeptLeft() =>
+        _kept is { } kept ? kept.Time - clock.GetElapsedTime(kept.Since) : TimeSpan.Zero;
 
     /// <summary>Counts this one as waiting no more, whether it took the camera, gave up or left.</summary>
     private void StopWaiting(object waiter)

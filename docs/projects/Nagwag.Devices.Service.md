@@ -650,6 +650,13 @@ fails while a picture is called off is still a fault, and says so to both.
 A borrowed picture counts in the pace of a slowed camera like any other, from its end, also when it was called off
 after it had started. So the ordinary one behind it can hear that it is too soon, with the seconds left.
 
+An ordinary caller who is sent away does as it was told and comes back. So that no new borrowed picture is in its way
+then, `CameraWork` keeps the camera from borrowers until it could be back: the seconds it was told, or none when the
+camera was busy, and 5 more for its way here. It holds for every ordinary picture refused as too soon or as busy
+behind another job, whatever that job was. A later refusal never shortens it, and a borrower who is refused keeps the
+camera from nobody. A borrower who asks meanwhile hears the second sentence. It ends by itself, also when nobody comes
+back, and it doesn't end sooner when somebody does, since the Eye can't tell one caller from another.
+
 This is Preemption with Guarded Suspension: the work that matters more takes the turn, and waits for it without
 polling.
 
@@ -2243,7 +2250,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Camera/Pace/CallersPace.cs` | How often all callers together may have a picture of a slowed camera, 60 seconds apart, or only the driver's 10 in the ten minutes after a movement: `Quicken()`, `NoteStillEnded()`, `FindWaitAsync()`, a `CallersWait` or none, and `WaitOf(restLeft)` for the driver's own rest, or the minute when that holds again by then and ends later |
 | `Camera/Pace/CallersWait.cs` | How long a caller must wait and the pace that holds, both in whole seconds, the wait rounded up |
 | `Camera/Pace/MovementSigns.cs` | What in the sensors' readings begins a movement or says its picture is due, told to `CallersPace` by `PresenceSampler` and `SensorTools` before anybody is told what was read |
-| `Camera/CameraWork.cs` | The job the camera is busy with, so one job reaches it at a time, refused at once otherwise, kept under the gate of `CameraStates`; every take brings a ticket, a job from an earlier state is refused, each `Refusal` with its code, and a taken one hands back the call's token joined to the lease; `TakeWhenFreeAsync`, the controller's take and a trial's, waits for a caller's job instead, until its state changes or the service stops; `TakeForPictureAsync`, an ordinary picture's take, waits 3 seconds at most for a borrowed one and for nothing else; both call a borrowed picture off; `TryBorrow` takes the camera for one, refused while anybody waits; `Free` wakes whoever waits |
+| `Camera/CameraWork.cs` | The job the camera is busy with, so one job reaches it at a time, refused at once otherwise, kept under the gate of `CameraStates`; every take brings a ticket, a job from an earlier state is refused, each `Refusal` with its code, and a taken one hands back the call's token joined to the lease; `TakeWhenFreeAsync`, the controller's take and a trial's, waits for a caller's job instead, until its state changes or the service stops; `TakeForPictureAsync`, an ordinary picture's take, waits 3 seconds at most for a borrowed one and for nothing else; both call a borrowed picture off; `TryBorrow` takes the camera for one, refused while anybody waits or was told to come back, which `KeepForReturnAfter` says; `Free` wakes whoever waits |
 | `Camera/Borrowing/BorrowedCamera.cs` | The camera as a borrowed picture has it: the token its work runs on, ended by the caller, the state's end or a call-off, and `HasGivenWay`, whether it was called off |
 | `Camera/CameraJob.cs` | One job for the camera, a closed set of four records made by the controller's `AimAt(aim)`, a caller's `Move(axis, degrees)`, `Capture`, a picture, or `ReadScene`, the controller's read of the scene's light: `Aiming`, `Moving`, `Capturing` and `ReadingScene` |
 | `Camera/CameraBusy.cs` | The job under way, which says why the next one is refused |
