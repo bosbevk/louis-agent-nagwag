@@ -1,0 +1,47 @@
+{
+  "kind": "cards",
+  "title": "NFX23 at a glance",
+  "caption": "A failed log write is now kept from .NET, so its logger keeps the queue that stops a slow reader holding the Eye.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "info",
+            "title": "NFX23, a writer that never fails",
+            "look": "highlight",
+            "text": "One small fix. Skills 14 and 18."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "fails",
+            "icon": "file",
+            "title": "A write fails",
+            "text": "Before, .NET then closed its queue for good."
+          },
+          {
+            "id": "stalls",
+            "icon": "clock",
+            "title": "The reader stalls",
+            "text": "After that, whoever logged could hang."
+          },
+          {
+            "id": "kept",
+            "icon": "shield",
+            "title": "Kept from .NET",
+            "text": "Now the failed write is swallowed, and the queue stays."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "fails" },
+      { "from": "top", "to": "stalls" },
+      { "from": "top", "to": "kept" }
+    ]
+  }
+}
