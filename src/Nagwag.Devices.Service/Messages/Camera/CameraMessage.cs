@@ -123,7 +123,7 @@ public enum CameraMessage
 
     [Description("""
         The look at whether a failed camera is due a trial picture broke: {Error}. The camera stays as it was, and is
-        looked at again every second. This is said once, until a look has ended well.
+        looked at again every {Period}. This is said once, until a look has ended well.
         """)]
     [Holes(typeof(LookBrokeHoles))]
     LookBroke

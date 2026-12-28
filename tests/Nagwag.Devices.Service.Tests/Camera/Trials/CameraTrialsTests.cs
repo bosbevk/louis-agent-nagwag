@@ -6,6 +6,7 @@ using Nagwag.Devices.Contract.Qualification;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Emulators.Camera;
+using Nagwag.Devices.Service.Settings.Retries;
 
 namespace Nagwag.Devices.Service.Tests.Camera.Trials;
 
@@ -44,6 +45,36 @@ public sealed class CameraTrialsTests
         // The runner's own health check is the only one there is.
         await TrialRig.UntilAsync(() => rig.Module.Condition == PartCondition.Ok, "The module let in again");
         Assert.That(rig.Logger.Lines, Is.Empty);
+    }
+
+    /// <summary>
+    /// A camera looked at every quarter of a second is asked that often, and still tried only once it has rested again
+    /// after its last try, so looking faster never keeps it busy.
+    /// </summary>
+    [Test]
+    public async Task LookedAtEveryQuarterSecond_AFailedCamera_IsStillTriedOnlyAfterItsRest()
+    {
+        using var rig = await TrialRig.BrokenAsync();
+        rig.Retries = new RetriesOptions { CameraLookPeriod = TimeSpan.FromSeconds(0.25) };
+        rig.Enter(OperatingState.Fault);
+        await rig.StartAsync();
+        var before = rig.Hardware.StillsStarted;
+        rig.Clock.Advance(TrialRig.Rest);
+        await rig.TrialsEndedAsync(1);
+
+        // Each quarter of a second brings a look, and none of them a trial, up to the end of the rest.
+        var quarter = rig.Retries.CameraLookPeriod;
+        for (var passed = quarter; passed < TrialRig.Rest; passed += quarter)
+        {
+            var looks = rig.Trials.Looks;
+            rig.Clock.Advance(quarter);
+            await TrialRig.UntilAsync(() => rig.Trials.Looks > looks, "The next look");
+        }
+
+        Assert.That(rig.Hardware.StillsStarted, Is.EqualTo(before + 1));
+        rig.Clock.Advance(quarter);
+        await rig.TrialsEndedAsync(2);
+        Assert.That(rig.Hardware.StillsStarted, Is.EqualTo(before + 2));
     }
 
     /// <summary>A trial waits until the job under way frees the camera, and then starts at once.</summary>
@@ -354,7 +385,7 @@ public sealed class CameraTrialsTests
         const string why = "InvalidOperationException: nobody foresaw this";
         const string words = $"""
             The look at whether a failed camera is due a trial picture broke: {why}. The camera stays as it was, and is
-            looked at again every second. This is said once, until a look has ended well.
+            looked at again every 00:00:01. This is said once, until a look has ended well.
             """;
         await TrialRig.UntilAsync(() => rig.Logger.Lines.Count >= 2, "The second streak's line");
         Assert.Multiple(() =>
@@ -365,8 +396,8 @@ public sealed class CameraTrialsTests
     }
 
     /// <summary>
-    /// Trials that break with no part at fault each free the camera and don't end the runner. Three in a row are told
-    /// once in the log, and the next streak once more, after a trial has come back.
+    /// Trials that break with no part at fault each free the camera and don't end the runner. They are told once in the
+    /// log, though one between them took no photo, and the next streak once more, after a trial has come back.
     /// </summary>
     [Test]
     public async Task TrialsThatBreak_AreToldOnce_AndTheServiceRunsOn()
@@ -395,7 +426,7 @@ public sealed class CameraTrialsTests
         await TrialRig.UntilAsync(() => rig.Logger.Lines.Count >= 2, "The second streak's line");
         Assert.Multiple(() =>
         {
-            Assert.That(toldBy[TrialsThatBreak.ComesBackAt - 1], Is.EqualTo(1), "lines after three that broke");
+            Assert.That(toldBy[TrialsThatBreak.ComesBackAt - 1], Is.EqualTo(1), "lines before one came back");
             Assert.That(rig.Logger.Lines, Is.EqualTo(new[] { (LogLevel.Warning, words), (LogLevel.Warning, words) }));
         });
     }
@@ -467,10 +498,10 @@ public sealed class CameraTrialsTests
         };
 
         /// <summary>A trial that comes back.</summary>
-        public Task TakeTrialAsync(CancellationToken cancellationToken)
+        public Task<bool> TakeTrialAsync(CancellationToken cancellationToken)
         {
             Interlocked.Increment(ref _taken);
-            return Task.CompletedTask;
+            return Task.FromResult(true);
         }
 
         /// <summary>Keeps nothing, since no call here misses its deadline.</summary>

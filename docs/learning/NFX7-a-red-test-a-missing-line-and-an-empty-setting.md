@@ -158,7 +158,7 @@ half a second at a time. After each half second it waits until the Eye has read 
 it set that timer too late and missed a tick. It's a good story, and it fits. So it was tried: the timer was made 400
 milliseconds late on purpose. The test still passed. So that wasn't it.
 
-The real cause was a different wait. Every 30 seconds the Eye also asks its parts whether they're well, and gives each
+The real cause was a different wait. Every 30 seconds by default the Eye asks its parts if they're well, and gives each
 check five seconds. But they're five seconds **of the test's clock**, and that clock moves as fast as the test can push
 it. Ten pushes are enough. On a busy machine all ten can be over before the check has had its turn on the processor.
 

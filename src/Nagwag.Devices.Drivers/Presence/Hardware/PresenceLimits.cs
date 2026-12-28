@@ -22,8 +22,8 @@ public sealed record PresenceLimits
     // about a second of good ones. Its no-one duration is the maker's default of 5 s until the radar's own setting
     // is read back, and its line and frames may disagree for that and 3 s more. Its lost link is opened again inside
     // the stale age the first time, so a short drop is healed before it is called quiet, and at most every 10 s,
-    // well inside one health refresh; a link silent for three stale ages is dropped and opened afresh. A line that
-    // fails every other read writes one line a minute to the log, where it would write five a second.
+    // well inside a health refresh of half a minute; a link silent for three stale ages is dropped and opened afresh.
+    // A line that fails every other read writes one line a minute to the log, where it would write five a second.
     public static PresenceLimits Provisional { get; } = new(
         linesPeriod: TimeSpan.FromMilliseconds(100), stuckHighBound: TimeSpan.FromSeconds(10),
         clearingHold: TimeSpan.FromSeconds(30), faultsToLatch: 3, faultWindow: TimeSpan.FromHours(24),
@@ -33,6 +33,34 @@ public sealed record PresenceLimits
         heatLineStaleAge: TimeSpan.FromSeconds(2), linkSilenceBound: TimeSpan.FromSeconds(6),
         sightingHold: TimeSpan.FromSeconds(2), lastingLow: TimeSpan.FromSeconds(1),
         unreadableNoteGap: TimeSpan.FromSeconds(60));
+
+    /// <summary>
+    /// The sensor's own limits with these seven numbers in them, or a refusal naming the one that is looser than its
+    /// own or doesn't hold together with the rest.
+    /// </summary>
+    public static PresenceLimits Create(TimeSpan linesPeriod, TimeSpan linkSilenceBound, int faultsToLatch,
+        TimeSpan faultWindow, TimeSpan reopenFirstDelay, TimeSpan reopenMaxDelay, TimeSpan unreadableNoteGap)
+    {
+        // Wires looked at less often miss a short movement, and a lost radar tried later is heard later.
+        var own = Provisional;
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(linesPeriod, own.LinesPeriod);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(linkSilenceBound, own.LinkSilenceBound);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(reopenFirstDelay, own.ReopenFirstDelay);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(reopenMaxDelay, own.ReopenMaxDelay);
+
+        // Neither way is safe for these two: a sensor given up too late hides people behind its false word, and one
+        // given up too soon is gone until the next start.
+        ArgumentOutOfRangeException.ThrowIfNotEqual(faultsToLatch, own.FaultsToLatch);
+        ArgumentOutOfRangeException.ThrowIfNotEqual(faultWindow, own.FaultWindow);
+
+        return new PresenceLimits(linesPeriod: linesPeriod, stuckHighBound: own.StuckHighBound,
+            clearingHold: own.ClearingHold, faultsToLatch: faultsToLatch, faultWindow: faultWindow,
+            staleAge: own.StaleAge, refusedRunToFault: own.RefusedRunToFault,
+            goodFramesToRecover: own.GoodFramesToRecover, crossCheckBound: own.CrossCheckBound,
+            noOneDuration: own.NoOneDuration, reopenFirstDelay: reopenFirstDelay, reopenMaxDelay: reopenMaxDelay,
+            heatLineStaleAge: own.HeatLineStaleAge, linkSilenceBound: linkSilenceBound,
+            sightingHold: own.SightingHold, lastingLow: own.LastingLow, unreadableNoteGap: unreadableNoteGap);
+    }
 
     /// <summary>Limits that hold together, or a refusal naming the one that doesn't.</summary>
     public PresenceLimits(TimeSpan linesPeriod, TimeSpan stuckHighBound, TimeSpan clearingHold, int faultsToLatch,

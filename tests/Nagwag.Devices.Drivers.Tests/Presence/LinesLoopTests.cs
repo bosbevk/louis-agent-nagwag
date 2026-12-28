@@ -13,8 +13,9 @@ using Nagwag.Devices.Emulators.Presence;
 namespace Nagwag.Devices.Drivers.Tests.Presence;
 
 /// <summary>
-/// The driver's loop over the two lines: both read once a period and no sooner, a line that can't be read leaving
-/// only its own part unknown and noted now and then, never at every spell, and a journal that throws never ending it.
+/// The driver's loops over the two lines: both read at once and then once a period, no sooner, a line that can't be
+/// read leaving only its own part unknown and noted now and then, never at every spell, and a journal that throws never
+/// ending them.
 /// </summary>
 public sealed class LinesLoopTests
 {
@@ -34,7 +35,7 @@ public sealed class LinesLoopTests
     private RadarWatch _radar = null!;
     private Task _running = Task.CompletedTask;
 
-    /// <summary>Fresh lines and watches for each test, the loop not yet started.</summary>
+    /// <summary>Fresh lines and watches for each test, the loops not yet started.</summary>
     [SetUp]
     public void MakeTheLines()
     {
@@ -48,28 +49,28 @@ public sealed class LinesLoopTests
         _radar = new RadarWatch(Limits, _clock);
     }
 
-    /// <summary>Stops the loop and waits for it, at most a while.</summary>
+    /// <summary>Stops the loops and waits for them, at most a while.</summary>
     [TearDown]
-    public async Task StopTheLoopAsync()
+    public async Task StopTheLoopsAsync()
     {
         await _stopping.CancelAsync();
         await Task.WhenAny(_running, Task.Delay(LightsBench.Wait));
         _stopping.Dispose();
     }
 
-    /// <summary>Both lines are read at the end of each period, not a tick before.</summary>
+    /// <summary>Both lines are read at once and then at the end of each period, not a tick before.</summary>
     [Test]
-    public async Task BothLines_AreReadEachPeriod_NotATickBefore()
+    public async Task BothLines_AreReadAtOnce_ThenEachPeriod_NotATickBefore()
     {
-        Start();
+        await StartAsync();
 
         _clock.Advance(Period - Tick);
         await Task.Delay(TimeSpan.FromMilliseconds(50));
         var readsOneTickShort = (_pir.Reads, _radarOut.Reads);
         _clock.Advance(Tick);
-        await ReadsReachAsync(1);
+        await ReadsReachAsync(2);
 
-        Assert.That((readsOneTickShort, _pir.Reads), Is.EqualTo(((0, 0), 1)));
+        Assert.That((readsOneTickShort, _pir.Reads, _radarOut.Reads), Is.EqualTo(((1, 1), 2, 2)));
     }
 
     /// <summary>
@@ -83,10 +84,10 @@ public sealed class LinesLoopTests
         _heat.Observe(false, _clock.GetTimestamp());
         _pir.FailReads();
         _radarOut.Set(true);
-        Start();
+        await StartAsync();
 
-        await AdvanceAndReadAsync(1);
         await AdvanceAndReadAsync(2);
+        await AdvanceAndReadAsync(3);
 
         var now = _clock.GetTimestamp();
         Assert.That((_heat.Report(now), _radar.Reading(now)), Is.EqualTo((
@@ -107,9 +108,12 @@ public sealed class LinesLoopTests
         _radarOut.Set(true);
         for (var frame = 0; frame < 3; frame++)
             _radar.ObserveFrame(Nobody, _clock.GetTimestamp());
-        Start();
 
-        for (var read = 1; read <= 20; read++)
+        // The first read comes with the start, so a line that never read fails before it.
+        if (goodReads == 0) _radarOut.FailReads();
+        await StartAsync();
+
+        for (var read = 2; read <= 20; read++)
         {
             if (read == goodReads + 1) _radarOut.FailReads();
             await AdvanceAndReadAsync(read);
@@ -206,34 +210,43 @@ public sealed class LinesLoopTests
         }));
     }
 
-    /// <summary>A journal that throws never ends the loop: the fault is kept, and the lines are read after.</summary>
+    /// <summary>A journal that throws never ends a loop: the fault is kept, and the lines are read after.</summary>
     [Test]
-    public async Task AJournalThatThrows_NeverEndsTheLoop()
+    public async Task AJournalThatThrows_NeverEndsALoop()
     {
         _journal.Break();
         _pir.Set(true);
-        Start();
-        await AdvanceAndReadAsync(1);
+        await StartAsync();
+        await AdvanceAndReadAsync(2);
 
         _clock.Advance(TimeSpan.FromSeconds(11));
-        await ReadsReachAsync(2);
-        await AdvanceAndReadAsync(3);
+        await ReadsReachAsync(3);
+        await AdvanceAndReadAsync(4);
 
-        Assert.That((_journal.Causes, _pir.Reads >= 3),
+        Assert.That((_journal.Causes, _pir.Reads >= 4),
             Is.EqualTo((new[] { PresenceCause.HeatSensorStuckHigh }, true)));
     }
 
-    /// <summary>Starts the loop, which has made its timer by the time this returns.</summary>
-    private void Start() => _running = MakeTheLoop().RunAsync(_stopping.Token);
+    /// <summary>
+    /// Starts the loops and waits for each line's first read. Each loop has made its timer before that read, so the
+    /// clock may move from here on.
+    /// </summary>
+    private async Task StartAsync()
+    {
+        var loops = MakeTheLoop();
+        _running = loops.RunAsync(_stopping.Token);
+        await loops.FirstReads.WaitAsync(LightsBench.Wait);
+    }
 
-    /// <summary>The loop over the two lines, which reads nothing until it is told.</summary>
+    /// <summary>The loops over the two lines, which read nothing until they are told.</summary>
     private LinesLoop MakeTheLoop() => new(_pir, _radarOut, _heat, _radar, Limits, _journal, _clock);
 
-    /// <summary>Moves the clock to that many seconds from the start, and has the loop read both lines there.</summary>
+    /// <summary>Moves the clock to that many seconds from the start, and reads each line once there.</summary>
     private void ReadAt(LinesLoop loop, double seconds)
     {
         _clock.Advance(TimeSpan.FromSeconds(seconds) - _clock.GetElapsedTime(_start));
-        loop.ReadOnce();
+        loop.ReadHeatLine();
+        loop.ReadRadarLine();
     }
 
     /// <summary>Moves the clock a period, and waits for the reads to reach that count.</summary>

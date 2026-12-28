@@ -62,12 +62,17 @@ internal sealed class HotStartScenario : IAsyncDisposable
     public PartHealth Module =>
         Part<HealthRegister>().Parts.Single(health => health.Part == DevicePart.CameraModule);
 
-    /// <summary>How often the log told that the camera took a photo for itself.</summary>
-    public int CoolingPhotosTold =>
-        _log.Lines.Count(line => line.Text == MessageText.Template(CameraMessage.CoolingPhotoTaken));
-
     /// <summary>The clock the whole device runs on.</summary>
     private DeadlineClock Clock { get; } = new(new DateTimeOffset(2026, 12, 27, 21, 0, 0, TimeSpan.Zero));
+
+    /// <summary>
+    /// How often the log told that the camera took a photo for itself, once the camera's every note so far is in it.
+    /// </summary>
+    public async Task<int> CountCoolingPhotosToldAsync()
+    {
+        await _driver.NotesWritten.WaitAsync(TrialRig.Patience);
+        return _log.Lines.Count(line => line.Text == MessageText.Template(CameraMessage.CoolingPhotoTaken));
+    }
 
     /// <summary>
     /// Starts the service, waits for Fault with the camera too hot, and then lets the Pi be cool and the camera be

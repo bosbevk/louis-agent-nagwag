@@ -4,6 +4,7 @@ using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Heat.Hardware;
 using Nagwag.Devices.Drivers.Camera.Notes;
+using Nagwag.Devices.Drivers.Tests.Camera.Heat.Watch;
 
 namespace Nagwag.Devices.Drivers.Tests.Camera;
 
@@ -153,6 +154,41 @@ public sealed class CameraStopTests
             Assert.That((await bench.HealthOfAsync(DevicePart.CameraModule))?.Reason,
                 Is.EqualTo(PartReason.CannotClose));
         });
+    }
+
+    /// <summary>
+    /// The log hangs for good over a photo's line. The stop gives it one second for what is left and no more, then ends
+    /// as it would have: well, or as a module that can't be closed when that photo left its child behind.
+    /// </summary>
+    [Test]
+    public async Task AStop_WaitsOneSecondForTheLog_AndNoLonger([Values] bool leavesAChild)
+    {
+        var second = TimeSpan.FromSeconds(1);
+        var almost = second - TimeSpan.FromMilliseconds(1);
+        var bench = await CameraBench.QualifiedAsync();
+        using var deadline = new CancellationTokenSource(Deadline, bench.Clock);
+        if (leavesAChild) bench.Hardware.Fail(CameraCause.Unreapable);
+        bench.Journal.Hang();
+        try
+        {
+            await bench.OutcomeOfAPictureAsync();
+            var stopping = bench.Driver.StopAsync(deadline.Token);
+
+            // Its wait may begin on another thread, so the clock stands still until the stop waits, or has ended.
+            await WatchBench.AssertBecomesAsync(() => bench.Clock.CountSet(second) > 0 || stopping.IsCompleted,
+                "the stop never came to a wait of one second");
+            bench.Clock.Advance(almost);
+            bool waited = await CameraBench.IsStillWaitingAsync(stopping);
+            bench.Clock.Advance(second - almost);
+            var stop = await CameraBench.OutcomeOfAsync(stopping);
+
+            Assert.That(waited, Is.True, "the stop, just before the second is over");
+            Assert.That(stop, leavesAChild ? CameraBench.FailedAsTheModule(PartReason.CannotClose) : Is.Null);
+        }
+        finally
+        {
+            bench.Journal.LetGo();
+        }
     }
 
     /// <summary>

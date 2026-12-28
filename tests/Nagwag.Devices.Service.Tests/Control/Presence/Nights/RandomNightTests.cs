@@ -1,16 +1,21 @@
+using Nagwag.Devices.Contract.Ranges;
 using Nagwag.Devices.Contract.State;
+using Nagwag.Devices.Service.Control;
 
 namespace Nagwag.Devices.Service.Tests.Control.Presence.Nights;
 
 /// <summary>
 /// What holds of who is noticed on any night, however people come and parts fail: a thousand made-up nights, always the
-/// same ones, with no board to answer.
+/// same ones, with no board to answer. It holds with every number at its default, and with any time to a new visit and
+/// any clear period their settings allow, drawn for each night.
 /// </summary>
 /// <remarks>
 /// Property-based tests: each says what a reading must bring from what was read and noted before it, so no other rule
 /// is kept here to compare with.
 /// </remarks>
-public sealed class RandomNightTests
+[TestFixture(false)]
+[TestFixture(true)]
+public sealed class RandomNightTests(bool areNumbersDrawn)
 {
     private const int Count = 1000;
 
@@ -20,16 +25,15 @@ public sealed class RandomNightTests
     /// <summary>Two minutes of readings.</summary>
     private const int TwoMinutes = 240;
 
-    private IReadOnlyList<Night> _nights = null!;
+    private IReadOnlyList<Night> _nights = [];
 
     /// <summary>Runs every night once, for all the tests to look at.</summary>
     [OneTimeSetUp]
-    public void RunTheNights() =>
-        _nights =
-        [
-            .. Enumerable.Range(0, Count).Select(RandomNight.ReadingsOf)
-                .Select(night => new Night(night, NightRun.MomentsOf(night)))
-        ];
+    public void RunTheNights() => _nights = [.. Enumerable.Range(0, Count).Select(NightOf)];
+
+    /// <summary>Lets the nights go, since they are large and the other fixture runs its own.</summary>
+    [OneTimeTearDown]
+    public void LetTheNightsGo() => _nights = [];
 
     /// <summary>
     /// Whoever a sensor that counts senses, after ten seconds in which the radar counted and nobody was sensed, has an
@@ -51,15 +55,17 @@ public sealed class RandomNightTests
     }
 
     /// <summary>
-    /// Whoever is sensed after ten seconds of nobody, two minutes or more after the last event, has an event at that
-    /// very reading in any state, though the radar is out and nobody could be said to be gone.
+    /// Whoever is sensed after ten seconds of nobody, this night's time to a new visit or more after the last event,
+    /// has an event at that very reading in any state, though the radar is out and nobody could be said to be gone.
+    /// That time is two minutes at the default, and never more, whatever the setting allows.
     /// </summary>
     [Test]
-    public void Somebody_TwoMinutesAfterTheLastEvent_HasAnEventAtOnce()
+    public void Somebody_ANewVisitsTimeAfterTheLastEvent_HasAnEventAtOnce()
     {
         var arrivals = Moments((night, at) =>
             night.Readings[at].SensesSomebody &&
-            night.IsNobodySensed(at, TenSeconds) && !night.HasOpenedWithin(at, TwoMinutes));
+            night.IsNobodySensed(at, TenSeconds) &&
+            !night.HasOpenedWithin(at, Math.Min(night.NewVisitAfter, TwoMinutes)));
         var withoutTheRadar = arrivals.Where(IsWithoutTheRadar).ToList();
 
         Assert.Multiple(() =>
@@ -89,6 +95,29 @@ public sealed class RandomNightTests
         });
     }
 
+    /// <summary>The night with this number, run by the numbers it is given, and what came of each reading.</summary>
+    private Night NightOf(int number)
+    {
+        var options = areNumbersDrawn ? DrawnFor(number) : new ControllerOptions();
+        var readings = RandomNight.ReadingsOf(number);
+        return new Night(readings, NightRun.MomentsOf(readings, options), options);
+    }
+
+    /// <summary>The numbers this night has when they are drawn, made from the night's number alone.</summary>
+    private static ControllerOptions DrawnFor(int number)
+    {
+        var random = new Random(number + 2_000_000);
+        return new ControllerOptions
+        {
+            NewVisitAfter = SecondsIn(ControllerOptions.NewVisitAfterRange, random),
+            ClearPeriod = SecondsIn(ControllerOptions.ClearPeriodRange, random)
+        };
+    }
+
+    /// <summary>A whole second of this range, both ends among them.</summary>
+    private static TimeSpan SecondsIn(AllowedRange<TimeSpan> range, Random random) =>
+        TimeSpan.FromSeconds(random.Next((int)range.Least.TotalSeconds, (int)range.Most.TotalSeconds + 1));
+
     /// <summary>Every reading this holds for, the first two minutes of each night left out.</summary>
     private List<Moment> Moments(Func<Night, int, bool> holds) =>
     [
@@ -111,16 +140,26 @@ public sealed class RandomNightTests
         Enumerable.Range(moment.At - TenSeconds, TenSeconds)
             .Any(before => _nights[moment.Night].Readings[before].IsAfterASetBack);
 
-    /// <summary>A moment as a person looks it up: which night, how far into it, and the camera's state.</summary>
-    private string Told(Moment moment) =>
-        $"night {moment.Night}, {moment.At / 2.0} s in, in {_nights[moment.Night].StateAt(moment.At)}";
+    /// <summary>
+    /// A moment as a person looks it up: which night, how far into it, the camera's state, and the night's own numbers.
+    /// </summary>
+    private string Told(Moment moment)
+    {
+        var night = _nights[moment.Night];
+        var when = $"night {moment.Night}, {moment.At / 2.0} s in, in {night.StateAt(moment.At)}";
+        return $"{when}, a new visit after {night.Options.NewVisitAfter}, clear for {night.Options.ClearPeriod}";
+    }
 
     /// <summary>One reading, by its night's number and its place in it.</summary>
     private sealed record Moment(int Night, int At);
 
-    /// <summary>A night's readings, and what came of each.</summary>
-    private sealed record Night(IReadOnlyList<NightReading> Readings, IReadOnlyList<NightMoment> Results)
+    /// <summary>A night's readings, what came of each, and the numbers the camera ran by.</summary>
+    private sealed record Night(
+        IReadOnlyList<NightReading> Readings, IReadOnlyList<NightMoment> Results, ControllerOptions Options)
     {
+        /// <summary>This night's time to a new visit, counted in readings.</summary>
+        public int NewVisitAfter => (int)(Options.NewVisitAfter / Options.PresenceSamplePeriod);
+
         /// <summary>The state this reading was taken in.</summary>
         public OperatingState StateAt(int at) => Results[at].Ticket.State;
 

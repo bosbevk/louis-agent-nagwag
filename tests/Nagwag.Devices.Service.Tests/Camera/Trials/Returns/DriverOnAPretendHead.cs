@@ -74,7 +74,7 @@ internal sealed class DriverOnAPretendHead(CameraDriver driver)
     public Task QualifyAsync(CancellationToken cancellationToken) => driver.QualifyAsync(cancellationToken);
 
     /// <inheritdoc />
-    public Task TakeTrialAsync(CancellationToken cancellationToken) => driver.TakeTrialAsync(cancellationToken);
+    public Task<bool> TakeTrialAsync(CancellationToken cancellationToken) => driver.TakeTrialAsync(cancellationToken);
 
     /// <inheritdoc />
     public void KeepTimeout(IReadOnlyList<DevicePart> parts) => driver.KeepTimeout(parts);

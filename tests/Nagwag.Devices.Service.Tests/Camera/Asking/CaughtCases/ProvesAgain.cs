@@ -10,7 +10,7 @@ internal abstract class ProvesAgain : IProvesAgain
     public abstract bool IsTrialDue { get; }
 
     /// <inheritdoc />
-    public abstract Task TakeTrialAsync(CancellationToken cancellationToken);
+    public abstract Task<bool> TakeTrialAsync(CancellationToken cancellationToken);
 
     /// <inheritdoc />
     public abstract void KeepTimeout(IReadOnlyList<DevicePart> parts);

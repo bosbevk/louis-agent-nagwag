@@ -142,7 +142,8 @@ public sealed class NoticedEventReadTests
     }
 
     /// <summary>What this answer of an Eye's is read as.</summary>
-    private static Task<HealthRead> ReadAsync(string answer) => EyeHealthReader.ReadAsync(Task.FromResult(answer));
+    private static Task<HealthRead> ReadAsync(string answer) =>
+        EyeHealthReader.ReadAsync(Task.FromResult(answer), EyeHealthLimits.Default);
 
     /// <summary>Holds that nothing of the answer was kept, since it wasn't a health in the contract's words.</summary>
     private static void AssertIsUnread(HealthRead read) =>

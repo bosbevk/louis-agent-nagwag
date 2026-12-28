@@ -126,6 +126,9 @@ runs under this deadline. The start and the stop have more to wait for, as the t
 So if you raise a still's time to 8 seconds or more, raise the call's deadline and the stop's. For `ColdTimeout`, raise
 the start's too.
 
+The stop's sum leaves out the second it may wait for the log. The service's own log drops a line it has no room for, and
+could hold whoever writes only after a write of it has failed.
+
 ## If it won't start
 
 The service stops with an error that carries these words. Fix the setting it names and start it again.
@@ -135,11 +138,11 @@ The service stops with an error that carries these words. Fix the setting it nam
 | `The settings name no area for the camera` | Give `Device:Area` |
 | `The setting Composition:Camera is there but blank` | Give `Pretend` or `Real`, or remove the setting, the environment variable too |
 | `No setting takes Composition:BenchBoard …` | The bench runner's mark reached the Eye. Move it to its own file, as [the runner's guide](../../hardware/eye/guides/run-the-bench-runner.md#the-word-and-the-boards-mark) says, and start the Eye from a new window |
-| `Failed to convert configuration value … at 'Composition:Camera'` | The word isn't `Pretend` or `Real` |
+| `Composition:Camera can't be read, so the device service did not start. …` | The word isn't `Pretend` or `Real` |
 | `Composition:Camera is Real, and the real camera has no motors, but Composition:Head is Pretend, which it also is when it is left out` | Set `Composition:Head` to `None` |
 | `The setting Composition:Head is there but blank` | Give `Pretend` or `None`, or remove the setting, the environment variable too, to get `Pretend` |
-| `Failed to convert configuration value … at 'Composition:Head'` | The word isn't `Pretend` or `None` |
-| `Failed to convert configuration value … at 'CameraStill:Mounting'` | The word isn't `Upright` or `UpsideDown` |
+| `Composition:Head can't be read, so the device service did not start. …` | The word isn't `Pretend` or `None` |
+| `CameraStill:Mounting can't be read, so the device service did not start. …` | The word isn't `Upright` or `UpsideDown` |
 | `The setting CameraStill:Mounting is there but blank` | Give `Upright` or `UpsideDown`, or remove the setting, the environment variable too |
 | `No setting takes CameraStill:Widht …` | No setting has that name. Correct its spelling |
 | `One value stands at …, where a group of settings belongs` | Something gives a whole group one value, such as another program's `DEVICE`. `unset` it in this window or take the entry out of the file, or write the setting under it that you meant, as in `Device__Area` |
@@ -165,7 +168,8 @@ With a real camera neither is in the list: `camera_module` is real, and there is
 says, once: `This Eye has no motors, so it offers no turning.` A pretend Eye started with `Composition:Head=None` says
 it too.
 
-For the same answer while it runs, read `nagwag://health`. On the machine that runs the service:
+For the same answer while it runs, read `nagwag://health`. On the machine that runs the service, with 5100 or
+[the port you set](the-settings.md#the-numbers):
 
 ```bash
 curl -s http://127.0.0.1:5100/mcp -H "Content-Type: application/json" \
@@ -296,7 +300,8 @@ cool, so don't leave the Eye alone with a broken camera.
 One start stays down until you start the service again: the one where the watch over the camera's heat couldn't start. A
 start whose whole proof missed `Qualification:Deadline`, or broke in a way nobody foresaw, comes back by a try too. The
 log then says that the qualification `missed its deadline`, or that it `broke with no part at fault`, and the health
-says `driver_timed_out` or `no_response`. What only a person can mend is in
+says `driver_timed_out` or `no_response`. The radar and the motion sensor come back by themselves as well, at the next
+health check that finds them reading well. What only a person can mend is in
 [one table](start-the-eye-on-the-pi.md#when-only-you-can-mend-it).
 
 The Eye also looks at the camera by itself every 10 seconds, photo or no photo. So when another program has the

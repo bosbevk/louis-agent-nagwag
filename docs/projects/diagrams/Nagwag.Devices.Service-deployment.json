@@ -7,7 +7,7 @@
     "direction": "down",
     "nodes": [
       { "id": "client", "label": "An MCP client\na test, or the MCP Inspector", "icon": "user", "tone": "blue" },
-      { "id": "service", "label": "Nagwag.Devices.Service\n127.0.0.1:5100 and [::1]:5100", "icon": "server", "tone": "green" },
+      { "id": "service", "label": "Nagwag.Devices.Service\n127.0.0.1 and [::1]\nport 5100 unless set", "icon": "server", "tone": "green" },
       { "id": "camera", "label": "PretendCamera\nComposition:Camera=Pretend\nin the same process", "icon": "box", "tone": "green" },
       { "id": "realCamera", "label": "CameraDriver\nComposition:Camera=Real\nin the same process", "icon": "chip", "tone": "green" },
       { "id": "boardCamera", "label": "The board's own camera\none child of rpicam-still\nfor each picture", "icon": "chip", "tone": "red" },

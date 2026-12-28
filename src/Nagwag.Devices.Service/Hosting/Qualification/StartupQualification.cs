@@ -1,28 +1,34 @@
 using LouisAgent.Abstractions.Messages;
 using Microsoft.Extensions.Options;
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.Lights;
+using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Contract.Qualification;
 using Nagwag.Devices.Service.Diagnostics;
 using Nagwag.Devices.Service.Health;
+using Nagwag.Devices.Service.Lights;
 using Nagwag.Devices.Service.Messages.Qualification;
 using Nagwag.Devices.Service.Messages.Qualification.Holes;
+using Nagwag.Devices.Service.Messages.Qualification.Holes.LeftOut;
 
 namespace Nagwag.Devices.Service.Hosting.Qualification;
 
 /// <summary>
 /// Has every driver that must prove itself do so at the start, side by side, each within the deadline on the device's
-/// clock. The start goes on without a driver that misses it or breaks: a camera that owes trials is down until one has
-/// come back, and any other driver's parts are held until the program stops.
+/// clock. The start goes on without a driver that misses it or breaks: the camera and the presence sensors come back
+/// once they work, and any other driver's parts are held until the program stops, lights held dark too.
 /// </summary>
 /// <remarks>
 /// Bulkhead: each driver's trouble ends with its own parts, so one that hangs or breaks takes neither the start nor
 /// another driver down with it. Without it, nothing starts an Eye again whose start one driver ended.
+/// Fail safe: nobody can tell how far a broken proof came, so its lights go to the state that harms nobody, dark.
 /// </remarks>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 internal sealed class StartupQualification(
     IReadOnlyList<QualifyingDriver> drivers,
     PartCalls calls,
     HealthRegister register,
+    LightsInhibit inhibit,
     IOptions<QualificationOptions> options,
     TimeProvider time,
     ILogger<StartupQualification> logger)
@@ -75,8 +81,10 @@ internal sealed class StartupQualification(
         }
         catch (PartFailedException)
         {
-            // The part calls have marked its part down already; the start goes on without it.
+            // The part calls have marked its part down already; the start goes on without it. Lights that failed their
+            // proof never began their own watch, so nothing else would darken them.
             attempt.Dispose();
+            await HoldDarkAsync(driver.Driver);
         }
         catch (TimeoutException missed) when (!IsOwnFailure(qualifying, missed))
         {
@@ -84,6 +92,7 @@ internal sealed class StartupQualification(
             // does then isn't waited for, since it may hang or throw.
             _ = attempt.CancelAsync();
             LeaveOut(driver, PartReason.DriverTimedOut);
+            await HoldDarkAsync(driver.Driver);
             logger.LogWarning("{Abandoned}", AbandonedLine(driver, deadline));
             Keep(qualifying, driver, attempt);
         }
@@ -98,6 +107,7 @@ internal sealed class StartupQualification(
             // a stop it still ends the start.
             attempt.Dispose();
             LeaveOut(driver, PartReason.NoResponse);
+            await HoldDarkAsync(driver.Driver);
             var attemptBroke = new AttemptBrokeHoles(HealthLines.Named(driver.Parts), DiagnosticText.From(broke));
             logger.LogWarning("{Broke}", MessageText.Format(QualificationMessage.AttemptBroke, attemptBroke));
         }
@@ -112,34 +122,73 @@ internal sealed class StartupQualification(
 
     /// <summary>
     /// Takes a driver's parts down for a start that goes on without it: a camera that owes trials until one has come
-    /// back, and any other driver's for as long as the program runs.
+    /// back, the presence sensors until they read well, and any other driver's for as long as the program runs.
     /// </summary>
     private void LeaveOut(QualifyingDriver driver, PartReason reason)
     {
-        if (driver.Driver is not IProvesAgain camera)
+        switch (driver.Driver)
         {
-            register.Hold(driver.Parts, reason);
-            return;
-        }
+            // The camera is told before the mark, so a health check begun after it finds a driver that knows already.
+            case IProvesAgain camera:
+                camera.KeepTimeout(driver.Parts);
+                MarkDown(driver.Parts, reason);
+                return;
 
-        // The camera is told before the mark, so a health check begun after it finds a driver that knows already.
-        camera.KeepTimeout(driver.Parts);
-        foreach (var part in driver.Parts)
+            // Its sensors' health rests on what they really read, so the next check that finds one well lets it in.
+            case IPresenceSensor:
+                MarkDown(driver.Parts, reason);
+                return;
+
+            // Nobody can tell how far any other proof came, so nothing its driver says later counts.
+            default:
+                register.Hold(driver.Parts, reason);
+                return;
+        }
+    }
+
+    /// <summary>Marks each of these parts down, until its driver's health check says otherwise.</summary>
+    private void MarkDown(IReadOnlyList<DevicePart> parts, PartReason reason)
+    {
+        foreach (var part in parts)
             register.MarkDown(part, reason);
+    }
+
+    /// <summary>
+    /// Holds the lights dark when they are the driver left out. An inhibit that fails is logged, and the start goes on.
+    /// </summary>
+    private async Task HoldDarkAsync(IQualifies driver)
+    {
+        if (driver is not IInfraredLights)
+            return;
+
+        try
+        {
+            await inhibit.AssertAsync();
+        }
+        catch (Exception failure)
+        {
+            // The lights stay down whatever came of this, and the stop asserts the inhibit once more.
+            var failed = new LightsNotHeldDarkHoles(DiagnosticText.From(failure));
+            logger.LogError("{Dark}", MessageText.Format(QualificationMessage.LightsNotHeldDark, failed));
+        }
     }
 
     /// <summary>The line for a driver walked away from at this deadline, saying how long its parts are down.</summary>
     private static string AbandonedLine(QualifyingDriver driver, TimeSpan deadline)
     {
         var named = HealthLines.Named(driver.Parts);
-        if (driver.Driver is IProvesAgain)
+        switch (driver.Driver)
         {
-            var untilATrial = new AttemptAbandonedUntilATrialHoles(named, deadline);
-            return MessageText.Format(QualificationMessage.AttemptAbandonedUntilATrial, untilATrial);
+            case IProvesAgain:
+                var untilATrial = new AttemptAbandonedUntilATrialHoles(named, deadline);
+                return MessageText.Format(QualificationMessage.AttemptAbandonedUntilATrial, untilATrial);
+            case IPresenceSensor:
+                var untilSeenWell = new AttemptAbandonedUntilSeenWellHoles(named, deadline);
+                return MessageText.Format(QualificationMessage.AttemptAbandonedUntilSeenWell, untilSeenWell);
+            default:
+                var abandoned = new AttemptAbandonedHoles(named, deadline);
+                return MessageText.Format(QualificationMessage.AttemptAbandoned, abandoned);
         }
-
-        var abandoned = new AttemptAbandonedHoles(named, deadline);
-        return MessageText.Format(QualificationMessage.AttemptAbandoned, abandoned);
     }
 
     /// <summary>Remembers a driver that qualified, so the stop knows it owes it one.</summary>

@@ -1,0 +1,47 @@
+{
+  "kind": "cards",
+  "title": "NCL12 part one at a glance",
+  "caption": "The everyday numbers of the Eye and its chat become settings: each keeps its default, and gets a range and a refusal that names it.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "settings",
+            "title": "NCL12, numbers as settings",
+            "look": "highlight",
+            "text": "Default, range and a named refusal."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "held",
+            "icon": "shield",
+            "title": "Held until measured",
+            "text": "A sensor number that noticed less stays put."
+          },
+          {
+            "id": "pairs",
+            "icon": "scales",
+            "title": "Numbers in pairs",
+            "text": "Two good values mustn't make a bad pair."
+          },
+          {
+            "id": "model",
+            "icon": "clock",
+            "title": "Limits on the model",
+            "text": "Time and size sent and taken are settings."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "held" },
+      { "from": "top", "to": "pairs" },
+      { "from": "top", "to": "model" }
+    ]
+  }
+}

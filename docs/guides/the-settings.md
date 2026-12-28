@@ -1,0 +1,231 @@
+# Change the Eye's settings
+
+> **How-to.** Change a number the Eye or its chat works by, and see that it runs with it. **Elsewhere:** starting and
+> stopping the Eye is in [Start the Eye on the Pi](start-the-eye-on-the-pi.md). The camera's still settings are in
+> [Set the camera's settings on the bench](set-the-camera-on-the-bench.md).
+
+![The settings at a glance: your own numbers for the Eye go in a file on its Pi, they say such things as how long a photo is kept, a number outside its range stops the start, going back takes a new window, and the chat has numbers of its own](diagrams/the-settings.svg)
+
+Some of what the Eye does goes by a number you can change, such as how long it keeps a photo. It reads its numbers once,
+as it starts, so a change counts after a restart. The chat you ask it from has a few
+[numbers of its own](#the-chats-numbers), at the end of this page.
+
+`appsettings.json`, in the Eye's folder, lists every setting, at its default where it has one. Don't change your
+numbers there on the Pi, since a new version replaces the whole folder. Put them in the Eye's own file,
+`/etc/nagwag/eye.env`, which a new version leaves alone.
+
+## The numbers
+
+| Setting | What it says | Default | Allowed |
+|---|---|---|---|
+| `Photos:MaxAge` | How long a photo is kept before it is gone | `00:10:00`, ten minutes | `00:01:00` to `01:00:00` |
+| `Photos:MaxFrames` | The most photos kept at once. The oldest goes first | `20` | `2` to `100` |
+| `Photos:MaxBytes` | The most memory all the kept photos take together, in bytes | `16777216`, which is 16 MiB | `16777216` to `33554432`, which is 32 MiB |
+| `Controller:NewVisitAfter` | With the radar out, how long after somebody was last written down the next one can have an event of their own | `00:02:00`, two minutes | `00:00:10` to `00:02:00` |
+| `Controller:FailedReadsToTell` | How many reads of the sensors must fail in a row before the Eye says so | `3` | `1` to `3` |
+| `Controller:ClearPeriod` | How long the Eye waits after a visit or an alarm before it watches again | `00:00:30`, thirty seconds | `00:00:05` to `00:00:30` |
+| `Controller:RecoveryObserveTime` | How long it keeps looking where it was, after a visit or an alarm, before its head turns home | `00:00:03`, three seconds | `00:00:01` to `00:00:03` |
+| `Health:RefreshPeriod` | How often every part is checked | `00:00:30`, thirty seconds | `00:00:05` to `00:00:30` |
+| `PresenceSensors:UnreadableNoteGap` | The least time between two log lines that say the same wire couldn't be read | `00:01:00`, one minute | `00:00:10` to `01:00:00` |
+| `Retries:BoardFirstWait` | The first wait before the lost link to the siren's board is tried again. Each wait after it is twice as long | `00:00:01`, one second | `00:00:00.5000000` to `00:00:01` |
+| `Retries:BoardLongestWait` | The longest wait between two of those tries | `00:00:04`, four seconds | `00:00:01` to `00:00:04` |
+| `Retries:WorkTriesAgain` | How often the camera's own work, such as turning to look around, is tried again after it fails, before it is left until something changes | `3` | `3` to `6` |
+| `Retries:CameraLookPeriod` | How often a camera that failed is looked at, to see whether it is time to try it again | `00:00:01`, one second | `00:00:00.2500000` to `00:00:01` |
+| `Retries:LongestPinRelease` | How long the program waits, as it ends, for the board's wires to be let go | `00:00:02`, two seconds | `00:00:02` to `00:00:05` |
+| `Connection:Port` | The port on the Eye's own computer where it answers | `5100` | `1024` to `65535` |
+| `Controller:PresenceSamplePeriod` | How often the radar and the motion sensor are read | `00:00:00.500`, half a second | `00:00:00.5000000` only |
+| `Controller:CorroborationWindow` | How long both sensors must be quiet before somebody counts as gone | `00:00:10`, ten seconds | `00:00:10` only |
+| `Presence:ReadDeadline` | How long one read of the radar and the motion sensor may take | `00:00:01`, one second | `00:00:01` only |
+| `Health:CheckDeadline` | How long one part's check may take before it counts as failed | `00:00:05`, five seconds | `00:00:05` only |
+| `PresenceSensors:LinesPeriod` | How often the wires of the radar and the motion sensor are looked at | `00:00:00.100`, a tenth of a second | `00:00:00.1000000` only |
+| `PresenceSensors:LinkSilenceBound` | How long the radar's link may bring nothing before it is opened afresh | `00:00:06`, six seconds | `00:00:06` only |
+| `PresenceSensors:FaultsToLatch` | How many faults it takes before the motion sensor is given up until the next start | `3` | `3` only |
+| `PresenceSensors:FaultWindow` | The time those faults are counted in | `1.00:00:00`, one day | `1.00:00:00` only |
+| `PresenceSensors:ReopenFirstDelay` | The first wait before the radar's lost link is tried again. Each wait after it is twice as long | `00:00:00.500`, half a second | `00:00:00.5000000` only |
+| `PresenceSensors:ReopenMaxDelay` | The longest wait between two of those tries | `00:00:10`, ten seconds | `00:00:10` only |
+
+The Eye keeps its latest photos in memory, so that whoever asked for one can read it. When a new one doesn't fit, by
+count or by memory, the oldest goes. A restart empties them all.
+
+**A longer `Photos:MaxAge` means pictures of people stay in the Eye longer, and can be read longer.** A higher count or
+more memory means more of them stay.
+
+`Photos:MaxBytes` stops at 32 MiB, which is about 60 photos of the usual half a megabyte. The photos share the Eye's
+512 MB with everything else it does, and more hasn't been measured on the Pi.
+
+**A shorter `Controller:NewVisitAfter` gives more people an event of their own while the radar is out.** An event is the
+Eye's note that somebody was noticed. In made-up nights, about 7 in 10 people had one at two minutes, and about 9 in 10
+at thirty seconds. The price is more events, about 46 a night instead of 27, and some of them are the same person again.
+Now and then somebody who would have had one at two minutes has none, since somebody just before them had it. With the
+radar working, the number makes hardly any difference. It can't be longer than two minutes, since the Eye would then
+notice less.
+
+A lower `Controller:FailedReadsToTell` only makes the Eye say sooner that it can't read its sensors. It can't be higher
+than `3`, since the Eye would then say later that something is wrong.
+
+A shorter `Controller:ClearPeriod` brings the Eye back to watching sooner after a visit. In made-up nights at five, ten
+and twenty seconds, the same people had an event as at thirty. That's because the Eye also notes who comes while it
+waits.
+
+A shorter `Health:RefreshPeriod` checks the parts more often, so the Eye finds sooner that a sensor has come back. Where
+checks fail now and then, it also changes who has an event. In made-up nights more people had one, though some who had
+one at thirty seconds had none.
+
+**Some numbers can't be changed yet.** `Controller:PresenceSamplePeriod`, `Controller:CorroborationWindow`,
+`Presence:ReadDeadline` and `Health:CheckDeadline` decide together when somebody counts as gone and when a sensor counts
+as broken. Another number for one of them could make the Eye notice less, or say later that something is wrong. Reading
+the sensors faster wouldn't help either. In made-up nights it mostly gave slightly fewer events. The
+`PresenceSensors` numbers marked `only` are held too. In made-up nights with a failing sensor or wire, other values made
+the Eye notice less somewhere, even where they helped elsewhere.
+
+A shorter `PresenceSensors:UnreadableNoteGap` only makes the log say more often that a wire can't be read. With a longer
+one, a wire that heals and fails again inside the gap writes no second line. The Eye's health still shows it while it
+fails.
+
+`Retries:WorkTriesAgain` counts the tries after the first, so `3` means four in all. Above `3`, the Eye says later that
+it has given this work up for now. At `6` the rests between tries add up to about 19 seconds instead of 7, not counting
+the tries themselves. Each failed try is still in the log at once, and the Eye notices no less.
+
+**If you change `Connection:Port`, change what reaches for it.** In
+[the tunnel's command](ask-the-eye-from-a-terminal.md#the-eye-on-the-bench), the second number is the Eye's port. The
+first number and the chat's `McpServers:Servers:eye:Address` must match each other. They change only if the near end
+moves too, or if there is no tunnel. The Eye answers its own computer alone, whatever the port. A port something else
+uses stops the start.
+
+`Logging:Console:MaxQueueLength` is how many log lines may wait when nobody reads them, 2500 unless set. You may set
+fewer. More is quietly held to 2500, and zero or less stops the start.
+
+The other settings in `appsettings.json` are told in
+[the device service's page](../projects/Nagwag.Devices.Service.md#configuration). A password or a key is never a
+setting, so none goes in either file. The Eye holds none today.
+
+## Change one
+
+Do this by day, with nothing armed, and at a time when you can start the Eye yourself. A mistake in the file can leave
+it stopped.
+
+![The steps: write your line in the Eye's file, load the file in the window you start the Eye from, start it there, and see that it runs, or mend what the refusal names](diagrams/the-settings-flow.svg)
+
+1. **On the Pi, open the Eye's file.**
+
+   ```bash
+   sudo mkdir -p /etc/nagwag
+   sudo nano /etc/nagwag/eye.env
+   ```
+
+2. **Write one line for each number.** The name is the setting's, with two underscores where the table has a colon.
+   The part before them, here `Photos`, is the setting's group. Put no space around the `=`. If the number already has
+   a line, change that one.
+
+   ```text
+   Photos__MaxAge=00:05:00
+   ```
+
+3. **In the window you start the Eye from, load the file.** If the Eye is running, stop it first, with Ctrl+C in its
+   window. The Eye doesn't read the file by itself, and another window doesn't have what you loaded here.
+
+   ```bash
+   set -a; . /etc/nagwag/eye.env; set +a
+   env | grep __
+   ```
+
+   The second line shows what you loaded, so look for your number there. If the window says `command not found`, most
+   likely a line in the file has a space beside its `=`.
+
+4. **Start the Eye in that window**, by [the Pi guide's start line](start-the-eye-on-the-pi.md#the-steps). Leave your
+   setting out of that line, since the start line wins over the file.
+
+5. **See that it runs**, by [the log and one question](start-the-eye-on-the-pi.md#see-that-it-runs). Then find the line
+   that starts `Not at their default:`. It names every setting of the Eye's own that isn't at its default, by name and
+   never by number, with a colon where you wrote two underscores. Yours should be in it. If it isn't, and you didn't
+   write the default itself, its name is misspelt.
+
+## Write a time with all three parts
+
+A time is hours, minutes and seconds, so `00:05:00` is five minutes. With fewer parts,
+[.NET reads something else](https://learn.microsoft.com/dotnet/api/system.timespan.parse): `1:00` is one hour, not one
+minute, and a bare `30` is thirty days.
+
+A day goes before the time, with a point, so one day is `1.00:00:00`. Don't write `24:00:00` for it, since .NET reads
+that as twenty-four days.
+
+A bare `30` is more than `Photos:MaxAge` allows, so the Eye refuses it. `1:00` is allowed, so the Eye starts and
+keeps your photos for an hour without a word.
+
+## If it won't start
+
+The window fills with an error. One line in it says what is wrong, such as this one for a photo kept two hours:
+
+```text
+Photos:MaxAge is outside its range: it may be from 00:01:00 to 01:00:00.
+```
+
+| What it says | What to do |
+|---|---|
+| `… is outside its range: it may be from … to …` | Write a number inside the range it names |
+| `… is outside its range: for now it may only be …` | Take the line out, since only the default is allowed |
+| `No setting takes …, so the device service did not start` | The name is misspelt, or this version doesn't have it. Correct it, or take the line out |
+| `… can't be read, so the device service did not start. …` | It doesn't repeat what you wrote. Write the value as the table above shows it: a time in three parts, a count or bytes in digits alone |
+
+Mend the file, then load it and start the Eye again.
+
+One mistake doesn't stop the Eye: a misspelt group. With `Photo__MaxAge` nothing reads the line and the Eye runs on its
+default. The sign is that `Photos:MaxAge` is missing from the start's `Not at their default:` line.
+
+## Go back
+
+**To a default**, take the line out of the file and start the Eye from a new window. The old window still remembers the
+value it loaded.
+
+**To an older version of the Eye**, first take out the lines it doesn't know, and use a new window for it too. A version
+that has the group refuses to start on a name it doesn't have. A version with no such group ignores the line and keeps
+its own number, without saying so. A version from before the `Photos` settings does that with every `Photos__`
+line.
+
+## The chat's numbers
+
+The [chat](ask-the-eye-from-a-terminal.md) on your computer has numbers of its own, for getting a photo from the Eye,
+reading the Eye's health and having Claude read a picture. It reads them once, as it starts. They never go in the Eye's
+`eye.env`.
+
+| Setting | What it says | Default | Allowed |
+|---|---|---|---|
+| `PictureReading:OnePicture` | How long Claude may take to read one picture | `00:00:20`, twenty seconds | `00:00:10` to `00:00:30` |
+| `PictureReading:SeveralPictures` | How long Claude may take over several pictures at once. The chat sends one at a time today | `00:00:30`, thirty seconds | `00:00:30` to `00:02:00` |
+| `PictureReading:PictureBytes` | The biggest picture that is sent to Claude, in bytes | `7340032`, which is 7 MiB | `3145728` to `7340032`, which is 3 to 7 MiB |
+| `PictureReading:TogetherBytes` | The most all the pictures of one question may take together, in bytes. It does nothing while one is sent | `20971520`, which is 20 MiB | `7340032` to `20971520`, which is 7 to 20 MiB |
+| `PictureReading:AnswerTokens` | The longest answer you pay for, in tokens. With too few, a busy picture's answer breaks off and isn't used | `4000` | `1000` to `8000` |
+| `PictureReading:ToldLines` | The short lines Claude is told each of its two lists may have | `12` | `4` to `18` |
+| `PictureReading:ToldLetters` | The letters Claude is told one line may have | `200` | `100` to `300` |
+| `PictureReading:HeldLines` | An answer with more lines than this in a list is thrown away | `18` | `18` to `36` |
+| `PictureReading:HeldLetters` | An answer with more letters than this in a line is thrown away | `300` | `300` to `600` |
+| `EyePhotos:Time` | How long one photo may take in all, from reaching the Eye to having the whole picture | `00:00:30`, thirty seconds | `00:00:15` to `00:01:00` |
+| `EyePhotos:ReplyBytes` | The largest single answer the chat takes from the Eye while getting a photo, in bytes | `16777216`, which is 16 MiB | `12582912` to `33554432`, which is 12 to 32 MiB |
+| `EyePhotos:SaidLetters` | How many letters of the Eye's own words about a photo are kept | `500` | `100` to `2000` |
+| `EyeHealth:Patience` | How long the chat waits for the Eye's health, each time it asks | `00:00:05`, five seconds | `00:00:03` to `00:00:15` |
+| `EyeHealth:ReplyBytes` | The largest answer the chat takes when it asks for the Eye's health, in bytes | `16384`, which is 16 KiB | `8192` to `65536`, which is 8 to 64 KiB |
+
+Keep your own number in the chat's user secrets, from the program's folder:
+
+```powershell
+cd src/Nagwag.Bench.Cli
+dotnet user-secrets set "PictureReading:OnePicture" "00:00:25"
+```
+
+If the chat says a settings file can't be read, mend or delete that file first, since `dotnet user-secrets` prints what
+stands in a file it can't read, every key in it. For one window only, set the variable where you start the chat, with two
+underscores for the colon. It wins over your user secrets:
+
+```powershell
+$env:PictureReading__OnePicture = "00:00:25"
+```
+
+A wrong value stops the chat's start with a line that names the setting and what it may be, and never repeats the value.
+[The chat's guide](ask-the-eye-from-a-terminal.md#when-it-stops) lists those lines. To go back to a default, remove the
+secret with `dotnet user-secrets remove "PictureReading:OnePicture"`, or the variable with
+`Remove-Item Env:PictureReading__OnePicture`.
+
+---
+[Docs index](../README.md) · Related: [Guides](README.md) · [Ask the Eye from a terminal](ask-the-eye-from-a-terminal.md) ·
+[Nagwag.Devices.Service](../projects/Nagwag.Devices.Service.md#configuration) ·
+[Start the Eye on the Pi](start-the-eye-on-the-pi.md)

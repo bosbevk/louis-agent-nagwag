@@ -111,6 +111,7 @@
         "kind": "record",
         "members": [
           "+HeatSensorLine, RadarOutLine, RadarPort",
+          "+Limits: the container's PresenceLimits",
           "+Journal: the PresenceLog",
           "+Time"
         ]
@@ -121,8 +122,8 @@
         "kind": "static",
         "members": [
           "+Register(services, presence, thermal)",
-          "  the presence sensor held, its wiring checked",
-          "  at the start, SensorTools served"
+          "  the presence sensor held, its settings and",
+          "  wiring checked at the start, SensorTools served"
         ]
       },
       {

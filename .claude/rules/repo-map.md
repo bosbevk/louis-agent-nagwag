@@ -51,44 +51,44 @@ src/Nagwag.Devices.Emulators   # the same tools with no hardware (part 2); today
                                # temperature probe and PretendSupplySwitch; Health/PretendHealth; and Board/,
                                # PretendDeviceTree, which fills the port for the kernel's list of the board, and
                                # PretendPiThermometer, the one in the Pi's chip; and Camera/Heat/, PretendCameraPower
-src/Nagwag.Devices.Drivers     # the drivers that protect a device's hardware, each over a small port, referencing the
-                               # contract and Nagwag.Storage (N2.2.1.2.3); today Presence/, the presence sensors' drivers:
-                               # PresenceSensorDriver, LinesLoop, PartOnset, HeatSensor/, Radar/ (its watch, Loop/,
-                               # Reports/), Notes/ (the journal and its notes), and Hardware/, the ports ISensorLine,
-                               # ISensorLines, IRadarConnection and IRadarSerialPort with PresenceLimits, and in Serial/
-                               # SerialRadarPort and its connection, over System.IO.Ports; Gpio/, the one owner of the
-                               # board's pins over System.Device.Gpio: GpioLines, GpioSensorLine, LinePull, and the two
-                               # wires of the motors' switch, GpioHeartbeatLine and GpioSupplySense; Stopping/,
-                               # BoundedRelease, a letting go waited for at most 2 s; Camera/, the camera's driver
-                               # CameraDriver (CameraModuleState, CameraStanding, PictureStamps, Notes/), MeasuredStills,
-                               # Searching/ (another program at the camera); Camera/Hardware/, port ICameraHardware, one
-                               # CameraStill a call, its proof and its closing, with CameraCause, CaptureFailedException,
-                               # CameraLoss, SeenProgram, and in Rpicam/ the adapter RpicamCameraHardware, one child of
-                               # rpicam-still for each still, its metadata after it, bounded, ended or kept by ChildReaper,
-                               # Running/ (CameraPrograms, VacancyCheck, ProgramWatch), with RpicamLimits, StillSettings,
-                               # Arguments/StillArguments and the child's port IStillChild over ProcessStillChild, and in
-                               # Output/ StderrTail, StillBytes, StillOutput, which splits at the JPEG's last end marker,
-                               # and StillMetadata, which reads the time, lens, focus, its score and heat; Camera/Feed/, on
-                               # pretend hardware alone: FedCameraHardware, one still at rest, else one program, checking
-                               # itself every second, and one FeedReader, a caller given the first picture after its call
-                               # or told it is busy; Camera/Hardware/Feed/, its port ICameraFeedPort, ICameraFeed,
-                               # FeedPicture and FeedLimits; Camera/Heat/, how warm it may get, one photo in 10 s slowed,
-                               # 10 min stopped: CameraHeat, HeatRule, HeatLimits, Allowing/, Watch/ (HeatWatch, a look
-                               # every 10 s, which CameraDriver starts), Telling/WarmthNotes, Power/ and SysfsCameraPower;
-                               # InfraredLights/Hardware/, ILightsHardware, LightsLimits; its driver, InfraredLightsDriver
-                               # (only a proposal for the Eye, though still in the code), with History/ (sealed), Notes/,
-                               # Loop/ (its safety loop and watchdog), Time/, Protection/ (its trips) and Commissioning/;
-                               # Motors/, the head's driver, HeadDriver, run on pretend motors only: Loop/ (Angles/ reads
-                               # them, Supply/ proves the motors' switch, SupplyProof), Notes/ (HeadFault), Protection/
-                               # (the stall watch), Temperature/ (the probes' reader, WarmthPair), PulsePair, and
-                               # Hardware/, its ports, with Pwm/, OneWire/ (OneWireTemperatureProbe, a real probe read from
-                               # the kernel's file), Temperature/ and Supply/ (IHeartbeatLine, ISupplySense); Adc/, the
-                               # bounded voltage input and in I2c/ the ADS1115; Faults/, FaultWindow; and Board/, what the
-                               # board says of itself: SpiChipSelects, the pins SPI holds, with SpiUnread, why they can't
-                               # be read; BenchBoard, whether this board is the one a mark names; UsablePins, the pins a
-                               # part may be wired to; and Hardware/, the port IDeviceTree, with Proc/ ProcDeviceTree over
-                               # the kernel's list; and in Board/Heat/, PiTemperatureReader, how warm the Pi's chip is, one
-                               # read for all who ask, with PiTemperature and PiTemperatureLimits, over the port
+src/Nagwag.Devices.Drivers     # drivers that protect a device's hardware, each over a small port, referencing the
+                               # contract and Nagwag.Storage (N2.2.1.2.3); today Presence/: PresenceSensorDriver,
+                               # LinesLoop, PartOnset, HeatSensor/, Radar/ (its watch, Loop/, Reports/), Notes/ (the
+                               # journal and its notes), and Hardware/, the ports ISensorLine, ISensorLines,
+                               # IRadarConnection and IRadarSerialPort with PresenceLimits, and in Serial/ SerialRadarPort
+                               # and its connection, over System.IO.Ports; Gpio/, the one owner of the board's pins over
+                               # System.Device.Gpio: GpioLines, GpioSensorLine, LinePull, and the two wires of the motors'
+                               # switch, GpioHeartbeatLine and GpioSupplySense; Stopping/, BoundedRelease, a letting go
+                               # waited for at most 2 s; Camera/, CameraDriver (CameraModuleState, CameraStanding,
+                               # PictureStamps, Notes/), MeasuredStills, Searching/ (another program at the camera);
+                               # Camera/Hardware/, port ICameraHardware, one CameraStill a call, its proof and its
+                               # closing, with CameraCause, CaptureFailedException, CameraLoss, SeenProgram, and in
+                               # Rpicam/ adapter RpicamCameraHardware, one child of rpicam-still for each still, its
+                               # metadata after it, bounded, ended or kept by ChildReaper, Running/ (CameraPrograms,
+                               # VacancyCheck, ProgramWatch), with RpicamLimits, StillSettings, Arguments/StillArguments
+                               # and child port IStillChild over ProcessStillChild, and in Output/ StderrTail, StillBytes,
+                               # StillOutput, which splits at the JPEG's last end marker, and StillMetadata, which reads
+                               # the time, lens, focus, its score and heat; Camera/Feed/, on pretend hardware alone:
+                               # FedCameraHardware, one still at rest, else one program, checking itself every second, and
+                               # one FeedReader, a caller given the first picture after its call or told it is busy;
+                               # Camera/Hardware/Feed/, its port ICameraFeedPort, ICameraFeed, FeedPicture and FeedLimits;
+                               # Camera/Heat/, how warm it may get, one photo in 10 s slowed, 10 min stopped: CameraHeat,
+                               # HeatRule, HeatLimits, Allowing/, Watch/ (HeatWatch, a look every 10 s, which CameraDriver
+                               # starts and ends), Telling/, Power/ and SysfsCameraPower; InfraredLights/Hardware/,
+                               # ILightsHardware, LightsLimits; InfraredLightsDriver (only a proposal for the Eye), with
+                               # History/ (sealed), Notes/, Loop/ (its safety loop and watchdog), Time/, Protection/
+                               # (its trips) and Commissioning/; Motors/, HeadDriver, run on pretend motors only: Loop/
+                               # (Angles/ reads them, Supply/ proves the motors' switch, SupplyProof), Notes/
+                               # (HeadFault), Protection/ (the stall watch), Temperature/ (the probes' reader,
+                               # WarmthPair), PulsePair, and Hardware/, its ports, with Pwm/, OneWire/
+                               # (OneWireTemperatureProbe, a real probe read from the kernel's file), Temperature/ and
+                               # Supply/ (IHeartbeatLine, ISupplySense); Adc/, the bounded voltage input and in I2c/ the
+                               # ADS1115; Faults/, FaultWindow; Notes/, NoteQueue, the queue the camera's, the sensors'
+                               # and the head's notes go through; and Board/, what the board says of itself:
+                               # SpiChipSelects, the pins SPI holds, with SpiUnread, why they can't be read; BenchBoard,
+                               # whether this board is the one a mark names; UsablePins; and Hardware/, port
+                               # IDeviceTree, with Proc/ ProcDeviceTree over the kernel's list; Heat/,
+                               # PiTemperatureReader, how warm the Pi's chip is, one read for all, over port
                                # IPiThermometer in Hardware/, with Sysfs/ SysfsPiThermometer over the kernel's file
 src/Nagwag.Packs.Watch         # the agent's own tools (part 2): WatchPack, with ShowPhoto (never the AI's), DescribeView
                                # and ReadEyeTemperatures; today Connection/, EyeConnection, to one Eye, a reply capped;

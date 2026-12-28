@@ -63,9 +63,9 @@ It carries no token yet, which is allowed for now, as
 ### 2. Reading how the Eye is
 
 A device says how it is at `nagwag://health`. `EyeHealthReader.ReadAsync` opens a connection, reads that, and closes it
-again. The whole read gets 5 seconds, of which an Eye whose thermometer hangs takes 2. A reply may hold 16 KB, where even
-the longest true one is under 5 KB. When the time is up the asking ends too, so an Eye that was given up on isn't asked
-any more.
+again. Whoever asks says how long that may take and how much the reply may hold. Left at their defaults the whole read
+gets 5 seconds, of which an Eye whose thermometer hangs takes 2, and a reply may hold 16 KB, where even the longest true
+one is under 5 KB. When the time is up the asking ends too, so an Eye that was given up on isn't asked any more.
 
 The answer is read into the contract's own records, whole or not at all. One word the contract doesn't know, a number in
 place of a name or a value that is missing, and the whole answer counts as unread. .NET would otherwise fill the gap with
@@ -129,19 +129,20 @@ to be one link, with a size, and one picture, at exactly that address and of exa
 a JPEG's do and finish with a JPEG's end marker. Nothing in between is looked at, so this proves a whole file and not a
 good picture.
 
-The sentence is the Eye's own, so treat it as text from outside. Its first 500 letters are kept, where a true one has about
-seventy. A character that would drive a screen instead of being read, such as the start of a colour code or a new line,
-becomes a space. Too many words don't cost you the photo, since the picture is checked by itself. The photo's own text,
-the one a log would write, has its size and none of the sentence.
+The sentence is the Eye's own, so treat it as text from outside. Its first 500 letters are kept, unless whoever takes the
+photo says another number, where a true one has about seventy. A character that would drive a screen instead of being
+read, such as the start of a colour code or a new line, becomes a space. Too many words don't cost you the photo, since
+the picture is checked by itself. The photo's own text, the one a log would write, has its size and none of the sentence.
 
 Three limits hold, and `PhotoLimits` has them. All of it together, the opening too, may take 30 seconds. One reply may hold
 16 MiB: the camera's settings allow a picture of 8 MiB, which travels as text and is then about 10.7 MiB. And the
-sentence has its 500 letters.
+sentence has its 500 letters. Those are the defaults. Beside each, `PhotoLimits` keeps the range a program may let a
+person set it in: 15 to 60 seconds, 12 to 32 MiB and 100 to 2000 letters.
 
 One failure mends itself when you ask again. When somebody walks up while a watching Eye takes your photo, the Eye wakes,
 and that change of state cuts the photo off. Its answer then carries a code beside its words, `state_changed`, which
 [the contract](Nagwag.Devices.Contract.md) tells of. On that code alone `EyePhotographer` asks once more, over the same
-connection and inside the same 30 seconds, and whatever comes back then is the answer. It's a rule of the design and no
+connection and inside the same time, and whatever comes back then is the answer. It's a rule of the design and no
 setting. Only a photo is asked for again, never a turn or a sentence.
 
 Nothing else is tried again, not even a refusal whose words say to ask again. The code comes from outside, so one that's
@@ -154,8 +155,8 @@ unknown or can't be read counts as none. When there is no photo, you get a `Phot
 | `CutOff` | The Eye's state changed while the picture was taken, both times it was asked for |
 | `Gone` | The picture was taken, but the Eye no longer had it when it was fetched |
 | `EyeLost` | No address, nobody there, a line that broke, a redirect, or an answer that isn't an Eye's |
-| `TimedOut` | It all took longer than 30 seconds |
-| `TooBig` | A reply held more than 16 MiB |
+| `TimedOut` | It all took longer than the time it has, 30 seconds by default |
+| `TooBig` | A reply held more than it may, 16 MiB by default |
 | `NotAPhoto` | What came isn't the one picture that was taken, as a whole JPEG |
 
 The error underneath isn't kept, because its message may hold words the Eye wrote. Only a refusal carries the Eye's words,
@@ -561,8 +562,8 @@ no number to fall back on.
 All of that is in `WarmthToolMessage`, in words of ours. Only two whole numbers in it come from the Eye, so no word an Eye
 writes reaches the agent this way, not even in place of the thermometer's name.
 
-The read ends by itself within its 5 seconds and can't be called off. A person who stops the turn doesn't wait for that:
-the tool lets go at once, and the read finishes on its own.
+The read ends by itself within its time, 5 seconds by default, and can't be called off. A person who stops the turn
+doesn't wait for that: the tool lets go at once, and the read finishes on its own.
 
 *Decided in:* [the framework's ADR 0028](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0028-packs-stay-convertible-to-mcp.md).
 
@@ -578,11 +579,12 @@ What asks the Eye is in `Connection/`, `Health/`, `Photos/` and `Warmth/`, and w
 | `skills/eye-that-cant-turn/SKILL.md` | The guide the `photos` set brings on an Eye without motors |
 | `Connection/EyeConnection.cs` | The pack's own, one open connection to an Eye: `OpenAsync(address, replyBytes, patience, cancellationToken)`, the MCP `Client` on it, and `DisposeAsync` |
 | `Connection/CappedReplyHandler.cs` | Gives up on a reply that is too big, for that one connection |
-| `Health/EyeHealthReader.cs` | Reads an Eye's health: `ReadAsync(address)` |
+| `Health/EyeHealthReader.cs` | Reads an Eye's health: `ReadAsync(address, limits)` |
+| `Health/EyeHealthLimits.cs` | How long one read may take and how much its reply may hold: `Default` has 5 seconds and 16 KB, and the range each may be set in |
 | `Health/HealthRead.cs` | What one read brought, the `Health` or the kind of `Failure`; `HasNoMotors`, whether the Eye says it can't turn; and `IsSameEyeAs`, whether two reads may be of the same Eye |
 | `Photos/EyePhotographer.cs` | Takes one photo and fetches it: `TakeAsync(cancellationToken)`, for the address and the limits it was made with, asking once more for one that was cut off |
 | `Photos/EyePhoto.cs` | The photo: `Jpeg` and the Eye's sentence, `Said` |
-| `Photos/PhotoLimits.cs` | How much one reply may hold, how long it all may take and how many of the Eye's letters are kept: `Default` has 16 MiB, 30 seconds and 500 |
+| `Photos/PhotoLimits.cs` | How much one reply may hold, how long it all may take and how many of the Eye's letters are kept: `Default` has 16 MiB, 30 seconds and 500, and the range each may be set in |
 | `Photos/TakenPicture.cs` | The picture the Eye says it took, read from its answer by `Of`; `WasCutOff`, whether an answer is a refusal by a change of the Eye's state; and `ReadPhoto`, which checks what was fetched against it |
 | `Photos/Failures/PhotoFailure.cs` | Why there is no photo, seven codes |
 | `Photos/Failures/PhotoFailedException.cs` | A photo that isn't there: `Why`, and the Eye's own words in `Said` when it refused |
@@ -594,7 +596,7 @@ What asks the Eye is in `Connection/`, `Health/`, `Photos/` and `Warmth/`, and w
 | `Warmth/WarmthTools.cs` | The tool, `ReadEyeTemperatures`: reads the Eye's health anew and says how warm the chip in its small computer is |
 | `Warmth/WarmthWords.cs` | What the agent hears of that read: the number with its age, that there is none, or that nobody can say |
 | `Reading/PictureReader.cs` | Has a model read one or several pictures: `ReadAsync(pictures, cancellationToken)` |
-| `Reading/ReadingLimits.cs` | How long the model may take, how big the pictures may be, and how much it may answer: `Default` |
+| `Reading/ReadingLimits.cs` | How long the model may take, how big the pictures may be, and how much it may answer: `Default`, and the range each may be set in |
 | `Reading/FormRoom.cs` | How many lines each list of the form has room for, and how many letters each line |
 | `Reading/ReadingRequest.cs` | What we send the model: our fixed words, the pictures after their numbers, and the form |
 | `Reading/Form/PictureReading.cs` | The form, filled in: `Seen`, `CannotTell`, `People` and `WritingToYou` |
@@ -646,14 +648,17 @@ siren's board here too.
 
 ## Configuration
 
-What asks the Eye reads no settings. Whoever asks gives the address. The health read's two limits are in the code, in
-`EyeHealthReader`, and a photo's three are in `PhotoLimits.Default`, which whoever takes one hands in.
+What asks the Eye reads no settings. Whoever asks gives the address and the limits, a health read's two as one
+`EyeHealthLimits` and a photo's three as one `PhotoLimits`. Each record's `Default` is what a program gets when a person
+set nothing, and the bench's command line makes settings of all five, on [its page](Nagwag.Bench.Cli.md#configuration).
 
-What reads a photo has no settings here either. Whether a photo may go to a model is the program's to know, and the
-bench's setting for it is on [its page](Nagwag.Bench.Cli.md#configuration). The limits are in `ReadingLimits.Default`. The
-model has 20 seconds for one picture and 30 for several. A picture may be 7 MiB and all of them together 20 MiB, and an
+What reads a photo reads no settings here either. Whether a photo may go to a model is the program's to know, and so are
+the limits it is read within, which the program hands to the pack as one `ReadingLimits`. The bench's settings for both are
+on [its page](Nagwag.Bench.Cli.md#configuration). `ReadingLimits.Default` is what a program gets when a person set nothing.
+The model has 20 seconds for one picture and 30 for several. A picture may be 7 MiB and all of them together 20 MiB, and an
 answer 4,000 tokens, the pieces of words a model counts in. The model is told to keep each list to 12 lines of 200 letters,
-and an answer is refused only past 18 lines or 300 letters, since a model counts letters badly.
+and an answer is refused only past 18 lines or 300 letters, since a model counts letters badly. Beside each of these numbers
+`ReadingLimits` keeps the range a person may set it in, and the program that reads the setting holds it to that range.
 
 These are the settings the voices can take. No program reads them yet, so no settings file holds them.
 

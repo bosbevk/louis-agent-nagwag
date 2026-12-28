@@ -8,14 +8,14 @@ using Nagwag.Devices.Service.Messages.ControllerSettings;
 using Nagwag.Devices.Service.Messages.ControllerSettings.Holes;
 using Nagwag.Devices.Service.Messages.ControllerSettings.Holes.Sampling;
 using Nagwag.Devices.Service.Settings;
+using Nagwag.Devices.Service.Settings.Ranges;
 
 namespace Nagwag.Devices.Service.Control;
 
 /// <summary>
-/// Checks the controller's numbers as the service starts: each wait is one the device's clock can make and each other
-/// number more than zero, the sensors are read faster than the window that judges them and than the motion sensor
-/// holds a sighting, Recovery turns back before its clear period ends, the sweep step fits the camera's pan range,
-/// and the interaction distance is within the radar's own reach.
+/// Checks the controller's numbers as the service starts: each that has a range is inside it, and the others are ones
+/// the camera can use. Each also has to fit the parts: the motion sensor's hold, the camera's pan range and the radar's
+/// own reach.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0139-a-hosts-settings-are-options-appsettings-their-defaults.md">the framework's ADR 0139: a host's settings are options, appsettings their defaults</seealso>
@@ -26,31 +26,40 @@ public sealed class ControllerOptionsValidator(
     : IValidateOptions<ControllerOptions>
 {
     /// <summary>Passes numbers that keep every rule, and names each rule any of them breaks.</summary>
-    public ValidateOptionsResult Validate(string? name, ControllerOptions options)
-    {
-        List<string> refusals = [.. WaitsOutsideLimits(options), .. NotPositive(options), .. BrokenRelations(options)];
-        return refusals.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(refusals);
-    }
-
-    /// <summary>A refusal for each of the five waits the device's clock can't make, in the settings' order.</summary>
-    private static IEnumerable<string> WaitsOutsideLimits(ControllerOptions options)
-    {
-        (string Setting, TimeSpan Wait)[] waits =
+    public ValidateOptionsResult Validate(string? name, ControllerOptions options) =>
+        RangeRefusal.ResultOf(
         [
-            (nameof(options.CorroborationWindow), options.CorroborationWindow),
-            (nameof(options.ClearPeriod), options.ClearPeriod),
-            (nameof(options.PresenceSamplePeriod), options.PresenceSamplePeriod),
-            (nameof(options.SweepDwell), options.SweepDwell),
-            (nameof(options.RecoveryObserveTime), options.RecoveryObserveTime)
-        ];
+            DwellOutsideLimits(options.SweepDwell), .. NotPositive(options), .. OutsideRanges(options),
+            .. BrokenRelations(options)
+        ]);
 
-        foreach (var (setting, wait) in waits.Where(wait => !WaitLimits.Allows(wait.Wait)))
-        {
-            var outside = new WaitOutsideLimitsHoles(setting, Written(wait), Written(WaitLimits.Shortest),
-                Written(WaitLimits.Longest));
-            yield return MessageText.Format(ControllerSettingsMessage.WaitOutsideLimits, outside);
-        }
+    /// <summary>A refusal for the sweep's rest at each step, when the device's clock can't make that wait.</summary>
+    private static string? DwellOutsideLimits(TimeSpan dwell)
+    {
+        if (WaitLimits.Allows(dwell))
+            return null;
+
+        var outside = new WaitOutsideLimitsHoles(nameof(ControllerOptions.SweepDwell), Written(dwell),
+            Written(WaitLimits.Shortest), Written(WaitLimits.Longest));
+        return MessageText.Format(ControllerSettingsMessage.WaitOutsideLimits, outside);
     }
+
+    /// <summary>A refusal for each number outside its range, in the settings' order.</summary>
+    private static IEnumerable<string?> OutsideRanges(ControllerOptions options) =>
+    [
+        RangeRefusal.Find(ControllerOptions.KeyOf(nameof(options.CorroborationWindow)), options.CorroborationWindow,
+            ControllerOptions.CorroborationWindowRange),
+        RangeRefusal.Find(ControllerOptions.KeyOf(nameof(options.NewVisitAfter)), options.NewVisitAfter,
+            ControllerOptions.NewVisitAfterRange),
+        RangeRefusal.Find(ControllerOptions.KeyOf(nameof(options.FailedReadsToTell)), options.FailedReadsToTell,
+            ControllerOptions.FailedReadsToTellRange),
+        RangeRefusal.Find(ControllerOptions.KeyOf(nameof(options.ClearPeriod)), options.ClearPeriod,
+            ControllerOptions.ClearPeriodRange),
+        RangeRefusal.Find(ControllerOptions.KeyOf(nameof(options.PresenceSamplePeriod)), options.PresenceSamplePeriod,
+            ControllerOptions.PresenceSamplePeriodRange),
+        RangeRefusal.Find(ControllerOptions.KeyOf(nameof(options.RecoveryObserveTime)), options.RecoveryObserveTime,
+            ControllerOptions.RecoveryObserveTimeRange)
+    ];
 
     /// <summary>A refusal for each of the two plain numbers that is zero or less, in the settings' order.</summary>
     private static IEnumerable<string> NotPositive(ControllerOptions options)
@@ -70,30 +79,15 @@ public sealed class ControllerOptionsValidator(
     }
 
     /// <summary>
-    /// A refusal for each relation broken between the numbers, the camera's range, the motion sensor's hold and the
-    /// radar's reach.
+    /// A refusal for each number that doesn't fit the camera's range, the motion sensor's hold or the radar's reach.
     /// </summary>
     private IEnumerable<string> BrokenRelations(ControllerOptions options)
     {
-        // A gap of two sample periods counts as nobody looking, so it must be shorter than the window it would restart.
-        if (options.LongestReadingGap >= options.CorroborationWindow)
-        {
-            var notShorter = new SamplePeriodNotShorterHoles(options.PresenceSamplePeriod, options.CorroborationWindow);
-            yield return MessageText.Format(ControllerSettingsMessage.SamplePeriodNotShorter, notShorter);
-        }
-
         // A short movement is only heard while its sighting is held, so the hold must outlast one missed sample too.
         if (options.LongestReadingGap >= limits.SightingHold)
         {
             var pastTheHold = new SamplePeriodPastTheHoldHoles(options.PresenceSamplePeriod, limits.SightingHold);
             yield return MessageText.Format(ControllerSettingsMessage.SamplePeriodPastTheHold, pastTheHold);
-        }
-
-        // Recovery turns back home once it has observed, so that must come before its clear period ends.
-        if (options.RecoveryObserveTime >= options.ClearPeriod)
-        {
-            var notShorter = new ObserveTimeNotShorterHoles(options.RecoveryObserveTime, options.ClearPeriod);
-            yield return MessageText.Format(ControllerSettingsMessage.ObserveTimeNotShorter, notShorter);
         }
 
         // The sweep turns on the pan alone, so its step is held to the pan's range.

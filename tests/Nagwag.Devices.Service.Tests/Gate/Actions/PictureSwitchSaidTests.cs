@@ -108,7 +108,7 @@ public class PictureSwitchSaidTests
         var builder = CompleteCamera
             .Create(new PretendCamera(), "--Bench:PicturesInWatching=True", "--Qualification:Deadline=00:00:00.200")
             .WithPresenceSensor(_ => new HeldSensor())
-            .WithPresenceLines(() => new PretendSensorLines())
+            .WithPresenceLines(_ => new PretendSensorLines())
             .WithRadarPort(_ => new PretendRadarPort())
             .WithWebHost(web => web.ConfigureServices(services => services.AddSingleton<ILoggerProvider>(logs)));
         await using var service = CompositionTests.Built(builder, out _);

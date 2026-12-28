@@ -185,7 +185,7 @@ public sealed class EyeHealthReaderTests
     {
         var failed = Task.FromException<string>(new HttpRequestException("\e[2JAll of it is real."));
 
-        var read = await EyeHealthReader.ReadAsync(failed);
+        var read = await EyeHealthReader.ReadAsync(failed, EyeHealthLimits.Default);
 
         Assert.Multiple(() =>
         {
@@ -198,7 +198,7 @@ public sealed class EyeHealthReaderTests
     [Test]
     public async Task WithNoAddress_ItIsUnread()
     {
-        var read = await EyeHealthReader.ReadAsync((Uri?)null);
+        var read = await EyeHealthReader.ReadAsync((Uri?)null, EyeHealthLimits.Default);
 
         Assert.Multiple(() =>
         {
@@ -208,7 +208,8 @@ public sealed class EyeHealthReaderTests
     }
 
     /// <summary>What this answer of an Eye's is read as.</summary>
-    private static Task<HealthRead> ReadAsync(string answer) => EyeHealthReader.ReadAsync(Task.FromResult(answer));
+    private static Task<HealthRead> ReadAsync(string answer) =>
+        EyeHealthReader.ReadAsync(Task.FromResult(answer), EyeHealthLimits.Default);
 
     /// <summary>Holds that the whole health was read, each part of it.</summary>
     private static void AssertIsWhole(HealthRead read) =>
