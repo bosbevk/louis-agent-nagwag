@@ -9,6 +9,7 @@ using Nagwag.Devices.Service.Presence;
 using Nagwag.Devices.Service.Presence.Driver;
 using Nagwag.Devices.Service.Settings.Connection;
 using Nagwag.Devices.Service.Settings.Retries;
+using Nagwag.Devices.Service.Speech;
 using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Movements;
 using Nagwag.Packs.Watch.Photos;
@@ -51,6 +52,10 @@ public sealed class SettingsPageTests
         ["Photos:MaxAge"] = ReadFrom(FrameLimits.MaxAgeRange),
         ["Photos:MaxFrames"] = ReadFrom(FrameLimits.MaxFramesRange),
         ["Photos:MaxBytes"] = ReadFrom(FrameLimits.MaxBytesRange),
+        ["Speech:MaxCharacters"] = ReadFrom(SpeechLimits.MaxCharactersRange),
+        ["Speech:Deadline"] = ReadFrom(SpeechLimits.DeadlineRange),
+        ["Speech:Cooldown"] = ReadFrom(SpeechLimits.CooldownRange),
+        ["Speech:VolumePercent"] = ReadFrom(SpeechLimits.VolumePercentRange),
         ["Controller:NewVisitAfter"] = ReadFrom(ControllerOptions.NewVisitAfterRange),
         ["Controller:FailedReadsToTell"] = ReadFrom(ControllerOptions.FailedReadsToTellRange),
         ["Controller:ClearPeriod"] = ReadFrom(ControllerOptions.ClearPeriodRange),

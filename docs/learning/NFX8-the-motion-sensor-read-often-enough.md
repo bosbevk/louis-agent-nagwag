@@ -77,8 +77,9 @@ again.
 Telling it has a price. The driver tells a fault by throwing it, which ends the whole ask, and the radar's reading is
 lost with it. The old rule was ready to throw again as soon as one read went well. A wire that failed every other time
 could then take one radar reading after another. So after one throw, `PartOnset` throws nothing more for that sensor
-until a health check has shown it working. The service checks about every 30 seconds, so one bad wire costs the radar
-about one reading in that time. The motion sensor itself sits out until that check, even after a single failed read.
+until a health check has shown it working. The service checks about every 30 seconds unless set shorter, so one bad
+wire costs the radar about one reading in that time. The motion sensor itself sits out until that check, even after a
+single failed read.
 
 The log needed the same care. A wire that fails every other time would write five warnings a second. The first is now
 written at once, and then at most one a minute for each wire.

@@ -396,31 +396,39 @@ public sealed class CameraTrialsTests
     }
 
     /// <summary>
-    /// A trial that breaks with no part at fault is told once in the log, frees the camera, and doesn't end the
-    /// runner, which takes the next one.
+    /// Trials that break with no part at fault each free the camera and don't end the runner. They are told once in the
+    /// log, though one between them took no photo, and the next streak once more, after a trial has come back.
     /// </summary>
     [Test]
-    public async Task ATrialThatBreaks_IsLogged_AndTheServiceRunsOn()
+    public async Task TrialsThatBreak_AreToldOnce_AndTheServiceRunsOn()
     {
         using var rig = await TrialRig.BrokenAsync();
-        var breaking = new CountedTrials(new TrialThatBreaksOnce());
+        var breaking = new CountedTrials(new TrialsThatBreak());
         rig.Enter(OperatingState.Fault);
         await rig.StartAsync(breaking);
 
-        var look = TimeSpan.FromSeconds(1);
-        rig.Clock.Advance(look);
-        await TrialRig.UntilAsync(() => rig.Logger.Lines.Count > 0, "The broken trial's line");
-        await TrialRig.UntilAsync(rig.CameraIsFree, "The camera freed after the broken trial");
-
-        rig.Clock.Advance(look);
-        await TrialRig.UntilAsync(() => breaking.Ended == 2, "The next trial");
+        // A look begins only once the one before it is over, its line and its health check too, so each trial shows
+        // what the one before it wrote.
+        var toldBy = new List<int>();
+        for (var trial = 1; trial <= TrialsThatBreak.ComesBackAt + 2; trial++)
+        {
+            rig.Clock.Advance(TimeSpan.FromSeconds(1));
+            await TrialRig.UntilAsync(() => breaking.Ended == trial, $"The end of trial {trial}");
+            toldBy.Add(rig.Logger.Lines.Count);
+            await TrialRig.UntilAsync(rig.CameraIsFree, $"The camera freed after trial {trial}");
+        }
 
         const string why = "InvalidOperationException: nobody foresaw this";
         const string words = $"""
             A trial picture, taken to see whether the camera works again, broke with no part at fault: {why}. The camera
-            stays down until a trial comes back.
+            stays down until a trial comes back, and this is said once until then.
             """;
-        Assert.That(rig.Logger.Lines, Is.EqualTo(new[] { (LogLevel.Warning, words) }));
+        await TrialRig.UntilAsync(() => rig.Logger.Lines.Count >= 2, "The second streak's line");
+        Assert.Multiple(() =>
+        {
+            Assert.That(toldBy[TrialsThatBreak.ComesBackAt - 1], Is.EqualTo(1), "lines before one came back");
+            Assert.That(rig.Logger.Lines, Is.EqualTo(new[] { (LogLevel.Warning, words), (LogLevel.Warning, words) }));
+        });
     }
 
     /// <summary>With a camera that owes no trials, the run ends by itself once the service has started.</summary>
@@ -490,10 +498,10 @@ public sealed class CameraTrialsTests
         };
 
         /// <summary>A trial that comes back.</summary>
-        public Task TakeTrialAsync(CancellationToken cancellationToken)
+        public Task<bool> TakeTrialAsync(CancellationToken cancellationToken)
         {
             Interlocked.Increment(ref _taken);
-            return Task.CompletedTask;
+            return Task.FromResult(true);
         }
 
         /// <summary>Keeps nothing, since no call here misses its deadline.</summary>

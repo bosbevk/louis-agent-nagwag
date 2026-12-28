@@ -165,8 +165,8 @@ public sealed class FailedReadTests
 
         _clock.Advance(PresenceLimits.Provisional.LinesPeriod);
         _readsDue++;
-        // The radar's line is read last, so once it has been read the heat sensor's read has been taken in too.
-        await LightsBench.EventuallyAsync(() => _radarOut.Reads >= _readsDue);
+        // Each line has a loop of its own, so neither count speaks for the other line.
+        await LightsBench.EventuallyAsync(() => _pir.Reads >= _readsDue && _radarOut.Reads >= _readsDue);
     }
 
     /// <summary>The heat sensor's health, as a check answers it now.</summary>

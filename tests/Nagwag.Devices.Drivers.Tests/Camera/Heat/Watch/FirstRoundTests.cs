@@ -83,11 +83,15 @@ public sealed class FirstRoundTests
     {
         await _bench.StartAsync();
         var held = _bench.HoldLooks();
-        _bench.MoveToTheNextRound();
+
+        // Whoever is held may hold the thread that moves the clock, so that one isn't the test's.
+        var moving = Task.Run(_bench.MoveToTheNextRound);
         await WatchBench.AssertBecomesAsync(() => held.IsCompleted, "no look came");
 
         var waiting = _bench.Watch.WaitForTheFirstRoundAsync(CancellationToken.None);
 
         Assert.That(await CameraBench.OutcomeOfAsync(waiting), Is.Null);
+        _bench.LetTheLookGo();
+        await CameraBench.OutcomeOfAsync(moving);
     }
 }

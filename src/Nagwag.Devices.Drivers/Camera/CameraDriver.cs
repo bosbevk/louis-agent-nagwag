@@ -54,7 +54,7 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
         _watch = watch;
         _heat = heat;
         _state = new CameraModuleState(clock);
-        _notes = new CameraNotes(journal);
+        _notes = new CameraNotes(journal, clock);
         _stamps = new PictureStamps(_state, _notes.Write);
 
         // A camera that can stay open tells the heat itself, since only it knows a single still from a picture of an
@@ -76,6 +76,9 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
     /// <summary>As its own hardware can, whatever its heat allows now.</summary>
     public bool MayKeepItsModuleOpen => _hardware.CanStayOpen;
 
+    /// <summary>Ends once the journal has been given every note made so far.</summary>
+    internal Task NotesWritten => _notes.AllWritten;
+
     /// <summary>How the camera stands now, by its port and its heat.</summary>
     private CameraStanding Standing => CameraStanding.ReadFrom(_hardware, _heat);
 
@@ -86,8 +89,9 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
     /// </summary>
     public async Task QualifyAsync(CancellationToken cancellationToken)
     {
-        cancellationToken.ThrowIfCancellationRequested();
+        // First of all, since a start called off before it got here still owes a trial, and no trial comes unwatched.
         StartTheWatch();
+        cancellationToken.ThrowIfCancellationRequested();
 
         // Before the still and no part of it: a start that ends here has taken no photo, so no rest begins for one.
         using (var ended = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _stopping.Token))
@@ -105,14 +109,14 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
 
     /// <summary>
     /// Looks for somebody else's program when a trial is due and, with none there and the heat allowing it, takes one
-    /// usual still and lets it go. One that comes back makes the module ok, one that fails holds it down for its own
-    /// reason, and one called off changes nothing but what is known of the heat and when the next may come.
+    /// usual still and answers whether it came back, which makes the module ok. One that fails holds it down for its
+    /// own reason, and one called off changes nothing but what is known of the heat and when the next may come.
     /// </summary>
-    public async Task TakeTrialAsync(CancellationToken cancellationToken)
+    public async Task<bool> TakeTrialAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (!IsTrialDue)
-            return;
+            return false;
 
         // The port forgets a loss at the first good picture, which comes before this trial has come back.
         NoteTrouble();
@@ -120,12 +124,13 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
 
         // The look comes before the heat is asked, so whoever is in the way is seen to go while it is too warm too.
         if (_search.Look() is not null || Standing.Allowed is not { MayProveItself: true } allowed)
-            return;
+            return false;
 
         // Never through the refusal a capture meets: the module is down, and this still is the only way out of that.
         await TakeStillAsync(_hardware.ProveAsync, cancellationToken);
         if (allowed.IsCoolingPhotoDue)
             _notes.Write(new CameraNote(DevicePart.CameraModule, CameraFinding.CoolingPhotoTaken));
+        return true;
     }
 
     /// <summary>
@@ -183,7 +188,8 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
         if (cancellationToken.IsCancellationRequested)
             return Task.FromCanceled<IReadOnlyList<PartHealth>>(cancellationToken);
 
-        // The health round comes whether or not anybody asks for a picture, so nothing stays unsaid for long.
+        // The health round comes whether or not anybody asks for a picture, so a trouble is soon noted. Only a log that
+        // is stuck may lose that note, and the answer below says the trouble all the same.
         NoteTrouble();
         var module = _state.Health(Standing);
         return Task.FromResult<IReadOnlyList<PartHealth>>([module]);
@@ -202,11 +208,17 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
     }
 
     /// <summary>
-    /// Refuses every still from now on, calls off any in flight, closes a camera kept open and waits, until its
-    /// deadline, for every child to be gone; one it can't see gone fails the stop, as a module that can't be closed.
-    /// The heat is watched until then, and a second stop does nothing.
+    /// Refuses every still from now on, calls off any in flight and closes a camera kept open, its heat watched until
+    /// every child is gone; one it can't see gone by its deadline fails the stop, as a module that can't be closed. Any
+    /// stop then waits a second at most for the last notes, never past its deadline, and a second one does no more.
     /// </summary>
-    public async Task StopAsync(CancellationToken cancellationToken)
+    public Task StopAsync(CancellationToken cancellationToken) =>
+        _notes.WriteOutAfterAsync(CloseDownAsync(cancellationToken), cancellationToken);
+
+    /// <summary>
+    /// Ends the camera and its watch, or answers at once when an earlier stop did, and makes the notes of a stop.
+    /// </summary>
+    private async Task CloseDownAsync(CancellationToken cancellationToken)
     {
         // Read before the closing, since nobody may ask anything after it.
         var (lost, isLeftOn) = (_hardware.Lost, _heat.IsLeftOn);
@@ -223,8 +235,7 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
         }
         finally
         {
-            // Last, however the closing went, since a camera that runs on is a warm one. The log is told only after
-            // it, so one that hangs holds up neither.
+            // Last, however the closing went, since a camera that runs on is a warm one.
             await _watch.StopAsync();
             _notes.WriteTrouble(lost, isLeftOn);
         }
@@ -243,7 +254,6 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
         try
         {
             _watch.Start(TakeRound);
-            _state.MarkWatched();
         }
         catch (Exception failed)
         {
@@ -307,7 +317,7 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
         }
         catch (CaptureFailedException failed)
         {
-            // Kept, then noted, then thrown, so a journal that goes wrong can never stand in for the failure.
+            // Kept before it is noted, so whoever reads the note finds the module down.
             _state.KeepFailure(failed);
             _search.HearIfItCantClose(failed);
             NoteTrouble();
@@ -323,7 +333,7 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
             ended.SetResult();
         }
 
-        // Told only now, so a log that hangs holds up neither a stop nor what this still has proved.
+        // Told only now, so whoever reads it finds the camera proved.
         if (hasCleared) _notes.Write(new CameraNote(DevicePart.CameraModule, CameraFinding.ModuleProvedAgain));
         return still;
     }

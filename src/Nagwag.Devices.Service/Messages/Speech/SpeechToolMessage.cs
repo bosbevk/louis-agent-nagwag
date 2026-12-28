@@ -4,10 +4,22 @@ using Nagwag.Devices.Service.Messages.Speech.Holes;
 
 namespace Nagwag.Devices.Service.Messages.Speech;
 
-/// <summary>What the speaker's tool answers a caller in words, read by the model that called it.</summary>
+/// <summary>What the speaker's tool tells the model about itself and how it answers a call.</summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0009-message-text-as-enum-templates.md">the framework's ADR 0009: message text as enum templates</seealso>
 public enum SpeechToolMessage
 {
+    [Description("""
+    Says one utterance aloud through the device's speaker, at the device's own volume. Plain words only, at most
+    {MaxCharacters} characters, one utterance at a time with a short rest after each; the device checks it and refuses
+    anything else.
+    """)]
+    [Holes(typeof(MostCharactersHoles))]
+    ToolDescription,
+
+    [Description("The plain words to say, at most {MaxCharacters} characters, on one line, with no markup.")]
+    [Holes(typeof(MostCharactersHoles))]
+    TextDescription,
+
     [Description("""
         The text is {Characters} characters, more than the {MaxCharacters} the speaker says at once. Nothing was
         said.

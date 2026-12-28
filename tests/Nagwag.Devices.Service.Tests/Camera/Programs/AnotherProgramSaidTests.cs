@@ -2,6 +2,7 @@ using LouisAgent.Choices;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using ModelContextProtocol.Protocol;
+using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Drivers.Camera;
@@ -53,6 +54,8 @@ public sealed class AnotherProgramSaidTests
 
         var said = health.Contents.OfType<TextResourceContents>().Single().Text;
         var answer = string.Concat(picture.Content.OfType<TextContentBlock>().Select(block => block.Text));
+        var driver = (CameraDriver)device.Services.GetRequiredService<ICamera>();
+        await driver.NotesWritten.WaitAsync(Patience);
         var told = logs.Entries.Where(entry => HoldsTheName(entry.Text)).ToList();
         Assert.Multiple(() =>
         {

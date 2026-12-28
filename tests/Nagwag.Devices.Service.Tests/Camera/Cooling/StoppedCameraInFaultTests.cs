@@ -28,13 +28,14 @@ public sealed class StoppedCameraInFaultTests
         var before = (scenario.Stills.StillsStarted, scenario.State);
         await scenario.PassTimeAsync(TimeSpan.FromSeconds(3));
         await TrialRig.UntilAsync(() => scenario.State is not OperatingState.Fault, "The device's way out of Fault");
+        int photosTold = await scenario.CountCoolingPhotosToldAsync();
 
         Assert.Multiple(() =>
         {
             Assert.That(before, Is.EqualTo((0, OperatingState.Fault)), "before the ten minutes are over");
             Assert.That(scenario.Stills.StillsStarted, Is.EqualTo(1), "stills");
             Assert.That(scenario.Frames.Count, Is.Zero, "pictures kept");
-            Assert.That(scenario.CoolingPhotosTold, Is.EqualTo(1), "lines in the log");
+            Assert.That(photosTold, Is.EqualTo(1), "lines in the log");
         });
     }
 }

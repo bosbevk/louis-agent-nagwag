@@ -43,7 +43,7 @@ internal sealed class AnotherProgramSearch(
             return;
         }
 
-        // Told only once all is decided, since the log may hold whoever writes to it.
+        // Told only once all is decided, so whoever reads it finds the camera as the note says.
         notes.WriteRound(hasLooked, found);
     }
 

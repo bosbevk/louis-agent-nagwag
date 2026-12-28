@@ -41,6 +41,7 @@ internal sealed class FeedBench
         Hardware = new FedCameraHardware(Port, WatchedStills, Heat, FeedLimits.Provisional, Clock);
         ICameraHardware driven = camera is DrivenCamera.OfSingleStills ? Stills : Hardware;
         Driver = new CameraDriver(driven, QuietWatch.BuildOver(Heat), Journal, Clock);
+        Journal.Follow(Driver);
     }
 
     /// <summary>The clock everything here is on.</summary>

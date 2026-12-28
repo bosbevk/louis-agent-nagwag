@@ -6,17 +6,20 @@ namespace Nagwag.Devices.Drivers.Camera;
 
 /// <summary>
 /// How the camera stands at one moment, as its port and its heat say: whether it can't be closed, what open camera was
-/// lost, what the heat allows, and when the heat last closed it while it was open.
+/// lost, what the heat allows, when the heat last closed it while it was open, and whether the watch over its heat has
+/// gone round yet.
 /// </summary>
-internal sealed record CameraStanding(bool WontClose, CameraLoss? Lost, HeatAllowance Allowed, long? ClosedForHeatAt)
+internal sealed record CameraStanding(
+    bool WontClose, CameraLoss? Lost, HeatAllowance Allowed, long? ClosedForHeatAt, bool HasBeenWatched)
 {
     /// <summary>A camera with nothing against it, for whoever asks only what the driver itself holds.</summary>
     public static CameraStanding Clear { get; } =
-        new(WontClose: false, Lost: null, HeatAllowance.Everything, ClosedForHeatAt: null);
+        new(WontClose: false, Lost: null, HeatAllowance.Everything, ClosedForHeatAt: null, HasBeenWatched: true);
 
     /// <summary>How this camera stands now, with this heat of its own.</summary>
     public static CameraStanding ReadFrom(ICameraHardware camera, CameraHeat heat) =>
-        new(ReadWontClose(camera, heat), camera.Lost, HeatAllowance.ReadFrom(heat), heat.ClosedForHeatAt);
+        new(ReadWontClose(camera, heat), camera.Lost, HeatAllowance.ReadFrom(heat), heat.ClosedForHeatAt,
+            heat.LastRoundEndedAt is not null);
 
     /// <summary>
     /// Refuses a still that this camera may not even take for itself: it can't be closed, or its heat allows none, not

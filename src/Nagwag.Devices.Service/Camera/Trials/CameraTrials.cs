@@ -46,6 +46,9 @@ internal sealed class CameraTrials(
     // Whether the last look broke, so a streak of them is told once.
     private bool _looksBreak;
 
+    // Whether a trial has broken since one last came back, so a streak of those is told once too.
+    private bool _trialsBreak;
+
     /// <summary>
     /// Waits for the start signal, then looks as often as its settings say until the service stops. A camera that owes
     /// no trials ends it at once.
@@ -94,7 +97,9 @@ internal sealed class CameraTrials(
     private static bool IsTheStop(Exception failure, CancellationToken stoppingToken) =>
         failure is OperationCanceledException && stoppingToken.IsCancellationRequested;
 
-    /// <summary>Takes a trial if one is due and the device is in Fault, and lets callers in if it came back.</summary>
+    /// <summary>
+    /// Takes a trial if one is due and the device is in Fault, then checks the health if it ended well.
+    /// </summary>
     private async Task LookAsync(IProvesAgain owing, CancellationToken stoppingToken)
     {
         // The driver is asked first, in any state: a program it couldn't end counts as the camera in use only when it
@@ -112,7 +117,8 @@ internal sealed class CameraTrials(
     }
 
     /// <summary>
-    /// Takes one trial under Fault's ticket, once the camera is free, and says whether it came back.
+    /// Takes one trial under Fault's ticket, once the camera is free, and says whether it ended well, a photo taken or
+    /// not, since one that only found somebody in its way can change the health too.
     /// </summary>
     private async Task<bool> TryProveAsync(IProvesAgain owing, StateTicket fault, CancellationToken stoppingToken)
     {
@@ -123,8 +129,9 @@ internal sealed class CameraTrials(
             {
                 // Held to the call's end, so the camera is never freed while the still's program may be running,
                 // but for one that runs past the deadline.
-                await calls.RunAsync(Module, owing.TakeTrialAsync, options.Value.CaptureDeadline,
-                    CallerRelease.WhenTheCallEnds, joined.Token);
+                if (await calls.RunAsync(Module, owing.TakeTrialAsync, options.Value.CaptureDeadline,
+                        CallerRelease.WhenTheCallEnds, joined.Token))
+                    _trialsBreak = false;
                 return true;
             }
             finally
@@ -140,16 +147,18 @@ internal sealed class CameraTrials(
     }
 
     /// <summary>
-    /// Writes one warning for a trial that broke with no part at fault. A module's fault or a missed deadline was
-    /// marked down by its call, and one called off by the end of Fault or by the stop is no failure.
+    /// Writes one warning for trials that break with no part at fault, until one has come back. A module's fault or a
+    /// missed deadline was marked down by its call, and one called off by the end of Fault or by the stop is no
+    /// failure.
     /// </summary>
     private void Report(Exception failure, StateTicket fault, CancellationToken stoppingToken)
     {
         var calledOff = failure is OperationCanceledException &&
                         (stoppingToken.IsCancellationRequested || fault.IsEndedBy(failure));
-        if (calledOff || failure is PartFailedException or DriverTimedOutException)
+        if (calledOff || failure is PartFailedException or DriverTimedOutException || _trialsBreak)
             return;
 
+        _trialsBreak = true;
         var broke = new TrialBrokeHoles(DiagnosticText.From(failure));
         logger.LogWarning("{Broke}", MessageText.Format(CameraMessage.TrialBroke, broke));
     }
