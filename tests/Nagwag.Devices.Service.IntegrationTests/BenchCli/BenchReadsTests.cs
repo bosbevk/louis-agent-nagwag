@@ -33,7 +33,7 @@ public class BenchReadsTests
 
             var offered = new[]
             {
-                "GetToday", "ShowPhoto", "DescribeView", "ReadEyeTemperatures", "eye_motion_get_presence",
+                "GetToday", "ShowPhoto", "DescribeView", "ReadEyeHealth", "eye_motion_get_presence",
                 "eye_thermal_get_hotspots", "eye_camera_capture_frame", "eye_camera_set_pan", "eye_camera_set_tilt",
                 "eye_audio_speak"
             };

@@ -45,7 +45,7 @@ public class EyePartsChatTests
 
             var offered = new[]
             {
-                "GetToday", "ShowPhoto", "DescribeView", "ReadEyeTemperatures", "eye_motion_get_presence",
+                "GetToday", "ShowPhoto", "DescribeView", "ReadEyeHealth", "eye_motion_get_presence",
                 "eye_camera_capture_frame"
             };
             Assert.That(chat.Offered, Is.EquivalentTo(offered));

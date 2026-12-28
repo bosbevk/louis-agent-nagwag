@@ -13,7 +13,7 @@ public sealed class DamagedSettingsException : Exception
 {
     /// <summary>The program's own file isn't there: which folder lacks it, and where to start instead.</summary>
     public DamagedSettingsException(NoSettingsFileHoles noFile)
-        : base(MessageText.Format(BenchUserText.NoSettingsFile, noFile))
+        : base(MessageText.Format(SettingUserText.NoSettingsFile, noFile))
     {
     }
 
@@ -28,12 +28,12 @@ public sealed class DamagedSettingsException : Exception
     }
 
     /// <summary>A setting of a section is outside its range or can't be read: which, and what it may be.</summary>
-    public DamagedSettingsException(BenchUserText why, SettingRangeHoles range) : base(MessageText.Format(why, range))
+    public DamagedSettingsException(SettingUserText why, SettingRangeHoles range) : base(MessageText.Format(why, range))
     {
     }
 
     /// <summary>A key no setting takes, or a section that holds no settings, by its name alone.</summary>
-    public DamagedSettingsException(BenchUserText why, SettingKeyHoles key) : base(MessageText.Format(why, key))
+    public DamagedSettingsException(SettingUserText why, SettingKeyHoles key) : base(MessageText.Format(why, key))
     {
     }
 
@@ -41,13 +41,13 @@ public sealed class DamagedSettingsException : Exception
     private static string Describe(InvalidDataException damaged)
     {
         var told = DamagedSettingsHoles.Of(damaged);
-        return MessageText.Format(BenchUserText.DamagedSettings, told);
+        return MessageText.Format(SettingUserText.DamagedSettings, told);
     }
 
     /// <summary>The words for a setting.</summary>
     private static string Describe(IReadOnlyList<string> settings)
     {
         var wrong = WrongSettingHoles.Of(settings);
-        return MessageText.Format(BenchUserText.WrongSetting, wrong);
+        return MessageText.Format(SettingUserText.WrongSetting, wrong);
     }
 }

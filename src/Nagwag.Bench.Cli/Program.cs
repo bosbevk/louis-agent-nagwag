@@ -164,10 +164,10 @@ catch (ToolsetException refused)
 // What the program can't start without, once its settings can be read: a model, and that model's key.
 static string? FindWhatIsMissing(HostApplicationBuilder builder)
 {
-    if (!BenchComposition.HasModel(builder.Configuration)) return MessageText.Format(BenchUserText.NoModelChosen);
+    if (!BenchComposition.HasModel(builder.Configuration)) return MessageText.Format(SettingUserText.NoModelChosen);
     if (BenchComposition.FindMissingKey(builder.Configuration) is not { } setting) return null;
     var noKey = new NoModelKeyHoles(setting);
-    return MessageText.Format(BenchUserText.NoModelKey, noKey);
+    return MessageText.Format(SettingUserText.NoModelKey, noKey);
 }
 
 // Says how the line to the Eye came out. Nothing is said of one that wasn't wanted or was there already.

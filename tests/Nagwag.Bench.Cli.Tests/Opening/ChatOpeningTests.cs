@@ -20,17 +20,17 @@ public sealed class ChatOpeningTests
 
     private static readonly EventPhotoSwitch Off = new(IsOn: false, IsReadable: true);
 
-    /// <summary>A real Eye with nothing wrong says two lines, and the camera's own reason it can't look.</summary>
+    /// <summary>With a pretend camera the whole Eye is called pretend, and no list of parts stands on screen.</summary>
     [Test]
-    public void APretendCamera_IsWatched_AndNamedAsPretend() =>
+    public void APretendCamera_IsWatched_AndTheEyeCalledPretend() =>
         Assert.That(Describe(Eye([DevicePart.CameraModule, DevicePart.Radar])), Is.EqualTo(
-            $"{Watching}\nPretend, so nothing real happens there: camera, radar.\n{Goes}"));
+            $"{Watching}\nThis is a pretend Eye.\n{Goes}"));
 
-    /// <summary>Only a pretend camera or sensor is worth a line.</summary>
+    /// <summary>Any other pretend part is left to the log.</summary>
     [Test]
-    public void APretendSpeakerAlone_IsNotSaid()
+    public void APretendPartBesideARealCamera_IsNotSaid()
     {
-        var eye = Eye([DevicePart.Speaker], cameraReal: true);
+        var eye = Eye([DevicePart.Speaker, DevicePart.Radar], cameraReal: true);
 
         Assert.That(Describe(eye), Is.EqualTo($"I don't look by myself with this camera yet. Your Eye is on.\n{Goes}"));
     }
@@ -43,8 +43,7 @@ public sealed class ChatOpeningTests
         var eye = Eye([DevicePart.CameraModule], state: OperatingState.Fault, parts: broken);
 
         Assert.That(Describe(eye), Is.EqualTo(
-            $"{Watching}\nSomething is wrong with: radar.\nThe Eye is in fault.\n" +
-            $"Pretend, so nothing real happens there: camera.\n{Goes}"));
+            $"{Watching}\nSomething is wrong with: radar.\nThe Eye is in fault.\nThis is a pretend Eye.\n{Goes}"));
     }
 
     /// <summary>Off, or unable to look, the first line says so instead.</summary>
@@ -86,8 +85,7 @@ public sealed class ChatOpeningTests
         Assert.That(ChatOpening.FindWhyNoStart(address, unread), Is.EqualTo(
             "The Eye didn't answer when I asked how it is (TimeoutException), so I haven't started.\n" +
             "Check that it's on, or that the tunnel to it is open, and start me again.\n" +
-            "The pretend Eye, from the repository's root:\n" +
-            "  dotnet run --project src/Nagwag.Devices.Service -- --Device:Area=front-yard\n" +
+            "For trying without one, the chat's page says how to start the pretend Eye.\n" +
             "The tunnel to the Eye on the bench:\n" +
             "  ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:5100:127.0.0.1:5100 nagwag-eye@nagwag-eye.local\n" +
             "How to do both is in docs/guides/ask-the-eye-from-a-terminal.md."));

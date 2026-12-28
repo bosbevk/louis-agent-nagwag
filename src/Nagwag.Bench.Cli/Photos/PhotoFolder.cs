@@ -53,6 +53,7 @@ public sealed class PhotoFolder : IDisposable
             return new PhotoFolder("", KeepingFault.NoPlace, leavesItsPhotos, clock, create);
 
         var path = Path.Combine(personsData, "louis-agent Eye", "bench-photos");
+        ClearWhereTheyWere(personsData);
         // The old photos go first, since one of them that lets in others would keep the folder from being private.
         ClearLeftovers(path);
         return new PhotoFolder(path, CloseToOthers(path), leavesItsPhotos, clock, create);
@@ -102,6 +103,30 @@ public sealed class PhotoFolder : IDisposable
         catch (FolderNotPrivateException)
         {
             return KeepingFault.NotPrivate;
+        }
+    }
+
+    /// <summary>
+    /// Clears the folder the photos were kept in before it moved, and takes that folder away once it is empty. Nothing
+    /// else under its old name is touched.
+    /// </summary>
+    private static void ClearWhereTheyWere(string personsData)
+    {
+        var above = Path.Combine(personsData, "Nagwag");
+        // A link one folder up leads elsewhere just as well.
+        if (PrivateFolder.IsLink(above)) return;
+
+        var old = Path.Combine(above, "bench-photos");
+        ClearLeftovers(old);
+        if (PrivateFolder.IsLink(old)) return;
+
+        try
+        {
+            Directory.Delete(old, recursive: false);
+        }
+        catch (Exception failure) when (IsOfTheDisk(failure))
+        {
+            // It isn't there, or something is still in it.
         }
     }
 

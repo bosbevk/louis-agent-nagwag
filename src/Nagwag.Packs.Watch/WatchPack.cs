@@ -2,6 +2,8 @@ using LouisAgent.Abstractions.Packs;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Logging;
+using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Movements;
 using Nagwag.Packs.Watch.Movements.Hearing;
@@ -18,7 +20,6 @@ using Nagwag.Packs.Watch.Photos.Showing;
 using Nagwag.Packs.Watch.Reading;
 using Nagwag.Packs.Watch.Telling;
 using Nagwag.Packs.Watch.Telling.Sources;
-using Nagwag.Packs.Watch.Warmth;
 
 namespace Nagwag.Packs.Watch;
 
@@ -38,8 +39,8 @@ public sealed class WatchPack : IAgentPack
     /// <summary>The toolset that says what the camera sees. Unlike a shown photo, that one goes to a model.</summary>
     public const string View = "view";
 
-    /// <summary>The toolset that says how warm the Eye is.</summary>
-    public const string Warmth = "warmth";
+    /// <summary>The toolset that says how the Eye is.</summary>
+    public const string Health = "health";
 
     /// <summary>The toolset the AI that is woken for a movement ends its turn with.</summary>
     public const string Ending = "ending";
@@ -87,9 +88,14 @@ public sealed class WatchPack : IAgentPack
     /// <param name="hasNoMotors">Whether the Eye can't turn, which the agent is then told.</param>
     /// <param name="waking">When the AI is woken for a movement, and what one of its turns may use.</param>
     /// <param name="wakes">Whether it ever is. Left out it isn't, and its tools aren't here at all.</param>
+    /// <param name="isMissing">Whether the settings say the Eye has no such part. Left out it has every part.</param>
+    /// <param name="watches">
+    /// Whether the program looks by itself at an Eye in this health. Left out it never does.
+    /// </param>
     public WatchPack(Uri? eye, PhotoLimits limits, IPhotoScreen screen, Func<IChatClient>? readingModel,
         ReadingLimits readingLimits, EyeHealthLimits healthLimits, Func<bool> tryTakeReading, bool hasNoMotors,
-        WakeLimits waking, bool wakes = false)
+        WakeLimits waking, bool wakes = false, Func<DevicePart, bool>? isMissing = null,
+        Func<HealthReply, bool>? watches = null)
     {
         var photographer = new EyePhotographer(eye, limits);
         _eye = eye;
@@ -108,9 +114,10 @@ public sealed class WatchPack : IAgentPack
                 CreateTools: _ =>
                     [new ViewTools(photographer, screen, ReaderWith(readingModel, readingLimits), tryTakeReading)],
                 ToolTypes: [typeof(ViewTools)]),
-            new PackToolset(Warmth, "Says how warm the Eye's own small computer is", Skill: null,
-                MissingSettings: _ => [], CreateTools: _ => [new WarmthTools(eye, healthLimits)],
-                ToolTypes: [typeof(WarmthTools)]),
+            new PackToolset(Health, "Says how the Eye is", Skill: null, MissingSettings: _ => [],
+                CreateTools: _ =>
+                    [new HealthTools(eye, healthLimits, isMissing ?? (_ => false), watches ?? (_ => false))],
+                ToolTypes: [typeof(HealthTools)]),
             new PackToolset(Ending, "Ends a turn the AI was woken for", Skill: null, MissingSettings: _ => [],
                 CreateTools: _ => [new EndingTools(_turn)], ToolTypes: [typeof(EndingTools)]),
             new PackToolset(Looking, "Takes a photo nobody asked for and says what it shows", Skill: null,

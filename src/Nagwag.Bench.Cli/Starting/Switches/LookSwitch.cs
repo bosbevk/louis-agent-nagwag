@@ -25,6 +25,6 @@ public static class LookSwitch
         if (bool.TryParse(written, out var isOn)) return isOn;
 
         var unread = new SettingKeyHoles(Setting);
-        throw new DamagedSettingsException(BenchUserText.EyePartUnread, unread);
+        throw new DamagedSettingsException(SettingUserText.EyePartUnread, unread);
     }
 }

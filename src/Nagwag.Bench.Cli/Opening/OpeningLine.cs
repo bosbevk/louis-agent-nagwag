@@ -83,13 +83,6 @@ public static class OpeningLine
         return MessageText.Format(BenchUserText.PretendPartsUnread, unread);
     }
 
-    /// <summary>The line that names every pretend part.</summary>
-    internal static string DescribeParts(HealthReply health)
-    {
-        var pretend = new PretendNamesHoles(string.Join(", ", health.PretendParts.Select(NameOf)));
-        return MessageText.Format(BenchUserText.PretendNames, pretend);
-    }
-
     /// <summary>Which parts are pretend, or that none is, and the state the Eye is in.</summary>
     private static string DescribePretend(HealthReply health)
     {

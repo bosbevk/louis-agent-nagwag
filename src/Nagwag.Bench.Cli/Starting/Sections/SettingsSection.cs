@@ -25,7 +25,7 @@ internal static class SettingsSection
         if (rules.FirstOrDefault(rule => !rule.IsKept(options)) is not { } broken) return options;
 
         var range = new SettingRangeHoles($"{name}:{broken.Name}", broken.Least, broken.Most);
-        throw new DamagedSettingsException(BenchUserText.SettingOutsideRange, range);
+        throw new DamagedSettingsException(SettingUserText.SettingOutsideRange, range);
     }
 
     /// <summary>
@@ -51,7 +51,7 @@ internal static class SettingsSection
         if (section is ConfigurationSection own && own.TryGetValue(null, out var held) && held != "")
         {
             var group = new SettingKeyHoles(name);
-            throw new DamagedSettingsException(BenchUserText.SettingsGroupUnread, group);
+            throw new DamagedSettingsException(SettingUserText.SettingsGroupUnread, group);
         }
 
         return section.GetChildren().ToList();
@@ -61,7 +61,7 @@ internal static class SettingsSection
     private static DamagedSettingsException NotTaken(IConfigurationSection setting)
     {
         var stray = new SettingKeyHoles(setting.Path);
-        return new DamagedSettingsException(BenchUserText.SettingNotTaken, stray);
+        return new DamagedSettingsException(SettingUserText.SettingNotTaken, stray);
     }
 
     /// <summary>Refuses a key no setting has, and what can't be read as its setting's kind of value.</summary>
@@ -77,6 +77,6 @@ internal static class SettingsSection
         if (!setting.GetChildren().Any() && isWritten && rule.CanRead(setting)) return;
 
         var unread = new SettingRangeHoles(setting.Path, rule.Least, rule.Most);
-        throw new DamagedSettingsException(BenchUserText.SettingUnread, unread);
+        throw new DamagedSettingsException(SettingUserText.SettingUnread, unread);
     }
 }

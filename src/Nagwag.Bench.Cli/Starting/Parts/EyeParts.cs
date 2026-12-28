@@ -78,6 +78,6 @@ public sealed record EyeParts(IReadOnlyList<EyePart> Missing)
         if (bool.TryParse(setting.Value, out var isThere)) return isThere;
 
         var unread = new SettingKeyHoles(setting.Path);
-        throw new DamagedSettingsException(BenchUserText.EyePartUnread, unread);
+        throw new DamagedSettingsException(SettingUserText.EyePartUnread, unread);
     }
 }

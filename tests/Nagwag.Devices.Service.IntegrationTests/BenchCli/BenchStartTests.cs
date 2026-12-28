@@ -207,12 +207,9 @@ public class BenchStartTests
         // The input is closed, so the program asks once, hears nothing and ends well.
         var written = await RunToItsEndAsync(await BenchWithTheEyeAcceptedAsync(), exitCode: 0);
 
-        const string parts =
-            "camera, head, radar, motion sensor, heat camera, infrared lights, speaker, link to the siren's board";
         // Each system's console ends a line its own way.
         var beforeItAsks = written.Split(Prompt)[0].TrimEnd().ReplaceLineEndings("\n");
-        Assert.That(beforeItAsks, Does.EndWith(
-            $"I'm not watching by myself. Your Eye is on.\nPretend, so nothing real happens there: {parts}."));
+        Assert.That(beforeItAsks, Does.EndWith("I'm not watching by myself. Your Eye is on.\nThis is a pretend Eye."));
 
         // What the screen says in short stands whole in the chat's log.
         var logs = Directory.EnumerateFiles(Path.Combine(_chat.Folder, "logs"), "*", SearchOption.AllDirectories);

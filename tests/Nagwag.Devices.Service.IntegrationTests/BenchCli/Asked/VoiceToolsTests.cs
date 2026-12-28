@@ -29,7 +29,7 @@ public class VoiceToolsTests
         var prompt = model.Requests.All.Single().Parts["system prompt"].Split("# Nagwag's bench agent");
         Assert.That(prompt, Has.Length.EqualTo(2), "the voice's own heading");
         var named = FindNames(prompt[1]);
-        var expected = new[] { "ShowPhoto", "DescribeView", "ReadEyeTemperatures", "eye_camera_capture_frame" };
+        var expected = new[] { "ShowPhoto", "DescribeView", "ReadEyeHealth", "eye_camera_capture_frame" };
         Assert.Multiple(() =>
         {
             Assert.That(named, Is.EquivalentTo(expected));

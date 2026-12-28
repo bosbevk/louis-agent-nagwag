@@ -102,7 +102,7 @@ public class ChatListeningTests
         var ended = Stopwatch.GetElapsedTime(typed);
         Assert.Multiple(() =>
         {
-            Assert.That(written, Does.Contain("claude-haiku-5-5 is woken by itself, but it can't look"));
+            Assert.That(written, Does.Contain("I can't look until you turn on Pictures:GoToClaude."));
             Assert.That(written, Does.Contain("The motion sensor and the radar noticed something."));
             Assert.That(ended, Is.LessThan(TimeSpan.FromSeconds(3)));
         });

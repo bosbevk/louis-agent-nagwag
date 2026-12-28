@@ -40,9 +40,8 @@ public enum BenchUserText
 
     [Description("The Eye is in fault.")] InFault,
 
-    [Description("Pretend, so nothing real happens there: {Parts}.")]
-    [Holes(typeof(PretendNamesHoles))]
-    PretendNames,
+    [Description("This is a pretend Eye.")]
+    PretendEye,
 
     [Description("Photos go to {Model}.")]
     [Holes(typeof(WakingHoles))]
@@ -51,8 +50,7 @@ public enum BenchUserText
     [Description("""
         The Eye didn't answer when I asked how it is ({Failure}), so I haven't started.
         Check that it's on, or that the tunnel to it is open, and start me again.
-        The pretend Eye, from the repository's root:
-          dotnet run --project src/Nagwag.Devices.Service -- --Device:Area=front-yard
+        For trying without one, the chat's page says how to start the pretend Eye.
         The tunnel to the Eye on the bench:
           ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:5100:127.0.0.1:5100 nagwag-eye@nagwag-eye.local
         How to do both is in docs/guides/ask-the-eye-from-a-terminal.md.
@@ -81,89 +79,6 @@ public enum BenchUserText
           dotnet run
         """)]
     QuestionNotQuoted,
-
-    [Description("""
-        There is no appsettings.json in {Folder}, beside this program, so it has none of its settings.
-
-        Publish it again, with the publish command on the chat's page.
-        """)]
-    [Holes(typeof(NoSettingsFileHoles))]
-    NoSettingsFile,
-
-    [Description("""
-        {Failure}
-        {Reason}
-
-        What stands in that file isn't shown here, since it may hold your keys.
-        Open it and mend it: look for a value that lost a quote, or a setting that stands there twice.
-        If it is secrets.json you may delete it instead. That takes the hash of the Eye's tools away too.
-
-        Mend or delete it before you run dotnet user-secrets, which shows what stands in a file it can't read.
-        From then on set a key with that command and never by hand. From the chat's project folder, in PowerShell 7.1
-        or newer:
-          dotnet user-secrets set "<the setting>" (Read-Host "Paste your key" -MaskInput)
-        """)]
-    [Holes(typeof(DamagedSettingsHoles))]
-    DamagedSettings,
-
-    [Description("""
-        A setting holds something it doesn't take. Look at:
-          {Settings}
-
-        What it holds isn't shown here, since it may be a key that was kept under the wrong name.
-        Take it away, wherever you set it. If that is your user secrets, from the chat's project folder:
-          dotnet user-secrets remove "<the setting>"
-        """)]
-    [Holes(typeof(WrongSettingHoles))]
-    WrongSetting,
-
-    [Description("one under Agent, Llm or Limits, I can't tell which")]
-    UnknownSetting,
-
-    [Description("""
-        {Key} is outside its range: it may be from {Least} to {Most}. Mend it, or take it away, wherever you set it.
-        """)]
-    [Holes(typeof(SettingRangeHoles))]
-    SettingOutsideRange,
-
-    [Description("""
-        {Key} can't be read. It may be from {Least} to {Most}. Mend it, or take it away, wherever you set it.
-        """)]
-    [Holes(typeof(SettingRangeHoles))]
-    SettingUnread,
-
-    [Description("No setting takes {Key}. Take it away, wherever you set it.")]
-    [Holes(typeof(SettingKeyHoles))]
-    SettingNotTaken,
-
-    [Description("{Key} holds no group of settings. Take it away, wherever you set it.")]
-    [Holes(typeof(SettingKeyHoles))]
-    SettingsGroupUnread,
-
-    [Description("""
-        {Key} can't be read. It is true or false. Mend it, or take it away, wherever you set it.
-        """)]
-    [Holes(typeof(SettingKeyHoles))]
-    EyePartUnread,
-
-    [Description("""
-        No model is chosen: the setting Llm:Profile is blank.
-
-        Take that blank away, wherever you set it, and the program uses the one in appsettings.json.
-        Or set it to the name of a profile of your own.
-        """)]
-    NoModelChosen,
-
-    [Description("""
-        There is no Anthropic key: the setting {Setting} is missing or blank.
-
-        Keep the key in your user secrets, outside the repository.
-        From the chat's project folder, in PowerShell 7.1 or newer:
-          dotnet user-secrets set "{Setting}" (Read-Host "Paste your key" -MaskInput)
-        It asks for the key and shows only asterisks, so the key never stands on your screen.
-        """)]
-    [Holes(typeof(NoModelKeyHoles))]
-    NoModelKey,
 
     [Description("""
         {Reason}.
@@ -270,13 +185,6 @@ public enum BenchUserText
     [Description("Couldn't reach the Eye at {Host}. Is it on, and on your network?")]
     [Holes(typeof(EyeHostHoles))]
     LineNotReached,
-
-    [Description("""
-        {Key} isn't a plain name. Use letters, digits, dots, hyphens and underscores, with no hyphen first.
-        Mend it, or take it away, wherever you set it. Left blank, the program opens no line to the Eye.
-        """)]
-    [Holes(typeof(SettingKeyHoles))]
-    SettingNotAName,
 
     [Description("Press any key to close this window.")]
     PressAKey

@@ -46,8 +46,8 @@ public static class ChatOpening
         List<string?> lines = opening.Health is { } health
             ?
             [
-                DescribeWatching(health, picturesGoToClaude, wakes), OpeningLine.DescribeWrong(health, parts),
-                DescribeFault(health), DescribeUnreal(health)
+                MessageText.Format(FindWatching(health, picturesGoToClaude, wakes)),
+                OpeningLine.DescribeWrong(health, parts), DescribeFault(health), DescribeUnreal(health)
             ]
             : [OpeningLine.Of(opening, parts)];
         // A switch nobody can read is said wherever it decides something.
@@ -69,29 +69,26 @@ public static class ChatOpening
     }
 
     /// <summary>That it watches, or why it doesn't: it is off, may send no picture, or won't use this camera.</summary>
-    private static string DescribeWatching(HealthReply health, bool canLook, bool wakes)
-    {
-        var state = (wakes, canLook, health.PretendParts.Contains(DevicePart.CameraModule)) switch
+    internal static BenchUserText FindWatching(HealthReply health, bool canLook, bool wakes) =>
+        (wakes, canLook, health.PretendParts.Contains(DevicePart.CameraModule)) switch
         {
             (false, _, _) => BenchUserText.NotWatching,
             (_, false, _) => BenchUserText.CantLookYet,
             (_, _, false) => BenchUserText.RealCameraUnasked,
             _ => BenchUserText.Watching
         };
-        return MessageText.Format(state);
-    }
 
     /// <summary>That the Eye says it is in fault; nothing in any other state.</summary>
     private static string? DescribeFault(HealthReply health) =>
         health.State == OperatingState.Fault ? MessageText.Format(BenchUserText.InFault) : null;
 
-    /// <summary>The pretend parts, where what the person is told of rests on one: the camera or a sensor.</summary>
-    private static string? DescribeUnreal(HealthReply health)
-    {
-        var sees = health.PretendParts.Any(part => part is DevicePart.CameraModule or DevicePart.Radar
-            or DevicePart.HeatSensor or DevicePart.ThermalSensor or DevicePart.Sonar or DevicePart.Microphones);
-        return sees ? OpeningLine.DescribeParts(health) : null;
-    }
+    /// <summary>
+    /// That the Eye is a pretend one, when its camera is. Which other parts are pretend is left to the log.
+    /// </summary>
+    private static string? DescribeUnreal(HealthReply health) =>
+        health.PretendParts.Contains(DevicePart.CameraModule)
+            ? MessageText.Format(BenchUserText.PretendEye)
+            : null;
 
     /// <summary>
     /// Why no photo opens by itself: the switch is off or holds a word nobody can read, or one of the two sensors that

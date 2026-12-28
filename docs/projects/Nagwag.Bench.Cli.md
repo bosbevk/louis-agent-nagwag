@@ -214,8 +214,11 @@ own parts, but to you it would sound as if you never asked. So the agent is told
 That may be the state the camera is in, or something else the answer names, such as a part that isn't ok.
 
 It is also told that it has no tools for some things, such as the Eye's lights, arming or a siren. Ask for one of those
-and it should say so in one short sentence, without listing what it can do. Of the Eye's health it can read only how warm
-it is, with `ReadEyeTemperatures`, and which parts are real or pretend it can't tell at all.
+and it should say so in one short sentence, without listing what it can do. How the Eye is, it reads with
+`ReadEyeHealth`: what is broken first, what is pretend, and how warm it is. It never says that your house is safe.
+
+You see only its answer. While it thinks, the chat shows one short sign. The bench asks for no thinking text
+(`Thinking` is `off`, and the model still thinks by itself), but the chat still shows a line for each tool call.
 
 It is just as plain about what the sensors can't tell. The radar and the heat sensor notice movement or warmth. They
 never say that someone is there, or that nobody is, so the agent is told not to say it either.
@@ -257,7 +260,7 @@ The Eye offers seven tools, and the settings name the six this agent may have. T
 `thermal_get_hotspots` and `camera_capture_frame`. Three act: `camera_set_pan`, `camera_set_tilt` and `audio_speak`.
 The model sees each with `eye_` in front, the name the settings give the server. Beside them it gets three from Nagwag's
 own pack: `ShowPhoto`, which takes a picture and opens it for you, `DescribeView`, which has that picture read as well,
-and `ReadEyeTemperatures`, which says how warm the Eye's small computer is. One more is the framework's own, a clock
+and `ReadEyeHealth`, which says how the Eye is. One more is the framework's own, a clock
 called `GetToday`. The Eye's seventh, which switches the infrared lights, never reaches it, and asking for it by name
 anyway comes back as a tool that isn't found. The parts your Eye hasn't got yet take their tools out too, as told
 below.
@@ -289,7 +292,7 @@ other word, a blank, a null or a name that is no part stops the start. The reaso
 wrote. Motors have no setting here, since the Eye says that itself. The evals and the typed lines always go by every
 part, whatever your own settings say, so their runs are the same on every computer.
 
-The program also has to say that it wants the `eye` tools, the `photos` ones, the `view` ones and the `warmth` ones, and
+The program also has to say that it wants the `eye` tools, the `photos` ones, the `view` ones and the `health` ones, and
 no others. The framework gives a program that names nothing every set of tools it has, one that runs scripts among them.
 `BenchComposition.Toolsets` is the list it hands over, with those four names in it, and `BenchComposition.Eye` is the
 first of them, for whoever needs the Eye's own.
@@ -383,7 +386,7 @@ apart either, so the program tells you itself, before your first question:
 ```
 I'm watching. Your Eye is on.
 Something is wrong with: radar.
-Pretend, so nothing real happens there: camera, speaker.
+This is a pretend Eye.
 Photos go to claude-haiku-5-5.
 ```
 
@@ -395,8 +398,8 @@ question with no chat and you get the same lines, on the error stream, so an ans
 The first line says whether the AI watches. When it doesn't, the line says so instead: "I'm not watching by myself.",
 "I can't look until you turn on Pictures:GoToClaude." or "I don't look by myself with this camera yet.", each followed
 by "Your Eye is on." The rest come only when there is something to say. A real part that is broken, or that the Eye
-can't see now, is named. An Eye in fault says so. The pretend parts are listed when the camera or a sensor is one of
-them. With the watchman off, a `Pictures:OpenByThemselves` that can't be read is said too. And when pictures may go to
+can't see now, is named. An Eye in fault says so. When the camera is pretend, it says "This is a pretend Eye.", and the
+list of pretend parts goes to the log. With the watchman off, a `Pictures:OpenByThemselves` that can't be read is said too. And when pictures may go to
 a model, the last line names that model, as
 [record 0016](../adr/0016-camera-captures-are-returned-by-reference.md) asks.
 
@@ -483,9 +486,9 @@ it. That tool is one of the seven on the program's own list, `AskBeforeActing`: 
 warm the Eye is and the framework's clock run without stopping to ask you. The answer goes back to the model, which tells
 you what each sensor noticed.
 
-Ask how warm the Eye is, and the model calls `ReadEyeTemperatures`. That one reads the Eye's health anew each time, so
-the Eye answers in any state, and the model hears "The chip in the Eye's computer: 52 °C, read 6 s ago." After it comes
-that nothing judges the number. It is the chip's own warmth, not the room's. An Eye you start on your own PC has no Pi
+Ask how the Eye is, or how warm, and the model calls `ReadEyeHealth`. That one reads the Eye's health anew each time, so
+the Eye answers in any state, and the model hears among the rest "The chip in the Eye's computer: 52 °C, read 6 s ago."
+with the limits the Eye itself gives. It is the chip's own warmth, not the room's. An Eye you start on your own PC has no Pi
 under it, so there the model hears that there is no number, and that this doesn't mean that it is hot or cool.
 [The watch pack's page](Nagwag.Packs.Watch.md#15-saying-how-warm-the-eye-is) tells the rest.
 
@@ -526,8 +529,8 @@ A key you pressed before the question stood there is thrown away, so a `y` typed
 What the Eye says of its own tools has no part in this. A server may tell the framework that a tool only reads, and by
 default the framework goes by that for a server the settings trust. Then an Eye that called a turn a read would be
 turned without anyone asking you. So the program keeps its own list, and an Eye that says such a thing still waits for
-your yes. The list holds whole names, never part of one. An Eye that offers a tool called `ReadEyeTemperatures` gets it to
-the model as `eye_ReadEyeTemperatures`, and only once your settings name it, and a call to that one waits for your yes.
+your yes. The list holds whole names, never part of one. An Eye that offers a tool called `ReadEyeHealth` gets it to
+the model as `eye_ReadEyeHealth`, and only once your settings name it, and a call to that one waits for your yes.
 
 You can look that up before you order anything. Type `/tools` in the chat, and it lists every tool the agent has under
 what this program does with a call to it:
@@ -541,7 +544,7 @@ Needs your yes before it runs:
 Doesn't need your yes:
 - `DescribeView`: `Takes a new picture where the camera faces now, opens it...`
 - `GetToday`: `Today's date and the time now where the user is (the host's...`
-- `ReadEyeTemperatures`: `Reads how warm the chip in the Eye's small...`
+- `ReadEyeHealth`: `Reads how the Eye is now: what is broken and why,...`
 - `ShowPhoto`: `Takes a new picture where the camera faces now and opens it...`
 - `eye_camera_capture_frame`: `Takes one picture where the camera faces now.`
 - `eye_motion_get_presence`: `Reads whether anyone is there, as two...`
@@ -638,7 +641,8 @@ them once, as it starts, so a change counts from the next start.
 ### 11. Where a photo is kept
 
 A photo of your yard is yours to see, so the program has one folder for it that is closed to everybody else on the
-computer: `%LOCALAPPDATA%\louis-agent Eye\bench-photos`. `PhotoFolder` looks after it.
+computer: `%LOCALAPPDATA%\louis-agent Eye\bench-photos`. `PhotoFolder` looks after it. Photos left in the folder of
+before, `%LOCALAPPDATA%\Nagwag\bench-photos`, are cleared at a start by the same care, and that folder goes once empty.
 
 [The storage's private folder](Nagwag.Storage.md#9-a-folder-for-one-person-alone) does the closing, each time the program
 starts. If the folder can't be closed, is only a link to another folder, or holds a file somebody else can open,
@@ -916,7 +920,7 @@ same command when the key is missing.
 | `Agent:DisplayCurrency` | empty | The currency costs are shown in; empty takes your region's |
 | `Agent:UsageLedger` | `true` | Whether every model request is recorded in the log folder |
 | `Agent:ReplayDirectory` | empty | Where recordings are kept for a replay; empty keeps none |
-| `Llm:Profiles:anthropic` | `claude-haiku-5-5`, `medium` | The model and how hard it thinks, at Anthropic's own address |
+| `Llm:Profiles:anthropic` | `claude-haiku-5-5`, `off` | The model, at Anthropic's own address. `off` asks for no thinking text; this model still thinks by itself |
 | `Pictures:GoToClaude` | `false` | Whether a picture goes to Claude when you ask what the camera sees; only `true` turns it on, best in your own user secrets, where it isn't committed |
 | `Pictures:OpenByThemselves` | `false` | Whether one photo opens by itself for each event of the Eye that both of its sensors noticed; only `true` turns it on, and today only a pretend camera is asked |
 | `Pictures:LookByThemselves` | `false` | Whether the AI is woken when the sensors notice something, looks and tells you; no photo then opens by itself, and a word that is neither `true` nor `false` stops the start |

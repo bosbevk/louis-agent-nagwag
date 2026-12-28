@@ -1611,8 +1611,8 @@ message. Its `NoticedEventReadTests` hold the same of the newest event, and that
 contradicts itself, is unread, and its `EyeWarmthReadTests` the same of how warm the Eye is and what that
 lets its camera do. Its `HealthReadTests` hold that only a head that isn't fitted means an Eye without
 motors, and when two reads may be of the same Eye. In
-`Warmth/`, its `WarmthWordsTests` hold what the agent hears of the Eye's warmth: whole degrees and whole seconds,
-never rounded up, and by the Eye's clock alone. In `Photos/`, its
+`Health/Words/`, its `HealthWordsTests` hold what the agent hears of how the Eye is: broken parts first, in words of
+ours, with the Eye's own limits for its chip. In `Photos/`, its
 `TakenPictureTests` hold that only the one picture that was taken, whole, is a photo, that a refusal by a change of state
 is told from any other, and that the Eye's words are cut and cleaned. Its `EyePhotoTests` hold that a photo's own text
 has none of those words, its `PhotoLimitsTests` how large and how slow one may be, and its `EyePhotographerTests` that

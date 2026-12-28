@@ -14,9 +14,12 @@ using Microsoft.Extensions.Hosting;
 using Nagwag.Bench.Cli.Approvals;
 using Nagwag.Bench.Cli.Awake;
 using Nagwag.Bench.Cli.Identity;
+using Nagwag.Bench.Cli.Messages;
+using Nagwag.Bench.Cli.Opening;
 using Nagwag.Bench.Cli.Photos;
 using Nagwag.Bench.Cli.Photos.Viewing;
 using Nagwag.Bench.Cli.Starting;
+using Nagwag.Bench.Cli.Starting.Parts;
 using Nagwag.Packs.Watch;
 
 namespace Nagwag.Bench.Cli;
@@ -33,11 +36,11 @@ public static class BenchComposition
 
     /// <summary>
     /// The toolsets the agent is given, by name: the Eye's, the one that shows the person a photo, the one that says
-    /// what the camera sees, and the one that says how warm the Eye is. A program that names none gives its agent every
+    /// what the camera sees, and the one that says how the Eye is. A program that names none gives its agent every
     /// toolset the framework has, one that runs scripts among them.
     /// </summary>
     public static IReadOnlyList<string> Toolsets { get; } =
-        [Eye, WatchPack.Photos, WatchPack.View, WatchPack.Warmth];
+        [Eye, WatchPack.Photos, WatchPack.View, WatchPack.Health];
 
     /// <summary>Whether the settings choose a model. With none there is no profile to take a key from.</summary>
     public static bool HasModel(IConfiguration settings) => CoreSettingsBinding.From(settings).Llm.Profile.Length > 0;
@@ -104,9 +107,12 @@ public static class BenchComposition
         // refuses. There is none too for this computer's number written with a closing dot, which the framework takes
         // and we don't ask.
         var eye = FindAddressToAsk(builder.Configuration);
+        var parts = EyeParts.ReadFrom(builder.Configuration);
+        // The last is the same rule as the chat's first line, so the AI never says it watches where the start didn't.
         var pack = new WatchPack(eye, limits.Photos, new ViewerPhotoScreen(photos, viewer, notes),
             picturesGoToClaude ? () => counted! : null, limits.Reading, limits.Health, new OneReadingAMessage().TryTake,
-            hasNoMotors, limits.Waking, wakes);
+            hasNoMotors, limits.Waking, wakes, parts.Lacks,
+            health => ChatOpening.FindWatching(health, picturesGoToClaude, wakes) == BenchUserText.Watching);
         builder.AddLouisAgent(agent =>
         {
             Compose(agent, pack);

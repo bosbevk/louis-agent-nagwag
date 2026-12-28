@@ -78,6 +78,6 @@ public sealed record EyeLineOptions
         if (name.Length == 0 || IsPlainName(name)) return;
 
         var wrong = new SettingKeyHoles($"{Section}:{key}");
-        throw new DamagedSettingsException(BenchUserText.SettingNotAName, wrong);
+        throw new DamagedSettingsException(SettingUserText.SettingNotAName, wrong);
     }
 }
