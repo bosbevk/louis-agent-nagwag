@@ -148,7 +148,7 @@ public sealed class WatchPack : IAgentPack
         var hold = new PhotoLock(opening, () => EyeHealthReader.ReadAsync(_eye, _healthLimits));
         var written = new PhotoLog(log);
         return EventPhotos.Start(
-            (guard, stop) => _photographer.TakeByItselfAsync(photos.Time, photos.LetGo, guard, stop),
+            (guard, stop) => _photographer.TakeByItselfAsync(photos.UntilAsked, photos.Try, guard, stop),
             _screen, hold, use =>
             {
                 heard.Hear(use);

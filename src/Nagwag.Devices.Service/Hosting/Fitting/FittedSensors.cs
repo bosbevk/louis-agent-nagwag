@@ -3,6 +3,7 @@ using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Contract.Thermal;
 using Nagwag.Devices.Drivers.Presence.Hardware;
+using Nagwag.Devices.Service.Camera.Pace;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Presence;
 using Nagwag.Devices.Service.Presence.Driver;
@@ -33,6 +34,7 @@ internal static class FittedSensors
         services.AddSingleton(provider =>
             new SensorTools(provider.GetService<IPresenceSensor>(), thermal,
                 provider.GetRequiredService<PresenceEvidence>(), provider.GetRequiredService<PartCalls>(),
+                provider.GetRequiredService<MovementSigns>(),
                 provider.GetRequiredService<IOptions<PresenceOptions>>()));
         services.AddOptions<McpServerOptions>()
             .Configure<SensorTools>((server, sensorTools) => FittedParts.AddTools(server, sensorTools.ServerTools));

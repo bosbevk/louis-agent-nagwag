@@ -254,11 +254,12 @@ picture too, since the Eye can't tell who is asking.
 
 The Eye keeps watching all the while. When somebody is noticed it wakes as always, and the picture is stopped. A
 caller that asked the Eye itself is told to ask again, and so is the AI when it called `camera_capture_frame`. The
-chat's two photo tools ask once more by themselves.
+chat's two photo tools ask once more by themselves. They also wait up to ten seconds for a slowed camera, and ask a
+busy one again for eleven seconds.
 
 A picture that fails takes the Eye to Fault, as in any other state. One refused because the camera is slowed is no
-failure: it says how many seconds are left. In Fault, movement
-doesn't wake it, but it is written down as an event that waits, with a line in the log. That lasts until every part it
+failure: it says how many seconds are left. In Fault, movement doesn't
+wake it, but it is written down as an event that waits, with a line in the log. That lasts until every part it
 needs works again and it is back to watching.
 
 | The switch is | When |
@@ -323,11 +324,13 @@ camera, the health can say `in_use`, and the log can name that program, though y
 service before anybody takes a picture straight on the Pi. A line that starts `A look at the camera's power` means that
 one such look went wrong. The next look comes all the same, and the line comes once until a look has ended well.
 
-`heat_unread` means the Eye can't read how warm it is. If `camera_module` is `degraded`, one reading is missing, and it
-takes one photo in ten seconds until it can read both. If it is `unavailable` right from the start and stays so, check
+`heat_unread` means the Eye can't read how warm it is. If `camera_module` is `degraded`, one reading is missing, and
+the camera is slowed until it can read both.
+[A slowed camera](start-the-eye-on-the-pi.md#when-the-camera-is-warm-or-stopped) takes a photo a minute at most while
+nothing moves, and one in ten seconds after a movement. If it is `unavailable` right from the start and stays so, check
 the Pi's temperature and the camera's power. The commands are in
 [Start the Eye on the Pi](start-the-eye-on-the-pi.md#run-it-only-as-a-try). The Eye may also have failed to start its
-watch, so start the service again. With `overheated` it is too warm. Then `degraded` means one photo in ten seconds,
+watch, so start the service again. With `overheated` it is too warm. Then `degraded` means it is slowed, as above,
 and `unavailable` none at all until it has been off for ten minutes beside a cool Pi. It then tries one by itself.
 
 **Pull the motors' 24 V plug, where motors are wired, before you touch the camera or its cable.** The service turns

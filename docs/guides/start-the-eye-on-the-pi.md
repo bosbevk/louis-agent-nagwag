@@ -206,9 +206,13 @@ To ask from the PC, you need a tunnel. [The Eye on the bench](ask-the-eye-from-a
 
 ## When the camera is warm or stopped
 
-When the camera is too warm it takes one photo in ten seconds. Ask sooner and it says how many seconds are left. That
-is no fault. It does the same when it can't read one of its two temperatures, the Pi's or the camera's. The health
-then says `degraded`, with `overheated` or `heat_unread`.
+When the camera is too warm it slows down. While nothing moves, all callers together get at most one photo a minute,
+counted from the end of the last one. For ten minutes after a movement, and as long as somebody whom both sensors
+noticed is still there, it takes one photo in ten seconds. Ask too soon and it says how many seconds are left. The chat
+waits up to ten of them by itself and asks again. While the camera is busy, it asks again too, for eleven seconds.
+
+None of this is a fault. The camera slows the same way when it can't read one of its two temperatures, the Pi's or the
+camera's. The health then says `degraded`, with `overheated` or `heat_unread`.
 
 When it is too hot, or can read neither, it takes no photo and the health says `unavailable`. A stopped camera comes
 back by itself. Once it has been switched off for ten minutes and the Pi is cool, it takes one picture and throws it

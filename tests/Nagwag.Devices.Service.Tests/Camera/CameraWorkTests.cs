@@ -318,6 +318,6 @@ public class CameraWorkTests
         return Busy(MessageText.Format(CameraToolMessage.CameraAiming, aiming));
     }
 
-    /// <summary>A refusal in these words because the camera is busy, which has no code.</summary>
-    private static CameraWork.Refusal Busy(string words) => new(words, Code: null);
+    /// <summary>A refusal in these words because the camera is busy, which its code says too.</summary>
+    private static CameraWork.Refusal Busy(string words) => new(words, ToolRefusal.CameraBusy);
 }

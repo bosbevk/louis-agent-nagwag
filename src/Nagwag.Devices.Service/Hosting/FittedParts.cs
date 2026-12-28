@@ -186,6 +186,7 @@ internal sealed class FittedParts(DeviceProfile profile)
             provider.GetRequiredService<OverdueCalls>(), FittedCamera.ProvingIn(provider)));
         services.AddSingleton<NewestEvent>();
         FittedThermometer.Register(services);
+        FittedCallersPace.Register(services);
         services.AddSingleton(provider => new HealthResource(provider.GetRequiredService<HealthRegister>(),
             provider.GetRequiredService<CameraStates>(), provider.GetRequiredService<NewestEvent>(), pretendParts,
             provider.GetRequiredService<PictureSwitch>().State, provider.GetRequiredService<EyeWarmth>()));

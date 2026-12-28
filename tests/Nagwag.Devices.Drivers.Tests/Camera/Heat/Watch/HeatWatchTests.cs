@@ -70,7 +70,11 @@ public sealed class HeatWatchTests
 
         stuck.LetGo();
         await WatchBench.AssertBecomesAsync(() => _bench.Pi.AnsweredReads == 2, "the read never came back");
+
+        // The thermometer counts its answer a moment before the read itself has ended, so the first round may still
+        // find that one out. The first round that finds it ended begins a new one.
         await _bench.RunRoundAsync();
+        if (_bench.Pi.StartedReads == 2) await _bench.RunRoundAsync();
         Assert.That(_bench.Pi.StartedReads, Is.EqualTo(3), "once it has come back");
     }
 

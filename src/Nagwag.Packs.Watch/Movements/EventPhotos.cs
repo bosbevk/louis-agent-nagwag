@@ -192,7 +192,7 @@ internal sealed class EventPhotos : IAsyncDisposable
     /// </summary>
     private async Task<PhotoHold?> TakeOneAsync(Due due, CancellationToken stop)
     {
-        var attempt = new PhotoAttempt(_hold);
+        var attempt = new PhotoAttempt(_hold, () => WasHushed(due));
         PhotoEnd end;
         try
         {
@@ -203,14 +203,16 @@ internal sealed class EventPhotos : IAsyncDisposable
         }
         catch (PhotoFailedException failed)
         {
-            if (attempt.Tries == 0) return HoldOf(failed.Why);
+            // Quiet came while it waited to ask again, so nobody hears of the answer it had.
+            if (attempt.Hold is PhotoHold.Quiet) return PhotoHold.Quiet;
+            if (!attempt.WasAsked) return HoldOf(failed.Why);
 
             end = EndOf(failed.Why);
         }
         finally
         {
             // Before it is told, which may fail too: a camera that was asked rests for the minute whatever came.
-            if (attempt.Tries > 0) _endedAt = _clock.GetTimestamp();
+            if (attempt.WasAsked) _endedAt = _clock.GetTimestamp();
         }
 
         _tell(new PhotoUse(due.MovementAt, end, attempt.Tries, _clock.GetUtcNow()));
@@ -236,12 +238,12 @@ internal sealed class EventPhotos : IAsyncDisposable
 
     /// <summary>Why the camera was never asked, when it failed before that.</summary>
     private static PhotoHold HoldOf(PhotoFailure why) =>
-        why is PhotoFailure.TimedOut ? PhotoHold.NoTurn : PhotoHold.EyeLost;
+        why is PhotoFailure.TimedOut or PhotoFailure.CameraBusy ? PhotoHold.NoTurn : PhotoHold.EyeLost;
 
     /// <summary>How a photo ended that failed once the camera was asked.</summary>
     private static PhotoEnd EndOf(PhotoFailure why) => why switch
     {
-        PhotoFailure.Refused => PhotoEnd.Refused,
+        PhotoFailure.Refused or PhotoFailure.CameraBusy => PhotoEnd.Refused,
         PhotoFailure.CutOff => PhotoEnd.CutOff,
         _ => PhotoEnd.DidntArrive
     };

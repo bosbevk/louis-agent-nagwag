@@ -11,6 +11,7 @@ using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
 using Nagwag.Devices.Drivers.Camera.Heat.Hardware;
 using Nagwag.Devices.Drivers.Camera.Heat.Hardware.Power;
 using Nagwag.Devices.Service.Camera;
+using Nagwag.Devices.Service.Camera.Pace;
 using Nagwag.Devices.Service.Camera.Trials;
 using Nagwag.Devices.Service.Control;
 using Nagwag.Devices.Service.Control.Events;
@@ -208,7 +209,8 @@ internal static class FittedCamera
         var address = services.GetRequiredService<FrameAddress>();
         var work = services.GetRequiredService<CameraWork>();
         var calls = services.GetRequiredService<PartCalls>();
-        return new CameraTools(camera, store, address, work, calls, settings.CaptureDeadline, profile.Turns);
+        var pace = services.GetRequiredService<CallersPace>();
+        return new CameraTools(camera, store, address, work, calls, pace, settings.CaptureDeadline, profile.Turns);
     }
 
     /// <summary>What takes the camera's trials. The pretend camera owes none, so then it has nothing to ask.</summary>
@@ -258,6 +260,7 @@ internal static class FittedCamera
         var newestEvent = services.GetRequiredService<NewestEvent>();
         var states = services.GetRequiredService<CameraStates>();
         var logger = services.GetRequiredService<ILogger<EventLedger>>();
-        return new EventLedger(area, closed, newestEvent, states, logger);
+        var pace = services.GetRequiredService<CallersPace>();
+        return new EventLedger(area, closed, newestEvent, pace, states, logger);
     }
 }

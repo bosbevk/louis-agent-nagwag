@@ -2545,7 +2545,9 @@ program of the camera is there, and before anybody has looked at its power, that
 switched off it is `resting`, and that takes three things: the last look that could read the switch saw it off, that was
 no more than 32 seconds ago, and no program has begun since. Anything else is `unreadable`, so a camera that may be on is
 never said to rest. A photo that failed can have said a number first. That one is told as well, since it may be the very
-one that stopped the camera.
+one that stopped the camera. A photo that came without a number takes the old one with it, however young that was, and the
+camera's chip is then `unreadable` until a number comes or a look sees the camera off. A failed photo that said nothing
+leaves the old one standing.
 
 A stop begins when the heat first allows no photo, too hot or with both chips lost. It ends when it allows one again. When
 both were lost and the Pi is then read too hot, with no photo in between, that is one stop. The Pi's last number can also
@@ -2556,6 +2558,9 @@ Eye's time of day, and only the newest stop is kept, until the service starts ag
 than 32 seconds. A camera that is on is seen very well, so that is a yes. So is a look that a photo came in between of: it
 says nothing of the camera now, but it did read the switch. Before the first look it is a yes too, since nothing says
 otherwise yet. When that first look can't read the switch it is a no at once, for there is no earlier one that still counts.
+A stop is stricter. When a look that can't read the switch ends a rest the camera had begun, it is a no from then until the
+camera has rested its ten minutes again, or the stop ends, since a switch that misses now and then would otherwise keep the
+camera stopped with nothing said. The rest and the stage go on as they would.
 The `camera_off_unseen` in a stopped camera's health goes by this same answer, so the two never disagree.
 
 A watch that can't start at all will never read anything. The driver says so with `HearThatNobodyWatches`. From then on
@@ -2676,7 +2681,7 @@ both chips are `unreadable`, never on their way, and nobody sees whether the cam
 | `Camera/Notes/CameraNote.cs` | A `Part`, a `Finding`, the port's `Failure` for a failed still or a lost camera, or what broke a round of the watch, and the `SensorTimeUtc` for one outside the call |
 | `Camera/Notes/ICameraJournal.cs` | `Write(note)`, where the program keeps what the camera's driver found, one at a time |
 | `Camera/Heat/CameraHeat.cs` | The one place that knows of the camera's heat, asked by many, each call one step under its lock: `JudgeNow()`, `JudgePi(read)`, `JudgeCamera(celsius)` and `JudgeFailedPhoto(celsius, hadTheCamera)`, which answer with the stage, and with none in place of `Normal` while nobody watches; `BeginProgram()` and `EndProgram()`; `BeginLook()`, `HasBeenIdleSince(look)`, whether no program of the camera's own ran since then, and `TakeLook(look, power, holdsAChild, isSomebodyElses)`; `RestNow()`; `IsCoolingPhotoDue`, whether a stopped camera may take its one photo now, never while nobody watches; `HoldsBackATry`, whether the next try of a broken one must wait, since nothing says how warm the tries make it; and `WontClose` and `IsLeftOn`, whether the camera can't be closed, with `HearOfAHeldProgram()`; `SeesTheCameraOff`, whether anybody can see if it is off, which only tells; `ClosedForHeatAt`, when the heat last closed an open camera, told by `HearOfAClosingForHeat()`; and `LastRoundEndedAt`, when the heat watch last finished a round, or none, told by `HearOfARoundsEnd()`, with `FirstRoundEnded`, done once the first one has; `HearThatNobodyWatches()`, for a watch that can't start; and `ReadWarmth()`, all that a person may be told of the heat, of one moment |
-| `Camera/Heat/Telling/WarmthNotes.cs` | What a person may be told, remembered under that lock and read by nothing that decides: `HearThePi`, `HearTheCamera`, `HearAProgramBegin`, `HearALook`, `HearTheStage` and `HearThatNobodyWatches`, `TellAt(now, stage, isProgramThere)`, the contract's `WarmthReply`, and `SeesTheCameraOffAt(now)`, which the health tells too |
+| `Camera/Heat/Telling/WarmthNotes.cs` | What a person may be told, remembered under that lock and read by nothing that decides: `HearThePi`, `HearAPhoto`, `HearAFailedPhoto`, `HearAProgramBegin`, `HearALook`, `HearTheRest`, `HearTheStage` and `HearThatNobodyWatches`, `TellAt(now, stage, isProgramThere)`, the contract's `WarmthReply`, and `SeesTheCameraOffAt(now)`, which the health tells too |
 | `Camera/Heat/Watch/HeatWatch.cs` | The loop that keeps an eye on the heat every 10 seconds, started and ended by the camera's driver: `Heat`, the camera's heat it tells; `Start(takeLook)`, which hands each look at the power to whoever started it; `WaitForTheFirstRoundAsync(token)`, at most 2 seconds, which never throws; and `StopAsync()`, at most 2 seconds |
 | `Camera/Heat/Power/CameraLook.cs` | A look at the camera's power that is under way: how many beginnings and ends of programs had been heard before it |
 | `Camera/Heat/HeatLimits.cs` | How warm the two chips may get, in code: `Highest`, the six limits as `Pi` and `Camera`; `CoolingTime`, the 2 minutes of the way back; `LongestWithoutNumber`, the 5 seconds an open camera's pictures may come without one; `LongestLeftOn`, the 10 seconds it may stay on after its program; `RestBetweenSlowedPhotos`, the 10 seconds a slowed camera rests between two photos; `RestAfterStop`, the 10 minutes a stopped one rests before its cooling photo; `MostSilentFailures`, the 2 photos in a row that may fail without a number beside a Pi that can't be read; `PowerReadDeadline`, 2 seconds; and the heat watch's `WatchPeriod`, 10 seconds from one round to the next, `LongestUnwatched`, the 32 seconds its last finished round counts, `FirstRoundDeadline`, the 2 seconds a start waits for its first round, and `WatchStopDeadline`, the 2 seconds its stop may take; and `OpenCameraCheckPeriod`, the second between two checks of an open camera |
@@ -3295,12 +3300,13 @@ program that can't be ended never counts as gone.
 `Camera/Heat/Telling/` holds what a person is told, asked of `CameraHeat` itself on the rig `ToldWarmth`.
 `CameraWithoutANumberTests` holds that a photo's number stands for 32 seconds with its own age, a failed photo's too, and
 what is said after that: `resting` only for a camera seen off since its last program, `unreadable` for one that is on or
-whose switch can't be read, and `not_read_yet` before the first look and while a photo is under way.
+whose switch can't be read, and `not_read_yet` before the first look and while a photo is under way. It also holds that a
+photo without a number takes the old one with it.
 `PiWithoutANumberTests` holds the same for the Pi's chip, whose number goes at the very moment the camera is slowed for it,
 and that a watch that can't start leaves both chips `unreadable` with their limits still there. `LastStopTests` holds a
 stop's beginning and end, that both lost and then too hot is one stop, begun when the first question found it, and when
-nobody can see whether the camera is off. `OneMomentTests` reads it again and again while a round takes the Pi from 60 to
-75, 2,000 times over, and nobody ever hears one half of the round without the other.
+nobody can see whether the camera is off, one whose switch only misses now and then too. `OneMomentTests` reads it again
+and again while a round takes the Pi from 60 to 75, 2,000 times over, and nobody ever hears one half of the round without the other.
 
 `Camera/Feed/Warmth/` holds what a camera that can stay open does with that heat, with `SteadyPi` from
 `Camera/Heat/Rigs/` as the Pi. `ClosedForHeatTests` closes it for each of the four reasons and holds that nothing starts

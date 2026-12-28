@@ -93,7 +93,8 @@ these as they are made, so the page is unread. A page that says the chip can't b
 
 An Eye that watches its camera's heat also says what the heat lets the camera do. The reader checks that itself. `normal`
 stands with no reason, and `slowed` and `stopped` each with one of the two heat has, `overheated` or `heat_unread`. A page
-with any other pair is unread, and so is one with two of those stages written as one.
+with any other pair is unread, and so is one with two of those stages written as one. The last stop has to fit too: a
+camera is `stopped` exactly while that stop has no end, so a page that says otherwise is unread.
 
 One wrong word does get past all of it: two names that add up to a third one, as "watching, detection" is read as
 `verification`. How ready the Eye is and the work it holds aren't looked at a second time either. The device service
@@ -143,36 +144,53 @@ photo says another number, where a true one has about seventy. A character that 
 read, such as the start of a colour code or a new line, becomes a space. Too many words don't cost you the photo, since
 the picture is checked by itself. The photo's own text, the one a log would write, has its size and none of the sentence.
 
-Three limits hold, and `PhotoLimits` has them. All of it together, the opening too, may take 30 seconds. One reply may hold
-16 MiB: the camera's settings allow a picture of 8 MiB, which travels as text and is then about 10.7 MiB. And the
-sentence has its 500 letters. Those are the defaults. Beside each, `PhotoLimits` keeps the range a program may let a
-person set it in: 15 to 60 seconds, 12 to 32 MiB and 100 to 2000 letters.
+The Eye takes one picture at a time, so only one ask is under way from here at a time. Whoever wants a photo first waits
+for the camera's turn, the agent's and a movement's just as yours. The turn is held for the ask alone and free again as
+soon as the Eye has answered, so the next one can ask while your picture is still being fetched. The Eye has 11 seconds
+to answer, one more than its camera has by default. The ask runs on by itself: if you give up on your photo, you're gone
+at once, but the turn stays taken until the Eye has answered or those 11 seconds are over. `CameraTurn` keeps the turn.
 
-One failure mends itself when you ask again. When somebody walks up while a watching Eye takes your photo, the Eye wakes,
-and that change of state cuts the photo off. Its answer then carries a code beside its words, `state_changed`, which
-[the contract](Nagwag.Devices.Contract.md) tells of. On that code alone `EyePhotographer` asks once more, over the same
-connection and inside the same time, and whatever comes back then is the answer. It's a rule of the design and no
-setting. Only a photo is asked for again, never a turn or a sentence.
+You wait 20 seconds for that turn. If it hasn't come by then, you hear that the camera was busy. Once you have it, one try
+may take 30 seconds, from opening the connection to the whole picture. One reply may hold 16 MiB: the camera's settings
+allow a picture of 8 MiB, which travels as text and is then about 10.7 MiB. And the sentence has its 500 letters.
+`PhotoLimits` has all of these. Those you may set have a range beside them there: 20 to 60 seconds for the turn, 15 to 60
+for a try, 12 to 32 MiB and 100 to 2000 letters. The 11 seconds aren't yours to set.
 
-Nothing else is tried again, not even a refusal whose words say to ask again. The code comes from outside, so one that's
-unknown or can't be read counts as none. When there is no photo, you get a `PhotoFailedException`, and its `Why` is a
-`PhotoFailure`:
+Three refusals mend themselves when you ask again, and `EyePhotographer` does that for you. The Eye's answer names each
+by a code beside its words, which [the contract](Nagwag.Devices.Contract.md) tells of:
+
+- `state_changed`: somebody walked up while the Eye took your photo, and its waking cut the photo off. It is asked for
+  again at once.
+- `too_soon`: the camera is warm and rests between two pictures. The Eye says how many seconds are left. Up to ten are
+  waited for. When it is longer, or no number is there, you get the refusal in the Eye's own words.
+- `camera_busy`: somebody else has the camera, such as a second program. It is asked again every second, for 11 seconds
+  at most.
+
+While it waits, it gives the turn back, and it asks for the turn again like anybody else. Each try has its own connection
+and its own time. All this has an end: the camera is at two pictures for one photo at most, there are two waits at most,
+and before the same picture it never waits twice for the same reason. `AskingAgain` counts that. The numbers are rules of
+the design and no settings. Only a photo is asked for again, never a turn of the head or a sentence.
+
+Every other refusal stands at once, one by the Eye's state too, and one whose words only say to ask again. The code comes
+from outside, so one that's unknown or can't be read counts as none. When there is no photo, you get a
+`PhotoFailedException`, and its `Why` is a `PhotoFailure`:
 
 | `Why` | What happened |
 |---|---|
 | `Refused` | The picture tool said no or failed. `Said` has the Eye's own words, kept as short and as clean as a photo's |
-| `CutOff` | The Eye's state changed while the picture was taken, both times it was asked for |
+| `CameraBusy` | The camera's turn didn't come in time, or the Eye went on saying that its camera is busy |
+| `CutOff` | The Eye's state changed while the picture was taken, and no second one came of it |
 | `Gone` | The picture was taken, but the Eye no longer had it when it was fetched |
 | `EyeLost` | No address, nobody there, a line that broke, a redirect, or an answer that isn't an Eye's |
-| `TimedOut` | It all took longer than the time it has, 30 seconds by default |
+| `TimedOut` | The Eye didn't answer within 11 seconds, or a try took longer than it may, 30 seconds by default |
 | `TooBig` | A reply held more than it may, 16 MiB by default |
 | `NotAPhoto` | What came isn't the one picture that was taken, as a whole JPEG |
 
 The error underneath isn't kept, because its message may hold words the Eye wrote. Only a refusal carries the Eye's words,
 in `Said`, and they aren't in the exception's own text, so writing it to a log doesn't repeat them.
 
-If you stop it yourself, you get your own cancellation back and never a failure, even when the time is up as well. The
-request that was under way is ended too, though by then the Eye may already have taken its picture.
+If you stop it yourself, you get your own cancellation back at once and never a failure, even when the time is up as
+well. An ask that was under way isn't broken off, so the Eye may still take its picture, and nobody fetches it.
 
 *Decided in:* [decision record 0016](../adr/0016-camera-captures-are-returned-by-reference.md).
 
@@ -459,9 +477,9 @@ handed to the person's screen, and that nobody knows whether they have seen it. 
 screen says why in fixed words of its own. After both comes the Eye's sentence, inside the frame the framework puts
 around words from outside, so the Eye can't pass its words off as ours.
 
-When there is no photo, the answer says which of the seven ways it went wrong. Only for a refusal do the Eye's own words
-follow, in that same frame. A photo cut off because the Eye's state changed was already asked for once more by then, as
-part 4 tells, so the answer says only that it was cut off, and why. After a line that broke, a time that ran out, an
+When there is no photo, the answer says which of the eight ways it went wrong. Only for a refusal do the Eye's own words
+follow, in that same frame. By then a photo that was cut off, or found the camera busy, was already asked for again, as
+part 4 tells, so the answer says only that, and why. After a line that broke, a time that ran out, an
 answer that is too big or one that isn't a whole picture, it says that nobody knows whether a picture was taken, because
 the Eye may have taken one.
 
@@ -680,17 +698,17 @@ movement within that minute uses nothing up, so a later one of the same visit ca
 was never asked, there is no minute. The minute, the second between two looks and the three seconds are settings, in the
 bench's `EventPhotos` section.
 
-The Eye takes one picture at a time, so `EyePhotographer` lets one caller at it at a time. A photo you ask for yourself
-waits for one that opens by itself, and the minute never holds yours back. The other one gives up after eight seconds,
-where yours has thirty. If it was still waiting for the picture then, the Eye gets one more second to let its camera go,
-since it says no to whoever asks while its camera is busy.
+This photo takes its turn at the camera as yours does, in [part 4](#4-taking-a-photo), and the minute never holds yours
+back. It has 8 seconds to be asked for, with the turn, the look at the Eye and the opening in them, and then 15 for the
+answer and the picture. So it holds the turn for 19 seconds at most, 8 and the Eye's 11, and yours, which waits 20,
+always comes after it.
 
-An Eye that has just noticed somebody is waking up, and a change of its state breaks off the photo it is taking. That
-photo is asked for once more, as yours is, but only after another look at the Eye's health. If the camera isn't a
-pretend one by then, or another Eye answers, or nothing does, it isn't asked again. Both tries stay in the same turn and
-the same eight seconds. It isn't asked for again when the Eye said no because it is too warm or needs a rest.
+It is asked for again as yours is too: when the Eye's waking breaks it off, when the camera is busy, and when a warm
+camera needs up to ten seconds of rest. Before each ask the Eye's health is looked at anew, and whether you asked for
+quiet. If the camera isn't a pretend one by then, or another Eye answers, or nothing does, or it is quiet, it isn't asked
+again, and what the Eye said last stands. Each try has its own 8 and 15 seconds.
 
-How each one ended is a `PhotoUse`, with the movement's time, how many times the camera was asked and a `PhotoEnd`: it
+How each one ended is a `PhotoUse`, with the movement's time, how many pictures the camera was at and a `PhotoEnd`: it
 opened, it didn't arrive, the Eye refused it, the Eye broke it off, or it came and couldn't be opened here. There is a
 use only when the camera was asked. `PhotoLog` writes each as one ordinary line, and it writes there too why a camera
 wasn't asked, once for a movement however many looks there were. A movement within the minute, and one that comes while
@@ -762,12 +780,16 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the on
 | `Health/EyeHealthReader.cs` | Reads an Eye's health: `ReadAsync(address, limits)` |
 | `Health/EyeHealthLimits.cs` | How long one read may take and how much its reply may hold: `Default` has 5 seconds and 16 KB, and the range each may be set in |
 | `Health/HealthRead.cs` | What one read brought, the `Health` or the kind of `Failure`; `HasNoMotors`, whether the Eye says it can't turn; and `IsSameEyeAs`, whether two reads may be of the same Eye |
-| `Photos/EyePhotographer.cs` | Takes one photo and fetches it: `TakeAsync(cancellationToken)`, for the address and the limits it was made with, asking once more for one that was cut off; and `TakeByItselfAsync`, for one nobody asked for, which asks its guard before each ask. One of either at a time |
-| `Photos/IAskGuard.cs` | Has the last say before the camera is asked for a photo nobody asked for, and hears of each ask that is made |
+| `Photos/EyePhotographer.cs` | Takes one photo and fetches it: `TakeAsync(cancellationToken)`, for the address and the limits it was made with; and `TakeByItselfAsync`, for one nobody asked for, which asks its guard before each ask. One ask of either at a time |
+| `Photos/Asking/CameraTurn.cs`, `HeldTurn.cs` | The camera's turn, one ask at a time, taken by `TakeAsync(ending)`; and the turn once it is yours, whose `AskAsync` gives it back when the Eye has answered or its 11 seconds are over |
+| `Photos/Asking/AskingAgain.cs` | Whether a photo is asked for again, and when: `WaitAfter(answer)` |
+| `Photos/Asking/PhotoTimes.cs` | How long one try may wait and take |
+| `Photos/Asking/IPhotoLine.cs`, `EyePhotoLine.cs` | The line one photo is asked for and fetched over, and the real one, on an `EyeConnection` |
+| `Photos/IAskGuard.cs` | Has the last say before the camera is asked for a photo nobody asked for, hears of each ask that is made, and of one the Eye refused without taking anything |
 | `Photos/EyePhoto.cs` | The photo: `Jpeg` and the Eye's sentence, `Said` |
-| `Photos/PhotoLimits.cs` | How much one reply may hold, how long it all may take and how many of the Eye's letters are kept: `Default` has 16 MiB, 30 seconds and 500, and the range each may be set in |
-| `Photos/TakenPicture.cs` | The picture the Eye says it took, read from its answer by `Of`; `WasCutOff`, whether an answer is a refusal by a change of the Eye's state; and `ReadPhoto`, which checks what was fetched against it |
-| `Photos/Failures/PhotoFailure.cs` | Why there is no photo, seven codes |
+| `Photos/PhotoLimits.cs` | How much one reply may hold, how long one try may take, how many of the Eye's letters are kept and how long a person waits for the turn: `Default` has 16 MiB, 30 seconds, 500 and 20 seconds, and the range each may be set in. Also the 11 seconds the Eye has to answer, which has none |
+| `Photos/TakenPicture.cs` | The picture the Eye says it took, read from its answer by `Of`; `CodeOf`, the code a refusal carries; `FailureOf`, the failure a refusal is; and `ReadPhoto`, which checks what was fetched against it |
+| `Photos/Failures/PhotoFailure.cs` | Why there is no photo, eight codes |
 | `Photos/Failures/PhotoFailedException.cs` | A photo that isn't there: `Why`, and the Eye's own words in `Said` when it refused |
 | `Photos/Showing/PhotoTools.cs` | The tool, `ShowPhoto`: takes a new picture and hands it to the person's screen |
 | `Photos/Showing/IPhotoScreen.cs` | Where a person sees a photo: `WhyNot()`, asked before one is taken, `ShowAsync(photo, cancellationToken)`, and `ShowPeopleUnknown()`, which tells them that the reader couldn't tell whether anybody is in it |
@@ -790,10 +812,10 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the on
 | `Movements/EventListening.cs` | What `WatchPack.StartListening` gives a program: the listening with the photos it opens, `SetQuiet(quiet)`, under which none opens, and `DisposeAsync`, which ends both |
 | `Movements/Hearing/HeardEvents.cs`, `IEventHearer.cs` | The one place all that happens beside a chat goes through, one thing at a time; and whoever hears it, each caught alone |
 | `Movements/EventPhotos.cs` | Takes the photos nobody asked for, one after the other: `Hear(notice)`, which never waits |
-| `Movements/EventPhotoLimits.cs` | The times those go by: `Default` has a minute between two, a look at the Eye every second for 3 seconds, 8 seconds for one, a second for the Eye to let its camera go, and a second for the end; and the range each of the first three may be set in |
+| `Movements/EventPhotoLimits.cs` | The times those go by: `Default` has a minute between two, a look at the Eye every second for 3 seconds, 8 seconds until one is asked for, 15 from then to the picture, and a second for the end; and the range each of the first three may be set in |
 | `Movements/PhotoUse.cs`, `PhotoEnd.cs` | One use of the camera, with the movement's time, how it ended, after how many tries and when that was known; and the five ends |
 | `Movements/Holding/PhotoLock.cs`, `PhotoHold.cs` | The look at the Eye right before each ask, `LookAsync(ending)`, with the event that was used last, `Use(asked)`; and the ten reasons why a movement brought no photo though nothing broke |
-| `Movements/Holding/PhotoAttempt.cs` | One turn at the camera: why it wasn't asked, or how many times it was |
+| `Movements/Holding/PhotoAttempt.cs` | One photo's asking: why the camera wasn't asked, or how many pictures it was at |
 | `Movements/Logging/PhotoLog.cs` | Writes what became of each photo as one line of the log |
 | `Noticing/Logging/LoggedListening.cs` | The listening: `Start(eye, log)`, and `DisposeAsync`, which ends it within about a second |
 | `Noticing/Logging/NoticeLog.cs` | Writes each notice as one line of the log, and the end by a fault |
@@ -838,7 +860,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the on
 | `Speaking/Voices/Piper/PiperModelFiles.cs` | Where a voice's file belongs, `PathOf(options, voice)`, and what the file beside it says, `Find(options, voice)` |
 | `Speaking/Voices/Piper/PiperReaper.cs` | Ends a Piper and sees it gone, or keeps it: `EndAsync(child)` and `HoldsAChild` |
 | `Speaking/Voices/Pretend/PretendVoice.cs` | The pretend voice: a tone, what a test can set, and `Asked`, the latest 100, `MostKept`, each an `AskedVoice` |
-| `Messages/PhotoTool/PhotoToolMessage.cs` | What the agent reads once it asked for a photo, nine answers, with the holes of three in `Holes/` |
+| `Messages/PhotoTool/PhotoToolMessage.cs` | What the agent reads once it asked for a photo, ten answers, with the holes of three in `Holes/` |
 | `Messages/ViewTool/ViewToolMessage.cs` | What the agent reads once it asked what the camera sees, with the holes in `Holes/` |
 | `Messages/WarmthTool/WarmthToolMessage.cs` | What the agent reads once it asked how warm the Eye is, with the holes of two in `Holes/` |
 | `Messages/Reader/ReaderMessage.cs` | All that we tell the reading model, with the holes in `Holes/` |
@@ -859,8 +881,8 @@ siren's board here too.
 ## Configuration
 
 What asks the Eye reads no settings. Whoever asks gives the address and the limits, a health read's two as one
-`EyeHealthLimits` and a photo's three as one `PhotoLimits`. Each record's `Default` is what a program gets when a person
-set nothing, and the bench's command line makes settings of all five, on [its page](Nagwag.Bench.Cli.md#configuration).
+`EyeHealthLimits` and a photo's as one `PhotoLimits`. Each record's `Default` is what a program gets when a person
+set nothing, and the bench's command line makes settings of all but the Eye's 11 seconds, on [its page](Nagwag.Bench.Cli.md#configuration).
 
 What reads a photo reads no settings here either. Whether a photo may go to a model is the program's to know, and so are
 the limits it is read within, which the program hands to the pack as one `ReadingLimits`. The bench's settings for both are
@@ -934,7 +956,7 @@ the five states no event drives in. A yes is read in the four others, and a no i
 the same of the warmth. A number is read with both its times, and a chip that can't be read with its reason. A page with
 no word on it, a list with a hole in it, without the Pi's chip or with it twice, a name the contract doesn't have, a
 number that is said to be missing, one the Pi's chip can't have, a time that isn't in UTC and a number read after the
-answer are each unread, and so is a stage of the camera's heat whose reason can't be true beside it.
+answer are each unread, and so is a stage of the camera's heat whose reason or last stop can't be true beside it.
 `HealthReadTests` holds what a read may hold, that only a head that isn't fitted means an Eye without
 motors, and when two reads may be of the same Eye.
 
@@ -949,7 +971,14 @@ photo, byte for byte, and sixteen pairs that are wrong in one way each give none
 the exception's own text has none of them. One by a change of state is a cut-off with none of them, and that code beside
 a picture that was taken changes nothing. Far too many words are cut, with a photo and with a refusal, and what would
 drive a screen is taken out of them. `EyePhotoTests` holds that a photo's own text has none of the Eye's words either.
-`PhotoLimitsTests` holds the three limits, and `EyePhotographerTests` that with no address the Eye is lost.
+`PhotoLimitsTests` holds the limits, and `EyePhotographerTests` that with no address the Eye is lost.
+
+In `Photos/Asking/` a pretend camera says when it is warm, busy or changing its state, on a clock the test moves, so none
+of it takes real time. `CameraTurnTests` holds that a movement's ask and yours right behind it both come, that whoever
+leaves is gone at once while the turn waits for the Eye, that an ask which never ends still gives the turn back, and when
+you hear that the camera is busy. `AskingAgainTests` holds what each code brings, that ten seconds are waited for and
+eleven not, and where the asking stops.
+
 `ReadingWordsTests`, in `Photos/Describing/`, holds that the person is told the reader couldn't tell whether anybody is in
 the photo just when the agent is. It goes over every answer the form has, so one added later is held too, and over one
 that isn't on it.
@@ -1002,6 +1031,8 @@ movement never waits. In `Holding/`, `OneEventOnePhotoTests` holds that one even
 Eye, what uses an event up and what doesn't, that an event which comes up to three seconds late still brings its photo,
 and that however many looks there were, the log has one line. `SecondTryTests` holds the one more try after a cut-off:
 that the Eye is looked at again first, that there is no third, and that both tries are one photo to the minute.
+`WaitingMovementTests` holds that a photo which waited twice is told by its two pictures and not by its four asks, and
+that quiet asked for meanwhile ends the asking.
 `PhotoTroubleTests` holds what goes wrong: a screen that throws, a full disk, an Eye that doesn't say its camera is
 pretend or can't be read, another Eye, and an end in the middle of a photo, between its two tries or between two looks.
 `EventListeningTests` holds that another Eye ends the listening too, once, and that a log which takes no line costs no
@@ -1154,12 +1185,10 @@ model sees. What the reader says can be wrong, and nothing here checks it agains
 The listening has heard only a pretend Eye so far. So nobody has seen yet whether 3 and 10 seconds fit a real walk past
 both sensors.
 
-A photo by itself gives up after eight seconds, and the Eye then has one more to let its camera go. By default the Eye
-calls its camera broken when a picture takes ten seconds, so a photo nobody asked for is given up first. If somebody
-sets the Eye's own deadline to about eight seconds or less, though, a camera that hangs is called broken first, just as
-it would be for your own photo. A real camera has one more catch: a still it was told to stop can run on until nine
-seconds after it started, so that one second may be too short there. That has to be settled before a real camera may be
-asked at all.
+By default the Eye calls its camera broken when a picture takes ten seconds. A photo by itself waits for the answer longer
+than that, so a camera that hangs is called broken, just as it would be for your own photo. If somebody sets the Eye's
+own deadline to 11 seconds or more, the turn is given back before the Eye has let its camera go, and the next one hears
+that it is busy. That one then asks again every second, as part 4 tells.
 
 It takes a person's word for which sensors there are. A sensor named there that was never fitted is told as lost after
 five seconds, and one that is fitted but left out is never heard.

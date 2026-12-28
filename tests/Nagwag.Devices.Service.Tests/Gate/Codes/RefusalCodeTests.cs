@@ -16,8 +16,9 @@ using static Nagwag.Devices.Contract.Tools.DeviceTool;
 namespace Nagwag.Devices.Service.Tests.Gate.Codes;
 
 /// <summary>
-/// The code beside a refusal's words, on the whole service. Only a call the state refused, or one that its state's end
-/// alone cut off, carries one, so a program never takes any other failure for one of those.
+/// The code beside a refusal's words, on the whole service. Only a call the state refused, one that its state's end
+/// alone cut off, or one that found the camera busy carries one here, so a program never takes any other failure for
+/// one of those.
 /// </summary>
 public class RefusalCodeTests
 {
@@ -110,10 +111,12 @@ public class RefusalCodeTests
         });
     }
 
-    /// <summary>A camera that is busy refuses with no code, though it says to ask again.</summary>
+    /// <summary>
+    /// A camera that is busy says so in words and as a code, with no seconds, since nobody knows when it is free.
+    /// </summary>
     [TestCase(CameraCaptureFrame)]
     [TestCase(CameraSetPan)]
-    public async Task ACallWhileTheCameraIsBusy_CarriesNone(DeviceTool tool)
+    public async Task ACallWhileTheCameraIsBusy_CarriesThatCode(DeviceTool tool)
     {
         var camera = new HeldCamera(stopsAt: AimAngles.Home);
         await using var scenario = new CameraScenario(camera);
@@ -128,7 +131,8 @@ public class RefusalCodeTests
         Assert.Multiple(() =>
         {
             Assert.That(TextOf(result), Is.EqualTo("The camera is taking a picture. Ask again once it has taken it."));
-            Assert.That(NoteIn(result), Is.Null);
+            Assert.That((RefusalNote.FindIn(result.Meta), RefusalNote.FindSecondsIn(result.Meta)),
+                Is.EqualTo(((ToolRefusal?)ToolRefusal.CameraBusy, (int?)null)));
         });
     }
 

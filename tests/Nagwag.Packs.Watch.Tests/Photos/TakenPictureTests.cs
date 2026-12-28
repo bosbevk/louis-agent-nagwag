@@ -114,7 +114,7 @@ public sealed class TakenPictureTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(TakenPicture.WasCutOff(answer), Is.True);
+            Assert.That(TakenPicture.CodeOf(answer), Is.EqualTo(ToolRefusal.StateChanged));
             Assert.That(failure?.Why, Is.EqualTo(PhotoFailure.CutOff));
             Assert.That(failure?.Said, Is.Null);
         });
@@ -129,7 +129,7 @@ public sealed class TakenPictureTests
 
         var photo = TakenPicture.Of(answer, PhotoLimits.Default).ReadPhoto(Fetched(Picture(Jpeg)));
 
-        Assert.That(TakenPicture.WasCutOff(answer), Is.False);
+        Assert.That(TakenPicture.CodeOf(answer), Is.Null);
         Assert.That(photo.Jpeg.ToArray(), Is.EqualTo(Jpeg));
     }
 

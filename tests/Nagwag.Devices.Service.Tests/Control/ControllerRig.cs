@@ -26,6 +26,7 @@ using Nagwag.Devices.Service.Presence;
 using Nagwag.Devices.Service.Settings;
 using Nagwag.Devices.Service.Settings.Retries;
 using Nagwag.Devices.Service.State;
+using Nagwag.Devices.Service.Tests.Camera.Pace;
 using Nagwag.Devices.Service.Tests.Clocks;
 using Nagwag.Devices.Service.Tests.Control.Lights;
 using Nagwag.Devices.Service.Tests.Control.Presence;
@@ -108,7 +109,8 @@ internal sealed class ControllerRig : IAsyncDisposable
             .. lights is null ? [] : new HealthRegister.Source[] { new(lights.Driver, [DevicePart.InfraredLights]) }
         ];
         Register = new HealthRegister(DeviceProfile.Camera, sources, NullLogger<HealthRegister>.Instance);
-        Ledger = new EventLedger(Area, new ClosedRequests(), NewestEvent, States, LedgerLogger);
+        Ledger = new EventLedger(
+            Area, new ClosedRequests(), NewestEvent, OpenPace.Create(), States, LedgerLogger);
 
         // The controller's own work turns the head through the camera's work, as a caller's job does.
         var options = Options.Create(new ControllerOptions());
@@ -133,7 +135,8 @@ internal sealed class ControllerRig : IAsyncDisposable
         var evidence = new PresenceEvidence(Register);
         var presenceOptions = Options.Create(presence ?? new PresenceOptions());
         var sampler = new PresenceSampler(
-            Presence, evidence, calls, Register, States, Queue, options, presenceOptions, SamplerClock, SamplerLogger);
+            Presence, evidence, calls, OpenPace.CreateSigns(), Register, States, Queue, options, presenceOptions,
+            SamplerClock, SamplerLogger);
         var reader = new FlowReader(Flow, Queue, Clock, tries, FlowLogger);
         _controller = new CameraController(
             Signal, States, Ledger, Register, Queue, actions, Ongoing, sampler, reader, Logger);

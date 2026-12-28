@@ -73,7 +73,7 @@ public sealed class CameraHeat(HeatLimits limits, TimeProvider clock)
         {
             var now = Now();
             var stage = _rule.JudgeCamera(now, celsius);
-            _notes.HearTheCamera(now, celsius);
+            _notes.HearAPhoto(now, celsius);
             return Note(stage);
         }
     }
@@ -88,7 +88,7 @@ public sealed class CameraHeat(HeatLimits limits, TimeProvider clock)
         {
             var now = Now();
             var stage = _rule.JudgeFailedPhoto(now, celsius, hadTheCamera);
-            _notes.HearTheCamera(now, celsius);
+            _notes.HearAFailedPhoto(now, celsius);
             return Note(stage);
         }
     }
@@ -100,7 +100,11 @@ public sealed class CameraHeat(HeatLimits limits, TimeProvider clock)
         {
             _running++;
             _heard++;
-            _rule.WakeCamera(Now());
+            var now = Now();
+
+            // The rest ends here, so one that was long enough is heard of now, whether or not a look saw it.
+            _notes.HearTheRest(_rule.RestAt(now));
+            _rule.WakeCamera(now);
             _notes.HearAProgramBegin();
         }
     }
@@ -207,7 +211,9 @@ public sealed class CameraHeat(HeatLimits limits, TimeProvider clock)
             _notes.HearALook(now, power, isSeenOff: isOfNow && isProgramGone && power is CameraPowerStatus.Off);
             if (!isOfNow) return;
 
+            bool wasResting = _rule.RestAt(now) is not null;
             _rule.TakeLook(now, power, isProgramGone);
+            _notes.HearTheRest(_rule.RestAt(now), wasResting && power is CameraPowerStatus.NotKnown);
 
             // While a program is there the camera is on because of it, so its power says nothing of its closing.
             if (holdsAChild) _closing.HearOfAHeldProgram();

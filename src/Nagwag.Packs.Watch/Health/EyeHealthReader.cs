@@ -80,16 +80,23 @@ public static class EyeHealthReader
 
     /// <summary>
     /// Whether the heat can let a camera do this for this reason: all it is asked, with no reason, or less, with one of
-    /// the two that heat has.
+    /// the two that heat has. It is stopped exactly while its last stop has no end.
     /// </summary>
-    private static bool CanBeTrue(CameraHeatReply camera) => camera switch
+    private static bool CanBeTrue(CameraHeatReply camera)
     {
-        { Stage: WarmthStage.Normal, Reason: null } => true,
+        bool isStopGoingOn = camera.LastStop is { EndedAtUtc: null };
+        if (isStopGoingOn != camera.Stage is WarmthStage.Stopped) return false;
+
+        return camera switch
         {
-            Stage: WarmthStage.Slowed or WarmthStage.Stopped, Reason: PartReason.Overheated or PartReason.HeatUnread
-        } => true,
-        _ => false
-    };
+            { Stage: WarmthStage.Normal, Reason: null } => true,
+            {
+                Stage: WarmthStage.Slowed or WarmthStage.Stopped,
+                Reason: PartReason.Overheated or PartReason.HeatUnread
+            } => true,
+            _ => false
+        };
+    }
 
     /// <summary>
     /// Whether an Eye in this state can have opened this event: one or more of the presence sensors noticed it, each

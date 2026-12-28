@@ -619,9 +619,9 @@ stays where it is, and the answer names the folder as `%LOCALAPPDATA%\Nagwag\ben
 has your name in it. When the photo can't be saved, the answer says that it was taken but not opened. These words are in
 `BenchToolMessage`, and the ones that hold for any program are the pack's.
 
-How long one photo may take in all, how big the Eye's answer may be and how many letters of its own words are kept are
-yours to set under `EyePhotos`, each within a range. The chat reads them once, as it starts, so a change counts from the
-next start.
+How long you wait for the camera's turn, how long one try at a photo may take from then on, how big the Eye's answer may
+be and how many letters of its own words are kept are yours to set under `EyePhotos`, each within a range. The chat reads
+them once, as it starts, so a change counts from the next start.
 
 *Decided in:* [decision record 0016](../adr/0016-camera-captures-are-returned-by-reference.md).
 
@@ -863,7 +863,8 @@ same command when the key is missing.
 | `Llm:Profiles:anthropic` | `claude-haiku-5-5`, `medium` | The model and how hard it thinks, at Anthropic's own address |
 | `Pictures:GoToClaude` | `false` | Whether a picture goes to Claude when you ask what the camera sees; only `true` turns it on, best in your own user secrets, where it isn't committed |
 | `Pictures:OpenByThemselves` | `false` | Whether one photo opens by itself for each event of the Eye that both of its sensors noticed; only `true` turns it on, and today only a pretend camera is asked |
-| `EyePhotos:Time` | 30 seconds | How long one photo may take in all, 15 to 60 seconds |
+| `EyePhotos:Time` | 30 seconds | How long one try at a photo may take once it has the camera's turn, 15 to 60 seconds |
+| `EyePhotos:TurnWait` | 20 seconds | How long you wait for the camera's turn before you hear that it is busy, 20 to 60 seconds |
 | `EyePhotos:ReplyBytes`, `:SaidLetters` | 16 MiB, written in bytes, and `500` | The biggest reply the chat takes while it gets a photo, 12 to 32 MiB, and how many of the Eye's letters are kept, 100 to 2000 |
 | `EyeHealth:Patience`, `:ReplyBytes` | 5 seconds, and 16 KiB written in bytes | How long the chat waits to hear how the Eye is, 3 to 15 seconds, and the biggest reply it takes then, 8 to 64 KiB |
 | `EyeParts:MotionSensor`, `:Radar`, `:HeatCamera`, `:Speaker` | `true`, `true`, `false`, `false` | Which parts your Eye has; a part that is a no gives the agent no tool of it, is never called broken and, for a sensor, isn't listened to |
@@ -1068,8 +1069,8 @@ every system one more holds that where no photo can be shown a movement has its 
 `EventPhotoTests`, in `BenchCli/Showing/`, holds such a photo in a
 whole chat with a viewer that only keeps what it is handed. Two movements within the minute are two events to the Eye, and
 open one photo, and no model is asked or ever sent anything of it. A photo you ask for opens within that minute, and also
-after one by itself that hangs at the Eye. Another Eye at the same address opens nothing, where the same one come back
-does. And when the chat ends in the middle of one, it ends within three seconds and nothing opens. `WakingEyePhotoTests`,
+after one by itself over which the camera takes nine seconds. Another Eye at the same address opens nothing, where the
+same one come back does. And when the chat ends in the middle of one, it ends within three seconds and nothing opens. `WakingEyePhotoTests`,
 beside it, holds a photo that the Eye breaks off as it wakes: it is asked for once more and opens, and no model hears of
 either try. It holds too that an Eye in Fault still gives a movement its line and its photo.
 
