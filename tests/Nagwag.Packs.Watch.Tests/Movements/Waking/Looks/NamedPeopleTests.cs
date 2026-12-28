@@ -24,6 +24,14 @@ public sealed class NamedPeopleTests
     private const string AShirt =
         """{"clothing":"shirt","colour":"grey","hat":"cannot_tell","shoes":"boots","carries":"nothing"}""";
 
+    /// <summary>A poor picture of him, which shows one thing.</summary>
+    private const string OnlyACoat =
+        """{"clothing":"coat","colour":"cannot_tell","hat":"cannot_tell","shoes":"cannot_tell","carries":"nothing"}""";
+
+    /// <summary>Somebody in a coat too, who looks otherwise in all else.</summary>
+    private const string ARedCoat =
+        """{"clothing":"coat","colour":"red","hat":"beanie","shoes":"sandals","carries":"nothing"}""";
+
     /// <summary>What the reader wrote down of a shirt, which nobody else would ever say.</summary>
     private const string OnAShirt = "I AM MAN 1 ZEBRAFISH";
 
@@ -174,12 +182,14 @@ public sealed class NamedPeopleTests
     }
 
     /// <summary>
-    /// With a count that can't tell, or no photo to open, the unsure number is told all the same, and the sensors' line
-    /// is shown as it would have been.
+    /// With a count that can't tell, or no photo to open, the unsure number is told all the same, ended turn or not,
+    /// and the sensors' line is shown as it would have been.
     /// </summary>
-    [TestCase("cannot_tell", null, true)]
-    [TestCase("one", "No photo opens on this computer.", false)]
-    public async Task AnUnsureNumber_IsToldBesideTheSensorsLine(string count, string? whyNot, bool hasPhoto)
+    [TestCase("cannot_tell", Finding.NothingNew, null, true)]
+    [TestCase("cannot_tell", null, null, true)]
+    [TestCase("one", Finding.NothingNew, "No photo opens on this computer.", false)]
+    public async Task AnUnsureNumber_IsToldBesideTheSensorsLine(string count, Finding? finding, string? whyNot,
+        bool hasPhoto)
     {
         await using var rig = new AwakeRig();
         rig.Screen.Reason = whyNot;
@@ -188,11 +198,12 @@ public sealed class NamedPeopleTests
         rig.Move();
         await rig.UntilToldAsync(1);
         var shown = rig.Shown.Count;
-        watchman.Expect(Read($$"""{"word":"man","looks":{{AShirt}},"like":1}""", count), "", Finding.NothingNew);
+        watchman.Expect(Read($$"""{"word":"man","looks":{{AShirt}},"like":1}""", count), "", finding);
         rig.MoveAfter(minutes: 2);
         await rig.UntilToldAsync(2);
 
         var told = rig.Told[1];
+        Assert.That(told.Why, Is.Null);
         Assert.That((told.HasPhoto, told.TellsNames, told.Names!.Single().IsUnsure, rig.Shown.Count - shown),
             Is.EqualTo((hasPhoto, true, true, 1)));
     }
@@ -232,8 +243,95 @@ public sealed class NamedPeopleTests
         watchman.Expect(Read($$"""{"word":"man","looks":{{AShirt}},"like":1}"""), "Man 1 tries the door.");
         rig.MoveAfter(minutes: 2);
         await rig.UntilToldAsync(2);
+        rig.MoveAfter(minutes: 5);
+        await rig.UntilWokenAsync(3);
 
-        Assert.That(rig.Told[1].OnlyLooksLike!.Select(name => name.TellName()), Is.EqualTo(new[] { "man 1" }));
+        var before = rig.Calls[2].Before!;
+        Assert.That(rig.Told[1].Doubts!.OnlyLooksLike.Select(name => name.TellName()), Is.EqualTo(new[] { "man 1" }));
+        Assert.That((before.Said, before.Doubts), Is.EqualTo(("Man 1 tries the door.", rig.Told[1].Doubts)),
+            "its note keeps the doubt");
+    }
+
+    /// <summary>
+    /// Words that leave out somebody unsure don't leave the person without him: the program is given him to say it of.
+    /// </summary>
+    [TestCase("Woman 2 is at the door.", Finding.SomethingNew, "man 1")]
+    [TestCase("I can't make out what they do.", Finding.CannotTell, "man 1")]
+    [TestCase("Woman 2 waits with somebody who looks like man 1.", Finding.SomethingNew, "")]
+    [TestCase("Man 1 and woman 2 wait.", Finding.SomethingNew, "")]
+    public async Task AnUnsureNumberLeftOut_IsAddedByTheProgram(string said, Finding finding, string added)
+    {
+        await using var rig = new AwakeRig();
+        var watchman = new Watchman(rig);
+        watchman.Expect(Read($$"""{"word":"man","looks":{{ACoat}}}"""), "Man 1 stands at the gate.");
+        rig.Move();
+        await rig.UntilToldAsync(1);
+        const string woman = $$"""{"word":"woman","looks":{{ADress}},"like":null}""";
+        const string man = $$"""{"word":"man","looks":{{AShirt}},"like":1}""";
+        watchman.Expect(Read($"{woman},{man}", "more_than_one"), said, finding);
+        rig.MoveAfter(minutes: 2);
+        await rig.UntilToldAsync(2);
+
+        var also = rig.Told[1].Doubts?.AlsoSees.Select(person => person.TellName()) ?? [];
+        Assert.That((rig.Told[1].Said, string.Join(", ", also)), Is.EqualTo((said, added)));
+    }
+
+    /// <summary>
+    /// The first picture showed little of him, so every later one is unsure. Once the person was told so, he is as
+    /// quiet as a sure one while he looks the same, whoever told it, and is told of again when that changes.
+    /// </summary>
+    [TestCase("", Finding.NothingNew)]
+    [TestCase("Man 1 tries the door.", Finding.SomethingNew)]
+    [TestCase("Somebody tries the door.", Finding.SomethingNew)]
+    public async Task AnUnsureNumber_IsToldOnceWhileItLooksTheSame(string said, Finding finding)
+    {
+        await using var rig = new AwakeRig();
+        var watchman = await TellOfACoatAsync(rig);
+        watchman.Expect(Read($$"""{"word":"man","looks":{{ACoat}},"like":1}"""), said, finding);
+        rig.MoveAfter(minutes: 2);
+        await rig.UntilToldAsync(2);
+        watchman.Expect(Read($$"""{"word":"man","looks":{{ACoat}},"like":1}"""), "", Finding.NothingNew);
+        for (int turn = 3; turn <= 7; turn++)
+        {
+            rig.MoveAfter(minutes: 6);
+            await rig.UntilWokenAsync(turn);
+        }
+
+        var whileTheSame = rig.Told.Count;
+        watchman.Expect(Read($$"""{"word":"man","looks":{{ARedCoat}},"like":1}"""), "", Finding.NothingNew);
+        rig.MoveAfter(minutes: 6);
+        await rig.UntilToldAsync(3);
+
+        Assert.That((whileTheSame, rig.Told[2].Names!.Single().IsUnsure), Is.EqualTo((2, true)));
+        Assert.That(watchman.Heard[2], Does.Contain("man 1, who looks like man 1 of before"));
+    }
+
+    /// <summary>What quiet kept back was told to nobody, so it is still told afterwards.</summary>
+    [Test]
+    public async Task AnUnsureNumberInQuiet_IsStillToldLater()
+    {
+        await using var rig = new AwakeRig();
+        var watchman = await TellOfACoatAsync(rig);
+        watchman.BeforeItsEnd = () => rig.Watch.SetQuiet(true);
+        watchman.Expect(Read($$"""{"word":"man","looks":{{ACoat}},"like":1}"""), "", Finding.NothingNew);
+        rig.MoveAfter(minutes: 2);
+        await rig.UntilWokenAsync(2);
+        watchman.BeforeItsEnd = () => { };
+        rig.Watch.SetQuiet(false);
+        rig.MoveAfter(minutes: 5);
+        await rig.UntilWokenAsync(3);
+
+        Assert.That(rig.Told.Skip(1).Select(news => news.Names!.Single().IsUnsure), Is.EqualTo(new[] { true }));
+    }
+
+    /// <summary>A watchman whose first turn told of man 1, of whom the picture showed a coat alone.</summary>
+    private static async Task<Watchman> TellOfACoatAsync(AwakeRig rig)
+    {
+        var watchman = new Watchman(rig);
+        watchman.Expect(Read($$"""{"word":"man","looks":{{OnlyACoat}}}"""), "Man 1 stands at the gate.");
+        rig.Move();
+        await rig.UntilToldAsync(1);
+        return watchman;
     }
 
     /// <summary>The watchman hears the doubt as him, her or them, by what the one of before was called.</summary>

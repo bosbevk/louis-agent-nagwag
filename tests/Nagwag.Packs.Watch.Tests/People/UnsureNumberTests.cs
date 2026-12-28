@@ -148,6 +148,47 @@ public sealed class UnsureNumberTests
         Assert.That(Tell(people.Name(look, people.List())), Is.EqualTo(named));
     }
 
+    /// <summary>
+    /// Once the person was told that he may be man 1, one who looks just so is no news, and is still only said to look
+    /// like him. Anything the sure rules count against him makes him unsure again.
+    /// </summary>
+    [TestCase(PersonWord.Man, "coat black cap boots nothing", "man 1")]
+    [TestCase(PersonWord.Man, "coat black cannot_tell cannot_tell nothing", "man 1")]
+    [TestCase(PersonWord.Person, "coat black cap boots nothing", "man 1 unsure")]
+    [TestCase(PersonWord.Man, "coat red beanie sandals nothing", "man 1 unsure")]
+    public void AfterTheDoubtWasTold_TheSameLooksAreNoNews(PersonWord now, string looks, string named)
+    {
+        var people = Remember(PersonWord.Man, Wear("coat cannot_tell cannot_tell cannot_tell cannot_tell"));
+        var sent = people.List();
+        foreach (var person in Name(people, PersonWord.Man, Wear("coat black cap boots nothing")))
+            people.NoteTold(person);
+
+        var seen = Name(people, now, Wear(looks));
+
+        Assert.That((Tell(seen), seen.Single().IsAgain), Is.EqualTo((named, true)));
+        Assert.That(people.List(), Is.EqualTo(sent), "the first looks are what is sent");
+    }
+
+    /// <summary>A man read as only a person each time is told of once too.</summary>
+    [Test]
+    public void AManReadAsAPersonEachTime_IsNoNewsTheSecondTime()
+    {
+        var people = Remember(PersonWord.Man, Clear);
+        foreach (var person in Name(people, PersonWord.Person, Clear)) people.NoteTold(person);
+
+        Assert.That(See(people, PersonWord.Person, Clear), Is.EqualTo("man 1"));
+    }
+
+    /// <summary>What the person wasn't told settles nothing, however often it is seen.</summary>
+    [Test]
+    public void ADoubtNobodyWasToldOf_StaysOne()
+    {
+        var people = Remember(PersonWord.Man, Clear);
+        See(people, PersonWord.Person, Clear);
+
+        Assert.That(See(people, PersonWord.Person, Clear), Is.EqualTo("man 1 unsure"));
+    }
+
     /// <summary>A chat in which man 1, or whoever this word says, was seen once like this.</summary>
     private static PeopleInThisChat Remember(PersonWord word, PersonLooks looks)
     {
@@ -158,7 +199,11 @@ public sealed class UnsureNumberTests
 
     /// <summary>One person in a picture, whom the reader takes for number 1 unless told otherwise.</summary>
     private static string See(PeopleInThisChat people, PersonWord word, PersonLooks looks, int? like = 1) =>
-        Tell(people.Name(Look(new DescribedPerson(word, looks, like)), people.List()));
+        Tell(Name(people, word, looks, like));
+
+    /// <summary>The same, as what the chat makes of them.</summary>
+    private static IReadOnlyList<SeenPerson> Name(PeopleInThisChat people, PersonWord word, PersonLooks looks,
+        int? like = 1) => people.Name(Look(new DescribedPerson(word, looks, like)), people.List());
 
     /// <summary>Looks by the form's own words: clothing, colour, hat, shoes and what is carried.</summary>
     private static PersonLooks Wear(string looks)

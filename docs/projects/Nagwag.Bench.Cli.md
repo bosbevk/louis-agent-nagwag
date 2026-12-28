@@ -919,9 +919,15 @@ said, and never at a yes-or-no question. Capitals and a full stop don't matter.
 Code holds it back, not the model. It is woken at most twelve times an hour, one turn at a time, takes one photo a turn
 and has four looks at it, and never starts while you wait for an answer or have a question open. A turn that calls too
 many tools, takes too long or costs too much is broken off, and you are told. If its photo showed somebody you weren't
-told of, you read "I see man 1. Want to see it?" instead, and "I see somebody." of one without a name. Where it is unsure
-whether somebody is man 1 of before, you always read "I see somebody who looks like man 1.", even when it finds nothing
-new. `quiet` stops it with the rest. The
+told of, you read "I see man 1. Want to see it?" instead, and "I see somebody." of one without a name.
+
+Sometimes it is unsure whether somebody is man 1 of before. When the AI has nothing to say of the photo, you then read "I
+see somebody who looks like man 1.", or "I see more than one person." when the names don't fit. When its own words leave
+him out, the program adds "I also see somebody who looks like man 1." after them. Once you read that he looks like man 1,
+you hear it again only when he looks different. Of a crowd the program names three, and says "The others only look like
+people of before." of the rest.
+
+`quiet` stops it with the rest. The
 [watch pack's page](Nagwag.Packs.Watch.md#how-many-looks-an-hour) tells how a visit is followed.
 
 Three things to know. With `Pictures:GoToTheAi` at `false` it is woken and can only say that it can't look. A real camera

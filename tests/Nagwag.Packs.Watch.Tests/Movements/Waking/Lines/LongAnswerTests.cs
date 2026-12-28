@@ -105,7 +105,8 @@ public sealed class LongAnswerTests
         await rig.UntilToldAsync(2);
 
         Assert.That(rig.Told[1].Said, Does.Not.Contain("man 1"));
-        Assert.That(rig.Told[1].OnlyLooksLike?.Select(person => person.TellName()), Is.EqualTo(new[] { "man 1" }));
+        Assert.That(rig.Told[1].Doubts?.OnlyLooksLike.Select(person => person.TellName()),
+            Is.EqualTo(new[] { "man 1" }));
     }
 
     /// <summary>The shortest answer a person can set.</summary>

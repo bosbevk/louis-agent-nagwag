@@ -8,7 +8,8 @@ namespace Nagwag.Packs.Watch.People;
 /// </summary>
 /// <remarks>
 /// A model only says whom somebody looks like. Whether they keep that number is decided here, and whether that is sure.
-/// A number that only the easier rules let them keep is unsure, and anybody they don't speak for is new.
+/// A number that only the easier rules let them keep is unsure until the person was told so of somebody with these
+/// looks, and anybody they don't speak for is new.
 /// </remarks>
 /// <param name="limits">How many are remembered.</param>
 public sealed class PeopleInThisChat(PeopleLimits limits)
@@ -34,6 +35,11 @@ public sealed class PeopleInThisChat(PeopleLimits limits)
     /// <summary>The numbers the person read.</summary>
     private readonly HashSet<int> _told = [];
 
+    /// <summary>
+    /// How somebody unsure looked when the person was last told of them, by the number: one for each who is remembered.
+    /// </summary>
+    private readonly Dictionary<int, ListedPerson> _toldUnsure = [];
+
     /// <summary>Those who are remembered now, by their numbers, to send along with the next picture.</summary>
     public IReadOnlyList<ListedPerson> List()
     {
@@ -46,10 +52,18 @@ public sealed class PeopleInThisChat(PeopleLimits limits)
         lock (_gate) return number >= 1 && number <= _given.Count && _given[number - 1] == word;
     }
 
-    /// <summary>The person read this name. Until then nobody is told of as somebody who looks like them.</summary>
+    /// <summary>
+    /// The person read this name. Until then nobody is told of as somebody who looks like them, and an unsure number
+    /// stays unsure however often the same looks come back.
+    /// </summary>
     public void NoteTold(SeenPerson person)
     {
-        lock (_gate) _told.Add(person.Number);
+        lock (_gate)
+        {
+            _told.Add(person.Number);
+            if (person.IsUnsure && _remembered.Exists(listed => listed.Number == person.Number))
+                _toldUnsure[person.Number] = new ListedPerson(person.Number, person.ReadAs, person.Looks);
+        }
     }
 
     /// <summary>Gives everybody this picture lists their number, from left to right.</summary>
@@ -71,7 +85,7 @@ public sealed class PeopleInThisChat(PeopleLimits limits)
             [
                 .. look.Persons.Zip(known, (person, again) => again is var (listed, isSure)
                     ? new SeenPerson(listed.Number, listed.Word, person.Looks, IsAgain: _told.Contains(listed.Number),
-                        IsUnsure: !isSure)
+                        IsUnsure: !isSure) { ReadAs = person.Word }
                     : GiveNew(person))
             ];
         }
@@ -94,7 +108,11 @@ public sealed class PeopleInThisChat(PeopleLimits limits)
         if (!MayKeep(known.Word, person.Word)) return null;
         if (person.Looks.CountTelling() < LeastTellingAgain) return null;
 
-        return person.Looks.SpeakFor(known.Looks, isNearAllowed: true) ? (known, IsSure(known, person)) : null;
+        if (!person.Looks.SpeakFor(known.Looks, isNearAllowed: true)) return null;
+
+        // Somebody who looks like the one the person was told of is no news, however poor the first picture was.
+        var wasTold = _toldUnsure.TryGetValue(number, out var told) && IsSure(told, person);
+        return (known, wasTold || IsSure(known, person));
     }
 
     /// <summary>
@@ -118,7 +136,11 @@ public sealed class PeopleInThisChat(PeopleLimits limits)
         if (person.Looks.CountTelling() >= LeastTellingRemembered)
         {
             _remembered.Add(new ListedPerson(number, person.Word, person.Looks));
-            if (_remembered.Count > limits.Most) _remembered.RemoveAt(0);
+            if (_remembered.Count > limits.Most)
+            {
+                _toldUnsure.Remove(_remembered[0].Number);
+                _remembered.RemoveAt(0);
+            }
         }
 
         return new SeenPerson(number, person.Word, person.Looks, IsAgain: false);

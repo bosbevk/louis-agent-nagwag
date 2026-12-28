@@ -51,7 +51,8 @@ internal sealed class AwakePrompt(TimeProvider clock)
     {
         if (before is null) return MessageText.Format(AwakePromptText.NothingToldYet);
 
-        var told = new ToldHoles(_times.Time(before.At, now), before.Said);
+        // With the doubts the person read after it, or its own guess would come back to it as a fact.
+        var told = new ToldHoles(_times.Time(before.At, now), AwakeWords.AddDoubts(before.Said, before.Doubts));
         return MessageText.Format(AwakePromptText.ToldBefore, told);
     }
 

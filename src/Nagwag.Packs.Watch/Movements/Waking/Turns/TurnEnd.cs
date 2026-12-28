@@ -26,6 +26,9 @@ internal sealed record TurnEnd(Finding? Finding = null, string Answer = "", NoLo
     /// </summary>
     public LabelledMarks? Marks { get; init; }
 
+    /// <summary>Whether its photo shows somebody with an unsure number, which the person has to hear.</summary>
+    public bool HasUnsure => Names?.Any(person => person.IsUnsure) is true;
+
     /// <summary>The people its photo shows, by the reader's count or its list, whichever says more.</summary>
     public PeopleSeen MostPeople =>
         LookReading.CountMost(Reading?.People ?? PeopleSeen.CannotTell, Names?.Count ?? 0);

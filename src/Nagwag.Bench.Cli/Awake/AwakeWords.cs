@@ -30,7 +30,7 @@ internal sealed class AwakeWords(TimeProvider clock)
         if ((TellSaid(news) ?? TellOf(news)) is { } said)
         {
             var offer = news.HasPhoto ? AwakeUserText.ToldWithPhoto : AwakeUserText.Told;
-            var inFull = news.InFull is { } all ? AddLooksLike(all, news.OnlyLooksLike) : null;
+            var inFull = news.InFull is { } all ? AddDoubts(all, news.Doubts) : null;
             return (said, inFull, MessageText.Format(offer, new ToldHoles(at, said)));
         }
 
@@ -46,22 +46,31 @@ internal sealed class AwakeWords(TimeProvider clock)
     {
         if (news.Said is not { } said) return null;
 
-        var told = AddLooksLike(said, news.OnlyLooksLike);
+        var told = AddDoubts(said, news.Doubts);
         if (news.InFull is null) return told;
 
         var part = new SawMoreHoles(EndWhole(told));
         return MessageText.Format(AwakeUserText.SawMore, part);
     }
 
-    /// <summary>These words, and after them that these people only look like the ones of before.</summary>
-    private static string AddLooksLike(string said, IReadOnlyList<SeenPerson>? people) =>
-        people is not { Count: > 0 }
-            ? said
-            : people.Aggregate(EndWhole(said), (told, person) =>
-            {
-                var like = new LooksLikeAgainHoles(told, person.TellName());
-                return MessageText.Format(AwakeUserText.LooksLikeAgain, like);
-            });
+    /// <summary>These words, and after them whom they name too surely or leave out.</summary>
+    internal static string AddDoubts(string said, Doubts? doubts)
+    {
+        if (doubts is null) return said;
+
+        var told = doubts.OnlyLooksLike.Aggregate(EndWhole(said), (words, person) =>
+        {
+            var like = new LooksLikeAgainHoles(words, person.TellName());
+            return MessageText.Format(AwakeUserText.LooksLikeAgain, like);
+        });
+        if (doubts.AlsoSees.Count > 0)
+        {
+            var also = new AlsoSeesHoles(told, NameAll(doubts.AlsoSees));
+            told = MessageText.Format(AwakeUserText.AlsoSees, also);
+        }
+
+        return doubts.HasOthers ? MessageText.Format(AwakeUserText.OthersLookLike, new SawMoreHoles(told)) : told;
+    }
 
     /// <summary>These words with a full stop when they have none, since another sentence follows them.</summary>
     private static string EndWhole(string said) => said[^1] is '.' or '!' or '?' or '"' ? said : $"{said}.";
@@ -78,12 +87,18 @@ internal sealed class AwakeWords(TimeProvider clock)
     /// <summary>The sentence with everybody's name.</summary>
     private static string TellNames(IReadOnlyList<SeenPerson> names)
     {
-        var all = names.Select(NameOf).ToList();
-        var people = all is [var only]
-            ? only
-            : MessageText.Format(AwakeUserText.AndLast, new LastOfHoles(string.Join(", ", all[..^1]), all[^1]));
-        var named = new NamedHoles(people);
+        var named = new NamedHoles(NameAll(names));
         return MessageText.Format(AwakeUserText.SeesNamed, named);
+    }
+
+    /// <summary>All of them in a row, each as what they are.</summary>
+    private static string NameAll(IReadOnlyList<SeenPerson> names)
+    {
+        var all = names.Select(NameOf).ToList();
+        if (all is [var only]) return only;
+
+        var people = new LastOfHoles(string.Join(", ", all[..^1]), all[^1]);
+        return MessageText.Format(AwakeUserText.AndLast, people);
     }
 
     /// <summary>One person's name. Nobody is ever said to be the one of before.</summary>

@@ -14,16 +14,16 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Words;
 /// The people in the photo, when the AI had no word for them and the program tells of them itself; none otherwise.
 /// </param>
 /// <param name="Names">What those people are called, as far as they have a name; none otherwise.</param>
-/// <param name="OnlyLooksLike">
-/// Those the AI's words name as if they are surely the ones of before, though each only looks like them. The program
-/// says so after those words; none when nobody is.
+/// <param name="Doubts">
+/// Whom the AI's words name too surely or leave out, though each only looks like one of before. The program says so
+/// after those words; none when nobody is.
 /// </param>
 /// <param name="InFull">
 /// All of the AI's own words, when those the person reads are only a part of them; none when they are all of them.
 /// </param>
 public sealed record AwakeNews(DateTimeOffset MovementAt, string? Said, NoLook? Why, string? EyeSaid = null,
     bool HasPhoto = false, DateTimeOffset? LooksAgainAt = null, PeopleSeen? Sees = null,
-    IReadOnlyList<SeenPerson>? Names = null, IReadOnlyList<SeenPerson>? OnlyLooksLike = null, string? InFull = null)
+    IReadOnlyList<SeenPerson>? Names = null, Doubts? Doubts = null, string? InFull = null)
 {
     /// <summary>The most people one sentence names. More are easier read as that there are more.</summary>
     private const int MostNamed = 3;

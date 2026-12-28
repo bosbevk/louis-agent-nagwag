@@ -636,8 +636,9 @@ of its own.
 
 A question that fails costs that look, and none runs in the last ten seconds of a turn, so the AI can still end it with
 what it has. One that hangs costs more: nobody knows then what it cost, so the turn asks no model any more. When the AI
-never ends its turn, for that or any other reason, the reading still counts. People in it that you weren't told of get
-the program's own sentence, below. Only when it shows nobody, or can't tell, do you read that the turn failed.
+never ends its turn, for that or any other reason, the reading still counts. People in it that you weren't told of, or
+whose number is unsure, get the program's own sentence, below. Only when it shows nobody, or can't tell and has nobody
+unsure, do you read that the turn failed.
 
 While the AI looks after what moved, `MovementLines` holds the sensors' own line of it. A movement the AI told you of
 keeps that line in the log alone. When nobody can look, since the hour is full, the Eye refuses, you are busy, the turn
@@ -714,14 +715,26 @@ forgotten. All of it is in memory alone, never in a log, and gone when the chat 
 
 The AI hears the names with its first look, and that somebody "looks like" one of before, never that it is them. Of an
 unsure one it hears that it "may be man 1, or somebody else who looks like him", or her, or them. When its sentence names
-either as if it's sure, the program adds "Looks like man 1 again." after it, for three people at most, so what can't wait
-stays first. A sure number you never read, say because it was given while you had asked for quiet, is plain "man 1" the
-first time you do. An unsure one is "looks like man 1" to you either way.
+either as if it's sure, the program adds "Looks like man 1 again." after it, so what can't wait stays first. When its
+sentence leaves an unsure one out, the program adds "I also see somebody who looks like man 1.", one sentence for all of
+them. It names three people at most in each of these ways, and says "Some others only look like people of before." when
+there are more. The AI's own note of what it told you has all of that too.
 
-An unsure number is also never passed over. When the AI finds nothing new over such a photo, however many people you were
-told of, the program says "I see somebody who looks like man 1." and offers the photo, or says it beside the sensors'
-line where no photo can be opened. One risk stays. Another person who looks just like one of before, and comes while
-nobody saw the first one leave, can be taken for them and not be told of.
+A sure number you never read, say because it was given while you had asked for quiet, is plain "man 1" the first time you
+do. An unsure one is "looks like man 1" to you either way.
+
+An unsure number is never passed over either. When the AI finds nothing new over such a photo, however many people you
+were told of, the program says "I see somebody who looks like man 1." and offers the photo, or says it beside the
+sensors' line where no photo can be opened. With more than three people, or names that don't fit the count, that is "I
+see more than one person."
+
+You aren't told the same doubt again and again, though. Once you read that somebody looks like man 1, `PeopleInThisChat`
+keeps how they looked, the newest time only. Somebody who matches that by the rules of a sure number isn't unsure any
+more, and is still only said to look like man 1. When the looks change again, you are told again. What you never read, as
+in `quiet`, doesn't count.
+
+One risk stays. Another person who looks much like one of before, and comes while nobody saw the first one leave, can be
+taken for them and not be told of.
 
 Its answer also goes past `NameWall`. A name the chat never gave out loses its number there, so "man 7" reaches you as
 "man", and the rest is told as it was said, at once. Only figures one space after the word are a name, and only when
@@ -1296,14 +1309,14 @@ that fails spoils nothing and that none goes out in quiet. `PictureQuestionTests
 reader is sent for one.
 
 `NamedPeopleTests`, in `Movements/Waking/Looks/`, holds the names from the movement to your line: one man who comes twice
-and a woman after him, that a kept sure number changes nothing about who is told of, and that an unsure one is never
-silent. `ListedPeopleTests`, beside it, holds that the list only has more told and keeps nothing back, and who is said to
-look like one of before. `PeopleInThisChatTests`, in `People/`, holds each reason for a new number alone,
-`UnsureNumberTests` beside it the easier rules, and `NameWallTests` what becomes of a
-name nobody was given and which figures are no name. `PeopleReadingTests`, in `Reading/People/`, holds that nothing wrong
-with the list, broken off or not, costs the reading, and
-`PeopleRequestSnapshotTests` all that is sent for it, with and without people to compare with, and our note on a strip
-with it. `LookAgainTests` holds too that `LookNow` sends that note, to be read and to be asked about.
+and a woman after him, that a kept sure number changes nothing about who is told of, and that an unsure one is told of
+once for the same looks, also when the AI's words leave them out. `ListedPeopleTests`, beside it, holds that the list
+only has more told and keeps nothing back, and who is said to look like one of before. `PeopleInThisChatTests`, in
+`People/`, holds each reason for a new number alone, `UnsureNumberTests` beside it the easier rules and when a doubt is
+no news any more, and `NameWallTests` what becomes of a name nobody was given and which figures are no name.
+`PeopleReadingTests`, in `Reading/People/`, holds that nothing wrong with the list, broken off or not, costs the
+reading, and `PeopleRequestSnapshotTests` all that is sent for it, with and without people to compare with, and our note
+on a strip with it. `LookAgainTests` holds too that `LookNow` sends that note, to be read and to be asked about.
 
 `Movements/` holds the photo that opens by itself, on a clock the test moves. `MovementPhotoTests` holds what brings one:
 both sensors at once or a second one at 3 seconds, and never one alone or one at 3.1. It holds that a movement 59.9

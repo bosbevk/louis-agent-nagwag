@@ -23,9 +23,6 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Lines;
 internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits limits, TimeProvider clock,
     Func<bool> isQuiet)
 {
-    /// <summary>The most people of whom one line says that they only look like one of before.</summary>
-    private const int MostTooSure = 3;
-
     private readonly NameWall _names = new(parts.People);
 
     /// <summary>What the person was told last; none when nothing was yet.</summary>
@@ -42,7 +39,7 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
     {
         if (end.Reading is { } reading) visit.NoteSeen(reading.People);
         if (end is { Finding: null, Trouble: null, Seen: not null, Reading.People: var counted } &&
-            (IsAnybody(counted) || visit.ShowsMore(end.MostPeople)))
+            (IsAnybody(counted) || visit.ShowsMore(end.MostPeople) || end.HasUnsure))
         {
             // The person hears of no failure here. What the AI said last stays its note, since it said nothing now.
             LastFailed = false;
@@ -81,35 +78,19 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
 
         // The next photo has letters of its own, so the AI's note of what it told has none.
         var plain = marks.TakeOutAll(said).Trim();
-        Before = new ToldBefore(clock.GetUtcNow(), plain);
         var offered = end.Seen is { } photo
             ? new OfferedPhoto(photo, end.Marks?.KeepTold(said), end.MostPeople, end.Names?.Count ?? 0)
             : null;
         var hasPhoto = offered is not null && parts.Offered.TryKeep(offered);
         // A letter with no photo to look at points nowhere.
         if (!hasPhoto) said = plain;
-        var tooSure = FindTooSure(end.Names ?? [], said, inFull);
-        NoteTold([.. (end.Names ?? []).Where(new NamesSaid(said).Has).Union(tooSure)]);
-        Tell(new AwakeNews(movementAt, said, Why: null, HasPhoto: hasPhoto,
-            OnlyLooksLike: tooSure.Count > 0 ? tooSure : null, InFull: inFull), hasPhoto ? offered : null);
+        var names = end.Names ?? [];
+        var doubts = Doubts.Find(names, said, inFull);
+        Before = new ToldBefore(clock.GetUtcNow(), plain, doubts);
+        Tell(new AwakeNews(movementAt, said, Why: null, HasPhoto: hasPhoto, Doubts: doubts, InFull: inFull),
+            hasPhoto ? offered : null);
+        NoteTold([.. names.Where(new NamesSaid(said).Has).Union(doubts?.Named ?? [])]);
         parts.Log.Write(movementAt, AwakeLogMessage.Told);
-    }
-
-    /// <summary>
-    /// Those of before whom these words name as if it is surely them. Whom the person didn't read of is looked for in
-    /// all the words, since the AI they ask may tell of them.
-    /// </summary>
-    private static List<SeenPerson> FindTooSure(IReadOnlyList<SeenPerson> people, string said, string? inFull)
-    {
-        var (read, all) = (new NamesSaid(said), new NamesSaid(inFull ?? said));
-        return
-        [
-            .. people.Where(person => person.OnlyLooksAlike).Where(person =>
-            {
-                var words = read.Has(person) ? read : all;
-                return words.Has(person) && !words.SaysLooksLike(person);
-            }).Take(MostTooSure)
-        ];
     }
 
     /// <summary>
@@ -127,7 +108,7 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
         var (photo, form) = (end.Seen!, end.Reading!);
         var showsMore = visit.ShowsMore(end.MostPeople);
         // Whoever only may be one of before may as well be somebody new, so no count keeps them quiet.
-        var isUnsure = end.Names?.Any(person => person.IsUnsure) is true;
+        var isUnsure = end.HasUnsure;
         visit.NoteTold(form.People);
         // No words of the AI's point at anything here, so only people are marked.
         var offered = new OfferedPhoto(photo, end.Marks?.KeepTold(""), end.MostPeople, end.Names?.Count ?? 0);
@@ -138,8 +119,8 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
             else ShowLine(end, moved);
             var news = new AwakeNews(movementAt, Said: null, Why: null, HasPhoto: hasPhoto, Sees: end.MostPeople,
                 Names: end.Names);
-            if (news.TellsNames) NoteTold(news.Names!);
             Tell(news, hasPhoto ? offered : null);
+            if (news.TellsNames) NoteTold(news.Names!);
             return AwakeLogMessage.ToldByTheProgram;
         }
 
