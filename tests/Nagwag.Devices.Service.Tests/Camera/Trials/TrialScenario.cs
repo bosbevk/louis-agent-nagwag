@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Contract.Tools;
@@ -20,6 +21,7 @@ using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Health.Reporting;
 using Nagwag.Devices.Service.Hosting;
+using Nagwag.Devices.Service.Hosting.Qualification;
 using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tests.Camera.Trials.Returns;
 using Nagwag.Devices.Service.Tests.Control;
@@ -42,6 +44,7 @@ internal sealed class TrialScenario : IAsyncDisposable
     private static readonly TimeSpan SamplePeriod = TimeSpan.FromMilliseconds(500);
 
     private InMemoryDeviceHost _device = null!;
+    private BreakingCamera? _breaking;
 
     /// <summary>A scenario not started yet.</summary>
     private TrialScenario()
@@ -80,6 +83,9 @@ internal sealed class TrialScenario : IAsyncDisposable
 
     /// <summary>What the ledger logged, a line for each event it opened among it.</summary>
     public RecordingLogger<EventLedger> LedgerLogger { get; } = new();
+
+    /// <summary>What the start's qualification logged.</summary>
+    public RecordingLogger<StartupQualification> StartLogger { get; } = new();
 
     /// <summary>
     /// Starts the service on a broken head, and waits for Fault with the module ok, no picture asked for yet.
@@ -121,6 +127,41 @@ internal sealed class TrialScenario : IAsyncDisposable
             OperatingState.Fault);
         return scenario;
     }
+
+    /// <summary>A scenario whose camera a test prepares before it starts the service.</summary>
+    public static TrialScenario NotStarted() => new();
+
+    /// <summary>
+    /// Starts the service on that same camera, lets this held first photo miss the start's deadline, and waits for
+    /// Fault with the photo still held.
+    /// </summary>
+    public async Task StartPastItsDeadlineAsync(HeldCapture late)
+    {
+        var starting = StartAsync(DeviceProfile.FixedCamera, builder => builder.WithCamera(DriverOver),
+            OperatingState.Fault);
+        await late.Reached.WaitAsync(TrialRig.Patience);
+
+        // The deadline is set beside the proof, so the clock moves only once both are there.
+        var deadline = new QualificationOptions().Deadline;
+        await TrialRig.UntilAsync(() => Clock.Runs(deadline), "The start's deadline");
+        Clock.Advance(deadline);
+        await starting.WaitAsync(TrialRig.Patience);
+    }
+
+    /// <summary>
+    /// Starts the service on that same camera, which throws something nobody foresaw each time it is asked what it
+    /// lost, so its proof breaks before its first photo, and waits for Fault.
+    /// </summary>
+    public Task StartBrokenAsync()
+    {
+        _breaking = new BreakingCamera(Hardware);
+        return StartAsync(DeviceProfile.FixedCamera,
+            builder => builder.WithCamera(inputs => DriverOver(inputs with { Hardware = _breaking })),
+            OperatingState.Fault);
+    }
+
+    /// <summary>Lets the camera that broke at the start work from now on.</summary>
+    public void MendTheBreak() => _breaking?.Mend();
 
     /// <summary>
     /// Starts the service, waits for Fault with the module ok, then asks for a picture that fails, so the module is
@@ -171,8 +212,12 @@ internal sealed class TrialScenario : IAsyncDisposable
         }
     }
 
-    /// <summary>Closes the client, then stops the service.</summary>
-    public async ValueTask DisposeAsync() => await _device.DisposeAsync();
+    /// <summary>Closes the client, then stops the service, unless its start failed and there is none.</summary>
+    public async ValueTask DisposeAsync()
+    {
+        if (_device is not null)
+            await _device.DisposeAsync();
+    }
 
     /// <summary>
     /// Builds and starts a device of this kind with the camera this fits, and waits until its first check brings this
@@ -189,7 +234,8 @@ internal sealed class TrialScenario : IAsyncDisposable
             .WithEventFlow(Flow)
             .WithWebHost(web => web.ConfigureServices(services => services
                 .AddSingleton<TimeProvider>(Clock)
-                .AddSingleton<ILogger<EventLedger>>(LedgerLogger))));
+                .AddSingleton<ILogger<EventLedger>>(LedgerLogger)
+                .AddSingleton<ILogger<StartupQualification>>(StartLogger))));
 
         await ControllerRig.UntilAsync(() => State == first, $"The device's {first}");
     }
@@ -208,4 +254,43 @@ internal sealed class TrialScenario : IAsyncDisposable
     /// <summary>One of the service's own parts, as its container holds it.</summary>
     private TPart Part<TPart>()
         where TPart : notnull => _device.Services.GetRequiredService<TPart>();
+
+    /// <summary>
+    /// The camera module behind a port that breaks when it is asked what it lost, which no real port may do, until it
+    /// is mended.
+    /// </summary>
+    private sealed class BreakingCamera(ICameraHardware camera) : ICameraHardware
+    {
+        private volatile bool _isMended;
+
+        /// <summary>Lets it answer from now on.</summary>
+        public void Mend() => _isMended = true;
+
+        /// <inheritdoc />
+        public bool CanStayOpen => camera.CanStayOpen;
+
+        /// <inheritdoc />
+        public CameraHeat? OwnHeat => camera.OwnHeat;
+
+        /// <inheritdoc />
+        public bool HoldsAChild => camera.HoldsAChild;
+
+        /// <inheritdoc />
+        public CameraLoss? Lost =>
+            _isMended ? camera.Lost : throw new InvalidOperationException("nobody foresaw this");
+
+        /// <inheritdoc />
+        public CaptureFailedException? FindAnotherProgram() => camera.FindAnotherProgram();
+
+        /// <inheritdoc />
+        public Task<CameraStill> ProveAsync(CancellationToken cancellationToken) =>
+            camera.ProveAsync(cancellationToken);
+
+        /// <inheritdoc />
+        public Task<CameraStill> CaptureStillAsync(PictureRequest request, CancellationToken cancellationToken) =>
+            camera.CaptureStillAsync(request, cancellationToken);
+
+        /// <inheritdoc />
+        public Task StopAsync() => camera.StopAsync();
+    }
 }

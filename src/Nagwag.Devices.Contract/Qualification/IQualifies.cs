@@ -7,8 +7,9 @@ namespace Nagwag.Devices.Contract.Qualification;
 public interface IQualifies
 {
     /// <summary>
-    /// Proves the driver's hardware and saved state fit to use. A driver whose token is cancelled before its proof has
-    /// come stays unqualified, so a late success counts for nothing.
+    /// Proves the driver's hardware and saved state fit to use; one whose token is cancelled before its proof has come
+    /// stays unqualified, so a late success counts for nothing. A driver that proves nothing and only begins to watch
+    /// its parts begins even then, since its health says only what it has really read.
     /// </summary>
     Task QualifyAsync(CancellationToken cancellationToken);
 }

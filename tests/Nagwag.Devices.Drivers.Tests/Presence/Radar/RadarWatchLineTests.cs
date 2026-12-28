@@ -406,6 +406,54 @@ public sealed class RadarWatchLineTests
     }
 
     /// <summary>
+    /// A read of the line that begins and never ends loses the line a tick past the bound, by the time alone and noted
+    /// once, whether or not the line ever read before. Once it answers, it clears as any lost line does.
+    /// </summary>
+    [TestCase(true)]
+    [TestCase(false)]
+    public void AReadThatNeverEnds_LosesTheLinePastTheBound(bool readBefore)
+    {
+        var radar = new RadarFeed(Limits());
+        if (readBefore) radar.Out(false, S(0.5));
+        radar.Up(S(1));
+
+        radar.OutAsked(S(1.5));
+        radar.Frames(S(2), S(3));
+        var atTheBound = radar.Report(S(3.5));
+        var byTheTimeAlone = (radar.HealthAt(S(3.5) + Tick), radar.Report(S(3.5) + Tick));
+        radar.Frames(S(3.6), S(3.7), S(3.8));
+        var stillHung = radar.Report(S(3.8));
+
+        radar.Out(false, S(4));
+        radar.Frames(S(4.1), S(4.2));
+        var oneShort = radar.Report(S(4.2));
+        radar.Frame(S(4.3));
+
+        Assert.That((atTheBound, byTheTimeAlone, stillHung, oneShort, radar.Report(S(4.3)), radar.Noted),
+            Is.EqualTo((Ok, (NoResponse, NoResponse), NoResponse, NoResponse, Ok,
+                new[] { PresenceCause.RadarRecovered, PresenceCause.RadarLineLost, PresenceCause.RadarRecovered })));
+    }
+
+    /// <summary>
+    /// A line that is asked again and again and answers each time is never lost, since each answer ends its own ask.
+    /// </summary>
+    [Test]
+    public void ReadsThatEnd_NeverLoseTheLine()
+    {
+        var radar = new RadarFeed(Limits());
+        radar.Up(S(1));
+
+        for (var at = 1.5; at <= 6; at += 0.5)
+        {
+            radar.OutAsked(S(at));
+            radar.Out(false, S(at) + Tick);
+            radar.Frame(S(at + 0.1));
+        }
+
+        Assert.That((radar.Report(S(6.2)), radar.Noted), Is.EqualTo((Ok, new[] { PresenceCause.RadarRecovered })));
+    }
+
+    /// <summary>
     /// A good read inside the bound ends a run of failed reads, so the next one counts from its own first failure.
     /// </summary>
     [Test]
