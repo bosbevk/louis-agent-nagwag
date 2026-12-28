@@ -9,16 +9,16 @@ namespace Nagwag.Devices.Contract.Health.Reporting.Switches;
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0024-choices-are-enums.md">the framework's ADR 0024: choices are enums</seealso>
 public enum SwitchState
 {
-    /// <summary>Nobody turned it on.</summary>
+    /// <summary>Its setting says false.</summary>
     [WireName("off")] Off,
 
-    /// <summary>It was turned on, and nothing stands in its way.</summary>
+    /// <summary>It is set on, and nothing stands in its way.</summary>
     [WireName("on")] On,
 
-    /// <summary>It was turned on, but the device has a real motor.</summary>
+    /// <summary>It is set on, but the device has a real motor.</summary>
     [WireName("off_with_a_motor")] OffWithAMotor,
 
-    /// <summary>It was turned on, but the device's event flow isn't the pretend one.</summary>
+    /// <summary>It is set on, but the device's event flow isn't the pretend one.</summary>
     [WireName("off_beside_this_flow")] OffBesideThisFlow,
 
     /// <summary>

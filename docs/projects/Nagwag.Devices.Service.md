@@ -149,7 +149,7 @@ with no composition given, runs no part as pretend as far as its health says. Th
 and once its addresses have passed the loopback check, before any driver is qualified, it tells whoever runs it at
 Information: "The device service is starting with these parts pretend:" and their wire names, or, for a composition
 with none, that it is starting with no part pretend. A device with no composition logs neither. Every device, composed
-or not, then warns once if the bench's picture switch is on, was turned on but opens nothing, or can't be read, as part
+or not, then warns once if the bench's picture switch is on, is set on but opens nothing, or can't be read, as part
 18 tells. The program gives it only the board's flow, and has `DeviceRun` build what comes back and run it to its end,
 adding nothing. Because the building is in there too, a setting refused while the device is being put together, such as
 a port outside its range, ends the program with its reason and code 1, as a run that fails does, and never as a crash.
@@ -1916,15 +1916,22 @@ list of actions let in whatever the state and whatever their parts, for an actio
 holds one, the lights' *off*, since it can only darken. So in Boot nothing is let in but that.
 
 On the bench a person often wants a picture of a quiet room, where the camera is watching and the table refuses it. One
-switch opens that single cell. While it is on, a caller, the AI too, may take a picture in Watching. A pan, a tilt,
+switch opens that single cell, and it is on unless somebody writes otherwise, so an agent that looks into a movement can
+take a second photo once the camera is watching again. While it is on, a caller, the AI too, may take a picture in
+Watching. A pan, a tilt,
 speech and the lights' *on* stay refused there, and so does a picture in Boot. The camera keeps watching meanwhile:
 somebody noticed takes it to Detection as always, a picture still running is stopped, and its caller is told to ask
 again. A picture that fails takes the camera to Fault, as in any other state. The switch is
 `Bench:PicturesInWatching` in the device's settings, so whoever starts the service or writes its settings files can set
 it. No tool and no caller can, and the tool list is the same whether it is on or off.
 
+It has a cost. A camera that is slowed by heat takes one photo in ten seconds, whoever asks. So a photo taken in
+Watching can hold up the next movement's photo by up to ten seconds, and by more if a program keeps asking. The
+movement itself is still noticed and kept.
+
 `PictureSwitch` decides whether it is on, once, as the service is built, so a setting that changes while the service
-runs changes nothing. It is on only when the setting says `true`, beside the pretend event flow and with no real motor.
+runs changes nothing. It is on when the setting says `true`, as it does by default, or isn't there at all, and only
+beside the pretend event flow and with no real motor.
 Any driver in the drivers' project that answers for the head counts as a real motor, so a new one there keeps the switch
 off without being named. A driver that lives anywhere else counts as pretend. The real camera's driver answers for no
 head, so it never keeps the switch off. A motor that is wired up with no driver fitted
@@ -1935,16 +1942,16 @@ whole `Bench` section belongs, in any file, even when another file says `true`. 
 the start, as a key the section hasn't does. When the switch is on, `CallGates`, which puts both gates
 in front of the MCP server, gives the tool gate a copy of the camera's permissions, `WithPicturesInWatching()`, with
 that one cell open, and nothing else in the service asks for one. The table itself never changes, and the gate stays
-the one place that decides. The code can't tell the Pi's bench from a laptop: a service of pretend parts anywhere takes
-the switch too. Three of record 0017's conditions are kept by hand: on the Pi bench, in the Eye's own file, set only by
-Louis.
+the one place that decides. It is on by default wherever the event flow is pretend and no real motor is fitted, on the
+Pi's bench or not, and only a setting of `false`, which Louis alone gives, turns it off.
 
 So the service says how the switch stands, in two places, and both go by the same `PictureSwitch` as the gate. The
 health at `nagwag://health` always says it: `off`, `on`, `off_with_a_motor`, `off_beside_this_flow` or `off_unreadable`.
 The start's log warns of it once, before any driver is qualified: "Bench:PicturesInWatching is on: any caller, the AI
 too, may take a picture while the camera watches, until it is turned off and the service restarted." A switch that is
-turned on but opens nothing, or that can't be read, gets a warning too, with the reason, so nobody looks for a picture
-that never comes. A switch that is simply off isn't mentioned in the log. The tool list never tells of it, so what a
+set on but opens nothing, or that can't be read, gets a warning too, with the reason, so nobody looks for a picture
+that never comes. That includes an Eye with a real motor or a real event flow left at its defaults. A switch that is
+simply off isn't mentioned in the log. The tool list never tells of it, so what a
 caller may do still shows only in the gate's answer and in the health.
 
 A call the state doesn't allow is answered by the gate itself, marked `isError`, with words that name the tool and
@@ -2111,7 +2118,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Hosting/Composition/OwnSettings.cs` | `Sections`, the sixteen sections of the service's own, each with the options type it fills, where a null, a key nothing takes, a value nothing can read or one value where a group belongs stops the start, the bench's left out since a switch nobody can read is off; `Check(configuration)`, which the builder asks before it builds anything and which refuses a setting that would give the service an address, then those, then a log queue that is no number or has no room for a line, and then a blank `CameraStill:Mounting`; and `RefuseNullsAndUnknowns(configuration)`, those alone, which the composition asks before it reads its choices; each refusal names the key and never the value |
 | `Hosting/DeviceHostBuilder.cs` | `Create` with the profile, or, internal, with the profile the settings' own choices make, which it hands back, `WithCamera`, given a camera as it is or a factory given a `CameraInputs`, `WithPresenceSensor`, given a sensor as it is or a factory given a `PresenceInputs` over the lines and port the wiring settings name, `WithThermalSensor`, `WithSpeaker`, `WithInfraredLights` with its factory, given a `LightsInputs`, `Build`, and `WithWebHost`, `WithHistoryWriter`, `WithCameraHardware`, `WithPresenceLines` and `WithRadarPort` for the tests alone, the program's own being the `RpicamCameraHardware` `FittedCamera` makes, `GpioLines.Create` and a `SerialRadarPort`, and `WithComposition`, internal, which holds the composition and never puts it in the container, and `Configuration`, internal, the settings the service will run with, for the tests: each `With` hands its part to `FittedParts`; then a part or a capability the profile needs and wasn't given refused, a camera given no event flow, and any real driver, made or given as it is, beside any flow but `PretendEventFlow`, the web host changes, then the setting check, `OwnSettings.Check`, Kestrel given no settings to read, the two loopback addresses on the port `Connection:Port` gives, the device's id as a checked option, MCP, a hosted part's failure stopping the service, a full log dropping its lines, the camera's state, the presence lines by a factory, made only when a real presence driver asks, the fitted parts registered with the composition's pretend parts, or none, both gates by `CallGates`, then the host filter's three names, `StartupGate` first and `OriginGuard` in front of `/mcp` |
 | `Hosting/FittedParts.cs` | The parts fitted to a device of one profile, whose `CameraParts` say what its camera answers for, read from `Fittings`, the one list of each driver given with its parts, which the health's sources are read from too; each `Fit` keeping its driver, and the camera, the presence sensor and the lights kept with the driver's own type beside a `ServiceDescriptor`, its instance form for one given as it is, which the container never lets go, and its factory form for one the container makes and lets go; `FitEventFlow`, `CameraLacksEventFlow`, `FlowIsPretend`, `HasARealMotor`, whether any real driver given answers for the head, by `TurnsAHead(driver, parts)`, `TryFindRealPartsBesideAnotherFlow`, which names the parts of every driver whose type is from the drivers' project, the `InfraredLightsDriver` alone let off, on any flow but `PretendEventFlow`, and `Register`: for a camera `FittedCamera`, and for the sensors `FittedSensors`; for a speaker `FittedSpeaker`; and the health register with each driver given paired with its parts, the frame store among them, and the register's own logger, the part calls, handed the camera when it is an `IProvesAgain`, and the health's resource, made by a factory with the pretend parts `Register` is given and the `PictureSwitch`'s state, each resource put in the server's list by `AddResource`; for the lights `FittedLights`, with their settings, the `ProtectionLog`, the driver the factory makes, their turn and their tool; and the start's qualification of every driver given that is an `IQualifies`, with its checked deadline, the lights' inhibit, and, through `StoppingIn`, every driver given that is an `IStops` handed to the orderly stop |
-| `Hosting/DeviceHost.cs` | Starts the service, reads back the addresses it listens on, and if they're loopback only logs its pretend parts at Information when its builder was given a composition, says that a device without motors offers no turning, warns of the bench's picture switch when it is on, was turned on but opens nothing, or can't be read, each way by its own message from `WarningOf(state)`, names the settings that aren't at their default at Information, then qualifies its drivers, its token tied to the program's stop, and then opens the startup gate, its run listening for a closed window through `ClosedWindow` and ending with `OrderlyStop` after the host's stop, failed or not, and then throwing the host's failure and the stop's; otherwise asserts the lights' inhibit, then stops it, whether or not its caller still waits, a failing inhibit or stop beneath the refusal |
+| `Hosting/DeviceHost.cs` | Starts the service, reads back the addresses it listens on, and if they're loopback only logs its pretend parts at Information when its builder was given a composition, says that a device without motors offers no turning, warns of the bench's picture switch when it is on, is set on but opens nothing, or can't be read, each way by its own message from `WarningOf(state)`, names the settings that aren't at their default at Information, then qualifies its drivers, its token tied to the program's stop, and then opens the startup gate, its run listening for a closed window through `ClosedWindow` and ending with `OrderlyStop` after the host's stop, failed or not, and then throwing the host's failure and the stop's; otherwise asserts the lights' inhibit, then stops it, whether or not its caller still waits, a failing inhibit or stop beneath the refusal |
 | `Hosting/Qualification/` | `StartupQualification`, every `QualifyingDriver` side by side through `PartCalls` within its deadline on the device's clock, one that misses it cancelled and kept until its attempt ends, logged once abandoned and once ended, with `AbandonedEndedAsync`; one that misses it or breaks left out, a camera that is an `IProvesAgain` told and marked down until a trial, the presence sensors marked down until they read well, any other driver's parts held, as `driver_timed_out` or `no_response`, and lights left out or down by their own fault held dark through `LightsInhibit`; `QualificationOptions`, the `Qualification:Deadline`, and its validator, by `WaitLimits` |
 | `Hosting/Fitting/FittedCamera.cs` | What the camera brings once fitted: its range, its still's numbers and the controller's numbers as checked options, the frame store, the address, the frame resource and the camera's tools, `HeadTools` among them only on a profile that turns, then its flow, the closed requests, the ledger for its area, the queue, the actions, and, on a profile that turns, the head's turns, the sweep and Recovery's return, the ongoing work, the sampler and the controller, and `CameraTrials`, handed the camera when `ProvingIn` finds it is an `IProvesAgain`, and `WarmthIn`, the camera when it is an `IReportsWarmth`, each tool and resource put in the server's list by `FittedParts.AddTools` and `AddResource`; and, for a camera the container makes, what its driver is made with, `InputsIn`: the board's `RpicamCameraHardware` and `SysfsCameraPower` unless a test gave its own, the device's one `PiTemperatureReader`, the `CameraLog` and the clock, with the check of its three deadlines |
 | `Hosting/Fitting/Checking/CameraKindValidator.cs` | One of `Checking/`'s three checks of whether the fitted camera suits the rest of the device: checks, as the service starts, that a device set up without motors has a camera whose reach is fixed, and one set up to turn a camera whose reach isn't, or the start is refused, each way in words of its own |
@@ -2137,7 +2144,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Settings/CameraOptionsValidator.cs` | Checks each axis's range as an option, the pan first: it runs from lower to higher, keeps 0, and, on an axis that turns, stays within the camera's own reach, a refusal naming the axis and its keys; then each deadline, a wait `WaitLimits` allows, a refusal naming its key |
 | `Settings/Stills/CameraStillOptions.cs` | The real camera's working settings from the `CameraStill` section, an option bound strictly: a still's size, quality, most weight, two timeouts, settle and lens position, with the settle and timeout of a still that looks for focus, and how the camera sits, each the driver's own `StillSettings` default unless set, `ToSettings()`, the numbers as that driver takes them, and `KeyOf(setting)`, a setting's key |
 | `Settings/Stills/CameraStillOptionsValidator.cs` | Checks them as an option by the camera's own `RpicamLimits`, the ones its driver refuses them by, a refusal naming the first key outside |
-| `Settings/Bench/BenchOptions.cs` | The bench's switches from the `Bench` settings, each kept as text, today `PicturesInWatching`, `False` by default; `ReadFrom(configuration)` reads it strictly, a key the section hasn't refused by name, and a null, a list or an object where the word belongs, or one value, a null or an empty object where the whole section does, in any file, read as no text |
+| `Settings/Bench/BenchOptions.cs` | The bench's switches from the `Bench` settings, each kept as text, today `PicturesInWatching`, `True` by default; `ReadFrom(configuration)` reads it strictly, a key the section hasn't refused by name, and a null, a list or an object where the word belongs, or one value, a null or an empty object where the whole section does, in any file, read as no text |
 | `Settings/DeviceOptions.cs` | The device's id and the area it watches, from the `Device` settings, as an option: the id `camera` by default, the area with no default |
 | `Settings/DeviceOptionsValidator.cs` | Checks the id and the area as an option: each a plain name, one to 63 lowercase letters, digits and hyphens, no hyphen at either end, and an area that is set |
 | `Settings/Connection/ConnectionOptions.cs` | The port the service answers on, from the `Connection` settings, an option bound strictly, with its range, and `KeyOf(setting)`, a setting's key; the address is no setting |
@@ -2510,7 +2517,7 @@ ask for `Pretend`.
 
 The `Bench` section holds the bench's one switch, `PicturesInWatching`, which lets a caller take a picture while the
 camera watches, as part 18 tells. It is read once, as the service is built. `true`, in any case and with spaces around
-it or not, turns it on, and `false`, or no setting, leaves it off. Anything else, such as `1`, `yes` or a blank, leaves
+it or not, or no setting, leaves it on, and `false` turns it off. Anything else, such as `1`, `yes` or a blank, leaves
 it off as unreadable, and so does one value, a `null`, or an empty `{}` or `[]` in place of the whole section, in any
 file. The service still starts, and its log and its health say so. A key the section hasn't stops the start, naming it,
 so a misspelt switch is noticed. The one time it isn't is when one of those stands in place of the whole section too,
@@ -2518,7 +2525,7 @@ or a list or an object with something in it where the word belongs, and then the
 
 | Setting | Default | What it is |
 |---|---|---|
-| `Bench:PicturesInWatching` | `False` | Whether a caller may take a picture in Watching; it opens nothing beside an event flow that isn't the pretend one, or with a real driver that answers for the head |
+| `Bench:PicturesInWatching` | `True` | Whether a caller may take a picture in Watching; it opens nothing beside an event flow that isn't the pretend one, or with a real driver that answers for the head |
 
 The `Controller` section holds the nine numbers the camera's controller runs by, read as
 `IOptions<ControllerOptions>` and checked as part 16 says. They are reasoned first numbers, which the bench in part 7

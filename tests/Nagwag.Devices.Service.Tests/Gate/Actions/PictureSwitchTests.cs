@@ -6,8 +6,9 @@ using Nagwag.Devices.Service.Gate.Actions;
 namespace Nagwag.Devices.Service.Tests.Gate.Actions;
 
 /// <summary>
-/// How the picture switch's setting is read: on only for the word true beside the pretend flow and no real motor, and
-/// off, saying why, for everything else. A word nobody can read leaves it off, and a key nobody knows is refused.
+/// How the picture switch's setting is read: on for the word true, or no setting at all, beside the pretend flow and no
+/// real motor, and off, saying why, for everything else. A word nobody can read leaves it off, and a key nobody knows
+/// is refused.
 /// </summary>
 public class PictureSwitchTests
 {
@@ -39,13 +40,24 @@ public class PictureSwitchTests
         AssertStands(pictures, state);
     }
 
-    /// <summary>With no setting at all it is off, as nobody turned it on.</summary>
+    /// <summary>With no setting at all it is on, as the switch is on unless somebody writes otherwise.</summary>
     [Test]
-    public void NoSetting_IsOff()
+    public void NoSetting_IsOn()
     {
         var none = new ConfigurationBuilder().Build();
 
-        AssertStands(PictureSwitch.ReadFrom(none, flowIsPretend: true, hasARealMotor: false), SwitchState.Off);
+        AssertStands(PictureSwitch.ReadFrom(none, flowIsPretend: true, hasARealMotor: false), SwitchState.On);
+    }
+
+    /// <summary>At its default too, a real motor or a flow that isn't the pretend one keeps it off.</summary>
+    [TestCase(true, true, SwitchState.OffWithAMotor)]
+    [TestCase(false, false, SwitchState.OffBesideThisFlow)]
+    public void AtItsDefault_ARealMotorOrAnotherFlow_KeepsItOff(
+        bool flowIsPretend, bool hasARealMotor, SwitchState state)
+    {
+        var none = new ConfigurationBuilder().Build();
+
+        AssertStands(PictureSwitch.ReadFrom(none, flowIsPretend, hasARealMotor), state);
     }
 
     /// <summary>
@@ -108,18 +120,19 @@ public class PictureSwitchTests
         AssertStands(PictureSwitch.ReadFrom(settings, flowIsPretend: true, hasARealMotor: false), SwitchState.On);
     }
 
-    /// <summary>The program's own settings file leaves it off, and a file over it that says true turns it on.</summary>
+    /// <summary>The program's own settings file turns it on, and a file over it that says false turns it off.</summary>
     [Test]
-    public void TheProgramsOwnFile_LeavesItOff_UntilAFileOverItSaysTrue()
+    public void TheProgramsOwnFile_TurnsItOn_UntilAFileOverItSaysFalse()
     {
         // The build puts the program's appsettings.json beside the tests as it does beside the program.
         var shipped = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "appsettings.json"));
+        const string turnedOff = """{ "Bench": { "PicturesInWatching": false } }""";
 
         var alone = PictureSwitch.ReadFrom(Files(shipped), flowIsPretend: true, hasARealMotor: false);
-        var turnedOn = PictureSwitch.ReadFrom(Files(shipped, TurnedOn), flowIsPretend: true, hasARealMotor: false);
+        var overIt = PictureSwitch.ReadFrom(Files(shipped, turnedOff), flowIsPretend: true, hasARealMotor: false);
 
-        AssertStands(alone, SwitchState.Off);
-        AssertStands(turnedOn, SwitchState.On);
+        AssertStands(alone, SwitchState.On);
+        AssertStands(overIt, SwitchState.Off);
     }
 
     /// <summary>

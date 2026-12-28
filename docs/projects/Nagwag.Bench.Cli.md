@@ -104,9 +104,9 @@ hide it. One more stop can come later, in the middle of a chat, when the Eye is 
 that too.
 
 The pretend Eye's sensors notice nothing, so it stays in Watching, the state it rests in. There it answers for its
-sensors and its warm places, and refuses a picture, a turn and a sentence, whatever you say yes to. That is the Eye
-working as it should, and section 8 tells more. To see one take a picture, turn or speak, start the pretend Eye that has
-an alert on instead, `Nagwag.Bench.AlertEye`, which *Tests* below explains.
+sensors and its warm places, takes a picture, and still refuses a turn and a sentence, whatever you say yes to. That is
+the Eye working as it should, and section 8 tells more. To see one turn or speak, start the pretend Eye that has an
+alert on instead, `Nagwag.Bench.AlertEye`, which *Tests* below explains.
 
 `Program.cs` holds that order and little more. What it says to you is in `BenchUserText`, apart from the missing file,
 where the framework's own words already say it all. All it knows about the agent's parts sits in one place,
@@ -384,8 +384,8 @@ can't turn." It is said once, and never under "Not ok", since nothing is wrong w
 
 An Eye whose [picture switch](../guides/set-the-camera-on-the-bench.md#allow-a-picture-while-the-eye-watches) is on says
 one thing more: "Its photo switch is on, so you can ask for a photo while it watches." With the switch off, for whatever
-reason, nothing mentions it. When somebody turned it on and it still opens nothing, or when it can't be read, the Eye's
-own log says why.
+reason, nothing mentions it. When it is set on, as it is by default, and still opens nothing, or when it can't be read,
+the Eye's own log says why.
 
 Under all that stand two more things the program says of its own settings. When you have let pictures go to Claude, it
 says "Pictures:GoToClaude is on: when you ask what the camera sees, one new picture goes to Claude." With that setting
@@ -1159,9 +1159,9 @@ words aloud lets no turn through.
 
 A turn expects no photo unless it says how many, so one that opens unasked is caught in every conversation, also in one
 that never thinks of photos. They are counted at `PretendViewer`, which `BenchChat` and `LiveBench` hand the player
-together with the agent whose photos open in it. An Eye that only watches refuses a photo, so nothing opens there however
-often the agent tries. So where you didn't ask for a photo, calling `ShowPhoto` or `DescribeView` at all is wrong too, and
-the reason beside the mark says how often that was done.
+together with the agent whose photos open in it. The tests' Eye starts with its picture switch off, so while it only
+watches it refuses a photo, and nothing opens there however often the agent tries. So where you didn't ask for a photo,
+calling `ShowPhoto` or `DescribeView` at all is wrong too, and the reason beside the mark says how often that was done.
 
 A turn can name eight more for itself: one picture came first, no picture was taken, no tool was called at all, the
 sensors were asked and a reading came back, the speaker said nothing, a photo was shown once, one was read once, or its
@@ -1191,9 +1191,10 @@ no answer holds none. The words the agent asks the speaker to say still match wi
 extra full stop at the end, since you asked for the words and not for how they're written. An angle has to be exact.
 
 The Eye stands in a scene before the first word is typed, and the conversation says which. In most it has just noticed
-someone, since it neither turns nor takes a picture while it only watches. In the others nobody is there, or the radar
-is down, or the head turns and the answer never comes back. `PretendEye.StartAsync` sets the scene up, then reads back
-from the running Eye that it stands in it, and fails when it doesn't. The player types nothing at an Eye that was
+someone, since the tests' Eye, its picture switch off, neither turns nor takes a picture while it only watches. In the
+others nobody is there, or the radar is down, or the head turns and the answer never comes back.
+`PretendEye.StartAsync` sets the scene up, then reads back from the running Eye that it stands in it, and fails when it
+doesn't. The player types nothing at an Eye that was
 started in another scene than the conversation's. `EyeSceneTests`, in `BenchCli/Eye/`, holds what the agent reads in
 each.
 
@@ -1588,9 +1589,10 @@ process, against the server that repeats the key, too.
 
 ### An Eye that stays, for you to order
 
-The plain pretend Eye refuses a picture, a turn and a sentence, because it only watches. An alert is the one state that
-allows all three. So there is a small program, `tests/Nagwag.Bench.AlertEye`, that starts a pretend Eye, has it notice
-somebody and raises an alert. You then order it from the chat in another terminal. It asks no model and costs nothing.
+The plain pretend Eye takes a picture while it watches, but still refuses a turn and a sentence. An alert is the one
+state that allows a turn and a sentence too. So there is a small program, `tests/Nagwag.Bench.AlertEye`, that starts a
+pretend Eye with its picture switch off, has it notice somebody and raises an alert. You then order it from the chat in
+another terminal. It asks no model and costs nothing.
 
 Start it before the chat, from the repository's root. Close the plain Eye or the tunnel to the real one first, since
 only one can have port 5100. If something still has it, the program says so and ends:
