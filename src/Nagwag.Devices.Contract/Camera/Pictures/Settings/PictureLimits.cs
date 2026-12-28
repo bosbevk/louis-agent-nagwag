@@ -11,12 +11,20 @@ public sealed record PictureLimits(LensReach Lens)
     /// <summary>The shortest a side of the part shown may be, as a share of the whole view.</summary>
     public const double SmallestPartSide = 0.08;
 
-    /// <summary>The narrowest a picture may be asked for, the smallest part's own pixels.</summary>
+    /// <summary>
+    /// The narrowest a picture may be asked for, the smallest part's own pixels. A tall part that nobody asked a width
+    /// for may come narrower.
+    /// </summary>
     public const int NarrowestPicture = 368;
 
     /// <summary>The widest a picture may come, a part's and the whole view's.</summary>
     // The sensor's full 4608 waits for a trial of the Pi's memory on the real Eye.
     public const int WidestPicture = 2304;
+
+    /// <summary>
+    /// The highest a picture may come, the whole view's height at its widest, so a tall part is no heavier than that.
+    /// </summary>
+    public const int HighestPicture = 1296;
 
     /// <summary>The darkest a picture may be asked for, in exposure steps.</summary>
     public const double LeastEv = -3;
@@ -52,14 +60,15 @@ public sealed record PictureLimits(LensReach Lens)
     };
 
     /// <summary>
-    /// Whether the part is large enough and the picture neither too narrow nor too wide. That it lies inside the view
-    /// is <see cref="ViewArea"/>'s own to hold.
+    /// Whether the part is large enough and the picture neither too narrow nor too wide or too high. That the part lies
+    /// inside the view is <see cref="ViewArea"/>'s own to hold.
     /// </summary>
     private static bool AllowsFraming(PictureFraming framing)
     {
         if (framing.Area is { } area && Math.Min(area.Width, area.Height) < SmallestPartSide) return false;
+        if (framing.Width is { } width && !IsWithin(width, NarrowestPicture, WidestPicture)) return false;
 
-        return framing.Width is not { } width || IsWithin(width, NarrowestPicture, WidestPicture);
+        return framing.WorkOutSize().Height <= HighestPicture;
     }
 
     /// <summary>Whether a number lies between two, both allowed. One that isn't a number never does.</summary>

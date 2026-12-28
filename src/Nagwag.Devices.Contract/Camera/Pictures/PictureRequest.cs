@@ -27,4 +27,14 @@ public sealed record PictureRequest
 
     /// <summary>How it is finished; as usual unless asked otherwise.</summary>
     public PictureFinish Finish { get; init; } = new();
+
+    /// <summary>
+    /// Whether this is a camera's refusal of a request it can't follow, which it gives before it begins anything, so no
+    /// photo was taken. Every camera names the request in it.
+    /// </summary>
+    public static bool IsRefusedBy(Exception thrown) =>
+        thrown is ArgumentOutOfRangeException { ParamName: RefusedName };
+
+    /// <summary>What every camera calls its request, in each call that takes one.</summary>
+    private const string RefusedName = "request";
 }

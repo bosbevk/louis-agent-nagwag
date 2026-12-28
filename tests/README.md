@@ -62,9 +62,8 @@ pictures, a picture's focus, its framing, light and finish, and a failing module
 one about aiming on the head's, `HeadDriver`, over two pretend motors. The sixth is about a camera without motors, which
 answers for its module alone and refuses every aim. It runs on the pretend camera made without them and on the real
 camera's driver, which has none either, and the four about pictures run on both too. The framing part holds what a
-picture may be asked for with: a part at least 0.08 of the view wide and high, a width from 368 to 2304 pixels, light
-from -3 to 3 and sharpness from 0 to 4, anything past them refused with nothing begun. None of it is on the real camera
-yet. The
+picture may be asked for with: a part at least 0.08 of the view wide and high, a width from 368 to 2304 pixels, no
+picture higher than 1296, light from -3 to 3 and sharpness from 0 to 4, anything past them refused with nothing begun. The
 presence contract meets the real driver in three scenes: an empty room, someone there, and a radar that never sends a
 frame. Its fault contract, for one of the two sensors broken for good, meets the driver with someone there: it may cost
 one read at most, and the other sensor still answers. The checks of both live in `Nagwag.Devices.Contract.Testing`, a
@@ -1065,7 +1064,7 @@ scene's light takes no still, and fails only once the camera is known to be down
 `Camera/Hardware/Rpicam/` they hold the adapter over the still utility on a double of its child, `FakeStillChild`: one
 child at a time, bounded in time and size, and a picture judged whole or not. They hold what each picture asks the utility
 for, that a search for focus has a time of its own, that a distance past the lens's reach starts nothing, nor does a
-picture with a framing, a light or a finish of its own, which the utility isn't told of yet, and that
+framing, a light or a finish past its limit, of which the camera's heat hears nothing either, and that
 the next usual picture is asked for as always, however one with its own focus ended. In `Endings/` they hold that a photo
 that is called off runs on to its end: its program is killed only when its own time is over, and one that hangs, ends
 badly or won't go is still told as that failure. They hold the same of a photo that nobody could read: its program ends
@@ -1076,8 +1075,9 @@ before each photo: beside one nothing is started, the first photo waits up to fi
 fails counts as "can't tell". In `Output/`, `StillMetadataTests`
 holds what the camera says after a picture: when it was taken, where its lens was, what came of its focus and its score. It
 reads two real texts from the Eye, kept in `Output/Measured/`, and no line that is bad, doubled or cut off ever gives a
-wrong value. `StillTemperatureTests` holds the same of how warm the camera was, and that a number no such chip can have is
-not known. `ChildReaperTests` holds that a child whose kill or whose wait throws is kept until it is seen gone, and that
+wrong value. `StillFramingTests` holds which part of the view a picture says it shows, its real pixels, its size, its
+exposure and its gain, each not known when it can't be read. `StillTemperatureTests` holds the same of how
+warm the camera was, and that a number no such chip can have is not known. `ChildReaperTests` holds that a child whose kill or whose wait throws is kept until it is seen gone, and that
 one left after the reaper was let go is let go at once.
 
 In `Camera/Feed/` they hold the camera that is kept open, over the pretend feed, with the camera's own driver on top of it

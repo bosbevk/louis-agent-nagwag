@@ -165,8 +165,9 @@ holds a number that isn't finite, can't be made, and the refusal names the numbe
 
 The other three live in `Settings/`. A `PictureFraming` names a part of the view, a `ViewArea`, and a width in pixels,
 and either may be left out. With no part it's the whole view. With no width it comes as wide as the part really is on
-the sensor, but never wider than 2304. So a small part comes back small and sharp, not stretched and soft: a part 0.12
-wide has 553 of the sensor's 4608 pixels across, and that is how wide it comes. A caller may still ask for more. The
+the sensor, but never wider than 2304 nor higher than 1296. So a tall part comes narrower: a quarter of the view's width
+and all of its height has 1152 by 2592 pixels, and comes 576 by 1296. And a small part comes back small and
+sharp, not stretched and soft: a part 0.12 wide has 553 of the sensor's 4608 pixels across, and that is how wide it comes. A caller may still ask for more. The
 height always follows from the part's shape, so nothing is ever out of proportion. A `PictureLight` holds `Ev`, in
 exposure steps, where one step is half or double the light and 0 is as the camera judges. A `PictureFinish` holds
 `Sharpness`, where 0 is none and 1 is usual.
@@ -175,9 +176,11 @@ What may be asked for is the camera's to say. `ICamera.Limits` answers its `Pict
 whole request keeps within them. The lens may go from 0 to the nearest place in its `LensReach`, which for the Eye is 10
 dioptres, in `PictureLimits.Provisional`, until the bench has measured it. A part is at least 0.08 of the view wide and
 high. A width is from 368 to 2304 pixels, the whole view's too: the sensor's full 4608 waits for a trial of the Pi's
-memory on the real Eye. `Ev` is from -3 to 3, and `Sharpness` from 0 to 4. A number outside any of these, or one that
-isn't finite, is refused and never moved inside. A camera refuses it by itself, whatever was checked before it was asked,
-as [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md) has it.
+memory on the real Eye. A width that would make the picture higher than 1296 is refused as well. For a very tall
+part even 368 is too wide, so it can't be asked for at any width: with none named it comes narrower than 368. `Ev` is
+from -3 to 3, and `Sharpness` from 0 to 4. A number outside any of these, or one that isn't finite, is refused and never moved inside. A camera refuses it by itself, whatever was checked before it was asked,
+as [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md) has it. That refusal names the request and
+comes before anything is begun, so no photo was taken. `PictureRequest.IsRefusedBy` tells it from any other failure.
 
 A camera also says whether it may keep a real camera module open between photos, in `MayKeepItsModuleOpen`. The answer
 never changes while the camera lives. It has a default on the interface, and that is yes: a camera that doesn't say counts
@@ -214,7 +217,8 @@ The reading says two more things. Its `FramingReading` holds the part really sho
 part has, and the picture's size, so a caller, the AI too, can tell real detail from a stretched picture. Its
 `LightReading` holds how long the picture was exposed and the gain, which is how much the sensor's signal was raised. A
 negative time, and a gain that is negative or isn't finite, are refused. A camera that doesn't say any of this leaves it
-empty, and nothing is worked out from what was asked. The real camera says none of it yet.
+empty, and nothing is worked out from what was asked. The real camera says it of each single still, and one that is kept
+open says none of it.
 
 What came of focus is a `FocusResult`. `Held` says that the lens was held at one place, its usual one or a distance it
 was sent to. `Found` says that the camera found focus, and `NotFound` that it looked and found none in time, so the
@@ -579,14 +583,14 @@ This is the place to look things up.
 | `Aim/AimAxis.cs` | A head's two axes, `Pan` and `Tilt`, travelling as `pan` and `tilt` |
 | `Aim/IAimMount.cs` | A mount that aims what it carries on two axes: `Aim`, where it last stopped, kept in memory, `Reach`, an `AimReach`, and `AimAtAsync(aim, cancellationToken)`, which ends once the motor has stopped and throws the head's `PositionLost` when it can't say where, which every refusal then says until it knows again, with its health through `IReportsHealth` |
 | `Camera/ICamera.cs` | A camera that takes pictures, on a two-axis mount or without motors: `IAimMount`, `Parts` (the camera module and the head's position), `FixedParts`, what one without motors answers for (the camera module alone), `Limits`, the `PictureLimits` it keeps by itself, `MayKeepItsModuleOpen`, yes for a camera that doesn't say, `CaptureAsync(request, cancellationToken)` and `ReadSceneLightAsync(cancellationToken)` |
-| `Camera/Pictures/PictureRequest.cs` | What one picture is asked for with, for that picture alone: `Focus`, a `PictureFocus`, held unless set, `Framing`, `Light` and `Finish`, nothing of their own unless set, and `Usual`, the camera's own usual picture |
+| `Camera/Pictures/PictureRequest.cs` | What one picture is asked for with, for that picture alone: `Focus`, a `PictureFocus`, held unless set, `Framing`, `Light` and `Finish`, nothing of their own unless set, and `Usual`, the camera's own usual picture; `IsRefusedBy(thrown)`, whether a camera refused its request before it began anything |
 | `Camera/Pictures/PictureFocus.cs` | Where one picture is to be sharp, one of three: `Held`, `Automatic(Range, Speed)` with an optional `Window` and `KeepsTheUsualTime`, or `AtDistance(LensDioptres)` |
 | `Camera/Pictures/FocusRange.cs` | How near and far a search for focus looks: `Normal`, `Macro` or `Full` |
 | `Camera/Pictures/FocusSpeed.cs` | How fast a search moves the lens: `Normal` or `Fast` |
 | `Camera/Pictures/ViewArea.cs` | A part of the whole view, as shares of it: `Left`, `Top`, `Width` and `Height`, wholly inside it, with no side under `ShortestSide`, 0.01 |
 | `Camera/Pictures/LensReach.cs` | How near a lens may be sent, `NearestDioptres`, which answers `Allows(lensDioptres)`, from 0 to there |
-| `Camera/Pictures/Settings/PictureLimits.cs` | What one camera lets a picture be asked for with: `Lens`, a `LensReach`, and `Allows(request)`; `SmallestPartSide`, 0.08, `NarrowestPicture` and `WidestPicture`, 368 and 2304, `LeastEv` and `MostEv`, -3 and 3, `LeastSharpness` and `MostSharpness`, 0 and 4; `Provisional`, the Eye's own, 10 dioptres until the bench |
-| `Camera/Pictures/Settings/PictureFraming.cs` | What part of the view a picture shows, `Area`, and how wide it comes, `Width`, each optional; `WorkOutReading()`, what that shows on the Eye's sensor of 4608 by 2592 and how large it comes |
+| `Camera/Pictures/Settings/PictureLimits.cs` | What one camera lets a picture be asked for with: `Lens`, a `LensReach`, and `Allows(request)`; `SmallestPartSide`, 0.08, `NarrowestPicture` and `WidestPicture`, 368 and 2304, `HighestPicture`, 1296, `LeastEv` and `MostEv`, -3 and 3, `LeastSharpness` and `MostSharpness`, 0 and 4; `Provisional`, the Eye's own, 10 dioptres until the bench |
+| `Camera/Pictures/Settings/PictureFraming.cs` | What part of the view a picture shows, `Area`, and how wide it comes, `Width`, each optional; `WorkOutReading()`, what that shows on the Eye's sensor of 4608 by 2592 and how large it comes, and `WorkOutSize()`, that size alone |
 | `Camera/Pictures/Settings/PictureLight.cs` | How much lighter or darker, `Ev`, 0 unless set |
 | `Camera/Pictures/Settings/PictureFinish.cs` | How sharply the edges are drawn, `Sharpness`, 1 unless set |
 | `Camera/Pictures/Reported/PictureReading.cs` | What the camera says of how it took one picture: `LensDioptres`, `Focus`, a `FocusResult`, and `FocusScore`, none for what it left out, `Framing` and `Light`; `NotSaid`, the reading that says nothing |

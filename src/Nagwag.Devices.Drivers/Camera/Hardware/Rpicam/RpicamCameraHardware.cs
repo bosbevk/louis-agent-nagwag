@@ -76,6 +76,9 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
     public CaptureFailedException? FindAnotherProgram() => _vacancy.Look();
 
     /// <inheritdoc />
+    public bool Allows(PictureRequest request) => _limits.Allows(request);
+
+    /// <inheritdoc />
     public Task<CameraStill> ProveAsync(CancellationToken cancellationToken) =>
         CaptureStillAsync(PictureRequest.Usual, cancellationToken);
 
@@ -86,7 +89,7 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
 
         // The utility sends the lens past its reach without a word, so it is never asked to. That is the caller's
         // mistake and no failure of the module.
-        if (!_limits.Allows(request)) throw new ArgumentOutOfRangeException(nameof(request));
+        if (!Allows(request)) throw new ArgumentOutOfRangeException(nameof(request));
 
         var arguments = _arguments.For(request);
         var timeout = Take(request.Focus);

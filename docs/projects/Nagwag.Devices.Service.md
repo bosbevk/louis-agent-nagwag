@@ -2866,7 +2866,8 @@ whole device half a second at a time.
 twelve minutes, and a caller is told 55 seconds. Then the motion sensor joins, and they are told 5 and get their photo. It
 holds an agent's later looks in one visit, a caller who heard of somebody from the sensors' tool, and a photo the movement
 itself cut off. `CallersPaceTests` holds the pace and the signs alone, to the tick, with a camera that never says how warm
-it is, and `PacedPicturesTests` which pictures count and that the camera is always free again.
+it is, and `PacedPicturesTests` which pictures count and that the camera is always free again. A picture the camera
+refused before it began anything doesn't count, and one whose program started does, however it ended.
 
 `StopNobodySeesTheEndOfTests` stops that same Eye and then has its switch unread for a round, once too hot and once with
 both chips silent. The health says why it stopped with `camera_off_unseen` beside it, a refused photo leaves both reasons

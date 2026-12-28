@@ -15,8 +15,8 @@ namespace Nagwag.Devices.Drivers.Tests.Camera.Hardware.Rpicam;
 
 /// <summary>
 /// A picture with settings of its own, on a camera that has given a still before: the longer time is for a search
-/// alone, a distance past the lens's reach or a setting the utility isn't told of starts nothing, and however a picture
-/// with its own focus ends the next one is usual again.
+/// alone, a distance past the lens's reach or a setting past its limit starts nothing, and however a picture with its
+/// own focus ends the next one is usual again.
 /// </summary>
 public sealed class FocusedCaptureTests
 {
@@ -171,32 +171,65 @@ public sealed class FocusedCaptureTests
         await TakeAUsualStillAsync();
     }
 
-    /// <summary>A picture with a framing, a light or a finish of its own.</summary>
-    private static IEnumerable<TestCaseData> PicturesTheUtilityIsNotToldOf() =>
+    /// <summary>A part, a light and a finish just past what may be asked for.</summary>
+    private static IEnumerable<TestCaseData> PicturesPastTheLimits() =>
     [
-        new TestCaseData(new PictureRequest { Framing = new PictureFraming { Width = 1536 } })
+        new TestCaseData(new PictureRequest
+            {
+                Framing = new PictureFraming { Area = new ViewArea(0, 0, 0.079, 0.5) }
+            })
             .SetArgDisplayNames(nameof(PictureRequest.Framing)),
-        new TestCaseData(new PictureRequest { Light = new PictureLight { Ev = -0.7 } })
+        new TestCaseData(new PictureRequest { Light = new PictureLight { Ev = 3.1 } })
             .SetArgDisplayNames(nameof(PictureRequest.Light)),
-        new TestCaseData(new PictureRequest { Finish = new PictureFinish { Sharpness = 1.5 } })
+        new TestCaseData(new PictureRequest { Finish = new PictureFinish { Sharpness = 4.1 } })
             .SetArgDisplayNames(nameof(PictureRequest.Finish))
     ];
 
     /// <summary>
-    /// The utility isn't told of a framing, a light or a finish, so a picture that asks for one is refused with nothing
-    /// started, never taken without it.
+    /// A framing, a light or a finish past its limit is refused by the adapter itself with nothing started, never moved
+    /// inside. The camera's heat hears of no program then, and does hear of the next picture's.
     /// </summary>
-    [TestCaseSource(nameof(PicturesTheUtilityIsNotToldOf))]
-    public async Task APictureTheUtilityIsNotToldOf_IsRefused_StartingNothing(PictureRequest request)
+    [TestCaseSource(nameof(PicturesPastTheLimits))]
+    public async Task APicturePastItsLimits_IsRefused_StartingNothing_AndTheHeatHearsNothing(PictureRequest request)
     {
         int before = _started.Count;
+        var heat = QuietWatch.BuildBesideACoolPi(_clock).Heat;
+        var stills = new MeasuredStills(_camera, heat);
+        var look = heat.BeginLook();
 
-        var refused = _camera.CaptureStillAsync(request, CancellationToken.None);
+        var refused = stills.CaptureStillAsync(request, CancellationToken.None);
         Assert.That(_started, Has.Count.EqualTo(before));
         Assert.That(await FakeStillChild.OutcomeOfAsync(refused), Is.TypeOf<ArgumentOutOfRangeException>()
             .With.Property(nameof(ArgumentException.ParamName)).EqualTo("request"));
+        Assert.That(heat.HasBeenIdleSince(look), Is.True, "the heat heard of a program");
 
+        var next = stills.CaptureStillAsync(PictureRequest.Usual, CancellationToken.None);
+        _started[^1].Exit(0, FakeStillChild.CoolStill);
+        Assert.That(await FakeStillChild.OutcomeOfAsync(next), Is.Null);
+        Assert.That(heat.HasBeenIdleSince(look), Is.False, "the heat never heard of the next picture");
+    }
+
+    /// <summary>
+    /// A close-up is taken with today's command for one, and the next ordinary picture has the first one's exactly.
+    /// </summary>
+    [Test]
+    public async Task ACloseUp_IsTaken_AndNothingOfItStaysForTheNext()
+    {
+        var request = new PictureRequest
+        {
+            Framing = new PictureFraming { Area = new ViewArea(0.4, 0.4, 0.12, 0.12), Width = 1536 },
+            Light = new PictureLight { Ev = -0.7 },
+            Finish = new PictureFinish { Sharpness = 1.5 }
+        };
+
+        var closeUp = _camera.CaptureStillAsync(request, CancellationToken.None);
+        Assert.That(await Task.WhenAny(closeUp, Task.Delay(Moment)), Is.Not.SameAs(closeUp), "it was refused");
+        _started[^1].Exit(0, FakeStillChild.Jpeg);
+        Assert.That(await FakeStillChild.OutcomeOfAsync(closeUp), Is.Null);
         await TakeAUsualStillAsync();
+
+        Assert.That(_started, Has.Count.EqualTo(3));
+        Assert.That(_started[^1].Arguments, Is.EqualTo(_started[0].Arguments));
     }
 
     /// <summary>Beside the refusals: both ends of the reach are taken.</summary>
@@ -223,11 +256,15 @@ public sealed class FocusedCaptureTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(found, Is.EqualTo(new PictureReading(2.663995, FocusResult.Found, 9672)));
-            Assert.That(usual, Is.EqualTo(new PictureReading(1, FocusResult.Held, 5443)));
-            Assert.That(neverSearched, Is.EqualTo(new PictureReading(1, FocusResult.NotSaid, 5443)));
+            Assert.That(LensOf(found), Is.EqualTo((2.663995, FocusResult.Found, 9672)));
+            Assert.That(LensOf(usual), Is.EqualTo((1, FocusResult.Held, 5443)));
+            Assert.That(LensOf(neverSearched), Is.EqualTo((1, FocusResult.NotSaid, 5443)));
         });
     }
+
+    /// <summary>What a reading says of the lens.</summary>
+    private static (double? Dioptres, FocusResult Focus, int? Score) LensOf(PictureReading reading) =>
+        (reading.LensDioptres, reading.Focus, reading.FocusScore);
 
     /// <summary>What a picture with this focus says of its lens, when its program prints this text after it.</summary>
     private async Task<PictureReading> ReadingAfterAsync(PictureFocus focus, byte[] metadata)

@@ -85,9 +85,9 @@ shown stays as it was. A folder with no picture in it is refused at its first ca
 `InvalidOperationException`. A capture whose caller has already given up takes no picture.
 
 A capture is asked for with the contract's `PictureRequest`. The camera keeps the Eye's own `Limits`: a lens sent no
-nearer than 10 dioptres, a part at least 0.08 of the view wide and high, a width from 368 to 2304 pixels, light from -3
-to 3 and sharpness from 0 to 4. Past them it refuses by itself, with an `ArgumentOutOfRangeException` naming `request`, and its module
-stays well. A module that a test failed is asked about first. `Requests` keeps what each picture it began was asked for
+nearer than 10 dioptres, a part at least 0.08 of the view wide and high, a width from 368 to 2304 pixels, no picture higher
+than 1296, light from -3 to 3 and sharpness from 0 to 4. Past them it refuses by itself, with an
+`ArgumentOutOfRangeException` naming `request`, and its module stays well. A module that a test failed is asked about first. `Requests` keeps what each picture it began was asked for
 with, in order, and never one it refused.
 
 The picture is the one shown, whatever the request asks. What the request changes is the reading that comes with it, which
@@ -99,7 +99,8 @@ can say. No picture has a focus score until a test gives one with `SetFocusScore
 The rest of the reading comes from the camera's `PretendImageSensor`. It says what part of the view was asked for, how
 many of the Eye's 4608 by 2592 pixels that part has and how large the picture is, though the JPEG itself is the same night
 picture, never cut or resized. Every picture was exposed 20 ms at a gain of 2 until a test calls `SetLight`, and after
-`SayNothingOfFraming` the camera says nothing of the framing. The real camera has none of this yet.
+`SayNothingOfFraming` the camera says nothing of the framing. The real camera says what its own program printed
+instead, so the part it shows may be a pixel off what was asked.
 
 ### 5. Ten night pictures, each with its licence
 
@@ -661,8 +662,8 @@ isn't finite, the camera itself refuses, naming `request`: nothing is begun, the
 comes. Two searches that differ in range, speed and window each reach the hardware as they were asked.
 
 `CameraFramingContract` holds that a part comes back with its real pixels and as wide as them, that the whole view and a
-large part come no wider than 2304, that a width asked for is kept and the height follows the part's shape. A darker,
-sharper picture reaches the hardware as asked and says how it was exposed. The next usual picture after a close-up is as
+large part come no wider than 2304 and a tall one no higher than 1296, that a width asked for is kept and the
+height follows the part's shape. A darker, sharper picture reaches the hardware as asked and says how it was exposed. The next usual picture after a close-up is as
 it was before, and a camera that says nothing of the framing or the light still gives a whole picture. Each setting is
 taken at both of its ends, and just past them, or as no finite number, the camera refuses it, naming `request`, with
 nothing begun.

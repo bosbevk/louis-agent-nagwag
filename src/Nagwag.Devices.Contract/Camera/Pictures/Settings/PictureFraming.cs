@@ -20,22 +20,38 @@ public sealed record PictureFraming
     public ViewArea? Area { get; init; }
 
     /// <summary>
-    /// How wide the picture comes, in pixels; none gives the part's real pixels, never above
-    /// <see cref="PictureLimits.WidestPicture"/>.
+    /// How wide the picture comes, in pixels; none gives the part's real pixels, or as many of them as fit in
+    /// <see cref="PictureLimits.WidestPicture"/> and <see cref="PictureLimits.HighestPicture"/>.
     /// </summary>
     public int? Width { get; init; }
 
+    /// <summary>What a picture framed like this shows on the Eye's sensor, and how large it comes.</summary>
+    public FramingReading WorkOutReading() => new(Area ?? WholeView, WorkOutRealPixels(), WorkOutSize());
+
     /// <summary>
-    /// What a picture framed like this shows on the Eye's sensor, and how large it comes. Its height follows from the
-    /// part's shape, so nothing is ever out of proportion.
+    /// How large a picture framed like this comes. Its height follows from the part's shape, so nothing is ever out of
+    /// proportion.
     /// </summary>
-    public FramingReading WorkOutReading()
+    public PixelSize WorkOutSize()
+    {
+        var real = WorkOutRealPixels();
+        int width = Width ?? WidestThatFits(real);
+        return new PixelSize(width, ToPixels((double)width * real.Height / real.Width));
+    }
+
+    /// <summary>How many of the sensor's own pixels the part has.</summary>
+    private PixelSize WorkOutRealPixels()
     {
         var shown = Area ?? WholeView;
-        var real = new PixelSize(ToPixels(shown.Width * Sensor.Width), ToPixels(shown.Height * Sensor.Height));
-        int width = Width ?? Math.Min(real.Width, PictureLimits.WidestPicture);
-        var size = new PixelSize(width, ToPixels((double)width * real.Height / real.Width));
-        return new FramingReading(shown, real, size);
+        return new PixelSize(ToPixels(shown.Width * Sensor.Width), ToPixels(shown.Height * Sensor.Height));
+    }
+
+    /// <summary>The widest a part comes by itself: no wider than it is, and neither too wide nor too high.</summary>
+    private static int WidestThatFits(PixelSize real)
+    {
+        // The height is rounded to the nearest pixel, so half a pixel over the highest still fits.
+        double widestByHeight = (PictureLimits.HighestPicture + 0.5) * real.Width / real.Height;
+        return Math.Min((int)widestByHeight, Math.Min(real.Width, PictureLimits.WidestPicture));
     }
 
     /// <summary>The nearest whole number of pixels.</summary>

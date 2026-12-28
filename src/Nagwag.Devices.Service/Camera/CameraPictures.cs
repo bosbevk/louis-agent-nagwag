@@ -73,8 +73,8 @@ internal sealed class CameraPictures(
     }
 
     /// <summary>
-    /// Takes one still, and has the callers' pace count from its end, however it ended. A camera that was busy, or held
-    /// back, took none and isn't counted, but one that refuses because it is down is counted, though it took none.
+    /// Takes one still, and has the callers' pace count from its end, however it ended. A camera that was busy or held
+    /// back, or can't take such a picture, took none and isn't counted, but one that is down is, though it took none.
     /// </summary>
     private async Task<CameraFrame> TakeStillAsync(CancellationToken cancellationToken)
     {
@@ -83,7 +83,8 @@ internal sealed class CameraPictures(
         {
             return await camera.CaptureAsync(_usual, cancellationToken);
         }
-        catch (Exception refusal) when (refusal is CameraBusyException or CameraHeldBackException)
+        catch (Exception refusal) when (refusal is CameraBusyException or CameraHeldBackException
+                                        || PictureRequest.IsRefusedBy(refusal))
         {
             tookNone = true;
             throw;

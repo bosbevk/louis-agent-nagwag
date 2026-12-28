@@ -23,6 +23,9 @@ public static class CameraFramingContract
     /// <summary>A small part near the middle, with 553 of the sensor's pixels across and 311 down.</summary>
     private static readonly ViewArea Small = new(0.4, 0.4, 0.12, 0.12);
 
+    /// <summary>A quarter of the view's width and all of its height.</summary>
+    private static readonly ViewArea Tall = new(0.25, 0, 0.25, 1);
+
     /// <summary>Every check a camera's framing must pass, each a case under its own name.</summary>
     public static IEnumerable<TestCaseData> Cases =>
     [
@@ -52,8 +55,8 @@ public static class CameraFramingContract
     }
 
     /// <summary>
-    /// The whole view and a large part come no wider than the widest picture, a part asked for wider than its real
-    /// pixels comes as wide as that, and every height follows the part's own shape.
+    /// The whole view and a large part come no wider than the widest picture, and a tall part no higher than the
+    /// highest. A part asked for wider than its real pixels comes as wide as that, each in its part's own shape.
     /// </summary>
     public static async Task APicture_ComesAsWideAsAsked_OrNoWiderThanTheWidest(ICameraFramingRig rig)
     {
@@ -62,9 +65,12 @@ public static class CameraFramingContract
         var large = await FramingOfAsync(rig, new PictureFraming { Area = new ViewArea(0, 0, 0.75, 0.75) });
         var flat = await FramingOfAsync(rig, new PictureFraming { Area = new ViewArea(0.25, 0.5, 0.5, 0.25) });
         var stretched = await FramingOfAsync(rig, new PictureFraming { Area = Small, Width = 1536 });
+        var tall = await FramingOfAsync(rig, new PictureFraming { Area = Tall });
 
         Assert.Multiple(() =>
         {
+            Assert.That((tall.RealPixels, tall.Size),
+                Is.EqualTo((new PixelSize(1152, 2592), new PixelSize(576, 1296))));
             Assert.That((whole.RealPixels, whole.Size),
                 Is.EqualTo((new PixelSize(4608, 2592), new PixelSize(2304, 1296))));
             Assert.That((half.RealPixels, half.Size),
@@ -145,6 +151,7 @@ public static class CameraFramingContract
             Framed(new ViewArea(0.92, 0.92, 0.08, 0.08), null),
             Framed(null, 368),
             Framed(null, 2304),
+            Framed(Tall, 576),
             Lit(-3),
             Lit(3),
             Finished(0),
@@ -169,6 +176,7 @@ public static class CameraFramingContract
             Framed(new ViewArea(0, 0, 0.5, 0.079), null),
             Framed(null, 367),
             Framed(null, 2305),
+            Framed(Tall, 577),
             Lit(-3.1),
             Lit(3.1),
             Lit(double.NaN),

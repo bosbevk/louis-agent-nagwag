@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Time.Testing;
 using Nagwag.Devices.Contract.Camera.Pictures;
+using Nagwag.Devices.Contract.Camera.Pictures.Settings;
 using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
 using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam.Arguments;
 
@@ -244,6 +245,82 @@ public sealed class StillArgumentsTests
         });
     }
 
+    /// <summary>
+    /// A close-up names the sensor's full mode, its part, its size, its light and its sharpness, each an argument of
+    /// its own with a dot in every culture, and focuses on its own part.
+    /// </summary>
+    [Test]
+    [SetCulture("de-DE")]
+    public void ACloseUp_AsksForExactlyThis_InEveryCulture()
+    {
+        var request = new PictureRequest
+        {
+            Focus = Search(),
+            Framing = new PictureFraming { Area = new ViewArea(0.66, 0.645, 0.12, 0.12), Width = 1536 },
+            Light = new PictureLight { Ev = -0.7 },
+            Finish = new PictureFinish { Sharpness = 1.5 }
+        };
+        string[] asked =
+        [
+            "--nopreview", "--mode", "4608:2592:10", "--roi", "0.66,0.645,0.12,0.12",
+            "--width", "1536", "--height", "864", "--quality", "93", "--rotation", "0",
+            "-t", "3000", "--autofocus-mode", "auto", "--autofocus-range", "full", "--autofocus-speed", "normal",
+            "--autofocus-window", "0.66,0.645,0.12,0.12", "--ev", "-0.7", "--sharpness", "1.5", .. Outputs
+        ];
+
+        Assert.That(ArgumentsFor(new StillSettings(), request), Is.EqualTo(asked));
+    }
+
+    /// <summary>
+    /// A part comes in its own shape, and focus goes to the window that was asked for when there is one.
+    /// </summary>
+    [Test]
+    public void APart_KeepsItsOwnShape_AndAGivenWindowStays()
+    {
+        var request = new PictureRequest
+        {
+            Focus = Search() with { Window = new ViewArea(0.3, 0.6, 0.1, 0.1) },
+            Framing = new PictureFraming { Area = new ViewArea(0.25, 0.5, 0.5, 0.25) }
+        };
+
+        var arguments = ArgumentsFor(new StillSettings(), request);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(ValueOf("--width", arguments), Is.EqualTo("2304"));
+            Assert.That(ValueOf("--height", arguments), Is.EqualTo("648"));
+            Assert.That(ValueOf("--autofocus-window", arguments), Is.EqualTo("0.3,0.6,0.1,0.1"));
+        });
+    }
+
+    /// <summary>
+    /// The whole view at a width of its own names the full mode too, since the utility would choose one by the
+    /// picture's size, and the one it finds for 1536 sees only the middle. It names no part.
+    /// </summary>
+    [Test]
+    public void TheWholeViewAtAWidthOfItsOwn_NamesTheFullMode_AndNoPart()
+    {
+        var narrower = new PictureRequest { Framing = new PictureFraming { Width = 1536 } };
+
+        var arguments = ArgumentsFor(new StillSettings(), narrower);
+
+        Assert.That(ValueOf("--mode", arguments), Is.EqualTo("4608:2592:10"));
+        Assert.That(arguments, Does.Not.Contain("--roi"));
+    }
+
+    /// <summary>A darker picture of the usual view differs from the usual one in that alone.</summary>
+    [Test]
+    public void ADarkerPicture_DiffersFromTheUsualOneInThatAlone()
+    {
+        var darker = new PictureRequest { Light = new PictureLight { Ev = -0.7 } };
+        string[] asked =
+        [
+            .. SizeQualityAndTurn, "-t", "1000", "--lens-position", "0.33", "--ev", "-0.7", .. Outputs
+        ];
+
+        Assert.That(ArgumentsFor(new StillSettings(), darker), Is.EqualTo(asked));
+    }
+
     /// <summary>A search of the whole range at the usual speed.</summary>
     private static PictureFocus.Automatic Search() => new(FocusRange.Full, FocusSpeed.Normal);
 
@@ -255,14 +332,18 @@ public sealed class StillArgumentsTests
     /// The arguments the adapter starts its child with for one capture under these settings, with this focus or the
     /// usual one.
     /// </summary>
-    private static IReadOnlyList<string> ArgumentsFor(StillSettings settings, PictureFocus? focus = null)
+    private static IReadOnlyList<string> ArgumentsFor(StillSettings settings, PictureFocus? focus = null) =>
+        ArgumentsFor(settings, focus is null ? PictureRequest.Usual : new PictureRequest { Focus = focus });
+
+    /// <summary>The arguments the adapter starts its child with for this picture under these settings.</summary>
+    private static IReadOnlyList<string> ArgumentsFor(StillSettings settings, PictureRequest request)
     {
         var started = new List<FakeStillChild>();
         using var camera = new RpicamCameraHardware(settings, RpicamLimits.Provisional, new FakeTimeProvider(),
             FakeStillChild.StartingInto(started), () => null);
-        var request = focus is null ? PictureRequest.Usual : new PictureRequest { Focus = focus };
 
         _ = camera.CaptureStillAsync(request, CancellationToken.None);
-        return started.Single().Arguments;
+        Assert.That(started, Has.Count.EqualTo(1), "nothing was started");
+        return started[0].Arguments;
     }
 }

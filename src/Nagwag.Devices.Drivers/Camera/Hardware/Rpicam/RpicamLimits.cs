@@ -1,4 +1,5 @@
 using Nagwag.Devices.Contract.Camera.Pictures;
+using Nagwag.Devices.Contract.Camera.Pictures.Settings;
 
 namespace Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
 
@@ -150,13 +151,11 @@ public sealed record RpicamLimits
     };
 
     /// <summary>
-    /// Whether a picture may be asked for like this: nothing of its own but its focus, and the lens never sent past
-    /// what it reaches.
+    /// Whether a picture may be asked for like this: inside every limit of a picture, and the lens never sent past what
+    /// it reaches.
     /// </summary>
-    // The utility isn't told of a framing, a light or a finish, so a picture with one would quietly come without it.
     public bool Allows(PictureRequest request) =>
-        request with { Focus = PictureRequest.Usual.Focus } == PictureRequest.Usual
-        && (request.Focus is not PictureFocus.AtDistance at || AllowsLens(at.LensDioptres));
+        new PictureLimits(new LensReach(NearestLensDioptres)).Allows(request);
 
     /// <summary>Whether these bytes are a whole still: long enough, and starting and ending as a JPEG does.</summary>
     public bool IsWholeJpeg(ReadOnlySpan<byte> bytes) =>

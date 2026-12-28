@@ -70,7 +70,7 @@ public sealed class PacedPicturesTests
 
     /// <summary>
     /// A picture that was cut off, or that failed, warmed the camera, so the minute counts from its end. A camera that
-    /// was busy or held back took none, so nobody waits for it.
+    /// was busy or held back, or refused what it was asked for, took none, so nobody waits for it.
     /// </summary>
     [TestCaseSource(nameof(Endings))]
     public async Task OnlyAStillThatRan_BeginsTheMinute(Exception ending, bool isCounted)
@@ -132,6 +132,10 @@ public sealed class PacedPicturesTests
             .SetArgDisplayNames("held back");
         yield return new TestCaseData(CameraHeldBackException.CreateKeptClosed(), false)
             .SetArgDisplayNames("kept closed");
+        yield return new TestCaseData(new ArgumentOutOfRangeException("request"), false)
+            .SetArgDisplayNames("request refused");
+        yield return new TestCaseData(new ArgumentOutOfRangeException("celsius"), true)
+            .SetArgDisplayNames("broke on something else");
     }
 
     /// <summary>A caller asks this camera for a picture, under the state now.</summary>

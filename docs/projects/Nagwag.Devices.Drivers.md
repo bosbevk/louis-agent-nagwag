@@ -953,14 +953,23 @@ Every child is told all of its settings, and the adapter remembers no request. S
 ended, the next usual one is asked for exactly as always.
 
 A picture may also be asked for with a part of the view and a width, with more or less light and with sharper edges, within
-the limits [the contract's doc](Nagwag.Devices.Contract.md) tells. The utility isn't told of any of these yet, so this is
-not on the real camera: the adapter refuses such a picture with an `ArgumentOutOfRangeException` before any child starts,
-and never takes it without what it asked for. Its reading says nothing of the framing or the light either.
+the limits [the contract's doc](Nagwag.Devices.Contract.md) tells. The part goes to the utility as `--roi`, the size as
+`--width` and `--height`, the light as `--ev` and the sharpness as `--sharpness`. A light or a sharpness that is the usual
+one isn't named, so an ordinary picture's command stays exactly what it was. No tool asks for any of this yet.
+
+Every picture with a framing of its own also names how the sensor is read, `--mode 4608:2592:10`, which is `SensorMode.Full`:
+every pixel it has. Left to itself the utility chooses by the picture's size. It may then join the sensor's pixels in fours,
+which leaves a part half its detail each way, or, for 1536 by 864, read only the middle of the view. Reading all of it is
+slower, so such a picture may take longer than a usual one. It gets no more time for that: 7 seconds for a search, and the
+warm or the cold time for any other. A search that names no window looks at the part shown, since the utility would look at the
+middle of the whole view, which may not be in the picture.
+
+No picture comes larger than a usual one's 2304 by 1296, so all of them keep the settings' one cap on what a still may weigh.
 
 Two things the utility would swallow without a word, so the adapter doesn't let them reach it. It takes a distance past the
-lens's reach, so one is refused with an `ArgumentOutOfRangeException` before any child starts. That is the caller's mistake,
-so the module stays well. And it reads a number only up to a comma, so every number is written with a dot, whatever
-language the machine speaks. A zero with a minus sign is written as a plain 0 too, since an argument that starts with a
+lens's reach, so that, like a part, a light or a finish past its limit, is refused with an `ArgumentOutOfRangeException`
+before any child starts, and never moved inside. That is the caller's mistake, so the module stays well.
+And it reads a number only up to a comma, so every number is written with a dot, whatever language the machine speaks. A zero with a minus sign is written as a plain 0 too, since an argument that starts with a
 minus could be taken for an option.
 
 The adapter's limits are `RpicamLimits`, and no setting reaches them: the heaviest still it will hold, what makes a
@@ -1069,14 +1078,21 @@ Otherwise only the JPEG part is checked: it must be at least the smallest still'
 does, or the cause is an invalid JPEG too. The check doesn't decode the picture, so bytes lost from the middle of one
 that still has its end aren't seen.
 
-`StillMetadata`, in the same folder, reads five lines of the text after it. `FrameWallClock=` is when the picture was
+`StillMetadata`, in the same folder, reads eight lines of the text after it. `FrameWallClock=` is when the picture was
 taken, a whole number of nanoseconds since 1970, read into a time at offset zero. `LensPosition=` is where the lens was, in
 dioptres. `AfState=` is what the focus was doing, and `FocusFoM=` is the camera's own score of it, a whole number.
-`SensorTemperature=` is how warm the camera's own chip was, in °C.
+`SensorTemperature=` is how warm the camera's own chip was, in °C. `ExposureTime=` is how long the picture was exposed, in
+whole microseconds, and `AnalogueGain=` how many times the sensor raised its signal.
 
-One strict rule holds for all five: a value counts only when its line is there exactly once and has its line end. The
+`ScalerCrop=` is the part of the sensor the picture shows, such as `(3034, 1695)/460x259`: left and top, then width and
+height, in the sensor's own pixels. `CropReading` turns it into shares of the view and the part's real pixels. The whole view
+is printed as `(16, 24)/4608x2592`, since the sensor has a border the view leaves off, so 16 and 24 come off first. A crop
+written in any other way, or one that reaches outside the view, isn't known, and never worked out from what was asked. The
+text doesn't name the picture's own size, so `StillOutput` reads that from the JPEG, whose frame part states it.
+
+One strict rule holds for all eight: a value counts only when its line is there exactly once and has its line end. The
 utility ends every line, so a good picture loses nothing. Without that rule a text cut off in the middle of 12.5 would
-read as 1, and a line that comes twice would leave a guess which one is right. After the rule each value is read just as
+read as 1, and a line that comes twice would leave a guess which one is right. After the rule each number is read just as
 the utility writes it, digits and at most one dot. A line that is missing, empty, signed, spaced, `nan`, or written with a
 comma or an exponent leaves its own value not said, and the others stay. So does one that holds a zero byte: .NET passes over
 those at the end of a number, and a 46 whose end was wiped out would read as 4. Text that isn't ASCII isn't the utility's, so
@@ -2368,7 +2384,10 @@ It hears each program of the camera begin, with `BeginProgram` just before the s
 and however that went. For a photo that is taken by itself, `MeasuredStills` tells it so. That is a thin layer around
 whatever takes the still, which also hands in the number the photo came with, whether or not its caller is still there,
 and the number a photo that failed had said. Only then does it ask whether the caller has left, and ends their call as a
-cancellation, so a photo that came too late proves nothing and clears no failure. For the
+cancellation, so a photo that came too late proves nothing and clears no failure. A request the camera can't follow never
+gets that far. `MeasuredStills` asks the stills' own `Allows` first and refuses it, so the heat hears of no program and a
+camera that rests goes on resting. The driver begins no rest between two photos for it either, nor for a picture an open
+camera refused. For the
 camera that can stay open, `FedCameraState` tells it as its program starts and once that is over, and hands in what each
 of its pictures says. Whether a camera can stay open is what `CanStayOpen` says. The driver tells it on to the device, as
 `MayKeepItsModuleOpen`, and that answer never changes, however warm the camera is. The driver puts the layer around one
@@ -2642,7 +2661,7 @@ both chips are `unreadable`, never on their way, and nobody sees whether the cam
 | `Notes/NoteQueue.cs` | The queue every driver's notes but the lights' go through: `Hand(note)`, which never waits, for 16 at most, the newest lost once it is full, written in order by a thread it has only while there are notes, and `AllWritten`, done once none is left |
 | `Presence/Notes/IPresenceJournal.cs` | `Write(note)`, where the program keeps what the watch found, one at a time |
 | `Presence/Notes/PresenceNotes.cs` | The journal all three loops are given: `Write(note)`, which hands the note to a `NoteQueue` for the program's own journal, and `AllWritten` |
-| `Camera/Hardware/ICameraHardware.cs` | The camera's port: `ProveAsync(token)`, one usual still that shows whether the camera works, a camera that can be kept open opened for it and closed again unless something else keeps it open; `CaptureStillAsync(request, token)`, one still, as the contract's `PictureRequest` asks, as a `CameraStill`; a request it can't follow is refused, and a camera taken by something else may say it is busy, neither a failure of the module; a sensor time or a lens that is missing or can't be read never fails it; one called off that still came whole is given all the same by a camera with no heat of its own, for whoever tells that heat, and never by one that has told its own; `StopAsync()`, which closes a camera that can be kept open for good and has nothing to do where none is; `HoldsAChild`, whether a program that couldn't be ended may still hold the camera, and `Lost`, why and when a camera kept open was lost, both answered at once; `FindAnotherProgram()`, one look for another program at the camera, which starts nothing; and `CanStayOpen`, whether it can be kept open, and then tells the camera's heat of its programs itself |
+| `Camera/Hardware/ICameraHardware.cs` | The camera's port: `ProveAsync(token)`, one usual still that shows whether the camera works, a camera that can be kept open opened for it and closed again unless something else keeps it open; `Allows(request)`, whether a single still may be asked for like this, yes unless a camera says otherwise; `CaptureStillAsync(request, token)`, one still, as the contract's `PictureRequest` asks, as a `CameraStill`; a request it can't follow is refused, and a camera taken by something else may say it is busy, neither a failure of the module; a sensor time or a lens that is missing or can't be read never fails it; one called off that still came whole is given all the same by a camera with no heat of its own, for whoever tells that heat, and never by one that has told its own; `StopAsync()`, which closes a camera that can be kept open for good and has nothing to do where none is; `HoldsAChild`, whether a program that couldn't be ended may still hold the camera, and `Lost`, why and when a camera kept open was lost, both answered at once; `FindAnotherProgram()`, one look for another program at the camera, which starts nothing; and `CanStayOpen`, whether it can be kept open, and then tells the camera's heat of its programs itself |
 | `Camera/Hardware/CameraStill.cs` | One still: its `Jpeg` bytes, read and never changed, `SensorTimeUtc`, when its sensor says the first row was exposed, if it said, `IsTimeProven`, whether that time stands though the clock was corrected during the call, `SensorCelsius`, how warm the camera's chip said it was, if it said, and `Reading`, the contract's `PictureReading` |
 | `Camera/Hardware/CameraCause.cs` | Why a capture failed: `StartFailed`, `ExitFailed`, `HeldElsewhere`, `JpegInvalid`, `JpegOversized`, `TimeInvalid`, `TimedOut`, `ReadFailed` or `Unreapable` |
 | `Camera/Hardware/CameraLoss.cs` | Why an open camera was lost, its `Failure`, and when, on the device's `TimeProvider` |
@@ -2661,17 +2680,19 @@ both chips are `unreadable`, never on their way, and nobody sees whether the cam
 | `Camera/Feed/PictureWait.cs` | One caller's wait: `Counts(picture)`, whether that picture was taken late enough after the call; `FoundOpen`, whether the camera was open when it asked; `IsOverdueAsync(token)`, which waits and answers whether it waited its longest; `BeginLongestWait`, which starts that for a proof or an opening as the camera it joined opens; and `Still`, the still it was given, a failure, or none when the camera was closed on purpose |
 | `Camera/Feed/StillTurn.cs` | Whose turn it is while the camera isn't open, read and changed only under the same lock: `BeginStill`, `EndStill` and `StillEnded` for the single still that runs, `CountOpeners` for whoever waits to open it, and `IsFree`, whether a new still may begin |
 | `Camera/Feed/WaitPurpose.cs` | What a caller waits for: a `Picture`, a `Proof` or an `Opening` |
-| `Camera/Hardware/Rpicam/RpicamCameraHardware.cs` | The adapter: `CaptureStillAsync`, a distance past the lens's reach refused with no child started, a still beside another camera program refused too, one child for each still, its metadata asked for after it, bounded, drained and gone before it returns, a capture called off running on to its child's own end or its own time and given all the same when it came whole, the JPEG part alone judged, and a still that failed kept as that failure whenever its caller left, with how warm the camera had said it was; `ProveAsync`, a usual still like any other, and `StopAsync`, which has nothing to close; `HoldsAChild`, as its reaper says; `Settings`, the working numbers it was made with; `Dispose` lets go of a child that couldn't be reaped and refuses every capture after |
-| `Camera/Hardware/Rpicam/Arguments/StillArguments.cs` | `For(request)`, what the utility is started with for one picture: turned as the camera sits, and its lens held as the settings say, sent to a distance, or searching for focus within a settle of its own or, when asked to keep the usual time, the usual one |
+| `Camera/Hardware/Rpicam/RpicamCameraHardware.cs` | The adapter: `CaptureStillAsync`, a request past the camera's limits refused with no child started, a still beside another camera program refused too, one child for each still, its metadata asked for after it, bounded, drained and gone before it returns, a capture called off running on to its child's own end or its own time and given all the same when it came whole, the JPEG part alone judged, and a still that failed kept as that failure whenever its caller left, with how warm the camera had said it was; `ProveAsync`, a usual still like any other, and `StopAsync`, which has nothing to close; `HoldsAChild`, as its reaper says; `Settings`, the working numbers it was made with; `Dispose` lets go of a child that couldn't be reaped and refuses every capture after |
+| `Camera/Hardware/Rpicam/Arguments/StillArguments.cs` | `For(request)`, what the utility is started with for one picture: turned as the camera sits, and its lens held as the settings say, sent to a distance, or searching for focus within a settle of its own or, when asked to keep the usual time, the usual one; a framing, a light and a sharpness of its own named only when it has them |
+| `Camera/Hardware/Rpicam/Arguments/SensorMode.cs` | One way the sensor can be read, `Full` being every pixel it has, and `ToArgument()`, that way as the utility reads it |
 | `Camera/Hardware/Rpicam/Arguments/CameraMounting.cs` | How the camera sits in its housing: `Upright` or `UpsideDown`, read in any letter case, never as a number |
 | `Camera/Hardware/Rpicam/ChildReaper.cs` | `EndAsync(child)`: a child killed and waited for within the reap bound, true once it is gone, or kept; `HoldsAChild`, whether a kept child may still run, letting go of one that has ended; `Dispose` lets go of a kept one |
-| `Camera/Hardware/Rpicam/RpicamLimits.cs` | The camera's limits, refused when they don't hold together; `FindSettingOutside`, `Allows(request)`, whether a picture asks for nothing of its own but its focus and the lens can be sent where it asks, `IsWholeJpeg`, `LeftoverWait`, how long the first still waits for an older camera program, `LongestCapture`, `LongestFirstCapture`, the same with that wait before it, and `Provisional`, the values until the bench |
+| `Camera/Hardware/Rpicam/RpicamLimits.cs` | The camera's limits, refused when they don't hold together; `FindSettingOutside`, `Allows(request)`, whether a picture keeps within the contract's `PictureLimits` and the lens can be sent where it asks, `IsWholeJpeg`, `LeftoverWait`, how long the first still waits for an older camera program, `LongestCapture`, `LongestFirstCapture`, the same with that wait before it, and `Provisional`, the values until the bench |
 | `Camera/Hardware/Rpicam/StillSettings.cs` | A still's working numbers: size, quality, cap, warm and cold timeouts, settle and lens position, and the settle and timeout of a still that looks for focus; and `Mounting`, how the camera sits |
 | `Camera/Hardware/Rpicam/Output/StderrTail.cs` | The end of the utility's errors, and how much it said in all, read to the end, or as far as it came when the still's time ran out |
 | `Camera/Hardware/Rpicam/Output/StillBytes.cs` | `ReadAsync(output, capBytes, token)`: all the utility writes on its output, to the end or as far as it came when the still's time ran out, and none as soon as it passes the cap |
 | `Camera/Hardware/Rpicam/Output/StillCheck.cs` | `Judge(written, asked, exitCode, said)`: the still a child that ended on its own gave, or why it isn't one, a failing exit first, named as a held camera when the utility said so, each failure with how warm the camera was if the child had said it |
-| `Camera/Hardware/Rpicam/Output/StillOutput.cs` | `Split(written, asked)`: the output split at the JPEG's last end marker after its header, none when there is no such marker, with what the text after it says |
-| `Camera/Hardware/Rpicam/Output/StillMetadata.cs` | The text after the JPEG: `SensorTimeUtc`; `SensorCelsius`, how warm the camera's chip was, from 1 to 127 °C; and `ReadingFor(asked)`, the lens, what came of focus and its score, read beside the focus the picture was asked for with; each value none or not said when its line is missing, bad, there twice or cut off |
+| `Camera/Hardware/Rpicam/Output/StillOutput.cs` | `Split(written, asked)`: the output split at the JPEG's last end marker after its header, none when there is no such marker, with what the text after it says and the size the JPEG states |
+| `Camera/Hardware/Rpicam/Output/CropReading.cs` | `ReadFrom(printed)`: the crop the utility prints, as the part of the view shown and its real pixels, or none |
+| `Camera/Hardware/Rpicam/Output/StillMetadata.cs` | The text after the JPEG: `SensorTimeUtc`; `SensorCelsius`, how warm the camera's chip was, from 1 to 127 °C; and `ReadingFor(asked)`, the lens, what came of focus and its score, read beside the focus the picture was asked for with, and the part shown, the exposure and the gain; each value none or not said when its line is missing, bad, there twice or cut off |
 | `Camera/Hardware/Rpicam/IStillChild.cs` | One running child: its two streams, whether and how it ended, a wait for its end and a kill |
 | `Camera/Hardware/Rpicam/ProcessStillChild.cs` | The child as a real process, started from a fixed path with its arguments as data, in a session of its own |
 | `Camera/Hardware/Rpicam/Running/CameraPrograms.cs` | `FindRunning()`: a program on the system's list whose name starts as a camera program's does and that hasn't ended, one that still has memory before one without, or none; `OnTheBoard`, the look for the board's own, `rpicam-` and `libcamera-` |
@@ -3083,8 +3104,10 @@ both from the utility run by hand on the Eye. It holds each focus state beside e
 doubled line costs its own value alone, and that a text cut at any byte never gives a wrong one. No real text of a search
 that found nothing is among them yet. `StillTemperatureTests` holds the fifth, how warm the camera was: 46 and 33 in those
 two texts, found wherever its line stands, and not known when the line is missing, doubled, cut off or says what no such chip
-can, while the picture stays good. The adapter's own file holds that a whole still with a header and a thumbnail comes
-back whole with its time, and that one cut off inside its header, right after its thumbnail or in its main picture is
+can, while the picture stays good. `StillFramingTests` holds the other three and the JPEG's own size: that the real text of an
+ordinary picture gives exactly the whole view, a close-up its 460 real pixels at the right place, and that a crop, an
+exposure or a gain that can't be read isn't known while the picture still comes. The adapter's own file holds
+that a whole still with a header and a thumbnail comes back whole with its time, and that one cut off inside its header, right after its thumbnail or in its main picture is
 refused as invalid, with and without metadata after it. It also holds that a failure nobody foresaw while a still is
 read has its child ended and reaped before the camera is freed, and is unreapable when the child won't go. That
 failure, and a still past its own time or its cap, stay what they are when the caller leaves while the child is being
@@ -3117,12 +3140,15 @@ was slow, and a stop ends the wait at once with nothing started.
 `AnotherProgramTests` holds which program counts as stuck, which as gone, which is told first, and that each is noted
 once. No test there runs beside a program that is really stuck, since nothing can make one safely.
 `StillArgumentsTests`, in `Arguments/`, holds what each kind of picture asks the utility for: the usual one's and a search's
-arguments written out one by one, a distance over the setting's, and every number with a dot under German settings.
+arguments written out one by one, a close-up's too, a distance over the setting's, and every number with a dot under German
+settings. A width of its own names the full mode, a part keeps its shape, and a search looks at the part shown unless it
+names a window.
 It also holds that a held still, one at a distance and a searching one are each told once how the camera sits, and that
 a way of sitting that is neither of the two starts no child.
 `FocusedCaptureTests` holds that a search has its own two times while the others, and a search asked to keep the usual
 time, run under the usual one, that a distance past
-the reach starts nothing, so does a picture with a framing, a light or a finish of its own, and that a picture with a
+the reach starts nothing, that a framing, a light or a finish past its limit starts nothing either and the camera's heat
+never hears of it, that nothing of a close-up is left in the next command, and that a picture with a
 focus of its own leaves the driver's module well. It also holds that
 the next usual picture is asked for as always after such a picture came, failed, ran out of time, was called off, or had
 a program that couldn't be ended and went later. And it holds that what the camera says of its lens comes back with the
@@ -3375,7 +3401,7 @@ however late the reader hears of it.
 `Camera/Pace/` holds the slower pace. What no kind of camera may differ in runs on both of them, and the rest on one that
 can stay open. `SlowerPaceTests` holds the ten seconds to the tick whoever took the first photo, with the time of day
 jumping an hour each way, counted from a photo's end, one still for three who ask, and no photo at all in eight hours when
-nobody asks.
+nobody asks. It also holds that a picture an open camera refused begins no such rest.
 `PaceAfterAClosingTests` holds what whoever waited hears as the heat closes the camera, before its first picture too, and
 that visits which warm the Pi slow the camera in the very visit that reaches the limit. `PhotosWithoutANumberTests` slows
 it for one photo without a number, also when its caller had left, and not for one that failed or never began.
