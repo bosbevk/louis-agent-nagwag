@@ -213,9 +213,9 @@ internal static class FittedCamera
         var calls = services.GetRequiredService<PartCalls>();
         var pace = services.GetRequiredService<CallersPace>();
         var usual = services.GetRequiredService<IOptions<CameraStillOptions>>().Value.ToUsualPicture();
+        var strip = FittedStrip.CreateStrip(services, isPretend);
         return new CameraTools(camera, store, address, work, calls, pace, settings.CaptureDeadline, profile.Turns,
-            usual)
-        { Strip = FittedStrip.CreateStrip(services, isPretend) };
+            usual, strip);
     }
 
     /// <summary>What takes the camera's trials. The pretend camera owes none, so then it has nothing to ask.</summary>

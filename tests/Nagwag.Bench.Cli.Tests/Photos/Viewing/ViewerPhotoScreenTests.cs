@@ -198,8 +198,6 @@ public sealed class ViewerPhotoScreenTests
     /// with its strip gets none.
     /// </summary>
     [TestCase(null, 0, 0, "This photo is from the Eye, but has no strip. The Eye didn't say why.")]
-    [TestCase(StripOutcome.SwitchedOff, 0, 0,
-        "This photo is from the Eye, but has no strip: it is switched off there.")]
     [TestCase(StripOutcome.NotPutOn, 0, 0,
         "This photo is from the Eye, but has no strip: the Eye couldn't put it on.")]
     [TestCase(StripOutcome.PutOn, 129, 1296, "This photo is from the Eye, but has no strip. The Eye didn't say why.")]

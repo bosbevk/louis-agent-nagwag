@@ -10,12 +10,12 @@ public sealed class FrameStripTimeTests
 {
     /// <summary>
     /// A drawing may go on for its two seconds, or until the call is ten seconds old, whichever comes first. The time
-    /// left never gets under half a second.
+    /// left never gets under three quarters of a second.
     /// </summary>
     [TestCase(0, 2000)]
     [TestCase(8000, 2000)]
     [TestCase(8001, 1999)]
-    [TestCase(9500, 500)]
+    [TestCase(9250, 750)]
     public async Task ADrawing_IsStoppedWhenItsCallsTimeIsUp(int photoTook, int drawingMayTake)
     {
         var rig = new FrameStripRig(token =>
@@ -35,10 +35,10 @@ public sealed class FrameStripTimeTests
     }
 
     /// <summary>
-    /// With less than half a second left nothing is drawn. The photo comes at once, just as it was, the log says why
-    /// once, and the next photo has its strip.
+    /// With less than three quarters of a second left nothing is drawn. The photo comes at once, just as it was, the
+    /// log says why once, and the next photo has its strip.
     /// </summary>
-    [TestCase(9501)]
+    [TestCase(9251)]
     [TestCase(10_000)]
     [TestCase(60_000)]
     public async Task APhotoThatIsTooLate_ComesAtOnceWithoutAStrip(int photoTook)

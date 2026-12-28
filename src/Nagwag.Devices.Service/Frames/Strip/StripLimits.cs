@@ -16,10 +16,11 @@ public sealed record StripLimits(
     /// <summary>Two seconds, until ten after the call, and the sizes the joining itself holds to.</summary>
     // Whoever asks for a photo gives the Eye eleven seconds, in code of its own. A slow photo alone may need a little
     // over ten of them, so no strip is drawn past ten and none can ever make the longest answer longer. No setting
-    // moves this, since one that did would lose the photo for its strip's sake. Half a second is a guess until a
-    // drawing is timed on the Eye's own board.
+    // moves this, since one that did would lose the photo for its strip's sake.
+    // On the Eye's own board the first drawing after a start took 1.18 seconds at most, each later one 0.21 to 0.73. So
+    // with less than three quarters of a second left none is begun, since it could hold the photo up for nothing.
     public static StripLimits Default { get; } =
-        new(TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(0.5), TimeSpan.FromSeconds(10),
+        new(TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(0.75), TimeSpan.FromSeconds(10),
             StripJoiner.MostPhotoBytes, StripJoiner.MostMoreBytes);
 
     /// <summary>

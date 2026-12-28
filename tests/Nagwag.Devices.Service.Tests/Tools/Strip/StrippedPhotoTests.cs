@@ -138,18 +138,6 @@ public sealed class StrippedPhotoTests : IDisposable
         await AssertPlainPhotoAsync(mcp, answer, StripOutcome.NotPutOn, NotPutOn);
     }
 
-    /// <summary>A device whose strip is switched off says so, which isn't the same as one that couldn't.</summary>
-    [Test]
-    public async Task ASwitchedOffStrip_IsSaidToBe()
-    {
-        await using var mcp = await ServedAsync(strip: null);
-
-        var answer = await CallAsync(mcp, Ordinary);
-
-        await AssertPlainPhotoAsync(mcp, answer, StripOutcome.SwitchedOff,
-            " The louis-agent Eye strip is switched off on this Eye, so this photo has none.");
-    }
-
     /// <summary>
     /// While a strip is drawn the camera is free: the next caller gets a photo at once, without a strip, since the
     /// painter has one photo at a time.
@@ -242,12 +230,11 @@ public sealed class StrippedPhotoTests : IDisposable
     private void LeaveTheState() => _states.TryChange(StateInput.PartsReady(afterFirstCheck: true), out _);
 
     /// <summary>The camera's two tools over this strip, each call let in by these filters or the state now.</summary>
-    private Task<InMemoryMcp> ServedAsync(FrameStrip? strip, Action<McpRequestFilters>? filters = null)
+    private Task<InMemoryMcp> ServedAsync(FrameStrip strip, Action<McpRequestFilters>? filters = null)
     {
         var work = new CameraWork(_states, TimeProvider.System);
         var tools = new CameraTools(_camera, _store, GateCamera, work, LonePartCalls.Create(), OpenPace.Create(),
-            new CameraOptions().CaptureDeadline, turns: true, PictureRequest.Usual)
-        { Strip = strip };
+            new CameraOptions().CaptureDeadline, turns: true, PictureRequest.Usual, strip);
         return InMemoryMcp.StartAsync(tools.ServerTools, [new FrameResource(_store, GateCamera)],
             filters: filters ?? Admitting.Now(_states));
     }

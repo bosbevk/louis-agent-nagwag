@@ -138,12 +138,15 @@ gone with it. `Answering/AdjustedAnswerTests` holds what is answered, in words a
 in the stamp, that the ordinary tool takes no settings, and the numbers in the description against the camera's limits.
 
 Its `Tools/Strip/StrippedPhotoTests` hold the strip on a photo a caller gets, over a painter the test plays. Both tools'
-photos are kept with it and say its rows, a strip that fails, is late or is switched off leaves the very same photo and
-says why, and the camera is free while one is drawn. A caller who leaves, or a state that ends, during the drawing or in
-the moment it comes back leaves no photo in the store, and nor does one whose photo left no time for a strip. A slow
-photo comes without a strip, and one a little less slow gets the time that is left. `FittedStripTests` hold it on a whole composed device: a pretend
-Eye's photo says "Pretend" and the time in the settings' zone, a real camera's, over the pretend hardware, is as it was
-taken, and a zone nobody knows is told once at the start, never repeated, and costs the strip alone.
+photos are kept with it and say its rows, a strip that fails or is late leaves the very same photo and says so, and the
+camera is free while one is drawn. A caller who leaves, or a state that ends, during the drawing or in the moment it
+comes back leaves no photo in the store, and nor does one whose photo left no time for a strip. A slow photo comes
+without a strip, and one a little less slow gets the time that is left. `FittedStripTests` hold it on a whole composed
+device: a pretend Eye's photo says "Pretend" and the time in the settings' zone, a real camera's, over the pretend
+hardware, says the time alone, and a zone nobody knows is told once at the start, never repeated, and costs the strip
+alone. `StillProgramStripTests` hold a real Eye's photos closer to the camera, on its own driver over a still program the
+test plays. An ordinary photo and a close-up have their strip, with no "Pretend". One that no strip fits under comes byte
+for byte as the camera gave it, and one that waited for a close-up and then took 6.8 seconds comes at once without one.
 
 Its `Camera/CameraWorkTests` hold the camera's work taken with a ticket, on its own. A ticket of the state now takes
 the camera with the call's token joined to the lease, which the call's cancellation cancels. One from an earlier

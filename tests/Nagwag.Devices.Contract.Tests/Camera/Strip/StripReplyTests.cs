@@ -10,7 +10,7 @@ public class StripReplyTests
     [TestCase(StripOutcome.PutOn, 0, 1296)]
     [TestCase(StripOutcome.PutOn, 61, 0)]
     [TestCase(StripOutcome.PutOn, -1, 1296)]
-    [TestCase(StripOutcome.SwitchedOff, 61, 1296)]
+    [TestCase(StripOutcome.NotPutOn, 61, 1296)]
     [TestCase(StripOutcome.NotPutOn, 0, 1296)]
     public void AnOutcomeAtOddsWithItsRows_IsRefused(StripOutcome outcome, int stripRows, int photoRows) =>
         Assert.That(() => new StripReply(outcome, stripRows, photoRows), Throws.InstanceOf<ArgumentException>());
@@ -35,7 +35,6 @@ public class StripReplyTests
     [TestCase(StripOutcome.PutOn, 61, 65474, true)]
     [TestCase(StripOutcome.PutOn, 61, 65475, false)]
     [TestCase(StripOutcome.PutOn, 61, int.MaxValue, false)]
-    [TestCase(StripOutcome.SwitchedOff, 0, 0, false)]
     [TestCase(StripOutcome.NotPutOn, 0, 0, false)]
     public void OnlyAStripWeCanBelieve_IsUnderThePhoto(StripOutcome outcome, int stripRows, int photoRows,
         bool isUnder) =>

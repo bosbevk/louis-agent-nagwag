@@ -14,6 +14,7 @@ using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Settings;
 using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tests.Camera.Pace;
+using Nagwag.Devices.Service.Tests.Frames.Strip;
 using Nagwag.Devices.Service.Tests.Health.Fakes;
 using Nagwag.Devices.Service.Tests.Tools.Fakes;
 using Nagwag.Devices.Service.Tools;
@@ -33,11 +34,11 @@ public class AdjustedAnswerTests
     private const string Ordinary = "camera_capture_frame";
     private const string Automatic = """{"focus":{"mode":"automatic"}}""";
 
-    /// <summary>What every answer here begins with, unless the camera can't turn. No strip is fitted here.</summary>
-    private const string Taken = $"Taken at 2026-12-06T21:30:05Z, facing pan 0 and tilt 0 degrees. {SwitchedOff}";
+    /// <summary>What every answer here begins with, unless the camera can't turn. No photo here gets a strip.</summary>
+    private const string Taken = $"Taken at 2026-12-06T21:30:05Z, facing pan 0 and tilt 0 degrees. {NotPutOn}";
 
-    private const string SwitchedOff =
-        "The louis-agent Eye strip is switched off on this Eye, so this photo has none.";
+    private const string NotPutOn =
+        "The louis-agent Eye strip couldn't be put on this photo. The photo itself is complete.";
 
     private const string NoProof = "That is no proof that the picture is sharp.";
     private const string WholeAndReal =
@@ -100,7 +101,7 @@ public class AdjustedAnswerTests
                 Framing = new PictureFraming().WorkOutReading(),
                 Light = new LightReading(TimeSpan.FromMilliseconds(20), 2)
             },
-            StripReply.WithoutStrip(StripOutcome.SwitchedOff))));
+            StripReply.WithoutStrip(StripOutcome.NotPutOn))));
     }
 
     /// <summary>A lens that was held says so, and one sent to a distance says the distance.</summary>
@@ -248,7 +249,7 @@ public class AdjustedAnswerTests
     {
         var work = new CameraWork(_states, _clock);
         var tools = new CameraTools(_camera, _store, GateCamera, work, LonePartCalls.Create(), OpenPace.Create(),
-            new CameraOptions().CaptureDeadline, turns, PictureRequest.Usual);
+            new CameraOptions().CaptureDeadline, turns, PictureRequest.Usual, FrameStripRig.CreateWordless());
         return InMemoryMcp.StartAsync(tools.ServerTools, [], filters: Admitting.Now(_states));
     }
 

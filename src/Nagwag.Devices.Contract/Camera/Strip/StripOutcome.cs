@@ -7,9 +7,6 @@ public enum StripOutcome
     /// <summary>It lies under the photo.</summary>
     PutOn,
 
-    /// <summary>This Eye puts none on any photo for now, and nothing is wrong.</summary>
-    SwitchedOff,
-
-    /// <summary>The Eye would have, but this photo has none.</summary>
+    /// <summary>The Eye couldn't put it on this photo.</summary>
     NotPutOn
 }

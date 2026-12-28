@@ -58,7 +58,7 @@ public class FrameReplyTests
     [TestCase("""
         {"nagwag/picture":{"takenAtUtc":"2026-12-06T21:30:05Z","aim":null,"isAdjusted":false,
         "reading":{"lensDioptres":-1,"focus":"found","focusScore":null},
-        "strip":{"outcome":"switched_off","stripRows":0,"photoRows":0}}}
+        "strip":{"outcome":"not_put_on","stripRows":0,"photoRows":0}}}
         """)]
     [TestCase("""
         {"nagwag/picture":{"takenAtUtc":"2026-12-06T21:30:05Z","aim":null,"isAdjusted":false,

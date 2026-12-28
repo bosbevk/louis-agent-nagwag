@@ -37,19 +37,21 @@ public sealed class CameraTools
     private readonly FrameAddress _address;
     private readonly CameraPictures _pictures;
     private readonly bool _turns;
+    private readonly FrameStrip _strip;
 
     /// <summary>
-    /// The tools of a camera that keeps its pictures here, each picture within this deadline and an ordinary one asked
-    /// for as this device's usual. Whether the device turns is for its kind to say, never for how far the camera
-    /// reaches, which may be nowhere on motors too.
+    /// The tools of a camera that keeps its pictures here, each within this deadline and given its strip by this, and
+    /// an ordinary one asked for as this device's usual. Whether the device turns is for its kind to say, never for how
+    /// far the camera reaches, which may be nowhere on motors too.
     /// </summary>
     public CameraTools(ICamera camera, FrameStore store, FrameAddress address, CameraWork work, PartCalls calls,
-        CallersPace pace, TimeSpan captureDeadline, bool turns, PictureRequest usual)
+        CallersPace pace, TimeSpan captureDeadline, bool turns, PictureRequest usual, FrameStrip strip)
     {
         _camera = camera;
         _store = store;
         _address = address;
         _turns = turns;
+        _strip = strip;
         _pictures = new CameraPictures(camera, work, calls, pace, captureDeadline, usual);
 
         // The package would show no arguments for the adjusted one, which reads its own strictly. So its schema is set.
@@ -66,9 +68,6 @@ public sealed class CameraTools
     /// <summary>The tools, as an MCP server lists and calls them.</summary>
     public IReadOnlyList<McpServerTool> ServerTools { get; }
 
-    /// <summary>What puts the strip under each photo, or none on a device whose strip is switched off.</summary>
-    public FrameStrip? Strip { get; init; }
-
     /// <summary>
     /// Takes a picture where the camera faces, keeps it, and answers a link to read it with when and where it was
     /// taken; refused while the camera is busy, or when the picture is too large to keep, and never kept when it
@@ -81,7 +80,8 @@ public sealed class CameraTools
     public async Task<CallToolResult> CaptureFrameAsync(
         RequestContext<CallToolRequestParams> call, CancellationToken cancellationToken)
     {
-        var calledAt = NoteCall();
+        // Noted before anything the call may wait for, since its strip gets only the time that is left.
+        var calledAt = _strip.NoteCall();
         var ticket = AdmittedCall.TicketFor(call, DeviceTool.CameraCaptureFrame);
 
         var taking = await _pictures.TakeAsync(ticket, cancellationToken);
@@ -108,7 +108,8 @@ public sealed class CameraTools
     public async Task<CallToolResult> CaptureAdjustedAsync(
         RequestContext<CallToolRequestParams> call, CancellationToken cancellationToken)
     {
-        var calledAt = NoteCall();
+        // Noted first here too, for its strip.
+        var calledAt = _strip.NoteCall();
         var ticket = AdmittedCall.TicketFor(call, DeviceTool.CameraCaptureAdjusted);
 
         // Read before the camera is asked for, so a call that can't be read is in nobody's way.
@@ -138,12 +139,6 @@ public sealed class CameraTools
     }
 
     /// <summary>
-    /// When this call came in, taken before anything it may wait for, since its strip gets only the time that is left.
-    /// Without a strip nobody asks.
-    /// </summary>
-    private long NoteCall() => Strip?.NoteCall() ?? 0;
-
-    /// <summary>
     /// What the caller hears: the picture's link, or why there is none. An adjusted picture is answered with what was
     /// asked for it, and an ordinary one with nothing.
     /// </summary>
@@ -169,12 +164,9 @@ public sealed class CameraTools
     private async Task<(CameraFrame Frame, StripReply Strip)> FinishAsync(
         CameraFrame frame, long calledAt, StateTicket ticket, CancellationToken cancellationToken)
     {
-        if (Strip is null)
-            return (frame, StripReply.WithoutStrip(StripOutcome.SwitchedOff));
-
         // The camera is free by now, so the drawing holds nobody else up, and its state may have been left since.
         using var untilEnded = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, ticket.Lease);
-        var given = await Strip.PutOnAsync(frame, calledAt, untilEnded.Token);
+        var given = await _strip.PutOnAsync(frame, calledAt, untilEnded.Token);
 
         // A photo that comes back without its strip needn't have looked at the token once more.
         untilEnded.Token.ThrowIfCancellationRequested();
@@ -220,7 +212,6 @@ public sealed class CameraTools
     private static string? FindMissingWords(StripOutcome strip) => strip switch
     {
         StripOutcome.PutOn => null,
-        StripOutcome.SwitchedOff => MessageText.Template(CameraToolMessage.StripSwitchedOff),
         StripOutcome.NotPutOn => MessageText.Template(CameraToolMessage.StripNotPutOn),
         _ => throw new ArgumentOutOfRangeException(nameof(strip), strip, null)
     };

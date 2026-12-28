@@ -48,7 +48,6 @@ internal sealed class ViewerPhotoScreen(PhotoFolder photos, IPhotoViewer viewer,
     /// </summary>
     private static BenchUserText MissingLineFor(StripOutcome? outcome) => outcome switch
     {
-        StripOutcome.SwitchedOff => BenchUserText.StripSwitchedOff,
         StripOutcome.NotPutOn => BenchUserText.StripNotPutOn,
         _ => BenchUserText.StripNotExplained
     };

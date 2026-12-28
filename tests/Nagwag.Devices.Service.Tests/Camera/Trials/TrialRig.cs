@@ -35,6 +35,7 @@ using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tests.Camera.Cooling;
 using Nagwag.Devices.Service.Tests.Camera.Cooling.Rigs;
 using Nagwag.Devices.Service.Tests.Camera.Pace;
+using Nagwag.Devices.Service.Tests.Frames.Strip;
 using Nagwag.Devices.Service.Tests.Health.Fakes;
 using Nagwag.Devices.Service.Tests.Health.Reporting;
 using Nagwag.Devices.Service.Tests.Tools.Fakes;
@@ -306,7 +307,7 @@ internal sealed class TrialRig : IDisposable
     {
         // One set of tools for every call, as on the device, so what one call leaves behind is seen by the next.
         _tools ??= new CameraTools(Driver, Frames, new FrameAddress("camera"), Work, _calls, Pace,
-            DefaultSettings.CaptureDeadline, turns: true, PictureRequest.Usual);
+            DefaultSettings.CaptureDeadline, turns: true, PictureRequest.Usual, FrameStripRig.CreateWordless());
         await using var mcp = await InMemoryMcp.StartAsync(_tools.ServerTools, [], filters: filters);
         var sent = JsonSerializer.Deserialize<Dictionary<string, object?>>(arguments);
         return await mcp.Client.CallToolAsync(tool.Wire(), sent).AsTask().WaitAsync(Patience);

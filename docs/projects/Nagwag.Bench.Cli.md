@@ -638,10 +638,9 @@ things, and not what is in the picture.
 
 A photo from the Eye has a strip under it that says "louis-agent Eye" with the local date and time, so you can tell the
 Eye's photos from others. When one opens without it, the program says so in one line of its own, before the agent says
-anything about the photo. It is one of these three, by what the Eye told:
+anything about the photo. It is one of these two, by what the Eye told:
 
 ```
-This photo is from the Eye, but has no strip: it is switched off there.
 This photo is from the Eye, but has no strip: the Eye couldn't put it on.
 This photo is from the Eye, but has no strip. The Eye didn't say why.
 ```
@@ -649,8 +648,7 @@ This photo is from the Eye, but has no strip. The Eye didn't say why.
 The last one is for an Eye that told nothing that can be read, as an older one does, or gave rows that make no sense.
 The line comes with every such photo that really opened, one that opened by itself too, and not for one that didn't open.
 `ViewerPhotoScreen` writes it, so no tool has to remember to. It goes where the line about people goes, which
-[part 12](#12-what-the-camera-sees) tells, and a line that can't be written costs only the line. A real Eye has its strip
-switched off today, so each of its photos brings the first line.
+[part 12](#12-what-the-camera-sees) tells, and a line that can't be written costs only the line.
 
 When the photo does have its strip, the agent is told that it shows the local time and to name the UTC one, which
 [the watch pack](Nagwag.Packs.Watch.md#13-showing-a-photo-to-a-person) tells.
@@ -1122,7 +1120,7 @@ holds, and the two about a file that lets in others.
 for it, a folder that isn't private, a photo that couldn't be saved, which never reaches the viewer, and a viewer that
 doesn't open, where the photo stays and its folder is named without your name in it. It holds the line about people too,
 letter for letter and once, on the stream of that moment, and that a stream that is closed or broken, or a write that
-Windows refuses, costs only that line. It holds the three lines about a missing strip too, and that a photo with its
+Windows refuses, costs only that line. It holds the two lines about a missing strip too, and that a photo with its
 strip or one that didn't open brings none. Once whoever wanted the photo has stopped, no window opens, not even when
 that came while the photo was being written. `WindowsPhotoViewerTests` holds that Windows is given the file as it stands,
 whatever its path holds, and that a file that is gone is a no and not an error. No test opens your viewer. The one that

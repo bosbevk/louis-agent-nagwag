@@ -22,7 +22,7 @@ using Nagwag.Devices.Service.Tests.Hosting.WithoutMotors;
 namespace Nagwag.Devices.Service.Tests.Tools.Strip;
 
 /// <summary>
-/// The strip on the Eye as its program puts it together: a pretend camera's photos have it, a real one's don't yet,
+/// The strip on the Eye as its program puts it together: a pretend camera's photos have it and a real one's too,
 /// and a time zone nobody knows costs the strip alone.
 /// </summary>
 [NonParallelizable]
@@ -34,21 +34,25 @@ public sealed class FittedStripTests
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(20);
 
     /// <summary>
-    /// The very strip the painter draws lies under the photo: "Pretend", and the photo's own time as Johannesburg tells
-    /// it.
+    /// The very strip the painter draws lies under the photo: "Pretend" on a pretend camera's alone, and the photo's
+    /// own time as Johannesburg tells it.
     /// </summary>
-    [TestCase(Ordinary)]
-    [TestCase("camera_capture_adjusted")]
-    public async Task APretendEyesPhoto_HasItsStrip(string tool)
+    [TestCase(Ordinary, true)]
+    [TestCase("camera_capture_adjusted", true)]
+    [TestCase(Ordinary, false)]
+    [TestCase("camera_capture_adjusted", false)]
+    public async Task AnEyesPhoto_HasItsStrip(string tool, bool isPretend)
     {
-        await using var service = Built(new RecordingLogs(), out var server);
+        var hardware = isPretend ? null : new PretendCameraHardware();
+        string[] args = isPretend ? [] : ["--Composition:Camera=Real", FixedEye.NoHead];
+        await using var service = Built(new RecordingLogs(), out var server, hardware, args);
         await using var client = await StartAsync(service, server);
 
         var (link, read) = await CaptureAsync(client, tool);
 
         var reply = FrameReply.FindIn(link.Meta)!;
         var there = TimeZoneInfo.FindSystemTimeZoneById("Africa/Johannesburg");
-        var words = new StripLabel(there, isPretend: true).WordsFor(reply.TakenAtUtc);
+        var words = new StripLabel(there, isPretend).WordsFor(reply.TakenAtUtc);
         var painted = new JoinedStripPainter().Paint(File.ReadAllBytes(Night001), words, CancellationToken.None);
         Assert.Multiple(() =>
         {
@@ -57,22 +61,6 @@ public sealed class FittedStripTests
             Assert.That(link.Size, Is.EqualTo(read.Length));
             Assert.That(read, Is.EqualTo(painted.Jpeg.ToArray()));
         });
-    }
-
-    /// <summary>A real camera's driver gives its photo as it took it, and says the strip is switched off.</summary>
-    [Test]
-    public async Task ARealCamerasPhoto_IsAsItWasTaken()
-    {
-        var hardware = new PretendCameraHardware();
-        await using var service = Built(new RecordingLogs(), out var server, hardware,
-            "--Composition:Camera=Real", FixedEye.NoHead);
-        await using var client = await StartAsync(service, server);
-
-        var (link, read) = await CaptureAsync(client, Ordinary);
-
-        Assert.That(FrameReply.FindIn(link.Meta)?.Strip,
-            Is.EqualTo(StripReply.WithoutStrip(StripOutcome.SwitchedOff)));
-        Assert.That(read, Is.EqualTo(File.ReadAllBytes(Night001)));
     }
 
     /// <summary>

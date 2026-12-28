@@ -15,12 +15,9 @@ namespace Nagwag.Devices.Service.Hosting.Fitting;
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0137-a-host-composes-through-one-builder.md">the framework's ADR 0137: the shape of a builder</seealso>
 internal static class FittedStrip
 {
-    /// <summary>What puts the strip under each photo, or none on a device whose strip is switched off.</summary>
-    public static FrameStrip? CreateStrip(IServiceProvider services, bool isPretendCamera)
+    /// <summary>What puts the strip under each photo, which says "Pretend" when no real camera took it.</summary>
+    public static FrameStrip CreateStrip(IServiceProvider services, bool isPretendCamera)
     {
-        // Drawing hasn't been tried on the board yet, so a real camera's photos come without a strip.
-        if (!isPretendCamera) return null;
-
         var logger = services.GetRequiredService<ILogger<FrameStrip>>();
         return new FrameStrip(new JoinedStripPainter(), FindWords(services, isPretendCamera, logger),
             StripLimits.Default, services.GetRequiredService<TimeProvider>(), logger);

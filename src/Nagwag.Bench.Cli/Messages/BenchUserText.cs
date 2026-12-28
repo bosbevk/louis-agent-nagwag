@@ -177,9 +177,6 @@ public enum BenchUserText
     [Description("Couldn't tell whether anybody is in this photo.")]
     PeopleUnknown,
 
-    [Description("This photo is from the Eye, but has no strip: it is switched off there.")]
-    StripSwitchedOff,
-
     [Description("This photo is from the Eye, but has no strip: the Eye couldn't put it on.")]
     StripNotPutOn,
 

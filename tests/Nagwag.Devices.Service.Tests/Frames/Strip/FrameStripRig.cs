@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Camera.Pictures.Reported;
 using Nagwag.Devices.Service.Frames.Strip;
@@ -52,6 +53,14 @@ internal sealed class FrameStripRig
 
     /// <summary>A photo with its strip, as the painter gives it.</summary>
     public static PaintedStrip Painted { get; } = new(new byte[] { 0xFF, 0xD8, 7, 7, 0xFF, 0xD9 }, 61, 1296);
+
+    /// <summary>
+    /// The strip of a device that doesn't know its time zone, for a test about something else: every photo comes as it
+    /// was.
+    /// </summary>
+    public static FrameStrip CreateWordless() =>
+        new(new StandInPainter(_ => Painted), words: null, StripLimits.Default, TimeProvider.System,
+            NullLogger<FrameStrip>.Instance);
 
     /// <summary>A photo of this many bytes, with a reading of its own.</summary>
     public static CameraFrame Photo(int bytes = 5) =>

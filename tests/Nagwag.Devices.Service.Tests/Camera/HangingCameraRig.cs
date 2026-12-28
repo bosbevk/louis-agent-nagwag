@@ -24,6 +24,7 @@ using Nagwag.Devices.Service.Presence;
 using Nagwag.Devices.Service.Settings;
 using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tests.Camera.Pace;
+using Nagwag.Devices.Service.Tests.Frames.Strip;
 using Nagwag.Devices.Service.Tests.Tools.Fakes;
 using Nagwag.Devices.Service.Tools;
 
@@ -87,7 +88,8 @@ internal sealed class HangingCameraRig : IAsyncDisposable
         var head = new HeadTools(DefaultSettings.Within(parts.Camera.Reach), parts.Camera, parts.Work, parts.Calls,
             DefaultSettings.AimDeadline);
         var tools = new CameraTools(parts.Camera, parts.Frames, new FrameAddress("camera"), parts.Work, parts.Calls,
-            OpenPace.Create(), DefaultSettings.CaptureDeadline, turns: true, PictureRequest.Usual);
+            OpenPace.Create(), DefaultSettings.CaptureDeadline, turns: true, PictureRequest.Usual,
+            FrameStripRig.CreateWordless());
         var mcp = await InMemoryMcp.StartAsync([.. head.ServerTools, .. tools.ServerTools], [],
             filters: Admitting.Now(parts.States));
         return new HangingCameraRig(parts, mcp);

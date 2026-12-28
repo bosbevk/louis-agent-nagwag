@@ -237,8 +237,8 @@ The bytes never travel in a tool's answer, only a link to them. So what a progra
 beside that link, as a `FrameReply`: when it was taken, where the camera faced, whether it had settings of its own, the
 reading, and a `StripReply`, what became of the strip with the Eye's name and the time under the photo. A strip that was
 put on makes the picture higher than the photo, so the reply says how many rows are the strip's and how many the photo's.
-Without one both are 0 and the whole picture is the photo, and the reply says whether the strip is switched off on that
-device or couldn't be put on this photo. Rows that don't fit what is said can't be made or read.
+When it couldn't be put on, both are 0 and the whole picture is the photo. Rows that don't fit what is said can't be made
+or read.
 
 The rows come from outside, so a program that wants to lean on them asks `IsUnderThePhoto()` first. It says yes only to
 a strip that was put on, has 128 rows at most, has fewer rows than the photo above it, and makes, with the photo, no more
@@ -630,7 +630,7 @@ This is the place to look things up.
 | `Camera/SceneLight.cs` | How lit the scene is, as the camera judges it: `Dark`, `Light` or `Unknown` |
 | `Camera/CameraFrame.cs` | One picture: `Jpeg`, its own copy, read-only and never empty, `TakenAtUtc`, and `Reading`, its `PictureReading`; `CopyWithJpeg(jpeg)` is the same photo with other bytes |
 | `Camera/FrameReply.cs` | What a program is told beside a picture's link, in the link's `_meta` under `nagwag/picture`: `TakenAtUtc`, `Aim`, or none on a device that doesn't turn, `IsAdjusted`, whether it had settings of its own, `Reading` and `Strip`; `WriteMeta()` writes it and `FindIn(meta)` reads it back |
-| `Camera/Strip/StripReply.cs`, `StripOutcome.cs` | What became of the strip under a photo: `put_on`, `switched_off` or `not_put_on`, with `StripRows` and `PhotoRows`, both above 0 when it was put on and both 0 when not, else refused |
+| `Camera/Strip/StripReply.cs`, `StripOutcome.cs` | What became of the strip under a photo: `put_on` or `not_put_on`, with `StripRows` and `PhotoRows`, both above 0 when it was put on and both 0 when not, else refused |
 | `Presence/IPresenceSensor.cs` | The radar and the heat sensor: `Parts`, the two parts it answers for, said once, `RadarReachMetres`, the furthest its radar senses, `ReadAsync(cancellationToken)`, and each one's health through `IReportsHealth` |
 | `Presence/PresenceReading.cs` | The two readings side by side: `Radar` and `Heat` |
 | `Presence/PresenceReply.cs` | What the presence tool answers: `Radar` and `Heat`, each empty unless its sensor was trusted from before the read to after it, `LeftOut`, the `PartHealth` of each sensor not ok after the read, `Unseen`, the `MonitoringFault` naming each sensor its health check can't see after the read, and `ChangedDuringRead`, each sensor whose trust changed between the checks before and after the read |
