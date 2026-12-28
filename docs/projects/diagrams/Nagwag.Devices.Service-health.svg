@@ -372,16 +372,18 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="cls-member" x="832" y="2724" text-anchor="start">a PartFailedException handed to the</text>
       <text class="cls-member" x="832" y="2738" text-anchor="start">register: the call's own thrown on,</text>
       <text class="cls-member" x="832" y="2752" text-anchor="start">another's as a misnamed fault</text>
-      <rect class="cls-cover" x="1315" y="175" width="350" height="124" rx="14" />
-      <rect class="mrq-glass" x="1315" y="175" width="350" height="124" rx="14" />
-      <rect class="cls-badge tone-green" x="1329" y="193" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="1343" y="211.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="1367" y="203" text-anchor="start">EyeWarmth</text>
-      <text class="pic-note" x="1367" y="219" text-anchor="start">class</text>
-      <path class="cls-divide" d="M1329 239H1651" />
-      <text class="cls-member" x="1329" y="257" text-anchor="start">ReadAsync(token): WarmthReply</text>
-      <text class="cls-member" x="1329" y="271" text-anchor="start">the Pi's chip, a number with its</text>
-      <text class="cls-member" x="1329" y="285" text-anchor="start">time, or unreadable; 2 s at most</text>
+      <rect class="cls-cover" x="1315" y="161" width="350" height="152" rx="14" />
+      <rect class="mrq-glass" x="1315" y="161" width="350" height="152" rx="14" />
+      <rect class="cls-badge tone-green" x="1329" y="179" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1343" y="197.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="1367" y="189" text-anchor="start">EyeWarmth</text>
+      <text class="pic-note" x="1367" y="205" text-anchor="start">class</text>
+      <path class="cls-divide" d="M1329 225H1651" />
+      <text class="cls-member" x="1329" y="243" text-anchor="start">ReadAsync(token): WarmthReply</text>
+      <text class="cls-member" x="1329" y="257" text-anchor="start">at once from a camera that is an</text>
+      <text class="cls-member" x="1329" y="271" text-anchor="start">IReportsWarmth, both chips and the</text>
+      <text class="cls-member" x="1329" y="285" text-anchor="start">stage; else the Pi's chip alone,</text>
+      <text class="cls-member" x="1329" y="299" text-anchor="start">2 s at most</text>
       <rect class="cls-cover" x="1315" y="667" width="350" height="124" rx="14" />
       <rect class="mrq-glass" x="1315" y="667" width="350" height="124" rx="14" />
       <rect class="cls-badge tone-green" x="1329" y="685" width="28" height="28" rx="9" />
@@ -672,12 +674,12 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <tspan class="note-rest">its job, one that is ok or a camera's module that is only degraded, and when none does, each part as it stands, with why. Beside the parts it keeps, for each way of watching that fails, the parts that way can't see, each on its own, leaving their last health as it was, while the device says it waits when no sensor's word counts. Its TrustVersions moves a part's trust version each time a</tspan>
   </text>
   <text class="notes" x="38" y="5649">
-    <tspan class="note-rest">write or a health-check mark changes whether the part is ok and seen, and TrustOf answers each part's PartTrust at one moment. HealthResource serves nagwag://health, the contract's HealthReply: it asks EyeWarmth how warm the Pi's chip is, with nothing held, reads the camera's state and NewestEvent's newest event under one hold, lets the hold go, then takes the register's Report, beside the</tspan>
+    <tspan class="note-rest">write or a health-check mark changes whether the part is ok and seen, and TrustOf answers each part's PartTrust at one moment. HealthResource serves nagwag://health, the contract's HealthReply: it asks EyeWarmth how warm the device is, with nothing held, which a camera whose heat is watched says at once and which else waits for the Pi's thermometer, reads the camera's state and</tspan>
   </text>
   <text class="notes" x="38" y="5666">
-    <tspan class="note-rest">parts the device runs as pretend, which the composition hands down as a value, and how the bench's picture switch stands, asking no part's driver. At the start the service logs those pretend parts once, or that none is pretend, and warns of a picture switch that is on, was turned on but opens nothing, or can't be read, before any part is qualified. Once the start signal opens,</tspan>
+    <tspan class="note-rest">NewestEvent's newest event under one hold, lets the hold go, then takes the register's Report, beside the parts the device runs as pretend, which the composition hands down as a value, and how the bench's picture switch stands, having no driver check its part. At the start the service logs those pretend parts once, or that none is pretend, and warns of a picture switch that is on, was</tspan>
   </text>
   <text class="notes" x="38" y="5683">
-    <tspan class="note-rest">HealthRefresher refreshes the register every HealthOptions.RefreshPeriod on the device's clock, and RegisterHealthCheck reads the readiness the device says for .NET's health checks, asking no driver either.</tspan>
+    <tspan class="note-rest">turned on but opens nothing, or can't be read, before any part is qualified. Once the start signal opens, HealthRefresher refreshes the register every HealthOptions.RefreshPeriod on the device's clock, and RegisterHealthCheck reads the readiness the device says for .NET's health checks, asking no driver either.</tspan>
   </text>
 </svg>

@@ -1,20 +1,24 @@
 using Nagwag.Devices.Contract.Health.Reporting.Temperatures;
+using Nagwag.Devices.Contract.Health.Reporting.Temperatures.Camera;
 using Nagwag.Devices.Contract.Measuring;
 using Nagwag.Devices.Drivers.Board.Heat;
 
 namespace Nagwag.Devices.Service.Health.Reporting;
 
 /// <summary>
-/// Says how warm the device is, for its health. It may take as long as the Pi's thermometer is given to answer, so
-/// nobody asks it with a lock held.
+/// Says how warm the device is, for its health. A camera whose heat is watched says it at once; without one it may take
+/// as long as the Pi's thermometer is given to answer, so nobody asks it with a lock held.
 /// </summary>
-public sealed class EyeWarmth(PiTemperatureReader pi, TimeProvider clock)
+public sealed class EyeWarmth(IReportsWarmth? camera, PiTemperatureReader pi, TimeProvider clock)
 {
     /// <summary>
     /// Every temperature the device can take, as it stands now. One it can't take is there too, with the reason.
     /// </summary>
     public async Task<WarmthReply> ReadAsync(CancellationToken cancellationToken)
     {
+        // The camera's driver knows both temperatures of one moment already, so nobody waits for a read.
+        if (camera is not null) return camera.ReadWarmth();
+
         var read = await pi.ReadAsync(cancellationToken);
         var answeredAt = clock.GetUtcNow();
         return new WarmthReply(answeredAt, [PiChipOf(read, answeredAt)], camera: null);

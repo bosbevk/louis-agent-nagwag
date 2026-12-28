@@ -469,9 +469,9 @@ All of that comes together or not at all. A `WarmthReply` with a camera's heat b
 the limits of either chip, can't be made, and nor can one with any of those and no camera's heat. Limits that are out of
 order can't be made either. They only tell: whoever changes one on the page changes nothing in the Eye.
 
-Whoever knows all this answers `IReportsWarmth`, whose `ReadWarmth()` gives one `WarmthReply` of one moment. Today the
-camera's driver does, and nobody serves it yet: the health a device sends has the Pi's chip alone, with `limits` and
-`camera` both null.
+Whoever knows all this answers `IReportsWarmth`, whose `ReadWarmth()` gives one `WarmthReply` of one moment. The real
+camera's driver does, and the health of an Eye with that camera serves its answer whole. Any other device's health has the
+Pi's chip alone, with `limits` and `camera` both null.
 
 How warm a chip is says nothing of how warm the room is.
 

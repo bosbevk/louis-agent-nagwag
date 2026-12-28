@@ -2529,7 +2529,7 @@ throwing.
 **A person wants to know it too, in numbers.** Say the Eye takes no photos and somebody asks why. The driver's
 `ReadWarmth()`, the contract's `IReportsWarmth`, tells how warm both chips are, what each is held to, what the heat lets
 the camera do, and when the last stop began and ended. It asks no thermometer and takes no photo. It says what is known
-already. Nothing serves this answer yet.
+already. The device's health serves this answer, at `nagwag://health`.
 
 All of it is of one moment. The watch may read the Pi at 75 °C just as somebody asks. Told in two pieces, they could
 hear of a cool 60 beside a camera that is stopped. So `CameraHeat` gives the whole answer in one hold of its lock.

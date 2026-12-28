@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using ModelContextProtocol.Protocol;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting.Switches;
+using Nagwag.Devices.Contract.Health.Reporting.Temperatures.Camera;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Drivers.Board.Heat;
 using Nagwag.Devices.Emulators.Board;
@@ -57,16 +58,23 @@ internal sealed class WarmthRig : IAsyncDisposable
     /// <summary>The health as the server holds it, for a test that asks with no client in between.</summary>
     public HealthResource Health { get; }
 
-    /// <summary>Serves the health of a camera in Boot.</summary>
-    public static async Task<WarmthRig> ServedAsync()
+    /// <summary>
+    /// Serves the health of a camera in Boot, whose heat nobody watches unless the test brings one that does, on that
+    /// one's clock.
+    /// </summary>
+    public static async Task<WarmthRig> ServedAsync(SteppedClock? clock = null, IReportsWarmth? camera = null)
     {
-        var clock = new SteppedClock();
-        clock.SetUtcNow(SixInTheEvening);
+        if (clock is null)
+        {
+            clock = new SteppedClock();
+            clock.SetUtcNow(SixInTheEvening);
+        }
+
         var thermometer = new PretendPiThermometer();
         var register = new HealthRegister(DeviceProfile.Camera,
             [new HealthRegister.Source(new FailingHealthDriver(Parts), Parts)], NullLogger<HealthRegister>.Instance);
         var states = new CameraStates(clock);
-        var warmth = new EyeWarmth(new PiTemperatureReader(thermometer, clock), clock);
+        var warmth = new EyeWarmth(camera, new PiTemperatureReader(thermometer, clock), clock);
         var health = new HealthResource(register, states, new NewestEvent(), [], SwitchState.Off, warmth);
 
         var served = await InMemoryMcp.StartAsync([], [health]);

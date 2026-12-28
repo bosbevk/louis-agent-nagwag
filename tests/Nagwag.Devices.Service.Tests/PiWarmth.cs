@@ -18,5 +18,6 @@ internal static class PiWarmth
 
     /// <summary>What a health resource asks, over a pretend thermometer that answers at once.</summary>
     public static EyeWarmth Pretend() =>
-        new(new PiTemperatureReader(new PretendPiThermometer(), TimeProvider.System), TimeProvider.System);
+        new(camera: null, new PiTemperatureReader(new PretendPiThermometer(), TimeProvider.System),
+            TimeProvider.System);
 }

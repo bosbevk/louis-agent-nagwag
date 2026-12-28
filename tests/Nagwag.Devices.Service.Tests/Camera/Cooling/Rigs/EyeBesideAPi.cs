@@ -11,6 +11,7 @@ using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Drivers.Board.Heat;
 using Nagwag.Devices.Drivers.Board.Heat.Hardware;
+using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Heat.Hardware;
 using Nagwag.Devices.Emulators.Board;
 using Nagwag.Devices.Emulators.Camera;
@@ -45,10 +46,11 @@ internal sealed class EyeBesideAPi : IAsyncDisposable
     private readonly DeviceSteps _steps;
     private McpClient _client = null!;
 
-    /// <summary>An Eye not started yet.</summary>
-    private EyeBesideAPi()
+    /// <summary>An Eye not started yet, with these settings beside its own.</summary>
+    private EyeBesideAPi(string[] settings)
     {
-        _service = CameraComposition.Compose(CompleteCamera.Arguments(RealCamera), new PretendEventFlow())
+        string[] all = [.. RealCamera, .. settings];
+        _service = CameraComposition.Compose(CompleteCamera.Arguments(all), new PretendEventFlow())
             .WithCameraHardware(() => Stills)
             .WithPresenceSensor(Presence)
             .WithWebHost(web => web
@@ -83,12 +85,17 @@ internal sealed class EyeBesideAPi : IAsyncDisposable
     /// <summary>How many pictures it keeps.</summary>
     public int PicturesKept => Part<FrameStore>().Count;
 
-    /// <summary>Starts it beside a Pi this warm, or one nobody can read, and waits for its first state.</summary>
-    public static async Task<EyeBesideAPi> StartAsync(double? piCelsius, OperatingState first = OperatingState.Watching)
+    /// <summary>
+    /// Starts it beside a Pi this warm, or one nobody can read, and waits for its first state. Its stills may fail from
+    /// the start, and it may be given settings of the test's own.
+    /// </summary>
+    public static async Task<EyeBesideAPi> StartAsync(double? piCelsius, OperatingState first = OperatingState.Watching,
+        CameraCause? failing = null, string[]? settings = null)
     {
-        var eye = new EyeBesideAPi();
+        var eye = new EyeBesideAPi(settings ?? []);
         if (piCelsius is { } celsius) eye.Pi.Show(celsius);
         else eye.Pi.Refuse();
+        if (failing is { } cause) eye.Stills.Fail(cause);
 
         var server = InMemoryDeviceHost.TellAddresses(eye._service, InMemoryDeviceHost.LoopbackAddresses);
         await eye._service.StartAsync().WaitAsync(TrialRig.Patience);

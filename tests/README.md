@@ -303,7 +303,9 @@ eight readers against a camera that keeps changing its state, Fault among them, 
 in Verification tells of the event that is verified; with one processor core it can't find a mistake.
 `Health/Reporting/Temperatures/` reads how warm the Pi's chip is off the page, over the pretend thermometer.
 `EyeWarmthTests` holds the number and its age in every state, letter for letter, and `HungThermometerTests` that a
-thermometer that hangs holds up no fault, no photo and no stop. `FittedThermometerTests`, in `Hosting/Fitting/Warmth/`,
+thermometer that hangs holds up no fault, no photo and no stop. `CameraWarmthTests` holds letter for letter what the page
+says of an Eye that watches its camera's heat, and `WarmthOnThePageTests`, in `Camera/Cooling/Telling/`, that the whole
+Eye says it with nobody waiting for a thermometer and no setting moving a limit. `FittedThermometerTests`, in `Hosting/Fitting/Warmth/`,
 holds that the camera its program makes has the real thermometer, and watches on a computer that has no such chip.
 `FittedHeatWatchTests` beside it holds that the real camera's heat is watched through that same reader, and that a test can
 give a thermometer and a switch of the camera's power of its own.
@@ -1563,8 +1565,9 @@ repository's own `docs/` or the one given with `--docs`, and that one that isn't
 The tenth is `Nagwag.Packs.Watch.Tests`, the watch pack's, offline. Its `EyeHealthReaderTests` hold that an Eye's health
 is read whole, in the contract's own words, or not at all, and that a failed read gives the kind of failure and never its
 message. Its `NoticedEventReadTests` hold the same of the newest event, and that a page with no word on it, or one that
-contradicts itself, is unread, and its `EyeWarmthReadTests` the same of how warm the Eye is. Its `HealthReadTests` hold
-that only a head that isn't fitted means an Eye without motors, and when two reads may be of the same Eye. In
+contradicts itself, is unread, and its `EyeWarmthReadTests` the same of how warm the Eye is and what that
+lets its camera do. Its `HealthReadTests` hold that only a head that isn't fitted means an Eye without
+motors, and when two reads may be of the same Eye. In
 `Warmth/`, its `WarmthWordsTests` hold what the agent hears of the Eye's warmth: whole degrees and whole seconds,
 never rounded up, and by the Eye's clock alone. In `Photos/`, its
 `TakenPictureTests` hold that only the one picture that was taken, whole, is a photo, that a refusal by a change of state

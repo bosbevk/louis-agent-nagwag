@@ -1,4 +1,5 @@
 using Nagwag.Devices.Contract.Health.Reporting.Temperatures;
+using Nagwag.Devices.Contract.Health.Reporting.Temperatures.Camera;
 using Nagwag.Packs.Watch.Health;
 
 namespace Nagwag.Packs.Watch.Tests.Health;
@@ -120,14 +121,44 @@ public sealed class EyeWarmthReadTests
     [TestCase("18:00:01Z", "18:00:07.0000001Z", TestName = "UnreadWarmth_ReadAMomentAfterTheAnswer")]
     public async Task ATimeThatCantBe_IsUnread(string right, string wrong) => await AssertIsUnreadAsync(right, wrong);
 
+    /// <summary>
+    /// A stage and its reason that can't both be true are refused, and so are two stages in one text, which .NET adds
+    /// up. The page they are changed in is read whole.
+    /// </summary>
+    [TestCase("normal", "\"overheated\"", TestName = "UnreadWarmth_NormalWithAReason")]
+    [TestCase("slowed", "null", TestName = "UnreadWarmth_SlowedForNoReason")]
+    [TestCase("slowed", "\"no_response\"", TestName = "UnreadWarmth_SlowedForAReasonOfAnotherPart")]
+    [TestCase("slowed, stopped", "\"overheated\"", TestName = "UnreadWarmth_TwoStagesInOne")]
+    public async Task AStageThatContradictsItself_IsUnread(string stage, string reason)
+    {
+        // An Eye that tells what its camera may do tells of its chip too, and of the limits of both.
+        const string bothChips =
+            """
+            {"of":"pi_chip","celsius":{"measured":true,"value":71.204},"readAtUtc":"2027-01-10T18:00:03Z",
+            "missing":null,"limits":{"warmFrom":70,"stopFrom":75,"coolUnder":65}},
+            {"of":"camera_chip","celsius":{"measured":false,"value":null},"readAtUtc":null,
+            "missing":"resting","limits":{"warmFrom":48,"stopFrom":50,"coolUnder":45}}
+            """;
+        const string slowed = """{"stage":"slowed","reason":"overheated","lastStop":null,"seesTheCameraOff":true}""";
+        var whole = Whole.Replace(Chip, bothChips).Replace("\"camera\":null", $"\"camera\":{slowed}");
+        var wrong = whole.Replace("\"slowed\",\"reason\":\"overheated\"", $"\"{stage}\",\"reason\":{reason}");
+
+        Assert.That((await ReadAsync(whole)).Health?.Warmth.Camera?.Stage, Is.EqualTo(WarmthStage.Slowed));
+        AssertIsUnread(await ReadAsync(wrong));
+    }
+
     /// <summary>Holds that nothing of the page is kept once this one thing in it has changed.</summary>
     private static async Task AssertIsUnreadAsync(string right, string wrong)
     {
         var page = Whole.Replace(right, wrong);
         Assert.That(page, Is.Not.EqualTo(Whole), "the case changes something");
 
-        var read = await ReadAsync(page);
+        AssertIsUnread(await ReadAsync(page));
+    }
 
+    /// <summary>Holds that this read kept nothing, since the page was refused.</summary>
+    private static void AssertIsUnread(HealthRead read)
+    {
         // A page refused by the reader ends as a JsonException, and one a record refuses as an ArgumentException. Any
         // other kind would be the reader breaking on the page.
         Assert.Multiple(() =>
