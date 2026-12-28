@@ -21,6 +21,9 @@ public sealed class OfferedPhotoTests
     [TestCase("Wys my.", true, "", "show me")]
     [TestCase("yes", true, "", "yes")]
     [TestCase("Ja.", true, "", "yes")]
+    [TestCase("yeah", true, "", "yes")]
+    [TestCase("Yes please.", true, "", "yes")]
+    [TestCase("yeah", false, "yeah", "yes")]
     [TestCase("show me", false, "show me", "show me")]
     [TestCase("ja", false, "ja", "yes")]
     public void AtThePrompt_TheWordOpensThePhoto(string typed, bool hasPhoto, string passed, string asked)
@@ -34,6 +37,7 @@ public sealed class OfferedPhotoTests
     /// <summary>A yes to one of the chat's own questions reaches that question, and opens no photo.</summary>
     [TestCase("yes")]
     [TestCase("Ja.")]
+    [TestCase("sure")]
     [TestCase("show me")]
     [TestCase("wys my")]
     public void AtAQuestion_TheWordIsItsAnswer(string typed)
