@@ -955,7 +955,11 @@ ended, the next usual one is asked for exactly as always.
 A picture may also be asked for with a part of the view and a width, with more or less light and with sharper edges, within
 the limits [the contract's doc](Nagwag.Devices.Contract.md) tells. The part goes to the utility as `--roi`, the size as
 `--width` and `--height`, the light as `--ev` and the sharpness as `--sharpness`. A light or a sharpness that is the usual
-one isn't named, so an ordinary picture's command stays exactly what it was. No tool asks for any of this yet.
+one isn't named, so an ordinary picture's command stays exactly what it was. The device service's
+`camera_capture_adjusted` is the tool that asks for all of this.
+
+A picture never comes lower than 64 pixels. The Pi's image chip makes no side shorter than that. Asked for less, it raises
+it to 64 without a word, and the picture would come stretched.
 
 Every picture with a framing of its own also names how the sensor is read, `--mode 4608:2592:10`, which is `SensorMode.Full`:
 every pixel it has. Left to itself the utility chooses by the picture's size. It may then join the sensor's pixels in fours,
@@ -969,8 +973,9 @@ No picture comes larger than a usual one's 2304 by 1296, so all of them keep the
 Two things the utility would swallow without a word, so the adapter doesn't let them reach it. It takes a distance past the
 lens's reach, so that, like a part, a light or a finish past its limit, is refused with an `ArgumentOutOfRangeException`
 before any child starts, and never moved inside. That is the caller's mistake, so the module stays well.
-And it reads a number only up to a comma, so every number is written with a dot, whatever language the machine speaks. A zero with a minus sign is written as a plain 0 too, since an argument that starts with a
-minus could be taken for an option.
+And it reads a number only up to a comma, so every number is written with a dot, whatever language the machine speaks. A
+zero with a minus sign is written as a plain 0 too, since an argument that starts with a minus could be taken for an
+option.
 
 The adapter's limits are `RpicamLimits`, and no setting reaches them: the heaviest still it will hold, what makes a
 still whole, how much of the utility's errors it keeps, how long a killed child may take to go, how long the first photo

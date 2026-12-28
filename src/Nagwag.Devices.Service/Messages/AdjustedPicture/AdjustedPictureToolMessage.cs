@@ -91,6 +91,13 @@ public enum AdjustedPictureToolMessage
     [Holes(typeof(PictureTooHighHoles))]
     PictureTooHigh,
 
+    [Description("""
+        A picture of this part would be {Height} pixels high at that width, and {Least} is the least.
+        Ask for a larger picture.width, or leave it out. No picture was taken.
+        """)]
+    [Holes(typeof(PictureTooLowHoles))]
+    PictureTooLow,
+
     [Description("light.ev can't be {Ev}, only {Least} to {Most}. No picture was taken.")]
     [Holes(typeof(LightPastLimitHoles))]
     LightPastLimit,

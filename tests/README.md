@@ -871,7 +871,8 @@ through the project's own `RealCamera` builder, and holds that it listens on the
 address beyond them, 127.0.0.2, stops it. With port 5123 set it holds the same, there and nowhere else, asking the
 computer itself who listens. A port outside its range is refused before anything listens, and one already taken on either
 address stops the start, naming it. `Guards/ReloadTests` holds that an address or a port written into the settings file
-while the service runs is never bound. They
+while the service runs is never bound. `Guards/CallSizeTests` holds that a call of 64 KB is carried out and one a byte
+larger is answered 413 with no tool asked, and that the longest text there is to say is under half of that. They
 bind port 5100, or the port a test sets, on loopback like the service, so they never run in parallel, and a running copy
 of the service makes them fail. Run them with `dotnet test tests/Nagwag.Devices.Service.IntegrationTests`.
 

@@ -177,8 +177,10 @@ whole request keeps within them. The lens may go from 0 to the nearest place in 
 dioptres, in `PictureLimits.Provisional`, until the bench has measured it. A part is at least 0.08 of the view wide and
 high. A width is from 368 to 2304 pixels, the whole view's too: the sensor's full 4608 waits for a trial of the Pi's
 memory on the real Eye. A width that would make the picture higher than 1296 is refused as well. For a very tall
-part even 368 is too wide, so it can't be asked for at any width: with none named it comes narrower than 368. `Ev` is
-from -3 to 3, and `Sharpness` from 0 to 4. A number outside any of these, or one that isn't finite, is refused and never moved inside. A camera refuses it by itself, whatever was checked before it was asked,
+part even 368 is too wide, so it can't be asked for at any width: with none named it comes narrower than 368, and 184 is
+the narrowest there is. A width that would make the picture lower than 64 is refused too, since the Pi's image chip makes
+no side shorter and would stretch it: a part as wide as the view and 0.08 high needs a width of 1414. With no width named,
+no picture is lower than 104. `Ev` is from -3 to 3, and `Sharpness` from 0 to 4. A number outside any of these, or one that isn't finite, is refused and never moved inside. A camera refuses it by itself, whatever was checked before it was asked,
 as [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md) has it. That refusal names the request and
 comes before anything is begun, so no photo was taken. `PictureRequest.IsRefusedBy` tells it from any other failure.
 
@@ -594,7 +596,7 @@ This is the place to look things up.
 | `Camera/Pictures/FocusSpeed.cs` | How fast a search moves the lens: `Normal` or `Fast` |
 | `Camera/Pictures/ViewArea.cs` | A part of the whole view, as shares of it: `Left`, `Top`, `Width` and `Height`, wholly inside it, with no side under `ShortestSide`, 0.01 |
 | `Camera/Pictures/LensReach.cs` | How near a lens may be sent, `NearestDioptres`, which answers `Allows(lensDioptres)`, from 0 to there |
-| `Camera/Pictures/Settings/PictureLimits.cs` | What one camera lets a picture be asked for with: `Lens`, a `LensReach`, and `Allows(request)`; `SmallestPartSide`, 0.08, `NarrowestPicture` and `WidestPicture`, 368 and 2304, `HighestPicture`, 1296, `LeastEv` and `MostEv`, -3 and 3, `LeastSharpness` and `MostSharpness`, 0 and 4; `Provisional`, the Eye's own, 10 dioptres until the bench |
+| `Camera/Pictures/Settings/PictureLimits.cs` | What one camera lets a picture be asked for with: `Lens`, a `LensReach`, and `Allows(request)`; `SmallestPartSide`, 0.08, `NarrowestPicture` and `WidestPicture`, 368 and 2304, `LowestPicture` and `HighestPicture`, 64 and 1296, `LeastEv` and `MostEv`, -3 and 3, `LeastSharpness` and `MostSharpness`, 0 and 4; `Provisional`, the Eye's own, 10 dioptres until the bench |
 | `Camera/Pictures/Settings/PictureFraming.cs` | What part of the view a picture shows, `Area`, and how wide it comes, `Width`, each optional; `WorkOutReading()`, what that shows on the Eye's sensor of 4608 by 2592 and how large it comes, and `WorkOutSize()`, that size alone |
 | `Camera/Pictures/Settings/PictureLight.cs` | How much lighter or darker, `Ev`, 0 unless set |
 | `Camera/Pictures/Settings/PictureFinish.cs` | How sharply the edges are drawn, `Sharpness`, 1 unless set |

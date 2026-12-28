@@ -18,10 +18,10 @@ Eye without motors was a kind of its own, and that kind hasn't run on the Pi yet
 
 Know two things before you rely on it. A program can ask for a photo that searches for focus, by the tool
 `camera_capture_adjusted`; the chat can't yet. So unless you turn on `CameraStill:UsualPicturesSearchForFocus`, every
-ordinary picture you get holds the lens in one place, 3 metres by default, and things close to the camera come out blurred. And a program that a shell without job
-control puts in the background, as over `ssh`, ignores SIGINT from its start. Stop it with Ctrl+C in its own window, or
-with SIGTERM when you started it in the background. On Linux, closing the window stops it as Ctrl+C does, and so does
-losing the SSH line when the call had a terminal.
+ordinary picture you get holds the lens in one place, 3 metres by default, and things close to the camera come out
+blurred. And a program that a shell without job control puts in the background, as over `ssh`, ignores SIGINT from its
+start. Stop it with Ctrl+C in its own window, or with SIGTERM when you started it in the background. On Linux, closing
+the window stops it as Ctrl+C does, and so does losing the SSH line when the call had a terminal.
 
 Holding a failed camera down and trying it again has not run on the Pi. Nor has letting a photo run to its end, looking
 for another camera program before a photo, or stopping on a closed window. What this guide says about those, and about
@@ -32,8 +32,8 @@ Pi either.
 
 You need the .NET SDK and a checkout of the repository. A real camera also needs Raspberry Pi's still program at
 `/usr/bin/rpicam-still`. That path is written in the code, and no setting changes it.
-To run the service on the Pi, follow [Start the Eye on the Pi](start-the-eye-on-the-pi.md), and add this page's settings to
-its start line.
+To run the service on the Pi, follow [Start the Eye on the Pi](start-the-eye-on-the-pi.md), and add this page's
+settings to its start line.
 
 The real camera runs only beside the pretend event flow. The service's program always gives it that one, so there's
 nothing for you to set.
@@ -79,7 +79,9 @@ left over in your shell still counts, and so can one another program set, such a
 prints the names only, never what they hold, and finds a name with `DOTNET_` or `ASPNETCORE_` in front too:
 
 ```bash
-env | grep -oiE '^((ASPNETCORE|DOTNET)_)?(Bench|Camera|CameraStill|Composition|Controller|Device|Health|Lights|OrderlyStop|Presence|PresenceWiring|Qualification)((__|:)[^=]*)?=' | tr -d '='
+sections='Bench|Camera|CameraStill|Composition|Controller|Device|Health|Lights|OrderlyStop'
+sections="$sections|Presence|PresenceWiring|Qualification"
+env | grep -oiE "^((ASPNETCORE|DOTNET)_)?($sections)((__|:)[^=]*)?=" | tr -d '='
 ```
 
 ## The still's numbers
@@ -112,6 +114,9 @@ a new version goes on.
 
 When you hang the Eye, choose the lens's place by the tape. For faces within about 2 metres, set `LensDioptres` to 0.5.
 For faces at 5 to 10 metres, set 0.2. For anything else, leave it at 0.33.
+
+A blank `CameraStill__LensDioptres` in `/etc/nagwag/eye.env` keeps the lens at its maker's place, the hyperfocal
+position. That Eye doesn't get the 3 metres of the default; take the line out to get it.
 
 The 4 seconds are there so that a healthy photo is never killed at work. With the search at its 3 seconds,
 `FocusTimeout` already stands at its lowest, so shorten `FocusSettle` before you lower it.
@@ -188,11 +193,11 @@ curl -s http://127.0.0.1:5100/mcp -H "Content-Type: application/json" \
 ```
 
 The answer's quotes arrive written as `\u0022`. Look at `pretendParts`: a real camera has neither `camera_module` nor
-`head_position` in it. An Eye without motors says `not_fitted` for `head_position`, and `not_fitted` again as the reason,
-so a part that isn't there never reads as a broken one. With its other parts working, its `state` is `watching`.
+`head_position` in it. An Eye without motors says `not_fitted` for `head_position`, and `not_fitted` again as the
+reason, so a part that isn't there never reads as a broken one. With its other parts working, its `state` is `watching`.
 
-Such an Eye lists no turning tools, and a call to one from an old caller is still refused. It doesn't sweep, and it never
-turns back home.
+Such an Eye lists no turning tools, and a call to one from an old caller is still refused. It doesn't sweep, and it
+never turns back home.
 
 ## Allow a picture while the Eye watches
 
@@ -231,8 +236,8 @@ To turn it off:
    set -a; . /etc/nagwag/eye.env; set +a
    ```
 
-3. Start the Eye there, and leave the switch out of the start line, since the start line wins over the file. The Eye reads
-   the switch once, at its start.
+3. Start the Eye there, and leave the switch out of the start line, since the start line wins over the file. The Eye
+   reads the switch once, at its start.
 4. Read [`nagwag://health`](#see-which-camera-is-running): `picturesInWatching` says `off`.
 
 A slip leaves it on: one underscore for two (`Bench_PicturesInWatching`), a misspelt `Bench`, or a file that wasn't

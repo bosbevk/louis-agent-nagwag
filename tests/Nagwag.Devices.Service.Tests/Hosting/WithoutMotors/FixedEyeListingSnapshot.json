@@ -19,7 +19,7 @@
     {
       "name": "camera_capture_adjusted",
       "title": "camera.capture_adjusted",
-      "description": "Takes one picture where the camera faces now, with settings of its own that hold for this picture alone. Every\ngroup may be left out, and what is left out is as usual. For the camera's usual picture use\ncamera_capture_frame, which comes first: this one is called off when other work needs the camera.\nLimits: a part at least 0.08 of the view wide and high; a width of 368 to 2304 pixels, and never higher than\n1296; light from -3 to 3; sharpness from 0 to 4; a lens distance from 0 to 10 dioptres. A value outside them is\nrefused, never changed to fit.\nAnswers a link to the JPEG, read with resources/read while the device still keeps it, when and where it was\ntaken, and what the camera says of its focus, the part it shows and its real pixels.",
+      "description": "Takes one picture where the camera faces now, with settings of its own that hold for this picture alone. Every\ngroup may be left out, and what is left out is as usual. For the camera's usual picture use\ncamera_capture_frame, which comes first: this one is called off when other work needs the camera.\nLimits: a part at least 0.08 of the view wide and high; a width of 368 to 2304 pixels, and a height of 64 to\n1296, which follows from the width and the part's shape; light from -3 to 3; sharpness from 0 to 4; a lens\ndistance from 0 to 10 dioptres. A value outside them is refused, never changed to fit.\nAnswers a link to the JPEG, read with resources/read while the device still keeps it, when and where it was\ntaken, and what the camera says of its focus, the part it shows and its real pixels.",
       "inputSchema": {
         "type": "object",
         "properties": {

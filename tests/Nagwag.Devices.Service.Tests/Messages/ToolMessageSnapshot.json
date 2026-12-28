@@ -22,6 +22,7 @@
   "AdjustedPictureToolMessage.PartOutsideView": "{Name} reaches outside the view.\nEvery value is a share from 0 to 1, and left with width, and top with height, are at most 1 together.\nNo picture was taken.",
   "AdjustedPictureToolMessage.PartTooSmall": "{Name} has to be at least {Least} of the view wide and high. It is {Width} by {Height}. No picture was taken.",
   "AdjustedPictureToolMessage.PictureTooHigh": "A picture of this part would be {Height} pixels high at that width, and {Most} is the most.\nAsk for a smaller picture.width, or leave it out. No picture was taken.",
+  "AdjustedPictureToolMessage.PictureTooLow": "A picture of this part would be {Height} pixels high at that width, and {Least} is the least.\nAsk for a larger picture.width, or leave it out. No picture was taken.",
   "AdjustedPictureToolMessage.PixelsAllReal": "It is {Width} by {Height} pixels, all of them real.",
   "AdjustedPictureToolMessage.PixelsEnlarged": "It is {Width} by {Height} pixels, enlarged from {RealWidth} by {RealHeight} real ones,\nso it has no more detail than those.",
   "AdjustedPictureToolMessage.PixelsNotKnown": "How many of its pixels are real isn't known.",
