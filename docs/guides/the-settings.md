@@ -8,7 +8,7 @@
 
 Some of what the Eye does goes by a number you can change, such as how long it keeps a photo. It reads its numbers once,
 as it starts, so a change counts after a restart. The chat you ask it from has a few
-[numbers of its own](#the-chats-numbers), at the end of this page.
+[numbers of its own](#the-chats-numbers), and a list of [what your Eye has](#what-your-eye-has).
 
 `appsettings.json`, in the Eye's folder, lists every setting, at its default where it has one. Don't change your
 numbers there on the Pi, since a new version replaces the whole folder. Put them in the Eye's own file,
@@ -193,8 +193,9 @@ line.
 ## The chat's numbers
 
 The [chat](ask-the-eye-from-a-terminal.md) on your computer has numbers of its own, for getting a photo from the Eye,
-reading the Eye's health and having Claude read a picture. It reads them once, as it starts. They never go in the Eye's
-`eye.env`.
+reading the Eye's health, having Claude read a picture,
+[opening a photo by itself](ask-the-eye-from-a-terminal.md#let-a-photo-open-by-itself) and how often it speaks first.
+It reads them once, as it starts. They never go in the Eye's `eye.env`.
 
 | Setting | What it says | Default | Allowed |
 |---|---|---|---|
@@ -212,6 +213,13 @@ reading the Eye's health and having Claude read a picture. It reads them once, a
 | `EyePhotos:SaidLetters` | How many letters of the Eye's own words about a photo are kept | `500` | `100` to `2000` |
 | `EyeHealth:Patience` | How long the chat waits for the Eye's health, each time it asks | `00:00:05`, five seconds | `00:00:03` to `00:00:15` |
 | `EyeHealth:ReplyBytes` | The largest answer the chat takes when it asks for the Eye's health, in bytes | `16384`, which is 16 KiB | `8192` to `65536`, which is 8 to 64 KiB |
+| `EventPhotos:Between` | The least rest between two photos that open by themselves | `00:01:00`, one minute | `00:00:30` to `00:10:00` |
+| `EventPhotos:LookEvery` | How often the chat looks whether the Eye has opened its event | `00:00:01`, one second | `00:00:00.5000000` to `00:00:02` |
+| `EventPhotos:LookFor` | How long the chat goes on looking, from the movement | `00:00:03`, three seconds | `00:00:02` to `00:00:10` |
+| `ChatLines:InHand` | The most lines each sensor may have in hand. A line spends one, and ten minutes in which that sensor notices nothing give one back | `12` | `1` to `30` |
+| `ChatLines:LineGap` | The least time before the same sensor may have another line | `00:00:10`, ten seconds | `00:00:05` to `00:01:00` |
+| `ChatLines:GatherAfter` | How long the oldest thing that was only counted waits for the message that tells it | `00:10:00`, ten minutes | `00:01:00` to `00:10:00` |
+| `ChatLines:SameAgainAfter` | How long makes a run of the same thing, and how often the chat then tells it | `01:00:00`, one hour | `00:10:00` to `01:00:00` |
 
 Keep your own number in the chat's user secrets, from the program's folder:
 
@@ -232,6 +240,22 @@ A wrong value stops the chat's start with a line that names the setting and what
 [The chat's guide](ask-the-eye-from-a-terminal.md#when-it-stops) lists those lines. To go back to a default, remove the
 secret with `dotnet user-secrets remove "PictureReading:OnePicture"`, or the variable with
 `Remove-Item Env:PictureReading__OnePicture`.
+
+## What your Eye has
+
+The chat's `EyeParts` settings say what your Eye really has. They are yes or no, not numbers, and you keep your own the
+same way as above. Whether it has motors the Eye says itself, so there is no setting for that.
+
+| Setting | What it says | Default | Allowed |
+|---|---|---|---|
+| `EyeParts:MotionSensor` | Whether the Eye has a motion sensor | `true` | `true` or `false` |
+| `EyeParts:Radar` | Whether it has a radar | `true` | `true` or `false` |
+| `EyeParts:HeatCamera` | Whether it has a heat camera | `false` | `true` or `false` |
+| `EyeParts:Speaker` | Whether it has a speaker | `false` | `true` or `false` |
+
+For a part that is `false` the AI isn't offered its tools, the opening says "Not here yet: …", and a sensor isn't
+listened to. The presence tool serves both sensors, so it goes only with both `false`; with one sensor no photo opens by
+itself, and with none the chat listens to nothing.
 
 ---
 [Docs index](../README.md) · Related: [Guides](README.md) · [Ask the Eye from a terminal](ask-the-eye-from-a-terminal.md) ·

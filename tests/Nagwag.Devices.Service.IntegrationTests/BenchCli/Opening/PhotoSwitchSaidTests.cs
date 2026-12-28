@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Nagwag.Bench.Cli.Opening;
+using Nagwag.Bench.Cli.Starting.Parts;
 using Nagwag.Devices.Contract.Health.Reporting.Switches;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.IntegrationTests.Hosting;
@@ -32,7 +33,7 @@ public class PhotoSwitchSaidTests
         {
             Assert.That(said.Warnings, Has.One.StartsWith("Bench:PicturesInWatching is on: any caller, the AI too,"));
             Assert.That(said.Health.Health?.PicturesInWatching, Is.EqualTo(SwitchState.On), said.Health.Failure);
-            Assert.That(OpeningLine.Of(said.Health), Does.Contain(InTheChat));
+            Assert.That(OpeningLine.Of(said.Health, EyeParts.Everything), Does.Contain(InTheChat));
         });
     }
 
@@ -48,7 +49,7 @@ public class PhotoSwitchSaidTests
         {
             Assert.That(said.Warnings, Has.None.Contains("PicturesInWatching"));
             Assert.That(said.Health.Health?.PicturesInWatching, Is.EqualTo(SwitchState.Off), said.Health.Failure);
-            Assert.That(OpeningLine.Of(said.Health), Does.Not.Contain("photo"));
+            Assert.That(OpeningLine.Of(said.Health, EyeParts.Everything), Does.Not.Contain("photo"));
         });
     }
 

@@ -1,0 +1,86 @@
+using LouisAgent.Abstractions.Logging;
+using LouisAgent.Abstractions.Messages;
+using Microsoft.Extensions.Logging;
+using Nagwag.Bench.Cli.Messages.Eye;
+using Nagwag.Bench.Cli.Messages.Eye.Holes.Sensors;
+using Nagwag.Bench.Cli.Messages.LinesLog;
+using Nagwag.Bench.Cli.Messages.LinesLog.Holes;
+using Nagwag.Packs.Watch.Telling;
+using Nagwag.Packs.Watch.Telling.Kinds;
+
+namespace Nagwag.Bench.Cli.Telling;
+
+/// <summary>
+/// The words for whatever the chat says by itself. One that can't be put in words is lost alone, and the log gets the
+/// kind of fault, never the words.
+/// </summary>
+internal sealed class LineWords(TimeProvider clock, ILogger log)
+{
+    private readonly NewsWords _words = new(clock);
+
+    /// <summary>The words of a line, or none.</summary>
+    /// <param name="line">The news it tells.</param>
+    /// <param name="eyeHeard">Whether the Eye can be heard, without which no sensor of it can.</param>
+    public string? For(News? line, bool eyeHeard)
+    {
+        if (line is null) return null;
+        try
+        {
+            return _words.Line(line, eyeHeard);
+        }
+        catch (Exception fault)
+        {
+            Write(LinesLogMessage.LineLost, fault);
+            return null;
+        }
+    }
+
+    /// <summary>The words of a message, without a part that can't be put in words; none when nothing is left.</summary>
+    public string? For(GatheredNews? message)
+    {
+        if (message is null) return null;
+
+        var sound = message.Entries.Where(CanSay).ToArray();
+        return sound.Length == 0 ? null : _words.Message(new GatheredNews(sound));
+    }
+
+    /// <summary>What still can't be heard, by its name.</summary>
+    public static string ForStillLost(EyeNews lost)
+    {
+        var other = new StillLostHoles(lost switch
+        {
+            EyeNews.EyeLost => MessageText.Format(LinkUserText.Eye),
+            EyeNews.BothLost => MessageText.Format(LinkUserText.EitherSensor),
+            _ => NewsWords.Sensor(lost)
+        });
+        return MessageText.Format(LinkUserText.StillLost, other);
+    }
+
+    /// <summary>Writes a fault down by its kind. A log that can't take it, as on a full disk, stops nothing.</summary>
+    public void Write(LinesLogMessage message, Exception fault)
+    {
+        try
+        {
+            var kind = new LineFaultHoles(fault.GetType().Name);
+            log.Log(LogLevel.Information, message, kind);
+        }
+        catch (Exception)
+        {
+            // The log is the only one to tell, and just couldn't be told.
+        }
+    }
+
+    /// <summary>Whether this part of a message has words.</summary>
+    private bool CanSay(GatheredNews.Entry entry)
+    {
+        try
+        {
+            return _words.Message(new GatheredNews([entry])).Length > 0;
+        }
+        catch (Exception fault)
+        {
+            Write(LinesLogMessage.LineLost, fault);
+            return false;
+        }
+    }
+}

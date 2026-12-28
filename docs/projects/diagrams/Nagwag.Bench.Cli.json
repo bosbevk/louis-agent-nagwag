@@ -34,6 +34,12 @@
             "icon": "settings",
             "title": "Settings and prices",
             "text": "The model, the Eye's address and the six tools it may have. No secret in them."
+          },
+          {
+            "id": "parts",
+            "icon": "stack",
+            "title": "EyeParts",
+            "text": "What your Eye has. A part that is a no gives no tool, and a sensor that is a no isn't listened to."
           }
         ]
       },
@@ -49,13 +55,19 @@
             "id": "opening",
             "icon": "info",
             "title": "OpeningLine",
-            "text": "Which Eye this is: its pretend parts, its state, that it can't turn, a photo switch that is on, what isn't ok and what it can't see."
+            "text": "Which Eye this is: what isn't ok or can't be seen first, then what is pretend, the state, what isn't here yet, motors and the photo switch."
           },
           {
             "id": "typed",
             "icon": "message",
             "title": "TypedLines",
-            "text": "Each line you type passes here first. The chat ends once another Eye answers."
+            "text": "Each line you type passes here first. None runs while the Eye is away, and the chat ends once another Eye answers."
+          },
+          {
+            "id": "told",
+            "icon": "message",
+            "title": "ToldLines",
+            "text": "What the chat says by itself: who noticed something, and when it can't hear the Eye. It answers quiet and listen too."
           }
         ]
       },
@@ -78,6 +90,12 @@
             "icon": "cloud",
             "title": "PictureConsent",
             "text": "Whether a photo may go to Claude to be read. Off, unless your own settings say true."
+          },
+          {
+            "id": "eventphotos",
+            "icon": "settings",
+            "title": "EventPhotoSwitch",
+            "text": "Whether a photo may open by itself when both sensors notice something. Off, unless your settings say true."
           }
         ]
       }

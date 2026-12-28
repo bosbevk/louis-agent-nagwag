@@ -62,15 +62,15 @@ public class CutOffPhotoTests
     }
 
     /// <summary>
-    /// A refusal with no code, or with one that is unknown or can't be read, is told in the Eye's own words after one
-    /// ask, even when those words say to ask again.
+    /// A refusal with no code, by the state the Eye is in, or with a code that can't be read, is told in the Eye's own
+    /// words after one ask, even when those words say to ask again.
     /// </summary>
     [TestCase(null)]
     [TestCase("""{"nagwag/refusal":{"code":"state_refused"}}""")]
     [TestCase("""{"nagwag/refusal":{"code":"STATE_CHANGED"}}""")]
     [TestCase("""{"nagwag/refusal":"state_changed"}""")]
     [TestCase("""{"nagwag/refusal":{"code":"state_changed","times":9}}""")]
-    public async Task ARefusalWithNoCodeWeKnow_IsAskedOnce(string? meta)
+    public async Task ARefusalThatIsntACutOff_IsAskedOnce(string? meta)
     {
         await using var eye = await StagedEye.StartAsync(Picture);
         eye.Refusal = Busy;

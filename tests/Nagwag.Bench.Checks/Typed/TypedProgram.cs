@@ -6,6 +6,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Nagwag.Bench.Checks.Typed.Screen;
 using Nagwag.Bench.Cli;
+using Nagwag.Bench.Cli.Starting.Parts;
+using Nagwag.Bench.Cli.Starting.Switches;
 using Nagwag.Bench.Testing;
 
 namespace Nagwag.Bench.Checks.Typed;
@@ -61,7 +63,7 @@ public sealed class TypedProgram : IAsyncDisposable
 
     /// <summary>
     /// How the program is started: as a person starts it, in its own folder and on their own settings, but always with
-    /// the Eye at this address, and with its photos in this folder in place of theirs.
+    /// the Eye at this address, with its photos in this folder in place of theirs, and with none that opens by itself.
     /// </summary>
     public static ProcessStartInfo Prepare(Uri eye, string personsData)
     {
@@ -79,6 +81,11 @@ public sealed class TypedProgram : IAsyncDisposable
         // The person's key is among their user secrets, which .NET reads only in Development.
         Force(start, "DOTNET_ENVIRONMENT", Environments.Development);
         Force(start, "LOCALAPPDATA", personsData);
+        // A photo that opened by itself would be a window on the person's screen, and a call at the Eye no line typed.
+        Force(start, EventPhotoSwitch.Setting, "false");
+        // Every part, so the lines typed meet the same tools whatever the person's own Eye has.
+        foreach (var (setting, value) in EyeParts.EveryPartSettings)
+            Force(start, setting, value!);
         return start;
     }
 
