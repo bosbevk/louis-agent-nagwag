@@ -607,7 +607,7 @@ This is the place to look things up.
 | `Camera/HeldBack/CameraHeldBackException.cs` | What a caller hears when a camera that works is held back, with its `Why` and, for a photo that came too soon, `Left` and `SecondsLeft`; made by `CreateKeptClosed()` or `CreateTooSoon(left)`; no failure of a part |
 | `Camera/HeldBack/HeldBackWhy.cs` | Why a camera is held back: `KeptClosed`, it may not stay open now, or `TooSoon`, it takes fewer photos for now and this one came before its time |
 | `Camera/SceneLight.cs` | How lit the scene is, as the camera judges it: `Dark`, `Light` or `Unknown` |
-| `Camera/CameraFrame.cs` | One picture: `Jpeg`, its own copy, read-only and never empty, `TakenAtUtc`, and `Reading`, its `PictureReading` |
+| `Camera/CameraFrame.cs` | One picture: `Jpeg`, its own copy, read-only and never empty, `TakenAtUtc`, and `Reading`, its `PictureReading`; `CopyWithJpeg(jpeg)` is the same photo with other bytes |
 | `Camera/FrameReply.cs` | What a program is told beside a picture's link, in the link's `_meta` under `nagwag/picture`: `TakenAtUtc`, `Aim`, or none on a device that doesn't turn, `IsAdjusted`, whether it had settings of its own, and `Reading`; `WriteMeta()` writes it and `FindIn(meta)` reads it back |
 | `Presence/IPresenceSensor.cs` | The radar and the heat sensor: `Parts`, the two parts it answers for, said once, `RadarReachMetres`, the furthest its radar senses, `ReadAsync(cancellationToken)`, and each one's health through `IReportsHealth` |
 | `Presence/PresenceReading.cs` | The two readings side by side: `Radar` and `Heat` |
@@ -708,7 +708,8 @@ refused, and that each axis answers its own range. A reach is fixed when neither
 both can. It also holds that `Home` is 0 on both axes, and that the pan travels as `pan` and the tilt as `tilt`.
 
 `CameraFrameTests` holds that a frame of no bytes is refused, that changing the driver's buffer after a frame is made
-leaves the frame's bytes as they were, and that the bytes are handed out only as read-only memory. `CameraPartsTests`
+leaves the frame's bytes as they were, that a copy with other bytes keeps the photo's time and reading, and that the
+bytes are handed out only as read-only memory. `CameraPartsTests`
 holds that a camera's parts are the camera module and the head's position, in that order, that those of a camera without
 motors are the camera module alone, and that no reader can change either list. `CameraHeldBackExceptionTests`, in
 `Camera/HeldBack/`, holds that the seconds left are rounded up, down to one for the shortest time there is, that a

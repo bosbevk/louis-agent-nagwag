@@ -5,8 +5,8 @@ using Nagwag.Devices.Service.Messages.Settings;
 namespace Nagwag.Devices.Service.Settings;
 
 /// <summary>
-/// Checks the device's id and its area from its settings as the service starts: each must be a plain name, so it sits
-/// in an address, a log line and a topic as it is, with nothing to escape, and the area must be set.
+/// Checks the device's id, area and time zone from its settings as the service starts. The id and the area must each be
+/// a plain name, so it sits in an address, a log line and a topic as it is, and the zone one this computer knows.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0139-a-hosts-settings-are-options-appsettings-their-defaults.md">the framework's ADR 0139: a host's settings are options, appsettings their defaults</seealso>
 /// <seealso href="https://www.rfc-editor.org/rfc/rfc1123#section-2.1">RFC 1123, section 2.1: a host name's labels</seealso>
@@ -15,7 +15,7 @@ public sealed class DeviceOptionsValidator : IValidateOptions<DeviceOptions>
     private const int MaxNameLength = 63;
     private const char Hyphen = '-';
 
-    /// <summary>Passes an id and an area that are plain names, and names each that isn't.</summary>
+    /// <summary>Passes a device whose id, area and time zone are all right, and names each that isn't.</summary>
     public ValidateOptionsResult Validate(string? name, DeviceOptions options)
     {
         List<string> refusals = [];
@@ -23,6 +23,9 @@ public sealed class DeviceOptionsValidator : IValidateOptions<DeviceOptions>
             refusals.Add(MessageText.Template(SettingsMessage.DeviceIdNotPlain));
         if (!IsPlainName(options.Area))
             refusals.Add(AreaRefusal(options.Area));
+        if (string.IsNullOrWhiteSpace(options.TimeZone)
+            || !TimeZoneInfo.TryFindSystemTimeZoneById(options.TimeZone, out _))
+            refusals.Add(MessageText.Template(SettingsMessage.TimeZoneUnknown));
 
         return refusals.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(refusals);
     }

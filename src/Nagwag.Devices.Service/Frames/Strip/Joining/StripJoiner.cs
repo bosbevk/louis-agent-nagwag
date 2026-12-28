@@ -9,8 +9,11 @@ namespace Nagwag.Devices.Service.Frames.Strip.Joining;
 /// </summary>
 internal static class StripJoiner
 {
-    private const int MostPhotoBytes = 3 * 1024 * 1024;
-    private const int MostMoreBytes = 128 * 1024;
+    /// <summary>The largest photo a strip is joined to.</summary>
+    public const int MostPhotoBytes = 3 * 1024 * 1024;
+
+    /// <summary>The most a strip may add to the photo's file.</summary>
+    public const int MostMoreBytes = 128 * 1024;
 
     /// <summary>The plain mark of a JFIF file, for a photo that has none once its Exif is gone.</summary>
     private static ReadOnlySpan<byte> JfifMark =>

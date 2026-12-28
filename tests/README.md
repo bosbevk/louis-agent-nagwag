@@ -244,6 +244,14 @@ photo is joined or refused as unknown, never anything else. In `Frames/Strip/Joi
 joined photo block by block: the photo's blocks are untouched, the strip's are under them and the height is the two
 added, within the joiner's limits.
 
+`Frames/Strip/FrameStripTests` holds the turn, over a painter the test plays and a clock it moves. A late drawing is told
+to stop and its photo comes at two seconds, no sooner, just as it was. A drawing that doesn't hear it keeps the turn
+until it really ends, so of fifty photos at once never two are drawn together. A caller who leaves gets their
+cancellation. `FrameStripFailureTests` holds that each way a painter, its words or its thread can fail leaves the very
+same photo and gives the turn back, that a photo past its size is never painted, and that the log tells a reason once
+and nothing of the picture. `Words/StripLabelTests` holds the time in the zone's own hours and in English on a German
+computer.
+
 Its `Presence/PresenceEvidenceTests` hold the one filter presence is read through, over a register the pretend
 sensors answered: a half counts only when its sensor was ok and seen by its health check before the read and after
 it, with no change of trust between. A radar unseen before and seen again after, unseen and seen again during the
@@ -715,7 +723,8 @@ that every options type is one of the service's own sections or left out for a r
 values that would be refused in the settings file while a service runs, and holds that the stop still ends clean, with
 every driver it has asked to stop, that no argument, variable or line of the file has a settings file followed, and that
 every source keeps its place over the others. `PastedKeyTests` puts a made-up key in each setting that is checked, and
-holds that all that is said names the setting and never repeats the key. In `Settings/`,
+holds that all that is said names the setting and never repeats the key. In `Settings/`, `DeviceTimeZoneTests` holds
+that a time zone nobody knows, or none, stops the start naming its key, and that a known one is taken.
 `CameraOptionsValidatorTests` holds that each axis's range is checked on its own against the camera's own reach on that
 axis, even when another part that turns is registered after it with a wider reach: each
 axis refused backwards, without 0 and past the reach, each refusal naming its axis and that axis's two keys, a tilt's

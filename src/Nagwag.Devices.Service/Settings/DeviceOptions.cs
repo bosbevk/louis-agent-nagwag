@@ -18,4 +18,7 @@ public sealed record DeviceOptions
     /// whose settings name none doesn't start.
     /// </summary>
     public string Area { get; init; } = string.Empty;
+
+    /// <summary>The time zone the camera hangs in, by its IANA name, for the time told on a photo's strip.</summary>
+    public string TimeZone { get; init; } = "Africa/Johannesburg";
 }

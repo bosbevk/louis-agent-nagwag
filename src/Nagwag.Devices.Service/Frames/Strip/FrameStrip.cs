@@ -1,0 +1,136 @@
+using LouisAgent.Abstractions.Messages;
+using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Service.Frames.Strip.Jpeg;
+using Nagwag.Devices.Service.Frames.Strip.Words;
+using Nagwag.Devices.Service.Messages.Strip;
+using Nagwag.Devices.Service.Messages.Strip.Holes;
+
+namespace Nagwag.Devices.Service.Frames.Strip;
+
+/// <summary>
+/// Puts the strip under a photo, one photo at a time. Whatever becomes of the strip, the photo comes, at most a set
+/// time later, and says whether it has one.
+/// </summary>
+public sealed class FrameStrip(
+    IStripPainter painter,
+    Func<DateTimeOffset, StripWords> words,
+    StripLimits limits,
+    TimeProvider clock,
+    ILogger<FrameStrip> logger)
+{
+    private readonly StripLog _log = new(logger);
+    private bool _isDrawing;
+
+    /// <summary>What starts a drawing, on a thread of its own unless told otherwise.</summary>
+    internal TaskScheduler Scheduler { get; init; } = TaskScheduler.Default;
+
+    /// <summary>
+    /// The photo with its strip, or just as it was when it is too large, another is being drawn, or the drawing fails
+    /// or takes too long. A call that ends first gets its cancellation and no photo.
+    /// </summary>
+    public async Task<FrameWithStrip> PutOnAsync(CameraFrame frame, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        if (frame.Jpeg.Length > limits.MostPhotoBytes)
+            return WithoutStrip(frame, MissingFor(StripMessage.PhotoTooLarge));
+
+        // Somebody else's photo has the turn, or a late drawing still does. That is no fault, so nothing is logged.
+        if (Interlocked.Exchange(ref _isDrawing, true))
+            return new FrameWithStrip(frame, 0, 0);
+
+        // It has no timer and is tied to no other token, so there is nothing to let go. The drawing may still read it
+        // long after this call has gone.
+        var stop = new CancellationTokenSource();
+        try
+        {
+            var drawn = await StartDrawing(frame, stop.Token)
+                .WaitAsync(limits.LongestWait, clock, token)
+                .ConfigureAwait(false);
+            if (drawn.Missing is { } missing)
+                return WithoutStrip(frame, missing);
+
+            _log.TellPutOn();
+            return drawn.Given;
+        }
+        catch (TimeoutException)
+        {
+            return WithoutStrip(frame, MissingFor(StripMessage.TooLate));
+        }
+        finally
+        {
+            // Whatever the painter does on hearing it runs elsewhere, so it can't hold the photo up. A drawing that has
+            // ended hears nothing.
+            _ = stop.CancelAsync();
+        }
+    }
+
+    /// <summary>Starts the drawing on a thread of its own. When none can be had, the turn goes straight back.</summary>
+    private Task<Drawn> StartDrawing(CameraFrame frame, CancellationToken stop)
+    {
+        // Such a thread keeps no program alive, and whoever waits for the drawing doesn't go on there.
+        const TaskCreationOptions ownThread =
+            TaskCreationOptions.LongRunning | TaskCreationOptions.RunContinuationsAsynchronously;
+        try
+        {
+            return Task.Factory.StartNew(() => Draw(frame, stop), CancellationToken.None, ownThread, Scheduler);
+        }
+        catch (Exception failure)
+        {
+            Volatile.Write(ref _isDrawing, false);
+            return Task.FromResult(new Drawn(new FrameWithStrip(frame, 0, 0), MissingAfter(failure)));
+        }
+    }
+
+    /// <summary>Draws the strip, and gives the turn back once the painter has really ended. It never throws.</summary>
+    private Drawn Draw(CameraFrame frame, CancellationToken stop)
+    {
+        try
+        {
+            var painted = painter.Paint(frame.Jpeg, words(frame.TakenAtUtc), stop);
+            if (painted.Jpeg.Length > frame.Jpeg.Length + limits.MostMoreBytes)
+                return new Drawn(new FrameWithStrip(frame, 0, 0), MissingFor(StripMessage.PictureTooLarge));
+
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(painted.StripRows);
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(painted.PhotoRows);
+            var withStrip = frame.CopyWithJpeg(painted.Jpeg.Span);
+            return new Drawn(new FrameWithStrip(withStrip, painted.StripRows, painted.PhotoRows), null);
+        }
+        catch (Exception failure)
+        {
+            return new Drawn(new FrameWithStrip(frame, 0, 0), MissingAfter(failure));
+        }
+        finally
+        {
+            Volatile.Write(ref _isDrawing, false);
+        }
+    }
+
+    /// <summary>The photo as it was, once the log has been told why.</summary>
+    private FrameWithStrip WithoutStrip(CameraFrame frame, MissingStrip missing)
+    {
+        _log.TellMissing(missing.Reason, missing.Line);
+        return new FrameWithStrip(frame, 0, 0);
+    }
+
+    /// <summary>This reason, in its own words.</summary>
+    private static MissingStrip MissingFor(StripMessage reason) => new(reason, MessageText.Template(reason));
+
+    /// <summary>
+    /// The reason for a drawing that failed. An error is told by its kind alone, since its words may tell of the
+    /// picture.
+    /// </summary>
+    private static MissingStrip MissingAfter(Exception failure)
+    {
+        if (failure is UnknownPhotoException)
+            return MissingFor(StripMessage.UnknownPhoto);
+
+        var failed = new StripFailedHoles(failure.GetType().Name);
+        return new MissingStrip(StripMessage.Failed, MessageText.Format(StripMessage.Failed, failed));
+    }
+
+    /// <summary>What a drawing came to: the photo with its strip, unless a reason says that it has none.</summary>
+    private sealed record Drawn(FrameWithStrip Given, MissingStrip? Missing);
+
+    /// <summary>Why a photo has no strip, and the line that tells it.</summary>
+    private sealed record MissingStrip(StripMessage Reason, string Line);
+}

@@ -34,4 +34,7 @@ public sealed record CameraFrame
 
     /// <summary>What the camera says of how it took it.</summary>
     public PictureReading Reading { get; }
+
+    /// <summary>The same photo with other bytes, such as one with a strip under it.</summary>
+    public CameraFrame CopyWithJpeg(ReadOnlySpan<byte> jpeg) => new(jpeg, TakenAtUtc, Reading);
 }

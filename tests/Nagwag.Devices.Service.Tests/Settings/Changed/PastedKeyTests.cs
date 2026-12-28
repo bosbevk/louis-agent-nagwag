@@ -21,7 +21,7 @@ public sealed class PastedKeyTests
     private static IEnumerable<string> EverySettingThatIsChecked() =>
     [
         .. OwnSettings.Sections.SelectMany(section => ReadSettingsUnder(section.Key, section.Value)),
-        "Device:Id", "Device:Area", "Logging:Console:MaxQueueLength"
+        "Device:Id", "Device:Area", "Device:TimeZone", "Logging:Console:MaxQueueLength"
     ];
 
     /// <summary>The refusal names the setting, and neither it nor a cause under it repeats what was pasted.</summary>

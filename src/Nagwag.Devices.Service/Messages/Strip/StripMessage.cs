@@ -1,0 +1,32 @@
+using System.ComponentModel;
+using LouisAgent.Abstractions.Messages;
+using Nagwag.Devices.Service.Messages.Strip.Holes;
+
+namespace Nagwag.Devices.Service.Messages.Strip;
+
+/// <summary>
+/// What the device logs about the strip under its photos: why photos come without one, and that they have it again.
+/// Nothing in it tells of a picture or of when it was taken.
+/// </summary>
+/// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0009-message-text-as-enum-templates.md">the framework's ADR 0009: message text as enum templates</seealso>
+public enum StripMessage
+{
+    [Description("A photo came without its strip: the drawing took too long.")]
+    TooLate,
+
+    [Description("A photo came without its strip: the photo is too large for one.")]
+    PhotoTooLarge,
+
+    [Description("A photo came without its strip: the strip made the picture larger than it may be.")]
+    PictureTooLarge,
+
+    [Description("A photo came without its strip: it isn't of the kind a strip can be joined to.")]
+    UnknownPhoto,
+
+    [Description("A photo came without its strip: the drawing failed with {Error}.")]
+    [Holes(typeof(StripFailedHoles))]
+    Failed,
+
+    [Description("Photos have their strip again.")]
+    WorksAgain
+}

@@ -92,5 +92,11 @@ public enum SettingsMessage
         most 63, not starting or ending with a hyphen. What is written there isn't one, so the device service did not
         start.
         """)]
-    AreaNotPlain
+    AreaNotPlain,
+
+    [Description("""
+        The time zone in the settings, Device:TimeZone, must be one this computer knows, by its name in the IANA list,
+        such as Africa/Johannesburg. What is written there isn't one, so the device service did not start.
+        """)]
+    TimeZoneUnknown
 }

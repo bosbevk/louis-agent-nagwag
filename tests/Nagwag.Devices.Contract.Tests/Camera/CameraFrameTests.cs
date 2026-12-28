@@ -40,6 +40,18 @@ public class CameraFrameTests
         });
     }
 
+    /// <summary>A copy with other bytes is still the same photo: its time and the camera's reading stay.</summary>
+    [Test]
+    public void ACopyWithOtherBytes_KeepsItsTimeAndReading()
+    {
+        var reading = new PictureReading(2.6, FocusResult.Found, 9672);
+        var frame = new CameraFrame([0xFF, 0xD8, 0xFF, 0xD9], Taken, reading);
+
+        var copy = frame.CopyWithJpeg([0xFF, 0xD8, 7, 0xFF, 0xD9]);
+
+        Assert.That((copy.Jpeg.Length, copy.TakenAtUtc, copy.Reading), Is.EqualTo((5, Taken, reading)));
+    }
+
     /// <summary>The picture's bytes are handed out only to be read: no public member gives out an array.</summary>
     [Test]
     public void AFrame_HandsItsBytesOutOnlyAsReadOnlyMemory()
