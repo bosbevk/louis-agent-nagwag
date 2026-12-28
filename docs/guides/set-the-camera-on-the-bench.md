@@ -193,8 +193,13 @@ is watching again. With the switch off, a watching Eye refuses a picture.
 has the rule.
 
 Know what that opens. The code can't tell who is asking yet, so while the switch is on, any program that reaches the Eye
-on that computer, or through the tunnel, can take a picture. It opens nothing but a picture. It is meant for the Pi's
-bench alone, and the code can't tell the Pi from another computer, so turn it off everywhere else.
+on that computer, or through the tunnel, can take a picture. It opens nothing but a picture. With a pretend camera there
+is nothing to see, so it may stay on. With the real camera away from the Pi's bench, turn it off, since the code can't
+tell the Pi from another computer.
+
+It has a cost, too. A camera slowed by heat takes one photo in ten seconds, whoever asks. So a photo taken while the Eye
+watches can hold up the next movement's photo by up to ten seconds, more if a program keeps asking. The movement is
+still noticed.
 
 It counts with the real camera too. That Eye has no motors, and an Eye without motors watches like any other.
 
@@ -219,6 +224,10 @@ To turn it off:
 3. Start the Eye there, and leave the switch out of the start line, since the start line wins over the file. The Eye reads
    the switch once, at its start.
 4. Read [`nagwag://health`](#see-which-camera-is-running): `picturesInWatching` says `off`.
+
+A slip leaves it on: one underscore for two (`Bench_PicturesInWatching`), a misspelt `Bench`, or a file that wasn't
+loaded. The start stops only for a wrong name after `Bench__`. So the proof is `picturesInWatching` saying `off` in the
+health.
 
 To turn it on again, take the line out of the file. Then open a new window, load the file there and start the Eye again,
 since the old window still remembers `false`.

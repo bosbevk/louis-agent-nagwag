@@ -675,9 +675,9 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <tspan class="note-rest">write or a health-check mark changes whether the part is ok and seen, and TrustOf answers each part's PartTrust at one moment. HealthResource serves nagwag://health, the contract's HealthReply: it asks EyeWarmth how warm the Pi's chip is, with nothing held, reads the camera's state and NewestEvent's newest event under one hold, lets the hold go, then takes the register's Report, beside the</tspan>
   </text>
   <text class="notes" x="38" y="5666">
-    <tspan class="note-rest">parts the device runs as pretend, which the composition hands down as a value, and how the bench's picture switch stands, asking no part's driver. At the start the service logs those pretend parts once, or that none is pretend, and warns of a picture switch that is on, was turned on but opens nothing, or can't be read, before any part is qualified. Once the start signal opens,</tspan>
+    <tspan class="note-rest">parts the device runs as pretend, which the composition hands down as a value, and how the bench's picture switch stands, asking no part's driver. At the start the service logs those pretend parts once, or that none is pretend, and warns of a picture switch that is on, is set on but opens nothing, or can't be read, before any part is qualified. Once the start signal opens, HealthRefresher</tspan>
   </text>
   <text class="notes" x="38" y="5683">
-    <tspan class="note-rest">HealthRefresher refreshes the register every HealthOptions.RefreshPeriod on the device's clock, and RegisterHealthCheck reads the readiness the device says for .NET's health checks, asking no driver either.</tspan>
+    <tspan class="note-rest">refreshes the register every HealthOptions.RefreshPeriod on the device's clock, and RegisterHealthCheck reads the readiness the device says for .NET's health checks, asking no driver either.</tspan>
   </text>
 </svg>

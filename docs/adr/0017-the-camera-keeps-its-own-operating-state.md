@@ -85,15 +85,17 @@ Louis, 24 December 2026, "3, yes", to these exact words.
 > A picture in Watching may come before the sweep is gone, by a switch of its own that allows nothing else. While a real
 > motor is wired in it is off, whatever its file says. Every other condition of the bench switch holds, its end too.
 
-This switch is built, as `Bench:PicturesInWatching`. The bench switch above is not. The start's log and the Eye's health say when this one is on. The code also takes it from the environment or the start line, so whoever starts the Eye can set it. The code can't tell the Pi's bench from another computer, so that condition and two more are kept by hand.
+This switch is built, as `Bench:PicturesInWatching`. The bench switch above is not. The start's log and the Eye's health say when this one is on. The code also takes it from the environment or the start line, so whoever starts the Eye can set it. The code can't tell the Pi's bench from another computer.
 
 Louis, 28 December 2026, asked for a yes to this sentence with what speaks against it:
 "you are asking me again, now I ask you choose the option which will make the camera smarter". That is on.
 
 > It is on by default, and only Louis turns it off. Unreadable, it is off.
 
-For this switch alone, it takes the place of "off by default … Missing or unreadable, it is off", so a missing
-setting is on. Every other condition holds.
+For this switch alone, it takes the place of "off by default … Missing or unreadable, it is off". So a missing
+setting is on, wherever the event flow is pretend and no real motor is fitted, on the Pi's bench or not, and only Louis
+gives the setting that turns it off. A real motor and a real event flow still keep it off, it still allows nothing but a
+picture, and it still ends with N2.4.
 
 ## What it costs
 
