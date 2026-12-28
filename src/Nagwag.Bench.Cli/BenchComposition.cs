@@ -170,7 +170,8 @@ public static class BenchComposition
         var pack = new WatchPack(eye, limits.Photos, new ViewerPhotoScreen(photos, viewer, notes),
             looks ? () => counted! : null, limits.Reading, limits.Health, new OneReadingAMessage().TryTake,
             hasNoMotors, limits.Waking, wakes, parts.Lacks,
-            ChatOpening.FindWatching(looks, wakes, canNotice) == BenchUserText.Watching, sight);
+            ChatOpening.FindWatching(looks, wakes, canNotice) == BenchUserText.Watching, sight,
+            PersonsMessage.FindNow);
         builder.AddLouisAgent(agent =>
         {
             Compose(agent, pack);

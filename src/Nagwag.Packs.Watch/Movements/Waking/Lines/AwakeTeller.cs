@@ -52,7 +52,7 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
         }
 
         var marks = end.Marks ?? new LabelledMarks([]);
-        var said = MakeFitToTell(end, marks);
+        var (said, inFull) = MakeFitToTell(end, marks);
         // Words that show nothing on the screen tell the person nothing, and neither does a letter that only points.
         var isAnEnd = end.Finding is Finding.NothingNew ||
                       (end.Finding is not null &&
@@ -88,14 +88,28 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
         var hasPhoto = offered is not null && parts.Offered.TryKeep(offered);
         // A letter with no photo to look at points nowhere.
         if (!hasPhoto) said = plain;
-        var names = new NamesSaid(said);
-        List<SeenPerson> named = [.. (end.Names ?? []).Where(names.Has)];
-        List<SeenPerson> tooSure =
-            [.. named.Where(person => person.IsAgain && !names.SaysLooksLike(person)).Take(MostTooSure)];
-        NoteTold(named);
+        var tooSure = FindTooSure(end.Names ?? [], said, inFull);
+        NoteTold([.. (end.Names ?? []).Where(new NamesSaid(said).Has).Union(tooSure)]);
         Tell(new AwakeNews(movementAt, said, Why: null, HasPhoto: hasPhoto,
-            OnlyLooksLike: tooSure.Count > 0 ? tooSure : null), hasPhoto ? offered : null);
+            OnlyLooksLike: tooSure.Count > 0 ? tooSure : null, InFull: inFull), hasPhoto ? offered : null);
         parts.Log.Write(movementAt, AwakeLogMessage.Told);
+    }
+
+    /// <summary>
+    /// Those of before whom these words name as if it is surely them. Whom the person didn't read of is looked for in
+    /// all the words, since the AI they ask may tell of them.
+    /// </summary>
+    private static List<SeenPerson> FindTooSure(IReadOnlyList<SeenPerson> people, string said, string? inFull)
+    {
+        var (read, all) = (new NamesSaid(said), new NamesSaid(inFull ?? said));
+        return
+        [
+            .. people.Where(person => person.IsAgain).Where(person =>
+            {
+                var words = read.Has(person) ? read : all;
+                return words.Has(person) && !words.SaysLooksLike(person);
+            }).Take(MostTooSure)
+        ];
     }
 
     /// <summary>
@@ -161,19 +175,23 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
 
     /// <summary>
     /// The AI's answer as the person reads it: cleaned, with no name and no letter that nobody and nothing was given,
-    /// and cut to its bound, where it ends whole.
+    /// and cut to its bound, where it ends whole. When that leaves anything out, all of it comes beside it, with no
+    /// letter, since the photo has none for what the person didn't read.
     /// </summary>
-    private string MakeFitToTell(TurnEnd end, LabelledMarks marks)
+    private (string Said, string? InFull) MakeFitToTell(TurnEnd end, LabelledMarks marks)
     {
         var whole = marks.TakeOutUnknown(_names.TakeOut(OutsideWords.Clean(end.Answer, int.MaxValue)));
-        var cut = OutsideWords.Clean(whole, limits.AnswerLetters);
-        if (cut.Length == whole.Length) return cut.Trim();
+        var said = CutTo(limits.AnswerLetters);
+        return said.Length == whole.Trim().Length
+            ? (said, null)
+            : (said, marks.TakeOutAll(CutTo(WakeLimits.MostLettersKept)).Trim());
 
-        // Where somebody was counted, the sentences kept still have to name one of them.
-        bool KeepsThem(string sentences) =>
-            !IsAnybody(end.MostPeople) || (end.Names ?? []).Any(new NamesSaid(sentences).Has);
-        // Ending at a whole word also keeps half a number from reading as somebody else's.
-        return CutLine.End(whole, marks.TakeOutHalf(cut), KeepsThem).Trim();
+        string CutTo(int letters)
+        {
+            var cut = OutsideWords.Clean(whole, letters);
+            // Ending at a whole word also keeps half a number from reading as somebody else's.
+            return (cut.Length == whole.Length ? cut : CutLine.End(whole, marks.TakeOutHalf(cut))).Trim();
+        }
     }
 
     /// <summary>Tells why nobody could look, unless this visit had that already. The log always has it.</summary>

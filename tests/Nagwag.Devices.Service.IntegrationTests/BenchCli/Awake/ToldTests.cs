@@ -89,13 +89,106 @@ public class ToldTests
         });
     }
 
-    /// <summary>A model that looks once, has the picture read, and tells of the woman.</summary>
-    private static ScriptedModel Told(Func<Exception>? failure = null)
+    /// <summary>A turn that is stopped before the model's first word keeps it in the chat just the same.</summary>
+    [Test]
+    public async Task ATurnThatIsStopped_LosesNothingThatWasTold()
+    {
+        await using var eye = await StartInAnAlertAsync();
+        using var photos = new PretendPhotos();
+        var model = Told();
+
+        await BenchChat.RunAsync(model, Switches(), photos, async chat =>
+        {
+            await using var woken = await WokenChat.StartAsync(chat, eye);
+            await MoveAsync(eye);
+            await UntilAsync(() => woken.Lines.Count == 1, "What it says");
+            await chat.StopAsync(woken.Type("who is woman 2?")!);
+
+            await chat.SayAsync(woken.Type("well?")!);
+
+            var request = string.Join('\n', model.Requests.All[^1].Parts.Values);
+            Assert.That(request, Does.Contain("You are the watchman. Between").And.Contain(Said).And.Contain("well?"));
+        });
+    }
+
+    /// <summary>
+    /// An answer that is too long to read at a glance: the line says that more was seen, and the AI they ask has all of
+    /// it.
+    /// </summary>
+    [Test]
+    public async Task WhatTheyDidNotRead_IsThereToAskFor()
+    {
+        await using var eye = await StartInAnAlertAsync();
+        using var photos = new PretendPhotos();
+        var rest = string.Concat(Enumerable.Repeat(" A dog runs along the fence behind them.", 20));
+        var model = Told(said: $"{Said}{rest}");
+
+        await BenchChat.RunAsync(model, Switches(), photos, async chat =>
+        {
+            await using var woken = await WokenChat.StartAsync(chat, eye);
+            await MoveAsync(eye);
+            await UntilAsync(() => woken.Lines.Count == 1, "What it says");
+
+            Assert.That(woken.Lines[0], Does.EndWith("behind them. I saw more than this. Ask me. Want to see it?"));
+            Assert.That(woken.Type("what more?"), Does.Contain($"All that you saw:\n{Said}{rest}\n"));
+        });
+    }
+
+    /// <summary>
+    /// What it says of its watch is so as things are now: not after `quiet`, and again after `listen`.
+    /// </summary>
+    [Test]
+    public async Task WhetherItWatches_IsReadAsItIsNow()
+    {
+        await using var eye = await StartInAnAlertAsync();
+        using var photos = new PretendPhotos();
+
+        await BenchChat.RunAsync(new ScriptedModel(), Switches(), photos, async chat =>
+        {
+            await using var woken = await WokenChat.StartAsync(chat, eye);
+            const string watches = "This program looks by itself when a sensor notices something.";
+            var before = await chat.SayAsync("how are you?", Call("ReadEyeHealth"));
+            woken.Type("quiet");
+            var quiet = await chat.SayAsync("are you watching?", Call("ReadEyeHealth"));
+            woken.Type("listen");
+            var after = await chat.SayAsync("and now?", Call("ReadEyeHealth"));
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(before.Read, Does.EndWith(watches));
+                Assert.That(quiet.Read, Does.EndWith("This program doesn't look by itself now, since they asked for " +
+                    "quiet. It does again once they type `listen`.\nSo don't say that you are watching."));
+                Assert.That(after.Read, Does.EndWith(watches));
+            });
+        });
+    }
+
+    /// <summary>Where no picture may go to a model he can't look, so his guide doesn't say that he does.</summary>
+    [TestCase(true, "who also looks by yourself")]
+    [TestCase(false, "in this chat you don't look by yourself, so never say that you do")]
+    public async Task HisGuide_SaysThatHeLooks_OnlyWhereHeCan(bool goToTheAi, string says)
+    {
+        await using var eye = await StartInAnAlertAsync();
+        using var photos = new PretendPhotos();
+        var model = new ScriptedModel();
+
+        await BenchChat.RunAsync(model, Switches(goToTheAi), photos, async chat =>
+        {
+            await chat.SayAsync("hello");
+
+            var prompt = model.Requests.All[^1].Parts["system prompt"];
+            Assert.That(prompt, Does.Contain(says));
+            Assert.That(prompt.Contains("also looks by yourself"), Is.EqualTo(goToTheAi));
+        });
+    }
+
+    /// <summary>A model that looks once, has the picture read, and tells of the woman or says this.</summary>
+    private static ScriptedModel Told(Func<Exception>? failure = null, string said = Said)
     {
         var model = new ScriptedModel { Usage = Small, Failure = failure };
         model.AddReply(Call("LookNow"));
         model.AddWords(Reading);
-        model.AddReply(End("SomethingNew", Said));
+        model.AddReply(End("SomethingNew", said));
         return model;
     }
 

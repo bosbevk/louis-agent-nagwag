@@ -86,6 +86,26 @@ public sealed class AwakeWordsTests
         Assert.That(new AwakeWords(Clock).Write(news), Is.EqualTo($"22:00  {told} Want to see it?"));
     }
 
+    /// <summary>
+    /// When the person reads only a part, the program says so in words of its own, after all else of it and before the
+    /// offer. What goes with it for the AI is all of it, with the same doubt about somebody of before.
+    /// </summary>
+    [TestCase("Man 1 waits.", "Man 1 waits. Looks like man 1 again. I saw more than this. Ask me.")]
+    [TestCase("Man 1 waits at...", "Man 1 waits at... Looks like man 1 again. I saw more than this. Ask me.")]
+    public void APartOfIt_SaysThatMoreWasSeen(string said, string told)
+    {
+        var looks = new PersonLooks(ClothingKind.Coat, ClothingColour.Black, HatKind.Cap, ShoeKind.Boots,
+            CarriedThing.Bag);
+        var news = new AwakeNews(At, said, Why: null, HasPhoto: true,
+            OnlyLooksLike: [new SeenPerson(1, PersonWord.Man, looks, IsAgain: true)],
+            InFull: "Man 1 waits at the gate. A dog barks.");
+
+        Assert.That(new AwakeWords(Clock).Read(news), Is.EqualTo((told,
+            "Man 1 waits at the gate. A dog barks. Looks like man 1 again.", $"22:00  {told} Want to see it?")));
+        Assert.That(new AwakeWords(Clock).Write(news with { OnlyLooksLike = null, HasPhoto = false }),
+            Is.EqualTo($"22:00  {said} I saw more than this. Ask me."));
+    }
+
     /// <summary>Why nobody could look is a sentence of the program's own, for each reason another one.</summary>
     [Test]
     public void EachReason_HasItsOwnSentence()

@@ -29,9 +29,9 @@ internal sealed class AwakeHost(AwakeAgent agent, ChatPause pause, Action<string
     /// <inheritdoc />
     public void Tell(AwakeNews news, NewsOrigin origin)
     {
-        var (at, sentence, line) = _words.Read(news);
+        var (sentence, inFull, line) = _words.Read(news);
         // Kept before it is said, so whoever answers the line finds it here.
-        notes.Add(origin, at, sentence);
+        notes.Add(origin, news.MovementAt, sentence, inFull);
         say(line, news.HasPhoto);
     }
 }

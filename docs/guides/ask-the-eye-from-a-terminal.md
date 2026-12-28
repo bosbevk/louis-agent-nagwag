@@ -231,7 +231,8 @@ says what it sees in one or two sentences and offers the photo:
 
 The watchman calls people by a word and a number, such as "man 1" or "woman 2", so you can tell who came back from who
 is new. When it has nothing of its own to say, you may read "I see somebody who looks like man 1." When it sounds too
-sure, the program adds "Looks like man 1 again."
+sure, the program adds "Looks like man 1 again." When you read "I saw more than this. Ask me.", its answer was too long
+to show, so ask it "what more?"
 
 It goes by clothes, their colour, hat, shoes and what somebody carries, never by a face, and it's never certain. Somebody
 who changes a coat may get a new number, and two people dressed alike may be taken for one. So a number is no reason to

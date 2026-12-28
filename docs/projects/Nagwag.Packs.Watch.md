@@ -662,14 +662,16 @@ bytes together than its bound. Any other is let go at once.
 For the person there is one watchman, so what he tells them is kept too. `WatchNotes` holds each thing with its number,
 its time, the sensors that woke him, the sentence as they read it and which kept photo it speaks of, in memory alone
 while the chat runs. The program fills it as it tells, and hands what is new to its chat's AI with the person's next
-line, each once, at most the newest 20.
+line, each once, at most the newest 20. The time is written as it is handed over, so a thing of another day has its date.
 
 That AI has one tool for it, `ShowToldPhoto`, in the set `told`. It takes a number and opens that thing's photo with its
 marks, from memory: the Eye is asked for nothing and no model gets the picture. It answers with the time and the words of
 what was told, inside the frame for outside words, and says when something on the photo has no box. A number nothing was
-told under gets the numbers and times there are, and a photo that is gone is said to be gone. With the set comes a guide,
-`skills/told-photos/SKILL.md`, which tells the AI that the watchman is itself. Both are there only where the watchman may
-be woken, and the woken AI has neither.
+told under gets the numbers and times there are, and a photo that is gone is said to be gone. For one message of the
+person's each photo opens once, and a second call hears that it was opened already. With the set comes a guide,
+`skills/told-photos/SKILL.md`, which tells the AI that the watchman is itself. Where he can't look by himself, such as
+when no picture may go to a model, `skills/told-photos-no-watch/SKILL.md` comes in its place and says so. All of it is
+there only where the watchman may be woken, and the woken AI has none of it.
 
 #### People by their number
 
@@ -711,8 +713,10 @@ nothing after them makes them an age, a count, a time or a distance. So "a child
 from the door" stay as they are.
 
 An answer past its bound is cut where a reader would end it, by `CutLine`: at its last whole sentence, or with none at
-its last whole word, with "..." after it. Where somebody was counted, the sentences are kept only when they name one of
-them, so the cut never loses that somebody was seen. What is kept of what was told is the cut line.
+its last whole word, with "..." after it. The bound is 600 letters, so that is rare. All of the answer then goes with the
+news, up to 2,000 letters, and the program says in words of its own that more was seen. `WatchNotes` keeps both, so the
+AI the person asks knows what they read and can tell them the rest. Somebody of before whom only the rest names is still
+said to look like them.
 
 #### Marks on a photo
 
@@ -778,6 +782,9 @@ The chip in the Eye's computer: 52 °C, read 6 s ago.
 The Eye counts that chip warm from 70 °C and too hot from 75 °C.
 This program doesn't look by itself now, so don't say that you are watching.
 ```
+
+The last line is read from the watch as it is now. After `quiet` it says that the program doesn't look by itself until
+the person types `listen`, and after `listen` that it does.
 
 A part your settings say isn't there, one the Eye says isn't fitted and one nothing checks at all are left out. The two
 limits are the Eye's own, which it gives when it watches its camera's heat. Without them the agent hears that it mustn't
@@ -972,7 +979,7 @@ in a queue there.
 What asks the Eye is in `Connection/`, `Health/` and `Photos/`, and what asks a model about a picture is in
 `Reading/`. What listens for a movement is in `Noticing/`, what opens a photo for one is in `Movements/`, and what
 decides what the chat says by itself is in `Telling/`. The voices
-are in `Speaking/`, but for the words a person reads, in `Messages/`, and the one guide is in `skills/`.
+are in `Speaking/`, but for the words a person reads, in `Messages/`, and the guides are in `skills/`.
 
 | File | What it is |
 |---|---|
@@ -997,13 +1004,13 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the on
 | `Photos/Failures/PhotoFailure.cs` | Why there is no photo, eight codes |
 | `Photos/Failures/PhotoFailedException.cs` | A photo that isn't there: `Why`, and the Eye's own words in `Said` when it refused |
 | `Photos/Showing/PhotoTools.cs` | The tool, `ShowPhoto`: takes a new picture and hands it to the person's screen |
-| `Photos/Describing/PhotoReading.cs`, `Photos/Showing/LocalTimes.cs` | What reads a shown photo, where one may be read; and the Eye's time written as the person's own |
+| `Photos/Describing/PhotoReading.cs`, `Photos/Showing/LocalTimes.cs` | What reads a shown photo, where one may be read; and a time written as the person's own, with its date when that isn't today, for all who write one |
 | `Movements/Waking/Lines/CutLine.cs` | Where a line that was cut to its bound ends: at its last whole sentence or word |
 | `Photos/Showing/IPhotoScreen.cs` | Where a person sees a photo: `WhyNot()`, asked before one is taken, `ShowAsync(photo, cancellationToken)`, `TryShowMarkedAsync(photo, marked, cancellationToken)`, which opens a copy with marks in its place, and `ShowPeopleUnknown()`, which tells them that the reader couldn't tell whether anybody is in it |
 | `Photos/Showing/PhotoWords.cs` | What the agent hears of a photo one of our tools took, and the frame around words from outside, under that tool's name |
 | `Photos/Describing/ViewTools.cs` | The tool, `DescribeView`: takes a new picture, hands it to the person's screen, has it read, and has the screen say so when the reader couldn't tell whether anybody is in it |
 | `Photos/Describing/ReadingWords.cs` | What the agent hears of a photo that was read, or of one that wasn't, and `LeavesPeopleUnknown(reading)`, which the screen's line hangs on |
-| `Health/HealthTools.cs` | The tool, `ReadEyeHealth`: reads the Eye's health anew and says how it is |
+| `Health/HealthTools.cs`, `WatchCondition.cs` | The tool, `ReadEyeHealth`: reads the Eye's health anew and says how it is; and whether the program looks by itself now |
 | `Health/HealthWords.cs` | What the agent hears of that read, broken parts first, or that nobody can say |
 | `Reading/PictureReader.cs` | Has a model read one or several pictures: `ReadAsync(pictures, cancellationToken)`, one with its people listed: `ReadLookAsync(picture, listed, cancellationToken)`, or answer one question about one: `AskAsync(picture, question, cancellationToken)` |
 | `Reading/PictureToRead.cs` | One picture to read: its `Jpeg` and its `Strip`, or none |
@@ -1043,7 +1050,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the on
 | `Movements/Waking/Offering/OfferedPhotos.cs`, `OfferedPhoto.cs` | The photos the person was told of, in memory alone; and one of them with its marks and how many people it shows |
 | `Movements/Waking/Told/WatchNotes.cs`, `ToldNote.cs`, `NewNotes.cs`, `NewsOrigin.cs` | What the watchman told, kept while the chat runs; one such thing, what is new of it, and where one came from |
 | `Movements/Waking/Told/ToldPhotoTools.cs`, `ToldPhotoWords.cs`, `Messages/ToldTool/` | `ShowToldPhoto` and what the AI reads of it |
-| `skills/told-photos/SKILL.md` | What the chat's AI is told of the watchman it is |
+| `skills/told-photos/SKILL.md`, `skills/told-photos-no-watch/SKILL.md` | What the chat's AI is told of the watchman it is, where he looks by himself and where he can't |
 | `Movements/Waking/Offering/PhotoMarker.cs`, `ShownPhoto.cs` | Draws the marks on a copy; and whether the photo opened, and with somebody marked |
 | `Movements/Waking/Words/` | What the AI is told when it is woken, what the person is told afterwards, and why nobody could look |
 | `Noticing/Logging/LoggedListening.cs` | The listening: `Start(eye, log)`, and `DisposeAsync`, which ends it within about a second |

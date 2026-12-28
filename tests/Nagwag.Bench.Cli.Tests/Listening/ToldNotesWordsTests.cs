@@ -38,6 +38,21 @@ public sealed class ToldNotesWordsTests
         Assert.That(message, Is.EqualTo($"{Ours}\n{Framed(within)}\n\nWhat they write now:\n{Typed}"));
     }
 
+    /// <summary>One the person read only a part of says so, and has all that was seen, inside the frame too.</summary>
+    [Test]
+    public void WhatTheyDidNotRead_StandsAfterWhatTheyRead()
+    {
+        ToldNote[] notes =
+            [new(1, "18:17", Both, "I see man 1. I saw more than this. Ask me.", true, "I see man 1. Woman 2 waves.")];
+
+        var message = ToldNotesWords.PutBefore(new NewNotes(notes, LeftOut: 0), Typed);
+
+        Assert.That(message, Is.EqualTo($"{Ours}\n" + Framed(
+            "Note 1, 18:17, woken by the motion sensor and the radar. You offered its photo:\n" +
+            "I see man 1. I saw more than this. Ask me.\nThey read only that. All that you saw:\n" +
+            "I see man 1. Woman 2 waves.") + $"\n\nWhat they write now:\n{Typed}"));
+    }
+
     /// <summary>Older ones that are not among them are counted.</summary>
     [Test]
     public void WhatWasLeftOut_IsCounted()

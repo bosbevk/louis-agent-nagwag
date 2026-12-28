@@ -2,6 +2,7 @@ using System.Globalization;
 using Nagwag.Bench.Cli.Messages.Eye.Holes.Lines;
 using Nagwag.Bench.Cli.Messages.Eye.Holes.Sensors;
 using Nagwag.Bench.Cli.Messages.Eye.Holes.Spans;
+using Nagwag.Packs.Watch.Photos.Showing;
 using Nagwag.Packs.Watch.Telling;
 using Nagwag.Packs.Watch.Telling.Kinds;
 using static LouisAgent.Abstractions.Messages.MessageText;
@@ -97,18 +98,12 @@ internal sealed class NewsWords(TimeProvider clock)
     }
 
     /// <summary>The date belongs only to a time outside the local day when the person sees the text.</summary>
-    internal string Time(DateTimeOffset when, DateTimeOffset now) => Write(when, now, "HH:mm:ss");
+    internal string Time(DateTimeOffset when, DateTimeOffset now) =>
+        LocalTimes.Write(when, now, clock.LocalTimeZone, "HH:mm:ss");
 
     /// <summary>The same to the minute, as a person says it.</summary>
-    internal string Minute(DateTimeOffset when, DateTimeOffset now) => Write(when, now, "HH:mm");
-
-    /// <summary>Writes a time in the person's zone, with its date before it when that isn't today.</summary>
-    private string Write(DateTimeOffset when, DateTimeOffset now, string time)
-    {
-        var local = TimeZoneInfo.ConvertTime(when, clock.LocalTimeZone);
-        string pattern = local.Date == now.Date ? time : $"d MMMM {time}";
-        return local.ToString(pattern, CultureInfo.InvariantCulture);
-    }
+    internal string Minute(DateTimeOffset when, DateTimeOffset now) =>
+        LocalTimes.Write(when, now, clock.LocalTimeZone, "HH:mm");
 
     /// <summary>The sensor that moved, fell silent or came back first.</summary>
     internal static string Sensor(EyeNews kind) => Format(IsMotion(kind) ? Link.Motion : Link.Radar);

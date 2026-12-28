@@ -14,12 +14,12 @@ internal static partial class CutLine
     /// </summary>
     /// <param name="whole">The line before it was cut.</param>
     /// <param name="cut">Its start, as far as the bound let it.</param>
-    /// <param name="mayStopAt">Whether these sentences are enough, which they aren't if that loses anybody.</param>
-    public static string End(string whole, string cut, Func<string, bool> mayStopAt)
+    public static string End(string whole, string cut)
     {
         var end = SentenceEnd().Matches(whole).Select(found => found.Index + found.Length)
             .LastOrDefault(length => length <= cut.Length);
-        if (end > 0 && mayStopAt(whole[..end])) return whole[..end];
+        // Marks alone, such as three dots before the first word, are no sentence.
+        if (whole[..end].Any(char.IsLetterOrDigit)) return whole[..end];
 
         var words = cut;
         var lastSpace = cut.LastIndexOf(' ');

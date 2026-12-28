@@ -22,6 +22,10 @@ internal static class ToldPhotoWords
         return MessageText.Format(ToldToolMessage.Gone, new GoneHoles(note.Number, Framed(note), list));
     }
 
+    /// <summary>For one whose photo this message of the person's opened already.</summary>
+    public static string OpenAlready(ToldNote note) =>
+        MessageText.Format(ToldToolMessage.OpenAlready, new FramedHoles(Framed(note)));
+
     /// <summary>What became of its photo, with a word about what has no box on it.</summary>
     public static string Answer(ToldNote note, ShownPhoto shown)
     {
@@ -41,7 +45,7 @@ internal static class ToldPhotoWords
     {
         var told = MessageText.Format(ToldToolMessage.WhatWasTold, new WhatWasToldHoles(note.At, note.Sentence));
         var source = new OutsideSource(OutsideSourceKind.ToolResult, nameof(ToldPhotoTools.ShowToldPhoto));
-        return new OutsideText(source, told).Framed();
+        return new OutsideText(source, note.AddRest(told)).Framed();
     }
 
     /// <summary>These numbers, each with its time.</summary>

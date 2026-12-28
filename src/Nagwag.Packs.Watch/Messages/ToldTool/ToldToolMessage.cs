@@ -54,5 +54,15 @@ public enum ToldToolMessage
 
     [Description("{At}  {Sentence}")]
     [Holes(typeof(WhatWasToldHoles))]
-    WhatWasTold
+    WhatWasTold,
+
+    [Description("{Read}\nThey read only that. All that you saw:\n{InFull}")]
+    [Holes(typeof(InFullHoles))]
+    InFull,
+
+    [Description(
+        "You opened that photo for this message already, so it wasn't opened again. It is the photo of what you told " +
+        "them:\n{Framed}")]
+    [Holes(typeof(FramedHoles))]
+    OpenAlready
 }

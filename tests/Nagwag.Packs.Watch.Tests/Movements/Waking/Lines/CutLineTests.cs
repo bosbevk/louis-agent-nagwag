@@ -15,12 +15,7 @@ public sealed class CutLineTests
     [TestCase("A man stands by the car, looking", "A man stands by the car, look", "A man stands by the car...")]
     [TestCase("A man stands by the car and looks", "A man stands by the car and ", "A man stands by the car and...")]
     [TestCase("Somebodyisverylongindeed", "Somebody", "Somebody...")]
+    [TestCase("... A man stands here today.", "... A man stan", "... A man...")]
     public void ACutLine_EndsWhole(string whole, string cut, string expected) =>
-        Assert.That(CutLine.End(whole, cut, _ => true), Is.EqualTo(expected));
-
-    /// <summary>Where ending after the sentences would lose somebody, it ends at its last whole word instead.</summary>
-    [Test]
-    public void SentencesThatLoseSomebody_AreNotWhereItEnds() =>
-        Assert.That(CutLine.End("It is dark. A man stands here today.", "It is dark. A man stan", _ => false),
-            Is.EqualTo("It is dark. A man..."));
+        Assert.That(CutLine.End(whole, cut), Is.EqualTo(expected));
 }

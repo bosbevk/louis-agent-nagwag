@@ -35,6 +35,6 @@ internal static class ToldNotesWords
     private static string Written(ToldNote note)
     {
         var holes = new NoteHoles(note.Number, note.At, AwakePrompt.NameOf(note.WokenBy), note.Sentence);
-        return MessageText.Format(note.HasPhoto ? ToldNoteText.Offered : ToldNoteText.NoPhoto, holes);
+        return note.AddRest(MessageText.Format(note.HasPhoto ? ToldNoteText.Offered : ToldNoteText.NoPhoto, holes));
     }
 }

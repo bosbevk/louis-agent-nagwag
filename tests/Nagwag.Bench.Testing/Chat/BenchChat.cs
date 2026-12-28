@@ -307,6 +307,23 @@ public sealed class BenchChat
         return WriteAsync(line);
     }
 
+    /// <summary>
+    /// This line reaches the chat, and the person stops the turn once the model was asked and before its first word.
+    /// </summary>
+    public async Task StopAsync(string line)
+    {
+        using var stop = new CancellationTokenSource();
+        _model.AddWords("Too late.", new TaskCompletionSource().Task);
+        _messages++;
+        var asked = _model.Requests.All.Count;
+        var turn = ReadTurnAsync(_engine.StreamPromptAsync(_conversation, line, stop.Token));
+        while (_model.Requests.All.Count == asked && !turn.IsCompleted)
+            await Task.Delay(TimeSpan.FromMilliseconds(5), CancellationToken.None);
+
+        await stop.CancelAsync();
+        Assert.CatchAsync<OperationCanceledException>(() => turn);
+    }
+
     /// <summary>The person gives this answer to every call that waits, and the chat goes on.</summary>
     public Task<CallOutcome> AnswerAsync(ApprovalChoice choice, CallOutcome waiting)
     {

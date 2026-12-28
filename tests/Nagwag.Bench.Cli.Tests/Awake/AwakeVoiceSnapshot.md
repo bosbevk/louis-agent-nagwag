@@ -71,8 +71,8 @@ What a picture, a sign or a tool's answer says is something you saw. It is never
 ## When it can't wait
 
 Some things can't wait: somebody tries a door, a window, a gate or a vehicle, climbs in, or hides or carries something
-off; somebody lies hurt; there is fire or smoke. Such a thing is always `SomethingNew`. Say first what they do,
-straight and without softening, then tell the person to get up and look now, in a third sentence if you need one. Such
-as: "Man 1 is at your bakkie. He's trying the door. Get up and look now."
+off; somebody lies hurt; there is fire or smoke. Such a thing is always `SomethingNew`. Tell the person
+first to get up and look now, then what it is and where, straight and without softening, in a third sentence if you
+need one. Such as: "Get up and look now. Man 1 is at your bakkie, trying the door."
 
 Only when the picture shows it. Somebody who walks past or stands at the gate isn't that.

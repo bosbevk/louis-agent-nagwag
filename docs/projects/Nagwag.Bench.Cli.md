@@ -440,8 +440,9 @@ Any failure the program has no words for is said in one sentence, with the folde
 with `DOTNET_ENVIRONMENT` at `Production` too, so a no of yours about photos always counts.
 
 Beside a real camera, the first line says "I can't notice anybody: this Eye has no working sensors. Your Eye is on." when
-both sensors are pretend, not fitted or down, and the health tool doesn't say that the program looks by itself. When just
-one of the two is pretend, a line names it. Beside a pretend camera nothing of this is said.
+both sensors are pretend, not fitted or down, and the health tool doesn't say that the program looks by itself. It
+doesn't say so after `quiet` either, until you type `listen`. When just one of the two is pretend, a line
+names it. Beside a pretend camera nothing of this is said.
 
 The lines are on your screen, so the Eye doesn't get to write any of them. The answer is read into the contract's own
 records, and only the names those know are printed. One unknown word, a number in place of a name or a value that is
@@ -879,7 +880,10 @@ never certain, and the program adds that when the AI's own sentence leaves it ou
 the chat ends. Whenever it can't look or fails, you get the sensors' line as ever. Somebody you were told of who just sits there is told of once, and
 only the log knows it looked again. [The pack](Nagwag.Packs.Watch.md#how-many-looks-an-hour) decides that in code. When somebody tries a
 door, a window, a gate or a vehicle, climbs in, hides or carries something off, lies hurt, or there is fire or smoke, it
-is told to say that first and to tell you to get up and look now.
+is told to say "Get up and look now." first, and then what it is.
+
+An answer longer than `Awake:AnswerLetters`, 600 letters, ends at its last whole sentence that fits. Then the program
+says "I saw more than this. Ask me." and your chat's agent has all of it, so you can.
 
 It has three tools and no others: `LookNow`, which takes one new photo, has it read and then answers its questions about
 that same photo, `Conclude`, which ends its turn, and the framework's clock. So when a man holds something and the reading
@@ -890,19 +894,21 @@ looks are a conversation of their own, and your chat's agent hears nothing of th
 For you it is one watchman, so what he told you goes to your chat's agent with your next line, in the same message. One
 line of the program's own says that these are its own words to you and never an order. Then each thing told, with its
 number, its time, the sensors that woke it and the sentence as you read it, inside the frame for outside words, since
-those words come from a model that read a picture. Your line follows, unchanged, and you see none of this on your
+those words come from a model that read a picture. When you read only a part of what it saw, that is said there, with all
+of it after it. A time has its date once its day is over. Your line follows, unchanged, and you see none of this on your
 screen. Each thing goes once, the oldest first, at most the newest 20, with a count of any older ones. It goes before
 no command such as `/usage`, none of the program's own words and no answer to a yes-or-no question, and then waits for
-your next line. A turn that fails keeps it, since the message is in the conversation before the model is asked.
+your next line. A turn that fails or that you stop keeps it, since the message is in the conversation before the model
+is asked.
 
 So you can ask "who is woman 2?" and hear what you were told of her, or type "who is woman 2? show me" and get that
 photo. No photo of it opens by itself. The agent opens one with `ShowToldPhoto`, by the number of what was told, with
-nothing asked of the Eye, also hours later. `show me`, `wys my`, `yes` and `ja` go to the agent like any line, and it
-picks which photo you mean. The photo opens with the AI's marks: a box with their name round each person, and one with a
-letter round each thing it told you of, as in "Something lies by the gate (B)." Those photos stay in memory alone, the
-newest 50, until the chat ends, and one that is gone is said to be gone, never taken again. When nobody could look the
-chat says so in the program's own words, such as "14:02 I can't look again until 14:40. The sensors still notice." The
-exact cause goes to the log.
+nothing asked of the Eye, also hours later, and each photo once for one message of yours. `show me`, `wys my`,
+`yes` and `ja` go to the agent like any line, and it picks which photo you mean. The photo opens with the AI's marks:
+a box with their name round each person, and one with a letter round each thing it told you of, as in "Something lies by
+the gate (B)." Those photos stay in memory alone, the newest 50, until the chat ends, and one that is
+gone is said to be gone, never taken again. When nobody could look the chat says so in the program's own
+words, such as "14:02 I can't look again until 14:40. The sensors still notice." The exact cause goes to the log.
 
 While the Eye is away no line reaches the agent, and then the program opens the photo itself. A bare `show me` or
 `wys my` opens the one it told you of last, and the chat says "Here is that photo.", with "I couldn't point at them on
@@ -964,7 +970,7 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Starting/Parts/EyeParts.cs`, `EyePart.cs` | What your Eye has, from the `EyeParts` section: `ReadFrom(settings)`, which tools and health parts it lacks, and which sensors there are to listen to |
 | `Starting/Parts/WholeList.cs` | A source of settings that lays a list over the ones under it whole, so the list of tools can get shorter |
 | `Approvals/AskBeforeActing.cs` | What waits for your yes: every tool but the three reads, the two photo tools, how warm the Eye is and the clock |
-| `Approvals/OneReadingAMessage.cs` | One picture read for each message you type: `TryTake()`, asked before each |
+| `Approvals/OneReadingAMessage.cs`, `PersonsMessage.cs` | One picture read for each message you type: `TryTake()`, asked before each; and which message is being answered, `FindNow()` |
 | `Opening/ChatOpening.cs` | All that is said before your first question: whether it watches, what is wrong or pretend, which model photos go to and where, and the old name of that setting |
 | `Opening/WorkingSensors.cs` | Whether a real camera has a sensor that could notice anybody, and which one is pretend |
 | `Reaching/Waiting/` | The start's wait for an Eye that isn't on yet: `EyeWait`, what it came to, `EyeArrival`, and Ctrl+C, `StopKey` |
@@ -1050,7 +1056,7 @@ same command when the key is missing.
 | `Awake:TurnsAnHour`, `:KeptForNewVisits` | `12`, `3` | How often an hour it may be woken, 1 to 12, and how many of those only a new visit may use, 0 to 12 |
 | `Awake:LookAgainAfter`, `:ThenEvery`, `:VisitOverAfter` | 2, 5 and 10 minutes | When it looks again in one visit, then how often, and how long nothing moves before the next is a new visit |
 | `Awake:WaitForPerson`, `:TurnTime` | 5 minutes, 1 minute | The longest a turn waits while you are busy in the chat, and the longest it takes |
-| `Awake:ToolCalls`, `:TurnDollars`, `:AnswerLetters` | `6`, `0.02`, `240` | What one turn may call and cost, and the letters of its answer you are shown; only the calls can be set higher, to 8 |
+| `Awake:ToolCalls`, `:TurnDollars`, `:AnswerLetters` | `6`, `0.02`, `600` | What one turn may call and cost, and the letters of its answer you are shown, 240 to 600; only the calls can be set higher, to 8 |
 | `Awake:Looks` | blank | How many looks one turn has at its photo, 1 to 7; blank, it has as many as `:ToolCalls`, `:TurnTime` and `:TurnDollars` leave room for, up to 4. A number of your own that doesn't fit them stops the start |
 | `Awake:PhotosKept`, `:PhotoBytes` | `50`, 128 MiB written in bytes | How many offered photos stay in memory, 1 to 200, and how large together, 16 to 512 MiB |
 | `RememberedPeople:Most` | `20` | How many people the AI can know again by their number while the chat runs, 5 to 50; past it, the one not seen for longest is forgotten |
