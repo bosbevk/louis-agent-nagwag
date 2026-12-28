@@ -1,6 +1,6 @@
-using Microsoft.Extensions.Time.Testing;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Hardware.Feed;
+using Nagwag.Devices.Drivers.Tests.Clocks;
 using Nagwag.Devices.Emulators.Camera;
 
 namespace Nagwag.Devices.Drivers.Tests.Camera.Feed;
@@ -10,8 +10,11 @@ namespace Nagwag.Devices.Drivers.Tests.Camera.Feed;
 /// once and the pictures read. A test can also keep an opening, a read or a closing waiting, or make an opening or a
 /// closing break.
 /// </summary>
-internal sealed class WatchedFeedPort(FakeTimeProvider clock) : ICameraFeedPort
+internal sealed class WatchedFeedPort(SteppedClock clock) : ICameraFeedPort
 {
+    /// <summary>How long real time is given for the clock to wake everybody who is due.</summary>
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(5);
+
     private readonly PretendCameraFeedPort _port = new(clock);
     private readonly Lock _gate = new();
     private readonly Lock _making = new();
@@ -172,6 +175,10 @@ internal sealed class WatchedFeedPort(FakeTimeProvider clock) : ICameraFeedPort
     /// </summary>
     public bool TryMoveOn(TimeSpan time)
     {
+        // A picture that is due may not be sent yet, and then a camera would seem to wait for the one after it. Waited
+        // for outside the lock, since whoever is being woken may be making a feed.
+        if (!WaitsForTheNextPicture || !clock.SeeEverybodyWoken(Patience)) return false;
+
         // Never while a feed is being made. It reads the clock and then starts its timer, and a clock that moved in
         // between would have it say of every picture that it was taken too early.
         lock (_making)

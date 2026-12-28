@@ -66,7 +66,7 @@ public class OpenCameraPictureTests
         await rig.OpenAsync();
         rig.Port.HoldEnds();
         var closing = rig.Hardware.CloseAsync();
-        int linesBefore = rig.Logs.Entries.Count;
+        int linesBefore = (await rig.ReadLogAsync()).Count;
 
         await rig.CaptureAsync();
         var afterTheAnswer = rig.Module;
@@ -79,7 +79,7 @@ public class OpenCameraPictureTests
 
         // Read before the next picture, whose pretend single still has no sensor time, which the driver warns of.
         LogEntry[] warnings =
-            [.. rig.Logs.Entries.Skip(linesBefore).Where(line => line.Level >= LogLevel.Warning)];
+            [.. (await rig.ReadLogAsync()).Skip(linesBefore).Where(line => line.Level >= LogLevel.Warning)];
         var next = await rig.CaptureAsync();
 
         Assert.Multiple(() =>

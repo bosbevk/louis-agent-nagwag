@@ -1,13 +1,19 @@
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Camera.Hardware;
+using Nagwag.Devices.Drivers.Notes;
 
 namespace Nagwag.Devices.Drivers.Camera.Notes;
 
 /// <summary>
-/// Tells the camera's journal what its driver finds, each trouble that lasts only once, whatever goes wrong there.
+/// Tells the camera's journal what its driver finds, each trouble that lasts only once. Nobody who tells it something
+/// ever waits for that journal, so one that hangs holds up no look at the camera's heat.
 /// </summary>
-internal sealed class CameraNotes(ICameraJournal journal)
+internal sealed class CameraNotes(ICameraJournal journal, TimeProvider clock)
 {
+    /// <summary>How long a stop waits for its last notes, which a journal that works writes in a moment.</summary>
+    private static readonly TimeSpan LongestWaitAtAStop = TimeSpan.FromSeconds(1);
+
+    private readonly NoteQueue<CameraNote> _queue = new(journal.Write);
     private readonly Lock _gate = new();
     private CameraLoss? _notedLoss;
     private bool _notedLeftOn;
@@ -17,6 +23,9 @@ internal sealed class CameraNotes(ICameraJournal journal)
     // Why stills have failed since the last good one, each told already, and whether the last look couldn't be taken.
     private readonly HashSet<CameraCause> _notedCauses = [];
     private bool _notedUnread;
+
+    /// <summary>Ends once the journal has been given every note made so far.</summary>
+    public Task AllWritten => _queue.AllWritten;
 
     /// <summary>
     /// Notes the loss of an open camera, and a camera that stays on after its program, each once.
@@ -82,16 +91,24 @@ internal sealed class CameraNotes(ICameraJournal journal)
         Write(new CameraNote(DevicePart.CameraModule, CameraFinding.RoundBroke, failure));
     }
 
-    /// <summary>Sends the journal a note, outside any lock; what the journal does wrong is its own.</summary>
-    public void Write(CameraNote note)
+    /// <summary>Has the journal write this note soon, and never waits for it, whatever the journal does.</summary>
+    public void Write(CameraNote note) => _queue.Hand(note);
+
+    /// <summary>
+    /// Ends as this stop does, once its last notes are written too, so the program's end can't cut those off. It waits
+    /// for them 1 second at most, and never past the stop's own deadline.
+    /// </summary>
+    public async Task WriteOutAfterAsync(Task stop, CancellationToken cancellationToken)
     {
         try
         {
-            journal.Write(note);
+            await stop;
         }
-        catch (Exception)
+        finally
         {
-            // The journal is the program's; a failure to write a note never changes what the camera does.
+            // A journal that hangs costs the stop this second and nothing else.
+            await AllWritten.WaitAsync(LongestWaitAtAStop, clock, cancellationToken)
+                .ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         }
     }
 

@@ -30,6 +30,7 @@ public sealed class PresenceSensorDriver : IPresenceSensor, IQualifies, IStops, 
     private readonly CancellationTokenSource _stopping = new();
     private readonly PartOnset _radarOnset = new();
     private readonly PartOnset _heatOnset = new();
+    private readonly PresenceNotes _notes;
     private readonly HeatSensorWatch _heat;
     private readonly RadarWatch _radar;
     private readonly LinesLoop _lines;
@@ -43,6 +44,10 @@ public sealed class PresenceSensorDriver : IPresenceSensor, IQualifies, IStops, 
     public PresenceSensorDriver(ISensorLine pirLine, ISensorLine radarOutLine, IRadarSerialPort radarPort,
         PresenceLimits limits, IPresenceJournal journal, TimeProvider time)
     {
+        // From here on nobody can reach the program's own journal, so no loop made below can ever wait for it.
+        _notes = new PresenceNotes(journal);
+        journal = _notes;
+
         _time = time;
         _heat = new HeatSensorWatch(limits, time);
         _radar = new RadarWatch(limits, time);
@@ -53,6 +58,9 @@ public sealed class PresenceSensorDriver : IPresenceSensor, IQualifies, IStops, 
     /// <summary>Its radar reaches 5 metres, the farthest Hi-Link declares the LD2410C senses.</summary>
     /// <seealso href="https://www.hlktech.net/index.php?id=1095">Hi-Link, the HLK-LD2410C's page: the farthest sensing distance can reach 5 meters</seealso>
     public double RadarReachMetres => 5.0;
+
+    /// <summary>Ends once the journal has been given every note made so far.</summary>
+    internal Task NotesWritten => _notes.AllWritten;
 
     /// <summary>
     /// Reads both lines once and starts the loops, then returns; a part that fails here shows in its health, never as

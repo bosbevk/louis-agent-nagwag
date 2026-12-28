@@ -17,6 +17,9 @@ namespace Nagwag.Devices.Drivers.Tests.Presence;
 /// </summary>
 public sealed class PresenceSensorDriverTests
 {
+    /// <summary>How long real time is given for the sensors to say what a test waits for.</summary>
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(3);
+
     private static readonly TimeSpan LinesPeriod = TimeSpan.FromMilliseconds(500);
     private static readonly TimeSpan StuckHighBound = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan StaleAge = TimeSpan.FromSeconds(2);
@@ -271,25 +274,37 @@ public sealed class PresenceSensorDriverTests
     }
 
     /// <summary>
-    /// A journal that hangs on the radar line's note, after a good read of the heat sensor's line, holds the loop, and
-    /// the heat sensor's last good read ages into no response all the same.
+    /// The journal hangs for good as each loop has something to tell: the radar's line that couldn't be read, and the
+    /// radar that came up. Then somebody walks past, and both sensors say so, the radar with the distance.
     /// </summary>
     [Test]
-    public async Task AJournalThatHangs_LeavesTheHeatSensorToAge()
+    public async Task SomebodyWalksPast_WhileTheJournalHangs_AndBothSensorsSaySo()
     {
         await _bench.Driver.QualifyAsync(CancellationToken.None);
+        var link = await _bench.OpenedAsync(1);
         _bench.Journal.HoldWrites();
         _bench.RadarOut.FailReads();
 
+        // A loop that waits for the journal holds the thread that moves the clock, so that one is never the test's.
         var ticking = Task.Run(() => _bench.Clock.Advance(LinesPeriod));
-        await LightsBench.EventuallyAsync(() => _bench.Journal.Causes.Contains(PresenceCause.RadarLineUnreadable));
-        var whileHeld = (await _bench.Driver.CheckHealthAsync(CancellationToken.None))[1];
-        _bench.Clock.Advance(HeatLineStaleAge);
-        var aged = (await _bench.Driver.CheckHealthAsync(CancellationToken.None))[1];
-        _bench.Journal.LetGo();
-        await ticking.WaitAsync(LightsBench.Wait);
+        for (var sent = 0; sent < 3; sent++)
+            link.Send(PretendRadarFrames.Of(Nobody));
+        await LightsBench.EventuallyAsync(() => _bench.RadarOut.Reads == 2 && RadarIsUp());
 
-        Assert.That((whileHeld, aged), Is.EqualTo((HeatOk, HeatUnheard)));
+        // The next move gives a loop its tick only once this one is over, and a loop that is held never lets it be.
+        await Task.WhenAny(ticking, Task.Delay(Patience));
+
+        _bench.Pir.Set(true);
+        _bench.RadarOut.Set(true);
+        link.Send(PretendRadarFrames.Of(SomeoneAt150));
+        var walkingPast = Task.Run(() => _bench.Clock.Advance(LinesPeriod));
+        var said = await ReadingOnceSomebodyIsThereAsync();
+        _bench.Journal.LetGo();
+        await Task.WhenAll(ticking, walkingPast).WaitAsync(LightsBench.Wait);
+
+        Assert.That(said, Is.EqualTo(new PresenceReading(new RadarReading(true, 1.5), new HeatReading(true))));
+
+        bool RadarIsUp() => _bench.Driver.CheckHealthAsync(CancellationToken.None).Result[0] == RadarOk;
     }
 
     /// <summary>
@@ -368,6 +383,23 @@ public sealed class PresenceSensorDriverTests
         await Task.Delay(TimeSpan.FromMilliseconds(50));
 
         Assert.That((_bench.Port.Tries, _bench.Pir.Reads), Is.EqualTo((0, 0)));
+    }
+
+    /// <summary>
+    /// What the sensors say once both say that somebody is there, or what they still say when they never do.
+    /// </summary>
+    private async Task<PresenceReading> ReadingOnceSomebodyIsThereAsync()
+    {
+        long since = TimeProvider.System.GetTimestamp();
+        PresenceReading said;
+        do
+        {
+            said = await _bench.Driver.ReadAsync(CancellationToken.None);
+            await Task.Yield();
+        } while (said is not { Radar: { Detected: true, Metres: not null }, Heat.Detected: true }
+                 && TimeProvider.System.GetElapsedTime(since) < Patience);
+
+        return said;
     }
 
     /// <summary>How the task ended, waited for in real time, or how it stands when it never ends.</summary>
