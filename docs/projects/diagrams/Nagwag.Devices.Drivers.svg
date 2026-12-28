@@ -412,10 +412,13 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-text" x="385.2" y="717" text-anchor="start">sensor's line and</text>
       <text class="pic-text" x="385.2" y="735" text-anchor="start">the radar's line</text>
       <text class="pic-text" x="385.2" y="753" text-anchor="start">once a period into</text>
-      <text class="pic-text" x="385.2" y="771" text-anchor="start">their watches; a</text>
-      <text class="pic-text" x="385.2" y="789" text-anchor="start">line that can't be</text>
-      <text class="pic-text" x="385.2" y="807" text-anchor="start">read leaves only its</text>
-      <text class="pic-text" x="385.2" y="825" text-anchor="start">own part unknown.</text>
+      <text class="pic-text" x="385.2" y="771" text-anchor="start">their watches, each</text>
+      <text class="pic-text" x="385.2" y="789" text-anchor="start">on a loop of its</text>
+      <text class="pic-text" x="385.2" y="807" text-anchor="start">own; a line that</text>
+      <text class="pic-text" x="385.2" y="825" text-anchor="start">can't be read or</text>
+      <text class="pic-text" x="385.2" y="843" text-anchor="start">hangs leaves only</text>
+      <text class="pic-text" x="385.2" y="861" text-anchor="start">its own part</text>
+      <text class="pic-text" x="385.2" y="879" text-anchor="start">unknown.</text>
       <rect class="mrq-glass" x="550.8" y="623" width="161.6" height="402" rx="14" />
       <rect class="mrq-edge" x="578.8" y="622.5" width="105.6" height="1.6" rx="0" />
       <rect class="crd-tint" x="568.8" y="641" width="34" height="34" rx="10" />

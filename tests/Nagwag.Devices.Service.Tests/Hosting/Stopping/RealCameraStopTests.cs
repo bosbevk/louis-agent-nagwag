@@ -168,12 +168,14 @@ public sealed class RealCameraStopTests
         var register = new HealthRegister(DeviceProfile.FixedCamera, sources, NullLogger<HealthRegister>.Instance);
         var overdue = new OverdueCalls(clock, NullLogger<OverdueCalls>.Instance);
         var calls = new PartCalls(register, overdue, _driver);
+        var inhibit = new LightsInhibit(null, calls, clock);
         var qualification = new StartupQualification([new QualifyingDriver(_driver, ICamera.FixedParts)], calls,
-            register, Options.Create(new QualificationOptions()), clock, NullLogger<StartupQualification>.Instance);
+            register, inhibit, Options.Create(new QualificationOptions()), clock,
+            NullLogger<StartupQualification>.Instance);
         await qualification.RunAsync(CancellationToken.None).WaitAsync(Wait);
         Assert.That(ModulesReason(), Is.Null, "the start didn't prove the camera");
 
-        return new OrderlyStop(new LightsInhibit(null, calls, clock), null,
+        return new OrderlyStop(inhibit, null,
             [new StoppingDriver(_driver, ICamera.FixedParts)], qualification, calls, register,
             Options.Create(new OrderlyStopOptions()), clock, NullLogger<OrderlyStop>.Instance);
     }

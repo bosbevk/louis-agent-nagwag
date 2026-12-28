@@ -1,13 +1,12 @@
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
-using Nagwag.Devices.Service.Health.TimedOut;
 using Nagwag.Devices.Service.Health.Trust;
 
 namespace Nagwag.Devices.Service.Health.Parts;
 
 /// <summary>
 /// The register's memory of each part: its last health, the version of its last write, whether it has answered, and
-/// whether it is held as timed out. The register's lock guards it; it holds none of its own.
+/// whether it is held. The register's lock guards it; it holds none of its own.
 /// </summary>
 internal sealed class KnownParts
 {
@@ -15,7 +14,7 @@ internal sealed class KnownParts
     private readonly Dictionary<DevicePart, PartHealth> _parts = [];
     private readonly Dictionary<DevicePart, long> _written = [];
     private readonly HashSet<DevicePart> _answered = [];
-    private readonly TimedOutParts _timedOut = new();
+    private readonly HeldParts _held = new();
 
     /// <summary>Every part as the profile starts it, given or not.</summary>
     public KnownParts(DeviceProfile profile, IReadOnlySet<DevicePart> given)
@@ -43,12 +42,12 @@ internal sealed class KnownParts
     /// <summary>Whether this part does its job, as it stands.</summary>
     public bool DoesItsJob(DevicePart part) => PartDuty.DoesItsJob(_parts[part]);
 
-    /// <summary>Whether any of these parts is held as timed out.</summary>
-    public bool HoldsAny(IEnumerable<DevicePart> parts) => parts.Any(_timedOut.Holds);
+    /// <summary>Whether any of these parts is held.</summary>
+    public bool HoldsAny(IEnumerable<DevicePart> parts) => parts.Any(_held.Holds);
 
     /// <summary>
-    /// Keeps each answer asked for at this version, or, when holding, holds each of their parts as timed out, and
-    /// answers every part that changed.
+    /// Keeps each answer asked for at this version, or, when holding, holds each part at the health given, and answers
+    /// every part that changed.
     /// </summary>
     public IReadOnlyList<PartChange> Apply(IReadOnlyList<PartHealth> answers, long asked, bool holding)
     {
@@ -56,7 +55,7 @@ internal sealed class KnownParts
         foreach (var answer in answers)
         {
             var was = _parts[answer.Part];
-            if (holding ? HoldTimedOut(answer.Part, asked) : Keep(answer, asked))
+            if (holding ? Hold(answer, asked) : Keep(answer, asked))
                 changes.Add(new PartChange(was, _parts[answer.Part]));
         }
 
@@ -70,7 +69,7 @@ internal sealed class KnownParts
     private bool Keep(PartHealth answer, long asked)
     {
         var part = answer.Part;
-        if (!IsAnsweredFor(part) || asked <= _written.GetValueOrDefault(part) || _timedOut.Holds(part))
+        if (!IsAnsweredFor(part) || asked <= _written.GetValueOrDefault(part) || _held.Holds(part))
             return false;
 
         var changed = _parts[part] != answer;
@@ -78,13 +77,13 @@ internal sealed class KnownParts
         return changed;
     }
 
-    /// <summary>Holds a part a driver answers for as timed out, for good; answers whether it was newly held.</summary>
-    private bool HoldTimedOut(DevicePart part, long version)
+    /// <summary>Holds a part a driver answers for at this health, for good, and says if it is newly held.</summary>
+    private bool Hold(PartHealth health, long version)
     {
-        if (!IsAnsweredFor(part) || !_timedOut.Hold(part))
+        if (!IsAnsweredFor(health.Part) || !_held.Hold(health.Part))
             return false;
 
-        Write(TimedOutParts.HealthOf(part), version);
+        Write(health, version);
         return true;
     }
 

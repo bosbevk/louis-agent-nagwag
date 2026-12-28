@@ -61,7 +61,7 @@
             "id": "lines",
             "icon": "exchange",
             "title": "LinesLoop",
-            "text": "Reads the heat sensor's line and the radar's line once a period into their watches; a line that can't be read leaves only its own part unknown."
+            "text": "Reads the heat sensor's line and the radar's line once a period into their watches, each on a loop of its own; a line that can't be read or hangs leaves only its own part unknown."
           },
           {
             "id": "cameraport",

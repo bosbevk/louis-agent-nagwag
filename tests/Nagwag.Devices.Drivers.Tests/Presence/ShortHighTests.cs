@@ -126,10 +126,9 @@ public sealed class ShortHighTests
             _clock.Advance(Step);
             _passed += Step;
 
-            // The start read both lines once. The radar's line is read last, so once it has been read the heat sensor's
-            // read before it has been taken in too.
+            // The start read both lines once. Each has a loop of its own, so neither count speaks for the other line.
             var due = 1 + (int)(_passed / LinesPeriod);
-            await LightsBench.EventuallyAsync(() => _radarOut.Reads >= due);
+            await LightsBench.EventuallyAsync(() => _pir.Reads >= due && _radarOut.Reads >= due);
         }
     }
 

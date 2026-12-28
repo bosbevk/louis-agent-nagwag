@@ -5,6 +5,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nagwag.Devices.Contract.Events;
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.Lights;
 using Nagwag.Devices.Drivers.InfraredLights;
 using Nagwag.Devices.Drivers.InfraredLights.Hardware;
@@ -14,9 +15,11 @@ using Nagwag.Devices.Emulators.Lights;
 using Nagwag.Devices.Emulators.Presence;
 using Nagwag.Devices.Emulators.Speech;
 using Nagwag.Devices.Emulators.Thermal;
+using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Hosting;
 using Nagwag.Devices.Service.Hosting.Stopping;
 using Nagwag.Devices.Service.Lights;
+using Nagwag.Devices.Service.Tests.Control;
 using Nagwag.Storage.Testing;
 
 namespace Nagwag.Devices.Service.Tests.Hosting.Stopping;
@@ -25,7 +28,7 @@ namespace Nagwag.Devices.Service.Tests.Hosting.Stopping;
 /// The service's stop over the real lights' driver and the pretend lights' hardware, with a history in a fake folder:
 /// lit lights are left dark, whether the controller failed, the inhibit did or the inhibit never came back, with their
 /// clean off saved, so a restart qualifies them. A stop during a held qualification saves nothing, nor lights them when
-/// it finishes late.
+/// it finishes late, and lights whose qualification broke halfway are held dark long before it.
 /// </summary>
 [NonParallelizable]
 public sealed class RealLightsStopTests
@@ -34,6 +37,9 @@ public sealed class RealLightsStopTests
     private FolderPlatform _platform = null!;
     private PretendLightsHardware _hardware = null!;
 
+    // The clock the lights' driver runs on, or none for the device's own.
+    private TimeProvider? _lightsClock;
+
     /// <summary>A folder with an installed history, and fresh pretend lights.</summary>
     [SetUp]
     public async Task InstallAsync()
@@ -41,6 +47,7 @@ public sealed class RealLightsStopTests
         _folder = Directory.CreateTempSubdirectory("nagwag-real-lights-").FullName;
         _platform = new FolderPlatform();
         _hardware = new PretendLightsHardware();
+        _lightsClock = null;
         await CameraCompositionTests.InstallAsync(_folder, _platform);
     }
 
@@ -164,6 +171,49 @@ public sealed class RealLightsStopTests
         });
     }
 
+    /// <summary>
+    /// Lights whose qualification breaks as their own watch begins have nothing that guards them, so the start holds
+    /// them dark: an output that sticks on after it gives no light, long before the stop. The device and the driver
+    /// itself both say that they are down, and an on is refused.
+    /// </summary>
+    [Test]
+    public async Task LightsThatBreakHalfwayTheirQualification_AreHeldDarkFromThenOn()
+    {
+        _lightsClock = new BeatlessClock();
+        var rig = Build(_hardware, new CuedFailureFlow(new InvalidOperationException()));
+        await using var service = rig.Service;
+        var register = service.Services.GetRequiredService<HealthRegister>();
+
+        // A run that ends before the rest of the device is ready tells its own failure.
+        var running = service.RunAsync();
+        await ControllerRig.UntilAsync(() => running.IsCompleted || register.Readiness == Readiness.Ready,
+            "The rest of the device, ready");
+        if (running.IsCompleted)
+            await running;
+
+        _hardware.StickOn();
+        await register.RefreshAsync(CancellationToken.None);
+        var said = (await rig.Driver!.CheckHealthAsync(CancellationToken.None)).Single();
+        var need = register.Check(new CapabilityRule([DevicePart.InfraredLights]));
+        var (litBefore, inhibitedBefore) = (_hardware.IsLit, _hardware.IsInhibited);
+        var on = await CaughtAsync(rig.Driver.TurnOnAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(10)));
+        service.Services.GetRequiredService<IHostApplicationLifetime>().StopApplication();
+        await running.WaitAsync(TimeSpan.FromSeconds(10));
+
+        var held = new PartHealth(DevicePart.InfraredLights, PartCondition.Unavailable, PartReason.NoResponse);
+        Assert.Multiple(() =>
+        {
+            Assert.That(said.Condition, Is.EqualTo(PartCondition.Unavailable), "the driver's own word");
+            // The inhibit alone makes that word so, and a driver with nothing watching it mustn't lean on it.
+            Assert.That(rig.Driver.IsQualified, Is.False);
+            Assert.That(need.IsMet, Is.False);
+            Assert.That(need.Failing, Is.EqualTo(new[] { held }));
+            Assert.That((litBefore, inhibitedBefore), Is.EqualTo((false, true)), "stuck on, before the stop");
+            Assert.That(on, Is.InstanceOf<PartFailedException>());
+            Assert.That((_hardware.IsLit, _hardware.IsInhibited), Is.EqualTo((false, true)), "after the stop");
+        });
+    }
+
     /// <summary>The camera with the real lights' driver over this port, and this flow, its history in the
     /// folder.</summary>
     private Rig Build(ILightsHardware port, IEventFlow flow, params string[] args)
@@ -173,7 +223,8 @@ public sealed class RealLightsStopTests
                 new PretendThermalSensor(), new PretendSpeaker(), flow,
                 [$"--Lights:HistoryFolder={_folder}", .. args])
             .WithInfraredLights(inputs =>
-                rig.Driver = new InfraredLightsDriver(port, inputs.History, inputs.Journal, inputs.Time))
+                rig.Driver = new InfraredLightsDriver(port, inputs.History, inputs.Journal,
+                    _lightsClock ?? inputs.Time))
             .WithHistoryWriter(_platform.CreateWriter)
             .WithWebHost(web => web.UseTestServer())
             .Build();
@@ -226,6 +277,19 @@ public sealed class RealLightsStopTests
                 await Task.Delay(5);
             await Driver.TurnOnAsync(CancellationToken.None);
         }
+    }
+
+    /// <summary>
+    /// The real clock, but for a beat that comes again and again, which it can't make. The lights' driver asks for one
+    /// last of all in its qualification, as its watchdog begins.
+    /// </summary>
+    private sealed class BeatlessClock : TimeProvider
+    {
+        /// <inheritdoc />
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period) =>
+            period == Timeout.InfiniteTimeSpan
+                ? base.CreateTimer(callback, state, dueTime, period)
+                : throw new InvalidOperationException("nobody foresaw this");
     }
 
     /// <summary>

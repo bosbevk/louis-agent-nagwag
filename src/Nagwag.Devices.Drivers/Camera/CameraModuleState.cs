@@ -26,9 +26,6 @@ internal sealed class CameraModuleState(TimeProvider clock)
 
     // A start has tried its photo, whatever came of it, and none has proved the camera yet.
     private bool _owesItsProof;
-
-    // Somebody watches the camera's heat. Until then nobody may take a photo, however long a start hangs before it.
-    private bool _isWatched;
     private bool _stopped;
     private bool _unreaped;
     private PartReason? _failure;
@@ -64,8 +61,9 @@ internal sealed class CameraModuleState(TimeProvider clock)
             KeepThatItWontClose(now);
             if (now.WontClose) return false;
 
+            // Never before the watch over the heat has gone round once, however long a start hangs before that.
             // Somebody else's program is looked for whatever the heat says, since a look starts nothing.
-            bool mayBegin = !_stopped && _isWatched && (now.Allowed.MayProveItself || _inTheWay is not null);
+            bool mayBegin = !_stopped && now.HasBeenWatched && (now.Allowed.MayProveItself || _inTheWay is not null);
             long restsSince = Math.Max(_lastUsedAt, now.Lost?.GoneAt ?? _lastUsedAt);
             return mayBegin && IsTrialOwed(now) && _inFlight.Count == 0 &&
                    clock.GetElapsedTime(restsSince) >= FailureHoldOff && LeftOfTheRest(now) <= TimeSpan.Zero;
@@ -204,13 +202,6 @@ internal sealed class CameraModuleState(TimeProvider clock)
             (_failure, _inTheWay, _qualified) = (null, null, true);
             return cleared;
         }
-    }
-
-    /// <summary>Keeps that the watch over the camera's heat goes, so a trial may come once one is owed.</summary>
-    public void MarkWatched()
-    {
-        lock (_gate)
-            _isWatched = true;
     }
 
     /// <summary>

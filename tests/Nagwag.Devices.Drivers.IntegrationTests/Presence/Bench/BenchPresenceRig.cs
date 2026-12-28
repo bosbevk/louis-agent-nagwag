@@ -119,7 +119,9 @@ public abstract class BenchPresenceRig : IBenchRig, IPresenceRig
     {
         await _driver.Start.QualifyAsync(cancellationToken).ConfigureAwait(false);
 
-        // The driver reads both pins once before its start returns, and what it noted of them comes a moment later.
+        // The start waits a moment for the first read of both pins, and what the driver noted of them is written just
+        // after. A read that never came back made no note, so nothing waits for one: its sensor's own health says that
+        // it doesn't answer.
         await _driver.NotesWritten().WaitAsync(cancellationToken).ConfigureAwait(false);
         ThrowForAnUnreadPin();
         if (RadarIsHeard) await WaitForTheRadarAsync(cancellationToken).ConfigureAwait(false);
@@ -167,8 +169,9 @@ public abstract class BenchPresenceRig : IBenchRig, IPresenceRig
     /// <summary>Fails with the name of each pin the driver couldn't read, since it starts all the same.</summary>
     private void ThrowForAnUnreadPin()
     {
-        var unread = _journal.UnreadPins;
-        if (unread.Count == 0) return;
+        // Each pin has a loop of its own and either may be first, so they are named in the order of their causes.
+        PresenceCause[] unread = [.. _journal.UnreadPins.Order()];
+        if (unread.Length == 0) return;
 
         throw new InvalidOperationException(
             $"the pins couldn't all be read at the start: {string.Join(", ", unread.Select(cause => cause.Wire()))}");

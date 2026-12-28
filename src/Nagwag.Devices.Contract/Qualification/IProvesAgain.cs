@@ -19,10 +19,10 @@ public interface IProvesAgain
     bool IsTrialDue { get; }
 
     /// <summary>
-    /// Takes one trial and hands nothing back: one that comes back lets the part work again, and one that fails throws
-    /// as the part's fault. It does nothing when no trial is due.
+    /// Takes one trial and answers whether it came back, which lets the part work again; one that fails throws as the
+    /// part's fault. False means that none was taken, since none was due or something else stood in its way.
     /// </summary>
-    Task TakeTrialAsync(CancellationToken cancellationToken);
+    Task<bool> TakeTrialAsync(CancellationToken cancellationToken);
 
     /// <summary>
     /// Tells the driver that a call for these parts missed its deadline, which it can't tell from a caller who gave up.

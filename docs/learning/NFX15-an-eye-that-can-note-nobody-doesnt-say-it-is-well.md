@@ -54,7 +54,7 @@ driver of a part promises the rest of the Eye.
 
 - Whoever passed while the Eye couldn't notice is still lost.
 - No siren's board is connected, so you only see "waiting" when you look at the page. Nobody is told.
-- The health check runs every 30 seconds, so a failing one can take that long to show.
+- The health check runs every 30 seconds unless set shorter, so a failing one can take that long to show.
 - If the check keeps failing and coming back, one person who stays can be written down again every few minutes. That
   comes from the last fix, [NFX14](NFX14-an-eye-with-a-broken-radar-goes-on-noticing-people.md), with or without this
   one.

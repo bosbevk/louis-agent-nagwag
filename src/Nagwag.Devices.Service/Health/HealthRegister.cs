@@ -9,7 +9,6 @@ using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Service.Health.Failures;
 using Nagwag.Devices.Service.Health.Monitoring;
 using Nagwag.Devices.Service.Health.Parts;
-using Nagwag.Devices.Service.Health.TimedOut;
 using Nagwag.Devices.Service.Health.Trust;
 using Nagwag.Devices.Service.Messages.Start;
 
@@ -86,7 +85,7 @@ public sealed class HealthRegister
     /// Asks every driver how its parts are doing, keeps what each answers when it answers for exactly its own parts,
     /// and answers the readiness that leaves, with its revision. A driver that can't be asked, or answers wrong,
     /// leaves its parts as they were, shown as unseen, and the others are still asked. A driver whose parts are held
-    /// as timed out is never asked again. The drivers are asked side by side, so one slow check holds up no other.
+    /// is never asked again. The drivers are asked side by side, so one slow check holds up no other.
     /// </summary>
     public async Task<ReadinessReport> RefreshAsync(CancellationToken cancellationToken)
     {
@@ -99,11 +98,12 @@ public sealed class HealthRegister
     }
 
     /// <summary>
-    /// Holds these parts unavailable as driver_timed_out until the program stops, since their driver missed its
-    /// deadline, and answers whether that changed a part. Nothing a driver says later lifts or replaces the hold.
+    /// Holds these parts unavailable for this reason until the program stops, since their driver never proved itself,
+    /// and answers whether that changed a part. Nothing a driver says later lifts or replaces the hold.
     /// </summary>
-    public bool HoldTimedOut(IReadOnlyCollection<DevicePart> parts) =>
-        Settle(null, NextVersion(), [.. parts.Select(TimedOutParts.HealthOf)], seen: [], holding: true).PartsChanged;
+    public bool Hold(IReadOnlyCollection<DevicePart> parts, PartReason reason) =>
+        Settle(null, NextVersion(), [.. parts.Select(part => new PartHealth(part, PartCondition.Unavailable, reason))],
+            seen: [], holding: true).PartsChanged;
 
     /// <summary>
     /// How the device is doing in this state, read in one go: its readiness, every part, the held work and each way
@@ -267,9 +267,9 @@ public sealed class HealthRegister
 
     /// <summary>
     /// Applies news in one step: each answer kept unless its part has had a newer write since the news was asked for,
-    /// or is held, or, when holding, each part held as timed out; and, for a driver's check that is still its newest,
-    /// the parts it saw seen and the driver's others unseen. A check a newer one overtook changes nothing. A change of
-    /// readiness is announced once the gate is let go.
+    /// or is held, or, when holding, each part held at the health given; and, for a driver's check that is still its
+    /// newest, the parts it saw seen and the driver's others unseen. A check a newer one overtook changes nothing. A
+    /// change of readiness is announced once the gate is let go.
     /// </summary>
     private Settled Settle(
         int? driver, long asked, IReadOnlyList<PartHealth> answers, IReadOnlyCollection<DevicePart> seen,

@@ -297,9 +297,11 @@ While the Pi's own temperature can't be read either, it tries only about every t
 A failed photo may not say how warm the camera is. Then, of its own heat, only the pause between the tries keeps it
 cool, so don't leave the Eye alone with a broken camera.
 
-Two starts stay down until you start the service again. In one, the watch over the camera's heat couldn't start. In the
-other, the camera's whole proof missed `Qualification:Deadline`: the health says `driver_timed_out`, and the log says
-that the qualification `missed its deadline`. What only a person can mend is in
+One start stays down until you start the service again: the one where the watch over the camera's heat couldn't start. A
+start whose whole proof missed `Qualification:Deadline`, or broke in a way nobody foresaw, comes back by a try too. The
+log then says that the qualification `missed its deadline`, or that it `broke with no part at fault`, and the health
+says `driver_timed_out` or `no_response`. The radar and the motion sensor come back by themselves as well, at the next
+health check that finds them reading well. What only a person can mend is in
 [one table](start-the-eye-on-the-pi.md#when-only-you-can-mend-it).
 
 The Eye also looks at the camera by itself every 10 seconds, photo or no photo. So when another program has the
