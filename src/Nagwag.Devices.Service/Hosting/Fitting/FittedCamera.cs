@@ -44,9 +44,10 @@ internal static class FittedCamera
     /// <summary>
     /// Serves the camera, given as it is or made by the container: its reach checked against the kind of device it is
     /// on, its range against its reach, its pictures' store, address and resource, and its tools once the range is
-    /// known.
+    /// known. Whether it is a pretend one decides on the strip under its photos, and stands there.
     /// </summary>
-    public static void AddCamera(IServiceCollection services, ServiceDescriptor camera, DeviceProfile profile)
+    public static void AddCamera(
+        IServiceCollection services, ServiceDescriptor camera, DeviceProfile profile, bool isPretend)
     {
         // The camera's ranges are an option from its settings, checked against the camera's reach as the service
         // starts, so a range the camera can't keep stops it before it serves a call; the settings bind themselves,
@@ -92,7 +93,7 @@ internal static class FittedCamera
         // Ahead of the picture's tool, so a camera that turns lists its turns first.
         if (profile.Turns)
             AddHeadTools(services);
-        services.AddSingleton(provider => CreateCameraTools(provider, profile));
+        services.AddSingleton(provider => CreateCameraTools(provider, profile, isPretend));
         services.AddOptions<McpServerOptions>()
             .Configure<CameraTools>((server, cameraTools) => FittedParts.AddTools(server, cameraTools.ServerTools));
         services.AddOptions<McpServerOptions>().Configure<FrameResource>(FittedParts.AddResource);
@@ -199,9 +200,10 @@ internal static class FittedCamera
     }
 
     /// <summary>
-    /// The camera's picture tool, within the deadline its checked settings give, for this kind of device.
+    /// The camera's picture tools, within the deadline its checked settings give, for this kind of device, with the
+    /// strip its photos get.
     /// </summary>
-    private static CameraTools CreateCameraTools(IServiceProvider services, DeviceProfile profile)
+    private static CameraTools CreateCameraTools(IServiceProvider services, DeviceProfile profile, bool isPretend)
     {
         var settings = services.GetRequiredService<IOptions<CameraOptions>>().Value;
         var camera = services.GetRequiredService<ICamera>();
@@ -212,7 +214,8 @@ internal static class FittedCamera
         var pace = services.GetRequiredService<CallersPace>();
         var usual = services.GetRequiredService<IOptions<CameraStillOptions>>().Value.ToUsualPicture();
         return new CameraTools(camera, store, address, work, calls, pace, settings.CaptureDeadline, profile.Turns,
-            usual);
+            usual)
+        { Strip = FittedStrip.CreateStrip(services, isPretend) };
     }
 
     /// <summary>What takes the camera's trials. The pretend camera owes none, so then it has nothing to ask.</summary>

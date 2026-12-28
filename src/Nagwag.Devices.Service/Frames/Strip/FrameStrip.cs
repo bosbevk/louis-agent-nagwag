@@ -9,11 +9,11 @@ namespace Nagwag.Devices.Service.Frames.Strip;
 
 /// <summary>
 /// Puts the strip under a photo, one photo at a time. Whatever becomes of the strip, the photo comes, at most a set
-/// time later, and says whether it has one.
+/// time later, and says whether it has one. Without words, since nobody knows which time to tell, no photo gets one.
 /// </summary>
 public sealed class FrameStrip(
     IStripPainter painter,
-    Func<DateTimeOffset, StripWords> words,
+    Func<DateTimeOffset, StripWords>? words,
     StripLimits limits,
     TimeProvider clock,
     ILogger<FrameStrip> logger)
@@ -31,6 +31,10 @@ public sealed class FrameStrip(
     public async Task<FrameWithStrip> PutOnAsync(CameraFrame frame, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
+
+        // Whoever found no words has told the log, so it isn't told again for each photo.
+        if (words is null)
+            return new FrameWithStrip(frame, 0, 0);
         if (frame.Jpeg.Length > limits.MostPhotoBytes)
             return WithoutStrip(frame, MissingFor(StripMessage.PhotoTooLarge));
 
@@ -43,7 +47,7 @@ public sealed class FrameStrip(
         var stop = new CancellationTokenSource();
         try
         {
-            var drawn = await StartDrawing(frame, stop.Token)
+            var drawn = await StartDrawing(frame, words, stop.Token)
                 .WaitAsync(limits.LongestWait, clock, token)
                 .ConfigureAwait(false);
             if (drawn.Missing is { } missing)
@@ -65,14 +69,16 @@ public sealed class FrameStrip(
     }
 
     /// <summary>Starts the drawing on a thread of its own. When none can be had, the turn goes straight back.</summary>
-    private Task<Drawn> StartDrawing(CameraFrame frame, CancellationToken stop)
+    private Task<Drawn> StartDrawing(
+        CameraFrame frame, Func<DateTimeOffset, StripWords> wordsFor, CancellationToken stop)
     {
         // Such a thread keeps no program alive, and whoever waits for the drawing doesn't go on there.
         const TaskCreationOptions ownThread =
             TaskCreationOptions.LongRunning | TaskCreationOptions.RunContinuationsAsynchronously;
         try
         {
-            return Task.Factory.StartNew(() => Draw(frame, stop), CancellationToken.None, ownThread, Scheduler);
+            return Task.Factory.StartNew(
+                () => Draw(frame, wordsFor, stop), CancellationToken.None, ownThread, Scheduler);
         }
         catch (Exception failure)
         {
@@ -82,11 +88,11 @@ public sealed class FrameStrip(
     }
 
     /// <summary>Draws the strip, and gives the turn back once the painter has really ended. It never throws.</summary>
-    private Drawn Draw(CameraFrame frame, CancellationToken stop)
+    private Drawn Draw(CameraFrame frame, Func<DateTimeOffset, StripWords> wordsFor, CancellationToken stop)
     {
         try
         {
-            var painted = painter.Paint(frame.Jpeg, words(frame.TakenAtUtc), stop);
+            var painted = painter.Paint(frame.Jpeg, wordsFor(frame.TakenAtUtc), stop);
             if (painted.Jpeg.Length > frame.Jpeg.Length + limits.MostMoreBytes)
                 return new Drawn(new FrameWithStrip(frame, 0, 0), MissingFor(StripMessage.PictureTooLarge));
 

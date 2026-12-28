@@ -116,7 +116,7 @@ public class CaptureFrameTests
             Assert.That(link.Uri, Does.Match("^nagwag://camera/gate-camera/frames/[A-Za-z0-9_-]{22}$"));
             Assert.That(link.MimeType, Is.EqualTo("image/jpeg"));
             Assert.That(link.Size, Is.EqualTo(Night001().Length));
-            Assert.That(TextOf(result), Is.EqualTo(MessageText.Format(CameraToolMessage.FrameTaken, taken)));
+            Assert.That(TextOf(result), Does.StartWith(MessageText.Format(CameraToolMessage.FrameTaken, taken)));
             Assert.That(TextOf(result), Does.Contain("2026-12-06T21:30:05Z").And.Contain("20"));
         });
     }
@@ -132,7 +132,7 @@ public class CaptureFrameTests
 
         var result = await CaptureAsync(mcp.Client);
 
-        Assert.That(TextOf(result), Does.EndWith(", facing pan 0 and tilt 0 degrees."));
+        Assert.That(TextOf(result), Does.Contain(", facing pan 0 and tilt 0 degrees."));
     }
 
     /// <summary>The tool asks for the camera's usual picture, with no focus of its own.</summary>

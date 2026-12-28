@@ -27,6 +27,12 @@ public enum StripMessage
     [Holes(typeof(StripFailedHoles))]
     Failed,
 
+    [Description("""
+        Photos come without their strip: this computer doesn't know the time zone in the settings,
+        Device:TimeZone. Give its name in the IANA list, such as Africa/Johannesburg, and start again.
+        """)]
+    ZoneUnknown,
+
     [Description("Photos have their strip again.")]
     WorksAgain
 }

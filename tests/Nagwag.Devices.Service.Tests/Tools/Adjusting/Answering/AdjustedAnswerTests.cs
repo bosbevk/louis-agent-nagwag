@@ -7,6 +7,7 @@ using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Camera.Pictures.Reported;
 using Nagwag.Devices.Contract.Camera.Pictures.Settings;
+using Nagwag.Devices.Contract.Camera.Strip;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.Camera;
 using Nagwag.Devices.Service.Frames;
@@ -32,8 +33,11 @@ public class AdjustedAnswerTests
     private const string Ordinary = "camera_capture_frame";
     private const string Automatic = """{"focus":{"mode":"automatic"}}""";
 
-    /// <summary>What every answer here begins with, unless the camera can't turn.</summary>
-    private const string Taken = "Taken at 2026-12-06T21:30:05Z, facing pan 0 and tilt 0 degrees.";
+    /// <summary>What every answer here begins with, unless the camera can't turn. No strip is fitted here.</summary>
+    private const string Taken = $"Taken at 2026-12-06T21:30:05Z, facing pan 0 and tilt 0 degrees. {SwitchedOff}";
+
+    private const string SwitchedOff =
+        "The louis-agent Eye strip is switched off on this Eye, so this photo has none.";
 
     private const string NoProof = "That is no proof that the picture is sharp.";
     private const string WholeAndReal =
@@ -95,7 +99,8 @@ public class AdjustedAnswerTests
             {
                 Framing = new PictureFraming().WorkOutReading(),
                 Light = new LightReading(TimeSpan.FromMilliseconds(20), 2)
-            })));
+            },
+            StripReply.WithoutStrip(StripOutcome.SwitchedOff))));
     }
 
     /// <summary>A lens that was held says so, and one sent to a distance says the distance.</summary>

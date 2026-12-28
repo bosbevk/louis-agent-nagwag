@@ -259,7 +259,8 @@
         "members": [
           "+ServerTools",
           "+CaptureFrameAsync(call, token)",
-          "+CaptureAdjustedAsync(call, token)"
+          "+CaptureAdjustedAsync(call, token)",
+          "+Strip, a FrameStrip or none"
         ]
       },
       {

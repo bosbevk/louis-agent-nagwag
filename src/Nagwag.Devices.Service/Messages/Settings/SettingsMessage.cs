@@ -95,8 +95,8 @@ public enum SettingsMessage
     AreaNotPlain,
 
     [Description("""
-        The time zone in the settings, Device:TimeZone, must be one this computer knows, by its name in the IANA list,
-        such as Africa/Johannesburg. What is written there isn't one, so the device service did not start.
+        The time zone in the settings, Device:TimeZone, is empty, so the device service did not start. Give its name in
+        the IANA list, such as Africa/Johannesburg.
         """)]
-    TimeZoneUnknown
+    TimeZoneMissing
 }

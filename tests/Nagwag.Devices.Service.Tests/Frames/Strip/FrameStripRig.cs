@@ -65,7 +65,7 @@ internal sealed class FrameStripRig
     /// Moves the clock to the end of the wait of a photo asked for just now, whose drawing has begun, and sees that it
     /// comes then and no sooner.
     /// </summary>
-    public async Task<FrameWithStrip> RunOutOfTimeAsync(Task<FrameWithStrip> waiting)
+    public async Task<TPhoto> RunOutOfTimeAsync<TPhoto>(Task<TPhoto> waiting)
     {
         await Painter.WaitUntilBegunAsync().ConfigureAwait(false);
         var limit = TimeSpan.FromSeconds(2);

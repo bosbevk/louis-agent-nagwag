@@ -9,16 +9,16 @@ namespace Nagwag.Devices.Service.Tests.Settings;
 /// <summary>Whose time the photos tell is a setting, checked as the service starts.</summary>
 public sealed class DeviceTimeZoneTests
 {
-    /// <summary>A zone nobody knows, or none at all, stops the start with the key's name.</summary>
-    [TestCase("Africa/Nowhere")]
+    /// <summary>No zone at all stops the start with the key's name.</summary>
     [TestCase("")]
-    public async Task AZoneNobodyKnows_StopsTheStart(string zone)
+    [TestCase(" ")]
+    public async Task ABlankZone_StopsTheStart(string zone)
     {
         var builder = CompleteCamera.Create(new PretendCamera(), $"--Device:TimeZone={zone}");
 
         var refusal = await InMemoryDeviceHost.RefusalOfAStartAsync(builder);
 
-        Assert.That(refusal, Does.Contain("The time zone in the settings, Device:TimeZone, must be one this computer"));
+        Assert.That(refusal, Does.Contain("The time zone in the settings, Device:TimeZone, is empty"));
     }
 
     /// <summary>Another zone's name starts the service, and with none set it is Johannesburg's.</summary>

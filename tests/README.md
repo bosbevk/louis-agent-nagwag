@@ -137,6 +137,13 @@ picture, one that gave way says so and is no failure, a call that can't be read 
 gone with it. `Answering/AdjustedAnswerTests` holds what is answered, in words and in values, the mark in the answer and
 in the stamp, that the ordinary tool takes no settings, and the numbers in the description against the camera's limits.
 
+Its `Tools/Strip/StrippedPhotoTests` hold the strip on a photo a caller gets, over a painter the test plays. Both tools'
+photos are kept with it and say its rows, a strip that fails, is late or is switched off leaves the very same photo and
+says why, and the camera is free while one is drawn. A caller who leaves, or a state that ends, during the drawing or in
+the moment it comes back leaves no photo in the store. `FittedStripTests` hold it on a whole composed device: a pretend
+Eye's photo says "Pretend" and the time in the settings' zone, a real camera's, over the pretend hardware, is as it was
+taken, and a zone nobody knows is told once at the start, never repeated, and costs the strip alone.
+
 Its `Camera/CameraWorkTests` hold the camera's work taken with a ticket, on its own. A ticket of the state now takes
 the camera with the call's token joined to the lease, which the call's cancellation cancels. One from an earlier
 state is refused as stale, even while the camera is busy, and leaves it free; a current ticket while a caller moves
@@ -732,7 +739,7 @@ values that would be refused in the settings file while a service runs, and hold
 every driver it has asked to stop, that no argument, variable or line of the file has a settings file followed, and that
 every source keeps its place over the others. `PastedKeyTests` puts a made-up key in each setting that is checked, and
 holds that all that is said names the setting and never repeats the key. In `Settings/`, `DeviceTimeZoneTests` holds
-that a time zone nobody knows, or none, stops the start naming its key, and that a known one is taken.
+that an empty time zone stops the start naming its key, and that a known one is taken.
 `CameraOptionsValidatorTests` holds that each axis's range is checked on its own against the camera's own reach on that
 axis, even when another part that turns is registered after it with a wider reach: each
 axis refused backwards, without 0 and past the reach, each refusal naming its axis and that axis's two keys, a tilt's

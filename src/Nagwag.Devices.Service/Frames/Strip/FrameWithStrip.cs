@@ -1,4 +1,5 @@
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.Strip;
 
 namespace Nagwag.Devices.Service.Frames.Strip;
 
@@ -10,4 +11,9 @@ public sealed record FrameWithStrip(CameraFrame Frame, int StripRows, int PhotoR
 {
     /// <summary>Whether the photo has a strip.</summary>
     public bool HasStrip => StripRows > 0;
+
+    /// <summary>What a program is told of the strip: put on, with both heights, or not.</summary>
+    public StripReply WriteReply() => HasStrip
+        ? new StripReply(StripOutcome.PutOn, StripRows, PhotoRows)
+        : StripReply.WithoutStrip(StripOutcome.NotPutOn);
 }

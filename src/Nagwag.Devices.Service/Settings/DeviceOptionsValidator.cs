@@ -6,7 +6,7 @@ namespace Nagwag.Devices.Service.Settings;
 
 /// <summary>
 /// Checks the device's id, area and time zone from its settings as the service starts. The id and the area must each be
-/// a plain name, so it sits in an address, a log line and a topic as it is, and the zone one this computer knows.
+/// a plain name, so it sits in an address, a log line and a topic as it is, and the zone must not be blank.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0139-a-hosts-settings-are-options-appsettings-their-defaults.md">the framework's ADR 0139: a host's settings are options, appsettings their defaults</seealso>
 /// <seealso href="https://www.rfc-editor.org/rfc/rfc1123#section-2.1">RFC 1123, section 2.1: a host name's labels</seealso>
@@ -23,9 +23,10 @@ public sealed class DeviceOptionsValidator : IValidateOptions<DeviceOptions>
             refusals.Add(MessageText.Template(SettingsMessage.DeviceIdNotPlain));
         if (!IsPlainName(options.Area))
             refusals.Add(AreaRefusal(options.Area));
-        if (string.IsNullOrWhiteSpace(options.TimeZone)
-            || !TimeZoneInfo.TryFindSystemTimeZoneById(options.TimeZone, out _))
-            refusals.Add(MessageText.Template(SettingsMessage.TimeZoneUnknown));
+        // One this computer doesn't know costs the photos their strip and never the start: a camera that is down over a
+        // line of text would watch nothing.
+        if (string.IsNullOrWhiteSpace(options.TimeZone))
+            refusals.Add(MessageText.Template(SettingsMessage.TimeZoneMissing));
 
         return refusals.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(refusals);
     }

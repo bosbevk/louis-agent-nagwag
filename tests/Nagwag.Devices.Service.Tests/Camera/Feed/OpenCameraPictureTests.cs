@@ -120,7 +120,7 @@ public class OpenCameraPictureTests
             Assert.That(picture.Content.OfType<ResourceLinkBlock>().Single().Uri,
                 Does.StartWith("nagwag://camera/gate-camera/frames/"));
             Assert.That(TextOf(picture),
-                Is.EqualTo("Taken at 2026-12-27T21:00:02Z, facing pan 0 and tilt 0 degrees."));
+                Does.StartWith("Taken at 2026-12-27T21:00:02Z, facing pan 0 and tilt 0 degrees."));
             Assert.That(bytes[^1], Is.EqualTo((byte)3), "not the third picture of the open camera");
             Assert.That(rig.Stills.StillsStarted, Is.Zero);
         });
@@ -276,7 +276,7 @@ public class OpenCameraPictureTests
         {
             Assert.That(pan.IsError, Is.True);
             Assert.That(TextOf(pan), Is.EqualTo("The camera is taking a picture. Ask again once it has taken it."));
-            Assert.That(TextOf(picture), Does.EndWith("facing pan 0 and tilt 0 degrees."));
+            Assert.That(TextOf(picture), Does.Contain("facing pan 0 and tilt 0 degrees."));
             Assert.That(rig.Driver.Aim, Is.EqualTo(AimAngles.Home));
         });
     }

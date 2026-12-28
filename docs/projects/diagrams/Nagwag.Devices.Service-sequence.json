@@ -37,6 +37,7 @@
       { "step": "message", "from": "H", "to": "P", "text": "CaptureAsync(Usual, token), then Aim" },
       { "step": "message", "from": "H", "to": "M", "text": "Free()" },
       { "step": "reply", "from": "H", "to": "T", "text": "the picture and the angle" },
+      { "step": "note", "over": ["T"], "text": "a pretend camera's photo gets its strip, 2 s at most, and the photo comes either way" },
       { "step": "message", "from": "T", "to": "S", "text": "TryKeep(frame)" },
       { "step": "reply", "from": "S", "to": "T", "text": "its capture id" },
       { "step": "reply", "from": "T", "to": "C", "text": "a link to nagwag://camera/{id}/frames/{captureId}, and when and where it was taken" },
