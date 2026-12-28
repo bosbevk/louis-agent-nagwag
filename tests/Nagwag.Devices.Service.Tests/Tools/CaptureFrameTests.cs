@@ -22,6 +22,7 @@ using Nagwag.Devices.Service.Messages.Gate;
 using Nagwag.Devices.Service.Settings;
 using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tests.Camera;
+using Nagwag.Devices.Service.Tests.Camera.Pace;
 using Nagwag.Devices.Service.Tests.Gate.Fakes;
 using Nagwag.Devices.Service.Tests.Health.Fakes;
 using Nagwag.Devices.Service.Tests.Tools.Fakes;
@@ -457,8 +458,8 @@ public class CaptureFrameTests
         var work = new CameraWork(_states);
         var calls = LonePartCalls.Create();
         var head = new HeadTools(EyeRanges, camera, work, calls, DefaultSettings.AimDeadline);
-        var tools = new CameraTools(camera, _store, GateCamera, work, calls, DefaultSettings.CaptureDeadline,
-            turns: true);
+        var tools = new CameraTools(camera, _store, GateCamera, work, calls, OpenPace.Create(),
+            DefaultSettings.CaptureDeadline, turns: true);
         return InMemoryMcp.StartAsync([.. head.ServerTools, .. tools.ServerTools],
             [new FrameResource(_store, GateCamera)], filters: filters);
     }

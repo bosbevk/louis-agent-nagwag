@@ -13,7 +13,7 @@ internal static class CallGates
 {
     /// <summary>
     /// Puts both gates in front of the MCP server. The camera's own permissions hold, opened for a picture in Watching
-    /// only when these settings turn that switch on and these parts allow it.
+    /// only when these settings leave that switch on and these parts allow it.
     /// </summary>
     public static void Register(IServiceCollection services, IConfiguration configuration, FittedParts parts)
     {

@@ -216,7 +216,7 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
         using var over = new CancellationTokenSource(_limits.TurnTime, _clock);
         using var either = CancellationTokenSource.CreateLinkedTokenSource(stop, over.Token);
         TurnEnd end;
-        _parts.Turn.Begin(new PhotoAttempt(_parts.Hold));
+        _parts.Turn.Begin(new PhotoAttempt(_parts.Hold, () => quietChanges != Volatile.Read(ref _quietChanges)));
         try
         {
             // A model that takes no notice of the stop is left behind.

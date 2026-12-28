@@ -84,6 +84,9 @@ internal sealed class EventPhotosRig : IAsyncDisposable
     /// <summary>How the camera answers when it is asked; with a photo until a test says otherwise.</summary>
     public Func<CancellationToken, Task<EyePhoto>> Camera { get; set; } = _ => Task.FromResult(APhoto);
 
+    /// <summary>Who takes the photos with the program's own times, in place of the camera above, if anybody.</summary>
+    public EyePhotographer? Photographer { get; set; }
+
     /// <summary>What goes wrong before the camera is asked, if anything, and whether that is after the look.</summary>
     public (PhotoFailure Why, bool AfterTheLook)? NeverAsked { get; set; }
 
@@ -175,6 +178,9 @@ internal sealed class EventPhotosRig : IAsyncDisposable
     /// </summary>
     private async Task<EyePhoto?> TakeAsync(IAskGuard guard, CancellationToken stop)
     {
+        if (Photographer is { } photographer)
+            return await photographer.TakeByItselfAsync(Limits.UntilAsked, Limits.Try, guard, stop);
+
         if (NeverAsked is { AfterTheLook: false } early) throw new PhotoFailedException(early.Why);
         if (!await guard.MayAskAsync(stop)) return null;
         if (NeverAsked is { } late) throw new PhotoFailedException(late.Why);

@@ -220,7 +220,7 @@ public sealed class WatchPack : IAgentPack
         var hold = LockFor(opening, onePerEvent: true);
         var written = new PhotoLog(log);
         return EventPhotos.Start(
-            (guard, stop) => _photographer.TakeByItselfAsync(photos.Time, photos.LetGo, guard, stop),
+            (guard, stop) => _photographer.TakeByItselfAsync(photos.UntilAsked, photos.Try, guard, stop),
             _screen, hold, use =>
             {
                 heard.Hear(use);

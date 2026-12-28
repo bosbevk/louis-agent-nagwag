@@ -21,7 +21,7 @@ internal static class ChangedSettings
         // The names are the options' own, so nothing a person typed is ever repeated.
         var ours = sections.SelectMany(section => ChangedInGroup(
             configuration.GetSection(section.Key), section.Key, Activator.CreateInstance(section.Value)!));
-        string[] bench = IsTheBenchSwitchNotOff(configuration)
+        string[] bench = IsTheBenchSwitchNotOn(configuration)
             ? [$"{BenchOptions.Section}:{nameof(BenchOptions.PicturesInWatching)}"]
             : [];
         var changed = ours.Concat(bench).Order(StringComparer.Ordinal).ToList();
@@ -70,7 +70,7 @@ internal static class ChangedSettings
         }
     }
 
-    /// <summary>Whether the bench's picture switch says anything but false.</summary>
-    private static bool IsTheBenchSwitchNotOff(IConfiguration configuration) =>
-        !bool.TryParse(BenchOptions.ReadFrom(configuration).PicturesInWatching, out var isOn) || isOn;
+    /// <summary>Whether the bench's picture switch says anything but true, its default.</summary>
+    private static bool IsTheBenchSwitchNotOn(IConfiguration configuration) =>
+        !bool.TryParse(BenchOptions.ReadFrom(configuration).PicturesInWatching, out var isOn) || !isOn;
 }

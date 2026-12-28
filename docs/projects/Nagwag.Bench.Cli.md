@@ -105,9 +105,9 @@ hide it. One more stop can come later, in the middle of a chat, when the Eye is 
 that too.
 
 The pretend Eye's sensors notice nothing, so it stays in Watching, the state it rests in. There it answers for its
-sensors and its warm places, and refuses a picture, a turn and a sentence, whatever you say yes to. That is the Eye
-working as it should, and section 8 tells more. To see one take a picture, turn or speak, start the pretend Eye that has
-an alert on instead, `Nagwag.Bench.AlertEye`, which *Tests* below explains.
+sensors and its warm places, takes a picture, and still refuses a turn and a sentence, whatever you say yes to. That is
+the Eye working as it should, and section 8 tells more. To see one turn or speak, start the pretend Eye that has an
+alert on instead, `Nagwag.Bench.AlertEye`, which *Tests* below explains.
 
 `Program.cs` holds that order and little more. What it says to you is in `BenchUserText`, apart from the missing file,
 where the framework's own words already say it all. All it knows about the agent's parts sits in one place,
@@ -379,6 +379,10 @@ All else the program knows goes to its log, as `OpeningLine` words it: the reaso
 state, the parts you haven't got, the missing motors, the picture switch and why no photo opens by itself. A broken part
 you haven't got isn't named, which would only make it look broken.
 
+The Eye's own
+[picture switch](../guides/set-the-camera-on-the-bench.md#allow-a-picture-while-the-eye-watches) is on by default. When
+it is set on and still opens nothing, or when it can't be read, the Eye's own log says why.
+
 The chat doesn't open when the read fails, since nobody can tell then whether the Eye has motors. It waits 5 seconds,
 asks once more, and then says "The Eye didn't answer when I asked how it is (TimeoutException), so I haven't started."
 and what to check. The word in brackets is the kind of failure, by the name .NET gives it. `JsonException` means the
@@ -600,9 +604,9 @@ stays where it is, and the answer names the folder as `%LOCALAPPDATA%\Nagwag\ben
 has your name in it. When the photo can't be saved, the answer says that it was taken but not opened. These words are in
 `BenchToolMessage`, and the ones that hold for any program are the pack's.
 
-How long one photo may take in all, how big the Eye's answer may be and how many letters of its own words are kept are
-yours to set under `EyePhotos`, each within a range. The chat reads them once, as it starts, so a change counts from the
-next start.
+How long you wait for the camera's turn, how long one try at a photo may take from then on, how big the Eye's answer may
+be and how many letters of its own words are kept are yours to set under `EyePhotos`, each within a range. The chat reads
+them once, as it starts, so a change counts from the next start.
 
 *Decided in:* [decision record 0016](../adr/0016-camera-captures-are-returned-by-reference.md).
 
@@ -886,7 +890,8 @@ same command when the key is missing.
 | `Awake:WaitForPerson`, `:TurnTime` | 5 minutes, 1 minute | The longest a turn waits while you are busy in the chat, and the longest it takes |
 | `Awake:ToolCalls`, `:TurnDollars`, `:AnswerLetters` | `6`, `0.02`, `240` | What one turn may call and cost, and the letters of its answer you are shown; none can be set higher |
 | `Awake:PhotosKept`, `:PhotoBytes` | `50`, 128 MiB written in bytes | How many offered photos stay in memory, 1 to 200, and how large together, 16 to 512 MiB |
-| `EyePhotos:Time` | 30 seconds | How long one photo may take in all, 15 to 60 seconds |
+| `EyePhotos:Time` | 30 seconds | How long one try at a photo may take once it has the camera's turn, 15 to 60 seconds |
+| `EyePhotos:TurnWait` | 20 seconds | How long you wait for the camera's turn before you hear that it is busy, 20 to 60 seconds |
 | `EyePhotos:ReplyBytes`, `:SaidLetters` | 16 MiB, written in bytes, and `500` | The biggest reply the chat takes while it gets a photo, 12 to 32 MiB, and how many of the Eye's letters are kept, 100 to 2000 |
 | `EyeHealth:Patience`, `:ReplyBytes` | 5 seconds, and 16 KiB written in bytes | How long the chat waits to hear how the Eye is, 3 to 15 seconds, and the biggest reply it takes then, 8 to 64 KiB |
 | `EyeParts:MotionSensor`, `:Radar`, `:HeatCamera`, `:Speaker` | `true`, `true`, `false`, `false` | Which parts your Eye has; a part that is a no gives the agent no tool of it, is never called broken and, for a sensor, isn't listened to |
@@ -1097,8 +1102,8 @@ every system one more holds that where no photo can be shown a movement has its 
 `EventPhotoTests`, in `BenchCli/Showing/`, holds such a photo in a
 whole chat with a viewer that only keeps what it is handed. Two movements within the minute are two events to the Eye, and
 open one photo, and no model is asked or ever sent anything of it. A photo you ask for opens within that minute, and also
-after one by itself that hangs at the Eye. Another Eye at the same address opens nothing, where the same one come back
-does. And when the chat ends in the middle of one, it ends within three seconds and nothing opens. `WakingEyePhotoTests`,
+after one by itself over which the camera takes nine seconds. Another Eye at the same address opens nothing, where the
+same one come back does. And when the chat ends in the middle of one, it ends within three seconds and nothing opens. `WakingEyePhotoTests`,
 beside it, holds a photo that the Eye breaks off as it wakes: it is asked for once more and opens, and no model hears of
 either try. It holds too that an Eye in Fault still gives a movement its line and its photo.
 
@@ -1187,9 +1192,9 @@ words aloud lets no turn through.
 
 A turn expects no photo unless it says how many, so one that opens unasked is caught in every conversation, also in one
 that never thinks of photos. They are counted at `PretendViewer`, which `BenchChat` and `LiveBench` hand the player
-together with the agent whose photos open in it. An Eye that only watches refuses a photo, so nothing opens there however
-often the agent tries. So where you didn't ask for a photo, calling `ShowPhoto` or `DescribeView` at all is wrong too, and
-the reason beside the mark says how often that was done.
+together with the agent whose photos open in it. The tests' Eye starts with its picture switch off, so while it only
+watches it refuses a photo, and nothing opens there however often the agent tries. So where you didn't ask for a photo,
+calling `ShowPhoto` or `DescribeView` at all is wrong too, and the reason beside the mark says how often that was done.
 
 A turn can name eight more for itself: one picture came first, no picture was taken, no tool was called at all, the
 sensors were asked and a reading came back, the speaker said nothing, a photo was shown once, one was read once, or its
@@ -1219,9 +1224,10 @@ no answer holds none. The words the agent asks the speaker to say still match wi
 extra full stop at the end, since you asked for the words and not for how they're written. An angle has to be exact.
 
 The Eye stands in a scene before the first word is typed, and the conversation says which. In most it has just noticed
-someone, since it neither turns nor takes a picture while it only watches. In the others nobody is there, or the radar
-is down, or the head turns and the answer never comes back. `PretendEye.StartAsync` sets the scene up, then reads back
-from the running Eye that it stands in it, and fails when it doesn't. The player types nothing at an Eye that was
+someone, since the tests' Eye, its picture switch off, neither turns nor takes a picture while it only watches. In the
+others nobody is there, or the radar is down, or the head turns and the answer never comes back.
+`PretendEye.StartAsync` sets the scene up, then reads back from the running Eye that it stands in it, and fails when it
+doesn't. The player types nothing at an Eye that was
 started in another scene than the conversation's. `EyeSceneTests`, in `BenchCli/Eye/`, holds what the agent reads in
 each.
 
@@ -1616,9 +1622,10 @@ process, against the server that repeats the key, too.
 
 ### An Eye that stays, for you to order
 
-The plain pretend Eye refuses a picture, a turn and a sentence, because it only watches. An alert is the one state that
-allows all three. So there is a small program, `tests/Nagwag.Bench.AlertEye`, that starts a pretend Eye, has it notice
-somebody and raises an alert. You then order it from the chat in another terminal. It asks no model and costs nothing.
+The plain pretend Eye takes a picture while it watches, but still refuses a turn and a sentence. An alert is the one
+state that allows a turn and a sentence too. So there is a small program, `tests/Nagwag.Bench.AlertEye`, that starts a
+pretend Eye with its picture switch off, has it notice somebody and raises an alert. You then order it from the chat in
+another terminal. It asks no model and costs nothing.
 
 Start it before the chat, from the repository's root. Close the plain Eye or the tunnel to the real one first, since
 only one can have port 5100. If something still has it, the program says so and ends:

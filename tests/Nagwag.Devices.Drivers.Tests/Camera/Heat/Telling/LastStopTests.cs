@@ -77,14 +77,13 @@ public sealed class LastStopTests
     }
 
     /// <summary>
-    /// A stopped camera was seen off, and then its switch can't be read. After 32 seconds of that it still counts as
-    /// seen, and a tick later nobody can see whether it is off. A look that finds it on can see that very well.
+    /// A camera that isn't stopped was seen off, and then its switch can't be read. After 32 seconds of that it still
+    /// counts as seen, and a tick later nobody can see whether it is off. A look that finds it on can see that well.
     /// </summary>
     [Test]
     public void ASwitchThatCantBeRead_LeavesTheCameraUnseen()
     {
         var told = ToldWarmth.BesideACoolPi();
-        StopByThePi(told);
         told.Look(CameraPowerStatus.Off);
         told.LetTheSwitchGoUnread();
         var atItsAge = (told.Camera?.SeesTheCameraOff, told.CameraChip.Missing);
@@ -115,6 +114,45 @@ public sealed class LastStopTests
         }
 
         Assert.That(told.Camera?.SeesTheCameraOff, Is.True);
+    }
+
+    /// <summary>
+    /// A stopped camera whose switch misses one look in every five minutes never rests its ten, so it is told as unseen
+    /// for as long as that goes on, and until ten minutes of rest after the last miss are done. A photo that begins
+    /// then ends that rest, and it counts, though no look saw it done.
+    /// </summary>
+    [Test]
+    public void ASwitchThatFailsNowAndThen_LeavesAStoppedCameraUnseen([Values] bool isSeenByALook)
+    {
+        var told = ToldWarmth.BesideACoolPi();
+        StopByThePi(told);
+        told.Look(CameraPowerStatus.Off);
+        var seen = new List<bool?>();
+
+        // Half an hour of a look every 10 seconds, the first of each 30 a miss. The last miss is 151.
+        for (var look = 1; look <= 180; look++)
+            LookAfter10Seconds(look % 30 == 1 ? CameraPowerStatus.NotKnown : CameraPowerStatus.Off);
+
+        // The rest began anew with look 152, so it is 10 seconds short at 211 and done at 212.
+        for (var look = 181; look <= 211; look++) LookAfter10Seconds(CameraPowerStatus.Off);
+        var shortOfItsRest = seen.ToArray();
+        if (isSeenByALook) LookAfter10Seconds(CameraPowerStatus.Off);
+        else
+        {
+            told.Clock.Advance(TimeSpan.FromSeconds(10));
+            told.Heat.BeginProgram();
+        }
+
+        Assert.That(shortOfItsRest, Is.All.False);
+        Assert.That(told.Camera?.SeesTheCameraOff, Is.True, "ten minutes of rest after the last miss");
+
+        // Lets the clock go on, looks once, and keeps what is told then.
+        void LookAfter10Seconds(CameraPowerStatus power)
+        {
+            told.Clock.Advance(TimeSpan.FromSeconds(10));
+            told.Look(power);
+            seen.Add(told.Camera?.SeesTheCameraOff);
+        }
     }
 
     /// <summary>Has the Pi's chip read too hot now, and cool again at once, and gives the time of day it is.</summary>

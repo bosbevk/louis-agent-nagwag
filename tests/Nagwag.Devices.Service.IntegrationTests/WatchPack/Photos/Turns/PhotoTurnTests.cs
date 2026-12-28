@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
 using ModelContextProtocol.Protocol;
@@ -31,43 +30,33 @@ public class PhotoTurnTests
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(20);
     private static readonly TimeSpan Short = TimeSpan.FromSeconds(2);
 
-    /// <summary>How long the Eye has to let its camera go.</summary>
-    private static readonly TimeSpan LetGo = TimeSpan.FromSeconds(1);
+    /// <summary>How long one by itself may take from its ask on.</summary>
+    private static readonly TimeSpan Try = TimeSpan.FromSeconds(1);
 
     /// <summary>
-    /// A person's own photo waits for one by itself that hangs, and comes once that one gave up and the Eye had time to
-    /// let its camera go. The Eye never has two asks at once.
+    /// One by itself gives up on an ask that hangs. A person's own photo still waits until the Eye had its whole time
+    /// to answer that ask, and then comes.
     /// </summary>
     [Test]
     public async Task APersonsOwn_WaitsForOneByItself_AndThenComes()
     {
         await using var eye = await StagedEye.StartAsync(Picture);
-        var (open, most, asks) = (0, 0, 0);
-        eye.Stage(RequestMethods.ToolsCall, async (context, next) =>
-        {
-            most = Math.Max(most, Interlocked.Increment(ref open));
-            try
-            {
-                if (Interlocked.Increment(ref asks) == 1) await StagedEye.NeverAnswerAsync(context, next);
-                else await next(context);
-            }
-            finally
-            {
-                Interlocked.Decrement(ref open);
-            }
-        });
-        var photographer = new EyePhotographer(eye.Address, PhotoLimits.Default);
+        eye.Stage(RequestMethods.ToolsCall, (context, next) => eye.CountOf(RequestMethods.ToolsCall) == 1
+            ? StagedEye.NeverAnswerAsync(context, next)
+            : next(context));
+        var limits = PhotoLimits.Default with { UntilAnswered = Short };
+        var photographer = new EyePhotographer(eye.Address, limits);
 
         var since = Stopwatch.StartNew();
-        var byItself = photographer.TakeByItselfAsync(Short, LetGo, new StagedGuard(), CancellationToken.None);
-        await UntilAsync(() => Volatile.Read(ref asks) == 1);
+        var byItself = photographer.TakeByItselfAsync(Patience, Try, new StagedGuard(), CancellationToken.None);
+        await UntilAsync(() => eye.CountOf(RequestMethods.ToolsCall) == 1);
         var own = photographer.TakeAsync(CancellationToken.None);
 
-        Assert.That((await own.WaitAsync(Patience)).Jpeg.ToArray(), Is.EqualTo(Picture));
-        // A little less than both together, since a timer may fire some milliseconds early.
-        Assert.That(since.Elapsed, Is.GreaterThan(Short + LetGo - TimeSpan.FromMilliseconds(100)));
         Assert.That(Assert.CatchAsync<PhotoFailedException>(() => byItself)!.Why, Is.EqualTo(PhotoFailure.TimedOut));
-        Assert.That(most, Is.EqualTo(1));
+        Assert.That(own.IsCompleted, Is.False);
+        Assert.That((await own.WaitAsync(Patience)).Jpeg.ToArray(), Is.EqualTo(Picture));
+        // A little less than that time, since a timer may fire some milliseconds early.
+        Assert.That(since.Elapsed, Is.GreaterThan(Short - TimeSpan.FromMilliseconds(100)));
     }
 
     /// <summary>
@@ -86,9 +75,9 @@ public class PhotoTurnTests
         var guard = new StagedGuard();
 
         var failed = Assert.CatchAsync<PhotoFailedException>(() =>
-            photographer.TakeByItselfAsync(Short, LetGo, guard, CancellationToken.None));
+            photographer.TakeByItselfAsync(Short, Short, guard, CancellationToken.None));
 
-        Assert.That(failed!.Why, Is.EqualTo(PhotoFailure.TimedOut));
+        Assert.That(failed!.Why, Is.EqualTo(PhotoFailure.CameraBusy));
         Assert.That((guard.Looks, guard.Asks), Is.EqualTo((0, 0)));
         Assert.That(own.IsCompleted, Is.False);
         await stop.CancelAsync();
@@ -109,7 +98,7 @@ public class PhotoTurnTests
         var guard = new StagedGuard();
 
         var failed = Assert.CatchAsync<PhotoFailedException>(() =>
-            photographer.TakeByItselfAsync(Patience, LetGo, guard, CancellationToken.None));
+            photographer.TakeByItselfAsync(Patience, Patience, guard, CancellationToken.None));
 
         var asks = isCutOff ? 2 : 1;
         Assert.That(failed!.Why, Is.EqualTo(isCutOff ? PhotoFailure.CutOff : PhotoFailure.Refused));
@@ -117,43 +106,8 @@ public class PhotoTurnTests
     }
 
     /// <summary>
-    /// Both tries are one turn with one time. A person's own photo that waits behind the first comes after the second,
-    /// and no later than when that one time is over and the Eye let its camera go.
-    /// </summary>
-    [Test]
-    public async Task TheSecondTry_StaysInTheTurn_AndInTheTimeLeft()
-    {
-        await using var eye = await StagedEye.StartAsync(Picture);
-        var guard = new StagedGuard();
-        var order = new ConcurrentQueue<int>();
-        eye.CutOffEveryPicture();
-        eye.Stage(RequestMethods.ToolsCall, async (context, next) =>
-        {
-            order.Enqueue(guard.Asks);
-            var ask = order.Count;
-            // The first is broken off after most of the time, the second hangs, and the third is the person's.
-            if (ask == 1) await Task.Delay(TimeSpan.FromSeconds(1.5), context.RequestAborted);
-            if (ask == 2) await StagedEye.NeverAnswerAsync(context, next);
-            if (ask == 3) (eye.Refusal, eye.RefusalMeta) = (null, null);
-            await next(context);
-        });
-        var photographer = new EyePhotographer(eye.Address, PhotoLimits.Default);
-
-        var since = Stopwatch.StartNew();
-        var byItself = photographer.TakeByItselfAsync(Short, LetGo, guard, CancellationToken.None);
-        await UntilAsync(() => !order.IsEmpty);
-        await photographer.TakeAsync(CancellationToken.None).WaitAsync(Patience);
-        var took = since.Elapsed;
-
-        Assert.That(Assert.CatchAsync<PhotoFailedException>(() => byItself)!.Why, Is.EqualTo(PhotoFailure.TimedOut));
-        Assert.That(order, Is.EqualTo(new[] { 1, 2, 2 }), "both of its own tries, and the person's after them");
-        // With a time of its own the second would have made it a second and a half more.
-        Assert.That(took, Is.LessThan(Short + LetGo + TimeSpan.FromSeconds(1)));
-    }
-
-    /// <summary>
     /// When the look before the second try says no, breaks or doesn't come back in time, the camera isn't asked again
-    /// and the photo stays the one that was cut off. The Eye had answered, so nobody waits for its camera.
+    /// and the photo stays the one that was cut off.
     /// </summary>
     [TestCase("no")]
     [TestCase("breaks")]
@@ -171,13 +125,11 @@ public class PhotoTurnTests
         });
         var photographer = new EyePhotographer(eye.Address, PhotoLimits.Default);
 
-        var since = Stopwatch.StartNew();
         var failed = Assert.CatchAsync<PhotoFailedException>(() =>
-            photographer.TakeByItselfAsync(Short, LetGo, guard, CancellationToken.None));
+            photographer.TakeByItselfAsync(Short, Short, guard, CancellationToken.None).WaitAsync(Patience));
 
         Assert.That(failed!.Why, Is.EqualTo(PhotoFailure.CutOff));
         Assert.That((eye.CountOf(RequestMethods.ToolsCall), guard.Asks), Is.EqualTo((1, 1)));
-        Assert.That(since.Elapsed, Is.LessThan(Short + LetGo - TimeSpan.FromMilliseconds(200)));
     }
 
     /// <summary>Whoever stops it between the two tries gets that at once, and the camera isn't asked again.</summary>
@@ -197,7 +149,7 @@ public class PhotoTurnTests
 
         var began = Stopwatch.GetTimestamp();
         Assert.CatchAsync<OperationCanceledException>(() =>
-            photographer.TakeByItselfAsync(Patience, LetGo, guard, stop.Token).WaitAsync(Patience));
+            photographer.TakeByItselfAsync(Patience, Patience, guard, stop.Token).WaitAsync(Patience));
 
         Assert.That(Stopwatch.GetElapsedTime(began), Is.LessThan(TimeSpan.FromSeconds(3)));
         Assert.That((eye.CountOf(RequestMethods.ToolsCall), guard.Asks), Is.EqualTo((1, 1)));
@@ -211,7 +163,7 @@ public class PhotoTurnTests
         var photographer = new EyePhotographer(eye.Address, PhotoLimits.Default);
 
         var guard = new StagedGuard((_, _) => Task.FromResult(false));
-        var none = await photographer.TakeByItselfAsync(Patience, LetGo, guard, CancellationToken.None);
+        var none = await photographer.TakeByItselfAsync(Patience, Patience, guard, CancellationToken.None);
         var heard = eye.Heard;
         var own = await photographer.TakeAsync(CancellationToken.None).WaitAsync(Patience);
 
@@ -231,7 +183,7 @@ public class PhotoTurnTests
         var first = photographer.TakeAsync(stop.Token);
         await UntilAsync(() => eye.CountOf(RequestMethods.ToolsCall) == 1);
         using var stopSecond = new CancellationTokenSource();
-        var second = photographer.TakeByItselfAsync(Patience, LetGo, new StagedGuard(), stopSecond.Token);
+        var second = photographer.TakeByItselfAsync(Patience, Patience, new StagedGuard(), stopSecond.Token);
 
         var began = Stopwatch.GetTimestamp();
         await stopSecond.CancelAsync();
@@ -268,7 +220,7 @@ public class PhotoTurnTests
             return Task.FromResult(noEvent);
         });
         await using var byItself = EventPhotos.Start(
-            (guard, stop) => photographer.TakeByItselfAsync(limits.Time, limits.LetGo, guard, stop),
+            (guard, stop) => photographer.TakeByItselfAsync(limits.UntilAsked, limits.Try, guard, stop),
             new OpenScreen(), hold, _ => { }, new PhotoLog(NullLogger.Instance), limits, TimeProvider.System);
         byItself.Hear(new Notice.Movement(DateTimeOffset.UtcNow,
             NoticingSensors.MotionSensor | NoticingSensors.Radar));

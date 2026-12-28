@@ -248,8 +248,8 @@ public sealed class MovementPhotoTests
     }
 
     /// <summary>
-    /// The numbers a program runs with. A photo by itself has given up well before a person's own has, however short
-    /// they make that wait, or theirs would never come once it stood behind one.
+    /// The numbers a program runs with. A photo by itself gives the camera's turn back before a person stops waiting
+    /// for it, however short they make that wait, or theirs would never come once it stood behind one.
     /// </summary>
     [Test]
     public void TheProgramsOwnNumbers()
@@ -258,7 +258,8 @@ public sealed class MovementPhotoTests
 
         Assert.That(limits, Is.EqualTo(new EventPhotoLimits(Between: TimeSpan.FromMinutes(1),
             LookEvery: TimeSpan.FromSeconds(1), LookFor: TimeSpan.FromSeconds(3),
-            Time: TimeSpan.FromSeconds(8), LetGo: TimeSpan.FromSeconds(1), End: TimeSpan.FromSeconds(1))));
-        Assert.That(limits.Time + limits.LetGo, Is.LessThan(PhotoLimits.TimeRange.Least));
+            UntilAsked: TimeSpan.FromSeconds(8), Try: TimeSpan.FromSeconds(15), End: TimeSpan.FromSeconds(1))));
+        var held = limits.UntilAsked + PhotoLimits.Default.UntilAnswered;
+        Assert.That(held, Is.LessThan(PhotoLimits.TurnWaitRange.Least));
     }
 }

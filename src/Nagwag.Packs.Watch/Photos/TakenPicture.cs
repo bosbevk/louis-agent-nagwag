@@ -24,20 +24,29 @@ internal sealed record TakenPicture(string Address, long Size, string Said)
     /// </summary>
     public static TakenPicture Of(CallToolResult answer, PhotoLimits limits)
     {
-        if (WasCutOff(answer)) throw new PhotoFailedException(PhotoFailure.CutOff);
-
-        var said = SaidIn(answer, limits.SaidLetters);
-        if (answer.IsError is true) throw new PhotoFailedException(PhotoFailure.Refused, said);
+        if (answer.IsError is true) throw FailureOf(answer, limits);
 
         ResourceLinkBlock[] links = [.. answer.Content.OfType<ResourceLinkBlock>()];
         return links is [{ Size: { } size } link]
-            ? new TakenPicture(link.Uri, size, said)
+            ? new TakenPicture(link.Uri, size, SaidIn(answer, limits.SaidLetters))
             : throw new PhotoFailedException(PhotoFailure.NotAPhoto);
     }
 
-    /// <summary>Whether this answer is a refusal whose code says that the Eye's state changed.</summary>
-    public static bool WasCutOff(CallToolResult answer) =>
-        answer.IsError is true && RefusalNote.FindIn(answer.Meta) is ToolRefusal.StateChanged;
+    /// <summary>
+    /// Why this refusal gave no photo. One that says why by its code needs none of the Eye's words, but one that came
+    /// too soon keeps them, since they say how long the camera rests.
+    /// </summary>
+    public static PhotoFailedException FailureOf(CallToolResult refusal, PhotoLimits limits) =>
+        CodeOf(refusal) switch
+        {
+            ToolRefusal.StateChanged => new PhotoFailedException(PhotoFailure.CutOff),
+            ToolRefusal.CameraBusy => new PhotoFailedException(PhotoFailure.CameraBusy),
+            _ => new PhotoFailedException(PhotoFailure.Refused, SaidIn(refusal, limits.SaidLetters))
+        };
+
+    /// <summary>The code this answer was refused with, or none when it has none or is no refusal.</summary>
+    public static ToolRefusal? CodeOf(CallToolResult answer) =>
+        answer.IsError is true ? RefusalNote.FindIn(answer.Meta) : null;
 
     /// <summary>
     /// The photo in what was fetched. Anything but this one picture, a whole JPEG of the size that was told, is a

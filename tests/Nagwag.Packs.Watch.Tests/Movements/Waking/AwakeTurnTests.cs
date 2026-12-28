@@ -4,6 +4,7 @@ using Nagwag.Packs.Watch.Movements.Waking.Offering;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Photos.Failures;
 
 namespace Nagwag.Packs.Watch.Tests.Movements.Waking;
 
@@ -138,6 +139,13 @@ public sealed class AwakeTurnTests
             Is.EqualTo(new AwakeNews(at, Said: null, NoLook.Refused, "The camera is too warm.")));
     }
 
+    /// <summary>A camera that stayed busy is told as busy, never as an Eye that is away.</summary>
+    [Test]
+    public void ACameraThatStaysBusy_IsToldAsBusy([Values] bool wasAsked)
+    {
+        Assert.That(Troubles.NoLookFor(PhotoFailure.CameraBusy, wasAsked), Is.EqualTo(NoLook.CameraBusy));
+    }
+
     /// <summary>
     /// A real camera takes no photo unasked, at the first look or a later one. The lock says so before anything is paid
     /// for, which the person hears once, and would say so to a turn's tool too.
@@ -151,7 +159,7 @@ public sealed class AwakeTurnTests
         rig.Clock.Advance(rig.Limits.LookAgainAfter);
         rig.MoveWithNoNewEvent();
         await rig.UntilAsync(() => rig.Log.Lines.Count == 2, "The second refusal");
-        var toTheTool = await new PhotoAttempt(rig.Hold).MayAskAsync(CancellationToken.None);
+        var toTheTool = await new PhotoAttempt(rig.Hold, () => false).MayAskAsync(CancellationToken.None);
 
         Assert.That((rig.Calls.Count, string.Join(",", rig.Told.Select(news => news.Why)), toTheTool),
             Is.EqualTo((0, $"{NoLook.RealCamera}", false)));
@@ -164,10 +172,12 @@ public sealed class AwakeTurnTests
     {
         await using var rig = new AwakeRig();
         var goOn = new TaskCompletionSource();
+        bool? askedInQuiet = null;
         rig.Model = async (_, _) =>
         {
             await goOn.Task;
-            await rig.SayAsync("A man sits at the desk.");
+            if (rig.Calls.Count > 1) await rig.SayAsync("A man sits at the desk.");
+            else askedInQuiet = await rig.Turn.TakePhoto()!.MayAskAsync(CancellationToken.None);
         };
         rig.Move();
         await rig.UntilAsync(() => rig.Calls.Count == 1, "The turn");
@@ -180,7 +190,8 @@ public sealed class AwakeTurnTests
         var after = rig.MoveAfter(minutes: 5);
         await rig.UntilToldAsync(1);
 
-        Assert.That((rig.Calls.Count, rig.Told.Single().MovementAt), Is.EqualTo((2, after)));
+        Assert.That((rig.Calls.Count, askedInQuiet, rig.Told.Single().MovementAt),
+            Is.EqualTo((2, (bool?)false, after)));
     }
 
     /// <summary>The chat's end ends a turn whose model hangs, within the time the listening has for it.</summary>

@@ -17,8 +17,8 @@ Directory.Packages.props       # the one list of every package at its version; a
 src/Nagwag.Devices.Contract    # the device tools' names, their records, and an event's shape (part 2); today seven tool
                                # names in DeviceTool and the resource names (a camera's picture, a device's health, the
                                # lights' reading) in DeviceResource, both in Tools/, as are ToolRefusal and its
-                               # RefusalNote; in Aim/, a mount aimed in one call, IAimMount, at AimAngles within its
-                               # AimReach, two AngleRanges, fixed or not, on each AimAxis; in Camera/, ICamera on one
+                               # RefusalNote, with seconds left; in Aim/, IAimMount, aimed in one call, at AimAngles
+                               # in its AimReach, two AngleRanges, fixed or not, per AimAxis; in Camera/, ICamera on one
                                # (FixedParts: its parts if fixed), each a CameraFrame with its PictureReading, or a
                                # CameraBusyException or CameraHeldBackException (HeldBack/), as a PictureRequest asks
                                # within its PictureLimits (Pictures/: PictureFocus, ViewArea, LensReach, Settings/,
@@ -94,9 +94,9 @@ src/Nagwag.Packs.Watch         # the agent's own tools (part 2): WatchPack, with
                                # and ReadEyeTemperatures; today Connection/, EyeConnection, to one Eye, a reply capped;
                                # Health/, EyeHealthReader, HealthRead (motors or not); Warmth/, WarmthTools, asking anew
                                # each time; Photos/, EyePhotographer, which takes and fetches one EyePhoto within
-                               # PhotoLimits, asking once more if a state change cut it off, Failures/, Showing/
-                               # (PhotoTools) and Describing/ (ViewTools); Reading/, PictureReader, one toolless model
-                               # call; Outside/, words made screen-safe; Speaking/, unused voices: SpokenLanguage, Voices/
+                               # PhotoLimits, asking once more if a state change cut it off (Asking/), Failures/,
+                               # Showing/ (PhotoTools), Describing/ (ViewTools); Reading/, PictureReader, one toolless
+                               # model call; Outside/, screen-safe words; Speaking/, unused: SpokenLanguage, Voices/
                                # (IVoiceProvider, StandInVoice, Profiles/, Failures/, Azure/, Pretend/, Piper/); Messages/,
                                # models' words: PhotoTool/, ViewTool/, WarmthTool/, Reader/; skills/, a fixed Eye's guide
 src/Nagwag.Identities.Watcher  # who the agent is at night: its sessions, prompts and rules (parts 3 and 5)
@@ -115,7 +115,7 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera or wal
                                # CameraDriver too) side by side once the lights are dark, hearing a closed window
                                # (Hosting/Stopping/), guards (Guards/), settings (Settings/, the real camera's Stills/, the
                                # bench's Bench/), health (Health/, NewestEvent in Noticed/, EyeWarmth in Reporting/), state
-                               # (State/), controller (Control/, its lights in Lights/), one camera job at a time (Camera/,
+                               # (State/), control (Control/, Lights/ in it), one camera job at once (Camera/, Pace/,
                                # CameraPictures, the real driver's CameraInputs and CameraLog, and CameraTrials in
                                # Trials/), gate (Gate/, what calls do and states allow in Actions/), the lights' tool
                                # (Tools/), their fitting, log, inhibit and one turn (Lights/), their reading at

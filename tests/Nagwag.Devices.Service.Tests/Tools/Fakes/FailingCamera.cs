@@ -11,7 +11,8 @@ namespace Nagwag.Devices.Service.Tests.Tools.Fakes;
 /// while its parts answer ok, saying its own error unless a test makes the failure another way. Made to fail as it is
 /// stopped, an aim instead runs until it is cancelled, and fails then.
 /// </summary>
-internal sealed class FailingCamera(bool failsAsStopped = false, Func<Exception>? failure = null) : ICamera
+internal sealed class FailingCamera(
+    bool failsAsStopped = false, Func<Exception>? failure = null, Exception? captureFailure = null) : ICamera
 {
     /// <summary>What each failed aim says.</summary>
     public const string Error = "the motor driver refused the move";
@@ -56,9 +57,9 @@ internal sealed class FailingCamera(bool failsAsStopped = false, Func<Exception>
         throw failure?.Invoke() ?? new InvalidOperationException(Error);
     }
 
-    /// <summary>It takes no pictures: only its aims are under test.</summary>
+    /// <summary>It takes no pictures, and fails each one the way the test chose, if it did.</summary>
     public Task<CameraFrame> CaptureAsync(PictureRequest request, CancellationToken cancellationToken) =>
-        Task.FromException<CameraFrame>(new NotSupportedException());
+        Task.FromException<CameraFrame>(captureFailure ?? new NotSupportedException());
 
     /// <summary>It judges no scene: only its aims are under test.</summary>
     public Task<SceneLight> ReadSceneLightAsync(CancellationToken cancellationToken) =>

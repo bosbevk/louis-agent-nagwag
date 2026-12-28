@@ -35,6 +35,9 @@ public enum PhotoToolMessage
     [Description("No photo was opened. It was cut off, because the Eye's state changed while it was taken.")]
     CutOff,
 
+    [Description("No photo was opened. The camera was busy with another one, and didn't come free in time.")]
+    CameraBusy,
+
     [Description("No photo was opened. The Eye took a picture, but no longer had it when it was fetched.")]
     Gone,
 

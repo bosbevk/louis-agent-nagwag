@@ -143,7 +143,7 @@ public sealed class DeviceHost : IAsyncDisposable
 
     /// <summary>
     /// Warns whoever runs the device, once, that the bench's picture switch is on, or why it opens nothing when
-    /// somebody turned it on or wrote what can't be read.
+    /// it is set on, as it is by default, or its setting can't be read.
     /// </summary>
     private void LogPictureSwitch()
     {

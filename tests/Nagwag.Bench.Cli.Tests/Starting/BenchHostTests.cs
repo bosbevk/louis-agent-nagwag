@@ -254,6 +254,8 @@ public sealed class BenchHostTests
     [TestCase("""{ "EyeHealth": { "Extra": "hidden" } }""", "EyeHealth:Extra", "hidden")]
     [TestCase("""{ "EyeHealth": { "Patience": "00:00:16" } }""", "EyeHealth:Patience", "00:00:16")]
     [TestCase("""{ "EyePhotos": { "SaidLetters": 99 } }""", "EyePhotos:SaidLetters", "99")]
+    [TestCase("""{ "EyePhotos": { "TurnWait": "00:00:19" } }""", "EyePhotos:TurnWait", "00:00:19")]
+    [TestCase("""{ "EyePhotos": { "TurnWait": "00:01:01" } }""", "EyePhotos:TurnWait", "00:01:01")]
     [TestCase("""{ "EventPhotos": { "LookFor": "00:00:11" } }""", "EventPhotos:LookFor", "00:00:11")]
     public void ABadEyeSetting_StopsTheStart(string file, string key, string value)
     {

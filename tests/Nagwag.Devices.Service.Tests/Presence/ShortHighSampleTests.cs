@@ -17,6 +17,7 @@ using Nagwag.Devices.Service.Messages.Control;
 using Nagwag.Devices.Service.Messages.Control.Holes.Presence;
 using Nagwag.Devices.Service.Presence;
 using Nagwag.Devices.Service.State;
+using Nagwag.Devices.Service.Tests.Camera.Pace;
 using Nagwag.Devices.Service.Tests.Control;
 using Nagwag.Devices.Service.Tests.Health.Fakes;
 
@@ -149,8 +150,9 @@ public class ShortHighSampleTests
         var calls = new PartCalls(_register, new OverdueCalls(_clock, NullLogger<OverdueCalls>.Instance), camera: null);
         var options = new ControllerOptions { PresenceSamplePeriod = period };
         _samples = new CountedSamples(_driver, period);
-        var sampler = new PresenceSampler(_samples, new PresenceEvidence(_register), calls, _register, _states,
-            new ControlQueue(), Options.Create(options), Options.Create(new PresenceOptions()), _clock, _logger);
+        var sampler = new PresenceSampler(_samples, new PresenceEvidence(_register), calls, OpenPace.CreateSigns(),
+            _register, _states, new ControlQueue(),
+Options.Create(options), Options.Create(new PresenceOptions()), _clock, _logger);
         _sampling = sampler.RunAsync(_stopping.Token);
     }
 
