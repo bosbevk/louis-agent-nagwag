@@ -3,8 +3,7 @@
 Loaded in every session, with `docs/CLAUDE.md`. In a thread that also has louis-agent open, the framework's map
 loads beside this one and describes the framework's own tree; this one describes only Nagwag's.
 
-Every project in `src/` is named for its namespace. All but `Nagwag.Bench.Cli`, `Nagwag.DocDiagrams`,
-`Nagwag.Packs.Watch`, `Nagwag.Storage` and the four `Nagwag.Devices.*` projects are empty today. Each is filled by the part of [the plan](../../docs/plans/nagwag-plan.md) named after it below, and its tests go in `tests/` under its own name with `.Tests` at the end. The parts and their order are in
+Each project in `src/` has its namespace's name. The four `Nagwag.Devices.*` projects, `Nagwag.Bench.Cli`, `Nagwag.DocDiagrams`, `Nagwag.Packs.Watch`, `Nagwag.Pictures` and `Nagwag.Storage` hold code. The others await their part of [the plan](../../docs/plans/nagwag-plan.md). Each project's tests go in `tests/` under its name with `.Tests` added. The parts and their order are in
 [the work log](https://github.com/bosbevk/louis-planning/issues?q=is%3Aissue+label%3Anagwag), and what each project is for is in [the building block view](../../docs/architecture/05-building-block-view.md).
 
 ```
@@ -126,6 +125,7 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera or wal
                                # type: the Structure of docs/projects/Nagwag.Devices.Service.md
 src/Nagwag.Relay               # program: lets the app reach a farm from away (parts 6.4 and 10)
 src/Nagwag.Adapter             # program: the outside disc, another maker's camera, detector or lamp as tools (part 14)
+src/Nagwag.Pictures            # cuts a place from a JPEG and can brighten it with SkiaSharp (N1.9.3)
 src/Nagwag.Storage             # durable state storage, a library that references nothing of ours (N2.2.1.2.2); today the
                                # internal port in Platform/, IStoragePlatform opening an IStorageFolder, locked, and its
                                # Linux side, LinuxPlatform and LinuxFolder, every name relative to the folder's handle,
