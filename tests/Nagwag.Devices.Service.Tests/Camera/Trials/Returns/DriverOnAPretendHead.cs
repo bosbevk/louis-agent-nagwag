@@ -3,6 +3,8 @@ using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Camera.Pictures.Settings;
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.Health.Reporting.Temperatures;
+using Nagwag.Devices.Contract.Health.Reporting.Temperatures.Camera;
 using Nagwag.Devices.Contract.Qualification;
 using Nagwag.Devices.Contract.Stopping;
 using Nagwag.Devices.Drivers.Camera;
@@ -14,7 +16,8 @@ namespace Nagwag.Devices.Service.Tests.Camera.Trials.Returns;
 /// A real camera's driver on the pretend camera's head, for a device that turns. The driver takes the pictures and owes
 /// the trials, and everything of the head is the pretend camera's.
 /// </summary>
-internal sealed class DriverOnAPretendHead(CameraDriver driver) : ICamera, IQualifies, IProvesAgain, IStops
+internal sealed class DriverOnAPretendHead(CameraDriver driver)
+    : ICamera, IQualifies, IProvesAgain, IReportsWarmth, IStops
 {
     private readonly PretendCamera _head = new();
 
@@ -63,6 +66,9 @@ internal sealed class DriverOnAPretendHead(CameraDriver driver) : ICamera, IQual
             ofTheHead.Single(health => health.Part == DevicePart.HeadPosition)
         ];
     }
+
+    /// <inheritdoc />
+    public WarmthReply ReadWarmth() => driver.ReadWarmth();
 
     /// <inheritdoc />
     public Task QualifyAsync(CancellationToken cancellationToken) => driver.QualifyAsync(cancellationToken);

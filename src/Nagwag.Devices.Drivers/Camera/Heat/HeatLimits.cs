@@ -9,10 +9,6 @@ namespace Nagwag.Devices.Drivers.Camera.Heat;
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 public sealed record HeatLimits
 {
-    // The camera gives whole degrees, and one that can't say prints 0 or less. Above 127 no such chip can count.
-    private const double CameraLowestCelsius = 1;
-    private const double CameraHighestCelsius = 127;
-
     /// <summary>These limits, which nobody but this type makes.</summary>
     private HeatLimits(ChipLimits pi, ChipLimits camera) => (Pi, Camera) = (pi, camera);
 
@@ -86,11 +82,4 @@ public sealed record HeatLimits
 
     /// <summary>What the chip in the camera is held to.</summary>
     public ChipLimits Camera { get; }
-
-    /// <summary>
-    /// Whether the camera's chip can give this number: from 1 °C to 127, both included. Any other is a fault, never a
-    /// reading.
-    /// </summary>
-    public static bool CameraCanGive(double celsius) =>
-        celsius is >= CameraLowestCelsius and <= CameraHighestCelsius;
 }

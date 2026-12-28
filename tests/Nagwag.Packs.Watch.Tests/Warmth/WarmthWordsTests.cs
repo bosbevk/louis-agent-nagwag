@@ -58,6 +58,15 @@ public sealed class WarmthWordsTests
         }));
 
     /// <summary>
+    /// A number under 0 is cut downwards, and its minus is a plain one, also on a computer whose language has another.
+    /// </summary>
+    [Test]
+    [SetCulture("sv-SE")]
+    public void ANumberUnderZero_HasAPlainMinus() =>
+        Assert.That(WarmthWords.Tell(ReadOf(PiWarmth.Reading(-0.108))),
+            Is.EqualTo($"The chip in the Eye's computer: -1 °C, read 6 s ago.\n{NotJudged}"));
+
+    /// <summary>
     /// The age is what the Eye's two times lie apart, cut to whole seconds, whatever this computer's clock says. That
     /// one may be an hour ahead of the Eye's, or an hour behind.
     /// </summary>
@@ -68,8 +77,8 @@ public sealed class WarmthWordsTests
         var warmth = new WarmthReply(answeredAt,
         [
             new TemperatureReply(Thermometer.PiChip, new MeasurementReply(true, 52), answeredAt.AddSeconds(-6.9),
-                missing: null)
-        ]);
+                missing: null, limits: null)
+        ], camera: null);
 
         Assert.That(WarmthWords.Tell(ReadOf(warmth)), Does.Contain(", read 6 s ago."));
     }
@@ -81,10 +90,54 @@ public sealed class WarmthWordsTests
         var answeredAt = new DateTimeOffset(2027, 1, 10, 18, 0, 7, TimeSpan.Zero);
         var warmth = new WarmthReply(answeredAt,
         [
-            new TemperatureReply(Thermometer.PiChip, new MeasurementReply(true, 52), answeredAt, missing: null)
-        ]);
+            new TemperatureReply(Thermometer.PiChip, new MeasurementReply(true, 52), answeredAt, missing: null,
+                limits: null)
+        ], camera: null);
 
         Assert.That(WarmthWords.Tell(ReadOf(warmth)), Does.Contain(", read 0 s ago."));
+    }
+
+    /// <summary>
+    /// An Eye that watches its camera's heat writes two chips. The Pi's is the one that is told, though the camera's
+    /// comes first here, and so it is when only the camera's has a number.
+    /// </summary>
+    [Test]
+    public async Task TheCamerasChipFirst_ThePisIsStillTold()
+    {
+        const string resting = """{"measured":false,"value":null},"readAtUtc":null,"missing":"resting" """;
+        const string unreadable = """{"measured":false,"value":null},"readAtUtc":null,"missing":"unreadable" """;
+        const string number =
+            """{"measured":true,"value":58.532},"readAtUtc":"2027-01-10T18:00:01Z","missing":null""";
+        const string camerasNumber =
+            """{"measured":true,"value":43},"readAtUtc":"2027-01-10T18:00:04Z","missing":null""";
+
+        var allWell = await ReadPageAsync(resting, number, """{"stage":"normal","reason":null""");
+        var piUnread = await ReadPageAsync(camerasNumber, unreadable, """{"stage":"slowed","reason":"heat_unread" """);
+
+        Assert.That(WarmthWords.Tell(allWell),
+            Is.EqualTo($"The chip in the Eye's computer: 58 °C, read 6 s ago.\n{NotJudged}"));
+        Assert.That(WarmthWords.Tell(piUnread), Is.EqualTo(WarmthWords.Tell(ReadOf(PiWarmth.Unread))));
+    }
+
+    /// <summary>
+    /// The read of a page as an Eye that watches its camera's heat writes it, with the camera's chip before the Pi's.
+    /// </summary>
+    private static async Task<HealthRead> ReadPageAsync(string camera, string pi, string heat)
+    {
+        var page =
+            $$$"""
+            {"state":"watching","readiness":"ready","parts":[],"heldWork":null,"monitoring":[],"pretendParts":[],
+            "picturesInWatching":"off","newestEvent":null,"warmth":{"answeredAtUtc":"2027-01-10T18:00:07Z",
+            "temperatures":[
+            {"of":"camera_chip","celsius":{{{camera}}},"limits":{"warmFrom":48,"stopFrom":50,"coolUnder":45}},
+            {"of":"pi_chip","celsius":{{{pi}}},"limits":{"warmFrom":70,"stopFrom":75,"coolUnder":65}}],
+            "camera":{{{heat}}},"lastStop":null,"seesTheCameraOff":true}}
+            }
+            """;
+        var read = await EyeHealthReader.ReadAsync(Task.FromResult(page), EyeHealthLimits.Default);
+
+        Assert.That(read.Failure, Is.Null, "the page is read whole");
+        return read;
     }
 
     /// <summary>A read that brought an Eye with this warmth.</summary>

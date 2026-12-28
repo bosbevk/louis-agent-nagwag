@@ -17,7 +17,10 @@ internal sealed class WarmthTellingEye : IAsyncDisposable
 {
     /// <summary>What an Eye says that can't read its chip.</summary>
     public const string Unreadable =
-        """{"of":"pi_chip","celsius":{"measured":false,"value":null},"readAtUtc":null,"missing":"unreadable"}""";
+        """
+        {"of":"pi_chip","celsius":{"measured":false,"value":null},"readAtUtc":null,"missing":"unreadable",
+        "limits":null}
+        """;
 
     private readonly ConcurrentQueue<string> _calls = new();
     private readonly TaskCompletionSource _hangs = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -61,7 +64,7 @@ internal sealed class WarmthTellingEye : IAsyncDisposable
         var readAt = AnsweredAt.AddSeconds(-secondsOld);
         return $$$"""
             {"of":"pi_chip","celsius":{"measured":true,"value":{{{celsius}}}},
-            "readAtUtc":"{{{readAt.UtcDateTime:O}}}","missing":null}
+            "readAtUtc":"{{{readAt.UtcDateTime:O}}}","missing":null,"limits":null}
             """;
     }
 
@@ -78,7 +81,7 @@ internal sealed class WarmthTellingEye : IAsyncDisposable
         _health = $$$"""
             {"state":"watching","readiness":"ready","parts":[],"heldWork":null,"monitoring":[],"pretendParts":[],
             "picturesInWatching":"off","newestEvent":null,
-            "warmth":{"answeredAtUtc":"{{{AnsweredAt.UtcDateTime:O}}}","temperatures":[{{{chip}}}]}}
+            "warmth":{"answeredAtUtc":"{{{AnsweredAt.UtcDateTime:O}}}","temperatures":[{{{chip}}}],"camera":null}}
             """;
 
     /// <summary>Has it take every ask for its health from now on, and never answer.</summary>

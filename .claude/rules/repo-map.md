@@ -29,7 +29,7 @@ src/Nagwag.Devices.Contract    # the device tools' names, their records, and an 
                                # each part's health, and in Health/Reporting/ the device's whole HealthReply, with its
                                # Readiness, HeldWork (its WorkFailure a code), Monitoring (each a MonitoringFault),
                                # PretendParts, SwitchState in Switches/, NoticedEvent in Noticed/, and WarmthReply in
-                               # Temperatures/; State/, the camera's nine OperatingStates and DrivingStates, those an event
+                               # Temperatures/, IReportsWarmth; State/, nine OperatingStates, and DrivingStates an event
                                # can drive it in; Events/, the board's event flow, IEventFlow, opened before it is read, of
                                # FlowInput on ids that never mix (DeviceEventId, AlertRequestId), with FlowLostException,
                                # tried again, in Events/Failures/; Qualification/, IQualifies, a proof at the start,
@@ -74,22 +74,22 @@ src/Nagwag.Devices.Drivers     # drivers that protect a device's hardware, each 
                                # Camera/Hardware/Feed/, its port ICameraFeedPort, ICameraFeed, FeedPicture and FeedLimits;
                                # Camera/Heat/, how warm it may get, one photo in 10 s slowed, 10 min stopped: CameraHeat,
                                # HeatRule, HeatLimits, Allowing/, Watch/ (HeatWatch, a look every 10 s, which CameraDriver
-                               # starts and ends), Power/ and SysfsCameraPower; InfraredLights/Hardware/, ILightsHardware,
-                               # LightsLimits; InfraredLightsDriver (only a proposal for the Eye), with History/ (sealed),
-                               # Notes/, Loop/ (its safety loop and watchdog), Time/, Protection/ (its trips) and
-                               # Commissioning/; Motors/, HeadDriver, run on pretend motors only: Loop/ (Angles/ reads
-                               # them, Supply/ proves the motors' switch, SupplyProof), Notes/ (HeadFault), Protection/
-                               # (the stall watch), Temperature/ (the probes' reader, WarmthPair), PulsePair, and
-                               # Hardware/, its ports, with Pwm/, OneWire/ (OneWireTemperatureProbe, a real probe read
-                               # from the kernel's file), Temperature/ and Supply/ (IHeartbeatLine, ISupplySense); Adc/,
-                               # the bounded voltage input and in I2c/ the ADS1115; Faults/, FaultWindow; Notes/,
-                               # NoteQueue, the queue the camera's, the sensors' and the head's notes go through; and
-                               # Board/, what the board says of itself: SpiChipSelects, the pins SPI holds, with SpiUnread,
-                               # why they can't be read; BenchBoard, whether this board is the one a mark names;
-                               # UsablePins, what a part may be wired to; and Hardware/, port IDeviceTree, with Proc/
-                               # ProcDeviceTree over the kernel's list; in Board/Heat/, PiTemperatureReader, how warm the
-                               # Pi's chip is, one read for all who ask, with PiTemperature and PiTemperatureLimits, over
-                               # port IPiThermometer in Hardware/, with Sysfs/ SysfsPiThermometer over the kernel's file
+                               # starts and ends), Telling/, Power/ and SysfsCameraPower; InfraredLights/Hardware/,
+                               # ILightsHardware, LightsLimits; InfraredLightsDriver (only a proposal for the Eye), with
+                               # History/ (sealed), Notes/, Loop/ (its safety loop and watchdog), Time/, Protection/
+                               # (its trips) and Commissioning/; Motors/, HeadDriver, run on pretend motors only: Loop/
+                               # (Angles/ reads them, Supply/ proves the motors' switch, SupplyProof), Notes/
+                               # (HeadFault), Protection/ (the stall watch), Temperature/ (the probes' reader,
+                               # WarmthPair), PulsePair, and Hardware/, its ports, with Pwm/, OneWire/
+                               # (OneWireTemperatureProbe, a real probe read from the kernel's file), Temperature/ and
+                               # Supply/ (IHeartbeatLine, ISupplySense); Adc/, the bounded voltage input and in I2c/ the
+                               # ADS1115; Faults/, FaultWindow; Notes/, NoteQueue, the queue the camera's, the sensors'
+                               # and the head's notes go through; and Board/, what the board says of itself:
+                               # SpiChipSelects, the pins SPI holds, with SpiUnread, why they can't be read; BenchBoard,
+                               # whether this board is the one a mark names; UsablePins; and Hardware/, port
+                               # IDeviceTree, with Proc/ ProcDeviceTree over the kernel's list; Heat/,
+                               # PiTemperatureReader, how warm the Pi's chip is, one read for all, over port
+                               # IPiThermometer in Hardware/, with Sysfs/ SysfsPiThermometer over the kernel's file
 src/Nagwag.Packs.Watch         # the agent's own tools (part 2): WatchPack, with ShowPhoto (never the AI's), DescribeView
                                # and ReadEyeTemperatures; today Connection/, EyeConnection, to one Eye, a reply capped;
                                # Health/, EyeHealthReader, HealthRead (motors or not); Warmth/, WarmthTools, asking anew

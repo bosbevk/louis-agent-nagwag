@@ -19,7 +19,7 @@ namespace Nagwag.Devices.Service.Health.Reporting;
 /// Serves how the device is doing at nagwag://health, through MCP's resources/read: the camera's state and its health
 /// register, as they stand when it is read, the parts the device runs as pretend, how the bench's picture switch
 /// stands, which is what holds and not what its setting says, the newest event the camera opened and how warm the
-/// device is. Reading it asks the device's thermometers, and no driver of a part.
+/// device is. Reading it asks no driver whether its part is well.
 /// </summary>
 public sealed class HealthResource(
     HealthRegister register,
@@ -44,7 +44,10 @@ public sealed class HealthResource(
         MimeType = MimeType,
         Description = """
             How the device is doing now: its state, whether it is ready, each part's health and its held work.
-            It also says how warm the chip in its small computer is, and which parts are pretend.
+            It also says how warm the chip in its small computer is, and which parts are pretend. Where the camera's
+            heat is watched, it says the same of the camera's chip, at which numbers heat slows and stops photos,
+            which of the two it does now, when the last stop for heat began and ended, and whether the camera can be
+            seen off. That stage goes by heat alone: the camera's own line says whether it takes pictures.
             newestEvent is the last event the device opened since it started, or null. Its isDriving says only whether
             that event sets the device's state now. None of this says whether anyone is there: ask motion_get_presence
             for that.
@@ -61,7 +64,8 @@ public sealed class HealthResource(
     public override async ValueTask<ReadResourceResult> ReadAsync(
         RequestContext<ReadResourceRequestParams> request, CancellationToken cancellationToken = default)
     {
-        // A thermometer may take its 2 seconds, so it is asked first, with nothing held. The rest never waits.
+        // Where no camera watches the heat, the Pi's thermometer is read for this and may take its 2 seconds. So the
+        // warmth is asked for first, with nothing held. The rest never waits.
         var warmth = await eyeWarmth.ReadAsync(cancellationToken);
         var reply = ReportNow(warmth);
         var health = new TextResourceContents

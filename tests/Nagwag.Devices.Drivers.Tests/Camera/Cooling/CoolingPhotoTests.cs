@@ -1,5 +1,6 @@
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Camera.Hardware;
+using Nagwag.Devices.Drivers.Camera.Heat.Hardware;
 using Nagwag.Devices.Drivers.Camera.Notes;
 using Nagwag.Devices.Drivers.Tests.Camera.Feed;
 using Nagwag.Devices.Drivers.Tests.Camera.Feed.Bench;
@@ -165,6 +166,9 @@ public sealed class CoolingPhotoTests(DrivenCamera camera)
         {
             bench.Pi.StopAnswering();
             bench.Clock.Advance(TimeSpan.FromSeconds(50));
+
+            // The watch looks on meanwhile, so the camera's switch is no trouble here.
+            bench.LookAtThePower(CameraPowerStatus.On);
         }
 
         held.Release();

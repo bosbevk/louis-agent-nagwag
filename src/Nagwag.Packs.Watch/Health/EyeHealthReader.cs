@@ -1,8 +1,10 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using ModelContextProtocol.Protocol;
+using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.Health.Reporting.Noticed;
+using Nagwag.Devices.Contract.Health.Reporting.Temperatures.Camera;
 using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Packs.Watch.Connection;
@@ -60,7 +62,7 @@ public static class EyeHealthReader
 
     /// <summary>
     /// Whether the lists have no hole in them, the state, the picture switch and each pretend part are ones the
-    /// contract knows, and the newest event, if there is one, can be true.
+    /// contract knows, and what the heat lets the camera do and the newest event, where there is one, can be true.
     /// </summary>
     private static bool IsWhole(HealthReply health)
     {
@@ -72,8 +74,22 @@ public static class EyeHealthReader
             && health.Parts.All(part => part is not null)
             && health.Monitoring.All(fault => fault is not null)
             && health.Warmth.Temperatures.All(temperature => temperature is not null)
+            && (health.Warmth.Camera is null || CanBeTrue(health.Warmth.Camera))
             && (health.NewestEvent is null || CanBeTrue(health.NewestEvent, health.State));
     }
+
+    /// <summary>
+    /// Whether the heat can let a camera do this for this reason: all it is asked, with no reason, or less, with one of
+    /// the two that heat has.
+    /// </summary>
+    private static bool CanBeTrue(CameraHeatReply camera) => camera switch
+    {
+        { Stage: WarmthStage.Normal, Reason: null } => true,
+        {
+            Stage: WarmthStage.Slowed or WarmthStage.Stopped, Reason: PartReason.Overheated or PartReason.HeatUnread
+        } => true,
+        _ => false
+    };
 
     /// <summary>
     /// Whether an Eye in this state can have opened this event: one or more of the presence sensors noticed it, each

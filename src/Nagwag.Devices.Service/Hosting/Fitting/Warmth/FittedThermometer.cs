@@ -21,6 +21,13 @@ internal static class FittedThermometer
         // A computer with no such chip has the real one too, and its health then says it can't be read.
         services.TryAddSingleton<IPiThermometer>(_ => new SysfsPiThermometer());
         services.AddSingleton<PiTemperatureReader>();
-        services.AddSingleton<EyeWarmth>();
+        services.AddSingleton(CreateEyeWarmth);
     }
+
+    /// <summary>
+    /// What the health says of the device's warmth: by the camera's own watch where it has one, else by the reader.
+    /// </summary>
+    private static EyeWarmth CreateEyeWarmth(IServiceProvider services) =>
+        new(FittedCamera.WarmthIn(services), services.GetRequiredService<PiTemperatureReader>(),
+            services.GetRequiredService<TimeProvider>());
 }
