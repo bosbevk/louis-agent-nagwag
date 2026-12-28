@@ -1,8 +1,10 @@
 using Microsoft.Extensions.AI;
+using Nagwag.Packs.Watch.Marks.Checking;
 using Nagwag.Packs.Watch.Reading.Asking;
 using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Packs.Watch.Reading.Form;
 using Nagwag.Packs.Watch.Reading.People;
+using Nagwag.Pictures.Opening;
 
 namespace Nagwag.Packs.Watch.Reading;
 
@@ -11,6 +13,10 @@ namespace Nagwag.Packs.Watch.Reading;
 /// given the pictures, our fixed words, a question only in a frame, and no tools, and is asked once from here. The
 /// client it is asked through may add the framework's principles, and may ask a busy model again within the same time.
 /// </summary>
+/// <param name="model">The model.</param>
+/// <param name="limits">How long it may take, how much is sent and how much answered.</param>
+/// <param name="time">The time.</param>
+/// <param name="sight">Whether it sees pictures.</param>
 public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeProvider time,
     PictureSight sight = PictureSight.Yes)
 {
@@ -29,18 +35,34 @@ public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeP
 
     /// <summary>
     /// The same of one JPEG, with each person in it listed by themselves and held against these of earlier pictures.
+    /// A model that gives places says where they are in the same answer, and where anything else is that is worth a
+    /// closer look.
     /// </summary>
     public Task<LookReading> ReadLookAsync(PictureToRead picture, IReadOnlyList<ListedPerson> listed,
-        CancellationToken cancellationToken) =>
-        SendAsync([picture], () => PeopleRequest.Build(picture, listed, limits), answer =>
+        CancellationToken cancellationToken)
+    {
+        var seen = FindSeen(picture);
+        var compares = listed.Count > 0;
+        var longest = limits.TimeFor(pictures: 1) + ReadingLimits.TimeForPeople;
+        return SendAsync([picture], () => PeopleRequest.Build(picture, listed, limits, seen), answer =>
         {
-            var compares = listed.Count > 0;
-            // The list stands last, so an answer that ran out of room in it has the whole reading.
+            // The lists stand last, so an answer that ran out of room in one has the whole reading.
             var look = answer.FinishReason == ChatFinishReason.Length
-                ? PeopleForm.ReadCut(answer.Text, limits)
-                : PeopleForm.Read(WholeTextOf(answer), compares, limits);
+                ? PeopleForm.ReadCut(answer.Text, compares, limits, seen)
+                : PeopleForm.Read(WholeTextOf(answer), compares, limits, seen);
             return look with { Reading = Believe(look.Reading) };
-        }, limits.TimeFor(pictures: 1) + ReadingLimits.TimeForPeople, cancellationToken);
+        }, seen is null ? longest : longest + ReadingLimits.TimeForPlaces, cancellationToken);
+    }
+
+    /// <summary>
+    /// What the model sees of this picture, when it can be asked for places in it; none when it gives none, or when
+    /// the picture's size can't be read. It is then looked at without them.
+    /// </summary>
+    private SeenSize? FindSeen(PictureToRead picture) =>
+        limits.Places is { } places && PictureSize.TryRead(picture.Jpeg.Span) is { } size &&
+        size.Height > picture.StripRows
+            ? SeenSize.Of(size.Width, size.Height, size.Height - picture.StripRows, places)
+            : null;
 
     /// <summary>
     /// The reading as far as this model is believed. One nobody tried may not see at all and fill in the form from

@@ -61,6 +61,8 @@ unusual or changed. Such as: "Man 1 sits at the desk, hands behind his head. Not
 - No list of furniture or things, and no writing from boxes or screens.
 - Say what you couldn't tell only when it changes what they should do.
 - Say "looks like" when you guess.
+- When you tell of a thing that has a letter in your first look, put that letter in brackets, such as: "Something lies
+  by the gate (B)." The person finds it by that letter on the picture. Use only a letter you were given.
 - No times: the program puts the time before your words. It also offers them the picture, so don't.
 - Never say who somebody is. The only names you use are the ones the program gave you.
 - Never call anybody guilty or dangerous, and never call anybody or the place safe.

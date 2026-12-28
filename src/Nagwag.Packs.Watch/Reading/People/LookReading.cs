@@ -1,3 +1,4 @@
+using Nagwag.Packs.Watch.Marks;
 using Nagwag.Packs.Watch.Reading.Form;
 
 namespace Nagwag.Packs.Watch.Reading.People;
@@ -11,6 +12,11 @@ namespace Nagwag.Packs.Watch.Reading.People;
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md">the framework's ADR 0040: records for values, classes for things</seealso>
 public sealed record LookReading(PictureReading Reading, IReadOnlyList<DescribedPerson> Persons)
 {
+    /// <summary>
+    /// The places in the picture that passed our checks; none at all when the model wasn't asked for any.
+    /// </summary>
+    public PhotoMarks? Marks { get; init; }
+
     /// <summary>The people it shows by the form's own count or by the list, whichever says more.</summary>
     public PeopleSeen MostPeople => CountMost(Reading.People, Persons.Count);
 

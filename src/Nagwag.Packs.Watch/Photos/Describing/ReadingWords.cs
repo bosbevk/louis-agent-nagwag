@@ -16,7 +16,8 @@ internal static class ReadingWords
     /// <summary>What the reader made of one photo.</summary>
     /// <param name="reading">The form it filled in.</param>
     /// <param name="words">What frames its own words, under the tool's name.</param>
-    public static string Tell(PictureReading reading, PhotoWords words)
+    /// <param name="things">What it marked in the photo, a line for each, with the letter to point by.</param>
+    public static string Tell(PictureReading reading, PhotoWords words, IReadOnlyList<string>? things = null)
     {
         var people = MessageText.Format(MessageOf(reading.People));
         var judged = reading.WritingToYou
@@ -26,7 +27,8 @@ internal static class ReadingWords
         IEnumerable<string> lines =
         [
             .. List(ViewToolMessage.SeenHeading, [.. reading.Seen.Select(line => line.What)]),
-            .. List(ViewToolMessage.CannotTellHeading, reading.CannotTell)
+            .. List(ViewToolMessage.CannotTellHeading, reading.CannotTell),
+            .. things ?? []
         ];
         var read = new ReadHoles(judged, words.Frame(string.Join('\n', lines)));
         return MessageText.Format(ViewToolMessage.Read, read);

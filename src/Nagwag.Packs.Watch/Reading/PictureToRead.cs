@@ -9,4 +9,10 @@ namespace Nagwag.Packs.Watch.Reading;
 /// <param name="IsLightened">Whether our program made its dark parts lighter.</param>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md">the framework's ADR 0040: records for values, classes for things</seealso>
 public sealed record PictureToRead(ReadOnlyMemory<byte> Jpeg, StripReply? Strip, bool IsPart = false,
-    bool IsLightened = false);
+    bool IsLightened = false)
+{
+    /// <summary>
+    /// How many of its lowest rows are a strip and not the photo; none when no strip we can believe lies under it.
+    /// </summary>
+    public int StripRows => Strip is { } strip && strip.IsUnderThePhoto() ? strip.StripRows : 0;
+}

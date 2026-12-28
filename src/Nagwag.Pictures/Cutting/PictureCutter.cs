@@ -13,15 +13,11 @@ public static class PictureCutter
         {
             return MakeCut(jpeg, stripHeight, order);
         }
-        catch (Exception fault) when (MissingLibrary(fault))
+        catch (Exception fault) when (OpenedPicture.IsMissingLibrary(fault))
         {
             throw new PictureRefusedException(PictureFault.DrawingLibraryMissing);
         }
     }
-
-    /// <summary>A native library can fail to load when a drawing type is first used.</summary>
-    private static bool MissingLibrary(Exception fault) =>
-        fault.GetBaseException() is DllNotFoundException or EntryPointNotFoundException or BadImageFormatException;
 
     /// <summary>Measure and lift at the original resolution before shrinking the requested place.</summary>
     private static PictureCut MakeCut(byte[] jpeg, int stripHeight, CutOrder order)

@@ -63,23 +63,32 @@ public sealed class PhotoFolder : IDisposable
     /// <exception cref="PhotoNotKeptException">It can't be kept, and nothing of it is left on the disk.</exception>
     public string Keep(EyePhoto photo)
     {
-        if (Fault is { } fault) throw new PhotoNotKeptException(fault);
+        var kept = Write(PhotoName.Of(_clock.GetUtcNow()), photo.Jpeg);
+        _held.Enqueue(kept);
+        return kept.Name;
+    }
 
-        var path = Path.Combine(_path, PhotoName.Of(_clock.GetUtcNow()));
+    /// <summary>Keeps this photo and a copy with marks on it, and gives the full path of the copy.</summary>
+    /// <exception cref="PhotoNotKeptException">One can't be kept, and nothing of either is left.</exception>
+    public string KeepMarked(EyePhoto photo, ReadOnlyMemory<byte> marked)
+    {
+        var name = PhotoName.Of(_clock.GetUtcNow());
+        var plain = Write(name, photo.Jpeg);
+        FileStream copy;
         try
         {
-            using var file = _create(path);
-            file.Write(photo.Jpeg.Span);
-            // Held before the write lets go, so there is no moment when another chat could take it for a leftover.
-            _held.Enqueue(Hold(path));
+            copy = Write(PhotoName.OfMarked(name), marked);
         }
-        catch (Exception failure) when (IsOfTheDisk(failure))
+        catch (PhotoNotKeptException)
         {
-            Delete(path);
-            throw new PhotoNotKeptException(KeepingFault.NotWritten, failure);
+            plain.Dispose();
+            Delete(plain.Name);
+            throw;
         }
 
-        return path;
+        _held.Enqueue(plain);
+        _held.Enqueue(copy);
+        return copy.Name;
     }
 
     /// <summary>Lets go of this chat's own photos, and deletes them unless they are to stay.</summary>
@@ -89,6 +98,26 @@ public sealed class PhotoFolder : IDisposable
         {
             photo.Dispose();
             if (!_leavesItsPhotos) Delete(photo.Name);
+        }
+    }
+
+    /// <summary>Writes one file of ours, and gives it held open. Nothing of one that fails is left.</summary>
+    private FileStream Write(string name, ReadOnlyMemory<byte> jpeg)
+    {
+        if (Fault is { } fault) throw new PhotoNotKeptException(fault);
+
+        var path = Path.Combine(_path, name);
+        try
+        {
+            using var file = _create(path);
+            file.Write(jpeg.Span);
+            // Held before the write lets go, so there is no moment when another chat could take it for a leftover.
+            return Hold(path);
+        }
+        catch (Exception failure) when (IsOfTheDisk(failure))
+        {
+            Delete(path);
+            throw new PhotoNotKeptException(KeepingFault.NotWritten, failure);
         }
     }
 

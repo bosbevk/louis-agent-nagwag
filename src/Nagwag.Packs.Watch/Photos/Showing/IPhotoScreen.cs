@@ -16,6 +16,14 @@ public interface IPhotoScreen
     Task<string?> ShowAsync(EyePhoto photo, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Hands the person's screen a copy of this photo with marks on it, in the photo's place, and keeps the photo
+    /// beside it. It says no when that can't be done, and the caller then shows the photo itself. A screen that knows
+    /// no marks always says no.
+    /// </summary>
+    Task<bool> TryShowMarkedAsync(EyePhoto photo, ReadOnlyMemory<byte> marked, CancellationToken cancellationToken) =>
+        Task.FromResult(false);
+
+    /// <summary>
     /// Tells the person, in the program's own words, that whoever read the photo couldn't tell whether anybody is in
     /// it. The AI never gets those words, and a screen that can't say them throws nothing, whatever went wrong, since
     /// the reading would be lost with it.

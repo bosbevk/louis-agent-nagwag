@@ -108,8 +108,10 @@ public sealed record AwakeOptions
         throw new DamagedSettingsException(room);
     }
 
-    /// <summary>The limits the waking keeps to, with these for a photo that nobody asked for.</summary>
-    public WakeLimits ToLimits(EventPhotoLimits photo) => WakeLimits.Default with
+    /// <summary>The limits the waking keeps to.</summary>
+    /// <param name="photo">Those for a photo that nobody asked for.</param>
+    /// <param name="givesPlaces">Whether the model says where in the photo it sees things, which takes a while.</param>
+    public WakeLimits ToLimits(EventPhotoLimits photo, bool givesPlaces) => WakeLimits.Default with
     {
         Looks = LookLimits.Default with { MostAnHour = TurnsAnHour, KeptForNewVisits = KeptForNewVisits },
         LookAgainAfter = LookAgainAfter,
@@ -118,7 +120,7 @@ public sealed record AwakeOptions
         WaitForPerson = WaitForPerson,
         TurnTime = TurnTime,
         ToolCalls = ToolCalls,
-        LooksInATurn = Looks ?? WakeLimits.MostLooksFor(ToolCalls, TurnTime, TurnDollars),
+        LooksInATurn = Looks ?? WakeLimits.MostLooksFor(ToolCalls, TurnTime, TurnDollars, givesPlaces),
         TurnDollars = TurnDollars,
         AnswerLetters = AnswerLetters,
         PhotosKept = PhotosKept,

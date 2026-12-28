@@ -205,11 +205,11 @@ It reads them once, as it starts. They never go in the Eye's `eye.env`.
 
 | Setting | What it says | Default | Allowed |
 |---|---|---|---|
-| `PictureReading:OnePicture` | How long the AI may take to read one picture. The watchman's first look of a turn gets 5 seconds more, for its list of people | `00:00:20`, twenty seconds | `00:00:10` to `00:00:30` |
+| `PictureReading:OnePicture` | How long the AI may take to read one picture. The watchman's first look of a turn gets 5 seconds more, for its list of people, and 5 more when the AI says where things are | `00:00:20`, twenty seconds | `00:00:10` to `00:00:30` |
 | `PictureReading:SeveralPictures` | How long the AI may take over several pictures at once. The chat sends one at a time today | `00:00:30`, thirty seconds | `00:00:30` to `00:02:00` |
 | `PictureReading:PictureBytes` | The biggest picture that is sent to the AI, in bytes | `7340032`, which is 7 MiB | `3145728` to `7340032`, which is 3 to 7 MiB |
 | `PictureReading:TogetherBytes` | The most all the pictures of one question may take together, in bytes. It does nothing while one is sent | `20971520`, which is 20 MiB | `7340032` to `20971520`, which is 7 to 20 MiB |
-| `PictureReading:AnswerTokens` | The longest answer you pay for, in tokens. With too few, a busy picture's answer breaks off and isn't used. The watchman's first look gets 1000 more for its list of people, never above 8000 in all | `4000` | `1000` to `8000` |
+| `PictureReading:AnswerTokens` | The longest answer you pay for, in tokens. With too few, a busy picture's answer breaks off and isn't used. The watchman's first look gets 1000 more for its list of people, and 1000 more when the AI says where things are, never above 8000 in all | `4000` | `1000` to `8000` |
 | `PictureReading:ToldLines` | The short lines the AI is told each of its two lists may have | `12` | `4` to `18` |
 | `PictureReading:ToldLetters` | The letters the AI is told one line may have | `200` | `100` to `300` |
 | `PictureReading:HeldLines` | An answer with more lines than this in a list is thrown away | `18` | `18` to `36` |
@@ -269,6 +269,20 @@ A wrong value stops the chat's start with a line that names the setting and what
 [The chat's guide](ask-the-eye-from-a-terminal.md#when-it-stops) lists those lines. To go back to a default, remove the
 secret with `dotnet user-secrets remove "PictureReading:OnePicture"`, or the variable with
 `Remove-Item Env:PictureReading__OnePicture`.
+
+## Whether the AI marks your photos
+
+Some AIs can say where in a picture something is. The photo you open then has marks on it. Each profile in
+`Llm:Profiles` says so for its own model, so `anthropic` stands below for the profile you use. They are set the same way
+as the chat's numbers.
+
+| Setting | What it says | Default |
+|---|---|---|
+| `ModelPictures:anthropic:Places` | `pixels` when that AI says where things are, and `none` when it doesn't. Left out it is `none` | `pixels`, for `sonnet` too, and `none` for `ollama` |
+| `ModelPictures:anthropic:LongestSide` | The longest side, in pixels, at which that AI sees a picture, a number above 0. It has to be there with `pixels` | `2576`, for `sonnet` too |
+| `ModelPictures:anthropic:MostTokens` | The most tokens a picture may be for that AI, a number above 0. It has to be there with `pixels` | `4784`, for `sonnet` too |
+
+For photos without marks, and a look that costs a little less, set `Places` to `none`.
 
 ## Where your photos go
 

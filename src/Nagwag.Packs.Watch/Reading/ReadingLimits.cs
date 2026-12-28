@@ -1,4 +1,5 @@
 using Nagwag.Devices.Contract.Ranges;
+using Nagwag.Packs.Watch.Marks.Checking;
 
 namespace Nagwag.Packs.Watch.Reading;
 
@@ -19,6 +20,9 @@ public sealed record ReadingLimits(TimeSpan OnePicture, TimeSpan SeveralPictures
         SeveralPictures: TimeSpan.FromSeconds(30), PictureBytes: 7 * 1024 * 1024, TogetherBytes: 20 * 1024 * 1024,
         AnswerTokens: 4000, Told: new FormRoom(Lines: 12, Letters: 200), Held: new FormRoom(Lines: 18, Letters: 300));
 
+    /// <summary>How large a picture the model sees whole, or none when it gives no places in one.</summary>
+    public SeenLimits? Places { get; init; }
+
     /// <summary>
     /// The tokens an answer may have besides, when it lists people one by one: as many as the most that are read take.
     /// It is no setting, since the list is there to take nothing from the reading before it.
@@ -32,6 +36,19 @@ public sealed record ReadingLimits(TimeSpan OnePicture, TimeSpan SeveralPictures
 
     /// <summary>The time it may take besides, for the same reason.</summary>
     public static TimeSpan TimeForPeople { get; } = TimeSpan.FromSeconds(5);
+
+    /// <summary>
+    /// The tokens it may have on top of that when it gives places: four numbers for each of the most people that are
+    /// read, and the five other things it is told it may mark.
+    /// </summary>
+    private const int TokensForPlaces = 1000;
+
+    /// <summary>The tokens of an answer that gives places too, held to the same most.</summary>
+    public int AnswerTokensWithPlaces =>
+        Math.Min(AnswerTokens + TokensForPeople + TokensForPlaces, AnswerTokensRange.Most);
+
+    /// <summary>The time it may take on top of that for them.</summary>
+    public static TimeSpan TimeForPlaces { get; } = TimeSpan.FromSeconds(5);
 
     /// <summary>How short or long a person may make the time for one picture.</summary>
     public static AllowedRange<TimeSpan> OnePictureRange { get; } =

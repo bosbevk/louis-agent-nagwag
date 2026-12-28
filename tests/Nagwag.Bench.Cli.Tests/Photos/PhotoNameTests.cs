@@ -42,6 +42,15 @@ public sealed class PhotoNameTests
     [Test]
     public void ANameItGives_IsOurs() => Assert.That(PhotoName.IsOurs(PhotoName.Of(Kept)), Is.True);
 
+    /// <summary>A copy with marks has its photo's name and a word more, so the two stand together in a list.</summary>
+    [Test]
+    public void ACopyWithMarks_IsNamedAfterItsPhoto()
+    {
+        const string photo = "photo-20261224T201500Z-0123456789abcdef.jpg";
+
+        Assert.That(PhotoName.OfMarked(photo), Is.EqualTo("photo-20261224T201500Z-0123456789abcdef-marked.jpg"));
+    }
+
     /// <summary>A name that differs from ours in one place is somebody else's file.</summary>
     [TestCase("photo-20261224T201500Z-0123456789abcdef.jpg", true)]
     [TestCase("", false)]
@@ -56,5 +65,8 @@ public sealed class PhotoNameTests
     [TestCase("photo-20261224T201500Z-0123456789abcdef.png", false)]
     [TestCase("photo-20261224T201500Z-0123456789abcdef.jpg.bak", false)]
     [TestCase("photo-20261224T201500Z-0123456789abcdef-copy.jpg", false)]
+    [TestCase("photo-20261224T201500Z-0123456789abcdef-marked.jpg", true)]
+    [TestCase("photo-20261224T201500Z-0123456789abcdef-marked-marked.jpg", false)]
+    [TestCase("photo-20261224T201500Z-marked.jpg", false)]
     public void AName_IsOursOnlyWhole(string name, bool ours) => Assert.That(PhotoName.IsOurs(name), Is.EqualTo(ours));
 }

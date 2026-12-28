@@ -31,14 +31,13 @@ internal sealed class ViewerPhotoScreen(PhotoFolder photos, IPhotoViewer viewer,
     };
 
     /// <inheritdoc />
-    public Task<string?> ShowAsync(EyePhoto photo, CancellationToken cancellationToken)
-    {
-        var whyNot = Show(photo, cancellationToken);
-        // Only a photo that really opened is in front of them. Every photo that opens comes through here, one that
-        // opened by itself too.
-        if (whyNot is null && photo.Strip?.IsUnderThePhoto() is not true) Tell(MissingLineFor(photo.Strip?.Outcome));
-        return Task.FromResult(whyNot);
-    }
+    public Task<string?> ShowAsync(EyePhoto photo, CancellationToken cancellationToken) =>
+        Task.FromResult(Show(photo, () => photos.Keep(photo), cancellationToken));
+
+    /// <inheritdoc />
+    public Task<bool> TryShowMarkedAsync(EyePhoto photo, ReadOnlyMemory<byte> marked,
+        CancellationToken cancellationToken) =>
+        Task.FromResult(Show(photo, () => photos.KeepMarked(photo, marked), cancellationToken) is null);
 
     /// <inheritdoc />
     public void ShowPeopleUnknown() => Tell(BenchUserText.PeopleUnknown);
@@ -68,15 +67,28 @@ internal sealed class ViewerPhotoScreen(PhotoFolder photos, IPhotoViewer viewer,
         }
     }
 
-    /// <summary>Keeps the photo and opens it, unless it was stopped, and says what went wrong.</summary>
-    private string? Show(EyePhoto photo, CancellationToken stop)
+    /// <summary>
+    /// Shows this photo, or its copy, and tells of a missing strip. Every photo that opens comes through here, one that
+    /// opened by itself too.
+    /// </summary>
+    /// <returns>What went wrong, or nothing.</returns>
+    private string? Show(EyePhoto photo, Func<string> keep, CancellationToken stop)
+    {
+        var whyNot = Open(keep, stop);
+        // Only a photo that really opened is in front of them.
+        if (whyNot is null && photo.Strip?.IsUnderThePhoto() is not true) Tell(MissingLineFor(photo.Strip?.Outcome));
+        return whyNot;
+    }
+
+    /// <summary>Keeps the file and opens it, unless it was stopped, and says what went wrong.</summary>
+    private string? Open(Func<string> keep, CancellationToken stop)
     {
         // A window that opens once the chat has ended belongs to nobody, so it is looked at again after the disk, which
         // may have taken its time.
         stop.ThrowIfCancellationRequested();
         try
         {
-            var kept = photos.Keep(photo);
+            var kept = keep();
             stop.ThrowIfCancellationRequested();
             return viewer.TryOpen(kept) ? null : MessageText.Format(BenchToolMessage.ViewerDidNotOpen);
         }

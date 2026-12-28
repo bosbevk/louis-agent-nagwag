@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using LouisAgent.Abstractions.Messages;
 using LouisAgent.Abstractions.Tools;
+using Nagwag.Packs.Watch.Marks;
 using Nagwag.Packs.Watch.Messages.AwakeTool;
 using Nagwag.Packs.Watch.Movements.Waking.Turns.Looks;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
@@ -76,6 +77,10 @@ internal sealed class LookTools(AwakeTurn turn, EyePhotographer photographer, Pi
             var read = await reader.ReadLookAsync(photo.ToPictureToRead(), listed, stop);
             var names = people.Name(read, listed);
             turn.NoteNames(names, stop);
+            var marks = read.Marks is { } places
+                ? new LabelledMarks(LabelledMark.LabelAll(places, [.. names.Select(person => person.TellLabel())]))
+                : null;
+            turn.NoteMarks(marks, stop);
             turn.NoteSeen(photo, read.Reading, stop);
             // The question sends the photo once more, so it takes a look of its own, as one that comes later does.
             var after = asked is null
@@ -83,7 +88,8 @@ internal sealed class LookTools(AwakeTurn turn, EyePhotographer photographer, Pi
                 : await LookAgainAsync(turn.TakeLook(asks: true, stop), asked, stop);
             // The AI hears the larger count, or it could read of nobody and of man 1 in one answer.
             var told = read.Reading with { People = read.MostPeople };
-            return string.Join('\n', [ReadingWords.Tell(told, Words), .. PeopleWords.Tell(names), after]);
+            var reading = ReadingWords.Tell(told, Words, marks?.TellThings() ?? []);
+            return string.Join('\n', [reading, .. PeopleWords.Tell(names), after]);
         }
         catch (PhotoFailedException failure)
         {

@@ -703,6 +703,48 @@ Its answer also goes past `NameWall`. A name the chat never gave out loses its n
 nothing after them makes them an age, a count, a time or a distance. So "a child 6 or 7 years old" and "a man 2 metres
 from the door" stay as they are.
 
+#### Marks on a photo
+
+A mark is a box round something in a photo, with a few words beside it: a person's name, or a letter for anything else.
+The AI makes them, for the photo the watchman looked at. The photo you open with `show me` then has them on it, with "The
+AI's marks. Pointers, not proof." in its lower left corner.
+
+The reader gives the places in the first look of a turn, in the same call as the reading and the list of people. Only a
+model whose settings say that it gives places is asked, and any other gets the request it always got. The words tell it
+how large it sees the picture. In its answer the reading comes first, then the people and then up to five other things,
+small, dark or unclear ones too. So an answer that breaks off loses the things first and the names next, and never the
+reading. A wrong mark costs that mark alone. The places have 1,000 tokens and 5 seconds of their own, on top of the list
+of people's.
+
+A model says a place in whole pixels of the whole picture as it sees it. A picture over its limits is made smaller by
+the model before it looks, so `SeenSize.Of` works out that size first, the way Anthropic's page on
+[coordinates](https://platform.claude.com/docs/en/build-with-claude/vision-coordinates) does. It is also told how many
+rows are the photo itself, since a picture may carry a strip below it.
+`FindPlace` then turns the pixels into shares of the photo without the strip, the contract's `ViewArea`. There is no
+place when a number is missing, the edges are out of order, outside the picture or into the strip, a side is under 28
+pixels, the place covers more than 80% of the photo, or it is a sliver of the view. A place is never moved to make it
+fit.
+
+`MarkCheck.Check` does that for every mark a model gave. A mark is also left out when its kind is unknown, when a
+thing's name is empty or over 30 letters, or when its reason is over 70. Words that hold more than letters, digits and
+simple signs give way to words of ours. A person's mark never takes the model's words. Of two marks that nearly cover
+each other the first stays, people stand before things, and a photo gets at most five. What is left out is counted.
+
+`LabelledMark.LabelAll` then gives each person the name the chat gave, with a question mark for somebody who only looks
+like one of before, such as "man 1?". Everything else gets a letter, from A on each photo. `LabelledMarks` holds them for
+that turn, and `FindPlace(label)` gives the place a label points at, or none for a label nobody was given.
+
+The watchman hears of each thing with its letter, in the same frame as the reader's other words: "B: small dark shape, it
+isn't clear what it is". When it tells you of one, it puts the letter in its sentence, such as "Something lies by the
+gate (B)." Everybody in the photo is marked, and a thing only when the watchman told you of it. A letter that nothing
+there has is taken out of the sentence, and so is every letter when no photo can open. The watchman's own notes keep no
+letters, since the next photo has others.
+
+The marks are drawn only once you ask, by `PhotoMarker`, on a copy. The photo itself stays as it was taken, and is what
+any AI gets. No AI ever gets the copy. When it can't be drawn, or takes longer than two seconds, or there is nothing to
+mark, the photo opens as it was taken. When the reader counted people and none of them has a mark on what opened, the chat
+says "I couldn't point at them on the photo.", so no mark never sounds like nobody there.
+
 ### 15. Saying how the Eye is
 
 `ReadEyeHealth` is for "how is the Eye doing?" and "how warm are you?". It takes nothing, and each time it reads the
@@ -934,11 +976,11 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the on
 | `Photos/EyePhoto.cs` | The photo: `Jpeg`, the Eye's sentence, `Said`, and what the Eye told of the strip under it, `Strip`, or none; `ToPictureToRead()` is the photo as a model reads it |
 | `Photos/PhotoLimits.cs` | How much one reply may hold, how long one try may take, how many of the Eye's letters are kept and how long a person waits for the turn: `Default` has 16 MiB, 30 seconds, 500 and 20 seconds, and the range each may be set in. Also the 11 seconds the Eye has to answer, which has none |
 | `Photos/TakenPicture.cs` | The picture the Eye says it took, read from its answer by `Of`; `CodeOf`, the code a refusal carries; `FailureOf`, the failure a refusal is; and `ReadPhoto`, which checks what was fetched against it, the strip's rows too |
-| `Photos/JpegHead.cs` | How many rows a JPEG says it has, by `FindHeight`, or none |
+| `Photos/JpegHead.cs` | How many rows a JPEG says it has, by `FindHeight`, or none, as Nagwag.Pictures reads its size |
 | `Photos/Failures/PhotoFailure.cs` | Why there is no photo, eight codes |
 | `Photos/Failures/PhotoFailedException.cs` | A photo that isn't there: `Why`, and the Eye's own words in `Said` when it refused |
 | `Photos/Showing/PhotoTools.cs` | The tool, `ShowPhoto`: takes a new picture and hands it to the person's screen |
-| `Photos/Showing/IPhotoScreen.cs` | Where a person sees a photo: `WhyNot()`, asked before one is taken, `ShowAsync(photo, cancellationToken)`, and `ShowPeopleUnknown()`, which tells them that the reader couldn't tell whether anybody is in it |
+| `Photos/Showing/IPhotoScreen.cs` | Where a person sees a photo: `WhyNot()`, asked before one is taken, `ShowAsync(photo, cancellationToken)`, `TryShowMarkedAsync(photo, marked, cancellationToken)`, which opens a copy with marks in its place, and `ShowPeopleUnknown()`, which tells them that the reader couldn't tell whether anybody is in it |
 | `Photos/Showing/PhotoWords.cs` | What the agent hears of a photo one of our tools took, and the frame around words from outside, under that tool's name |
 | `Photos/Describing/ViewTools.cs` | The tool, `DescribeView`: takes a new picture, hands it to the person's screen, has it read, and has the screen say so when the reader couldn't tell whether anybody is in it |
 | `Photos/Describing/ReadingWords.cs` | What the agent hears of a photo that was read, or of one that wasn't, and `LeavesPeopleUnknown(reading)`, which the screen's line hangs on |
@@ -946,9 +988,12 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the on
 | `Health/HealthWords.cs` | What the agent hears of that read, broken parts first, or that nobody can say |
 | `Reading/PictureReader.cs` | Has a model read one or several pictures: `ReadAsync(pictures, cancellationToken)`, one with its people listed: `ReadLookAsync(picture, listed, cancellationToken)`, or answer one question about one: `AskAsync(picture, question, cancellationToken)` |
 | `Reading/PictureToRead.cs` | One picture to read: its `Jpeg`, its `Strip`, or none, and whether it is a part of what the camera sees (`IsPart`) or was made lighter (`IsLightened`), which a question's request tells the reader |
-| `Reading/People/` | The list of people beside a reading: what we send for it, the form with it, each `DescribedPerson` on it, and each `ListedPerson` they are held against; in `Looks/`, the choices a look has |
+| `Reading/People/` | The list of people beside a reading: what we send for it, the form with it, each `DescribedPerson` on it, and each `ListedPerson` they are held against; in `Looks/`, the choices a look has; and in `Places/`, the form with a place for each and the things beside them |
 | `People/PeopleInThisChat.cs`, `PeopleLimits.cs` | Gives people their numbers and remembers them: `List()`, `Name(look, sent)`, `HasGiven(word, number)` and `NoteTold(person)`; and how many, `Default`, with its range |
 | `People/SeenPerson.cs`, `NameWall.cs`, `NamesSaid.cs` | Somebody with a name, and whether they only look like one of before; what takes a number nobody was given out of the AI's words; and whom those words name, and how surely |
+| `Marks/PhotoMark.cs`, `PhotoMarks.cs`, `MarkKind.cs`, `LabelledMark.cs` | A checked mark; a photo's marks, at most five, and how many were left out; what a mark is round; and a mark with its label, `LabelAll(marks, people)` |
+| `Marks/LabelledMarks.cs`, `Marks/Telling/LabelsSaid.cs` | One photo's marks by their labels: `FindPlace(label)`, `TellThings()`, `TakeOutUnknown(words)` and `KeepTold(words)`; and the letters in brackets in an AI's words |
+| `Marks/Checking/` | A place and a mark as a model says them, `SaidPlace` and `SaidMark`; the size a model sees and how many of its rows are the photo, `SeenSize`, with its `SeenLimits`, which turns a place into a `ViewArea`; and `MarkCheck.Check(said, seen)` |
 | `Reading/Asking/` | The question, cleaned and framed; what we send with it; and the answer's form, with how sure the model is |
 | `Reading/PictureSight.cs` | Whether the model sees pictures: `Yes`, `No` or `Untried` |
 | `Reading/ReadingLimits.cs` | How long the model may take, how big the pictures may be, and how much it may answer: `Default`, and the range each may be set in |
@@ -976,7 +1021,8 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the on
 | `Telling/Sources/MovementLines.cs` | Holds the sensors' lines of movement while the AI looks after them |
 | `Movements/Waking/WakeLimits.cs`, `AwakeLog.cs` | How often, how long and how much, `Default`, each with its range; and its lines in the log |
 | `Movements/Waking/Turns/` | The one turn that runs and how it ended, its two tools, `LookNow` and `Conclude`, and which failure is told as what; in `Looks/`, what one call of the look may do and how an answer is told |
-| `Movements/Waking/Offering/OfferedPhotos.cs` | The photos the person was told of, in memory alone |
+| `Movements/Waking/Offering/OfferedPhotos.cs`, `OfferedPhoto.cs` | The photos the person was told of, in memory alone; and one of them with its marks and how many people it shows |
+| `Movements/Waking/Offering/PhotoMarker.cs`, `ShownPhoto.cs` | Draws the marks on a copy; and whether the photo opened, and with somebody marked |
 | `Movements/Waking/Words/` | What the AI is told when it is woken, what the person is told afterwards, and why nobody could look |
 | `Noticing/Logging/LoggedListening.cs` | The listening: `Start(eye, log)`, and `DisposeAsync`, which ends it within about a second |
 | `Noticing/Logging/NoticeLog.cs` | Writes each notice as one line of the log, and the end by a fault |
@@ -1026,6 +1072,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the on
 | `Messages/HealthTool/` | What the agent reads once it asked how the Eye is: the sentences, the parts' names and the reasons, with their holes in `Holes/` |
 | `Messages/Reader/ReaderMessage.cs`, `AskerMessage.cs` | All that we tell the reading model, for a reading and for a question, with the holes in `Holes/` |
 | `Messages/People/PeopleMessage.cs` | What we tell the reading model of the list of people, and how a person and a name are written, with the holes in `Holes/` |
+| `Messages/Marks/MarkMessage.cs` | What we ask a model about places, the line for each thing, the note on the copy, and our own words for a mark where the model's aren't taken |
 | `Messages/NoticeLog/NoticeLogMessage.cs` | The seven lines the listening writes in the log and the names of the sensors in them, with the holes of six in `Holes/` |
 | `Messages/HearingLog/HearingLogMessage.cs` | The line in the log on something a hearer lost to a fault of ours, with its hole in `Holes/` |
 | `Messages/PhotoLog/PhotoLogMessage.cs` | The lines about a photo that opens by itself, with what became of it, and their holes in `Holes/` |
@@ -1034,10 +1081,12 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the on
 
 `Health/` and `Photos/` each use `Connection/`, never the other way round, and never each other. `Health/`'s tool uses its read
 alone. `Photos/` uses `Reading/`, which knows of none of them, and both use `Outside/`. `People/` uses `Reading/` too, and
-`Reading/` never uses `People/`: it is handed a list and knows no names. None of these knows of the voices,
+`Reading/` never uses `People/`: it is handed a list and knows no names. `Marks/` uses neither: it is handed each
+person's name as words, and takes `Outside/` and the contract's `ViewArea`. None of these knows of the voices,
 and the voices know of none of them.
 
-Of Nagwag's projects it references `Nagwag.Devices.Contract` alone. The bench's command line references this pack, so
+Of Nagwag's projects it references `Nagwag.Devices.Contract` and `Nagwag.Pictures`, which draws the marks and reads a
+photo's size. The bench's command line references this pack, so
 `BenchCliReferencesTests`, in `tests/Nagwag.Rules.Tests`, would find a driver, a pretend device, the device service or the
 siren's board here too.
 
@@ -1122,6 +1171,11 @@ number that is said to be missing, one the Pi's chip can't have, a time that isn
 answer are each unread, and so is a stage of the camera's heat whose reason or last stop can't be true beside it.
 `HealthReadTests` holds what a read may hold, that only a head that isn't fitted means an Eye without
 motors, and when two reads may be of the same Eye.
+
+The tests in `Marks/` hold the size a model sees, the checks on a place and on a mark, each reason for leaving one out
+and both sides of each bound, the labels, and which letters stay in a sentence. `PlacedReadingTests` and
+`PlacedRequestSnapshotTests` hold what is asked about places and what an answer is read as. `PointingTests` and
+`MarkedPhotoTests` hold the way from the reading to the photo that opens, and that no model gets the marked copy.
 
 `HealthWordsTests`, in `Health/Words/`, holds what the agent hears of such a read, written out: broken parts first, the
 limits and the heat's stop as the Eye gives them, a read that failed, and words of ours for every part and reason.

@@ -1,5 +1,8 @@
 using System.Text;
+using Nagwag.Packs.Watch.Marks;
+using Nagwag.Packs.Watch.Marks.Telling;
 using Nagwag.Packs.Watch.Messages.AwakeLog;
+using Nagwag.Packs.Watch.Movements.Waking.Offering;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Outside;
@@ -48,10 +51,11 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
             return;
         }
 
-        var said = MakeFitToTell(end.Answer);
-        // Words that show nothing on the screen tell the person nothing.
+        var said = MakeFitToTell(end.Answer, end.Marks);
+        // Words that show nothing on the screen tell the person nothing, and neither does a letter that only points.
         var isAnEnd = end.Finding is Finding.NothingNew ||
-                      (end.Finding is not null && said.EnumerateRunes().Any(Rune.IsLetterOrDigit));
+                      (end.Finding is not null &&
+                       LabelsSaid.TakeOut(said, []).EnumerateRunes().Any(Rune.IsLetterOrDigit));
         NoLook? why = isAnEnd ? end.Trouble : end.Trouble ?? NoLook.AiFailed;
         LastFailed = why is not null;
         if (why is { } trouble)
@@ -74,8 +78,13 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
         }
         else parts.Lines.GiveUp();
 
-        Before = new ToldBefore(clock.GetUtcNow(), said);
-        var hasPhoto = end.Seen is { } photo && parts.Offered.TryKeep(photo);
+        // The next photo has letters of its own, so the AI's note of what it told has none.
+        var plain = LabelsSaid.TakeOut(said, []).Trim();
+        Before = new ToldBefore(clock.GetUtcNow(), plain);
+        var hasPhoto = end.Seen is { } photo && parts.Offered.TryKeep(
+            new OfferedPhoto(photo, end.Marks?.KeepTold(said), end.MostPeople));
+        // A letter with no photo to look at points nowhere.
+        if (!hasPhoto) said = plain;
         var names = new NamesSaid(said);
         List<SeenPerson> named = [.. (end.Names ?? []).Where(names.Has)];
         List<SeenPerson> tooSure =
@@ -100,7 +109,8 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
         var (photo, form) = (end.Seen!, end.Reading!);
         var showsMore = visit.ShowsMore(end.MostPeople);
         visit.NoteTold(form.People);
-        if (showsMore && parts.Offered.TryKeep(photo))
+        // No words of the AI's point at anything here, so only people are marked.
+        if (showsMore && parts.Offered.TryKeep(new OfferedPhoto(photo, end.Marks?.KeepTold(""), end.MostPeople)))
         {
             if (IsAnybody(form.People)) parts.Lines.DropSeen(moved);
             else ShowLine(end, moved);
@@ -142,12 +152,15 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
     private static bool IsAnybody(PeopleSeen people) => people is PeopleSeen.One or PeopleSeen.MoreThanOne;
 
     /// <summary>
-    /// The AI's answer as the person reads it: cleaned, with no name nobody was given, and cut to its bound.
+    /// The AI's answer as the person reads it: cleaned, with no name and no letter that nobody and nothing was given,
+    /// and cut to its bound.
     /// </summary>
-    private string MakeFitToTell(string answer)
+    private string MakeFitToTell(string answer, LabelledMarks? marks)
     {
-        var whole = _names.TakeOut(OutsideWords.Clean(answer, int.MaxValue));
+        var named = _names.TakeOut(OutsideWords.Clean(answer, int.MaxValue));
+        var whole = marks?.TakeOutUnknown(named) ?? LabelsSaid.TakeOut(named, []);
         var cut = OutsideWords.Clean(whole, limits.AnswerLetters);
+        if (cut.Length < whole.Length) cut = LabelsSaid.TakeOutHalf(cut);
         // Half of a number would be somebody else's.
         var isInANumber = cut.Length < whole.Length && char.IsDigit(whole[cut.Length]);
         return (isInANumber ? cut.TrimEnd([.. "0123456789"]) : cut).Trim();
