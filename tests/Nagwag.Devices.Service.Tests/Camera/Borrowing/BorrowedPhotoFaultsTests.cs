@@ -79,7 +79,7 @@ public sealed class BorrowedPhotoFaultsTests
     private static Task SomebodyWaitsAsync(TrialRig rig) => TrialRig.UntilAsync(() =>
     {
         rig.Work.TryBorrow(rig.Ticket, CancellationToken.None, out _, out var refusal);
-        return refusal!.Words.Contains("is waiting for the camera");
+        return refusal!.Words.Contains("needs the camera");
     }, "The ordinary photo's wait");
 
     /// <summary>

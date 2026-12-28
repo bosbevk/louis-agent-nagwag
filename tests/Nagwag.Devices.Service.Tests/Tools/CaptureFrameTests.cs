@@ -168,7 +168,8 @@ public class CaptureFrameTests
         {
             Assert.That(inDetection.State, Is.EqualTo(OperatingState.Detection));
             Assert.That(_states.Current, Is.Not.EqualTo(OperatingState.Detection));
-            Assert.That(stamp, Is.EqualTo(new FrameStamp(OperatingState.Detection, inDetection.Generation)));
+            Assert.That(stamp,
+                Is.EqualTo(new FrameStamp(OperatingState.Detection, inDetection.Generation, IsAdjusted: false)));
         });
     }
 

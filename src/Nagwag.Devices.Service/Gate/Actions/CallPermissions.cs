@@ -24,7 +24,7 @@ public sealed class CallPermissions(IReadOnlySet<DeviceAction> alwaysAllowed, IR
     /// them.
     /// </summary>
     public static IReadOnlySet<DeviceAction> Pictures { get; } =
-        FrozenSet.ToFrozenSet([DeviceAction.CameraCaptureFrame]);
+        FrozenSet.ToFrozenSet([DeviceAction.CameraCaptureFrame, DeviceAction.CameraCaptureAdjusted]);
 
     /// <summary>The actions let in whatever the state.</summary>
     public IReadOnlySet<DeviceAction> AlwaysAllowed => alwaysAllowed;

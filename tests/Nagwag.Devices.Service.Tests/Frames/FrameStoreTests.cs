@@ -18,7 +18,7 @@ public class FrameStoreTests
     private static readonly TimeSpan TenMinutes = TimeSpan.FromMinutes(10);
 
     /// <summary>The stamp a picture is kept with, where a test doesn't look at it.</summary>
-    private static readonly FrameStamp Stamp = new(OperatingState.Detection, 1);
+    private static readonly FrameStamp Stamp = new(OperatingState.Detection, 1, IsAdjusted: false);
 
     private FakeTimeProvider _clock = null!;
     private FrameStore _store = null!;
@@ -65,9 +65,9 @@ public class FrameStoreTests
     [Test]
     public void APicture_KeepsItsOwnStamp_UntilItGoes()
     {
-        var inAlert = new FrameStamp(OperatingState.Alert, 7);
+        var inAlert = new FrameStamp(OperatingState.Alert, 7, IsAdjusted: true);
         Assert.That(_store.TryKeep(Picture(100), inAlert, out var alertId), Is.True);
-        var inDetection = new FrameStamp(OperatingState.Detection, 3);
+        var inDetection = new FrameStamp(OperatingState.Detection, 3, IsAdjusted: false);
         Assert.That(_store.TryKeep(Picture(100), inDetection, out var detectionId), Is.True);
 
         Assert.That(_store.TryFindStamp(alertId, out var alertStamp), Is.True);

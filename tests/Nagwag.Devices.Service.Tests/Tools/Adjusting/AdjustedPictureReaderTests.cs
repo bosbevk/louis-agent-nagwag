@@ -222,6 +222,15 @@ public class AdjustedPictureReaderTests
         Assert.That(FindRefusal("""{"light":{"ev":2,"ev":9}}"""), Does.StartWith("light.ev can't be 9"));
     }
 
+    /// <summary>
+    /// Half a character, which no reader can take for a text, is refused as any other mistake, in a name or a value.
+    /// </summary>
+    [TestCase("""{"focus":{"mode":"\ud800"}}""", """{"mode":"\ud800"}""")]
+    [TestCase("""{"focus":{"\ud800":1}}""", """{"\ud800":1}""")]
+    [TestCase("""{"focus":"\ud800"}""", "\"\\ud800\"")]
+    public void HalfACharacter_IsRefused(string call, string sent) =>
+        AssertRefused(call, $"focus has to be a group of named values, not \"{sent}\". {NoPicture}");
+
     /// <summary>What was sent is said back for at most a hundred letters.</summary>
     [Test]
     public void WhatWasSent_IsSaidBackCutShort()

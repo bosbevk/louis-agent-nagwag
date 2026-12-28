@@ -44,13 +44,14 @@ public enum CameraToolMessage
 
     [Description("""
         The camera was needed for other work that comes first, so this picture was called off and none was kept.
-        Nothing is broken; ask again in a moment.
+        Nothing is broken.
+        Ask once more in a few seconds; if the camera is still needed, stop asking and say so.
         """)]
     GaveWay,
 
     [Description("""
-        Other work that comes first is waiting for the camera, so this picture wasn't taken.
-        Nothing is broken; ask again in a moment.
+        Other work that comes first needs the camera, so this picture wasn't taken. Nothing is broken.
+        Ask once more in a few seconds; if the camera is still needed, stop asking and say so.
         """)]
     JobWaiting,
 

@@ -16,9 +16,9 @@ seconds, and the whole picture was read back by its `nagwag://` address. With th
 pictures also came through the chat. The radar wasn't wired, so it read `no_response`. Those runs were made before an
 Eye without motors was a kind of its own, and that kind hasn't run on the Pi yet.
 
-Know two things before you rely on it. The camera and its driver can look for focus, but no tool, chat or person can ask
-them to yet. So unless you turn on `CameraStill:UsualPicturesSearchForFocus`, every picture you get holds the lens in
-one place, 3 metres by default, and things close to the camera come out blurred. And a program that a shell without job
+Know two things before you rely on it. A program can ask for a photo that searches for focus, by the tool
+`camera_capture_adjusted`; the chat can't yet. So unless you turn on `CameraStill:UsualPicturesSearchForFocus`, every
+ordinary picture you get holds the lens in one place, 3 metres by default, and things close to the camera come out blurred. And a program that a shell without job
 control puts in the background, as over `ssh`, ignores SIGINT from its start. Stop it with Ctrl+C in its own window, or
 with SIGTERM when you started it in the background. On Linux, closing the window stops it as Ctrl+C does, and so does
 losing the SSH line when the call had a terminal.
@@ -102,7 +102,8 @@ every start, with a pretend camera too, but only a real camera takes a still wit
 | `CameraStill:UsualPicturesSearchForFocus` | `False` | True or False. On, a photo that is asked for looks for focus inside its usual time; it does nothing on a camera that can be kept open |
 | `CameraStill:Mounting` | `Upright` | `Upright` or `UpsideDown`, in any letter case |
 
-`FocusSettle` and `FocusTimeout` are for a still that looks for focus, which no caller can ask for yet. A photo that
+`FocusSettle` and `FocusTimeout` are for a still that looks for focus, which a program can ask for by
+`camera_capture_adjusted`. A photo that
 searches because `UsualPicturesSearchForFocus` is on keeps the usual settle and times. For every other still,
 `ColdTimeout` holds until the first good one, and `WarmTimeout` after it.
 

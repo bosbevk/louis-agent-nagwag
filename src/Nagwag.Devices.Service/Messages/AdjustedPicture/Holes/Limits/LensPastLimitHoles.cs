@@ -1,5 +1,5 @@
-using System.Globalization;
 using Nagwag.Devices.Contract.Camera.Pictures;
+using Nagwag.Devices.Service.Messages.AdjustedPicture.Holes.Answers;
 
 namespace Nagwag.Devices.Service.Messages.AdjustedPicture.Holes.Limits;
 
@@ -8,13 +8,10 @@ namespace Nagwag.Devices.Service.Messages.AdjustedPicture.Holes.Limits;
 /// </summary>
 public sealed record LensPastLimitHoles(double Dioptres, double Least, double Most, string NearestMetres)
 {
-    /// <summary>Two figures, since a lens's distance is never known better.</summary>
-    private const string TwoFigures = "G2";
-
     /// <summary>The holes of this distance, asked of a lens with this reach.</summary>
     public static LensPastLimitHoles HolesOf(double dioptres, LensReach reach)
     {
-        var nearest = (1 / reach.NearestDioptres).ToString(TwoFigures, CultureInfo.InvariantCulture);
+        var nearest = DistanceInMetresHoles.WriteMetres(reach.NearestDioptres);
         return new LensPastLimitHoles(dioptres, 0, reach.NearestDioptres, nearest);
     }
 }

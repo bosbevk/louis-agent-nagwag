@@ -5,7 +5,7 @@
 > keeps this contract is the pretend devices, [Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md), and the real
 > drivers, [Nagwag.Devices.Drivers](Nagwag.Devices.Drivers.md).
 
-![Nagwag.Devices.Contract at a glance: seven tools' names, a camera on a two-axis mount that takes pictures and judges the scene's light, a presence sensor, a thermal sensor, a speaker and the one kind of finished sound, the infrared lights with their readings, each part's health, the camera's nine states and the siren's board's event flow, on the framework's wire names, every time written in UTC with a Z](diagrams/Nagwag.Devices.Contract.svg)
+![Nagwag.Devices.Contract at a glance: eight tools' names, a camera on a two-axis mount that takes pictures and judges the scene's light, a presence sensor, a thermal sensor, a speaker and the one kind of finished sound, the infrared lights with their readings, each part's health, the camera's nine states and the siren's board's event flow, on the framework's wire names, every time written in UTC with a Z](diagrams/Nagwag.Devices.Contract.svg)
 
 It's a contracts library. It holds no behaviour of a device, only what the devices and their callers share, and it
 references nothing of Nagwag's. So a device, the brain and a test can each take it alone.
@@ -16,7 +16,7 @@ When two programs talk about a device, they have to agree on the words. What is 
 camera turn? What does a picture, a reading or a warm spot look like? This library answers those questions once, in
 C#, so nobody answers them twice and gets them different.
 
-Today it holds what seven tools need, and how every part of the camera says how it is doing. The story below starts
+Today it holds what eight tools need, and how every part of the camera says how it is doing. The story below starts
 with the tools' names, then the range each axis of a mount keeps and the mount itself, then the camera, which sits on
 one and takes pictures, then the radar and heat sensor, the thermal sensor, the speaker and the infrared lights with
 the time every value carries, each part's health, the camera's nine states, and last what the siren's board tells the
@@ -29,7 +29,7 @@ camera about its events. The table after it is the place to look things up.
 A tool travels between programs by its name, as text. If the device spelled it one way and the brain another, the
 call would miss. So each tool is a member of the enum `DeviceTool`, marked with the name it travels by.
 `CameraSetPan` travels as `camera_set_pan`, `CameraSetTilt` as `camera_set_tilt`, `CameraCaptureFrame` as
-`camera_capture_frame`, `MotionGetPresence` as
+`camera_capture_frame`, `CameraCaptureAdjusted` as `camera_capture_adjusted`, `MotionGetPresence` as
 `motion_get_presence`, `ThermalGetHotspots` as `thermal_get_hotspots`, `AudioSpeak` as `audio_speak` and
 `InfraredSetIllumination` as `infrared_set_illumination`.
 
@@ -219,6 +219,10 @@ part has, and the picture's size, so a caller, the AI too, can tell real detail 
 negative time, and a gain that is negative or isn't finite, are refused. A camera that doesn't say any of this leaves it
 empty, and nothing is worked out from what was asked. The real camera says it of each single still, and one that is kept
 open says none of it.
+
+The bytes never travel in a tool's answer, only a link to them. So what a program wants to know of the picture travels
+beside that link, as a `FrameReply`: when it was taken, where the camera faced, whether it had settings of its own, and
+the reading.
 
 What came of focus is a `FocusResult`. `Held` says that the lens was held at one place, its usual one or a distance it
 was sent to. `Found` says that the camera found focus, and `NotFound` that it looked and found none in time, so the
@@ -572,7 +576,8 @@ This is the place to look things up.
 
 | File | What it is |
 |---|---|
-| `Tools/DeviceTool.cs` | The tools a device offers, each with the name it travels by: `camera_set_pan`, `camera_set_tilt`, `camera_capture_frame`, `motion_get_presence`, `thermal_get_hotspots`, `audio_speak` and `infrared_set_illumination` |
+| `Tools/DeviceTool.cs` | The tools a device offers, each with the name it travels by: `camera_set_pan`, `camera_set_tilt`, `camera_capture_frame`, `camera_capture_adjusted`, `motion_get_presence`, `thermal_get_hotspots`, `audio_speak` and `infrared_set_illumination` |
+| `Tools/AnswerNote.cs` | How a value is written into an answer's `_meta` and read back, or nothing when it isn't exactly that value; `RefusalNote` and `FrameReply` both use it |
 | `Tools/DeviceResource.cs` | The resources a device serves for reading, each with the name it is listed under: `camera_frame`, `health` and `infrared` |
 | `Tools/ToolRefusal.cs` | Why a call was refused, where a program may act on it: `state_refused`, `state_changed`, `too_soon` and `camera_busy` |
 | `Tools/RefusalNote.cs` | That code as it travels beside a refusal's words, under `nagwag/refusal` in the answer's `_meta`, with the whole seconds left, 1 to 60, under `nagwag/seconds-left`: `MetaOf(why, secondsLeft)` writes them, and `FindIn(meta)` and `FindSecondsIn(meta)` read each or give none |
@@ -603,6 +608,7 @@ This is the place to look things up.
 | `Camera/HeldBack/HeldBackWhy.cs` | Why a camera is held back: `KeptClosed`, it may not stay open now, or `TooSoon`, it takes fewer photos for now and this one came before its time |
 | `Camera/SceneLight.cs` | How lit the scene is, as the camera judges it: `Dark`, `Light` or `Unknown` |
 | `Camera/CameraFrame.cs` | One picture: `Jpeg`, its own copy, read-only and never empty, `TakenAtUtc`, and `Reading`, its `PictureReading` |
+| `Camera/FrameReply.cs` | What a program is told beside a picture's link, in the link's `_meta` under `nagwag/picture`: `TakenAtUtc`, `Aim`, or none on a device that doesn't turn, `IsAdjusted`, whether it had settings of its own, and `Reading`; `WriteMeta()` writes it and `FindIn(meta)` reads it back |
 | `Presence/IPresenceSensor.cs` | The radar and the heat sensor: `Parts`, the two parts it answers for, said once, `RadarReachMetres`, the furthest its radar senses, `ReadAsync(cancellationToken)`, and each one's health through `IReportsHealth` |
 | `Presence/PresenceReading.cs` | The two readings side by side: `Radar` and `Heat` |
 | `Presence/PresenceReply.cs` | What the presence tool answers: `Radar` and `Heat`, each empty unless its sensor was trusted from before the read to after it, `LeftOut`, the `PartHealth` of each sensor not ok after the read, `Unseen`, the `MonitoringFault` naming each sensor its health check can't see after the read, and `ChangedDuringRead`, each sensor whose trust changed between the checks before and after the read |
@@ -685,7 +691,7 @@ sample keeps both numbers, a reading not taken and the time, and reads back from
 `UtcTimeConverterTests` holds that a time is written with a `Z`, a time at another offset as the same instant with a
 `Z`, that a `Z` time reads back the same, and that `+00:00`, another offset, no offset, a lowercase `z`, a number and
 `null` are each refused; and `TimesAreWrittenZTests` that every time in the contract carries the converter.
-`DeviceToolTests` holds that every tool has a wire name that keeps the name rule, and that each of the seven travels by
+`DeviceToolTests` holds that every tool has a wire name that keeps the name rule, and that each of the eight travels by
 its own name, turning the camera as `camera_set_pan` and tilting it as `camera_set_tilt` among them.
 `DeviceResourceTests` holds the same of every
 resource, and that a camera's picture is listed as `camera_frame`, a device's health as `health` and the lights'
@@ -719,7 +725,8 @@ made. `PictureLimitsTests` holds that a lens sent to a distance is held to the r
 always pass, and that the Eye's own lens reaches 10 dioptres and no nearer. `PictureReadingTests` holds that a lens nearer
 than a caller may ask for is kept, that a camera may leave the lens and the score out, and that a lens distance that is
 negative or isn't finite, and a negative score, are refused by name. It holds the same of a negative exposure time and of
-a gain that is negative or isn't finite.
+a gain that is negative or isn't finite. `FrameReplyTests` holds a `FrameReply` to its exact text beside a link, and that
+it reads back the same.
 
 `HotspotTests` holds that a hotspot on the grid is kept, the whole grid and each far corner included, and that one past a
 column or a row edge, under a cell wide or high, or starting off the grid is refused, naming the value that's wrong. It
@@ -785,11 +792,11 @@ It holds that the outcomes are five and the controls two, each with the name wri
 
 ## Limits and plans
 
-It holds seven tools' names and five kinds of part: a camera, a presence sensor, a thermal sensor, a speaker and the
+It holds eight tools' names and five kinds of part: a camera, a presence sensor, a thermal sensor, a speaker and the
 infrared lights. The emulators have a pretend part for each of the first four, and a pretend hardware for the lights'
 driver. The drivers hold a real one for three: the camera, the presence sensor and the lights. The device service serves
-six of the tools on the pretend parts by default, the camera's and the presence sensor's on their real drivers when a
-setting asks for them, and the seventh, the lights', always on the lights' driver. The contract names all thirteen
+seven of the tools on the pretend parts by default, the camera's and the presence sensor's on their real drivers when a
+setting asks for them, and the eighth, the lights', always on the lights' driver. The contract names all thirteen
 of the camera's parts for their health, but only those five kinds of part have an interface, so the sonar, the
 microphones, the supplies, the frame store and the board link have none yet. The frame store answers for itself inside
 the device service, and the device service's register holds the rest as not monitored. The other tools of the plan's

@@ -31,6 +31,7 @@ public sealed class BenchSettingsTests
     /// <summary>The Eye's tools the agent goes without, each with why.</summary>
     private static readonly Dictionary<DeviceTool, string> LeftOut = new()
     {
+        [DeviceTool.CameraCaptureAdjusted] = "our own photo tools are to ask for it, never the agent straight",
         [DeviceTool.InfraredSetIllumination] = "the Eye's lights are to change, and their new tool joins then"
     };
 

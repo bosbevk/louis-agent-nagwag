@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using LouisAgent.Abstractions.Messages;
+using Nagwag.Devices.Service.Messages.AdjustedPicture.Holes.Answers;
 using Nagwag.Devices.Service.Messages.AdjustedPicture.Holes.Arguments;
 using Nagwag.Devices.Service.Messages.AdjustedPicture.Holes.Framing;
 using Nagwag.Devices.Service.Messages.AdjustedPicture.Holes.Limits;
@@ -7,8 +8,8 @@ using Nagwag.Devices.Service.Messages.AdjustedPicture.Holes.Limits;
 namespace Nagwag.Devices.Service.Messages.AdjustedPicture;
 
 /// <summary>
-/// Why a picture with settings of its own wasn't taken when what was asked can't be read, doesn't belong together or
-/// is past a limit, read by the model that asked.
+/// What a caller hears of a picture with settings of its own, read by the model that asked: why what was asked can't
+/// be done, or what the camera says of the picture it took.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0009-message-text-as-enum-templates.md">the framework's ADR 0009: message text as enum templates</seealso>
 public enum AdjustedPictureToolMessage
@@ -96,5 +97,67 @@ public enum AdjustedPictureToolMessage
 
     [Description("finish.sharpness can't be {Sharpness}, only {Least} to {Most}. No picture was taken.")]
     [Holes(typeof(SharpnessPastLimitHoles))]
-    SharpnessPastLimit
+    SharpnessPastLimit,
+
+    [Description("The camera says it found focus, {Distance}. That is no proof that the picture is sharp.")]
+    [Holes(typeof(DistanceHoles))]
+    FocusFound,
+
+    [Description("""
+        The camera says it found focus, at a distance that isn't known. That is no proof that the picture is sharp.
+        """)]
+    FocusFoundNoDistance,
+
+    [Description("The camera looked for focus and found none in time, so the picture may be blurred.")]
+    FocusNotFound,
+
+    [Description("What came of the focus isn't known.")]
+    FocusNotSaid,
+
+    [Description("The lens stayed at its usual place, and the camera didn't look for focus.")]
+    LensHeld,
+
+    [Description("The lens was sent to focus {Distance}, as asked, and the camera didn't look for focus.")]
+    [Holes(typeof(DistanceHoles))]
+    LensSet,
+
+    [Description("The lens was sent to the distance asked for. Where it really went isn't known.")]
+    LensSetNoDistance,
+
+    [Description("at about {Metres} m")]
+    [Holes(typeof(DistanceInMetresHoles))]
+    DistanceInMetres,
+
+    [Description("far away")]
+    DistanceFar,
+
+    [Description("It shows the whole view.")]
+    ShowsAll,
+
+    [Description("""
+        It shows a part: {WidthPercent}% of the view's width and {HeightPercent}% of its height,
+        starting {LeftPercent}% from the left and {TopPercent}% from the top.
+        """)]
+    [Holes(typeof(ShowsPartHoles))]
+    ShowsPart,
+
+    [Description("How much of the view it shows isn't known.")]
+    ShownNotKnown,
+
+    [Description("It is {Width} by {Height} pixels, all of them real.")]
+    [Holes(typeof(PixelsAllRealHoles))]
+    PixelsAllReal,
+
+    [Description("""
+        It is {Width} by {Height} pixels, enlarged from {RealWidth} by {RealHeight} real ones,
+        so it has no more detail than those.
+        """)]
+    [Holes(typeof(PixelsEnlargedHoles))]
+    PixelsEnlarged,
+
+    [Description("How many of its pixels are real isn't known.")]
+    PixelsNotKnown,
+
+    [Description("It was taken with settings of its own, so it isn't the camera's usual picture.")]
+    SettingsOfItsOwn
 }

@@ -258,7 +258,8 @@
         "kind": "class",
         "members": [
           "+ServerTools",
-          "+CaptureFrameAsync(call, token)"
+          "+CaptureFrameAsync(call, token)",
+          "+CaptureAdjustedAsync(call, token)"
         ]
       },
       {
@@ -470,7 +471,8 @@
         "kind": "record",
         "members": [
           "+State, Generation: from the admitting ticket",
-          "+Of(ticket)"
+          "+IsAdjusted",
+          "+Of(ticket, isAdjusted)"
         ]
       },
       {

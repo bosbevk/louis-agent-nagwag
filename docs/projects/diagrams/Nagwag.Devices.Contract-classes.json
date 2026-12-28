@@ -12,6 +12,7 @@
           "CameraSetPan = camera_set_pan",
           "CameraSetTilt = camera_set_tilt",
           "CameraCaptureFrame = camera_capture_frame",
+          "CameraCaptureAdjusted = camera_capture_adjusted",
           "MotionGetPresence = motion_get_presence",
           "ThermalGetHotspots = thermal_get_hotspots",
           "AudioSpeak = audio_speak",

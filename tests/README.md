@@ -129,7 +129,11 @@ choice, a missing mode, distance or side, a value of another mode, and each valu
 the limit is taken. A distance is refused by the reach of the camera at hand. Of two mistakes the same one is named in
 either order, a name sent twice counts by its last value, and a call that asks nothing is the usual picture.
 `AdjustedPictureSchemaTests` beside them hold that the schema a caller is shown and the reader know the same names, words
-and nulls, and that no group allows another name.
+and nulls, and that no group allows another name. `AdjustedAtTheGateTests` calls the tool through the real gate and the
+real camera driver over the pretend hardware: a camera that is down, busy, slowed or failing is told as for the ordinary
+picture, one that gave way says so and is no failure, a call that can't be read calls nothing off, and its settings are
+gone with it. `Answering/AdjustedAnswerTests` holds what is answered, in words and in values, the mark in the answer and
+in the stamp, that the ordinary tool takes no settings, and the numbers in the description against the camera's limits.
 
 Its `Camera/CameraWorkTests` hold the camera's work taken with a ticket, on its own. A ticket of the state now takes
 the camera with the call's token joined to the lease, which the call's cancellation cancels. One from an earlier
@@ -678,7 +682,7 @@ them, the guards' too, builds a complete camera through `CompleteCamera` unless 
 builder refuses a camera missing a part its profile needs, naming it: the camera module for a builder given nothing, the
 speaker, and the radar or the heat sensor when nothing senses presence. A camera with no thermal sensor is built, and
 its register starts with each part as it was given: unchecked, not fitted or not monitored. A camera given no lights
-lists its six tools, its pictures' address as its one template and its health as its one resource, and the web host change is
+lists its seven tools, its pictures' address as its one template and its health as its one resource, and the web host change is
 internal, for the tests alone. It refuses an address setting before anything is built, even one a web host change adds.
 The camera's ranges are read as an option, each axis under its own keys; a pan range set the wrong way round, leaving
 out 0 or wider than the camera turns is refused before the service serves, naming the pan's keys, one ending at 0

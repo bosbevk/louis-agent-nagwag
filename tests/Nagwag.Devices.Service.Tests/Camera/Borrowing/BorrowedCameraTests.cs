@@ -20,8 +20,8 @@ public sealed class BorrowedCameraTests : IDisposable
     private const string Turning =
         "The camera is still turning to pan 10 and tilt 0 degrees. Ask again once it has stopped.";
     private const string SomebodyWaits =
-        "Other work that comes first is waiting for the camera, so this picture wasn't taken.\n" +
-        "Nothing is broken; ask again in a moment.";
+        "Other work that comes first needs the camera, so this picture wasn't taken. Nothing is broken.\n" +
+        "Ask once more in a few seconds; if the camera is still needed, stop asking and say so.";
 
     /// <summary>The longest an ordinary picture may wait.</summary>
     private static readonly TimeSpan Longest = TimeSpan.FromSeconds(3);

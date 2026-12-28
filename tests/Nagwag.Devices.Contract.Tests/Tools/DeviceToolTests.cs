@@ -42,6 +42,11 @@ public class DeviceToolTests
     public void CameraCaptureFrame_TravelsAsCameraCaptureFrame() =>
         Assert.That(WireNameOf(DeviceTool.CameraCaptureFrame), Is.EqualTo("camera_capture_frame"));
 
+    /// <summary>Taking a picture with settings of its own travels as camera_capture_adjusted.</summary>
+    [Test]
+    public void CameraCaptureAdjusted_TravelsAsCameraCaptureAdjusted() =>
+        Assert.That(WireNameOf(DeviceTool.CameraCaptureAdjusted), Is.EqualTo("camera_capture_adjusted"));
+
     /// <summary>Reading the radar and the heat sensor travels as motion_get_presence.</summary>
     [Test]
     public void MotionGetPresence_TravelsAsMotionGetPresence() =>

@@ -7,7 +7,7 @@
 > [Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md), and the real drivers are
 > [Nagwag.Devices.Drivers](Nagwag.Devices.Drivers.md).
 
-![Nagwag.Devices.Service at a glance: it starts on loopback only, shut until its addresses are checked and refusing a foreign Host or Origin, lets every tool call in only when the camera's state allows what it asks, offers camera_set_pan, camera_set_tilt and camera_capture_frame, two readings as records, audio_speak within the speaker's limits and infrared_set_illumination, the lights on or off one switch at a time, serves the lights' latest reading at nagwag://infrared, does one camera job at a time, keeps its pictures in memory to be read back, serves the parts it is given, pretend by default, with each one's health, holds the one table that changes the camera's nine states, keeps a ledger of the camera's events and the alert's causes, and runs a controller that, once the addresses are checked, feeds the table one change at a time and lights the lights itself for a dark scene](diagrams/Nagwag.Devices.Service.svg)
+![Nagwag.Devices.Service at a glance: it starts on loopback only, shut until its addresses are checked and refusing a foreign Host or Origin, lets every tool call in only when the camera's state allows what it asks, offers camera_set_pan, camera_set_tilt, camera_capture_frame and camera_capture_adjusted, two readings as records, audio_speak within the speaker's limits and infrared_set_illumination, the lights on or off one switch at a time, serves the lights' latest reading at nagwag://infrared, does one camera job at a time, keeps its pictures in memory to be read back, serves the parts it is given, pretend by default, with each one's health, holds the one table that changes the camera's nine states, keeps a ledger of the camera's events and the alert's causes, and runs a controller that, once the addresses are checked, feeds the table one change at a time and lights the lights itself for a dark scene](diagrams/Nagwag.Devices.Service.svg)
 
 It's a program, one of the five that `hosts.md` names. It's an ASP.NET Core web program that serves MCP, the
 Model Context Protocol, over Streamable HTTP at `/mcp`.
@@ -15,11 +15,13 @@ Model Context Protocol, over Streamable HTTP at `/mcp`.
 ## Purpose
 
 A model can't turn a camera by itself. It asks for a tool, and the device service is what answers. The service lists
-the tools its device offers, and when one is called it does the job or says why not. Today it offers seven tools, or five
+the tools its device offers, and when one is called it does the job or says why not. Today it offers eight tools, or six
 on an Eye without motors, which has no pan and no tilt.
 `camera_set_pan` turns a camera left or right to face an angle, and `camera_set_tilt` tilts it up or down, each
 keeping the other axis. `camera_capture_frame` takes a picture and answers a link, which
-the caller reads back through MCP's `resources/read`. `motion_get_presence` reads whether anyone is there, by the
+the caller reads back through MCP's `resources/read`. `camera_capture_adjusted` takes one with settings of its own,
+such as a closer part or a lens that looks for focus, and gives way to other work.
+`motion_get_presence` reads whether anyone is there, by the
 radar and the heat sensor apart, and `thermal_get_hotspots` reads where the thermal sensor sees warmth.
 `audio_speak` says one plain utterance aloud, and `infrared_set_illumination` switches the infrared lights on or off.
 Each part behind them is a pretend one unless a setting says otherwise: on the Pi bench the camera, and the radar with
@@ -541,11 +543,11 @@ carry is what says who.
 ![A pan, a picture and their refusals: the client lists the tools, a pan of 30 turns the camera, a pan of 400 is refused, a picture is taken, kept in the store and answered as a link, and reading the link answers the picture or not found](diagrams/Nagwag.Devices.Service-sequence.svg)
 
 A client, a test or the MCP Inspector today, sends `tools/list` to `/mcp`. The program gives all its parts, so the
-service answers with seven tools: the camera's `camera_set_pan`, `camera_set_tilt` and `camera_capture_frame`, the
-sensors' `motion_get_presence` and `thermal_get_hotspots`, which part 10 tells, the speaker's `audio_speak`, which part
-11 tells, and the lights' `infrared_set_illumination`, which part 18 tells. Their names come from the contract's
-`DeviceTool`, so the service, the brain and the tests can't spell them differently. An Eye without motors answers with
-five, the same ones less the pan and the tilt.
+service answers with eight tools: the camera's `camera_set_pan`, `camera_set_tilt`, `camera_capture_frame` and
+`camera_capture_adjusted`, the sensors' `motion_get_presence` and `thermal_get_hotspots`, which part 10 tells, the
+speaker's `audio_speak`, which part 11 tells, and the lights' `infrared_set_illumination`, which part 18 tells.
+Their names come from the contract's `DeviceTool`, so the service, the brain and the tests can't
+spell them differently. An Eye without motors answers with six, the same ones less the pan and the tilt.
 
 The listing carries what a model reads to decide how to use each tool. The pan's title is `camera.set_pan`. Its four
 hints say it isn't read-only, it destroys nothing, it's idempotent (the same angle twice leaves the camera where once
@@ -630,8 +632,8 @@ That's the Balking pattern: act only in the state that allows it, and refuse oth
 its reason for refusing rather than queuing. A job that waited in a queue would act on a moment that has passed. So
 the caller hears what the camera is doing, and asks again.
 
-One job is different: a *borrowed* picture, one with settings of its own. No tool can ask for one yet, but
-`CameraPictures.BorrowAsync` takes one. Any other work the camera needs comes before it. So an ordinary picture that
+One job is different: a *borrowed* picture, one with settings of its own, which `camera_capture_adjusted` asks for and
+`CameraPictures.BorrowAsync` takes. Any other work the camera needs comes before it. So an ordinary picture that
 finds a borrowed one under way calls it off and waits for its end, 3 seconds at most. If the camera is still taken
 then, the ordinary one hears "The camera is taking a picture", as from any other. The Eye's own work, a turn, a read of
 the light or a trial, calls it off too and waits as long as it takes, since only its state's end stops it. A caller's
@@ -642,10 +644,10 @@ pictures never run at once. The real camera's program isn't stopped early: it ru
 longer than the 3 seconds, and the ordinary caller then asks again.
 
 The borrower hears one of two sentences. If its picture was called off: "The camera was needed for other work that
-comes first, so this picture was called off and none was kept. Nothing is broken; ask again in a moment." If somebody
-already waits for the camera, its picture never starts: "Other work that comes first is waiting for the camera, so this
-picture wasn't taken. Nothing is broken; ask again in a moment." Both carry the code `camera_busy`. A camera that
-fails while a picture is called off is still a fault, and says so to both.
+comes first, so this picture was called off and none was kept." If somebody already waits for the camera, its picture
+never starts: "Other work that comes first needs the camera, so this picture wasn't taken." Both go on: "Nothing is
+broken. Ask once more in a few seconds; if the camera is still needed, stop asking and say so." Both carry the
+code `camera_busy`. A camera that fails while a picture is called off is still a fault, and says so to both.
 
 A borrowed picture counts in the pace of a slowed camera like any other, from its end, also when it was called off
 after it had started. So the ordinary one behind it can hear that it is too soon, with the seconds left.
@@ -735,10 +737,24 @@ keeps its own copy of its bytes, so a camera that writes every picture into the 
 kept. A picture larger than all the room the store has is refused, marked `isError`, naming its size and the cap, and
 nothing is kept.
 
+**A picture with settings of its own.** `camera_capture_adjusted` may be asked for whenever the ordinary picture may, in
+Watching by the same switch. Its caller may choose the focus, the part shown and its width, the light and the sharpness,
+each left as usual when nothing is said of it. `AdjustedPictureReader` reads all of that before the camera is asked, so a
+call it refuses calls nothing off. Nothing is ignored or moved inside a limit: one mistake is named, and no picture is
+taken. The settings hold for that picture alone. The answer is a link and a line too, and the line goes on with what
+`AdjustedPictureWords` makes of the camera's own report: what came of the focus, the part shown, how many of the pixels
+are real, and that this isn't the camera's usual picture. What the camera didn't say is said not to be known, never
+worked out from what was asked.
+
+A program needn't read those words. Beside either picture's link, in its `_meta` under `nagwag/picture`, stands the
+contract's `FrameReply`: when it was taken, the two angles on a device that turns, whether it had settings of its own,
+and the camera's report as values.
+
 Each picture is kept with its stamp, `FrameStamp`: the camera's state and its generation, copied from the ticket the
-gate let the capture in under, never read again from the camera afterwards. So a picture taken in Recovery is
-stamped Recovery, even when the camera has moved on by the time the picture is stored. The stamp stays with the
-picture until the store lets it go.
+gate let the capture in under, never read again from the camera afterwards, and `IsAdjusted`, whether it had settings of
+its own. That mark goes by the tool that was called, so a call that sets nothing is marked too. So a picture
+taken in Recovery is stamped Recovery, even when the camera has moved on by the time the picture is
+stored. The stamp stays with the picture until the store lets it go.
 
 A capture, a read and the store's timer can all come at once, since MCP serves requests side by side. So every look
 at the store and every change to it, the limits checked, the oldest pushed out, the new picture put in and the total
@@ -2244,12 +2260,13 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `State/InputKind.cs` | The eighteen kinds of input, from the health register, the sensors, the clock, the events, the event ledger and the camera's own work |
 | `State/StateTicket.cs` | What a call was admitted under: the generation of the camera's state, the state itself, `Since`, when the state began, its lease, a token cancelled when that state ends, `Look`, how many times the camera began to look afresh, and `HasConfirmed`, whether the board has confirmed anybody since the service started; and `IsEndedBy`, whether a failure is that state's end, its lease cancelled or a cancellation on that lease |
 | `State/CameraStates.cs` | The camera's state now, starting in Boot on the device's clock, with the state, its generation, lease, start and look, and whether the board has confirmed anybody, read together under its lock as `Ticket`; `TryChange`, which swaps the first four by the table, cancels the ended lease, and counts one look more on entering Watching or Recovery; `LookAfresh()`, which counts one look more and keeps the state, its generation and its lease; `NoteConfirmed()`, which notes for as long as the service runs that the board has confirmed somebody; and `Hold()`, the gate, through the nested guard `Held`, which alone asks `IsCurrent(ticket)` |
-| `Tools/CameraTools.cs` | `camera_capture_frame`, its title, hints and description, a call with no ticket thrown for the gate, a picture asked of `CameraPictures`, kept and answered as a link and a line, which names the two angles only on a device that turns, and a picture too large refused |
-| `Tools/Adjusting/` | What a caller may ask of one picture with settings of its own. No tool uses it yet. `AdjustedPictureReader` turns what was sent into a `PictureRequest`, or names one mistake, always in the same order: a name it doesn't know, the focus's mode, a value of another mode, a value of the wrong kind or a missing side, and at last a value past its limit, read from `PictureLimits`. `AdjustedPictureArguments` and its groups, `FramingArguments`, `PartArguments`, `LightArguments` and `FinishArguments`, each hold their words for the caller, check their own limits and make their own part of the request |
+| `Tools/CameraTools.cs` | `camera_capture_frame` and `camera_capture_adjusted`, their titles, hints and descriptions, a call with no ticket thrown for the gate, what was sent to the second read before the camera is asked, a picture asked of `CameraPictures`, kept and answered as a link, with the contract's `FrameReply` in its `_meta`, and a line, which names the two angles only on a device that turns, and a picture too large refused |
+| `Tools/Adjusting/Answering/AdjustedPictureWords.cs` | `Describe(reading, asked)`: what is said of a picture with settings of its own, by the camera's report: its focus, the part it shows and its real pixels, each said not to be known when the camera left it out |
+| `Tools/Adjusting/` | What a caller may ask of one picture with settings of its own. `AdjustedPictureReader` turns what was sent into a `PictureRequest`, or names one mistake, always in the same order: a text with half a character in it, a name it doesn't know, the focus's mode, a value of another mode, a value of the wrong kind or a missing side, and at last a value past its limit, read from `PictureLimits`. `AdjustedPictureArguments` and its groups, `FramingArguments`, `PartArguments`, `LightArguments` and `FinishArguments`, each hold their words for the caller, check their own limits and make their own part of the request |
 | `Tools/Adjusting/Focusing/` | `FocusArguments`, the focus with its rule of which value goes with which mode, and `FocusMode`: held, automatic or at a distance |
 | `Tools/Adjusting/Reading/` | How the arguments travel. `ArgumentForm` makes the schema and gives the reader its names and words, both from the same records. `SentGroup` and `SentValue` look at what was sent before any of it is read, since the MCP package drops an unknown name and takes the text "2.5" for a number without a word |
 | `Tools/HeadTools.cs` | `camera_set_pan` and `camera_set_tilt`, served only on a profile that turns, with their titles, hints and descriptions, a call with no ticket thrown for the gate, the two moves over one private move given the axis, each answering both angles, a move's refusal past its axis's range, the camera taken for a move under the call's ticket and the head asked through `PartCalls` within `Camera:AimDeadline`, held to the call's end |
-| `Camera/CameraPictures.cs` | A caller's picture: the camera taken under the call's ticket, the module asked through `PartCalls` within `Camera:CaptureDeadline` and held to the call's end, the angle read while the camera is held, the camera freed, and the picture with its angle handed back, or why there is none, a camera that says it is busy, or that this was too soon, among the reasons; `BorrowAsync` takes one with settings of its own, which gives way to other work, and no tool calls it yet |
+| `Camera/CameraPictures.cs` | A caller's picture: the camera taken under the call's ticket, the module asked through `PartCalls` within `Camera:CaptureDeadline` and held to the call's end, the angle read while the camera is held, the camera freed, and the picture with its angle handed back, or why there is none, a camera that says it is busy, or that this was too soon, among the reasons; `BorrowAsync` takes one with settings of its own, which gives way to other work |
 | `Camera/Pace/CallersPace.cs` | How often all callers together may have a picture of a slowed camera, 60 seconds apart, or only the driver's 10 in the ten minutes after a movement: `Quicken()`, `NoteStillEnded()`, `FindWaitAsync()`, a `CallersWait` or none, and `WaitOf(restLeft)` for the driver's own rest, or the minute when that holds again by then and ends later |
 | `Camera/Pace/CallersWait.cs` | How long a caller must wait and the pace that holds, both in whole seconds, the wait rounded up |
 | `Camera/Pace/MovementSigns.cs` | What in the sensors' readings begins a movement or says its picture is due, told to `CallersPace` by `PresenceSampler` and `SensorTools` before anybody is told what was read |
@@ -2282,7 +2299,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Settings/Changed/ChangedSettings.cs` | `DescribeFrom(configuration, sections)`, the start's line that names each setting of those sections, and the bench's switch, whose value isn't its options' default |
 | `Messages/Settings/Changed/ChangedSettingsMessage.cs` | The two texts of that line, with names and with none, the holes in `Holes/` |
 | `Frames/FrameStore.cs` | The pictures in memory, each kept with its stamp, oldest let go first and each let go after its time, found by capture id, and its stamp found the same way; it answers its own part, the frame store, ok |
-| `Frames/FrameStamp.cs` | What a picture is kept with: the camera's state and generation from the ticket its capture was let in under, made by `Of(ticket)` |
+| `Frames/FrameStamp.cs` | What a picture is kept with: the camera's state and generation from the ticket its capture was let in under, and `IsAdjusted`, whether it had settings of its own, made by `Of(ticket, isAdjusted)` |
 | `Frames/FrameAddress.cs` | A picture's address on this device, its template, and reading one back only when it rebuilds to itself |
 | `Frames/FrameResource.cs` | The pictures through `resources/read`, listed under the contract's `camera_frame`: an address of its own read from the store, anything else answered by `ResourceNotFound` |
 | `Health/DeviceProfile.cs` | What a kind of device is made of: a policy for each of the thirteen parts, its capabilities, the first thing it needs that the parts given don't give, `Fits`, whether the drivers' part lists fit it, none twice, none empty and only parts it watches, `StartingHealth`, how a part stands before any driver answers, `ReadinessOf`, the readiness the parts as they stand give, and `SaidReadinessOf`, the one the device says, ready only while each capability also has a part that is ok and seen; `Turns`, whether it needs its head, and `CameraParts`, what its camera answers for; `Camera` is the camera's, and `FixedCamera` the same without motors, its head optional |
@@ -2312,8 +2329,8 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Messages/Camera/CameraMessage.cs` | What the log says of the camera's driver: one line for each `CameraFinding`, a failed still's by each `CameraCause`, and `NoteFailed`, the same line with what came with the failure; and `TrialBroke` and `LookBroke`, which the service writes itself, for the first of a streak of trials that broke with no part at fault and for the first of a streak of looks that broke |
 | `Messages/Camera/CameraToolMessage.cs` | What the camera's tools and resource answer a caller in words: past an axis's limit, where the head now faces, still turning, taking a picture, a camera that says it is busy itself, one that is slowed and says how many seconds are left, a borrowed picture that was called off or not started for other work, the state changed since the call was let in, a picture too large, when and where one was taken, and when one was taken by a camera that can't turn |
 | `Messages/Camera/Holes/` | One record for each camera text's holes, such as `CameraTurningHoles`, a caller's axis and angle, `CameraAimingHoles`, the controller's pan and tilt, and `FrameTakenHoles`; in `Holes/WithoutMotors/`, `FrameTakenFixedHoles`, the time alone; in `Holes/Notes/`, the driver's log lines' `NoteFailedHoles` and `SensorTimeOutsideCallHoles`, the sensor's time in UTC to the millisecond, `CameraLostHoles`, why an open camera was lost, and a broken trial's `TrialBrokeHoles` and a broken look's `LookBrokeHoles`, each the failure's clean word; in `Holes/Programs/`, `ProgramHoldsCameraHoles`, another program's name, number and memory in two looks, and `ProgramWontEndHoles`, a stuck one's name and number; and in `Holes/Pace/`, `TooSoonHoles`, the seconds a slowed camera's caller has left |
-| `Messages/AdjustedPicture/AdjustedPictureToolMessage.cs` | Why a picture with settings of its own wasn't taken: a name, a kind or a choice that isn't the tool's, a mode or a side that is missing, a value of another mode, and each value past its limit, which it names |
-| `Messages/AdjustedPicture/Holes/` | One record for each of those texts' holes: in `Arguments/` for what can't be read, in `Framing/` for the part and the picture's size, and in `Limits/` for the lens, the light and the sharpness |
+| `Messages/AdjustedPicture/AdjustedPictureToolMessage.cs` | Why a picture with settings of its own wasn't taken: a name, a kind or a choice that isn't the tool's, a mode or a side that is missing, a value of another mode, and each value past its limit, which it names; and what is said of one that was taken: its focus, the part it shows, its real pixels and that it isn't the usual picture |
+| `Messages/AdjustedPicture/Holes/` | One record for each of those texts' holes: in `Arguments/` for what can't be read, in `Framing/` for the part and the picture's size, in `Limits/` for the lens, the light and the sharpness, and in `Answers/` for a picture that was taken |
 | `Messages/Speech/SpeechToolMessage.cs` | The descriptions of the tool and its input, and what the speaker's tool answers a caller in words. Too long, blank, not plain, a control character, speaking, the state changed since the call was let in, resting, cut off, cut off as the state changed, and said in full |
 | `Messages/Speech/Holes/` | `MostCharactersHoles` for both descriptions, `TooLongHoles` for the length and limit, `CoolingDownHoles` for whole seconds left and `CutOffHoles` for the deadline in seconds, including a fraction |
 | `Messages/Health/HealthMessage.cs` | What the log says of a part's health: a part marked down by a call's fault with its code, with or without its driver's words, the warning for a fault named for a part the call didn't hold, and a part whose driver answers a new condition, with or without its reason |
@@ -2723,7 +2740,8 @@ A new tool for the camera is a new method on `CameraTools`, made into an MCP too
 `HeadTools` when it turns the camera, the way `SetPanAsync` is, so a camera without motors never lists it. Its name
 is a new member of the contract's `DeviceTool`. Its words to the caller go in `CameraToolMessage`, in
 `Messages/Camera/`, each with a holes record beside it in `Holes/`, as `hosts.md` asks of a program. A tool that uses
-the camera asks the device's limits and takes it through `CameraWork` before the hardware, as both camera tools do.
+the camera asks the device's limits and takes it through `CameraWork` before the hardware, as every camera tool does. A
+picture tool also joins `CallPermissions.Pictures`, so the state and the bench's switch let in either both or neither.
 Then the pretend device and the real one refuse alike.
 
 A new resource is a new member of the contract's `DeviceResource`, marked with the name it's listed under, and the
@@ -2953,7 +2971,7 @@ camera through `CompleteCamera`, and only the tests of a missing part leave one 
 the builder's refusals: a builder given nothing, refused for its camera module, a camera with no speaker, refused naming
 it, and one with nothing that senses presence, refused naming the radar or the heat sensor. Beside them, a camera with
 no thermal sensor is built. It holds that the register starts with each part as the builder was given it, and that a
-camera given no lights lists its six tools, its pictures' address as its one template and its health as its one
+camera given no lights lists its seven tools, its pictures' address as its one template and its health as its one
 resource. It holds that the ranges are read as an option, each axis under its own keys, that a pan range leaving out 0 is refused
 naming the pan's keys beside two ending at 0 that start, that a narrower range is the one the tool keeps, that a head
 left outside both narrowed ranges is brought inside by the next pan or tilt and a pan past its range then moves neither
@@ -3866,14 +3884,14 @@ That is every tool in order with its title, description, schemas and four hints,
 its title, address, MIME type and description. The same camera with the bench's picture switch on lists the very same,
 so no caller learns of the switch there. An Eye without motors, its lights fitted too, is held to
 `WithoutMotors/FixedEyeListingSnapshot.json`, the same listing less the pan and the tilt. The first file pairs with
-`DeviceHostBuilderTests`' camera with no lights, which lists six tools. A failed match names the first line that
+`DeviceHostBuilderTests`' camera with no lights, which lists seven tools. A failed match names the first line that
 differs. A change made on purpose writes the files again with `LOUIS_UPDATE_GOLDEN=1`, which on CI fails and writes
 nothing, as
 [Regenerate a golden file](../guides/regenerate-a-golden-file.md) says.
 
 ## Limits and plans
 
-It offers seven tools, for one camera, one presence sensor, one thermal sensor, one speaker and the infrared lights, and
+It offers eight tools, for one camera, one presence sensor, one thermal sensor, one speaker and the infrared lights, and
 only the pretend parts stand behind them, but for the camera, which `Composition:Camera=Real` runs on its real driver,
 and the radar and the heat sensor, which `Composition:Presence=Real` runs on theirs. Both run over the board's own
 hardware only on the Pi bench; the unit tests run them over the pretend camera hardware, lines and radar port. The real

@@ -22,6 +22,10 @@ internal static class AdjustedPictureReader
         [NotNullWhen(false)] out string? refusal)
     {
         request = null;
+        refusal = SentGroup.FindHalfCharacter(sent);
+        if (refusal is not null)
+            return false;
+
         var call = SentGroup.ReadFrom(typeof(AdjustedPictureArguments), sent);
 
         // One mistake is named, always in this order whatever order the values came in. Nothing is read as a record

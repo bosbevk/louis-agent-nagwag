@@ -622,15 +622,16 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="cls-member" x="1875" y="3420" text-anchor="start">SetPanAsync(degrees, call, token)</text>
       <text class="cls-member" x="1875" y="3434" text-anchor="start">SetTiltAsync(degrees, call, token)</text>
       <text class="cls-member" x="1875" y="3448" text-anchor="start">-MoveAsync(axis, tool, degrees, call, token)</text>
-      <rect class="cls-cover" x="1861" y="3986" width="406" height="110" rx="14" />
-      <rect class="mrq-glass" x="1861" y="3986" width="406" height="110" rx="14" />
-      <rect class="cls-badge tone-green" x="1875" y="4004" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="1889" y="4022.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="1913" y="4014" text-anchor="start">CameraTools</text>
-      <text class="pic-note" x="1913" y="4030" text-anchor="start">class</text>
-      <path class="cls-divide" d="M1875 4050H2253" />
-      <text class="cls-member" x="1875" y="4068" text-anchor="start">ServerTools</text>
-      <text class="cls-member" x="1875" y="4082" text-anchor="start">CaptureFrameAsync(call, token)</text>
+      <rect class="cls-cover" x="1861" y="3979" width="406" height="124" rx="14" />
+      <rect class="mrq-glass" x="1861" y="3979" width="406" height="124" rx="14" />
+      <rect class="cls-badge tone-green" x="1875" y="3997" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1889" y="4015.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="1913" y="4007" text-anchor="start">CameraTools</text>
+      <text class="pic-note" x="1913" y="4023" text-anchor="start">class</text>
+      <path class="cls-divide" d="M1875 4043H2253" />
+      <text class="cls-member" x="1875" y="4061" text-anchor="start">ServerTools</text>
+      <text class="cls-member" x="1875" y="4075" text-anchor="start">CaptureFrameAsync(call, token)</text>
+      <text class="cls-member" x="1875" y="4089" text-anchor="start">CaptureAdjustedAsync(call, token)</text>
       <rect class="cls-cover" x="1861" y="4310" width="406" height="110" rx="14" />
       <rect class="mrq-glass" x="1861" y="4310" width="406" height="110" rx="14" />
       <rect class="cls-badge tone-green" x="1875" y="4328" width="28" height="28" rx="9" />
@@ -1027,16 +1028,17 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="cls-member" x="3211" y="2441" text-anchor="start">ToolDescription, TextDescription</text>
       <text class="cls-member" x="3211" y="2455" text-anchor="start">TooLong, Blank, NotPlain, ControlCharacter</text>
       <text class="cls-member" x="3211" y="2469" text-anchor="start">Speaking, CoolingDown, CutOff, CutOffByStateChange, Spoken</text>
-      <rect class="cls-cover" x="3197" y="3338" width="434" height="110" rx="14" />
-      <rect class="mrq-glass" x="3197" y="3338" width="434" height="110" rx="14" />
-      <rect class="mrq-edge" x="3221" y="3337.5" width="386" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="3211" y="3356" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="3225" y="3374.5" text-anchor="middle">R</text>
-      <text class="pic-name" x="3249" y="3366" text-anchor="start">FrameStamp</text>
-      <text class="pic-note" x="3249" y="3382" text-anchor="start">record</text>
-      <path class="cls-divide" d="M3211 3402H3617" />
-      <text class="cls-member" x="3211" y="3420" text-anchor="start">State, Generation: from the admitting ticket</text>
-      <text class="cls-member" x="3211" y="3434" text-anchor="start">Of(ticket)</text>
+      <rect class="cls-cover" x="3197" y="3331" width="434" height="124" rx="14" />
+      <rect class="mrq-glass" x="3197" y="3331" width="434" height="124" rx="14" />
+      <rect class="mrq-edge" x="3221" y="3330.5" width="386" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="3211" y="3349" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="3225" y="3367.5" text-anchor="middle">R</text>
+      <text class="pic-name" x="3249" y="3359" text-anchor="start">FrameStamp</text>
+      <text class="pic-note" x="3249" y="3375" text-anchor="start">record</text>
+      <path class="cls-divide" d="M3211 3395H3617" />
+      <text class="cls-member" x="3211" y="3413" text-anchor="start">State, Generation: from the admitting ticket</text>
+      <text class="cls-member" x="3211" y="3427" text-anchor="start">IsAdjusted</text>
+      <text class="cls-member" x="3211" y="3441" text-anchor="start">Of(ticket, isAdjusted)</text>
       <rect class="cls-cover" x="3197" y="3648" width="434" height="138" rx="14" />
       <rect class="mrq-glass" x="3197" y="3648" width="434" height="138" rx="14" />
       <rect class="mrq-edge" x="3221" y="3647.5" width="386" height="1.6" rx="0" />

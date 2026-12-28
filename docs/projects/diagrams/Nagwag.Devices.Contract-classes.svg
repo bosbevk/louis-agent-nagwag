@@ -290,21 +290,22 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-pill-word cls-word" x="1040.5" y="2819" text-anchor="middle">holds</text>
       <rect class="pic-pill cls-chip uses" x="438" y="2581" width="36" height="18" rx="9" />
       <text class="pic-pill-word cls-word quiet" x="456" y="2593" text-anchor="middle">uses</text>
-      <rect class="cls-cover" x="0" y="14" width="420" height="180" rx="14" />
-      <rect class="mrq-glass" x="0" y="14" width="420" height="180" rx="14" />
-      <rect class="mrq-edge" x="24" y="13.5" width="372" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="14" y="32" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="28" y="50.5" text-anchor="middle">E</text>
-      <text class="pic-name" x="52" y="42" text-anchor="start">DeviceTool</text>
-      <text class="pic-note" x="52" y="58" text-anchor="start">enum</text>
-      <path class="cls-divide" d="M14 78H406" />
-      <text class="cls-member" x="14" y="96" text-anchor="start">CameraSetPan = camera_set_pan</text>
-      <text class="cls-member" x="14" y="110" text-anchor="start">CameraSetTilt = camera_set_tilt</text>
-      <text class="cls-member" x="14" y="124" text-anchor="start">CameraCaptureFrame = camera_capture_frame</text>
-      <text class="cls-member" x="14" y="138" text-anchor="start">MotionGetPresence = motion_get_presence</text>
-      <text class="cls-member" x="14" y="152" text-anchor="start">ThermalGetHotspots = thermal_get_hotspots</text>
-      <text class="cls-member" x="14" y="166" text-anchor="start">AudioSpeak = audio_speak</text>
-      <text class="cls-member" x="14" y="180" text-anchor="start">InfraredSetIllumination = infrared_set_illumination</text>
+      <rect class="cls-cover" x="0" y="7" width="420" height="194" rx="14" />
+      <rect class="mrq-glass" x="0" y="7" width="420" height="194" rx="14" />
+      <rect class="mrq-edge" x="24" y="6.5" width="372" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="14" y="25" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="28" y="43.5" text-anchor="middle">E</text>
+      <text class="pic-name" x="52" y="35" text-anchor="start">DeviceTool</text>
+      <text class="pic-note" x="52" y="51" text-anchor="start">enum</text>
+      <path class="cls-divide" d="M14 71H406" />
+      <text class="cls-member" x="14" y="89" text-anchor="start">CameraSetPan = camera_set_pan</text>
+      <text class="cls-member" x="14" y="103" text-anchor="start">CameraSetTilt = camera_set_tilt</text>
+      <text class="cls-member" x="14" y="117" text-anchor="start">CameraCaptureFrame = camera_capture_frame</text>
+      <text class="cls-member" x="14" y="131" text-anchor="start">CameraCaptureAdjusted = camera_capture_adjusted</text>
+      <text class="cls-member" x="14" y="145" text-anchor="start">MotionGetPresence = motion_get_presence</text>
+      <text class="cls-member" x="14" y="159" text-anchor="start">ThermalGetHotspots = thermal_get_hotspots</text>
+      <text class="cls-member" x="14" y="173" text-anchor="start">AudioSpeak = audio_speak</text>
+      <text class="cls-member" x="14" y="187" text-anchor="start">InfraredSetIllumination = infrared_set_illumination</text>
       <rect class="cls-cover" x="0" y="268" width="420" height="124" rx="14" />
       <rect class="mrq-glass" x="0" y="268" width="420" height="124" rx="14" />
       <rect class="mrq-edge" x="24" y="267.5" width="372" height="1.6" rx="0" />

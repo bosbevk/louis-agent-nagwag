@@ -18,6 +18,9 @@ public enum DeviceAction
     /// <summary>Takes one picture.</summary>
     [WireName("camera_capture_frame")] CameraCaptureFrame,
 
+    /// <summary>Takes one picture with settings of its own.</summary>
+    [WireName("camera_capture_adjusted")] CameraCaptureAdjusted,
+
     /// <summary>Reads the radar and the heat sensor.</summary>
     [WireName("motion_get_presence")] MotionGetPresence,
 

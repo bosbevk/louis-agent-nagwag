@@ -23,6 +23,31 @@ internal sealed record SentGroup(string Path, Type Type, JsonElement Sent)
     public IEnumerable<SentValue> Values =>
         ArgumentForm.ValuesOf(Type).Select(FindSent).OfType<SentValue>();
 
+    /// <summary>
+    /// Names the first group of the call with half a character in it, which can't be read as text, or nothing. It is
+    /// asked before anything else reads the call.
+    /// </summary>
+    public static string? FindHalfCharacter(IDictionary<string, JsonElement>? sent)
+    {
+        foreach (var (name, value) in sent ?? new Dictionary<string, JsonElement>())
+        {
+            try
+            {
+                JsonSerializer.Serialize(value);
+            }
+            // It is found out only as it is written again, and told of in either of these.
+            catch (Exception half) when (half is JsonException or InvalidOperationException)
+            {
+                var group = MessageText.Template(AdjustedPictureToolMessage.KindGroup);
+                var unreadable = new ValueWrongKindHoles(DiagnosticText.WhatWasSent(name), group,
+                    DiagnosticText.WhatWasSent(value.GetRawText()));
+                return MessageText.Format(AdjustedPictureToolMessage.ValueWrongKind, unreadable);
+            }
+        }
+
+        return null;
+    }
+
     /// <summary>The whole call, to be read as this record. No arguments at all are an empty group.</summary>
     public static SentGroup ReadFrom(Type arguments, IDictionary<string, JsonElement>? sent)
     {

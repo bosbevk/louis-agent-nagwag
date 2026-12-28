@@ -240,14 +240,14 @@ over one source for the whole process.
 
 ### 5. Which tools it gets
 
-The Eye offers seven tools, and the settings name the six this agent may have. Three only read: `motion_get_presence`,
+The Eye offers eight tools, and the settings name the six this agent may have. Three only read: `motion_get_presence`,
 `thermal_get_hotspots` and `camera_capture_frame`. Three act: `camera_set_pan`, `camera_set_tilt` and `audio_speak`.
 The model sees each with `eye_` in front, the name the settings give the server. Beside them it gets three from Nagwag's
 own pack: `ShowPhoto`, which takes a picture and opens it for you, `DescribeView`, which has that picture read as well,
 and `ReadEyeTemperatures`, which says how warm the Eye's small computer is. One more is the framework's own, a clock
-called `GetToday`. The Eye's seventh, which switches the infrared lights, never reaches it, and asking for it by name
-anyway comes back as a tool that isn't found. The parts your Eye hasn't got yet take their tools out too, as told
-below.
+called `GetToday`. The Eye's other two, `camera_capture_adjusted` and the one that switches the infrared lights, never
+reach it, and asking for either by name anyway comes back as a tool that isn't found. The parts your Eye
+hasn't got yet take their tools out too, as told below.
 
 An Eye without motors is another kind. It can't turn, so it offers neither `camera_set_pan` nor `camera_set_tilt`, and
 the agent gets the other four of the six. Which kind it is comes from the Eye itself. Before the agent is made, the

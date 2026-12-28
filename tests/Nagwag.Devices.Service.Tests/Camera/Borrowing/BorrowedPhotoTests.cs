@@ -22,12 +22,13 @@ internal sealed class BorrowedPhotoTests
     /// <summary>What whoever borrowed the camera hears, whoever needed it.</summary>
     private const string GaveWay =
         "The camera was needed for other work that comes first, so this picture was called off and none was kept.\n" +
-        "Nothing is broken; ask again in a moment.";
+        "Nothing is broken.\n" +
+        "Ask once more in a few seconds; if the camera is still needed, stop asking and say so.";
 
     /// <summary>What whoever asks to borrow the camera hears while somebody comes first.</summary>
     private const string SomebodyWaits =
-        "Other work that comes first is waiting for the camera, so this picture wasn't taken.\n" +
-        "Nothing is broken; ask again in a moment.";
+        "Other work that comes first needs the camera, so this picture wasn't taken. Nothing is broken.\n" +
+        "Ask once more in a few seconds; if the camera is still needed, stop asking and say so.";
 
     /// <summary>A photo that looks for focus, as no ordinary one does here.</summary>
     private static readonly PictureRequest Focused =
