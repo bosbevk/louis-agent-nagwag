@@ -450,6 +450,17 @@ $env:Agent__LogContent = "full"
 Remove-Item Env:Agent__LogContent
 ```
 
+A chat's log file also keeps when the Eye's sensors noticed something. While the chat is open it asks the Eye about its
+motion sensor and its radar, about once a second. Each new notice gets a line that names which sensor, with the time in
+UTC to a thousandth of a second. A sensor notices something, never somebody, since it can't tell which. None of this
+shows on your screen or goes to the model, and it costs nothing. Only a chat listens, so a single question doesn't.
+
+The log also says when a stretch went by with no reading, so something may have been missed. If the listening ever ends
+by a fault, the log says that too, and the chat notices nothing more. Open the chat again to start listening.
+
+Take care with this file. It tells when somebody may have moved about at home. It stays in that `logs/` folder on this
+computer, and git ignores it.
+
 ## Check how often it gets an order right
 
 One try says little, since a model answers differently each time. An eval plays the same conversation several times and
