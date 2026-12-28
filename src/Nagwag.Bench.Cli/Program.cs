@@ -9,6 +9,7 @@ using Microsoft.Extensions.Hosting;
 using Nagwag.Bench.Cli;
 using Nagwag.Bench.Cli.Listening;
 using Nagwag.Bench.Cli.Messages;
+using Nagwag.Bench.Cli.Messages.Awake;
 using Nagwag.Bench.Cli.Messages.Awake.Holes;
 using Nagwag.Bench.Cli.Messages.Eye;
 using Nagwag.Bench.Cli.Messages.Holes;
@@ -21,6 +22,7 @@ using Nagwag.Bench.Cli.Starting.Switches;
 using Nagwag.Bench.Cli.Telling;
 using Nagwag.Bench.Cli.Typing;
 using Nagwag.Packs.Watch.Health;
+using Nagwag.Packs.Watch.Movements.Holding;
 using Nagwag.Packs.Watch.Noticing;
 
 // Usage: dotnet run [-- "one question"], from this folder, which holds the settings. With no question it opens a chat.
@@ -66,6 +68,8 @@ try
     // The console's error stream is looked up at each note, since the chat may have put its own in place by then.
     var pack = BenchComposition.AddTo(builder, photos, new WindowsPhotoViewer(), () => Console.Error,
         picturesGoToClaude, limits, hasNoMotors: opening.HasNoMotors, wakes: wakes);
+    var supervised = wakes ? new SupervisedTry(TimeProvider.System) : null;
+    pack.SupervisedTry = supervised;
 
     // Where a line of the program's own goes while the chat is open, above what the person is typing.
     var host = builder.Build();
@@ -98,7 +102,19 @@ try
         ? new WakingHoles(BenchComposition.FindModelName(builder.Configuration))
         : null;
     var said = ChatOpening.Describe(opening, picturesGoToClaude, eventPhotos, parts, waking);
-    await host.RunCliAsync(args, BenchComposition.Toolsets, said, ChatLook.Of(opening));
+    if (supervised is null)
+        await host.RunCliAsync(args, BenchComposition.Toolsets, said, ChatLook.Of(opening));
+    else
+    {
+        said = $"{said}\n{MessageText.Format(AwakeUserText.TryBegins)}";
+        if (await supervised.RunAsync(() =>
+                host.RunCliAsync(args, BenchComposition.Toolsets, said, ChatLook.Of(opening))))
+        {
+            Stop(MessageText.Format(AwakeUserText.TryIsOver));
+            return 0;
+        }
+    }
+
     if (!lines.HasEnded) return 0;
 
     // An Eye that could be read at the opening had its last line in the chat already.

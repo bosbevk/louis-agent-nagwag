@@ -64,5 +64,12 @@ public enum AwakeUserText
     NotRead,
 
     [Description("I couldn't tell what it was. Have a look yourself.")]
-    AiFailed
+    AiFailed,
+
+    [Description("This is a supervised try: for ten minutes a real camera may take these photos too. Then this " +
+                 "program ends by itself.")]
+    TryBegins,
+
+    [Description("The ten minutes of this supervised try are over, so the program ends here.")]
+    TryIsOver
 }

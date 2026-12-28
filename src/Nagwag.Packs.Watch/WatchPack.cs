@@ -71,6 +71,9 @@ public sealed class WatchPack : IAgentPack
     /// <summary>The turn of the AI that is woken for a movement, which its own tools write in.</summary>
     private readonly AwakeTurn _turn = new();
 
+    /// <summary>The try in which the woken AI may use a real camera; none, and it never may.</summary>
+    public SupervisedTry? SupervisedTry { get; set; }
+
     /// <summary>The tools for this Eye.</summary>
     /// <param name="eye">Where the Eye answers, or none when the settings name no Eye.</param>
     /// <param name="limits">How large a photo may be and how long it may take.</param>
@@ -196,15 +199,16 @@ public sealed class WatchPack : IAgentPack
         // Without its tools there is nothing to wake.
         if (AwakeToolsets.Count == 0) throw new InvalidOperationException();
         // Its turns are counted, so it may look again at somebody whose event had a photo.
-        var hold = LockFor(opening, onePerEvent: false);
+        // The try's lock is this agent's alone. A photo that opens by itself keeps the closed one.
+        var hold = LockFor(opening, onePerEvent: false, SupervisedTry);
         var parts = new AwakeParts(host, _turn, hold, new OfferedPhotos(_waking, _screen),
             CanLook: AwakeToolsets.Contains(Looking), new AwakeLog(log));
         return new AwakeWatch(parts, _waking, fitted, TimeProvider.System);
     }
 
     /// <summary>What a photo that nobody asked for goes through.</summary>
-    private PhotoLock LockFor(HealthRead opening, bool onePerEvent) =>
-        new(opening, () => EyeHealthReader.ReadAsync(_eye, _healthLimits), onePerEvent);
+    private PhotoLock LockFor(HealthRead opening, bool onePerEvent, SupervisedTry? supervised = null) =>
+        new(opening, () => EyeHealthReader.ReadAsync(_eye, _healthLimits), onePerEvent, supervised);
 
     /// <summary>Starts waiting for movements that a photo opens for.</summary>
     private EventPhotos StartPhotos(HealthRead opening, EventPhotoLimits photos, ILogger log, HeardEvents heard)

@@ -6,13 +6,15 @@ namespace Nagwag.Packs.Watch.Movements.Holding;
 
 /// <summary>
 /// Looks at the Eye right before each ask for a photo that nobody asked for. Only the Eye the chat opened with may take
-/// one, only while it says itself that its camera is a pretend one, and only one for each event it opens, unless
-/// whoever asks has limits of its own.
+/// one, only while it says itself that its camera is a pretend one or a supervised try runs, and only one for each
+/// event it opens, unless whoever asks has limits of its own.
 /// </summary>
 /// <param name="opening">The read of the Eye's health the chat opened with.</param>
 /// <param name="readHealth">Reads the Eye's health now.</param>
 /// <param name="onePerEvent">Whether each photo needs an event of the Eye that had none yet.</param>
-internal sealed class PhotoLock(HealthRead opening, Func<Task<HealthRead>> readHealth, bool onePerEvent = true)
+/// <param name="supervised">The try in which a real camera may be asked too, while it runs; none, and never.</param>
+internal sealed class PhotoLock(HealthRead opening, Func<Task<HealthRead>> readHealth, bool onePerEvent = true,
+    SupervisedTry? supervised = null)
 {
     /// <summary>
     /// The last event the camera was asked for, or the one that was there when the chat opened. The Eye shows its
@@ -38,7 +40,8 @@ internal sealed class PhotoLock(HealthRead opening, Func<Task<HealthRead>> readH
     {
         if (now.Health is not { } health) return PhotoHold.HealthUnread;
         if (!now.IsSameEyeAs(opening)) return PhotoHold.AnotherEye;
-        if (!health.PretendParts.Contains(DevicePart.CameraModule)) return PhotoHold.RealCamera;
+        if (!health.PretendParts.Contains(DevicePart.CameraModule) && supervised is not { IsRunning: true })
+            return PhotoHold.RealCamera;
         if (!onePerEvent) return null;
         if (health.NewestEvent is not { } newest) return PhotoHold.NoEvent;
 
