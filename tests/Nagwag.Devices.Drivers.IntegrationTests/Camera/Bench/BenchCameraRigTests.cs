@@ -337,7 +337,9 @@ public sealed class BenchCameraRigTests
         Around.Script = started => started == still ? ChildScript.OutlivesItsKill : ChildScript.GivesAStill;
         var running = StartACapture();
         await LetTheStillsTimePassAsync(still);
-        await _scene.Clock.LetPassAsync(Reap);
+        // The reap's time runs from before the kill. Its length is no sign, since the heat's first reads wait as long.
+        Assert.That(() => Around.Children.LastOrDefault()?.WasKilled, Is.True.After(10_000, 1), "the child is killed");
+        _scene.Clock.Advance(Reap);
 
         var result = await _scene.InTimeAsync(running);
 
