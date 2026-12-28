@@ -166,10 +166,12 @@ by a code beside its words, which [the contract](Nagwag.Devices.Contract.md) tel
 - `camera_busy`: somebody else has the camera, such as a second program. It is asked again every second, for 11 seconds
   at most.
 
-While it waits, it gives the turn back, and it asks for the turn again like anybody else. Each try has its own connection
-and its own time. All this has an end: the camera is at two pictures for one photo at most, there are two waits at most,
-and before the same picture it never waits twice for the same reason. `AskingAgain` counts that. The numbers are rules of
-the design and no settings. Only a photo is asked for again, never a turn of the head or a sentence.
+While it waits, it gives the turn back, and it asks for the turn again like anybody else. If the turn doesn't come then,
+you hear that the camera is busy, never the seconds the Eye named before, since those are over. Only a photo that was cut
+off is still told as that. Each try has its own connection and its own time. All this has an end: the camera is at two
+pictures for one photo at most, there are two waits at most, and before the same picture it never waits twice for the
+same reason. `AskingAgain` counts that. The numbers are rules of the design and no settings. Only a photo is asked for
+again, never a turn of the head or a sentence.
 
 Every other refusal stands at once, one by the Eye's state too, and one whose words only say to ask again. The code comes
 from outside, so one that's unknown or can't be read counts as none. When there is no photo, you get a

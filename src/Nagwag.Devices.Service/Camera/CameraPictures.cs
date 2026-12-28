@@ -74,7 +74,7 @@ internal sealed class CameraPictures(
 
     /// <summary>
     /// Takes one still, and has the callers' pace count from its end, however it ended. A camera that was busy, or held
-    /// back, took none.
+    /// back, took none and isn't counted, but one that refuses because it is down is counted, though it took none.
     /// </summary>
     private async Task<CameraFrame> TakeStillAsync(CancellationToken cancellationToken)
     {

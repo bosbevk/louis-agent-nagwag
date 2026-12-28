@@ -16,11 +16,12 @@ seconds, and the whole picture was read back by its `nagwag://` address. With th
 pictures also came through the chat. The radar wasn't wired, so it read `no_response`. Those runs were made before an
 Eye without motors was a kind of its own, and that kind hasn't run on the Pi yet.
 
-Know two things before you rely on it. The camera and its driver can look for focus, but no tool, chat or person can
-ask them to yet. So every picture you get holds the lens in one place, and things closer than about half a metre come
-out blurred. And a program that a shell without job control puts in the background, as over `ssh`, ignores SIGINT
-from its start. Stop it with Ctrl+C in its own window, or with SIGTERM when you started it in the background. On Linux,
-closing the window stops it as Ctrl+C does, and so does losing the SSH line when the call had a terminal.
+Know two things before you rely on it. The camera and its driver can look for focus, but no tool, chat or person can ask
+them to yet. So unless you turn on `CameraStill:UsualPicturesSearchForFocus`, every picture you get holds the lens in
+one place, 3 metres by default, and things close to the camera come out blurred. And a program that a shell without job
+control puts in the background, as over `ssh`, ignores SIGINT from its start. Stop it with Ctrl+C in its own window, or
+with SIGTERM when you started it in the background. On Linux, closing the window stops it as Ctrl+C does, and so does
+losing the SSH line when the call had a terminal.
 
 Holding a failed camera down and trying it again has not run on the Pi. Nor has letting a photo run to its end, looking
 for another camera program before a photo, or stopping on a closed window. What this guide says about those, and about
@@ -92,16 +93,24 @@ every start, with a pretend camera too, but only a real camera takes a still wit
 | `CameraStill:Height` | `1296` | 1 to 2592 pixels |
 | `CameraStill:Quality` | `93` | 1 to 100 |
 | `CameraStill:JpegCapBytes` | `3145728` | 65536 to 8388608 bytes |
-| `CameraStill:Settle` | `00:00:01` | none to 3 seconds, in whole milliseconds |
+| `CameraStill:Settle` | `00:00:01` | 500 milliseconds to 3 seconds, in whole milliseconds |
 | `CameraStill:WarmTimeout` | `00:00:07` | the settle plus 4 seconds, to 30 seconds |
 | `CameraStill:ColdTimeout` | `00:00:07` | the settle plus 4 seconds, to 30 seconds |
-| `CameraStill:LensDioptres` | blank | 0, which is infinity, to 10; blank is the lens's hyperfocal position |
-| `CameraStill:FocusSettle` | `00:00:03` | 1 millisecond to 3 seconds, in whole milliseconds |
+| `CameraStill:LensDioptres` | `0.33` | 0, which is infinity, to 10, and 0.33 is 3 metres; blank is the lens's hyperfocal position |
+| `CameraStill:FocusSettle` | `00:00:03` | 500 milliseconds to 3 seconds, in whole milliseconds |
 | `CameraStill:FocusTimeout` | `00:00:07` | the focus settle plus 4 seconds, to 30 seconds |
+| `CameraStill:UsualPicturesSearchForFocus` | `False` | True or False. On, a photo that is asked for looks for focus inside its usual time; it does nothing on a camera that can be kept open |
 | `CameraStill:Mounting` | `Upright` | `Upright` or `UpsideDown`, in any letter case |
 
-`FocusSettle` and `FocusTimeout` are for a still that looks for focus, which nothing can ask for yet. For every other
-still, `ColdTimeout` holds until the first good one, and `WarmTimeout` after it.
+`FocusSettle` and `FocusTimeout` are for a still that looks for focus, which no caller can ask for yet. A photo that
+searches because `UsualPicturesSearchForFocus` is on keeps the usual settle and times. For every other still,
+`ColdTimeout` holds until the first good one, and `WarmTimeout` after it.
+
+A settle shorter than half a second in the Eye's own file, `/etc/nagwag/eye.env`, stops the start, so take it out before
+a new version goes on.
+
+When you hang the Eye, choose the lens's place by the tape. For faces within about 2 metres, set `LensDioptres` to 0.5.
+For faces at 5 to 10 metres, set 0.2. For anything else, leave it at 0.33.
 
 The 4 seconds are there so that a healthy photo is never killed at work. With the search at its 3 seconds,
 `FocusTimeout` already stands at its lowest, so shorten `FocusSettle` before you lower it.
@@ -197,9 +206,9 @@ on that computer, or through the tunnel, can take a picture. It opens nothing bu
 is nothing to see, so it may stay on. With the real camera away from the Pi's bench, turn it off, since the code can't
 tell the Pi from another computer.
 
-It has a cost, too. A camera slowed by heat takes one photo in ten seconds, whoever asks. So a photo taken while the Eye
-watches can hold up the next movement's photo by up to ten seconds, more if a program keeps asking. The movement is
-still noticed.
+It has a cost, too. A camera slowed by heat gives all callers together one photo a minute while nothing moves, and rests
+ten seconds after each photo. So a photo taken while the Eye watches can hold up the next movement's photo by up to ten
+seconds. A program that keeps asking after a movement can take that photo's turn. The movement is still noticed.
 
 It counts with the real camera too. That Eye has no motors, and an Eye without motors watches like any other.
 

@@ -59,25 +59,44 @@ public sealed class CallersPace(IReportsWarmth? camera, TimeProvider clock)
         return WaitOnASlowedCamera();
     }
 
-    /// <summary>The camera's own rest as callers hear it, beside the pace that holds for them now.</summary>
-    public CallersWait WaitOf(TimeSpan restLeft) => new(restLeft, IsQuick() ? AfterAMovement : Usual);
+    /// <summary>
+    /// How long callers must wait for a camera that rests this long yet, beside the pace that holds for them when its
+    /// rest is over.
+    /// </summary>
+    public CallersWait WaitOf(TimeSpan restLeft)
+    {
+        lock (_gate)
+        {
+            if (FindQuickLeft() > restLeft) return new CallersWait(restLeft, AfterAMovement);
+
+            // The minute holds again by then, so whoever came back after the rest alone could be sent away once more.
+            var minuteLeft = FindMinuteLeft();
+            return new CallersWait(minuteLeft > restLeft ? minuteLeft : restLeft, Usual);
+        }
+    }
 
     /// <summary>What is left of the minute since the last caller's picture, on a camera that is slowed.</summary>
     private CallersWait? WaitOnASlowedCamera()
     {
         lock (_gate)
         {
-            if (IsQuick() || _stillEndedAt is not { } endedAt) return null;
+            if (FindQuickLeft() > TimeSpan.Zero) return null;
 
-            var left = Usual - clock.GetElapsedTime(endedAt);
+            var left = FindMinuteLeft();
             return left > TimeSpan.Zero ? new CallersWait(left, Usual) : null;
         }
     }
 
-    /// <summary>Whether a movement is new enough for callers to have their pictures quicker.</summary>
-    private bool IsQuick()
+    /// <summary>How long callers still get their pictures quicker, and zero or less when they don't.</summary>
+    private TimeSpan FindQuickLeft()
     {
-        lock (_gate) return _quickenedAt is { } quickenedAt && clock.GetElapsedTime(quickenedAt) < QuickFor;
+        lock (_gate) return _quickenedAt is { } at ? QuickFor - clock.GetElapsedTime(at) : TimeSpan.Zero;
+    }
+
+    /// <summary>What is left of the minute, whether or not it holds now, and zero or less when it is over.</summary>
+    private TimeSpan FindMinuteLeft()
+    {
+        lock (_gate) return _stillEndedAt is { } at ? Usual - clock.GetElapsedTime(at) : TimeSpan.Zero;
     }
 
     /// <summary>Whether the heat slows the camera now. No answer in time, or a failed one, is no yes.</summary>

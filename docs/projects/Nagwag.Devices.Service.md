@@ -676,7 +676,8 @@ Who asks sooner hears, marked `isError` too: "The camera takes fewer pictures fo
 warm it is. No picture was taken. All callers together get at most one picture every 60 seconds. Seconds left before it
 takes the next one: 55. If it takes none then either, stop asking and say so." In the ten minutes it says 10 seconds in
 place of 60. The seconds are rounded up and never 0. They are the pace's own while it holds. Once it lets a caller on, the
-driver may still rest after a photo the Eye took for itself, and then they are the driver's. This is no failure either,
+driver may still rest after a photo, and then they are the driver's. If the ten minutes end before that rest does, the
+minute holds again by then, so they hear 60 seconds as the pace and the later of the two ends. This is no failure either,
 so the same holds as for a busy camera, a cancelled call and an ended state too.
 
 `MovementSigns` says what a movement is here, from every reading of the sensors, the Eye's own and a caller's. One begins
@@ -1927,9 +1928,9 @@ again. A picture that fails takes the camera to Fault, as in any other state. Th
 `Bench:PicturesInWatching` in the device's settings, so whoever starts the service or writes its settings files can set
 it. No tool and no caller can, and the tool list is the same whether it is on or off.
 
-It has a cost. A camera that is slowed by heat takes one photo in ten seconds, whoever asks. So a photo taken in
-Watching can hold up the next movement's photo by up to ten seconds, and by more if a program keeps asking. The
-movement itself is still noticed and kept.
+It has a cost. A camera slowed by heat gives all callers together one photo a minute while nothing moves, and rests ten
+seconds after each photo. So a photo taken while the Eye watches can hold up the next movement's photo by up to ten
+seconds. A program that keeps asking after a movement can take that photo's turn. The movement is still noticed.
 
 `PictureSwitch` decides whether it is on, once, as the service is built, so a setting that changes while the service
 runs changes nothing. It is on when the setting says `true`, as it does by default, or isn't there at all, and only
@@ -2215,7 +2216,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Tools/CameraTools.cs` | `camera_capture_frame`, its title, hints and description, a call with no ticket thrown for the gate, a picture asked of `CameraPictures`, kept and answered as a link and a line, which names the two angles only on a device that turns, and a picture too large refused |
 | `Tools/HeadTools.cs` | `camera_set_pan` and `camera_set_tilt`, served only on a profile that turns, with their titles, hints and descriptions, a call with no ticket thrown for the gate, the two moves over one private move given the axis, each answering both angles, a move's refusal past its axis's range, the camera taken for a move under the call's ticket and the head asked through `PartCalls` within `Camera:AimDeadline`, held to the call's end |
 | `Camera/CameraPictures.cs` | A caller's picture: the camera taken under the call's ticket, the module asked through `PartCalls` within `Camera:CaptureDeadline` and held to the call's end, the angle read while the camera is held, the camera freed, and the picture with its angle handed back, or why there is none, a camera that says it is busy, or that this was too soon, among the reasons |
-| `Camera/Pace/CallersPace.cs` | How often all callers together may have a picture of a slowed camera, 60 seconds apart, or only the driver's 10 in the ten minutes after a movement: `Quicken()`, `NoteStillEnded()`, `FindWaitAsync()`, a `CallersWait` or none, and `WaitOf(restLeft)` for the driver's own rest |
+| `Camera/Pace/CallersPace.cs` | How often all callers together may have a picture of a slowed camera, 60 seconds apart, or only the driver's 10 in the ten minutes after a movement: `Quicken()`, `NoteStillEnded()`, `FindWaitAsync()`, a `CallersWait` or none, and `WaitOf(restLeft)` for the driver's own rest, or the minute when that holds again by then and ends later |
 | `Camera/Pace/CallersWait.cs` | How long a caller must wait and the pace that holds, both in whole seconds, the wait rounded up |
 | `Camera/Pace/MovementSigns.cs` | What in the sensors' readings begins a movement or says its picture is due, told to `CallersPace` by `PresenceSampler` and `SensorTools` before anybody is told what was read |
 | `Camera/CameraWork.cs` | The job the camera is busy with, so one job reaches it at a time, refused at once otherwise, kept under the gate of `CameraStates`; every take brings a ticket, a job from an earlier state is refused, each `Refusal` with its code, and a taken one hands back the call's token joined to the lease; `TakeWhenFreeAsync`, the controller's take and a trial's, waits for a caller's job instead, until its state changes or the service stops; `Free` wakes it |

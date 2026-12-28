@@ -1,4 +1,5 @@
 using ModelContextProtocol.Protocol;
+using Nagwag.Devices.Contract.Tools;
 using Nagwag.Packs.Watch.Photos.Asking;
 using Nagwag.Packs.Watch.Photos.Failures;
 
@@ -100,7 +101,7 @@ public sealed class EyePhotographer
     {
         using var time = new CancellationTokenSource(times.Waiting, _clock);
         using var ending = CancellationTokenSource.CreateLinkedTokenSource(stop, time.Token);
-        using var turn = await FindTurnAsync(guard, isFirst: before is null, ending.Token, stop);
+        using var turn = await FindTurnAsync(guard, before, ending.Token, stop);
         if (turn is null) return before is null ? Asked.Nothing : throw TakenPicture.FailureOf(before, _limits);
         if (times.BeginsWithTheTurn) time.CancelAfter(times.Try);
         var opening = _open(ending.Token);
@@ -129,12 +130,14 @@ public sealed class EyePhotographer
     }
 
     /// <summary>
-    /// The camera's turn with a yes to asking it now. None when the guard says no, and after an earlier answer also
-    /// when the turn or the look doesn't come, since then that answer stands.
+    /// The camera's turn with a yes to asking it now. None when the guard says no, or when an earlier answer stands
+    /// because the look, or the turn after a cut-off, doesn't come. Any other turn that doesn't come is a busy camera.
     /// </summary>
-    private async Task<HeldTurn?> FindTurnAsync(IAskGuard? guard, bool isFirst, CancellationToken ending,
+    private async Task<HeldTurn?> FindTurnAsync(IAskGuard? guard, CallToolResult? before, CancellationToken ending,
         CancellationToken stop)
     {
+        // A cut-off stays true however long ago it was, but the seconds of one that came too soon are over by now.
+        var wasCutOff = before is not null && TakenPicture.CodeOf(before) is ToolRefusal.StateChanged;
         HeldTurn? turn = null;
         var mayAsk = false;
         try
@@ -143,11 +146,11 @@ public sealed class EyePhotographer
             mayAsk = guard is null || await guard.MayAskAsync(ending).WaitAsync(ending);
             return mayAsk ? turn : null;
         }
-        catch (OperationCanceledException) when (isFirst && turn is null && !stop.IsCancellationRequested)
+        catch (OperationCanceledException) when (!wasCutOff && turn is null && !stop.IsCancellationRequested)
         {
             throw new PhotoFailedException(PhotoFailure.CameraBusy);
         }
-        catch (Exception) when (!isFirst && !stop.IsCancellationRequested)
+        catch (Exception) when (before is not null && !stop.IsCancellationRequested)
         {
             return null;
         }
