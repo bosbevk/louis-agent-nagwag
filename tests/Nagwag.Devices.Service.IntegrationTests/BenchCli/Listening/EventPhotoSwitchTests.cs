@@ -76,7 +76,7 @@ public class EventPhotoSwitchTests
                 Does.Match($@"\[INFO\] {ByItself}[\dT:.-]+Z: the camera was asked, but no photo arrived\."));
             // This plain screen writes nothing until the chat next does, so all that waited is one text with counts.
             Assert.That(written, Does.Match(@"\d\d:\d\d:\d\d Photos that didn't open since \d\d:\d\d:\d\d: 2\.\r?\n" +
-                                            @" +The motion sensor and the radar noticed something 2 times since "));
+                                            @" +The motion sensor and the radar noticed something 2 times from "));
             Assert.That(written, Does.Not.Contain("by itself").And.Not.Contain("open by themselves"));
         });
     }
@@ -176,12 +176,13 @@ public class EventPhotoSwitchTests
 
     /// <summary>
     /// As the program is committed, and with a word nobody can read in the switch, the same movement is a line of the
-    /// log and the camera is never asked. The opening says which of the two it is.
+    /// log and the camera is never asked. The log says which of the two it is, and the screen only that the switch
+    /// can't be read.
     /// </summary>
-    [TestCase(null, "Photos don't open by themselves here: that switch is off.")]
-    [TestCase("maybe", "Photos don't open by themselves here: I can't read that switch, " +
-                       "Pictures:OpenByThemselves.\nOnly the word true turns it on.")]
-    public async Task SwitchedOff_NoPhoto_AndTheLineStillComes(string? word, string said)
+    [TestCase(null, false, "Photos don't open by themselves here: that switch is off.")]
+    [TestCase("maybe", true, "Photos don't open by themselves here: I can't read that switch, " +
+                             "Pictures:OpenByThemselves.\nOnly the word true turns it on.")]
+    public async Task SwitchedOff_NoPhoto_AndTheLineStillComes(string? word, bool onScreen, string said)
     {
         await using var eye = await StartInAnAlertAsync();
 
@@ -198,7 +199,9 @@ public class EventPhotoSwitchTests
             Assert.That(eye.Camera.PicturesAsked, Is.Zero);
             Assert.That(ReadLog(), Does.Contain(SomethingNoticed).And.Not.Contain(ByItself));
             // The chat's screen ends each line as the system does.
-            Assert.That(written.Split(Prompt)[0].ReplaceLineEndings("\n").TrimEnd(), Does.EndWith(said));
+            var opening = written.Split(Prompt)[0].ReplaceLineEndings("\n").TrimEnd();
+            Assert.That(opening.EndsWith(said, StringComparison.Ordinal), Is.EqualTo(onScreen), written);
+            Assert.That(ReadLog(), Does.Contain(said.ReplaceLineEndings(" ")));
         });
     }
 

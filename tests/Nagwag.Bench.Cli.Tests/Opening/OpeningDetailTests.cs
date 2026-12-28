@@ -22,10 +22,11 @@ public sealed class OpeningDetailTests
             [DevicePart.InfraredLights], SwitchState.Off, NewestEvent: null, PiWarmth.Unread);
         var log = new KeptLog();
 
-        OpeningDetail.Write(HealthRead.Of(health), log);
+        OpeningDetail.Write(HealthRead.Of(health), "Not here yet: speaker.", log);
 
         Assert.That(log.Lines, Is.EqualTo(new[]
         {
+            "At the chat's start, in full: Not here yet: speaker.",
             "The Eye at the chat's start is in watching. Not ok: infrared_lights (protection_lockout). " +
             "Can't see: camera_module (health_check_failed). Pretend: infrared_lights."
         }));
@@ -37,7 +38,7 @@ public sealed class OpeningDetailTests
     {
         var log = new KeptLog();
 
-        OpeningDetail.Write(HealthRead.Unread(new TimeoutException()), log);
+        OpeningDetail.Write(HealthRead.Unread(new TimeoutException()), "Anything.", log);
 
         Assert.That(log.Lines, Is.Empty);
     }

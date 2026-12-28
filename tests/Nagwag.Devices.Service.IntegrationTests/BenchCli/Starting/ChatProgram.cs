@@ -33,7 +33,7 @@ internal sealed class ChatProgram : IDisposable
     private static readonly string[] SettingPrefixes =
     [
         "Agent__", "Llm__", "McpServers__", "Pictures__", "EyePhotos__", "EyeHealth__", "EventPhotos__",
-        "ChatLines__", "PictureReading__", "EyeWithMotors__", "EyeWithoutMotors__", "EyeParts__"
+        "ChatLines__", "Awake__", "PictureReading__", "EyeWithMotors__", "EyeWithoutMotors__", "EyeParts__", "EyeLine__"
     ];
 
     /// <summary>How long the program may take to start, find what is missing and end.</summary>
@@ -70,8 +70,8 @@ internal sealed class ChatProgram : IDisposable
 
     /// <summary>
     /// The program started from its own folder with nothing at the Eye's address, nothing at the model's and no key,
-    /// outside Development so it reads nobody's secrets, away from the person's own photos, and with none of the
-    /// settings this machine may hold for a real run.
+    /// away from the person's own secrets and photos, with none of the settings this machine may hold for a real run,
+    /// and with no photo going to a model.
     /// </summary>
     public ProcessStartInfo Prepare()
     {
@@ -95,12 +95,19 @@ internal sealed class ChatProgram : IDisposable
         start.Environment["DOTNET_ENVIRONMENT"] = "Production";
         // The photos go to the test's own folder too, never to the person's.
         start.Environment["LOCALAPPDATA"] = Path.Combine(Folder, "data");
+        // The person's user secrets are read in every environment, so the program looks for them there too.
+        start.Environment["APPDATA"] = Path.Combine(Folder, "roaming");
         start.Environment["Agent__LogDirectory"] = Path.Combine(Folder, "logs");
         // The exchange rates' address and the model's are the closed one too, so the program asks nothing of the
         // network, not even when a line gets through that shouldn't.
         start.Environment["Agent__RatesUrl"] = nowhere;
         start.Environment["Llm__Profiles__anthropic__Endpoint"] = nowhere;
         start.Environment[EyeAddressVariable] = nowhere;
+        // With nothing at that address the program would open a line to the Eye on the bench with the person's ssh.
+        start.Environment["EyeLine__Host"] = "";
+        // Both are on as committed. Here no photo goes to a model and none is woken unless a test asks for it.
+        start.Environment["Pictures__GoToTheAi"] = "false";
+        start.Environment["Pictures__LookByThemselves"] = "false";
         // Every part, so these programs open on the whole list of tools. A test that means one part to be missing
         // says so among its own settings.
         foreach (var (setting, value) in EyeParts.EveryPartSettings)
@@ -119,6 +126,35 @@ internal sealed class ChatProgram : IDisposable
         start.Environment.Remove(EyeAddressVariable);
         foreach (var (setting, value) in settings)
             start.Environment[setting.Replace(":", "__")] = value;
+        return start;
+    }
+
+    /// <summary>The built program and its prices, copied to this folder, where a published one has its files.</summary>
+    public static string CopyTheProgram(string folder)
+    {
+        var built = Path.GetDirectoryName(BenchProgram.Assembly)!;
+        foreach (var file in Directory.GetFiles(built, "*", SearchOption.AllDirectories))
+        {
+            var copied = Path.Combine(folder, Path.GetRelativePath(built, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(copied)!);
+            File.Copy(file, copied);
+        }
+
+        File.Copy(BenchProgram.PathOf("prices.json"), Path.Combine(folder, "prices.json"));
+        return folder;
+    }
+
+    /// <summary>
+    /// Has this start run a copy with its settings and no list of shipped Eyes, so only a person's own yes counts. The
+    /// project file beside it has it run as one from source, which shows the framework's lines on its screen.
+    /// </summary>
+    public ProcessStartInfo FromACopyWithNoList(ProcessStartInfo start)
+    {
+        var copy = CopyTheProgram(Path.Combine(Folder, "no-list"));
+        File.Copy(BenchProgram.PathOf("appsettings.json"), Path.Combine(copy, "appsettings.json"), overwrite: true);
+        File.WriteAllText(Path.Combine(copy, "Nagwag.Bench.Cli.csproj"), "");
+        start.ArgumentList[0] = Path.Combine(copy, Path.GetFileName(BenchProgram.Assembly));
+        start.WorkingDirectory = copy;
         return start;
     }
 

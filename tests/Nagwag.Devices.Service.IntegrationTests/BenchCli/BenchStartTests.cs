@@ -24,9 +24,9 @@ public class BenchStartTests
     /// <summary>What the chat writes just before it asks the model.</summary>
     private const string ModelsTurn = "Assistant: ";
 
-    /// <summary>What a person types to start the pretend Eye.</summary>
+    /// <summary>Where a person reads how to start the pretend Eye.</summary>
     private const string StartThePretendEye =
-        "dotnet run --project src/Nagwag.Devices.Service -- --Device:Area=front-yard";
+        "For trying without one, the chat's page says how to start the pretend Eye.";
 
     /// <summary>What a person types to reach the Eye on the bench.</summary>
     private const string OpenTheTunnel =
@@ -46,11 +46,11 @@ public class BenchStartTests
     public void RemoveItsFolder() => _chat.Dispose();
 
     /// <summary>
-    /// Started from another folder the program has no settings at all, so that is what it says, and never that a key
-    /// is missing too.
+    /// Double-clicked or started from anywhere, the program reads the settings that are its own, so it gets as far as
+    /// looking for the key.
     /// </summary>
     [Test]
-    public async Task FromAnotherFolder_TheProgram_NamesTheFileItMisses_AndWhereItLooked()
+    public async Task FromAnotherFolder_TheProgram_FindsItsOwnSettings()
     {
         var start = _chat.Prepare();
         start.WorkingDirectory = _chat.Folder;
@@ -59,10 +59,8 @@ public class BenchStartTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(written, Does.Contain($"There is no appsettings.json in {_chat.Folder},"));
-            Assert.That(written, Does.Contain("cd src/Nagwag.Bench.Cli"));
-            Assert.That(written, Does.Not.Contain("ApiKey"));
-            Assert.That(written, Does.Not.Contain("Anthropic key"));
+            Assert.That(written, Does.Not.Contain("There is no appsettings.json"));
+            Assert.That(written, Does.Contain("There is no Anthropic key"));
         });
     }
 
@@ -95,11 +93,13 @@ public class BenchStartTests
     {
         var settings = JsonNode.Parse(await File.ReadAllTextAsync(BenchProgram.PathOf("appsettings.json")))!.AsObject();
         settings.Remove("McpServers");
-        // A folder beside the logs' one: the framework refuses logs inside the folder a program runs in.
-        var folder = Directory.CreateDirectory(Path.Combine(_chat.Folder, "no-eye")).FullName;
-        await File.WriteAllTextAsync(Path.Combine(folder, "appsettings.json"), settings.ToJsonString());
+        // A copy of the program with these beside it, as a published one has its own. It stands beside the logs'
+        // folder, since the framework refuses logs inside the folder a program's files are in.
+        var copy = CopyTheProgram(Path.Combine(_chat.Folder, "no-eye"));
+        await File.WriteAllTextAsync(Path.Combine(copy, "appsettings.json"), settings.ToJsonString());
         var start = _chat.Prepare();
-        start.WorkingDirectory = folder;
+        start.ArgumentList[0] = Path.Combine(copy, Path.GetFileName(BenchProgram.Assembly));
+        start.WorkingDirectory = copy;
         start.Environment[KeyVariable] = StandInKey;
         start.Environment.Remove(EyeAddressVariable);
 
@@ -156,7 +156,8 @@ public class BenchStartTests
     {
         const string left = "photo-20261223T201500Z-0123456789abcdef.jpg";
         const string held = "photo-20261223T201500Z-00000000000000aa.jpg";
-        var photos = Directory.CreateDirectory(Path.Combine(_chat.Folder, "data", "Nagwag", "bench-photos")).FullName;
+        var theirs = Path.Combine(_chat.Folder, "data", "louis-agent Eye", "bench-photos");
+        var photos = Directory.CreateDirectory(theirs).FullName;
         await File.WriteAllTextAsync(Path.Combine(photos, left), "left behind");
         await File.WriteAllTextAsync(Path.Combine(photos, held), "still looked at");
 
@@ -172,12 +173,12 @@ public class BenchStartTests
     }
 
     /// <summary>
-    /// With nothing at the Eye's address the program says so, and how to start an Eye or reach one. A program that
-    /// didn't ask for the Eye's tools by name would open a chat without them instead, and end well once its input
-    /// closed.
+    /// With nothing at the Eye's address and its input from elsewhere, the program doesn't wait: it says so in one
+    /// sentence, and the kind of failure and the way to reach an Eye go to the log. A program that didn't ask for the
+    /// Eye's tools by name would open a chat without them instead, and end well once its input closed.
     /// </summary>
     [Test]
-    public async Task WithNoEyeToReach_TheProgram_SaysHowToReachOne()
+    public async Task WithNoEyeToReach_TheProgram_SaysItIsNotOn_AndLogsTheRest()
     {
         var start = _chat.Prepare();
         start.Environment[KeyVariable] = StandInKey;
@@ -186,12 +187,37 @@ public class BenchStartTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(written, Does.Contain("The server eye hasn't answered since this host started"));
-            Assert.That(written, Does.Contain(StartThePretendEye));
-            Assert.That(written, Does.Contain(OpenTheTunnel));
-            Assert.That(written, Does.Contain("How to do both is in docs/guides/ask-the-eye-from-a-terminal.md."));
+            Assert.That(written, Does.Contain("Your Eye isn't on. Switch it on and start me again."));
+            Assert.That(written, Does.Not.Contain("Exception").And.Not.Contain("ssh -N"));
             Assert.That(written, Does.Not.Contain("Don't count its answers"), "the stop speaks alone");
             Assert.That(written, Does.Not.Contain(StandInKey));
+            Assert.That(_chat.ReadLog(), Does.Contain("(HttpRequestException)").And.Contain(OpenTheTunnel)
+                .And.Contain("docs/guides/ask-the-eye-from-a-terminal.md"));
+        });
+    }
+
+    /// <summary>
+    /// Any other failure, here a workspace that holds the logs, which the framework refuses, is said in one sentence
+    /// with where the log is, and the log gets all of it.
+    /// </summary>
+    [Test]
+    public async Task AFailureNobodyElseCatches_IsSaidInOneSentence_AndLoggedWhole()
+    {
+        var start = _chat.Prepare();
+        start.Environment[KeyVariable] = StandInKey;
+        start.Environment["Agent__WorkspaceRoot"] = _chat.Folder;
+        // No address, so no Eye is asked and the start goes on to making the agent.
+        start.Environment[EyeAddressVariable] = "no-address";
+
+        var written = await RunToItsStopAsync(start);
+
+        var logs = Path.Combine(_chat.Folder, "logs");
+        Assert.Multiple(() =>
+        {
+            Assert.That(written, Does.Contain(
+                $"Something went wrong, and I had to stop. What happened is in the log, in {logs}."));
+            Assert.That(written, Does.Not.Contain("Exception"));
+            Assert.That(_chat.ReadLog(), Does.Contain("Exception").And.Contain("   at "));
         });
     }
 
@@ -206,13 +232,9 @@ public class BenchStartTests
         // The input is closed, so the program asks once, hears nothing and ends well.
         var written = await RunToItsEndAsync(await BenchWithTheEyeAcceptedAsync(), exitCode: 0);
 
-        const string parts =
-            "camera, head, radar, motion sensor, heat camera, infrared lights, speaker, link to the siren's board";
         // Each system's console ends a line its own way.
         var beforeItAsks = written.Split(Prompt)[0].TrimEnd().ReplaceLineEndings("\n");
-        Assert.That(beforeItAsks, Does.EndWith(
-            $"Pretend, so nothing real happens there: {parts}.\nThe Eye is in watching.\n" +
-            "Photos don't open by themselves here: that switch is off."));
+        Assert.That(beforeItAsks, Does.EndWith("I'm not watching by myself. Your Eye is on.\nThis is a pretend Eye."));
 
         // What the screen says in short stands whole in the chat's log.
         var logs = Directory.EnumerateFiles(Path.Combine(_chat.Folder, "logs"), "*", SearchOption.AllDirectories);
@@ -221,22 +243,54 @@ public class BenchStartTests
     }
 
     /// <summary>
-    /// With the setting on that lets a picture go to Claude, the program says so before it asks for a question. With a
-    /// word in it that it can't read, it starts as usual and says nothing of it, since it is off then.
+    /// Where photos go is said before it asks for a question, with nothing set at all too: then it watches, and photos
+    /// go to the model of the settings, here at a closed address on this computer.
     /// </summary>
+    [TestCase(null, true)]
     [TestCase("true", true)]
-    [TestCase("treu", false)]
-    public async Task ThatAPictureMayGoToClaude_IsSaid_BeforeItAsks(string held, bool said)
+    [TestCase("false", false)]
+    public async Task WherePhotosGo_IsSaid_BeforeItAsks(string? held, bool said)
     {
         await using var eye = await PretendEye.StartAsync();
         var start = await BenchWithTheEyeAcceptedAsync();
-        start.Environment["Pictures__GoToClaude"] = held;
+        start.Environment.Remove("Pictures__GoToTheAi");
+        start.Environment.Remove("Pictures__LookByThemselves");
+        if (held is not null) start.Environment["Pictures__GoToTheAi"] = held;
 
-        var written = await RunToItsEndAsync(start, exitCode: 0);
+        var before = (await RunToItsEndAsync(start, exitCode: 0)).Split(Prompt)[0];
 
-        const string line =
-            "Pictures:GoToClaude is on: when you ask what the camera sees, one new picture goes to Claude.";
-        Assert.That(written.Split(Prompt)[0].Contains(line), Is.EqualTo(said), written);
+        Assert.Multiple(() =>
+        {
+            Assert.That(before.Contains("Photos go to claude-haiku-5-5 at this computer."), Is.EqualTo(said), before);
+            Assert.That(before.Contains("I'm watching. Your Eye is on."), Is.EqualTo(said), before);
+        });
+    }
+
+    /// <summary>
+    /// The setting's old name at true is one line of the log and stops nothing. At false it stops the start, so whoever
+    /// once said no is never overruled, and so does a word nobody can read under the new name.
+    /// </summary>
+    [TestCase("Pictures__GoToClaude", "true", 0, "Pictures:GoToClaude has a new name: Pictures:GoToTheAi.")]
+    [TestCase("Pictures__GoToClaude", "false", 1, "dotnet user-secrets set \"Pictures:GoToTheAi\" false")]
+    [TestCase("Pictures__GoToTheAi", "treu", 1, "Pictures:GoToTheAi can't be read. It is true or false.")]
+    public async Task TheOldName_AndAWordNobodyCanRead_AreTold(string name, string held, int exitCode, string said)
+    {
+        await using var eye = await PretendEye.StartAsync();
+        var start = await BenchWithTheEyeAcceptedAsync();
+        start.Environment.Remove("Pictures__GoToTheAi");
+        start.Environment[name] = held;
+
+        var written = await RunToItsEndAsync(start, exitCode);
+
+        // A start that goes on keeps the line off the screen.
+        if (exitCode != 0)
+        {
+            Assert.That(written, Does.Contain(said));
+            return;
+        }
+
+        Assert.That(written, Does.Not.Contain(said));
+        Assert.That(_chat.ReadLog(), Does.Contain(said));
     }
 
     /// <summary>
@@ -308,7 +362,7 @@ public class BenchStartTests
         // The address the program is committed with, where the pretend Eye now answers.
         start.Environment.Remove(EyeAddressVariable);
 
-        var written = await RunToItsStopAsync(start);
+        var written = await RunToItsStopAsync(_chat.FromACopyWithNoList(start));
 
         Assert.Multiple(() =>
         {

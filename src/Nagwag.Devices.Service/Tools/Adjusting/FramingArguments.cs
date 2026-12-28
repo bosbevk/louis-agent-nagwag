@@ -39,9 +39,9 @@ internal sealed record FramingArguments
             return MessageText.Format(AdjustedPictureToolMessage.WidthPastLimit, pastLimit);
         }
 
-        if (Width % PictureLimits.BlockSide is not (null or 0))
+        if (Width is { } width && width % PictureLimits.BlockSide != 0)
         {
-            var notInBlocks = WidthNotInBlocksHoles.HolesOf(Width.Value, PictureLimits.BlockSide);
+            var notInBlocks = WidthNotInBlocksHoles.HolesOf(width, PictureLimits.BlockSide);
             return MessageText.Format(AdjustedPictureToolMessage.WidthNotInBlocks, notInBlocks);
         }
 

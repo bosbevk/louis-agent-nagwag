@@ -13,6 +13,9 @@ public sealed class CameraTurnTests
     /// <summary>The longest a still takes, from its start.</summary>
     private static readonly TimeSpan LongStill = TimeSpan.FromSeconds(9);
 
+    /// <summary>How long a test waits in real time for a photo that should come.</summary>
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(20);
+
     /// <summary>The shortest times a person may set.</summary>
     private static readonly PhotoLimits Shortest = PhotoLimits.Default with
     {
@@ -146,7 +149,75 @@ public sealed class CameraTurnTests
         Assert.That(Assert.CatchAsync<PhotoFailedException>(() => first)!.Why, Is.EqualTo(PhotoFailure.TimedOut));
     }
 
+    /// <summary>A person who asks goes before a photo by itself that waited for the turn before them.</summary>
+    [Test]
+    public async Task APersonsOwn_GoesBeforeOneByItselfThatWaitedFirst()
+    {
+        var still = TimeSpan.FromSeconds(1);
+        var camera = new StagedCamera { StillTakes = still };
+        var photographer = new EyePhotographer(camera.OpenAsync, Shortest, camera.Clock);
+        var waited = new FreeGuard();
+
+        var holding = TakeByItselfAsync(photographer);
+        await camera.UntilAsync(() => camera.Clock.Runs(still), "The first still");
+        var byItself = TakeByItselfAsync(photographer, waited);
+        var persons = photographer.TakeAsync(CancellationToken.None);
+        await camera.PassAsync(still);
+        await camera.UntilAsync(() => camera.Stills.Count == 2 && camera.Clock.Runs(still), "The next still");
+        Assert.That(waited.Looks, Is.Zero, "the next still is the person's");
+        camera.Clock.Advance(still);
+        await persons.WaitAsync(Patience);
+        await camera.PassAsync(still);
+
+        Assert.That((await holding is null, await byItself is null, camera.BusyAnswers),
+            Is.EqualTo((false, false, 0)));
+    }
+
+    /// <summary>
+    /// A person's photo that waits for the camera to have rested isn't overtaken by one by itself, which gets its turn
+    /// once the person has theirs.
+    /// </summary>
+    [Test]
+    public async Task APersonsOwnThatWaitsAndAsksAgain_IsNotOvertaken()
+    {
+        var rest = TimeSpan.FromSeconds(2);
+        var camera = new StagedCamera();
+        camera.Refusals.Enqueue(StagedCamera.RefusalWith(ToolRefusal.TooSoon, secondsLeft: 2));
+        var photographer = new EyePhotographer(camera.OpenAsync, Shortest, camera.Clock);
+        var waited = new FreeGuard();
+
+        var persons = photographer.TakeAsync(CancellationToken.None);
+        await camera.UntilAsync(() => camera.Clock.Runs(rest), "The rest");
+        var byItself = TakeByItselfAsync(photographer, waited);
+        Assert.That(waited.Looks, Is.Zero, "the person's photo is still on its way");
+        camera.Clock.Advance(rest);
+        await persons.WaitAsync(Patience);
+
+        Assert.That((await byItself.WaitAsync(Patience) is null, waited.Looks), Is.EqualTo((false, 1)));
+    }
+
+    /// <summary>Behind a person whose photo takes longer, one by itself gives up in its own time.</summary>
+    [Test]
+    public async Task OneByItself_GivesUpBehindAPersonsOwn_InItsOwnTime()
+    {
+        var rest = TimeSpan.FromSeconds(10);
+        var camera = new StagedCamera();
+        camera.Refusals.Enqueue(StagedCamera.RefusalWith(ToolRefusal.TooSoon, secondsLeft: 10));
+        var photographer = new EyePhotographer(camera.OpenAsync, Shortest, camera.Clock);
+
+        var persons = photographer.TakeAsync(CancellationToken.None);
+        await camera.UntilAsync(() => camera.Clock.Runs(rest), "The rest");
+        var byItself = TakeByItselfAsync(photographer);
+        camera.Clock.Advance(EventPhotoLimits.Default.UntilAsked);
+        var failed = Assert.CatchAsync<PhotoFailedException>(() => byItself.WaitAsync(Patience));
+        camera.Clock.Advance(rest - EventPhotoLimits.Default.UntilAsked);
+        await persons.WaitAsync(Patience);
+
+        Assert.That((failed!.Why, camera.Asks), Is.EqualTo((PhotoFailure.CameraBusy, 2)));
+    }
+
     /// <summary>A photo for a movement, with the program's own times.</summary>
-    private static Task<EyePhoto?> TakeByItselfAsync(EyePhotographer photographer) => photographer.TakeByItselfAsync(
-        EventPhotoLimits.Default.UntilAsked, EventPhotoLimits.Default.Try, new FreeGuard(), CancellationToken.None);
+    private static Task<EyePhoto?> TakeByItselfAsync(EyePhotographer photographer, FreeGuard? guard = null) =>
+        photographer.TakeByItselfAsync(EventPhotoLimits.Default.UntilAsked, EventPhotoLimits.Default.Try,
+            guard ?? new FreeGuard(), CancellationToken.None);
 }

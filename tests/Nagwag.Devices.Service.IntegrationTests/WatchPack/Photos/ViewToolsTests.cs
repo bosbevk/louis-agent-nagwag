@@ -205,8 +205,7 @@ public class ViewToolsTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(read, Does.StartWith("No photo was opened. The Eye's picture tool says that it failed:\n"));
-            Assert.That(read, Does.Contain("\nNot now.\n</outside-text"));
+            Assert.That(read, Is.EqualTo("No photo was opened. The camera wouldn't take one just now."));
             Assert.That(screen.Shown, Is.Empty);
             Assert.That(model.Requests.All, Is.Empty);
         });

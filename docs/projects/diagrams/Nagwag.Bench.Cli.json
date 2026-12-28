@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "Nagwag.Bench.Cli at a glance",
-  "caption": "You ask or order in plain words, and a small agent carries it to the Eye. A read runs at once, and a photo you ask for opens on your screen. Claude can read that photo too, once your settings allow it. A turn or a sentence waits for your yes. It can't switch a light.",
+  "caption": "You ask or order in plain words, and a small agent carries it to the Eye. A read runs at once, and a photo you ask for opens on your screen. The AI reads that photo too, unless your settings say no. A turn or a sentence waits for your yes. It can't switch a light.",
   "cards": {
     "rows": [
       {
@@ -89,7 +89,7 @@
             "id": "consent",
             "icon": "cloud",
             "title": "PictureConsent",
-            "text": "Whether a photo may go to Claude to be read. Off, unless your own settings say true."
+            "text": "Whether a photo may go to the AI to be read. On, unless your own settings say false."
           },
           {
             "id": "eventphotos",

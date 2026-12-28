@@ -33,15 +33,15 @@ internal sealed record TakenPicture(string Address, long Size, string Said)
     }
 
     /// <summary>
-    /// Why this refusal gave no photo. One that says why by its code needs none of the Eye's words, but one that came
-    /// too soon keeps them, since they say how long the camera rests.
+    /// Why this refusal gave no photo. One that says why by its code needs none of the Eye's words; any other keeps
+    /// them for the log, with its code, which says how it is told.
     /// </summary>
     public static PhotoFailedException FailureOf(CallToolResult refusal, PhotoLimits limits) =>
         CodeOf(refusal) switch
         {
             ToolRefusal.StateChanged => new PhotoFailedException(PhotoFailure.CutOff),
             ToolRefusal.CameraBusy => new PhotoFailedException(PhotoFailure.CameraBusy),
-            _ => new PhotoFailedException(PhotoFailure.Refused, SaidIn(refusal, limits.SaidLetters))
+            var code => new PhotoFailedException(PhotoFailure.Refused, SaidIn(refusal, limits.SaidLetters), code)
         };
 
     /// <summary>The code this answer was refused with, or none when it has none or is no refusal.</summary>

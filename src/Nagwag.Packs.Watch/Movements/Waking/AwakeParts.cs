@@ -1,0 +1,17 @@
+using Nagwag.Packs.Watch.Movements.Holding;
+using Nagwag.Packs.Watch.Movements.Waking.Lines;
+using Nagwag.Packs.Watch.Movements.Waking.Offering;
+using Nagwag.Packs.Watch.Movements.Waking.Turns;
+
+namespace Nagwag.Packs.Watch.Movements.Waking;
+
+/// <summary>What the waking works with. It owns none of it.</summary>
+/// <param name="Host">The program's model, person and screen.</param>
+/// <param name="Turn">The turn the AI's tools write in.</param>
+/// <param name="Hold">Looks at the Eye right before each ask for a photo nobody asked for.</param>
+/// <param name="Offered">Where a photo the person was told of is kept.</param>
+/// <param name="CanLook">Whether the AI has a tool to look with, which takes the person's consent.</param>
+/// <param name="Log">Where each turn is written down.</param>
+/// <param name="Lines">The sensors' own news, which it holds back while it looks after what moved.</param>
+internal sealed record AwakeParts(IAwakeHost Host, AwakeTurn Turn, PhotoLock Hold, OfferedPhotos Offered,
+    bool CanLook, AwakeLog Log, IHeldLines Lines);

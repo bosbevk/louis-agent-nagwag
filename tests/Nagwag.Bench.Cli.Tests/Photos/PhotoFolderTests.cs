@@ -23,7 +23,7 @@ public sealed class PhotoFolderTests
     private string _data = "";
 
     /// <summary>Where the photos are, in the folder that stands in for the person's own.</summary>
-    private string Photos => Path.Combine(_data, "Nagwag", "bench-photos");
+    private string Photos => Path.Combine(_data, "louis-agent Eye", "bench-photos");
 
     /// <summary>A temporary folder stands in for the person's own data folder.</summary>
     [SetUp]
@@ -166,14 +166,19 @@ public sealed class PhotoFolderTests
     [TestCase(null)]
     [TestCase("")]
     [TestCase("half-a-path")]
+    [NonParallelizable]
     public void WithNoPlaceForThePersonsFiles_NothingIsKeptOrCleaned(string? personsData)
     {
-        var here = Path.GetFullPath(Path.Combine(personsData ?? "", "Nagwag", "bench-photos"));
-        var top = Path.GetFullPath(personsData is "half-a-path" ? personsData : "Nagwag");
-        Directory.CreateDirectory(here);
-        File.WriteAllText(Path.Combine(here, Leftover), "an old photo");
+        // The test stands in a folder of its own: where the tests are built, on Linux, the program's own file has the
+        // very name of the photos' folder.
+        var stoodIn = Environment.CurrentDirectory;
+        Environment.CurrentDirectory = Directory.CreateDirectory(Path.Combine(_data, "stand-in")).FullName;
         try
         {
+            var here = Path.GetFullPath(Path.Combine(personsData ?? "", "louis-agent Eye", "bench-photos"));
+            Directory.CreateDirectory(here);
+            File.WriteAllText(Path.Combine(here, Leftover), "an old photo");
+
             using var chat = PhotoFolder.Open(personsData, leavesItsPhotos: false, TimeProvider.System);
 
             var failure = Assert.Catch(() => chat.Keep(Photo));
@@ -187,7 +192,7 @@ public sealed class PhotoFolderTests
         }
         finally
         {
-            Directory.Delete(top, recursive: true);
+            Environment.CurrentDirectory = stoodIn;
         }
     }
 

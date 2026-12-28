@@ -50,7 +50,7 @@ public sealed class ChatPhotoTests
     [TestCase("""{ "pictures:openbythemselves": true }""", true)]
     [TestCase("""{ "Pictures": { "OpenByThemselves": "often" } }""", true)]
     [TestCase("""{ "Pictures": { "OpenByThemselves": false } }""", false)]
-    [TestCase("""{ "Pictures": { "GoToClaude": true } }""", false)]
+    [TestCase("""{ "Pictures": { "GoToTheAi": true } }""", false)]
     public void BesideTheStartsCheck_OnlyFalseOrNoKey_Passes(string settings, bool tooEarly)
     {
         Plant(StartsCheck, "");

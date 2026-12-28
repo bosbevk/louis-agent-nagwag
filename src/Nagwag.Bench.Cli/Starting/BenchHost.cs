@@ -1,9 +1,12 @@
+using System.Reflection;
 using LouisAgent.Core.Config.Settings;
 using LouisAgent.Core.Hosting.Builder.ProgramFiles;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Configuration.EnvironmentVariables;
 using Microsoft.Extensions.Hosting;
 using Nagwag.Bench.Cli.Messages.Holes;
 using Nagwag.Bench.Cli.Starting.Parts;
+using Nagwag.Bench.Cli.Starting.Sections.Reaching;
 using Nagwag.Bench.Cli.Starting.Switches;
 
 namespace Nagwag.Bench.Cli.Starting;
@@ -39,6 +42,7 @@ public static class BenchHost
         try
         {
             builder = Host.CreateApplicationBuilder(readOnce);
+            ReadTheirSecrets(builder);
         }
         catch (InvalidDataException damaged)
         {
@@ -51,9 +55,40 @@ public static class BenchHost
         // Our own sections too, so a wrong number is told before anything is asked of the Eye.
         limits = ChatLimits.ReadFrom(builder.Configuration);
         PictureSwitches.RequireNoOther(builder.Configuration);
-        // Read for its refusal alone: whoever needs the parts reads them again from these settings.
+        // Each read for its refusal alone: whoever needs one reads it again from these settings.
+        PictureConsent.IsGiven(builder.Configuration);
+        LookSwitch.IsOn(builder.Configuration);
         EyeParts.ReadFrom(builder.Configuration);
+        EyeLineOptions.ReadFrom(builder.Configuration);
         return builder;
+    }
+
+    /// <summary>
+    /// .NET reads a person's user secrets in Development alone. A no of theirs counts however the program is run, so in
+    /// every other environment they are read here, in the place .NET gives them: before the environment's variables.
+    /// </summary>
+    /// <seealso href="https://learn.microsoft.com/aspnet/core/security/app-secrets">Microsoft: user secrets</seealso>
+    private static void ReadTheirSecrets(HostApplicationBuilder builder)
+    {
+        if (builder.Environment.IsDevelopment() || builder.Environment.ApplicationName is not { Length: > 0 } name)
+            return;
+
+        var theirs = new ConfigurationBuilder();
+        try
+        {
+            theirs.AddUserSecrets(Assembly.Load(new AssemblyName(name)), optional: true, reloadOnChange: false);
+        }
+        // As .NET has it: a program's name that is no assembly's has no secrets.
+        catch (FileNotFoundException)
+        {
+            return;
+        }
+
+        var sources = builder.Configuration.Sources;
+        var variables = sources.ToList().FindLastIndex(source =>
+            source is EnvironmentVariablesConfigurationSource { Prefix: null or "" });
+        foreach (var secrets in theirs.Sources)
+            sources.Insert(variables < 0 ? sources.Count : variables, secrets);
     }
 
     /// <summary>Has .NET read the settings files once, where it would follow every change to them.</summary>

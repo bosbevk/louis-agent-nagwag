@@ -201,7 +201,7 @@ public sealed class BenchHostTests
         {
             Assert.That(stopped, Is.TypeOf<DamagedSettingsException>());
             Assert.That(stopped.Message, Does.Contain($"There is no appsettings.json in {_folder},"));
-            Assert.That(stopped.Message, Does.Contain("From the repository's root:\n  cd src/Nagwag.Bench.Cli\n"));
+            Assert.That(stopped.Message, Does.Contain("with the publish command on the chat's page."));
             Assert.That(stopped.Message, Does.Not.Contain("Rider"));
             Assert.That(stopped.ToString(), Does.Not.Contain(MadeUp));
         });
@@ -268,15 +268,16 @@ public sealed class BenchHostTests
 
     /// <summary>
     /// A misspelt switch would stay off without a word, so one no setting takes stops the start, by its name alone.
-    /// What the switches themselves hold never does: anything but true is off.
+    /// What the one that opens photos holds never does, since anything but true is off there. The old name of the one
+    /// that sends them to the AI is still known, at true.
     /// </summary>
     [TestCase("""{ "Pictures": { "OpenByThemselfs": "hidden" } }""", "No setting takes Pictures:OpenByThemselfs.")]
     [TestCase("""{ "Pictures": { "OpenByThemselves": { "Extra": "hidden" } } }""",
         "No setting takes Pictures:OpenByThemselves:Extra.")]
     [TestCase("""{ "Pictures": "hidden" }""", "Pictures holds no group of settings.")]
     [TestCase("""{ "Pictures": null }""", "Pictures holds no group of settings.")]
-    [TestCase("""{ "Pictures": { "GoToClaude": "maybe", "openbythemselves": "maybe" } }""", null)]
-    [TestCase("""{ "Pictures": { "GoToClaude": null, "OpenByThemselves": null } }""", null)]
+    [TestCase("""{ "Pictures": { "GoToTheAi": false, "openbythemselves": "maybe" } }""", null)]
+    [TestCase("""{ "Pictures": { "GoToClaude": true, "OpenByThemselves": null } }""", null)]
     public void AStrayPictureSetting_StopsTheStart(string file, string? said)
     {
         File.WriteAllText(SettingsFile, file);
@@ -289,6 +290,22 @@ public sealed class BenchHostTests
         var stopped = Assert.Throws<DamagedSettingsException>(() => CreateBuilder())!;
 
         Assert.That(stopped.Message, Is.EqualTo($"{said} Take it away, wherever you set it."));
+    }
+
+    /// <summary>
+    /// The two switches that are on when nothing is said stop the start on what nobody can read, and so does a no under
+    /// the old name.
+    /// </summary>
+    [TestCase("""{ "Pictures": { "GoToTheAi": "hidden" } }""", "Pictures:GoToTheAi")]
+    [TestCase("""{ "Pictures": { "LookByThemselves": null } }""", "Pictures:LookByThemselves")]
+    [TestCase("""{ "Pictures": { "GoToClaude": false } }""", "set \"Pictures:GoToTheAi\" false")]
+    public void AnUnreadSwitch_OrANoUnderTheOldName_StopsTheStart(string file, string said)
+    {
+        File.WriteAllText(SettingsFile, file);
+
+        var stopped = Assert.Throws<DamagedSettingsException>(() => CreateBuilder())!;
+
+        Assert.That(stopped.Message, Does.Contain(said).And.Not.Contain("hidden"));
     }
 
     /// <summary>A file with nothing wrong is read as ever.</summary>

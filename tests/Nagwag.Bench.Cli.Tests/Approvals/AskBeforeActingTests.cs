@@ -1,8 +1,10 @@
+using LouisAgent.Abstractions.Sessions;
 using LouisAgent.Choices;
 using LouisAgent.Core.Agent.Approvals;
 using LouisAgent.Core.Agent.Tools;
 using LouisAgent.Core.Mcp;
 using Nagwag.Bench.Cli.Approvals;
+using Nagwag.Bench.Cli.Awake;
 using Nagwag.Devices.Contract.Tools;
 
 namespace Nagwag.Bench.Cli.Tests.Approvals;
@@ -44,12 +46,12 @@ public sealed class AskBeforeActingTests
     [TestCase("GetToday", ToolApproval.Run)]
     [TestCase("ShowPhoto", ToolApproval.Run)]
     [TestCase("DescribeView", ToolApproval.Run)]
-    [TestCase("ReadEyeTemperatures", ToolApproval.Run)]
-    [TestCase("eye_ReadEyeTemperatures", ToolApproval.AskEachTime)]
-    [TestCase("other_ReadEyeTemperatures", ToolApproval.AskEachTime)]
-    [TestCase("eye_temperatures", ToolApproval.AskEachTime)]
-    [TestCase("temperatures", ToolApproval.AskEachTime)]
-    [TestCase("readeyetemperatures", ToolApproval.AskEachTime)]
+    [TestCase("ReadEyeHealth", ToolApproval.Run)]
+    [TestCase("eye_ReadEyeHealth", ToolApproval.AskEachTime)]
+    [TestCase("other_ReadEyeHealth", ToolApproval.AskEachTime)]
+    [TestCase("eye_health", ToolApproval.AskEachTime)]
+    [TestCase("health", ToolApproval.AskEachTime)]
+    [TestCase("readeyehealth", ToolApproval.AskEachTime)]
     [TestCase("eye_ShowPhoto", ToolApproval.AskEachTime)]
     [TestCase("eye_DescribeView", ToolApproval.AskEachTime)]
     [TestCase("eye_look_around", ToolApproval.AskEachTime)]
@@ -58,6 +60,21 @@ public sealed class AskBeforeActingTests
     [TestCase("eye_Motion_Get_Presence", ToolApproval.AskEachTime)]
     public void ANameOffTheList_IsAskedAbout(string tool, ToolApproval expected) =>
         Assert.That(Rule.Decide(EffectsAnEyeMaySay[0], tool, identity: null), Is.EqualTo(expected));
+
+    /// <summary>
+    /// The AI that is woken runs its own three tools and is refused every other, so nothing in its turn ever asks the
+    /// person for a yes.
+    /// </summary>
+    [TestCase("GetToday", ToolApproval.Run)]
+    [TestCase("LookNow", ToolApproval.Run)]
+    [TestCase("Conclude", ToolApproval.Run)]
+    [TestCase("ShowPhoto", ToolApproval.Refuse)]
+    [TestCase("DescribeView", ToolApproval.Refuse)]
+    [TestCase("ReadEyeHealth", ToolApproval.Refuse)]
+    [TestCase("eye_motion_get_presence", ToolApproval.Refuse)]
+    [TestCase("eye_motion_pan_tilt", ToolApproval.Refuse)]
+    public void TheWokenAi_IsNeverAskedAbout(string tool, ToolApproval expected) => Assert.That(
+        Rule.Decide(EffectsAnEyeMaySay[0], tool, TurnIdentity.Of(new AwakeIdentity())), Is.EqualTo(expected));
 
     /// <summary>The name the model calls one of the Eye's tools by.</summary>
     private static string NameOf(DeviceTool tool) =>

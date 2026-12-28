@@ -12,7 +12,7 @@ public sealed class EventPhotoSwitchTests
     [TestCase("""{ "Pictures": { "OpenByThemselves": true } }""", true, true)]
     [TestCase("""{ "Pictures": { "OpenByThemselves": " True " } }""", true, true)]
     [TestCase("""{ "Pictures": { "OpenByThemselves": false } }""", false, true)]
-    [TestCase("""{ "Pictures": { "GoToClaude": true } }""", false, true)]
+    [TestCase("""{ "Pictures": { "GoToTheAi": true } }""", false, true)]
     [TestCase("{ }", false, true)]
     [TestCase("""{ "Pictures": { "OpenByThemselves": null } }""", false, true)]
     [TestCase("""{ "Pictures": { "OpenByThemselves": "  " } }""", false, true)]

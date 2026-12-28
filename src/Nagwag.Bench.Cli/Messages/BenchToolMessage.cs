@@ -21,7 +21,7 @@ public enum BenchToolMessage
     PhotoNotSaved,
 
     [Description("""
-        The photo was saved, but their picture viewer didn't open. It is in %LOCALAPPDATA%\Nagwag\bench-photos.
+        The photo was saved, but their picture viewer didn't open. It is in %LOCALAPPDATA%\louis-agent Eye\bench-photos.
         The Eye says of it:
         """)]
     ViewerDidNotOpen

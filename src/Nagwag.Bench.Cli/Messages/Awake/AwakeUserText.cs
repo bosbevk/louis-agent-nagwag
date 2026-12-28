@@ -1,0 +1,53 @@
+using System.ComponentModel;
+using LouisAgent.Abstractions.Messages;
+using Nagwag.Bench.Cli.Messages.Awake.Holes;
+
+namespace Nagwag.Bench.Cli.Messages.Awake;
+
+/// <summary>What the person reads of the AI that is woken for what the sensors notice.</summary>
+/// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0009-message-text-as-enum-templates.md">the framework's ADR 0009: message text as enum templates</seealso>
+public enum AwakeUserText
+{
+    [Description("{At}  {Said}")]
+    [Holes(typeof(ToldHoles))]
+    Told,
+
+    [Description("{At}  {Said} Want to see it?")]
+    [Holes(typeof(ToldHoles))]
+    ToldWithPhoto,
+
+    [Description("I see somebody.")]
+    SeesSomebody,
+
+    [Description("I see more than one person.")]
+    SeesMore,
+
+    [Description("{At}  {Reason}")]
+    [Holes(typeof(NoLookHoles))]
+    CantTell,
+
+    [Description("I can't look again until {Until}. The sensors still notice.")]
+    [Holes(typeof(UntilHoles))]
+    HourFull,
+
+    [Description("We were busy here, so I didn't look. Have a look yourself.")]
+    PersonBusy,
+
+    [Description("I can't reach the Eye. Check that it's on.")]
+    EyeAway,
+
+    [Description("The camera was busy, so I didn't see it. Have a look yourself.")]
+    CameraBusy,
+
+    [Description("I couldn't take a photo just now.")]
+    Refused,
+
+    [Description("No photo came. Check the camera.")]
+    NoPhoto,
+
+    [Description("I couldn't make out the photo. Have a look yourself.")]
+    NotRead,
+
+    [Description("I couldn't tell what it was. Have a look yourself.")]
+    AiFailed
+}

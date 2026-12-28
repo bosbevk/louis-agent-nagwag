@@ -12,6 +12,15 @@ namespace Nagwag.Bench.Cli.Starting.Sections;
 internal sealed record SettingRule<TOptions>(string Name, string Least, string Most,
     Func<IConfigurationSection, bool> CanRead, Func<TOptions, bool> IsKept)
 {
+    /// <summary>Whether a blank says something here, where it is otherwise refused.</summary>
+    public bool MayBeBlank { get; private init; }
+
+    /// <summary>
+    /// The rule for a setting that names something, which a blank names nothing with. Its options judge the name.
+    /// </summary>
+    public static SettingRule<TOptions> ForName(string name) =>
+        new(name, "", "", _ => true, _ => true) { MayBeBlank = true };
+
     /// <summary>The rule for the setting of this name, held to this range.</summary>
     public static SettingRule<TOptions> For<T>(string name, Func<TOptions, T> read, AllowedRange<T> range)
         where T : IComparable<T> =>

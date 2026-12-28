@@ -24,7 +24,7 @@ internal enum PhotoHold
     /// <summary>Another Eye answers now than the one the chat opened with.</summary>
     AnotherEye,
 
-    /// <summary>The Eye doesn't say that its camera is a pretend one.</summary>
+    /// <summary>The Eye doesn't say that its camera is a pretend one, and this photo would open by itself.</summary>
     RealCamera,
 
     /// <summary>The Eye has opened no event at all since it started.</summary>

@@ -38,7 +38,7 @@ internal sealed class PersonsSettings : IDisposable
     private static readonly string[] SettingPrefixes =
     [
         "Agent__", "Agent:", "Llm__", "Llm:", "McpServers__", "McpServers:", "EyeWithMotors__", "EyeWithMotors:",
-        "EyeWithoutMotors__", "EyeWithoutMotors:", "EyeParts__", "EyeParts:"
+        "EyeWithoutMotors__", "EyeWithoutMotors:", "EyeParts__", "EyeParts:", "Pictures__", "Pictures:"
     ];
 
     private readonly Dictionary<string, string?> _before = [];

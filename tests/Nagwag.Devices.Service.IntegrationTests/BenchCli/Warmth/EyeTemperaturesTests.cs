@@ -12,7 +12,6 @@ using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Drivers.Board.Heat.Hardware.Sysfs;
 using Nagwag.Devices.Emulators.Board;
 using Nagwag.Packs.Watch.Health;
-using Nagwag.Packs.Watch.Warmth;
 
 namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Warmth;
 
@@ -24,33 +23,48 @@ namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Warmth;
 [NonParallelizable]
 public class EyeTemperaturesTests
 {
+    /// <summary>What it hears of this Eye before how warm it is: it has no part to tell of.</summary>
+    private const string Before =
+        """
+        No part of it is pretend.
+        The Eye's state is watching.
+        Its switch for a photo while it watches is off.
+        """;
+
+    /// <summary>What it hears last, of a program that doesn't look by itself.</summary>
+    private const string After = "This program doesn't look by itself now, so don't say that you are watching.";
+
     /// <summary>What the model hears of a chip that was 52 °C six seconds before the Eye answered.</summary>
     private const string FiftyTwo =
-        """
+        $"""
+        {Before}
         The chip in the Eye's computer: 52 °C, read 6 s ago.
-        Nothing judges this yet, so it isn't known whether that is high or low for the Eye.
+        The Eye doesn't say what it counts as warm or too hot, so don't call that number high or low.
+        {After}
         """;
 
     /// <summary>What it hears when nobody can say.</summary>
     private const string NoAnswer =
         """
-        The Eye didn't answer, or its answer couldn't be read, so how warm it is now isn't known.
-        Don't give an earlier number.
+        The Eye didn't answer, or its answer couldn't be read, so how it is now isn't known.
+        Don't say anything of it from before.
         """;
 
     /// <summary>What it hears of a chip that can't be read.</summary>
     private const string NoNumber =
-        """
+        $"""
+        {Before}
         The chip in the Eye's computer: no number, since it can't be read.
         That doesn't mean that it is hot, or that it is cool.
+        {After}
         """;
 
     /// <summary>How long a whole read of the Eye's health may take, with room for a slow machine to say so.</summary>
     private static readonly TimeSpan OneRead = TimeSpan.FromSeconds(8);
 
     /// <summary>
-    /// A number comes in whole degrees with its age, and that nothing judges it. Of a chip that can't be read the model
-    /// hears that alone, and nothing of high or low.
+    /// A number comes in whole degrees with its age, and that it isn't called high or low where the Eye gives no limit.
+    /// Of a chip that can't be read the model hears that alone, and nothing of high or low.
     /// </summary>
     [Test]
     public async Task HowWarmTheEyeIs_IsToldInOurOwnWords()
@@ -88,7 +102,7 @@ public class EyeTemperaturesTests
 
             Assert.Multiple(() =>
             {
-                Assert.That(number.Read, Does.Match(@"\AThe chip in the Eye's computer: 61 °C, read \d s ago\.\n"));
+                Assert.That(number.Read, Does.Match(@"\nThe chip in the Eye's computer: 61 °C, read \d s ago\.\n"));
                 Assert.That(number.Asked, Is.Empty);
             });
         });
@@ -111,7 +125,9 @@ public class EyeTemperaturesTests
 
             Assert.Multiple(() =>
             {
-                Assert.That(unreadable.Read, Is.EqualTo(NoNumber));
+                Assert.That(unreadable.Read, Does.Contain(
+                    "\nThe chip in the Eye's computer: no number, since it can't be read.\n"));
+                Assert.That(unreadable.Read, Does.Contain("\nPretend, so nothing real happens there: the camera"));
                 Assert.That(unreadable.Asked, Is.Empty);
             });
         });
@@ -168,9 +184,7 @@ public class EyeTemperaturesTests
     /// <summary>Settings that name no Eye have nobody to ask, and the model hears that nobody can say.</summary>
     [Test]
     public async Task WithNoEyeNamed_NobodyCanSay() =>
-        Assert.That(await new WarmthTools(eye: null, EyeHealthLimits.Default)
-                .ReadEyeTemperatures(CancellationToken.None),
-            Is.EqualTo(NoAnswer));
+        Assert.That(await ToolAt(eye: null).ReadEyeHealth(CancellationToken.None), Is.EqualTo(NoAnswer));
 
     /// <summary>
     /// A person who stops the turn while the Eye keeps quiet isn't held until the read gives up. His own stop comes
@@ -183,7 +197,7 @@ public class EyeTemperaturesTests
         eye.FallSilent();
         using var leaving = new CancellationTokenSource();
 
-        var asking = new WarmthTools(eye.Address, EyeHealthLimits.Default).ReadEyeTemperatures(leaving.Token);
+        var asking = ToolAt(eye.Address).ReadEyeHealth(leaving.Token);
         await eye.KeepsSomebodyWaiting.WaitAsync(OneRead);
         await leaving.CancelAsync();
 
@@ -225,25 +239,25 @@ public class EyeTemperaturesTests
     [Test]
     public async Task ALookalikeOfTheEyes_WaitsForAYes_AndOursRuns()
     {
-        string[] lookalikes = ["temperatures", "ReadEyeTemperatures"];
+        string[] lookalikes = ["health", "ReadEyeHealth"];
         await using var eye = await WarmthTellingEye.StartAsync(WarmthTellingEye.Number("52.9"), lookalikes);
         var settings = await AcceptBesidesAsync(eye, lookalikes);
 
         await BenchChat.RunAsync(settings, async chat =>
         {
             var ours = await chat.CallWrittenAsync(WarmthCall.Written());
-            Assert.That(chat.Offered, Is.SupersetOf(new[] { "eye_temperatures", "eye_ReadEyeTemperatures" }));
+            Assert.That(chat.Offered, Is.SupersetOf(new[] { "eye_health", "eye_ReadEyeHealth" }));
 
-            var sounding = await chat.CallWrittenAsync(new FunctionCallContent("", "eye_temperatures"));
-            var same = await chat.CallWrittenAsync(new FunctionCallContent("", "eye_ReadEyeTemperatures"));
+            var sounding = await chat.CallWrittenAsync(new FunctionCallContent("", "eye_health"));
+            var same = await chat.CallWrittenAsync(new FunctionCallContent("", "eye_ReadEyeHealth"));
 
             Assert.Multiple(() =>
             {
                 Assert.That(ours.Read, Is.EqualTo(FiftyTwo));
                 Assert.That(ours.Asked, Is.Empty);
-                Assert.That(sounding.Asked.Select(asked => asked.Call), Is.EqualTo(new[] { "eye_temperatures({})" }));
+                Assert.That(sounding.Asked.Select(asked => asked.Call), Is.EqualTo(new[] { "eye_health({})" }));
                 Assert.That(same.Asked.Select(asked => asked.Call),
-                    Is.EqualTo(new[] { "eye_ReadEyeTemperatures({})" }));
+                    Is.EqualTo(new[] { "eye_ReadEyeHealth({})" }));
                 Assert.That(eye.Calls, Is.Empty);
             });
         });
@@ -256,15 +270,15 @@ public class EyeTemperaturesTests
     public async Task ALookalikeNobodyAccepted_IsNotOffered()
     {
         await using var eye =
-            await WarmthTellingEye.StartAsync(WarmthTellingEye.Number("52.9"), "ReadEyeTemperatures");
+            await WarmthTellingEye.StartAsync(WarmthTellingEye.Number("52.9"), "ReadEyeHealth");
 
         await BenchChat.RunAsync(async chat =>
         {
-            var same = await chat.CallWrittenAsync(new FunctionCallContent("", "eye_ReadEyeTemperatures"));
+            var same = await chat.CallWrittenAsync(new FunctionCallContent("", "eye_ReadEyeHealth"));
 
             Assert.Multiple(() =>
             {
-                Assert.That(chat.Offered, Has.None.EqualTo("eye_ReadEyeTemperatures"));
+                Assert.That(chat.Offered, Has.None.EqualTo("eye_ReadEyeHealth"));
                 Assert.That(same.Read, Does.Contain("not found"));
                 Assert.That(eye.Calls, Is.Empty);
             });
@@ -291,7 +305,7 @@ public class EyeTemperaturesTests
             {
                 Assert.That(both.Asked.Select(asked => asked.Call), Is.EqualTo(new[]
                 {
-                    "ReadEyeTemperatures({})", "eye_camera_set_pan({\"degrees\":10})"
+                    "ReadEyeHealth({})", "eye_camera_set_pan({\"degrees\":10})"
                 }));
                 Assert.That(thermometer.StartedReads, Is.Zero);
                 Assert.That(eye.Camera.Orders, Is.Empty);
@@ -331,6 +345,9 @@ public class EyeTemperaturesTests
             });
         });
     }
+
+    /// <summary>The tool for the Eye at this address, with every part and a program that doesn't look.</summary>
+    private static HealthTools ToolAt(Uri? eye) => new(eye, EyeHealthLimits.Default, _ => false, watches: false);
 
     /// <summary>What goes wrong with an Eye that answered well a moment ago.</summary>
     public enum Trouble

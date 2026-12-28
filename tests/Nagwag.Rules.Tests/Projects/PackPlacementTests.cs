@@ -22,7 +22,8 @@ public sealed class PackPlacementTests
     /// <summary>The full name of every pack a built project of ours holds.</summary>
     private static List<string?> FindPacks(string project) =>
     [
-        .. Assembly.LoadFrom(Path.Combine(AppContext.BaseDirectory, $"{project}.dll")).GetTypes()
+        .. Assembly.LoadFrom(Path.Combine(AppContext.BaseDirectory, $"{ProjectFile.AssemblyOf(project)}.dll"))
+            .GetTypes()
             .Where(type => type is { IsClass: true, IsAbstract: false } && type.IsAssignableTo(typeof(IAgentPack)))
             .Select(type => type.FullName)
     ];

@@ -12,9 +12,9 @@ internal sealed class BenchIdentity : IAgentIdentity
 {
     /// <summary>
     /// The prompts built into this program, one source for the whole process: once the framework has read a process's
-    /// prompts, it refuses a source it hasn't seen.
+    /// prompts, it refuses a source it hasn't seen. The AI that is woken has its voice in it too.
     /// </summary>
-    private static readonly IFileProvider SharedPrompts = EmbeddedPrompts.Of(typeof(BenchIdentity).Assembly);
+    internal static readonly IFileProvider SharedPrompts = EmbeddedPrompts.Of(typeof(BenchIdentity).Assembly);
 
     /// <inheritdoc />
     public string Name => "bench";

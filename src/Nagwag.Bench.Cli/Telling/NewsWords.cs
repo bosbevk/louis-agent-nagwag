@@ -1,6 +1,7 @@
 using System.Globalization;
 using Nagwag.Bench.Cli.Messages.Eye.Holes.Lines;
 using Nagwag.Bench.Cli.Messages.Eye.Holes.Sensors;
+using Nagwag.Bench.Cli.Messages.Eye.Holes.Spans;
 using Nagwag.Packs.Watch.Telling;
 using Nagwag.Packs.Watch.Telling.Kinds;
 using static LouisAgent.Abstractions.Messages.MessageText;
@@ -16,6 +17,8 @@ internal sealed class NewsWords(TimeProvider clock)
     /// <summary>At listen, a silent Eye means the chat cannot say the other sensor is still heard.</summary>
     public string Line(News news, bool eyeHeard = true)
     {
+        if (news.Times > 1) return Several(news);
+
         var now = clock.GetLocalNow();
         string when = Time(news.When, now);
         var at = new AtHoles(when);
@@ -63,17 +66,47 @@ internal sealed class NewsWords(TimeProvider clock)
     public string Message(GatheredNews message)
     {
         var now = clock.GetLocalNow();
-        var sentences = message.Entries.Select(entry =>
-            CountedWords.Sentence(entry, entry.Since is { } since ? Time(since, now) : null));
+        var sentences = message.Entries.Select(entry => CountedWords.Sentence(entry,
+            entry.Since is { } since ? Time(since, now) : null,
+            entry.LastAt is { } last ? Time(last, now) : null));
         var gathered = new GatheredHoles(Time(now, now), string.Join('\n', sentences));
         return Format(Movement.Gathered, gathered);
     }
 
+    /// <summary>
+    /// Several movements in one line are named by the first and the last of them. Where the clock shows one time for
+    /// both, they are said as a message says them: how many, and since when.
+    /// </summary>
+    private string Several(News news)
+    {
+        var now = clock.GetLocalNow();
+        var first = Time(news.When, now);
+        var last = Time(news.LastAt ?? news.When, now);
+        if (first == last)
+            return Message(new GatheredNews([new(news.Rule.About!.Value, news.Times, news.Kind, news.When)]));
+
+        var count = news.Times.ToString(CultureInfo.InvariantCulture);
+        if (news.Kind is BothNoticed)
+        {
+            var both = new CountSpanHoles(count, first, last);
+            return Format(Movement.BothOverSpan, both);
+        }
+
+        var sensor = new SensorSpanHoles(Sensor(news.Kind), count, first, last);
+        return Format(Movement.OverSpan, sensor);
+    }
+
     /// <summary>The date belongs only to a time outside the local day when the person sees the text.</summary>
-    private string Time(DateTimeOffset when, DateTimeOffset now)
+    internal string Time(DateTimeOffset when, DateTimeOffset now) => Write(when, now, "HH:mm:ss");
+
+    /// <summary>The same to the minute, as a person says it.</summary>
+    internal string Minute(DateTimeOffset when, DateTimeOffset now) => Write(when, now, "HH:mm");
+
+    /// <summary>Writes a time in the person's zone, with its date before it when that isn't today.</summary>
+    private string Write(DateTimeOffset when, DateTimeOffset now, string time)
     {
         var local = TimeZoneInfo.ConvertTime(when, clock.LocalTimeZone);
-        string pattern = local.Date == now.Date ? "HH:mm:ss" : "d MMMM HH:mm:ss";
+        string pattern = local.Date == now.Date ? time : $"d MMMM {time}";
         return local.ToString(pattern, CultureInfo.InvariantCulture);
     }
 
