@@ -16,7 +16,7 @@
         { "id": "c5", "icon": "search", "title": "Seen, or unknown", "text": "An unseen sensor, or the heat sensor's quiet alone, is not absence." }
       ] },
       { "cards": [
-        { "id": "c6", "icon": "settings", "title": "A picture in Watching, on the bench", "text": "By a switch only Louis sets. Off by default and with a real motor, and it allows nothing else." }
+        { "id": "c6", "icon": "settings", "title": "A picture in Watching, on the bench", "text": "By a switch only Louis sets. On by default, off with a real motor, and it allows nothing else." }
       ] }
     ],
     "links": [ { "from": "top", "to": "c0" }, { "from": "top", "to": "c1" }, { "from": "top", "to": "c4" } ]
