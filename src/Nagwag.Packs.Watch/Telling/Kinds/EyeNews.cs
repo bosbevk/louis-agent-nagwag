@@ -26,5 +26,5 @@ public enum EyeNews
     PhotoMissing,
     OpenFailed,
     PhotoRefused,
-    CameraKeepsFailing
+    ListeningEnded
 }

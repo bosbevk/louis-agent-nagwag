@@ -8,9 +8,20 @@ public sealed record News(EyeNews Kind, DateTimeOffset When, News.Walk? Movement
     /// <summary>
     /// A movement shared by all its sightings and its photo. Keep the same instance until the last of them.
     /// </summary>
-    public sealed class Walk
+    public sealed class Walk(DateTimeOffset began)
     {
+        /// <summary>When the movement began, however late its photo came.</summary>
+        public DateTimeOffset Began { get; } = began;
     }
+
+    /// <summary>The first loss since the person last heard that this sensor was back.</summary>
+    public DateTimeOffset? LostSince { get; init; }
+
+    /// <summary>Whether the caller shows the waiting message before this line.</summary>
+    public bool ComesLast => Kind is EyeNews.ListeningEnded or EyeNews.AnotherEye;
+
+    /// <summary>Whether this news can still come from a photo already on its way.</summary>
+    internal bool IsPhoto => Kind == EyeNews.PhotoOpened || Rule.About == NewsRule.Subject.Photos;
 
     /// <summary>How this kind of news is told.</summary>
     public NewsRule Rule => NewsRule.For(Kind);

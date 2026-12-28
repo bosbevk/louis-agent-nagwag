@@ -26,7 +26,7 @@ internal sealed class DoorRun
     public News.Walk Give(double at, EyeNews kind, News.Walk? movement = null)
     {
         MoveTo(at);
-        movement ??= new News.Walk();
+        movement ??= new News.Walk(_clock.GetUtcNow());
         Take(new News(kind, _clock.GetUtcNow(), movement));
         return movement;
     }

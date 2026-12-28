@@ -36,6 +36,12 @@ public sealed record GatheredNews(IReadOnlyList<GatheredNews.Entry> Entries)
         /// <summary>Whether this trouble is still with us.</summary>
         public bool Ongoing => _ongoing;
 
+        /// <summary>How this subject stands, even during quiet.</summary>
+        public EyeNews Now => _now;
+
+        /// <summary>When the first loss began whose end the person has yet to hear.</summary>
+        public DateTimeOffset? LostSince { get; private set; }
+
         /// <summary>Quiet drops unsaid news and ends the run for anything it stops.</summary>
         public void Hush()
         {
@@ -50,9 +56,15 @@ public sealed record GatheredNews(IReadOnlyList<GatheredNews.Entry> Entries)
         /// <summary>Remembers a change of hearing even when the person asked for quiet.</summary>
         public void Hear(News news)
         {
-            if (_now != news.Kind) _standing = news;
+            bool lost = !Ends(news.Kind);
+            if (lost) LostSince ??= news.When;
+            if (_now != news.Kind)
+            {
+                if (lost && _ongoing && _standing is { } first) news = news with { When = first.When };
+                _standing = news;
+            }
             _now = news.Kind;
-            _ongoing = !Ends(news.Kind);
+            _ongoing = lost;
         }
 
         /// <summary>When a sensor comes back with the other, its own trouble ends too.</summary>
@@ -63,11 +75,19 @@ public sealed record GatheredNews(IReadOnlyList<GatheredNews.Entry> Entries)
             if (!_ongoing) _hadLine = false;
         }
 
-        /// <summary>A line about both sensors tells the person how this one stands too.</summary>
+        /// <summary>Remembers what the person heard and forgets a loss once its end was told.</summary>
         public void Told()
         {
             _told = _now;
+            if (Ends(_now)) LostSince = null;
             _changeDue = null;
+        }
+
+        /// <summary>A line at listen means the end of the pair's trouble gets a line too.</summary>
+        public void Renew()
+        {
+            Told();
+            _hadLine = true;
         }
 
         /// <summary>When listening resumes, tell a loss from its start, or close a loss the person heard of.</summary>
@@ -77,7 +97,7 @@ public sealed record GatheredNews(IReadOnlyList<GatheredNews.Entry> Entries)
             if (!_ongoing && _told is not (EyeNews.MotionLost or EyeNews.RadarLost)) return null;
             if (_ongoing) _last = now;
             _hadLine = _ongoing;
-            _told = _now;
+            Told();
             return _standing;
         }
 
@@ -140,7 +160,7 @@ public sealed record GatheredNews(IReadOnlyList<GatheredNews.Entry> Entries)
             Hear(news);
             bool line = begins ? first : _hadLine;
             if (ends) _hadLine = false;
-            if (line) _told = _now;
+            if (line) Told();
             if (_told == _now) _changeDue = null;
             else _changeDue ??= now + limits.GatherAfter;
             if (begins && !line) Count(news, now);
@@ -154,8 +174,7 @@ public sealed record GatheredNews(IReadOnlyList<GatheredNews.Entry> Entries)
             var entry = new Entry(about, _items.Count, _now, oldest?.News.When);
             _items.Clear();
             _countDue = null;
-            _changeDue = null;
-            _told = _now;
+            Told();
             _hourDue = about != Subject.Both && now - _firstCounted >= limits.Hour ? now + limits.Hour : null;
             return entry;
         }

@@ -18,6 +18,7 @@ public sealed class LineDoor(LineLimits limits, TimeProvider clock)
     private SensorHearing? _hearing;
     private TimeSpan _nextMessage;
     private bool _ended;
+    private bool _listeningEnded;
     private bool _quiet;
 
     /// <summary>How many lines the motion sensor has to spend.</summary>
@@ -46,10 +47,13 @@ public sealed class LineDoor(LineLimits limits, TimeProvider clock)
             if (_ended) return default;
             var now = PassTime();
 
-            if (news?.Kind == AnotherEye)
+            if (_listeningEnded && news is not null && !news.IsPhoto && news.Kind != AnotherEye) return default;
+            if (news is { ComesLast: true })
             {
-                _ended = true;
-                return (news, null);
+                var message = Gather(now, everything: true);
+                if (news.Kind == AnotherEye) _ended = true;
+                else _listeningEnded = true;
+                return (news, message);
             }
 
             var line = news is null ? null : Accept(news, now);
@@ -79,7 +83,7 @@ public sealed class LineDoor(LineLimits limits, TimeProvider clock)
                 return ([], Gather(now));
             }
 
-            var lines = Hearing.Resume(now);
+            IReadOnlyList<News> lines = _listeningEnded ? [] : Hearing.Resume(now);
             return (lines, Gather(now));
         }
     }
@@ -100,8 +104,7 @@ public sealed class LineDoor(LineLimits limits, TimeProvider clock)
         if (news.Kind is MotionNoticed or RadarNoticed or BothNoticed)
             return Notice(news, SightingOf(news), now);
 
-        if (news.Kind == PhotoOpened || news.Rule.About == Subject.Photos)
-            return Photo(news, SightingOf(news), now);
+        if (news.IsPhoto) return Photo(news, SightingOf(news), now);
 
         return Hearing.Take(news, now, _quiet);
     }
@@ -120,8 +123,7 @@ public sealed class LineDoor(LineLimits limits, TimeProvider clock)
         if (!line && walk.Count == _subjects[Subject.Both]) return null;
         Withdraw(news, walk);
         walk.Finished = true;
-        if (!line) return null;
-        return opened ? news with { When = walk.First?.When ?? news.When } : news;
+        return line ? news : null;
     }
 
     /// <summary>A sighting tells one movement once, even when a second sensor joins it later.</summary>
@@ -193,15 +195,16 @@ public sealed class LineDoor(LineLimits limits, TimeProvider clock)
         return true;
     }
 
-    /// <summary>The first subject due brings every other waiting one with it, in speaking order.</summary>
-    private GatheredNews? Gather(TimeSpan now)
+    /// <summary>Gathers all waiting subjects when one is due or a last line is about to come.</summary>
+    private GatheredNews? Gather(TimeSpan now, bool everything = false)
     {
-        if (now < _nextMessage || !_subjects.Values.Any(subject => subject.Due(now))) return null;
-        _nextMessage = now + limits.GatherAfter;
+        if (!everything && (now < _nextMessage || !_subjects.Values.Any(subject => subject.Due(now)))) return null;
         var entries = _subjects.OrderBy(pair => pair.Key)
             .Where(pair => pair.Value.HasNews)
             .Select(pair => pair.Value.Gather(now))
             .ToArray();
+        if (entries.Length == 0) return null;
+        _nextMessage = now + limits.GatherAfter;
         if (entries.Any(entry => entry.About == Subject.BothLost)) Hearing.ToldTogether();
         return new GatheredNews(entries);
     }

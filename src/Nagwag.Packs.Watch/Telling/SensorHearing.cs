@@ -19,6 +19,8 @@ internal sealed class SensorHearing(IReadOnlyDictionary<Subject, GatheredNews.Wa
             RadarLost when _motion.Ongoing => BothLost,
             MotionHeard when _both.Ongoing => _radar.Ongoing ? MotionHeardFirst : BothHeard,
             RadarHeard when _both.Ongoing => _motion.Ongoing ? RadarHeardFirst : BothHeard,
+            MotionHeard when _motion.Now == OnlyMotionLost => OnlyMotionHeard,
+            RadarHeard when _radar.Now == OnlyRadarLost => OnlyRadarHeard,
             _ => news.Kind
         };
         if (kind != news.Kind) news = news with { Kind = kind };
@@ -29,6 +31,7 @@ internal sealed class SensorHearing(IReadOnlyDictionary<Subject, GatheredNews.Wa
             return null;
         }
 
+        if (kind is MotionHeard or RadarHeard) news = news with { LostSince = subject.LostSince };
         bool line = subject.Tell(news, now);
         if (subject != _both) return line ? news : null;
         if (!_both.Ongoing && kind != BothHeard) return null;
@@ -48,13 +51,22 @@ internal sealed class SensorHearing(IReadOnlyDictionary<Subject, GatheredNews.Wa
         _radar.Told();
     }
 
-    /// <summary>Only individual troubles went quiet. The pair's news kept coming.</summary>
+    /// <summary>Listening resumes with each sensor's own news unless both are still lost.</summary>
     public IReadOnlyList<News> Resume(TimeSpan now)
     {
-        if (_both.Ongoing) return [];
+        if (_motion.Ongoing && _radar.Ongoing) return [];
         var lines = new List<News>();
-        if (_motion.Resume(now) is { } motion) lines.Add(motion);
-        if (_radar.Resume(now) is { } radar) lines.Add(radar);
+        if (ResumeSensor(_motion, now) is { } motion) lines.Add(motion);
+        if (ResumeSensor(_radar, now) is { } radar) lines.Add(radar);
+        if (_both.Ongoing && lines.Count > 0) _both.Renew();
         return lines;
+    }
+
+    /// <summary>Keep the time of the loss before telling its end clears it.</summary>
+    private static News? ResumeSensor(GatheredNews.Waiting sensor, TimeSpan now)
+    {
+        var since = sensor.LostSince;
+        var line = sensor.Resume(now);
+        return line is { Kind: MotionHeard or RadarHeard } ? line with { LostSince = since } : line;
     }
 }

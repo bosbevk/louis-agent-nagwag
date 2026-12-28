@@ -18,7 +18,7 @@ public sealed record NewsRule(NewsRule.Subject? About, int Number, bool QuietSto
         Radar
     }
 
-    /// <summary>The rule for one kind of news. An opened photo and a change of Eye never join a count.</summary>
+    /// <summary>The rule for one kind of news. An opened photo and the last lines never join a count.</summary>
     public static NewsRule For(EyeNews kind) => kind switch
     {
         MotionNoticed => new(Subject.Motion, 1, true),
@@ -26,14 +26,13 @@ public sealed record NewsRule(NewsRule.Subject? About, int Number, bool QuietSto
         BothNoticed => new(Subject.Both, 1, true),
         MotionLost or MotionHeard => new(Subject.MotionLost, 2, true),
         RadarLost or RadarHeard => new(Subject.RadarLost, 2, true),
-        CutOffTwice or PhotoMissing or OpenFailed or PhotoRefused or CameraKeepsFailing =>
-            new(Subject.Photos, 2, true),
+        CutOffTwice or PhotoMissing or OpenFailed or PhotoRefused => new(Subject.Photos, 2, true),
         PhotoOpened => new(null, 2, true),
         EyeLost or EyeHeard => new(Subject.Eye, 5, false),
         BothLost or MotionHeardFirst or RadarHeardFirst or BothHeard => new(Subject.BothLost, 5, false),
         OnlyMotionLost or OnlyMotionHeard => new(Subject.MotionLost, 5, false),
         OnlyRadarLost or OnlyRadarHeard => new(Subject.RadarLost, 5, false),
-        AnotherEye => new(null, 5, false),
+        AnotherEye or ListeningEnded => new(null, 5, false),
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
     };
 }
