@@ -112,8 +112,8 @@ internal sealed class MovementLines(Action<News> show, TimeProvider clock) : IHe
     }
 
     /// <summary>
-    /// Shows this many of the oldest in one line: the first one's time, whichever sensors noticed any of them, and how
-    /// many movements there were.
+    /// Shows this many of the oldest in one line: the first one's time and the last one's, whichever sensors noticed
+    /// any of them, and how many movements there were.
     /// </summary>
     private void ShowOldest(int count)
     {
@@ -126,7 +126,8 @@ internal sealed class MovementLines(Action<News> show, TimeProvider clock) : IHe
         if (news.Count > 1) _told.UnionWith(times);
         try
         {
-            show(news[0] with { Kind = isOneKind ? news[0].Kind : BothNoticed, Times = times.Count });
+            var kind = isOneKind ? news[0].Kind : BothNoticed;
+            show(news[0] with { Kind = kind, Times = times.Count, LastAt = times.Max() });
         }
         catch (Exception)
         {

@@ -91,8 +91,8 @@ public sealed class NothingNewTests
     }
 
     /// <summary>
-    /// Both sensors' lines of one movement and those of two more are one line, with the first one's own time and how
-    /// many there were. A sensor that joins one of them afterwards brings no second line.
+    /// Both sensors' lines of one movement and those of two more are one line, with the first one's own time, the last
+    /// one's and how many there were. A sensor that joins one of them afterwards brings no second line.
     /// </summary>
     [Test]
     public async Task SeveralHeldMovements_AreOneLine()
@@ -103,12 +103,14 @@ public sealed class NothingNewTests
         rig.FindNothingNew(PeopleSeen.None);
         var first = rig.MoveAfterSeconds(10, NoticingSensors.Radar);
         rig.MoveAfterSeconds(20, NoticingSensors.MotionSensor);
-        var last = rig.MoveAfterSeconds(90, NoticingSensors.Radar);
+        var last = rig.MoveAfterSeconds(80, NoticingSensors.Radar);
+        await rig.UntilLookIsSetAsync(seconds: 10);
+        rig.Clock.Advance(TimeSpan.FromSeconds(10));
         await rig.UntilWokenAsync(2);
         rig.Lines.Tell(new News(EyeNews.MotionNoticed, last));
 
-        Assert.That(rig.Shown.Select(news => (news.When, news.Kind, news.Times)),
-            Is.EqualTo(new[] { (first, EyeNews.BothNoticed, 3) }));
+        Assert.That(rig.Shown.Select(news => (news.When, news.LastAt, news.Kind, news.Times)),
+            Is.EqualTo(new[] { (first, (DateTimeOffset?)last, EyeNews.BothNoticed, 3) }));
     }
 
     /// <summary>More movements than one turn is told of are counted in the line too, and none shows up later.</summary>

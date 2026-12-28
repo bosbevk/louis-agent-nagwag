@@ -1,6 +1,7 @@
 using System.Globalization;
 using Nagwag.Bench.Cli.Messages.Eye.Holes.Counts;
 using Nagwag.Bench.Cli.Messages.Eye.Holes.Sensors;
+using Nagwag.Bench.Cli.Messages.Eye.Holes.Spans;
 using Nagwag.Packs.Watch.Telling;
 using Nagwag.Packs.Watch.Telling.Kinds;
 using static LouisAgent.Abstractions.Messages.MessageText;
@@ -15,8 +16,11 @@ namespace Nagwag.Bench.Cli.Telling;
 /// <summary>One sentence of a message, by what was counted and how it stands now.</summary>
 internal static class CountedWords
 {
-    /// <summary>A change alone has no time of its own. A count starts at its oldest occurrence.</summary>
-    public static string Sentence(GatheredNews.Entry entry, string? since)
+    /// <summary>
+    /// A change alone has no time of its own. A count starts at its oldest occurrence, and one of movements also
+    /// names its newest.
+    /// </summary>
+    public static string Sentence(GatheredNews.Entry entry, string? since, string? until)
     {
         if (entry.Count == 0) return Change(entry.Now);
         if (entry.Count < 0 || since is null) throw new InvalidOperationException();
@@ -28,7 +32,25 @@ internal static class CountedWords
             return Format(Movement.Photos, photos);
         }
 
-        return entry.Count == 1 ? Once(entry.Now, since) : Several(entry.Now, count, since);
+        if (entry.Count == 1) return Once(entry.Now, since);
+
+        var isSpan = until is not null && until != since;
+        return isSpan && entry.Now is MotionNoticed or RadarNoticed or BothNoticed
+            ? Spanning(entry.Now, count, since, until!)
+            : Several(entry.Now, count, since);
+    }
+
+    /// <summary>Several movements with the clock showing a time for the first and another for the last.</summary>
+    private static string Spanning(EyeNews kind, string count, string since, string until)
+    {
+        if (kind is BothNoticed)
+        {
+            var both = new CountSpanHoles(count, since, until);
+            return Format(Movement.BothSeveralTimesUntil, both);
+        }
+
+        var sensor = new SensorSpanHoles(Sensor(kind), count, since, until);
+        return Format(Movement.SeveralTimesUntil, sensor);
     }
 
     /// <summary>What changed after the last count was told, without a new loss.</summary>

@@ -169,6 +169,13 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
         return Move(by);
     }
 
+    /// <summary>
+    /// Waits until the wait for a look this far off is set. The clock moved before that, it would be counted from the
+    /// new time.
+    /// </summary>
+    public Task UntilLookIsSetAsync(int seconds) => UntilAsync(
+        () => Clock.CountSet(TimeSpan.FromSeconds(seconds)) > 0, $"The wait of {seconds} s for the next look");
+
     /// <summary>Waits until the model was woken this many times and each turn's end is in the log.</summary>
     public Task UntilWokenAsync(int times) =>
         UntilAsync(() => _calls.Count >= times && Log.Lines.Count >= times, $"Turn {times}");
