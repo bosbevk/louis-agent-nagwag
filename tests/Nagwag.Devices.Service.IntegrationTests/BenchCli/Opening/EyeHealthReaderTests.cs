@@ -245,6 +245,31 @@ public class EyeHealthReaderTests
         Assert.That(opening, Does.Match(Unread).And.Contain("(HttpRequestException)"));
     }
 
+    /// <summary>
+    /// Nothing listening, and a line that takes the call and closes it, as ssh does with nothing behind it, are
+    /// silence. An answer that is no health is an answer.
+    /// </summary>
+    [Test]
+    public async Task SilenceIsToldFromAnAnswerThatIsNoEyes()
+    {
+        using var board = new TcpListener(IPAddress.Loopback, 0);
+        board.Start();
+        var closing = Task.Run(async () =>
+        {
+            while (true) (await board.AcceptTcpClientAsync()).Dispose();
+        });
+        var closed = new Uri($"http://{board.LocalEndpoint}/mcp");
+        var silent = await EyeHealthReader.ReadAsync(closed, EyeHealthLimits.Default);
+        board.Stop();
+        var nobody = await EyeHealthReader.ReadAsync(closed, EyeHealthLimits.Default);
+        await using var nonsense = await AnsweringEye.StartAsync("""{ "hello": "there" }""");
+        var answered = await EyeHealthReader.ReadAsync(nonsense.Address, EyeHealthLimits.Default);
+
+        Assert.That((silent.IsSilence, nobody.IsSilence, answered.IsSilence, answered.Health),
+            Is.EqualTo((true, true, false, (object?)null)), $"{silent.Failure} {nobody.Failure} {answered.Failure}");
+        Assert.That(async () => await closing, Throws.Exception);
+    }
+
     /// <summary>Says that the answer is still to come, and gives none.</summary>
     private static async Task PromiseAsync(HttpContext context, RequestDelegate next)
     {

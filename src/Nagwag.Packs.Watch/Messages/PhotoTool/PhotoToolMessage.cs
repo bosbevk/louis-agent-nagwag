@@ -25,12 +25,14 @@ public enum PhotoToolMessage
     [Holes(typeof(NotShownHoles))]
     NotShown,
 
-    [Description("""
-        No photo was opened. The Eye's picture tool says that it failed:
-        {Framed}
-        """)]
-    [Holes(typeof(RefusedHoles))]
+    [Description("No photo was opened. The camera wouldn't take one just now.")]
     Refused,
+
+    [Description("No photo was opened. The camera may not take one as things stand, such as while it only watches.")]
+    NotAllowedNow,
+
+    [Description("No photo was opened. The camera is resting because it's warm. It can take one a little later.")]
+    Resting,
 
     [Description("No photo was opened. It was cut off, because the Eye's state changed while it was taken.")]
     CutOff,

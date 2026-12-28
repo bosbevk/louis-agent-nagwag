@@ -29,7 +29,10 @@ internal sealed class AwakeWords(TimeProvider clock)
         return MessageText.Format(AwakeUserText.CantTell, unseen);
     }
 
-    /// <summary>The whole sentence for why nobody could look, with what the Eye itself said of it.</summary>
+    /// <summary>
+    /// The whole sentence for why nobody could look. What the Eye itself said names tools and states, so it is never
+    /// part of it.
+    /// </summary>
     private string ReasonFor(AwakeNews news)
     {
         var why = news.Why ?? NoLook.AiFailed;
@@ -40,11 +43,7 @@ internal sealed class AwakeWords(TimeProvider clock)
             return MessageText.Format(AwakeUserText.HourFull, until);
         }
 
-        var reason = MessageText.Format(ReasonOf(why));
-        if (news.EyeSaid is not { Length: > 0 } eyeSaid) return reason;
-
-        var quoted = new EyeSaidHoles(reason, eyeSaid);
-        return MessageText.Format(AwakeUserText.EyeSaid, quoted);
+        return MessageText.Format(ReasonOf(why));
     }
 
     /// <summary>Why nobody could look, as the person reads it.</summary>

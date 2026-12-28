@@ -173,12 +173,12 @@ public class BenchStartTests
     }
 
     /// <summary>
-    /// With nothing at the Eye's address the program says so, and how to start an Eye or reach one. A program that
-    /// didn't ask for the Eye's tools by name would open a chat without them instead, and end well once its input
-    /// closed.
+    /// With nothing at the Eye's address and its input from elsewhere, the program doesn't wait: it says so in one
+    /// sentence, and the kind of failure and the way to reach an Eye go to the log. A program that didn't ask for the
+    /// Eye's tools by name would open a chat without them instead, and end well once its input closed.
     /// </summary>
     [Test]
-    public async Task WithNoEyeToReach_TheProgram_SaysHowToReachOne()
+    public async Task WithNoEyeToReach_TheProgram_SaysItIsNotOn_AndLogsTheRest()
     {
         var start = _chat.Prepare();
         start.Environment[KeyVariable] = StandInKey;
@@ -187,12 +187,37 @@ public class BenchStartTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(written, Does.Contain("The Eye didn't answer when I asked how it is ("));
-            Assert.That(written, Does.Contain(StartThePretendEye));
-            Assert.That(written, Does.Contain(OpenTheTunnel));
-            Assert.That(written, Does.Contain("How to do both is in docs/guides/ask-the-eye-from-a-terminal.md."));
+            Assert.That(written, Does.Contain("Your Eye isn't on. Switch it on and start me again."));
+            Assert.That(written, Does.Not.Contain("Exception").And.Not.Contain("ssh -N"));
             Assert.That(written, Does.Not.Contain("Don't count its answers"), "the stop speaks alone");
             Assert.That(written, Does.Not.Contain(StandInKey));
+            Assert.That(_chat.ReadLog(), Does.Contain("(HttpRequestException)").And.Contain(OpenTheTunnel)
+                .And.Contain("docs/guides/ask-the-eye-from-a-terminal.md"));
+        });
+    }
+
+    /// <summary>
+    /// Any other failure, here a workspace that holds the logs, which the framework refuses, is said in one sentence
+    /// with where the log is, and the log gets all of it.
+    /// </summary>
+    [Test]
+    public async Task AFailureNobodyElseCatches_IsSaidInOneSentence_AndLoggedWhole()
+    {
+        var start = _chat.Prepare();
+        start.Environment[KeyVariable] = StandInKey;
+        start.Environment["Agent__WorkspaceRoot"] = _chat.Folder;
+        // No address, so no Eye is asked and the start goes on to making the agent.
+        start.Environment[EyeAddressVariable] = "no-address";
+
+        var written = await RunToItsStopAsync(start);
+
+        var logs = Path.Combine(_chat.Folder, "logs");
+        Assert.Multiple(() =>
+        {
+            Assert.That(written, Does.Contain(
+                $"Something went wrong, and I had to stop. What happened is in the log, in {logs}."));
+            Assert.That(written, Does.Not.Contain("Exception"));
+            Assert.That(_chat.ReadLog(), Does.Contain("Exception").And.Contain("   at "));
         });
     }
 
@@ -242,7 +267,7 @@ public class BenchStartTests
     }
 
     /// <summary>
-    /// The setting's old name at true is told in one line and stops nothing. At false it stops the start, so whoever
+    /// The setting's old name at true is one line of the log and stops nothing. At false it stops the start, so whoever
     /// once said no is never overruled, and so does a word nobody can read under the new name.
     /// </summary>
     [TestCase("Pictures__GoToClaude", "true", 0, "Pictures:GoToClaude has a new name: Pictures:GoToTheAi.")]
@@ -257,7 +282,15 @@ public class BenchStartTests
 
         var written = await RunToItsEndAsync(start, exitCode);
 
-        Assert.That(written, Does.Contain(said));
+        // A start that goes on keeps the line off the screen.
+        if (exitCode != 0)
+        {
+            Assert.That(written, Does.Contain(said));
+            return;
+        }
+
+        Assert.That(written, Does.Not.Contain(said));
+        Assert.That(_chat.ReadLog(), Does.Contain(said));
     }
 
     /// <summary>

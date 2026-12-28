@@ -14,6 +14,7 @@ using Nagwag.Bench.Cli.Listening;
 using Nagwag.Bench.Cli.Messages;
 using Nagwag.Bench.Cli.Messages.Eye;
 using Nagwag.Bench.Cli.Messages.Holes;
+using Nagwag.Bench.Cli.Messages.Holes.Opening;
 using Nagwag.Bench.Cli.Messages.Holes.Reaching;
 using Nagwag.Bench.Cli.Messages.LinesLog;
 using Nagwag.Bench.Cli.Messages.LinesLog.Holes;
@@ -21,6 +22,7 @@ using Nagwag.Bench.Cli.Opening;
 using Nagwag.Bench.Cli.Photos;
 using Nagwag.Bench.Cli.Photos.Viewing;
 using Nagwag.Bench.Cli.Reaching;
+using Nagwag.Bench.Cli.Reaching.Waiting;
 using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Cli.Starting.Accepting;
 using Nagwag.Bench.Cli.Starting.Parts;
@@ -30,12 +32,17 @@ using Nagwag.Bench.Cli.Telling;
 using Nagwag.Bench.Cli.Typing;
 using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Noticing;
+using Nagwag.Packs.Watch.Photos;
 
 // Usage: Nagwag.Bench.Cli ["one question"], or dotnet run from this folder. With no question it opens a chat.
 ConsoleWindow.Name(MessageText.Format(BenchUserText.ChatName));
 
 // The chat asks its first argument alone, so words without quotes would lose all but one.
 if (args.Length > 1) return Stop(MessageText.Format(BenchUserText.QuestionNotQuoted));
+
+// From here on a failure nobody else catches is said in one sentence, and logged whole where the logs are by then.
+var logFolder = Path.Combine(AppContext.BaseDirectory, "logs");
+LastCatch.Listen(() => logFolder);
 
 // Opened before anything is looked for, so a start that stops for a missing key still clears the photos left behind.
 // The variable is read here, since .NET's own call asks Windows first, and a test couldn't point it elsewhere. A single
@@ -64,6 +71,7 @@ catch (DamagedSettingsException damaged)
 ProgramFolder.PlaceLogs(builder.Configuration, builder.Environment.ContentRootPath,
     Environment.GetEnvironmentVariable("LOCALAPPDATA"));
 ProgramFolder.PlacePaths(builder.Configuration, builder.Environment.ContentRootPath);
+logFolder = builder.Configuration["Agent:LogDirectory"] is { Length: > 0 } set ? set : logFolder;
 if (FindWhatIsMissing(builder) is { } missing) return Stop(missing);
 
 // Which Eye this is, shown to the person before the first question, and whether it can turn, which says what tools the
@@ -71,12 +79,40 @@ if (FindWhatIsMissing(builder) is { } missing) return Stop(missing);
 // sees the health, but is told in our own words when the Eye can't turn.
 var eye = BenchComposition.FindAddressToAsk(builder.Configuration);
 
-// With nothing answering there, the program opens the line to the Eye itself, and ends it as it ends.
+// With nothing answering there, the program opens the line to the Eye itself, and ends it as it ends. Somebody at the
+// keyboard with no question typed yet waits for an Eye that isn't on, and stops waiting with Ctrl+C.
 await using var line = EyeLine.ForThisComputer(eye, lineTo);
-Tell(await line.OpenAsync(), lineTo);
-var opening = await EyeHealthReader.ReadOpeningAsync(eye, limits.Health);
-// Without its health nobody knows which tools it has.
-if (ChatOpening.FindWhyNoStart(eye, opening) is { } silent) return Stop(silent);
+EyeArrival arrival;
+using (var key = new StopKey())
+{
+    var wait = new EyeWait(line.OpenAsync, () => EyeHealthReader.ReadOpeningAsync(eye, limits.Health), lineTo,
+        TimeProvider.System);
+    try
+    {
+        arrival = await wait.ArriveAsync(!SingleQuestion.IsIn(args) && !Console.IsInputRedirected,
+            () => Console.WriteLine(MessageText.Format(BenchUserText.EyeNotOnYet)), key.Pressed);
+    }
+    catch (OperationCanceledException) when (key.Pressed.IsCancellationRequested)
+    {
+        return 1;
+    }
+}
+
+if (arrival.Opening is not { } opening) return Stop(ChatOpening.DescribeDeadLine(arrival.Line, lineTo));
+// Without its health nobody knows which tools it has. What failed is for the log, which the chat hasn't opened yet, so
+// it is written there as a crash is, and the person reads only what to do.
+if (ChatOpening.FindWhyNoStart(eye, opening) is { } silent)
+{
+    var unread = new PretendPartsUnreadHoles(opening.Failure!);
+    LastCatch.Write("start", MessageText.Format(LinesLogMessage.NoAnswerAtStart, unread), logFolder);
+    return Stop(silent);
+}
+
+if (arrival.HasOpenedTheLine)
+{
+    var reached = new EyeHostHoles(lineTo.Host);
+    Console.WriteLine(MessageText.Format(BenchUserText.LineOpened, reached));
+}
 
 // Whose yes the Eye got. The refusal of one that got neither is said in one sentence and logged whole.
 EyeYes? yes = null;
@@ -101,7 +137,8 @@ try
                 parts.Sensors is not NoticingSensors.None;
     // The console's error stream is looked up at each note, since the chat may have put its own in place by then.
     var pack = BenchComposition.AddTo(builder, photos, new WindowsPhotoViewer(), () => Console.Error,
-        picturesGoToTheAi, limits, hasNoMotors: opening.HasNoMotors, wakes: wakes);
+        picturesGoToTheAi, limits, hasNoMotors: opening.HasNoMotors, wakes: wakes,
+        canNotice: WorkingSensors.Of(opening, parts).CanNotice);
 
     // Where a line of the program's own goes while the chat is open, above what the person is typing.
     var host = builder.Build();
@@ -109,6 +146,7 @@ try
     var logs = host.Services.GetRequiredService<ILoggerFactory>();
     log = logs.CreateLogger<AcceptedEyes>();
     line.Report(logs.CreateLogger<EyeLine>());
+    pack.Report(logs.CreateLogger<EyePhotographer>());
     var shown = host.Services.GetRequiredService<ChatLines>();
     ShowLine show = text => shown.TryShow(text, out var line) ? line.TryReplace : null;
 
@@ -129,7 +167,8 @@ try
             // The chat is open by now, and so is its log file.
             WhenFirstAsked = () =>
             {
-                var rest = ChatOpening.DescribeRest(opening, eventPhotos, parts);
+                var rest = ChatOpening.DescribeRest(opening, eventPhotos, parts,
+                    PictureConsent.HasOldName(builder.Configuration));
                 OpeningDetail.Write(opening, rest, AgentLogging.For<ChatListening>());
                 yes?.WriteTo(AgentLogging.For<AcceptedEyes>(), EyeTools.HashSettingFor(opening.HasNoMotors));
                 listening.Start();
@@ -138,7 +177,7 @@ try
         };
     Console.SetIn(lines);
     var said = ChatOpening.Describe(opening, picturesGoToTheAi, eventPhotos, parts,
-        BenchComposition.FindReader(builder.Configuration), wakes, PictureConsent.HasOldName(builder.Configuration));
+        BenchComposition.FindReader(builder.Configuration), wakes);
     await host.RunCliAsync(args, BenchComposition.Toolsets, said, ChatLook.Of(opening));
     if (!lines.HasEnded) return 0;
 
@@ -147,7 +186,7 @@ try
         ? MessageText.Format(BenchUserText.AnotherEye)
         : MessageText.Format(TypedUserText.ChatIsOver));
 }
-// The Eye doesn't answer, or its tools aren't the ones a person accepted. Any other failure is left to show itself.
+// The Eye doesn't answer, or its tools aren't the ones a person accepted. Any other failure is the last catch's.
 catch (ToolsetException refused)
 {
     if (yes is { By: YesGiver.Neither, Hash: { } unknown })
@@ -168,25 +207,6 @@ static string? FindWhatIsMissing(HostApplicationBuilder builder)
     if (BenchComposition.FindMissingKey(builder.Configuration) is not { } setting) return null;
     var noKey = new NoModelKeyHoles(setting);
     return MessageText.Format(SettingUserText.NoModelKey, noKey);
-}
-
-// Says how the line to the Eye came out. Nothing is said of one that wasn't wanted or was there already.
-static void Tell(LineOutcome outcome, EyeLineOptions to)
-{
-    var host = new EyeHostHoles(to.Host);
-    var login = new EyeLoginHoles(to.Account, to.Host);
-    if (outcome == LineOutcome.Opened) Console.WriteLine(MessageText.Format(BenchUserText.LineOpened, host));
-
-    var why = outcome switch
-    {
-        LineOutcome.NoSsh => MessageText.Format(BenchUserText.LineNoSsh),
-        LineOutcome.KeyRefused => MessageText.Format(BenchUserText.LineKeyRefused, login),
-        LineOutcome.HostKeyUnknown => MessageText.Format(BenchUserText.LineHostKeyUnknown, login),
-        LineOutcome.PortTaken => MessageText.Format(BenchUserText.LinePortTaken),
-        LineOutcome.NotReached => MessageText.Format(BenchUserText.LineNotReached, host),
-        _ => null
-    };
-    if (why is not null) Console.Error.WriteLine(why);
 }
 
 // Tells the person why the program ends, a line apart from the log, and gives the exit code of a run that failed.

@@ -6,7 +6,8 @@ namespace Nagwag.Packs.Watch.Messages.PhotoLog;
 
 /// <summary>
 /// What the log keeps of the photos that open by themselves: one line for each movement that both sensors noticed, but
-/// none for one that comes too soon after a photo opened. No line holds anything the Eye said, or where a photo is.
+/// none for one that comes too soon after a photo opened. Beside them, a photo the Eye refused has one line with the
+/// Eye's words, whoever asked for it, since no person and no AI reads them. No line says where a photo is.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0009-message-text-as-enum-templates.md">the framework's ADR 0009: message text as enum templates</seealso>
 public enum PhotoLogMessage
@@ -23,6 +24,10 @@ public enum PhotoLogMessage
         Another Eye answers now, so the listening stopped. This chat notices nothing more, so open it again.
         """)]
     AnotherEye,
+
+    [Description("The camera took no photo. The Eye said: {Said}")]
+    [Holes(typeof(EyeSaidHoles))]
+    EyeSaid,
 
     [Description("opened")] Opened,
 

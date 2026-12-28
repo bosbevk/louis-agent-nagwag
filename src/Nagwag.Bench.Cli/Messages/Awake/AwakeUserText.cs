@@ -20,10 +20,6 @@ public enum AwakeUserText
     [Holes(typeof(NoLookHoles))]
     CantTell,
 
-    [Description("{Reason} It says: \"{Said}\"")]
-    [Holes(typeof(EyeSaidHoles))]
-    EyeSaid,
-
     [Description("I can't look again until {Until}. The sensors still notice.")]
     [Holes(typeof(UntilHoles))]
     HourFull,
@@ -37,7 +33,7 @@ public enum AwakeUserText
     [Description("The camera was busy, so I didn't see it. Have a look yourself.")]
     CameraBusy,
 
-    [Description("The camera wouldn't take a photo.")]
+    [Description("I couldn't take a photo just now.")]
     Refused,
 
     [Description("No photo came. Check the camera.")]

@@ -38,6 +38,13 @@ internal sealed class EyeLine(Uri? eye, EyeLineOptions options, string? ssh) : I
         if (await LoopbackPort.AnswersAsync(eye!, cancellationToken)) return LineOutcome.AlreadyOpen;
         if (ssh is null) return LineOutcome.NoSsh;
 
+        // A line that stopped answering is over, and goes before another is opened.
+        if (_child is { } dead)
+        {
+            _child = null;
+            await dead.EndAsync();
+        }
+
         var start = SshCommand.Prepare(ssh, options, eye!.Port);
         if (SshChild.Start(start, _words.Heard) is not { } child) return LineOutcome.NoSsh;
 

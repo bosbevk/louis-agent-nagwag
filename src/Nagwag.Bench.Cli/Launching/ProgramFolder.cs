@@ -27,8 +27,9 @@ internal static class ProgramFolder
     ];
 
     /// <summary>
-    /// How the program's builder starts. Nobody sets an environment for a double-click, and the person's user secrets,
-    /// their key among them, are read only in Development, so that is what none means.
+    /// How the program's builder starts. Nobody sets an environment for a double-click, so none means Development. The
+    /// person's user secrets, their key among them, are read in every environment: <c>BenchHost</c> adds them where
+    /// .NET wouldn't.
     /// </summary>
     public static HostApplicationBuilderSettings BuilderSettings(string beside) => new()
     {
