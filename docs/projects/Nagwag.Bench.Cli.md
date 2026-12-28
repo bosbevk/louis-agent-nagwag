@@ -336,8 +336,8 @@ never under "Not ok", since nothing is wrong with it.
 
 An Eye whose [picture switch](../guides/set-the-camera-on-the-bench.md#allow-a-picture-while-the-eye-watches) is on says
 one thing more, before what isn't ok: "Its photo switch is on, so you can ask for a photo while it watches." With the
-switch off, for whatever reason, the line doesn't mention it. When somebody turned it on and it still opens nothing, or
-when it can't be read, the Eye's own log says why.
+switch off, for whatever reason, the line doesn't mention it. When it is set on, as it is by default, and still opens
+nothing, or when it can't be read, the Eye's own log says why.
 
 An Eye can also lose sight of a part. Its last word on the radar may be that all is well, while the watching that should
 notice a fault has itself stopped working. So the parts it can't see come last, each with the watching that fails: "It

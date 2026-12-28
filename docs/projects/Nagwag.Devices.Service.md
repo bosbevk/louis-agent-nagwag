@@ -149,7 +149,7 @@ with no composition given, runs no part as pretend as far as its health says. Th
 and once its addresses have passed the loopback check, before any driver is qualified, it tells whoever runs it at
 Information: "The device service is starting with these parts pretend:" and their wire names, or, for a composition
 with none, that it is starting with no part pretend. A device with no composition logs neither. Every device, composed
-or not, then warns once if the bench's picture switch is on, was turned on but opens nothing, or can't be read, as part
+or not, then warns once if the bench's picture switch is on, is set on but opens nothing, or can't be read, as part
 18 tells. The program gives it only the board's flow, and has `DeviceRun` build what comes back and run it to its end,
 adding nothing. Because the building is in there too, a setting refused while the device is being put together, such as
 a port outside its range, ends the program with its reason and code 1, as a run that fails does, and never as a crash.
@@ -1876,7 +1876,9 @@ list of actions let in whatever the state and whatever their parts, for an actio
 holds one, the lights' *off*, since it can only darken. So in Boot nothing is let in but that.
 
 On the bench a person often wants a picture of a quiet room, where the camera is watching and the table refuses it. One
-switch opens that single cell. While it is on, a caller, the AI too, may take a picture in Watching. A pan, a tilt,
+switch opens that single cell, and it is on unless somebody writes otherwise, so an agent that looks into a movement can
+take a second photo once the camera is watching again. While it is on, a caller, the AI too, may take a picture in
+Watching. A pan, a tilt,
 speech and the lights' *on* stay refused there, and so does a picture in Boot. The camera keeps watching meanwhile:
 somebody noticed takes it to Detection as always, a picture still running is stopped, and its caller is told to ask
 again. A picture that fails takes the camera to Fault, as in any other state. The switch is
@@ -1884,7 +1886,8 @@ again. A picture that fails takes the camera to Fault, as in any other state. Th
 it. No tool and no caller can, and the tool list is the same whether it is on or off.
 
 `PictureSwitch` decides whether it is on, once, as the service is built, so a setting that changes while the service
-runs changes nothing. It is on only when the setting says `true`, beside the pretend event flow and with no real motor.
+runs changes nothing. It is on when the setting says `true`, as it does by default, or isn't there at all, and only
+beside the pretend event flow and with no real motor.
 Any driver in the drivers' project that answers for the head counts as a real motor, so a new one there keeps the switch
 off without being named. A driver that lives anywhere else counts as pretend. The real camera's driver answers for no
 head, so it never keeps the switch off. A motor that is wired up with no driver fitted
@@ -1903,8 +1906,9 @@ So the service says how the switch stands, in two places, and both go by the sam
 health at `nagwag://health` always says it: `off`, `on`, `off_with_a_motor`, `off_beside_this_flow` or `off_unreadable`.
 The start's log warns of it once, before any driver is qualified: "Bench:PicturesInWatching is on: any caller, the AI
 too, may take a picture while the camera watches, until it is turned off and the service restarted." A switch that is
-turned on but opens nothing, or that can't be read, gets a warning too, with the reason, so nobody looks for a picture
-that never comes. A switch that is simply off isn't mentioned in the log. The tool list never tells of it, so what a
+set on but opens nothing, or that can't be read, gets a warning too, with the reason, so nobody looks for a picture
+that never comes. That includes an Eye with a real motor or a real event flow left at its defaults. A switch that is
+simply off isn't mentioned in the log. The tool list never tells of it, so what a
 caller may do still shows only in the gate's answer and in the health.
 
 A call the state doesn't allow is answered by the gate itself, marked `isError`, with words that name the tool and
@@ -2090,7 +2094,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Settings/CameraOptionsValidator.cs` | Checks each axis's range as an option, the pan first: it runs from lower to higher, keeps 0, and, on an axis that turns, stays within the camera's own reach, a refusal naming the axis and its keys; then each deadline, a wait `WaitLimits` allows, a refusal naming its key |
 | `Settings/Stills/CameraStillOptions.cs` | The real camera's working settings from the `CameraStill` section, an option bound strictly: a still's size, quality, most weight, two timeouts, settle and lens position, with the settle and timeout of a still that looks for focus, and how the camera sits, each the driver's own `StillSettings` default unless set, `ToSettings()`, the numbers as that driver takes them, and `KeyOf(setting)`, a setting's key |
 | `Settings/Stills/CameraStillOptionsValidator.cs` | Checks them as an option by the camera's own `RpicamLimits`, the ones its driver refuses them by, a refusal naming the first key outside |
-| `Settings/Bench/BenchOptions.cs` | The bench's switches from the `Bench` settings, each kept as text, today `PicturesInWatching`, `False` by default; `ReadFrom(configuration)` reads it strictly, a key the section hasn't refused by name, and a null, a list or an object where the word belongs, or one value, a null or an empty object where the whole section does, in any file, read as no text |
+| `Settings/Bench/BenchOptions.cs` | The bench's switches from the `Bench` settings, each kept as text, today `PicturesInWatching`, `True` by default; `ReadFrom(configuration)` reads it strictly, a key the section hasn't refused by name, and a null, a list or an object where the word belongs, or one value, a null or an empty object where the whole section does, in any file, read as no text |
 | `Settings/DeviceOptions.cs` | The device's id and the area it watches, from the `Device` settings, as an option: the id `camera` by default, the area with no default |
 | `Settings/DeviceOptionsValidator.cs` | Checks the id and the area as an option: each a plain name, one to 63 lowercase letters, digits and hyphens, no hyphen at either end, and an area that is set |
 | `Settings/Connection/ConnectionOptions.cs` | The port the service answers on, from the `Connection` settings, an option bound strictly, with its range, and `KeyOf(setting)`, a setting's key; the address is no setting |
@@ -2460,7 +2464,7 @@ ask for `Pretend`.
 
 The `Bench` section holds the bench's one switch, `PicturesInWatching`, which lets a caller take a picture while the
 camera watches, as part 18 tells. It is read once, as the service is built. `true`, in any case and with spaces around
-it or not, turns it on, and `false`, or no setting, leaves it off. Anything else, such as `1`, `yes` or a blank, leaves
+it or not, or no setting, leaves it on, and `false` turns it off. Anything else, such as `1`, `yes` or a blank, leaves
 it off as unreadable, and so does one value, a `null`, or an empty `{}` or `[]` in place of the whole section, in any
 file. The service still starts, and its log and its health say so. A key the section hasn't stops the start, naming it,
 so a misspelt switch is noticed. The one time it isn't is when one of those stands in place of the whole section too,
@@ -2468,7 +2472,7 @@ or a list or an object with something in it where the word belongs, and then the
 
 | Setting | Default | What it is |
 |---|---|---|
-| `Bench:PicturesInWatching` | `False` | Whether a caller may take a picture in Watching; it opens nothing beside an event flow that isn't the pretend one, or with a real driver that answers for the head |
+| `Bench:PicturesInWatching` | `True` | Whether a caller may take a picture in Watching; it opens nothing beside an event flow that isn't the pretend one, or with a real driver that answers for the head |
 
 The `Controller` section holds the nine numbers the camera's controller runs by, read as
 `IOptions<ControllerOptions>` and checked as part 16 says. They are reasoned first numbers, which the bench in part 7
