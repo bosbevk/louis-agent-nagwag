@@ -800,7 +800,8 @@ time with a short rest after each, and that the device checks it. Both the tool 
 limit in force, 200 characters unless set otherwise.
 
 `SpeechTools` checks the text against `SpeechLimits` first. The four settings have ranges held in code, so no
-setting can make the device say more, go on longer or be louder than the defaults. A blank text is refused,
+setting can make one utterance longer, in words or in time, or louder than the defaults. Only the rest may be shorter,
+so the device may speak again sooner. A blank text is refused,
 saying there is nothing to say. A text over the limit is refused, naming how many characters it had and the most.
 Characters are counted as a person counts them, as text elements. An emoji or a letter with its accent is one,
 however many units the string spends on it. A `<` or a
@@ -2367,7 +2368,8 @@ device lists, so a person's yes to a tool still stands after one is changed.
 
 The `Speech` section sets how much the speaker may say at once. `Speech:MaxCharacters` defaults to 200 and may be
 from 20 to 200. `Speech:Deadline` gives it 15 seconds to speak, from 5 to 15. `Speech:Cooldown` gives it 5 seconds
-to rest, from 1 to 60. `Speech:VolumePercent` sets the volume at 70 percent, from 10 to 70. A change needs a
+to rest, from 1 to 60. `Speech:VolumePercent` sets the volume at 70 percent, from 10 to 70. A number outside its range
+stops the start, naming the setting and the range. A change needs a
 restart. Changing `Speech:MaxCharacters` changes the words of the tool and its input, so whoever accepted the
 tools must read and accept them again. The other three settings change nothing the device lists.
 
