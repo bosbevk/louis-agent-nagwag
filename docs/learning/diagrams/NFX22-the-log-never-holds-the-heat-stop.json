@@ -1,0 +1,47 @@
+{
+  "kind": "cards",
+  "title": "NFX22 at a glance",
+  "caption": "A log that hangs holds up no look at the camera's heat: a driver hands each note to a short queue and goes on.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "info",
+            "title": "NFX22, the log stands aside",
+            "look": "highlight",
+            "text": "One small fix. Skills 9, 14 and 18."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "round",
+            "icon": "clock",
+            "title": "A round that hung",
+            "text": "One write never came back, and the heat stop was gone."
+          },
+          {
+            "id": "queue",
+            "icon": "stack",
+            "title": "A short queue",
+            "text": "Sixteen notes may wait. Nobody waits for the log."
+          },
+          {
+            "id": "stop",
+            "icon": "checks",
+            "title": "A second at the stop",
+            "text": "The camera's last notes get one second to be written."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "round" },
+      { "from": "top", "to": "queue" },
+      { "from": "top", "to": "stop" }
+    ]
+  }
+}

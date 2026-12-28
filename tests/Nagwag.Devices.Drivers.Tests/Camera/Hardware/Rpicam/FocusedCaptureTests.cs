@@ -231,6 +231,7 @@ public sealed class FocusedCaptureTests
         var journal = new RecordingCameraJournal();
         var watch = QuietWatch.BuildBesideACoolPi(_clock);
         var driver = new CameraDriver(_camera, watch, journal, _clock);
+        journal.Follow(driver);
         var qualification = driver.QualifyAsync(CancellationToken.None);
         _started[^1].Exit(0, FakeStillChild.CoolStill);
         Assert.That(await FakeStillChild.OutcomeOfAsync(qualification), Is.Null);

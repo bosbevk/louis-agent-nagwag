@@ -77,29 +77,59 @@ public sealed class WatchAtTheStopTests
     }
 
     /// <summary>
-    /// The camera was lost and the log hangs as the stop would tell that. The program that is still there is told to
-    /// end all the same, and the watch ends too.
+    /// The camera was lost and the log hangs for good as the stop tells that. The program that is still there is told
+    /// to end all the same, the watch ends too, and so does the stop.
     /// </summary>
     [Test]
     public async Task ALogThatHangs_HoldsUpNeitherTheClosingNorTheWatchsEnd()
+    {
+        var stopping = await StopWhileTheLogHangsAsync();
+        int before = _camera.Pi.StartedReads;
+        await MoveOverThreeRoundsAsync();
+
+        // On a busy machine the stop may begin its own short wait after those moves, so the clock goes on for it.
+        await WatchBench.AssertBecomesAsync(() => HasEndedASecondLater(stopping), "the stop still waits for the log");
+        Assert.That(await CameraBench.OutcomeOfAsync(stopping), Is.Null, "the stop, while the log hangs still");
+        Assert.That(_camera.Pi.StartedReads, Is.EqualTo(before));
+    }
+
+    /// <summary>Lets a second of the clock pass, and says whether this has ended.</summary>
+    private bool HasEndedASecondLater(Task task)
+    {
+        _camera.Clock.Advance(TimeSpan.FromSeconds(1));
+        return task.IsCompleted;
+    }
+
+    /// <summary>
+    /// The log is slow over the line the stop makes. The stop waits for it, so the program's end can't cut it off.
+    /// </summary>
+    [Test]
+    public async Task TheStopsOwnLine_IsWrittenBeforeTheStopEnds()
+    {
+        var stopping = await StopWhileTheLogHangsAsync();
+        Assert.That(await CameraBench.IsStillWaitingAsync(stopping), Is.True, "the stop, before its line is written");
+
+        _camera.Journal.LetGo();
+        Assert.That(await CameraBench.OutcomeOfAsync(stopping), Is.Null);
+    }
+
+    /// <summary>
+    /// Stops a camera that was lost, whose program goes when it is told to, and waits until the log hangs over that
+    /// loss.
+    /// </summary>
+    private async Task<Task> StopWhileTheLogHangsAsync()
     {
         _camera.Looked.LostInstead =
             new CameraLoss(new CaptureFailedException(CameraCause.TimedOut), _camera.Clock.GetTimestamp());
         _camera.Journal.Hang();
 
-        // On a thread of its own, since a log that hangs keeps the thread of whoever writes to it.
+        // On a thread of its own, so a stop that waits for the log on its caller's thread is seen to.
         var stopping = Task.Run(() => _camera.Driver.StopAsync(CancellationToken.None));
         await FeedBench.AssertComesAsync(_camera.Port.ClosingReached, "the camera was never told to close");
         _camera.Port.LetClosingsGo();
         await WatchBench.AssertBecomesAsync(() => _camera.Journal.Findings.Contains(CameraFinding.CameraLost),
             "the loss was never told");
-        int before = _camera.Pi.StartedReads;
-        await MoveOverThreeRoundsAsync();
-
-        Assert.That(stopping.IsCompleted, Is.False, "the log hangs still");
-        Assert.That(_camera.Pi.StartedReads, Is.EqualTo(before));
-        _camera.Journal.LetGo();
-        Assert.That(await CameraBench.OutcomeOfAsync(stopping), Is.Null);
+        return stopping;
     }
 
     /// <summary>What such a stop gives whoever asked for it.</summary>

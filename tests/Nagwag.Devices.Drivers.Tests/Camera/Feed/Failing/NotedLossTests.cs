@@ -114,6 +114,7 @@ public sealed class NotedLossTests
         var bench = new FeedBench();
         var camera = new HookedCamera(bench.Hardware);
         var driver = new CameraDriver(camera, QuietWatch.BuildOver(bench.Heat), bench.Journal, bench.Clock);
+        bench.Journal.Follow(driver);
         long moment = bench.Clock.GetTimestamp();
 
         camera.LostInstead = new CameraLoss(new CaptureFailedException(CameraCause.TimedOut), moment);

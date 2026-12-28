@@ -31,7 +31,7 @@ public class TooSoonAnswerTests
         await using var rig = await OpenCameraRig.AtRestAsync();
         rig.WarmThePi(70);
         await rig.Register.RefreshAsync(CancellationToken.None);
-        int linesBefore = rig.Logs.Entries.Count;
+        int linesBefore = (await rig.ReadLogAsync()).Count;
 
         List<CallToolResult> answers = [];
         for (int asked = 0; asked < 10; asked++)
@@ -42,7 +42,7 @@ public class TooSoonAnswerTests
 
         var afterTheAnswers = rig.Module;
         LogEntry[] warnings =
-            [.. rig.Logs.Entries.Skip(linesBefore).Where(line => line.Level >= LogLevel.Warning)];
+            [.. (await rig.ReadLogAsync()).Skip(linesBefore).Where(line => line.Level >= LogLevel.Warning)];
         int stillsBefore = rig.Stills.StillsStarted;
         var atTenSeconds = await rig.CaptureAsync();
         rig.Clock.Advance(TimeSpan.FromMinutes(1));

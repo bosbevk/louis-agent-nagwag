@@ -400,6 +400,9 @@ stuck in the kernel does, blocks nobody else's.
 
 The camera's driver ends the watch over its heat last, once its programs are gone. A round of that watch that is stuck
 then gets 2 seconds more. With a photo that needs its whole 9 that is 11 seconds, which fit in the bound below.
+The driver may also wait up to a second for a log that is stuck to write its last lines. That second isn't counted here,
+nor in the check at the start: the service's log drops a line it has no room for, and could hold whoever writes only
+after a write of it has failed.
 
 All of it runs within one bound on the device's clock, `OrderlyStop:Deadline`, 12 seconds unless set, checked with
 `WaitLimits` as the service starts, since the host's `ShutdownTimeout` has ended by then. Only the 2 seconds for the

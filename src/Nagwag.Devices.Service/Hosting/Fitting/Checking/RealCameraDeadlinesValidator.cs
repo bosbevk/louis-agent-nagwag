@@ -69,7 +69,8 @@ internal sealed class RealCameraDeadlinesValidator(IOptions<CameraStillOptions> 
     public ValidateOptionsResult Validate(string? name, OrderlyStopOptions options)
     {
         // Any of the three kinds may be the one under way, so the longest decides. Longer, never equal, as for the
-        // other deadlines.
+        // other deadlines. The second a stop gives a log that is stuck isn't counted: the service's own log drops a
+        // line it has no room for, and could hold whoever writes only after a write of it has failed.
         TimeSpan[] timeouts = [still.Value.WarmTimeout, still.Value.ColdTimeout, still.Value.FocusTimeout];
         var longest = limits.LongestCapture(timeouts.Max()) + HeatLimits.WatchStopDeadline;
         if (longest < options.Deadline)

@@ -17,6 +17,9 @@ namespace Nagwag.Devices.Drivers.Tests.Presence;
 /// </summary>
 public sealed class PresenceSensorDriverTests
 {
+    /// <summary>How long real time is given for the sensors to say what a test waits for.</summary>
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(3);
+
     private static readonly TimeSpan Tick = TimeSpan.FromTicks(1);
     private static readonly TimeSpan LinesPeriod = TimeSpan.FromMilliseconds(500);
     private static readonly TimeSpan StuckHighBound = TimeSpan.FromSeconds(10);
@@ -94,6 +97,7 @@ public sealed class PresenceSensorDriverTests
         _bench.Clock.Advance(StuckHighBound + LinesPeriod);
         await LightsBench.EventuallyAsync(() => _bench.Journal.Causes.Contains(PresenceCause.HeatSensorStuckHigh));
         var health = await _bench.Driver.CheckHealthAsync(CancellationToken.None);
+        await _bench.Driver.NotesWritten.WaitAsync(LightsBench.Wait);
 
         // The radar's link, silent all that time, may be noted lost beside it, so only the heat sensor's notes count.
         var heatNotes = _bench.Journal.Notes.Where(note => note.Part == DevicePart.HeatSensor);
@@ -341,24 +345,50 @@ public sealed class PresenceSensorDriverTests
     }
 
     /// <summary>
-    /// A journal that hangs on the radar line's first note holds up that line alone: the heat sensor's line is still
-    /// read, so the sensor is ok long after its first read would have been stale.
+    /// The journal hangs for good, from before the start or in the middle of a run, as each of the three loops has
+    /// something to tell: both lines that couldn't be read, and the radar that came up. Then somebody walks past, and
+    /// both sensors say so, the radar with the distance.
     /// </summary>
     [Test]
-    public async Task AJournalThatHangs_HoldsTheRadarsLineAlone()
+    public async Task SomebodyWalksPast_WhileTheJournalHangs_AndBothSensorsSaySo([Values] bool fromTheStart)
     {
-        _bench.Journal.HoldWrites();
-        _bench.RadarOut.FailReads();
+        if (fromTheStart) HangTheJournalAndFailTheLines();
 
-        // The note comes a moment after its read, and only then does the journal hold the radar line's loop.
-        var start = await _bench.StartAndReachItsWaitAsync();
-        await LightsBench.EventuallyAsync(() => _bench.Journal.Causes.Count > 0);
-        _bench.Clock.Advance(HeatLineStaleAge);
-        await start.WaitAsync(LightsBench.Wait);
-        _bench.Clock.Advance(HeatLineStaleAge);
+        // The clock stands still, so a start that a journal holds would never end, and the test only looks at it.
+        var started = await StatusOfAsync(Task.Run(() => _bench.Driver.QualifyAsync(CancellationToken.None)));
+        Assert.That(started, Is.EqualTo(TaskStatus.RanToCompletion), "the start waits for no journal");
+        if (!fromTheStart) HangTheJournalAndFailTheLines();
+        var link = await _bench.OpenedAsync(1);
 
-        Assert.That((_bench.HeatHealth, _bench.RadarOut.Reads, _bench.Journal.Causes),
-            Is.EqualTo((HeatOk, 1, new[] { PresenceCause.RadarLineUnreadable })));
+        // A loop that waits for the journal holds the thread that moves the clock, so that one is never the test's.
+        var ticking = Task.Run(() => _bench.Clock.Advance(LinesPeriod));
+        for (var sent = 0; sent < 3; sent++)
+            link.Send(PretendRadarFrames.Of(Nobody));
+        await LightsBench.EventuallyAsync(() =>
+            _bench.RadarOut.Reads == 2 && (_bench.RadarHealth, _bench.HeatHealth) == (RadarOk, HeatUnheard));
+
+        // The next move gives a loop its tick only once this one is over, and a loop that is held never lets it be.
+        await Task.WhenAny(ticking, Task.Delay(Patience));
+
+        // The heat sensor's failed read may be thrown once, which is this ask's to hear and not the walk's.
+        await OutcomeOfAsync(_bench.Driver.ReadAsync(CancellationToken.None));
+
+        _bench.Pir.Set(true);
+        _bench.RadarOut.Set(true);
+        link.Send(PretendRadarFrames.Of(SomeoneAt150));
+        var walkingPast = Task.Run(() => _bench.Clock.Advance(LinesPeriod));
+        var said = await ReadingOnceSomebodyIsThereAsync();
+        _bench.Journal.LetGo();
+        await Task.WhenAll(ticking, walkingPast).WaitAsync(LightsBench.Wait);
+
+        Assert.That(said, Is.EqualTo(new PresenceReading(new RadarReading(true, 1.5), new HeatReading(true))));
+
+        void HangTheJournalAndFailTheLines()
+        {
+            _bench.Journal.HoldWrites();
+            _bench.Pir.FailReads();
+            _bench.RadarOut.FailReads();
+        }
     }
 
     /// <summary>
@@ -414,6 +444,23 @@ public sealed class PresenceSensorDriverTests
         await Task.Delay(TimeSpan.FromMilliseconds(50));
 
         Assert.That((_bench.Port.Tries, _bench.Pir.Reads), Is.EqualTo((0, 0)));
+    }
+
+    /// <summary>
+    /// What the sensors say once both say that somebody is there, or what they still say when they never do.
+    /// </summary>
+    private async Task<PresenceReading> ReadingOnceSomebodyIsThereAsync()
+    {
+        long since = TimeProvider.System.GetTimestamp();
+        PresenceReading said;
+        do
+        {
+            said = await _bench.Driver.ReadAsync(CancellationToken.None);
+            await Task.Yield();
+        } while (said is not { Radar: { Detected: true, Metres: not null }, Heat.Detected: true }
+                 && TimeProvider.System.GetElapsedTime(since) < Patience);
+
+        return said;
     }
 
     /// <summary>How the task ended, waited for in real time, or how it stands when it never ends.</summary>

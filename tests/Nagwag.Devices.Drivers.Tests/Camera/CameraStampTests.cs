@@ -121,6 +121,7 @@ public sealed class CameraStampTests
         var clock = new FakeTimeProvider();
         var watch = QuietWatch.BuildBesideACoolPi(clock);
         var driver = new CameraDriver(hardware, watch, journal, clock);
+        journal.Follow(driver);
         await driver.QualifyAsync(CancellationToken.None);
         var notesBefore = journal.Notes.Count;
 

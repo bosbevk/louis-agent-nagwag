@@ -118,6 +118,11 @@ public abstract class BenchPresenceRig : IBenchRig, IPresenceRig
     public async Task QualifyAsync(CancellationToken cancellationToken)
     {
         await _driver.Start.QualifyAsync(cancellationToken).ConfigureAwait(false);
+
+        // The start waits a moment for the first read of both pins, and what the driver noted of them is written just
+        // after. A read that never came back made no note, so nothing waits for one: its sensor's own health says that
+        // it doesn't answer.
+        await _driver.NotesWritten().WaitAsync(cancellationToken).ConfigureAwait(false);
         ThrowForAnUnreadPin();
         if (RadarIsHeard) await WaitForTheRadarAsync(cancellationToken).ConfigureAwait(false);
 
@@ -135,6 +140,9 @@ public abstract class BenchPresenceRig : IBenchRig, IPresenceRig
             // its thread, is left behind when the time is up, so it can't keep the lines.
             await Task.Run(() => _driver.End.StopAsync(cancellationToken), CancellationToken.None)
                 .WaitAsync(cancellationToken).ConfigureAwait(false);
+
+            // The case's output is closed after this, and its last lines belong in it.
+            await _driver.NotesWritten().WaitAsync(cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -161,8 +169,6 @@ public abstract class BenchPresenceRig : IBenchRig, IPresenceRig
     /// <summary>Fails with the name of each pin the driver couldn't read, since it starts all the same.</summary>
     private void ThrowForAnUnreadPin()
     {
-        // The start waits for the first read of both pins, so by now the driver has noted any it couldn't read. A read
-        // that never came back is noted nowhere here: its sensor's own health says that it doesn't answer.
         // Each pin has a loop of its own and either may be first, so they are named in the order of their causes.
         PresenceCause[] unread = [.. _journal.UnreadPins.Order()];
         if (unread.Length == 0) return;
@@ -201,9 +207,16 @@ public abstract class BenchPresenceRig : IBenchRig, IPresenceRig
     /// <summary>One driver in each of the three roles a rig has for it. The rig stops it.</summary>
     internal sealed record DriverRoles(IPresenceSensor Sensor, IQualifies Start, IStops End)
     {
+        /// <summary>Ends once the driver's every note so far is in the rig's journal.</summary>
+        public Func<Task> NotesWritten { get; private init; } = () => Task.CompletedTask;
+
         /// <summary>A driver that has all three roles.</summary>
         public static DriverRoles Of<TDriver>(TDriver driver) where TDriver : IPresenceSensor, IQualifies, IStops =>
-            new(driver, driver, driver);
+            new(driver, driver, driver)
+            {
+                // Only the real driver has any to wait for.
+                NotesWritten = () => driver is PresenceSensorDriver real ? real.NotesWritten : Task.CompletedTask
+            };
     }
 
     /// <summary>

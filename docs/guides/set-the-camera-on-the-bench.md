@@ -126,6 +126,9 @@ runs under this deadline. The start and the stop have more to wait for, as the t
 So if you raise a still's time to 8 seconds or more, raise the call's deadline and the stop's. For `ColdTimeout`, raise
 the start's too.
 
+The stop's sum leaves out the second it may wait for the log. The service's own log drops a line it has no room for, and
+could hold whoever writes only after a write of it has failed.
+
 ## If it won't start
 
 The service stops with an error that carries these words. Fix the setting it names and start it again.

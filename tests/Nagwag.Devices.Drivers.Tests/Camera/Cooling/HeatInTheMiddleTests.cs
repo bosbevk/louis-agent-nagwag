@@ -97,6 +97,7 @@ public sealed class HeatInTheMiddleTests
         var bench = new FeedBench(DrivenCamera.OfSingleStills);
         var hooked = new HookedCamera(bench.Stills);
         var driver = new CameraDriver(hooked, QuietWatch.BuildOver(bench.Heat), bench.Journal, bench.Clock);
+        bench.Journal.Follow(driver);
         Assert.That(await CameraBench.OutcomeOfAsync(driver.QualifyAsync(CancellationToken.None)), Is.Null);
         return (bench, hooked, driver);
     }

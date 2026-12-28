@@ -53,6 +53,8 @@ public sealed class HangingLineTests
         _bench.Pir.LetGo();
         await LightsBench.EventuallyAsync(() => _bench.HeatHealth == HeatOk);
 
+        // Nothing else was noted, which only a journal that has every note can say.
+        await _bench.Driver.NotesWritten.WaitAsync(LightsBench.Wait);
         Assert.That((whileHeld, _bench.Journal.Causes),
             Is.EqualTo((HeatUnheard, new[] { PresenceCause.RadarRecovered })));
     }

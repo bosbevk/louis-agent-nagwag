@@ -15,6 +15,7 @@ using Nagwag.Devices.Drivers.Tests.Clocks;
 using Nagwag.Devices.Emulators.Board;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Emulators.Camera.Heat;
+using Nagwag.Devices.Emulators.Head;
 
 namespace Nagwag.Devices.Drivers.Tests.Camera.Watching;
 
@@ -45,6 +46,7 @@ internal sealed class WatchedCamera
         Hardware = new FedCameraHardware(Port, Stills, Heat, FeedLimits.Provisional, Clock);
         Looked = new HookedCamera(Hardware);
         Driver = new CameraDriver(Looked, Watch, Journal, Clock);
+        Journal.Follow(Driver);
     }
 
     /// <summary>The clock everything here is on.</summary>
@@ -130,6 +132,20 @@ internal sealed class WatchedCamera
     /// <summary>Moves the clock to the moment the next round of the watch begins, and waits for nothing.</summary>
     public void MoveToTheNextRound() => Clock.Advance(UntilTheNextRound);
 
+    /// <summary>
+    /// Moves the clock to the next round and gives its look at the camera's power, which goes on once the test lets it.
+    /// What the round does after that look is never done on the test's own thread, so a round that waited for the log
+    /// would fail the test, and never hang it.
+    /// </summary>
+    public async Task<HungCall> BeginTheNextRoundAsync()
+    {
+        // The round begins on this thread. While its look has no answer, it can only go on on another one.
+        var look = Power.HangRead();
+        MoveToTheNextRound();
+        await WatchBench.ReachAsync(look);
+        return look;
+    }
+
     /// <summary>Goes through the next round of the watch, and waits until it has ended.</summary>
     public async Task GoThroughTheNextRoundAsync()
     {
@@ -174,9 +190,9 @@ internal sealed class WatchedCamera
             $"no round of the watch ended at {Now.TotalSeconds} s");
     }
 
+    /// <summary>How long until the next round of the watch begins.</summary>
+    public TimeSpan UntilTheNextRound => Round - TimeSpan.FromTicks(Now.Ticks % Round.Ticks);
+
     /// <summary>How long the test has run, by its clock.</summary>
     private TimeSpan Now => Clock.GetElapsedTime(_madeAt);
-
-    /// <summary>How long until the next round of the watch begins.</summary>
-    private TimeSpan UntilTheNextRound => Round - TimeSpan.FromTicks(Now.Ticks % Round.Ticks);
 }
