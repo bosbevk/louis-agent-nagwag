@@ -163,8 +163,9 @@ public abstract class BenchPresenceRig : IBenchRig, IPresenceRig
     {
         // The start waits for the first read of both pins, so by now the driver has noted any it couldn't read. A read
         // that never came back is noted nowhere here: its sensor's own health says that it doesn't answer.
-        var unread = _journal.UnreadPins;
-        if (unread.Count == 0) return;
+        // Each pin has a loop of its own and either may be first, so they are named in the order of their causes.
+        PresenceCause[] unread = [.. _journal.UnreadPins.Order()];
+        if (unread.Length == 0) return;
 
         throw new InvalidOperationException(
             $"the pins couldn't all be read at the start: {string.Join(", ", unread.Select(cause => cause.Wire()))}");
