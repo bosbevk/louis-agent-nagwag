@@ -144,10 +144,11 @@ public class AdjustedAnswerTests
 
         Assert.That(TextOf(answer), Does.EndWith(
             "It shows a part: 10% of the view's width and 20% of its height,\nstarting 25% from the left and 50% " +
-            $"from the top. It is 800 by 899 pixels, enlarged from 461 by 518 real ones,\nso it has " +
+            $"from the top. It is 800 by 912 pixels, enlarged from 461 by 526 real ones,\nso it has " +
             $"no more detail than those. {ItsOwn}"));
         Assert.That(ReplyOf(answer)!.Reading.Framing, Is.EqualTo(new FramingReading(
-            new ViewArea(0.25, 0.5, 0.1, 0.2), new PixelSize(461, 518), new PixelSize(800, 899))));
+            new ViewArea(0.25, 1292 / 2592d, 461 / 4608d, 526 / 2592d), new PixelSize(461, 526),
+            new PixelSize(800, 912))));
     }
 
     /// <summary>
@@ -224,6 +225,7 @@ public class AdjustedAnswerTests
         [
             $"a part at least {PictureLimits.SmallestPartSide} of the view wide and high;",
             $"a width of {PictureLimits.NarrowestPicture} to {PictureLimits.WidestPicture} pixels,",
+            $"a multiple of {PictureLimits.BlockSide},",
             $"a height of {PictureLimits.LowestPicture} to {PictureLimits.HighestPicture},",
             $"light from {PictureLimits.LeastEv} to {PictureLimits.MostEv};",
             $"sharpness from {PictureLimits.LeastSharpness} to {PictureLimits.MostSharpness};",

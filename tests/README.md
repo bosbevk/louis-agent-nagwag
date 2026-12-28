@@ -62,8 +62,9 @@ pictures, a picture's focus, its framing, light and finish, and a failing module
 one about aiming on the head's, `HeadDriver`, over two pretend motors. The sixth is about a camera without motors, which
 answers for its module alone and refuses every aim. It runs on the pretend camera made without them and on the real
 camera's driver, which has none either, and the four about pictures run on both too. The framing part holds what a
-picture may be asked for with: a part at least 0.08 of the view wide and high, a width from 368 to 2304 pixels, no
-picture higher than 1296, light from -3 to 3 and sharpness from 0 to 4, anything past them refused with nothing begun. The
+picture may be asked for with: a part at least 0.08 of the view wide and high, a width from 368 to 2304 pixels in
+steps of 16, no picture higher than 1296, light from -3 to 3 and sharpness from 0 to 4, anything past them refused with
+nothing begun. It also holds that both sides of every picture are multiples of 16, whatever the part. The
 presence contract meets the real driver in three scenes: an empty room, someone there, and a radar that never sends a
 frame. Its fault contract, for one of the two sensors broken for good, meets the driver with someone there: it may cost
 one read at most, and the other sensor still answers. The checks of both live in `Nagwag.Devices.Contract.Testing`, a

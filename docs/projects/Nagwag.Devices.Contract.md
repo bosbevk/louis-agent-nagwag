@@ -166,9 +166,20 @@ holds a number that isn't finite, can't be made, and the refusal names the numbe
 The other three live in `Settings/`. A `PictureFraming` names a part of the view, a `ViewArea`, and a width in pixels,
 and either may be left out. With no part it's the whole view. With no width it comes as wide as the part really is on
 the sensor, but never wider than 2304 nor higher than 1296. So a tall part comes narrower: a quarter of the view's width
-and all of its height has 1152 by 2592 pixels, and comes 576 by 1296. And a small part comes back small and
-sharp, not stretched and soft: a part 0.12 wide has 553 of the sensor's 4608 pixels across, and that is how wide it comes. A caller may still ask for more. The
-height always follows from the part's shape, so nothing is ever out of proportion. A `PictureLight` holds `Ev`, in
+and all of its height has 1152 by 2592 pixels, and comes 576 by 1296. And a small part comes back small and sharp, not
+enlarged and soft. A caller may still ask for more, and the height always follows from the part's shape.
+
+Both sides of every picture are multiples of 16, `PictureLimits.BlockSide`. A JPEG is made of blocks that large, and a
+strip can be joined under one without opening it only when its blocks are whole. The Eye's still utility also refuses an
+odd side, and the camera would then count as broken. A part's own shape seldom fits such a size, and pressing it in would
+make a person thinner or broader. So the part shown changes a little instead, about the same middle, and the reading says
+which part it was. A part 0.12 of the view each way has 553 by 311 of the sensor's pixels. It comes 560 by 320, and shows
+just that many pixels. Everything asked for is in the picture, with at most 15 of its rows or columns more, which counts
+most in the lowest pictures. Only a part that fills the view at a named width may have no room to grow. It then loses at
+most 4 in 100 of one side: the whole view at 800 comes 448 high and leaves out 12 of the sensor's 2592 rows. The part has
+the picture's shape to half a pixel of the sensor on each side. `SensorPart` does that fitting.
+
+A `PictureLight` holds `Ev`, in
 exposure steps, where one step is half or double the light and 0 is as the camera judges. A `PictureFinish` holds
 `Sharpness`, where 0 is none and 1 is usual.
 
@@ -176,11 +187,11 @@ What may be asked for is the camera's to say. `ICamera.Limits` answers its `Pict
 whole request keeps within them. The lens may go from 0 to the nearest place in its `LensReach`, which for the Eye is 10
 dioptres, in `PictureLimits.Provisional`, until the bench has measured it. A part is at least 0.08 of the view wide and
 high. A width is from 368 to 2304 pixels, the whole view's too: the sensor's full 4608 waits for a trial of the Pi's
-memory on the real Eye. A width that would make the picture higher than 1296 is refused as well. For a very tall
-part even 368 is too wide, so it can't be asked for at any width: with none named it comes narrower than 368, and 184 is
+memory on the real Eye. It is a multiple of 16, and any other is refused, never rounded. A width that would make the picture higher than 1296 is refused as well. For a very tall
+part even 368 is too wide, so it can't be asked for at any width: with none named it comes narrower than 368, and 192 is
 the narrowest there is. A width that would make the picture lower than 64 is refused too, since the Pi's image chip makes
-no side shorter and would stretch it: a part as wide as the view and 0.08 high needs a width of 1414. With no width named,
-no picture is lower than 104. `Ev` is from -3 to 3, and `Sharpness` from 0 to 4. A number outside any of these, or one that isn't finite, is refused and never moved inside. A camera refuses it by itself, whatever was checked before it was asked,
+no side shorter and would stretch it: a part as wide as the view and 0.08 high needs a width of 1072. With no width named,
+no picture is lower than 112. `Ev` is from -3 to 3, and `Sharpness` from 0 to 4. A number outside any of these, or one that isn't finite, is refused and never moved inside. A camera refuses it by itself, whatever was checked before it was asked,
 as [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md) has it. That refusal names the request and
 comes before anything is begun, so no photo was taken. `PictureRequest.IsRefusedBy` tells it from any other failure.
 
@@ -596,8 +607,9 @@ This is the place to look things up.
 | `Camera/Pictures/FocusSpeed.cs` | How fast a search moves the lens: `Normal` or `Fast` |
 | `Camera/Pictures/ViewArea.cs` | A part of the whole view, as shares of it: `Left`, `Top`, `Width` and `Height`, wholly inside it, with no side under `ShortestSide`, 0.01 |
 | `Camera/Pictures/LensReach.cs` | How near a lens may be sent, `NearestDioptres`, which answers `Allows(lensDioptres)`, from 0 to there |
-| `Camera/Pictures/Settings/PictureLimits.cs` | What one camera lets a picture be asked for with: `Lens`, a `LensReach`, and `Allows(request)`; `SmallestPartSide`, 0.08, `NarrowestPicture` and `WidestPicture`, 368 and 2304, `LowestPicture` and `HighestPicture`, 64 and 1296, `LeastEv` and `MostEv`, -3 and 3, `LeastSharpness` and `MostSharpness`, 0 and 4; `Provisional`, the Eye's own, 10 dioptres until the bench |
-| `Camera/Pictures/Settings/PictureFraming.cs` | What part of the view a picture shows, `Area`, and how wide it comes, `Width`, each optional; `WorkOutReading()`, what that shows on the Eye's sensor of 4608 by 2592 and how large it comes, and `WorkOutSize()`, that size alone |
+| `Camera/Pictures/Settings/PictureLimits.cs` | What one camera lets a picture be asked for with: `Lens`, a `LensReach`, and `Allows(request)`; `SmallestPartSide`, 0.08, `NarrowestPicture` and `WidestPicture`, 368 and 2304, `LowestPicture` and `HighestPicture`, 64 and 1296, `BlockSide`, the 16 each side is a multiple of, `LeastEv` and `MostEv`, -3 and 3, `LeastSharpness` and `MostSharpness`, 0 and 4; `Provisional`, the Eye's own, 10 dioptres until the bench |
+| `Camera/Pictures/Settings/PictureFraming.cs` | What part of the view a picture shows, `Area`, and how wide it comes, `Width`, each optional; `WorkOutReading()`, what that really shows on the Eye's sensor and how large it comes, in whole blocks, and `WorkOutSize()`, that size alone |
+| `Camera/Pictures/Settings/SensorPart.cs` | A part of the view in the pixels of the Eye's sensor of 4608 by 2592, which it grows to a picture's shape, or to the largest in that shape the view holds |
 | `Camera/Pictures/Settings/PictureLight.cs` | How much lighter or darker, `Ev`, 0 unless set |
 | `Camera/Pictures/Settings/PictureFinish.cs` | How sharply the edges are drawn, `Sharpness`, 1 unless set |
 | `Camera/Pictures/Reported/PictureReading.cs` | What the camera says of how it took one picture: `LensDioptres`, `Focus`, a `FocusResult`, and `FocusScore`, none for what it left out, `Framing` and `Light`; `NotSaid`, the reading that says nothing |
@@ -724,7 +736,10 @@ are kept. It holds that one past any of the four edges, one with a side of 0.009
 isn't finite anywhere are refused, naming the number that's wrong. `LensReachTests` holds that both ends of a reach are
 allowed, that a distance past either end or one that isn't finite is not, and that a reach to no real distance can't be
 made. `PictureLimitsTests` holds that a lens sent to a distance is held to the reach, that a held lens and a search
-always pass, and that the Eye's own lens reaches 10 dioptres and no nearer. `PictureReadingTests` holds that a lens nearer
+always pass, and that the Eye's own lens reaches 10 dioptres and no nearer. `PictureFramingTests` takes 588 parts, each
+with no width and at every width allowed. It holds that every size is in whole blocks, that the part shown has the
+picture's shape and holds all that was asked for, or nearly all where it fills the view, and that only a multiple of 16
+may be asked for. `PictureReadingTests` holds that a lens nearer
 than a caller may ask for is kept, that a camera may leave the lens and the score out, and that a lens distance that is
 negative or isn't finite, and a negative score, are refused by name. It holds the same of a negative exposure time and of
 a gain that is negative or isn't finite. `FrameReplyTests` holds a `FrameReply` to its exact text beside a link, and that

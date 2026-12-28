@@ -3,6 +3,7 @@ using LouisAgent.Abstractions.Messages;
 using Nagwag.Devices.Contract.Camera.Pictures.Settings;
 using Nagwag.Devices.Service.Messages.AdjustedPicture;
 using Nagwag.Devices.Service.Messages.AdjustedPicture.Holes.Framing;
+using Nagwag.Devices.Service.Messages.AdjustedPicture.Holes.Limits;
 using Nagwag.Devices.Service.Tools.Adjusting.Reading;
 
 namespace Nagwag.Devices.Service.Tools.Adjusting;
@@ -18,8 +19,9 @@ internal sealed record FramingArguments
 
     /// <summary>How wide the picture comes, in pixels.</summary>
     [Description("""
-        How wide the picture comes, in pixels. The height follows from the part's shape. Wider than the part's real
-        pixels only enlarges it and adds no detail. Left out, the part's real pixels, or as many as are allowed.
+        How wide the picture comes, in pixels, a multiple of 16. The height follows from the part's shape. Wider than
+        the part's real pixels only enlarges it and adds no detail. Left out, the part's real pixels, or as many as are
+        allowed.
         """)]
     public int? Width { get; init; }
 
@@ -35,6 +37,12 @@ internal sealed record FramingArguments
             var pastLimit = new WidthPastLimitHoles(
                 Width.Value, PictureLimits.NarrowestPicture, PictureLimits.WidestPicture);
             return MessageText.Format(AdjustedPictureToolMessage.WidthPastLimit, pastLimit);
+        }
+
+        if (Width % PictureLimits.BlockSide is not (null or 0))
+        {
+            var notInBlocks = WidthNotInBlocksHoles.HolesOf(Width.Value, PictureLimits.BlockSide);
+            return MessageText.Format(AdjustedPictureToolMessage.WidthNotInBlocks, notInBlocks);
         }
 
         var height = ToFraming().WorkOutSize().Height;

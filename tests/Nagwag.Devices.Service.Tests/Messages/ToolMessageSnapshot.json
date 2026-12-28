@@ -33,6 +33,7 @@
   "AdjustedPictureToolMessage.ShowsPart": "It shows a part: {WidthPercent}% of the view's width and {HeightPercent}% of its height,\nstarting {LeftPercent}% from the left and {TopPercent}% from the top.",
   "AdjustedPictureToolMessage.SideMissing": "{Name} is missing. A part needs its left, top, width and height. No picture was taken.",
   "AdjustedPictureToolMessage.ValueWrongKind": "{Name} has to be {Kind}, not \"{Sent}\". No picture was taken.",
+  "AdjustedPictureToolMessage.WidthNotInBlocks": "picture.width can't be {Width} pixels, only a multiple of {Block}. The nearest are {Below} and {Above}.\nNo picture was taken.",
   "AdjustedPictureToolMessage.WidthPastLimit": "picture.width can't be {Width} pixels, only {Least} to {Most}. No picture was taken.",
   "CameraToolMessage.AimPastLimit": "The camera can't turn its {Axis} to {Degrees} degrees, only {MinDegrees} to {MaxDegrees}. It did not move.",
   "CameraToolMessage.CameraAimed": "The camera now faces pan {PanDegrees} and tilt {TiltDegrees} degrees.",

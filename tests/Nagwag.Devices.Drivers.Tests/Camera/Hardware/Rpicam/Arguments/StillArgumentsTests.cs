@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.Extensions.Time.Testing;
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Camera.Pictures.Settings;
@@ -262,7 +263,7 @@ public sealed class StillArgumentsTests
         };
         string[] asked =
         [
-            "--nopreview", "--mode", "4608:2592:10", "--roi", "0.66,0.645,0.12,0.12",
+            "--nopreview", "--mode", "4608:2592:10", "--roi", "0.660048,0.645255,0.120117,0.120177",
             "--width", "1536", "--height", "864", "--quality", "93", "--rotation", "0",
             "-t", "3000", "--autofocus-mode", "auto", "--autofocus-range", "full", "--autofocus-speed", "normal",
             "--autofocus-window", "0.66,0.645,0.12,0.12", "--ev", "-0.7", "--sharpness", "1.5", .. Outputs
@@ -288,9 +289,56 @@ public sealed class StillArgumentsTests
         Assert.Multiple(() =>
         {
             Assert.That(ValueOf("--width", arguments), Is.EqualTo("2304"));
-            Assert.That(ValueOf("--height", arguments), Is.EqualTo("648"));
+            Assert.That(ValueOf("--height", arguments), Is.EqualTo("656"));
             Assert.That(ValueOf("--autofocus-window", arguments), Is.EqualTo("0.3,0.6,0.1,0.1"));
         });
+    }
+
+    /// <summary>
+    /// The utility reads a share as a small float and drops what is left of a pixel, and still shows exactly the pixels
+    /// the picture was worked out from.
+    /// </summary>
+    // One pixel fewer than the picture has would be said to a caller as an enlarged picture.
+    [Test]
+    public void ThePartAskedFor_IsExactlyThePixelsWorkedOut_AsTheUtilityReadsIt()
+    {
+        var broken = new List<string>();
+        for (int step = 0; step <= 920; step++)
+        {
+            double side = 0.08 + step / 1000d;
+            var framing = new PictureFraming { Area = new ViewArea((1 - side) / 2, 0, side, side) };
+            var worked = framing.WorkOutReading();
+
+            var arguments = ArgumentsFor(new StillSettings(), new PictureRequest { Framing = framing });
+
+            if (worked.Shown == new ViewArea(0, 0, 1, 1)) continue;
+            string roi = ValueOf("--roi", arguments)!;
+            if (CropOfTheUtility(roi) != (Math.Round(worked.Shown!.Left * 4608), Math.Round(worked.Shown.Top * 2592),
+                    worked.RealPixels!.Width, worked.RealPixels.Height)) broken.Add(roi);
+        }
+
+        Assert.That(broken, Is.Empty);
+    }
+
+    /// <summary>The whole view at a width its shape doesn't fit names the part shown, so it isn't stretched.</summary>
+    [Test]
+    public void TheWholeViewAtAWidthItsShapeDoesntFit_NamesThePartItShows()
+    {
+        var narrower = new PictureRequest { Framing = new PictureFraming { Width = 800 } };
+
+        var arguments = ArgumentsFor(new StillSettings(), narrower);
+
+        Assert.That(ValueOf("--height", arguments), Is.EqualTo("448"));
+        Assert.That(ValueOf("--roi", arguments), Is.EqualTo("0.000109,0.002508,1,0.995563"));
+    }
+
+    /// <summary>The crop the utility makes of this text, by its own source: floats, cut to whole pixels.</summary>
+    /// <seealso href="https://github.com/raspberrypi/rpicam-apps/blob/v1.15.0/core/rpicam_app.cpp">rpicam-apps 1.15.0: where the crop is worked out</seealso>
+    private static (double Left, double Top, int Width, int Height) CropOfTheUtility(string roi)
+    {
+        float[] shares = [.. roi.Split(',').Select(share => float.Parse(share, CultureInfo.InvariantCulture))];
+        return ((int)(shares[0] * 4608f), (int)(shares[1] * 2592f),
+            (int)(shares[2] * 4608f), (int)(shares[3] * 2592f));
     }
 
     /// <summary>

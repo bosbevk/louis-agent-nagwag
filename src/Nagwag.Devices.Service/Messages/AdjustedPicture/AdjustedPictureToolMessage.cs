@@ -85,6 +85,13 @@ public enum AdjustedPictureToolMessage
     WidthPastLimit,
 
     [Description("""
+        picture.width can't be {Width} pixels, only a multiple of {Block}. The nearest are {Below} and {Above}.
+        No picture was taken.
+        """)]
+    [Holes(typeof(WidthNotInBlocksHoles))]
+    WidthNotInBlocks,
+
+    [Description("""
         A picture of this part would be {Height} pixels high at that width, and {Most} is the most.
         Ask for a smaller picture.width, or leave it out. No picture was taken.
         """)]
