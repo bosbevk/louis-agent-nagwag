@@ -83,6 +83,12 @@ internal sealed class NewsSource(NoticingSensors listened, TimeProvider clock)
         lock (_gate) return new News(ListeningEnded, clock.GetUtcNow());
     }
 
+    /// <summary>When another Eye answered in the place of this chat's.</summary>
+    public News HearAnotherEye()
+    {
+        lock (_gate) return new News(AnotherEye, clock.GetUtcNow());
+    }
+
     /// <summary>Only sensors whose hearing changed have news. A missing Eye leaves their losses alone.</summary>
     private IReadOnlyList<News> Change(NoticingSensors by, DateTimeOffset when, bool lost)
     {

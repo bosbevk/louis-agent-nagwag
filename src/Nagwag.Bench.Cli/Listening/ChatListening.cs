@@ -11,8 +11,8 @@ using Nagwag.Packs.Watch.Noticing.Logging;
 namespace Nagwag.Bench.Cli.Listening;
 
 /// <summary>
-/// Listens to the Eye's sensors while a chat is open, writes what they notice in the chat's log, and answers the words
-/// a person types to the program. A single question is over too soon for any of it.
+/// Listens to the Eye's sensors while a chat is open, says in it what they notice and writes that in its log, and
+/// answers the words a person types to the program. A single question is over too soon for any of it.
 /// </summary>
 /// <param name="pack">The chat's own tools for its Eye, which take one photo at a time.</param>
 /// <param name="opening">The read of the Eye's health the chat opened with.</param>
@@ -40,8 +40,9 @@ internal sealed class ChatListening(WatchPack pack, HealthRead opening, bool ope
         _told = new ToldLines(limits.Lines, show, sensors, TimeProvider.System, AgentLogging.For<ToldLines>());
         if (sensors is NoticingSensors.None) return;
 
+        // The lines are there before the first ask, so nothing the Eye notices comes too early for them.
         _listening = pack.StartListening(opening, opensPhotos, limits.EventPhotos,
-            AgentLogging.For<LoggedListening>(), sensors);
+            AgentLogging.For<LoggedListening>(), _told.Tell, sensors);
     }
 
     /// <inheritdoc />

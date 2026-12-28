@@ -13,6 +13,8 @@ using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Describing;
 using Nagwag.Packs.Watch.Photos.Showing;
 using Nagwag.Packs.Watch.Reading;
+using Nagwag.Packs.Watch.Telling;
+using Nagwag.Packs.Watch.Telling.Sources;
 using Nagwag.Packs.Watch.Warmth;
 
 namespace Nagwag.Packs.Watch;
@@ -108,10 +110,15 @@ public sealed class WatchPack : IAgentPack
     /// <param name="opensPhotos">Whether a photo may open by itself at all.</param>
     /// <param name="photos">How often one may, and how long it may take.</param>
     /// <param name="log">Where the notices and the photos are written down.</param>
+    /// <param name="tell">
+    /// Gets the news in all of it, one at a time and before the log does, with the listening's own end and another Eye
+    /// among it. The next ask of the Eye waits for it, so it must be quick. A fault in it costs that news alone.
+    /// </param>
     /// <param name="listened">The sensors the Eye has, which alone are listened to.</param>
     public EventListening StartListening(HealthRead opening, bool opensPhotos, EventPhotoLimits photos, ILogger log,
-        NoticingSensors listened = NoticingSensors.MotionSensor | NoticingSensors.Radar) =>
-        StartListening(opening, opensPhotos, photos, log, listened, _ => []);
+        Action<News> tell, NoticingSensors listened = NoticingSensors.MotionSensor | NoticingSensors.Radar) =>
+        StartListening(opening, opensPhotos, photos, log, listened,
+            sensors => [new NewsHearer(new NewsSource(sensors, TimeProvider.System), tell)]);
 
     /// <summary>The same, with whoever hears all of it before a photo is thought of and before the log.</summary>
     /// <param name="opening">The read of the Eye's health the program opened with.</param>

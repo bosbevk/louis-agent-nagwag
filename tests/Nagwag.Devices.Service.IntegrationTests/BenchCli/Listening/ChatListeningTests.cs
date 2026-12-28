@@ -12,8 +12,8 @@ using static Nagwag.Devices.Service.IntegrationTests.BenchCli.Starting.ChatProgr
 namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Listening;
 
 /// <summary>
-/// Which of the bench's programs listens to the Eye's sensors: a person's chat does, and tells only its log. A single
-/// question and the evals don't, so nobody but the model asks the Eye while they run.
+/// Which of the bench's programs listens to the Eye's sensors: a person's chat does, and tells the person and its log.
+/// A single question and the evals don't, so nobody but the model asks the Eye while they run.
 /// </summary>
 [Category("Integration")]
 [NonParallelizable]
@@ -38,14 +38,16 @@ public class ChatListeningTests
     public void RemoveItsFolder() => _chat.Dispose();
 
     /// <summary>
-    /// The real program, with nobody typing: what the motion sensor notices is a line of its log, and not one letter on
-    /// the screen. Then the chat ends within three seconds, though an ask of it hangs at the Eye.
+    /// The real program, with nobody typing: what the motion sensor notices is a line of its log and one on the screen,
+    /// and no AI is asked. Then the chat ends within three seconds, though an ask of it hangs at the Eye.
     /// </summary>
     [Test]
-    public async Task TheRealProgram_StartsTheListener()
+    public async Task TheRealProgram_SaysWhoNoticed_AndAsksNoAi()
     {
         await using var eye = await PretendEye.StartAsync();
-        var start = _chat.PrepareForTheEye((EyeTools.MovingHashSetting, await HashOfAsync(hasNoMotors: false)));
+        await using var model = await StandInModel.StartAsync();
+        var start = _chat.PrepareForTheEye((EyeTools.MovingHashSetting, await HashOfAsync(hasNoMotors: false)),
+            ("Llm:Profiles:anthropic:Endpoint", model.Address));
         var typed = 0L;
 
         var written = await RunToItsEndAsync(start, exitCode: 0, async input =>
@@ -65,7 +67,9 @@ public class ChatListeningTests
         {
             Assert.That(ReadLog(), Does.Match(
                 @"\[INFO\] The Eye noticed something at \d{4}-\d\d-\d\dT[\d:]{8}\.\d{3}Z, by the motion sensor\."));
-            Assert.That(written, Does.Not.Contain("noticed"));
+            Assert.That(written.Split('\n').Where(line => line.Contains("noticed")),
+                Has.One.Items.And.All.Match(@"\d\d:\d\d:\d\d The motion sensor noticed something\.\r?$"));
+            Assert.That(model.Requests, Is.Zero);
             Assert.That(ended, Is.LessThan(TimeSpan.FromSeconds(3)));
         });
     }

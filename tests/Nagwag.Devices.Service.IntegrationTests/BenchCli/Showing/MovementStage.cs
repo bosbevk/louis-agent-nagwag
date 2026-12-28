@@ -50,7 +50,7 @@ internal static class MovementStage
     {
         var opening = await EyeHealthReader.ReadAsync(eye.Address, EyeHealthLimits.Default);
         Assert.That(opening.Health, Is.Not.Null, opening.Failure);
-        return chat.Pack!.StartListening(opening, opensPhotos: true, limits, log);
+        return chat.Pack!.StartListening(opening, opensPhotos: true, limits, log, _ => { });
     }
 
     /// <summary>The newest event the Eye says it opened, or none.</summary>

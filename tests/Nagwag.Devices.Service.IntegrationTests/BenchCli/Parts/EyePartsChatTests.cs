@@ -132,7 +132,7 @@ public class EyePartsChatTests
         {
             var opening = await EyeHealthReader.ReadAsync(eye.Address, EyeHealthLimits.Default);
             await using var listening = chat.Pack!.StartListening(opening, opensPhotos: true,
-                EventPhotoLimits.Default, log, listened);
+                EventPhotoLimits.Default, log, _ => { }, listened);
             await PassAsksAsync(eye, 2);
             await MoveAsync(eye, log, movement: 1);
             // Far longer than the look for the event and a photo take here.

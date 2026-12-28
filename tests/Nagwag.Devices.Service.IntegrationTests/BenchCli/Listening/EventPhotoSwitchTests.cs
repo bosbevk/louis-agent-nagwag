@@ -38,9 +38,9 @@ public class EventPhotoSwitchTests
     public void RemoveItsFolder() => _chat.Dispose();
 
     /// <summary>
-    /// With the switch on, a movement of both sensors has the camera asked, and nothing of it is on the screen. The
-    /// time to the next one is the person's own: here a second movement comes after their half a minute, well within
-    /// the minute the program is committed with, and has the camera asked again.
+    /// With the switch on, a movement of both sensors has the camera asked, and the screen says that and what became of
+    /// the photo. The time to the next one is the person's own: here a second movement comes after their half a minute,
+    /// well within the minute the program is committed with, and has the camera asked again.
     /// </summary>
     [Test]
     public async Task TheRealProgram_OpensAPhoto_AndKeepsToThePersonsOwnTime()
@@ -66,6 +66,9 @@ public class EventPhotoSwitchTests
             Assert.That(eye.Camera.PicturesAsked, Is.EqualTo(2));
             Assert.That(ReadLog(),
                 Does.Match($@"\[INFO\] {ByItself}[\dT:.-]+Z: the camera was asked, but no photo arrived\."));
+            // This plain screen writes nothing until the chat next does, so all that waited is one text with counts.
+            Assert.That(written, Does.Match(@"\d\d:\d\d:\d\d Photos that didn't open since \d\d:\d\d:\d\d: 2\.\r?\n" +
+                                            @" +The motion sensor and the radar noticed something 2 times since "));
             Assert.That(written, Does.Not.Contain("by itself").And.Not.Contain("open by themselves"));
         });
     }
@@ -93,6 +96,47 @@ public class EventPhotoSwitchTests
         Assert.That(ended, Is.LessThan(TimeSpan.FromSeconds(3)));
         Assert.That(eye.Camera.PicturesAsked, Is.EqualTo(1));
         Assert.That(ReadLog(), Does.Contain(SomethingNoticed).And.Not.Contain(ByItself));
+    }
+
+    /// <summary>
+    /// Another Eye that a photo's look finds is said once, with nobody typing. The line typed after it finds the same
+    /// and doesn't say it again: it doesn't run, and the chat ends.
+    /// </summary>
+    [Test]
+    public async Task TheRealProgram_SaysAnotherEyeOnce_WhenAPhotoFindsItFirst()
+    {
+        const string another = "Another Eye answers now, so I've stopped listening.";
+        const string over = "This chat is over. What you just typed was not run.";
+        var first = await StartInAnAlertAsync();
+        var prepared = await PrepareAsync("true");
+        PretendEye? second = null;
+
+        var written = await RunToItsEndAsync(prepared, exitCode: 1, async input =>
+        {
+            await first.DisposeAsync();
+            second = await StartInAnAlertAsync(hasNoMotors: true);
+            await MoveAsync(second, movement: 1);
+            await UntilAsync(() => ReadLog().Contains("Another Eye answers now, so the listening stopped."),
+                "The other Eye in the log");
+            // The person is told a moment after the log is.
+            await Task.Delay(TimeSpan.FromSeconds(1));
+            // This word looks at no Eye, so what it is answered with is what the photo's look told.
+            await input.WriteLineAsync("quiet");
+            await input.WriteLineAsync("take a photo");
+            await input.FlushAsync();
+            await Task.Delay(TimeSpan.FromSeconds(2));
+        });
+        await second!.DisposeAsync();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(written.Split(another), Has.Length.EqualTo(2), written);
+            Assert.That(written.Split(over), Has.Length.EqualTo(3), "Once for the word and once for the end.");
+            Assert.That(written, Does.Not.Contain("Quiet now"));
+            Assert.That(written.IndexOf(another, StringComparison.Ordinal),
+                Is.LessThan(written.IndexOf(over, StringComparison.Ordinal)));
+            Assert.That(second.Camera.PicturesAsked, Is.Zero);
+        });
     }
 
     /// <summary>
@@ -124,9 +168,9 @@ public class EventPhotoSwitchTests
     }
 
     /// <summary>An Eye that senses nobody and lets a photo be asked for, whose camera gives no picture.</summary>
-    private static async Task<PretendEye> StartInAnAlertAsync()
+    private static async Task<PretendEye> StartInAnAlertAsync(bool hasNoMotors = false)
     {
-        var eye = await PretendEye.StartAsync();
+        var eye = await PretendEye.StartAsync(hasNoMotors: hasNoMotors);
         eye.Camera.Show(NoPicture);
         await eye.RaiseAlertAsync();
         return eye;
