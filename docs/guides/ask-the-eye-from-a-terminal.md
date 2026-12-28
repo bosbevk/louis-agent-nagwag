@@ -190,15 +190,16 @@ dotnet user-secrets set "ModelPictures:home:CanSee" "untried"
 dotnet user-secrets set "Llm:Profile" "home"
 ```
 
-The model also needs a line in `prices.json`, or the chat doesn't look by itself. A line counts for every model whose
-name starts with its key. The file already has `qwen` at nothing, for a model on your own computer, so this example
-needs no new line. That also means a paid model whose name starts with `qwen` would be counted as free. Give such a one
-a longer line of its own. A model of another name gets a line beside the program, or in
-`src/Nagwag.Bench.Cli/prices.json` before you publish again:
+The model also needs a line in `prices.json`, or the chat doesn't look by itself. Put it under `models`, in the file
+beside the program, or in `src/Nagwag.Bench.Cli/prices.json` before you publish again. It's priced at nothing because
+the model runs on your own computer:
 
 ```json
-"<model name>": { "input": 0, "output": 0, "cache_read": 0, "cache_write_5m": 0, "cache_write_1h": 0 }
+"qwen3-vl:4b": { "input": 0, "output": 0, "cache_read": 0, "cache_write_5m": 0, "cache_write_1h": 0 }
 ```
+
+A line counts for every model whose name starts with its key. So write the whole name, above all on a free line, or a
+paid model could be counted as free.
 
 The start tells you where you stand. For a model that can't see, it says it can't look, and no picture goes to it. For
 an `untried` one it says nobody has tested how well it sees. An answer that names nothing and nobody is then told as
@@ -216,8 +217,8 @@ says what it sees in one or two sentences and offers the photo:
 14:02  A man sits at the desk, hands behind his head. Nothing that needs you. Want to see it?
 ```
 
-When the first reading leaves something unclear, it may ask about that same photo with a question of its own. That makes
-four looks at one photo in all: the first reading and up to three questions.
+When the first reading leaves something unclear, the watchman may ask about that same photo with a question of its own.
+That makes four looks at one photo in all: the first reading and up to three questions.
 
 While somebody stays and the sensors keep noticing, it looks again after about 2 minutes, and then about every 5. When
 nothing is new, it says nothing. When its photo shows nobody and it has nothing else to tell you, you get the sensors'
