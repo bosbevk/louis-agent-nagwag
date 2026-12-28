@@ -13,14 +13,26 @@ public sealed class AwakeWordsTests
     /// <summary>Two minutes later, on a clock two hours ahead of UTC, as the person's is.</summary>
     private static readonly FakeTimeProvider Clock = MakeClock();
 
-    /// <summary>Its words have the person's own time before them, and an offer after them only for a photo.</summary>
-    [TestCase(true, " Want to see it? Type show me.")]
-    [TestCase(false, "")]
-    public void WhatItSaid_IsTold_WithAnOfferOnlyForAPhoto(bool hasPhoto, string offer)
+    /// <summary>
+    /// A line is the person's own time and its words, with an offer only for a photo. Only the first offer says how to
+    /// answer it.
+    /// </summary>
+    [Test]
+    public void WhatItSaid_IsTold_WithAnOfferOnlyForAPhoto()
     {
-        var news = new AwakeNews(At, "A man sits at the desk.", Why: null, HasPhoto: hasPhoto);
+        var words = new AwakeWords(Clock);
+        var news = new AwakeNews(At, "A man sits at the desk.", Why: null);
+        string[] told =
+        [
+            words.Write(news), words.Write(news with { HasPhoto = true }), words.Write(news with { HasPhoto = true })
+        ];
 
-        Assert.That(new AwakeWords(Clock).Write(news), Is.EqualTo($"22:00:00 The AI: A man sits at the desk.{offer}"));
+        Assert.That(told, Is.EqualTo((string[])
+        [
+            "22:00  A man sits at the desk.",
+            "22:00  A man sits at the desk. Want to see it? Say yes, or show me later.",
+            "22:00  A man sits at the desk. Want to see it?"
+        ]));
     }
 
     /// <summary>Why nobody could look is a sentence of the program's own, for each reason another one.</summary>
@@ -29,16 +41,24 @@ public sealed class AwakeWordsTests
     {
         var words = new AwakeWords(Clock);
         var told = Enum.GetValues<NoLook>()
-            .Select(why => words.Write(new AwakeNews(At, Said: null, why))).ToList();
+            .Select(why => words.Write(new AwakeNews(At, Said: null, why, LooksAgainAt: At.AddMinutes(80)))).ToList();
 
         Assert.Multiple(() =>
         {
-            Assert.That(told, Is.Unique);
-            Assert.That(told, Is.All.StartsWith("22:00:00 The AI can't tell what it was: "));
-            Assert.That(told[0], Is.EqualTo("22:00:00 The AI can't tell what it was: it has had its looks for this " +
-                                            "hour, and looks again when it may."));
+            Assert.That(told, Is.EqualTo((string[])
+            [
+                "22:00  I can't look again until 23:20. The sensors still notice.",
+                "22:00  We were busy here, so I didn't look. Have a look yourself.",
+                "22:00  I don't look by myself with this camera yet. Ask me for a photo.",
+                "22:00  I can't reach the Eye. Check that it's on.",
+                "22:00  The camera was busy, so I didn't see it. Have a look yourself.",
+                "22:00  The camera wouldn't take a photo.",
+                "22:00  No photo came. Check the camera.",
+                "22:00  I couldn't make out the photo. Have a look yourself.",
+                "22:00  I couldn't tell what it was. Have a look yourself."
+            ]));
             Assert.That(words.Write(new AwakeNews(At, null, NoLook.Refused, "too warm")), Is.EqualTo(
-                "22:00:00 The AI can't tell what it was: the Eye said no to a photo (\"too warm\")."));
+                "22:00  The camera wouldn't take a photo. It says: \"too warm\""));
         });
     }
 

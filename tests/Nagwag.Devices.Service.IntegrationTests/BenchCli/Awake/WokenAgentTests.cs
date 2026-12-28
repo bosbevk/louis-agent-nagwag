@@ -30,6 +30,9 @@ public class WokenAgentTests
 
     private const string Said = "A man sits at the desk, hands behind his head. Nothing that needs you.";
 
+    /// <summary>What follows its words the first time a photo is offered.</summary>
+    private const string Offer = "Want to see it? Say yes, or show me later.";
+
     /// <summary>The tokens of one request, so few that a whole turn costs next to nothing.</summary>
     private static readonly UsageDetails Small = new() { InputTokenCount = 100, OutputTokenCount = 10 };
 
@@ -64,7 +67,7 @@ public class WokenAgentTests
             {
                 Assert.That(woken.Lines[0], Does.EndWith("The motion sensor and the radar noticed something."));
                 Assert.That(woken.Lines[1],
-                    Does.Match(@"^\d\d:\d\d:\d\d The AI: ").And.EndsWith($"{Said} Want to see it? Type show me."));
+                    Does.Match(@"^\d\d:\d\d  A man ").And.EndsWith($"{Said} {Offer}"));
                 Assert.That(woken.Lines[2], Is.EqualTo("Here is that photo."));
                 Assert.That((openedByItself, passed), Is.EqualTo((0, "")));
                 Assert.That(photos.Viewer.Given.Single().Jpeg, Is.EqualTo(Picture));
@@ -123,7 +126,7 @@ public class WokenAgentTests
             Assert.Multiple(() =>
             {
                 Assert.That(after!.EventId, Is.EqualTo(before), "the Eye has no newer event");
-                Assert.That(woken.Lines[1], Does.EndWith($"The AI: {Said} Want to see it? Type show me."));
+                Assert.That(woken.Lines[1], Does.EndWith($"  {Said} {Offer}"));
                 Assert.That(eye.Camera.PicturesAsked, Is.EqualTo(1));
             });
         });
@@ -155,7 +158,7 @@ public class WokenAgentTests
 
             Assert.Multiple(() =>
             {
-                Assert.That(woken.Lines[1], Does.EndWith("The AI: Something moved, and I couldn't look."));
+                Assert.That(woken.Lines[1], Does.EndWith("  Something moved, and I couldn't look."));
                 Assert.That(eye.Calls.Names.Distinct().Where(name => name != "motion_get_presence"), Is.Empty);
                 Assert.That(eye.Camera.PicturesAsked, Is.Zero);
                 Assert.That(photos.Viewer.Given, Is.Empty);
@@ -182,8 +185,7 @@ public class WokenAgentTests
             await MoveAsync(eye);
             await UntilAsync(() => woken.Lines.Count == 2, "That it failed");
 
-            Assert.That(woken.Lines[1],
-                Does.EndWith("The AI can't tell what it was: it failed, or took too long."));
+            Assert.That(woken.Lines[1], Does.EndWith("  I couldn't tell what it was. Have a look yourself."));
             Assert.That(model.Requests.All, Has.Count.EqualTo(isPriced ? 7 : 1));
         });
     }
@@ -210,7 +212,7 @@ public class WokenAgentTests
             var request = model.Requests.All.Single();
             Assert.Multiple(() =>
             {
-                Assert.That(woken.Lines[1], Does.EndWith("The AI: Something moved, and I can't look."));
+                Assert.That(woken.Lines[1], Does.EndWith("  Something moved, and I can't look."));
                 Assert.That(ToolsOf(request), Is.EquivalentTo(EveryTool.Except(["LookNow"])));
                 Assert.That(string.Join('\n', request.Parts.Values), Does.Contain("You can't look"));
                 Assert.That(passed, Is.EqualTo(("yes", "show me")));

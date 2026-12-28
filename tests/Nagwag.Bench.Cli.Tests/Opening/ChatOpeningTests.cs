@@ -82,16 +82,16 @@ public sealed class ChatOpeningTests
     /// That no photo opens by itself is then no news: it offers them.
     /// </summary>
     [TestCase(true, "Pictures:GoToClaude is on: when you ask what the camera sees, one new picture goes to Claude.\n" +
-                    "When the sensors notice something, one new picture goes to a-model by itself, at most 12 an " +
-                    "hour, and it tells you what it is.")]
-    [TestCase(false, "When the sensors notice something, a-model is woken by itself, but it can't look: " +
-                     "Pictures:GoToClaude is off.")]
+                    "When the sensors notice something, one new picture goes to a-model by itself, and I tell you " +
+                    "what's there.")]
+    [TestCase(false, "When the sensors notice something, a-model tells you, but it can't look until you turn on " +
+                     "Pictures:GoToClaude.")]
     public void ThatTheAiIsWoken_IsSaid_WithTheModelsName(bool goToClaude, string lines)
     {
         var off = new EventPhotoSwitch(IsOn: false, IsReadable: true);
 
         Assert.That(
-            ChatOpening.Describe(Eye, goToClaude, off, EyeParts.Everything, new WakingHoles("a-model", "12")),
+            ChatOpening.Describe(Eye, goToClaude, off, EyeParts.Everything, new WakingHoles("a-model")),
             Is.EqualTo($"{Line()}\n{lines}"));
     }
 

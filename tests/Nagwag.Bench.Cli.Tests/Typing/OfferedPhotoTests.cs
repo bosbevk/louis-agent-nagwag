@@ -16,23 +16,26 @@ public sealed class OfferedPhotoTests
     private readonly KeptAnswers _answers = new();
 
     /// <summary>The program opens the photo itself, so the word goes no further. With none it is just a line.</summary>
-    [TestCase("show me", true, "")]
-    [TestCase(" Show Me ", true, "")]
-    [TestCase("yes", true, "")]
-    [TestCase("show me", false, "show me")]
-    [TestCase("yes", false, "yes")]
-    public void AtThePrompt_TheWordOpensThePhoto(string typed, bool hasPhoto, string passed)
+    [TestCase("show me", true, "", "show me")]
+    [TestCase(" Show Me. ", true, "", "show me")]
+    [TestCase("Wys my.", true, "", "show me")]
+    [TestCase("yes", true, "", "yes")]
+    [TestCase("Ja.", true, "", "yes")]
+    [TestCase("show me", false, "show me", "show me")]
+    [TestCase("ja", false, "ja", "yes")]
+    public void AtThePrompt_TheWordOpensThePhoto(string typed, bool hasPhoto, string passed, string asked)
     {
         _answers.HasPhoto = hasPhoto;
         using var lines = Lines(typed);
 
-        Assert.That((lines.ReadLine(), string.Join(",", _answers.Given)),
-            Is.EqualTo((passed, typed.Trim().ToLowerInvariant())));
+        Assert.That((lines.ReadLine(), string.Join(",", _answers.Given)), Is.EqualTo((passed, asked)));
     }
 
     /// <summary>A yes to one of the chat's own questions reaches that question, and opens no photo.</summary>
     [TestCase("yes")]
+    [TestCase("Ja.")]
     [TestCase("show me")]
+    [TestCase("wys my")]
     public void AtAQuestion_TheWordIsItsAnswer(string typed)
     {
         _answers.HasPhoto = true;

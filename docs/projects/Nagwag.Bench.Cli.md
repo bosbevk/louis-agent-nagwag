@@ -455,7 +455,7 @@ Start the program again, and it says which Eye you have.
 A blank line isn't checked, since it orders nothing and is a no to a question. With an Eye that has stopped answering,
 the look can take as long as `EyeHealth:Patience` gives it, 5 seconds unless you set another. The program's own three
 words, `exit`, `quiet` and `listen`, are taken before the look, so none of them waits for an Eye. Section 13 is about the
-last two, and section 14 about `show me`, which is taken before it too.
+last two, and section 14 about `show me` and the words like it, which are taken before it too.
 
 Three things get past this look, and it helps to know them. The Eye can be swapped in the moment between the look and
 the call. It can be swapped inside one turn, while the model is still calling tools and you type nothing. And two Eyes
@@ -773,18 +773,21 @@ under *Configuration*.
 
 With `Pictures:LookByThemselves` on, the program wakes a second agent when your sensors notice something. It runs on the
 same model as your chat and has a goal of its own, in `agents/awake/voice.md`: to find out what moved and tell you what a
-watchman would. The sensors' own line comes first, as ever. Then you read, for example, "14:02:10 The AI: A man sits at
-the desk, hands behind his head. Nothing that needs you. Want to see it? Type show me." When there is nothing worth
-telling it says nothing, and only the log knows it looked.
+watchman would. The sensors' own line comes first, as ever. Then you read, for example, "14:02  A man sits at the desk,
+hands behind his head. Nothing that needs you. Want to see it?" The first offer in a chat adds "Say yes, or show me
+later." When there is nothing worth telling it says nothing, and only the log knows it looked. When somebody tries a
+door, a window, a gate or a vehicle, climbs in, hides or carries something off, lies hurt, or there is fire or smoke, it
+is told to say that first and to tell you to get up and look now.
 
 It has three tools and no others: `LookNow`, which takes one new photo and has it read, `Conclude`, which ends its turn,
 and the framework's clock. So it can't turn the Eye, speak, light a lamp or ask you for a yes. It never gets the photo, only
 the reader's words. Its conversation is its own too: your chat's agent hears nothing of it.
 
-No photo of it opens by itself. Type `show me` and the program opens the one it told you of last, with nothing asked of the
-Eye, also hours later. A `yes` does the same, but only while the offer is the last thing the chat said, and never at a
-yes-or-no question. Those photos stay in memory alone, the newest 50, until the chat ends. When nobody could look the
-chat says why in the program's own words, such as "14:02:10 The AI can't tell what it was: the camera was busy."
+No photo of it opens by itself. Type `show me` or `wys my` and the program opens the one it told you of last, with
+nothing asked of the Eye, also hours later. A `yes` or `ja` does the same, but only while the offer is the last thing the
+chat said, and never at a yes-or-no question. Capitals and a full stop don't matter. Those photos stay in memory alone,
+the newest 50, until the chat ends. When nobody could look the chat says so in the program's own words, such as "14:02
+I can't look again until 14:40. The sensors still notice." The exact cause goes to the log.
 
 Code holds it back, not the model. It is woken at most twelve times an hour, one turn at a time, takes one photo a turn,
 and never starts while you wait for an answer or have a question open. A turn that calls too many tools, takes too long
@@ -830,7 +833,7 @@ then comes above yours, which stays whole.
 | `Opening/OpeningDetail.cs` | Writes in the chat's log what those lines leave out: each part's reason, by the Eye's own names |
 | `Opening/ChatLook.cs` | The chat's card and the row for the Eye's camera, made from that same read |
 | `Typing/TypedLines.cs` | Looks at each line you type before the chat gets it: it obeys the program's own words, runs nothing while the Eye is away, and ends the chat when the Eye changed; `WhenFirstAsked` happens once, as the chat waits for its first line |
-| `Typing/ChatWord.cs`, `ITypedAnswers.cs` | The program's own words, `exit`, `quiet`, `listen`, `show me` and `yes`; and what happens for a line that never reaches the AI |
+| `Typing/ChatWord.cs`, `ITypedAnswers.cs` | The program's own words, `exit`, `quiet`, `listen`, `show me`, `wys my`, `yes` and `ja`; and what happens for a line that never reaches the AI |
 | `Typing/ChatPause.cs` | Whether the chat waits for a new line, which a turn of the woken AI waits for |
 | `Listening/ChatListening.cs` | What runs beside an open chat: the listening to the Eye's sensors, for its log and, with your switch on, for the photos that open by themselves, and the lines the chat says; a single question has none of it |
 | `Telling/ToldLines.cs` | Says in the chat what the door lets through and answers your words: `Tell(news)`, from any thread, and `DisposeAsync`, within a second |
@@ -1033,9 +1036,10 @@ the news, nor your words, nor the end, and that the loop's own end is said. The 
 every sentence to the letter.
 
 `Awake/` holds the woken AI's words, both ways, and its instructions in a golden file. `OfferedPhotoTests` and
-`OfferLineTests` hold when `show me` and `yes` open a photo and when they are only a line. `WokenAgentTests`, in
-`tests/Nagwag.Devices.Service.IntegrationTests`, plays whole turns with a pretend Eye and a scripted model: the exact
-tools, that no picture reaches it, that a sign's words stay in their frame, and that a turn past its bounds is broken off.
+`OfferLineTests` hold when `show me`, `wys my`, `yes` and `ja` open a photo and when they are only a line.
+`WokenAgentTests`, in `tests/Nagwag.Devices.Service.IntegrationTests`, plays whole turns with a pretend Eye and a
+scripted model: the exact tools, that no picture reaches it, that a sign's words stay in their frame, and that a turn
+past its bounds is broken off.
 
 `PhotoFolderTests` and `PhotoNameTests`, in `Photos/`, hold what section 11 tells, in a temporary folder in place of
 yours: a second chat clears a leftover and never the first one's photo, a chat takes its own photos along and no other's,

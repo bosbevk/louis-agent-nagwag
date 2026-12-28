@@ -179,8 +179,9 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
 
         if (!_looks.TryTake(_visit.IsNew))
         {
-            _visit.WaitForRoom(_looks.UntilFree(_visit.IsNew));
-            TellNoLook(movementAt, NoLook.HourFull);
+            var wait = _looks.UntilFree(_visit.IsNew);
+            _visit.WaitForRoom(wait);
+            TellNoLook(movementAt, NoLook.HourFull, looksAgainAt: _clock.GetUtcNow() + wait);
             return;
         }
 
@@ -250,10 +251,11 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
     }
 
     /// <summary>Tells why nobody could look, unless this visit had that already. The log always has it.</summary>
-    private void TellNoLook(DateTimeOffset movementAt, NoLook why, string? eyeSaid = null)
+    private void TellNoLook(DateTimeOffset movementAt, NoLook why, string? eyeSaid = null,
+        DateTimeOffset? looksAgainAt = null)
     {
         if (_visit.TryTell(why) && !IsQuiet(Volatile.Read(ref _quietChanges)))
-            _parts.Host.Tell(new AwakeNews(movementAt, Said: null, why, eyeSaid));
+            _parts.Host.Tell(new AwakeNews(movementAt, Said: null, why, eyeSaid, LooksAgainAt: looksAgainAt));
         _parts.Log.Write(movementAt, why);
     }
 

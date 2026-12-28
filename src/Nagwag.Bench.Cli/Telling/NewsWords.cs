@@ -70,10 +70,16 @@ internal sealed class NewsWords(TimeProvider clock)
     }
 
     /// <summary>The date belongs only to a time outside the local day when the person sees the text.</summary>
-    internal string Time(DateTimeOffset when, DateTimeOffset now)
+    internal string Time(DateTimeOffset when, DateTimeOffset now) => Write(when, now, "HH:mm:ss");
+
+    /// <summary>The same to the minute, as a person says it.</summary>
+    internal string Minute(DateTimeOffset when, DateTimeOffset now) => Write(when, now, "HH:mm");
+
+    /// <summary>Writes a time in the person's zone, with its date before it when that isn't today.</summary>
+    private string Write(DateTimeOffset when, DateTimeOffset now, string time)
     {
         var local = TimeZoneInfo.ConvertTime(when, clock.LocalTimeZone);
-        string pattern = local.Date == now.Date ? "HH:mm:ss" : "d MMMM HH:mm:ss";
+        string pattern = local.Date == now.Date ? time : $"d MMMM {time}";
         return local.ToString(pattern, CultureInfo.InvariantCulture);
     }
 

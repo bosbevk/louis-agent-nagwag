@@ -55,9 +55,21 @@ internal sealed class TypedLines(TextReader typed, HealthRead opening, Func<Task
         if (string.IsNullOrWhiteSpace(line)) return line;
 
         // Before the look at the Eye, which can take seconds: leaving and asking for quiet need no Eye at all.
-        return SettingChoice.TryParse<ChatWord>(line, out var word) && word is { } known
-            ? Obey(known, line)
-            : PassOn(line);
+        return FindWord(line) is { } word ? Obey(word, line) : PassOn(line);
+    }
+
+    /// <summary>
+    /// The program's own word a line is, if it is one. A word that answers an offer may end in a full stop; one that
+    /// ends the chat or stops it is typed bare.
+    /// </summary>
+    private static ChatWord? FindWord(string line)
+    {
+        var typedWord = line.Trim();
+        var bare = typedWord.TrimEnd('.');
+        if (!SettingChoice.TryParse<ChatWord>(bare, out var word) || word is not { } known) return null;
+
+        var isAnswer = known is ChatWord.ShowMe or ChatWord.WysMy or ChatWord.Yes or ChatWord.Ja;
+        return isAnswer || bare == typedWord ? known : null;
     }
 
     /// <summary>Waits for what the person types next.</summary>
@@ -90,8 +102,8 @@ internal sealed class TypedLines(TextReader typed, HealthRead opening, Func<Task
                 answers.Listen();
                 return Nothing;
             // A yes to one of the chat's own questions is never one to an offer.
-            case ChatWord.ShowMe or ChatWord.Yes:
-                return IsAtThePrompt && answers.TryShowPhoto(onlyJustOffered: word is ChatWord.Yes)
+            case ChatWord.ShowMe or ChatWord.WysMy or ChatWord.Yes or ChatWord.Ja:
+                return IsAtThePrompt && answers.TryShowPhoto(onlyJustOffered: word is ChatWord.Yes or ChatWord.Ja)
                     ? Nothing
                     : PassOn(line);
             default:

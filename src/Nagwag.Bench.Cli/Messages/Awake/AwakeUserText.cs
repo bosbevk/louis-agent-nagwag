@@ -8,54 +8,61 @@ namespace Nagwag.Bench.Cli.Messages.Awake;
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0009-message-text-as-enum-templates.md">the framework's ADR 0009: message text as enum templates</seealso>
 public enum AwakeUserText
 {
-    [Description("When the sensors notice something, one new picture goes to {Model} by itself, at most {Most} an " +
-                 "hour, and it tells you what it is.")]
+    [Description("When the sensors notice something, one new picture goes to {Model} by itself, and I tell you " +
+                 "what's there.")]
     [Holes(typeof(WakingHoles))]
     Wakes,
 
-    [Description("When the sensors notice something, {Model} is woken by itself, but it can't look: " +
-                 "Pictures:GoToClaude is off.")]
+    [Description("When the sensors notice something, {Model} tells you, but it can't look until you turn on " +
+                 "Pictures:GoToClaude.")]
     [Holes(typeof(BlindWakingHoles))]
     WakesWithoutLooking,
 
-    [Description("{At} The AI: {Said}")]
+    [Description("{At}  {Said}")]
     [Holes(typeof(ToldHoles))]
     Told,
 
-    [Description("{At} The AI: {Said} Want to see it? Type show me.")]
+    [Description("{At}  {Said} Want to see it?")]
     [Holes(typeof(ToldHoles))]
     ToldWithPhoto,
 
-    [Description("{At} The AI can't tell what it was: {Reason}.")]
+    [Description("{At}  {Said} Want to see it? Say yes, or show me later.")]
+    [Holes(typeof(ToldHoles))]
+    ToldWithFirstPhoto,
+
+    [Description("{At}  {Reason}")]
     [Holes(typeof(NoLookHoles))]
     CantTell,
 
-    [Description("{Reason} (\"{Said}\")")]
+    [Description("{Reason} It says: \"{Said}\"")]
     [Holes(typeof(EyeSaidHoles))]
     EyeSaid,
 
-    [Description("it has had its looks for this hour, and looks again when it may")]
+    [Description("I can't look again until {Until}. The sensors still notice.")]
+    [Holes(typeof(UntilHoles))]
     HourFull,
 
-    [Description("you were busy in this chat")]
+    [Description("We were busy here, so I didn't look. Have a look yourself.")]
     PersonBusy,
 
-    [Description("a real camera takes no photo by itself yet")]
+    [Description("I don't look by myself with this camera yet. Ask me for a photo.")]
     RealCamera,
 
-    [Description("I can't reach the Eye")] EyeAway,
+    [Description("I can't reach the Eye. Check that it's on.")]
+    EyeAway,
 
-    [Description("the camera was busy")] CameraBusy,
+    [Description("The camera was busy, so I didn't see it. Have a look yourself.")]
+    CameraBusy,
 
-    [Description("the Eye said no to a photo")]
+    [Description("The camera wouldn't take a photo.")]
     Refused,
 
-    [Description("no photo came from the camera")]
+    [Description("No photo came. Check the camera.")]
     NoPhoto,
 
-    [Description("the photo couldn't be read")]
+    [Description("I couldn't make out the photo. Have a look yourself.")]
     NotRead,
 
-    [Description("it failed, or took too long")]
+    [Description("I couldn't tell what it was. Have a look yourself.")]
     AiFailed
 }

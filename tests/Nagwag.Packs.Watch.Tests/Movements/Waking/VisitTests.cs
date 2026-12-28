@@ -37,7 +37,9 @@ public sealed class VisitTests
             Assert.That(starts, Is.EqualTo(new[] { 0, 2, 7, 12, 17, 22, 27, 32, 37, 52 }));
             Assert.That(rig.Calls.Select(call => call.IsNewVisit), Is.EqualTo(
                 new[] { true, false, false, false, false, false, false, false, false, true }));
-            Assert.That(rig.Told.Count(news => news.Why == NoLook.HourFull), Is.EqualTo(1));
+            // Once, with when there is room again: an hour after the first turn.
+            Assert.That(rig.Told.Where(news => news.Why == NoLook.HourFull).Select(news => news.LooksAgainAt),
+                Is.EqualTo(new DateTimeOffset?[] { EventPhotosRig.Began.AddHours(1) }));
         });
     }
 

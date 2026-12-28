@@ -6,5 +6,6 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Words;
 /// <param name="Why">Why nobody can say what moved; none when the AI said something.</param>
 /// <param name="EyeSaid">What the Eye said when it refused a photo, cleaned; none when it didn't.</param>
 /// <param name="HasPhoto">Whether the photo it speaks of can be opened, so the person is offered it.</param>
+/// <param name="LooksAgainAt">When a full hour has room again, in UTC; none for any other reason.</param>
 public sealed record AwakeNews(DateTimeOffset MovementAt, string? Said, NoLook? Why, string? EyeSaid = null,
-    bool HasPhoto = false);
+    bool HasPhoto = false, DateTimeOffset? LooksAgainAt = null);

@@ -26,8 +26,8 @@ public static class ChatOpening
     /// <param name="eventPhotos">Whether a photo may open by itself.</param>
     /// <param name="parts">What the Eye has.</param>
     /// <param name="waking">
-    /// The model that is woken for what the sensors notice, and how often at most; none when none is. Then no photo
-    /// opens by itself, and nobody waits for one: it says what it saw and offers the photo.
+    /// The model that is woken for what the sensors notice; none when none is. Then no photo opens by itself, and
+    /// nobody waits for one: it says what it saw and offers the photo.
     /// </param>
     public static string Describe(HealthRead opening, bool picturesGoToClaude, EventPhotoSwitch eventPhotos,
         EyeParts parts, WakingHoles? waking = null)

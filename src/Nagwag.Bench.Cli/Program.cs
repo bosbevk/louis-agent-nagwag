@@ -1,4 +1,3 @@
-using System.Globalization;
 using LouisAgent.Abstractions.Messages;
 using LouisAgent.Cli;
 using LouisAgent.Cli.Lines;
@@ -96,8 +95,7 @@ try
         };
     Console.SetIn(lines);
     var waking = wakes
-        ? new WakingHoles(BenchComposition.FindModelName(builder.Configuration),
-            limits.Waking.Looks.MostAnHour.ToString(CultureInfo.InvariantCulture))
+        ? new WakingHoles(BenchComposition.FindModelName(builder.Configuration))
         : null;
     var said = ChatOpening.Describe(opening, picturesGoToClaude, eventPhotos, parts, waking);
     await host.RunCliAsync(args, BenchComposition.Toolsets, said, ChatLook.Of(opening));

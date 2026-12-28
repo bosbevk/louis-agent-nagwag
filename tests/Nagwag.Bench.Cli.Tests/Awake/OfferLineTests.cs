@@ -9,7 +9,7 @@ namespace Nagwag.Bench.Cli.Tests.Awake;
 /// </summary>
 public sealed class OfferLineTests
 {
-    private const string Offer = "18:00:00 The AI: A man sits at the desk. Want to see it? Type show me.";
+    private const string Offer = "18:00  A man sits at the desk. Want to see it?";
 
     /// <summary>
     /// The sensors' line stays as it was said, also while both wait on the screen. An offer is the last thing said
