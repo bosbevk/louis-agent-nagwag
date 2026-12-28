@@ -58,6 +58,15 @@ public sealed class WarmthWordsTests
         }));
 
     /// <summary>
+    /// A number under 0 is cut downwards, and its minus is a plain one, also on a computer whose language has another.
+    /// </summary>
+    [Test]
+    [SetCulture("sv-SE")]
+    public void ANumberUnderZero_HasAPlainMinus() =>
+        Assert.That(WarmthWords.Tell(ReadOf(PiWarmth.Reading(-0.108))),
+            Is.EqualTo($"The chip in the Eye's computer: -1 °C, read 6 s ago.\n{NotJudged}"));
+
+    /// <summary>
     /// The age is what the Eye's two times lie apart, cut to whole seconds, whatever this computer's clock says. That
     /// one may be an hour ahead of the Eye's, or an hour behind.
     /// </summary>

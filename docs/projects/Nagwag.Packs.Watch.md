@@ -729,7 +729,8 @@ that isn't fitted means an Eye without motors, and when two reads may be of the 
 
 `WarmthWordsTests`, in `Warmth/`, holds what the agent hears of such a read, written out. A number comes with its age and
 the line that nothing judges it, and a chip that can't be read without that line. Five numbers are cut to whole degrees,
-on a computer that writes `69,9` too. The age is the same with the Eye's clock an hour ahead of ours and an hour behind.
+on a computer that writes `69,9` too, and -0.108 is told as -1, with a plain minus on a Swedish computer too.
+The age is the same with the Eye's clock an hour ahead of ours and an hour behind.
 
 `TakenPictureTests`, in `Photos/`, holds what the Eye's two answers about a picture are read as. The right pair gives the
 photo, byte for byte, and sixteen pairs that are wrong in one way each give none. A refusal hands on the Eye's words, and

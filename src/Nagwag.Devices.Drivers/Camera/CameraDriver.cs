@@ -117,8 +117,7 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IReportsWa
     public async Task<bool> TakeTrialAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (!IsTrialDue)
-            return false;
+        if (!IsTrialDue) return false;
 
         // The port forgets a loss at the first good picture, which comes before this trial has come back.
         NoteTrouble();
@@ -147,8 +146,7 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IReportsWa
     /// </summary>
     public void KeepTimeout(IReadOnlyList<DevicePart> parts)
     {
-        if (parts.Contains(DevicePart.CameraModule))
-            _state.KeepTimeout();
+        if (parts.Contains(DevicePart.CameraModule)) _state.KeepTimeout();
     }
 
     /// <inheritdoc />

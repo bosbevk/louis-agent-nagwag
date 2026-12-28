@@ -61,15 +61,21 @@ public sealed class TemperatureReplyTests
                 Refuses("missing"));
         });
 
-    /// <summary>A number the Pi's chip can't have is refused, too low or too high, by a little or by far.</summary>
+    /// <summary>
+    /// A number the Pi's chip can't have is refused: too low or too high, by a little or by far, and exactly 0, which
+    /// only an empty reading gives.
+    /// </summary>
     [Test]
-    public void ANumberNoSuchChipCanHave_IsRefused([Values(9.999, 100, 250, -300, 1e300)] double celsius) =>
+    public void ANumberNoSuchChipCanHave_IsRefused(
+        [Values(-20.001, 0, -0.0, 100, 250, -300, 1e300)] double celsius) =>
         Assert.That(() => Make(PiChip, new MeasurementReply(true, celsius), ReadAt, null),
             Refuses("celsius"));
 
-    /// <summary>The lowest and the highest number it can have are made as they are.</summary>
+    /// <summary>
+    /// The lowest and the highest number it can have are made as they are, and so are the two nearest to 0.
+    /// </summary>
     [Test]
-    public void ANumberAtTheEdge_IsMade([Values(10, 99.999)] double celsius) =>
+    public void ANumberAtTheEdge_IsMade([Values(-20, -0.108, 0.43, 99.999)] double celsius) =>
         Assert.That(Make(PiChip, new MeasurementReply(true, celsius), ReadAt, null).Celsius.Value,
             Is.EqualTo(celsius));
 

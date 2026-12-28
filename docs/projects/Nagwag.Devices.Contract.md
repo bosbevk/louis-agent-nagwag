@@ -445,10 +445,11 @@ with one thermometer twice, or with a number read after the answer. The Pi's chi
 the camera as `camera_chip`.
 
 A number can also be one that no such chip gives, say 250 °C. That is a fault, never a reading. `ThermometerRange` says
-which numbers each thermometer can give: the Pi's chip from 10 °C on, and under 100, and the camera's from 1 °C to 127,
-both included. Far too low is as wrong as far too high, since it would call a hot chip cool. A `TemperatureReply` with a
-number outside the range can't be made, so the Eye can't send one, and whoever reads a page with one in it can't take it
-for a temperature.
+which numbers each thermometer can give: the Pi's chip from -20 °C on, and under 100, and the camera's from 1 °C to 127,
+both included. The Pi's board is made for the cold down to -20, so on a freezing night its number still counts. Exactly 0
+never does: an empty reading gives that, and no real one from the Pi's chip does. The nearest two are -0.108 and 0.43. Far
+too low is as wrong as far too high, since it would call a hot chip cool. A `TemperatureReply` with a number outside the
+range can't be made, so the Eye can't send one, and whoever reads a page with one in it can't take it for a temperature.
 
 A number says little on its own. Is 58 °C a lot? So each temperature has a place for its `Limits`, a `LimitsReply`:
 from where on the chip is too warm, from where on it stops the camera, and under what it is cool again. And the numbers
@@ -596,7 +597,7 @@ This is the place to look things up.
 | `Health/Reporting/Temperatures/TemperatureReply.cs` | One temperature: `Of`, what it is of, `Celsius`, a `MeasurementReply`, `ReadAtUtc`, when a number was read, `Missing`, why there is none, and `Limits`, what the chip is held to, or none |
 | `Health/Reporting/Temperatures/LimitsReply.cs` | One chip's three limits in °C, to be told and never to be set: `WarmFrom`, `StopFrom` and `CoolUnder`, refused when they are out of order |
 | `Health/Reporting/Temperatures/Thermometer.cs` | What an Eye can take the temperature of: `PiChip` and `CameraChip`, travelling as `pi_chip` and `camera_chip` |
-| `Health/Reporting/Temperatures/ThermometerRange.cs` | Which temperatures each thermometer can give at all: `Includes(of, celsius)`, for the Pi's chip from 10 °C on and under 100, and for the camera's from 1 °C to 127, both included |
+| `Health/Reporting/Temperatures/ThermometerRange.cs` | Which temperatures each thermometer can give at all: `Includes(of, celsius)`, for the Pi's chip from -20 °C on and under 100, but never 0, and for the camera's from 1 °C to 127, both included |
 | `Health/Reporting/Temperatures/MissingTemperature.cs` | Why there is no number: `Unreadable`, `Resting` or `NotReadYet`, travelling as `unreadable`, `resting` and `not_read_yet` |
 | `Health/Reporting/Temperatures/Camera/CameraHeatReply.cs` | What the heat lets the camera do: its `Stage`, the `Reason` it isn't normal, the `LastStop`, or none, and `SeesTheCameraOff`, whether the Eye can see if the camera is switched off |
 | `Health/Reporting/Temperatures/Camera/WarmthStage.cs` | `Normal`, `Slowed` or `Stopped`, each with the name it travels by |
@@ -718,12 +719,12 @@ how the newest event travels: its id as text, its time in UTC with a `Z`, the se
 no.
 In `Temperatures/` there, `TemperatureReplyTests` holds that a number with its time is kept, and so is a reason alone,
 that anything in between is refused, naming what was wrong, and by which names the two thermometers, the three reasons
-and the three stages travel. It holds too that a number the Pi's chip can't have is refused, 9.999 and 100 among them,
-that 10 and 99.999 are made, which numbers the camera's chip can give, at both ends and just past them, and that every
-thermometer has some number it can give. `WarmthReplyTests` holds that a number read at the very moment of the answer is
-kept, and that a warmth with no word on the Pi's chip, with two, or with a number read a moment after the answer is
-refused. It holds that the camera's heat, the camera's chip and the limits of both chips are made together, that each one
-without the others is refused, and so are limits that are out of order.
+and the three stages travel. It holds too that a number the Pi's chip can't have is refused, -20.001, 0 and 100 among
+them, that -20, -0.108, 0.43 and 99.999 are made, which numbers the camera's chip can give, at both ends and just past
+them, and that every thermometer has some number it can give. `WarmthReplyTests` holds that a number read at
+the very moment of the answer is kept, and that a warmth with no word on the Pi's chip, with two, or with a number read a
+moment after the answer is refused. It holds that the camera's heat, the camera's chip and the limits of both chips are
+made together, that each one without the others is refused, and so are limits that are out of order.
 `OperatingStateTests`, in `State/`, holds that the states are Rev L's nine, in its order, each with the name written on
 it, and `DrivingStatesTests`, beside it, that an event drives in four of them and no other.
 

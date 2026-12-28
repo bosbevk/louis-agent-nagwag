@@ -2055,12 +2055,13 @@ It fills a small port, `IPiThermometer`, which gives one bare reading, or none. 
 may hold the very thread that asked for it, longer than its token lasts, so whoever calls it needs a thread to spare and a
 deadline.
 
-`PiTemperatureReader` sees to both, so it is what to ask. It stands over either thermometer, and keeps only a number that is
-worth something. A number counts from 10 °C on and under 100, and any other is a fault of the thermometer's. That range is
-the contract's `ThermometerRange`, the same one a reply is held to. A read may take 2 seconds. Past that whoever waits for
-it is let go, and what it says later is told to nobody. When a read gives no number, the last good one stands in for it
-until it is 32 seconds old, and after that the answer is none. A number is as old as the start of its own read, on the clock
-that only runs forward, so its age is never understated. The two times are in `PiTemperatureLimits`. They and the range are
+`PiTemperatureReader` sees to both, so it is what to ask. It stands over either thermometer, and keeps only a number
+that is worth something. A number counts from -20 °C on and under 100, but never exactly 0, which an empty reading gives
+and the chip itself never does. Any other is a fault of the thermometer's. That range is the contract's
+`ThermometerRange`, the same one a reply is held to. A read may take 2 seconds. Past that whoever waits for it is let
+go, and what it says later is told to nobody. When a read gives no number, the last good one stands in for it until it
+is 32 seconds old, and after that the answer is none. A number is as old as the start of its own read, on the clock that
+only runs forward, so its age is never understated. The two times are in `PiTemperatureLimits`. They and the range are
 in code, so no setting reaches them.
 
 **One read serves everybody who asks while it is under way.** The read belongs to none of them, so one who gives up ends only
@@ -2210,7 +2211,7 @@ too hot. A photo that is already being taken is never cut off for the heat: it i
 | Too warm, so fewer photos, one at a time | from 70 °C | from 48 °C |
 | Too hot, so no photos | from 75 °C | from 50 °C |
 | Cool enough again | under 65 °C | under 45 °C |
-| A number it can give at all | from 10 °C, and under 100 | from 1 °C to 127 |
+| A number it can give at all | from -20 °C, and under 100, but never 0 | from 1 °C to 127 |
 | How old its last number may get | 32 seconds | any age while it rests |
 
 ![The camera is normal and may stay open until a chip is too warm, at 70 °C on the Pi or 48 °C on the camera, or a reading is unknown, and then it takes one photo in ten seconds, until both chips have been cool for two minutes. At 75 °C or 50 °C it takes none, until it has been switched off for ten minutes and its cooling photo reads under 45 °C beside a Pi under 65. When neither chip can be read it takes none either, until the same rest, the Pi under 65 for two minutes and a cooling photo](diagrams/Nagwag.Devices.Drivers-heat.svg)
@@ -3437,16 +3438,17 @@ made up. `UsablePinsTests`, beside them, holds that GPIO2 and 27 are usable, and
 bytes come back as they are, an empty property isn't a missing one, a missing node isn't a missing property, and a machine
 with no such folder has no nodes. **These samples are assumed too**, from the kernel's source, and none was read from a Pi.
 
-`PiTemperatureReaderTests`, in `Board/Heat/`, runs every one of its cases twice, over the pretend thermometer and over the
-kernel's file in a temporary folder, each behind a rig of its own in `Rigs/`. A number counts at 10 °C and at 99.999, and at
-9.999, 100, 0, -5 and 250 it is none. A read that hangs is given up on after 2 seconds, not a tick sooner, and an answer a
-tick before that still counts. Two who ask at once share one read, a third who comes past its 2 seconds hears so with the
-clock standing still, and one who gives up leaves the read to the other. A late answer is never told, not to the next one
-either. A read that refuses or throws leaves the last number until it is 32 seconds old, and a tick later there is none.
-`SysfsPiThermometerTests`, in `Board/Heat/Hardware/Sysfs/`, holds what a file's text means: thousandths of a degree, the chip
-found by its name among other zones and through a link, as the kernel lists them, and none for each text that isn't one whole
-number, a file that isn't there or may not be read, and a machine without the folder. A read given up on before it began asks
-the kernel for nothing. **These files are assumed as well**, from the kernel's source and its page.
+`PiTemperatureReaderTests`, in `Board/Heat/`, runs every one of its cases twice, over the pretend thermometer and over
+the kernel's file in a temporary folder, each behind a rig of its own in `Rigs/`. A number counts at -20 °C, at -0.108
+and at 99.999, and at -20.001, 0, 100 and 250 it is none. A read that hangs is given up on after 2 seconds, not a tick
+sooner, and an answer a tick before that still counts. Two who ask at once share one read, a third who comes past its 2
+seconds hears so with the clock standing still, and one who gives up leaves the read to the other. A late answer is
+never told, not to the next one either. A read that refuses or throws leaves the last number until it is 32 seconds old,
+and a tick later there is none. `SysfsPiThermometerTests`, in `Board/Heat/Hardware/Sysfs/`, holds what a file's text
+means: thousandths of a degree, the chip found by its name among other zones and through a link, as the kernel lists
+them, and none for each text that isn't one whole number, a file that isn't there or may not be read, and a machine
+without the folder. A read given up on before it began asks the kernel for nothing. **These files are assumed as well**,
+from the kernel's source and its page.
 
 `MotorCalibrationTests`, in `Motors/Hardware/`, holds which volts are an angle and which mean a loose wire, an axis
 turned through gears, whose volts and pulse fall as its angle rises, every angle counted from home, which angles a pulse
