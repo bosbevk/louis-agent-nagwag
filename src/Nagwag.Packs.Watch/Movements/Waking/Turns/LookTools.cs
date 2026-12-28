@@ -73,7 +73,7 @@ internal sealed class LookTools(AwakeTurn turn, EyePhotographer photographer, Pi
 
             // Read without the question, so nothing in that can bend what the program goes by.
             var listed = people.List();
-            var read = await reader.ReadLookAsync(photo.Jpeg, listed, stop);
+            var read = await reader.ReadLookAsync(photo.ToPictureToRead(), listed, stop);
             var names = people.Name(read, listed);
             turn.NoteNames(names, stop);
             turn.NoteSeen(photo, read.Reading, stop);
@@ -118,7 +118,7 @@ internal sealed class LookTools(AwakeTurn turn, EyePhotographer photographer, Pi
         using var either = CancellationTokenSource.CreateLinkedTokenSource(stop, asking.Over);
         try
         {
-            return AnswerWords.Tell(await reader.AskAsync(photo.Jpeg, question, either.Token), Words);
+            return AnswerWords.Tell(await reader.AskAsync(photo.ToPictureToRead(), question, either.Token), Words);
         }
         catch (Exception failure) when (failure is ReadingFailedException or OperationCanceledException &&
                                         !stop.IsCancellationRequested)

@@ -25,6 +25,7 @@ using Nagwag.Devices.Service.Settings;
 using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tests.Camera.Cooling;
 using Nagwag.Devices.Service.Tests.Control;
+using Nagwag.Devices.Service.Tests.Frames.Strip;
 using Nagwag.Devices.Service.Tests.Gate.Failures;
 using Nagwag.Devices.Service.Tests.Tools.Fakes;
 using Nagwag.Devices.Service.Tools;
@@ -242,7 +243,7 @@ internal sealed class OpenCameraRig : IAsyncDisposable
         var head = new HeadTools(Ranges, Driver, work, calls, Settings.AimDeadline);
         var pace = new CallersPace(Driver, Clock);
         var tools = new CameraTools(Driver, Frames, Address, work, calls, pace, Settings.CaptureDeadline, turns: true,
-            PictureRequest.Usual);
+            PictureRequest.Usual, FrameStripRig.CreateWordless());
         _mcp = await InMemoryMcp.StartAsync([.. head.ServerTools, .. tools.ServerTools],
             [new FrameResource(Frames, Address)], filters: filters);
     }

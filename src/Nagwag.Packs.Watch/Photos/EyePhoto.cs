@@ -1,3 +1,6 @@
+using Nagwag.Devices.Contract.Camera.Strip;
+using Nagwag.Packs.Watch.Reading;
+
 namespace Nagwag.Packs.Watch.Photos;
 
 /// <summary>
@@ -7,6 +10,14 @@ namespace Nagwag.Packs.Watch.Photos;
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md">the framework's ADR 0040: records for values, classes for things</seealso>
 public sealed record EyePhoto(ReadOnlyMemory<byte> Jpeg, string Said)
 {
+    /// <summary>
+    /// What the Eye told of the strip under it, or none when it told nothing that can be read or that fits the picture.
+    /// </summary>
+    public StripReply? Strip { get; init; }
+
+    /// <summary>The photo as a model reads it.</summary>
+    public PictureToRead ToPictureToRead() => new(Jpeg, Strip);
+
     /// <summary>The photo's size, for a log say, and nothing the Eye said.</summary>
     public override string ToString() => $"{nameof(EyePhoto)}, {Jpeg.Length} bytes";
 }

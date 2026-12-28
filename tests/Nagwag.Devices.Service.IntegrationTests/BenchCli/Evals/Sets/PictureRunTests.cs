@@ -4,6 +4,7 @@ using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Testing.Eye;
 using Nagwag.Bench.Testing.Model;
 using Nagwag.Bench.Testing.Pictures;
+using static Nagwag.Bench.Testing.Pictures.SentPictures;
 using static Nagwag.Devices.Service.IntegrationTests.BenchCli.Evals.Sets.ScriptedBench;
 
 namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Evals.Sets;
@@ -155,14 +156,7 @@ public class PictureRunTests
         return (run, screen, model);
     }
 
-    /// <summary>The requests that hold any of the pictures a conversation may name.</summary>
+    /// <summary>The requests that hold a picture of any kind, one with no strip or cut short too.</summary>
     private static List<KeptRequest> FindSent(ScriptedModel model) =>
-        [.. model.Requests.All.Where(request => Enum.GetValues<EvalPicture>().Any(one => HoldsPicture(request, one)))];
-
-    /// <summary>Whether this picture is in the request, whole.</summary>
-    private static bool HoldsPicture(KeptRequest request, EvalPicture picture)
-    {
-        var bytes = Convert.ToBase64String(EvalPictures.Read(picture));
-        return request.Parts.Values.Any(part => part.Contains(bytes));
-    }
+        [.. model.Requests.All.Where(request => request.Parts.Values.Any(part => part.Contains("data:image/")))];
 }

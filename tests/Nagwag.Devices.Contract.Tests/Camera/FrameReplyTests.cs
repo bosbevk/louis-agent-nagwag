@@ -3,6 +3,7 @@ using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Camera.Pictures.Reported;
+using Nagwag.Devices.Contract.Camera.Strip;
 
 namespace Nagwag.Devices.Contract.Tests.Camera;
 
@@ -22,7 +23,7 @@ public class FrameReplyTests
             Light = new LightReading(TimeSpan.FromMilliseconds(20), 2)
         };
         var picture = new FrameReply(new DateTimeOffset(2026, 12, 6, 21, 30, 5, TimeSpan.Zero), new AimAngles(20, -5),
-            IsAdjusted: true, reading);
+            IsAdjusted: true, reading, new StripReply(StripOutcome.PutOn, 61, 1296));
 
         var meta = picture.WriteMeta();
 
@@ -42,7 +43,8 @@ public class FrameReplyTests
                     "size": null
                   },
                   "light": { "exposureTime": "00:00:00.0200000", "gain": 2 }
-                }
+                },
+                "strip": { "outcome": "put_on", "stripRows": 61, "photoRows": 1296 }
               }
             }
             """);
@@ -55,7 +57,14 @@ public class FrameReplyTests
     [TestCase("""{"nagwag/picture":{"isAdjusted":true}}""")]
     [TestCase("""
         {"nagwag/picture":{"takenAtUtc":"2026-12-06T21:30:05Z","aim":null,"isAdjusted":false,
-        "reading":{"lensDioptres":-1,"focus":"found","focusScore":null}}}
+        "reading":{"lensDioptres":-1,"focus":"found","focusScore":null},
+        "strip":{"outcome":"not_put_on","stripRows":0,"photoRows":0}}}
+        """)]
+    [TestCase("""
+        {"nagwag/picture":{"takenAtUtc":"2026-12-06T21:30:05Z","aim":null,"isAdjusted":false,
+        "reading":{"lensDioptres":1,"focus":"found","focusScore":null,
+        "framing":{"shown":null,"realPixels":null,"size":null},"light":{"exposureTime":null,"gain":null}},
+        "strip":{"outcome":"put_on","stripRows":0,"photoRows":0}}}
         """)]
     public void WhatCantBeRead_IsNoPicture(string meta) =>
         Assert.That(FrameReply.FindIn(JsonNode.Parse(meta)!.AsObject()), Is.Null);

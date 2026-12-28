@@ -28,6 +28,8 @@ public sealed class PeopleReadingTests
 
     private static readonly ListedPerson[] Sent = [new(1, PersonWord.Man, Clear)];
 
+    private static readonly PictureToRead NoStrip = new(ReadingTry.Jpeg(1), null);
+
     /// <summary>Each person is read as they are listed, in the same order.</summary>
     [Test]
     public async Task ThePeople_AreReadInTheirOrder()
@@ -138,7 +140,7 @@ public sealed class PeopleReadingTests
         var model = PretendModel.Saying(Answer("one", "[]"));
 
         await new PictureReader(model, ReadingLimits.Default with { AnswerTokens = set }, TimeProvider.System)
-            .ReadLookAsync(ReadingTry.Jpeg(1), Sent, CancellationToken.None);
+            .ReadLookAsync(NoStrip, Sent, CancellationToken.None);
 
         Assert.That(model.Asks.Single().Options!.MaxOutputTokens, Is.EqualTo(asked));
     }
@@ -177,7 +179,7 @@ public sealed class PeopleReadingTests
         var ask = await AskAsync(Sent);
         var clock = new FakeTimeProvider();
         var read = new PictureReader(PretendModel.Silent(), ReadingLimits.Default, clock)
-            .ReadLookAsync(ReadingTry.Jpeg(1), Sent, CancellationToken.None);
+            .ReadLookAsync(NoStrip, Sent, CancellationToken.None);
         clock.Advance(ReadingLimits.Default.OnePicture + TimeSpan.FromSeconds(4.9));
         var isStillRead = !read.IsCompleted;
         clock.Advance(TimeSpan.FromSeconds(0.1));
@@ -198,14 +200,14 @@ public sealed class PeopleReadingTests
     private static Task<LookReading> ReadAsync(string answer, string because = "stop") =>
         new PictureReader(PretendModel.Saying(answer, new ChatFinishReason(because)), ReadingLimits.Default,
                 TimeProvider.System)
-            .ReadLookAsync(ReadingTry.Jpeg(1), Sent, CancellationToken.None);
+            .ReadLookAsync(NoStrip, Sent, CancellationToken.None);
 
     /// <summary>The request that goes out with these on the list.</summary>
     private static async Task<KeptAsk> AskAsync(IReadOnlyList<ListedPerson> listed)
     {
         var model = PretendModel.Saying(Answer("one", "[]"));
         await new PictureReader(model, ReadingLimits.Default, TimeProvider.System)
-            .ReadLookAsync(ReadingTry.Jpeg(1), listed, CancellationToken.None);
+            .ReadLookAsync(NoStrip, listed, CancellationToken.None);
         return model.Asks.Single();
     }
 

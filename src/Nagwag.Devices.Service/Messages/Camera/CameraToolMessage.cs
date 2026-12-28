@@ -78,5 +78,8 @@ public enum CameraToolMessage
 
     [Description("Taken at {TakenAtUtc}, by a camera that can't turn.")]
     [Holes(typeof(FrameTakenFixedHoles))]
-    FrameTakenFixed
+    FrameTakenFixed,
+
+    [Description("The louis-agent Eye strip couldn't be put on this photo. The photo itself is complete.")]
+    StripNotPutOn
 }

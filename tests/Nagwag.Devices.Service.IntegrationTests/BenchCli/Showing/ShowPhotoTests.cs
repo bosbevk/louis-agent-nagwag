@@ -1,6 +1,7 @@
 using System.Text;
 using Nagwag.Bench.Testing.Chat;
 using Nagwag.Bench.Testing.Eye;
+using Nagwag.Bench.Testing.Model;
 using Nagwag.Bench.Testing.Photos;
 using Nagwag.Devices.Contract.Aim;
 
@@ -75,6 +76,39 @@ public class ShowPhotoTests
                 Assert.That(FindLeaks($"{sent} {path}", path), Is.EqualTo(["a path"]));
                 Assert.That(FindLeaks($"{sent} {Path.GetDirectoryName(path)}", path), Is.EqualTo(["a path"]));
             });
+        });
+    }
+
+    /// <summary>
+    /// When a photo opens with no strip, the person reads that from the program itself, above the agent's first word
+    /// about it. A photo with its strip, and one that didn't open, bring no such line.
+    /// </summary>
+    [TestCase(true, true, true, TestName = "NoStrip_IsToldByTheProgram_BeforeTheAgentAnswers")]
+    [TestCase(false, true, false, TestName = "APhotoWithItsStrip_BringsNoLineAboutIt")]
+    [TestCase(true, false, false, TestName = "APhotoThatDidntOpen_BringsNoLineAboutItsStrip")]
+    public async Task ThePerson_HearsOfAMissingStrip(bool isMadeUp, bool opens, bool told)
+    {
+        const string line = "This photo is from the Eye, but has no strip: the Eye couldn't put it on.";
+        const string answer = "It is done.";
+        await using var eye = await PretendEye.StartAsync(EyeScene.SomeoneNoticed);
+        // Made-up bytes can't be painted on, so the Eye hands this picture over with no strip.
+        if (isMadeUp) eye.Camera.Show(Picture);
+        using var photos = new PretendPhotos();
+        photos.Viewer.Takes = opens;
+        var model = new ScriptedModel();
+        model.AddReply(PhotoCall.Written());
+        model.AddWords(answer);
+
+        var shown = await BenchChat.TypeAsync(model, [], photos, "take a picture");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(photos.Viewer.Given, Has.Count.EqualTo(1), "a photo was taken and tried");
+            Assert.That(shown.Split(line), Has.Length.EqualTo(told ? 2 : 1));
+            Assert.That(shown, Does.Contain(answer));
+            if (told)
+                Assert.That(shown.IndexOf(line, StringComparison.Ordinal),
+                    Is.LessThan(shown.IndexOf(answer, StringComparison.Ordinal)));
         });
     }
 

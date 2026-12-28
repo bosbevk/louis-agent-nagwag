@@ -622,16 +622,17 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="cls-member" x="1875" y="3420" text-anchor="start">SetPanAsync(degrees, call, token)</text>
       <text class="cls-member" x="1875" y="3434" text-anchor="start">SetTiltAsync(degrees, call, token)</text>
       <text class="cls-member" x="1875" y="3448" text-anchor="start">-MoveAsync(axis, tool, degrees, call, token)</text>
-      <rect class="cls-cover" x="1861" y="3979" width="406" height="124" rx="14" />
-      <rect class="mrq-glass" x="1861" y="3979" width="406" height="124" rx="14" />
-      <rect class="cls-badge tone-green" x="1875" y="3997" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="1889" y="4015.5" text-anchor="middle">C</text>
-      <text class="pic-name" x="1913" y="4007" text-anchor="start">CameraTools</text>
-      <text class="pic-note" x="1913" y="4023" text-anchor="start">class</text>
-      <path class="cls-divide" d="M1875 4043H2253" />
-      <text class="cls-member" x="1875" y="4061" text-anchor="start">ServerTools</text>
-      <text class="cls-member" x="1875" y="4075" text-anchor="start">CaptureFrameAsync(call, token)</text>
-      <text class="cls-member" x="1875" y="4089" text-anchor="start">CaptureAdjustedAsync(call, token)</text>
+      <rect class="cls-cover" x="1861" y="3972" width="406" height="138" rx="14" />
+      <rect class="mrq-glass" x="1861" y="3972" width="406" height="138" rx="14" />
+      <rect class="cls-badge tone-green" x="1875" y="3990" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="1889" y="4008.5" text-anchor="middle">C</text>
+      <text class="pic-name" x="1913" y="4000" text-anchor="start">CameraTools</text>
+      <text class="pic-note" x="1913" y="4016" text-anchor="start">class</text>
+      <path class="cls-divide" d="M1875 4036H2253" />
+      <text class="cls-member" x="1875" y="4054" text-anchor="start">ServerTools</text>
+      <text class="cls-member" x="1875" y="4068" text-anchor="start">CaptureFrameAsync(call, token)</text>
+      <text class="cls-member" x="1875" y="4082" text-anchor="start">CaptureAdjustedAsync(call, token)</text>
+      <text class="cls-member" x="1875" y="4096" text-anchor="start">Strip, a FrameStrip or none</text>
       <rect class="cls-cover" x="1861" y="4310" width="406" height="110" rx="14" />
       <rect class="mrq-glass" x="1861" y="4310" width="406" height="110" rx="14" />
       <rect class="cls-badge tone-green" x="1875" y="4328" width="28" height="28" rx="9" />

@@ -34,7 +34,8 @@ public sealed class PictureReadingOptionsTests
         var limits = PictureReadingOptions.ReadFrom(Set(("OnePicture", "00:00:25"))).ToLimits();
         var clock = new FakeTimeProvider();
         using var model = new SilentModel();
-        _ = new PictureReader(model, limits, clock).ReadAsync([new byte[] { 1 }], CancellationToken.None);
+        var picture = new PictureToRead(new byte[] { 1 }, null);
+        _ = new PictureReader(model, limits, clock).ReadAsync([picture], CancellationToken.None);
 
         clock.Advance(TimeSpan.FromSeconds(25) - TimeSpan.FromTicks(1));
         var before = model.Stop.IsCancellationRequested;

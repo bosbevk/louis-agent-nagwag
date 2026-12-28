@@ -139,7 +139,7 @@ internal sealed class FittedParts(DeviceProfile profile)
     public void Register(IServiceCollection services, IReadOnlyList<DevicePart> pretendParts)
     {
         if (_camera is { } camera)
-            FittedCamera.AddCamera(services, camera.Service, profile);
+            FittedCamera.AddCamera(services, camera.Service, profile, pretendParts.Contains(DevicePart.CameraModule));
         if (_camera is not null && _flow is { } flow)
             FittedCamera.AddController(services, flow, profile);
         if (_presence is not null || _thermal is not null)

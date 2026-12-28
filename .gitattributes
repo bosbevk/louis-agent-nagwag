@@ -28,6 +28,9 @@ tests/**/*.txt text eol=lf
 *.echo -text
 *.src -text
 
+# The strip's baked letters are pictures whose bytes a test compares, though their head is text.
+*.pgm -text
+
 # A device's history/ keeps its earlier drafts as the record of how they were made, byte for byte, so nothing in it is
 # converted: some of its sources and runs were written on Windows with CR in their lines. Its docs and pictures still
 # keep LF, as everywhere else.

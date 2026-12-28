@@ -1,5 +1,8 @@
 using System.Collections.Concurrent;
 using ModelContextProtocol.Protocol;
+using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.Pictures.Reported;
+using Nagwag.Devices.Contract.Camera.Strip;
 using Nagwag.Devices.Contract.Tools;
 using Nagwag.Packs.Watch.Photos.Asking;
 using Nagwag.Testing.Clocks;
@@ -34,6 +37,12 @@ internal sealed class StagedCamera
 
     /// <summary>What all of it runs on.</summary>
     public DeadlineClock Clock { get; }
+
+    /// <summary>What a still is, which a test that tells of a strip makes as high as its photo and strip.</summary>
+    public byte[] Still { get; set; } = Picture;
+
+    /// <summary>What it tells of the strip under its stills; nothing until a test says so.</summary>
+    public StripReply? Strip { get; set; }
 
     /// <summary>What it answers first, one to an ask, before it takes any still.</summary>
     public Queue<CallToolResult> Refusals { get; } = new();
@@ -129,14 +138,20 @@ internal sealed class StagedCamera
     }
 
     /// <summary>The answer that a picture was taken.</summary>
-    private static CallToolResult Taken()
+    private CallToolResult Taken()
     {
         var link = new ResourceLinkBlock
         {
             Uri = Line.Address,
             Name = "one",
-            Size = Picture.Length
+            Size = Still.Length
         };
+        if (Strip is { } strip)
+        {
+            var reply = new FrameReply(Clock.GetUtcNow(), null, IsAdjusted: false, PictureReading.NotSaid, strip);
+            link.Meta = reply.WriteMeta();
+        }
+
         return new CallToolResult { Content = [link, new TextContentBlock { Text = "Taken just now." }] };
     }
 
@@ -153,7 +168,7 @@ internal sealed class StagedCamera
         public Task<ReadResourceResult> FetchAsync(string address, CancellationToken ending) =>
             Task.FromResult(new ReadResourceResult
             {
-                Contents = [BlobResourceContents.FromBytes(Picture, address, "image/jpeg")]
+                Contents = [BlobResourceContents.FromBytes(camera.Still, address, "image/jpeg")]
             });
 
         /// <inheritdoc />

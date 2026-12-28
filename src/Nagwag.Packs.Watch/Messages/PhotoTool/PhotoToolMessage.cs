@@ -19,6 +19,16 @@ public enum PhotoToolMessage
     Shown,
 
     [Description("""
+        The photo was handed to the person's screen. Whether they have seen it isn't known. Under it lies the Eye's
+        own strip, which shows this same moment in the Eye's local time. The Eye's words below give it in UTC. Name
+        that one, with "UTC", and don't work out the other. If they ask for the local time, say that it stands on the
+        strip. The Eye says of it:
+        {Framed}
+        """)]
+    [Holes(typeof(ShownHoles))]
+    ShownWithStrip,
+
+    [Description("""
         {Why}
         {Framed}
         """)]

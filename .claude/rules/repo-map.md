@@ -33,7 +33,7 @@ src/Nagwag.Devices.Contract    # the device tools' names, their records, and an 
                                # FlowInput on ids that never mix (DeviceEventId, AlertRequestId), with FlowLostException,
                                # tried again, in Events/Failures/; Qualification/, IQualifies, a proof at the start,
                                # IProvesAgain, a failed part's trial; Stopping/IStops, a driver with work the stop ends;
-                               # and Time/UtcTimeConverter, for every time, written Z
+                               # and Time/UtcTimeConverter, times written Z; Camera/Strip/, StripReply, StripOutcome
 src/Nagwag.Devices.Emulators   # the same tools with no hardware (part 2); today the pretend camera, PretendCamera, which
                                # aims at once, refuses past -35 to 35 on each axis (made without motors, every aim),
                                # takes the picture a test shows from Camera/Pictures, ten night pictures with their
@@ -89,40 +89,40 @@ src/Nagwag.Devices.Drivers     # drivers that protect a device's hardware, each 
                                # Hardware/, port IDeviceTree, with Proc/ ProcDeviceTree over the kernel's list; Heat/,
                                # PiTemperatureReader, how warm the Pi's chip is, one read for all, over port
                                # IPiThermometer in Hardware/, with Sysfs/ SysfsPiThermometer over the kernel's file
-src/Nagwag.Packs.Watch         # the agent's own tools (part 2): WatchPack, with ShowPhoto (never the AI's), DescribeView
-                               # and ReadEyeTemperatures; today Connection/, EyeConnection, to one Eye, a reply capped;
-                               # Health/, EyeHealthReader, HealthRead (motors or not); Warmth/, WarmthTools, asking anew
-                               # each time; Photos/, EyePhotographer, which takes and fetches one EyePhoto within
-                               # PhotoLimits, asking once more if a state change cut it off (Asking/), Failures/,
-                               # Showing/ (PhotoTools), Describing/ (ViewTools); Reading/, PictureReader, one toolless
-                               # model call; Outside/, screen-safe words; Speaking/, unused: SpokenLanguage, Voices/
-                               # (IVoiceProvider, StandInVoice, Profiles/, Failures/, Azure/, Pretend/, Piper/); Messages/,
-                               # models' words: PhotoTool/, ViewTool/, WarmthTool/, Reader/; skills/, a fixed Eye's guide
+src/Nagwag.Packs.Watch         # agent's tools (part 2), WatchPack: ShowPhoto (never the AI's), DescribeView,
+                               # ReadEyeTemperatures; Connection/, EyeConnection (one Eye, replies capped); Health/,
+                               # EyeHealthReader, HealthRead (motors or not); Warmth/, WarmthTools, asks anew each time;
+                               # Photos/, EyePhotographer takes, fetches an EyePhoto within PhotoLimits, again if a
+                               # state change cut it off (Asking/), Failures/, Showing/ (PhotoTools), Describing/
+                               # (ViewTools); Reading/, PictureReader, one toolless model call on PictureToRead;
+                               # Outside/, screen-safe words; Speaking/ unused: SpokenLanguage, Voices/ (IVoiceProvider,
+                               # StandInVoice, Profiles/, Failures/, Azure/, Pretend/, Piper/); Messages/, models' words
+                               # PhotoTool/, ViewTool/, WarmthTool/, Reader/; skills/, fixed-Eye guide
 src/Nagwag.Identities.Watcher  # who the agent is at night: its sessions, prompts and rules (parts 3 and 5)
 src/Nagwag.Evals               # the nights replayed, as eval files beside the identity (part 3)
 src/Nagwag.Brain               # program: the agent, the token server, the link to the broker (parts 2, 4)
 src/Nagwag.SirenBoard          # program: broker, filter, event record, armed state, keypad, siren (parts 4, 6, 13, 15)
-src/Nagwag.Devices.Service     # program: the same tools on a real camera or wall disc (parts 2, 7 and 13; part 8, the
-                               # spotlight, is dropped); now a web program serving the camera's tools over MCP at /mcp,
-                               # loopback only, with its composition (Hosting/), whose Composition:Camera and :Presence
-                               # pick real or pretend drivers, :Head the head, none for a real camera
-                               # (Hosting/Composition/: DriverSource, HeadSource, CompositionOptions, FittedComposition and
-                               # OwnSettings, refusing a null or unknown key through Guards/), each part's fitting, the
-                               # container's real drivers, CallGates (Hosting/Fitting/, the thermometer in Warmth/, what
-                               # stops an unfit camera's start in Checking/), the start's qualification
-                               # (Hosting/Qualification/), the orderly stop, ending each StoppingDriver (IStops, the real
-                               # CameraDriver too) side by side once the lights are dark, hearing a closed window
-                               # (Hosting/Stopping/), guards (Guards/), settings (Settings/, the real camera's Stills/, the
-                               # bench's Bench/), health (Health/, NewestEvent in Noticed/, EyeWarmth in Reporting/), state
-                               # (State/), control (Control/, Lights/ in it), one camera job at once (Camera/, Pace/,
-                               # CameraPictures, Camera/Borrowing/, the real CameraInputs and CameraLog, and
-                               # CameraTrials in Trials/), gate (Gate/, what calls do and states allow in Actions/),
-                               # tools (Tools/, camera_capture_adjusted too; Tools/Adjusting/, what one picture may ask,
-                               # read strictly), the lights' fitting, log, inhibit, one turn (Lights/) and reading,
+src/Nagwag.Devices.Service     # program: the same tools on a real camera or wall disc (parts 2, 7, 13; 8, the
+                               # spotlight, dropped); now a web app serving camera tools over MCP on loopback /mcp, its
+                               # composition (Hosting/), whose Composition:Camera, :Presence pick real or pretend
+                               # drivers, :Head the head, none for a real camera (Hosting/Composition/: DriverSource,
+                               # HeadSource, CompositionOptions, FittedComposition, OwnSettings, null or unknown keys
+                               # refused by Guards/), each part's fitting, container's real drivers, CallGates
+                               # (Hosting/Fitting/, thermometer in Warmth/, what stops an unfit camera's start in
+                               # Checking/), start's qualification (Hosting/Qualification/), orderly stop, ending each
+                               # StoppingDriver (IStops, real CameraDriver too) side by side, lights dark first, hearing
+                               # a closed window (Hosting/Stopping/), guards (Guards/), settings (Settings/, real
+                               # camera's Stills/, bench's Bench/), health (Health/, NewestEvent in Noticed/, EyeWarmth
+                               # in Reporting/), state (State/), control (Control/, Lights/ in it), one camera job at
+                               # once (Camera/, Pace/, CameraPictures, its Borrowing/, real CameraInputs and CameraLog,
+                               # CameraTrials in Trials/), gate (Gate/; Actions/, what calls do and states allow), tools
+                               # (Tools/, camera_capture_adjusted too; Adjusting/ in it, one picture's asks, read
+                               # strictly), lights' fitting, log, inhibit, one turn (Lights/) and reading,
                                # nagwag://infrared (Lights/Reporting/); PresenceLog in Presence/, words in
                                # Messages/Presence/, HalfEvidence (by HalfEvidences.Of), Sighting, a change's line, in
-                               # Control/Presence/; speech limits, turn (Speech/), pictures by reference (Frames/), log
-                               # words (Diagnostics/); types: docs/projects/Nagwag.Devices.Service.md
+                               # Control/Presence/; speech limits, turn (Speech/), pictures by reference (Frames/),
+                               # their strip in Strip/ (FrameStrip, StripLabel, painter, baked letters), log words
+                               # (Diagnostics/); types: docs/projects/Nagwag.Devices.Service.md
 src/Nagwag.Relay               # program: lets the app reach a farm from away (parts 6.4 and 10)
 src/Nagwag.Adapter             # program: the outside disc, another maker's camera, detector or lamp as tools (part 14)
 src/Nagwag.Pictures            # cuts a place from a JPEG and can brighten it with SkiaSharp (N1.9.3)
@@ -155,9 +155,9 @@ tests/                         # one test project per project in src/ (.Integrat
                                # FailingHost, ScriptedRpicamStill, Nagwag.Bench.AlertEye, a pretend Eye held in an alert
                                # until Ctrl+C, and Nagwag.Bench.Checks, run by hand, paid but for a replay (Evals/ with
                                # Records/, Stops/, Replay/, Judging/ with Marks/, Trial/ and Runs/, Kept/, which reads a
-                               # run back, Typed/, Pretend/); the bench runner Nagwag.Devices.Drivers.IntegrationTests run
-                               # as a program, its cases' shared parts in Bench/, the camera's rig in Camera/Bench/ and the
-                               # presence rigs in Presence/Bench/, which references the device service; Clocks/ holds test
+                               # run back, Typed/, Pretend/); the bench runner Nagwag.Devices.Drivers.IntegrationTests
+                               # run as a program, shared parts in Bench/, rigs in Camera/Bench/, Pictures/Bench/ (the
+                               # strip's) and Presence/Bench/, which references the device service; Clocks/ holds test
                                # clocks. More is in tests/README.md, the walls on hardware in rules/tests.md
 docs/                          # CLAUDE.md, GOAL.md, work-log.md, build.md, fixes/, and, each with a diagrams/ folder,
                                # adr/ (Nagwag's records), architecture/, plans/, projects/, guides/ and learning/

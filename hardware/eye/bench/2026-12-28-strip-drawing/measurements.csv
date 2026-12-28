@@ -1,0 +1,480 @@
+case_id,repeat,utc,instrument,unit,expected,observed,deviation,verdict
+strip-usual,0,2026-12-28T14:08:11.2460382Z,photos,count,,10,,
+strip-usual,1,2026-12-28T14:08:13.3281688Z,joined,count,1,1,0,Passed
+strip-usual,1,2026-12-28T14:08:13.3281794Z,photo rows,rows,,1296,,
+strip-usual,1,2026-12-28T14:08:13.3281814Z,strip rows,rows,,61,,
+strip-usual,1,2026-12-28T14:08:13.3281833Z,photo,bytes,,558335,,
+strip-usual,1,2026-12-28T14:08:13.3284312Z,picture,bytes,,571788,,
+strip-usual,1,2026-12-28T14:08:13.3326483Z,drawing,ms,1500,1147.7,-352.3,Passed
+strip-usual,1,2026-12-28T14:08:13.3326621Z,memory at most,KiB,12288,3668,-8620,Passed
+strip-usual,1,2026-12-28T14:08:13.3326637Z,allocated,KiB,,2261,,
+strip-usual,1,2026-12-28T14:08:13.3326729Z,photo data kept,count,1,1,0,Passed
+strip-usual,2,2026-12-28T14:08:14.4405664Z,joined,count,1,1,0,Passed
+strip-usual,2,2026-12-28T14:08:14.4405787Z,photo rows,rows,,1296,,
+strip-usual,2,2026-12-28T14:08:14.4405811Z,strip rows,rows,,61,,
+strip-usual,2,2026-12-28T14:08:14.4405829Z,photo,bytes,,441285,,
+strip-usual,2,2026-12-28T14:08:14.4405853Z,picture,bytes,,452171,,
+strip-usual,2,2026-12-28T14:08:14.4405889Z,drawing,ms,,718.6,,
+strip-usual,2,2026-12-28T14:08:14.4405969Z,memory at most,KiB,12288,1024,-11264,Passed
+strip-usual,2,2026-12-28T14:08:14.4405984Z,allocated,KiB,,2027,,
+strip-usual,2,2026-12-28T14:08:14.4406068Z,photo data kept,count,1,1,0,Passed
+strip-usual,3,2026-12-28T14:08:14.8528506Z,joined,count,1,1,0,Passed
+strip-usual,3,2026-12-28T14:08:14.8528629Z,photo rows,rows,,1296,,
+strip-usual,3,2026-12-28T14:08:14.8528772Z,strip rows,rows,,61,,
+strip-usual,3,2026-12-28T14:08:14.8528793Z,photo,bytes,,492695,,
+strip-usual,3,2026-12-28T14:08:14.8528820Z,picture,bytes,,509161,,
+strip-usual,3,2026-12-28T14:08:14.8528846Z,drawing,ms,,290.4,,
+strip-usual,3,2026-12-28T14:08:14.8528919Z,memory at most,KiB,12288,232,-12056,Passed
+strip-usual,3,2026-12-28T14:08:14.8528934Z,allocated,KiB,,2134,,
+strip-usual,3,2026-12-28T14:08:14.8528961Z,photo data kept,count,1,1,0,Passed
+strip-usual,4,2026-12-28T14:08:15.2438742Z,joined,count,1,1,0,Passed
+strip-usual,4,2026-12-28T14:08:15.2439037Z,photo rows,rows,,1296,,
+strip-usual,4,2026-12-28T14:08:15.2439130Z,strip rows,rows,,61,,
+strip-usual,4,2026-12-28T14:08:15.2439239Z,photo,bytes,,449830,,
+strip-usual,4,2026-12-28T14:08:15.2439270Z,picture,bytes,,467215,,
+strip-usual,4,2026-12-28T14:08:15.2439297Z,drawing,ms,,282.7,,
+strip-usual,4,2026-12-28T14:08:15.2439362Z,memory at most,KiB,12288,1224,-11064,Passed
+strip-usual,4,2026-12-28T14:08:15.2439377Z,allocated,KiB,,2050,,
+strip-usual,4,2026-12-28T14:08:15.2439401Z,photo data kept,count,1,1,0,Passed
+strip-usual,5,2026-12-28T14:08:15.5629160Z,joined,count,1,1,0,Passed
+strip-usual,5,2026-12-28T14:08:15.5629256Z,photo rows,rows,,1296,,
+strip-usual,5,2026-12-28T14:08:15.5629274Z,strip rows,rows,,61,,
+strip-usual,5,2026-12-28T14:08:15.5629289Z,photo,bytes,,397836,,
+strip-usual,5,2026-12-28T14:08:15.5629316Z,picture,bytes,,413647,,
+strip-usual,5,2026-12-28T14:08:15.5629342Z,drawing,ms,,220.1,,
+strip-usual,5,2026-12-28T14:08:15.5629415Z,memory at most,KiB,12288,1196,-11092,Passed
+strip-usual,5,2026-12-28T14:08:15.5629430Z,allocated,KiB,,1947,,
+strip-usual,5,2026-12-28T14:08:15.5629453Z,photo data kept,count,1,1,0,Passed
+strip-usual,6,2026-12-28T14:08:15.8672215Z,joined,count,1,1,0,Passed
+strip-usual,6,2026-12-28T14:08:15.8672328Z,photo rows,rows,,1296,,
+strip-usual,6,2026-12-28T14:08:15.8672436Z,strip rows,rows,,61,,
+strip-usual,6,2026-12-28T14:08:15.8672459Z,photo,bytes,,385770,,
+strip-usual,6,2026-12-28T14:08:15.8672484Z,picture,bytes,,402695,,
+strip-usual,6,2026-12-28T14:08:15.8672511Z,drawing,ms,,208.3,,
+strip-usual,6,2026-12-28T14:08:15.8672578Z,memory at most,KiB,12288,40,-12248,Passed
+strip-usual,6,2026-12-28T14:08:15.8672592Z,allocated,KiB,,1925,,
+strip-usual,6,2026-12-28T14:08:15.8672616Z,photo data kept,count,1,1,0,Passed
+strip-usual,7,2026-12-28T14:08:16.1710685Z,joined,count,1,1,0,Passed
+strip-usual,7,2026-12-28T14:08:16.1710794Z,photo rows,rows,,1296,,
+strip-usual,7,2026-12-28T14:08:16.1710818Z,strip rows,rows,,61,,
+strip-usual,7,2026-12-28T14:08:16.1710837Z,photo,bytes,,386427,,
+strip-usual,7,2026-12-28T14:08:16.1710860Z,picture,bytes,,403146,,
+strip-usual,7,2026-12-28T14:08:16.1710884Z,drawing,ms,,208.0,,
+strip-usual,7,2026-12-28T14:08:16.1710950Z,memory at most,KiB,12288,72,-12216,Passed
+strip-usual,7,2026-12-28T14:08:16.1710964Z,allocated,KiB,,1926,,
+strip-usual,7,2026-12-28T14:08:16.1710984Z,photo data kept,count,1,1,0,Passed
+strip-usual,8,2026-12-28T14:08:16.4738937Z,joined,count,1,1,0,Passed
+strip-usual,8,2026-12-28T14:08:16.4739044Z,photo rows,rows,,1296,,
+strip-usual,8,2026-12-28T14:08:16.4739066Z,strip rows,rows,,61,,
+strip-usual,8,2026-12-28T14:08:16.4739082Z,photo,bytes,,412021,,
+strip-usual,8,2026-12-28T14:08:16.4739108Z,picture,bytes,,426898,,
+strip-usual,8,2026-12-28T14:08:16.4739134Z,drawing,ms,,206.4,,
+strip-usual,8,2026-12-28T14:08:16.4739206Z,memory at most,KiB,12288,12,-12276,Passed
+strip-usual,8,2026-12-28T14:08:16.4739220Z,allocated,KiB,,1974,,
+strip-usual,8,2026-12-28T14:08:16.4739240Z,photo data kept,count,1,1,0,Passed
+strip-usual,9,2026-12-28T14:08:16.7913636Z,joined,count,1,1,0,Passed
+strip-usual,9,2026-12-28T14:08:16.7913753Z,photo rows,rows,,1296,,
+strip-usual,9,2026-12-28T14:08:16.7914202Z,strip rows,rows,,61,,
+strip-usual,9,2026-12-28T14:08:16.7914345Z,photo,bytes,,447258,,
+strip-usual,9,2026-12-28T14:08:16.7914373Z,picture,bytes,,462468,,
+strip-usual,9,2026-12-28T14:08:16.7914396Z,drawing,ms,,213.5,,
+strip-usual,9,2026-12-28T14:08:16.7914466Z,memory at most,KiB,12288,28,-12260,Passed
+strip-usual,9,2026-12-28T14:08:16.7914480Z,allocated,KiB,,2043,,
+strip-usual,9,2026-12-28T14:08:16.7914501Z,photo data kept,count,1,1,0,Passed
+strip-usual,10,2026-12-28T14:08:17.2818266Z,joined,count,1,1,0,Passed
+strip-usual,10,2026-12-28T14:08:17.2818319Z,photo rows,rows,,1296,,
+strip-usual,10,2026-12-28T14:08:17.2818336Z,strip rows,rows,,61,,
+strip-usual,10,2026-12-28T14:08:17.2818349Z,photo,bytes,,555262,,
+strip-usual,10,2026-12-28T14:08:17.2818368Z,picture,bytes,,569655,,
+strip-usual,10,2026-12-28T14:08:17.2818391Z,drawing,ms,,344.5,,
+strip-usual,10,2026-12-28T14:08:17.2818456Z,memory at most,KiB,12288,20,-12268,Passed
+strip-usual,10,2026-12-28T14:08:17.2818466Z,allocated,KiB,,2253,,
+strip-usual,10,2026-12-28T14:08:17.2818485Z,photo data kept,count,1,1,0,Passed
+strip-43,0,2026-12-28T14:08:34.8602791Z,photos,count,,43,,
+strip-43,1,2026-12-28T14:08:36.6665971Z,joined,count,1,1,0,Passed
+strip-43,1,2026-12-28T14:08:36.6666100Z,photo rows,rows,,2592,,
+strip-43,1,2026-12-28T14:08:36.6666116Z,strip rows,rows,,61,,
+strip-43,1,2026-12-28T14:08:36.6666137Z,photo,bytes,,1404523,,
+strip-43,1,2026-12-28T14:08:36.6668468Z,picture,bytes,,1427495,,
+strip-43,1,2026-12-28T14:08:36.6707938Z,drawing,ms,1500,1177.1,-322.9,Passed
+strip-43,1,2026-12-28T14:08:36.6708083Z,memory at most,KiB,12288,7100,-5188,Passed
+strip-43,1,2026-12-28T14:08:36.6708097Z,allocated,KiB,,4778,,
+strip-43,1,2026-12-28T14:08:36.6708126Z,photo data kept,count,1,1,0,Passed
+strip-43,2,2026-12-28T14:08:37.7104009Z,joined,count,1,1,0,Passed
+strip-43,2,2026-12-28T14:08:37.7104124Z,photo rows,rows,,2592,,
+strip-43,2,2026-12-28T14:08:37.7104177Z,strip rows,rows,,61,,
+strip-43,2,2026-12-28T14:08:37.7104199Z,photo,bytes,,1084693,,
+strip-43,2,2026-12-28T14:08:37.7104235Z,picture,bytes,,1110054,,
+strip-43,2,2026-12-28T14:08:37.7104265Z,drawing,ms,,590.0,,
+strip-43,2,2026-12-28T14:08:37.7104348Z,memory at most,KiB,12288,324,-11964,Passed
+strip-43,2,2026-12-28T14:08:37.7104361Z,allocated,KiB,,4152,,
+strip-43,2,2026-12-28T14:08:37.7104422Z,photo data kept,count,1,1,0,Passed
+strip-43,3,2026-12-28T14:08:38.6945647Z,joined,count,1,1,0,Passed
+strip-43,3,2026-12-28T14:08:38.6945790Z,photo rows,rows,,2592,,
+strip-43,3,2026-12-28T14:08:38.6945820Z,strip rows,rows,,61,,
+strip-43,3,2026-12-28T14:08:38.6945842Z,photo,bytes,,1456360,,
+strip-43,3,2026-12-28T14:08:38.6945887Z,picture,bytes,,1480139,,
+strip-43,3,2026-12-28T14:08:38.6945917Z,drawing,ms,,567.1,,
+strip-43,3,2026-12-28T14:08:38.6946010Z,memory at most,KiB,12288,4808,-7480,Passed
+strip-43,3,2026-12-28T14:08:38.6946025Z,allocated,KiB,,4877,,
+strip-43,3,2026-12-28T14:08:38.6946053Z,photo data kept,count,1,1,0,Passed
+strip-43,4,2026-12-28T14:08:39.6333391Z,joined,count,1,1,0,Passed
+strip-43,4,2026-12-28T14:08:39.6333938Z,photo rows,rows,,2592,,
+strip-43,4,2026-12-28T14:08:39.6334124Z,strip rows,rows,,61,,
+strip-43,4,2026-12-28T14:08:39.6335096Z,photo,bytes,,1402506,,
+strip-43,4,2026-12-28T14:08:39.6335136Z,picture,bytes,,1426389,,
+strip-43,4,2026-12-28T14:08:39.6335165Z,drawing,ms,,528.6,,
+strip-43,4,2026-12-28T14:08:39.6335242Z,memory at most,KiB,12288,100,-12188,Passed
+strip-43,4,2026-12-28T14:08:39.6335254Z,allocated,KiB,,4772,,
+strip-43,4,2026-12-28T14:08:39.6335283Z,photo data kept,count,1,1,0,Passed
+strip-43,5,2026-12-28T14:08:40.5598619Z,joined,count,1,1,0,Passed
+strip-43,5,2026-12-28T14:08:40.5598720Z,photo rows,rows,,2592,,
+strip-43,5,2026-12-28T14:08:40.5598743Z,strip rows,rows,,61,,
+strip-43,5,2026-12-28T14:08:40.5598764Z,photo,bytes,,1408174,,
+strip-43,5,2026-12-28T14:08:40.5598792Z,picture,bytes,,1432177,,
+strip-43,5,2026-12-28T14:08:40.5598814Z,drawing,ms,,516.0,,
+strip-43,5,2026-12-28T14:08:40.5598884Z,memory at most,KiB,12288,96,-12192,Passed
+strip-43,5,2026-12-28T14:08:40.5598900Z,allocated,KiB,,4783,,
+strip-43,5,2026-12-28T14:08:40.5598922Z,photo data kept,count,1,1,0,Passed
+strip-43,6,2026-12-28T14:08:41.4784460Z,joined,count,1,1,0,Passed
+strip-43,6,2026-12-28T14:08:41.4784560Z,photo rows,rows,,2592,,
+strip-43,6,2026-12-28T14:08:41.4784582Z,strip rows,rows,,61,,
+strip-43,6,2026-12-28T14:08:41.4784602Z,photo,bytes,,1406767,,
+strip-43,6,2026-12-28T14:08:41.4784630Z,picture,bytes,,1430011,,
+strip-43,6,2026-12-28T14:08:41.4784655Z,drawing,ms,,512.3,,
+strip-43,6,2026-12-28T14:08:41.4784731Z,memory at most,KiB,12288,8,-12280,Passed
+strip-43,6,2026-12-28T14:08:41.4784746Z,allocated,KiB,,4779,,
+strip-43,6,2026-12-28T14:08:41.4784769Z,photo data kept,count,1,1,0,Passed
+strip-43,7,2026-12-28T14:08:42.3750036Z,joined,count,1,1,0,Passed
+strip-43,7,2026-12-28T14:08:42.3750147Z,photo rows,rows,,2592,,
+strip-43,7,2026-12-28T14:08:42.3750166Z,strip rows,rows,,61,,
+strip-43,7,2026-12-28T14:08:42.3750187Z,photo,bytes,,1395858,,
+strip-43,7,2026-12-28T14:08:42.3750213Z,picture,bytes,,1420094,,
+strip-43,7,2026-12-28T14:08:42.3750238Z,drawing,ms,,511.8,,
+strip-43,7,2026-12-28T14:08:42.3750312Z,memory at most,KiB,12288,48,-12240,Passed
+strip-43,7,2026-12-28T14:08:42.3750325Z,allocated,KiB,,4760,,
+strip-43,7,2026-12-28T14:08:42.3750347Z,photo data kept,count,1,1,0,Passed
+strip-43,8,2026-12-28T14:08:43.2624498Z,joined,count,1,1,0,Passed
+strip-43,8,2026-12-28T14:08:43.2624610Z,photo rows,rows,,2592,,
+strip-43,8,2026-12-28T14:08:43.2625029Z,strip rows,rows,,61,,
+strip-43,8,2026-12-28T14:08:43.2625199Z,photo,bytes,,1403651,,
+strip-43,8,2026-12-28T14:08:43.2625234Z,picture,bytes,,1426940,,
+strip-43,8,2026-12-28T14:08:43.2625257Z,drawing,ms,,511.6,,
+strip-43,8,2026-12-28T14:08:43.2625313Z,memory at most,KiB,12288,0,-12288,Passed
+strip-43,8,2026-12-28T14:08:43.2625328Z,allocated,KiB,,4773,,
+strip-43,8,2026-12-28T14:08:43.2625355Z,photo data kept,count,1,1,0,Passed
+strip-43,9,2026-12-28T14:08:44.1841843Z,joined,count,1,1,0,Passed
+strip-43,9,2026-12-28T14:08:44.1841896Z,photo rows,rows,,2592,,
+strip-43,9,2026-12-28T14:08:44.1841911Z,strip rows,rows,,61,,
+strip-43,9,2026-12-28T14:08:44.1841928Z,photo,bytes,,1404713,,
+strip-43,9,2026-12-28T14:08:44.1841955Z,picture,bytes,,1427987,,
+strip-43,9,2026-12-28T14:08:44.1841974Z,drawing,ms,,513.7,,
+strip-43,9,2026-12-28T14:08:44.1842051Z,memory at most,KiB,12288,32,-12256,Passed
+strip-43,9,2026-12-28T14:08:44.1842060Z,allocated,KiB,,4775,,
+strip-43,9,2026-12-28T14:08:44.1842078Z,photo data kept,count,1,1,0,Passed
+strip-43,10,2026-12-28T14:08:45.2638041Z,joined,count,1,1,0,Passed
+strip-43,10,2026-12-28T14:08:45.2638097Z,photo rows,rows,,2592,,
+strip-43,10,2026-12-28T14:08:45.2638111Z,strip rows,rows,,61,,
+strip-43,10,2026-12-28T14:08:45.2638126Z,photo,bytes,,1407825,,
+strip-43,10,2026-12-28T14:08:45.2638148Z,picture,bytes,,1431863,,
+strip-43,10,2026-12-28T14:08:45.2638168Z,drawing,ms,,674.8,,
+strip-43,10,2026-12-28T14:08:45.2638241Z,memory at most,KiB,12288,1748,-10540,Passed
+strip-43,10,2026-12-28T14:08:45.2638251Z,allocated,KiB,,4783,,
+strip-43,10,2026-12-28T14:08:45.2638268Z,photo data kept,count,1,1,0,Passed
+strip-43,11,2026-12-28T14:08:46.1674671Z,joined,count,1,1,0,Passed
+strip-43,11,2026-12-28T14:08:46.1674721Z,photo rows,rows,,2592,,
+strip-43,11,2026-12-28T14:08:46.1674735Z,strip rows,rows,,61,,
+strip-43,11,2026-12-28T14:08:46.1674752Z,photo,bytes,,1409397,,
+strip-43,11,2026-12-28T14:08:46.1675206Z,picture,bytes,,1433229,,
+strip-43,11,2026-12-28T14:08:46.1675230Z,drawing,ms,,512.1,,
+strip-43,11,2026-12-28T14:08:46.1675306Z,memory at most,KiB,12288,32,-12256,Passed
+strip-43,11,2026-12-28T14:08:46.1675315Z,allocated,KiB,,4785,,
+strip-43,11,2026-12-28T14:08:46.1675371Z,photo data kept,count,1,1,0,Passed
+strip-43,12,2026-12-28T14:08:47.0189339Z,joined,count,1,1,0,Passed
+strip-43,12,2026-12-28T14:08:47.0189378Z,photo rows,rows,,2592,,
+strip-43,12,2026-12-28T14:08:47.0189392Z,strip rows,rows,,61,,
+strip-43,12,2026-12-28T14:08:47.0189409Z,photo,bytes,,1407546,,
+strip-43,12,2026-12-28T14:08:47.0189438Z,picture,bytes,,1431107,,
+strip-43,12,2026-12-28T14:08:47.0189460Z,drawing,ms,,511.3,,
+strip-43,12,2026-12-28T14:08:47.0189531Z,memory at most,KiB,12288,68,-12220,Passed
+strip-43,12,2026-12-28T14:08:47.0189541Z,allocated,KiB,,4781,,
+strip-43,12,2026-12-28T14:08:47.0189559Z,photo data kept,count,1,1,0,Passed
+strip-43,13,2026-12-28T14:08:47.8707660Z,joined,count,1,1,0,Passed
+strip-43,13,2026-12-28T14:08:47.8707717Z,photo rows,rows,,2592,,
+strip-43,13,2026-12-28T14:08:47.8707732Z,strip rows,rows,,61,,
+strip-43,13,2026-12-28T14:08:47.8707749Z,photo,bytes,,1409835,,
+strip-43,13,2026-12-28T14:08:47.8707774Z,picture,bytes,,1433395,,
+strip-43,13,2026-12-28T14:08:47.8707797Z,drawing,ms,,511.9,,
+strip-43,13,2026-12-28T14:08:47.8707871Z,memory at most,KiB,12288,12,-12276,Passed
+strip-43,13,2026-12-28T14:08:47.8707880Z,allocated,KiB,,4786,,
+strip-43,13,2026-12-28T14:08:47.8707896Z,photo data kept,count,1,1,0,Passed
+strip-43,14,2026-12-28T14:08:48.7189336Z,joined,count,1,1,0,Passed
+strip-43,14,2026-12-28T14:08:48.7189386Z,photo rows,rows,,2592,,
+strip-43,14,2026-12-28T14:08:48.7189403Z,strip rows,rows,,61,,
+strip-43,14,2026-12-28T14:08:48.7189421Z,photo,bytes,,1408671,,
+strip-43,14,2026-12-28T14:08:48.7189449Z,picture,bytes,,1431971,,
+strip-43,14,2026-12-28T14:08:48.7189473Z,drawing,ms,,511.1,,
+strip-43,14,2026-12-28T14:08:48.7189548Z,memory at most,KiB,12288,20,-12268,Passed
+strip-43,14,2026-12-28T14:08:48.7189559Z,allocated,KiB,,4783,,
+strip-43,14,2026-12-28T14:08:48.7189575Z,photo data kept,count,1,1,0,Passed
+strip-43,15,2026-12-28T14:08:49.5746545Z,joined,count,1,1,0,Passed
+strip-43,15,2026-12-28T14:08:49.5746597Z,photo rows,rows,,2592,,
+strip-43,15,2026-12-28T14:08:49.5746612Z,strip rows,rows,,61,,
+strip-43,15,2026-12-28T14:08:49.5746628Z,photo,bytes,,1405469,,
+strip-43,15,2026-12-28T14:08:49.5746656Z,picture,bytes,,1429553,,
+strip-43,15,2026-12-28T14:08:49.5746680Z,drawing,ms,,511.0,,
+strip-43,15,2026-12-28T14:08:49.5746725Z,memory at most,KiB,12288,0,-12288,Passed
+strip-43,15,2026-12-28T14:08:49.5746735Z,allocated,KiB,,4778,,
+strip-43,15,2026-12-28T14:08:49.5746751Z,photo data kept,count,1,1,0,Passed
+strip-43,16,2026-12-28T14:08:50.4519970Z,joined,count,1,1,0,Passed
+strip-43,16,2026-12-28T14:08:50.4520466Z,photo rows,rows,,2592,,
+strip-43,16,2026-12-28T14:08:50.4520520Z,strip rows,rows,,61,,
+strip-43,16,2026-12-28T14:08:50.4520535Z,photo,bytes,,1408843,,
+strip-43,16,2026-12-28T14:08:50.4520560Z,picture,bytes,,1432646,,
+strip-43,16,2026-12-28T14:08:50.4520579Z,drawing,ms,,514.6,,
+strip-43,16,2026-12-28T14:08:50.4520685Z,memory at most,KiB,12288,72,-12216,Passed
+strip-43,16,2026-12-28T14:08:50.4520696Z,allocated,KiB,,4784,,
+strip-43,16,2026-12-28T14:08:50.4520716Z,photo data kept,count,1,1,0,Passed
+strip-43,17,2026-12-28T14:08:51.3055849Z,joined,count,1,1,0,Passed
+strip-43,17,2026-12-28T14:08:51.3055907Z,photo rows,rows,,2592,,
+strip-43,17,2026-12-28T14:08:51.3055921Z,strip rows,rows,,61,,
+strip-43,17,2026-12-28T14:08:51.3055935Z,photo,bytes,,1408342,,
+strip-43,17,2026-12-28T14:08:51.3055965Z,picture,bytes,,1431606,,
+strip-43,17,2026-12-28T14:08:51.3055987Z,drawing,ms,,515.5,,
+strip-43,17,2026-12-28T14:08:51.3056064Z,memory at most,KiB,12288,72,-12216,Passed
+strip-43,17,2026-12-28T14:08:51.3056073Z,allocated,KiB,,4783,,
+strip-43,17,2026-12-28T14:08:51.3056090Z,photo data kept,count,1,1,0,Passed
+strip-43,18,2026-12-28T14:08:52.1346738Z,joined,count,1,1,0,Passed
+strip-43,18,2026-12-28T14:08:52.1346794Z,photo rows,rows,,2592,,
+strip-43,18,2026-12-28T14:08:52.1346810Z,strip rows,rows,,61,,
+strip-43,18,2026-12-28T14:08:52.1346825Z,photo,bytes,,1380652,,
+strip-43,18,2026-12-28T14:08:52.1346854Z,picture,bytes,,1401616,,
+strip-43,18,2026-12-28T14:08:52.1346878Z,drawing,ms,,501.8,,
+strip-43,18,2026-12-28T14:08:52.1346931Z,memory at most,KiB,12288,0,-12288,Passed
+strip-43,18,2026-12-28T14:08:52.1346943Z,allocated,KiB,,4726,,
+strip-43,18,2026-12-28T14:08:52.1346958Z,photo data kept,count,1,1,0,Passed
+strip-43,19,2026-12-28T14:08:52.9701614Z,joined,count,1,1,0,Passed
+strip-43,19,2026-12-28T14:08:52.9701668Z,photo rows,rows,,2592,,
+strip-43,19,2026-12-28T14:08:52.9701686Z,strip rows,rows,,61,,
+strip-43,19,2026-12-28T14:08:52.9701702Z,photo,bytes,,1401897,,
+strip-43,19,2026-12-28T14:08:52.9701734Z,picture,bytes,,1423624,,
+strip-43,19,2026-12-28T14:08:52.9701759Z,drawing,ms,,505.9,,
+strip-43,19,2026-12-28T14:08:52.9702291Z,memory at most,KiB,12288,4,-12284,Passed
+strip-43,19,2026-12-28T14:08:52.9702303Z,allocated,KiB,,4768,,
+strip-43,19,2026-12-28T14:08:52.9702322Z,photo data kept,count,1,1,0,Passed
+strip-43,20,2026-12-28T14:08:53.8102661Z,joined,count,1,1,0,Passed
+strip-43,20,2026-12-28T14:08:53.8102709Z,photo rows,rows,,2592,,
+strip-43,20,2026-12-28T14:08:53.8102726Z,strip rows,rows,,61,,
+strip-43,20,2026-12-28T14:08:53.8102741Z,photo,bytes,,1394722,,
+strip-43,20,2026-12-28T14:08:53.8102773Z,picture,bytes,,1415608,,
+strip-43,20,2026-12-28T14:08:53.8102798Z,drawing,ms,,504.2,,
+strip-43,20,2026-12-28T14:08:53.8102850Z,memory at most,KiB,12288,0,-12288,Passed
+strip-43,20,2026-12-28T14:08:53.8102858Z,allocated,KiB,,4754,,
+strip-43,20,2026-12-28T14:08:53.8102875Z,photo data kept,count,1,1,0,Passed
+strip-43,21,2026-12-28T14:08:54.6570495Z,joined,count,1,1,0,Passed
+strip-43,21,2026-12-28T14:08:54.6570549Z,photo rows,rows,,2592,,
+strip-43,21,2026-12-28T14:08:54.6570564Z,strip rows,rows,,61,,
+strip-43,21,2026-12-28T14:08:54.6570579Z,photo,bytes,,1427060,,
+strip-43,21,2026-12-28T14:08:54.6570962Z,picture,bytes,,1448437,,
+strip-43,21,2026-12-28T14:08:54.6570989Z,drawing,ms,,511.4,,
+strip-43,21,2026-12-28T14:08:54.6571067Z,memory at most,KiB,12288,24,-12264,Passed
+strip-43,21,2026-12-28T14:08:54.6571077Z,allocated,KiB,,4817,,
+strip-43,21,2026-12-28T14:08:54.6571139Z,photo data kept,count,1,1,0,Passed
+strip-43,22,2026-12-28T14:08:55.5007404Z,joined,count,1,1,0,Passed
+strip-43,22,2026-12-28T14:08:55.5007443Z,photo rows,rows,,2592,,
+strip-43,22,2026-12-28T14:08:55.5007461Z,strip rows,rows,,61,,
+strip-43,22,2026-12-28T14:08:55.5007478Z,photo,bytes,,1414870,,
+strip-43,22,2026-12-28T14:08:55.5007505Z,picture,bytes,,1436280,,
+strip-43,22,2026-12-28T14:08:55.5007527Z,drawing,ms,,508.9,,
+strip-43,22,2026-12-28T14:08:55.5007609Z,memory at most,KiB,12288,112,-12176,Passed
+strip-43,22,2026-12-28T14:08:55.5007618Z,allocated,KiB,,4794,,
+strip-43,22,2026-12-28T14:08:55.5007635Z,photo data kept,count,1,1,0,Passed
+strip-43,23,2026-12-28T14:08:56.3528027Z,joined,count,1,1,0,Passed
+strip-43,23,2026-12-28T14:08:56.3528083Z,photo rows,rows,,2592,,
+strip-43,23,2026-12-28T14:08:56.3528096Z,strip rows,rows,,61,,
+strip-43,23,2026-12-28T14:08:56.3528110Z,photo,bytes,,1417087,,
+strip-43,23,2026-12-28T14:08:56.3528137Z,picture,bytes,,1438444,,
+strip-43,23,2026-12-28T14:08:56.3528162Z,drawing,ms,,508.4,,
+strip-43,23,2026-12-28T14:08:56.3528238Z,memory at most,KiB,12288,48,-12240,Passed
+strip-43,23,2026-12-28T14:08:56.3528247Z,allocated,KiB,,4797,,
+strip-43,23,2026-12-28T14:08:56.3528264Z,photo data kept,count,1,1,0,Passed
+strip-43,24,2026-12-28T14:08:57.1927204Z,joined,count,1,1,0,Passed
+strip-43,24,2026-12-28T14:08:57.1927266Z,photo rows,rows,,2592,,
+strip-43,24,2026-12-28T14:08:57.1927282Z,strip rows,rows,,61,,
+strip-43,24,2026-12-28T14:08:57.1927299Z,photo,bytes,,1415979,,
+strip-43,24,2026-12-28T14:08:57.1927326Z,picture,bytes,,1437350,,
+strip-43,24,2026-12-28T14:08:57.1927349Z,drawing,ms,,508.5,,
+strip-43,24,2026-12-28T14:08:57.1927397Z,memory at most,KiB,12288,-20,-12308,Passed
+strip-43,24,2026-12-28T14:08:57.1927408Z,allocated,KiB,,4796,,
+strip-43,24,2026-12-28T14:08:57.1927426Z,photo data kept,count,1,1,0,Passed
+strip-43,25,2026-12-28T14:08:58.1859555Z,joined,count,1,1,0,Passed
+strip-43,25,2026-12-28T14:08:58.1859611Z,photo rows,rows,,2592,,
+strip-43,25,2026-12-28T14:08:58.1859629Z,strip rows,rows,,61,,
+strip-43,25,2026-12-28T14:08:58.1859644Z,photo,bytes,,1568054,,
+strip-43,25,2026-12-28T14:08:58.1859672Z,picture,bytes,,1590811,,
+strip-43,25,2026-12-28T14:08:58.1859695Z,drawing,ms,,532.2,,
+strip-43,25,2026-12-28T14:08:58.1859742Z,memory at most,KiB,12288,0,-12288,Passed
+strip-43,25,2026-12-28T14:08:58.1859752Z,allocated,KiB,,5094,,
+strip-43,25,2026-12-28T14:08:58.1859770Z,photo data kept,count,1,1,0,Passed
+strip-43,26,2026-12-28T14:08:59.1614381Z,joined,count,1,1,0,Passed
+strip-43,26,2026-12-28T14:08:59.1614442Z,photo rows,rows,,2592,,
+strip-43,26,2026-12-28T14:08:59.1614461Z,strip rows,rows,,61,,
+strip-43,26,2026-12-28T14:08:59.1614475Z,photo,bytes,,1563909,,
+strip-43,26,2026-12-28T14:08:59.1614502Z,picture,bytes,,1585816,,
+strip-43,26,2026-12-28T14:08:59.1614525Z,drawing,ms,,531.0,,
+strip-43,26,2026-12-28T14:08:59.1614603Z,memory at most,KiB,12288,52,-12236,Passed
+strip-43,26,2026-12-28T14:08:59.1614614Z,allocated,KiB,,5085,,
+strip-43,26,2026-12-28T14:08:59.1614629Z,photo data kept,count,1,1,0,Passed
+strip-43,27,2026-12-28T14:09:00.1206103Z,joined,count,1,1,0,Passed
+strip-43,27,2026-12-28T14:09:00.1206168Z,photo rows,rows,,2592,,
+strip-43,27,2026-12-28T14:09:00.1206183Z,strip rows,rows,,61,,
+strip-43,27,2026-12-28T14:09:00.1206198Z,photo,bytes,,1573984,,
+strip-43,27,2026-12-28T14:09:00.1206227Z,picture,bytes,,1596080,,
+strip-43,27,2026-12-28T14:09:00.1206252Z,drawing,ms,,533.1,,
+strip-43,27,2026-12-28T14:09:00.1206343Z,memory at most,KiB,12288,8,-12280,Passed
+strip-43,27,2026-12-28T14:09:00.1206353Z,allocated,KiB,,5106,,
+strip-43,27,2026-12-28T14:09:00.1206371Z,photo data kept,count,1,1,0,Passed
+strip-43,28,2026-12-28T14:09:01.1273337Z,joined,count,1,1,0,Passed
+strip-43,28,2026-12-28T14:09:01.1273395Z,photo rows,rows,,2592,,
+strip-43,28,2026-12-28T14:09:01.1273411Z,strip rows,rows,,61,,
+strip-43,28,2026-12-28T14:09:01.1273426Z,photo,bytes,,1572153,,
+strip-43,28,2026-12-28T14:09:01.1273452Z,picture,bytes,,1594101,,
+strip-43,28,2026-12-28T14:09:01.1273475Z,drawing,ms,,532.4,,
+strip-43,28,2026-12-28T14:09:01.1273527Z,memory at most,KiB,12288,0,-12288,Passed
+strip-43,28,2026-12-28T14:09:01.1273537Z,allocated,KiB,,5101,,
+strip-43,28,2026-12-28T14:09:01.1273554Z,photo data kept,count,1,1,0,Passed
+strip-43,29,2026-12-28T14:09:02.1172126Z,joined,count,1,1,0,Passed
+strip-43,29,2026-12-28T14:09:02.1172177Z,photo rows,rows,,2592,,
+strip-43,29,2026-12-28T14:09:02.1172193Z,strip rows,rows,,61,,
+strip-43,29,2026-12-28T14:09:02.1172210Z,photo,bytes,,1576326,,
+strip-43,29,2026-12-28T14:09:02.1172234Z,picture,bytes,,1598016,,
+strip-43,29,2026-12-28T14:09:02.1172259Z,drawing,ms,,533.0,,
+strip-43,29,2026-12-28T14:09:02.1172340Z,memory at most,KiB,12288,52,-12236,Passed
+strip-43,29,2026-12-28T14:09:02.1172350Z,allocated,KiB,,5109,,
+strip-43,29,2026-12-28T14:09:02.1172367Z,photo data kept,count,1,1,0,Passed
+strip-43,30,2026-12-28T14:09:03.1979294Z,joined,count,1,1,0,Passed
+strip-43,30,2026-12-28T14:09:03.1979356Z,photo rows,rows,,2592,,
+strip-43,30,2026-12-28T14:09:03.1979373Z,strip rows,rows,,61,,
+strip-43,30,2026-12-28T14:09:03.1979388Z,photo,bytes,,1892225,,
+strip-43,30,2026-12-28T14:09:03.1979418Z,picture,bytes,,1913083,,
+strip-43,30,2026-12-28T14:09:03.1979444Z,drawing,ms,,575.5,,
+strip-43,30,2026-12-28T14:09:03.1979526Z,memory at most,KiB,12288,40,-12248,Passed
+strip-43,30,2026-12-28T14:09:03.1979536Z,allocated,KiB,,5726,,
+strip-43,30,2026-12-28T14:09:03.1979553Z,photo data kept,count,1,1,0,Passed
+strip-43,31,2026-12-28T14:09:04.2927486Z,joined,count,1,1,0,Passed
+strip-43,31,2026-12-28T14:09:04.2927911Z,photo rows,rows,,2592,,
+strip-43,31,2026-12-28T14:09:04.2927956Z,strip rows,rows,,61,,
+strip-43,31,2026-12-28T14:09:04.2927970Z,photo,bytes,,1891603,,
+strip-43,31,2026-12-28T14:09:04.2928019Z,picture,bytes,,1912993,,
+strip-43,31,2026-12-28T14:09:04.2928048Z,drawing,ms,,581.0,,
+strip-43,31,2026-12-28T14:09:04.2928204Z,memory at most,KiB,12288,84,-12204,Passed
+strip-43,31,2026-12-28T14:09:04.2928214Z,allocated,KiB,,5724,,
+strip-43,31,2026-12-28T14:09:04.2928232Z,photo data kept,count,1,1,0,Passed
+strip-43,32,2026-12-28T14:09:05.3811175Z,joined,count,1,1,0,Passed
+strip-43,32,2026-12-28T14:09:05.3811218Z,photo rows,rows,,2592,,
+strip-43,32,2026-12-28T14:09:05.3811232Z,strip rows,rows,,61,,
+strip-43,32,2026-12-28T14:09:05.3811244Z,photo,bytes,,1911014,,
+strip-43,32,2026-12-28T14:09:05.3811271Z,picture,bytes,,1931702,,
+strip-43,32,2026-12-28T14:09:05.3811289Z,drawing,ms,,576.2,,
+strip-43,32,2026-12-28T14:09:05.3811308Z,memory at most,KiB,12288,0,-12288,Passed
+strip-43,32,2026-12-28T14:09:05.3811318Z,allocated,KiB,,5761,,
+strip-43,32,2026-12-28T14:09:05.3811336Z,photo data kept,count,1,1,0,Passed
+strip-43,33,2026-12-28T14:09:06.4916249Z,joined,count,1,1,0,Passed
+strip-43,33,2026-12-28T14:09:06.4916297Z,photo rows,rows,,2592,,
+strip-43,33,2026-12-28T14:09:06.4916309Z,strip rows,rows,,61,,
+strip-43,33,2026-12-28T14:09:06.4916323Z,photo,bytes,,1903696,,
+strip-43,33,2026-12-28T14:09:06.4916351Z,picture,bytes,,1924880,,
+strip-43,33,2026-12-28T14:09:06.4916368Z,drawing,ms,,582.2,,
+strip-43,33,2026-12-28T14:09:06.4916430Z,memory at most,KiB,12288,1072,-11216,Passed
+strip-43,33,2026-12-28T14:09:06.4916441Z,allocated,KiB,,5749,,
+strip-43,33,2026-12-28T14:09:06.4916461Z,photo data kept,count,1,1,0,Passed
+strip-43,34,2026-12-28T14:09:07.5793283Z,joined,count,1,1,0,Passed
+strip-43,34,2026-12-28T14:09:07.5793326Z,photo rows,rows,,2592,,
+strip-43,34,2026-12-28T14:09:07.5793339Z,strip rows,rows,,61,,
+strip-43,34,2026-12-28T14:09:07.5793354Z,photo,bytes,,1907161,,
+strip-43,34,2026-12-28T14:09:07.5793381Z,picture,bytes,,1928886,,
+strip-43,34,2026-12-28T14:09:07.5793397Z,drawing,ms,,574.9,,
+strip-43,34,2026-12-28T14:09:07.5793416Z,memory at most,KiB,12288,0,-12288,Passed
+strip-43,34,2026-12-28T14:09:07.5793426Z,allocated,KiB,,5755,,
+strip-43,34,2026-12-28T14:09:07.5793445Z,photo data kept,count,1,1,0,Passed
+strip-43,35,2026-12-28T14:09:08.2612154Z,joined,count,1,1,0,Passed
+strip-43,35,2026-12-28T14:09:08.2612193Z,photo rows,rows,,2592,,
+strip-43,35,2026-12-28T14:09:08.2612205Z,strip rows,rows,,61,,
+strip-43,35,2026-12-28T14:09:08.2612218Z,photo,bytes,,882489,,
+strip-43,35,2026-12-28T14:09:08.2612243Z,picture,bytes,,901638,,
+strip-43,35,2026-12-28T14:09:08.2612260Z,drawing,ms,,419.0,,
+strip-43,35,2026-12-28T14:09:08.2612330Z,memory at most,KiB,12288,52,-12236,Passed
+strip-43,35,2026-12-28T14:09:08.2612340Z,allocated,KiB,,3751,,
+strip-43,35,2026-12-28T14:09:08.2612359Z,photo data kept,count,1,1,0,Passed
+strip-43,36,2026-12-28T14:09:08.9480515Z,joined,count,1,1,0,Passed
+strip-43,36,2026-12-28T14:09:08.9480550Z,photo rows,rows,,2592,,
+strip-43,36,2026-12-28T14:09:08.9480561Z,strip rows,rows,,61,,
+strip-43,36,2026-12-28T14:09:08.9480573Z,photo,bytes,,877710,,
+strip-43,36,2026-12-28T14:09:08.9480598Z,picture,bytes,,897589,,
+strip-43,36,2026-12-28T14:09:08.9480615Z,drawing,ms,,417.9,,
+strip-43,36,2026-12-28T14:09:08.9480634Z,memory at most,KiB,12288,0,-12288,Passed
+strip-43,36,2026-12-28T14:09:08.9480642Z,allocated,KiB,,3743,,
+strip-43,36,2026-12-28T14:09:08.9480661Z,photo data kept,count,1,1,0,Passed
+strip-43,37,2026-12-28T14:09:09.6284719Z,joined,count,1,1,0,Passed
+strip-43,37,2026-12-28T14:09:09.6284752Z,photo rows,rows,,2592,,
+strip-43,37,2026-12-28T14:09:09.6284762Z,strip rows,rows,,61,,
+strip-43,37,2026-12-28T14:09:09.6284772Z,photo,bytes,,863716,,
+strip-43,37,2026-12-28T14:09:09.6284800Z,picture,bytes,,883777,,
+strip-43,37,2026-12-28T14:09:09.6284817Z,drawing,ms,,419.9,,
+strip-43,37,2026-12-28T14:09:09.6284886Z,memory at most,KiB,12288,3464,-8824,Passed
+strip-43,37,2026-12-28T14:09:09.6284895Z,allocated,KiB,,3715,,
+strip-43,37,2026-12-28T14:09:09.6284915Z,photo data kept,count,1,1,0,Passed
+strip-43,38,2026-12-28T14:09:10.3082504Z,joined,count,1,1,0,Passed
+strip-43,38,2026-12-28T14:09:10.3082539Z,photo rows,rows,,2592,,
+strip-43,38,2026-12-28T14:09:10.3082553Z,strip rows,rows,,61,,
+strip-43,38,2026-12-28T14:09:10.3082566Z,photo,bytes,,863274,,
+strip-43,38,2026-12-28T14:09:10.3082591Z,picture,bytes,,882526,,
+strip-43,38,2026-12-28T14:09:10.3082606Z,drawing,ms,,419.8,,
+strip-43,38,2026-12-28T14:09:10.3082671Z,memory at most,KiB,12288,3380,-8908,Passed
+strip-43,38,2026-12-28T14:09:10.3082681Z,allocated,KiB,,3714,,
+strip-43,38,2026-12-28T14:09:10.3082699Z,photo data kept,count,1,1,0,Passed
+strip-43,39,2026-12-28T14:09:10.9886848Z,joined,count,1,1,0,Passed
+strip-43,39,2026-12-28T14:09:10.9886886Z,photo rows,rows,,2592,,
+strip-43,39,2026-12-28T14:09:10.9886898Z,strip rows,rows,,61,,
+strip-43,39,2026-12-28T14:09:10.9886911Z,photo,bytes,,863692,,
+strip-43,39,2026-12-28T14:09:10.9886935Z,picture,bytes,,883756,,
+strip-43,39,2026-12-28T14:09:10.9886951Z,drawing,ms,,419.9,,
+strip-43,39,2026-12-28T14:09:10.9887019Z,memory at most,KiB,12288,3464,-8824,Passed
+strip-43,39,2026-12-28T14:09:10.9887028Z,allocated,KiB,,3715,,
+strip-43,39,2026-12-28T14:09:10.9887047Z,photo data kept,count,1,1,0,Passed
+strip-43,40,2026-12-28T14:09:11.8925124Z,joined,count,1,1,0,Passed
+strip-43,40,2026-12-28T14:09:11.8925167Z,photo rows,rows,,2592,,
+strip-43,40,2026-12-28T14:09:11.8925179Z,strip rows,rows,,61,,
+strip-43,40,2026-12-28T14:09:11.8925192Z,photo,bytes,,1381172,,
+strip-43,40,2026-12-28T14:09:11.8925218Z,picture,bytes,,1398434,,
+strip-43,40,2026-12-28T14:09:11.8925234Z,drawing,ms,,518.7,,
+strip-43,40,2026-12-28T14:09:11.8925301Z,memory at most,KiB,12288,4332,-7956,Passed
+strip-43,40,2026-12-28T14:09:11.8925309Z,allocated,KiB,,4723,,
+strip-43,40,2026-12-28T14:09:11.8925326Z,photo data kept,count,1,1,0,Passed
+strip-43,41,2026-12-28T14:09:13.0878050Z,joined,count,1,1,0,Passed
+strip-43,41,2026-12-28T14:09:13.0878096Z,photo rows,rows,,2592,,
+strip-43,41,2026-12-28T14:09:13.0878107Z,strip rows,rows,,61,,
+strip-43,41,2026-12-28T14:09:13.0878121Z,photo,bytes,,1637529,,
+strip-43,41,2026-12-28T14:09:13.0878149Z,picture,bytes,,1661130,,
+strip-43,41,2026-12-28T14:09:13.0878166Z,drawing,ms,,728.8,,
+strip-43,41,2026-12-28T14:09:13.0878717Z,memory at most,KiB,12288,4168,-8120,Passed
+strip-43,41,2026-12-28T14:09:13.0878727Z,allocated,KiB,,5230,,
+strip-43,41,2026-12-28T14:09:13.0878748Z,photo data kept,count,1,1,0,Passed
+strip-43,42,2026-12-28T14:09:14.1624057Z,joined,count,1,1,0,Passed
+strip-43,42,2026-12-28T14:09:14.1624105Z,photo rows,rows,,2592,,
+strip-43,42,2026-12-28T14:09:14.1624116Z,strip rows,rows,,61,,
+strip-43,42,2026-12-28T14:09:14.1624131Z,photo,bytes,,1900684,,
+strip-43,42,2026-12-28T14:09:14.1624158Z,picture,bytes,,1920718,,
+strip-43,42,2026-12-28T14:09:14.1624174Z,drawing,ms,,573.5,,
+strip-43,42,2026-12-28T14:09:14.1624232Z,memory at most,KiB,12288,52,-12236,Passed
+strip-43,42,2026-12-28T14:09:14.1624244Z,allocated,KiB,,5741,,
+strip-43,42,2026-12-28T14:09:14.1624262Z,photo data kept,count,1,1,0,Passed
+strip-43,43,2026-12-28T14:09:15.2108787Z,joined,count,1,1,0,Passed
+strip-43,43,2026-12-28T14:09:15.2108834Z,photo rows,rows,,2592,,
+strip-43,43,2026-12-28T14:09:15.2108846Z,strip rows,rows,,61,,
+strip-43,43,2026-12-28T14:09:15.2108859Z,photo,bytes,,1762398,,
+strip-43,43,2026-12-28T14:09:15.2108885Z,picture,bytes,,1785356,,
+strip-43,43,2026-12-28T14:09:15.2108904Z,drawing,ms,,558.4,,
+strip-43,43,2026-12-28T14:09:15.2108959Z,memory at most,KiB,12288,4,-12284,Passed
+strip-43,43,2026-12-28T14:09:15.2108968Z,allocated,KiB,,5474,,
+strip-43,43,2026-12-28T14:09:15.2108987Z,photo data kept,count,1,1,0,Passed

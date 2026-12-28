@@ -6,22 +6,23 @@ using Nagwag.Devices.Service.Hosting;
 namespace Nagwag.Devices.Service.Tests.Hosting;
 
 /// <summary>
-/// The walls around what the service lets its tests see: its insides are open to its two test projects and the
-/// library that holds the pretend Eye, and no other project can pass itself off as one of them.
+/// The walls around what the service lets its tests see: its insides are open to its two test projects, the library
+/// that holds the pretend Eye and the bench runner, and no other project can pass itself off as one of them.
 /// </summary>
 public sealed class WallsTests
 {
     private const string Tests = "Nagwag.Devices.Service.Tests";
     private const string IntegrationTests = "Nagwag.Devices.Service.IntegrationTests";
     private const string BenchTesting = "Nagwag.Bench.Testing";
+    private const string BenchRunner = "Nagwag.Devices.Drivers.IntegrationTests";
     private const string Solution = "Nagwag.slnx";
 
-    private static readonly string[] Friends = [Tests, IntegrationTests, BenchTesting];
+    private static readonly string[] Friends = [Tests, IntegrationTests, BenchTesting, BenchRunner];
     private static readonly string[] BuildFileKinds = ["*.csproj", "*.props", "*.targets"];
 
-    /// <summary>The service's insides are open to its three friends alone.</summary>
+    /// <summary>The service's insides are open to its four friends alone.</summary>
     [Test]
-    public void TheFriends_AreExactlyTheThree()
+    public void TheFriends_AreExactlyTheFour()
     {
         var friends = typeof(DeviceHost).Assembly.GetCustomAttributes<InternalsVisibleToAttribute>()
             .Select(friend => friend.AssemblyName);
@@ -46,7 +47,7 @@ public sealed class WallsTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(inTests, Is.SupersetOf(friends), "The three are looked for where they are.");
+            Assert.That(inTests, Is.SupersetOf(friends), "The four are looked for where they are.");
             Assert.That(taken, Is.Empty);
         });
     }
@@ -64,6 +65,8 @@ public sealed class WallsTests
     [TestCase(
         """<PropertyGroup><AssemblyName>Nagwag.Devices.Service.IntegrationTests</AssemblyName></PropertyGroup>""")]
     [TestCase("""<PropertyGroup><AssemblyName>Nagwag.Bench.Testing</AssemblyName></PropertyGroup>""")]
+    [TestCase(
+        """<PropertyGroup><AssemblyName>Nagwag.Devices.Drivers.IntegrationTests</AssemblyName></PropertyGroup>""")]
     public void ANameTaken_IsCaught(string body) =>
         Assert.That(Takes("Nagwag.Anything.csproj", XDocument.Parse($"<Project>{body}</Project>")), Is.Not.Empty);
 

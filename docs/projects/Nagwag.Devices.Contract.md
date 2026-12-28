@@ -234,8 +234,15 @@ empty, and nothing is worked out from what was asked. The real camera says it of
 open says none of it.
 
 The bytes never travel in a tool's answer, only a link to them. So what a program wants to know of the picture travels
-beside that link, as a `FrameReply`: when it was taken, where the camera faced, whether it had settings of its own, and
-the reading.
+beside that link, as a `FrameReply`: when it was taken, where the camera faced, whether it had settings of its own, the
+reading, and a `StripReply`, what became of the strip with the Eye's name and the time under the photo. A strip that was
+put on makes the picture higher than the photo, so the reply says how many rows are the strip's and how many the photo's.
+When it couldn't be put on, both are 0 and the whole picture is the photo. Rows that don't fit what is said can't be made
+or read.
+
+The rows come from outside, so a program that wants to lean on them asks `IsUnderThePhoto()` first. It says yes only to
+a strip that was put on, has 128 rows at most, has fewer rows than the photo above it, and makes, with the photo, no more
+rows than a JPEG can hold.
 
 What came of focus is a `FocusResult`. `Held` says that the lens was held at one place, its usual one or a distance it
 was sent to. `Found` says that the camera found focus, and `NotFound` that it looked and found none in time, so the
@@ -621,8 +628,9 @@ This is the place to look things up.
 | `Camera/HeldBack/CameraHeldBackException.cs` | What a caller hears when a camera that works is held back, with its `Why` and, for a photo that came too soon, `Left` and `SecondsLeft`; made by `CreateKeptClosed()` or `CreateTooSoon(left)`; no failure of a part |
 | `Camera/HeldBack/HeldBackWhy.cs` | Why a camera is held back: `KeptClosed`, it may not stay open now, or `TooSoon`, it takes fewer photos for now and this one came before its time |
 | `Camera/SceneLight.cs` | How lit the scene is, as the camera judges it: `Dark`, `Light` or `Unknown` |
-| `Camera/CameraFrame.cs` | One picture: `Jpeg`, its own copy, read-only and never empty, `TakenAtUtc`, and `Reading`, its `PictureReading` |
-| `Camera/FrameReply.cs` | What a program is told beside a picture's link, in the link's `_meta` under `nagwag/picture`: `TakenAtUtc`, `Aim`, or none on a device that doesn't turn, `IsAdjusted`, whether it had settings of its own, and `Reading`; `WriteMeta()` writes it and `FindIn(meta)` reads it back |
+| `Camera/CameraFrame.cs` | One picture: `Jpeg`, its own copy, read-only and never empty, `TakenAtUtc`, and `Reading`, its `PictureReading`; `CopyWithJpeg(jpeg)` is the same photo with other bytes |
+| `Camera/FrameReply.cs` | What a program is told beside a picture's link, in the link's `_meta` under `nagwag/picture`: `TakenAtUtc`, `Aim`, or none on a device that doesn't turn, `IsAdjusted`, whether it had settings of its own, `Reading` and `Strip`; `WriteMeta()` writes it and `FindIn(meta)` reads it back |
+| `Camera/Strip/StripReply.cs`, `StripOutcome.cs` | What became of the strip under a photo: `put_on` or `not_put_on`, with `StripRows` and `PhotoRows`, both above 0 when it was put on and both 0 when not, else refused |
 | `Presence/IPresenceSensor.cs` | The radar and the heat sensor: `Parts`, the two parts it answers for, said once, `RadarReachMetres`, the furthest its radar senses, `ReadAsync(cancellationToken)`, and each one's health through `IReportsHealth` |
 | `Presence/PresenceReading.cs` | The two readings side by side: `Radar` and `Heat` |
 | `Presence/PresenceReply.cs` | What the presence tool answers: `Radar` and `Heat`, each empty unless its sensor was trusted from before the read to after it, `LeftOut`, the `PartHealth` of each sensor not ok after the read, `Unseen`, the `MonitoringFault` naming each sensor its health check can't see after the read, and `ChangedDuringRead`, each sensor whose trust changed between the checks before and after the read |
@@ -722,7 +730,8 @@ refused, and that each axis answers its own range. A reach is fixed when neither
 both can. It also holds that `Home` is 0 on both axes, and that the pan travels as `pan` and the tilt as `tilt`.
 
 `CameraFrameTests` holds that a frame of no bytes is refused, that changing the driver's buffer after a frame is made
-leaves the frame's bytes as they were, and that the bytes are handed out only as read-only memory. `CameraPartsTests`
+leaves the frame's bytes as they were, that a copy with other bytes keeps the photo's time and reading, and that the
+bytes are handed out only as read-only memory. `CameraPartsTests`
 holds that a camera's parts are the camera module and the head's position, in that order, that those of a camera without
 motors are the camera module alone, and that no reader can change either list. `CameraHeldBackExceptionTests`, in
 `Camera/HeldBack/`, holds that the seconds left are rounded up, down to one for the shortest time there is, that a
@@ -743,7 +752,8 @@ may be asked for. `PictureReadingTests` holds that a lens nearer
 than a caller may ask for is kept, that a camera may leave the lens and the score out, and that a lens distance that is
 negative or isn't finite, and a negative score, are refused by name. It holds the same of a negative exposure time and of
 a gain that is negative or isn't finite. `FrameReplyTests` holds a `FrameReply` to its exact text beside a link, and that
-it reads back the same.
+it reads back the same. `StripReplyTests` holds that a strip's rows fit what is said of it, or are refused, and which
+strips `IsUnderThePhoto()` believes.
 
 `HotspotTests` holds that a hotspot on the grid is kept, the whole grid and each far corner included, and that one past a
 column or a row edge, under a cell wide or high, or starting off the grid is refused, naming the value that's wrong. It

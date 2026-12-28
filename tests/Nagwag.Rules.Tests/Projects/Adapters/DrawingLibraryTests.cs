@@ -1,5 +1,7 @@
 using System.Xml.Linq;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Nagwag.Devices.Contract.Camera.Strip;
+using Nagwag.Pictures.Opening;
 using Nagwag.Rules.Tests.Layout;
 using Nagwag.Rules.Tests.Projects.Packages;
 
@@ -28,6 +30,11 @@ public sealed class DrawingLibraryTests
             .Select(file => file.Path);
         Assert.That(outside, Is.Empty);
     }
+
+    /// <summary>A reader believes as many rows of a strip as the library will cut off.</summary>
+    [Test]
+    public void TheStripsMostRows_AreTheLibrarys() =>
+        Assert.That(StripReply.MostRows, Is.EqualTo(OpeningLimits.MaxStripHeight));
 
     /// <summary>Both the library and its native packages belong to the one project.</summary>
     private static bool TakesDrawingLibrary(XDocument project) =>

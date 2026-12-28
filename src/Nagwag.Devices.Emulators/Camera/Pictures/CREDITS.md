@@ -1,6 +1,8 @@
 # Credits for the pretend camera's pictures
 
-Each picture is used unchanged apart from its size, under the licence named beside it.
+Each picture is used under the licence named beside it. Each was saved again as JPEG, so that the Eye's strip can be
+joined under it, and some lost up to 15 bottom rows. The files are therefore not the ones any earlier scored run read,
+`night-001.jpg` and `night-005.jpg` among them.
 
 - `night-001.jpg`: "[Gate at the entrance to Cedar Ridge, night](https://commons.wikimedia.org/wiki/File:Gate_at_the_entrance_to_Cedar_Ridge,_night.jpg)" by Ser Amantio di Nicolao, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 - `night-002.jpg`: "[Lonesome walker](https://www.flickr.com/photos/71719899@N06/12156653813)" by Seniju, [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/).

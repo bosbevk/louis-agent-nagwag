@@ -1,6 +1,7 @@
 using System.Net.Mime;
 using LouisAgent.Abstractions.Messages;
 using Microsoft.Extensions.AI;
+using Nagwag.Devices.Contract.Camera.Strip;
 using Nagwag.Packs.Watch.Messages.Reader;
 using Nagwag.Packs.Watch.Messages.Reader.Holes;
 using Nagwag.Packs.Watch.Reading.Form;
@@ -15,7 +16,7 @@ namespace Nagwag.Packs.Watch.Reading;
 internal sealed record ReadingRequest(IReadOnlyList<ChatMessage> Messages, ChatOptions Options)
 {
     /// <summary>The request for these JPEGs, numbered from 1 in the order they are given.</summary>
-    public static ReadingRequest Build(IReadOnlyList<ReadOnlyMemory<byte>> pictures, ReadingLimits limits)
+    public static ReadingRequest Build(IReadOnlyList<PictureToRead> pictures, ReadingLimits limits)
     {
         var room = new InstructionsHoles(limits.Told.Lines, limits.Told.Letters);
         var instructions = MessageText.Format(ReaderMessage.Instructions, room);
@@ -32,11 +33,26 @@ internal sealed record ReadingRequest(IReadOnlyList<ChatMessage> Messages, ChatO
         return new ReadingRequest([system, user], options);
     }
 
-    /// <summary>One picture after its label.</summary>
-    private static IEnumerable<AIContent> Show(ReadOnlyMemory<byte> jpeg, int index)
+    /// <summary>
+    /// One picture, right after this note about the strip under it when it has one we can believe. A reading and a
+    /// question each have their own, since only a reading copies the writing in a photo.
+    /// </summary>
+    public static IEnumerable<AIContent> ShowWithItsNote(PictureToRead picture, Enum note)
     {
-        yield return new TextContent(LabelOf(index + 1));
-        yield return new DataContent(jpeg, MediaTypeNames.Image.Jpeg);
+        if (picture.Strip is { } strip && strip.IsUnderThePhoto())
+            yield return new TextContent(StripNoteOf(strip, note));
+        yield return new DataContent(picture.Jpeg, MediaTypeNames.Image.Jpeg);
+    }
+
+    /// <summary>One picture after its label.</summary>
+    private static IEnumerable<AIContent> Show(PictureToRead picture, int index) =>
+        ShowWithItsNote(picture, ReaderMessage.StripNote).Prepend(new TextContent(LabelOf(index + 1)));
+
+    /// <summary>Tells which rows of a picture are our strip's, in numbers alone and no words of the Eye's.</summary>
+    private static string StripNoteOf(StripReply strip, Enum note)
+    {
+        var rows = new StripNoteHoles(strip.StripRows, strip.PhotoRows + strip.StripRows);
+        return MessageText.Format(note, rows);
     }
 
     /// <summary>What a picture is called in the request, the one place that says it.</summary>

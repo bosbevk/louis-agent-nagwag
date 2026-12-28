@@ -277,6 +277,33 @@ public class DescribeViewTests
     }
 
     /// <summary>
+    /// A photo that is read but has no strip is told of by the program itself, above the agent's first word about it.
+    /// </summary>
+    [Test]
+    public async Task AReadPhotoWithNoStrip_IsToldByTheProgram_BeforeTheAgentAnswers()
+    {
+        const string line = "This photo is from the Eye, but has no strip: the Eye couldn't put it on.";
+        const string answer = "A person stands by a gate.";
+        await using var eye = await PretendEye.StartAsync(EyeScene.SomeoneNoticed);
+        // Made-up bytes can't be painted on, so the Eye hands this picture over with no strip.
+        eye.Camera.Show(Picture);
+        using var photos = new PretendPhotos();
+        var model = new ScriptedModel();
+        model.AddReply(ViewCall.Written());
+        model.AddWords(Answer);
+        model.AddWords(answer);
+
+        var shown = await BenchChat.TypeAsync(model, SwitchOn(), photos, "what do you see?");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(shown.Split(line), Has.Length.EqualTo(2));
+            Assert.That(shown.IndexOf(answer, StringComparison.Ordinal),
+                Is.GreaterThan(shown.IndexOf(line, StringComparison.Ordinal)));
+        });
+    }
+
+    /// <summary>
     /// The reader's request stands in the ledger beside the chat's own, as a tool's, with what it cost. A model with
     /// no price has an unknown cost, never none.
     /// </summary>

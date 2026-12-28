@@ -200,9 +200,10 @@ sensor given. The speaker brings its settings, its limits, its turn and its tool
 sensor starts, but doesn't list `thermal_get_hotspots`.
 
 A test has one more move, `WithWebHost`, to change the web host, such as to serve the service in memory. It's
-`internal`, and only three projects can see the service's insides, through `InternalsVisibleTo` in its project file: its
-two test projects, and `Nagwag.Bench.Testing`, a library under `tests/` whose pretend Eye reads the running service's
-state. None of the three ships, and a test, `WallsTests`, fails when a fourth is let in. So a program using the builder
+`internal`, and only four projects can see the service's insides, through `InternalsVisibleTo` in its project file: its
+two test projects, `Nagwag.Bench.Testing`, a library under `tests/` whose pretend Eye reads the running service's state,
+and the bench runner, `Nagwag.Devices.Drivers.IntegrationTests`, which puts the strip under real photos. None of the
+four ships, and a test, `WallsTests`, fails when a fifth is let in. So a program using the builder
 can't change the web host at all, and can't add a listener of its own in code. That's encapsulation, not a check
 Kestrel makes: inside the service's own project, a listener added in code would still bind, and only the read-back below
 would catch it.
@@ -495,6 +496,12 @@ default: `appsettings.json` writes it empty, and a camera whose settings leave i
 that names the setting. An area must be a plain name too, by the same rule as the id, and any other stops the program,
 naming the setting. When both the id and the area are wrong, the refusal names both settings.
 
+It names the time zone the camera hangs in too, `Device:TimeZone`, `Africa/Johannesburg` unless set. It is for the
+time a photo's strip tells. The name is one from the IANA list, the worldwide list of time zones. An empty one,
+or one this computer doesn't know, never stops the program, since a camera that is down over a line of text would watch
+nothing. The camera starts, its log says once that photos come without their strip and how to mend it, and never repeats
+what was written there. A computer with no list of time zones at all ends the same way.
+
 The numbers the camera's controller runs by come the same way, as `ControllerOptions` from the `Controller` section,
 checked by `ControllerOptionsValidator` as the service starts. Part 16 says what each is for and what the check
 refuses.
@@ -760,7 +767,33 @@ worked out from what was asked.
 
 A program needn't read those words. Beside either picture's link, in its `_meta` under `nagwag/picture`, stands the
 contract's `FrameReply`: when it was taken, the two angles on a device that turns, whether it had settings of its own,
-and the camera's report as values.
+the camera's report as values, and what became of the strip under the photo.
+
+That strip says "louis-agent Eye", with the photo's date and local time under it, and "Pretend" too when a pretend camera
+took it. Both tools' photos get it, close-ups as well. It is put on once the camera is free again, so nobody waits for
+the camera while it is drawn, and it adds rows under the photo and changes none of the photo's own. So the part shown,
+the size in the words and the real pixels all still tell of the photo alone. Only the link's size in bytes is the whole
+picture's. The `FrameReply` holds how many rows are the strip's and how many the photo's, so a program can tell the two
+apart.
+
+The photo always comes. A strip that can't be drawn, is late, or meets another being drawn leaves the photo just as it
+was, and so does a photo too narrow for the letters. The values then say `not_put_on`, and the words say so too. No
+setting switches the strip off.
+
+A strip gets two seconds at most, and never more than the photo left of the call's time. Whoever asks from the watch pack
+waits 11 seconds for the answer and then leaves, and a photo nobody waited for is no use with a strip under it. So no
+strip is drawn past 10 seconds after the call came in, counted on the steady clock. A photo that took up to 8 seconds
+leaves the whole two. After that the strip gets what is left, and with less than three quarters of a second left none is
+begun. On the Eye's own board the first drawing after a start took 1.15 and 1.18 seconds in two tries, and the later ones
+0.21 to 0.73. So a drawing that is begun has the time it needs, but for a first one under a very slow photo. An
+ordinary photo's longest way is 3 seconds of waiting for a borrowed camera, a quarter for the heat's reading and 7 for
+the still, 10.25 in all, and the strip adds nothing to that. A close-up doesn't wait for the camera, so its longest is
+9.25 with the strip. These numbers are in the code, in `StripLimits`, and no setting moves them, since the 11 seconds
+can't be set either. `EventPhotoTests` holds the two sides against each other.
+
+A caller may leave, or the camera's state may end, while the strip is drawn. The call's token and its state's are looked
+at once more after the drawing, so such a photo is never kept, and the caller hears that the state changed and may ask
+again.
 
 Each picture is kept with its stamp, `FrameStamp`: the camera's state and its generation, copied from the ticket the
 gate let the capture in under, never read again from the camera afterwards, and `IsAdjusted`, whether it had settings of
@@ -2188,6 +2221,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Hosting/Fitting/Checking/RealCameraDeadlinesValidator.cs` | Checks, for a real camera alone, that `Camera:CaptureDeadline` is longer than the longest of its warm still, its cold one and one that looks for focus may take and `Qualification:Deadline` longer than its cold one, each with the time a killed program may take to go, `RpicamLimits.LongestCapture`, and the cold one with the wait for an older camera program too, `RpicamLimits.LongestFirstCapture`, and before that the wait for the heat watch's first round, `HeatLimits.FirstRoundDeadline`, or the start is refused naming both settings; and that `OrderlyStop:Deadline` is longer than the longest of the three may take, by the same sum, with the end of the heat watch after it, `HeatLimits.WatchStopDeadline`, or the start is refused naming it |
 | `Hosting/Fitting/Checking/MovementPhotoValidator.cs` | Refuses the start when the camera says it may keep its module open and the presence sensor isn't `PretendPresenceSensor`, whoever gave them; it is checked with the controller's numbers, and no setting switches it off |
 | `Hosting/Fitting/FittedSensors.cs` | What the sensors bring once fitted: the presence sensor's descriptor, with the `PresenceLog`, the one `PresenceLimits`, made from the `PresenceSensors` settings, that the start's checks read and the real driver is given, and those settings and the `PresenceWiring` ones with their checks as the service starts, under a pretend sensor too, and for either sensor `PresenceEvidence` and `SensorTools`, given the presence sensor the container holds, put in the server's list by `FittedParts.AddTools` |
+| `Hosting/Fitting/FittedStrip.cs` | What puts the strip under the camera's photos: a `FrameStrip` that tells the time in `Device:TimeZone`, and says "Pretend" for a pretend camera alone; an empty zone or one this computer doesn't know is told once in the log, and every photo then goes without |
 | `Hosting/Fitting/FittedSpeaker.cs` | The speaker and its settings, checked at the start, one `SpeechLimits` shared by `SpeechTurn` and `SpeechTools`, and the tool put in the server's list by `FittedParts.AddTools` |
 | `Hosting/Fitting/FittedLights.cs` | What the lights bring once fitted: their settings, the `ProtectionLog`, the driver the factory makes, `LightsTurn`, `SceneReads` and `ControllerLights`, since lights come with a camera today, and `LightsTools`, the tool served beside the other parts', and `LightsResource`, their reading, put in the server's list by `FittedParts.AddResource` |
 | `Hosting/Fitting/Warmth/FittedCallersPace.cs` | The one `CallersPace` of a device, given the camera when its driver watches the heat, and the one `MovementSigns` that tells it |
@@ -2207,7 +2241,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Settings/Stills/CameraStillOptions.cs` | The real camera's working settings from the `CameraStill` section, an option bound strictly: a still's size, quality, most weight, two timeouts, settle and lens position, with the settle and timeout of a still that looks for focus, and how the camera sits, each the driver's own `StillSettings` default unless set, `UsualPicturesSearchForFocus`, the service's alone, with `ToUsualPicture()`, the request a caller's photo is taken with, `ToSettings()`, the numbers as that driver takes them, and `KeyOf(setting)`, a setting's key |
 | `Settings/Stills/CameraStillOptionsValidator.cs` | Checks them as an option by the camera's own `RpicamLimits`, the ones its driver refuses them by, a refusal naming the first key outside |
 | `Settings/Bench/BenchOptions.cs` | The bench's switches from the `Bench` settings, each kept as text, today `PicturesInWatching`, `True` by default; `ReadFrom(configuration)` reads it strictly, a key the section hasn't refused by name, and a null, a list or an object where the word belongs, or one value, a null or an empty object where the whole section does, in any file, read as no text |
-| `Settings/DeviceOptions.cs` | The device's id and the area it watches, from the `Device` settings, as an option: the id `camera` by default, the area with no default |
+| `Settings/DeviceOptions.cs` | The device's id and the area it watches, from the `Device` settings, as an option: the id `camera` by default, the area with no default; and `TimeZone`, the zone the camera hangs in, `Africa/Johannesburg` by default |
 | `Settings/DeviceOptionsValidator.cs` | Checks the id and the area as an option: each a plain name, one to 63 lowercase letters, digits and hyphens, no hyphen at either end, and an area that is set |
 | `Settings/Connection/ConnectionOptions.cs` | The port the service answers on, from the `Connection` settings, an option bound strictly, with its range, and `KeyOf(setting)`, a setting's key; the address is no setting |
 | `Settings/Connection/ConnectionOptionsValidator.cs` | Checks the port against its range as Kestrel is made, a refusal naming its key |
@@ -2314,6 +2348,15 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Frames/FrameStamp.cs` | What a picture is kept with: the camera's state and generation from the ticket its capture was let in under, and `IsAdjusted`, whether it had settings of its own, made by `Of(ticket, isAdjusted)` |
 | `Frames/FrameAddress.cs` | A picture's address on this device, its template, and reading one back only when it rebuilds to itself |
 | `Frames/FrameResource.cs` | The pictures through `resources/read`, listed under the contract's `camera_frame`: an address of its own read from the store, anything else answered by `ResourceNotFound` |
+| `Frames/Strip/FrameStrip.cs` | Puts the strip under a photo, by `PutOnAsync(frame, calledAt, token)`, for `CameraTools`, which takes `NoteCall()` as each call comes in. With no words to put there, since nobody knows the time zone, every photo goes without. One is drawn at a time, on a thread of its own, and a photo that comes while the turn is taken goes without at once, as does one whose call has no time left. After 2 seconds, or what is left, the drawing is told to stop and the photo comes as it was; the turn goes back only when the painter has really ended. A failed drawing, a failure around it such as a timer that can't be made, a photo over 3 MiB or a picture more than 128 KiB larger than its photo gives the very same photo too, and a call that ends gets its cancellation |
+| `Frames/Strip/IStripPainter.cs`, `PaintedStrip.cs`, `FrameWithStrip.cs`, `StripLimits.cs` | The port a painter fills and what it gives; the photo that comes out, with `HasStrip`, how many of its rows are the strip's and the photo's, and `WriteReply()`, the contract's `StripReply` of it; and the two sizes with the times, whose `FindWaitAfter(sinceTheCall)` says how long a strip may still take, if at all |
+| `Frames/Strip/StripLog.cs` | Tells each reason for no strip once, a warning, and once that photos have it again; a log that fails holds no photo back. A turn already taken is no fault and isn't told |
+| `Frames/Strip/Words/` | `StripWords`, the photo's time in words and whether the camera is pretend, and `StripLabel`, which makes them for one zone from the photo's own time, cut to the minute, always in English: "24 December 2026, 14:35" |
+| `Messages/Strip/` | `StripMessage`, the log's lines about the strip, which name an error by its kind alone and tell nothing of a picture or its time; its hole in `Holes/` |
+| `Frames/Strip/Jpeg/` | Where a photo's coded data ends, read without opening the photo, for a strip to be joined under it. `PhotoHeadReader` and `PhotoWalk` take the camera's kind of JPEG alone, within fixed limits, and refuse anything else with `UnknownPhotoException` |
+| `Frames/Strip/Drawing/` | `JoinedStripPainter`, which draws the strip and joins it under the photo. `StripLayout` sizes it by the photo: 4.7% of the photo's height, or of its width times 9/16 where that is less, and never under 24 rows, with the name at the left, "Pretend" after it on a pretend camera's photo and the time at the right. Its letters come from the largest baked sheet that fits, so between the sheets' sizes they are a little smaller than the look's shares. A photo too narrow for the words, or whose strip would be 122 rows or more, gets `UnknownPhotoException`. `StripCanvas` paints the dots, `BlockTransform` turns them into blocks in the photo's own rounding, and `LetterSheet` reads a sheet, throwing on a missing or damaged one |
+| `Frames/Strip/Letters/` | The four sheets of baked letters, `strip-24.pgm`, `strip-27.pgm`, `strip-34.pgm` and `strip-61.pgm`, drawn from the Geist fonts by `BakedLettersTests` in `Nagwag.Pictures.Tests`, and the fonts' licence, `OFL.txt`; the build copies them beside the program |
+| `Frames/Strip/Joining/` | `StripJoiner`, which the painter calls: a photo of at most 3 MiB with a strip's blocks written on under it in the photo's own codes, at most 128 KiB longer, its height raised, its Exif left out and a JFIF mark put in where it had none; a whole picture or `UnknownPhotoException` |
 | `Health/DeviceProfile.cs` | What a kind of device is made of: a policy for each of the thirteen parts, its capabilities, the first thing it needs that the parts given don't give, `Fits`, whether the drivers' part lists fit it, none twice, none empty and only parts it watches, `StartingHealth`, how a part stands before any driver answers, `ReadinessOf`, the readiness the parts as they stand give, and `SaidReadinessOf`, the one the device says, ready only while each capability also has a part that is ok and seen; `Turns`, whether it needs its head, and `CameraParts`, what its camera answers for; `Camera` is the camera's, and `FixedCamera` the same without motors, its head optional |
 | `Health/PartPolicy.cs` | What a profile says of a part: required, optional, or not monitored |
 | `Health/CapabilityRule.cs` | What any one of several parts gives, such as presence from the radar or the heat sensor |
@@ -2339,7 +2382,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Messages/Settings/SettingsMessage.cs` | Why a setting the options check was refused: an axis's camera range backwards, leaving out its home angle 0 or past the camera's reach, each naming the axis and its keys, a still's setting outside the camera's own limits, naming its key, a deadline a real camera's still may outlast, naming both keys, a start's deadline its first still may outlast, naming both keys and the wait for an older camera program, a stop's deadline a stuck still may outlast, naming its key, an id that isn't a plain name, no area, and an area that isn't a plain name |
 | `Messages/Settings/Holes/` | One record for each settings text's holes, such as `CameraRangeBeyondReachHoles`; and in `Holes/Stills/`, `StillSettingOutsideLimitsHoles`, the key, and `StillOutlastsDeadlineHoles`, `FirstStillOutlastsStartHoles` and `StillOutlastsStopHoles`, what a capture's, a start's and a stop's deadline too short are refused with |
 | `Messages/Camera/CameraMessage.cs` | What the log says of the camera's driver: one line for each `CameraFinding`, a failed still's by each `CameraCause`, and `NoteFailed`, the same line with what came with the failure; and `TrialBroke` and `LookBroke`, which the service writes itself, for the first of a streak of trials that broke with no part at fault and for the first of a streak of looks that broke |
-| `Messages/Camera/CameraToolMessage.cs` | What the camera's tools and resource answer a caller in words: past an axis's limit, where the head now faces, still turning, taking a picture, a camera that says it is busy itself, one that is slowed and says how many seconds are left, a borrowed picture that was called off or not started for other work, the state changed since the call was let in, a picture too large, when and where one was taken, and when one was taken by a camera that can't turn |
+| `Messages/Camera/CameraToolMessage.cs` | What the camera's tools and resource answer a caller in words: past an axis's limit, where the head now faces, still turning, taking a picture, a camera that says it is busy itself, one that is slowed and says how many seconds are left, a borrowed picture that was called off or not started for other work, the state changed since the call was let in, a picture too large, when and where one was taken, when one was taken by a camera that can't turn, and that a photo's strip couldn't be put on |
 | `Messages/Camera/Holes/` | One record for each camera text's holes, such as `CameraTurningHoles`, a caller's axis and angle, `CameraAimingHoles`, the controller's pan and tilt, and `FrameTakenHoles`; in `Holes/WithoutMotors/`, `FrameTakenFixedHoles`, the time alone; in `Holes/Notes/`, the driver's log lines' `NoteFailedHoles` and `SensorTimeOutsideCallHoles`, the sensor's time in UTC to the millisecond, `CameraLostHoles`, why an open camera was lost, and a broken trial's `TrialBrokeHoles` and a broken look's `LookBrokeHoles`, each the failure's clean word; in `Holes/Programs/`, `ProgramHoldsCameraHoles`, another program's name, number and memory in two looks, and `ProgramWontEndHoles`, a stuck one's name and number; and in `Holes/Pace/`, `TooSoonHoles`, the seconds a slowed camera's caller has left |
 | `Messages/AdjustedPicture/AdjustedPictureToolMessage.cs` | Why a picture with settings of its own wasn't taken: a name, a kind or a choice that isn't the tool's, a mode or a side that is missing, a value of another mode, and each value past its limit, which it names; and what is said of one that was taken: its focus, the part it shows, its real pixels and that it isn't the usual picture |
 | `Messages/AdjustedPicture/Holes/` | One record for each of those texts' holes: in `Arguments/` for what can't be read, in `Framing/` for the part and the picture's size, in `Limits/` for the lens, the light and the sharpness, and in `Answers/` for a picture that was taken |
@@ -2457,10 +2500,10 @@ it may be a key pasted in the wrong place. Write a time as "00:00:10", a number 
 as one of its names.
 ```
 
-The log's queue, `Device:Id`, `Device:Area` and every number held to a range on the settings page are refused the same
-way, by name and never by value. A few refusals, such as a deadline's or a pin's, do say the time or the number they
-read, and that is never a key, since it was read as one of those first. .NET's own settings under `Logging`, such as a
-log level, are not: a word .NET can't read there is still quoted in its error.
+The log's queue, `Device:Id`, `Device:Area` and every number held to a range on the settings page
+are refused the same way, by name and never by value. A few refusals, such as a deadline's or a pin's, do
+say the time or the number they read, and that is never a key, since it was read as one of those first. .NET's own
+settings under `Logging`, such as a log level, are not: a word .NET can't read there is still quoted in its error.
 
 `Camera:Pan:MinDegrees` and `Camera:Pan:MaxDegrees` set the camera's pan range, and `Camera:Tilt:MinDegrees` and
 `Camera:Tilt:MaxDegrees` its tilt range, each -35 and 35, read as `IOptions<CameraOptions>`. They may narrow each axis
@@ -2472,7 +2515,8 @@ seconds, and `Camera:AimDeadline`, how long an aim may take, 5 seconds, each wri
 controller's waits below, a wait the clock can't make stopping the program with words that name its key.
 `Device:Id` is the device's name, `camera`, read as `IOptions<DeviceOptions>`; an id that isn't a plain name
 stops the program. `Device:Area` is the area the camera watches, written empty because it has no
-default, so a camera started with no area stops at once.
+default, so a camera started with no area stops at once. `Device:TimeZone` is the zone the camera hangs in,
+`Africa/Johannesburg`; an empty one, or one this computer doesn't know, costs the photos their strip and nothing else.
 
 So a fresh checkout doesn't start until you give it an area. Either name one on the command line, as
 `--Device:Area=front-yard`, or make your own `appsettings.Development.json` beside `appsettings.json`, holding only
