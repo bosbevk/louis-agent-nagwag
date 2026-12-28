@@ -1,6 +1,7 @@
 using LouisAgent.Choices;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using Nagwag.Devices.Contract.Camera;
@@ -17,6 +18,7 @@ using Nagwag.Devices.Emulators.Board;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Emulators.Camera.Heat;
 using Nagwag.Devices.Emulators.Events;
+using Nagwag.Devices.Service.Control.Events;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Hosting;
@@ -24,6 +26,7 @@ using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tests.Camera.Trials;
 using Nagwag.Devices.Service.Tests.Control.Presence;
 using Nagwag.Devices.Service.Tests.Control.Presence.Unnoticed;
+using Nagwag.Devices.Service.Tests.Health.Fakes;
 using Nagwag.Devices.Service.Tests.Hosting;
 using Nagwag.Devices.Service.Tests.Hosting.WithoutMotors;
 using Nagwag.Testing.Clocks;
@@ -58,7 +61,8 @@ internal sealed class EyeBesideAPi : IAsyncDisposable
                 .ConfigureServices(services => services
                     .AddSingleton<TimeProvider>(_clock)
                     .AddSingleton<IPiThermometer>(Pi)
-                    .AddSingleton<ICameraPower>(Power)))
+                    .AddSingleton<ICameraPower>(Power)
+                    .AddSingleton<ILogger<EventLedger>>(LedgerLogger)))
             .Build();
         _steps = new DeviceSteps(_clock, _service.Services);
     }
@@ -74,6 +78,12 @@ internal sealed class EyeBesideAPi : IAsyncDisposable
 
     /// <summary>The radar and the heat sensor, sensing nobody until a test says.</summary>
     public FailingPresence Presence { get; } = new();
+
+    /// <summary>What the Eye wrote of the events it opened.</summary>
+    public RecordingLogger<EventLedger> LedgerLogger { get; } = new();
+
+    /// <summary>The time its clock shows.</summary>
+    public DateTimeOffset Now => _clock.GetUtcNow();
 
     /// <summary>The state it is in now.</summary>
     public OperatingState State => Part<CameraStates>().Current;

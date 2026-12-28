@@ -150,7 +150,9 @@ ten minutes it takes one photo that nobody gets and leaves Fault. `HotStartScena
 beside a pretend Pi and a pretend switch of the camera's power. It holds that a cool Eye is never slowed, that one whose
 Pi can't be read takes one photo in ten seconds, and that one that got too hot goes on noticing people, takes none, and
 comes back by itself. `StopNobodySeesTheEndOfTests` stops that Eye while nobody can read its camera's switch, and holds
-that its health says both, whoever asks. `Rigs/` holds what builds it and moves its clock. In `Camera/Endings/`,
+that its health says both, whoever asks. `EyeNoticesThroughItsHeatTests` walks that Eye through every stage of its heat
+and back: each movement is an event of its own, its sensors are read every half second all the way, and an event that is
+on as the camera turns warm stays the same one. `Rigs/` holds what builds it and moves its clock. In `Camera/Endings/`,
 `PhotoOfAnEndedStateTests` holds that the Eye's own look at the light waits for a photo that runs on after its state
 ended. In `Camera/Asking/`, `OnlyTheseMayAskTheCameraTests` holds the list of the service's types that have something a
 photo can be had from, so a new one is put there on purpose. `HolderScan`, in `Scanning/`, finds them.
