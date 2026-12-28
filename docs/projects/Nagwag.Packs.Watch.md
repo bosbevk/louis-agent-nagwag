@@ -537,6 +537,16 @@ picture.
 *Decided in:* [decision record 0016](../adr/0016-camera-captures-are-returned-by-reference.md) and
 [the framework's ADR 0004](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0004-arguments-as-data.md).
 
+#### How many looks an hour
+
+`Movements/Looking/` is the first piece of having a model read a photo that opened by itself. **Nothing uses it yet**, so
+no photo goes anywhere through it, and there is no setting for it.
+
+Each such look would be paid for, so `LooksInAnHour` allows twelve in any 60 minutes. A look is to be taken before its
+photo is sent, and there is no giving one back, however it ends. The count goes by the steady clock, which only runs
+forward, so setting the computer's time frees no look. `LookEnd` names the three ways a look will end: read, not read,
+or the hour was full.
+
 ### 15. Saying how warm the Eye is
 
 `ReadEyeTemperatures` is for the question "how warm are you?". It takes nothing, and each time it reads the Eye's health
@@ -781,6 +791,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the on
 | `Movements/Holding/PhotoLock.cs`, `PhotoHold.cs` | The look at the Eye right before each ask, `LookAsync(ending)`, with the event that was used last, `Use(asked)`; and the ten reasons why a movement brought no photo though nothing broke |
 | `Movements/Holding/PhotoAttempt.cs` | One turn at the camera: why it wasn't asked, or how many times it was |
 | `Movements/Logging/PhotoLog.cs` | Writes what became of each photo as one line of the log |
+| `Movements/Looking/LooksInAnHour.cs`, `LookLimits.cs`, `LookEnd.cs` | The count of the last hour's looks, `TryTake()`, how many an hour, `Default`, and the three ends of a look. Nothing uses them yet |
 | `Noticing/Logging/LoggedListening.cs` | The listening: `Start(eye, log)`, and `DisposeAsync`, which ends it within about a second |
 | `Noticing/Logging/NoticeLog.cs` | Writes each notice as one line of the log, and the end by a fault |
 | `Noticing/Logging/UtcLogTime.cs` | A time as both logs write it, in UTC to the millisecond |
