@@ -667,6 +667,28 @@ Its answer also goes past `NameWall`. A name the chat never gave out loses its n
 nothing after them makes them an age, a count, a time or a distance. So "a child 6 or 7 years old" and "a man 2 metres
 from the door" stay as they are.
 
+#### Marks on a photo
+
+A mark is a box round something in a photo, with a few words beside it: a person's name, or a letter for anything else.
+The pack has the shape of a mark and the checks on it. No model is asked for places yet, and nothing draws a mark.
+
+A model says a place in whole pixels of the whole picture as it sees it. A picture over its limits is made smaller by
+the model before it looks, so `SeenSize.Of` works out that size first, the way Anthropic's page on
+[coordinates](https://platform.claude.com/docs/en/build-with-claude/vision-coordinates) does. It is also told how many
+rows are the photo itself, since a picture may carry a strip below it; today none does, so all rows are the photo's.
+`FindPlace` then turns the pixels into shares of the photo without the strip, the contract's `ViewArea`. There is no
+place when a number is missing, the edges are out of order, outside the picture or into the strip, a side is under 28
+pixels, the place covers more than 80% of the photo, or it is a sliver of the view. A place is never moved to make it
+fit.
+
+`MarkCheck.Check` does that for every mark a model gave. A mark is also left out when its kind is unknown, when a
+thing's name is empty or over 30 letters, or when its reason is over 70. Words that hold more than letters, digits and
+simple signs give way to words of ours. A person's mark never takes the model's words. Of two marks that nearly cover
+each other the first stays, people stand before things, and a photo gets at most five. What is left out is counted.
+
+`LabelledMark.LabelAll` then gives each person the name the chat gave, with a question mark for somebody who only looks
+like one of before, such as "man 1?". Everything else gets a letter, from A on each photo.
+
 ### 15. Saying how the Eye is
 
 `ReadEyeHealth` is for "how is the Eye doing?" and "how warm are you?". It takes nothing, and each time it reads the
@@ -911,6 +933,8 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the on
 | `Reading/People/` | The list of people beside a reading: what we send for it, the form with it, each `DescribedPerson` on it, and each `ListedPerson` they are held against; in `Looks/`, the choices a look has |
 | `People/PeopleInThisChat.cs`, `PeopleLimits.cs` | Gives people their numbers and remembers them: `List()`, `Name(look, sent)`, `HasGiven(word, number)` and `NoteTold(person)`; and how many, `Default`, with its range |
 | `People/SeenPerson.cs`, `NameWall.cs`, `NamesSaid.cs` | Somebody with a name, and whether they only look like one of before; what takes a number nobody was given out of the AI's words; and whom those words name, and how surely |
+| `Marks/PhotoMark.cs`, `PhotoMarks.cs`, `MarkKind.cs`, `LabelledMark.cs` | A checked mark; a photo's marks, at most five, and how many were left out; what a mark is round; and a mark with its label, `LabelAll(marks, people)` |
+| `Marks/Checking/` | A place and a mark as a model says them, `SaidPlace` and `SaidMark`; the size a model sees and how many of its rows are the photo, `SeenSize`, with its `SeenLimits`, which turns a place into a `ViewArea`; and `MarkCheck.Check(said, seen)` |
 | `Reading/Asking/` | The question, cleaned and framed; what we send with it; and the answer's form, with how sure the model is |
 | `Reading/PictureSight.cs` | Whether the model sees pictures: `Yes`, `No` or `Untried` |
 | `Reading/ReadingLimits.cs` | How long the model may take, how big the pictures may be, and how much it may answer: `Default`, and the range each may be set in |
@@ -988,6 +1012,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the on
 | `Messages/HealthTool/` | What the agent reads once it asked how the Eye is: the sentences, the parts' names and the reasons, with their holes in `Holes/` |
 | `Messages/Reader/ReaderMessage.cs`, `AskerMessage.cs` | All that we tell the reading model, for a reading and for a question, with the holes in `Holes/` |
 | `Messages/People/PeopleMessage.cs` | What we tell the reading model of the list of people, and how a person and a name are written, with the holes in `Holes/` |
+| `Messages/Marks/MarkMessage.cs` | Our own words for a mark, where the model's aren't taken |
 | `Messages/NoticeLog/NoticeLogMessage.cs` | The seven lines the listening writes in the log and the names of the sensors in them, with the holes of six in `Holes/` |
 | `Messages/HearingLog/HearingLogMessage.cs` | The line in the log on something a hearer lost to a fault of ours, with its hole in `Holes/` |
 | `Messages/PhotoLog/PhotoLogMessage.cs` | The lines about a photo that opens by itself, with what became of it, and their holes in `Holes/` |
@@ -996,7 +1021,8 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the on
 
 `Health/` and `Photos/` each use `Connection/`, never the other way round, and never each other. `Health/`'s tool uses its read
 alone. `Photos/` uses `Reading/`, which knows of none of them, and both use `Outside/`. `People/` uses `Reading/` too, and
-`Reading/` never uses `People/`: it is handed a list and knows no names. None of these knows of the voices,
+`Reading/` never uses `People/`: it is handed a list and knows no names. `Marks/` uses neither: it is handed each
+person's name as words, and takes `Outside/` and the contract's `ViewArea`. None of these knows of the voices,
 and the voices know of none of them.
 
 Of Nagwag's projects it references `Nagwag.Devices.Contract` alone. The bench's command line references this pack, so
@@ -1084,6 +1110,9 @@ number that is said to be missing, one the Pi's chip can't have, a time that isn
 answer are each unread, and so is a stage of the camera's heat whose reason or last stop can't be true beside it.
 `HealthReadTests` holds what a read may hold, that only a head that isn't fitted means an Eye without
 motors, and when two reads may be of the same Eye.
+
+The tests in `Marks/` hold the size a model sees, the checks on a place and on a mark, each reason for leaving one out
+and both sides of each bound, and the labels.
 
 `HealthWordsTests`, in `Health/Words/`, holds what the agent hears of such a read, written out: broken parts first, the
 limits and the heat's stop as the Eye gives them, a read that failed, and words of ours for every part and reason.

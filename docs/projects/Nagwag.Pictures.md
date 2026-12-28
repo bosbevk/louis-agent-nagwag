@@ -20,6 +20,9 @@ even if the decoder can show part of it.
 Both boxes use the original photo's pixels. The left and top edges are included. The right and bottom edges
 are just past the last pixel. A box must hold at least one pixel and fit entirely in the photo above the strip.
 
+A place may also be given as shares of the photo without its strip, the contract's `ViewArea`. `PictureBox.Of`
+turns it into pixels for a picture of a given size and strip height, so the box always lies above the strip.
+
 ### 2. Measure the light
 
 For a brighter look, give the order a second box inside the cut. Put it around the place itself. A bright window
@@ -45,7 +48,7 @@ from and whether it became brighter.
 | `Opening/OpenedPicture.cs` | Reading the JPEG and removing the strip |
 | `Opening/PictureFault.cs` | Reasons for refusing a cut |
 | `Opening/PictureRefusedException.cs` | The fault without words from the JPEG |
-| `Cutting/PictureBox.cs` | The four edges and whether the box fits |
+| `Cutting/PictureBox.cs` | The four edges, the box of a place and whether a box fits |
 | `Cutting/CutOrder.cs` | The cut, its longest side and the optional box for the light |
 | `Cutting/PictureCutter.cs` | Cutting, sizing and writing the JPEG |
 | `Cutting/Brightener.cs` | Measuring the light and lifting the tones |
@@ -57,7 +60,8 @@ There are no settings. The caller gives the strip height and the order with each
 
 ## Extending it
 
-Keep calls to SkiaSharp inside this library. Callers exchange JPEG bytes and pixel coordinates.
+Keep calls to SkiaSharp inside this library. Callers exchange JPEG bytes and pixel coordinates. Of Nagwag's
+projects it takes the devices' contract alone, for `ViewArea`.
 
 ## Tests
 

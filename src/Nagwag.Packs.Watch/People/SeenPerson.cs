@@ -24,6 +24,17 @@ public sealed record SeenPerson(int Number, PersonWord Word, PersonLooks Looks, 
         return MessageText.Format(PeopleMessage.Name, name);
     }
 
+    /// <summary>
+    /// The words beside their mark on a photo: their name, with a question mark when they only look like one of before.
+    /// </summary>
+    public string TellLabel()
+    {
+        if (!IsAgain) return TellName();
+
+        var name = new NameHoles(Word.Wire(), Number);
+        return MessageText.Format(PeopleMessage.NameAlike, name);
+    }
+
     /// <summary>That it is somebody, for a log say, and nothing of them.</summary>
     public override string ToString() => nameof(SeenPerson);
 }
