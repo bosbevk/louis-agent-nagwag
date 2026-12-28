@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Cuts a place from a full-size JPEG and can lift its dark tones. Only this library takes SkiaSharp.
+       It uses no other Nagwag project. -->
+  <PropertyGroup>
+    <RootNamespace>Nagwag.Pictures</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="SkiaSharp" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
+  </ItemGroup>
+
+</Project>
