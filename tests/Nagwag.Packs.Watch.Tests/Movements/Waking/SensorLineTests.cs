@@ -3,7 +3,6 @@ using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Noticing;
 using Nagwag.Packs.Watch.Movements.Looking;
 using Nagwag.Packs.Watch.Movements.Waking;
-using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Telling;
 using Nagwag.Packs.Watch.Telling.Kinds;
@@ -16,14 +15,11 @@ namespace Nagwag.Packs.Watch.Tests.Movements.Waking;
 /// </summary>
 public sealed class SensorLineTests
 {
-    /// <summary>It looked, whether or not it found something to tell.</summary>
-    [TestCase(Finding.SomethingNew)]
-    [TestCase(Finding.NothingNew)]
-    public async Task WhatItLookedAt_HasNoLineOfTheSensors(Finding finding)
+    /// <summary>It looked and told the person, so the sensors' line would only say less of the same.</summary>
+    [Test]
+    public async Task WhatItLookedAtAndTold_HasNoLineOfTheSensors()
     {
         await using var rig = new AwakeRig();
-        rig.Model = (_, _) => rig.SayAsync("A man sits at the desk.", finding);
-
         rig.Move();
         await rig.UntilWokenAsync(1);
 
@@ -54,9 +50,9 @@ public sealed class SensorLineTests
     public async Task APhotoThatDidntCome_ShowsTheSensorsLine_AndTheNextOneAtOnce(NoLook why)
     {
         await using var rig = new AwakeRig();
-        rig.Model = (_, _) =>
+        rig.Model = (_, stop) =>
         {
-            rig.Turn.NoteTrouble(why);
+            rig.Turn.NoteTrouble(why, eyeSaid: null, stop);
             return Task.CompletedTask;
         };
         var first = rig.Move();

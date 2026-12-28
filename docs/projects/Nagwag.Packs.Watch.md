@@ -574,9 +574,11 @@ is no giving one back, however it ends. The count goes by the steady clock, whic
 computer's time frees none. `LookEnd` names the three ways a look can end: read, not read, or the hour was full.
 
 Movements that follow each other are one visit, which `VisitBook` keeps. Either sensor alone begins a visit and keeps
-it going, and the AI is told which one noticed and whether the other is broken. It is woken at its start, two minutes
-later, and then every five, but only if something moved since. After ten quiet minutes the visit is over. What
-moves while a turn runs or waits joins the next one.
+it going, and the AI is told which one noticed and whether the other is broken. It is woken at its start. What comes next
+hangs on what the last photo showed, by the form its reader filled in. If it showed nobody, or the reader couldn't tell,
+the next movement is somebody new for all we know, and is looked at at once. If it showed people it is probably still
+them, so the next look waits two minutes, and then five, and comes only if something moved since. After ten quiet minutes
+the visit is over. What moves while a turn runs or waits joins the next one.
 
 In its turn it may take one photo, through `LookNow`, and has to end with `Conclude`: something new, nothing new, or it
 can't tell. `AwakeTurn` refuses an end that says what is there, or that nothing is, when no picture was seen. Its photo
@@ -584,10 +586,19 @@ goes through the same `PhotoLock` as one that opens by itself, but it may come f
 guards itself. It isn't held to one photo for each event of the Eye either, since its turns are counted already. So it can look at somebody who was there before the chat
 opened, and look again at one who stays. When there is no photo, the person is told why by code, never in the AI's words.
 
-While the AI looks after what moved, `MovementLines` holds the sensors' own line of it. A movement it saw keeps that
-line in the log alone. When nobody can look, since the hour is full, the Eye refuses, you are busy, the turn fails or
-the listening ends, what is held is shown, and so is each movement after it until a look works again. Lines about a
-sensor or an Eye that can't be heard are never held. So somebody noticed reaches you by one line or the other.
+While the AI looks after what moved, `MovementLines` holds the sensors' own line of it. A movement the AI told you of
+keeps that line in the log alone. When nobody can look, since the hour is full, the Eye refuses, you are busy, the turn
+fails or the listening ends, what is held is shown, and so is each movement after it until a look works again. Lines about
+a sensor or an Eye that can't be heard are never held.
+
+The AI may also say that there is nothing new, and code doesn't take its word for that. It stands only when the reader saw
+people, no more of them than you were told of, and no writing meant for it. So whoever sits there is told of once. People
+you weren't told of get the program's own sentence, "I see somebody. Want to see it?". In every other case the held line
+is shown: one line with the time of the first movement, and how many there were if there were more.
+
+No line is held longer than five minutes, whatever the settings say. A look that would still be running by then comes up
+to a minute early instead, so somebody who moves right after a look isn't told of twice. So somebody noticed reaches you
+by one line or the other.
 
 A photo that was told of is kept by `OfferedPhotos`, in memory alone, until the person asks for it or the program ends:
 the newest 50, and no more bytes together than its bound. Any other is let go at once.
@@ -1067,6 +1078,8 @@ thread holds up the start or the end.
 
 `Movements/Waking/` holds the AI that is woken, on such a clock and with a script in the model's place: `VisitTests` when
 it is woken, over a whole hour too, and `AwakeTurnTests` what one turn may do and what becomes of its photo.
+`NextLookTests` tells a whole visit as a story, and holds how long a line may be held. `NothingNewTests` holds when
+"nothing new" stands, and `SensorLineTests` when the sensors' line is shown.
 
 `Movements/` holds the photo that opens by itself, on a clock the test moves. `MovementPhotoTests` holds what brings one:
 both sensors at once or a second one at 3 seconds, and never one alone or one at 3.1. It holds that a movement 59.9

@@ -794,8 +794,8 @@ Unless `Pictures:LookByThemselves` is `false`, the program wakes a second agent 
 runs on the same model as your chat and has a goal of its own, in `agents/awake/voice.md`: to find out what moved and tell you what a
 watchman would. While it looks after a movement, the sensors' own line goes to the log alone, so you read one thing, for
 example, "14:02  A man sits at the desk, hands behind his head. Nothing that needs you. Want to see it?" Whenever it
-can't look or fails, you get the sensors' line as ever. When there is nothing worth telling it says nothing, and only
-the log knows it looked. When somebody tries a
+can't look or fails, you get the sensors' line as ever. Somebody you were told of who just sits there is told of once, and
+only the log knows it looked again. [The pack](Nagwag.Packs.Watch.md#how-many-looks-an-hour) decides that in code. When somebody tries a
 door, a window, a gate or a vehicle, climbs in, hides or carries something off, lies hurt, or there is fire or smoke, it
 is told to say that first and to tell you to get up and look now.
 

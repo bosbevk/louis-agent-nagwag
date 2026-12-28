@@ -211,6 +211,7 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
     {
         var quietChanges = Volatile.Read(ref _quietChanges);
         var isNew = _visit.IsNew;
+        _parts.Lines.BeginTurn();
         var call = new WakeCall(_visit.BeginTurn(), _visit.Lost, isNew, _parts.CanLook, _teller.Before,
             _teller.LastFailed);
         using var over = new CancellationTokenSource(_limits.TurnTime, _clock);
@@ -229,11 +230,19 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
         }
         finally
         {
+            // Before the end, so nothing of this turn that still runs can write in the next one.
+            await either.CancelAsync().ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
             end = _parts.Turn.End();
         }
 
-        if (quietChanges != Volatile.Read(ref _quietChanges)) _parts.Log.Write(movementAt, AwakeLogMessage.Quiet);
-        else _teller.TellEnd(movementAt, end, call.Moved);
+        if (quietChanges == Volatile.Read(ref _quietChanges))
+        {
+            _teller.TellEnd(movementAt, end, call.Moved);
+            return;
+        }
+
+        _visit.NoteUntold();
+        _parts.Log.Write(movementAt, AwakeLogMessage.Quiet);
     }
 
     /// <summary>What moved gets no turn, and the person hears why.</summary>

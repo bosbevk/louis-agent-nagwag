@@ -17,6 +17,9 @@ public sealed record News(EyeNews Kind, DateTimeOffset When, News.Walk? Movement
     /// <summary>The first loss since the person last heard that this sensor was back.</summary>
     public DateTimeOffset? LostSince { get; init; }
 
+    /// <summary>How many movements this one line tells of, the first of them at <see cref="When"/>.</summary>
+    public int Times { get; init; } = 1;
+
     /// <summary>Whether the caller shows the waiting message before this line.</summary>
     public bool ComesLast => Kind is EyeNews.ListeningEnded or EyeNews.AnotherEye;
 

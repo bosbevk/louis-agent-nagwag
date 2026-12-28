@@ -27,6 +27,12 @@ public sealed record WakeLimits(LookLimits Looks, TimeSpan LookAgainAfter, TimeS
     public EventPhotoLimits Photo { get; init; } = EventPhotoLimits.Default;
 
     /// <summary>
+    /// The longest a movement's line may be held while somebody is to look after it. It is no setting: whatever the
+    /// others are, the person hears of a movement within this.
+    /// </summary>
+    public static TimeSpan MostHeld { get; } = TimeSpan.FromMinutes(5);
+
+    /// <summary>
     /// The limits a program runs with. A person may make a turn's time, calls and cost smaller, never larger.
     /// </summary>
     public static WakeLimits Default { get; } = new(LookLimits.Default,

@@ -1,7 +1,7 @@
 using Nagwag.Packs.Watch.Movements.Waking;
-using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Noticing;
+using Nagwag.Packs.Watch.Reading.Form;
 
 namespace Nagwag.Packs.Watch.Tests.Movements.Waking;
 
@@ -90,17 +90,45 @@ public sealed class VisitTests
             Is.EqualTo(new[] { null, new ToldBefore(EventPhotosRig.Began, "A man sits at the desk.") }));
     }
 
-    /// <summary>Nothing worth telling is no line on the screen, but the log has it.</summary>
+    /// <summary>
+    /// Whoever was told of and sits on is no line on the screen, however often they move, but the log has each look.
+    /// </summary>
     [Test]
-    public async Task NothingNew_IsSaidToNobody()
+    public async Task WhoWasToldOfAndSitsOn_IsToldOfOnce()
     {
         await using var rig = new AwakeRig();
-        rig.Model = (_, _) => rig.SayAsync("", Finding.NothingNew);
         rig.Move();
         await rig.UntilWokenAsync(1);
+        rig.FindNothingNew(PeopleSeen.One);
+        rig.MoveAfter(minutes: 2);
+        await rig.UntilWokenAsync(2);
+        rig.MoveAfter(minutes: 5);
+        await rig.UntilWokenAsync(3);
 
-        Assert.That((rig.Told.Count, rig.Offered.Last, rig.Log.Lines.Single().Text), Is.EqualTo((0, (object?)null,
-            "The AI was woken for the movement of 2027-01-10T18:00:00.000Z: nothing new.")));
+        Assert.That((rig.Told.Count, rig.Shown.Count, rig.Offered.Count, rig.Log.Lines[^1].Text), Is.EqualTo((1, 0, 1,
+            "The AI was woken for the movement of 2027-01-10T18:07:00.000Z: nothing new.")));
+    }
+
+    /// <summary>
+    /// Somebody who sits there and moves right after a look is looked at again so early that the turn is over before
+    /// the line has to be shown.
+    /// </summary>
+    [Test]
+    public async Task WhoMovesRightAfterALook_IsLookedAtBeforeTheLineIsDue()
+    {
+        await using var rig = new AwakeRig();
+        rig.Move();
+        await rig.UntilWokenAsync(1);
+        rig.FindNothingNew(PeopleSeen.One);
+        rig.MoveAfter(minutes: 2);
+        await rig.UntilWokenAsync(2);
+        rig.MoveAfterSeconds(10);
+        await rig.UntilAsync(() => rig.Clock.CountSet(TimeSpan.FromMinutes(4)) > 0, "The wait for the next look");
+        rig.Clock.Advance(TimeSpan.FromMinutes(4));
+        await rig.UntilWokenAsync(3);
+        rig.Clock.Advance(TimeSpan.FromMinutes(2));
+
+        Assert.That((rig.Told.Count, rig.Shown.Count), Is.EqualTo((1, 0)));
     }
 
     /// <summary>

@@ -167,7 +167,7 @@ public sealed class WatchPack : IAgentPack
         IAwakeHost? awake = null)
     {
         // With the AI woken, a movement's line waits for what that comes to.
-        var lines = new MovementLines(tell);
+        var lines = new MovementLines(tell, TimeProvider.System);
         return StartListening(opening, opensPhotos, photos, log, listened,
             sensors => [new NewsHearer(new NewsSource(sensors, TimeProvider.System), lines.Tell)], awake, lines);
     }
@@ -189,7 +189,8 @@ public sealed class WatchPack : IAgentPack
     {
         var waking = awake is null
             ? null
-            : StartWaking(opening, listened, log, awake, lines ?? new MovementLines(_ => { }));
+            : StartWaking(opening, listened, log, awake,
+                lines ?? new MovementLines(_ => { }, TimeProvider.System));
         // The AI hears each notice last, so the person has the sensor's own line first.
         var heard = new HeardEvents(waking is null ? makeHearers(listened) : [.. makeHearers(listened), waking], log);
         var byItself = opensPhotos && waking is null ? StartPhotos(opening, photos, log, heard) : null;

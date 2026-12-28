@@ -16,6 +16,10 @@ internal sealed class NewsWords(TimeProvider clock)
     /// <summary>At listen, a silent Eye means the chat cannot say the other sensor is still heard.</summary>
     public string Line(News news, bool eyeHeard = true)
     {
+        // Several in one line are said as a message says them: how many, and since when.
+        if (news.Times > 1)
+            return Message(new GatheredNews([new(news.Rule.About!.Value, news.Times, news.Kind, news.When)]));
+
         var now = clock.GetLocalNow();
         string when = Time(news.When, now);
         var at = new AtHoles(when);

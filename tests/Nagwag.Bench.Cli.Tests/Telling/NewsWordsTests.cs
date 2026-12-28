@@ -161,6 +161,15 @@ public sealed class NewsWordsTests
                 Assert.That(text, Does.Not.Contain(word).IgnoreCase);
     }
 
+    /// <summary>A line that stands for several movements says how many, and since when.</summary>
+    [TestCase(RadarNoticed, "14:02:10 The radar noticed something 3 times since 14:02:06.")]
+    [TestCase(BothNoticed,
+        "14:02:10 The motion sensor and the radar noticed something 3 times since 14:02:06.")]
+    public void SeveralMovementsInOneLine_AreCounted(EyeNews kind, string line)
+    {
+        Assert.That(new NewsWords(Clock(Now)).Line(new News(kind, When) { Times = 3 }), Is.EqualTo(line));
+    }
+
     /// <summary>Each hole gets its own local date, even when the UTC day has stayed the same.</summary>
     [Test]
     [SetCulture("de-DE")]

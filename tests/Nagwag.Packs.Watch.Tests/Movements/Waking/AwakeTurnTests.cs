@@ -20,10 +20,10 @@ public sealed class AwakeTurnTests
     {
         await using var rig = new AwakeRig();
         object? second = "never asked";
-        rig.Model = async (_, _) =>
+        rig.Model = async (_, stop) =>
         {
             await rig.SayAsync("A man sits at the desk.");
-            second = rig.Turn.TakePhoto();
+            second = rig.Turn.TakePhoto(stop);
         };
         rig.Move();
         await rig.UntilWokenAsync(1);
@@ -37,11 +37,11 @@ public sealed class AwakeTurnTests
     {
         await using var rig = new AwakeRig();
         List<bool> taken = [];
-        rig.Model = (_, _) =>
+        rig.Model = (_, stop) =>
         {
-            taken.Add(rig.Turn.TryConclude(Finding.SomethingNew, "A man sits at the desk."));
-            taken.Add(rig.Turn.TryConclude(Finding.NothingNew, ""));
-            taken.Add(rig.Turn.TryConclude(Finding.CannotTell, "Something moved, and I couldn't look."));
+            taken.Add(rig.Turn.TryConclude(Finding.SomethingNew, "A man sits at the desk.", stop));
+            taken.Add(rig.Turn.TryConclude(Finding.NothingNew, "", stop));
+            taken.Add(rig.Turn.TryConclude(Finding.CannotTell, "Something moved, and I couldn't look.", stop));
             return Task.CompletedTask;
         };
         rig.Move();
@@ -125,11 +125,11 @@ public sealed class AwakeTurnTests
     public async Task ANoPhoto_IsToldByCode_AndNotInTheModelsWords()
     {
         await using var rig = new AwakeRig();
-        rig.Model = (_, _) =>
+        rig.Model = (_, stop) =>
         {
-            rig.Turn.NoteTrouble(NoLook.Refused, "The camera is too warm.");
-            Assert.That(rig.Turn.TryConclude(Finding.NothingNew, ""), Is.False, "nothing was seen");
-            Assert.That(rig.Turn.TryConclude(Finding.CannotTell, "All is well."), Is.True);
+            rig.Turn.NoteTrouble(NoLook.Refused, "The camera is too warm.", stop);
+            Assert.That(rig.Turn.TryConclude(Finding.NothingNew, "", stop), Is.False, "nothing was seen");
+            Assert.That(rig.Turn.TryConclude(Finding.CannotTell, "All is well.", stop), Is.True);
             return Task.CompletedTask;
         };
         var at = rig.Move();
@@ -173,11 +173,11 @@ public sealed class AwakeTurnTests
         await using var rig = new AwakeRig();
         var goOn = new TaskCompletionSource();
         bool? askedInQuiet = null;
-        rig.Model = async (_, _) =>
+        rig.Model = async (_, stop) =>
         {
             await goOn.Task;
             if (rig.Calls.Count > 1) await rig.SayAsync("A man sits at the desk.");
-            else askedInQuiet = await rig.Turn.TakePhoto()!.MayAskAsync(CancellationToken.None);
+            else askedInQuiet = await rig.Turn.TakePhoto(stop)!.MayAskAsync(CancellationToken.None);
         };
         rig.Move();
         await rig.UntilAsync(() => rig.Calls.Count == 1, "The turn");

@@ -32,6 +32,12 @@ public enum AwakeLogMessage
 
     [Description("nothing new")] NothingNew,
 
+    [Description("nothing new, so the program told of the people in the photo")]
+    ToldByTheProgram,
+
+    [Description("nothing new, so the sensors' line was shown")]
+    NothingNewButLine,
+
     [Description("quiet was asked for meanwhile, so nothing was told")]
     Quiet
 }

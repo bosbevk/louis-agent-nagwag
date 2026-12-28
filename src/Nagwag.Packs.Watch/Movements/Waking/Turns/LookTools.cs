@@ -39,31 +39,34 @@ internal sealed class LookTools(AwakeTurn turn, EyePhotographer photographer, Pi
     [ToolEffect(ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = true)]
     public async Task<string> LookNow(CancellationToken cancellationToken)
     {
-        if (turn.TakePhoto() is not { } attempt) return MessageText.Format(AwakeToolMessage.HadItsLook);
+        if (turn.TakePhoto(cancellationToken) is not { } attempt)
+            return MessageText.Format(AwakeToolMessage.HadItsLook);
 
         try
         {
             var photo = await photographer.TakeByItselfAsync(photos.UntilAsked, photos.Try, attempt, cancellationToken);
-            if (photo is null) return Fail(attempt.Hold is { } hold ? Troubles.NoLookFor(hold) : NoLook.EyeAway);
+            if (photo is null)
+                return Fail(attempt.Hold is { } hold ? Troubles.NoLookFor(hold) : NoLook.EyeAway, null,
+                    cancellationToken);
 
             var reading = await reader.ReadAsync([photo.Jpeg], cancellationToken);
-            turn.NoteSeen(photo);
+            turn.NoteSeen(photo, reading, cancellationToken);
             return ReadingWords.Tell(reading, Words);
         }
         catch (PhotoFailedException failure)
         {
-            return Fail(Troubles.NoLookFor(failure.Why, attempt.WasAsked), failure.Said);
+            return Fail(Troubles.NoLookFor(failure.Why, attempt.WasAsked), failure.Said, cancellationToken);
         }
         catch (ReadingFailedException)
         {
-            return Fail(NoLook.NotRead);
+            return Fail(NoLook.NotRead, null, cancellationToken);
         }
     }
 
     /// <summary>Keeps why nothing was seen for the program to tell, and tells the AI only that it is so.</summary>
-    private string Fail(NoLook why, string? eyeSaid = null)
+    private string Fail(NoLook why, string? eyeSaid, CancellationToken stop)
     {
-        turn.NoteTrouble(why, eyeSaid);
+        turn.NoteTrouble(why, eyeSaid, stop);
         return MessageText.Format(AwakeToolMessage.NothingSeen);
     }
 }

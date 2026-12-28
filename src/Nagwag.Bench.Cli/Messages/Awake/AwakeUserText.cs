@@ -16,6 +16,12 @@ public enum AwakeUserText
     [Holes(typeof(ToldHoles))]
     ToldWithPhoto,
 
+    [Description("I see somebody.")]
+    SeesSomebody,
+
+    [Description("I see more than one person.")]
+    SeesMore,
+
     [Description("{At}  {Reason}")]
     [Holes(typeof(NoLookHoles))]
     CantTell,

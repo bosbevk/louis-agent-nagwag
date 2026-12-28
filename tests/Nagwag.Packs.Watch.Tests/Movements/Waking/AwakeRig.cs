@@ -9,6 +9,7 @@ using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Noticing;
 using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Reading.Form;
 using Nagwag.Packs.Watch.Telling;
 using Nagwag.Packs.Watch.Telling.Kinds;
 using Nagwag.Packs.Watch.Telling.Sources;
@@ -43,7 +44,7 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
         _pretend = Health.Health?.PretendParts ?? [];
         Offered = new OfferedPhotos(Limits, Screen);
         Hold = new PhotoLock(Health, () => Task.FromResult(Health), opensByItself: false);
-        Lines = new MovementLines(_shown.Enqueue);
+        Lines = new MovementLines(_shown.Enqueue, Clock);
         var parts = new AwakeParts(this, Turn, Hold, Offered, canLook, new AwakeLog(Log), Lines);
         Watch = new AwakeWatch(parts, Limits, fitted, Clock);
         Model = SeeAsync;
@@ -143,21 +144,29 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
         return Move();
     }
 
-    /// <summary>A turn that takes its photo, has it read and says this.</summary>
-    public async Task SayAsync(string words, Finding finding = Finding.SomethingNew)
+    /// <summary>
+    /// A turn that takes its photo, has it read and says this. The reader sees one person until a test says otherwise.
+    /// </summary>
+    public async Task SayAsync(string words, Finding finding = Finding.SomethingNew,
+        PeopleSeen people = PeopleSeen.One, bool writing = false)
     {
-        await LookAsync();
-        Assert.That(Turn.TryConclude(finding, words), Is.True, "the end of the turn is taken");
-    }
-
-    /// <summary>Takes the turn's photo as its tool does, and has it read.</summary>
-    public async Task LookAsync()
-    {
-        var photo = Turn.TakePhoto();
+        var photo = Turn.TakePhoto(CancellationToken.None);
         Assert.That(photo, Is.Not.Null, "the turn has a photo");
         Assert.That(await photo!.MayAskAsync(CancellationToken.None), Is.True, "the lock lets it through");
         photo.NoteAsked();
-        Turn.NoteSeen(EventPhotosRig.APhoto);
+        Turn.NoteSeen(EventPhotosRig.APhoto, new PictureReading([], [], people, writing), CancellationToken.None);
+        Assert.That(Turn.TryConclude(finding, words, CancellationToken.None), Is.True, "the end of the turn is taken");
+    }
+
+    /// <summary>Has each later turn find nothing worth telling in a photo that shows these people.</summary>
+    public void FindNothingNew(PeopleSeen people, bool writing = false) =>
+        Model = (_, _) => SayAsync("", Finding.NothingNew, people, writing);
+
+    /// <summary>Lets this many seconds pass, and has something move at their end.</summary>
+    public DateTimeOffset MoveAfterSeconds(int seconds, NoticingSensors by = Both)
+    {
+        Clock.Advance(TimeSpan.FromSeconds(seconds));
+        return Move(by);
     }
 
     /// <summary>Waits until the model was woken this many times and each turn's end is in the log.</summary>

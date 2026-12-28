@@ -26,8 +26,8 @@ internal sealed class EndingTools(AwakeTurn turn)
             """)]
         Finding finding,
         [Description("What the person reads, in one or two short sentences. Leave it empty for NothingNew.")]
-        string answer = "") =>
-        MessageText.Format(turn.TryConclude(finding, answer)
+        string answer = "", CancellationToken cancellationToken = default) =>
+        MessageText.Format(turn.TryConclude(finding, answer, cancellationToken)
             ? AwakeToolMessage.Concluded
             : AwakeToolMessage.NotAnEnd);
 }

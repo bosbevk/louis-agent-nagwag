@@ -2,6 +2,7 @@ using Microsoft.Extensions.Time.Testing;
 using Nagwag.Bench.Cli.Awake;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Noticing;
+using Nagwag.Packs.Watch.Reading.Form;
 
 namespace Nagwag.Bench.Cli.Tests.Awake;
 
@@ -30,6 +31,16 @@ public sealed class AwakeWordsTests
             "22:00  A man sits at the desk. Want to see it?",
             "22:00  A man sits at the desk. Want to see it?"
         ]));
+    }
+
+    /// <summary>People the AI had no word for are told of in the program's own sentence, with the photo.</summary>
+    [TestCase(PeopleSeen.One, "22:00  I see somebody. Want to see it?")]
+    [TestCase(PeopleSeen.MoreThanOne, "22:00  I see more than one person. Want to see it?")]
+    public void PeopleItHadNoWordFor_AreToldOfByTheProgram(PeopleSeen people, string line)
+    {
+        var news = new AwakeNews(At, Said: null, Why: null, HasPhoto: true, Sees: people);
+
+        Assert.That(new AwakeWords(Clock).Write(news), Is.EqualTo(line));
     }
 
     /// <summary>Why nobody could look is a sentence of the program's own, for each reason another one.</summary>

@@ -3,12 +3,13 @@ using Nagwag.Bench.Cli.Messages.Awake;
 using Nagwag.Bench.Cli.Messages.Awake.Holes;
 using Nagwag.Bench.Cli.Telling;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
+using Nagwag.Packs.Watch.Reading.Form;
 
 namespace Nagwag.Bench.Cli.Awake;
 
 /// <summary>
-/// The line the person reads after the AI was woken, or wasn't. Its time, the offer of the photo and why nobody could
-/// look are the program's own words; only what it saw is the AI's.
+/// The line the person reads after the AI was woken, or wasn't. Its time, the offer of the photo, why nobody could
+/// look and that somebody is there when the AI had no word for them are the program's own; the rest is the AI's.
 /// </summary>
 /// <param name="clock">The person's own time of day.</param>
 internal sealed class AwakeWords(TimeProvider clock)
@@ -19,7 +20,7 @@ internal sealed class AwakeWords(TimeProvider clock)
     public string Write(AwakeNews news)
     {
         var at = _times.Minute(news.MovementAt, clock.GetLocalNow());
-        if (news.Said is { } said)
+        if ((news.Said ?? TellOf(news.Sees)) is { } said)
         {
             var offer = news.HasPhoto ? AwakeUserText.ToldWithPhoto : AwakeUserText.Told;
             return MessageText.Format(offer, new ToldHoles(at, said));
@@ -28,6 +29,14 @@ internal sealed class AwakeWords(TimeProvider clock)
         var unseen = new NoLookHoles(at, ReasonFor(news));
         return MessageText.Format(AwakeUserText.CantTell, unseen);
     }
+
+    /// <summary>The program's own sentence for people the AI had no word for; none when it isn't about any.</summary>
+    private static string? TellOf(PeopleSeen? people) => people switch
+    {
+        PeopleSeen.One => MessageText.Format(AwakeUserText.SeesSomebody),
+        PeopleSeen.MoreThanOne => MessageText.Format(AwakeUserText.SeesMore),
+        _ => null
+    };
 
     /// <summary>The whole sentence for why nobody could look, with what the Eye itself said of it.</summary>
     private string ReasonFor(AwakeNews news)
