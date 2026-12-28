@@ -141,7 +141,7 @@ public class EyeKindTests
 
         var written = await ChatProgram.RunToItsStopAsync(await BenchWithBothAcceptedAsync());
 
-        Assert.That(written, Does.Contain("The Eye didn't answer when I asked how it is ("));
+        Assert.That(written, Does.Contain("Your Eye answered with something I don't understand"));
     }
 
     /// <summary>
