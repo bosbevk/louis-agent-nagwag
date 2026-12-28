@@ -17,6 +17,9 @@ internal sealed class ListeningRig : IAsyncDisposable
 
     private static readonly DateTimeOffset Began = new(2026, 12, 24, 11, 49, 10, TimeSpan.Zero);
 
+    /// <summary>How long the start waits for the listener to come to its first wait.</summary>
+    private static readonly TimeSpan Longest = TimeSpan.FromSeconds(10);
+
     private readonly Func<double, Reply> _script;
     private readonly MovementListener _listener;
     private readonly long _start;
@@ -28,6 +31,8 @@ internal sealed class ListeningRig : IAsyncDisposable
         _script = script;
         _start = Clock.GetTimestamp();
         _listener = MovementListener.Start(AskAsync, Hear, End, ListeningLimits.Default, Clock, listened);
+        // The first round runs on a thread of its own, and until it waits the clock has no timer of its to fire.
+        if (!_listener.FirstWait.Wait(Longest)) throw new TimeoutException("The listener never came to wait.");
     }
 
     /// <summary>The clock the listener goes by.</summary>
@@ -55,8 +60,8 @@ internal sealed class ListeningRig : IAsyncDisposable
     public static DateTimeOffset At(double seconds) => Began + TimeSpan.FromSeconds(seconds);
 
     /// <summary>
-    /// Lets this many seconds pass. Neither the listener nor the script leaves the thread that moves the clock, so all
-    /// that a step sets off is done when the step returns.
+    /// Lets this many seconds pass. Past their first wait, neither the listener nor the script leaves the thread that
+    /// moves the clock, so all that a step sets off is done when the step returns.
     /// </summary>
     public void Pass(double seconds)
     {

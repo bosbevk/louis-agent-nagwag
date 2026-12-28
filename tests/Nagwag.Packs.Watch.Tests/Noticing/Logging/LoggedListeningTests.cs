@@ -88,6 +88,31 @@ public sealed class LoggedListeningTests
     }
 
     /// <summary>
+    /// The first answer is there as it is asked for, and whoever is told of it, as a log on a disk that hangs, doesn't
+    /// come back. The start still does.
+    /// </summary>
+    [Test]
+    public async Task TheStart_ComesBack_WhileTheFirstNoticeHangs()
+    {
+        using var held = new ManualResetEventSlim();
+        var starting = Task.Run(() => MovementListener.Start(
+            _ => Task.FromResult(new PresenceAnswer(MotionSensor: true, Radar: false)),
+            _ => held.Wait(Patience * 2), _ => { }, Short, TimeProvider.System));
+
+        try
+        {
+            var first = await Task.WhenAny(starting, Task.Delay(Patience));
+
+            Assert.That(first, Is.SameAs(starting), "the start came back while the first notice still hangs");
+        }
+        finally
+        {
+            held.Set();
+            await (await starting).DisposeAsync();
+        }
+    }
+
+    /// <summary>
     /// A program with no address to ask listens to nobody, and its log says that there is no reading.
     /// </summary>
     [Test]
