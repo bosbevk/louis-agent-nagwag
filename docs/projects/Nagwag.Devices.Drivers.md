@@ -576,7 +576,14 @@ times are the clock's monotonic timestamps, which a change to the wall clock can
 no low of 1 s, clears after 30 s, latches on the third fault in 24 hours, and counts the sensor as heard for 2 s after
 its last good read, the same age the radar's frames get. A high longer than 0.1 s meets a read, and **a shorter one can
 still fall between two and be missed**. The hold must be longer than two of the service's sample periods, and it is four
-of the default ones. The service refuses a longer `PresenceSamplePeriod` as it starts.
+of them. The service checks that as it starts, and for now takes no other `PresenceSamplePeriod` than half a second.
+
+Seven of these numbers are [settings of the service](Nagwag.Devices.Service.md#configuration), which gives the driver
+its limits through `PresenceLimits.Create`. That takes the seven by name and every other from `Provisional`. By itself it
+refuses a lines period, a silence bound or a reopen delay longer than the driver's own, so no caller loosens them by
+going round the service's check. For the faults that lock the heat sensor out, and the window they are counted in, it
+takes the driver's own numbers alone. Locked out too late, a sensor that sticks hides people behind its false word, and
+too soon, it is gone until the next start.
 
 The PIR's own times have been measured by a script, not by this driver. In
 [a run of 24 December 2026](../../hardware/eye/bench/2026-12-24-pir-highs-and-lows/README.md) it read the line more than
@@ -727,8 +734,8 @@ refuse a first delay of nothing, since .NET's own `SerialPort.Close` docs advise
 opening it again because it may not close at once, and a longest delay shorter than the first. They refuse a silence
 bound no longer than `StaleAge` too, so the radar's health already says `no_response` before a silent link is dropped;
 the loss itself still changes no health. `PresenceLimits.Provisional` waits 0.5 s first, inside the stale age, so a
-short drop can heal before the radar is called quiet, and at most 10 s, well inside one health refresh. It drops a link
-silent for 6 s, three stale ages.
+short drop can heal before the radar is called quiet, and at most 10 s, well inside a health refresh of 30 s. It drops
+a link silent for 6 s, three stale ages.
 
 The stop cancels the loop's token. A read that honours its token ends at once; and since a read may not, the stop also
 closes the open link, on a thread of its own so a close that hangs never holds the stop up, which makes a waiting read
@@ -767,10 +774,11 @@ line couldn't be read, `HeatSensorLineUnreadable` or `RadarLineUnreadable`, carr
 `Failure`; every other note from the same read carries none.
 
 A line whose every other read fails starts a new spell five times a second, which would fill the log. So its loop writes
-that note at once, and then at most once in `UnreadableNoteGap`, 60 seconds, for each line by itself: the heat sensor's
-note never holds back the radar's. Only that note is held to a gap. A stuck line, a lockout, a recovery and every one of
-the radar's own faults is written each time. This changes only what is written, since the watches still take in every
-spell. A line that starts to fail for good within a minute of its last such note gets no new note from the loop.
+that note at once, and then at most once in `UnreadableNoteGap`, 60 seconds unless the service's setting says otherwise,
+for each line by itself: the heat sensor's note never holds back the radar's. At the shortest the setting allows, 10
+seconds, that is six lines a minute. Only that note is held to a gap. A stuck line, a lockout, a recovery and every one
+of the radar's own faults is written each time. This changes only what is written, since the watches still take in every
+spell. A line that starts to fail for good within that gap of its last such note gets no new note from the loop.
 
 A read, `ReadAsync`, answers both halves from memory at once: the radar's `RadarReading` from its watch, at no distance
 when only its line says someone is there, and the heat sensor's from its own, a sighting still held included, as section
@@ -852,8 +860,9 @@ Disposing the lines refuses every new read and write from that moment, with an `
 of the pins for them. A read or a write that is still under way is waited for, since the controller must not go away under
 it. Then each output that was opened is set low, since closing a pin leaves it at the level it had. A pin that was never
 opened isn't touched. Last, the controller is disposed, even when that write failed, which closes every pin it opened and
-disposes its own driver. `Dispose()` waits 2 seconds for all this at most, as section 27 tells of a pulse. After that the
-letting go stays in line, and it happens as soon as the call that hung comes back. A second dispose does nothing.
+disposes its own driver. `Dispose()` waits 2 seconds for all this at most, unless the one who makes the lines gives
+another wait, as the device service does with `Retries:LongestPinRelease`; section 27 tells the same of a pulse. After
+that the letting go stays in line, and it happens as soon as the call that hung comes back. A second dispose does nothing.
 
 The presence sensor's driver never disposes a line it was given, since a line has no dispose of its own: the
 lines are let go by whoever made them. Only this folder, and its mirror in the tests, names the library in code, and
@@ -1361,7 +1370,8 @@ set and a letting go take turns, under one lock.
 
 Letting go is two more writes to the kernel, and either could hang, or wait behind a pulse that hangs. So it runs on a
 thread of its own, and `Dispose()` waits for it 2 seconds at most, or one stuck call would keep the program from ever
-ending. That wait is `BoundedRelease`, in `Stopping/`, and the board's pins are let go by the same one. When it gives up,
+ending. That wait is `BoundedRelease`, in `Stopping/`, and the board's pins are let go by the same one, whose wait alone
+the device service can set longer. When it gives up,
 the letting go stays in line, and the pulse stops as soon as the kernel answers. If the program ends first, the pin stays
 as the kernel last had it. A letting go that fails in time gives the kernel's own failure.
 
@@ -2538,7 +2548,7 @@ throwing.
 | `Presence/Radar/Reports/RadarReport.cs` | One checked report: its `TargetState`, the moving and still distances in cm with their energies, the detection distance in cm, `IsOk`, `SeesSomeone` and `DetectionMetres` |
 | `Presence/Radar/Reports/RadarTargetState.cs` | `None`, `Moving`, `Still`, `MovingAndStill`, and the noise detection's `NoiseDetecting`, `NoiseDetectionSucceeded` and `NoiseDetectionFailed` |
 | `Presence/Radar/Reports/FrameRefusal.cs` | Why bytes were refused: `OutOfSync`, `WrongDataType`, `WrongLength`, `WrongInnerHead`, `WrongInnerTail`, `WrongCheck`, `WrongTail` or `UnknownTargetState` |
-| `Presence/Hardware/PresenceLimits.cs` | The presence sensor's limits, refused when they don't hold together: `LinesPeriod`, `StuckHighBound`, `ClearingHold`, `FaultsToLatch`, `FaultWindow`, `StaleAge`, `RefusedRunToFault`, `GoodFramesToRecover`, `CrossCheckBound`, `NoOneDuration`, `ReopenFirstDelay`, `ReopenMaxDelay`, `HeatLineStaleAge`, `LinkSilenceBound`, `SightingHold`, `LastingLow` and `UnreadableNoteGap`; `Provisional`, the values until the bench times the PIR and measures the radar |
+| `Presence/Hardware/PresenceLimits.cs` | The presence sensor's limits, refused when they don't hold together: `LinesPeriod`, `StuckHighBound`, `ClearingHold`, `FaultsToLatch`, `FaultWindow`, `StaleAge`, `RefusedRunToFault`, `GoodFramesToRecover`, `CrossCheckBound`, `NoOneDuration`, `ReopenFirstDelay`, `ReopenMaxDelay`, `HeatLineStaleAge`, `LinkSilenceBound`, `SightingHold`, `LastingLow` and `UnreadableNoteGap`; `Provisional`, the values until the bench times the PIR and measures the radar; `Create`, those with the seven numbers a setting gives, none looser than the driver's own |
 | `Presence/Hardware/IRadarSerialPort.cs` | The radar's serial port: `OpenAsync(token)`, a fresh link the caller owns and disposes |
 | `Presence/Hardware/IRadarConnection.cs` | One open link, disposed to close it: `ReadAsync(buffer, token)`, the count of bytes read, none when the far end closed it |
 | `Presence/Radar/Loop/RadarReaderLoop.cs` | `RunAsync(stopping)`: opens, reads and feeds the frame reader and the watch, closes a link that has gone silent, notes a lost link and opens a fresh one after the backoff's wait, and ends quietly at the stop |
@@ -2548,7 +2558,7 @@ throwing.
 | `Presence/LinesLoop.cs` | `RunAsync(stopping)`, one loop for each line, `FirstReads`, over once each line's first read has come back, and `ReadHeatLine()` and `ReadRadarLine()`: each line read into its watch each period, a line that can't be read or hangs leaving only its part unknown, and each change noted, a line's unreadable note with the read's failure and at most once in the note gap |
 | `Presence/Hardware/ISensorLine.cs` | One output line: `Read()`, whether it is high now, throwing when it can't be read |
 | `Presence/Hardware/ISensorLines.cs` | The set of lines as a port: `TakeLine(pin)`, one line a pin, and `Dispose()`, which lets every pin go |
-| `Gpio/GpioLines.cs` | The one owner of the board's pins, on one shared GPIO controller, filling `ISensorLines`: `Create()`, the board's own controller made at the first use, `TakeLine(pin)`, a sensor's line with the pull-up, and `Dispose()`, which refuses every new call, waits at most 2 seconds for those under way, and leaves each opened output low. For this folder's own lines, `TakeInput(pin, pull)`, `Read(pin)`, and `TakeOutput(pin)`, which gives back the only way to set that pin; each pin is given once and opened at its first use |
+| `Gpio/GpioLines.cs` | The one owner of the board's pins, on one shared GPIO controller, filling `ISensorLines`: `Create()` and `Create(longestLettingGo)`, the board's own controller made at the first use, `DefaultLongestRelease`, 2 seconds, `TakeLine(pin)`, a sensor's line with the pull-up, and `Dispose()`, which refuses every new call, waits for those under way at most that long or the wait it was made with, and leaves each opened output low. For this folder's own lines, `TakeInput(pin, pull)`, `Read(pin)`, and `TakeOutput(pin)`, which gives back the only way to set that pin; each pin is given once and opened at its first use |
 | `Gpio/LinePull.cs` | Which way an input is pulled while nothing drives it: `Up` or `Down` |
 | `Gpio/GpioSensorLine.cs` | One line on the board's pins: `Read()`, its pin read through the lines it shares |
 | `Gpio/GpioHeartbeatLine.cs` | The heartbeat's port, `IHeartbeatLine`, on one pin: `MakeEdge()`, one whole tap, high and then low, each held for at least 10 µs, and refused while SPI holds the pin or nobody can say |
@@ -2843,7 +2853,9 @@ while one a tick over is kept, as is a no-one duration of nothing while one belo
 reopen delay of nothing and a longest delay under the first are refused while a longest equal to the first is kept, that
 a period, hold, window or note gap of nothing and a count of faults, refused frames or good frames of zero are refused,
 each naming its limit, and that the provisional limits hold together, the cross-check bound over the no-one duration and
-the reopen delays in order among them. The tests of the presence parts take their limits from `SampleLimits`, beside it,
+the reopen delays in order among them. It holds too that limits made from settings with the driver's own numbers are the
+driver's own, that the least bit looser is refused, as is another count of faults or another window, and that a wrong
+order is refused there as well. The tests of the presence parts take their limits from `SampleLimits`, beside it,
 which holds a value for every limit and lets a test change only the ones it is about.
 
 The radar's watch has its tests in `Presence/Radar/`, on a fake clock, each asserting the whole list of changes the

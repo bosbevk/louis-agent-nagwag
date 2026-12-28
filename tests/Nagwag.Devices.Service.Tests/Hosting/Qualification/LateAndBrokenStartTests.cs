@@ -99,7 +99,7 @@ public sealed class LateAndBrokenStartTests
         await using var device = await InMemoryDeviceHost.StartAsync(parts => CompleteCamera
             .Give(parts, new PretendCamera())
             .WithPresenceSensor(_ => sensor)
-            .WithPresenceLines(() => new PretendSensorLines())
+            .WithPresenceLines(_ => new PretendSensorLines())
             .WithRadarPort(_ => new PretendRadarPort()));
         var states = device.Services.GetRequiredService<CameraStates>();
         var register = device.Services.GetRequiredService<HealthRegister>();

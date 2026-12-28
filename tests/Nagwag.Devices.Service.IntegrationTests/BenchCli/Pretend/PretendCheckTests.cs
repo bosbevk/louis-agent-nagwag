@@ -75,10 +75,10 @@ public class PretendCheckTests
     public async Task AnEyeThatIsntAllPretend_IsRefused(string health)
     {
         await using var eye = await AnsweringEye.StartAsync(health);
-        var read = await EyeHealthReader.ReadAsync(eye.Address);
+        var read = await EyeHealthReader.ReadAsync(eye.Address, EyeHealthLimits.Default);
         Assert.That(read.Health, Is.Not.Null, read.Failure);
 
-        Assert.That(() => PretendCheck.RequireAsync(eye.Address),
+        Assert.That(() => PretendCheck.RequireAsync(eye.Address, EyeHealthLimits.Default),
             Throws.TypeOf<NotPretendException>().With.Message.Contains(eye.Address.ToString()));
     }
 
@@ -91,7 +91,8 @@ public class PretendCheckTests
         var address = new Uri($"http://127.0.0.1:{((IPEndPoint)closed.LocalEndpoint).Port}/mcp");
         closed.Stop();
 
-        Assert.That(() => PretendCheck.RequireAsync(address), Throws.TypeOf<NotPretendException>());
+        Assert.That(() => PretendCheck.RequireAsync(address, EyeHealthLimits.Default),
+            Throws.TypeOf<NotPretendException>());
     }
 
     /// <summary>The pretend Eye itself gets through.</summary>
@@ -100,6 +101,6 @@ public class PretendCheckTests
     {
         await using var eye = await PretendEye.StartAsync();
 
-        Assert.That(() => PretendCheck.RequireAsync(eye.Address), Throws.Nothing);
+        Assert.That(() => PretendCheck.RequireAsync(eye.Address, EyeHealthLimits.Default), Throws.Nothing);
     }
 }

@@ -24,6 +24,7 @@ using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Health.Failures;
 using Nagwag.Devices.Service.Health.TimedOut;
 using Nagwag.Devices.Service.Settings;
+using Nagwag.Devices.Service.Settings.Retries;
 using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tests.Camera.Cooling;
 using Nagwag.Devices.Service.Tests.Camera.Cooling.Rigs;
@@ -100,6 +101,9 @@ internal sealed class TrialRig : IDisposable
     /// <summary>The camera's own driver.</summary>
     public CameraDriver Driver { get; }
 
+    /// <summary>The runner's retry settings: the defaults, unless a test sets others before it starts.</summary>
+    public RetriesOptions Retries { get; set; } = new();
+
     /// <summary>The driver's trials as the runner asks for them, counted.</summary>
     public CountedTrials Trials { get; }
 
@@ -163,8 +167,8 @@ internal sealed class TrialRig : IDisposable
     /// <summary>Starts the runner on this camera's trials, or on none, and opens the start's signal.</summary>
     public async Task StartAsync(IProvesAgain? camera)
     {
-        Runner = new CameraTrials(camera, Work, _states, _calls, Register, Options.Create(DefaultSettings), Clock,
-            _signal, Logger);
+        Runner = new CameraTrials(camera, Work, _states, _calls, Register, Options.Create(DefaultSettings),
+            Options.Create(Retries), Clock, _signal, Logger);
         await Runner.StartAsync(CancellationToken.None);
         _signal.Open();
 

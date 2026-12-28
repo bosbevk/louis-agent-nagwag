@@ -136,5 +136,6 @@ public sealed class EyeWarmthReadTests
     }
 
     /// <summary>What this answer of an Eye's is read as.</summary>
-    private static Task<HealthRead> ReadAsync(string answer) => EyeHealthReader.ReadAsync(Task.FromResult(answer));
+    private static Task<HealthRead> ReadAsync(string answer) =>
+        EyeHealthReader.ReadAsync(Task.FromResult(answer), EyeHealthLimits.Default);
 }

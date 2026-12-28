@@ -52,6 +52,7 @@ public sealed class RealPresenceTests
     private PretendRadarPort _port = null!;
     private List<string> _made = null!;
     private List<string> _portNames = null!;
+    private TimeSpan _linesWait;
 
     /// <summary>Fresh lines, port and records for each test.</summary>
     [SetUp]
@@ -92,6 +93,17 @@ public sealed class RealPresenceTests
             Assert.That(_lines.Taken, Is.EqualTo(new[] { 5, 6 }));
             Assert.That(_portNames, Is.EqualTo(new[] { "/dev/test" }));
         });
+    }
+
+    /// <summary>The wait set for letting the pins go is the one the lines are made with.</summary>
+    [Test]
+    public async Task ALongerPinRelease_IsWhatTheLinesAreMadeWith()
+    {
+        await using var service = Build(Fitted(RealDriver, "--Retries:LongestPinRelease=00:00:04"));
+
+        service.Services.GetRequiredService<IPresenceSensor>();
+
+        Assert.That(_linesWait, Is.EqualTo(TimeSpan.FromSeconds(4)));
     }
 
     /// <summary>
@@ -232,7 +244,7 @@ public sealed class RealPresenceTests
     {
         _made.Add("driver");
         return new PresenceSensorDriver(inputs.HeatSensorLine, inputs.RadarOutLine, inputs.RadarPort,
-            PresenceLimits.Provisional, inputs.Journal, inputs.Time);
+            inputs.Limits, inputs.Journal, inputs.Time);
     }
 
     /// <summary>
@@ -255,9 +267,10 @@ public sealed class RealPresenceTests
     /// <summary>The builder with the test's lines and port in place of the board's, each recorded when asked.</summary>
     private DeviceHostBuilder Swapped(DeviceHostBuilder builder) =>
         builder
-            .WithPresenceLines(() =>
+            .WithPresenceLines(longestLettingGo =>
             {
                 _made.Add("lines");
+                _linesWait = longestLettingGo;
                 return _lines;
             })
             .WithRadarPort(name =>

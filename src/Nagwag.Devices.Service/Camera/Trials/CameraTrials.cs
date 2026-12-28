@@ -11,6 +11,7 @@ using Nagwag.Devices.Service.Health.TimedOut;
 using Nagwag.Devices.Service.Messages.Camera;
 using Nagwag.Devices.Service.Messages.Camera.Holes.Notes;
 using Nagwag.Devices.Service.Settings;
+using Nagwag.Devices.Service.Settings.Retries;
 using Nagwag.Devices.Service.State;
 
 namespace Nagwag.Devices.Service.Camera.Trials;
@@ -33,14 +34,12 @@ internal sealed class CameraTrials(
     PartCalls calls,
     HealthRegister register,
     IOptions<CameraOptions> options,
+    IOptions<RetriesOptions> retries,
     TimeProvider clock,
     StartupSignal signal,
     ILogger<CameraTrials> logger)
     : BackgroundService
 {
-    /// <summary>How often it asks whether a trial is due.</summary>
-    private static readonly TimeSpan LookPeriod = TimeSpan.FromSeconds(1);
-
     /// <summary>The part a trial asks.</summary>
     private static readonly IReadOnlyList<DevicePart> Module = [DevicePart.CameraModule];
 
@@ -51,8 +50,8 @@ internal sealed class CameraTrials(
     private bool _trialsBreak;
 
     /// <summary>
-    /// Waits for the start signal, then looks every second until the service stops. A camera that owes no trials ends
-    /// it at once.
+    /// Waits for the start signal, then looks as often as its settings say until the service stops. A camera that owes
+    /// no trials ends it at once.
     /// </summary>
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -62,7 +61,7 @@ internal sealed class CameraTrials(
             if (camera is null)
                 return;
 
-            using var timer = new PeriodicTimer(LookPeriod, clock);
+            using var timer = new PeriodicTimer(retries.Value.CameraLookPeriod, clock);
             while (await timer.WaitForNextTickAsync(stoppingToken))
                 await TryLookAsync(camera, stoppingToken);
         }
@@ -89,7 +88,7 @@ internal sealed class CameraTrials(
                 return;
 
             _looksBreak = true;
-            var broke = new LookBrokeHoles(DiagnosticText.From(failure));
+            var broke = new LookBrokeHoles(DiagnosticText.From(failure), retries.Value.CameraLookPeriod);
             logger.LogWarning("{Broke}", MessageText.Format(CameraMessage.LookBroke, broke));
         }
     }

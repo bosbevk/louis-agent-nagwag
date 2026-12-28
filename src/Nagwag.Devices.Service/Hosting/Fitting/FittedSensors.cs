@@ -5,6 +5,7 @@ using Nagwag.Devices.Contract.Thermal;
 using Nagwag.Devices.Drivers.Presence.Hardware;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Presence;
+using Nagwag.Devices.Service.Presence.Driver;
 using Nagwag.Devices.Service.Presence.Wiring;
 using Nagwag.Devices.Service.Tools;
 
@@ -47,12 +48,19 @@ internal static class FittedSensors
         services.AddSingleton<PresenceLog>();
 
         // The controller's sample period is checked against the real driver's hold, under a pretend sensor too, so a
-        // period too slow for the real one is found long before the bench.
-        services.AddSingleton(PresenceLimits.Provisional);
+        // period too slow for the real one is found long before the bench. The real driver is given this same object,
+        // so what is checked is what it keeps to. Its settings are checked under a pretend sensor for the same reason.
+        services.AddSingleton<IValidateOptions<PresenceSensorsOptions>, PresenceSensorsOptionsValidator>();
+        PresenceSensorsOptions.AddTo(services).ValidateOnStart();
+        services.AddSingleton(CreatePresenceLimits);
 
         // The wiring is checked as the service starts, under a pretend sensor too, so a misspelt pin is found long
         // before the bench.
         services.AddSingleton<IValidateOptions<PresenceWiringOptions>, PresenceWiringOptionsValidator>();
         PresenceWiringOptions.AddTo(services).ValidateOnStart();
     }
+
+    /// <summary>The presence driver's limits, from its checked settings.</summary>
+    private static PresenceLimits CreatePresenceLimits(IServiceProvider services) =>
+        services.GetRequiredService<IOptions<PresenceSensorsOptions>>().Value.ToLimits();
 }

@@ -24,7 +24,9 @@ using Nagwag.Devices.Service.Health.TimedOut;
 using Nagwag.Devices.Service.Lights;
 using Nagwag.Devices.Service.Presence;
 using Nagwag.Devices.Service.Settings;
+using Nagwag.Devices.Service.Settings.Retries;
 using Nagwag.Devices.Service.State;
+using Nagwag.Devices.Service.Tests.Clocks;
 using Nagwag.Devices.Service.Tests.Control.Lights;
 using Nagwag.Devices.Service.Tests.Control.Presence;
 using Nagwag.Devices.Service.Tests.Health.Fakes;
@@ -76,14 +78,21 @@ internal sealed class ControllerRig : IAsyncDisposable
     {
     }
 
+    /// <summary>The controller and everything it reads, on this camera, trying again by these settings.</summary>
+    public ControllerRig(ICamera camera, RetriesOptions retries)
+        : this(camera, new FakeTimeProvider(NineAtNight), retries: retries)
+    {
+    }
+
     /// <summary>
-    /// The controller and everything it reads, on this camera and this clock, with these lights or none and these
-    /// presence settings or the defaults, not yet started.
+    /// The controller and everything it reads, on this camera and this clock, with these lights or none, these
+    /// presence settings or the defaults and these retries or the defaults, not yet started.
     /// </summary>
-    private ControllerRig(
-        ICamera camera, FakeTimeProvider clock, RigLights? lights = null, PresenceOptions? presence = null)
+    private ControllerRig(ICamera camera, FakeTimeProvider clock, RigLights? lights = null,
+        PresenceOptions? presence = null, RetriesOptions? retries = null)
     {
         Clock = clock;
+        SamplerClock = new SamplerClock(clock);
         Camera = camera;
         Lights = lights;
         States = new CameraStates(Clock);
@@ -108,7 +117,8 @@ internal sealed class ControllerRig : IAsyncDisposable
         var range = Options.Create(new CameraOptions());
         var head = new HeadTurns(camera, Work, calls, range);
         var sweep = new Sweep(head, options, Clock);
-        Ongoing = new OngoingWork(sweep, new RecoveryReturn(head, options, Clock), Queue, Clock, WorkLogger);
+        var tries = Options.Create(retries ?? new RetriesOptions());
+        Ongoing = new OngoingWork(sweep, new RecoveryReturn(head, options, Clock), Queue, Clock, tries, WorkLogger);
 
         // The lights, when fitted, are reached only through their one turn, and the scene through the camera's work.
         ControllerLights? controllerLights = null;
@@ -123,8 +133,8 @@ internal sealed class ControllerRig : IAsyncDisposable
         var evidence = new PresenceEvidence(Register);
         var presenceOptions = Options.Create(presence ?? new PresenceOptions());
         var sampler = new PresenceSampler(
-            Presence, evidence, calls, Register, States, Queue, options, presenceOptions, Clock, SamplerLogger);
-        var reader = new FlowReader(Flow, Queue, Clock, FlowLogger);
+            Presence, evidence, calls, Register, States, Queue, options, presenceOptions, SamplerClock, SamplerLogger);
+        var reader = new FlowReader(Flow, Queue, Clock, tries, FlowLogger);
         _controller = new CameraController(
             Signal, States, Ledger, Register, Queue, actions, Ongoing, sampler, reader, Logger);
     }
@@ -168,6 +178,11 @@ internal sealed class ControllerRig : IAsyncDisposable
 
     /// <summary>The clock, at nine at night when a test starts.</summary>
     public FakeTimeProvider Clock { get; }
+
+    /// <summary>
+    /// The same clock as the presence sampler reads it; a sampler of a test's own over this rig's sensors takes it too.
+    /// </summary>
+    public SamplerClock SamplerClock { get; }
 
     /// <summary>The camera the controller turns.</summary>
     public ICamera Camera { get; }
@@ -323,8 +338,8 @@ internal sealed class ControllerRig : IAsyncDisposable
     }
 
     /// <summary>
-    /// One sample period passes, in which the sensors read this, and it waits until a reading has taken it. The
-    /// sampler may not have stamped that reading yet.
+    /// One sample period passes, in which the sensors read this, and it waits until the sampler is through with that
+    /// reading. What it changed is queued by then, so a <see cref="SettleAsync"/> after it covers it.
     /// </summary>
     public async Task ReadOnceAsync(PresenceReading reading)
     {
@@ -335,9 +350,9 @@ internal sealed class ControllerRig : IAsyncDisposable
 
         // It yields instead of sleeping, since some minutes are hundreds of readings.
         var waited = Stopwatch.StartNew();
-        while (Presence.Taken == taken)
+        while (Presence.Taken == taken || SamplerClock.RoundsEnded < Presence.Taken)
         {
-            Assert.That(waited.Elapsed, Is.LessThan(Patience), "The next reading never came.");
+            Assert.That(waited.Elapsed, Is.LessThan(Patience), "The sampler never got through the next reading.");
             await Task.Yield();
         }
     }

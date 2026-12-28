@@ -12,9 +12,8 @@ using Nagwag.Devices.Service.Settings;
 namespace Nagwag.Devices.Service.Tests.Control;
 
 /// <summary>
-/// The controller's numbers are each more than zero, keep the relations the controller needs between them, and stay
-/// within the camera's range, the motion sensor's hold and the radar's reach; each refusal says which, in its own
-/// words.
+/// The controller's numbers are ones the camera can use, and stay within the camera's range, the motion sensor's hold
+/// and the radar's reach; each refusal says which, in its own words. Their ranges never work against each other.
 /// </summary>
 public class ControllerOptionsValidatorTests
 {
@@ -67,96 +66,70 @@ public class ControllerOptionsValidatorTests
             Is.EqualTo(MessageText.Format(ControllerSettingsMessage.WaitOutsideLimits, outside)));
     }
 
-    /// <summary>Every wait at the shortest the clock makes, or at the longest, passes, its relations kept.</summary>
+    /// <summary>The sweep's rest at the shortest wait the clock makes, or at the longest, passes.</summary>
     [Test]
-    public void WaitsAtTheClocksEnds_Pass()
-    {
-        var shortest = new ControllerOptions
+    public void ADwellAtTheClocksEnds_Passes() =>
+        Assert.Multiple(() =>
         {
-            CorroborationWindow = WaitLimits.Longest,
-            ClearPeriod = WaitLimits.Longest,
-            PresenceSamplePeriod = WaitLimits.Shortest,
-            SweepDwell = WaitLimits.Shortest,
-            RecoveryObserveTime = WaitLimits.Shortest
-        };
-        var longest = shortest with { SweepDwell = WaitLimits.Longest };
+            Assert.That(Validate(new ControllerOptions { SweepDwell = WaitLimits.Shortest }).Succeeded, Is.True);
+            Assert.That(Validate(new ControllerOptions { SweepDwell = WaitLimits.Longest }).Succeeded, Is.True);
+        });
+
+    /// <summary>With no setting at all, the numbers that have a range are what they always were.</summary>
+    [Test]
+    public void TheDefaults_AreWhatTheyAlwaysWere()
+    {
+        var defaults = new ControllerOptions();
 
         Assert.Multiple(() =>
         {
-            Assert.That(Validate(shortest).Succeeded, Is.True);
-            Assert.That(Validate(longest).Succeeded, Is.True);
+            Assert.That(defaults.PresenceSamplePeriod, Is.EqualTo(TimeSpan.FromSeconds(0.5)));
+            Assert.That(defaults.LongestReadingGap, Is.EqualTo(TimeSpan.FromSeconds(1)));
+            Assert.That(defaults.CorroborationWindow, Is.EqualTo(TimeSpan.FromSeconds(10)));
+            Assert.That(defaults.ClearPeriod, Is.EqualTo(TimeSpan.FromSeconds(30)));
+            Assert.That(defaults.RecoveryObserveTime, Is.EqualTo(TimeSpan.FromSeconds(3)));
         });
     }
 
     /// <summary>
-    /// A sample period of half the corroboration window or more is refused, naming both, since a gap of two periods
-    /// would then outlast the window and one late reading of nobody could end a visit. The window is a second here, so
-    /// the motion sensor's hold refuses none of them.
+    /// No two numbers inside their ranges work against each other, so nothing has to compare them at the start: the
+    /// longest gap between two readings is shorter than the window it would restart, or one late reading could end a
+    /// visit, and Recovery has observed before its clear period ends, or the camera would never turn back home.
     /// </summary>
-    [TestCase(500)]
-    [TestCase(600)]
-    [TestCase(999)]
-    public void ASamplePeriodOfHalfTheWindowOrMore_IsRefused(int milliseconds)
-    {
-        var options = SampledEvery(milliseconds) with { CorroborationWindow = TimeSpan.FromSeconds(1) };
-        var notShorter = new SamplePeriodNotShorterHoles(options.PresenceSamplePeriod, TimeSpan.FromSeconds(1));
-
-        var result = Validate(options);
-
-        Assert.That(result.FailureMessage,
-            Is.EqualTo(MessageText.Format(ControllerSettingsMessage.SamplePeriodNotShorter, notShorter)));
-    }
-
-    /// <summary>A sample period just under half the window is kept.</summary>
     [Test]
-    public void ASamplePeriodJustUnderHalfTheWindow_IsKept()
+    public void NoTwoNumbersInTheirRanges_WorkAgainstEachOther()
     {
-        var options = SampledEvery(499) with { CorroborationWindow = TimeSpan.FromSeconds(1) };
+        var slowest = new ControllerOptions { PresenceSamplePeriod = ControllerOptions.PresenceSamplePeriodRange.Most };
 
-        var result = Validate(options);
-
-        Assert.That(result.Succeeded, Is.True, result.FailureMessage);
+        Assert.Multiple(() =>
+        {
+            Assert.That(slowest.LongestReadingGap, Is.LessThan(ControllerOptions.CorroborationWindowRange.Least));
+            Assert.That(ControllerOptions.RecoveryObserveTimeRange.Most,
+                Is.LessThan(ControllerOptions.ClearPeriodRange.Least));
+        });
     }
 
     /// <summary>
-    /// A sample period of half the motion sensor's hold or more is refused, naming both, since one missed sample
-    /// would then be enough to lose a short movement.
+    /// A sample period of half the motion sensor's hold or more is refused for that too, naming both, since one missed
+    /// sample would then be enough to lose a short movement. Just under half of it, only its range refuses it.
     /// </summary>
-    [TestCase(1000)]
-    [TestCase(1900)]
-    [TestCase(2000)]
-    [TestCase(4900)]
-    public void ASamplePeriodOfHalfTheHoldOrMore_IsRefused(int milliseconds)
+    [TestCase(999, false)]
+    [TestCase(1000, true)]
+    [TestCase(1900, true)]
+    [TestCase(4900, true)]
+    public void ASamplePeriodOfHalfTheHoldOrMore_IsRefusedForItToo(int milliseconds, bool isPastTheHold)
     {
-        var options = SampledEvery(milliseconds);
-        var pastTheHold = new SamplePeriodPastTheHoldHoles(options.PresenceSamplePeriod, TimeSpan.FromSeconds(2));
+        var period = TimeSpan.FromMilliseconds(milliseconds);
+        var pastTheHold = new SamplePeriodPastTheHoldHoles(period, TimeSpan.FromSeconds(2));
+        var refusal = MessageText.Format(ControllerSettingsMessage.SamplePeriodPastTheHold, pastTheHold);
 
-        var result = Validate(options);
+        var failures = Validate(new ControllerOptions { PresenceSamplePeriod = period }).Failures!.ToList();
 
-        Assert.That(result.FailureMessage,
-            Is.EqualTo(MessageText.Format(ControllerSettingsMessage.SamplePeriodPastTheHold, pastTheHold)));
-    }
-
-    /// <summary>A sample period just under half the hold is kept.</summary>
-    [Test]
-    public void ASamplePeriodJustUnderHalfTheHold_IsKept()
-    {
-        var result = Validate(SampledEvery(999));
-
-        Assert.That(result.Succeeded, Is.True, result.FailureMessage);
-    }
-
-    /// <summary>An observe time as long as the clear period is refused, naming both.</summary>
-    [Test]
-    public void AnObserveTimeAsLongAsTheClearPeriod_IsRefused()
-    {
-        var options = new ControllerOptions { RecoveryObserveTime = TimeSpan.FromSeconds(30) };
-        var notShorter = new ObserveTimeNotShorterHoles(TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30));
-
-        var result = Validate(options);
-
-        Assert.That(result.FailureMessage,
-            Is.EqualTo(MessageText.Format(ControllerSettingsMessage.ObserveTimeNotShorter, notShorter)));
+        Assert.Multiple(() =>
+        {
+            Assert.That(failures[0], Does.StartWith("Controller:PresenceSamplePeriod is "));
+            Assert.That(failures.Skip(1), Is.EqualTo(isPastTheHold ? new[] { refusal } : []));
+        });
     }
 
     /// <summary>
@@ -261,8 +234,8 @@ public class ControllerOptionsValidatorTests
     }
 
     /// <summary>
-    /// Each of the five waits at nothing, at half a millisecond and a millisecond past the longest, with its setting's
-    /// name and its value as written.
+    /// The sweep's rest at nothing, at half a millisecond and a millisecond past the longest, with its setting's name
+    /// and its value as written.
     /// </summary>
     private static IEnumerable<TestCaseData> WaitsOutside()
     {
@@ -272,28 +245,13 @@ public class ControllerOptionsValidatorTests
             ("Half a millisecond", TimeSpan.FromTicks(5_000), "00:00:00.0005000"),
             ("Past the longest", WaitLimits.Longest + TimeSpan.FromMilliseconds(1), "49.17:02:47.2950000")
         ];
-        foreach (var (name, value, written) in outside)
-        {
-            yield return Named(name, new ControllerOptions { CorroborationWindow = value },
-                nameof(ControllerOptions.CorroborationWindow), written);
-            yield return Named(name, new ControllerOptions { ClearPeriod = value },
-                nameof(ControllerOptions.ClearPeriod), written);
-            yield return Named(name, new ControllerOptions { PresenceSamplePeriod = value },
-                nameof(ControllerOptions.PresenceSamplePeriod), written);
-            yield return Named(name, new ControllerOptions { SweepDwell = value },
-                nameof(ControllerOptions.SweepDwell), written);
-            yield return Named(name, new ControllerOptions { RecoveryObserveTime = value },
-                nameof(ControllerOptions.RecoveryObserveTime), written);
-        }
+        return outside.Select(wait => Named(wait.Name, new ControllerOptions { SweepDwell = wait.Value },
+            nameof(ControllerOptions.SweepDwell), wait.Written));
     }
 
     /// <summary>One setting's case, named for what it holds and the setting.</summary>
     private static TestCaseData Named(string what, ControllerOptions options, string setting, string value) =>
         new TestCaseData(options, setting, value).SetName($"{what}: {setting}");
-
-    /// <summary>The default numbers, but for the sensors read this often.</summary>
-    private static ControllerOptions SampledEvery(int milliseconds) =>
-        new() { PresenceSamplePeriod = TimeSpan.FromMilliseconds(milliseconds) };
 
     /// <summary>
     /// Checks the numbers beside the given camera ranges, or the defaults, a pretend radar that reaches 5 metres, and

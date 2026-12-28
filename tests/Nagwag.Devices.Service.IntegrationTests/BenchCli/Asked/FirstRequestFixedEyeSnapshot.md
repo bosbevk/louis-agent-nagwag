@@ -176,8 +176,8 @@ anything else. {"type":"object","properties":{"text":{"description":"The plain w
 
 # tool eye_camera_capture_frame
 
-Takes one picture where the camera faces now. Answers a link to the JPEG, read with resources/read for ten
-minutes, and when and where it was taken. {"type":"object","properties":{}}
+Takes one picture where the camera faces now. Answers a link to the JPEG, read with resources/read while the
+device still keeps it, and when and where it was taken. {"type":"object","properties":{}}
 
 # tool eye_motion_get_presence
 

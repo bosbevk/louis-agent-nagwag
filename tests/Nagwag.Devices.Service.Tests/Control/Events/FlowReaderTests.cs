@@ -1,21 +1,23 @@
 using System.Runtime.CompilerServices;
 using LouisAgent.Abstractions.Messages;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Nagwag.Devices.Contract.Events;
 using Nagwag.Devices.Contract.Events.Failures;
 using Nagwag.Devices.Emulators.Events;
 using Nagwag.Devices.Service.Control;
 using Nagwag.Devices.Service.Control.Events;
 using Nagwag.Devices.Service.Messages.Control;
+using Nagwag.Devices.Service.Settings.Retries;
 using Nagwag.Devices.Service.Tests.Health.Fakes;
 using Nagwag.Devices.Service.Tests.Health.Reporting;
 
 namespace Nagwag.Devices.Service.Tests.Control.Events;
 
 /// <summary>
-/// The flow reader opens the event flow again after each loss, one, two, then every four seconds, and from one second
-/// again once it opens; any other failure, or a flow that ends, stops it at once, and the service's stop ends it with
-/// no further try.
+/// The flow reader opens the event flow again after each loss, waiting twice as long each time up to the longest wait,
+/// by default one, two, then every four seconds, and from the first wait again once it opens; any other failure, or a
+/// flow that ends, stops it at once, and the service's stop ends it with no further try.
 /// </summary>
 public class FlowReaderTests
 {
@@ -63,6 +65,34 @@ public class FlowReaderTests
         {
             Assert.That(tries, Is.All.True, "each try came exactly after its wait");
             Assert.That(running.IsCompleted, Is.False);
+        });
+        await StopAsync(running);
+    }
+
+    /// <summary>
+    /// With a first wait of half a second and a longest of three, the waits double from the first up to the longest,
+    /// and the outage's line says both.
+    /// </summary>
+    [Test]
+    public async Task OtherWaits_DoubleFromTheFirstUpToTheLongest_AndTheLineSaysThem()
+    {
+        _flow.HoldDown();
+        var waits = new RetriesOptions
+        {
+            BoardFirstWait = TimeSpan.FromSeconds(0.5),
+            BoardLongestWait = TimeSpan.FromSeconds(3)
+        };
+        var running = Reader(_flow, waits).RunAsync(_stop.Token);
+
+        List<bool> tries = [];
+        foreach (var seconds in new[] { 0.5, 1, 2, 3, 3 })
+            tries.Add(await NextTryComesAfterAsync(TimeSpan.FromSeconds(seconds)));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(tries, Is.All.True, "each try came exactly after its wait");
+            Assert.That(_logger.Lines.Single().Text,
+                Does.Contain("waiting\n00:00:00.5000000 at first and twice as long each time after, up to 00:00:03,"));
         });
         await StopAsync(running);
     }
@@ -248,7 +278,8 @@ public class FlowReaderTests
     }
 
     /// <summary>The reader over this flow, on the test's clock, queue and logger.</summary>
-    private FlowReader Reader(IEventFlow flow) => new(flow, _queue, _clock, _logger);
+    private FlowReader Reader(IEventFlow flow, RetriesOptions? retries = null) =>
+        new(flow, _queue, _clock, Options.Create(retries ?? new RetriesOptions()), _logger);
 
     /// <summary>
     /// Whether the pretend flow's next try comes exactly this long after the reader starts to wait: not a moment

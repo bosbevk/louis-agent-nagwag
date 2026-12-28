@@ -31,9 +31,6 @@ public sealed record CompositionOptions
     /// </summary>
     public static CompositionOptions From(IConfiguration configuration)
     {
-        // The binder reads a null here as the first choice, the pretend driver, and drops a misspelt choice.
-        OwnSettings.RefuseNullsAndUnknowns(configuration);
-
         var section = configuration.GetSection(Section);
 
         // An empty word reads as the first choice too, so a setting exported empty by mistake is refused here, before a
@@ -44,6 +41,10 @@ public sealed record CompositionOptions
             throw new InvalidOperationException(MessageText.Template(DeviceServiceStartMessage.PresenceSettingBlank));
         if (IsBlank(section[nameof(Head)]))
             throw new InvalidOperationException(MessageText.Template(DeviceServiceStartMessage.HeadSettingBlank));
+
+        // The binder reads a null here as the first choice, the pretend driver, drops a misspelt choice, and repeats a
+        // word it doesn't know, which may be a key.
+        OwnSettings.RefuseNullsAndUnknowns(configuration);
 
         var chosen = section.Get<CompositionOptions>(binder => binder.ErrorOnUnknownConfiguration = true)
                      ?? new CompositionOptions();

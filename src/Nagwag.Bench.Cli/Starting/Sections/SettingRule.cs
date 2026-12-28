@@ -1,0 +1,36 @@
+using System.Globalization;
+using Microsoft.Extensions.Configuration;
+using Nagwag.Devices.Contract.Ranges;
+
+namespace Nagwag.Bench.Cli.Starting.Sections;
+
+/// <summary>
+/// One setting of a section: its name, the two ends it may take as a person reads them, whether what is written can be
+/// read as its kind of value, and whether the value lies between the ends.
+/// </summary>
+/// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0123-ask-the-type.md">the framework's ADR 0123: ask the type</seealso>
+internal sealed record SettingRule<TOptions>(string Name, string Least, string Most,
+    Func<IConfigurationSection, bool> CanRead, Func<TOptions, bool> IsKept)
+{
+    /// <summary>The rule for the setting of this name, held to this range.</summary>
+    public static SettingRule<TOptions> For<T>(string name, Func<TOptions, T> read, AllowedRange<T> range)
+        where T : IComparable<T> =>
+        new(name, string.Create(CultureInfo.InvariantCulture, $"{range.Least}"),
+            string.Create(CultureInfo.InvariantCulture, $"{range.Most}"), CanBeRead<T>,
+            options => range.Allows(read(options)));
+
+    /// <summary>Whether .NET reads what is written here as this kind of value.</summary>
+    private static bool CanBeRead<T>(IConfigurationSection setting)
+    {
+        // .NET's own words quote what is written, which may be a pasted key, so they are dropped here.
+        try
+        {
+            setting.Get<T>();
+            return true;
+        }
+        catch (InvalidOperationException)
+        {
+            return false;
+        }
+    }
+}

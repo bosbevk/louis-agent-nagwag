@@ -401,7 +401,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="pic-note" x="1367" y="1210" text-anchor="start">record</text>
       <path class="cls-divide" d="M1329 1230H1651" />
       <text class="cls-member" x="1329" y="1248" text-anchor="start">RefreshPeriod: 30 s by default</text>
-      <text class="cls-member" x="1329" y="1262" text-anchor="start">checked within WaitLimits</text>
+      <text class="cls-member" x="1329" y="1262" text-anchor="start">from 5 s to 30 s</text>
       <rect class="cls-cover" x="1315" y="1658" width="350" height="110" rx="14" />
       <rect class="mrq-glass" x="1315" y="1658" width="350" height="110" rx="14" />
       <rect class="cls-badge tone-green" x="1329" y="1676" width="28" height="28" rx="9" />

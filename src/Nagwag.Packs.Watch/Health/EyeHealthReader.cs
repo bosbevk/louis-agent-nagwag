@@ -16,12 +16,6 @@ namespace Nagwag.Packs.Watch.Health;
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0041-json-through-records-by-hand-only-for-bytes.md">the framework's ADR 0041: JSON through records</seealso>
 public static class EyeHealthReader
 {
-    /// <summary>The most bytes one reply of the Eye's may hold: a true health takes fewer than five thousand.</summary>
-    private const int ReplyBytes = 16 * 1024;
-
-    /// <summary>How long the whole read may take.</summary>
-    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(5);
-
     /// <summary>
     /// Reads a health whole or not at all: a missing value, a word that isn't the contract's and a number in place of
     /// one are each refused, where .NET would otherwise fill in the first part or state there is. A name that stands
@@ -39,21 +33,21 @@ public static class EyeHealthReader
     /// Reads the health of the Eye at this address. It never throws: a read that fails is one that says so, with no
     /// health in it, and so is a read with no address to ask at.
     /// </summary>
-    public static async Task<HealthRead> ReadAsync(Uri? address)
+    public static async Task<HealthRead> ReadAsync(Uri? address, EyeHealthLimits limits)
     {
         using var ending = new CancellationTokenSource();
-        var read = await ReadAsync(AskAsync(address, ending.Token));
+        var read = await ReadAsync(AskAsync(address, limits, ending.Token), limits);
         // The read is over, given up on or not, and so is the asking.
         await ending.CancelAsync();
         return read;
     }
 
     /// <summary>What this answer of the Eye's comes to, once it is there.</summary>
-    internal static async Task<HealthRead> ReadAsync(Task<string> answer)
+    internal static async Task<HealthRead> ReadAsync(Task<string> answer, EyeHealthLimits limits)
     {
         try
         {
-            var text = await answer.WaitAsync(Patience);
+            var text = await answer.WaitAsync(limits.Patience);
             var health = JsonSerializer.Deserialize<HealthReply>(text, Strict);
             return health is not null && IsWhole(health) ? HealthRead.Of(health) : throw new JsonException();
         }
@@ -98,12 +92,12 @@ public static class EyeHealthReader
     /// Asks the Eye for its health, at this address and no other, and gives the answer's text. It asks until it is told
     /// to stop.
     /// </summary>
-    private static async Task<string> AskAsync(Uri? address, CancellationToken ending)
+    private static async Task<string> AskAsync(Uri? address, EyeHealthLimits limits, CancellationToken ending)
     {
         // With no address there is nobody to ask.
         ArgumentNullException.ThrowIfNull(address);
 
-        await using var eye = await EyeConnection.OpenAsync(address, ReplyBytes, Patience, ending);
+        await using var eye = await EyeConnection.OpenAsync(address, limits.ReplyBytes, limits.Patience, ending);
         var health = await eye.Client.ReadResourceAsync(HealthReply.Address, cancellationToken: ending);
         return health.Contents.OfType<TextResourceContents>().Single().Text;
     }

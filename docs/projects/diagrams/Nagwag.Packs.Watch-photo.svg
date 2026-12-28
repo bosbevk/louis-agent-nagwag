@@ -296,12 +296,12 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <tspan class="note-rest">picture is fetched there, over the same connection. All the requests, the opening</tspan>
   </text>
   <text class="notes" x="38" y="739">
-    <tspan class="note-rest">and the check together have 30 seconds. Only a picture the Eye cut off because its</tspan>
+    <tspan class="note-rest">and the check share one time, 30 seconds by default. Only a picture the Eye cut off</tspan>
   </text>
   <text class="notes" x="38" y="756">
-    <tspan class="note-rest">state changed is asked for once more, and nothing else is tried again. When</tspan>
+    <tspan class="note-rest">because its state changed is asked for once more, and nothing else is tried again.</tspan>
   </text>
   <text class="notes" x="38" y="773">
-    <tspan class="note-rest">something fails, the caller gets the reason as a code.</tspan>
+    <tspan class="note-rest">When something fails, the caller gets the reason as a code.</tspan>
   </text>
 </svg>
