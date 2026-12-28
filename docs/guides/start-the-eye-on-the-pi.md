@@ -165,7 +165,7 @@ under `PresenceWiring`, and they match the wiring guide.
 
 ## See that it runs
 
-The log tells you:
+The log tells you, where `5100` is the port unless you [set another](the-settings.md#the-numbers), here and below:
 
 | Look for | What it means |
 |---|---|
@@ -180,8 +180,9 @@ The log tells you:
 The Eye kept running and left those lines out. So the log isn't whole, and a line that's missing from it proves nothing.
 [When a log counts](../../.claude/skills/test-on-the-bench/when-a-log-counts.md) says how to judge one.
 
-Now ask it once. Wait 35 seconds first, because it checks its parts every 30, and a real radar counts only after a check
-finds it well. It listens to the Pi itself and nobody else, so ask from a second window **on the Pi**:
+Now ask it once. Wait 35 seconds first, because it checks its parts every 30 unless set otherwise, and a real radar
+counts only after a check finds it well. It listens to the Pi itself and nobody else, so ask from a second window
+**on the Pi**:
 
 ```bash
 curl -s http://127.0.0.1:5100/mcp \
@@ -244,11 +245,11 @@ nothing of yours. About half a minute after your program is gone, it takes a tri
 | `Permission denied` | Run the `chmod` in step 5 |
 | `Couldn't find a valid ICU package` | Do step 2 |
 | `The settings name no area for the camera` | Give `--Device:Area` |
-| `Failed to convert configuration value … at 'Composition:Presence'` | The word isn't `Pretend` or `Real` |
+| `Composition:Presence can't be read, so the device service did not start. …` | The word isn't `Pretend` or `Real` |
 | `No setting takes …, so the device service did not start` | Correct the name it gives, or take that setting out, the environment variable too |
 | `One value stands at …, where a group of settings belongs` | Something gives a whole group one value, often a variable of that name, such as `DEVICE`. `unset` it in this window, or write the setting under it that you meant |
 | `The setting … holds nothing: it is null or an empty object` | Give the setting it names a value in `appsettings.json`, or take it out there, and it has its default |
-| `Address already in use` | Something already uses port 5100, most likely another copy. `pgrep -af Nagwag.Devices.Service` finds one. Stop it with Ctrl+C in its window |
+| `Address already in use` | Something already uses port 5100, or the port you set, most likely another copy. `pgrep -af Nagwag.Devices.Service` finds one. Stop it with Ctrl+C in its window |
 | `The setting … would give the device service an address of its own` | Remove that setting, the environment variable too. It listens on the Pi alone, by [decision record 0007](../adr/0007-a-tool-call-carries-a-short-lived-token.md) |
 
 The camera's own refusals, and those of `Composition:Head`, are in

@@ -3,12 +3,14 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Time.Testing;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Drivers.Presence;
+using Nagwag.Devices.Drivers.Presence.Hardware;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Emulators.Events;
 using Nagwag.Devices.Emulators.Presence;
@@ -109,6 +111,55 @@ public class CompositionTests
             Assert.That(service.Services.GetRequiredService<IPresenceSensor>(), Is.InstanceOf<PresenceSensorDriver>());
             Assert.That(pretend, Is.EqualTo(SixPretendParts));
         });
+    }
+
+    /// <summary>
+    /// The real driver keeps to its settings: told to say every ten seconds that a wire couldn't be read, it says so
+    /// again after ten, where by its own limits it would wait a minute.
+    /// </summary>
+    [Test]
+    public async Task RealPresence_KeepsToItsSettings()
+    {
+        var clock = new FakeTimeProvider();
+        var logs = new RecordingLogs();
+        var lines = new PretendSensorLines();
+        var builder = RealPresence(lines, new PretendRadarPort(), "--PresenceSensors:UnreadableNoteGap=00:00:10")
+            .WithWebHost(web => web.ConfigureServices(services =>
+                services.AddSingleton<TimeProvider>(clock).AddSingleton<ILoggerProvider>(logs)));
+        await using var service = Built(builder, out _);
+        var heatLine = lines.Line(Wiring.HeatSensorPin);
+        await ((PresenceSensorDriver)service.Services.GetRequiredService<IPresenceSensor>())
+            .QualifyAsync(CancellationToken.None);
+
+        await StumbleAsync();
+        await ControllerRig.UntilAsync(() => CountStumblesSaid() == 1, "The first line about the wire");
+        clock.Advance(TimeSpan.FromSeconds(10));
+        await StumbleAsync();
+
+        await ControllerRig.UntilAsync(() => CountStumblesSaid() == 2, "The second line, ten seconds on,");
+        return;
+
+        // One look at the wire fails, and the next is good again.
+        async Task StumbleAsync()
+        {
+            heatLine.FailReads();
+            await LookAsync();
+            heatLine.Set(high: false);
+            await LookAsync();
+        }
+
+        async Task LookAsync()
+        {
+            var before = heatLine.Reads;
+            await ControllerRig.UntilAsync(() =>
+            {
+                clock.Advance(PresenceLimits.Provisional.LinesPeriod);
+                return heatLine.Reads > before;
+            }, "The next look at the wire");
+        }
+
+        int CountStumblesSaid() => logs.Entries.Count(entry =>
+            entry.Text.StartsWith("The heat sensor's line couldn't be read", StringComparison.Ordinal));
     }
 
     /// <summary>
@@ -382,7 +433,7 @@ public class CompositionTests
     internal static DeviceHostBuilder RealPresence(
         PretendSensorLines lines, PretendRadarPort port, params string[] args) =>
         CameraComposition.Compose(CompleteCamera.Arguments([RealPresenceArgument, .. args]), new PretendEventFlow())
-            .WithPresenceLines(() => lines)
+            .WithPresenceLines(_ => lines)
             .WithRadarPort(_ => port);
 
     /// <summary>

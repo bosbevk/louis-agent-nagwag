@@ -8,7 +8,8 @@ namespace Nagwag.Packs.Watch.Warmth;
 /// The tool that says how warm the Eye is. It asks the Eye anew each time, so the AI never gets an earlier number.
 /// </summary>
 /// <param name="eye">Where the Eye answers, or none when the settings name no Eye.</param>
-public sealed class WarmthTools(Uri? eye)
+/// <param name="limits">How long the Eye may take and how much it may answer.</param>
+public sealed class WarmthTools(Uri? eye, EyeHealthLimits limits)
 {
     // The method's name is the tool's, and the AI knows it by that, so it has no Async at its end.
 
@@ -21,9 +22,9 @@ public sealed class WarmthTools(Uri? eye)
     [ToolEffect(ReadOnly = true, Destructive = false, Idempotent = false, OpenWorld = true)]
     public async Task<string> ReadEyeTemperatures(CancellationToken cancellationToken)
     {
-        // The read takes no stop of its own and ends within a few seconds, so whoever stops it is let go at once and
-        // the read finishes by itself.
-        var read = await EyeHealthReader.ReadAsync(eye).WaitAsync(cancellationToken);
+        // The read takes no stop of its own and ends within the time the limits give it, so whoever stops it is let go
+        // at once and the read finishes by itself.
+        var read = await EyeHealthReader.ReadAsync(eye, limits).WaitAsync(cancellationToken);
         return WarmthWords.Tell(read);
     }
 }

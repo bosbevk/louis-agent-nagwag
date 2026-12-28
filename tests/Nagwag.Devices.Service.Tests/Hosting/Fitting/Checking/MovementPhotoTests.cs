@@ -212,7 +212,7 @@ public sealed class MovementPhotoTests
 
         /// <summary>This builder, with this board's pins and port in place of a real board's.</summary>
         public DeviceHostBuilder OnItsPins(DeviceHostBuilder builder) =>
-            builder.WithPresenceLines(() => _lines).WithRadarPort(_ => RadarPort);
+            builder.WithPresenceLines(_ => _lines).WithRadarPort(_ => RadarPort);
 
         /// <summary>Lets the pins go.</summary>
         public void Dispose() => _lines.Dispose();

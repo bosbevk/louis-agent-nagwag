@@ -1,7 +1,6 @@
 using LouisAgent.Abstractions.Messages;
 using Microsoft.Extensions.Options;
 using Nagwag.Devices.Service.Messages.Settings;
-using Nagwag.Devices.Service.Messages.Settings.Holes;
 
 namespace Nagwag.Devices.Service.Settings;
 
@@ -21,29 +20,16 @@ public sealed class DeviceOptionsValidator : IValidateOptions<DeviceOptions>
     {
         List<string> refusals = [];
         if (!IsPlainName(options.Id))
-            refusals.Add(IdRefusal(options.Id));
+            refusals.Add(MessageText.Template(SettingsMessage.DeviceIdNotPlain));
         if (!IsPlainName(options.Area))
             refusals.Add(AreaRefusal(options.Area));
 
         return refusals.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(refusals);
     }
 
-    /// <summary>Why this id was refused.</summary>
-    private static string IdRefusal(string id)
-    {
-        var notPlain = new DeviceIdNotPlainHoles(id);
-        return MessageText.Format(SettingsMessage.DeviceIdNotPlain, notPlain);
-    }
-
     /// <summary>Why this area was refused: none set at all, or one that isn't a plain name.</summary>
-    private static string AreaRefusal(string area)
-    {
-        if (string.IsNullOrEmpty(area))
-            return MessageText.Template(SettingsMessage.AreaMissing);
-
-        var notPlain = new AreaNotPlainHoles(area);
-        return MessageText.Format(SettingsMessage.AreaNotPlain, notPlain);
-    }
+    private static string AreaRefusal(string area) =>
+        MessageText.Template(string.IsNullOrEmpty(area) ? SettingsMessage.AreaMissing : SettingsMessage.AreaNotPlain);
 
     /// <summary>
     /// A name of one to 63 lowercase letters, digits and hyphens, neither starting nor ending with a hyphen: a host

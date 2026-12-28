@@ -319,7 +319,8 @@ public sealed class BenchChat
         builder.Configuration.AddInMemoryCollection(forThisTest).AddInMemoryCollection(settings);
 
         var picturesGoToClaude = PictureConsent.IsGiven(builder.Configuration);
-        BenchComposition.AddTo(builder, photos.Folder, photos.Viewer, () => notes, picturesGoToClaude, agent =>
+        var limits = ChatLimits.ReadFrom(builder.Configuration);
+        BenchComposition.AddTo(builder, photos.Folder, photos.Viewer, () => notes, picturesGoToClaude, limits, agent =>
         {
             agent.Provider(new ScriptedProvider(model));
             // The rule named last is the one that counts.

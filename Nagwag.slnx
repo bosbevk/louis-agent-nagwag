@@ -253,6 +253,7 @@
     <File Path="docs/guides/regenerate-a-golden-file.md" />
     <File Path="docs/guides/set-the-camera-on-the-bench.md" />
     <File Path="docs/guides/start-the-eye-on-the-pi.md" />
+    <File Path="docs/guides/the-settings.md" />
   </Folder>
   <Folder Name="/docs/learning/">
     <File Path="docs/learning/README.md" />
@@ -295,6 +296,7 @@
     <File Path="docs/learning/NFX13-only-their-own-child.md" />
     <File Path="docs/learning/NFX16-a-late-call-always-logged.md" />
     <File Path="docs/learning/NFX17-a-watching-eye-writes-down-as-much.md" />
+    <File Path="docs/learning/NCL12-the-everyday-numbers-become-settings.md" />
     <File Path="docs/learning/NFX6-bench-logs-can-be-committed.md" />
     <File Path="docs/learning/NFX7-a-red-test-a-missing-line-and-an-empty-setting.md" />
     <File Path="docs/learning/NFX10-a-photo-is-never-cut-short.md" />

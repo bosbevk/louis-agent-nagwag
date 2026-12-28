@@ -1,4 +1,6 @@
+using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Primitives;
+using Nagwag.Devices.Service.Settings.Connection;
 
 namespace Nagwag.Devices.Service.Guards;
 
@@ -19,11 +21,12 @@ public sealed class OriginGuard
     private readonly HashSet<string> _origins;
 
     /// <summary>
-    /// A guard that lets in only the service's own origins: each of these hosts, over http, on this port.
+    /// A guard that lets in only the service's own origins: each of these hosts, over http, on the port it listens on.
     /// </summary>
-    public OriginGuard(RequestDelegate next, IReadOnlyList<string> hosts, int port)
+    public OriginGuard(RequestDelegate next, IReadOnlyList<string> hosts, IOptions<ConnectionOptions> connection)
     {
         _next = next;
+        var port = connection.Value.Port;
         _origins = hosts.Select(host => $"{Uri.UriSchemeHttp}://{host}:{port}").ToHashSet(StringComparer.Ordinal);
     }
 

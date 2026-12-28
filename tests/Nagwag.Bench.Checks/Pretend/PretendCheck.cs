@@ -18,9 +18,9 @@ public static class PretendCheck
     /// <summary>
     /// Throws a <see cref="NotPretendException"/> unless what answers here says that every part of it is pretend.
     /// </summary>
-    public static async Task RequireAsync(Uri address)
+    public static async Task RequireAsync(Uri address, EyeHealthLimits limits)
     {
-        var health = (await EyeHealthReader.ReadAsync(address)).Health;
+        var health = (await EyeHealthReader.ReadAsync(address, limits)).Health;
         if (health is null || !IsAllPretend(health)) throw new NotPretendException(address);
     }
 

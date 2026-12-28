@@ -16,7 +16,6 @@ using Nagwag.Bench.Cli.Photos;
 using Nagwag.Bench.Cli.Photos.Viewing;
 using Nagwag.Bench.Cli.Starting;
 using Nagwag.Packs.Watch;
-using Nagwag.Packs.Watch.Photos;
 
 namespace Nagwag.Bench.Cli;
 
@@ -79,14 +78,15 @@ public static class BenchComposition
     /// writer of its own in the console's place once it has started.
     /// </param>
     /// <param name="picturesGoToClaude">Whether a photo may be read by Claude, which the person's settings say.</param>
+    /// <param name="limits">The chat's limits, as the person's settings said when the program started.</param>
     /// <param name="besides">What a test names besides, such as a model of its own.</param>
     /// <param name="hasNoMotors">
     /// Whether the Eye itself says that it can't turn, which the AI is told too. Left out it has motors, so an Eye that
     /// doesn't list the turning tools is refused, never let in.
     /// </param>
     public static void AddTo(IHostApplicationBuilder builder, PhotoFolder photos, IPhotoViewer viewer,
-        Func<TextWriter> notes, bool picturesGoToClaude, Action<LouisAgentBuilder>? besides = null,
-        bool hasNoMotors = false)
+        Func<TextWriter> notes, bool picturesGoToClaude, ChatLimits limits,
+        Action<LouisAgentBuilder>? besides = null, bool hasNoMotors = false)
     {
         EyeTools.LayOver(builder.Configuration, hasNoMotors);
 
@@ -94,7 +94,7 @@ public static class BenchComposition
         builder.AddLouisAgent(agent =>
         {
             var screen = new ViewerPhotoScreen(photos, viewer, notes);
-            Compose(agent, screen, picturesGoToClaude ? () => counted! : null, hasNoMotors);
+            Compose(agent, screen, picturesGoToClaude ? () => counted! : null, limits, hasNoMotors);
             besides?.Invoke(agent);
         });
 
@@ -109,7 +109,7 @@ public static class BenchComposition
 
     /// <summary>Names the agent's parts on the framework's builder.</summary>
     private static void Compose(LouisAgentBuilder agent, ViewerPhotoScreen screen, Func<IChatClient>? readingModel,
-        bool hasNoMotors)
+        ChatLimits limits, bool hasNoMotors)
     {
         agent
             .Anthropic()
@@ -122,7 +122,7 @@ public static class BenchComposition
         // no Eye. There is none too for this computer's number written with a closing dot, which the framework takes
         // and we don't ask.
         var eye = FindAddressToAsk(agent.Configuration);
-        agent.AddPack(new WatchPack(eye, PhotoLimits.Default, screen, readingModel,
+        agent.AddPack(new WatchPack(eye, limits.Photos, screen, readingModel, limits.Reading, limits.Health,
             new OneReadingAMessage().TryTake, hasNoMotors));
     }
 }

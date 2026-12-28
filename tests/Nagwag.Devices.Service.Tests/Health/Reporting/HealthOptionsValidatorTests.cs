@@ -1,86 +1,53 @@
-using LouisAgent.Abstractions.Messages;
 using Microsoft.Extensions.Options;
 using Nagwag.Devices.Service.Health.Reporting;
-using Nagwag.Devices.Service.Messages.HealthSettings;
-using Nagwag.Devices.Service.Messages.HealthSettings.Holes;
-using Nagwag.Devices.Service.Settings;
 
 namespace Nagwag.Devices.Service.Tests.Health.Reporting;
 
 /// <summary>
-/// The refresh period and a check's deadline each pass only as a wait the device's clock can make, and a refusal
-/// names the setting, its value and the waits allowed.
+/// The parts are checked every thirty seconds, or oftener when a person sets it so, and a check has five seconds and
+/// no other time for now.
 /// </summary>
 public class HealthOptionsValidatorTests
 {
-    /// <summary>The settings' default passes.</summary>
+    /// <summary>With no setting at all it is thirty seconds and five, as it always was, and both pass.</summary>
     [Test]
-    public void TheDefault_Passes() =>
-        Assert.That(Validate(new HealthOptions()).Succeeded, Is.True);
-
-    /// <summary>A period at the shortest wait the clock makes, or at the longest, passes.</summary>
-    [Test]
-    public void APeriodAtTheClocksEnds_Passes() =>
-        Assert.Multiple(() =>
-        {
-            Assert.That(Validate(new HealthOptions { RefreshPeriod = WaitLimits.Shortest }).Succeeded, Is.True);
-            Assert.That(Validate(new HealthOptions { RefreshPeriod = WaitLimits.Longest }).Succeeded, Is.True);
-        });
-
-    /// <summary>
-    /// A period the clock can't make, nothing, below nothing, half a millisecond or a millisecond past the longest,
-    /// is refused, naming the setting, the period and the range.
-    /// </summary>
-    [TestCaseSource(nameof(PeriodsOutside))]
-    public void APeriodTheClockCantMake_IsRefused_NamingIt(TimeSpan period)
+    public void TheDefaults_AreThirtySecondsAndFive()
     {
-        var outside = new RefreshPeriodOutsideLimitsHoles(period, WaitLimits.Shortest, WaitLimits.Longest);
-        var refusal = MessageText.Format(HealthSettingsMessage.RefreshPeriodOutsideLimits, outside);
-
-        var result = Validate(new HealthOptions { RefreshPeriod = period });
+        var defaults = new HealthOptions();
 
         Assert.Multiple(() =>
         {
-            Assert.That(result.FailureMessage, Is.EqualTo(refusal));
-            Assert.That(result.FailureMessage, Does.Contain("Health:RefreshPeriod"));
+            Assert.That(defaults.RefreshPeriod, Is.EqualTo(TimeSpan.FromSeconds(30)));
+            Assert.That(defaults.CheckDeadline, Is.EqualTo(TimeSpan.FromSeconds(5)));
+            Assert.That(Validate(defaults).Succeeded, Is.True);
         });
     }
 
-    /// <summary>A check's deadline at the shortest wait the clock makes, or at the longest, passes.</summary>
+    /// <summary>With both numbers wrong, each is named in a refusal of its own.</summary>
     [Test]
-    public void ACheckDeadlineAtTheClocksEnds_Passes() =>
-        Assert.Multiple(() =>
-        {
-            Assert.That(Validate(new HealthOptions { CheckDeadline = WaitLimits.Shortest }).Succeeded, Is.True);
-            Assert.That(Validate(new HealthOptions { CheckDeadline = WaitLimits.Longest }).Succeeded, Is.True);
-        });
-
-    /// <summary>
-    /// A check's deadline the clock can't make is refused, naming the setting, the deadline and the range.
-    /// </summary>
-    [TestCaseSource(nameof(PeriodsOutside))]
-    public void ACheckDeadlineTheClockCantMake_IsRefused_NamingIt(TimeSpan deadline)
+    public void BothOutside_AreEachRefused()
     {
-        var outside = new CheckDeadlineOutsideLimitsHoles(deadline, WaitLimits.Shortest, WaitLimits.Longest);
-        var refusal = MessageText.Format(HealthSettingsMessage.CheckDeadlineOutsideLimits, outside);
-
-        var result = Validate(new HealthOptions { CheckDeadline = deadline });
-
-        Assert.Multiple(() =>
+        var options = new HealthOptions
         {
-            Assert.That(result.FailureMessage, Is.EqualTo(refusal));
-            Assert.That(result.FailureMessage, Does.Contain("Health:CheckDeadline"));
-        });
+            RefreshPeriod = TimeSpan.Zero,
+            CheckDeadline = TimeSpan.FromSeconds(6)
+        };
+
+        Assert.That(Validate(options).Failures, Is.EqualTo(new[]
+        {
+            "Health:RefreshPeriod is outside its range: it may be from 00:00:05 to 00:00:30.",
+            "Health:CheckDeadline is outside its range: for now it may only be 00:00:05."
+        }));
     }
 
-    /// <summary>Periods just outside what the clock can make.</summary>
-    private static IEnumerable<TimeSpan> PeriodsOutside() =>
-    [
-        TimeSpan.Zero,
-        TimeSpan.FromSeconds(-1),
-        TimeSpan.FromTicks(5_000),
-        WaitLimits.Longest + TimeSpan.FromMilliseconds(1)
-    ];
+    /// <summary>
+    /// A check that hangs has ended by the time the next is due, however often the parts are checked, so a second one
+    /// is never asked while the first is still in time.
+    /// </summary>
+    [Test]
+    public void ACheck_EndsBeforeTheNextIsDue() =>
+        Assert.That(
+            HealthOptions.CheckDeadlineRange.Most, Is.LessThanOrEqualTo(HealthOptions.RefreshPeriodRange.Least));
 
     /// <summary>Checks the options as the service would.</summary>
     private static ValidateOptionsResult Validate(HealthOptions options) =>

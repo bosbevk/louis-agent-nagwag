@@ -73,6 +73,20 @@ public class DeviceListingSnapshotTests
         Assert.That(on, Is.EqualTo(off));
     }
 
+    /// <summary>
+    /// With photos kept for another time the device lists the very same, so a person's yes to a tool still stands
+    /// after the number is changed.
+    /// </summary>
+    [Test]
+    public async Task WithPhotosKeptForAnotherTime_ItListsTheSame()
+    {
+        var usual = await SnapshotAsync();
+
+        var other = await SnapshotAsync("--Photos:MaxAge=00:05:00");
+
+        Assert.That(other, Is.EqualTo(usual));
+    }
+
     /// <summary>Two services built alike list the same text, so nothing in it depends on the run.</summary>
     [Test]
     public async Task TheListing_IsTheSameOnEveryBuild()

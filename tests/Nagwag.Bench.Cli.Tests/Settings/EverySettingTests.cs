@@ -197,7 +197,12 @@ public sealed class EverySettingTests
     /// <summary>Everything the chat binds its settings into, over these, as one text to compare.</summary>
     private static string ReadBound(IEnumerable<KeyValuePair<string, string?>> values)
     {
-        var bound = PutTheChatTogether(settings => settings.AddInMemoryCollection(values));
+        // A section that holds keys has no value of its own in a file, so none is made up for it here: a null there
+        // is one a person wrote, and the chat refuses it.
+        var written = values.ToList();
+        var asInTheFile = written.Where(setting => setting.Value is not null ||
+            !written.Any(under => under.Key != setting.Key && IsAtOrUnder(under.Key, setting.Key)));
+        var bound = PutTheChatTogether(settings => settings.AddInMemoryCollection(asInTheFile));
 
         // .NET's own options hold code, not settings of ours, and can't be written as text.
         return JsonSerializer.Serialize(bound.Where(options =>
@@ -217,11 +222,12 @@ public sealed class EverySettingTests
         BenchComposition.HasModel(builder.Configuration);
         BenchComposition.FindMissingKey(builder.Configuration);
         BenchComposition.FindAddressToAsk(builder.Configuration);
+        var limits = ChatLimits.ReadFrom(builder.Configuration);
         var picturesGoToClaude = PictureConsent.IsGiven(builder.Configuration);
         // With no place for them no folder is made or cleared.
         using var photos = PhotoFolder.Open(null, leavesItsPhotos: false, TimeProvider.System);
         BenchComposition.AddTo(builder, photos, new WindowsPhotoViewer(), () => TextWriter.Null, picturesGoToClaude,
-            hasNoMotors: hasNoMotors);
+            limits, hasNoMotors: hasNoMotors);
 
         using var host = builder.Build();
         return ReadEveryOption(builder.Services, host.Services);

@@ -20,5 +20,13 @@ public enum UnknownSettingsMessage
         environment variable of that name does this too. Take it out, or write the setting under it that was meant.
         """)]
     [Holes(typeof(ValueForAGroupHoles))]
-    ValueForAGroup
+    ValueForAGroup,
+
+    [Description("""
+        {Key} can't be read, so the device service did not start. What is written there isn't repeated here, since it
+        may be a key pasted in the wrong place. Write a time as "00:00:10", a number with no unit after it, and a
+        choice as one of its names.
+        """)]
+    [Holes(typeof(UnreadableSettingHoles))]
+    UnreadableSetting
 }

@@ -127,7 +127,7 @@ public sealed class RealCameraCompositionTests
     public async Task RealCameraAndPresence_LeaveFourPartsPretend()
     {
         var builder = RealCamera("--Composition:Presence=Real")
-            .WithPresenceLines(() => new PretendSensorLines())
+            .WithPresenceLines(_ => new PretendSensorLines())
             .WithRadarPort(_ => new PretendRadarPort());
         await using var service = CompositionTests.Built(builder, out var server);
 

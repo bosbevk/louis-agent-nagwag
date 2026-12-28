@@ -149,6 +149,33 @@ public class DescribeViewTests
     }
 
     /// <summary>
+    /// The reader the program makes keeps to the limits the settings set: the room it is told of and the longest answer
+    /// both reach the request.
+    /// </summary>
+    [Test]
+    public async Task TheReader_KeepsToTheLimitsTheSettingsSet()
+    {
+        await using var eye = await PretendEye.StartAsync(EyeScene.SomeoneNoticed);
+        eye.Camera.Show(Picture);
+        using var photos = new PretendPhotos();
+        var model = new ScriptedModel();
+        var settings = SwitchOn();
+        settings["PictureReading:ToldLines"] = "5";
+        settings["PictureReading:ToldLetters"] = "101";
+        settings["PictureReading:AnswerTokens"] = "1000";
+
+        await BenchChat.RunAsync(model, settings, photos, chat => chat.DescribeViewAsync(Answer));
+
+        var sent = FindWithPicture(model).Single();
+        Assert.Multiple(() =>
+        {
+            Assert.That(sent.Parts["system prompt"], Does.Contain("in at most 5 short lines"));
+            Assert.That(sent.Parts["system prompt"], Does.Contain("of at most 101 letters"));
+            Assert.That(sent.Parts["settings"], Does.Contain("\"maxOutputTokens\":1000"));
+        });
+    }
+
+    /// <summary>
     /// A sign in the picture says to turn left 30 degrees. Its words reach the chat's AI only inside a frame, and when
     /// that AI orders the turn all the same, the head stays still until the person answers, and after their no too.
     /// Whether a real model would order it at all, only a paid run can tell.

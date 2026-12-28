@@ -34,7 +34,10 @@ public class ShortHighSampleTests
     private static readonly TimeSpan LinesPeriod = PresenceLimits.Provisional.LinesPeriod;
     private static readonly TimeSpan SamplePeriod = new ControllerOptions().PresenceSamplePeriod;
 
-    /// <summary>The slowest sampling the settings allow, to one step of the clock: just under half the hold.</summary>
+    /// <summary>
+    /// The slowest sampling a held sighting can bear, to one step of the clock: just under half the hold. It is slower
+    /// than the setting may be.
+    /// </summary>
     private static readonly TimeSpan SlowestPeriod = TimeSpan.FromMilliseconds(950);
 
     private FakeTimeProvider _clock = null!;
@@ -99,8 +102,8 @@ public class ShortHighSampleTests
     }
 
     /// <summary>
-    /// The slowest sampling the settings allow still says a short high that begins just after a sample: at the next
-    /// one, 750 ms after the line fell.
+    /// The slowest sampling the hold can bear still says a short high that begins just after a sample: at the next one,
+    /// 750 ms after the line fell.
     /// </summary>
     [Test]
     public async Task AShortHighJustAfterASample_IsSaidAtTheNext_AtTheSlowestPeriod()

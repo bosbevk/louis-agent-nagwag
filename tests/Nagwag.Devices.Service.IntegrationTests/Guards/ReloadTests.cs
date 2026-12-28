@@ -12,8 +12,8 @@ using Nagwag.Devices.Service.IntegrationTests.Hosting;
 namespace Nagwag.Devices.Service.IntegrationTests.Guards;
 
 /// <summary>
-/// The device service on Kestrel, on real loopback sockets, while its settings file changes under it: an endpoint
-/// written into the file while it runs is never bound, so it still listens on 127.0.0.1 and [::1] alone.
+/// The device service on Kestrel, on real loopback sockets, while its settings file changes under it: an address or a
+/// port written into the file while it runs is never bound, so it still listens on 127.0.0.1 and [::1] alone.
 /// </summary>
 [Category("Integration")]
 [NonParallelizable]
@@ -22,22 +22,26 @@ public class ReloadTests
     /// <summary>The endpoint written in while the service runs: on this machine, but not one of the two.</summary>
     private static readonly IPEndPoint Sneaky = new(IPAddress.Parse("127.0.0.2"), 5102);
 
-    /// <summary>The settings file the service starts with: the camera's range, and no Kestrel section.</summary>
+    /// <summary>The service's own address, on the port written in while it runs.</summary>
+    private static readonly IPEndPoint OtherPort = new(IPAddress.Loopback, 5123);
+
+    /// <summary>The settings file the service starts with: the camera's range, and neither address.</summary>
     private const string Settings = """{ "Camera": { "Pan": { "MinDegrees": -35, "MaxDegrees": 35 } } }""";
 
-    /// <summary>The same file with an endpoint of Kestrel's own added.</summary>
-    private const string SettingsWithAnEndpoint =
+    /// <summary>The same file with an endpoint of Kestrel's own and another port added.</summary>
+    private const string SettingsWithAddresses =
         """
         {
           "Camera": { "Pan": { "MinDegrees": -35, "MaxDegrees": 35 } },
+          "Connection": { "Port": 5123 },
           "Kestrel": { "Endpoints": { "Sneaky": { "Url": "http://127.0.0.2:5102" } } }
         }
         """;
 
-    /// <summary>How long the test waits for the settings to be read again after the file changes.</summary>
-    private static readonly TimeSpan ReloadPatience = TimeSpan.FromSeconds(10);
-
-    /// <summary>How long Kestrel is given to bind an endpoint once the settings were read again.</summary>
+    /// <summary>
+    /// How long the service is given to do the wrong thing. .NET reads a changed file it follows a quarter of a second
+    /// after the change.
+    /// </summary>
     private static readonly TimeSpan BindPatience = TimeSpan.FromSeconds(3);
 
     private string _contentRoot = string.Empty;
@@ -58,38 +62,29 @@ public class ReloadTests
     private string SettingsFile => Path.Combine(_contentRoot, "appsettings.json");
 
     /// <summary>
-    /// A Kestrel endpoint written into the settings file while the service runs is read but never bound: the
-    /// service still lists only the two loopback addresses, and the endpoint's address refuses a connection.
+    /// A Kestrel endpoint and another port, written into the settings file while the service runs, are never read and
+    /// never bound: the service still lists only the two loopback addresses, and neither new one takes a connection.
     /// </summary>
     [Test]
-    public async Task AnEndpointWrittenWhileItRuns_IsNeverBound()
+    public async Task AnAddressOrAPortWrittenWhileItRuns_IsNeverBound()
     {
         await using var service = RealCamera.Create(new PretendCamera(), "--contentRoot", _contentRoot).Build();
         await service.StartAsync();
-        var reloaded = ReloadOf(service.Services.GetRequiredService<IConfiguration>());
 
-        await File.WriteAllTextAsync(SettingsFile, SettingsWithAnEndpoint);
-        await reloaded.WaitAsync(ReloadPatience);
+        await File.WriteAllTextAsync(SettingsFile, SettingsWithAddresses);
         var opened = await OpenedWithinAsync(service, BindPatience);
 
         Assert.Multiple(() =>
         {
+            Assert.That(service.Services.GetRequiredService<IConfiguration>()["Connection:Port"], Is.Null);
             Assert.That(AddressesOf(service), Is.EquivalentTo(RealCamera.LoopbackAddresses));
-            Assert.That(opened, Is.False, $"{Sneaky} accepted a connection");
+            Assert.That(opened, Is.False, $"{Sneaky} or {OtherPort} was opened");
         });
     }
 
-    /// <summary>Finishes the first time the settings are read again.</summary>
-    private static Task ReloadOf(IConfiguration configuration)
-    {
-        var reloaded = new TaskCompletionSource();
-        configuration.GetReloadToken().RegisterChangeCallback(_ => reloaded.TrySetResult(), null);
-        return reloaded.Task;
-    }
-
     /// <summary>
-    /// Watches for the sneaky endpoint until the time is up: true as soon as the service lists more than the two or
-    /// the endpoint accepts a connection.
+    /// Watches for the two new addresses until the time is up: true as soon as the service lists more than its own
+    /// two or either new one accepts a connection.
     /// </summary>
     private static async Task<bool> OpenedWithinAsync(DeviceHost service, TimeSpan patience)
     {
@@ -98,7 +93,7 @@ public class ReloadTests
         {
             if (AddressesOf(service).Length > RealCamera.LoopbackAddresses.Length)
                 return true;
-            if (await AcceptsAsync(Sneaky))
+            if (await AcceptsAsync(Sneaky) || await AcceptsAsync(OtherPort))
                 return true;
             await Task.Delay(TimeSpan.FromMilliseconds(100));
         }
