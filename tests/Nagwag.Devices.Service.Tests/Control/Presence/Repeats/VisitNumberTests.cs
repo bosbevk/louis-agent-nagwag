@@ -339,7 +339,7 @@ public sealed class VisitNumberTests
         var options = Options.Create(new ControllerOptions());
         var presenceOptions = Options.Create(new PresenceOptions());
         return new PresenceSampler(rig.Presence, new PresenceEvidence(rig.Register), calls, rig.Register, rig.States,
-            queue, options, presenceOptions, rig.Clock, rig.SamplerLogger);
+            queue, options, presenceOptions, rig.SamplerClock, rig.SamplerLogger);
     }
 
     /// <summary>How many times the log says that somebody was sensed.</summary>
