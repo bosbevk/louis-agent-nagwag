@@ -4,6 +4,7 @@ using Nagwag.Bench.Cli.Messages.Holes.Sections;
 using Nagwag.Bench.Cli.Starting.Parts;
 using Nagwag.Bench.Cli.Starting.Switches;
 using Nagwag.Packs.Watch.Health;
+using Nagwag.Packs.Watch.Noticing;
 
 namespace Nagwag.Bench.Cli.Opening;
 
@@ -23,14 +24,24 @@ public static class ChatOpening
     {
         var lines = new List<string> { OpeningLine.Of(opening, parts) };
         if (picturesGoToClaude) lines.Add(MessageText.Format(BenchUserText.PicturesGoToClaude));
-        if (!eventPhotos.IsOn) lines.Add(SayWhyNoneOpens(eventPhotos));
+        if (FindWhyNoneOpens(eventPhotos, parts) is { } why) lines.Add(why);
         return string.Join('\n', lines);
     }
 
-    /// <summary>Why no photo opens by itself: the switch is off, or it holds a word nobody can read.</summary>
-    private static string SayWhyNoneOpens(EventPhotoSwitch off)
+    /// <summary>
+    /// Why no photo opens by itself: the switch is off or holds a word nobody can read, or one of the two sensors that
+    /// have to notice the same movement isn't there. None when they do open.
+    /// </summary>
+    private static string? FindWhyNoneOpens(EventPhotoSwitch photos, EyeParts parts)
     {
-        if (off.IsReadable) return MessageText.Format(BenchUserText.EventPhotosOff);
+        if (photos.IsOn)
+        {
+            return parts.Sensors is (NoticingSensors.MotionSensor | NoticingSensors.Radar)
+                ? null
+                : MessageText.Format(BenchUserText.EventPhotosTakeBothSensors);
+        }
+
+        if (photos.IsReadable) return MessageText.Format(BenchUserText.EventPhotosOff);
 
         var unread = new SettingKeyHoles(EventPhotoSwitch.Setting);
         return MessageText.Format(BenchUserText.EventPhotosUnread, unread);

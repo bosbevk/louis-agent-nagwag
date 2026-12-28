@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using LouisAgent.Choices;
 using LouisAgent.SessionStream.Wire.Requests.Approvals;
 using Microsoft.Extensions.Configuration;
@@ -138,6 +139,46 @@ public class EyePartsChatTests
             await Task.Delay(EventPhotoLimits.Default.LookFor + TimeSpan.FromSeconds(2));
 
             Assert.That(eye.Camera.PicturesAsked, Is.Zero);
+        });
+    }
+
+    /// <summary>
+    /// A list with no tool left on it stops the start, before any question. It never stands for every tool the Eye has.
+    /// </summary>
+    [Test]
+    public async Task WithNoToolLeft_TheRealProgram_StopsBeforeAnyQuestion()
+    {
+        using var program = new ChatProgram();
+        await using var eye = await PretendEye.StartAsync(hasNoMotors: true);
+        // The Eye without motors, whose one list is cut down to the tools of parts that aren't there.
+        var start = program.PrepareForTheEye((EyeTools.FixedHashSetting, new string('a', 64)),
+            ("McpServers:Servers:eye:Tools:0", "audio_speak"), ("McpServers:Servers:eye:Tools:1", "audio_speak"),
+            ("McpServers:Servers:eye:Tools:2", "thermal_get_hotspots"),
+            ("McpServers:Servers:eye:Tools:3", "thermal_get_hotspots"),
+            (EyeParts.SettingOf(EyePart.Speaker), "false"), (EyeParts.SettingOf(EyePart.HeatCamera), "false"));
+
+        // Not through the program's own run to a stop, which holds that no stack trace is shown: this one has the
+        // framework's own fault on the screen as it is.
+        using var running = Process.Start(start)!;
+        running.StandardInput.Close();
+        var errors = running.StandardError.ReadToEndAsync();
+        var shown = running.StandardOutput.ReadToEndAsync();
+        using var patience = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        try
+        {
+            await running.WaitForExitAsync(patience.Token);
+        }
+        finally
+        {
+            if (!running.HasExited) running.Kill(entireProcessTree: true);
+        }
+
+        var (said, asked) = (await errors, await shown);
+        Assert.Multiple(() =>
+        {
+            Assert.That(running.ExitCode, Is.Not.Zero);
+            Assert.That(said, Does.Contain("McpServers:Servers:eye:Tools names no tool"));
+            Assert.That(asked, Does.Not.Contain(ChatProgram.Prompt));
         });
     }
 

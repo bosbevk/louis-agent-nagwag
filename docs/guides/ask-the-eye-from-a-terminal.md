@@ -198,9 +198,29 @@ from the same commit, and start the program again.
 
 ### When the Eye changes under you
 
-Each time you type a line, the program first checks the Eye against how it was when the chat opened. It must be the
-same kind of Eye, with motors or without, have the same pretend parts, and its photo switch must stand the same. If one
-of these differs, or can't be read any more, the chat ends and nothing you just typed runs:
+Each time you type a line, the program first checks the Eye against how it was when the chat opened. It asks three
+things: is it the same kind of Eye, with motors or without, are the same parts pretend, and does its photo switch stand
+the same? A line with nothing on it, and [the program's own words](#quiet-listen-and-exit), skip the check.
+
+When the Eye can't be read just then, the chat stays open. What you typed didn't run, and if a question was waiting for
+your yes, it counts as no:
+
+```text
+I can't hear the Eye right now, so what you typed didn't run, and a waiting question counts as no. Try it again in a moment.
+```
+
+The check can hold a line for up to five seconds, unless set, before it says that.
+
+When another Eye answers, the chat ends and what you typed doesn't run:
+
+```text
+Another Eye answers now, so I've stopped listening. Start the program again, and it says which Eye you have.
+
+This chat is over. What you just typed was not run.
+```
+
+A chat that opened without reading the Eye's health has nothing to compare with. It goes on while the health still can't
+be read. Once it can, the chat ends:
 
 ```text
 This chat is over: the Eye no longer answers as it did when the chat opened.
@@ -208,12 +228,31 @@ It was closed, or another one took its place. What you just typed was not run.
 Start the program again, and it says which Eye you have.
 ```
 
-When the Eye doesn't answer, that check can hold each line you type for up to five seconds, unless set. `exit` is a
-line too, so typed after the Eye has gone, it ends with "This chat is over" as well.
-
 It can't tell two pretend Eyes of one kind apart while their photo switches stand the same, since both name the same
 parts. With the switch off, the plain one and the one with an alert on further down are such a pair. So start the
 program again whenever you swap Eyes, even if the chat would go on.
+
+### Quiet, listen and exit
+
+Three words are for the program itself. Type one alone on a line, in capitals or not, and the AI never gets it. A
+sentence with the word in it, such as `be quiet`, goes to the AI like any other. So does a word you put on the command as
+your one question.
+
+`quiet` stops what the chat does by itself: its own lines about the sensors, and photos opening by themselves. It
+answers:
+
+```text
+Quiet now: until you type listen, no lines and no photos by themselves. I'll still tell you if I can't hear the Eye.
+```
+
+It doesn't stop the noticing, so [the log](#what-it-costs-and-where-the-logs-are) goes on as before. It doesn't stop you
+asking for a photo either. And it never keeps from you that nothing is noticed any more: the Eye can't be heard, neither
+can both sensors or the only one you have, or the listening has ended.
+
+`listen` brings the lines and photos back, and answers `Listening again.` On an Eye with neither sensor, both words
+answer `This Eye has no sensor I can listen to.` `exit` ends the chat, even when the Eye is away.
+
+At a question that waits for your yes, `quiet` and `listen` do their work and count as a no.
 
 ### Type your question
 
@@ -338,7 +377,11 @@ that minute under [`EventPhotos`](the-settings.md#the-chats-numbers). The photo 
 ask for.
 
 It takes both sensors. With `EyeParts:MotionSensor` or `EyeParts:Radar` set to `false`, none opens. With both set to
-`false` the chat listens to nothing at all.
+`false` the chat listens to nothing at all. When the switch is on and a sensor isn't there, the opening says so:
+
+```text
+Photos don't open by themselves here: that takes the motion sensor and the radar.
+```
 
 For now this works only beside an Eye that says its camera is a pretend one. With a real camera none opens, whatever
 the switch says. The plain pretend Eye's sensors never notice anyone, so it opens none either.
@@ -350,8 +393,8 @@ dotnet user-secrets set "Pictures:OpenByThemselves" true
 dotnet run
 ```
 
-Only the word `true` turns it on. The program reads it once, as it starts, and then says nothing about photos opening
-by themselves. To turn it off again, stop the chat, remove it and start again:
+Only the word `true` turns it on. The program reads it once, as it starts. With both sensors it then says nothing about
+photos opening by themselves. To turn it off again, stop the chat, remove it and start again:
 
 ```powershell
 dotnet user-secrets remove "Pictures:OpenByThemselves"
@@ -762,11 +805,11 @@ Each stop at the start ends the program, before any model is asked.
 | `Put your whole question inside quotes` | You typed a question or an order after `--` without quotes | Type it as the stop shows, or `dotnet run` alone for a chat |
 | `What stands in that file isn't shown here` | A settings file, such as your `secrets.json`, can't be read any more, often after a change by hand. The stop names it | Mend or delete that file, before you run `dotnet user-secrets` again. If you deleted `secrets.json`, set the key and the hash again |
 | `A setting holds something it doesn't take` | A setting under `Agent`, `Llm` or `Limits` holds a value that doesn't fit, perhaps a key kept under the wrong name. The stop names the setting where it can, never the value | Take it away where you set it. In your user secrets, from `src/Nagwag.Bench.Cli`: `dotnet user-secrets remove "<the setting>"` |
-| `… is outside its range: it may be from … to …` | A `PictureReading`, `EyePhotos`, `EyeHealth` or `EventPhotos` setting is outside [its range](the-settings.md#the-chats-numbers). The line names the setting, never the value | Mend it, or take it away, wherever you set it |
+| `… is outside its range: it may be from … to …` | A `PictureReading`, `EyePhotos`, `EyeHealth`, `EventPhotos` or `ChatLines` setting is outside [its range](the-settings.md#the-chats-numbers). The line names the setting, never the value | Mend it, or take it away, wherever you set it |
 | `… can't be read. It may be from … to …` | One of those settings is blank, or holds something that isn't a number or a time | Mend it, or take it away, wherever you set it |
 | `EyeParts:… can't be read. It is true or false. …` | A part's setting holds something else, a blank or a null too | Mend it, or take it away, wherever you set it |
-| `No setting takes …` | A name under one of those four groups, or under `Pictures` or `EyeParts`, is one no setting has, often a misspelling | Take it away, wherever you set it |
-| `… holds no group of settings` | Something stands where one of those four groups of settings, or `Pictures` or `EyeParts`, belongs | Take it away, wherever you set it |
+| `No setting takes …` | A name under one of those five groups, or under `Pictures` or `EyeParts`, is one no setting has, often a misspelling | Take it away, wherever you set it |
+| `… holds no group of settings` | Something stands where one of those five groups of settings, or `Pictures` or `EyeParts`, belongs | Take it away, wherever you set it |
 | `There is no appsettings.json in …` | You started it from another folder | `cd src/Nagwag.Bench.Cli`, from the repository's root |
 | `No model is chosen` | `Llm:Profile` is set to a blank | Take the blank away wherever you set it, or name a profile of your own there |
 | `There is no Anthropic key` | The model profile you chose has no key, or a blank one. The stop names its setting | Run the command it shows, and paste your key when it asks |
@@ -777,7 +820,8 @@ Each stop at the start ends the program, before any model is asked.
 | `… which the server eye doesn't list` | This Eye lacks a tool the settings name. An Eye counts as one with motors unless its health says its head isn't fitted | Check that the Eye and the program are from the same commit. Health is only read from an Eye at `http` on this computer, or at `https` |
 
 In the chat, `Error:` and a reason means the reply failed, for example because the model refused your key. `[stopped]`
-is your Ctrl+C. `This chat is over` means the Eye changed, as under *Ask it something*. A call that says it was not run
+is your Ctrl+C. `This chat is over` means the Eye changed, as under *Ask it something*. `I can't hear the Eye right now`
+leaves the chat open, so try your line again. A call that says it was not run
 because the server couldn't be reached did nothing. One that says it may or may not have run needs a look at the Eye
 before you order it again. A stop with a long .NET stack trace is something the program doesn't know, such as an address
 that isn't one.

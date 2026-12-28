@@ -197,7 +197,7 @@
             "id": "linedoor",
             "icon": "message",
             "title": "LineDoor",
-            "text": "Decides what the chat says by itself: a line at once, or a count for later. Nothing uses it yet."
+            "text": "Decides what the chat says by itself: a line at once, or a count for later. No notice reaches it yet."
           }
         ]
       }

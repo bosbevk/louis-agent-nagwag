@@ -61,7 +61,13 @@
             "id": "typed",
             "icon": "message",
             "title": "TypedLines",
-            "text": "Each line you type passes here first. The chat ends once another Eye answers."
+            "text": "Each line you type passes here first. None runs while the Eye is away, and the chat ends once another Eye answers."
+          },
+          {
+            "id": "told",
+            "icon": "message",
+            "title": "ToldLines",
+            "text": "What the chat says by itself, and its answers to quiet and listen. Nothing tells it of a movement yet."
           }
         ]
       },

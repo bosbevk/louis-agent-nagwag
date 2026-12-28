@@ -283,8 +283,8 @@ public class BenchStartTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(written, Does.Contain("This chat is over: the Eye no longer answers as it did"));
-            Assert.That(written, Does.Contain("What you just typed was not run."));
+            Assert.That(written, Does.Contain("Another Eye answers now, so I've stopped listening."));
+            Assert.That(written, Does.Contain("This chat is over. What you just typed was not run."));
             Assert.That(written, Does.Not.Contain(ModelsTurn));
             Assert.That(written, Does.Not.Contain("before it runs:"));
         });

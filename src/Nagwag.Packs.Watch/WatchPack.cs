@@ -4,6 +4,7 @@ using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Logging;
 using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Movements;
+using Nagwag.Packs.Watch.Movements.Hearing;
 using Nagwag.Packs.Watch.Movements.Holding;
 using Nagwag.Packs.Watch.Movements.Logging;
 using Nagwag.Packs.Watch.Noticing;
@@ -109,16 +110,43 @@ public sealed class WatchPack : IAgentPack
     /// <param name="log">Where the notices and the photos are written down.</param>
     /// <param name="listened">The sensors the Eye has, which alone are listened to.</param>
     public EventListening StartListening(HealthRead opening, bool opensPhotos, EventPhotoLimits photos, ILogger log,
-        NoticingSensors listened = NoticingSensors.MotionSensor | NoticingSensors.Radar)
-    {
-        if (!opensPhotos) return new EventListening(LoggedListening.Start(_eye, log, _ => { }, listened), null);
+        NoticingSensors listened = NoticingSensors.MotionSensor | NoticingSensors.Radar) =>
+        StartListening(opening, opensPhotos, photos, log, listened, _ => []);
 
+    /// <summary>The same, with whoever hears all of it before a photo is thought of and before the log.</summary>
+    /// <param name="opening">The read of the Eye's health the program opened with.</param>
+    /// <param name="opensPhotos">Whether a photo may open by itself at all.</param>
+    /// <param name="photos">How often one may, and how long it may take.</param>
+    /// <param name="log">Where the notices and the photos are written down.</param>
+    /// <param name="listened">The sensors the Eye has, which alone are listened to.</param>
+    /// <param name="makeHearers">
+    /// Makes them for the sensors that are listened to. It is given those here, so the two never differ.
+    /// </param>
+    internal EventListening StartListening(HealthRead opening, bool opensPhotos, EventPhotoLimits photos, ILogger log,
+        NoticingSensors listened, Func<NoticingSensors, IReadOnlyList<IEventHearer>> makeHearers)
+    {
+        var heard = new HeardEvents(makeHearers(listened), log);
+        var byItself = opensPhotos ? StartPhotos(opening, photos, log, heard) : null;
+        var listening = LoggedListening.Start(_eye, log, notice =>
+        {
+            heard.Hear(notice);
+            byItself?.Hear(notice);
+        }, listened, heard.HearTheEnd);
+        return new EventListening(listening, byItself, heard.HearAnotherEye);
+    }
+
+    /// <summary>Starts waiting for movements that a photo opens for.</summary>
+    private EventPhotos StartPhotos(HealthRead opening, EventPhotoLimits photos, ILogger log, HeardEvents heard)
+    {
         var hold = new PhotoLock(opening, () => EyeHealthReader.ReadAsync(_eye, _healthLimits));
         var written = new PhotoLog(log);
-        var byItself = EventPhotos.Start(
+        return EventPhotos.Start(
             (guard, stop) => _photographer.TakeByItselfAsync(photos.Time, photos.LetGo, guard, stop),
-            _screen, hold, written.Write, written, photos, TimeProvider.System);
-        return new EventListening(LoggedListening.Start(_eye, log, byItself.Hear, listened), byItself);
+            _screen, hold, use =>
+            {
+                heard.Hear(use);
+                written.Write(use);
+            }, written, photos, TimeProvider.System);
     }
 
     /// <summary>What reads a photo with this model, or nothing when there is none.</summary>

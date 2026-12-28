@@ -36,11 +36,13 @@ public sealed class LoggedListening : IAsyncDisposable
     /// <param name="log">Where the lines go.</param>
     /// <param name="hear">Gets each notice, one at a time. The next ask waits for it, so it must be quick.</param>
     /// <param name="listened">The sensors the Eye has, which alone are listened to.</param>
-    internal static LoggedListening Start(Uri? eye, ILogger log, Action<Notice> hear, NoticingSensors listened)
+    /// <param name="hearEnd">Is told when a fault of its own ends the listening, before the log is.</param>
+    internal static LoggedListening Start(Uri? eye, ILogger log, Action<Notice> hear, NoticingSensors listened,
+        Action? hearEnd = null)
     {
         var limits = ListeningLimits.Default;
         var sensors = new EyeSensorReader(eye, limits.Patience);
-        return Start(sensors.ReadAsync, sensors.DisposeAsync, log, limits, hear, listened);
+        return Start(sensors.ReadAsync, sensors.DisposeAsync, log, limits, hear, listened, hearEnd);
     }
 
     /// <summary>Starts listening to whatever this asks, by these limits.</summary>
@@ -58,17 +60,31 @@ public sealed class LoggedListening : IAsyncDisposable
     /// <param name="limits">How often to ask, and how long to wait.</param>
     /// <param name="hear">Gets each notice, one at a time. The next ask waits for it, so it must be quick.</param>
     /// <param name="listened">The sensors the Eye has, which alone are listened to.</param>
+    /// <param name="hearEnd">Is told when a fault of its own ends the listening, before the log is.</param>
     internal static LoggedListening Start(Func<CancellationToken, Task<PresenceAnswer>> ask, Func<ValueTask> close,
         ILogger log, ListeningLimits limits, Action<Notice> hear,
-        NoticingSensors listened = NoticingSensors.MotionSensor | NoticingSensors.Radar)
+        NoticingSensors listened = NoticingSensors.MotionSensor | NoticingSensors.Radar, Action? hearEnd = null)
     {
         var notices = new NoticeLog(log);
         // Each ask begins on a thread of its own, so one that blocks its thread is given up like any other, and
         // whoever starts the listening never waits for one.
         var listener = MovementListener.Start(
             givenUp => Task.Run(() => ask(givenUp), CancellationToken.None),
-            HearAndWrite, notices.WriteEnd, limits, TimeProvider.System, listened);
+            HearAndWrite, HearAndWriteEnd, limits, TimeProvider.System, listened);
         return new LoggedListening(listener, close);
+
+        void HearAndWriteEnd(Exception fault)
+        {
+            // The person first here too, since a log on a disk that hangs would keep it from them.
+            try
+            {
+                hearEnd?.Invoke();
+            }
+            finally
+            {
+                notices.WriteEnd(fault);
+            }
+        }
 
         void HearAndWrite(Notice notice)
         {

@@ -45,6 +45,7 @@ internal sealed class PhotoLog(ILogger log)
             PhotoHold.RealCamera => PhotoLogMessage.RealCamera,
             PhotoHold.NoEvent => PhotoLogMessage.NoEvent,
             PhotoHold.UsedEvent => PhotoLogMessage.UsedEvent,
+            PhotoHold.Quiet => PhotoLogMessage.Quiet,
             _ => throw new ArgumentOutOfRangeException(nameof(hold), hold, null)
         });
     }

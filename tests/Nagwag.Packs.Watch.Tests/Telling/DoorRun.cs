@@ -31,8 +31,26 @@ internal sealed class DoorRun
         return movement;
     }
 
+    /// <summary>Gives the door news while the screen still holds the last text back.</summary>
+    public void GiveHeld(double at, EyeNews kind, News.Walk? movement = null)
+    {
+        MoveTo(at, held: true);
+        movement ??= new News.Walk(_clock.GetUtcNow());
+        Take(new News(kind, _clock.GetUtcNow(), movement), held: true);
+    }
+
+    /// <summary>Reads on while the screen holds the last text back, including the last instant.</summary>
+    public void ThroughHeld(double at)
+    {
+        MoveTo(at, held: true);
+        Take(null, held: true);
+    }
+
     /// <summary>Asks for quiet before a message due at this instant.</summary>
-    public void Quiet(double at) => Request(at, Door.Quiet);
+    public void Quiet(double at) => Request(at, () => Door.Quiet());
+
+    /// <summary>Asks for quiet while the screen still holds the last text back.</summary>
+    public void QuietHeld(double at) => Request(at, () => Door.Quiet(held: true));
 
     /// <summary>Asks to listen again and keeps every line that comes at once.</summary>
     public void Listen(double at) => Request(at, Door.Listen);
@@ -91,22 +109,22 @@ internal sealed class DoorRun
     }
 
     /// <summary>Checks the intervening seconds, leaving the last instant to the caller.</summary>
-    private void MoveTo(double at)
+    private void MoveTo(double at, bool held = false)
     {
         for (double next = Math.Floor(_at) + 1; next < at; next++)
         {
             _at = next;
             _clock.Seconds = next;
-            Take(null);
+            Take(null, held);
         }
         _at = at;
         _clock.Seconds = at;
     }
 
     /// <summary>Keeps every answer with the steady time at which it came.</summary>
-    private void Take(News? news)
+    private void Take(News? news, bool held = false)
     {
-        var (line, message) = Door.Take(news);
+        var (line, message) = Door.Take(news, held);
         if (line is not null) Lines.Add((_at, line));
         if (message is not null) Messages.Add((_at, message));
     }

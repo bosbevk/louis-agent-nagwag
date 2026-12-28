@@ -17,13 +17,20 @@ public sealed class EventListening : IAsyncDisposable
     /// <summary>Both of them, running already.</summary>
     /// <param name="listening">The listening.</param>
     /// <param name="photos">The photos its movements bring; none when no photo opens by itself.</param>
-    internal EventListening(LoggedListening listening, EventPhotos? photos)
+    /// <param name="hearAnotherEye">Is told when another Eye answers, before the listening ends.</param>
+    internal EventListening(LoggedListening listening, EventPhotos? photos, Action hearAnotherEye)
     {
         _listening = listening;
         _photos = photos;
         _listeningEnd = new Lazy<Task>(() => _listening.DisposeAsync().AsTask());
-        if (photos is not null) _ = EndWithAnotherEyeAsync(photos.AnotherEye);
+        if (photos is not null) _ = EndWithAnotherEyeAsync(photos.AnotherEye, hearAnotherEye);
     }
+
+    /// <summary>
+    /// While it is quiet no photo opens by itself, not even one that is on its way. The listening goes on, and so does
+    /// its log.
+    /// </summary>
+    public void SetQuiet(bool quiet) => _photos?.SetQuiet(quiet);
 
     /// <summary>Ends both, side by side. It comes back within about a second, whatever still hangs.</summary>
     public async ValueTask DisposeAsync()
@@ -33,9 +40,10 @@ public sealed class EventListening : IAsyncDisposable
     }
 
     /// <summary>Ends the listening when another Eye answers, since its movements aren't this chat's.</summary>
-    private async Task EndWithAnotherEyeAsync(Task anotherEye)
+    private async Task EndWithAnotherEyeAsync(Task anotherEye, Action hear)
     {
         await anotherEye;
+        hear();
         await _listeningEnd.Value;
     }
 }

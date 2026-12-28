@@ -1,6 +1,8 @@
 namespace Nagwag.Packs.Watch.Movements.Holding;
 
-/// <summary>Why the camera wasn't even asked for a movement's photo.</summary>
+/// <summary>
+/// Why a movement brought no photo, though nothing went wrong with one. But for quiet the camera wasn't even asked.
+/// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0024-choices-are-enums.md">the framework's ADR 0024: choices are enums</seealso>
 internal enum PhotoHold
 {
@@ -29,5 +31,8 @@ internal enum PhotoHold
     NoEvent,
 
     /// <summary>The Eye's newest event had its one try already, or was there before the chat was.</summary>
-    UsedEvent
+    UsedEvent,
+
+    /// <summary>The person asked for quiet meanwhile, so no photo is shown, not even one already taken.</summary>
+    Quiet
 }

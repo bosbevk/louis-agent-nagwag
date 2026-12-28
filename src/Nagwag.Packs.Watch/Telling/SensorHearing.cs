@@ -11,7 +11,11 @@ internal sealed class SensorHearing(IReadOnlyDictionary<Subject, GatheredNews.Wa
     private readonly GatheredNews.Waiting _both = subjects[Subject.BothLost];
 
     /// <summary>A change to one sensor can leave us with neither, or bring the pair back.</summary>
-    public News? Take(News news, TimeSpan now, bool quiet)
+    /// <param name="news">What the listening heard of one sensor or of the Eye.</param>
+    /// <param name="now">The steady time.</param>
+    /// <param name="quiet">Whether the person asked for quiet.</param>
+    /// <param name="counts">Whether it may only be counted, since the last text still waits.</param>
+    public News? Take(News news, TimeSpan now, bool quiet, bool counts)
     {
         var kind = news.Kind switch
         {
@@ -32,7 +36,7 @@ internal sealed class SensorHearing(IReadOnlyDictionary<Subject, GatheredNews.Wa
         }
 
         if (kind is MotionHeard or RadarHeard) news = news with { LostSince = subject.LostSince };
-        bool line = subject.Tell(news, now);
+        bool line = subject.Tell(news, now, counts);
         if (subject != _both) return line ? news : null;
         if (!_both.Ongoing && kind != BothHeard) return null;
 

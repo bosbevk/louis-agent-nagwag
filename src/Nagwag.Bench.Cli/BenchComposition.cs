@@ -1,3 +1,4 @@
+using LouisAgent.Cli;
 using LouisAgent.Core.Agent.Catalog;
 using LouisAgent.Core.Anthropic;
 using LouisAgent.Core.Config;
@@ -123,6 +124,7 @@ public static class BenchComposition
         agent
             .Anthropic()
             .Console()
+            .ChatLines()
             .AddMcpServers()
             .Approvals(new AskBeforeActing(Eye))
             .AddIdentity<BenchIdentity>()

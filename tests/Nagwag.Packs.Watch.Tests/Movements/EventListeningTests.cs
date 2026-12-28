@@ -39,7 +39,7 @@ public sealed class EventListeningTests
         {
             Interlocked.Increment(ref closed);
             return ValueTask.CompletedTask;
-        }, new KeptLog<LoggedListening>(), Short, rig.Photos.Hear), rig.Photos);
+        }, new KeptLog<LoggedListening>(), Short, rig.Photos.Hear), rig.Photos, () => { });
 
         await rig.UntilAsync(() => Volatile.Read(ref closed) == 1, "The end of the listening");
         var asked = Volatile.Read(ref asks);

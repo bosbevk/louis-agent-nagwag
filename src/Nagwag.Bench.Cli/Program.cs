@@ -1,11 +1,14 @@
 using LouisAgent.Abstractions.Messages;
 using LouisAgent.Cli;
+using LouisAgent.Cli.Lines;
 using LouisAgent.Core.Agent.Toolsets;
 using LouisAgent.Core.Hosting.Builder;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Nagwag.Bench.Cli;
 using Nagwag.Bench.Cli.Listening;
 using Nagwag.Bench.Cli.Messages;
+using Nagwag.Bench.Cli.Messages.Eye;
 using Nagwag.Bench.Cli.Messages.Holes;
 using Nagwag.Bench.Cli.Opening;
 using Nagwag.Bench.Cli.Photos;
@@ -13,6 +16,7 @@ using Nagwag.Bench.Cli.Photos.Viewing;
 using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Cli.Starting.Parts;
 using Nagwag.Bench.Cli.Starting.Switches;
+using Nagwag.Bench.Cli.Telling;
 using Nagwag.Bench.Cli.Typing;
 using Nagwag.Packs.Watch.Health;
 
@@ -57,18 +61,30 @@ try
     var pack = BenchComposition.AddTo(builder, photos, new WindowsPhotoViewer(), () => Console.Error,
         picturesGoToClaude, limits, hasNoMotors: opening.HasNoMotors);
 
+    // Where a line of the program's own goes while the chat is open, above what the person is typing.
+    var host = builder.Build();
+    var shown = host.Services.GetRequiredService<ChatLines>();
+    ShowLine show = text => shown.TryShow(text, out var line) ? line.TryReplace : null;
+
     // The chat reads what a person types from the console, so each line passes here first. The first one it waits for
-    // also starts the listening to the Eye's sensors, which ends with the chat.
+    // also starts the listening to the Eye's sensors, which ends with the chat. Ours is put over the reader the agent
+    // brought with it, which keeps a half-typed line whole when one of the program's comes.
     await using var listening =
-        new ChatListening(pack, opening, eventPhotos.IsOn, limits.EventPhotos, parts.Sensors, args);
-    using var lines = new TypedLines(Console.In, opening, () => EyeHealthReader.ReadAsync(eye, limits.Health))
-    {
-        WhenFirstAsked = listening.Start
-    };
+        new ChatListening(pack, opening, eventPhotos.IsOn, limits, parts.Sensors, show, args);
+    using var lines =
+        new TypedLines(Console.In, opening, () => EyeHealthReader.ReadAsync(eye, limits.Health), listening)
+        {
+            WhenFirstAsked = listening.Start
+        };
     Console.SetIn(lines);
     var said = ChatOpening.Describe(opening, picturesGoToClaude, eventPhotos, parts);
-    await builder.Build().RunCliAsync(args, BenchComposition.Toolsets, said, ChatLook.Of(opening));
-    return lines.HasEnded ? Stop(MessageText.Format(BenchUserText.AnotherEye)) : 0;
+    await host.RunCliAsync(args, BenchComposition.Toolsets, said, ChatLook.Of(opening));
+    if (!lines.HasEnded) return 0;
+
+    // An Eye that could be read at the opening had its last line in the chat already.
+    return Stop(opening.Health is null
+        ? MessageText.Format(BenchUserText.AnotherEye)
+        : MessageText.Format(TypedUserText.ChatIsOver));
 }
 // The Eye doesn't answer, or its tools aren't the ones a person accepted. Any other failure is left to show itself.
 catch (ToolsetException refused)

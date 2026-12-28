@@ -1,0 +1,26 @@
+using System.ComponentModel;
+
+namespace Nagwag.Bench.Cli.Messages.Eye;
+
+/// <summary>What the chat answers to a line that never reaches the AI.</summary>
+public enum TypedUserText
+{
+    [Description("""
+Quiet now: until you type listen, no lines and no photos by themselves. I'll still tell you if I can't hear the Eye.
+""")]
+    Quiet,
+
+    [Description("Listening again.")] Listening,
+
+    [Description("This Eye has no sensor I can listen to.")]
+    NoSensor,
+
+    [Description("I can't hear the Eye right now, so what you typed didn't run, and a waiting question counts as no.")]
+    EyeAway,
+
+    [Description("Try it again in a moment.")]
+    TryAgain,
+
+    [Description("This chat is over. What you just typed was not run.")]
+    ChatIsOver
+}

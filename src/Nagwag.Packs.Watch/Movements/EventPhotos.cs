@@ -43,6 +43,12 @@ internal sealed class EventPhotos : IAsyncDisposable
     /// </summary>
     private long? _endedAt;
 
+    /// <summary>
+    /// How often quiet was asked for or lifted. Odd while it is quiet, and a movement heard at another count than now
+    /// was heard before the person last changed it.
+    /// </summary>
+    private int _quietChanges;
+
     /// <summary>One that waits for movements already.</summary>
     private EventPhotos(Func<IAskGuard, CancellationToken, Task<EyePhoto?>> take, IPhotoScreen screen, PhotoLock hold,
         Action<PhotoUse> tell, PhotoLog log, EventPhotoLimits limits, TimeProvider clock)
@@ -88,7 +94,19 @@ internal sealed class EventPhotos : IAsyncDisposable
             Notice.Joined joined => joined.MovementAt,
             _ => null
         };
-        if (movementAt is { } at) _due.Writer.TryWrite(new Due(at, _clock.GetTimestamp()));
+        var changes = Volatile.Read(ref _quietChanges);
+        if (movementAt is { } at && !IsQuiet(changes))
+            _due.Writer.TryWrite(new Due(at, _clock.GetTimestamp(), changes));
+    }
+
+    /// <summary>
+    /// While it is quiet no photo opens. One on its way isn't broken off, or the camera would still be at it when a
+    /// person asks for theirs, but it is never shown.
+    /// </summary>
+    public void SetQuiet(bool quiet)
+    {
+        var changes = Volatile.Read(ref _quietChanges);
+        if (IsQuiet(changes) != quiet) Interlocked.CompareExchange(ref _quietChanges, changes + 1, changes);
     }
 
     /// <summary>
@@ -154,6 +172,8 @@ internal sealed class EventPhotos : IAsyncDisposable
 
         while (true)
         {
+            if (WasHushed(due)) return PhotoHold.Quiet;
+
             var hold = await TakeOneAsync(due, stop);
             // Time brings an event, and nothing else that was missing.
             if (hold is not (PhotoHold.NoEvent or PhotoHold.UsedEvent)) return hold;
@@ -177,6 +197,7 @@ internal sealed class EventPhotos : IAsyncDisposable
         try
         {
             if (await _take(attempt, stop) is not { } photo) return attempt.Hold;
+            if (WasHushed(due)) return PhotoHold.Quiet;
 
             end = await ShowAsync(photo, stop);
         }
@@ -238,6 +259,15 @@ internal sealed class EventPhotos : IAsyncDisposable
         }
     }
 
-    /// <summary>A movement a photo is due for: when it began, and when it was heard of by the steady clock.</summary>
-    private sealed record Due(DateTimeOffset MovementAt, long HeardAt);
+    /// <summary>Whether it is quiet after this many changes.</summary>
+    private static bool IsQuiet(int changes) => changes % 2 != 0;
+
+    /// <summary>Whether quiet was asked for since this movement was heard, even if it was lifted again.</summary>
+    private bool WasHushed(Due due) => due.QuietChanges != Volatile.Read(ref _quietChanges);
+
+    /// <summary>
+    /// A movement a photo is due for: when it began, when it was heard of by the steady clock, and how often quiet had
+    /// changed by then.
+    /// </summary>
+    private sealed record Due(DateTimeOffset MovementAt, long HeardAt, int QuietChanges);
 }

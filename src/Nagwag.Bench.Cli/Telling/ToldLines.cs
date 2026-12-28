@@ -1,0 +1,233 @@
+using System.Threading.Channels;
+using LouisAgent.Abstractions.Messages;
+using Microsoft.Extensions.Logging;
+using Nagwag.Bench.Cli.Messages.Eye;
+using Nagwag.Bench.Cli.Messages.LinesLog;
+using Nagwag.Bench.Cli.Typing;
+using Nagwag.Packs.Watch.Noticing;
+using Nagwag.Packs.Watch.Telling;
+using Nagwag.Packs.Watch.Telling.Kinds;
+
+namespace Nagwag.Bench.Cli.Telling;
+
+/// <summary>
+/// Says in the chat what the door lets through, and answers the words a person types to the program. Whoever has news
+/// hands it in from any thread and never waits, whatever the screen does.
+/// </summary>
+/// <remarks>
+/// Producer and consumer. A terminal can block for as long as a person selects text in it, and the listening may never
+/// wait for that, so everything goes through one queue. One reader has both the door and the screen: whether a text
+/// still waits, and what then joins it, are asked and done with nothing in between.
+/// </remarks>
+internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
+{
+    /// <summary>How often the door is asked whether time alone brings something.</summary>
+    private static readonly TimeSpan Beat = TimeSpan.FromSeconds(1);
+
+    /// <summary>The longest a typed word waits for its answer to be shown, and the end for what still runs.</summary>
+    private static readonly TimeSpan LongestWait = TimeSpan.FromSeconds(1);
+
+    private readonly Channel<Action> _turns =
+        Channel.CreateUnbounded<Action>(new UnboundedChannelOptions { SingleReader = true });
+
+    private readonly LineDoor _door;
+    private readonly LineWords _words;
+    private readonly WaitingText _last;
+    private readonly ShowLine _show;
+    private readonly NoticingSensors _sensors;
+    private readonly TimeProvider _clock;
+    private readonly Task _telling;
+
+    /// <summary>The end of the listening or the chat, once told. It answers every word typed later.</summary>
+    private News? _lastWord;
+
+    private int _timeWaits;
+
+    /// <summary>One that tells already.</summary>
+    /// <param name="limits">How often the chat may speak first.</param>
+    /// <param name="show">Where a line goes.</param>
+    /// <param name="sensors">The sensors the Eye has.</param>
+    /// <param name="clock">The time, for the door and for the words.</param>
+    /// <param name="log">Where a line that was lost is written down, by the kind of fault alone.</param>
+    public ToldLines(LineLimits limits, ShowLine show, NoticingSensors sensors, TimeProvider clock, ILogger log)
+    {
+        _door = new LineDoor(limits, clock);
+        _words = new LineWords(clock, log);
+        _last = new WaitingText(show);
+        _show = show;
+        _sensors = sensors;
+        _clock = clock;
+        _telling = Task.Run(TellAsync);
+    }
+
+    /// <summary>Hands in news. What comes of it is said when its turn comes.</summary>
+    public void Tell(News news) => _turns.Writer.TryWrite(() => Take(news));
+
+    /// <inheritdoc />
+    public void Quiet() => Answer(() =>
+    {
+        bool held = _last.IsWaiting();
+        var (_, message) = _door.Quiet(held);
+        // The answer stands where the lines stood that quiet stopped.
+        string answer = AnswerOr(TypedUserText.Quiet);
+        if (!held || !_last.TryReplace(answer))
+        {
+            _show(answer);
+            if (held) message = _door.Rest();
+        }
+
+        _last.LetGo();
+        if (_words.For(message) is { } still) _last.Show(still);
+    });
+
+    /// <inheritdoc />
+    public void Listen() => Answer(() =>
+    {
+        var (lines, message) = _door.Listen();
+        string answer = AnswerOr(TypedUserText.Listening);
+        if (_lastWord is null && _door.CantHear is { } lost)
+            answer = string.Join('\n', answer, LineWords.ForStillLost(lost));
+        // The door knows what was said before as told now, so that text is never replaced any more.
+        _last.LetGo();
+        _show(answer);
+        if (Join([.. lines.Select(WordsOf), _words.For(message)]) is { } told) _last.Show(told);
+    });
+
+    /// <inheritdoc />
+    public void SayEyeIsAway() => Answer(() => _show(string.Join(' ', MessageText.Format(TypedUserText.EyeAway),
+        MessageText.Format(TypedUserText.TryAgain))));
+
+    /// <inheritdoc />
+    public void SayAnotherEye() => Answer(() => Take(new News(EyeNews.AnotherEye, _clock.GetUtcNow())));
+
+    /// <summary>Ends it. A screen that hangs is left behind once the end had its time.</summary>
+    public async ValueTask DisposeAsync()
+    {
+        _turns.Writer.TryComplete();
+        await Task.WhenAny(_telling, Task.Delay(LongestWait));
+    }
+
+    /// <summary>Takes each turn in its order, and asks the door each second whether something is due.</summary>
+    private async Task TellAsync()
+    {
+        try
+        {
+            await using var beat = _clock.CreateTimer(_ => AskForTime(), null, Beat, Beat);
+            await foreach (var turn in _turns.Reader.ReadAllAsync())
+                TakeTurn(turn);
+        }
+        catch (Exception fault)
+        {
+            // Nobody waits for this task until the end, so without a word nobody would know.
+            _turns.Writer.TryComplete();
+            TakeTurn(() => Take(new News(EyeNews.ListeningEnded, _clock.GetUtcNow())));
+            _words.Write(LinesLogMessage.LinesEnded, fault);
+        }
+    }
+
+    /// <summary>Has the door look at the time, once however many seconds went by behind a screen that blocks.</summary>
+    private void AskForTime()
+    {
+        if (Interlocked.Exchange(ref _timeWaits, 1) == 0) _turns.Writer.TryWrite(PassTime);
+    }
+
+    /// <summary>Tells what time alone brings.</summary>
+    private void PassTime()
+    {
+        Volatile.Write(ref _timeWaits, 0);
+        if (_door.IsDue) Take(news: null);
+    }
+
+    /// <summary>Does one turn. Whatever goes wrong in it costs that turn alone.</summary>
+    private void TakeTurn(Action turn)
+    {
+        try
+        {
+            turn();
+        }
+        catch (Exception fault)
+        {
+            _words.Write(LinesLogMessage.LineLost, fault);
+        }
+    }
+
+    /// <summary>
+    /// Takes a typed word's turn, and waits a moment for it, so its answer stands before the chat asks for the next
+    /// line. A screen that blocks keeps nobody.
+    /// </summary>
+    private void Answer(Action turn)
+    {
+        var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        // With the loop at its end nobody else is at the door or the screen, so this turn is taken beside it.
+        if (!_turns.Writer.TryWrite(Run)) Task.Run(() => TakeTurn(Run));
+        done.Task.Wait(LongestWait);
+        return;
+
+        void Run()
+        {
+            try
+            {
+                turn();
+            }
+            finally
+            {
+                done.SetResult();
+            }
+        }
+    }
+
+    /// <summary>Asks the door about news, or about the time alone, and says what it lets through.</summary>
+    private void Take(News? news)
+    {
+        bool held = _last.IsWaiting();
+        var (line, message) = _door.Take(news, held);
+        if (line is { ComesLast: true }) _lastWord = line;
+
+        string? said = WordsOf(line);
+        string? gathered = _words.For(message);
+        // These never join a number, so they are texts of their own beside the one that may be replaced.
+        if (line is not ({ ComesLast: true } or { Kind: EyeNews.PhotoOpened }))
+        {
+            SayLast(Join([said, gathered]), held);
+            return;
+        }
+
+        // The movement this photo is of was all that waited, and "used for" tells it.
+        if (held && message is null && said is not null && _last.TryReplace(said))
+        {
+            _last.LetGo();
+            return;
+        }
+
+        SayLast(gathered, held);
+        if (said is not null) _show(said);
+    }
+
+    /// <summary>Says this in the place of the text that waits, or as a new one.</summary>
+    private void SayLast(string? text, bool held)
+    {
+        if (text is null || (held && _last.TryReplace(text))) return;
+
+        // The person could see it just as we looked, so only what is new since then is left to say.
+        if (held) text = _words.For(_door.Rest());
+        if (text is not null) _last.Show(text);
+    }
+
+    /// <summary>The words of a line, as the Eye stands now.</summary>
+    private string? WordsOf(News? line) => _words.For(line, eyeHeard: _door.CantHear is not EyeNews.EyeLost);
+
+    /// <summary>What a typed word is answered with, unless something was said that makes that untrue.</summary>
+    private string AnswerOr(TypedUserText usual) => _lastWord switch
+    {
+        { Kind: EyeNews.AnotherEye } => MessageText.Format(TypedUserText.ChatIsOver),
+        { } ended when WordsOf(ended) is { } said => said,
+        _ => MessageText.Format(_sensors is NoticingSensors.None ? TypedUserText.NoSensor : usual)
+    };
+
+    /// <summary>These texts as one, each on a line of its own; none when there is nothing to say.</summary>
+    private static string? Join(IEnumerable<string?> texts)
+    {
+        var said = texts.OfType<string>().ToArray();
+        return said.Length == 0 ? null : string.Join('\n', said);
+    }
+}

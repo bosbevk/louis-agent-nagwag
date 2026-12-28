@@ -945,7 +945,9 @@ Beside them, in `WatchPack/Noticing/`, `EyeListeningTests` listens to the preten
 takes about a minute. It holds that a movement of 2.4 seconds is always noticed, that a refusal by the Eye's state is no
 silence, that each half of the answer goes to its own sensor, that an Eye that comes back is heard again, and that asks
 that hang hold nobody else up. `ChatListeningTests`, in `BenchCli/Listening/`, holds that the real chat listens, for its
-log, and that a single question and the evals don't.
+log, and that a single question and the evals don't. `ProgramWordsTests`, in `BenchCli/Typing/`, holds the program's own
+words, `quiet` and `listen`, and that the chat stays while the Eye is away, in the framework's own chat and in the real
+program.
 
 A photo that opens by itself is held in three places. `PhotoTurnTests`, in `WatchPack/Photos/Turns/`, holds that it and a
 person's own take turns at the Eye, and how one that was cut off is tried again; its `StagedGuard` answers each look as a
@@ -1552,7 +1554,10 @@ that turns wrong once it was read ends nothing, and
 the same of the photos that open by themselves. `PictureReadingOptionsTests`, in
 `Starting/Sections/`, holds each number for having a picture read to its range, and refuses anything else by name, and
 holds that the committed numbers for a photo, for the Eye's health and for a photo by itself are the code's own.
-`EventPhotosOptionsTests`, beside it, holds each number of a photo by itself to its range.
+`EventPhotosOptionsTests`, beside it, holds each number of a photo by itself to its range, and `ChatLinesOptionsTests`
+those of the chat's own lines. In `Telling/`, `ToldLinesTests` and `TypedWordsTests` hold what the chat says by itself
+and answers to `quiet` and `listen`: nothing that breaks or hangs costs more than a line, or holds up the end. Their
+screen, `PretendScreen`, holds, blocks or breaks when a test says so.
 `ChatOpeningTests`, in `Opening/`, holds that the chat then says so before your first question. `VoiceProfilesFileTests`
 holds that a settings file listing one of the watch pack's voices twice is refused. The tests in `Photos/` hold which
 photos are kept, and which are deleted and when, in a temporary folder. Those in `Photos/Viewing/` hold how Windows is
@@ -1585,7 +1590,11 @@ what the Eye's answer is read as, and in its `Logging/`, `NoticeLogTests` holds 
 `MovementPhotoTests` hold which movement opens a photo by itself and when the next may, its `PhotoTroubleTests` that
 whatever goes wrong costs that one photo alone, and its `EventListeningTests` that another Eye ends the listening too. In
 `Holding/` there, `OneEventOnePhotoTests` hold that one event of the Eye brings one photo at most, and `SecondTryTests`
-the one more try after a cut-off. All of them share `EventPhotosRig`, whose clock says when the next look is waited for.
+the one more try after a cut-off, and `QuietPhotoTests` that no photo opens under quiet. In `Hearing/`,
+`HeardEventsTests` hold that whoever hears of it all may break and costs nobody else anything. All of them share
+`EventPhotosRig`, whose clock says when the next look is waited for. In `Telling/`, `LineDoorTests`, `QuietTests`,
+`LastLinesTests` and `HeldTextTests` hold what the one door lets through and when, the last of them while an open question
+keeps its text waiting.
 
 Those in `Reading/` have pictures read by a model the test plays. `PictureReaderTests` holds what goes out: the pictures
 in their order, no tools, and nothing that leads the model to an answer. `ReadingRequestSnapshotTests` holds our own

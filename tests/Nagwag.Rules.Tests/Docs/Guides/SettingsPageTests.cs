@@ -13,6 +13,7 @@ using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Movements;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Reading;
+using Nagwag.Packs.Watch.Telling;
 
 namespace Nagwag.Rules.Tests.Docs.Guides;
 
@@ -93,7 +94,11 @@ public sealed class SettingsPageTests
         ["EyeHealth:ReplyBytes"] = ReadFrom(EyeHealthLimits.ReplyBytesRange),
         ["EventPhotos:Between"] = ReadFrom(EventPhotoLimits.BetweenRange),
         ["EventPhotos:LookEvery"] = ReadFrom(EventPhotoLimits.LookEveryRange),
-        ["EventPhotos:LookFor"] = ReadFrom(EventPhotoLimits.LookForRange)
+        ["EventPhotos:LookFor"] = ReadFrom(EventPhotoLimits.LookForRange),
+        ["ChatLines:InHand"] = ReadFrom(LineLimits.StockRange),
+        ["ChatLines:LineGap"] = ReadFrom(LineLimits.LineGapRange),
+        ["ChatLines:GatherAfter"] = ReadFrom(LineLimits.GatherAfterRange),
+        ["ChatLines:SameAgainAfter"] = ReadFrom(LineLimits.HourRange)
     };
 
     private static readonly Table EyesTable = new(EyesHeading, SettingsFile, Ranges);

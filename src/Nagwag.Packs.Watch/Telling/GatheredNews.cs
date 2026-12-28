@@ -27,6 +27,16 @@ public sealed record GatheredNews(IReadOnlyList<GatheredNews.Entry> Entries)
         private bool _ongoing;
         private bool _hadLine;
 
+        // What the last text told of this subject, for as long as the screen may still hold that text back: the
+        // occurrences in it, what the person had really heard before it, and whether it told how the subject stands.
+        private readonly List<Item> _given = [];
+        private EyeNews _shown;
+        private bool _gaveChange;
+
+        // The same of the text before that one, whose place the last text takes.
+        private readonly HashSet<Item> _before = new(ReferenceEqualityComparer.Instance);
+        private EyeNews _toldBefore;
+
         /// <summary>Whether this subject has something left to tell.</summary>
         public bool HasNews => _items.Count > 0 || _changeDue.HasValue;
 
@@ -51,6 +61,53 @@ public sealed record GatheredNews(IReadOnlyList<GatheredNews.Entry> Entries)
             _changeDue = null;
             _hadLine = false;
             ForgetRun();
+        }
+
+        /// <summary>The last text was on the screen, so nothing in it can be taken back any more.</summary>
+        public void Shown()
+        {
+            _given.Clear();
+            _shown = _told;
+            _gaveChange = false;
+        }
+
+        /// <summary>The last text still waits, so what it told of this subject waits here again.</summary>
+        public void TakeBack(TimeSpan now)
+        {
+            _before.Clear();
+            _before.UnionWith(_given);
+            _toldBefore = _told;
+            WaitAgain(_given, now);
+            _told = _shown;
+            if (_gaveChange && _told != _now) _changeDue ??= now;
+            _gaveChange = false;
+        }
+
+        /// <summary>Leaves out what was in the text before the last one, since the person has just read that.</summary>
+        public void KeepTheNew(TimeSpan now)
+        {
+            _given.RemoveAll(_before.Contains);
+            WaitAgain(_given, now);
+            _told = _shown = _toldBefore;
+            if (_gaveChange && _told != _now) _changeDue ??= now;
+            _gaveChange = false;
+        }
+
+        /// <summary>A line tells this one now, and it joins the count should that line still wait later.</summary>
+        public void Give(News news, TimeSpan at)
+        {
+            _now = news.Kind;
+            _given.Add(new Item(news, at, at));
+        }
+
+        /// <summary>Puts these in front of what waits, due at once.</summary>
+        private void WaitAgain(List<Item> given, TimeSpan now)
+        {
+            if (given.Count == 0) return;
+            _firstCounted ??= given[0].At;
+            _items.InsertRange(0, given);
+            _countDue = now;
+            given.Clear();
         }
 
         /// <summary>Remembers a change of hearing even when the person asked for quiet.</summary>
@@ -98,6 +155,7 @@ public sealed record GatheredNews(IReadOnlyList<GatheredNews.Entry> Entries)
             if (_ongoing) _last = now;
             _hadLine = _ongoing;
             Told();
+            _gaveChange = true;
             return _standing;
         }
 
@@ -142,7 +200,10 @@ public sealed record GatheredNews(IReadOnlyList<GatheredNews.Entry> Entries)
             or EyeNews.BothHeard or EyeNews.OnlyRadarHeard or EyeNews.OnlyMotionHeard;
 
         /// <summary>Whether the trouble is new, or its end belongs to a line the person heard.</summary>
-        public bool Tell(News news, TimeSpan now)
+        /// <param name="news">What went wrong or right again.</param>
+        /// <param name="now">The steady time.</param>
+        /// <param name="counts">Whether it gets no line of its own, since the last text still waits.</param>
+        public bool Tell(News news, TimeSpan now, bool counts)
         {
             bool ends = Ends(news.Kind);
             bool partial = news.Kind is EyeNews.RadarHeardFirst or EyeNews.MotionHeardFirst;
@@ -151,16 +212,23 @@ public sealed record GatheredNews(IReadOnlyList<GatheredNews.Entry> Entries)
             _last = now;
             if (about == Subject.Photos)
             {
-                if (!first) Count(news, now);
-                return first;
+                if (first && !counts) Give(news, now);
+                else Count(news, now);
+                return first && !counts;
             }
 
             bool begins = !ends && !partial;
             if (begins && !_ongoing) _hadLine = first;
             Hear(news);
-            bool line = begins ? first : _hadLine;
+            bool line = !counts && (begins ? first : _hadLine);
             if (ends) _hadLine = false;
-            if (line) Told();
+            if (line)
+            {
+                Told();
+                _gaveChange = true;
+                if (begins) Give(news, now);
+            }
+
             if (_told == _now) _changeDue = null;
             else _changeDue ??= now + limits.GatherAfter;
             if (begins && !line) Count(news, now);
@@ -172,6 +240,8 @@ public sealed record GatheredNews(IReadOnlyList<GatheredNews.Entry> Entries)
         {
             var oldest = _items.MinBy(item => item.At);
             var entry = new Entry(about, _items.Count, _now, oldest?.News.When);
+            _given.AddRange(_items);
+            _gaveChange = _standing is not null;
             _items.Clear();
             _countDue = null;
             Told();

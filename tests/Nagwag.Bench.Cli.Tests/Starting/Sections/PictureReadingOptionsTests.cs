@@ -4,10 +4,12 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Time.Testing;
 using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Cli.Starting.Sections;
+using Nagwag.Bench.Cli.Starting.Sections.Lines;
 using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Movements;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Reading;
+using Nagwag.Packs.Watch.Telling;
 using Nagwag.Testing;
 
 namespace Nagwag.Bench.Cli.Tests.Starting.Sections;
@@ -50,6 +52,7 @@ public sealed class PictureReadingOptionsTests
         Assert.That(EyePhotosOptions.ReadFrom(Committed).ToLimits(), Is.EqualTo(PhotoLimits.Default));
         Assert.That(EyeHealthOptions.ReadFrom(Committed).ToLimits(), Is.EqualTo(EyeHealthLimits.Default));
         Assert.That(EventPhotosOptions.ReadFrom(Committed).ToLimits(), Is.EqualTo(EventPhotoLimits.Default));
+        Assert.That(ChatLinesOptions.ReadFrom(Committed).ToLimits(), Is.EqualTo(LineLimits.Default));
     });
 
     /// <summary>Each setting fills its own limit and no other.</summary>

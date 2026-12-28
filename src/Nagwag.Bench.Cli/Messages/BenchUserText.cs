@@ -30,6 +30,9 @@ public enum BenchUserText
     [Description("Photos don't open by themselves here: that switch is off.")]
     EventPhotosOff,
 
+    [Description("Photos don't open by themselves here: that takes the motion sensor and the radar.")]
+    EventPhotosTakeBothSensors,
+
     [Description("""
         Photos don't open by themselves here: I can't read that switch, {Key}.
         Only the word true turns it on.

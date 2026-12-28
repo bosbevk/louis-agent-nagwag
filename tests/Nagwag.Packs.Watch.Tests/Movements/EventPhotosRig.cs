@@ -44,8 +44,9 @@ internal sealed class EventPhotosRig : IAsyncDisposable
     /// <param name="limits">The limits; the program's own when left out.</param>
     /// <param name="onUse">What a test has happen besides when a use is told.</param>
     /// <param name="log">Where its lines go, in place of the log it keeps.</param>
+    /// <param name="tell">Who hears each use before the log does, as in the program.</param>
     public EventPhotosRig(HealthRead? opening = null, EventPhotoLimits? limits = null, Action? onUse = null,
-        ILogger? log = null)
+        ILogger? log = null, Action<PhotoUse>? tell = null)
     {
         Limits = limits ?? EventPhotoLimits.Default;
         Health = () => Task.FromResult(Healthy());
@@ -54,6 +55,7 @@ internal sealed class EventPhotosRig : IAsyncDisposable
         {
             _uses.Enqueue(use);
             onUse?.Invoke();
+            tell?.Invoke(use);
             written.Write(use);
         }, written, Limits, Clock);
     }

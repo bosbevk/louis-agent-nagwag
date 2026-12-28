@@ -60,5 +60,8 @@ public enum PhotoLogMessage
     NoEvent,
 
     [Description("not asked for, since the Eye's newest event already had its one try")]
-    UsedEvent
+    UsedEvent,
+
+    [Description("not shown, since quiet was asked for meanwhile")]
+    Quiet
 }
