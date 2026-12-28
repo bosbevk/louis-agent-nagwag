@@ -51,6 +51,7 @@ internal sealed class OpenCameraRig : IAsyncDisposable
     private static readonly FrameAddress Address = new("gate-camera");
     private static readonly CameraOptions Settings = new();
 
+    private readonly RecordingLogs _logs = new();
     private readonly ILoggerFactory _logging;
     private readonly CameraHeat _heat;
     private readonly ITimer _piRounds;
@@ -62,7 +63,7 @@ internal sealed class OpenCameraRig : IAsyncDisposable
     /// <summary>The parts, not yet started, whose lines are all kept in one place.</summary>
     private OpenCameraRig()
     {
-        _logging = LoggerFactory.Create(logging => logging.AddProvider(Logs));
+        _logging = LoggerFactory.Create(logging => logging.AddProvider(_logs));
         Port = new HeldEndFeedPort(Clock);
         _heat = new CameraHeat(HeatLimits.Highest, Clock);
         ReadThePi();
@@ -104,9 +105,6 @@ internal sealed class OpenCameraRig : IAsyncDisposable
     /// <summary>Each part's health.</summary>
     public HealthRegister Register { get; }
 
-    /// <summary>Every line the gate, the register, the watch over the calls and the camera's driver wrote.</summary>
-    public RecordingLogs Logs { get; } = new();
-
     /// <summary>What the register says of the camera's module now.</summary>
     public PartHealth Module => Register.Parts.Single(health => health.Part == DevicePart.CameraModule);
 
@@ -118,6 +116,16 @@ internal sealed class OpenCameraRig : IAsyncDisposable
 
     /// <summary>The same with no gate, every call let in, so what the camera itself refuses is heard.</summary>
     public static Task<OpenCameraRig> UngatedAsync() => StartAsync(gated: false);
+
+    /// <summary>
+    /// Every line the gate, the register, the watch over the calls and the camera's driver wrote, once the driver's
+    /// every note so far is among them.
+    /// </summary>
+    public async Task<IReadOnlyList<LogEntry>> ReadLogAsync()
+    {
+        await Driver.NotesWritten.WaitAsync(Patience);
+        return _logs.Entries;
+    }
 
     /// <summary>The Pi's chip is this warm from now on, and is read as such at once.</summary>
     public void WarmThePi(double celsius)

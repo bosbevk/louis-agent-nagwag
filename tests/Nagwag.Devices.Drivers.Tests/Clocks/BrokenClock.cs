@@ -1,12 +1,10 @@
-using Microsoft.Extensions.Time.Testing;
-
 namespace Nagwag.Devices.Drivers.Tests.Clocks;
 
 /// <summary>
 /// A fake clock that a test can break for one look at the steady time, which no part of a driver expects. Every other
 /// thread, and every look after that one, gets the time as always.
 /// </summary>
-internal sealed class BrokenClock : FakeTimeProvider
+internal sealed class BrokenClock : SteppedClock
 {
     // No thread has the id 0, so it stands for none.
     private volatile int _breaksOn;
