@@ -21,12 +21,15 @@ Louis, 6 December 2026, on why the brain gains from it: the brain "can decide wh
 - **Authentication and authorisation apply to `resources/read` exactly as they apply to tool calls.** The token check of [record 0007](0007-a-tool-call-carries-a-short-lived-token.md) guards a read too.
 - **N2.5 defines the longer-term policy** for keeping pictures and for reading them into records.
 - **A live view is never kept, linked or logged, and it passes the same state gate** (Louis: "take all recommendations", 20 December 2026).
-- **A question on the bench may send one picture to the AI model Louis chose.** On the bench, when Louis asks what the camera sees, that one new picture is given to the AI model Louis chose in a call of its own, which has no tools, and the chat's own AI gets only its answer. It is on by default. Only Louis can turn it off, no tool of ours can change it, and the program says at its start which model it is and where it runs.
+- **A question on the bench may send one picture to the AI model Louis chose.** When Louis asks what the camera sees, or asks for a photo, that one new picture is given to the AI model Louis chose in a call of its own, which has no tools, and the chat's own AI gets only its answer. It is on by default. Only Louis can turn it off, no tool of ours can change it, and the program says at its start which model it is and where it runs.
 - **A photo the Eye took because somebody moved is given by itself to the AI model Louis chose, and the chat says what it shows.** It is on by default, and only Louis can turn it off.
+- For one movement, the AI that keeps watch may have up to seven looks: at the photo, at parts cut from it, and at new closer photos it asks for. Each goes to the AI model Louis chose in a call of its own that has no tools. Our code counts them. A closer look only adds reasons to wake. A few fixed words about the people seen earlier in the same chat may go with a photo: man, woman, child or person, and what they wore and carried. Never a name, and never anything about a face.
 
 *Amended 2026-12-24 (Louis, 24 December 2026: "yes and yes", then "yes go" for the wording):* the question on the bench came in, to Claude alone, and off until Louis turned it on.
 
 *Amended 2026-12-28 (Louis, 28 December 2026, "yes change it it is not true" of the record saying Claude, and "IT MUST ALWAYS BE ON"):* the picture goes to the AI model Louis chose, both are on until he turns them off, and a photo taken because somebody moved came in.
+
+*Amended 2026-12-28 (Louis, 28 December 2026, "that is smart", shown both texts and asked for a yes):* a photo Louis asks for went in beside the question, and the seven looks and the words about people seen earlier came in.
 
 ## What it costs
 

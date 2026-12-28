@@ -42,11 +42,12 @@ public static class BenchComposition
 
     /// <summary>
     /// The toolsets the agent is given, by name: the Eye's, the one that shows the person a photo, the one that says
-    /// what the camera sees, and the one that says how the Eye is. A program that names none gives its agent every
-    /// toolset the framework has, one that runs scripts among them.
+    /// what the camera sees, the one that says how the Eye is and the one that opens the photo of something the
+    /// watchman told. A program that names none gives its agent every toolset the framework has, one that runs scripts
+    /// among them.
     /// </summary>
     public static IReadOnlyList<string> Toolsets { get; } =
-        [Eye, WatchPack.Photos, WatchPack.View, WatchPack.Health];
+        [Eye, WatchPack.Photos, WatchPack.View, WatchPack.Health, WatchPack.Told];
 
     /// <summary>Whether the settings choose a model. With none there is no profile to take a key from.</summary>
     public static bool HasModel(IConfiguration settings) => CoreSettingsBinding.From(settings).Llm.Profile.Length > 0;
@@ -169,7 +170,8 @@ public static class BenchComposition
         var pack = new WatchPack(eye, limits.Photos, new ViewerPhotoScreen(photos, viewer, notes),
             looks ? () => counted! : null, limits.Reading, limits.Health, new OneReadingAMessage().TryTake,
             hasNoMotors, limits.Waking, wakes, parts.Lacks,
-            ChatOpening.FindWatching(looks, wakes, canNotice) == BenchUserText.Watching, sight);
+            ChatOpening.FindWatching(looks, wakes, canNotice) == BenchUserText.Watching, sight,
+            PersonsMessage.FindNow);
         builder.AddLouisAgent(agent =>
         {
             Compose(agent, pack);

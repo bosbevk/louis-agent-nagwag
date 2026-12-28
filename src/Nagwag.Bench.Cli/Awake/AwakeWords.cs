@@ -19,35 +19,52 @@ internal sealed class AwakeWords(TimeProvider clock)
     private readonly NewsWords _times = new(clock);
 
     /// <summary>The line for this.</summary>
-    public string Write(AwakeNews news)
+    public string Write(AwakeNews news) => Read(news).Line;
+
+    /// <summary>
+    /// The line, the sentence in it on its own, and all that was seen when that sentence is only a part of it.
+    /// </summary>
+    public (string Sentence, string? InFull, string Line) Read(AwakeNews news)
     {
         var at = _times.Minute(news.MovementAt, clock.GetLocalNow());
         if ((TellSaid(news) ?? TellOf(news)) is { } said)
         {
             var offer = news.HasPhoto ? AwakeUserText.ToldWithPhoto : AwakeUserText.Told;
-            return MessageText.Format(offer, new ToldHoles(at, said));
+            var inFull = news.InFull is { } all ? AddLooksLike(all, news.OnlyLooksLike) : null;
+            return (said, inFull, MessageText.Format(offer, new ToldHoles(at, said)));
         }
 
-        var unseen = new NoLookHoles(at, ReasonFor(news));
-        return MessageText.Format(AwakeUserText.CantTell, unseen);
+        var reason = ReasonFor(news);
+        return (reason, null, MessageText.Format(AwakeUserText.CantTell, new NoLookHoles(at, reason)));
     }
 
     /// <summary>
-    /// The AI's words, and after them that those it named too surely only look like the ones of before; none when it
-    /// said nothing.
+    /// The AI's words with what the program adds to them: whom they name too surely, and that it saw more than fits;
+    /// none when it said nothing.
     /// </summary>
     private static string? TellSaid(AwakeNews news)
     {
-        if (news is not { Said: { } said, OnlyLooksLike: { Count: > 0 } people }) return news.Said;
+        if (news.Said is not { } said) return null;
 
-        // Its words may have been cut, and another sentence follows them.
-        var whole = said[^1] is '.' or '!' or '?' or '"' ? said : $"{said}.";
-        return people.Aggregate(whole, (told, person) =>
-        {
-            var like = new LooksLikeAgainHoles(told, person.TellName());
-            return MessageText.Format(AwakeUserText.LooksLikeAgain, like);
-        });
+        var told = AddLooksLike(said, news.OnlyLooksLike);
+        if (news.InFull is null) return told;
+
+        var part = new SawMoreHoles(EndWhole(told));
+        return MessageText.Format(AwakeUserText.SawMore, part);
     }
+
+    /// <summary>These words, and after them that these people only look like the ones of before.</summary>
+    private static string AddLooksLike(string said, IReadOnlyList<SeenPerson>? people) =>
+        people is not { Count: > 0 }
+            ? said
+            : people.Aggregate(EndWhole(said), (told, person) =>
+            {
+                var like = new LooksLikeAgainHoles(told, person.TellName());
+                return MessageText.Format(AwakeUserText.LooksLikeAgain, like);
+            });
+
+    /// <summary>These words with a full stop when they have none, since another sentence follows them.</summary>
+    private static string EndWhole(string said) => said[^1] is '.' or '!' or '?' or '"' ? said : $"{said}.";
 
     /// <summary>The program's own sentence for people the AI had no word for; none when it isn't about any.</summary>
     private static string? TellOf(AwakeNews news) => news.Sees switch

@@ -17,10 +17,11 @@ internal sealed class PhotoWords(string tool)
     /// <summary>What became of this photo on the person's screen, with what the Eye says of it.</summary>
     public string TellShown(EyePhoto photo, string? whyNot)
     {
-        var framed = Frame(photo.Said);
+        // The Eye writes its time in UTC, and the AI is given the person's own.
+        var framed = Frame(LocalTimes.Ready(photo.Said, TimeProvider.System));
         if (whyNot is null)
         {
-            // A strip shows the Eye's local time beside the UTC of its words, so the AI is told which to name.
+            // A strip shows the time too, so the AI is told which of the two to name.
             var message = photo.Strip?.IsUnderThePhoto() is true
                 ? PhotoToolMessage.ShownWithStrip
                 : PhotoToolMessage.Shown;

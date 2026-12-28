@@ -1,0 +1,88 @@
+using Nagwag.Packs.Watch.Movements.Waking.Offering;
+using Nagwag.Packs.Watch.Noticing;
+using Nagwag.Packs.Watch.Photos.Showing;
+
+namespace Nagwag.Packs.Watch.Movements.Waking.Told;
+
+/// <summary>
+/// What the watchman told the person while the chat runs, kept in memory alone. The teller fills it, on whatever thread
+/// it tells from, while the chat reads it.
+/// </summary>
+/// <param name="clock">The time now and the person's zone, by which a note of another day has its date.</param>
+public sealed class WatchNotes(TimeProvider clock)
+{
+    /// <summary>The most that is handed over or named at once, the newest ones.</summary>
+    private const int MostAtOnce = 20;
+
+    private readonly Lock _gate = new();
+    private readonly List<Kept> _kept = [];
+
+    /// <summary>How many of them were handed over already.</summary>
+    private int _taken;
+
+    /// <summary>Where the photos they speak of are kept; none until the waking has begun.</summary>
+    internal OfferedPhotos? Photos { get; set; }
+
+    /// <summary>Keeps one thing told, as the person reads it.</summary>
+    /// <param name="origin">Which sensors noticed it, and which kept photo it speaks of.</param>
+    /// <param name="at">When the movement began that it is about.</param>
+    /// <param name="sentence">Its words, as the person reads them.</param>
+    /// <param name="inFull">All that was seen, when those words are only a part of it.</param>
+    public void Add(NewsOrigin origin, DateTimeOffset at, string sentence, string? inFull = null)
+    {
+        lock (_gate) _kept.Add(new Kept(at, origin.WokenBy, sentence, inFull, origin.Photo));
+    }
+
+    /// <summary>What was told since this was last asked, each once, the oldest first.</summary>
+    public NewNotes TakeNew()
+    {
+        lock (_gate)
+        {
+            var from = Math.Max(_taken, _kept.Count - MostAtOnce);
+            var leftOut = from - _taken;
+            _taken = _kept.Count;
+            return new NewNotes([.. Enumerable.Range(from, _kept.Count - from).Select(NoteAt)], leftOut);
+        }
+    }
+
+    /// <summary>The newest things told, the oldest of them first.</summary>
+    internal IReadOnlyList<ToldNote> Newest()
+    {
+        lock (_gate)
+        {
+            var from = Math.Max(0, _kept.Count - MostAtOnce);
+            return [.. Enumerable.Range(from, _kept.Count - from).Select(NoteAt)];
+        }
+    }
+
+    /// <summary>The one with this number, if anything was told under it.</summary>
+    internal ToldNote? Find(int number)
+    {
+        lock (_gate) return number > 0 && number <= _kept.Count ? NoteAt(number - 1) : null;
+    }
+
+    /// <summary>Opens the photo this number's note speaks of, if it is still kept.</summary>
+    internal Task<ShownPhoto> TryShowAsync(int number, CancellationToken cancellationToken)
+    {
+        Guid? id;
+        lock (_gate) id = number > 0 && number <= _kept.Count ? _kept[number - 1].Photo : null;
+
+        return id is { } photo && Photos?.Find(photo) is { } offered
+            ? Photos.TryShowAsync(offered, cancellationToken)
+            : Task.FromResult(ShownPhoto.NotShown);
+    }
+
+    /// <summary>The note at this place, with whether its photo is still kept. Its number is its place from 1.</summary>
+    private ToldNote NoteAt(int at)
+    {
+        var kept = _kept[at];
+        var hasPhoto = kept.Photo is { } id && Photos?.Find(id) is not null;
+        // Written as it is asked for, since a day may have passed since it was told.
+        var time = LocalTimes.Write(kept.At, clock);
+        return new ToldNote(at + 1, time, kept.WokenBy, kept.Sentence, hasPhoto, kept.InFull);
+    }
+
+    /// <summary>One thing told, as it is kept.</summary>
+    private sealed record Kept(DateTimeOffset At, NoticingSensors WokenBy, string Sentence, string? InFull,
+        Guid? Photo);
+}

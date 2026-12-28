@@ -51,9 +51,15 @@ public sealed class WokenChat : IAsyncDisposable
     }
 
     /// <summary>The person types this at the prompt, and this is what of it goes on to the chat.</summary>
-    public string? Type(string line)
+    public string? Type(string line) => Type(line, _opening);
+
+    /// <summary>The same while the Eye can't be read, when no line reaches the chat.</summary>
+    public string? TypeWhileAway(string line) => Type(line, HealthRead.Unread(new TimeoutException()));
+
+    /// <summary>The person types this while the Eye reads like this.</summary>
+    private string? Type(string line, HealthRead now)
     {
-        using var lines = new TypedLines(new StringReader(line), _opening, () => Task.FromResult(_opening), _listening)
+        using var lines = new TypedLines(new StringReader(line), _opening, () => Task.FromResult(now), _listening)
         {
             Pause = _pause
         };

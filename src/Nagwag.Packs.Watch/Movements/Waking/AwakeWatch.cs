@@ -1,4 +1,5 @@
 using System.Threading.Channels;
+using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Messages.AwakeLog;
 using Nagwag.Packs.Watch.Movements.Hearing;
 using Nagwag.Packs.Watch.Movements.Holding;
@@ -27,10 +28,7 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
     private readonly TimeProvider _clock;
     private readonly VisitBook _visit;
     private readonly LooksInAnHour _looks;
-
-    private readonly Channel<Notice> _notices =
-        Channel.CreateUnbounded<Notice>(new UnboundedChannelOptions { SingleReader = true });
-
+    private readonly Channel<Notice> _notices = Channel.CreateUnbounded<Notice>(new() { SingleReader = true });
     private readonly CancellationTokenSource _stop = new();
     private readonly TaskCompletionSource _anotherEye = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly Task _watching;
@@ -55,6 +53,14 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
 
     /// <summary>Done once another Eye answers than the one the chat opened with. Nothing is woken after that.</summary>
     public Task AnotherEye => _anotherEye.Task;
+
+    /// <summary>Whether it looks after what moves as things are now.</summary>
+    public WatchCondition Condition => (_watching.IsCompleted, IsQuiet(Volatile.Read(ref _quietChanges))) switch
+    {
+        (true, _) => WatchCondition.Off,
+        (_, true) => WatchCondition.Quiet,
+        _ => WatchCondition.On
+    };
 
     /// <summary>The photos the person was offered.</summary>
     public OfferedPhotos Offered => _parts.Offered;

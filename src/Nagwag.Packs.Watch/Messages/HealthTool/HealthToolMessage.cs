@@ -80,6 +80,12 @@ public enum HealthToolMessage
     DoesNotWatch,
 
     [Description("""
+        This program doesn't look by itself now, since they asked for quiet. It does again once they type `listen`.
+        So don't say that you are watching.
+        """)]
+    Quiet,
+
+    [Description("""
         The Eye didn't answer, or its answer couldn't be read, so how it is now isn't known.
         Don't say anything of it from before.
         """)]

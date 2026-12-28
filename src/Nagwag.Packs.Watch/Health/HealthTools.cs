@@ -10,8 +10,9 @@ namespace Nagwag.Packs.Watch.Health;
 /// <param name="eye">Where the Eye answers, or none when the settings name no Eye.</param>
 /// <param name="limits">How long the Eye may take and how much it may answer.</param>
 /// <param name="isMissing">Whether the settings say the Eye has no such part.</param>
-/// <param name="watches">Whether this program looks by itself.</param>
-public sealed class HealthTools(Uri? eye, EyeHealthLimits limits, Func<DevicePart, bool> isMissing, bool watches)
+/// <param name="findWatch">Says whether this program looks by itself, asked anew each time too.</param>
+public sealed class HealthTools(Uri? eye, EyeHealthLimits limits, Func<DevicePart, bool> isMissing,
+    Func<WatchCondition> findWatch)
 {
     // The method's name is the tool's, and the AI knows it by that, so it has no Async at its end.
 
@@ -28,6 +29,6 @@ public sealed class HealthTools(Uri? eye, EyeHealthLimits limits, Func<DevicePar
         // The read takes no stop of its own and ends within the time the limits give it, so whoever stops it is let go
         // at once and the read finishes by itself.
         var read = await EyeHealthReader.ReadAsync(eye, limits).WaitAsync(cancellationToken);
-        return HealthWords.Tell(read, isMissing, watches);
+        return HealthWords.Tell(read, isMissing, findWatch());
     }
 }

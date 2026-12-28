@@ -19,10 +19,10 @@ public sealed class AwakeOptionsTests
         var limits = ChatLimits.ReadFrom(Set(("TurnsAnHour", "10"), ("KeptForNewVisits", "2"),
             ("LookAgainAfter", "00:03:00"), ("ThenEvery", "00:06:00"), ("VisitOverAfter", "00:09:00"),
             ("WaitForPerson", "00:04:00"), ("TurnTime", "00:00:50"), ("ToolCalls", "5"), ("TurnDollars", "0.01"),
-            ("AnswerLetters", "200"), ("PhotosKept", "40"), ("PhotoBytes", "67108864"), ("Looks", "3"))).Waking;
+            ("AnswerLetters", "300"), ("PhotosKept", "40"), ("PhotoBytes", "67108864"), ("Looks", "3"))).Waking;
 
         var expected = new WakeLimits(new LookLimits(10, 2), TimeSpan.FromMinutes(3), TimeSpan.FromMinutes(6),
-            TimeSpan.FromMinutes(9), TimeSpan.FromMinutes(4), TimeSpan.FromSeconds(50), 5, 0.01m, 200, 40, 67108864)
+            TimeSpan.FromMinutes(9), TimeSpan.FromMinutes(4), TimeSpan.FromSeconds(50), 5, 0.01m, 300, 40, 67108864)
         {
             LooksInATurn = 3
         };
@@ -45,13 +45,17 @@ public sealed class AwakeOptionsTests
         Assert.That(limits.ToolCalls - WakeLimits.LeastCallsFor(limits.LooksInATurn), Is.GreaterThanOrEqualTo(2));
     }
 
-    /// <summary>No setting lets it be woken, call, spend, say or keep more than the limits in code.</summary>
+    /// <summary>
+    /// No setting lets it be woken, call, spend, say or keep more than the limits in code, nor say too little to tell
+    /// what it saw.
+    /// </summary>
     [TestCase("TurnsAnHour", "13")]
     [TestCase("ToolCalls", "15")]
     [TestCase("Looks", "0")]
     [TestCase("Looks", "8")]
     [TestCase("TurnDollars", "0.03")]
-    [TestCase("AnswerLetters", "241")]
+    [TestCase("AnswerLetters", "601")]
+    [TestCase("AnswerLetters", "239")]
     [TestCase("PhotosKept", "201")]
     [TestCase("PhotoBytes", "536870913")]
     [TestCase("KeptForNewVisits", "-1")]

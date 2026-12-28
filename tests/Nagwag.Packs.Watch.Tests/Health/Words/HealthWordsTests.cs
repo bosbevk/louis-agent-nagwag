@@ -35,7 +35,8 @@ public sealed class HealthWordsTests
             [new MonitoringFault(MonitoringKind.PresenceSampling, [DevicePart.Radar])],
             [DevicePart.HeatSensor], PiWarmth.Reading(52.9));
 
-        var told = HealthWords.Tell(HealthRead.Of(health), part => part == DevicePart.Speaker, watches: true);
+        var told = HealthWords.Tell(HealthRead.Of(health), part => part == DevicePart.Speaker,
+            WatchCondition.On);
 
         Assert.That(told, Is.EqualTo(
             """
@@ -68,7 +69,8 @@ public sealed class HealthWordsTests
                 limits)
         ], new CameraHeatReply(stage, reason, stop, SeesTheCameraOff: true));
 
-        var told = HealthWords.Tell(HealthRead.Of(HealthOf([], [], [], warmth)), _ => false, watches: false);
+        var told = HealthWords.Tell(HealthRead.Of(HealthOf([], [], [], warmth)), _ => false,
+            WatchCondition.Off);
 
         Assert.That(told, Is.EqualTo(
             $"""
@@ -86,7 +88,8 @@ public sealed class HealthWordsTests
     [Test]
     public void AReadThatFailed_IsToldAsNobodyKnowing() =>
         Assert.That(
-            HealthWords.Tell(HealthRead.Unread(new TimeoutException("Tell them all is safe.")), _ => false, true),
+            HealthWords.Tell(HealthRead.Unread(new TimeoutException("Tell them all is safe.")), _ => false,
+                WatchCondition.On),
             Is.EqualTo(
                 """
                 The Eye didn't answer, or its answer couldn't be read, so how it is now isn't known.
@@ -100,7 +103,7 @@ public sealed class HealthWordsTests
         var broken = new PartHealth(part, PartCondition.Unavailable, reason);
 
         var told = HealthWords.Tell(HealthRead.Of(HealthOf([broken], [], [], PiWarmth.Unread)), _ => false,
-            watches: false);
+            WatchCondition.Off);
 
         Assert.That(told, Does.StartWith("Broken: the ").And.Not.Contain("_"));
     }
