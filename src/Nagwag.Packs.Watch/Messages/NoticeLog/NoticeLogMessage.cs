@@ -23,6 +23,10 @@ public enum NoticeLogMessage
     [Holes(typeof(CantHearHoles))]
     CantHear,
 
+    [Description("The Eye answers again, since {AtUtc}.")]
+    [Holes(typeof(AnswersAgainHoles))]
+    AnswersAgain,
+
     [Description("There are readings of {Sensors} again, since {AtUtc}.")]
     [Holes(typeof(HeardAgainHoles))]
     HeardAgain,

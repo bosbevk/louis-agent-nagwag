@@ -31,6 +31,11 @@ public sealed class NoticeLogTests
         new TestCaseData(new Notice.CantHear(At, MotionSensor | Radar),
             "No reading of the motion sensor and the radar since 2026-12-28T21:04:05.678Z, " +
             "so something may be missed."),
+        new TestCaseData(new Notice.CantHear(At, MotionSensor | Radar) { EyeSilentSince = At.AddSeconds(1) },
+            "No reading of the motion sensor and the radar since 2026-12-28T21:04:05.678Z, " +
+            "so something may be missed."),
+        new TestCaseData(new Notice.AnswersAgain(At, MotionSensor | Radar),
+            "The Eye answers again, since 2026-12-28T21:04:05.678Z."),
         new TestCaseData(new Notice.HeardAgain(At, Radar),
             "There are readings of the radar again, since 2026-12-28T21:04:05.678Z."),
         new TestCaseData(new Notice.Gap(At, At.AddSeconds(3), MotionSensor),

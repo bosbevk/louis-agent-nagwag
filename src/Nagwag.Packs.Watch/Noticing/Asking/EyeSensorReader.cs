@@ -1,4 +1,6 @@
+using System.Text.Json;
 using LouisAgent.Choices;
+using ModelContextProtocol;
 using Nagwag.Devices.Contract.Tools;
 using Nagwag.Packs.Watch.Connection;
 
@@ -17,7 +19,7 @@ internal sealed class EyeSensorReader(Uri? address, TimeSpan patience) : IAsyncD
 
     private EyeConnection? _kept;
 
-    /// <summary>What both sensors say now. It throws when the Eye can't be asked or its answer can't be read.</summary>
+    /// <summary>What both sensors say now. Even an unreadable answer shows that the Eye is there.</summary>
     public async Task<PresenceAnswer> ReadAsync(CancellationToken givenUp)
     {
         if (address is null) return PresenceAnswer.Nothing;
@@ -32,6 +34,10 @@ internal sealed class EyeSensorReader(Uri? address, TimeSpan patience) : IAsyncD
             var read = PresenceAnswer.ReadFrom(answer);
             eye = Interlocked.Exchange(ref _kept, eye);
             return read;
+        }
+        catch (Exception unread) when (unread is McpProtocolException or JsonException)
+        {
+            return PresenceAnswer.Unread;
         }
         finally
         {

@@ -7,6 +7,10 @@ namespace Nagwag.Packs.Watch.Tests.Noticing;
 [TestFixture]
 public sealed class SilenceTests
 {
+    /// <summary>The sensors' last reading and the Eye's last answer can be different.</summary>
+    private static Notice.CantHear Away(double read, double answered) =>
+        new(ListeningRig.At(read), ListeningRig.Both) { EyeSilentSince = ListeningRig.At(answered) };
+
     /// <summary>Up to five seconds may be nothing at all, such as a photo being taken.</summary>
     [Test]
     public async Task SilenceOf4Point9Seconds_SaysNothing()
@@ -25,7 +29,7 @@ public sealed class SilenceTests
     public async Task SilenceOf5Seconds_SaysCantHear_Once()
     {
         await using var rig = new ListeningRig(now => now is 0 ? Reply.No : Reply.Nothing);
-        Notice[] once = [new Notice.CantHear(ListeningRig.At(0), ListeningRig.Both)];
+        Notice[] once = [Away(0, 0)];
 
         rig.Pass(5);
         Assert.That(rig.Told, Is.EqualTo(once));
@@ -44,7 +48,7 @@ public sealed class SilenceTests
         Assert.That(rig.Told, Is.Empty);
 
         rig.Pass(0.1);
-        Assert.That(rig.Told, Is.EqualTo(new[] { new Notice.CantHear(ListeningRig.At(0.3), ListeningRig.Both) }));
+        Assert.That(rig.Told, Is.EqualTo(new[] { Away(0.3, 0.3) }));
     }
 
     /// <summary>An Eye that never answers at all is told as well, counted from the start.</summary>
@@ -55,7 +59,7 @@ public sealed class SilenceTests
 
         rig.Pass(5);
 
-        Assert.That(rig.Told, Is.EqualTo(new[] { new Notice.CantHear(ListeningRig.At(0), ListeningRig.Both) }));
+        Assert.That(rig.Told, Is.EqualTo(new[] { Away(0, 0) }));
     }
 
     /// <summary>One ask that hangs costs two seconds, and the next one starts then, never beside it.</summary>
@@ -140,7 +144,7 @@ public sealed class SilenceTests
         Assert.That(rig.Told, Is.Empty);
 
         rig.Pass(0.1);
-        Assert.That(rig.Told, Is.EqualTo(new[] { new Notice.CantHear(ListeningRig.At(0), ListeningRig.Both) }));
+        Assert.That(rig.Told, Is.EqualTo(new[] { Away(0, 6) }));
     }
 
     /// <summary>A refusal says nothing of the sensors, so it doesn't end a silence that was told.</summary>
@@ -154,9 +158,15 @@ public sealed class SilenceTests
             _ => Reply.Nothing
         });
 
-        rig.Pass(20);
+        rig.Pass(12.9);
+        var answer = new Notice.AnswersAgain(ListeningRig.At(8), ListeningRig.Both);
+        Assert.That(rig.Told, Is.EqualTo(new Notice[] { Away(0, 0), answer }));
 
-        Assert.That(rig.Told, Is.EqualTo(new[] { new Notice.CantHear(ListeningRig.At(0), ListeningRig.Both) }));
+        rig.Pass(0.1);
+        Notice[] told = [Away(0, 0), answer, Away(0, 8)];
+        Assert.That(rig.Told, Is.EqualTo(told));
+        rig.Pass(7);
+        Assert.That(rig.Told, Is.EqualTo(told));
     }
 
     /// <summary>A stretch without a reading is told once it is over two seconds, with both its ends.</summary>
@@ -196,7 +206,8 @@ public sealed class SilenceTests
 
         Notice[] all =
         [
-            new Notice.CantHear(ListeningRig.At(0), ListeningRig.Both),
+            Away(0, 0),
+            new Notice.AnswersAgain(ListeningRig.At(60), ListeningRig.Both),
             new Notice.Gap(ListeningRig.At(0), ListeningRig.At(60), ListeningRig.Both),
             new Notice.HeardAgain(ListeningRig.At(60), ListeningRig.Both),
             new Notice.Movement(ListeningRig.At(65), NoticingSensors.MotionSensor)

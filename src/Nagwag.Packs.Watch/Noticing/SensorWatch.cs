@@ -9,6 +9,10 @@ internal sealed class SensorWatch(NoticingSensors sensor, ListeningLimits limits
     private Moment? _lastYes;
     private bool _saysYes;
     private bool _toldSilence;
+    private bool _isArmed = true;
+
+    /// <summary>When this sensor last gave a reading, or the start if it has given none.</summary>
+    public Moment LastRead => _read;
 
     /// <summary>A refusal: the Eye is there, but nothing is known of its sensor.</summary>
     public void HearTheEye(Moment now) => _heard = now;
@@ -30,22 +34,28 @@ internal sealed class SensorWatch(NoticingSensors sensor, ListeningLimits limits
         _saysYes = saysYes;
         if (saysYes) _lastYes = now;
         _toldSilence = false;
+        _isArmed = true;
         return new Reading(gap, heardAgain, isNew ? sensor : NoticingSensors.None);
     }
 
-    /// <summary>Tells that it can't be heard, once, when that has lasted long enough by now.</summary>
-    public Notice? TellSilence(Moment now)
+    /// <summary>The next reading must say the sensor is heard again, however late it comes.</summary>
+    public void MarkTold()
     {
-        if (FindTimeLeft(now) != TimeSpan.Zero) return null;
-
         _toldSilence = true;
-        return new Notice.CantHear(_read.Time, sensor);
+        _isArmed = false;
+    }
+
+    /// <summary>When the Eye comes back, give the sensor a fresh wait for a reading.</summary>
+    public void ListenAfresh(Moment now)
+    {
+        _heard = now;
+        _isArmed = true;
     }
 
     /// <summary>How long until its silence has to be told, never below zero; none once it has been told.</summary>
     public TimeSpan? FindTimeLeft(Moment now)
     {
-        if (_toldSilence) return null;
+        if (!_isArmed) return null;
 
         var left = limits.Silence - now.TimeSince(_heard);
         return left > TimeSpan.Zero ? left : TimeSpan.Zero;

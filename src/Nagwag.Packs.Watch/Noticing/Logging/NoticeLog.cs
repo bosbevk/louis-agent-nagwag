@@ -29,6 +29,8 @@ internal sealed class NoticeLog(ILogger log)
         Notice.Movement movement => (NoticeLogMessage.Movement, new MovementHoles(UtcLogTime.Write(movement.At), by)),
         Notice.Joined joined => (NoticeLogMessage.Joined, new JoinedHoles(UtcLogTime.Write(joined.MovementAt), by)),
         Notice.CantHear lost => (NoticeLogMessage.CantHear, new CantHearHoles(UtcLogTime.Write(lost.Since), by)),
+        Notice.AnswersAgain answer =>
+            (NoticeLogMessage.AnswersAgain, new AnswersAgainHoles(UtcLogTime.Write(answer.At))),
         Notice.HeardAgain again => (NoticeLogMessage.HeardAgain, new HeardAgainHoles(UtcLogTime.Write(again.At), by)),
         Notice.Gap gap =>
             (NoticeLogMessage.Gap, new GapHoles(UtcLogTime.Write(gap.From), UtcLogTime.Write(gap.To), by)),

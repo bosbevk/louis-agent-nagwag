@@ -192,10 +192,11 @@ public sealed class RadarTests
         {
             Assert.That(noRadar.Told, Is.EqualTo(new[] { CantHear(NoticingSensors.Radar) }));
             Assert.That(noMotionSensor.Told, Is.EqualTo(new[] { CantHear(NoticingSensors.MotionSensor) }));
-            Assert.That(neither.Told, Is.EqualTo(new[] { CantHear(ListeningRig.Both) }));
+            var away = CantHear(ListeningRig.Both) with { EyeSilentSince = ListeningRig.At(0) };
+            Assert.That(neither.Told, Is.EqualTo(new[] { away }));
         });
 
-        static Notice CantHear(NoticingSensors sensors) => new Notice.CantHear(ListeningRig.At(0), sensors);
+        static Notice.CantHear CantHear(NoticingSensors sensors) => new(ListeningRig.At(0), sensors);
     }
 
     /// <summary>
@@ -249,7 +250,8 @@ public sealed class RadarTests
 
         Notice[] told =
         [
-            new Notice.CantHear(ListeningRig.At(1), ListeningRig.Both),
+            new Notice.CantHear(ListeningRig.At(1), ListeningRig.Both) { EyeSilentSince = ListeningRig.At(1) },
+            new Notice.AnswersAgain(ListeningRig.At(10), ListeningRig.Both),
             new Notice.Gap(ListeningRig.At(1), ListeningRig.At(10), ListeningRig.Both),
             new Notice.HeardAgain(ListeningRig.At(10), ListeningRig.Both)
         ];
@@ -257,8 +259,8 @@ public sealed class RadarTests
     }
 
     /// <summary>
-    /// Two sensors lost at different times have a notice each, with the time of its own last reading. That holds too
-    /// when the Eye's refusals make both silences end at one moment.
+    /// Two sensors lost apart have a notice each. A refusal starts both waits together, so one notice names
+    /// both sensors and gives the later reading.
     /// </summary>
     [TestCase(false)]
     [TestCase(true)]
@@ -269,17 +271,17 @@ public sealed class RadarTests
             <= 1 => Reply.No,
             <= 3 => Reply.Read(motionSensor: false, radar: null),
             4 when thenRefused => Reply.Refused,
-            _ => Reply.Nothing
+            _ => Reply.Unread
         });
 
         rig.Pass(20);
 
-        Notice[] told =
+        Notice[] told = thenRefused ? [new Notice.CantHear(ListeningRig.At(3), ListeningRig.Both)] :
         [
             new Notice.CantHear(ListeningRig.At(1), NoticingSensors.Radar),
             new Notice.CantHear(ListeningRig.At(3), NoticingSensors.MotionSensor)
         ];
-        Assert.That(rig.Told, Is.EquivalentTo(told));
+        Assert.That(rig.Told, Is.EqualTo(told));
     }
 
     /// <summary>

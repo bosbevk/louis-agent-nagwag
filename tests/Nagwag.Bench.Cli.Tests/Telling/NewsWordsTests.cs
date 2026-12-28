@@ -110,7 +110,8 @@ public sealed class NewsWordsTests
             ["Movement"] = [MotionNoticed, RadarNoticed, BothNoticed],
             ["Joined"] = [MotionNoticed, RadarNoticed],
             ["CantHear"] = [EyeLost, MotionLost, RadarLost, BothLost, OnlyMotionLost, OnlyRadarLost],
-            ["HeardAgain"] = [EyeHeard, MotionHeard, RadarHeard, MotionHeardFirst, RadarHeardFirst,
+            ["AnswersAgain"] = [EyeHeard],
+            ["HeardAgain"] = [MotionHeard, RadarHeard, MotionHeardFirst, RadarHeardFirst,
                 BothHeard, OnlyMotionHeard, OnlyRadarHeard]
         };
         var ends = new Dictionary<string, EyeNews>

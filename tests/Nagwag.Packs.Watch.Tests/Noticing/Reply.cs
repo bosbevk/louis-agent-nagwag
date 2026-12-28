@@ -21,6 +21,9 @@ internal sealed record Reply(PresenceAnswer Answer, TimeSpan After)
     /// <summary>The Eye's state lets nobody read, told at once.</summary>
     public static Reply Refused { get; } = new(PresenceAnswer.Refused, TimeSpan.Zero);
 
+    /// <summary>The Eye answers at once without a reading of either sensor.</summary>
+    public static Reply Unread { get; } = new(PresenceAnswer.Unread, TimeSpan.Zero);
+
     /// <summary>No reading comes of the ask, and that is clear at once.</summary>
     public static Reply Nothing { get; } = new(PresenceAnswer.Nothing, TimeSpan.Zero);
 
