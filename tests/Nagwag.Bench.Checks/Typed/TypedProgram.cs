@@ -6,6 +6,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Nagwag.Bench.Checks.Typed.Screen;
 using Nagwag.Bench.Cli;
+using Nagwag.Bench.Cli.Starting.Parts;
 using Nagwag.Bench.Cli.Starting.Switches;
 using Nagwag.Bench.Testing;
 
@@ -82,6 +83,9 @@ public sealed class TypedProgram : IAsyncDisposable
         Force(start, "LOCALAPPDATA", personsData);
         // A photo that opened by itself would be a window on the person's screen, and a call at the Eye no line typed.
         Force(start, EventPhotoSwitch.Setting, "false");
+        // Every part, so the lines typed meet the same tools whatever the person's own Eye has.
+        foreach (var (setting, value) in EyeParts.EveryPartSettings)
+            Force(start, setting, value!);
         return start;
     }
 

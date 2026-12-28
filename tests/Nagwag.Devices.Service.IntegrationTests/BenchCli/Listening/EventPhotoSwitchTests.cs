@@ -101,7 +101,7 @@ public class EventPhotoSwitchTests
     /// </summary>
     [TestCase(null, "Photos don't open by themselves here: that switch is off.")]
     [TestCase("maybe", "Photos don't open by themselves here: I can't read that switch, " +
-                       "Pictures:OpenByThemselves. Only the word true turns it on.")]
+                       "Pictures:OpenByThemselves.\nOnly the word true turns it on.")]
     public async Task SwitchedOff_NoPhoto_AndTheLineStillComes(string? word, string said)
     {
         await using var eye = await StartInAnAlertAsync();
@@ -118,7 +118,8 @@ public class EventPhotoSwitchTests
         {
             Assert.That(eye.Camera.PicturesAsked, Is.Zero);
             Assert.That(ReadLog(), Does.Contain(SomethingNoticed).And.Not.Contain(ByItself));
-            Assert.That(written.Split(Prompt)[0].TrimEnd(), Does.EndWith(said));
+            // The chat's screen ends each line as the system does.
+            Assert.That(written.Split(Prompt)[0].ReplaceLineEndings("\n").TrimEnd(), Does.EndWith(said));
         });
     }
 

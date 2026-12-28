@@ -1,8 +1,8 @@
 namespace Nagwag.Packs.Watch.Noticing;
 
-/// <summary>Which of the Eye's sensors a notice is about, one or both.</summary>
+/// <summary>Which of the Eye's sensors are meant, one or both: those a notice is about, or those listened to.</summary>
 [Flags]
-internal enum NoticingSensors
+public enum NoticingSensors
 {
     /// <summary>Neither, which no notice says.</summary>
     None = 0,

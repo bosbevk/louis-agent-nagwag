@@ -1,6 +1,7 @@
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Bench.Cli.Messages;
 using Nagwag.Bench.Cli.Messages.Holes.Sections;
+using Nagwag.Bench.Cli.Starting.Parts;
 using Nagwag.Bench.Cli.Starting.Switches;
 using Nagwag.Packs.Watch.Health;
 
@@ -17,9 +18,10 @@ public static class ChatOpening
     /// The words for the Eye this read is of. That no picture goes anywhere is usual, so isn't said, but that no photo
     /// opens by itself is, since a person who waits for one would never know.
     /// </summary>
-    public static string Describe(HealthRead opening, bool picturesGoToClaude, EventPhotoSwitch eventPhotos)
+    public static string Describe(HealthRead opening, bool picturesGoToClaude, EventPhotoSwitch eventPhotos,
+        EyeParts parts)
     {
-        var lines = new List<string> { OpeningLine.Of(opening) };
+        var lines = new List<string> { OpeningLine.Of(opening, parts) };
         if (picturesGoToClaude) lines.Add(MessageText.Format(BenchUserText.PicturesGoToClaude));
         if (!eventPhotos.IsOn) lines.Add(SayWhyNoneOpens(eventPhotos));
         return string.Join('\n', lines);

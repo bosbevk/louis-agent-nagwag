@@ -10,9 +10,6 @@ internal sealed class SensorWatch(NoticingSensors sensor, ListeningLimits limits
     private bool _saysYes;
     private bool _toldSilence;
 
-    /// <summary>Whether there was ever a reading of it.</summary>
-    public bool WasRead { get; private set; }
-
     /// <summary>A refusal: the Eye is there, but nothing is known of its sensor.</summary>
     public void HearTheEye(Moment now) => _heard = now;
 
@@ -30,7 +27,6 @@ internal sealed class SensorWatch(NoticingSensors sensor, ListeningLimits limits
         var isNew = saysYes && !_saysYes && !IsTooSoon(now);
 
         _read = _heard = now;
-        WasRead = true;
         _saysYes = saysYes;
         if (saysYes) _lastYes = now;
         _toldSilence = false;

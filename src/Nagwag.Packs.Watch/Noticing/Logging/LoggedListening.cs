@@ -28,17 +28,19 @@ public sealed class LoggedListening : IAsyncDisposable
     /// <summary>
     /// Starts listening to the Eye at this address. With no address nobody can be asked, which the log then says.
     /// </summary>
-    public static LoggedListening Start(Uri? eye, ILogger log) => Start(eye, log, _ => { });
+    public static LoggedListening Start(Uri? eye, ILogger log) =>
+        Start(eye, log, _ => { }, NoticingSensors.MotionSensor | NoticingSensors.Radar);
 
     /// <summary>Starts listening to the Eye at this address, with somebody who hears each notice too.</summary>
     /// <param name="eye">Where the Eye answers; with none nobody can be asked, which the log then says.</param>
     /// <param name="log">Where the lines go.</param>
     /// <param name="hear">Gets each notice, one at a time. The next ask waits for it, so it must be quick.</param>
-    internal static LoggedListening Start(Uri? eye, ILogger log, Action<Notice> hear)
+    /// <param name="listened">The sensors the Eye has, which alone are listened to.</param>
+    internal static LoggedListening Start(Uri? eye, ILogger log, Action<Notice> hear, NoticingSensors listened)
     {
         var limits = ListeningLimits.Default;
         var sensors = new EyeSensorReader(eye, limits.Patience);
-        return Start(sensors.ReadAsync, sensors.DisposeAsync, log, limits, hear);
+        return Start(sensors.ReadAsync, sensors.DisposeAsync, log, limits, hear, listened);
     }
 
     /// <summary>Starts listening to whatever this asks, by these limits.</summary>
@@ -55,15 +57,17 @@ public sealed class LoggedListening : IAsyncDisposable
     /// <param name="log">Where the lines go.</param>
     /// <param name="limits">How often to ask, and how long to wait.</param>
     /// <param name="hear">Gets each notice, one at a time. The next ask waits for it, so it must be quick.</param>
+    /// <param name="listened">The sensors the Eye has, which alone are listened to.</param>
     internal static LoggedListening Start(Func<CancellationToken, Task<PresenceAnswer>> ask, Func<ValueTask> close,
-        ILogger log, ListeningLimits limits, Action<Notice> hear)
+        ILogger log, ListeningLimits limits, Action<Notice> hear,
+        NoticingSensors listened = NoticingSensors.MotionSensor | NoticingSensors.Radar)
     {
         var notices = new NoticeLog(log);
         // Each ask begins on a thread of its own, so one that blocks its thread is given up like any other, and
         // whoever starts the listening never waits for one.
         var listener = MovementListener.Start(
             givenUp => Task.Run(() => ask(givenUp), CancellationToken.None),
-            HearAndWrite, notices.WriteEnd, limits, TimeProvider.System);
+            HearAndWrite, notices.WriteEnd, limits, TimeProvider.System, listened);
         return new LoggedListening(listener, close);
 
         void HearAndWrite(Notice notice)

@@ -13,14 +13,21 @@ internal sealed class NoticeWatch
     private readonly long _start;
     private readonly SensorWatch _motionSensor;
     private readonly SensorWatch _radar;
+    private readonly NoticingSensors _listened;
 
     // When the newest movement began, and who has noticed it so far. Before the first one, that is neither.
     private SensorWatch.Moment _movementBegan;
     private NoticingSensors _movementBy;
 
     /// <summary>A watch that starts now, and has heard nothing yet.</summary>
-    public NoticeWatch(ListeningLimits limits, TimeProvider clock)
+    /// <param name="limits">How long a silence and a movement last.</param>
+    /// <param name="clock">The time.</param>
+    /// <param name="listened">
+    /// The sensors the Eye has. Each is watched from the start, and what the Eye says of another is left unread.
+    /// </param>
+    public NoticeWatch(ListeningLimits limits, TimeProvider clock, NoticingSensors listened)
     {
+        _listened = listened;
         _limits = limits;
         _clock = clock;
         _start = clock.GetTimestamp();
@@ -41,8 +48,8 @@ internal sealed class NoticeWatch
             return [];
         }
 
-        var motionSensor = _motionSensor.Read(answer.MotionSensor, now);
-        var radar = _radar.Read(answer.Radar, now);
+        var motionSensor = _motionSensor.Read(Heed(NoticingSensors.MotionSensor, answer.MotionSensor), now);
+        var radar = _radar.Read(Heed(NoticingSensors.Radar, answer.Radar), now);
         return
         [
             .. Share(motionSensor.Gap, radar.Gap),
@@ -57,23 +64,24 @@ internal sealed class NoticeWatch
     {
         var now = Now();
         return Share(
-            IsWatched(_motionSensor) ? _motionSensor.TellSilence(now) : null,
-            IsWatched(_radar) ? _radar.TellSilence(now) : null);
+            IsListened(NoticingSensors.MotionSensor) ? _motionSensor.TellSilence(now) : null,
+            IsListened(NoticingSensors.Radar) ? _radar.TellSilence(now) : null);
     }
 
     /// <summary>How long until a silence has to be told, never below zero; none when none is left to tell.</summary>
     public TimeSpan? FindTimeLeft()
     {
         var now = Now();
-        SensorWatch[] sensors = [_motionSensor, _radar];
-        return sensors.Where(IsWatched).Min(sensor => sensor.FindTimeLeft(now));
+        (NoticingSensors Sensor, SensorWatch Watch)[] sensors =
+            [(NoticingSensors.MotionSensor, _motionSensor), (NoticingSensors.Radar, _radar)];
+        return sensors.Where(one => IsListened(one.Sensor)).Min(one => one.Watch.FindTimeLeft(now));
     }
 
-    /// <summary>
-    /// Whether this sensor's silence is worth telling. Once the other one was heard, one that never was may not be
-    /// there at all.
-    /// </summary>
-    private bool IsWatched(SensorWatch sensor) => sensor.WasRead || (!_motionSensor.WasRead && !_radar.WasRead);
+    /// <summary>Whether the Eye has this sensor.</summary>
+    private bool IsListened(NoticingSensors sensor) => _listened.HasFlag(sensor);
+
+    /// <summary>What an answer says of this sensor; nothing of one the Eye hasn't got.</summary>
+    private bool? Heed(NoticingSensors sensor, bool? half) => IsListened(sensor) ? half : null;
 
     /// <summary>What a new yes is worth, by one sensor or both: a movement, or a name for the one before.</summary>
     private IReadOnlyList<Notice> PlaceYes(NoticingSensors by, SensorWatch.Moment now)

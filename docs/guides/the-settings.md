@@ -8,7 +8,7 @@
 
 Some of what the Eye does goes by a number you can change, such as how long it keeps a photo. It reads its numbers once,
 as it starts, so a change counts after a restart. The chat you ask it from has a few
-[numbers of its own](#the-chats-numbers), at the end of this page.
+[numbers of its own](#the-chats-numbers), and a list of [what your Eye has](#what-your-eye-has).
 
 `appsettings.json`, in the Eye's folder, lists every setting, at its default where it has one. Don't change your
 numbers there on the Pi, since a new version replaces the whole folder. Put them in the Eye's own file,
@@ -228,6 +228,22 @@ A wrong value stops the chat's start with a line that names the setting and what
 [The chat's guide](ask-the-eye-from-a-terminal.md#when-it-stops) lists those lines. To go back to a default, remove the
 secret with `dotnet user-secrets remove "PictureReading:OnePicture"`, or the variable with
 `Remove-Item Env:PictureReading__OnePicture`.
+
+## What your Eye has
+
+The chat's `EyeParts` settings say what your Eye really has. They are yes or no, not numbers, and you keep your own the
+same way as above. Whether it has motors the Eye says itself, so there is no setting for that.
+
+| Setting | What it says | Default | Allowed |
+|---|---|---|---|
+| `EyeParts:MotionSensor` | Whether the Eye has a motion sensor | `true` | `true` or `false` |
+| `EyeParts:Radar` | Whether it has a radar | `true` | `true` or `false` |
+| `EyeParts:HeatCamera` | Whether it has a heat camera | `false` | `true` or `false` |
+| `EyeParts:Speaker` | Whether it has a speaker | `false` | `true` or `false` |
+
+For a part that is `false` the AI isn't offered its tools, the opening says "Not here yet: …", and a sensor isn't
+listened to. The presence tool serves both sensors, so it goes only with both `false`; with one sensor no photo opens by
+itself, and with none the chat listens to nothing.
 
 ---
 [Docs index](../README.md) · Related: [Guides](README.md) · [Ask the Eye from a terminal](ask-the-eye-from-a-terminal.md) ·

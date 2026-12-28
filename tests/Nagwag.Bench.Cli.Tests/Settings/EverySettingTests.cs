@@ -54,6 +54,7 @@ public sealed class EverySettingTests
         "Llm:Profiles:anthropic:Thinking",
         "Pictures:GoToClaude",
         "Pictures:OpenByThemselves",
+        "EyeParts",
         "McpServers:Servers:eye:Address",
         "McpServers:Servers:eye:Trusted",
         "McpServers:Servers:eye:Tools",

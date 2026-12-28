@@ -211,7 +211,7 @@ public class BenchStartTests
         // Each system's console ends a line its own way.
         var beforeItAsks = written.Split(Prompt)[0].TrimEnd().ReplaceLineEndings("\n");
         Assert.That(beforeItAsks, Does.EndWith(
-            $"Pretend on this Eye: {parts}. An order to one of those does nothing real. The Eye is in watching.\n" +
+            $"Pretend on this Eye: {parts}.\nAn order to one of those does nothing real.\nThe Eye is in watching.\n" +
             "Photos don't open by themselves here: that switch is off."));
     }
 

@@ -34,6 +34,12 @@
             "icon": "settings",
             "title": "Settings and prices",
             "text": "The model, the Eye's address and the six tools it may have. No secret in them."
+          },
+          {
+            "id": "parts",
+            "icon": "stack",
+            "title": "EyeParts",
+            "text": "What your Eye has. A part that is a no gives no tool, and a sensor that is a no isn't listened to."
           }
         ]
       },
@@ -49,7 +55,7 @@
             "id": "opening",
             "icon": "info",
             "title": "OpeningLine",
-            "text": "Which Eye this is: its pretend parts, its state, that it can't turn, a photo switch that is on, what isn't ok and what it can't see."
+            "text": "Which Eye this is: what isn't ok or can't be seen first, then what is pretend, the state, what isn't here yet, motors and the photo switch."
           },
           {
             "id": "typed",

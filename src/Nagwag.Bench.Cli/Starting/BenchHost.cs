@@ -3,6 +3,7 @@ using LouisAgent.Core.Hosting.Builder.ProgramFiles;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Nagwag.Bench.Cli.Messages.Holes;
+using Nagwag.Bench.Cli.Starting.Parts;
 using Nagwag.Bench.Cli.Starting.Switches;
 
 namespace Nagwag.Bench.Cli.Starting;
@@ -50,6 +51,8 @@ public static class BenchHost
         // Our own sections too, so a wrong number is told before anything is asked of the Eye.
         limits = ChatLimits.ReadFrom(builder.Configuration);
         PictureSwitches.RequireNoOther(builder.Configuration);
+        // Read for its refusal alone: whoever needs the parts reads them again from these settings.
+        EyeParts.ReadFrom(builder.Configuration);
         return builder;
     }
 

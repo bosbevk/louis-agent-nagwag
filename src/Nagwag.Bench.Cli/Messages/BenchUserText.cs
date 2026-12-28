@@ -31,7 +31,8 @@ public enum BenchUserText
     EventPhotosOff,
 
     [Description("""
-        Photos don't open by themselves here: I can't read that switch, {Key}. Only the word true turns it on.
+        Photos don't open by themselves here: I can't read that switch, {Key}.
+        Only the word true turns it on.
         """)]
     [Holes(typeof(SettingKeyHoles))]
     EventPhotosUnread,
@@ -106,6 +107,12 @@ public enum BenchUserText
     SettingsGroupUnread,
 
     [Description("""
+        {Key} can't be read. It is true or false. Mend it, or take it away, wherever you set it.
+        """)]
+    [Holes(typeof(SettingKeyHoles))]
+    EyePartUnread,
+
+    [Description("""
         No model is chosen: the setting Llm:Profile is blank.
 
         Take that blank away, wherever you set it, and the program uses the one in appsettings.json.
@@ -146,16 +153,35 @@ public enum BenchUserText
     [Description("This Eye has no motors, so use the name below: those lines still show the other one.")]
     OtherHashName,
 
-    [Description("Pretend on this Eye: {Parts}. An order to one of those does nothing real. The Eye is in {State}.")]
+    [Description("""
+        Pretend on this Eye: {Parts}.
+        An order to one of those does nothing real.
+        The Eye is in {State}.
+        """)]
     [Holes(typeof(PretendPartsHoles))]
     PretendParts,
 
-    [Description("This Eye says none of its parts is pretend. It is in {State}.")]
+    [Description("""
+        This Eye says none of its parts is pretend.
+        It is in {State}.
+        """)]
     [Holes(typeof(NoPretendPartsHoles))]
     NoPretendParts,
 
     [Description("This Eye has no motors, so it can't turn.")]
     NoMotors,
+
+    [Description("Not here yet: {Parts}.")]
+    [Holes(typeof(NotHereYetHoles))]
+    NotHereYet,
+
+    [Description("motion sensor")] MotionSensorPart,
+
+    [Description("radar")] RadarPart,
+
+    [Description("heat camera")] HeatCameraPart,
+
+    [Description("speaker")] SpeakerPart,
 
     [Description("Its photo switch is on, so you can ask for a photo while it watches.")]
     PhotosWhileWatching,
@@ -169,7 +195,8 @@ public enum BenchUserText
     PartsUnseen,
 
     [Description("""
-        I couldn't read which parts of this Eye are pretend ({Failure}). Don't count its answers as the bench's.
+        I couldn't read which parts of this Eye are pretend ({Failure}).
+        Don't count its answers as the bench's.
         """)]
     [Holes(typeof(PretendPartsUnreadHoles))]
     PretendPartsUnread,

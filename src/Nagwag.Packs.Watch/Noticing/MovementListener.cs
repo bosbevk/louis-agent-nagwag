@@ -18,14 +18,14 @@ internal sealed class MovementListener : IAsyncDisposable
 
     /// <summary>A listener that is asking already.</summary>
     private MovementListener(Func<CancellationToken, Task<PresenceAnswer>> ask, Action<Notice> tell,
-        Action<Exception> tellEnd, ListeningLimits limits, TimeProvider clock)
+        Action<Exception> tellEnd, ListeningLimits limits, TimeProvider clock, NoticingSensors listened)
     {
         _ask = ask;
         _tell = tell;
         _tellEnd = tellEnd;
         _limits = limits;
         _clock = clock;
-        _watch = new NoticeWatch(limits, clock);
+        _watch = new NoticeWatch(limits, clock, listened);
         _listening = ListenAsync(_stop.Token);
     }
 
@@ -35,9 +35,11 @@ internal sealed class MovementListener : IAsyncDisposable
     /// <param name="tellEnd">Gets the fault that ended the listening, if one ever does. It is the last word.</param>
     /// <param name="limits">How often to ask, and how long to wait.</param>
     /// <param name="clock">The time, for the asks and for the notices.</param>
+    /// <param name="listened">The sensors the Eye has, which alone are heard and can be told as lost.</param>
     public static MovementListener Start(Func<CancellationToken, Task<PresenceAnswer>> ask, Action<Notice> tell,
-        Action<Exception> tellEnd, ListeningLimits limits, TimeProvider clock) =>
-        new(ask, tell, tellEnd, limits, clock);
+        Action<Exception> tellEnd, ListeningLimits limits, TimeProvider clock,
+        NoticingSensors listened = NoticingSensors.MotionSensor | NoticingSensors.Radar) =>
+        new(ask, tell, tellEnd, limits, clock, listened);
 
     /// <summary>Stops asking, and comes back when nothing more will be told.</summary>
     public async ValueTask DisposeAsync()

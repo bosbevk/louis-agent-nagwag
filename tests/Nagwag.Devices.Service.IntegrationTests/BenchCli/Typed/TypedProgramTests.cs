@@ -68,7 +68,11 @@ public class TypedProgramTests
                 ("DOTNET_ENVIRONMENT", "Development"),
                 ("LOCALAPPDATA", PersonsData),
                 ("McpServers__Servers__eye__Address", Eye.ToString()),
-                ("Pictures__OpenByThemselves", "false")
+                ("Pictures__OpenByThemselves", "false"),
+                ("EyeParts__MotionSensor", "true"),
+                ("EyeParts__Radar", "true"),
+                ("EyeParts__HeatCamera", "true"),
+                ("EyeParts__Speaker", "true")
             }));
         });
     }

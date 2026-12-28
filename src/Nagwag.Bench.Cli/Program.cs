@@ -11,6 +11,7 @@ using Nagwag.Bench.Cli.Opening;
 using Nagwag.Bench.Cli.Photos;
 using Nagwag.Bench.Cli.Photos.Viewing;
 using Nagwag.Bench.Cli.Starting;
+using Nagwag.Bench.Cli.Starting.Parts;
 using Nagwag.Bench.Cli.Starting.Switches;
 using Nagwag.Bench.Cli.Typing;
 using Nagwag.Packs.Watch.Health;
@@ -51,19 +52,21 @@ try
     // Read once, so what the person is told below is what the agent was made with.
     var picturesGoToClaude = PictureConsent.IsGiven(builder.Configuration);
     var eventPhotos = EventPhotoSwitch.ReadFrom(builder.Configuration);
+    var parts = EyeParts.ReadFrom(builder.Configuration);
     // The console's error stream is looked up at each note, since the chat may have put its own in place by then.
     var pack = BenchComposition.AddTo(builder, photos, new WindowsPhotoViewer(), () => Console.Error,
         picturesGoToClaude, limits, hasNoMotors: opening.HasNoMotors);
 
     // The chat reads what a person types from the console, so each line passes here first. The first one it waits for
     // also starts the listening to the Eye's sensors, which ends with the chat.
-    await using var listening = new ChatListening(pack, opening, eventPhotos.IsOn, limits.EventPhotos, args);
+    await using var listening =
+        new ChatListening(pack, opening, eventPhotos.IsOn, limits.EventPhotos, parts.Sensors, args);
     using var lines = new TypedLines(Console.In, opening, () => EyeHealthReader.ReadAsync(eye, limits.Health))
     {
         WhenFirstAsked = listening.Start
     };
     Console.SetIn(lines);
-    var said = ChatOpening.Describe(opening, picturesGoToClaude, eventPhotos);
+    var said = ChatOpening.Describe(opening, picturesGoToClaude, eventPhotos, parts);
     await builder.Build().RunCliAsync(args, BenchComposition.Toolsets, said, ChatLook.Of(opening));
     return lines.HasEnded ? Stop(MessageText.Format(BenchUserText.AnotherEye)) : 0;
 }

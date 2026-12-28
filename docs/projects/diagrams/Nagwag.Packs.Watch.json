@@ -173,7 +173,7 @@
             "id": "listener",
             "icon": "search",
             "title": "MovementListener",
-            "text": "Asks about the motion sensor and the radar each second, whatever goes wrong. A chat starts it."
+            "text": "Asks about the sensors the Eye has each second, whatever goes wrong. A chat starts it."
           },
           {
             "id": "noticewatch",
@@ -192,6 +192,12 @@
             "icon": "browser",
             "title": "EventPhotos",
             "text": "Opens one photo by itself for an event of the Eye that both sensors noticed, at most one a minute, with no AI asked."
+          },
+          {
+            "id": "linedoor",
+            "icon": "message",
+            "title": "LineDoor",
+            "text": "Decides what the chat says by itself: a line at once, or a count for later. Nothing uses it yet."
           }
         ]
       }

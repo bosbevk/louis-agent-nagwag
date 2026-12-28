@@ -5,6 +5,7 @@ using System.Text;
 using Microsoft.Extensions.Configuration;
 using Nagwag.Bench.Cli;
 using Nagwag.Bench.Cli.Starting;
+using Nagwag.Bench.Cli.Starting.Parts;
 using Nagwag.Bench.Testing;
 using Nagwag.Bench.Testing.Eye;
 
@@ -32,7 +33,7 @@ internal sealed class ChatProgram : IDisposable
     private static readonly string[] SettingPrefixes =
     [
         "Agent__", "Llm__", "McpServers__", "Pictures__", "EyePhotos__", "EyeHealth__", "EventPhotos__",
-        "PictureReading__", "EyeWithMotors__", "EyeWithoutMotors__"
+        "PictureReading__", "EyeWithMotors__", "EyeWithoutMotors__", "EyeParts__"
     ];
 
     /// <summary>How long the program may take to start, find what is missing and end.</summary>
@@ -49,9 +50,9 @@ internal sealed class ChatProgram : IDisposable
     public void Dispose() => Directory.Delete(Folder, recursive: true);
 
     /// <summary>The hash a person would accept for the tools of this kind that the Eye running now lists.</summary>
-    public static Task<string> HashOfAsync(bool hasNoMotors) =>
+    public static Task<string> HashOfAsync(bool hasNoMotors, EyeParts? parts = null) =>
         PretendEye.HashOfAsync(BenchComposition.FindAddressToAsk(Committed)!,
-            EyeTools.FindNames(Committed, hasNoMotors));
+            EyeTools.FindNames(Committed, hasNoMotors, parts));
 
     /// <summary>
     /// The program started from its own folder with nothing at the Eye's address, nothing at the model's and no key,
@@ -86,6 +87,10 @@ internal sealed class ChatProgram : IDisposable
         start.Environment["Agent__RatesUrl"] = nowhere;
         start.Environment["Llm__Profiles__anthropic__Endpoint"] = nowhere;
         start.Environment[EyeAddressVariable] = nowhere;
+        // Every part, so these programs open on the whole list of tools. A test that means one part to be missing
+        // says so among its own settings.
+        foreach (var (setting, value) in EyeParts.EveryPartSettings)
+            start.Environment[setting.Replace(":", "__")] = value;
         return start;
     }
 

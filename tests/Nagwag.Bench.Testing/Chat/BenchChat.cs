@@ -16,6 +16,7 @@ using Nagwag.Bench.Cli;
 using Nagwag.Bench.Cli.Approvals;
 using Nagwag.Bench.Cli.Opening;
 using Nagwag.Bench.Cli.Starting;
+using Nagwag.Bench.Cli.Starting.Parts;
 using Nagwag.Bench.Cli.Typing;
 using Nagwag.Bench.Testing.Eye;
 using Nagwag.Bench.Testing.Model;
@@ -80,6 +81,16 @@ public sealed class BenchChat
         var model = new ScriptedModel();
         return RunEngineAsync(model, settings, BenchComposition.Toolsets,
             (engine, _) => chat(new BenchChat(model, engine)));
+    }
+
+    /// <summary>The same, on an Eye of this kind, which must be the one running.</summary>
+    public static Task RunOnAsync(bool hasNoMotors, Dictionary<string, string?> settings,
+        Func<BenchChat, Task> chat)
+    {
+        var model = new ScriptedModel();
+        return RunHostAsync(model, settings, host => host.RunAgentAsync((context, _) =>
+            chat(new BenchChat(model, context.Engines.GetOrCreate(BenchComposition.Toolsets)))),
+            hasNoMotors: hasNoMotors);
     }
 
     /// <summary>
@@ -325,9 +336,12 @@ public sealed class BenchChat
             // Blank, so no exchange rates are fetched from the network.
             ["Agent:RatesUrl"] = "",
             ["Llm:Profiles:anthropic:Provider"] = ScriptedProvider.ProviderName,
-            [EyeTools.HashSettingFor(hasNoMotors)] = await AcceptAsync(builder.Configuration, hasNoMotors)
+            [EyeTools.HashSettingFor(hasNoMotors)] =
+                await AcceptAsync(builder.Configuration, hasNoMotors, PartsOf(settings))
         };
-        builder.Configuration.AddInMemoryCollection(forThisTest).AddInMemoryCollection(settings);
+        // Every part, unless the test says which ones are missing.
+        builder.Configuration.AddInMemoryCollection(EyeParts.EveryPartSettings)
+            .AddInMemoryCollection(forThisTest).AddInMemoryCollection(settings);
 
         var picturesGoToClaude = PictureConsent.IsGiven(builder.Configuration);
         var limits = ChatLimits.ReadFrom(builder.Configuration);
@@ -343,13 +357,18 @@ public sealed class BenchChat
         return builder.Build();
     }
 
-    /// <summary>Accepts the tools the settings name as the running Eye words them now, as a person would.</summary>
-    private static Task<string> AcceptAsync(IConfiguration settings, bool hasNoMotors)
+    /// <summary>Accepts the tools the chat will have, as the running Eye words them now, as a person would.</summary>
+    private static Task<string> AcceptAsync(IConfiguration settings, bool hasNoMotors, EyeParts parts)
     {
         var eye = BenchComposition.FindAddressToAsk(settings);
 
         Assert.That(eye, Is.Not.Null,
             $"The committed settings give no address for the server {BenchComposition.Eye}.");
-        return PretendEye.HashOfAsync(eye!, EyeTools.FindNames(settings, hasNoMotors));
+        return PretendEye.HashOfAsync(eye!, EyeTools.FindNames(settings, hasNoMotors, parts));
     }
+
+    /// <summary>The parts a chat with these settings of the test's has: every part but those they say no to.</summary>
+    private static EyeParts PartsOf(Dictionary<string, string?> settings) => EyeParts.ReadFrom(
+        new ConfigurationBuilder().AddInMemoryCollection(EyeParts.EveryPartSettings)
+            .AddInMemoryCollection(settings).Build());
 }

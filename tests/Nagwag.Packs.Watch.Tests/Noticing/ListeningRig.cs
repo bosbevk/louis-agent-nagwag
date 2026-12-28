@@ -23,11 +23,11 @@ internal sealed class ListeningRig : IAsyncDisposable
     private int _open;
 
     /// <summary>Starts a listener at an Eye that answers by this script, given the seconds since the start.</summary>
-    public ListeningRig(Func<double, Reply> script)
+    public ListeningRig(Func<double, Reply> script, NoticingSensors listened = Both)
     {
         _script = script;
         _start = Clock.GetTimestamp();
-        _listener = MovementListener.Start(AskAsync, Hear, End, ListeningLimits.Default, Clock);
+        _listener = MovementListener.Start(AskAsync, Hear, End, ListeningLimits.Default, Clock, listened);
     }
 
     /// <summary>The clock the listener goes by.</summary>

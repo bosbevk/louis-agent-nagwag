@@ -168,28 +168,61 @@ public sealed class RadarTests
     }
 
     /// <summary>
-    /// While one sensor is heard, one that never was isn't told, since it may not be there at all. When neither ever
-    /// was, that is told once.
+    /// A sensor the Eye has is watched from the start, so one that never was heard is told as lost after the usual
+    /// silence, and not a moment sooner. When neither was, that is one notice naming both.
     /// </summary>
     [Test]
-    public async Task ASensorNeverHeard_IsNotTold()
+    public async Task ASensorOnTheList_IsWatchedFromTheStart()
     {
         await using var noRadar = new ListeningRig(_ => Reply.Read(motionSensor: false, radar: null));
         await using var noMotionSensor = new ListeningRig(_ => Reply.Read(motionSensor: null, radar: false));
         await using var neither = new ListeningRig(_ => Reply.Nothing);
 
-        noRadar.Pass(60);
-        noMotionSensor.Pass(60);
+        noRadar.Pass(4.9);
+        noMotionSensor.Pass(4.9);
         neither.Pass(4.9);
         Assert.That(noRadar.Told, Is.Empty);
         Assert.That(noMotionSensor.Told, Is.Empty);
         Assert.That(neither.Told, Is.Empty);
 
+        noRadar.Pass(60);
+        noMotionSensor.Pass(60);
         neither.Pass(60);
-        Assert.That(neither.Told, Is.EqualTo(new[] { new Notice.CantHear(ListeningRig.At(0), ListeningRig.Both) }));
+        Assert.Multiple(() =>
+        {
+            Assert.That(noRadar.Told, Is.EqualTo(new[] { CantHear(NoticingSensors.Radar) }));
+            Assert.That(noMotionSensor.Told, Is.EqualTo(new[] { CantHear(NoticingSensors.MotionSensor) }));
+            Assert.That(neither.Told, Is.EqualTo(new[] { CantHear(ListeningRig.Both) }));
+        });
+
+        static Notice CantHear(NoticingSensors sensors) => new Notice.CantHear(ListeningRig.At(0), sensors);
     }
 
-    /// <summary>A sensor first read late was never told as lost, but the stretch before that is a gap.</summary>
+    /// <summary>
+    /// A sensor the Eye hasn't got gives no movement and is never told as lost, whatever the Eye answers about it, so
+    /// with one sensor there is never a movement of both.
+    /// </summary>
+    [Test]
+    public async Task ASensorThatIsNo_IsNotListenedTo(
+        [Values(NoticingSensors.MotionSensor, NoticingSensors.Radar)] NoticingSensors listened,
+        [Values] bool answersAllTheSame)
+    {
+        await using var rig = new ListeningRig(now =>
+        {
+            bool? other = answersAllTheSame ? now is 8 : null;
+            var motion = listened == NoticingSensors.MotionSensor ? now is 8 : other;
+            var radar = listened == NoticingSensors.Radar ? now is 8 : other;
+            return Reply.Read(motion, radar);
+        }, listened);
+
+        rig.Pass(60);
+
+        Assert.That(rig.Told, Is.EqualTo(new[] { new Notice.Movement(ListeningRig.At(8), listened) }));
+    }
+
+    /// <summary>
+    /// A sensor first read late was told as lost meanwhile, and the stretch before it is a gap since the start.
+    /// </summary>
     [Test]
     public async Task ASensorFirstHeardLate_HasAGapSinceTheStart()
     {
@@ -197,8 +230,13 @@ public sealed class RadarTests
 
         rig.Pass(40);
 
-        Notice[] gap = [new Notice.Gap(ListeningRig.At(0), ListeningRig.At(30), NoticingSensors.Radar)];
-        Assert.That(rig.Told, Is.EqualTo(gap));
+        Notice[] told =
+        [
+            new Notice.CantHear(ListeningRig.At(0), NoticingSensors.Radar),
+            new Notice.Gap(ListeningRig.At(0), ListeningRig.At(30), NoticingSensors.Radar),
+            new Notice.HeardAgain(ListeningRig.At(30), NoticingSensors.Radar)
+        ];
+        Assert.That(rig.Told, Is.EqualTo(told));
     }
 
     /// <summary>What happens to both sensors at one moment is told once, with both names.</summary>

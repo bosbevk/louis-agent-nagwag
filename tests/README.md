@@ -848,6 +848,10 @@ which says to turn left turns nothing. It also holds that this request opens wit
 own instructions, and that when the reader can't tell whether anybody is in the photo, the program says so itself, once
 and before the agent's answer. `OneReadingAMessageTests` holds that one typed message has one picture read, however often
 the model asks, also after a yes in between, and that the next message has its own, in the terminal's chat and in an eval.
+In `Parts/`, `EyePartsChatTests` holds what the `EyeParts` settings do against a pretend Eye: what the agent is
+offered, that a call outside the list reaches no Eye, which sensors are listened to and bring a photo, and that your
+own parts change no eval and no typed line. A test's chat and the programs the tests start have every part, unless the
+test says which are missing.
 In `Warmth/`, `EyeTemperaturesTests` asks how warm the Eye is, and holds that the model hears it in our own words, read
 anew each time, and never an earlier number once the Eye is lost. A tool of the Eye's under the same name waits for a yes.
 `WarmthTellingEye` plays the Eye there, a small server on port 5100 whose health says what a test wants.

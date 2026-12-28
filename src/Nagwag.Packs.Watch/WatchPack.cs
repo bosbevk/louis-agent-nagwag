@@ -6,6 +6,7 @@ using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Movements;
 using Nagwag.Packs.Watch.Movements.Holding;
 using Nagwag.Packs.Watch.Movements.Logging;
+using Nagwag.Packs.Watch.Noticing;
 using Nagwag.Packs.Watch.Noticing.Logging;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Describing;
@@ -106,16 +107,18 @@ public sealed class WatchPack : IAgentPack
     /// <param name="opensPhotos">Whether a photo may open by itself at all.</param>
     /// <param name="photos">How often one may, and how long it may take.</param>
     /// <param name="log">Where the notices and the photos are written down.</param>
-    public EventListening StartListening(HealthRead opening, bool opensPhotos, EventPhotoLimits photos, ILogger log)
+    /// <param name="listened">The sensors the Eye has, which alone are listened to.</param>
+    public EventListening StartListening(HealthRead opening, bool opensPhotos, EventPhotoLimits photos, ILogger log,
+        NoticingSensors listened = NoticingSensors.MotionSensor | NoticingSensors.Radar)
     {
-        if (!opensPhotos) return new EventListening(LoggedListening.Start(_eye, log), null);
+        if (!opensPhotos) return new EventListening(LoggedListening.Start(_eye, log, _ => { }, listened), null);
 
         var hold = new PhotoLock(opening, () => EyeHealthReader.ReadAsync(_eye, _healthLimits));
         var written = new PhotoLog(log);
         var byItself = EventPhotos.Start(
             (guard, stop) => _photographer.TakeByItselfAsync(photos.Time, photos.LetGo, guard, stop),
             _screen, hold, written.Write, written, photos, TimeProvider.System);
-        return new EventListening(LoggedListening.Start(_eye, log, byItself.Hear), byItself);
+        return new EventListening(LoggedListening.Start(_eye, log, byItself.Hear, listened), byItself);
     }
 
     /// <summary>What reads a photo with this model, or nothing when there is none.</summary>
