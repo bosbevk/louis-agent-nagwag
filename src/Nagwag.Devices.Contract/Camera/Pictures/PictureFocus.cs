@@ -24,6 +24,12 @@ public abstract record PictureFocus
     {
         /// <summary>The part of the view to focus on; none leaves it to the camera.</summary>
         public ViewArea? Window { get; init; }
+
+        /// <summary>
+        /// Whether the search has to fit in the time of an ordinary picture, so this one is never later or warmer than
+        /// one with the lens held, and may more often find nothing.
+        /// </summary>
+        public bool KeepsTheUsualTime { get; init; }
     }
 
     /// <summary>

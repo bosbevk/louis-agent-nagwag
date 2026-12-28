@@ -39,8 +39,11 @@ internal sealed class LookRig : IDisposable
             new PictureReader(Model, ReadingLimits.Default, TimeProvider.System), EventPhotoLimits.Default);
         var health = EventPhotosRig.Pretend;
         var hold = new PhotoLock(health, () => Task.FromResult(health), opensByItself: false);
-        Turn.Begin(new PhotoAttempt(hold, () => false), new AskingRoom(looks, _over.Token));
+        Turn.Begin(new PhotoAttempt(hold, () => IsQuiet), new AskingRoom(looks, _over.Token));
     }
+
+    /// <summary>Whether the person asked for quiet since the turn began.</summary>
+    public bool IsQuiet { get; set; }
 
     /// <summary>The camera.</summary>
     public StagedCamera Camera { get; } = new();

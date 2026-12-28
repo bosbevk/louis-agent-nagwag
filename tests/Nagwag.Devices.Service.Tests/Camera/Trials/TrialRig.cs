@@ -1,7 +1,9 @@
+using System.Text.Json;
 using LouisAgent.Choices;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
+using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
@@ -12,13 +14,17 @@ using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Heat;
+using Nagwag.Devices.Drivers.Camera.Heat.Hardware;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Emulators.Presence;
 using Nagwag.Devices.Emulators.Speech;
 using Nagwag.Devices.Service.Camera;
+using Nagwag.Devices.Service.Camera.Pace;
 using Nagwag.Devices.Service.Camera.Trials;
 using Nagwag.Devices.Service.Control.Lights;
 using Nagwag.Devices.Service.Frames;
+using Nagwag.Devices.Service.Gate;
+using Nagwag.Devices.Service.Gate.Actions;
 using Nagwag.Devices.Service.Guards;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Health.Failures;
@@ -58,11 +64,12 @@ internal sealed class TrialRig : IDisposable
     /// <summary>The camera's settings at their defaults, its deadlines among them.</summary>
     private static readonly CameraOptions DefaultSettings = new();
 
+    private readonly CameraHeat _heat;
     private readonly CoolPi _pi;
     private readonly PartCalls _calls;
-    private readonly FrameStore _frames;
     private readonly StartupSignal _signal = new();
     private readonly CameraStates _states;
+    private CameraTools? _tools;
 
     /// <summary>A camera nobody has qualified yet, in Boot, with the runner not started.</summary>
     private TrialRig()
@@ -70,19 +77,20 @@ internal sealed class TrialRig : IDisposable
         // A quiet watch sets no timer on this clock, so none of its own is ever taken for the runner's. The Pi's one is
         // made here, before any other.
         var heat = new CameraHeat(HeatLimits.Highest, Clock);
+        _heat = heat;
         _pi = new CoolPi(heat, Clock);
         Driver = new CameraDriver(Hardware, QuietWatch.BuildOver(heat), new CameraLog(NullLogger<CameraLog>.Instance),
             Clock);
         Trials = new CountedTrials(Driver);
-        _frames = new FrameStore(FrameLimits.Default, Clock);
+        Frames = new FrameStore(FrameLimits.Default, Clock);
         _states = new CameraStates(Clock);
-        Work = new CameraWork(_states);
+        Work = new CameraWork(_states, Clock);
 
         // The driver answers for its own health, with no deadline round it, so a check always reads what it holds.
         HealthRegister.Source[] sources =
         [
             new(Driver, ICamera.FixedParts),
-            new(_frames, [DevicePart.FrameStore]),
+            new(Frames, [DevicePart.FrameStore]),
             new(new PretendPresenceSensor(), IPresenceSensor.Parts),
             new(new PretendSpeaker(), [DevicePart.Speaker])
         ];
@@ -105,6 +113,9 @@ internal sealed class TrialRig : IDisposable
     /// <summary>The runner's retry settings: the defaults, unless a test sets others before it starts.</summary>
     public RetriesOptions Retries { get; set; } = new();
 
+    /// <summary>The picture tools' pace for callers: none, unless a test sets one before its first call.</summary>
+    public CallersPace Pace { get; set; } = OpenPace.Create();
+
     /// <summary>The driver's trials as the runner asks for them, counted.</summary>
     public CountedTrials Trials { get; }
 
@@ -113,6 +124,12 @@ internal sealed class TrialRig : IDisposable
 
     /// <summary>Each part's health.</summary>
     public HealthRegister Register { get; }
+
+    /// <summary>The pictures that were kept.</summary>
+    public FrameStore Frames { get; }
+
+    /// <summary>What the gate wrote to the log.</summary>
+    public RecordingLogger<ToolGate> GateLog { get; } = new();
 
     /// <summary>What the runner wrote to the log.</summary>
     public RecordingLogger<CameraTrials> Logger { get; } = new();
@@ -198,6 +215,9 @@ internal sealed class TrialRig : IDisposable
         Assert.That(_states.Current, Is.EqualTo(state));
     }
 
+    /// <summary>The watch over the camera's power sees that it is off, as once its program has gone.</summary>
+    public void SeeTheCameraOff() => Driver.TakeRound(_heat.BeginLook(), CameraPowerStatus.Off);
+
     /// <summary>Ends Fault, as a health check that finds the parts working does.</summary>
     public void EndFault() => Assert.That(_states.TryChange(StateInput.FaultCleared(), out _), Is.True);
 
@@ -254,16 +274,42 @@ internal sealed class TrialRig : IDisposable
     }
 
     /// <summary>
+    /// What takes callers' pictures over the driver, past the gate and the tools, at this pace or at none.
+    /// </summary>
+    public CameraPictures CreatePictures(CallersPace? pace = null) =>
+        new(Driver, Work, _calls, pace ?? OpenPace.Create(), Deadline, PictureRequest.Usual);
+
+    /// <summary>
     /// Asks the picture tool itself for a picture, past the gate and under the ticket of the state now, and answers
     /// its words.
     /// </summary>
-    public async Task<string> AskForAPictureAsync()
+    public async Task<string> AskForAPictureAsync() =>
+        WordsOf(await CallAsync(DeviceTool.CameraCaptureFrame, "{}", Admitting.Now(_states)));
+
+    /// <summary>Asks the picture tool for a picture through the real gate, and answers its words.</summary>
+    public async Task<string> AskAtTheGateAsync() => WordsOf(await CallAtTheGateAsync(DeviceTool.CameraCaptureFrame));
+
+    /// <summary>Calls one of the picture tools through the real gate with these arguments.</summary>
+    public Task<CallToolResult> CallAtTheGateAsync(DeviceTool tool, string arguments = "{}")
     {
-        var tools = new CameraTools(Driver, _frames, new FrameAddress("camera"), Work, _calls,
-            OpenPace.Create(), DefaultSettings.CaptureDeadline, turns: true);
-        await using var mcp = await InMemoryMcp.StartAsync(tools.ServerTools, [], filters: Admitting.Now(_states));
-        var answer = await mcp.Client.CallToolAsync(DeviceTool.CameraCaptureFrame.Wire()).AsTask().WaitAsync(Patience);
-        return string.Concat(answer.Content.OfType<TextContentBlock>().Select(block => block.Text));
+        var gate = new ToolGate(_states, CallPermissions.Camera, Register, GateLog);
+        return CallAsync(tool, arguments, filters => filters.CallToolFilters.Add(gate.Guard));
+    }
+
+    /// <summary>The words of an answer, all in one.</summary>
+    public static string WordsOf(CallToolResult answer) =>
+        string.Concat(answer.Content.OfType<TextContentBlock>().Select(block => block.Text));
+
+    /// <summary>Calls one of the picture tools behind these filters.</summary>
+    private async Task<CallToolResult> CallAsync(
+        DeviceTool tool, string arguments, Action<McpRequestFilters> filters)
+    {
+        // One set of tools for every call, as on the device, so what one call leaves behind is seen by the next.
+        _tools ??= new CameraTools(Driver, Frames, new FrameAddress("camera"), Work, _calls, Pace,
+            DefaultSettings.CaptureDeadline, turns: true, PictureRequest.Usual);
+        await using var mcp = await InMemoryMcp.StartAsync(_tools.ServerTools, [], filters: filters);
+        var sent = JsonSerializer.Deserialize<Dictionary<string, object?>>(arguments);
+        return await mcp.Client.CallToolAsync(tool.Wire(), sent).AsTask().WaitAsync(Patience);
     }
 
     /// <summary>The Eye's own look at how lit the scene is, for the state the device is in now.</summary>
@@ -299,7 +345,7 @@ internal sealed class TrialRig : IDisposable
     {
         Runner?.Dispose();
         _pi.Dispose();
-        _frames.Dispose();
+        Frames.Dispose();
         _states.Dispose();
     }
 }

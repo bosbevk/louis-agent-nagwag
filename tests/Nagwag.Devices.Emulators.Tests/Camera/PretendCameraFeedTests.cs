@@ -85,6 +85,28 @@ public sealed class PretendCameraFeedTests
     }
 
     /// <summary>
+    /// A timer that comes a little early, as the machine's own may, sends a picture taken now and never later than now,
+    /// and the next ones keep the feed's own pace.
+    /// </summary>
+    [Test]
+    public async Task ATimerThatComesEarly_SendsNoPictureFromTheFuture()
+    {
+        var clock = new EarlyClock();
+        await using var feed = await new PretendCameraFeedPort(clock).OpenAsync(CancellationToken.None);
+        long opened = clock.GetTimestamp();
+
+        List<TimeSpan> taken = [];
+        for (var number = 1; number <= 2; number++)
+        {
+            clock.Advance(number == 1 ? HalfASecond - EarlyClock.Early : HalfASecond);
+            var picture = await feed.ReadAsync(CancellationToken.None).WaitAsync(Patience);
+            taken.Add(clock.GetElapsedTime(opened, picture.SensorTimestamp));
+        }
+
+        Assert.That(taken, Is.EqualTo(new[] { HalfASecond - EarlyClock.Early, 2 * HalfASecond - EarlyClock.Early }));
+    }
+
+    /// <summary>
     /// Too big, broken, without its time, dead and refusing to end each give their own cause, and no two of them the
     /// same one.
     /// </summary>
@@ -358,5 +380,16 @@ public sealed class PretendCameraFeedTests
         {
             return failed.Cause;
         }
+    }
+
+    /// <summary>A clock the test moves, each of whose timers first comes a little before its time.</summary>
+    private sealed class EarlyClock : FakeTimeProvider
+    {
+        /// <summary>How early, near the most seen of .NET's own timers on Linux.</summary>
+        public static readonly TimeSpan Early = TimeSpan.FromMilliseconds(5);
+
+        /// <inheritdoc />
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period) =>
+            base.CreateTimer(callback, state, dueTime - Early, period);
     }
 }

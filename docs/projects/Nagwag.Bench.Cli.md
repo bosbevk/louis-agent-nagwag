@@ -258,14 +258,14 @@ over one source for the whole process.
 
 ### 5. Which tools it gets
 
-The Eye offers seven tools, and the settings name the six this agent may have. Three only read: `motion_get_presence`,
+The Eye offers eight tools, and the settings name the six this agent may have. Three only read: `motion_get_presence`,
 `thermal_get_hotspots` and `camera_capture_frame`. Three act: `camera_set_pan`, `camera_set_tilt` and `audio_speak`.
 The model sees each with `eye_` in front, the name the settings give the server. Beside them it gets three from Nagwag's
 own pack: `ShowPhoto`, which takes a picture and opens it for you, `DescribeView`, which has that picture read as well,
 and `ReadEyeHealth`, which says how the Eye is. One more is the framework's own, a clock
-called `GetToday`. The Eye's seventh, which switches the infrared lights, never reaches it, and asking for it by name
-anyway comes back as a tool that isn't found. The parts your Eye hasn't got yet take their tools out too, as told
-below.
+called `GetToday`. The Eye's other two, `camera_capture_adjusted` and the one that switches the infrared lights, never
+reach it, and asking for either by name anyway comes back as a tool that isn't found. The parts your Eye hasn't got yet
+take their tools out too, as told below.
 
 An Eye without motors is another kind. It can't turn, so it offers neither `camera_set_pan` nor `camera_set_tilt`, and
 the agent gets the other four of the six. Which kind it is comes from the Eye itself. Before the agent is made, the
@@ -841,7 +841,8 @@ I can't look again until 14:40. The sensors still notice." The exact cause goes 
 
 Code holds it back, not the model. It is woken at most twelve times an hour, one turn at a time, takes one photo a turn
 and has four looks at it, and never starts while you wait for an answer or have a question open. A turn that calls too
-many tools, takes too long or costs too much is broken off, and you are told. `quiet` stops it with the rest. The
+many tools, takes too long or costs too much is broken off, and you are told. If its photo showed somebody you weren't
+told of, you read "I see somebody. Want to see it?" instead. `quiet` stops it with the rest. The
 [watch pack's page](Nagwag.Packs.Watch.md#how-many-looks-an-hour) tells how a visit is followed.
 
 Three things to know. With `Pictures:GoToTheAi` at `false` it is woken and can only say that it can't look. A real camera
@@ -971,7 +972,7 @@ same command when the key is missing.
 | `Awake:LookAgainAfter`, `:ThenEvery`, `:VisitOverAfter` | 2, 5 and 10 minutes | When it looks again in one visit, then how often, and how long nothing moves before the next is a new visit |
 | `Awake:WaitForPerson`, `:TurnTime` | 5 minutes, 1 minute | The longest a turn waits while you are busy in the chat, and the longest it takes |
 | `Awake:ToolCalls`, `:TurnDollars`, `:AnswerLetters` | `6`, `0.02`, `240` | What one turn may call and cost, and the letters of its answer you are shown; only the calls can be set higher, to 8 |
-| `Awake:Looks` | `4` | How many looks one turn has at its photo, 1 to 7; the start stops when `:ToolCalls`, `:TurnTime` or `:TurnDollars` leaves no room for them |
+| `Awake:Looks` | blank | How many looks one turn has at its photo, 1 to 7; blank, it has as many as `:ToolCalls`, `:TurnTime` and `:TurnDollars` leave room for, up to 4. A number of your own that doesn't fit them stops the start |
 | `Awake:PhotosKept`, `:PhotoBytes` | `50`, 128 MiB written in bytes | How many offered photos stay in memory, 1 to 200, and how large together, 16 to 512 MiB |
 | `EyePhotos:Time` | 30 seconds | How long one try at a photo may take once it has the camera's turn, 15 to 60 seconds |
 | `EyePhotos:TurnWait` | 20 seconds | How long you wait for the camera's turn before you hear that it is busy, 20 to 60 seconds |

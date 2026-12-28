@@ -168,10 +168,12 @@ by a code beside its words, which [the contract](Nagwag.Devices.Contract.md) tel
 - `camera_busy`: somebody else has the camera, such as a second program. It is asked again every second, for 11 seconds
   at most.
 
-While it waits, it gives the turn back, and it asks for the turn again like anybody else. Each try has its own connection
-and its own time. All this has an end: the camera is at two pictures for one photo at most, there are two waits at most,
-and before the same picture it never waits twice for the same reason. `AskingAgain` counts that. The numbers are rules of
-the design and no settings. Only a photo is asked for again, never a turn of the head or a sentence.
+While it waits, it gives the turn back, and it asks for the turn again like anybody else. If the turn doesn't come then,
+you hear that the camera is busy, never the seconds the Eye named before, since those are over. Only a photo that was cut
+off is still told as that. Each try has its own connection and its own time. All this has an end: the camera is at two
+pictures for one photo at most, there are two waits at most, and before the same picture it never waits twice for the
+same reason. `AskingAgain` counts that. The numbers are rules of the design and no settings. Only a photo is asked for
+again, never a turn of the head or a sentence.
 
 Every other refusal stands at once, one by the Eye's state too, and one whose words only say to ask again. The code comes
 from outside, so one that's unknown or can't be read counts as none. When there is no photo, you get a
@@ -592,14 +594,21 @@ opened, and look again at one who stays. When there is no photo, the person is t
 
 When the reading leaves something open, such as what somebody holds, the AI calls `LookNow` again with a question. No new
 photo is taken: `AwakeTurn` keeps the one it had read, and `PictureReader.AskAsync` sends that one again, whole. A turn has
-four looks unless `LooksInATurn` says otherwise. The question is the AI's own words, and a sign in the picture may have
+four looks unless `LooksInATurn` says otherwise, and once you ask for `quiet` it has none left.
+The question is the AI's own words, and a sign in the picture may have
 steered those. So `PictureQuestion` makes it one line of at most 200 letters and puts it in a frame, apart from our own
 words, and the reader still has no tools. It answers in a small form: one sentence, whether it can tell, and how sure it is.
 That comes back to the AI in a frame too, as words about a picture and never an order.
 
-The program goes by the first reading alone, so no later answer can take away that somebody was seen. A question that
-comes with the first look is therefore sent after that reading, on its own. One that fails costs that look and nothing
-else, and none runs in the last ten seconds of a turn, so the AI can still end it with what it has.
+The program itself goes by the first reading alone, and no answer changes that. What you read is still the AI's own
+sentence, though, and an answer can sway it. Its voice tells it to pass a doubt on as a doubt, never as nobody, but no
+code holds it to that. A question that comes with the first look is sent after that reading, on its own, and takes a look
+of its own.
+
+A question that fails costs that look, and none runs in the last ten seconds of a turn, so the AI can still end it with
+what it has. One that hangs costs more: nobody knows then what it cost, so the turn asks no model any more. When the AI
+never ends its turn, for that or any other reason, the reading still counts. People in it that you weren't told of get
+the program's own sentence, below. Only when it shows nobody, or can't tell, do you read that the turn failed.
 
 While the AI looks after what moved, `MovementLines` holds the sensors' own line of it. A movement the AI told you of
 keeps that line in the log alone. When nobody can look, since the hour is full, the Eye refuses, you are busy, the turn
@@ -1097,9 +1106,10 @@ thread holds up the start or the end.
 `Movements/Waking/` holds the AI that is woken, on such a clock and with a script in the model's place: `VisitTests` when
 it is woken, over a whole hour too, and `AwakeTurnTests` what one turn may do and what becomes of its photo.
 `NextLookTests` tells a whole visit as a story, and holds how long a line may be held. `NothingNewTests` holds when
-"nothing new" stands, and `SensorLineTests` when the sensors' line is shown. `LookAgainTests` holds the questions about
-the photo, how many there may be and that one that fails spoils nothing, and `PictureQuestionTests`, in
-`Reading/Asking/`, what the reader is sent for one.
+"nothing new" stands, `UnendedTurnTests` that a turn without an end loses nobody its photo showed, and `SensorLineTests`
+when the sensors' line is shown. `LookAgainTests` holds the questions about the photo, how many there may be, that one
+that fails spoils nothing and that none goes out in quiet. `PictureQuestionTests`, in `Reading/Asking/`, holds what the
+reader is sent for one.
 
 `Movements/` holds the photo that opens by itself, on a clock the test moves. `MovementPhotoTests` holds what brings one:
 both sensors at once or a second one at 3 seconds, and never one alone or one at 3.1. It holds that a movement 59.9

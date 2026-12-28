@@ -55,9 +55,7 @@ internal sealed class LookTools(AwakeTurn turn, EyePhotographer photographer, Pi
         return turn.TakeLook(asked is not null, cancellationToken) switch
         {
             TurnLook.First first => await LookFirstAsync(first, asked, cancellationToken),
-            TurnLook.Again again => await AnswerAsync(again.Photo, asked!, again.Asking, cancellationToken),
-            TurnLook.None none => MessageText.Format(none.Why),
-            _ => throw new InvalidOperationException()
+            var later => await LookAgainAsync(later, asked, cancellationToken)
         };
     }
 
@@ -74,9 +72,10 @@ internal sealed class LookTools(AwakeTurn turn, EyePhotographer photographer, Pi
             // Read without the question, so nothing in that can bend what the program goes by.
             var reading = await reader.ReadAsync([photo.Jpeg], stop);
             turn.NoteSeen(photo, reading, stop);
+            // The question sends the photo once more, so it takes a look of its own, as one that comes later does.
             var after = asked is null
                 ? AnswerWords.TellLeft(look.Asking)
-                : await AnswerAsync(photo, asked, look.Asking, stop);
+                : await LookAgainAsync(turn.TakeLook(asks: true, stop), asked, stop);
             return $"{ReadingWords.Tell(reading, Words)}\n{after}";
         }
         catch (PhotoFailedException failure)
@@ -89,9 +88,18 @@ internal sealed class LookTools(AwakeTurn turn, EyePhotographer photographer, Pi
         }
     }
 
+    /// <summary>Has a question answered with a look after the first, or says why there is none.</summary>
+    private async Task<string> LookAgainAsync(TurnLook look, PictureQuestion? asked, CancellationToken stop) =>
+        look switch
+        {
+            TurnLook.Again again => await AnswerAsync(again.Photo, asked!, again.Asking, stop),
+            TurnLook.None none => MessageText.Format(none.Why),
+            _ => throw new InvalidOperationException()
+        };
+
     /// <summary>
     /// What the reader answers about the photo of this turn, and how many looks are left. One that fails or takes too
-    /// long costs that look alone.
+    /// long costs that look alone, unless nobody knows what it cost: then the turn asks no model any more.
     /// </summary>
     private async Task<string> AnswerAsync(EyePhoto photo, PictureQuestion question, AskingRoom asking,
         CancellationToken stop) => $"{await AskAsync(photo, question, asking, stop)}\n{AnswerWords.TellLeft(asking)}";

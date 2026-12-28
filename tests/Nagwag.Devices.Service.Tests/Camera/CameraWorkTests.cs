@@ -34,7 +34,7 @@ public class CameraWorkTests
     public void SetUp()
     {
         _states = new CameraStates(TimeProvider.System);
-        _work = new CameraWork(_states);
+        _work = new CameraWork(_states, TimeProvider.System);
     }
 
     /// <summary>The state's lease goes with it.</summary>

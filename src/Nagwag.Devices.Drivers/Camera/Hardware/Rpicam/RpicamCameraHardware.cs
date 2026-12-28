@@ -76,6 +76,9 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
     public CaptureFailedException? FindAnotherProgram() => _vacancy.Look();
 
     /// <inheritdoc />
+    public bool Allows(PictureRequest request) => _limits.Allows(request);
+
+    /// <inheritdoc />
     public Task<CameraStill> ProveAsync(CancellationToken cancellationToken) =>
         CaptureStillAsync(PictureRequest.Usual, cancellationToken);
 
@@ -86,7 +89,7 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
 
         // The utility sends the lens past its reach without a word, so it is never asked to. That is the caller's
         // mistake and no failure of the module.
-        if (!_limits.Allows(request)) throw new ArgumentOutOfRangeException(nameof(request));
+        if (!Allows(request)) throw new ArgumentOutOfRangeException(nameof(request));
 
         var arguments = _arguments.For(request);
         var timeout = Take(request.Focus);
@@ -237,8 +240,9 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
     }
 
     /// <summary>
-    /// Takes the camera for one capture and gives its time: a search's own, or else cold until a still has come back.
-    /// It is refused while another capture runs or a child that couldn't be reaped may still hold the camera.
+    /// Takes the camera for one capture and gives its time: a search's own unless it keeps the usual time, or else cold
+    /// until a still has come back. It is refused while another capture runs or a child that couldn't be reaped may
+    /// still hold the camera.
     /// </summary>
     private TimeSpan Take(PictureFocus focus)
     {
@@ -250,7 +254,7 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
             _busy = true;
             return focus switch
             {
-                PictureFocus.Automatic => Settings.FocusTimeout,
+                PictureFocus.Automatic { KeepsTheUsualTime: false } => Settings.FocusTimeout,
                 _ when _warm => Settings.WarmTimeout,
                 _ => Settings.ColdTimeout
             };

@@ -4,6 +4,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Contract.Tools;
@@ -86,7 +87,7 @@ internal sealed class HangingCameraRig : IAsyncDisposable
         var head = new HeadTools(DefaultSettings.Within(parts.Camera.Reach), parts.Camera, parts.Work, parts.Calls,
             DefaultSettings.AimDeadline);
         var tools = new CameraTools(parts.Camera, parts.Frames, new FrameAddress("camera"), parts.Work, parts.Calls,
-            OpenPace.Create(), DefaultSettings.CaptureDeadline, turns: true);
+            OpenPace.Create(), DefaultSettings.CaptureDeadline, turns: true, PictureRequest.Usual);
         var mcp = await InMemoryMcp.StartAsync([.. head.ServerTools, .. tools.ServerTools], [],
             filters: Admitting.Now(parts.States));
         return new HangingCameraRig(parts, mcp);
@@ -199,7 +200,7 @@ internal sealed class HangingCameraRig : IAsyncDisposable
             ];
             var register = new HealthRegister(DeviceProfile.Camera, sources, NullLogger<HealthRegister>.Instance);
             var calls = new PartCalls(register, overdue, camera: null);
-            return new Parts(clock, camera, frames, states, new CameraWork(states), register, calls);
+            return new Parts(clock, camera, frames, states, new CameraWork(states, clock), register, calls);
         }
     }
 }

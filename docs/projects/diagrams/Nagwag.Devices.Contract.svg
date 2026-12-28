@@ -254,7 +254,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
         <path d="M3 6v5.172a2 2 0 0 0 .586 1.414l7.71 7.71a2.41 2.41 0 0 0 3.408 0l5.592 -5.592a2.41 2.41 0 0 0 0 -3.408l-7.71 -7.71a2 2 0 0 0 -1.414 -.586h-5.172a3 3 0 0 0 -3 3z" />
       </g>
       <text class="crd-name" x="64" y="227" text-anchor="start">DeviceTool</text>
-      <text class="pic-text" x="18" y="262" text-anchor="start">Seven tools' names, as they travel.</text>
+      <text class="pic-text" x="18" y="262" text-anchor="start">Eight tools' names, as they travel.</text>
       <rect class="mrq-glass" x="459" y="186" width="437" height="96" rx="14" />
       <rect class="mrq-edge" x="487" y="185.5" width="381" height="1.6" rx="0" />
       <rect class="crd-tint" x="477" y="204" width="34" height="34" rx="10" />

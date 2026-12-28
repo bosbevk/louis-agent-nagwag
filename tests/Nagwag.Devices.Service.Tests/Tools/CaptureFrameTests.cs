@@ -168,7 +168,8 @@ public class CaptureFrameTests
         {
             Assert.That(inDetection.State, Is.EqualTo(OperatingState.Detection));
             Assert.That(_states.Current, Is.Not.EqualTo(OperatingState.Detection));
-            Assert.That(stamp, Is.EqualTo(new FrameStamp(OperatingState.Detection, inDetection.Generation)));
+            Assert.That(stamp,
+                Is.EqualTo(new FrameStamp(OperatingState.Detection, inDetection.Generation, IsAdjusted: false)));
         });
     }
 
@@ -455,11 +456,11 @@ public class CaptureFrameTests
     /// <summary>The same server, its calls let in, or not, by these filters.</summary>
     private Task<InMemoryMcp> ServedAsync(ICamera camera, Action<McpRequestFilters>? filters)
     {
-        var work = new CameraWork(_states);
+        var work = new CameraWork(_states, _clock);
         var calls = LonePartCalls.Create();
         var head = new HeadTools(EyeRanges, camera, work, calls, DefaultSettings.AimDeadline);
         var tools = new CameraTools(camera, _store, GateCamera, work, calls, OpenPace.Create(),
-            DefaultSettings.CaptureDeadline, turns: true);
+            DefaultSettings.CaptureDeadline, turns: true, PictureRequest.Usual);
         return InMemoryMcp.StartAsync([.. head.ServerTools, .. tools.ServerTools],
             [new FrameResource(_store, GateCamera)], filters: filters);
     }

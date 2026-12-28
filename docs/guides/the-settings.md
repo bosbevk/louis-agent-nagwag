@@ -19,7 +19,7 @@ numbers there on the Pi, since a new version replaces the whole folder. Put them
 | Setting | What it says | Default | Allowed |
 |---|---|---|---|
 | `Photos:MaxAge` | How long a photo is kept before it is gone | `00:10:00`, ten minutes | `00:01:00` to `01:00:00` |
-| `Photos:MaxFrames` | The most photos kept at once. The oldest goes first | `20` | `2` to `100` |
+| `Photos:MaxFrames` | The most photos kept at once. The oldest close-up goes first, then the oldest of all | `20` | `2` to `100` |
 | `Photos:MaxBytes` | The most memory all the kept photos take together, in bytes | `16777216`, which is 16 MiB | `16777216` to `33554432`, which is 32 MiB |
 | `Speech:MaxCharacters` | The longest text the Eye says at once, in characters | `200` | `20` to `200` |
 | `Speech:Deadline` | How long it may speak before it is cut off | `00:00:15`, fifteen seconds | `00:00:05` to `00:00:15` |
@@ -229,7 +229,7 @@ It reads them once, as it starts. They never go in the Eye's `eye.env`.
 | `Awake:WaitForPerson` | The longest the AI waits while you are busy in the chat | `00:05:00`, five minutes | `00:00:10` to `00:10:00` |
 | `Awake:TurnTime` | The longest one turn may take. It has to be 30 seconds, and five more for each look after the first | `00:01:00`, one minute | `00:00:30` to `00:01:00` |
 | `Awake:ToolCalls` | The most tools one turn may call. It has to be one more than its looks | `6` | `2` to `8` |
-| `Awake:Looks` | How many looks one turn has at its one photo, to ask about what isn't clear. A turn too short, too cheap or with too few calls for them stops the start | `4` | `1` to `7` |
+| `Awake:Looks` | How many looks one turn has at its one photo, to ask about what isn't clear. Left blank, it has as many as its time, calls and cost have room for, up to four. A number of your own that doesn't fit stops the start | blank, as many as fit, up to four | `1` to `7` |
 | `Awake:TurnDollars` | What one turn may cost, in US dollars. It has to be 0.005, and 0.0015 more for each look after the first | `0.02` | `0.005` to `0.02` |
 | `Awake:AnswerLetters` | The most letters of its answer you see | `240` | `80` to `240` |
 | `Awake:PhotosKept` | How many offered photos stay in memory while the chat runs, the newest ones | `50` | `1` to `200` |

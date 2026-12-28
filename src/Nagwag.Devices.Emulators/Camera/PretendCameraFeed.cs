@@ -168,8 +168,9 @@ public sealed class PretendCameraFeed : ICameraFeed
         {
             if (_failed is not null) return;
 
-            // The moment it was due, not the clock's now, which a test may have moved past several pictures at once.
-            Send(_next);
+            // The moment it was due, not the clock's now, which a test may have moved past several pictures at once. A
+            // timer of the machine's own may come a few milliseconds early, and no picture is from later than now.
+            Send(Math.Min(_next, _clock.GetTimestamp()));
             _next += CountOf(_pace);
         }
     }

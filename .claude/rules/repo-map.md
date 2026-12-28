@@ -13,7 +13,7 @@ Nagwag.slnx                    # the solution: the projects of src/ and tests/, 
 Directory.Build.props          # the build defaults every project shares (.NET 11)
 Directory.Packages.props       # the one list of every package at its version; a project names a package
                                # with none, and a new line is a new package (record 0019)
-src/Nagwag.Devices.Contract    # the device tools' names, their records, and an event's shape (part 2); today seven tool
+src/Nagwag.Devices.Contract    # the device tools' names, their records, and an event's shape (part 2); today eight tool
                                # names in DeviceTool and the resource names (a camera's picture, a device's health, the
                                # lights' reading) in DeviceResource, both in Tools/, as are ToolRefusal and its
                                # RefusalNote, with seconds left; in Aim/, IAimMount, aimed in one call, at AimAngles
@@ -35,21 +35,21 @@ src/Nagwag.Devices.Contract    # the device tools' names, their records, and an 
                                # IProvesAgain, a failed part's trial; Stopping/IStops, a driver with work the stop ends;
                                # and Time/UtcTimeConverter, for every time, written Z
 src/Nagwag.Devices.Emulators   # the same tools with no hardware (part 2); today the pretend camera, PretendCamera, which
-                               # aims at once, refuses past -35 to 35 on each axis (made without motors, every aim), takes
-                               # the picture a test shows from Camera/Pictures, ten night pictures with their manifest, and
-                               # answers the scene's light a test sets; the pretend sensors and speaker, in their own
-                               # folders, the speaker keeping each SpeechSound as a PlayedSound, with HeldSound; in
-                               # Presence/ PretendRadarPort and PretendRadarConnection, the radar's frames as bytes,
-                               # PretendRadarFrames, PretendSensorLine and PretendSensorLines, which fill the presence
-                               # driver's ports; Events/PretendEventFlow, the board's word as a test sends it, with a
-                               # connection a test can drop or hold down; Lights/PretendLightsHardware, which fills the
-                               # lights' driver's port, any call held or failed by a test; Camera/PretendCameraHardware
-                               # with HeldCapture, which fill the camera driver's port, PretendLens, what both pretend
-                               # cameras say of the focus, and PretendCameraFeedPort with PretendCameraFeed, a camera kept
-                               # open that a test paces, breaks or stops; Head/, the pretend motors, their shaft,
-                               # temperature probe and PretendSupplySwitch; Health/PretendHealth; and Board/,
-                               # PretendDeviceTree, which fills the port for the kernel's list of the board, and
-                               # PretendPiThermometer, the one in the Pi's chip; and Camera/Heat/, PretendCameraPower
+                               # aims at once, refuses past -35 to 35 on each axis (made without motors, every aim),
+                               # takes the picture a test shows from Camera/Pictures, ten night pictures with their
+                               # manifest, and answers the scene's light a test sets; the pretend sensors and speaker,
+                               # in their own folders, the speaker keeping each SpeechSound as a PlayedSound, with
+                               # HeldSound; in Presence/ PretendRadarPort and PretendRadarConnection, the radar's frames
+                               # as bytes, PretendRadarFrames, PretendSensorLine and PretendSensorLines, for the
+                               # presence driver's ports; Events/PretendEventFlow, the board's word as a test sends it,
+                               # whose connection a test can drop or hold down; Lights/PretendLightsHardware, for the
+                               # lights' driver's port, calls held or failed by a test; Camera/PretendCameraHardware
+                               # with HeldCapture, for the camera driver's port, PretendLens, what both pretend cameras
+                               # say of the focus, Camera/Sensor/, what both say of a picture's part and light, and
+                               # PretendCameraFeedPort with PretendCameraFeed, kept open, which a test paces, breaks or
+                               # stops; Head/, pretend motors, shaft, temperature probe and PretendSupplySwitch;
+                               # Health/PretendHealth; and Board/, PretendDeviceTree, for the kernel's board list, and
+                               # PretendPiThermometer, the Pi chip's; and Camera/Heat/, PretendCameraPower
 src/Nagwag.Devices.Drivers     # drivers that protect a device's hardware, each over a small port, referencing the
                                # contract and Nagwag.Storage (N2.2.1.2.3); today Presence/: PresenceSensorDriver,
                                # LinesLoop, PartOnset, HeatSensor/, Radar/ (its watch, Loop/, Reports/), Notes/ (the
@@ -65,28 +65,28 @@ src/Nagwag.Devices.Drivers     # drivers that protect a device's hardware, each 
                                # Rpicam/ adapter RpicamCameraHardware, one child of rpicam-still for each still, its
                                # metadata after it, bounded, ended or kept by ChildReaper, Running/ (CameraPrograms,
                                # VacancyCheck, ProgramWatch), with RpicamLimits, StillSettings, Arguments/StillArguments
-                               # and child port IStillChild over ProcessStillChild, and in Output/ StderrTail, StillBytes,
-                               # StillOutput, which splits at the JPEG's last end marker, and StillMetadata, which reads
-                               # the time, lens, focus, its score and heat; Camera/Feed/, on pretend hardware alone:
-                               # FedCameraHardware, one still at rest, else one program, checking itself every second, and
-                               # one FeedReader, a caller given the first picture after its call or told it is busy;
-                               # Camera/Hardware/Feed/, its port ICameraFeedPort, ICameraFeed, FeedPicture and FeedLimits;
-                               # Camera/Heat/, how warm it may get, one photo in 10 s slowed, 10 min stopped: CameraHeat,
-                               # HeatRule, HeatLimits, Allowing/, Watch/ (HeatWatch, a look every 10 s, which CameraDriver
-                               # starts and ends), Telling/, Power/ and SysfsCameraPower; InfraredLights/Hardware/,
-                               # ILightsHardware, LightsLimits; InfraredLightsDriver (only a proposal for the Eye), with
-                               # History/ (sealed), Notes/, Loop/ (its safety loop and watchdog), Time/, Protection/
-                               # (its trips) and Commissioning/; Motors/, HeadDriver, run on pretend motors only: Loop/
-                               # (Angles/ reads them, Supply/ proves the motors' switch, SupplyProof), Notes/
-                               # (HeadFault), Protection/ (the stall watch), Temperature/ (the probes' reader,
-                               # WarmthPair), PulsePair, and Hardware/, its ports, with Pwm/, OneWire/
-                               # (OneWireTemperatureProbe, a real probe read from the kernel's file), Temperature/ and
-                               # Supply/ (IHeartbeatLine, ISupplySense); Adc/, the bounded voltage input and in I2c/ the
-                               # ADS1115; Faults/, FaultWindow; Notes/, NoteQueue, the queue the camera's, the sensors'
-                               # and the head's notes go through; and Board/, what the board says of itself:
-                               # SpiChipSelects, the pins SPI holds, with SpiUnread, why they can't be read; BenchBoard,
-                               # whether this board is the one a mark names; UsablePins; and Hardware/, port
-                               # IDeviceTree, with Proc/ ProcDeviceTree over the kernel's list; Heat/,
+                               # and Arguments/SensorMode, child port IStillChild over ProcessStillChild, and in Output/
+                               # StderrTail, StillBytes, Output/CropReading, StillOutput, splitting at the JPEG's last
+                               # end marker, and StillMetadata, reading time, lens, focus, its score and heat;
+                               # Camera/Feed/, on pretend hardware alone: FedCameraHardware, one still at rest, else one
+                               # program, checking itself every second, and one FeedReader, a caller given the first
+                               # picture after its call or told it is busy; Camera/Hardware/Feed/, its port
+                               # ICameraFeedPort, ICameraFeed, FeedPicture and FeedLimits; Camera/Heat/, how warm it may
+                               # get, one photo in 10 s slowed, 10 min stopped: CameraHeat, HeatRule, HeatLimits,
+                               # Allowing/, Watch/ (HeatWatch, a look every 10 s, which CameraDriver starts and ends),
+                               # Telling/, Power/ and SysfsCameraPower; InfraredLights/Hardware/, ILightsHardware,
+                               # LightsLimits; InfraredLightsDriver (only a proposal for the Eye), with History/
+                               # (sealed), Notes/, Loop/ (safety loop, watchdog), Time/, Protection/ (its trips) and
+                               # Commissioning/; Motors/, HeadDriver, run on pretend motors only: Loop/ (Angles/ reads
+                               # them, Supply/ proves the motors' switch, SupplyProof), Notes/ (HeadFault), Protection/
+                               # (the stall watch), Temperature/ (the probes' reader, WarmthPair), PulsePair, and
+                               # Hardware/, its ports, with Pwm/, OneWire/ (OneWireTemperatureProbe, a real probe read
+                               # from the kernel's file), Temperature/ and Supply/ (IHeartbeatLine, ISupplySense); Adc/,
+                               # the bounded voltage input and in I2c/ the ADS1115; Faults/, FaultWindow; Notes/,
+                               # NoteQueue, the queue for the camera's, sensors' and head's notes; and Board/, what the
+                               # board says of itself: SpiChipSelects, the pins SPI holds, with SpiUnread, why they
+                               # can't be read; BenchBoard, whether this board is the one a mark names; UsablePins; and
+                               # Hardware/, port IDeviceTree, with Proc/ ProcDeviceTree over the kernel's list; Heat/,
                                # PiTemperatureReader, how warm the Pi's chip is, one read for all, over port
                                # IPiThermometer in Hardware/, with Sysfs/ SysfsPiThermometer over the kernel's file
 src/Nagwag.Packs.Watch         # the agent's own tools (part 2): WatchPack, with ShowPhoto (never the AI's), DescribeView
@@ -115,14 +115,14 @@ src/Nagwag.Devices.Service     # program: the same tools on a real camera or wal
                                # (Hosting/Stopping/), guards (Guards/), settings (Settings/, the real camera's Stills/, the
                                # bench's Bench/), health (Health/, NewestEvent in Noticed/, EyeWarmth in Reporting/), state
                                # (State/), control (Control/, Lights/ in it), one camera job at once (Camera/, Pace/,
-                               # CameraPictures, the real driver's CameraInputs and CameraLog, and CameraTrials in
-                               # Trials/), gate (Gate/, what calls do and states allow in Actions/), the lights' tool
-                               # (Tools/), their fitting, log, inhibit and one turn (Lights/), their reading at
-                               # nagwag://infrared (Lights/Reporting/); the presence driver's PresenceLog in Presence/,
-                               # words in Messages/Presence/, and HalfEvidence (what each half said, by HalfEvidences.Of)
-                               # and Sighting, each presence change's line, in Control/Presence/; speech limits and turn
-                               # (Speech/), pictures by reference (Frames/) and failure log words (Diagnostics/); each
-                               # type: the Structure of docs/projects/Nagwag.Devices.Service.md
+                               # CameraPictures, Camera/Borrowing/, the real CameraInputs and CameraLog, and
+                               # CameraTrials in Trials/), gate (Gate/, what calls do and states allow in Actions/),
+                               # tools (Tools/, camera_capture_adjusted too; Tools/Adjusting/, what one picture may ask,
+                               # read strictly), the lights' fitting, log, inhibit, one turn (Lights/) and reading,
+                               # nagwag://infrared (Lights/Reporting/); PresenceLog in Presence/, words in
+                               # Messages/Presence/, HalfEvidence (by HalfEvidences.Of), Sighting, a change's line, in
+                               # Control/Presence/; speech limits, turn (Speech/), pictures by reference (Frames/), log
+                               # words (Diagnostics/); types: docs/projects/Nagwag.Devices.Service.md
 src/Nagwag.Relay               # program: lets the app reach a farm from away (parts 6.4 and 10)
 src/Nagwag.Adapter             # program: the outside disc, another maker's camera, detector or lamp as tools (part 14)
 src/Nagwag.Pictures            # cuts a place from a JPEG and can brighten it with SkiaSharp (N1.9.3)

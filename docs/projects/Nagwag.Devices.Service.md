@@ -7,7 +7,7 @@
 > [Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md), and the real drivers are
 > [Nagwag.Devices.Drivers](Nagwag.Devices.Drivers.md).
 
-![Nagwag.Devices.Service at a glance: it starts on loopback only, shut until its addresses are checked and refusing a foreign Host or Origin, lets every tool call in only when the camera's state allows what it asks, offers camera_set_pan, camera_set_tilt and camera_capture_frame, two readings as records, audio_speak within the speaker's limits and infrared_set_illumination, the lights on or off one switch at a time, serves the lights' latest reading at nagwag://infrared, does one camera job at a time, keeps its pictures in memory to be read back, serves the parts it is given, pretend by default, with each one's health, holds the one table that changes the camera's nine states, keeps a ledger of the camera's events and the alert's causes, and runs a controller that, once the addresses are checked, feeds the table one change at a time and lights the lights itself for a dark scene](diagrams/Nagwag.Devices.Service.svg)
+![Nagwag.Devices.Service at a glance: it starts on loopback only, shut until its addresses are checked and refusing a foreign Host or Origin, lets every tool call in only when the camera's state allows what it asks, offers camera_set_pan, camera_set_tilt, camera_capture_frame and camera_capture_adjusted, two readings as records, audio_speak within the speaker's limits and infrared_set_illumination, the lights on or off one switch at a time, serves the lights' latest reading at nagwag://infrared, does one camera job at a time, keeps its pictures in memory to be read back, serves the parts it is given, pretend by default, with each one's health, holds the one table that changes the camera's nine states, keeps a ledger of the camera's events and the alert's causes, and runs a controller that, once the addresses are checked, feeds the table one change at a time and lights the lights itself for a dark scene](diagrams/Nagwag.Devices.Service.svg)
 
 It's a program, one of the five that `hosts.md` names. It's an ASP.NET Core web program that serves MCP, the
 Model Context Protocol, over Streamable HTTP at `/mcp`.
@@ -15,11 +15,13 @@ Model Context Protocol, over Streamable HTTP at `/mcp`.
 ## Purpose
 
 A model can't turn a camera by itself. It asks for a tool, and the device service is what answers. The service lists
-the tools its device offers, and when one is called it does the job or says why not. Today it offers seven tools, or five
+the tools its device offers, and when one is called it does the job or says why not. Today it offers eight tools, or six
 on an Eye without motors, which has no pan and no tilt.
 `camera_set_pan` turns a camera left or right to face an angle, and `camera_set_tilt` tilts it up or down, each
 keeping the other axis. `camera_capture_frame` takes a picture and answers a link, which
-the caller reads back through MCP's `resources/read`. `motion_get_presence` reads whether anyone is there, by the
+the caller reads back through MCP's `resources/read`. `camera_capture_adjusted` takes one with settings of its own,
+such as a closer part or a lens that looks for focus, and gives way to other work.
+`motion_get_presence` reads whether anyone is there, by the
 radar and the heat sensor apart, and `thermal_get_hotspots` reads where the thermal sensor sees warmth.
 `audio_speak` says one plain utterance aloud, and `infrared_set_illumination` switches the infrared lights on or off.
 Each part behind them is a pretend one unless a setting says otherwise: on the Pi bench the camera, and the radar with
@@ -235,6 +237,13 @@ listens on, so an address that came by any way at all is caught. If the list is 
 nothing, and the service stops. If any address isn't exactly `127.0.0.1` or `[::1]`, the service stops and names it.
 A name such as `localhost` is refused too, since the program binds by address, never by name. And Kestrel reads a
 name it doesn't know, such as `*` or `+`, as every address.
+
+A call is held to a size as well, before anything reads it. The builder lets Kestrel take 64 KB at most, where its own
+limit is about 30 MB, and no setting changes that. Reading a call costs many times its size in memory, and the Eye's small
+computer has 512 MB for everything. A larger one is answered with HTTP's 413, "content too large", and no tool hears of it.
+The largest call any tool has a use for is a text to say: 200 characters, each a whole family of emoji written out as
+numbers, come to about 23,000 bytes. No tool takes a finished sound yet. One that does will need more room: 15 seconds of
+speech is about 880,000 bytes as text.
 
 That check runs after the server has opened its sockets, so for a moment the server already takes requests. The
 startup gate, `StartupGate`, covers that moment. It's the first middleware the service adds, ahead of everything
@@ -541,11 +550,11 @@ carry is what says who.
 ![A pan, a picture and their refusals: the client lists the tools, a pan of 30 turns the camera, a pan of 400 is refused, a picture is taken, kept in the store and answered as a link, and reading the link answers the picture or not found](diagrams/Nagwag.Devices.Service-sequence.svg)
 
 A client, a test or the MCP Inspector today, sends `tools/list` to `/mcp`. The program gives all its parts, so the
-service answers with seven tools: the camera's `camera_set_pan`, `camera_set_tilt` and `camera_capture_frame`, the
-sensors' `motion_get_presence` and `thermal_get_hotspots`, which part 10 tells, the speaker's `audio_speak`, which part
-11 tells, and the lights' `infrared_set_illumination`, which part 18 tells. Their names come from the contract's
-`DeviceTool`, so the service, the brain and the tests can't spell them differently. An Eye without motors answers with
-five, the same ones less the pan and the tilt.
+service answers with eight tools: the camera's `camera_set_pan`, `camera_set_tilt`, `camera_capture_frame` and
+`camera_capture_adjusted`, the sensors' `motion_get_presence` and `thermal_get_hotspots`, which part 10 tells, the
+speaker's `audio_speak`, which part 11 tells, and the lights' `infrared_set_illumination`, which part 18 tells.
+Their names come from the contract's `DeviceTool`, so the service, the brain and the tests can't
+spell them differently. An Eye without motors answers with six, the same ones less the pan and the tilt.
 
 The listing carries what a model reads to decide how to use each tool. The pan's title is `camera.set_pan`. Its four
 hints say it isn't read-only, it destroys nothing, it's idempotent (the same angle twice leaves the camera where once
@@ -630,6 +639,36 @@ That's the Balking pattern: act only in the state that allows it, and refuse oth
 its reason for refusing rather than queuing. A job that waited in a queue would act on a moment that has passed. So
 the caller hears what the camera is doing, and asks again.
 
+One job is different: a *borrowed* picture, one with settings of its own, which `camera_capture_adjusted` asks for and
+`CameraPictures.BorrowAsync` takes. Any other work the camera needs comes before it. So an ordinary picture that
+finds a borrowed one under way calls it off and waits for its end, 3 seconds at most. If the camera is still taken
+then, the ordinary one hears "The camera is taking a picture", as from any other. The Eye's own work, a turn, a read of
+the light or a trial, calls it off too and waits as long as it takes, since only its state's end stops it. A caller's
+pan or tilt calls nothing off, and is refused as before.
+
+Calling off never means taking over. The camera is free only once the borrowed picture has really ended, so two
+pictures never run at once. The real camera's program isn't stopped early: it runs to its own end, which can take
+longer than the 3 seconds, and the ordinary caller then asks again.
+
+The borrower hears one of two sentences. If its picture was called off: "The camera was needed for other work that
+comes first, so this picture was called off and none was kept." If somebody already waits for the camera, its picture
+never starts: "Other work that comes first needs the camera, so this picture wasn't taken." Both go on: "Nothing is
+broken. Ask once more in a few seconds; if the camera is still needed, stop asking and say so." Both carry the
+code `camera_busy`. A camera that fails while a picture is called off is still a fault, and says so to both.
+
+A borrowed picture counts in the pace of a slowed camera like any other, from its end, also when it was called off
+after it had started. So the ordinary one behind it can hear that it is too soon, with the seconds left.
+
+An ordinary caller who is sent away does as it was told and comes back. So that no new borrowed picture is in its way
+then, `CameraWork` keeps the camera from borrowers until it could be back: the seconds it was told, or none when the
+camera was busy, and 5 more for its way here. It holds for every ordinary picture refused as too soon or as busy
+behind another job, whatever that job was. A later refusal never shortens it, and a borrower who is refused keeps the
+camera from nobody. A borrower who asks meanwhile hears the second sentence. It ends by itself, also when nobody comes
+back, and it doesn't end sooner when somebody does, since the Eye can't tell one caller from another.
+
+This is Preemption with Guarded Suspension: the work that matters more takes the turn, and waits for it without
+polling.
+
 ### 7. A cancelled pan stops at the angle reached
 
 A caller can give up on a pan halfway. Over stateless HTTP, the client's cancelled call ends its request, and the
@@ -653,7 +692,9 @@ receiver should stop processing a cancelled request and send no response.
 
 The client calls `camera_capture_frame`. `CameraTools` reads the ticket the gate let the call in with and hands it to
 `CameraPictures`, which does all that needs the camera held. It takes the camera for a picture and asks it for a usual
-one, the contract's `PictureRequest.Usual`, with the call's token. It reads the angle the camera faces while the camera
+one with the call's token: the contract's `PictureRequest.Usual`, the lens held, or with
+`CameraStill:UsualPicturesSearchForFocus` on, one that looks for focus inside the usual time, over the whole range. A
+camera that can be kept open is always asked for the held one. It reads the angle the camera faces while the camera
 is still held, so no pan can move it in between. Then it frees the camera, however the picture ended, and hands back the
 picture with its angle, or why there is none.
 
@@ -674,7 +715,8 @@ Who asks sooner hears, marked `isError` too: "The camera takes fewer pictures fo
 warm it is. No picture was taken. All callers together get at most one picture every 60 seconds. Seconds left before it
 takes the next one: 55. If it takes none then either, stop asking and say so." In the ten minutes it says 10 seconds in
 place of 60. The seconds are rounded up and never 0. They are the pace's own while it holds. Once it lets a caller on, the
-driver may still rest after a photo the Eye took for itself, and then they are the driver's. This is no failure either,
+driver may still rest after a photo, and then they are the driver's. If the ten minutes end before that rest does, the
+minute holds again by then, so they hear 60 seconds as the pace and the later of the two ends. This is no failure either,
 so the same holds as for a busy camera, a cancelled call and an ended state too.
 
 `MovementSigns` says what a movement is here, from every reading of the sensors, the Eye's own and a caller's. One begins
@@ -696,16 +738,35 @@ still. The service makes no such camera yet, so only its tests put one behind it
 
 The picture goes into `FrameStore`, the one place the service keeps pictures, in memory. Unless you set otherwise, it
 holds at most 20 pictures and 16 MiB in all, for ten minutes each. Those three are settings, told under
-*Configuration*. When a new one doesn't fit, the oldest go first, and a timer lets go of each one as its time ends.
+*Configuration*. When a new one doesn't fit, the oldest picture with settings of its own goes first, and an ordinary one
+only when none of those is left. So a program that asks for many of them can't push out a movement's photo that nobody has
+fetched yet. A timer lets go of each one as its time ends.
 The store gives each picture a capture id, `FrameId`: 128 random bits written as 22 URL-safe characters. A picture
 keeps its own copy of its bytes, so a camera that writes every picture into the same buffer can't change one already
 kept. A picture larger than all the room the store has is refused, marked `isError`, naming its size and the cap, and
 nothing is kept.
 
+**A picture with settings of its own.** `camera_capture_adjusted` may be asked for whenever the ordinary picture may, in
+Watching by the same switch. Its caller may choose the focus, the part shown and its width, the light and the sharpness,
+each left as usual when nothing is said of it. `AdjustedPictureReader` reads all of that before the camera is asked, so a
+call it refuses calls nothing off. Nothing is ignored or moved inside a limit: one mistake is named, and no picture is
+taken. A width that isn't a multiple of 16 is such a mistake, and the refusal names the nearest two that are. Only the
+part shown may differ a little from the part asked for, to fill whole blocks of 16 pixels with nothing stretched, as
+[the contract's doc](Nagwag.Devices.Contract.md) tells, and the answer says which part it was. The settings hold for that
+picture alone. The answer is a link and a line too, and the line goes on with what
+`AdjustedPictureWords` makes of the camera's own report: what came of the focus, the part shown, how many of the pixels
+are real, and that this isn't the camera's usual picture. What the camera didn't say is said not to be known, never
+worked out from what was asked.
+
+A program needn't read those words. Beside either picture's link, in its `_meta` under `nagwag/picture`, stands the
+contract's `FrameReply`: when it was taken, the two angles on a device that turns, whether it had settings of its own,
+and the camera's report as values.
+
 Each picture is kept with its stamp, `FrameStamp`: the camera's state and its generation, copied from the ticket the
-gate let the capture in under, never read again from the camera afterwards. So a picture taken in Recovery is
-stamped Recovery, even when the camera has moved on by the time the picture is stored. The stamp stays with the
-picture until the store lets it go.
+gate let the capture in under, never read again from the camera afterwards, and `IsAdjusted`, whether it had settings of
+its own. That mark goes by the tool that was called, so a call that sets nothing is marked too. So a picture
+taken in Recovery is stamped Recovery, even when the camera has moved on by the time the picture is
+stored. The stamp stays with the picture until the store lets it go.
 
 A capture, a read and the store's timer can all come at once, since MCP serves requests side by side. So every look
 at the store and every change to it, the limits checked, the oldest pushed out, the new picture put in and the total
@@ -1777,7 +1838,8 @@ turn ended, once the driver's call has ended or missed its deadline.
 A caller and the controller take the camera differently. A caller that finds it busy is refused at once and asks
 again, which is Balking. The controller's turn waits instead, through `TakeWhenFreeAsync`, which is Guarded
 Suspension. Under the gate of part 14 it checks that its ticket is still current, and takes a free camera. If a
-caller's job holds the camera, it finds the wait the next free will end, lets go of the gate and waits. Woken, it
+caller's job holds the camera, it calls that job off if it is a borrowed picture, as part 6 tells, finds the wait the
+next free will end, lets go of the gate and waits. Woken, it
 tries again from the start. A change of state or the service stopping ends the wait as cancelled, and the camera is
 then never taken. A short job can win the camera between a free and the controller's next try, so the controller
 isn't served first. While the controller's turn runs, a caller's pan is refused, hearing the camera is turning.
@@ -1925,9 +1987,9 @@ again. A picture that fails takes the camera to Fault, as in any other state. Th
 `Bench:PicturesInWatching` in the device's settings, so whoever starts the service or writes its settings files can set
 it. No tool and no caller can, and the tool list is the same whether it is on or off.
 
-It has a cost. A camera that is slowed by heat takes one photo in ten seconds, whoever asks. So a photo taken in
-Watching can hold up the next movement's photo by up to ten seconds, and by more if a program keeps asking. The
-movement itself is still noticed and kept.
+It has a cost. A camera slowed by heat gives all callers together one photo a minute while nothing moves, and rests ten
+seconds after each photo. So a photo taken while the Eye watches can hold up the next movement's photo by up to ten
+seconds. A program that keeps asking after a movement can take that photo's turn. The movement is still noticed.
 
 `PictureSwitch` decides whether it is on, once, as the service is built, so a setting that changes while the service
 runs changes nothing. It is on when the setting says `true`, as it does by default, or isn't there at all, and only
@@ -2118,7 +2180,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Hosting/Composition/OwnSettings.cs` | `Sections`, the sixteen sections of the service's own, each with the options type it fills, where a null, a key nothing takes, a value nothing can read or one value where a group belongs stops the start, the bench's left out since a switch nobody can read is off; `Check(configuration)`, which the builder asks before it builds anything and which refuses a setting that would give the service an address, then those, then a log queue that is no number or has no room for a line, and then a blank `CameraStill:Mounting`; and `RefuseNullsAndUnknowns(configuration)`, those alone, which the composition asks before it reads its choices; each refusal names the key and never the value |
 | `Hosting/DeviceHostBuilder.cs` | `Create` with the profile, or, internal, with the profile the settings' own choices make, which it hands back, `WithCamera`, given a camera as it is or a factory given a `CameraInputs`, `WithPresenceSensor`, given a sensor as it is or a factory given a `PresenceInputs` over the lines and port the wiring settings name, `WithThermalSensor`, `WithSpeaker`, `WithInfraredLights` with its factory, given a `LightsInputs`, `Build`, and `WithWebHost`, `WithHistoryWriter`, `WithCameraHardware`, `WithPresenceLines` and `WithRadarPort` for the tests alone, the program's own being the `RpicamCameraHardware` `FittedCamera` makes, `GpioLines.Create` and a `SerialRadarPort`, and `WithComposition`, internal, which holds the composition and never puts it in the container, and `Configuration`, internal, the settings the service will run with, for the tests: each `With` hands its part to `FittedParts`; then a part or a capability the profile needs and wasn't given refused, a camera given no event flow, and any real driver, made or given as it is, beside any flow but `PretendEventFlow`, the web host changes, then the setting check, `OwnSettings.Check`, Kestrel given no settings to read, the two loopback addresses on the port `Connection:Port` gives, the device's id as a checked option, MCP, a hosted part's failure stopping the service, a full log dropping its lines, the camera's state, the presence lines by a factory, made only when a real presence driver asks, the fitted parts registered with the composition's pretend parts, or none, both gates by `CallGates`, then the host filter's three names, `StartupGate` first and `OriginGuard` in front of `/mcp` |
 | `Hosting/FittedParts.cs` | The parts fitted to a device of one profile, whose `CameraParts` say what its camera answers for, read from `Fittings`, the one list of each driver given with its parts, which the health's sources are read from too; each `Fit` keeping its driver, and the camera, the presence sensor and the lights kept with the driver's own type beside a `ServiceDescriptor`, its instance form for one given as it is, which the container never lets go, and its factory form for one the container makes and lets go; `FitEventFlow`, `CameraLacksEventFlow`, `FlowIsPretend`, `HasARealMotor`, whether any real driver given answers for the head, by `TurnsAHead(driver, parts)`, `TryFindRealPartsBesideAnotherFlow`, which names the parts of every driver whose type is from the drivers' project, the `InfraredLightsDriver` alone let off, on any flow but `PretendEventFlow`, and `Register`: for a camera `FittedCamera`, and for the sensors `FittedSensors`; for a speaker `FittedSpeaker`; and the health register with each driver given paired with its parts, the frame store among them, and the register's own logger, the part calls, handed the camera when it is an `IProvesAgain`, and the health's resource, made by a factory with the pretend parts `Register` is given and the `PictureSwitch`'s state, each resource put in the server's list by `AddResource`; for the lights `FittedLights`, with their settings, the `ProtectionLog`, the driver the factory makes, their turn and their tool; and the start's qualification of every driver given that is an `IQualifies`, with its checked deadline, the lights' inhibit, and, through `StoppingIn`, every driver given that is an `IStops` handed to the orderly stop |
-| `Hosting/DeviceHost.cs` | Starts the service, reads back the addresses it listens on, and if they're loopback only logs its pretend parts at Information when its builder was given a composition, says that a device without motors offers no turning, warns of the bench's picture switch when it is on, is set on but opens nothing, or can't be read, each way by its own message from `WarningOf(state)`, names the settings that aren't at their default at Information, then qualifies its drivers, its token tied to the program's stop, and then opens the startup gate, its run listening for a closed window through `ClosedWindow` and ending with `OrderlyStop` after the host's stop, failed or not, and then throwing the host's failure and the stop's; otherwise asserts the lights' inhibit, then stops it, whether or not its caller still waits, a failing inhibit or stop beneath the refusal |
+| `Hosting/DeviceHost.cs` | Starts the service, reads back the addresses it listens on, and if they're loopback only logs its pretend parts at Information when its builder was given a composition, says that a device without motors offers no turning, warns of the bench's picture switch when it is on, is set on but opens nothing, or can't be read, each way by its own message from `WarningOf(state)`, warns when a caller's photos are set to look for focus, or that the setting does nothing beside a camera that can be kept open, names the settings that aren't at their default at Information, then qualifies its drivers, its token tied to the program's stop, and then opens the startup gate, its run listening for a closed window through `ClosedWindow` and ending with `OrderlyStop` after the host's stop, failed or not, and then throwing the host's failure and the stop's; otherwise asserts the lights' inhibit, then stops it, whether or not its caller still waits, a failing inhibit or stop beneath the refusal |
 | `Hosting/Qualification/` | `StartupQualification`, every `QualifyingDriver` side by side through `PartCalls` within its deadline on the device's clock, one that misses it cancelled and kept until its attempt ends, logged once abandoned and once ended, with `AbandonedEndedAsync`; one that misses it or breaks left out, a camera that is an `IProvesAgain` told and marked down until a trial, the presence sensors marked down until they read well, any other driver's parts held, as `driver_timed_out` or `no_response`, and lights left out or down by their own fault held dark through `LightsInhibit`; `QualificationOptions`, the `Qualification:Deadline`, and its validator, by `WaitLimits` |
 | `Hosting/Fitting/FittedCamera.cs` | What the camera brings once fitted: its range, its still's numbers and the controller's numbers as checked options, the frame store, the address, the frame resource and the camera's tools, `HeadTools` among them only on a profile that turns, then its flow, the closed requests, the ledger for its area, the queue, the actions, and, on a profile that turns, the head's turns, the sweep and Recovery's return, the ongoing work, the sampler and the controller, and `CameraTrials`, handed the camera when `ProvingIn` finds it is an `IProvesAgain`, and `WarmthIn`, the camera when it is an `IReportsWarmth`, each tool and resource put in the server's list by `FittedParts.AddTools` and `AddResource`; and, for a camera the container makes, what its driver is made with, `InputsIn`: the board's `RpicamCameraHardware` and `SysfsCameraPower` unless a test gave its own, the device's one `PiTemperatureReader`, the `CameraLog` and the clock, with the check of its three deadlines |
 | `Hosting/Fitting/Checking/CameraKindValidator.cs` | One of `Checking/`'s three checks of whether the fitted camera suits the rest of the device: checks, as the service starts, that a device set up without motors has a camera whose reach is fixed, and one set up to turn a camera whose reach isn't, or the start is refused, each way in words of its own |
@@ -2142,7 +2204,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Settings/AngleRangeOptions.cs` | One axis's range from the settings, `MinDegrees` and `MaxDegrees`, -35 to 35 by default, `ToRange()`, the two as one `AngleRange`, and `Within(reach)`, the range in force on an axis that can turn that far, each end kept within its reach |
 | `Settings/CameraOptions.cs` | The camera's ranges and waits from the `Camera` settings, an option bound strictly: `Pan` and `Tilt`, each an `AngleRangeOptions`, `CaptureDeadline` and `AimDeadline` with their keys, `Within(reach)`, the two ranges in force on a camera with that reach, as one `AimReach`, and `KeysOf(axis)`, the two keys that set an axis, as an `AxisKeys` nested in it |
 | `Settings/CameraOptionsValidator.cs` | Checks each axis's range as an option, the pan first: it runs from lower to higher, keeps 0, and, on an axis that turns, stays within the camera's own reach, a refusal naming the axis and its keys; then each deadline, a wait `WaitLimits` allows, a refusal naming its key |
-| `Settings/Stills/CameraStillOptions.cs` | The real camera's working settings from the `CameraStill` section, an option bound strictly: a still's size, quality, most weight, two timeouts, settle and lens position, with the settle and timeout of a still that looks for focus, and how the camera sits, each the driver's own `StillSettings` default unless set, `ToSettings()`, the numbers as that driver takes them, and `KeyOf(setting)`, a setting's key |
+| `Settings/Stills/CameraStillOptions.cs` | The real camera's working settings from the `CameraStill` section, an option bound strictly: a still's size, quality, most weight, two timeouts, settle and lens position, with the settle and timeout of a still that looks for focus, and how the camera sits, each the driver's own `StillSettings` default unless set, `UsualPicturesSearchForFocus`, the service's alone, with `ToUsualPicture()`, the request a caller's photo is taken with, `ToSettings()`, the numbers as that driver takes them, and `KeyOf(setting)`, a setting's key |
 | `Settings/Stills/CameraStillOptionsValidator.cs` | Checks them as an option by the camera's own `RpicamLimits`, the ones its driver refuses them by, a refusal naming the first key outside |
 | `Settings/Bench/BenchOptions.cs` | The bench's switches from the `Bench` settings, each kept as text, today `PicturesInWatching`, `True` by default; `ReadFrom(configuration)` reads it strictly, a key the section hasn't refused by name, and a null, a list or an object where the word belongs, or one value, a null or an empty object where the whole section does, in any file, read as no text |
 | `Settings/DeviceOptions.cs` | The device's id and the area it watches, from the `Device` settings, as an option: the id `camera` by default, the area with no default |
@@ -2163,7 +2225,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Control/Work/OngoingWork.cs` | Runs the work of the state the camera is in, under its lease and the service's stop, and none at all on a device without motors, which has no sweep and no way home: `Start`, `RunAgain`, `TryRetry`, which rests a failed work or says it is held with the code of where it failed, and `WaitUntilEndedAsync`; a part's fault or a missed deadline, which its call marked down, only stops the work, and a failure with no part at fault is logged with its code and clean word of why, and queued as `WorkFailed` with its state's ticket |
 | `Control/Work/Failures/WorkFailures.cs` | The code a failed work is held with, `Of(failure)`: `CameraOperationFailed` for the head's turn failing, `ControllerWorkFailed` for anything else; and `Cause(failure)`, the failure the log tells, the driver's own inside the head's turn |
 | `Control/Work/Failures/HeadTurnFailedException.cs` | The head's driver failing a turn without naming a part, carrying the driver's own failure as its inner exception and saying nothing of its own |
-| `Diagnostics/DiagnosticText.cs` | A word of why for the log, `From(failure)` or a driver's own words, `FromEnd(detail)`, cleaned by the one rule: a failure's type and message, or the words alone, on one line, controls, separators and direction controls made spaces, white space collapsed and trimmed, and cut to 200 letters at a whole character, a failure keeping its start and a driver's words their end; and `NameOnOneLine(name)`, another program's name by the same rule, cut to its first 64 letters |
+| `Diagnostics/DiagnosticText.cs` | A word of why for the log, `From(failure)` or a driver's own words, `FromEnd(detail)`, cleaned by the one rule: a failure's type and message, or the words alone, on one line, controls, separators and direction controls made spaces, white space collapsed and trimmed, and cut to 200 letters at a whole character, a failure keeping its start and a driver's words their end; `NameOnOneLine(name)`, another program's name by the same rule, cut to its first 64 letters; and `WhatWasSent(sent)`, what a caller sent, by the same rule, cut to its first 100 letters, for the refusal that says it back to that caller |
 | `Control/Work/WorkRetries.cs` | How long a failed work rests: 1, 2 and 4 seconds after the first three failures and 4 after any more it may be tried again after, and none once it has been tried again as often as it may |
 | `Control/Work/Sweep.cs` | Watching's work: a head away from home aimed home in one call, then a dwell and a step at tilt 0 across `HeadTurns`' pan range, turning back at each end |
 | `Control/Work/RecoveryReturn.cs` | Recovery's work: the view held for the observe time, then the head aimed home, pan and tilt at 0 in one aim |
@@ -2210,13 +2272,18 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `State/InputKind.cs` | The eighteen kinds of input, from the health register, the sensors, the clock, the events, the event ledger and the camera's own work |
 | `State/StateTicket.cs` | What a call was admitted under: the generation of the camera's state, the state itself, `Since`, when the state began, its lease, a token cancelled when that state ends, `Look`, how many times the camera began to look afresh, and `HasConfirmed`, whether the board has confirmed anybody since the service started; and `IsEndedBy`, whether a failure is that state's end, its lease cancelled or a cancellation on that lease |
 | `State/CameraStates.cs` | The camera's state now, starting in Boot on the device's clock, with the state, its generation, lease, start and look, and whether the board has confirmed anybody, read together under its lock as `Ticket`; `TryChange`, which swaps the first four by the table, cancels the ended lease, and counts one look more on entering Watching or Recovery; `LookAfresh()`, which counts one look more and keeps the state, its generation and its lease; `NoteConfirmed()`, which notes for as long as the service runs that the board has confirmed somebody; and `Hold()`, the gate, through the nested guard `Held`, which alone asks `IsCurrent(ticket)` |
-| `Tools/CameraTools.cs` | `camera_capture_frame`, its title, hints and description, a call with no ticket thrown for the gate, a picture asked of `CameraPictures`, kept and answered as a link and a line, which names the two angles only on a device that turns, and a picture too large refused |
+| `Tools/CameraTools.cs` | `camera_capture_frame` and `camera_capture_adjusted`, their titles, hints and descriptions, a call with no ticket thrown for the gate, what was sent to the second read before the camera is asked, a picture asked of `CameraPictures`, kept and answered as a link, with the contract's `FrameReply` in its `_meta`, and a line, which names the two angles only on a device that turns, and a picture too large refused |
+| `Tools/Adjusting/Answering/AdjustedPictureWords.cs` | `Describe(reading, asked)`: what is said of a picture with settings of its own, by the camera's report: its focus, the part it shows and its real pixels, each said not to be known when the camera left it out |
+| `Tools/Adjusting/` | What a caller may ask of one picture with settings of its own. `AdjustedPictureReader` turns what was sent into a `PictureRequest`, or names one mistake, always in the same order: a text with half a character in it, a name it doesn't know, the focus's mode, a value of another mode, a value of the wrong kind or a missing side, and at last a value past its limit, read from `PictureLimits`. `AdjustedPictureArguments` and its groups, `FramingArguments`, `PartArguments`, `LightArguments` and `FinishArguments`, each hold their words for the caller, check their own limits and make their own part of the request |
+| `Tools/Adjusting/Focusing/` | `FocusArguments`, the focus with its rule of which value goes with which mode, and `FocusMode`: held, automatic or at a distance |
+| `Tools/Adjusting/Reading/` | How the arguments travel. `ArgumentForm` makes the schema and gives the reader its names and words, both from the same records. `SentGroup` and `SentValue` look at what was sent before any of it is read, since the MCP package drops an unknown name and takes the text "2.5" for a number without a word |
 | `Tools/HeadTools.cs` | `camera_set_pan` and `camera_set_tilt`, served only on a profile that turns, with their titles, hints and descriptions, a call with no ticket thrown for the gate, the two moves over one private move given the axis, each answering both angles, a move's refusal past its axis's range, the camera taken for a move under the call's ticket and the head asked through `PartCalls` within `Camera:AimDeadline`, held to the call's end |
-| `Camera/CameraPictures.cs` | A caller's picture: the camera taken under the call's ticket, the module asked through `PartCalls` within `Camera:CaptureDeadline` and held to the call's end, the angle read while the camera is held, the camera freed, and the picture with its angle handed back, or why there is none, a camera that says it is busy, or that this was too soon, among the reasons |
-| `Camera/Pace/CallersPace.cs` | How often all callers together may have a picture of a slowed camera, 60 seconds apart, or only the driver's 10 in the ten minutes after a movement: `Quicken()`, `NoteStillEnded()`, `FindWaitAsync()`, a `CallersWait` or none, and `WaitOf(restLeft)` for the driver's own rest |
+| `Camera/CameraPictures.cs` | A caller's picture: the camera taken under the call's ticket, the module asked through `PartCalls` within `Camera:CaptureDeadline` and held to the call's end, the angle read while the camera is held, the camera freed, and the picture with its angle handed back, or why there is none, a camera that says it is busy, or that this was too soon, among the reasons; `BorrowAsync` takes one with settings of its own, which gives way to other work |
+| `Camera/Pace/CallersPace.cs` | How often all callers together may have a picture of a slowed camera, 60 seconds apart, or only the driver's 10 in the ten minutes after a movement: `Quicken()`, `NoteStillEnded()`, `FindWaitAsync()`, a `CallersWait` or none, and `WaitOf(restLeft)` for the driver's own rest, or the minute when that holds again by then and ends later |
 | `Camera/Pace/CallersWait.cs` | How long a caller must wait and the pace that holds, both in whole seconds, the wait rounded up |
 | `Camera/Pace/MovementSigns.cs` | What in the sensors' readings begins a movement or says its picture is due, told to `CallersPace` by `PresenceSampler` and `SensorTools` before anybody is told what was read |
-| `Camera/CameraWork.cs` | The job the camera is busy with, so one job reaches it at a time, refused at once otherwise, kept under the gate of `CameraStates`; every take brings a ticket, a job from an earlier state is refused, each `Refusal` with its code, and a taken one hands back the call's token joined to the lease; `TakeWhenFreeAsync`, the controller's take and a trial's, waits for a caller's job instead, until its state changes or the service stops; `Free` wakes it |
+| `Camera/CameraWork.cs` | The job the camera is busy with, so one job reaches it at a time, refused at once otherwise, kept under the gate of `CameraStates`; every take brings a ticket, a job from an earlier state is refused, each `Refusal` with its code, and a taken one hands back the call's token joined to the lease; `TakeWhenFreeAsync`, the controller's take and a trial's, waits for a caller's job instead, until its state changes or the service stops; `TakeForPictureAsync`, an ordinary picture's take, waits 3 seconds at most for a borrowed one and for nothing else; both call a borrowed picture off; `TryBorrow` takes the camera for one, refused while anybody waits or was told to come back, which `KeepForReturnAfter` says; `Free` wakes whoever waits |
+| `Camera/Borrowing/BorrowedCamera.cs` | The camera as a borrowed picture has it: the token its work runs on, ended by the caller, the state's end or a call-off, and `HasGivenWay`, whether it was called off |
 | `Camera/CameraJob.cs` | One job for the camera, a closed set of four records made by the controller's `AimAt(aim)`, a caller's `Move(axis, degrees)`, `Capture`, a picture, or `ReadScene`, the controller's read of the scene's light: `Aiming`, `Moving`, `Capturing` and `ReadingScene` |
 | `Camera/CameraBusy.cs` | The job under way, which says why the next one is refused |
 | `Camera/CameraLog.cs` | The camera driver's `ICameraJournal`: each `CameraNote` written as one line in the program's own words, a failed still told by its `CameraCause`, another program at the camera told on one line with its name, cleaned and cut to 64 letters, its number and its memory in two looks, and an error once it is stuck, an open camera that was lost told with that cause's name, a child that may still hold the camera an error, as a camera that stays on without its program is, the camera proving itself again information, and the rest a warning, a round of the heat's watch that broke among them, with the end of what the camera's program said, or else the failure underneath, through `DiagnosticText` on the same line, registered only for a camera the container makes and handed to its driver in its `CameraInputs` |
@@ -2243,8 +2310,8 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Messages/Settings/Ranges/RangeMessage.cs` | The two texts for a setting outside its range, or off the only value it may have, each naming its key and never its value, their holes in `Holes/` |
 | `Settings/Changed/ChangedSettings.cs` | `DescribeFrom(configuration, sections)`, the start's line that names each setting of those sections, and the bench's switch, whose value isn't its options' default |
 | `Messages/Settings/Changed/ChangedSettingsMessage.cs` | The two texts of that line, with names and with none, the holes in `Holes/` |
-| `Frames/FrameStore.cs` | The pictures in memory, each kept with its stamp, oldest let go first and each let go after its time, found by capture id, and its stamp found the same way; it answers its own part, the frame store, ok |
-| `Frames/FrameStamp.cs` | What a picture is kept with: the camera's state and generation from the ticket its capture was let in under, made by `Of(ticket)` |
+| `Frames/FrameStore.cs` | The pictures in memory, each kept with its stamp, the oldest with settings of its own let go first, then the oldest of all, and each let go after its time, found by capture id, and its stamp found the same way; it answers its own part, the frame store, ok |
+| `Frames/FrameStamp.cs` | What a picture is kept with: the camera's state and generation from the ticket its capture was let in under, and `IsAdjusted`, whether it had settings of its own, made by `Of(ticket, isAdjusted)` |
 | `Frames/FrameAddress.cs` | A picture's address on this device, its template, and reading one back only when it rebuilds to itself |
 | `Frames/FrameResource.cs` | The pictures through `resources/read`, listed under the contract's `camera_frame`: an address of its own read from the store, anything else answered by `ResourceNotFound` |
 | `Health/DeviceProfile.cs` | What a kind of device is made of: a policy for each of the thirteen parts, its capabilities, the first thing it needs that the parts given don't give, `Fits`, whether the drivers' part lists fit it, none twice, none empty and only parts it watches, `StartingHealth`, how a part stands before any driver answers, `ReadinessOf`, the readiness the parts as they stand give, and `SaidReadinessOf`, the one the device says, ready only while each capability also has a part that is ok and seen; `Turns`, whether it needs its head, and `CameraParts`, what its camera answers for; `Camera` is the camera's, and `FixedCamera` the same without motors, its head optional |
@@ -2272,8 +2339,10 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Messages/Settings/SettingsMessage.cs` | Why a setting the options check was refused: an axis's camera range backwards, leaving out its home angle 0 or past the camera's reach, each naming the axis and its keys, a still's setting outside the camera's own limits, naming its key, a deadline a real camera's still may outlast, naming both keys, a start's deadline its first still may outlast, naming both keys and the wait for an older camera program, a stop's deadline a stuck still may outlast, naming its key, an id that isn't a plain name, no area, and an area that isn't a plain name |
 | `Messages/Settings/Holes/` | One record for each settings text's holes, such as `CameraRangeBeyondReachHoles`; and in `Holes/Stills/`, `StillSettingOutsideLimitsHoles`, the key, and `StillOutlastsDeadlineHoles`, `FirstStillOutlastsStartHoles` and `StillOutlastsStopHoles`, what a capture's, a start's and a stop's deadline too short are refused with |
 | `Messages/Camera/CameraMessage.cs` | What the log says of the camera's driver: one line for each `CameraFinding`, a failed still's by each `CameraCause`, and `NoteFailed`, the same line with what came with the failure; and `TrialBroke` and `LookBroke`, which the service writes itself, for the first of a streak of trials that broke with no part at fault and for the first of a streak of looks that broke |
-| `Messages/Camera/CameraToolMessage.cs` | What the camera's tools and resource answer a caller in words: past an axis's limit, where the head now faces, still turning, taking a picture, a camera that says it is busy itself, one that is slowed and says how many seconds are left, the state changed since the call was let in, a picture too large, when and where one was taken, and when one was taken by a camera that can't turn |
+| `Messages/Camera/CameraToolMessage.cs` | What the camera's tools and resource answer a caller in words: past an axis's limit, where the head now faces, still turning, taking a picture, a camera that says it is busy itself, one that is slowed and says how many seconds are left, a borrowed picture that was called off or not started for other work, the state changed since the call was let in, a picture too large, when and where one was taken, and when one was taken by a camera that can't turn |
 | `Messages/Camera/Holes/` | One record for each camera text's holes, such as `CameraTurningHoles`, a caller's axis and angle, `CameraAimingHoles`, the controller's pan and tilt, and `FrameTakenHoles`; in `Holes/WithoutMotors/`, `FrameTakenFixedHoles`, the time alone; in `Holes/Notes/`, the driver's log lines' `NoteFailedHoles` and `SensorTimeOutsideCallHoles`, the sensor's time in UTC to the millisecond, `CameraLostHoles`, why an open camera was lost, and a broken trial's `TrialBrokeHoles` and a broken look's `LookBrokeHoles`, each the failure's clean word; in `Holes/Programs/`, `ProgramHoldsCameraHoles`, another program's name, number and memory in two looks, and `ProgramWontEndHoles`, a stuck one's name and number; and in `Holes/Pace/`, `TooSoonHoles`, the seconds a slowed camera's caller has left |
+| `Messages/AdjustedPicture/AdjustedPictureToolMessage.cs` | Why a picture with settings of its own wasn't taken: a name, a kind or a choice that isn't the tool's, a mode or a side that is missing, a value of another mode, and each value past its limit, which it names; and what is said of one that was taken: its focus, the part it shows, its real pixels and that it isn't the usual picture |
+| `Messages/AdjustedPicture/Holes/` | One record for each of those texts' holes: in `Arguments/` for what can't be read, in `Framing/` for the part and the picture's size, in `Limits/` for the lens, the light and the sharpness, and in `Answers/` for a picture that was taken |
 | `Messages/Speech/SpeechToolMessage.cs` | The descriptions of the tool and its input, and what the speaker's tool answers a caller in words. Too long, blank, not plain, a control character, speaking, the state changed since the call was let in, resting, cut off, cut off as the state changed, and said in full |
 | `Messages/Speech/Holes/` | `MostCharactersHoles` for both descriptions, `TooLongHoles` for the length and limit, `CoolingDownHoles` for whole seconds left and `CutOffHoles` for the deadline in seconds, including a fraction |
 | `Messages/Health/HealthMessage.cs` | What the log says of a part's health: a part marked down by a call's fault with its code, with or without its driver's words, the warning for a fault named for a part the call didn't hold, and a part whose driver answers a new condition, with or without its reason |
@@ -2440,7 +2509,8 @@ restart. Changing `Speech:MaxCharacters` changes the words of the tool and its i
 tools must read and accept them again. The other three settings change nothing the device lists.
 
 The `CameraStill` section holds the real camera's working settings: how big a still is, how hard it is squeezed, how
-much it may weigh, how long it may take, where the lens is held and how the camera sits. It stands apart from `Camera`
+much it may weigh, how long it may take, where the lens is held, whether a caller's photo looks for focus and how the
+camera sits. It stands apart from `Camera`
 for a reason. The ranges under `Camera` are checked against the camera's own reach, so the camera must exist before they
 can be read, and the numbers a camera is made from can't wait for the camera. So a still's setting written under
 `Camera` stops the start, naming it. The section is bound strictly too, so a misspelt key stops the start. As the
@@ -2452,6 +2522,14 @@ still with them.
 `Upright` or `UpsideDown`, in any letter case, and every still is then turned to come out upright. A change takes a
 restart, and no caller can ask for it. A number or another word stops the start, as any value nothing can read does. An
 empty one would quietly read as `Upright`, so it stops the start too, in words of its own, and so does a null.
+
+`CameraStill:UsualPicturesSearchForFocus` is the service's alone, and it is off as shipped. Off, every photo names its
+lens place unless it was asked for otherwise. On, a photo the Eye gives a caller looks for focus instead, inside the
+usual settle and the usual times, so it is never later or warmer than a held one. If nothing is found the photo comes all
+the same and no second one is taken. The start's own photo, a trial and every photo of a camera that can be kept open
+stay held, and the start warns once: that the Eye may notice less, or, beside an open camera, that the setting does
+nothing. Only Louis changes it, never while armed or in an event, since a photo that searches may be sharp on the wrong
+thing. A null, a blank or a word that is neither true nor false stops the start, naming the key.
 
 Among those limits, each of a still's three times must be at least 4 seconds longer than its settle, or than its search
 for focus. A shorter one would kill a healthy photo at work, and such a kill may leave the camera stuck.
@@ -2488,15 +2566,16 @@ for a capture, under 10, 11 for the stop, under 12, and 16 for the start, under 
 
 | Setting | Default | What it is |
 |---|---|---|
-| `CameraStill:Width` | `2304` | The still's width in pixels, from 1 to 4608 |
-| `CameraStill:Height` | `1296` | The still's height in pixels, from 1 to 2592 |
+| `CameraStill:Width` | `2304` | The still's width in pixels, an even number from 2 to 4608 |
+| `CameraStill:Height` | `1296` | The still's height in pixels, an even number from 2 to 2592 |
 | `CameraStill:Quality` | `93` | The JPEG's quality, from 1 to 100 |
 | `CameraStill:JpegCapBytes` | `3145728` | The most a still, with its metadata, may weigh before it is stopped as too big, from 64 KiB to 8 MiB |
 | `CameraStill:WarmTimeout` | `00:00:07` | How long a still may take once the camera has given a good one, from 4 seconds more than the settle to 30 seconds |
 | `CameraStill:ColdTimeout` | `00:00:07` | How long a still may take until the camera's first good one, within the same range |
-| `CameraStill:Settle` | `00:00:01` | How long the exposure settles first, in whole milliseconds, from none, which takes the first frame, to 3 seconds |
-| `CameraStill:LensDioptres` | blank | Where the lens is held, in dioptres, from 0, which is infinity, to 10; blank holds it at its own hyperfocal position |
-| `CameraStill:FocusSettle` | `00:00:03` | How long a still that looks for focus may search, in whole milliseconds, from 1 millisecond to 3 seconds; none is refused, since nothing would be found |
+| `CameraStill:Settle` | `00:00:01` | How long the exposure settles first, in whole milliseconds, from half a second to 3 seconds |
+| `CameraStill:LensDioptres` | `0.33` | Where the lens is held, in dioptres, from 0, which is infinity, to 10; 0.33 is 3 metres, and blank holds it at its own hyperfocal position |
+| `CameraStill:UsualPicturesSearchForFocus` | `False` | Whether a caller's photo looks for focus inside its usual time, `True` or `False` |
+| `CameraStill:FocusSettle` | `00:00:03` | How long a still that looks for focus may search, in whole milliseconds, from half a second to 3 seconds |
 | `CameraStill:FocusTimeout` | `00:00:07` | How long a still that looks for focus may take, from 4 seconds more than its search to 30 seconds |
 | `CameraStill:Mounting` | `Upright` | How the camera sits in its housing: `Upright`, or `UpsideDown`, which turns every still half way round |
 
@@ -2673,7 +2752,8 @@ A new tool for the camera is a new method on `CameraTools`, made into an MCP too
 `HeadTools` when it turns the camera, the way `SetPanAsync` is, so a camera without motors never lists it. Its name
 is a new member of the contract's `DeviceTool`. Its words to the caller go in `CameraToolMessage`, in
 `Messages/Camera/`, each with a holes record beside it in `Holes/`, as `hosts.md` asks of a program. A tool that uses
-the camera asks the device's limits and takes it through `CameraWork` before the hardware, as both camera tools do.
+the camera asks the device's limits and takes it through `CameraWork` before the hardware, as every camera tool does. A
+picture tool also joins `CallPermissions.Pictures`, so the state and the bench's switch let in either both or neither.
 Then the pretend device and the real one refuse alike.
 
 A new resource is a new member of the contract's `DeviceResource`, marked with the name it's listed under, and the
@@ -2742,7 +2822,8 @@ still is taken once those are over.
 `FrameStoreTests` holds the store's limits on a clock the test moves: the twenty-first picture pushes out the
 first, one that would pass 16 MiB pushes out the oldest until it fits, one larger than the whole is refused, a picture
 is found until ten minutes and not at ten, the store holds nothing after ten minutes with nothing else asked, and fifty
-pictures kept at once leave twenty. It holds too that a picture keeps its own stamp until it goes, and that the store
+pictures kept at once leave twenty. However many pictures with settings of their own come, an ordinary one stays until
+none of those is left. It holds too that a picture keeps its own stamp until it goes, and that the store
 answers its own part ok.
 `FrameIdTests` holds that ids differ, are 22 URL-safe characters and read
 back only from that one text, and `FrameAddressTests` that an address reads back only when it rebuilds to itself, with
@@ -2853,7 +2934,8 @@ whole device half a second at a time.
 twelve minutes, and a caller is told 55 seconds. Then the motion sensor joins, and they are told 5 and get their photo. It
 holds an agent's later looks in one visit, a caller who heard of somebody from the sensors' tool, and a photo the movement
 itself cut off. `CallersPaceTests` holds the pace and the signs alone, to the tick, with a camera that never says how warm
-it is, and `PacedPicturesTests` which pictures count and that the camera is always free again.
+it is, and `PacedPicturesTests` which pictures count and that the camera is always free again. A picture the camera
+refused before it began anything doesn't count, and one whose program started does, however it ended.
 
 `StopNobodySeesTheEndOfTests` stops that same Eye and then has its switch unread for a round, once too hot and once with
 both chips silent. The health says why it stopped with `camera_off_unseen` beside it, a refused photo leaves both reasons
@@ -2902,7 +2984,7 @@ camera through `CompleteCamera`, and only the tests of a missing part leave one 
 the builder's refusals: a builder given nothing, refused for its camera module, a camera with no speaker, refused naming
 it, and one with nothing that senses presence, refused naming the radar or the heat sensor. Beside them, a camera with
 no thermal sensor is built. It holds that the register starts with each part as the builder was given it, and that a
-camera given no lights lists its six tools, its pictures' address as its one template and its health as its one
+camera given no lights lists its seven tools, its pictures' address as its one template and its health as its one
 resource. It holds that the ranges are read as an option, each axis under its own keys, that a pan range leaving out 0 is refused
 naming the pan's keys beside two ending at 0 that start, that a narrower range is the one the tool keeps, that a head
 left outside both narrowed ranges is brought inside by the next pan or tilt and a pan past its range then moves neither
@@ -2955,6 +3037,10 @@ setting and that nothing said, a cause underneath included, repeats the key.
 `CameraStillOptionsTests`, in `Settings/Stills/`, holds that with no key the camera's driver gets its own numbers,
 that every setting that driver has is one a key can set and reaches it as set, that the camera's way of sitting is read
 in any letter case, that a blank lens position is none, and that a misspelt key is refused by name.
+`UsualPictureFocusTests`, beside it, holds over the whole service that a caller's photo is held as shipped, that with the
+search on it looks for focus inside the usual time while the start's own stays held, that a photo that finds no focus is
+still given, that a camera that can be kept open is asked for held photos, what the start warns, and that a setting
+nobody can read stops it.
 `CameraStillOptionsValidatorTests` holds that
 each setting outside the camera's limits is refused naming its key, beside the defaults and full resolution, which pass;
 that a search time left as `null` in a settings file is read as none and refused; that a service of pretend parts refuses
@@ -3654,8 +3740,9 @@ its code and no cut-off line, a stray cancellation after it as a failure, and th
 A tool the SDK doesn't know stays its protocol error, and a probe that began and found no ticket is the device's
 failure. In each, no line the SDK logged holds the tool's exception, its words or its stack. `ToolFamilyFailureTests`
 serves the whole service and fails the camera's motor, its pictures, the presence sensor, a broken radar reading, the
-thermal sensor's part and the speaker in turn, holding the same for all six tools of the camera, the sensors and the
-speaker, the motor failing a pan and a tilt alike. An angle of 1.5, 1e400, `"NaN"`, `null`, a word holding a secret, or
+thermal sensor's part and the speaker in turn, holding the same for six of the seven tools of the camera, the sensors and
+the speaker, the motor failing a pan and a tilt alike. The seventh, `camera_capture_adjusted`, has it held by
+`AdjustedAtTheGateTests`. An angle of 1.5, 1e400, `"NaN"`, `null`, a word holding a secret, or
 none, never reaches the camera: its caller is asked to check its arguments, and the SDK logs no error and nothing it
 held.
 
@@ -3796,7 +3883,9 @@ to it lets a failure through, and each text goes on in one piece.
 closing window does, and holds that it ends by itself with exit code 0 and says that it is shutting down. On Windows it is skipped, and says so. Beside them, `KestrelTests` starts the service on Kestrel's
 real loopback sockets at port 5100, and at another port set, and holds that it listens on the two loopback addresses
 only, and that an address beyond them, a port outside its range or a port already taken stops it, and `ReloadTests`
-holds that an address or a port written into the settings file while it runs is never bound. All of these but
+holds that an address or a port written into the settings file while it runs is never bound. `CallSizeTests` sends an Eye
+in an alert the longest text there is, which is said, and a call of exactly the largest size and one a byte larger, which
+is answered 413 and said by nobody, also when it doesn't tell its length beforehand. All of these but
 `FullLogTests` bind a real socket, so they live in the integration tests too, never in parallel, and a copy of the
 service already running on the same machine makes them fail. The `BenchCli/` folder there holds the bench's own tests,
 which ask a pretend Eye on that same port through a scripted model, as
@@ -3811,14 +3900,14 @@ That is every tool in order with its title, description, schemas and four hints,
 its title, address, MIME type and description. The same camera with the bench's picture switch on lists the very same,
 so no caller learns of the switch there. An Eye without motors, its lights fitted too, is held to
 `WithoutMotors/FixedEyeListingSnapshot.json`, the same listing less the pan and the tilt. The first file pairs with
-`DeviceHostBuilderTests`' camera with no lights, which lists six tools. A failed match names the first line that
+`DeviceHostBuilderTests`' camera with no lights, which lists seven tools. A failed match names the first line that
 differs. A change made on purpose writes the files again with `LOUIS_UPDATE_GOLDEN=1`, which on CI fails and writes
 nothing, as
 [Regenerate a golden file](../guides/regenerate-a-golden-file.md) says.
 
 ## Limits and plans
 
-It offers seven tools, for one camera, one presence sensor, one thermal sensor, one speaker and the infrared lights, and
+It offers eight tools, for one camera, one presence sensor, one thermal sensor, one speaker and the infrared lights, and
 only the pretend parts stand behind them, but for the camera, which `Composition:Camera=Real` runs on its real driver,
 and the radar and the heat sensor, which `Composition:Presence=Real` runs on theirs. Both run over the board's own
 hardware only on the Pi bench; the unit tests run them over the pretend camera hardware, lines and radar port. The real

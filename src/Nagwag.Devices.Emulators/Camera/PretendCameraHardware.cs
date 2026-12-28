@@ -1,6 +1,7 @@
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Heat;
+using Nagwag.Devices.Emulators.Camera.Sensor;
 
 namespace Nagwag.Devices.Emulators.Camera;
 
@@ -66,6 +67,9 @@ public sealed class PretendCameraHardware : ICameraHardware
 
     /// <summary>The lens, which a test tells what comes of each still's focus.</summary>
     public PretendLens Lens { get; } = new();
+
+    /// <summary>The image sensor, which a test tells what it says of each still's light and framing.</summary>
+    public PretendImageSensor Sensor { get; } = new();
 
     /// <summary>What each still that was started was asked for with, in the order they started.</summary>
     public IReadOnlyList<PictureRequest> Requests
@@ -167,7 +171,8 @@ public sealed class PretendCameraHardware : ICameraHardware
 
         // As the real port does, it is given though its caller may have left meanwhile. Any distance is taken: the
         // limits are the driver's to keep, and a check here would hide a driver without one.
-        return new CameraStill([.. _still.Value], sensorTime, Lens.Read(request.Focus))
+        var reading = Sensor.AddTo(Lens.Read(request.Focus), request);
+        return new CameraStill([.. _still.Value], sensorTime, reading)
         {
             SensorCelsius = sensorCelsius
         };

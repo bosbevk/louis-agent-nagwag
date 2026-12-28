@@ -6,7 +6,8 @@ namespace Nagwag.Devices.Service.Frames;
 
 /// <summary>
 /// Keeps the camera's latest pictures in memory, within the limits, so a caller can read one by its id. A picture
-/// leaves when newer ones need its room, or when it turns too old, even if nothing else is asked all night.
+/// leaves when newer ones need its room, one asked for with settings of its own before any other, or when it turns too
+/// old, even if nothing else is asked all night.
 /// </summary>
 /// <remarks>
 /// A bounded, time-limited cache that drops the oldest first. .NET's MemoryCache was not used: at its size limit it
@@ -19,7 +20,7 @@ public sealed class FrameStore : IReportsHealth, IDisposable
     private readonly FrameLimits _limits;
     private readonly TimeProvider _clock;
     private readonly ITimer _timer;
-    private readonly Queue<Held> _oldestFirst = new();
+    private readonly List<Held> _oldestFirst = [];
     private readonly Dictionary<FrameId, Held> _byId = [];
     private long _totalBytes;
 
@@ -73,10 +74,10 @@ public sealed class FrameStore : IReportsHealth, IDisposable
             var now = _clock.GetUtcNow();
             DropTheExpired(now);
             while (_oldestFirst.Count >= _limits.MaxFrames || _totalBytes + size > _limits.MaxBytes)
-                DropTheOldest();
+                MakeRoom();
 
             var held = new Held(newId, frame, stamp, now + _limits.MaxAge);
-            _oldestFirst.Enqueue(held);
+            _oldestFirst.Add(held);
             _byId.Add(newId, held);
             _totalBytes += size;
             ArmForTheOldest(now);
@@ -138,16 +139,23 @@ public sealed class FrameStore : IReportsHealth, IDisposable
     /// <summary>Drops the oldest pictures for as long as they are too old.</summary>
     private void DropTheExpired(DateTimeOffset now)
     {
-        while (_oldestFirst.TryPeek(out var oldest) && oldest.IsExpiredAt(now))
-            DropTheOldest();
+        while (_oldestFirst is [var oldest, ..] && oldest.IsExpiredAt(now))
+            DropAt(0);
     }
 
-    /// <summary>Drops the oldest picture held.</summary>
-    private void DropTheOldest()
+    /// <summary>
+    /// Drops the oldest picture that had settings of its own, or the oldest of all when none of those is left. So a
+    /// caller who asks for many of them can't push out a movement's photo that nobody has fetched yet.
+    /// </summary>
+    private void MakeRoom() => DropAt(Math.Max(0, _oldestFirst.FindIndex(held => held.Stamp.IsAdjusted)));
+
+    /// <summary>Drops the picture at this place, counted from the oldest.</summary>
+    private void DropAt(int place)
     {
-        var oldest = _oldestFirst.Dequeue();
-        _byId.Remove(oldest.Id);
-        _totalBytes -= oldest.Size;
+        var dropped = _oldestFirst[place];
+        _oldestFirst.RemoveAt(place);
+        _byId.Remove(dropped.Id);
+        _totalBytes -= dropped.Size;
     }
 
     /// <summary>
@@ -155,7 +163,7 @@ public sealed class FrameStore : IReportsHealth, IDisposable
     /// </summary>
     private void ArmForTheOldest(DateTimeOffset now)
     {
-        var dueIn = _oldestFirst.TryPeek(out var oldest)
+        var dueIn = _oldestFirst is [var oldest, ..]
             ? oldest.ExpiresAtUtc - now
             : Timeout.InfiniteTimeSpan;
         _timer.Change(dueIn, Timeout.InfiniteTimeSpan);

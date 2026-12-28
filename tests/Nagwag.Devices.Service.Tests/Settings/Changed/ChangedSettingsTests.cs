@@ -140,6 +140,7 @@ public sealed class ChangedSettingsTests
     private static string AnotherThan(object? start) => start switch
     {
         null => "1.5",
+        bool isOn => (!isOn).ToString(),
         int number => (number + 1).ToString(CultureInfo.InvariantCulture),
         long number => (number + 1).ToString(CultureInfo.InvariantCulture),
         double number => (number + 1).ToString(CultureInfo.InvariantCulture),
