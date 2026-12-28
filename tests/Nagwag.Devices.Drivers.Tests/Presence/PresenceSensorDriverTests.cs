@@ -18,7 +18,7 @@ namespace Nagwag.Devices.Drivers.Tests.Presence;
 public sealed class PresenceSensorDriverTests
 {
     private static readonly TimeSpan Tick = TimeSpan.FromTicks(1);
-    private static readonly TimeSpan LinesPeriod =TimeSpan.FromMilliseconds(500);
+    private static readonly TimeSpan LinesPeriod = TimeSpan.FromMilliseconds(500);
     private static readonly TimeSpan StuckHighBound = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan StaleAge = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan HeatLineStaleAge = TimeSpan.FromSeconds(2);
