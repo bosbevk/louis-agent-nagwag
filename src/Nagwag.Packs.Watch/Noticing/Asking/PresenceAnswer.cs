@@ -21,8 +21,14 @@ internal sealed record PresenceAnswer(bool? MotionSensor, bool? Radar)
         RespectRequiredConstructorParameters = true
     };
 
-    /// <summary>No reading of either: nobody answered in time, or the answer couldn't be read.</summary>
-    public static PresenceAnswer Nothing { get; } = new(MotionSensor: null, Radar: null);
+    /// <summary>Whether the Eye answered at all, whatever it said.</summary>
+    public bool EyeAnswered { get; private init; } = true;
+
+    /// <summary>No answer: nobody was asked, or nobody answered in time.</summary>
+    public static PresenceAnswer Nothing { get; } = new(MotionSensor: null, Radar: null) { EyeAnswered = false };
+
+    /// <summary>The Eye answered, and there is no reading in what it said.</summary>
+    public static PresenceAnswer Unread { get; } = new(MotionSensor: null, Radar: null);
 
     /// <summary>The Eye answered, but lets nobody read its sensors in the state it is in.</summary>
     public static PresenceAnswer Refused { get; } = new(MotionSensor: null, Radar: null) { IsRefused = true };
@@ -37,8 +43,8 @@ internal sealed record PresenceAnswer(bool? MotionSensor, bool? Radar)
     /// <exception cref="JsonException">It isn't the shape of a reading.</exception>
     public static PresenceAnswer ReadFrom(CallToolResult answer)
     {
-        if (answer.IsError is true) return IsByState(RefusalNote.FindIn(answer.Meta)) ? Refused : Nothing;
-        if (answer.StructuredContent?.Deserialize<Halves>(Strict) is not { } halves) return Nothing;
+        if (answer.IsError is true) return IsByState(RefusalNote.FindIn(answer.Meta)) ? Refused : Unread;
+        if (answer.StructuredContent?.Deserialize<Halves>(Strict) is not { } halves) return Unread;
 
         // The Eye calls its motion sensor the heat sensor. An empty half stays empty: it is neither a yes nor a no.
         return new PresenceAnswer(halves.Heat?.Detected, halves.Radar?.Detected);

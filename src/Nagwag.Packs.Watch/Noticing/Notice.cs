@@ -15,7 +15,14 @@ internal abstract record Notice(NoticingSensors By)
     internal sealed record Joined(DateTimeOffset MovementAt, NoticingSensors By) : Notice(By);
 
     /// <summary>The sensor hasn't been read since this time, so something may be missed.</summary>
-    internal sealed record CantHear(DateTimeOffset Since, NoticingSensors By) : Notice(By);
+    internal sealed record CantHear(DateTimeOffset Since, NoticingSensors By) : Notice(By)
+    {
+        /// <summary>When the Eye last answered, or none while it answers and only its sensors are silent.</summary>
+        public DateTimeOffset? EyeSilentSince { get; init; }
+    }
+
+    /// <summary>The Eye answers again after a silence, even if it has no sensor reading.</summary>
+    internal sealed record AnswersAgain(DateTimeOffset At, NoticingSensors By) : Notice(By);
 
     /// <summary>After it was told that the sensor can't be heard, it is heard again from this time.</summary>
     internal sealed record HeardAgain(DateTimeOffset At, NoticingSensors By) : Notice(By);

@@ -57,15 +57,15 @@ public sealed class NewsWordsTests
         Assert.That(Entries.SelectMany(row => new[] { row.One, row.Three, row.None }).OfType<string>(), Is.Unique);
 
         foreach (var (about, kinds, one, three, none) in Entries)
-        foreach (var kind in kinds)
-        {
-            Assert.That(words.Message(Single(about, kind, 1)), Is.EqualTo(At + one));
-            Assert.That(words.Message(Single(about, kind, 3)), Is.EqualTo(At + three));
-            if (NeverEmpty.Contains(about))
-                Assert.That(() => words.Message(Single(about, kind, 0)), Throws.InvalidOperationException);
-            else
-                Assert.That(words.Message(Single(about, kind, 0)), Is.EqualTo(At + none));
-        }
+            foreach (var kind in kinds)
+            {
+                Assert.That(words.Message(Single(about, kind, 1)), Is.EqualTo(At + one));
+                Assert.That(words.Message(Single(about, kind, 3)), Is.EqualTo(At + three));
+                if (NeverEmpty.Contains(about))
+                    Assert.That(() => words.Message(Single(about, kind, 0)), Throws.InvalidOperationException);
+                else
+                    Assert.That(words.Message(Single(about, kind, 0)), Is.EqualTo(At + none));
+            }
     }
 
     /// <summary>Only a count carries a time for its oldest occurrence.</summary>
@@ -110,13 +110,17 @@ public sealed class NewsWordsTests
             ["Movement"] = [MotionNoticed, RadarNoticed, BothNoticed],
             ["Joined"] = [MotionNoticed, RadarNoticed],
             ["CantHear"] = [EyeLost, MotionLost, RadarLost, BothLost, OnlyMotionLost, OnlyRadarLost],
-            ["HeardAgain"] = [EyeHeard, MotionHeard, RadarHeard, MotionHeardFirst, RadarHeardFirst,
+            ["AnswersAgain"] = [EyeHeard],
+            ["HeardAgain"] = [MotionHeard, RadarHeard, MotionHeardFirst, RadarHeardFirst,
                 BothHeard, OnlyMotionHeard, OnlyRadarHeard]
         };
         var ends = new Dictionary<string, EyeNews>
         {
-            ["Opened"] = PhotoOpened, ["DidntArrive"] = PhotoMissing, ["Refused"] = PhotoRefused,
-            ["CutOff"] = CutOffTwice, ["CouldntOpen"] = OpenFailed
+            ["Opened"] = PhotoOpened,
+            ["DidntArrive"] = PhotoMissing,
+            ["Refused"] = PhotoRefused,
+            ["CutOff"] = CutOffTwice,
+            ["CouldntOpen"] = OpenFailed
         };
         var variants = notice.GetNestedTypes(BindingFlags.Public | BindingFlags.NonPublic)
             .Where(notice.IsAssignableFrom);
@@ -136,12 +140,12 @@ public sealed class NewsWordsTests
         foreach (var (kind, heard, _) in AtListen)
             CheckWords(kind, words.Line(AtListenNews(kind, heard), heard));
         foreach (var row in Entries)
-        foreach (var kind in row.States)
-        foreach (int count in new[] { 0, 1, 3 })
-        {
-            if (count == 0 && NeverEmpty.Contains(row.About)) continue;
-            CheckWords(kind, words.Message(Single(row.About, kind, count)));
-        }
+            foreach (var kind in row.States)
+                foreach (int count in new[] { 0, 1, 3 })
+                {
+                    if (count == 0 && NeverEmpty.Contains(row.About)) continue;
+                    CheckWords(kind, words.Message(Single(row.About, kind, count)));
+                }
     }
 
     /// <summary>The list of kinds allowed to say somebody stays visible even while empty.</summary>

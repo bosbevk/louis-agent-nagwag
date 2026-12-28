@@ -7,8 +7,8 @@ using Nagwag.Packs.Watch.Noticing.Asking;
 namespace Nagwag.Packs.Watch.Tests.Noticing.Asking;
 
 /// <summary>
-/// What the Eye's answer about its sensors is read as, up to what the listening makes of it. Only an error whose code
-/// names the Eye's state shows that the Eye is there, and an empty half is neither a yes nor a no.
+/// What the Eye's answer about its sensors is read as, up to what the listening makes of it. Even an error without
+/// a code shows that the Eye is there, and an empty half is neither a yes nor a no.
 /// </summary>
 [TestFixture]
 public sealed class PresenceAnswerTests
@@ -106,7 +106,28 @@ public sealed class PresenceAnswerTests
         var said = new TextContentBlock { Text = "Nobody is there." };
 
         Assert.That(PresenceAnswer.ReadFrom(new CallToolResult { Content = [said] }),
-            Is.EqualTo(PresenceAnswer.Nothing));
+            Is.EqualTo(PresenceAnswer.Unread));
+    }
+
+    /// <summary>Every answer shows that the Eye is there, even when neither sensor can be read.</summary>
+    [Test]
+    public void OnlyNothing_MeansTheEyeDidntAnswer()
+    {
+        CallToolResult[] replies =
+        [
+            Answer("""{"radar":{"detected":false,"metres":0},"heat":{"detected":true}}"""),
+            Answer("""{"radar":null,"heat":{"detected":false}}"""),
+            Answer("""{"radar":null,"heat":null}"""),
+            Error("""{"nagwag/refusal":{"code":"state_refused"}}"""),
+            Error("""{"nagwag/refusal":{"code":"state_changed"}}"""),
+            Error("""{"nagwag/refusal":{"code":"too_soon"}}"""),
+            Error(null),
+            Error("""{"nagwag/refusal":{"code":7}}"""),
+            new CallToolResult { Content = [new TextContentBlock { Text = "Nobody is there." }] }
+        ];
+
+        foreach (var reply in replies) Assert.That(PresenceAnswer.ReadFrom(reply).EyeAnswered, Is.True);
+        Assert.That(PresenceAnswer.Nothing.EyeAnswered, Is.False);
     }
 
     /// <summary>A listening whose Eye was read once, and gives this answer from then on.</summary>
