@@ -18,6 +18,9 @@ public class CallPermissionsTests
         (CameraCaptureFrame, Detection), (CameraCaptureFrame, Verification), (CameraCaptureFrame, Tracking),
         (CameraCaptureFrame, Interaction), (CameraCaptureFrame, Alert), (CameraCaptureFrame, Recovery),
         (CameraCaptureFrame, Fault),
+        (CameraCaptureAdjusted, Detection), (CameraCaptureAdjusted, Verification), (CameraCaptureAdjusted, Tracking),
+        (CameraCaptureAdjusted, Interaction), (CameraCaptureAdjusted, Alert), (CameraCaptureAdjusted, Recovery),
+        (CameraCaptureAdjusted, Fault),
         (CameraSetPan, Detection), (CameraSetPan, Tracking), (CameraSetPan, Alert),
         (CameraSetTilt, Detection), (CameraSetTilt, Tracking), (CameraSetTilt, Alert),
         (MotionGetPresence, Watching), (MotionGetPresence, Detection), (MotionGetPresence, Verification),
@@ -47,11 +50,11 @@ public class CallPermissionsTests
     }
 
     /// <summary>
-    /// With pictures let in in Watching, exactly one of the seventy-two cells differs, a picture in Watching, and the
-    /// permissions it was asked of still refuse it.
+    /// With pictures let in in Watching, exactly two of the eighty-one cells differ, the two kinds of picture in
+    /// Watching, and the permissions it was asked of still refuse them.
     /// </summary>
     [Test]
-    public void WithPicturesInWatching_ExactlyOneCellDiffers()
+    public void WithPicturesInWatching_ExactlyThePicturesCellsDiffer()
     {
         var camera = CallPermissions.Camera;
         var opened = camera.WithPicturesInWatching();
@@ -61,8 +64,9 @@ public class CallPermissionsTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(Cells().Count(), Is.EqualTo(72));
-            Assert.That(differing, Is.EqualTo(new[] { (CameraCaptureFrame, Watching) }));
+            Assert.That(Cells().Count(), Is.EqualTo(81));
+            Assert.That(differing,
+                Is.EquivalentTo(new[] { (CameraCaptureFrame, Watching), (CameraCaptureAdjusted, Watching) }));
             Assert.That(opened.Allows(Watching, CameraCaptureFrame), Is.True);
             Assert.That(camera.Allows(Watching, CameraCaptureFrame), Is.False);
         });
@@ -136,8 +140,8 @@ public class CallPermissionsTests
     {
         DeviceAction[] leaseBound =
         [
-            CameraSetPan, CameraSetTilt, CameraCaptureFrame, MotionGetPresence, ThermalGetHotspots, AudioSpeak,
-            InfraredLightsOn
+            CameraSetPan, CameraSetTilt, CameraCaptureFrame, CameraCaptureAdjusted, MotionGetPresence,
+            ThermalGetHotspots, AudioSpeak, InfraredLightsOn
         ];
 
         Assert.Multiple(() =>
@@ -166,7 +170,7 @@ public class CallPermissionsTests
         });
     }
 
-    /// <summary>Every state with every action, the seventy-two cells of the table.</summary>
+    /// <summary>Every state with every action, the eighty-one cells of the table.</summary>
     private static IEnumerable<(DeviceAction Action, OperatingState State)> Cells() =>
         from action in Enum.GetValues<DeviceAction>()
         from state in Enum.GetValues<OperatingState>()

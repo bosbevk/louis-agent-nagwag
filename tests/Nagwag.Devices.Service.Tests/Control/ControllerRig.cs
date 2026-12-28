@@ -97,7 +97,7 @@ internal sealed class ControllerRig : IAsyncDisposable
         Camera = camera;
         Lights = lights;
         States = new CameraStates(Clock);
-        Work = new CameraWork(States);
+        Work = new CameraWork(States, Clock);
         _frames = new FrameStore(FrameLimits.Default, Clock);
         // A camera with no thermal sensor, each driver answering for its own parts.
         HealthRegister.Source[] sources =

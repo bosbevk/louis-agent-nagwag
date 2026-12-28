@@ -2,6 +2,9 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using Nagwag.Bench.Testing.Chat;
 using Nagwag.Bench.Testing.Photos;
+using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
+using Nagwag.Devices.Service.Camera;
+using Nagwag.Devices.Service.Camera.Pace;
 using Nagwag.Devices.Service.IntegrationTests.WatchPack.Noticing;
 using Nagwag.Devices.Service.Settings;
 using Nagwag.Packs.Watch.Movements;
@@ -99,6 +102,21 @@ public class EventPhotoTests
             await MoveAsync(eye, log, movement: 2);
             await UntilAsync(() => photos.Viewer.Given.Count == 3, "The next photo by itself");
         });
+    }
+
+    /// <summary>
+    /// An ordinary photo that waited for a borrowed camera as long as it may, and then took as long as a real still
+    /// may, still comes while the program waits for it, with half a second for its way.
+    /// </summary>
+    [Test]
+    public void APhotoAfterTheLongestWait_StillComesInTime()
+    {
+        var still = new StillSettings();
+        var longestStill = new[] { still.WarmTimeout, still.ColdTimeout, still.FocusTimeout }.Max();
+
+        var latest = CameraWork.LongestWaitForABorrowed + CallersPace.WarmthDeadline + longestStill;
+
+        Assert.That(latest + TimeSpan.FromSeconds(0.5), Is.LessThan(PhotoLimits.Default.UntilAnswered));
     }
 
     /// <summary>

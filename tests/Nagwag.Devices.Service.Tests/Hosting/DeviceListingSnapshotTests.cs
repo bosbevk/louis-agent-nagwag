@@ -36,11 +36,11 @@ public class DeviceListingSnapshotTests
     };
 
     /// <summary>
-    /// A camera with its lights fitted lists its seven tools, its health, its lights' reading and its pictures'
+    /// A camera with its lights fitted lists its eight tools, its health, its lights' reading and its pictures'
     /// template as the golden file holds them, or the file is written again on purpose.
     /// </summary>
     [Test]
-    public async Task ACameraWithLights_ListsItsSevenTools_AndItsResources_AsTheGoldenFileHolds()
+    public async Task ACameraWithLights_ListsItsEightTools_AndItsResources_AsTheGoldenFileHolds()
     {
         var listing = await SnapshotAsync();
 

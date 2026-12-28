@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Options;
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
 using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam.Arguments;
 
@@ -18,6 +19,12 @@ public sealed record CameraStillOptions
     /// <summary>The driver's own numbers, which every setting left out keeps.</summary>
     private static readonly StillSettings Defaults = new();
 
+    /// <summary>A usual picture that looks over the whole range for focus, inside the usual time.</summary>
+    private static readonly PictureRequest SearchingPicture = new()
+    {
+        Focus = new PictureFocus.Automatic(FocusRange.Full, FocusSpeed.Normal) { KeepsTheUsualTime = true }
+    };
+
     /// <summary>The still's width in pixels.</summary>
     public int Width { get; init; } = Defaults.Width;
 
@@ -36,11 +43,19 @@ public sealed record CameraStillOptions
     /// <summary>How long a still may take until the camera's first good one, the start's own.</summary>
     public TimeSpan ColdTimeout { get; init; } = Defaults.ColdTimeout;
 
-    /// <summary>How long the exposure settles first, in whole milliseconds; none takes the first frame.</summary>
+    /// <summary>How long the exposure settles first, in whole milliseconds.</summary>
     public TimeSpan Settle { get; init; } = Defaults.Settle;
 
-    /// <summary>Where the lens is held, in dioptres; left blank, at the lens's own hyperfocal position.</summary>
+    /// <summary>
+    /// Where the lens is held, in dioptres, 3 metres unless set; left blank, at the lens's own hyperfocal position.
+    /// </summary>
     public double? LensDioptres { get; init; } = Defaults.LensDioptres;
+
+    /// <summary>
+    /// Whether a usual photo given to somebody looks for focus, inside its usual time. The service's alone: the
+    /// driver is told with each picture it is asked for.
+    /// </summary>
+    public bool UsualPicturesSearchForFocus { get; init; }
 
     /// <summary>How long a still that looks for focus may search, in whole milliseconds.</summary>
     public TimeSpan FocusSettle { get; init; } = Defaults.FocusSettle;
@@ -68,6 +83,12 @@ public sealed record CameraStillOptions
         FocusTimeout = FocusTimeout,
         Mounting = Mounting
     };
+
+    /// <summary>
+    /// The usual picture a caller is given, as <see cref="UsualPicturesSearchForFocus"/> has it. A method, so the
+    /// strict binding never takes it for a key.
+    /// </summary>
+    public PictureRequest ToUsualPicture() => UsualPicturesSearchForFocus ? SearchingPicture : PictureRequest.Usual;
 
     /// <summary>
     /// Adds these settings to a program, bound from their section strictly: a key under it that no setting has stops

@@ -154,11 +154,11 @@ public class DeviceHostBuilderTests
     }
 
     /// <summary>
-    /// A camera given no lights serves the six tools of its other parts, its pictures' address as a template and its
+    /// A camera given no lights serves the seven tools of its other parts, its pictures' address as a template and its
     /// health as the one resource listed; neither the lights' tool nor their reading is offered.
     /// </summary>
     [Test]
-    public async Task ACameraWithNoLights_ListsItsSixTools_ItsPictures_AndItsHealth()
+    public async Task ACameraWithNoLights_ListsItsSevenTools_ItsPictures_AndItsHealth()
     {
         await using var device = await InMemoryDeviceHost.StartAsync(new PretendCamera());
 
@@ -166,15 +166,15 @@ public class DeviceHostBuilderTests
         var templates = await device.Client.ListResourceTemplatesAsync();
         var resources = await device.Client.ListResourcesAsync();
 
-        string[] sixTools =
+        string[] sevenTools =
         [
-            "camera_set_pan", "camera_set_tilt", "camera_capture_frame", "motion_get_presence", "thermal_get_hotspots",
-            "audio_speak"
+            "camera_set_pan", "camera_set_tilt", "camera_capture_frame", "camera_capture_adjusted",
+            "motion_get_presence", "thermal_get_hotspots", "audio_speak"
         ];
         string[] oneTemplate = ["camera_frame"];
         Assert.Multiple(() =>
         {
-            Assert.That(tools.Select(tool => tool.Name), Is.EquivalentTo(sixTools));
+            Assert.That(tools.Select(tool => tool.Name), Is.EquivalentTo(sevenTools));
             Assert.That(device.Client.ServerCapabilities.Resources, Is.Not.Null);
             Assert.That(templates.Select(template => template.Name).ToList(), Is.EqualTo(oneTemplate));
             Assert.That(resources.Select(resource => (resource.Name, resource.Uri)).ToList(),

@@ -10,7 +10,7 @@ namespace Nagwag.Devices.Service.Tests.Frames;
 
 /// <summary>
 /// The store keeps the latest twenty pictures, at most 16 MiB in all, each for ten minutes, and drops the oldest
-/// first. Every store here runs on a pretend clock, so no test waits.
+/// first, one with settings of its own before any other. Every store here runs on a pretend clock, so no test waits.
 /// </summary>
 public class FrameStoreTests
 {
@@ -18,7 +18,10 @@ public class FrameStoreTests
     private static readonly TimeSpan TenMinutes = TimeSpan.FromMinutes(10);
 
     /// <summary>The stamp a picture is kept with, where a test doesn't look at it.</summary>
-    private static readonly FrameStamp Stamp = new(OperatingState.Detection, 1);
+    private static readonly FrameStamp Stamp = new(OperatingState.Detection, 1, IsAdjusted: false);
+
+    /// <summary>The stamp of a picture that was asked for with settings of its own.</summary>
+    private static readonly FrameStamp Adjusted = new(OperatingState.Detection, 1, IsAdjusted: true);
 
     private FakeTimeProvider _clock = null!;
     private FrameStore _store = null!;
@@ -65,9 +68,9 @@ public class FrameStoreTests
     [Test]
     public void APicture_KeepsItsOwnStamp_UntilItGoes()
     {
-        var inAlert = new FrameStamp(OperatingState.Alert, 7);
+        var inAlert = new FrameStamp(OperatingState.Alert, 7, IsAdjusted: true);
         Assert.That(_store.TryKeep(Picture(100), inAlert, out var alertId), Is.True);
-        var inDetection = new FrameStamp(OperatingState.Detection, 3);
+        var inDetection = new FrameStamp(OperatingState.Detection, 3, IsAdjusted: false);
         Assert.That(_store.TryKeep(Picture(100), inDetection, out var detectionId), Is.True);
 
         Assert.That(_store.TryFindStamp(alertId, out var alertStamp), Is.True);
@@ -110,6 +113,42 @@ public class FrameStoreTests
         Assert.That(_store.TryFind(fourth, out _), Is.True);
         Assert.That(_store.TotalBytes, Is.EqualTo(11L * MiB));
         Assert.That(_store.TotalBytes, Is.LessThanOrEqualTo(FrameLimits.Default.MaxBytes));
+    }
+
+    /// <summary>
+    /// However many pictures with settings of their own come after it, an ordinary one stays: the oldest of theirs goes
+    /// instead, and an ordinary one that comes later pushes out one of theirs too.
+    /// </summary>
+    [Test]
+    public void AnOrdinaryPicture_IsNeverPushedOut_WhileAnAdjustedOneIsLeft()
+    {
+        var ordinary = Keep(Picture(100));
+        var adjusted = Enumerable.Range(0, 20).Select(_ => Keep(Picture(100), Adjusted)).ToList();
+        var later = Keep(Picture(100));
+
+        Assert.That(_store.Count, Is.EqualTo(20));
+        Assert.That(_store.TryFind(ordinary, out _), Is.True);
+        Assert.That(_store.TryFind(later, out _), Is.True);
+        Assert.That(adjusted.Select(id => _store.TryFind(id, out _)),
+            Is.EqualTo(Enumerable.Range(0, 20).Select(number => number >= 2)));
+    }
+
+    /// <summary>
+    /// A picture that needs more room than every adjusted one gives pushes out those first, whatever their age, and
+    /// then the oldest ordinary one.
+    /// </summary>
+    [Test]
+    public void OnceNoAdjustedPictureIsLeft_TheOldestOrdinaryOneGoes()
+    {
+        var first = Keep(Picture(6 * MiB));
+        var second = Keep(Picture(3 * MiB));
+        var adjusted = Keep(Picture(6 * MiB), Adjusted);
+
+        var large = Keep(Picture(12 * MiB));
+
+        Assert.That(new[] { first, second, adjusted, large }.Select(id => _store.TryFind(id, out _)),
+            Is.EqualTo(new[] { false, true, false, true }));
+        Assert.That(_store.TotalBytes, Is.EqualTo(15L * MiB));
     }
 
     /// <summary>A picture larger than 16 MiB on its own is refused, and nothing already held is pushed out.</summary>
@@ -224,9 +263,9 @@ public class FrameStoreTests
     }
 
     /// <summary>Keeps a picture that must be kept, and gives its id.</summary>
-    private FrameId Keep(CameraFrame picture)
+    private FrameId Keep(CameraFrame picture, FrameStamp? stamp = null)
     {
-        Assert.That(_store.TryKeep(picture, Stamp, out var id), Is.True);
+        Assert.That(_store.TryKeep(picture, stamp ?? Stamp, out var id), Is.True);
         return id;
     }
 

@@ -98,6 +98,39 @@ public sealed class CameraTurnTests
         Assert.CatchAsync<OperationCanceledException>(() => first);
     }
 
+    /// <summary>
+    /// A photo is waited for or cut off after some seconds, and then another one holds the turn. After a wait the
+    /// person hears that the camera is busy, never the seconds that are over, but a cut-off is told as that.
+    /// </summary>
+    [TestCase(false, PhotoFailure.CameraBusy)]
+    [TestCase(true, PhotoFailure.CutOff)]
+    public async Task ASecondAskWhoseTurnNeverComes_IsToldAsItIsNow(bool isCutOff, PhotoFailure told)
+    {
+        var never = TimeSpan.FromHours(1);
+        var seconds = TimeSpan.FromSeconds(7);
+        var camera = new StagedCamera { StillTakes = LongStill, BreaksOffAfter = seconds };
+        if (!isCutOff) camera.Refusals.Enqueue(StagedCamera.RefusalWith(ToolRefusal.TooSoon, 7));
+        var limits = Shortest with { Time = PhotoLimits.TimeRange.Most };
+        var photographer = new EyePhotographer(camera.OpenAsync, limits, camera.Clock);
+        using var stop = new CancellationTokenSource();
+
+        // The other has the turn before the first asks again: during the wait, or as the still is cut off.
+        var first = photographer.TakeAsync(CancellationToken.None);
+        await camera.UntilAsync(() => camera.Clock.Runs(seconds), "The first's seconds");
+        camera.OpeningTakes = never;
+        var other = photographer.TakeAsync(stop.Token);
+        await camera.UntilAsync(() => camera.Clock.CountSet(limits.TurnWait) == 2, "The other's wait");
+        camera.Clock.Advance(seconds);
+        await camera.UntilAsync(() => camera.Clock.Runs(never), "The opening that hangs");
+        await camera.UntilAsync(() => camera.Clock.CountSet(limits.TurnWait) == 3, "The second ask's wait");
+        camera.Clock.Advance(limits.TurnWait);
+
+        var failed = Assert.CatchAsync<PhotoFailedException>(() => first.WaitAsync(TimeSpan.FromSeconds(20)));
+        Assert.That((failed!.Why, failed.Said), Is.EqualTo((told, (string?)null)));
+        await stop.CancelAsync();
+        Assert.CatchAsync<OperationCanceledException>(() => other);
+    }
+
     /// <summary>An ask that never ends, whatever it is told, keeps the turn for its 11 seconds and no longer.</summary>
     [Test]
     public async Task AnAskThatNeverEnds_GivesTheTurnBack()

@@ -1,8 +1,10 @@
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Camera.Pictures;
+using Nagwag.Devices.Contract.Camera.Pictures.Settings;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware;
+using Nagwag.Devices.Drivers.Camera.Heat;
 using Nagwag.Devices.Drivers.Camera.Heat.Hardware;
 using Nagwag.Devices.Drivers.Tests.Camera.Fakes;
 using Nagwag.Devices.Drivers.Tests.Camera.Feed;
@@ -48,6 +50,46 @@ public sealed class SlowerPaceTests
         Assert.That(await bench.ModuleAsync(), Is.EqualTo(SlowedPhotos.Degraded(PartReason.Overheated)));
         bench.Clock.Advance(SlowedPhotos.Second);
         await SlowedPhotos.AssertTakenAsync(bench, "the photo at 10 s");
+    }
+
+    /// <summary>
+    /// An open camera refuses a picture with settings of its own, and is then closed and too warm. No photo was taken,
+    /// so no rest began, and the next one comes at once.
+    /// </summary>
+    [Test]
+    public async Task APictureAnOpenCameraRefused_BeginsNoRest()
+    {
+        var (bench, _) = await FeedBench.QualifiedAsync();
+        await bench.RunOnAsync(SlowedPhotos.Rest);
+        var closer = new PictureRequest { Framing = new PictureFraming { Width = 1536 } };
+        var refused = await CameraBench.OutcomeOfAsync(bench.Driver.CaptureAsync(closer, CancellationToken.None));
+        Assert.That(refused, Is.TypeOf<ArgumentOutOfRangeException>());
+
+        await OpenCameraWatch.AssertGoneAsync(bench);
+        bench.Pi.Say(HeatLimits.Highest.Pi.Warm);
+
+        await SlowedPhotos.AssertTakenAsync(bench, "the photo right after the refusal");
+    }
+
+    /// <summary>A photo that looks for focus inside the usual time rests as long as any other.</summary>
+    [Test]
+    public async Task ASlowedPhotoThatLooksForFocus_RestsTheSameTenSeconds()
+    {
+        var bench = await SlowedPhotos.TooWarmAndRestedAsync(DrivenCamera.OfSingleStills);
+        var focus = new PictureFocus.Automatic(FocusRange.Full, FocusSpeed.Normal) { KeepsTheUsualTime = true };
+        var searching = new PictureRequest { Focus = focus };
+        await bench.Driver.CaptureAsync(searching, CancellationToken.None);
+        bench.Clock.Advance(SlowedPhotos.Rest - SlowedPhotos.Second);
+
+        var early = await CameraBench.OutcomeOfAsync(bench.Driver.CaptureAsync(searching, CancellationToken.None));
+        bench.Clock.Advance(SlowedPhotos.Second);
+        var due = await CameraBench.OutcomeOfAsync(bench.Driver.CaptureAsync(searching, CancellationToken.None));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(early, SlowedPhotos.TooSoon(secondsLeft: 1));
+            Assert.That(due, Is.Null);
+        });
     }
 
     /// <summary>

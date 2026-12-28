@@ -18,6 +18,9 @@ public enum DeviceTool
     /// <summary>Takes one picture with the camera.</summary>
     [WireName("camera_capture_frame")] CameraCaptureFrame,
 
+    /// <summary>Takes one picture with settings of its own, which gives way when other work needs the camera.</summary>
+    [WireName("camera_capture_adjusted")] CameraCaptureAdjusted,
+
     /// <summary>Reads the radar and the heat sensor, each on its own.</summary>
     [WireName("motion_get_presence")] MotionGetPresence,
 

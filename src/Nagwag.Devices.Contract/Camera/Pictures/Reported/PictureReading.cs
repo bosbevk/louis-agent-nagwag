@@ -1,8 +1,8 @@
 namespace Nagwag.Devices.Contract.Camera.Pictures.Reported;
 
 /// <summary>
-/// What the camera says of how it took one picture: where it sent the lens, what came of focus and its score. What
-/// it was asked for is the request's to say.
+/// What the camera says of how it took one picture: where it sent the lens, what came of focus and its score, how the
+/// picture was framed and what light it had. What it was asked for is the request's to say.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md">the framework's ADR 0040: records for values, classes for things</seealso>
 public sealed record PictureReading
@@ -39,4 +39,10 @@ public sealed record PictureReading
     /// of the same scene and framing.
     /// </summary>
     public int? FocusScore { get; }
+
+    /// <summary>What the camera says of the picture's framing.</summary>
+    public FramingReading Framing { get; init; } = FramingReading.NotSaid;
+
+    /// <summary>What the camera says of the picture's light.</summary>
+    public LightReading Light { get; init; } = LightReading.NotSaid;
 }

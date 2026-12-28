@@ -3,6 +3,7 @@ using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Camera.Pictures.Settings;
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Emulators.Camera.Sensor;
 using Nagwag.Devices.Emulators.Health;
 
 namespace Nagwag.Devices.Emulators.Camera;
@@ -76,6 +77,9 @@ public sealed class PretendCamera : ICamera
     /// <summary>The lens, which a test tells what comes of each picture's focus.</summary>
     public PretendLens Lens { get; } = new();
 
+    /// <summary>The image sensor, which a test tells what it says of each picture's light and framing.</summary>
+    public PretendImageSensor Sensor { get; } = new();
+
     /// <summary>What each picture it began was asked for with, in order; one it refused isn't kept.</summary>
     public IReadOnlyList<PictureRequest> Requests
     {
@@ -146,7 +150,7 @@ public sealed class PretendCamera : ICamera
 
         Keep(request);
         var jpeg = await File.ReadAllBytesAsync(Path.Combine(PicturesFolder, Shown()), cancellationToken);
-        return new CameraFrame(jpeg, Clock.GetUtcNow(), Lens.Read(request.Focus));
+        return new CameraFrame(jpeg, Clock.GetUtcNow(), Sensor.AddTo(Lens.Read(request.Focus), request));
     }
 
     /// <summary>How lit the scene is, as the camera answers it: what a test sets, unknown until then.</summary>

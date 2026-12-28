@@ -1,6 +1,7 @@
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Camera.Pictures.Reported;
+using Nagwag.Devices.Contract.Camera.Pictures.Settings;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Camera.Notes;
 
@@ -18,9 +19,17 @@ public sealed class FedPictureTests
     /// <summary>A picture asked for with something of its own.</summary>
     private static IEnumerable<TestCaseData> PicturesOfTheirOwn() =>
     [
-        new TestCaseData(new PictureFocus.Automatic(FocusRange.Full, FocusSpeed.Normal))
+        new TestCaseData(
+                new PictureRequest { Focus = new PictureFocus.Automatic(FocusRange.Full, FocusSpeed.Normal) })
             .SetArgDisplayNames(nameof(PictureFocus.Automatic)),
-        new TestCaseData(new PictureFocus.AtDistance(2.5)).SetArgDisplayNames(nameof(PictureFocus.AtDistance))
+        new TestCaseData(new PictureRequest { Focus = new PictureFocus.AtDistance(2.5) })
+            .SetArgDisplayNames(nameof(PictureFocus.AtDistance)),
+        new TestCaseData(new PictureRequest { Framing = new PictureFraming { Width = 1536 } })
+            .SetArgDisplayNames(nameof(PictureRequest.Framing)),
+        new TestCaseData(new PictureRequest { Light = new PictureLight { Ev = -0.7 } })
+            .SetArgDisplayNames(nameof(PictureRequest.Light)),
+        new TestCaseData(new PictureRequest { Finish = new PictureFinish { Sharpness = 1.5 } })
+            .SetArgDisplayNames(nameof(PictureRequest.Finish))
     ];
 
     /// <summary>
@@ -52,15 +61,15 @@ public sealed class FedPictureTests
     }
 
     /// <summary>
-    /// A picture that looks for focus, or has its lens at a distance, is refused at once, since the open camera can't
-    /// give it. That is no failure: the module stays well with nothing noted or closed, and the next usual one comes.
+    /// A picture with a focus, a framing, a light or a finish of its own is refused at once, since the open camera
+    /// can't give it. That is no failure: the module stays well with nothing noted or closed, and the next usual one
+    /// comes.
     /// </summary>
     [TestCaseSource(nameof(PicturesOfTheirOwn))]
-    public async Task APictureWithSettingsOfItsOwn_IsRefused_AndTheModuleStaysWell(PictureFocus focus)
+    public async Task APictureWithSettingsOfItsOwn_IsRefused_AndTheModuleStaysWell(PictureRequest request)
     {
         var (bench, _) = await FeedBench.QualifiedAsync();
         var notesBefore = bench.Journal.Notes;
-        var request = new PictureRequest { Focus = focus };
 
         var refused = await CameraBench.OutcomeOfAsync(bench.Driver.CaptureAsync(request, CancellationToken.None));
         var module = await bench.ModuleAsync();
@@ -83,10 +92,9 @@ public sealed class FedPictureTests
     /// camera is busy, and once the check is over it is a single still with its own settings.
     /// </summary>
     [TestCaseSource(nameof(PicturesOfTheirOwn))]
-    public async Task APictureWithSettingsOfItsOwn_DuringACheck_HearsBusy(PictureFocus focus)
+    public async Task APictureWithSettingsOfItsOwn_DuringACheck_HearsBusy(PictureRequest request)
     {
         var bench = new FeedBench();
-        var request = new PictureRequest { Focus = focus };
         var proving = bench.Hardware.ProveAsync(CancellationToken.None);
         await bench.FeedAsync(1);
 

@@ -14,6 +14,7 @@ public class ActionNeedsTests
     private static readonly Dictionary<DeviceAction, DevicePart[][]> Expected = new()
     {
         [DeviceAction.CameraCaptureFrame] = [[DevicePart.CameraModule], [DevicePart.FrameStore]],
+        [DeviceAction.CameraCaptureAdjusted] = [[DevicePart.CameraModule], [DevicePart.FrameStore]],
         [DeviceAction.CameraSetPan] = [[DevicePart.HeadPosition]],
         [DeviceAction.CameraSetTilt] = [[DevicePart.HeadPosition]],
         [DeviceAction.MotionGetPresence] = [[DevicePart.Radar, DevicePart.HeatSensor]],

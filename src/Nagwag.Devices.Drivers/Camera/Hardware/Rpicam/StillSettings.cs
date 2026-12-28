@@ -31,13 +31,13 @@ public sealed record StillSettings
     /// </summary>
     public TimeSpan ColdTimeout { get; init; } = TimeSpan.FromSeconds(7);
 
-    /// <summary>
-    /// How long the exposure settles before the still is taken, in whole milliseconds; none takes the first frame.
-    /// </summary>
+    /// <summary>How long the exposure settles before the still is taken, in whole milliseconds.</summary>
     public TimeSpan Settle { get; init; } = TimeSpan.FromMilliseconds(1000);
 
-    /// <summary>Where the lens is held, in dioptres; none holds it at the lens's own hyperfocal position.</summary>
-    public double? LensDioptres { get; init; }
+    /// <summary>
+    /// Where the lens is held, in dioptres, 3 metres unless set; none holds it at the lens's own hyperfocal position.
+    /// </summary>
+    public double? LensDioptres { get; init; } = 0.33;
 
     /// <summary>
     /// How long the camera may look for focus before a still that asks for it, in whole milliseconds. The still is

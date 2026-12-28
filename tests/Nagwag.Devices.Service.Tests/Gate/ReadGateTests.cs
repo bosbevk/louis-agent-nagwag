@@ -286,7 +286,8 @@ public class ReadGateTests
         {
             Assert.That(readInWatching, Is.EqualTo(readInRecovery));
             Assert.That(readInRecovery, Is.Not.Empty);
-            Assert.That(stamp, Is.EqualTo(new FrameStamp(OperatingState.Recovery, inRecovery.Generation)));
+            Assert.That(stamp,
+                Is.EqualTo(new FrameStamp(OperatingState.Recovery, inRecovery.Generation, IsAdjusted: false)));
         });
     }
 

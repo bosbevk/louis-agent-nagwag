@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using Nagwag.Devices.Contract.Camera.Pictures;
+using Nagwag.Devices.Contract.Camera.Pictures.Reported;
 
 namespace Nagwag.Devices.Drivers.Camera.Hardware.Rpicam.Output;
 
@@ -18,6 +19,15 @@ internal static class StillOutput
     /// <summary>The last of those markers.</summary>
     private const byte LastHeaderPart = 0xEF;
 
+    /// <summary>The first of the markers a part that states the picture's size may start with.</summary>
+    private const byte FirstFrame = 0xC0;
+
+    /// <summary>The last of those markers.</summary>
+    private const byte LastFrame = 0xC2;
+
+    /// <summary>The marker after which the picture's own bytes come.</summary>
+    private const byte ScanStart = 0xDA;
+
     /// <summary>Every whole JPEG ends with its end-of-image marker.</summary>
     private static ReadOnlySpan<byte> JpegEnd => [0xFF, 0xD9];
 
@@ -35,10 +45,31 @@ internal static class StillOutput
 
         int metadataStart = headerEnd + end + JpegEnd.Length;
         var metadata = new StillMetadata(written.AsSpan(metadataStart));
-        return new CameraStill(written[..metadataStart], metadata.SensorTimeUtc, metadata.ReadingFor(asked))
+        var said = metadata.ReadingFor(asked);
+        var reading = said with { Framing = said.Framing with { Size = SizeIn(written, headerEnd) } };
+        return new CameraStill(written[..metadataStart], metadata.SensorTimeUtc, reading)
         {
             SensorCelsius = metadata.SensorCelsius
         };
+    }
+
+    /// <summary>
+    /// How large the JPEG itself says it is, looked for from the end of its header on, or none when it doesn't say.
+    /// </summary>
+    private static PixelSize? SizeIn(ReadOnlySpan<byte> written, int headerEnd)
+    {
+        // The frame's part holds, after its length, one byte for the depth, then the height and the width in two bytes
+        // each. It comes before the picture's own bytes, which start after the scan's marker.
+        int at = headerEnd;
+        while (written[at..] is [0xFF, not ScanStart, _, _, ..])
+        {
+            if (written[at..] is [_, >= FirstFrame and <= LastFrame, _, _, _, var h1, var h2, var w1, var w2, ..])
+                return new PixelSize((w1 << 8) | w2, (h1 << 8) | h2);
+
+            at = PartAfter(written, at);
+        }
+
+        return null;
     }
 
     /// <summary>
@@ -50,11 +81,18 @@ internal static class StillOutput
         // first, and then its contents; the length counts itself and the contents, but not the marker.
         int at = Math.Min(MarkerBytes, written.Length);
         while (written[at..] is [0xFF, >= FirstHeaderPart and <= LastHeaderPart, _, _, ..])
-        {
-            int stated = BinaryPrimitives.ReadUInt16BigEndian(written[(at + MarkerBytes)..]);
-            at = Math.Min(at + MarkerBytes + stated, written.Length);
-        }
+            at = PartAfter(written, at);
 
         return at;
+    }
+
+    /// <summary>
+    /// Where the part after the one that starts here starts, by the length this one states, and never past what was
+    /// written.
+    /// </summary>
+    private static int PartAfter(ReadOnlySpan<byte> written, int at)
+    {
+        int stated = BinaryPrimitives.ReadUInt16BigEndian(written[(at + MarkerBytes)..]);
+        return Math.Min(at + MarkerBytes + stated, written.Length);
     }
 }

@@ -258,7 +258,8 @@
         "kind": "class",
         "members": [
           "+ServerTools",
-          "+CaptureFrameAsync(call, token)"
+          "+CaptureFrameAsync(call, token)",
+          "+CaptureAdjustedAsync(call, token)"
         ]
       },
       {
@@ -267,6 +268,7 @@
         "kind": "class",
         "members": [
           "+TakeAsync(ticket, token): Taking",
+          "+BorrowAsync(request, ticket, token): Taking",
           "  Taken(frame, aim) or Refused(why)"
         ]
       },
@@ -416,6 +418,9 @@
         "members": [
           "+TryTake(job, ticket, token, out joined, out refusal)",
           "+TakeWhenFreeAsync(job, ticket, token)",
+          "+TakeForPictureAsync(ticket, token)",
+          "+TryBorrow(ticket, token, out borrowed, out refusal)",
+          "+KeepForReturnAfter(told)",
           "+Free()"
         ]
       },
@@ -466,7 +471,8 @@
         "kind": "record",
         "members": [
           "+State, Generation: from the admitting ticket",
-          "+Of(ticket)"
+          "+IsAdjusted",
+          "+Of(ticket, isAdjusted)"
         ]
       },
       {

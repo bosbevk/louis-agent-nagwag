@@ -24,7 +24,8 @@ reason beside the first, and refuse one that can't stand there. It also holds th
 records to their rules: a picture is never empty and keeps its own copy of the driver's bytes, a hotspot lies on the
 32 by 24 grid, a radar's distance is never negative, and neither a distance nor a hotspot's peak may be NaN or
 endless. The part of the view a picture is to focus on lies wholly inside it, no side under a hundredth, and a lens is
-sent nowhere past its reach. An aim's reach brings an aim outside it to the nearest one it
+sent nowhere past its reach. A picture that asks for nothing shows the whole view, as bright and as sharp as usual, and
+no exposure time or gain below 0 is kept. An aim's reach brings an aim outside it to the nearest one it
 allows, each axis to its own range's end, and
 an aim answers and moves each axis on its own. And it holds that the camera's states are Rev L's nine, in its order,
 each with its own wire name. It holds the event flow's two ids, an event's and an alert request's, which are never
@@ -57,11 +58,14 @@ whose token is already cancelled switches nothing, that a second hold of a kind 
 while one already reached may be followed by another, that a stopped current or a stopped temperature is read by no read
 while the other still is, that a current measured again is read again, and that a leak keeps its current past the
 inhibit. The camera's and the presence sensor's contracts run here too, on the pretend parts and on the real drivers over
-pretend hardware, so a twin and its real driver can't drift apart. The camera's contract has five parts. The three about
-pictures, a picture's focus and a failing module run on the real camera's driver, and the one about aiming on the head's,
-`HeadDriver`, over two pretend motors. The fifth is about a camera without motors, which answers for its module alone and
-refuses every aim. It runs on the pretend camera made without them and on the real camera's driver, which has none
-either, and the three about pictures run on both too. The
+pretend hardware, so a twin and its real driver can't drift apart. The camera's contract has six parts. The four about
+pictures, a picture's focus, its framing, light and finish, and a failing module run on the real camera's driver, and the
+one about aiming on the head's, `HeadDriver`, over two pretend motors. The sixth is about a camera without motors, which
+answers for its module alone and refuses every aim. It runs on the pretend camera made without them and on the real
+camera's driver, which has none either, and the four about pictures run on both too. The framing part holds what a
+picture may be asked for with: a part at least 0.08 of the view wide and high, a width from 368 to 2304 pixels in
+steps of 16, no picture higher than 1296, light from -3 to 3 and sharpness from 0 to 4, anything past them refused with
+nothing begun. It also holds that both sides of every picture are multiples of 16, whatever the part. The
 presence contract meets the real driver in three scenes: an empty room, someone there, and a radar that never sends a
 frame. Its fault contract, for one of the two sensors broken for good, meets the driver with someone there: it may cost
 one read at most, and the other sensor still answers. The checks of both live in `Nagwag.Devices.Contract.Testing`, a
@@ -108,7 +112,7 @@ Its `Tools/CaptureFrameTests` call `camera_capture_frame` the same way. They hol
 four hints; that a picture answers a link to `nagwag://camera/{id}/frames/` and a 22-character id, of type `image/jpeg`
 and the picture's size, with a line saying when, in UTC, and at what pan and tilt it was taken, also on a device that
 turns whose camera reaches home alone; that the camera is asked for its usual picture, with no
-focus of its own; and that reading the link gives the very picture the pretend camera
+focus of its own, unless the usual pictures are set to search; and that reading the link gives the very picture the pretend camera
 showed. With `ReusingCamera`, a camera that writes every picture into one buffer, the first link still reads the first
 picture. A picture over 16 MiB is refused with its size and the cap, and nothing is kept. With `HeldCamera` held
 mid-turn, a picture is refused naming the turn and the camera isn't asked; held mid-picture, a pan and a second picture
@@ -121,6 +125,18 @@ caller is told that the camera is taking a picture. Once it has ended they get t
 is never kept. A picture is kept stamped with the state and the generation of the ticket it was let in under, and the
 stamp stays when the camera moves on afterwards.
 
+Its `Tools/Adjusting/AdjustedPictureReaderTests` hold what a caller may ask of a picture with settings of its own. Each
+mistake is refused in words the test writes out: a name that isn't exactly the tool's, a wrong kind, a word that is no
+choice, a missing mode, distance or side, a value of another mode, and each value just past its limit, while the one at
+the limit is taken. A distance is refused by the reach of the camera at hand. Of two mistakes the same one is named in
+either order, a name sent twice counts by its last value, and a call that asks nothing is the usual picture.
+`AdjustedPictureSchemaTests` beside them hold that the schema a caller is shown and the reader know the same names, words
+and nulls, and that no group allows another name. `AdjustedAtTheGateTests` calls the tool through the real gate and the
+real camera driver over the pretend hardware: a camera that is down, busy, slowed or failing is told as for the ordinary
+picture, one that gave way says so and is no failure, a call that can't be read calls nothing off, and its settings are
+gone with it. `Answering/AdjustedAnswerTests` holds what is answered, in words and in values, the mark in the answer and
+in the stamp, that the ordinary tool takes no settings, and the numbers in the description against the camera's limits.
+
 Its `Camera/CameraWorkTests` hold the camera's work taken with a ticket, on its own. A ticket of the state now takes
 the camera with the call's token joined to the lease, which the call's cancellation cancels. One from an earlier
 state is refused as stale, even while the camera is busy, and leaves it free; a current ticket while a caller moves
@@ -130,6 +146,13 @@ state ends stops where it reached, and the camera is free for the next job once 
 `TakeWhenFreeAsync`, waits while a caller's job holds the camera and takes it once freed, takes a free camera at
 once, ends its wait taking nothing when the state changes or the service stops, and never misses a free that races
 it, over two hundred rounds.
+
+Its `Camera/Borrowing/` tests hold a picture that gives way. `BorrowedCameraTests` holds the turn alone: who calls a
+borrowed picture off, who waits and for how long, and that nobody borrows while somebody waits or was told to come
+back, to the tick. `BorrowedPhotoTests`
+takes real photos through the real camera driver over the pretend hardware: two never run at once, the borrower's
+sentences, the pace, and a camera that stays healthy. `BorrowedPhotoFaultsTests` holds that a camera failing meanwhile
+is heard as a fault, and `GivingWayRacesTests` four races, two hundred rounds each, after which the camera is free.
 
 Its `Camera/Trials/` tests hold how a camera that failed is tried again. `CameraTrialsTests` holds the runner over the
 real camera driver and the pretend hardware: when it takes a trial, what calls one off, and what a trial that never
@@ -661,7 +684,7 @@ them, the guards' too, builds a complete camera through `CompleteCamera` unless 
 builder refuses a camera missing a part its profile needs, naming it: the camera module for a builder given nothing, the
 speaker, and the radar or the heat sensor when nothing senses presence. A camera with no thermal sensor is built, and
 its register starts with each part as it was given: unchecked, not fitted or not monitored. A camera given no lights
-lists its six tools, its pictures' address as its one template and its health as its one resource, and the web host change is
+lists its seven tools, its pictures' address as its one template and its health as its one resource, and the web host change is
 internal, for the tests alone. It refuses an address setting before anything is built, even one a web host change adds.
 The camera's ranges are read as an option, each axis under its own keys; a pan range set the wrong way round, leaving
 out 0 or wider than the camera turns is refused before the service serves, naming the pan's keys, one ending at 0
@@ -836,7 +859,8 @@ through the project's own `RealCamera` builder, and holds that it listens on the
 address beyond them, 127.0.0.2, stops it. With port 5123 set it holds the same, there and nowhere else, asking the
 computer itself who listens. A port outside its range is refused before anything listens, and one already taken on either
 address stops the start, naming it. `Guards/ReloadTests` holds that an address or a port written into the settings file
-while the service runs is never bound. They
+while the service runs is never bound. `Guards/CallSizeTests` holds that a call of 64 KB is carried out and one a byte
+larger is answered 413 with no tool asked, and that the longest text there is to say is under half of that. They
 bind port 5100, or the port a test sets, on loopback like the service, so they never run in parallel, and a running copy
 of the service makes them fail. Run them with `dotnet test tests/Nagwag.Devices.Service.IntegrationTests`.
 
@@ -1061,7 +1085,8 @@ caller gave, while the start's check and a trial always ask for the usual one. I
 scene's light takes no still, and fails only once the camera is known to be down. Under
 `Camera/Hardware/Rpicam/` they hold the adapter over the still utility on a double of its child, `FakeStillChild`: one
 child at a time, bounded in time and size, and a picture judged whole or not. They hold what each picture asks the utility
-for, that a search for focus has a time of its own, that a distance past the lens's reach starts nothing, and that
+for, that a search for focus has a time of its own, that a distance past the lens's reach starts nothing, nor does a
+framing, a light or a finish past its limit, of which the camera's heat hears nothing either, and that
 the next usual picture is asked for as always, however one with its own focus ended. In `Endings/` they hold that a photo
 that is called off runs on to its end: its program is killed only when its own time is over, and one that hangs, ends
 badly or won't go is still told as that failure. They hold the same of a photo that nobody could read: its program ends
@@ -1072,8 +1097,9 @@ before each photo: beside one nothing is started, the first photo waits up to fi
 fails counts as "can't tell". In `Output/`, `StillMetadataTests`
 holds what the camera says after a picture: when it was taken, where its lens was, what came of its focus and its score. It
 reads two real texts from the Eye, kept in `Output/Measured/`, and no line that is bad, doubled or cut off ever gives a
-wrong value. `StillTemperatureTests` holds the same of how warm the camera was, and that a number no such chip can have is
-not known. `ChildReaperTests` holds that a child whose kill or whose wait throws is kept until it is seen gone, and that
+wrong value. `StillFramingTests` holds which part of the view a picture says it shows, its real pixels, its size, its
+exposure and its gain, each not known when it can't be read. `StillTemperatureTests` holds the same of how
+warm the camera was, and that a number no such chip can have is not known. `ChildReaperTests` holds that a child whose kill or whose wait throws is kept until it is seen gone, and that
 one left after the reaper was let go is let go at once.
 
 In `Camera/Feed/` they hold the camera that is kept open, over the pretend feed, with the camera's own driver on top of it

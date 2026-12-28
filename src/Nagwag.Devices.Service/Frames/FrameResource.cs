@@ -26,7 +26,7 @@ public sealed class FrameResource(FrameStore store, FrameAddress address) : McpS
         Title = "camera.frame",
         UriTemplate = address.Template,
         MimeType = MimeType,
-        Description = "A picture the camera took, as a camera_capture_frame link gave it."
+        Description = "A picture the camera took, as a camera_capture_frame or camera_capture_adjusted link gave it."
     };
 
     /// <inheritdoc />

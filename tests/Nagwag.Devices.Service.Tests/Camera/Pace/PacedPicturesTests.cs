@@ -1,6 +1,7 @@
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Camera.HeldBack;
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting.Temperatures.Camera;
 using Nagwag.Devices.Contract.Tools;
@@ -35,7 +36,7 @@ public sealed class PacedPicturesTests
     {
         _warmth.BeforeAnswering = () => { };
         _states = new CameraStates(_clock);
-        _work = new CameraWork(_states);
+        _work = new CameraWork(_states, _clock);
         _pace = new CallersPace(_warmth, _clock);
     }
 
@@ -69,7 +70,7 @@ public sealed class PacedPicturesTests
 
     /// <summary>
     /// A picture that was cut off, or that failed, warmed the camera, so the minute counts from its end. A camera that
-    /// was busy or held back took none, so nobody waits for it.
+    /// was busy or held back, or refused what it was asked for, took none, so nobody waits for it.
     /// </summary>
     [TestCaseSource(nameof(Endings))]
     public async Task OnlyAStillThatRan_BeginsTheMinute(Exception ending, bool isCounted)
@@ -131,12 +132,17 @@ public sealed class PacedPicturesTests
             .SetArgDisplayNames("held back");
         yield return new TestCaseData(CameraHeldBackException.CreateKeptClosed(), false)
             .SetArgDisplayNames("kept closed");
+        yield return new TestCaseData(new ArgumentOutOfRangeException("request"), false)
+            .SetArgDisplayNames("request refused");
+        yield return new TestCaseData(new ArgumentOutOfRangeException("celsius"), true)
+            .SetArgDisplayNames("broke on something else");
     }
 
     /// <summary>A caller asks this camera for a picture, under the state now.</summary>
     private Task<Taking> TakeAsync(ICamera camera)
     {
-        var pictures = new CameraPictures(camera, _work, LonePartCalls.Create(), _pace, TimeSpan.FromSeconds(10));
+        var pictures = new CameraPictures(camera, _work, LonePartCalls.Create(), _pace, TimeSpan.FromSeconds(10),
+            PictureRequest.Usual);
         return pictures.TakeAsync(_states.Ticket, CancellationToken.None);
     }
 

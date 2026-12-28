@@ -120,15 +120,15 @@ join this list when Louis picks what the app and the wall display show.
   checked like a tool call, and the address grants nothing; on the bench the AI model Louis chose gets a new picture he
   asks about, in a call with no tools whose answer alone the chat's AI gets, and one taken as somebody moved, by itself,
   both on until only he turns them off, no tool of ours, the model and its place said at start: [record 0016][n0016].
-- The camera keeps its own nine operating states and the siren's board the farm's safety state; a caller asks through
-  one `Allows(state, action)` the controller's own actions never widen, and the fail-safe alarm is decided per event
-  from its stamp, a board in Fault stamped assumed armed; a presence reading counts only while its sensor is healthy and
-  its health check can see it; the camera has its own wake rule, an event keeps its settings, and the Eye's light goes
-  dark on entering Watching, and on Recovery and Fault as settings; it may turn itself to keep a person in its picture,
-  a direction saying where to look and never who is there, and once a picture has found a person only a picture ends the
-  visit, never a quiet sensor, and too dark, no answer or a camera that can't turn is not out of sight; on the Pi bench,
-  with a pretend event flow, a switch only Louis sets lets a caller turn, take a picture, speak and light in Watching
-  too, until N2.4; only a picture's own switch is built, on by default, off with a real motor: [record 0017][n0017].
+- The camera keeps nine states, the siren's board the farm's safety state; a caller asks by one `Allows(state, action)`
+  no controller action widens; the fail-safe alarm is decided per event by its stamp, a board in Fault stamped assumed
+  armed; presence counts only while its sensor is healthy and health check sees it; it has a wake rule, events keep
+  settings, its light goes dark entering Watching, and, as set, Recovery and Fault; it may turn itself to keep someone
+  in picture, a direction saying where, never who, and once a picture finds one only a picture ends the visit, never a
+  quiet sensor; too dark, no answer or can't turn isn't out of sight; a picture with own settings, asked only where one
+  is let in, gives way, is marked, is never a clear picture nor a light reading, only adds reasons to wake; on the Pi
+  bench with pretend events a switch only Louis sets lets callers turn, take pictures, speak and light in Watching too,
+  until N2.4; only a picture's switch is built, on by default, off with a real motor: [record 0017][n0017].
 - Raw audio never leaves the camera by default: bounded windows the device owns, only events and transcripts out, and
   a physical mute over every request: [record 0018][n0018].
 - Every package Nagwag uses is one line of `Directory.Packages.props`, a new line waits for Louis's yes, and
