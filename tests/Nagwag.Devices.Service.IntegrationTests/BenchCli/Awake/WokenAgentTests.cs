@@ -75,7 +75,8 @@ public class WokenAgentTests
                 Assert.That(ToolsOf(requests[0]), Is.EquivalentTo(EveryTool));
                 Assert.That(ToolsOf(requests[1]), Is.Empty);
                 Assert.That(ToolsOf(requests[2]), Is.EquivalentTo(EveryTool));
-                Assert.That(requests[0].Parts["system prompt"], Does.Contain("# Nagwag's watchman"));
+                Assert.That(requests[0].Parts["system prompt"],
+                    Does.Contain("# The night watchman of the louis-agent Eye"));
                 Assert.That(LeaksIn(requests[0], photos), Is.Empty);
                 Assert.That(LeaksIn(requests[2], photos), Is.Empty);
                 Assert.That(requests[2].Parts["system prompt"], Does.Not.Contain(Sign));

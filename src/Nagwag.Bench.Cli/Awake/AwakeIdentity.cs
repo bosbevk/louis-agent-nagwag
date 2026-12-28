@@ -6,7 +6,7 @@ using Nagwag.Packs.Watch;
 namespace Nagwag.Bench.Cli.Awake;
 
 /// <summary>
-/// Who the AI is when the sensors wake it: a watchman with a goal of its own, not the agent the person talks to.
+/// Who the AI is when the sensors wake it: the night watchman, in a conversation and with a goal of their own.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0027-engine-identities-and-packs.md">the framework's ADR 0027: engine, identities and packs</seealso>
 internal sealed class AwakeIdentity : IAgentIdentity
