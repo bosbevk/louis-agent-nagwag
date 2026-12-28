@@ -1,0 +1,184 @@
+using Nagwag.Packs.Watch.People;
+using Nagwag.Packs.Watch.Reading.People;
+using Nagwag.Packs.Watch.Reading.People.Looks;
+using static Nagwag.Packs.Watch.Tests.People.Descriptions;
+
+namespace Nagwag.Packs.Watch.Tests.People;
+
+/// <summary>
+/// Who gets which number: one count over the whole chat, never a number twice, and somebody keeps theirs only when
+/// everything speaks for it.
+/// </summary>
+public sealed class PeopleInThisChatTests
+{
+    /// <summary>The count runs on from picture to picture, from left to right, whatever they are called.</summary>
+    [Test]
+    public void EverybodyNew_GetsTheNextNumber()
+    {
+        var people = new PeopleInThisChat(PeopleLimits.Default);
+
+        var first = Name(people, Look(Man(), new DescribedPerson(PersonWord.Woman, Other, null)));
+        var second = Name(people, Look(new DescribedPerson(PersonWord.Child, Clear, null),
+            new DescribedPerson(PersonWord.Person, Other, null)));
+
+        Assert.That((first, second), Is.EqualTo(("man 1, woman 2", "child 3, person 4")));
+    }
+
+    /// <summary>With nothing against it, somebody who looks like man 1 keeps that number.</summary>
+    [Test]
+    public void SomebodyWhoLooksLikeOneOfBefore_KeepsTheirNumber()
+    {
+        var people = new PeopleInThisChat(PeopleLimits.Default);
+        Name(people, Look(Man()));
+
+        Assert.That(Name(people, Look(Man(like: 1))), Is.EqualTo("man 1 again"));
+    }
+
+    /// <summary>A number that wasn't on the list the reader was sent is nobody's.</summary>
+    [TestCase(0)]
+    [TestCase(-1)]
+    [TestCase(2)]
+    public void ANumberThatIsNotOnTheList_MakesThemNew(int number)
+    {
+        var people = new PeopleInThisChat(PeopleLimits.Default);
+        Name(people, Look(Man()));
+
+        Assert.That(Name(people, Look(Man(number))), Is.EqualTo("man 2"));
+    }
+
+    /// <summary>The number exists by now, but the list went out before that.</summary>
+    [Test]
+    public void ANumberGivenAfterTheListWasSent_MakesThemNew()
+    {
+        var people = new PeopleInThisChat(PeopleLimits.Default);
+        var sent = people.List();
+        Name(people, Look(Man()));
+
+        Assert.That(Tell(people.Name(Look(Man(like: 1)), sent)), Is.EqualTo("man 2"));
+    }
+
+    /// <summary>They were on the list, and were forgotten while the picture was read.</summary>
+    [Test]
+    public void SomebodyForgottenMeanwhile_MakesThemNew()
+    {
+        var people = new PeopleInThisChat(new PeopleLimits(Most: 5));
+        Name(people, Look(Man()));
+        var sent = people.List();
+        Name(people, Look(Man(), Man(), Man(), Man(), Man()));
+
+        Assert.That(Tell(people.Name(Look(Man(like: 1)), sent)), Is.EqualTo("man 7"));
+    }
+
+    /// <summary>Two people of one picture can't both be man 1, so neither is.</summary>
+    [Test]
+    public void TwoWhoLookLikeTheSameOne_AreBothNew()
+    {
+        var people = new PeopleInThisChat(PeopleLimits.Default);
+        Name(people, Look(Man()));
+
+        Assert.That(Name(people, Look(Man(like: 1), Man(like: 1))), Is.EqualTo("man 2, man 3"));
+    }
+
+    /// <summary>
+    /// They have to be called the same. Only a person who turns out to be a man keeps the number, and the name with it.
+    /// </summary>
+    [TestCase(PersonWord.Man, PersonWord.Woman, "woman 2")]
+    [TestCase(PersonWord.Child, PersonWord.Man, "man 2")]
+    [TestCase(PersonWord.Man, PersonWord.Person, "person 2")]
+    [TestCase(PersonWord.Person, PersonWord.Man, "person 1 again")]
+    [TestCase(PersonWord.Person, PersonWord.Person, "person 1 again")]
+    public void AnotherWord_MakesThemNew(PersonWord before, PersonWord now, string named)
+    {
+        var people = new PeopleInThisChat(PeopleLimits.Default);
+        Name(people, Look(new DescribedPerson(before, Clear, null)));
+
+        Assert.That(Name(people, Look(new DescribedPerson(now, Clear, 1))), Is.EqualTo(named));
+    }
+
+    /// <summary>In a picture with writing meant for the reader nobody keeps a number.</summary>
+    [Test]
+    public void WritingToTheReader_MakesThemNew()
+    {
+        var people = new PeopleInThisChat(PeopleLimits.Default);
+        Name(people, Look(Man()));
+        var look = Look(Man(like: 1));
+
+        Assert.That(Name(people, look with { Reading = look.Reading with { WritingToYou = true } }),
+            Is.EqualTo("man 2"));
+    }
+
+    /// <summary>With fewer than two choices known somebody has a number, and can't be known again by it.</summary>
+    [TestCase(false, 0)]
+    [TestCase(true, 1)]
+    public void TooLittleToGoBy_IsNumberedAndNotRemembered(bool isColourKnown, int listed)
+    {
+        var people = new PeopleInThisChat(PeopleLimits.Default);
+        var looks = Unknown with
+        {
+            Clothing = ClothingKind.Coat,
+            Colour = isColourKnown ? ClothingColour.Black : ClothingColour.CannotTell
+        };
+
+        var named = Name(people, Look(new DescribedPerson(PersonWord.Man, looks, null)));
+
+        Assert.That((named, people.List().Count), Is.EqualTo(("man 1", listed)));
+        Assert.That(Name(people, Look(Man())), Is.EqualTo("man 2"), "the number is used all the same");
+    }
+
+    /// <summary>A picture that shows them otherwise doesn't change what they are remembered by.</summary>
+    [Test]
+    public void TheFirstDescription_Stays()
+    {
+        var people = new PeopleInThisChat(PeopleLimits.Default);
+        Name(people, Look(Man()));
+
+        Name(people, Look(new DescribedPerson(PersonWord.Man, Other, 1)));
+
+        Assert.That(people.List(), Is.EqualTo(new[] { new ListedPerson(1, PersonWord.Man, Clear) }));
+    }
+
+    /// <summary>
+    /// Past the most, whoever wasn't seen for longest is forgotten, and who was seen again just now isn't. Their
+    /// numbers are never given again.
+    /// </summary>
+    [Test]
+    public void PastTheMost_TheOneNotSeenForLongestIsForgotten()
+    {
+        var people = new PeopleInThisChat(new PeopleLimits(Most: 5));
+        Name(people, Look(Man(), Man(), Man(), Man(), Man()));
+
+        // One new, and to their right the first of all again.
+        var named = Name(people, Look(Man(), Man(like: 1)));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(named, Is.EqualTo("man 6, man 1 again"));
+            Assert.That(people.List().Select(person => person.Number), Is.EqualTo(new[] { 1, 3, 4, 5, 6 }));
+            Assert.That(Name(people, Look(Man(like: 2))), Is.EqualTo("man 7"));
+            Assert.That(people.HasGiven(PersonWord.Man, 2), Is.True, "the name was given, and stays known as that");
+        });
+    }
+
+    /// <summary>What a log could write of any of it holds no looks, no word and no number.</summary>
+    [Test]
+    public void NothingOfAnybody_IsInAToString()
+    {
+        var people = new PeopleInThisChat(PeopleLimits.Default);
+        var look = Look(Man(like: 73));
+        var sent = new ListedPerson(73, PersonWord.Man, Clear);
+        var seen = people.Name(look, [sent]);
+
+        string[] written = [$"{look}", $"{look.Persons[0]}", $"{Clear}", $"{sent}", $"{seen[0]}", $"{people}"];
+
+        Assert.That(string.Join('|', written), Is.EqualTo(
+            "LookReading, 1 listed|DescribedPerson|PersonLooks|ListedPerson|SeenPerson|" +
+            "Nagwag.Packs.Watch.People.PeopleInThisChat"));
+    }
+
+    /// <summary>Names those in this picture, whose reader was sent the list as it is now.</summary>
+    private static string Name(PeopleInThisChat people, LookReading look) => Tell(people.Name(look, people.List()));
+
+    /// <summary>The names, and who only looks like one of before.</summary>
+    private static string Tell(IReadOnlyList<SeenPerson> seen) =>
+        string.Join(", ", seen.Select(person => person.IsAgain ? $"{person.TellName()} again" : person.TellName()));
+}

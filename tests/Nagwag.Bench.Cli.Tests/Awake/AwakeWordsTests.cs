@@ -2,7 +2,10 @@ using Microsoft.Extensions.Time.Testing;
 using Nagwag.Bench.Cli.Awake;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Noticing;
+using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Reading.Form;
+using Nagwag.Packs.Watch.Reading.People;
+using Nagwag.Packs.Watch.Reading.People.Looks;
 
 namespace Nagwag.Bench.Cli.Tests.Awake;
 
@@ -41,6 +44,28 @@ public sealed class AwakeWordsTests
         var news = new AwakeNews(At, Said: null, Why: null, HasPhoto: true, Sees: people);
 
         Assert.That(new AwakeWords(Clock).Write(news), Is.EqualTo(line));
+    }
+
+    /// <summary>
+    /// People who have a name are told of by it, and one of before only as somebody who looks like them. When not all
+    /// who were seen have one, or there are more than fit a line, the sentence says how many it sees, as ever.
+    /// </summary>
+    [TestCase(PeopleSeen.One, "1", "I see man 1.")]
+    [TestCase(PeopleSeen.One, "1 again", "I see somebody who looks like man 1.")]
+    [TestCase(PeopleSeen.MoreThanOne, "1,2 again", "I see man 1 and somebody who looks like man 2.")]
+    [TestCase(PeopleSeen.MoreThanOne, "1,2,3", "I see man 1, man 2 and man 3.")]
+    [TestCase(PeopleSeen.MoreThanOne, "1,2,3,4", "I see more than one person.")]
+    [TestCase(PeopleSeen.MoreThanOne, "1", "I see more than one person.")]
+    [TestCase(PeopleSeen.One, "", "I see somebody.")]
+    public void PeopleWithAName_AreToldOfByIt(PeopleSeen people, string names, string line)
+    {
+        var looks = new PersonLooks(ClothingKind.Coat, ClothingColour.Black, HatKind.None, ShoeKind.Boots,
+            CarriedThing.Bag);
+        var seen = names.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(name => name.Split(' '))
+            .Select(name => new SeenPerson(int.Parse(name[0]), PersonWord.Man, looks, IsAgain: name.Length > 1));
+        var news = new AwakeNews(At, Said: null, Why: null, HasPhoto: true, Sees: people, Names: [.. seen]);
+
+        Assert.That(new AwakeWords(Clock).Write(news), Is.EqualTo($"22:00  {line} Want to see it?"));
     }
 
     /// <summary>Why nobody could look is a sentence of the program's own, for each reason another one.</summary>

@@ -1,5 +1,6 @@
 using Nagwag.Devices.Contract.Ranges;
 using Nagwag.Packs.Watch.Movements.Looking;
+using Nagwag.Packs.Watch.People;
 
 namespace Nagwag.Packs.Watch.Movements.Waking;
 
@@ -28,6 +29,9 @@ public sealed record WakeLimits(LookLimits Looks, TimeSpan LookAgainAfter, TimeS
 
     /// <summary>How many looks one turn has at its one photo, the first of them the one that takes it.</summary>
     public int LooksInATurn { get; init; } = 4;
+
+    /// <summary>How many people of its earlier photos are remembered.</summary>
+    public PeopleLimits People { get; init; } = PeopleLimits.Default;
 
     /// <summary>
     /// The last stretch of a turn, in which no question about its photo runs any more, so one that hangs can't keep the

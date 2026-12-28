@@ -2,6 +2,7 @@ using Microsoft.Extensions.AI;
 using Nagwag.Packs.Watch.Reading.Asking;
 using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Packs.Watch.Reading.Form;
+using Nagwag.Packs.Watch.Reading.People;
 
 namespace Nagwag.Packs.Watch.Reading;
 
@@ -22,8 +23,31 @@ public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeP
     {
         ArgumentOutOfRangeException.ThrowIfZero(pictures.Count, nameof(pictures));
         return SendAsync(pictures, () => ReadingRequest.Build(pictures, limits),
-            answer => Believe(ReadingForm.Read(answer, pictures.Count, limits)), cancellationToken);
+            answer => Believe(ReadingForm.Read(answer, pictures.Count, limits)), limits.TimeFor(pictures.Count),
+            cancellationToken);
     }
+
+    /// <summary>
+    /// The same of one JPEG, with each person in it listed by themselves and held against these of earlier pictures.
+    /// </summary>
+    public Task<LookReading> ReadLookAsync(ReadOnlyMemory<byte> jpeg, IReadOnlyList<ListedPerson> listed,
+        CancellationToken cancellationToken) =>
+        SendAsync([jpeg], () => PeopleRequest.Build(jpeg, listed, limits), answer =>
+        {
+            var look = PeopleForm.Read(answer, listed.Count > 0, limits);
+            return look with { Reading = CountListed(Believe(look.Reading), look.Persons.Count) };
+        }, limits.TimeFor(pictures: 1) + ReadingLimits.TimeForPeople, cancellationToken);
+
+    /// <summary>
+    /// The reading, counting at least this many people. When the form's own count and its list disagree, the one that
+    /// says more people counts, so nobody is lost between them.
+    /// </summary>
+    private static PictureReading CountListed(PictureReading reading, int listed) => (listed, reading.People) switch
+    {
+        (0, _) or (1, PeopleSeen.MoreThanOne) => reading,
+        (1, _) => reading with { People = PeopleSeen.One },
+        _ => reading with { People = PeopleSeen.MoreThanOne }
+    };
 
     /// <summary>
     /// The reading as far as this model is believed. One nobody tried may not see at all and fill in the form from
@@ -44,16 +68,16 @@ public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeP
     public Task<PictureAnswer> AskAsync(ReadOnlyMemory<byte> jpeg, PictureQuestion question,
         CancellationToken cancellationToken) =>
         SendAsync([jpeg], () => AskingRequest.Build(jpeg, question, limits), answer => AnswerForm.Read(answer, limits),
-            cancellationToken);
+            limits.TimeFor(pictures: 1), cancellationToken);
 
-    /// <summary>Sends the model one request about these pictures, within its time, and reads its answer.</summary>
+    /// <summary>Sends the model one request about these pictures, within this time, and reads its answer.</summary>
     private async Task<T> SendAsync<T>(IReadOnlyList<ReadOnlyMemory<byte>> pictures, Func<ReadingRequest> build,
-        Func<string, T> read, CancellationToken cancellationToken)
+        Func<string, T> read, TimeSpan longest, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (!limits.Allows(pictures)) throw new ReadingFailedException(ReadingFailure.TooBig);
 
-        using var bound = new CancellationTokenSource(limits.TimeFor(pictures.Count), time);
+        using var bound = new CancellationTokenSource(longest, time);
         using var either = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, bound.Token);
         try
         {

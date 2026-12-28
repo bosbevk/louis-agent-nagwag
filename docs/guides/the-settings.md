@@ -234,6 +234,7 @@ It reads them once, as it starts. They never go in the Eye's `eye.env`.
 | `Awake:AnswerLetters` | The most letters of its answer you see | `240` | `80` to `240` |
 | `Awake:PhotosKept` | How many offered photos stay in memory while the chat runs, the newest ones | `50` | `1` to `200` |
 | `Awake:PhotoBytes` | How large those may be together, in bytes | `134217728`, which is 128 MiB | `16777216` to `536870912`, which is 16 to 512 MiB |
+| `RememberedPeople:Most` | How many people the AI can know again by their number, such as man 1, while the chat runs. Past it, the one not seen for longest is forgotten | `20` | `5` to `50` |
 | `EyeLine:EyePort` | The port the Eye's service listens on, on the Eye itself | `5100` | `1` to `65535` |
 | `EyeLine:Patience` | How long the chat waits for the line to the Eye at its start | `00:00:20`, 20 seconds | `00:00:05` to `00:01:00` |
 | `EyeLine:ConnectTime` | How long ssh may take to connect | `00:00:10`, ten seconds | `00:00:03` to `00:00:30` |

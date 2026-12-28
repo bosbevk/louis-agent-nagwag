@@ -1,8 +1,10 @@
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Bench.Cli.Messages.Awake;
 using Nagwag.Bench.Cli.Messages.Awake.Holes;
+using Nagwag.Bench.Cli.Messages.Awake.Holes.Naming;
 using Nagwag.Bench.Cli.Telling;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
+using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Reading.Form;
 
 namespace Nagwag.Bench.Cli.Awake;
@@ -14,13 +16,16 @@ namespace Nagwag.Bench.Cli.Awake;
 /// <param name="clock">The person's own time of day.</param>
 internal sealed class AwakeWords(TimeProvider clock)
 {
+    /// <summary>The most people one line names. More are easier read as that there are more.</summary>
+    private const int MostNamed = 3;
+
     private readonly NewsWords _times = new(clock);
 
     /// <summary>The line for this.</summary>
     public string Write(AwakeNews news)
     {
         var at = _times.Minute(news.MovementAt, clock.GetLocalNow());
-        if ((news.Said ?? TellOf(news.Sees)) is { } said)
+        if ((news.Said ?? TellOf(news.Sees, news.Names ?? [])) is { } said)
         {
             var offer = news.HasPhoto ? AwakeUserText.ToldWithPhoto : AwakeUserText.Told;
             return MessageText.Format(offer, new ToldHoles(at, said));
@@ -30,13 +35,37 @@ internal sealed class AwakeWords(TimeProvider clock)
         return MessageText.Format(AwakeUserText.CantTell, unseen);
     }
 
-    /// <summary>The program's own sentence for people the AI had no word for; none when it isn't about any.</summary>
-    private static string? TellOf(PeopleSeen? people) => people switch
+    /// <summary>
+    /// The program's own sentence for people the AI had no word for; none when it isn't about any. It has their names
+    /// only when those are of everybody who was seen, or it would sound as if there is nobody else.
+    /// </summary>
+    private static string? TellOf(PeopleSeen? people, IReadOnlyList<SeenPerson> names) => (people, names.Count) switch
     {
-        PeopleSeen.One => MessageText.Format(AwakeUserText.SeesSomebody),
-        PeopleSeen.MoreThanOne => MessageText.Format(AwakeUserText.SeesMore),
+        (PeopleSeen.One, 1) or (PeopleSeen.MoreThanOne, >= 2 and <= MostNamed) => TellNames(names),
+        (PeopleSeen.One, _) => MessageText.Format(AwakeUserText.SeesSomebody),
+        (PeopleSeen.MoreThanOne, _) => MessageText.Format(AwakeUserText.SeesMore),
         _ => null
     };
+
+    /// <summary>The sentence with everybody's name.</summary>
+    private static string TellNames(IReadOnlyList<SeenPerson> names)
+    {
+        var all = names.Select(NameOf).ToList();
+        var people = all is [var only]
+            ? only
+            : MessageText.Format(AwakeUserText.AndLast, new LastOfHoles(string.Join(", ", all[..^1]), all[^1]));
+        var named = new NamedHoles(people);
+        return MessageText.Format(AwakeUserText.SeesNamed, named);
+    }
+
+    /// <summary>One person's name. Nobody is ever said to be the one of before.</summary>
+    private static string NameOf(SeenPerson person)
+    {
+        if (!person.IsAgain) return person.TellName();
+
+        var like = new LooksLikeHoles(person.TellName());
+        return MessageText.Format(AwakeUserText.LooksLike, like);
+    }
 
     /// <summary>
     /// The whole sentence for why nobody could look. What the Eye itself said names tools and states, so it is never

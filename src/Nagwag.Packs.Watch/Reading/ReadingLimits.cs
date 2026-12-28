@@ -19,6 +19,15 @@ public sealed record ReadingLimits(TimeSpan OnePicture, TimeSpan SeveralPictures
         SeveralPictures: TimeSpan.FromSeconds(30), PictureBytes: 7 * 1024 * 1024, TogetherBytes: 20 * 1024 * 1024,
         AnswerTokens: 4000, Told: new FormRoom(Lines: 12, Letters: 200), Held: new FormRoom(Lines: 18, Letters: 300));
 
+    /// <summary>
+    /// The tokens an answer may have besides, when it lists people one by one: as many as the most that are read take.
+    /// It is no setting. An answer that fitted without the list must never break off because of it.
+    /// </summary>
+    public static int TokensForPeople => 1000;
+
+    /// <summary>The time it may take besides, for the same reason.</summary>
+    public static TimeSpan TimeForPeople { get; } = TimeSpan.FromSeconds(5);
+
     /// <summary>How short or long a person may make the time for one picture.</summary>
     public static AllowedRange<TimeSpan> OnePictureRange { get; } =
         new(TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(30));

@@ -1,3 +1,4 @@
+using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Reading.Form;
 
 namespace Nagwag.Packs.Watch.Movements.Waking.Words;
@@ -12,5 +13,7 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Words;
 /// <param name="Sees">
 /// The people in the photo, when the AI had no word for them and the program tells of them itself; none otherwise.
 /// </param>
+/// <param name="Names">What those people are called, as far as they have a name; none otherwise.</param>
 public sealed record AwakeNews(DateTimeOffset MovementAt, string? Said, NoLook? Why, string? EyeSaid = null,
-    bool HasPhoto = false, DateTimeOffset? LooksAgainAt = null, PeopleSeen? Sees = null);
+    bool HasPhoto = false, DateTimeOffset? LooksAgainAt = null, PeopleSeen? Sees = null,
+    IReadOnlyList<SeenPerson>? Names = null);

@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Bench.Cli.Messages.Awake.Holes;
+using Nagwag.Bench.Cli.Messages.Awake.Holes.Naming;
 
 namespace Nagwag.Bench.Cli.Messages.Awake;
 
@@ -21,6 +22,18 @@ public enum AwakeUserText
 
     [Description("I see more than one person.")]
     SeesMore,
+
+    [Description("I see {People}.")]
+    [Holes(typeof(NamedHoles))]
+    SeesNamed,
+
+    [Description("somebody who looks like {Name}")]
+    [Holes(typeof(LooksLikeHoles))]
+    LooksLike,
+
+    [Description("{Before} and {Last}")]
+    [Holes(typeof(LastOfHoles))]
+    AndLast,
 
     [Description("{At}  {Reason}")]
     [Holes(typeof(NoLookHoles))]
