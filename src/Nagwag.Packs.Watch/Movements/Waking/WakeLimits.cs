@@ -99,6 +99,16 @@ public sealed record WakeLimits(LookLimits Looks, TimeSpan LookAgainAfter, TimeS
     /// <summary>The least a turn with this many looks has to be allowed to cost.</summary>
     public static decimal LeastDollarsFor(int looks) => TurnDollarsRange.Least + (looks - 1) * LaterLook.Dollars;
 
+    /// <summary>The most looks that fit a turn with these calls, this time and this cost, up to the default.</summary>
+    public static int MostLooksFor(int calls, TimeSpan time, decimal dollars)
+    {
+        var looks = Default.LooksInATurn;
+        while (looks > LooksInATurnRange.Least &&
+               (LeastCallsFor(looks) > calls || LeastTimeFor(looks) > time || LeastDollarsFor(looks) > dollars))
+            looks--;
+        return looks;
+    }
+
     /// <summary>The bounds of what one turn may cost.</summary>
     public static AllowedRange<decimal> TurnDollarsRange { get; } = new(0.005m, 0.02m);
 

@@ -28,6 +28,9 @@ public class WokenAgentTests
           "people":"one","writing_to_you":true}
           """;
 
+    /// <summary>What it answers to a question about what somebody holds.</summary>
+    private const string Crowbar = """{"answer":"A crowbar.","can_tell":true,"sure":"sure"}""";
+
     private const string Said = "A man sits at the desk, hands behind his head. Nothing that needs you.";
 
     /// <summary>What follows its words when a photo is offered.</summary>
@@ -146,7 +149,7 @@ public class WokenAgentTests
         model.AddReply(Call("LookNow"));
         model.AddWords(Reading);
         model.AddReply(Call("LookNow", ("question", question)));
-        model.AddWords(isAnswered ? """{"answer":"A crowbar.","can_tell":true,"sure":"sure"}""" : "no form");
+        model.AddWords(isAnswered ? Crowbar : "no form");
         model.AddReply(End("SomethingNew", said));
 
         await BenchChat.RunAsync(model, Switches(), photos, async chat =>
@@ -171,6 +174,79 @@ public class WokenAgentTests
                 Assert.That(string.Join('\n', requests[4].Parts.Values),
                     Does.Contain(isAnswered ? "A crowbar." : "Your question wasn't answered."));
             });
+        });
+    }
+
+    /// <summary>
+    /// A reader that hangs on a question costs the turn its end, since nobody knows then what it cost. The person still
+    /// reads that somebody is there, and may see the photo. One that only answers late costs nothing.
+    /// </summary>
+    [TestCase(true, "I see somebody.")]
+    [TestCase(false, Said)]
+    public async Task AQuestionThatHangs_NeverCostsThatSomebodyWasSeen(bool hangs, string told)
+    {
+        await using var eye = await StartInAnAlertAsync();
+        using var photos = new PretendPhotos();
+        var model = new ScriptedModel { Usage = Small };
+        var sign = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        model.AddReply(Call("LookNow"));
+        model.AddWords(Reading);
+        model.AddReply(Call("LookNow", ("question", "What does the man at the gate hold?")));
+        if (hangs) model.AddHanging(sign.Task);
+        else model.AddWords(Crowbar, sign.Task);
+        model.AddReply(End("SomethingNew", Said));
+
+        await BenchChat.RunAsync(model, Switches(), photos, async chat =>
+        {
+            await using var woken = await WokenChat.StartAsync(chat, eye);
+            await MoveAsync(eye);
+            await UntilAsync(() => model.Requests.All.Count == 4, "The question");
+            var toldBefore = woken.Lines.Count;
+            sign.SetResult();
+            await UntilAsync(() => woken.Lines.Count == 1, "That somebody is there");
+            woken.Type("show me");
+            await UntilAsync(() => photos.Viewer.Given.Count == 1, "The photo");
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(toldBefore, Is.Zero);
+                Assert.That(woken.Lines[0], Does.EndWith($"  {told} {Offer}"));
+                Assert.That(model.Requests.All, Has.Count.EqualTo(hangs ? 4 : 5));
+            });
+        });
+    }
+
+    /// <summary>
+    /// A turn whose calls run out before it ends, by the clock and one look too many, has seen somebody all the same.
+    /// </summary>
+    [Test]
+    public async Task ACallTooMany_NeverCostsThatSomebodyWasSeen()
+    {
+        await using var eye = await StartInAnAlertAsync();
+        using var photos = new PretendPhotos();
+        var model = new ScriptedModel { Usage = Small };
+        model.AddReply(Call("GetToday"));
+        model.AddReply(Call("LookNow"));
+        model.AddWords(Reading);
+        for (var question = 0; question < 4; question++)
+        {
+            model.AddReply(Call("LookNow", ("question", "What does the man at the gate hold?")));
+            // The fourth is a look more than it has, so no reader is asked.
+            if (question < 3) model.AddWords(Crowbar);
+        }
+
+        model.AddReply(End("SomethingNew", Said));
+
+        await BenchChat.RunAsync(model, Switches(), photos, async chat =>
+        {
+            await using var woken = await WokenChat.StartAsync(chat, eye);
+            await MoveAsync(eye);
+            await UntilAsync(() => woken.Lines.Count == 1, "That somebody is there");
+            woken.Type("show me");
+            await UntilAsync(() => photos.Viewer.Given.Count == 1, "The photo");
+
+            Assert.That(woken.Lines[0], Does.EndWith($"  I see somebody. {Offer}"));
+            Assert.That(model.Requests.All, Has.Count.EqualTo(11), "seven of its own and four of the reader");
         });
     }
 

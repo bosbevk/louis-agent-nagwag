@@ -2,6 +2,7 @@ using Microsoft.Extensions.Configuration;
 using Nagwag.Bench.Cli.Starting;
 using Nagwag.Packs.Watch.Movements.Looking;
 using Nagwag.Packs.Watch.Movements.Waking;
+using Nagwag.Testing;
 
 namespace Nagwag.Bench.Cli.Tests.Starting.Sections;
 
@@ -72,6 +73,41 @@ public sealed class AwakeOptionsTests
 
         Assert.That($"{limits.LooksInATurn}", Is.EqualTo(looks));
     }
+
+    /// <summary>
+    /// A person's own number for something else never stops the start: with no looks of their own the turn has as many
+    /// as fit, and four at most. The shipped file with that one number over it says the same.
+    /// </summary>
+    [TestCase("ToolCalls", "2", 1)]
+    [TestCase("ToolCalls", "4", 3)]
+    [TestCase("ToolCalls", "8", 4)]
+    [TestCase("TurnTime", "00:00:30", 1)]
+    [TestCase("TurnTime", "00:00:44", 3)]
+    [TestCase("TurnDollars", "0.005", 1)]
+    [TestCase("TurnDollars", "0.0095", 4)]
+    public void WithNoLooksOfTheirOwn_TheMostThatFitAreTaken(string name, string value, int looks)
+    {
+        var shipped = new ConfigurationBuilder()
+            .AddJsonFile(RepositoryFolder.PathOf("src/Nagwag.Bench.Cli/appsettings.json"))
+            .AddInMemoryCollection(new Dictionary<string, string?> { [$"Awake:{name}"] = value })
+            .Build();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(ReadLooks(Set((name, value))), Is.EqualTo(looks));
+            Assert.That(ReadLooks(Set((name, value), ("Looks", ""))), Is.EqualTo(looks), "a blank is none of theirs");
+            Assert.That(ReadLooks(shipped), Is.EqualTo(looks), "the shipped file has none of theirs either");
+        });
+    }
+
+    /// <summary>Looks that are no number stop the start by their name, and what stands there isn't repeated.</summary>
+    [Test]
+    public void LooksThatAreNoNumber_StopTheStart_ByName() =>
+        Assert.That(Assert.Throws<DamagedSettingsException>(() => ReadLooks(Set(("Looks", "secret"))))!.Message,
+            Does.StartWith("Awake:Looks can't be read").And.Not.Contain("secret"));
+
+    /// <summary>The looks of a turn with these settings.</summary>
+    private static int ReadLooks(IConfiguration settings) => ChatLimits.ReadFrom(settings).Waking.LooksInATurn;
 
     /// <summary>These settings of the group, and no others.</summary>
     private static IConfiguration Set(params (string Name, string Value)[] settings) => new ConfigurationBuilder()

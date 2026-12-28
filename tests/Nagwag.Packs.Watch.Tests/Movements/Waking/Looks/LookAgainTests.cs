@@ -55,12 +55,12 @@ public sealed class LookAgainTests
     }
 
     /// <summary>
-    /// A question that comes with the first look is answered too, and the photo is read first as ever, with no word of
-    /// the question in that request.
+    /// A question that comes with the first look is answered too, with a look of its own. The photo is read first as
+    /// ever, with no word of the question in that request.
     /// </summary>
-    [TestCase(1)]
-    [TestCase(4)]
-    public async Task AQuestionAtTheFirstLook_IsAnswered_AndBendsNoReading(int looks)
+    [TestCase(2, "That was your last look")]
+    [TestCase(4, "Looks left: 2.")]
+    public async Task AQuestionAtTheFirstLook_IsAnswered_AndBendsNoReading(int looks, string left)
     {
         using var rig = new LookRig(looks);
         rig.Say(LookRig.Reading);
@@ -69,11 +69,45 @@ public sealed class LookAgainTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(told, Does.Contain("holds something dark").And.Contain("a crowbar"));
+            Assert.That(told, Does.Contain("holds something dark").And.Contain("a crowbar").And.Contain(left));
             Assert.That(rig.Model.Asks.Select(ask => ask.Words().Contains(Question, StringComparison.Ordinal)),
                 Is.EqualTo(new[] { false, true }));
             Assert.That(rig.Camera.Asks, Is.EqualTo(1));
         });
+    }
+
+    /// <summary>A turn of one look sends its photo once, though a question came with that look.</summary>
+    [Test]
+    public async Task WithOneLook_AQuestionAtTheFirst_SendsThePhotoOnce()
+    {
+        using var rig = new LookRig(looks: 1);
+        rig.Say(LookRig.Reading);
+        rig.Say(LookRig.Answer);
+        var told = await rig.LookAsync(Question);
+
+        Assert.That(rig.Model.Asks, Has.Count.EqualTo(1));
+        Assert.That(told, Does.Contain("holds something dark").And.Contain("You have no look left"));
+    }
+
+    /// <summary>
+    /// Once the person asked for quiet the photo goes to no model again, whether the question comes later or came with
+    /// the first look. The AI hears what it does when its looks are used up.
+    /// </summary>
+    [Test]
+    public async Task AfterQuiet_ThePhotoIsSentNoMore([Values] bool asksAtOnce)
+    {
+        using var rig = new LookRig(looks: 4);
+        rig.Give(() =>
+        {
+            rig.IsQuiet = true;
+            return LookRig.Reply(LookRig.Reading);
+        });
+        rig.Say(LookRig.Answer);
+        var told = await rig.LookAsync(asksAtOnce ? Question : "");
+        if (!asksAtOnce) told = await rig.LookAsync(Question);
+
+        Assert.That((rig.Model.Asks.Count, rig.Camera.Asks), Is.EqualTo((1, 1)));
+        Assert.That(told, Does.Contain("You have no look left"));
     }
 
     /// <summary>Once its looks are used up the AI hears that, and nothing more is sent or taken.</summary>

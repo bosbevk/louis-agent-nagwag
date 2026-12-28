@@ -23,6 +23,9 @@ internal sealed class AwakeTurn
     private TurnEnd? _now;
     private PhotoAttempt? _photo;
 
+    /// <summary>The same once it is taken, which goes on saying whether the person asked for quiet.</summary>
+    private PhotoAttempt? _taken;
+
     /// <summary>What the turn leaves for looks at its photo.</summary>
     private AskingRoom _asking = new(0, CancellationToken.None);
 
@@ -31,7 +34,7 @@ internal sealed class AwakeTurn
     /// <param name="asking">How many looks it has, and until when.</param>
     public void Begin(PhotoAttempt photo, AskingRoom asking)
     {
-        lock (_gate) (_now, _photo, _asking) = (new TurnEnd(), photo, asking);
+        lock (_gate) (_now, _photo, _taken, _asking) = (new TurnEnd(), photo, null, asking);
     }
 
     /// <summary>The turn is over, and this is how it ended. A tool that still runs changes nothing any more.</summary>
@@ -53,6 +56,7 @@ internal sealed class AwakeTurn
             if (stop.IsCancellationRequested) return null;
 
             var photo = _photo;
+            _taken ??= photo;
             _photo = null;
             return photo;
         }
@@ -87,7 +91,8 @@ internal sealed class AwakeTurn
     {
         null or { Trouble: not null } => AwakeToolMessage.HadItsLook,
         { Seen: null } => AwakeToolMessage.StillLooking,
-        _ when !_asking.HasLook => AwakeToolMessage.LooksUsedUp,
+        // In quiet the photo goes to no model again, as it wouldn't be taken in the first place.
+        _ when !_asking.HasLook || _taken is { IsHushed: true } => AwakeToolMessage.LooksUsedUp,
         _ when !asks => AwakeToolMessage.QuestionNeeded,
         _ => null
     };
