@@ -128,8 +128,11 @@ put it in quotes: `dotnet run -- "Do you notice anything?"`. `/tools` lists what
 other commands.
 
 Some words are for the program itself, alone on a line, and the AI never gets them. `quiet` stops what the chat says
-and does by itself, and `listen` brings it back. It still tells you if it can't hear the Eye. `show me` or `wys my`
-opens the photo it last told you of, and `yes` or `ja` does too while that offer is the last thing said. `exit` ends.
+and does by itself, and `listen` brings it back. It still tells you if it can't hear the Eye. `exit` ends.
+
+`show me`, `wys my`, `yes` and `ja` go to the AI, which picks the photo you mean: `show me` and `yes` open the last one
+offered. Ask "who is woman 2? show me" or "show me the one of 18:17" and it opens the photo it told you of. While the Eye
+is away, a bare `show me` still opens the last photo it told you of.
 
 ### Say yes to a part
 
@@ -235,6 +238,9 @@ who changes a coat may get a new number, and two people dressed alike may be tak
 stay in bed. It knows no real name, and everything is forgotten when the chat closes. To know people again, a few fixed
 words about those seen earlier go along with the next photo to the model you chose. No older photo does.
 
+To you it is one watchman. It knows what it told you in this chat, so you can ask about that, and all of it is
+forgotten when the chat ends. Times are your own.
+
 When the first reading leaves something unclear, the watchman may ask about that same photo with a question of its own.
 That makes four looks at one photo in all: the first reading and up to three questions.
 
@@ -279,11 +285,12 @@ name at `true`, the program tells you to take it away, and at anything else it d
 ## See a photo
 
 `take a picture` needs no yes. The photo opens in your Windows viewer, over the terminal, so click back on the chat. The
-agent says when it was taken, in UTC, and never gets the picture itself. From a pretend Eye it is a stored night
-picture.
+watchman then says in a sentence or two what is on it, so that photo goes to the AI you chose too. With
+`Pictures:GoToTheAi` off it still opens, and the watchman says it may not look. The chat's AI never gets the picture
+itself, only words about it. From a pretend Eye it is a stored night picture.
 
 A photo from the Eye has a strip under it with "louis-agent Eye" and the date and time where the camera hangs, and
-"Pretend" too from a pretend Eye, while the agent gives the time in UTC. When a photo has none, the program says so:
+"Pretend" too from a pretend Eye, while the chat gives your own time. When a photo has none, the program says so:
 
 ```text
 This photo is from the Eye, but has no strip: the Eye couldn't put it on.

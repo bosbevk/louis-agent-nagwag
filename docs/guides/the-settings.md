@@ -295,7 +295,7 @@ which model your photos go to and where that model runs.
 
 | Setting | What it says | Default | Allowed |
 |---|---|---|---|
-| `Pictures:GoToTheAi` | Whether a photo may go to the AI, when you ask what the camera sees and when it looks by itself | `true` | `true` or `false` |
+| `Pictures:GoToTheAi` | Whether a photo may go to the AI, when you ask what the camera sees, ask for a photo, or it looks by itself | `true` | `true` or `false` |
 | `Pictures:LookByThemselves` | Whether the AI looks by itself when your sensors notice something, and tells you what it is. Each look costs a little | `true` | `true` or `false` |
 | `Pictures:OpenByThemselves` | Whether a photo opens on your screen by itself. It does so only with `Pictures:LookByThemselves` at `false` and a pretend camera | `false` | `true` or `false` |
 
