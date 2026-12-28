@@ -38,12 +38,13 @@ you type can change one. The question needs its quotes. Without them `dotnet run
 separate words, and the framework's chat would ask only the first.
 
 You can also have it as a program you double-click. From the repository's root,
-`dotnet publish src/Nagwag.Bench.Cli -c Release -o bin/chat` puts one program in `bin/chat`,
-`louis-agent Eye.exe`, with louis-agent's mark as its icon. Beside it are its three settings files and
-`libSkiaSharp.dll`, which draws the marks on a photo. As the last step delete `libSkiaSharp.pdb` there. It is 101 MB,
-only helps whoever repairs that library, and no setting leaves it out. About 39 MB stays. It still needs .NET 11 on the
-computer. The window is titled "louis-agent Eye", and when the program ends with a message in a window of
-its own, it waits for a key, so you can read it. A published program's screen is the chat's alone: no log line shows on
+`dotnet publish src/Nagwag.Bench.Cli -c Release -o bin/chat -p:IncludeNativeLibrariesForSelfExtract=true` puts one
+program in `bin/chat`, `louis-agent Eye.exe`, with louis-agent's mark as its icon, and its three settings files beside
+it. The switch puts `libSkiaSharp.dll`, which draws the marks on a photo, inside the program. Without it the file lies
+beside the program and has to stay there. At a start the program unpacks it into your temporary folder. As the last step
+delete `libSkiaSharp.pdb` there. It is 101 MB, only helps whoever repairs that library, and no setting leaves it out.
+The program is 38.7 MB. It still needs .NET 11 on the computer.
+The window is titled "louis-agent Eye", and when the program ends with a message in a window of its own, it waits for a key, so you can read it. A published program's screen is the chat's alone: no log line shows on
 it, not even a warning, and every one is in its log. The framework can only quieten its console down to warnings, so
 `QuietConsole` reaches for the framework's own console level.
 
