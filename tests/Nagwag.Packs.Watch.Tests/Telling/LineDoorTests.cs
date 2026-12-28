@@ -204,7 +204,7 @@ public sealed class LineDoorTests
         run.Through(80 * Minute);
 
         run.ExpectLines((0, BothNoticed), (2, PhotoMissing), (11, PhotoOpened));
-        Assert.That(run.Lines.Last().Line.When, Is.EqualTo(DateTimeOffset.UnixEpoch.AddSeconds(7)));
+        Assert.That(run.Lines.Last().Line.Movement?.Began, Is.EqualTo(DateTimeOffset.UnixEpoch.AddSeconds(7)));
         run.ExpectMessages((605, Subject.Photos, 1, PhotoMissing), (605, Subject.Both, 2, BothNoticed));
         Assert.That(run.Messages.Single().News.Entries.Select(entry => entry.Since),
             Is.EqualTo(new[] { DateTimeOffset.UnixEpoch.AddSeconds(10), DateTimeOffset.UnixEpoch.AddSeconds(5) }));
@@ -224,7 +224,7 @@ public sealed class LineDoorTests
 
         run.ExpectLines((0, BothNoticed), (2, PhotoMissing), (240, BothNoticed), (480, BothNoticed),
             (720, BothNoticed), (960, BothNoticed), (1200, BothNoticed), (1202, PhotoOpened));
-        Assert.That(run.Lines.Last().Line.When, Is.EqualTo(DateTimeOffset.UnixEpoch.AddMinutes(20)));
+        Assert.That(run.Lines.Last().Line.Movement?.Began, Is.EqualTo(DateTimeOffset.UnixEpoch.AddMinutes(20)));
         run.ExpectMessages((842, Subject.Photos, 3, PhotoMissing), (1562, Subject.Photos, 1, PhotoMissing));
     }
 
@@ -277,12 +277,12 @@ public sealed class LineDoorTests
         EyeNews[] ordinary =
         [
             MotionLost, MotionHeard, RadarLost, RadarHeard, CutOffTwice, PhotoMissing, OpenFailed, PhotoRefused,
-            CameraKeepsFailing, PhotoOpened
+            PhotoOpened
         ];
         EyeNews[] urgent =
         [
             EyeLost, EyeHeard, BothLost, MotionHeardFirst, RadarHeardFirst, BothHeard, OnlyMotionLost, OnlyMotionHeard,
-            OnlyRadarLost, OnlyRadarHeard, AnotherEye
+            OnlyRadarLost, OnlyRadarHeard, AnotherEye, ListeningEnded
         ];
 
         var expected = noticed.Select(kind => (kind, 1, true))
