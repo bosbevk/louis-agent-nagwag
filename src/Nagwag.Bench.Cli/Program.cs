@@ -1,3 +1,4 @@
+using LouisAgent.Abstractions.Logging;
 using LouisAgent.Abstractions.Messages;
 using LouisAgent.Cli;
 using LouisAgent.Cli.Lines;
@@ -15,11 +16,14 @@ using Nagwag.Bench.Cli.Messages.Awake.Holes;
 using Nagwag.Bench.Cli.Messages.Eye;
 using Nagwag.Bench.Cli.Messages.Holes;
 using Nagwag.Bench.Cli.Messages.Holes.Reaching;
+using Nagwag.Bench.Cli.Messages.LinesLog;
+using Nagwag.Bench.Cli.Messages.LinesLog.Holes;
 using Nagwag.Bench.Cli.Opening;
 using Nagwag.Bench.Cli.Photos;
 using Nagwag.Bench.Cli.Photos.Viewing;
 using Nagwag.Bench.Cli.Reaching;
 using Nagwag.Bench.Cli.Starting;
+using Nagwag.Bench.Cli.Starting.Accepting;
 using Nagwag.Bench.Cli.Starting.Parts;
 using Nagwag.Bench.Cli.Starting.Sections.Reaching;
 using Nagwag.Bench.Cli.Starting.Switches;
@@ -56,6 +60,8 @@ catch (DamagedSettingsException damaged)
     return Stop(damaged.Message);
 }
 
+ProgramFolder.PlaceLogs(builder.Configuration, builder.Environment.ContentRootPath,
+    Environment.GetEnvironmentVariable("LOCALAPPDATA"));
 ProgramFolder.PlacePaths(builder.Configuration, builder.Environment.ContentRootPath);
 if (FindWhatIsMissing(builder) is { } missing) return Stop(missing);
 
@@ -69,12 +75,24 @@ await using var line = EyeLine.ForThisComputer(eye, lineTo);
 Tell(await line.OpenAsync(), lineTo);
 var opening = await EyeHealthReader.ReadAsync(eye, limits.Health);
 
+// Set for an Eye this release ships no yes to, whose refusal is then said in one sentence and logged whole.
+string? unknownEye = null;
+ILogger? log = null;
 try
 {
     // Read once, so what the person is told below is what the agent was made with.
     var picturesGoToClaude = PictureConsent.IsGiven(builder.Configuration);
     var eventPhotos = EventPhotoSwitch.ReadFrom(builder.Configuration);
     var parts = EyeParts.ReadFrom(builder.Configuration);
+    // With no yes of the person's own, the release's stands in, and only to an Eye on its list.
+    if (eye is not null)
+    {
+        var answering = opening.Health is null ? null : eye;
+        unknownEye = await ShippedYes.LayAsync(builder.Configuration, opening.HasNoMotors,
+            AcceptedEyes.ReadFrom(builder.Environment.ContentRootPath),
+            () => ShippedYes.ReadHashAsync(answering, builder.Configuration, opening.HasNoMotors, parts));
+    }
+
     // Only a chat listens, and only to sensors that are there, so nothing else could ever wake the AI.
     var wakes = LookSwitch.IsOn(builder.Configuration) && !SingleQuestion.IsIn(args) &&
                 parts.Sensors is not NoticingSensors.None;
@@ -85,7 +103,9 @@ try
     // Where a line of the program's own goes while the chat is open, above what the person is typing.
     var host = builder.Build();
     // What ssh wrote goes to the log as soon as there is one, so a start that stops still has it.
-    line.Report(host.Services.GetRequiredService<ILoggerFactory>().CreateLogger<EyeLine>());
+    var logs = host.Services.GetRequiredService<ILoggerFactory>();
+    log = logs.CreateLogger<AcceptedEyes>();
+    line.Report(logs.CreateLogger<EyeLine>());
     var shown = host.Services.GetRequiredService<ChatLines>();
     ShowLine show = text => shown.TryShow(text, out var line) ? line.TryReplace : null;
 
@@ -127,6 +147,12 @@ try
 // The Eye doesn't answer, or its tools aren't the ones a person accepted. Any other failure is left to show itself.
 catch (ToolsetException refused)
 {
+    if (unknownEye is not null)
+    {
+        log?.Log(LogLevel.Information, LinesLogMessage.UnknownEye, new UnknownEyeHoles(unknownEye, refused.Message));
+        return Stop(MessageText.Format(BenchUserText.UnknownEye));
+    }
+
     var notReady = EyeNotReadyHoles.Of(refused, EyeTools.MovingHashSetting,
         EyeTools.HashSettingFor(opening.HasNoMotors));
     return Stop(MessageText.Format(BenchUserText.EyeNotReady, notReady));

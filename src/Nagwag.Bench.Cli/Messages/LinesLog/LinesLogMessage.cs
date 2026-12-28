@@ -26,5 +26,9 @@ public enum LinesLogMessage
     LineDropped,
 
     [Description("The line to the Eye is open again.")]
-    LineOpenedAgain
+    LineOpenedAgain,
+
+    [Description("This program ships no yes to this Eye's tools, whose hash is {Hash}. It was refused: {Said}")]
+    [Holes(typeof(UnknownEyeHoles))]
+    UnknownEye
 }

@@ -59,7 +59,9 @@ what is asked and one to say that it isn't wanted any more.
 Closing is over at once, whatever the Eye does. MCP has a goodbye for a server that keeps a session, and no Eye keeps one,
 so none is sent.
 
-`EyeConnection` is the pack's own, and a program that uses the pack can't open one.
+`EyeConnection` is the pack's own, and a program that uses the pack can't open one. What a program may ask through it
+besides the health is the Eye's list of tools, with `EyeToolList.ReadAsync`, which the chat does before it makes its
+agent.
 
 It carries no token yet, which is allowed for now, as
 [the bench's page](Nagwag.Bench.Cli.md#9-no-token-yet) tells.
@@ -782,6 +784,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the on
 | `WatchPack.cs` | The pack itself: its name, `watch`, its three sets of tools, `photos`, `view` and `warmth`, two more that only an AI that is woken has, `ending` and `looking`, in `AwakeToolsets`, and `StartListening(…, tell, listened, awake)`, which listens to the sensors, hands each piece of news to `tell` and wakes the AI through `awake` |
 | `skills/eye-that-cant-turn/SKILL.md` | The guide the `photos` set brings on an Eye without motors |
 | `Connection/EyeConnection.cs` | The pack's own, one open connection to an Eye: `OpenAsync(address, replyBytes, patience, cancellationToken)`, the MCP `Client` on it, and `DisposeAsync` |
+| `Connection/EyeToolList.cs` | The tools an Eye lists, within a reply's cap and a time: none when it can't be asked |
 | `Connection/CappedReplyHandler.cs` | Gives up on a reply that is too big, for that one connection |
 | `Health/EyeHealthReader.cs` | Reads an Eye's health: `ReadAsync(address, limits)` |
 | `Health/EyeHealthLimits.cs` | How long one read may take and how much its reply may hold: `Default` has 5 seconds and 16 KB, and the range each may be set in |

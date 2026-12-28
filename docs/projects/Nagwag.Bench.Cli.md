@@ -289,17 +289,26 @@ no others. The framework gives a program that names nothing every set of tools i
 `BenchComposition.Toolsets` is the list it hands over, with those four names in it, and `BenchComposition.Eye` is the
 first of them, for whoever needs the Eye's own.
 
-Then there is you. The model reads every word a server says about its tools, so the framework won't hand them over
-until a person has read those words. The first time you start the program with an Eye running, it stops. The log lines
-on your screen show what the Eye says of each tool, and the reason under them gives a hash, a short fingerprint of
-those words. When you're happy with them, you keep that hash on your own machine:
+Then there is the yes. The model reads every word a server says about its tools, so the framework won't hand them over
+until somebody has accepted those words by their hash, a short fingerprint of them. For the Eye versions a release ships
+with, that yes comes with the program, in `accepted-eyes.json` beside it: one hash for each kind of Eye and each set of
+parts. With no hash of your own, `ShippedYes` asks the Eye what it lists and lays the matching one for the framework to
+compare. An Eye that isn't on the list is refused in one sentence, and the log holds the rest. Nothing is ever added to
+the list by itself. `ShippedEyesTests` holds the list to this repository's own Eye, so a changed tool turns it red, and
+this one command renews it:
+
+```
+$env:LOUIS_UPDATE_GOLDEN=1; dotnet test tests/Nagwag.Devices.Service.IntegrationTests --filter ShippedEyesTests
+```
+
+A hash of your own still wins, and you keep it on your own machine:
 
 ```
 dotnet user-secrets set "McpServers:Servers:eye:Hash" "<the hash>"
 ```
 
-If the Eye's words change later, the hash no longer fits. The program stops again and you read them again. It does
-the same when you change which parts your Eye has, since your yes is to the tools on the list and that is another list.
+If the Eye's words change later, your hash no longer fits. The program stops and you read them again, or you take your
+setting away and the release's yes stands.
 
 Each kind of Eye has a yes of its own, since each offers its own tools. For an Eye without motors the hash goes in
 `EyeWithoutMotors:Hash`, and the stop names that setting in its reason and in the command it shows. The framework knows
@@ -309,7 +318,10 @@ used for the other: with none for this kind, the program stops.
 
 The committed settings keep the log's ordinary lines off your screen, since a chat is easier to follow without them. Only
 warnings and errors still show. The framework logs an unaccepted tool's words as a warning, so you always get to read
-them before you accept. Everything else is in the run's log file, in the repository's `logs/` folder.
+them before you accept. Everything else is in the run's log file, in the repository's `logs/` folder. A published program
+keeps its logs in a `logs` folder beside itself, and its agent's workspace in a `workspace` folder there, since the
+framework refuses logs inside the workspace. Where it may not write there, the logs go to `Nagwag/bench-logs` in your
+local app data, closed to others as the photo folder is.
 
 That file also has what the Eye's sensors notice while your chat is open. `ChatListening` asks the Eye about its motion
 sensor and its radar each second, from the moment the chat first waits for your line until it ends. A movement is one
@@ -813,7 +825,7 @@ then comes above yours, which stays whole.
 |---|---|
 | `Program.cs` | The start: it looks for what is wrong, asks which Eye this is, builds the host for that kind of Eye, runs the chat with the Eye's tools, and gives the exit code |
 | `BenchComposition.cs` | The agent's parts, the four sets of tools it is given, the model that may read a photo, the Eye's address when it is one that may be asked, whether a model is chosen, and the setting of a key that is missing |
-| `Launching/ProgramFolder.cs` | Which folder holds the program's settings and prices, however it was started, and the environment a double-click gets |
+| `Launching/ProgramFolder.cs` | Which folder holds the program's settings and prices, however it was started, where a published one's logs go, and the environment a double-click gets |
 | `Launching/ConsoleWindow.cs` | The window's title, and the wait for a key when a window of the program's own would vanish with its last words |
 | `Reaching/EyeLine.cs`, `LineOutcome.cs` | The program's own line to the Eye: opened when nothing answers, opened again when it drops, ended with the program; and how a try came out |
 | `Reaching/SshCommand.cs`, `SshChild.cs` | Which `ssh` is started and with what, and the one child the program started |
@@ -838,6 +850,7 @@ then comes above yours, which stays whole.
 | `Awake/AwakeAgent.cs`, `TurnBudget.cs` | The AI that is woken, with its own conversation, and the most one of its turns may cost |
 | `Awake/AwakeIdentity.cs`, `agents/awake/voice.md` | Who it is, and its instructions |
 | `Awake/AwakePrompt.cs`, `AwakeWords.cs`, `AwakeHost.cs` | What it reads each time, the line you read, and what joins both to the open chat, with their texts in `Messages/Awake/` |
+| `Starting/Accepting/AcceptedEyes.cs`, `ShippedYes.cs` | The hashes the release ships with, read from `accepted-eyes.json`, and the yes laid from them when you set none |
 | `Starting/EyeTools.cs` | Which of the Eye's tools the agent may have, for an Eye with motors and for one without, and which setting holds your yes to each: `FindNames` joins the lists and leaves out those of missing parts, and `LayOver` lays them and the yes over what the framework reads |
 | `Starting/Parts/EyeParts.cs`, `EyePart.cs` | What your Eye has, from the `EyeParts` section: `ReadFrom(settings)`, which tools and health parts it lacks, and which sensors there are to listen to |
 | `Starting/Parts/WholeList.cs` | A source of settings that lays a list over the ones under it whole, so the list of tools can get shorter |

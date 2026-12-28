@@ -154,6 +154,9 @@ public enum BenchUserText
     [Holes(typeof(EyeNotReadyHoles))]
     EyeNotReady,
 
+    [Description("This program doesn't know this Eye's version, so it won't use it until one of the two is updated.")]
+    UnknownEye,
+
     [Description("This Eye has no motors, so use the name below: those lines still show the other one.")]
     OtherHashName,
 

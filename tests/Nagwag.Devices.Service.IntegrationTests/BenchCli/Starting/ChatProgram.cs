@@ -124,6 +124,33 @@ internal sealed class ChatProgram : IDisposable
         return start;
     }
 
+    /// <summary>The built program and its prices, copied to this folder, where a published one has its files.</summary>
+    public static string CopyTheProgram(string folder)
+    {
+        var built = Path.GetDirectoryName(BenchProgram.Assembly)!;
+        foreach (var file in Directory.GetFiles(built, "*", SearchOption.AllDirectories))
+        {
+            var copied = Path.Combine(folder, Path.GetRelativePath(built, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(copied)!);
+            File.Copy(file, copied);
+        }
+
+        File.Copy(BenchProgram.PathOf("prices.json"), Path.Combine(folder, "prices.json"));
+        return folder;
+    }
+
+    /// <summary>
+    /// Has this start run a copy with its settings and no list of shipped Eyes, so only a person's own yes counts.
+    /// </summary>
+    public ProcessStartInfo FromACopyWithNoList(ProcessStartInfo start)
+    {
+        var copy = CopyTheProgram(Path.Combine(Folder, "no-list"));
+        File.Copy(BenchProgram.PathOf("appsettings.json"), Path.Combine(copy, "appsettings.json"), overwrite: true);
+        start.ArgumentList[0] = Path.Combine(copy, Path.GetFileName(BenchProgram.Assembly));
+        start.WorkingDirectory = copy;
+        return start;
+    }
+
     /// <summary>Runs the program until it stops because something is missing, and gives back all it wrote.</summary>
     public static Task<string> RunToItsStopAsync(ProcessStartInfo start) => RunToItsEndAsync(start, exitCode: 1);
 

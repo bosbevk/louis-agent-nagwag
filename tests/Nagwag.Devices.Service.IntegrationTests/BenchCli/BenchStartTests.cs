@@ -131,21 +131,6 @@ public class BenchStartTests
         });
     }
 
-    /// <summary>The built program and its prices, copied to this folder.</summary>
-    private static string CopyTheProgram(string folder)
-    {
-        var built = Path.GetDirectoryName(BenchProgram.Assembly)!;
-        foreach (var file in Directory.GetFiles(built, "*", SearchOption.AllDirectories))
-        {
-            var copied = Path.Combine(folder, Path.GetRelativePath(built, file));
-            Directory.CreateDirectory(Path.GetDirectoryName(copied)!);
-            File.Copy(file, copied);
-        }
-
-        File.Copy(BenchProgram.PathOf("prices.json"), Path.Combine(folder, "prices.json"));
-        return folder;
-    }
-
     /// <summary>With no key the program names the setting, before it looks for an Eye.</summary>
     [Test]
     public async Task WithNoKey_TheProgram_NamesTheSetting()
@@ -323,7 +308,7 @@ public class BenchStartTests
         // The address the program is committed with, where the pretend Eye now answers.
         start.Environment.Remove(EyeAddressVariable);
 
-        var written = await RunToItsStopAsync(start);
+        var written = await RunToItsStopAsync(_chat.FromACopyWithNoList(start));
 
         Assert.Multiple(() =>
         {

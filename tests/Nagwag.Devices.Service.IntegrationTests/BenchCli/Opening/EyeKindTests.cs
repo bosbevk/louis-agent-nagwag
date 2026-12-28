@@ -90,8 +90,9 @@ public class EyeKindTests
         await using var eye = await PretendEye.StartAsync(hasNoMotors: true);
         var fixedHash = await ChatProgram.HashOfAsync(hasNoMotors: true);
 
+        // A copy that ships no yes of its own, so the person's is the only one there is.
         var written = await ChatProgram.RunToItsStopAsync(
-            _chat.PrepareForTheEye((EyeTools.MovingHashSetting, movingHash)));
+            _chat.FromACopyWithNoList(_chat.PrepareForTheEye((EyeTools.MovingHashSetting, movingHash))));
 
         var reason = written.IndexOf("EyeWithoutMotors:Hash isn't set", StringComparison.Ordinal);
         Assert.That(reason, Is.Not.Negative, written);
