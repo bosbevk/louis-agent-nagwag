@@ -1,6 +1,8 @@
+using Nagwag.Devices.Contract.Health.Reporting.Temperatures;
 using Nagwag.Devices.Drivers.Board.Heat;
 using Nagwag.Devices.Drivers.Camera.Heat.Hardware;
 using Nagwag.Devices.Drivers.Camera.Heat.Power;
+using Nagwag.Devices.Drivers.Camera.Heat.Telling;
 
 namespace Nagwag.Devices.Drivers.Camera.Heat;
 
@@ -18,6 +20,9 @@ public sealed class CameraHeat(HeatLimits limits, TimeProvider clock)
     private readonly Lock _gate = new();
     private readonly HeatRule _rule = new(limits);
     private readonly ClosingWatch _closing = new();
+
+    // It hears what the rule hears, and what the rule said. The rule never asks it.
+    private readonly WarmthNotes _notes = new(limits, clock);
 
     // The rule counts from one moment, whichever it is.
     private readonly long _madeAt = clock.GetTimestamp();
@@ -43,14 +48,19 @@ public sealed class CameraHeat(HeatLimits limits, TimeProvider clock)
     internal HeatStage? JudgeNow()
     {
         lock (_gate)
-            return WhileWatched(_rule.JudgeAt(Now()));
+            return Note(_rule.JudgeAt(Now()));
     }
 
     /// <summary>Takes one more reading of the Pi's chip, or none, and says what the camera may do.</summary>
     internal HeatStage? JudgePi(PiTemperature? read)
     {
         lock (_gate)
-            return WhileWatched(_rule.JudgePi(read is null ? Now() : TimeAt(read.ReadBeganAt), read?.Celsius));
+        {
+            var at = read is null ? Now() : TimeAt(read.ReadBeganAt);
+            var stage = _rule.JudgePi(at, read?.Celsius);
+            _notes.HearThePi(at, read?.Celsius);
+            return Note(stage);
+        }
     }
 
     /// <summary>
@@ -60,7 +70,12 @@ public sealed class CameraHeat(HeatLimits limits, TimeProvider clock)
     internal HeatStage? JudgeCamera(double? celsius)
     {
         lock (_gate)
-            return WhileWatched(_rule.JudgeCamera(Now(), celsius));
+        {
+            var now = Now();
+            var stage = _rule.JudgeCamera(now, celsius);
+            _notes.HearTheCamera(now, celsius);
+            return Note(stage);
+        }
     }
 
     /// <summary>
@@ -70,7 +85,12 @@ public sealed class CameraHeat(HeatLimits limits, TimeProvider clock)
     internal HeatStage? JudgeFailedPhoto(double? celsius, bool hadTheCamera)
     {
         lock (_gate)
-            return WhileWatched(_rule.JudgeFailedPhoto(Now(), celsius, hadTheCamera));
+        {
+            var now = Now();
+            var stage = _rule.JudgeFailedPhoto(now, celsius, hadTheCamera);
+            _notes.HearTheCamera(now, celsius);
+            return Note(stage);
+        }
     }
 
     /// <summary>Hears that a program of the camera is about to begin, for a photo or to stay open.</summary>
@@ -81,6 +101,7 @@ public sealed class CameraHeat(HeatLimits limits, TimeProvider clock)
             _running++;
             _heard++;
             _rule.WakeCamera(Now());
+            _notes.HearAProgramBegin();
         }
     }
 
@@ -109,14 +130,7 @@ public sealed class CameraHeat(HeatLimits limits, TimeProvider clock)
     /// When the heat last closed an open camera, as a timestamp of the device's own clock, or none. It was in use until
     /// then, whether or not anybody waited for a picture.
     /// </summary>
-    internal long? ClosedForHeatAt
-    {
-        get
-        {
-            lock (_gate)
-                return _closedForHeatAt;
-        }
-    }
+    internal long? ClosedForHeatAt => Locked(() => _closedForHeatAt);
 
     /// <summary>Hears that the heat watch has just finished a round, whatever it could read in it.</summary>
     internal void HearOfARoundsEnd()
@@ -135,14 +149,7 @@ public sealed class CameraHeat(HeatLimits limits, TimeProvider clock)
     /// When the heat watch last finished a round, as a timestamp of the device's own clock, or none before its first. A
     /// watch that is stuck moves it no further, so its age says whether anybody still watches.
     /// </summary>
-    internal long? LastRoundEndedAt
-    {
-        get
-        {
-            lock (_gate)
-                return _roundEndedAt;
-        }
-    }
+    internal long? LastRoundEndedAt => Locked(() => _roundEndedAt);
 
     /// <summary>Hears that a port of the camera holds a program it couldn't end.</summary>
     internal void HearOfAHeldProgram()
@@ -155,24 +162,16 @@ public sealed class CameraHeat(HeatLimits limits, TimeProvider clock)
     /// Whether the camera can't be closed: a program of it wouldn't end, or it stays on with none there. It lasts until
     /// a look has seen the camera off.
     /// </summary>
-    internal bool WontClose
-    {
-        get
-        {
-            lock (_gate)
-                return _closing.WontClose;
-        }
-    }
+    internal bool WontClose => Locked(() => _closing.WontClose);
 
     /// <summary>Whether it is still on though its programs are all gone, which is one way it can't be closed.</summary>
-    internal bool IsLeftOn
-    {
-        get
-        {
-            lock (_gate)
-                return _closing.IsLeftOn;
-        }
-    }
+    internal bool IsLeftOn => Locked(() => _closing.IsLeftOn);
+
+    /// <summary>
+    /// Whether anybody can see if the camera is off. It only tells: what the camera may do goes by its rest, which a
+    /// camera nobody sees never has.
+    /// </summary>
+    internal bool SeesTheCameraOff => Locked(() => _notes.SeesTheCameraOffAt(Now()));
 
     /// <summary>
     /// Hears that somebody is about to look whether the camera is off. Only after this may they read its power and
@@ -202,10 +201,12 @@ public sealed class CameraHeat(HeatLimits limits, TimeProvider clock)
     {
         lock (_gate)
         {
-            if (look.HeardBefore != _heard) return;
-
             var now = Now();
+            bool isOfNow = look.HeardBefore == _heard;
             bool isProgramGone = _running == 0 && !holdsAChild;
+            _notes.HearALook(now, power, isSeenOff: isOfNow && isProgramGone && power is CameraPowerStatus.Off);
+            if (!isOfNow) return;
+
             _rule.TakeLook(now, power, isProgramGone);
 
             // While a program is there the camera is on because of it, so its power says nothing of its closing.
@@ -225,14 +226,7 @@ public sealed class CameraHeat(HeatLimits limits, TimeProvider clock)
     /// Whether a camera that was stopped, too hot or with nobody able to tell, may take one photo now, to read how warm
     /// it is and for nobody else. It never may while nobody watches its heat.
     /// </summary>
-    internal bool IsCoolingPhotoDue
-    {
-        get
-        {
-            lock (_gate)
-                return IsWatched && _rule.IsCoolingPhotoDueAt(Now());
-        }
-    }
+    internal bool IsCoolingPhotoDue => Locked(() => IsWatched && _rule.IsCoolingPhotoDueAt(Now()));
 
     /// <summary>
     /// Whether the next try of a camera that only fails must wait, since neither the Pi nor its photos say how warm the
@@ -252,6 +246,35 @@ public sealed class CameraHeat(HeatLimits limits, TimeProvider clock)
         }
     }
 
+    /// <summary>Hears that nobody watches the camera's heat, nor will until the device starts again.</summary>
+    internal void HearThatNobodyWatches()
+    {
+        lock (_gate)
+            _notes.HearThatNobodyWatches();
+    }
+
+    /// <summary>
+    /// How warm both chips are, the limits they are held to, what the camera may do and its last stop, all of one
+    /// moment.
+    /// </summary>
+    internal WarmthReply ReadWarmth()
+    {
+        lock (_gate)
+        {
+            // One hold for all of it, or a round in between could put a cool number beside a stop.
+            var now = Now();
+            var stage = Note(_rule.JudgeAt(now));
+            return _notes.TellAt(now, stage, isProgramThere: _running > 0);
+        }
+    }
+
+    /// <summary>Reads one thing of this object's own under its lock, and calls nobody else there.</summary>
+    private T Locked<T>(Func<T> read)
+    {
+        lock (_gate)
+            return read();
+    }
+
     /// <summary>
     /// Whether the heat watch finished a round lately, asked under the lock. One that is stuck, gone or never began
     /// doesn't watch.
@@ -260,10 +283,14 @@ public sealed class CameraHeat(HeatLimits limits, TimeProvider clock)
         _roundEndedAt is { } ended && clock.GetElapsedTime(ended) <= HeatLimits.LongestUnwatched;
 
     /// <summary>
-    /// What the rule said, but none in place of cool while nobody watches: a cool answer that nobody keeps up is not
-    /// known.
+    /// What the rule has just said, noted under the lock, but none in place of cool while nobody watches: a cool answer
+    /// that nobody keeps up is not known.
     /// </summary>
-    private HeatStage? WhileWatched(HeatStage? stage) => stage is HeatStage.Normal && !IsWatched ? null : stage;
+    private HeatStage? Note(HeatStage? stage)
+    {
+        _notes.HearTheStage(stage);
+        return stage is HeatStage.Normal && !IsWatched ? null : stage;
+    }
 
     /// <summary>This moment as the rule counts it, taken under the lock.</summary>
     private TimeSpan Now() => TimeAt(clock.GetTimestamp());

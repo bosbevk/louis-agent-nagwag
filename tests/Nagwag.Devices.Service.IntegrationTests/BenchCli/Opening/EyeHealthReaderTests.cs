@@ -164,7 +164,8 @@ public class EyeHealthReaderTests
         var held = new HeldWork(OperatingState.Verification, WorkFailure.CameraOperationFailed);
         var noticed = new NoticedEvent(DeviceEventId.New(), now, [.. IPresenceSensor.Parts], IsDriving: false);
         var number = new MeasurementReply(true, 12.345600000000001);
-        var warmth = new WarmthReply(now, [new TemperatureReply(Thermometer.PiChip, number, now, missing: null)]);
+        var chip = new TemperatureReply(Thermometer.PiChip, number, now, missing: null, limits: null);
+        var warmth = new WarmthReply(now, [chip], camera: null);
         var longest = new HealthReply(OperatingState.Verification, Readiness.Waiting, unwell, held, faults, parts,
             SwitchState.OffBesideThisFlow, noticed, warmth);
         await using var eye =

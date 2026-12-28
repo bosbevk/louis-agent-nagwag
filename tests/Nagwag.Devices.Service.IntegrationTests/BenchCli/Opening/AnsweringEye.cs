@@ -16,7 +16,8 @@ internal sealed class AnsweringEye : IAsyncDisposable
     public const string UnreadWarmth =
         """
         "warmth":{"answeredAtUtc":"2027-01-10T18:00:07Z","temperatures":[
-        {"of":"pi_chip","celsius":{"measured":false,"value":null},"readAtUtc":null,"missing":"unreadable"}]}
+        {"of":"pi_chip","celsius":{"measured":false,"value":null},"readAtUtc":null,"missing":"unreadable",
+        "limits":null}],"camera":null}
         """;
 
     private readonly WebApplication _server;

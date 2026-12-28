@@ -12,13 +12,13 @@ internal static class PiWarmth
     public static WarmthReply Unread { get; } = new(AnsweredAt,
     [
         new TemperatureReply(Thermometer.PiChip, new MeasurementReply(false, null), readAtUtc: null,
-            MissingTemperature.Unreadable)
-    ]);
+            MissingTemperature.Unreadable, limits: null)
+    ], camera: null);
 
     /// <summary>An Eye whose chip was this warm six seconds before it answered.</summary>
     public static WarmthReply Reading(double celsius) => new(AnsweredAt,
     [
         new TemperatureReply(Thermometer.PiChip, new MeasurementReply(true, celsius), AnsweredAt.AddSeconds(-6),
-            missing: null)
-    ]);
+            missing: null, limits: null)
+    ], camera: null);
 }

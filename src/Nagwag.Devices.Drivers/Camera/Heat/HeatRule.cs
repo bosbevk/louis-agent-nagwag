@@ -95,7 +95,7 @@ internal sealed class HeatRule(HeatLimits limits)
         // The cooling photo begins the camera's cool time anew, so what it was before the stop shortens nothing.
         if (_isCoolingPhoto) _cameraCool.End();
 
-        _isPhotoWithoutNumber = celsius is not { } said || !HeatLimits.CameraCanGive(said);
+        _isPhotoWithoutNumber = celsius is not { } said || !ThermometerRange.Includes(Thermometer.CameraChip, said);
         if (_isPhotoWithoutNumber || celsius is not { } given)
         {
             if (_piReadAt is null) _bothLostAt ??= at;
@@ -121,7 +121,7 @@ internal sealed class HeatRule(HeatLimits limits)
     public HeatStage? JudgeFailedPhoto(TimeSpan at, double? celsius, bool hadTheCamera)
     {
         LoseAnOldReading(at);
-        if (celsius is not { } given || !HeatLimits.CameraCanGive(given))
+        if (celsius is not { } given || !ThermometerRange.Includes(Thermometer.CameraChip, given))
         {
             // A program that never had the camera warmed nothing.
             if (hadTheCamera) _silentFailures++;

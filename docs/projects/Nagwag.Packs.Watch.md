@@ -64,8 +64,8 @@ It carries no token yet, which is allowed for now, as
 
 A device says how it is at `nagwag://health`. `EyeHealthReader.ReadAsync` opens a connection, reads that, and closes it
 again. Whoever asks says how long that may take and how much the reply may hold. Left at their defaults the whole read
-gets 5 seconds, of which an Eye whose thermometer hangs takes 2, and a reply may hold 16 KB, where even the longest true
-one is under 5 KB. When the time is up the asking ends too, so an Eye that was given up on isn't asked any more.
+gets 5 seconds, of which an Eye that watches no heat takes 2 when its thermometer hangs, and a reply may hold
+16 KB, where even the longest true one is under 5 KB. When the time is up the asking ends too, so an Eye that was given up on isn't asked any more.
 
 The answer is read into the contract's own records, whole or not at all. One word the contract doesn't know, a number in
 place of a name or a value that is missing, and the whole answer counts as unread. .NET would otherwise fill the gap with
@@ -75,7 +75,8 @@ asks it from the same commit. One of the health's own names written twice leaves
 keep the last one, and a second `newestEvent` could hide an event. What the Eye says beside its health is left out.
 
 .NET's reader still misses two things. It lets an empty place in a list through, and it adds up two names written as one.
-So `EyeHealthReader` looks at the lists, the state, the picture switch and the pretend parts itself.
+So `EyeHealthReader` looks at the lists, the state, the picture switch, the pretend parts and what the heat lets the
+camera do itself.
 
 It looks at the newest event too, since a page can use only true words and still contradict itself. A presence sensor
 noticed the event, so `noticedBy` holds the radar, the motion sensor or both, each once, and never nothing or another
@@ -85,6 +86,10 @@ drives in. A page that breaks one of these is unread. A no is read beside any st
 How warm the Eye is must hold together too. The Pi's chip is in the list once, with a number and the time it was read, or
 with neither and the reason. A number read after the Eye answered can't be true. The contract's own records refuse each of
 these as they are made, so the page is unread. A page that says the chip can't be read is a whole one all the same.
+
+An Eye that watches its camera's heat also says what the heat lets the camera do. The reader checks that itself. `normal`
+stands with no reason, and `slowed` and `stopped` each with one of the two heat has, `overheated` or `heat_unread`. A page
+with any other pair is unread, and so is one with two of those stages written as one.
 
 One wrong word does get past all of it: two names that add up to a third one, as "watching, detection" is read as
 `verification`. How ready the Eye is and the work it holds aren't looked at a second time either. The device service
@@ -724,12 +729,15 @@ the five states no event drives in. A yes is read in the four others, and a no i
 the same of the warmth. A number is read with both its times, and a chip that can't be read with its reason. A page with
 no word on it, a list with a hole in it, without the Pi's chip or with it twice, a name the contract doesn't have, a
 number that is said to be missing, one the Pi's chip can't have, a time that isn't in UTC and a number read after the
-answer are each unread. `HealthReadTests` holds what a read may hold, that only a head
-that isn't fitted means an Eye without motors, and when two reads may be of the same Eye.
+answer are each unread, and so is a stage of the camera's heat whose reason can't be true beside it.
+`HealthReadTests` holds what a read may hold, that only a head that isn't fitted means an Eye without
+motors, and when two reads may be of the same Eye.
 
 `WarmthWordsTests`, in `Warmth/`, holds what the agent hears of such a read, written out. A number comes with its age and
 the line that nothing judges it, and a chip that can't be read without that line. Five numbers are cut to whole degrees,
-on a computer that writes `69,9` too. The age is the same with the Eye's clock an hour ahead of ours and an hour behind.
+on a computer that writes `69,9` too, and -0.108 is told as -1, with a plain minus on a Swedish computer too.
+The age is the same with the Eye's clock an hour ahead of ours and an hour behind. On a page that tells of the camera's
+chip too, and first, the Pi's is still the one told.
 
 `TakenPictureTests`, in `Photos/`, holds what the Eye's two answers about a picture are read as. The right pair gives the
 photo, byte for byte, and sixteen pairs that are wrong in one way each give none. A refusal hands on the Eye's words, and
