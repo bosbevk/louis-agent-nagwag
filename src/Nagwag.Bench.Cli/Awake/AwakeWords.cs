@@ -42,8 +42,6 @@ internal sealed class AwakeWords(TimeProvider clock)
         NoLook.HourFull => AwakeUserText.HourFull,
         NoLook.PersonBusy => AwakeUserText.PersonBusy,
         NoLook.RealCamera => AwakeUserText.RealCamera,
-        NoLook.NoEvent => AwakeUserText.NoEvent,
-        NoLook.UsedEvent => AwakeUserText.UsedEvent,
         NoLook.EyeAway => AwakeUserText.EyeAway,
         NoLook.CameraBusy => AwakeUserText.CameraBusy,
         NoLook.Refused => AwakeUserText.Refused,

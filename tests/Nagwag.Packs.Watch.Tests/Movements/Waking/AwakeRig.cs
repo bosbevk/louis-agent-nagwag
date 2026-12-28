@@ -35,11 +35,14 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
         Limits = limits ?? WakeLimits.Default;
         Health = opening ?? EventPhotosRig.Pretend;
         Offered = new OfferedPhotos(Limits, Screen);
-        var parts = new AwakeParts(this, Turn, new PhotoLock(Health, () => Task.FromResult(Health)), Offered, canLook,
-            new AwakeLog(Log));
+        Hold = new PhotoLock(Health, () => Task.FromResult(Health), onePerEvent: false);
+        var parts = new AwakeParts(this, Turn, Hold, Offered, canLook, new AwakeLog(Log));
         Watch = new AwakeWatch(parts, Limits, fitted, Clock);
         Model = SeeAsync;
     }
+
+    /// <summary>What looks at the Eye before each photo.</summary>
+    public PhotoLock Hold { get; }
 
     /// <summary>The time.</summary>
     public DeadlineClock Clock { get; } = new(EventPhotosRig.Began);

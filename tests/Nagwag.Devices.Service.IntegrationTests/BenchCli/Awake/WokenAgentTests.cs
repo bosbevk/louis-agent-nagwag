@@ -90,6 +90,46 @@ public class WokenAgentTests
     }
 
     /// <summary>
+    /// Somebody at the desk since before the chat opened: the Eye goes on in the event it had, and the AI still takes
+    /// its photo and says what it saw.
+    /// </summary>
+    [Test]
+    public async Task SomebodyThereBeforeTheChat_IsToldToo()
+    {
+        await using var eye = await StartInAnAlertAsync();
+        var before = (await ReadNewestEventAsync(eye))?.EventId;
+        var ofTheAlert = before;
+        eye.Presence.Sense(Reading(someone: true));
+        using var over = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        while (before == ofTheAlert)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(50), over.Token);
+            before = (await ReadNewestEventAsync(eye))?.EventId;
+        }
+
+        using var photos = new PretendPhotos();
+        var model = new ScriptedModel { Usage = Small };
+        model.AddReply(Call("LookNow"));
+        model.AddWords(Reading);
+        model.AddReply(End("SomethingNew", Said));
+
+        await BenchChat.RunAsync(model, Switches(), photos, async chat =>
+        {
+            await using var woken = await WokenChat.StartAsync(chat, eye);
+            await MoveAsync(eye);
+            await UntilAsync(() => woken.Lines.Count == 2, "What it says");
+            var after = await ReadNewestEventAsync(eye);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(after!.EventId, Is.EqualTo(before), "the Eye has no newer event");
+                Assert.That(woken.Lines[1], Does.EndWith($"The AI: {Said} Want to see it? Type show me."));
+                Assert.That(eye.Camera.PicturesAsked, Is.EqualTo(1));
+            });
+        });
+    }
+
+    /// <summary>
     /// What isn't there can't be called: a turn, a sound, a light, the person's photo and a name of nobody's come to
     /// nothing at the Eye, no question is asked, and the turn still ends.
     /// </summary>

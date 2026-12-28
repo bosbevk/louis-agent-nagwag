@@ -101,22 +101,19 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
     public void NoteSeen() => _saidNoLook = false;
 
     /// <summary>
-    /// Whether the person is told why nobody looked. A full hour, and what stands in the way of every photo of this
-    /// visit, is told once in it; something that went wrong is told again only once the AI saw something in between.
+    /// Whether the person is told why nobody looked. A full hour, and a real camera, which stands in the way of every
+    /// photo of this visit, is told once in it; something that went wrong is told again only once the AI saw something
+    /// in between.
     /// </summary>
     public bool TryTell(NoLook why)
     {
         var isFirst = _told.Add(why);
         if (why is NoLook.HourFull) return isFirst;
-        if (_saidNoLook || (!isFirst && IsForTheVisit(why))) return false;
+        if (_saidNoLook || (!isFirst && why is NoLook.RealCamera)) return false;
 
         _saidNoLook = true;
         return true;
     }
-
-    /// <summary>Whether this stands in the way for as long as the visit does.</summary>
-    private static bool IsForTheVisit(NoLook why) =>
-        why is NoLook.RealCamera or NoLook.NoEvent or NoLook.UsedEvent;
 
     /// <summary>Notes a movement, or the other sensor that joined one.</summary>
     private void Note(DateTimeOffset at, NoticingSensors by)

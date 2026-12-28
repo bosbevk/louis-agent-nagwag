@@ -102,31 +102,34 @@ public sealed class VisitTests
     }
 
     /// <summary>
-    /// The Eye gives one photo for each event it opens, so somebody who stays gets no second. That is told once, wakes
-    /// nobody, and uses none of the hour's turns.
+    /// Somebody who was there before the chat opened is looked at once they move, in the event the Eye has had since
+    /// then, or in none at all.
     /// </summary>
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task WhoWasThereBeforeTheChat_IsLookedAt(bool hasEvent)
+    {
+        var there = hasEvent ? EventPhotosRig.AnEvent() : null;
+        await using var rig =
+            new AwakeRig(opening: EventPhotosRig.HealthWith(EventPhotosRig.Pretend.Health!.PretendParts, there));
+        rig.MoveWithNoNewEvent();
+        await rig.UntilToldAsync(1);
+
+        Assert.That((rig.Told[0].Said, rig.Told[0].Why), Is.EqualTo(("A man sits at the desk.", (NoLook?)null)));
+    }
+
+    /// <summary>Somebody who stays is looked at again after two minutes, with a new photo in the same event.</summary>
     [Test]
-    public async Task ARefusedLaterLook_IsToldOnce_AndWakesNobody()
+    public async Task WhoStays_GetsANewPhoto_InTheSameEvent()
     {
         await using var rig = new AwakeRig();
         rig.Move();
-        await rig.UntilWokenAsync(1);
-        for (var look = 1; look <= 2; look++)
-        {
-            rig.Clock.Advance(TimeSpan.FromMinutes(5));
-            rig.MoveWithNoNewEvent();
-            for (var pause = 1; pause <= 3; pause++)
-            {
-                await rig.UntilAsync(
-                    () => rig.Clock.CountSet(rig.Limits.Photo.LookEvery) >= (look - 1) * 3 + pause, "A pause");
-                rig.Clock.Advance(rig.Limits.Photo.LookEvery);
-            }
+        await rig.UntilToldAsync(1);
+        rig.Clock.Advance(rig.Limits.LookAgainAfter);
+        rig.MoveWithNoNewEvent();
+        await rig.UntilToldAsync(2);
 
-            await rig.UntilAsync(() => rig.Log.Lines.Count == 1 + look, "The refusal's line in the log");
-        }
-
-        Assert.That((rig.Calls.Count, string.Join(",", rig.Told.Select(news => news.Why))),
-            Is.EqualTo((1, $",{NoLook.UsedEvent}")));
+        Assert.That((rig.Told[1].Why, rig.Offered.Count), Is.EqualTo(((NoLook?)null, 2)));
     }
 
     /// <summary>With the other sensor known to be broken one alone wakes the AI, which is told of both.</summary>

@@ -12,8 +12,6 @@ internal static class Troubles
     public static NoLook NoLookFor(PhotoHold hold) => hold switch
     {
         PhotoHold.RealCamera => NoLook.RealCamera,
-        PhotoHold.NoEvent => NoLook.NoEvent,
-        PhotoHold.UsedEvent => NoLook.UsedEvent,
         PhotoHold.NoTurn => NoLook.CameraBusy,
         _ => NoLook.EyeAway
     };

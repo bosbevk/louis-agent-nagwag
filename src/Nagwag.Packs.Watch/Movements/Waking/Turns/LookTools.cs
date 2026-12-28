@@ -14,8 +14,8 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Turns;
 
 /// <summary>
 /// The look of the AI that was woken: one new photo, read by a model without tools. No person asked for it, so it goes
-/// through the lock every photo by itself does, and it opens on nobody's screen. The AI never gets the photo, only
-/// its reading.
+/// through the lock a photo by itself does, though it isn't held to one for each event, and it opens on nobody's
+/// screen. The AI never gets the photo, only its reading.
 /// </summary>
 /// <param name="turn">The turn that runs, which holds its one photo.</param>
 /// <param name="photographer">What takes the photo.</param>

@@ -21,8 +21,8 @@ public sealed record WakeLimits(LookLimits Looks, TimeSpan LookAgainAfter, TimeS
     int AnswerLetters, int PhotosKept, int PhotoBytes)
 {
     /// <summary>
-    /// How long one photo may take, and how long the Eye has to open its event for one. No person asked for it, so it
-    /// keeps to what a photo that opens by itself does.
+    /// How long one photo may take. No person asked for it, so it keeps to what a photo that opens by itself does, but
+    /// it waits for no event of the Eye.
     /// </summary>
     public EventPhotoLimits Photo { get; init; } = EventPhotoLimits.Default;
 

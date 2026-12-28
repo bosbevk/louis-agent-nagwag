@@ -560,8 +560,9 @@ moves while a turn runs or waits joins the next one.
 
 In its turn it may take one photo, through `LookNow`, and has to end with `Conclude`: something new, nothing new, or it
 can't tell. `AwakeTurn` refuses an end that says what is there, or that nothing is, when no picture was seen. Its photo
-goes through the same `PhotoLock` as one that opens by itself, so a real camera gives none, and the Eye's one event for a
-visit gives one. When there is none, the person is told why by code, once in the visit, and never in the AI's words.
+goes through the same `PhotoLock` as one that opens by itself, so a real camera gives none. But it isn't held to one photo
+for each event of the Eye, since its turns are counted already. So it can look at somebody who was there before the chat
+opened, and look again at one who stays. When there is no photo, the person is told why by code, never in the AI's words.
 
 A photo that was told of is kept by `OfferedPhotos`, in memory alone, until the person asks for it or the program ends:
 the newest 50, and no more bytes together than its bound. Any other is let go at once.
@@ -819,7 +820,6 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the on
 | `Movements/Holding/PhotoAttempt.cs` | One turn at the camera: why it wasn't asked, or how many times it was |
 | `Movements/Logging/PhotoLog.cs` | Writes what became of each photo as one line of the log |
 | `Movements/Looking/LooksInAnHour.cs`, `LookLimits.cs`, `LookEnd.cs` | The count of the last hour's turns, `TryTake(newVisit)` and `UntilFree(newVisit)`, how many an hour, `Default`, and the three ends of a look, which nothing uses yet |
-| `Movements/Holding/EventWait.cs` | Waits a few seconds for the Eye to open its event: `FindHoldAsync(stop)` |
 | `Movements/Waking/AwakeWatch.cs`, `VisitBook.cs` | Wakes the AI, one turn at a time, and tells what came of it; and the visit that goes on, with when its next turn is due |
 | `Movements/Waking/IAwakeHost.cs`, `AwakeParts.cs` | What a program gives to have an AI woken; and all that the waking works with |
 | `Movements/Waking/WakeLimits.cs`, `AwakeLog.cs` | How often, how long and how much, `Default`, each with its range; and its lines in the log |

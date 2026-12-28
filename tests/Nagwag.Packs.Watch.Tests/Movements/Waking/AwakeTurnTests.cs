@@ -1,3 +1,4 @@
+using Nagwag.Packs.Watch.Movements.Holding;
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Movements.Waking.Offering;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
@@ -137,15 +138,24 @@ public sealed class AwakeTurnTests
             Is.EqualTo(new AwakeNews(at, Said: null, NoLook.Refused, "The camera is too warm.")));
     }
 
-    /// <summary>A real camera takes no photo unasked: the lock says so before anything is paid for.</summary>
+    /// <summary>
+    /// A real camera takes no photo unasked, at the first look or a later one. The lock says so before anything is paid
+    /// for, which the person hears once, and would say so to a turn's tool too.
+    /// </summary>
     [Test]
     public async Task ARealCamera_IsNeverAsked_AndNoModelIs()
     {
-        await using var rig = new AwakeRig(opening: EventPhotosRig.HealthWith([]));
+        await using var rig = new AwakeRig(opening: EventPhotosRig.HealthWith([], EventPhotosRig.AnEvent()));
         rig.MoveWithNoNewEvent();
-        await rig.UntilToldAsync(1);
+        await rig.UntilAsync(() => rig.Log.Lines.Count == 1, "The first refusal");
+        rig.Clock.Advance(rig.Limits.LookAgainAfter);
+        rig.MoveWithNoNewEvent();
+        await rig.UntilAsync(() => rig.Log.Lines.Count == 2, "The second refusal");
+        var toTheTool = await new PhotoAttempt(rig.Hold).MayAskAsync(CancellationToken.None);
 
-        Assert.That((rig.Calls.Count, rig.Told[0].Why), Is.EqualTo((0, (NoLook?)NoLook.RealCamera)));
+        Assert.That((rig.Calls.Count, string.Join(",", rig.Told.Select(news => news.Why)), toTheTool),
+            Is.EqualTo((0, $"{NoLook.RealCamera}", false)));
+        Assert.That(rig.Log.Lines.Select(line => line.Text), Is.All.Contains("real_camera"));
     }
 
     /// <summary>In quiet nobody is woken, and a turn that runs then tells nothing.</summary>

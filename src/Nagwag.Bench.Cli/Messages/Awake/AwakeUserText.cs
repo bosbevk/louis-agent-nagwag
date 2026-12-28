@@ -43,12 +43,6 @@ public enum AwakeUserText
     [Description("a real camera takes no photo by itself yet")]
     RealCamera,
 
-    [Description("the Eye opened no event for this, and a photo by itself takes one")]
-    NoEvent,
-
-    [Description("the Eye gives one photo for each visit, and this one had its own")]
-    UsedEvent,
-
     [Description("I can't reach the Eye")] EyeAway,
 
     [Description("the camera was busy")] CameraBusy,

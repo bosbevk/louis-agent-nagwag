@@ -195,19 +195,21 @@ public sealed class WatchPack : IAgentPack
     {
         // Without its tools there is nothing to wake.
         if (AwakeToolsets.Count == 0) throw new InvalidOperationException();
-        var parts = new AwakeParts(host, _turn, LockFor(opening), new OfferedPhotos(_waking, _screen),
+        // Its turns are counted, so it may look again at somebody whose event had a photo.
+        var hold = LockFor(opening, onePerEvent: false);
+        var parts = new AwakeParts(host, _turn, hold, new OfferedPhotos(_waking, _screen),
             CanLook: AwakeToolsets.Contains(Looking), new AwakeLog(log));
         return new AwakeWatch(parts, _waking, fitted, TimeProvider.System);
     }
 
     /// <summary>What a photo that nobody asked for goes through.</summary>
-    private PhotoLock LockFor(HealthRead opening) =>
-        new(opening, () => EyeHealthReader.ReadAsync(_eye, _healthLimits));
+    private PhotoLock LockFor(HealthRead opening, bool onePerEvent) =>
+        new(opening, () => EyeHealthReader.ReadAsync(_eye, _healthLimits), onePerEvent);
 
     /// <summary>Starts waiting for movements that a photo opens for.</summary>
     private EventPhotos StartPhotos(HealthRead opening, EventPhotoLimits photos, ILogger log, HeardEvents heard)
     {
-        var hold = LockFor(opening);
+        var hold = LockFor(opening, onePerEvent: true);
         var written = new PhotoLog(log);
         return EventPhotos.Start(
             (guard, stop) => _photographer.TakeByItselfAsync(photos.Time, photos.LetGo, guard, stop),

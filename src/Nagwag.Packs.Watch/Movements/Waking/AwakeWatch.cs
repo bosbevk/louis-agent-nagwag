@@ -26,7 +26,6 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
     private readonly TimeProvider _clock;
     private readonly VisitBook _visit;
     private readonly LooksInAnHour _looks;
-    private readonly EventWait _event;
 
     private readonly Channel<Notice> _notices =
         Channel.CreateUnbounded<Notice>(new UnboundedChannelOptions { SingleReader = true });
@@ -48,7 +47,6 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
         _clock = clock;
         _visit = new VisitBook(limits, fitted, clock);
         _looks = new LooksInAnHour(limits.Looks, clock);
-        _event = new EventWait(parts.Hold, limits.Photo, clock);
         // On a thread of its own, so nothing a model or a tool does keeps the listening waiting.
         _watching = Task.Run(() => WatchAsync(_stop.Token), CancellationToken.None);
     }
@@ -156,7 +154,7 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
     private async Task LookAsync(DateTimeOffset movementAt, CancellationToken stop)
     {
         // Known before anything is paid for: a photo that can't come is told by code, and wakes nobody.
-        if (_parts.CanLook && await _event.FindHoldAsync(stop) is { } hold)
+        if (_parts.CanLook && (await _parts.Hold.LookAsync(stop)).Hold is { } hold)
         {
             if (hold is PhotoHold.AnotherEye) EndForAnotherEye();
             else TellSkipped(movementAt, Troubles.NoLookFor(hold));
