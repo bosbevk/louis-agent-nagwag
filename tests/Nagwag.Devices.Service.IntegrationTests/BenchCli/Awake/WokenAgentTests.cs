@@ -200,7 +200,7 @@ public class WokenAgentTests
         var model = new ScriptedModel { Usage = Small };
         model.AddReply(End("CannotTell", "Something moved, and I can't look."));
 
-        await BenchChat.RunAsync(model, Switches(goToClaude: false), photos, async chat =>
+        await BenchChat.RunAsync(model, Switches(goToTheAi: false), photos, async chat =>
         {
             await using var woken = await WokenChat.StartAsync(chat, eye);
             await MoveAsync(eye);
@@ -219,14 +219,18 @@ public class WokenAgentTests
         });
     }
 
-    /// <summary>With the switch as it is committed there is no such agent: a movement asks no model anything.</summary>
+    /// <summary>With the switch off there is no such agent: a movement asks no model anything.</summary>
     [Test]
     public async Task WithTheSwitchOff_NothingIsWoken()
     {
         await using var eye = await StartInAnAlertAsync();
         using var photos = new PretendPhotos();
         var model = new ScriptedModel { Usage = Small };
-        var settings = new Dictionary<string, string?> { [PictureConsent.Setting] = "true" };
+        var settings = new Dictionary<string, string?>
+        {
+            [PictureConsent.Setting] = "true",
+            [LookSwitch.Setting] = "false"
+        };
 
         await BenchChat.RunAsync(model, settings, photos, async chat =>
         {
@@ -242,10 +246,10 @@ public class WokenAgentTests
     }
 
     /// <summary>The settings that have it woken, and let a picture go to a model or not.</summary>
-    private static Dictionary<string, string?> Switches(bool goToClaude = true) => new()
+    private static Dictionary<string, string?> Switches(bool goToTheAi = true) => new()
     {
         [LookSwitch.Setting] = "true",
-        [PictureConsent.Setting] = goToClaude ? "true" : "false"
+        [PictureConsent.Setting] = goToTheAi ? "true" : "false"
     };
 
     /// <summary>Has both sensors notice somebody who came just now.</summary>

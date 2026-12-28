@@ -193,19 +193,19 @@ line.
 ## The chat's numbers
 
 The [chat](ask-the-eye-from-a-terminal.md) on your computer has numbers of its own, for getting a photo from the Eye,
-reading the Eye's health, having Claude read a picture,
+reading the Eye's health, having the AI read a picture,
 [opening a photo by itself](ask-the-eye-from-a-terminal.md#let-a-photo-open-by-itself) and how often it speaks first.
 It reads them once, as it starts. They never go in the Eye's `eye.env`.
 
 | Setting | What it says | Default | Allowed |
 |---|---|---|---|
-| `PictureReading:OnePicture` | How long Claude may take to read one picture | `00:00:20`, twenty seconds | `00:00:10` to `00:00:30` |
-| `PictureReading:SeveralPictures` | How long Claude may take over several pictures at once. The chat sends one at a time today | `00:00:30`, thirty seconds | `00:00:30` to `00:02:00` |
-| `PictureReading:PictureBytes` | The biggest picture that is sent to Claude, in bytes | `7340032`, which is 7 MiB | `3145728` to `7340032`, which is 3 to 7 MiB |
+| `PictureReading:OnePicture` | How long the AI may take to read one picture | `00:00:20`, twenty seconds | `00:00:10` to `00:00:30` |
+| `PictureReading:SeveralPictures` | How long the AI may take over several pictures at once. The chat sends one at a time today | `00:00:30`, thirty seconds | `00:00:30` to `00:02:00` |
+| `PictureReading:PictureBytes` | The biggest picture that is sent to the AI, in bytes | `7340032`, which is 7 MiB | `3145728` to `7340032`, which is 3 to 7 MiB |
 | `PictureReading:TogetherBytes` | The most all the pictures of one question may take together, in bytes. It does nothing while one is sent | `20971520`, which is 20 MiB | `7340032` to `20971520`, which is 7 to 20 MiB |
 | `PictureReading:AnswerTokens` | The longest answer you pay for, in tokens. With too few, a busy picture's answer breaks off and isn't used | `4000` | `1000` to `8000` |
-| `PictureReading:ToldLines` | The short lines Claude is told each of its two lists may have | `12` | `4` to `18` |
-| `PictureReading:ToldLetters` | The letters Claude is told one line may have | `200` | `100` to `300` |
+| `PictureReading:ToldLines` | The short lines the AI is told each of its two lists may have | `12` | `4` to `18` |
+| `PictureReading:ToldLetters` | The letters the AI is told one line may have | `200` | `100` to `300` |
 | `PictureReading:HeldLines` | An answer with more lines than this in a list is thrown away | `18` | `18` to `36` |
 | `PictureReading:HeldLetters` | An answer with more letters than this in a line is thrown away | `300` | `300` to `600` |
 | `EyePhotos:Time` | How long one try at a photo may take once it is its turn at the camera, from reaching the Eye to having the whole picture | `00:00:30`, thirty seconds | `00:00:15` to `00:01:00` |
@@ -253,6 +253,27 @@ A wrong value stops the chat's start with a line that names the setting and what
 [The chat's guide](ask-the-eye-from-a-terminal.md#when-it-stops) lists those lines. To go back to a default, remove the
 secret with `dotnet user-secrets remove "PictureReading:OnePicture"`, or the variable with
 `Remove-Item Env:PictureReading__OnePicture`.
+
+## Where your photos go
+
+The chat's `Pictures` settings are yes or no too, and you keep your own the same way as above. The chat says at its start
+which model your photos go to and where that model runs.
+
+| Setting | What it says | Default | Allowed |
+|---|---|---|---|
+| `Pictures:GoToTheAi` | Whether a photo may go to the AI, when you ask what the camera sees and when it looks by itself | `true` | `true` or `false` |
+| `Pictures:LookByThemselves` | Whether the AI looks by itself when your sensors notice something, and tells you what it is. Each look costs a little | `true` | `true` or `false` |
+| `Pictures:OpenByThemselves` | Whether a photo opens on your screen by itself. It does so only with `Pictures:LookByThemselves` at `false` and a pretend camera | `false` | `true` or `false` |
+
+To keep every photo from the AI, from the program's folder:
+
+```powershell
+dotnet user-secrets set "Pictures:GoToTheAi" false
+```
+
+The first two stop the chat's start at anything that is neither `true` nor `false`. `Pictures:GoToTheAi` was called
+`Pictures:GoToClaude` before. If you still have that name at `true`, the chat only tells you to take it away. At anything
+else it doesn't start, and says how to write your no under the new name.
 
 ## What your Eye has
 

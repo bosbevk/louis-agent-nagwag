@@ -70,8 +70,8 @@ internal sealed class ChatProgram : IDisposable
 
     /// <summary>
     /// The program started from its own folder with nothing at the Eye's address, nothing at the model's and no key,
-    /// outside Development so it reads nobody's secrets, away from the person's own photos, and with none of the
-    /// settings this machine may hold for a real run.
+    /// outside Development so it reads nobody's secrets, away from the person's own photos, with none of the
+    /// settings this machine may hold for a real run, and with no photo going to a model.
     /// </summary>
     public ProcessStartInfo Prepare()
     {
@@ -101,6 +101,9 @@ internal sealed class ChatProgram : IDisposable
         start.Environment["Agent__RatesUrl"] = nowhere;
         start.Environment["Llm__Profiles__anthropic__Endpoint"] = nowhere;
         start.Environment[EyeAddressVariable] = nowhere;
+        // Both are on as committed. Here no photo goes to a model and none is woken unless a test asks for it.
+        start.Environment["Pictures__GoToTheAi"] = "false";
+        start.Environment["Pictures__LookByThemselves"] = "false";
         // Every part, so these programs open on the whole list of tools. A test that means one part to be missing
         // says so among its own settings.
         foreach (var (setting, value) in EyeParts.EveryPartSettings)

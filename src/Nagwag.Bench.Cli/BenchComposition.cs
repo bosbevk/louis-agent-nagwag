@@ -1,3 +1,4 @@
+using LouisAgent.Abstractions.Messages;
 using LouisAgent.Cli;
 using LouisAgent.Core.Agent.Catalog;
 using LouisAgent.Core.Anthropic;
@@ -14,6 +15,8 @@ using Microsoft.Extensions.Hosting;
 using Nagwag.Bench.Cli.Approvals;
 using Nagwag.Bench.Cli.Awake;
 using Nagwag.Bench.Cli.Identity;
+using Nagwag.Bench.Cli.Messages;
+using Nagwag.Bench.Cli.Messages.Awake.Holes;
 using Nagwag.Bench.Cli.Photos;
 using Nagwag.Bench.Cli.Photos.Viewing;
 using Nagwag.Bench.Cli.Starting;
@@ -22,7 +25,7 @@ using Nagwag.Packs.Watch;
 namespace Nagwag.Bench.Cli;
 
 /// <summary>
-/// The bench's agent, put together once: Claude, a chat in the terminal, the Eye's tools over MCP, the photo for the
+/// The bench's agent, put together once: its model, a chat in the terminal, the Eye's tools over MCP, the photo for the
 /// person, what waits for a yes, and who the agent is. The program and its tests both build from here.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0137-a-host-composes-through-one-builder.md">the framework's ADR 0137: a host composes through one builder</seealso>
@@ -65,9 +68,7 @@ public static class BenchComposition
         var given = settings[McpServersOptions.KeyOf(Eye, nameof(McpServerOptions.Address))];
         if (!Uri.TryCreate(given, UriKind.Absolute, out var address) || address.UserInfo.Length > 0) return null;
 
-        // The framework takes this computer's name with its closing dot too, which .NET doesn't call loopback.
-        var isThisComputer = address.IsLoopback || address.DnsSafeHost == "localhost.";
-        var staysHere = address.Scheme == Uri.UriSchemeHttp && isThisComputer;
+        var staysHere = address.Scheme == Uri.UriSchemeHttp && IsThisComputer(address);
         return staysHere || address.Scheme == Uri.UriSchemeHttps ? address : null;
     }
 
@@ -79,7 +80,7 @@ public static class BenchComposition
     /// Where the program tells them something while a tool still runs. It is asked each time, since a chat may put a
     /// writer of its own in the console's place once it has started.
     /// </param>
-    /// <param name="picturesGoToClaude">Whether a photo may be read by Claude, which the person's settings say.</param>
+    /// <param name="picturesGoToTheAi">Whether a photo may go to the model, as the person's settings say.</param>
     /// <param name="limits">The chat's limits, as the person's settings said when the program started.</param>
     /// <param name="besides">What a test names besides, such as a model of its own.</param>
     /// <param name="hasNoMotors">
@@ -94,7 +95,7 @@ public static class BenchComposition
     /// one at a time.
     /// </returns>
     public static WatchPack AddTo(IHostApplicationBuilder builder, PhotoFolder photos, IPhotoViewer viewer,
-        Func<TextWriter> notes, bool picturesGoToClaude, ChatLimits limits,
+        Func<TextWriter> notes, bool picturesGoToTheAi, ChatLimits limits,
         Action<LouisAgentBuilder>? besides = null, bool hasNoMotors = false, bool wakes = false)
     {
         EyeTools.LayOver(builder.Configuration, hasNoMotors);
@@ -105,7 +106,7 @@ public static class BenchComposition
         // and we don't ask.
         var eye = FindAddressToAsk(builder.Configuration);
         var pack = new WatchPack(eye, limits.Photos, new ViewerPhotoScreen(photos, viewer, notes),
-            picturesGoToClaude ? () => counted! : null, limits.Reading, limits.Health, new OneReadingAMessage().TryTake,
+            picturesGoToTheAi ? () => counted! : null, limits.Reading, limits.Health, new OneReadingAMessage().TryTake,
             hasNoMotors, limits.Waking, wakes);
         builder.AddLouisAgent(agent =>
         {
@@ -129,9 +130,28 @@ public static class BenchComposition
     internal static AwakeAgent MakeAwakeAgent(IServiceProvider services, WatchPack pack, ChatLimits limits) =>
         new(() => services.GetRequiredService<AgentHostContext>().Engines, pack.AwakeToolsets, limits.Waking);
 
-    /// <summary>The name of the model the settings choose, as its maker calls it.</summary>
-    internal static string FindModelName(IConfiguration settings) =>
-        CoreSettingsBinding.From(settings).Llm.HostProfile().Model;
+    /// <summary>
+    /// The model the settings choose, which is the one a photo goes to: its name as its maker calls it, and where it
+    /// runs, this computer or the host in its address.
+    /// </summary>
+    internal static WakingHoles FindReader(IConfiguration settings)
+    {
+        var model = CoreSettingsBinding.From(settings).Llm.HostProfile();
+        return new WakingHoles(model.Model, FindPlace(model.Endpoint));
+    }
+
+    /// <summary>Where a model at this address runs. With none it is wherever its maker has it.</summary>
+    private static string FindPlace(string? endpoint)
+    {
+        if (!Uri.TryCreate(endpoint, UriKind.Absolute, out var address))
+            return MessageText.Format(BenchUserText.MakersAddress);
+
+        return IsThisComputer(address) ? MessageText.Format(BenchUserText.ThisComputer) : address.Host;
+    }
+
+    /// <summary>Whether this address is this computer's own.</summary>
+    // The framework takes this computer's name with its closing dot too, which .NET doesn't call loopback.
+    private static bool IsThisComputer(Uri address) => address.IsLoopback || address.DnsSafeHost == "localhost.";
 
     /// <summary>Names the agent's parts on the framework's builder.</summary>
     private static void Compose(LouisAgentBuilder agent, WatchPack pack) =>

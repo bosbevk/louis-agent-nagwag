@@ -1,21 +1,38 @@
 using Microsoft.Extensions.Configuration;
+using Nagwag.Bench.Cli.Messages;
+using Nagwag.Bench.Cli.Starting.Switches;
 
 namespace Nagwag.Bench.Cli.Starting;
 
 /// <summary>
-/// Whether the person lets a picture go to Claude when they ask what the camera sees. Only their own settings say so,
-/// and no tool can change those.
+/// Whether a picture may go to the model the chat runs on: when the person asks what the camera sees, and when the AI
+/// is woken and looks. Only the person's own settings say so, and no tool can change those.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0016-camera-captures-are-returned-by-reference.md">decision record 0016: camera captures are returned by reference</seealso>
 public static class PictureConsent
 {
     /// <summary>The setting that gives it.</summary>
-    public const string Setting = "Pictures:GoToClaude";
+    public const string Setting = "Pictures:GoToTheAi";
 
-    /// <summary>
-    /// Whether these settings give it, in the one word true. A setting that is missing, or holds anything else, is a
-    /// no.
-    /// </summary>
-    // Not bound as an option, since that would stop the program on a word it can't read, where this has to stay off.
-    public static bool IsGiven(IConfiguration settings) => bool.TryParse(settings[Setting], out var given) && given;
+    /// <summary>What that setting was called before, which gives nothing any more.</summary>
+    public const string OldSetting = "Pictures:GoToClaude";
+
+    /// <summary>What it is where nobody set it, the same as in the program's own settings file.</summary>
+    public const bool Default = true;
+
+    /// <summary>Whether it may.</summary>
+    /// <exception cref="DamagedSettingsException">
+    /// Something else than true or false is written there, or the old name is still set to anything but true.
+    /// </exception>
+    public static bool IsGiven(IConfiguration settings)
+    {
+        // Whoever said no under the old name would be overruled by a setting that is on when it is missing.
+        if (HasOldName(settings) && !(bool.TryParse(settings[OldSetting], out var said) && said))
+            throw new DamagedSettingsException(BenchUserText.OldPictureNameSaysNo);
+
+        return SwitchWord.Read(settings, Setting) ?? Default;
+    }
+
+    /// <summary>Whether the old name is still set, which the person is told once at the start.</summary>
+    public static bool HasOldName(IConfiguration settings) => SwitchWord.IsWritten(settings, OldSetting);
 }

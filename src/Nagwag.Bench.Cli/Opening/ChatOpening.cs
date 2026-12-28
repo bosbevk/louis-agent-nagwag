@@ -35,28 +35,26 @@ public static class ChatOpening
 
     /// <summary>The words for the Eye this read is of.</summary>
     /// <param name="opening">The read of the Eye's health.</param>
-    /// <param name="picturesGoToClaude">Whether a picture may go to a model at all.</param>
+    /// <param name="picturesGoToTheAi">Whether a picture may go to a model at all.</param>
     /// <param name="eventPhotos">Whether a photo may open by itself.</param>
     /// <param name="parts">What the Eye has.</param>
-    /// <param name="model">The own name of the model a picture goes to.</param>
+    /// <param name="reader">The model a picture goes to, and where it runs.</param>
     /// <param name="wakes">Whether the AI is woken for what the sensors notice.</param>
-    public static string Describe(HealthRead opening, bool picturesGoToClaude, EventPhotoSwitch eventPhotos,
-        EyeParts parts, string model, bool wakes)
+    /// <param name="hasOldName">Whether the person still set the picture setting's old name.</param>
+    public static string Describe(HealthRead opening, bool picturesGoToTheAi, EventPhotoSwitch eventPhotos,
+        EyeParts parts, WakingHoles reader, bool wakes, bool hasOldName)
     {
         List<string?> lines = opening.Health is { } health
             ?
             [
-                DescribeWatching(health, picturesGoToClaude, wakes), OpeningLine.DescribeWrong(health, parts),
+                DescribeWatching(picturesGoToTheAi, wakes), OpeningLine.DescribeWrong(health, parts),
                 DescribeFault(health), DescribeUnreal(health)
             ]
             : [OpeningLine.Of(opening, parts)];
         // A switch nobody can read is said wherever it decides something.
         if (!wakes && !eventPhotos.IsReadable) lines.Add(FindWhyNoneOpens(eventPhotos, parts));
-        if (picturesGoToClaude)
-        {
-            var goes = new WakingHoles(model);
-            lines.Add(MessageText.Format(BenchUserText.PhotosGoTo, goes));
-        }
+        if (picturesGoToTheAi) lines.Add(MessageText.Format(BenchUserText.PhotosGoTo, reader));
+        if (hasOldName) lines.Add(MessageText.Format(BenchUserText.OldPictureName));
 
         return string.Join('\n', lines.OfType<string>());
     }
@@ -68,14 +66,13 @@ public static class ChatOpening
         return string.Join(' ', said.OfType<string>()).ReplaceLineEndings(" ");
     }
 
-    /// <summary>That it watches, or why it doesn't: it is off, may send no picture, or won't use this camera.</summary>
-    private static string DescribeWatching(HealthReply health, bool canLook, bool wakes)
+    /// <summary>That it watches, or why it doesn't: it is off, or may send no picture.</summary>
+    private static string DescribeWatching(bool canLook, bool wakes)
     {
-        var state = (wakes, canLook, health.PretendParts.Contains(DevicePart.CameraModule)) switch
+        var state = (wakes, canLook) switch
         {
-            (false, _, _) => BenchUserText.NotWatching,
-            (_, false, _) => BenchUserText.CantLookYet,
-            (_, _, false) => BenchUserText.RealCameraUnasked,
+            (false, _) => BenchUserText.NotWatching,
+            (_, false) => BenchUserText.CantLookYet,
             _ => BenchUserText.Watching
         };
         return MessageText.Format(state);

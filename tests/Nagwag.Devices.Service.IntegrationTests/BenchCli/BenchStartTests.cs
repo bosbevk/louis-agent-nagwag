@@ -220,20 +220,46 @@ public class BenchStartTests
     }
 
     /// <summary>
-    /// With the setting on that lets a picture go to Claude, the program says so before it asks for a question. With a
-    /// word in it that it can't read, it starts as usual and says nothing of it, since it is off then.
+    /// Where photos go is said before it asks for a question, with nothing set at all too: then it watches, and photos
+    /// go to the model of the settings, here at a closed address on this computer.
     /// </summary>
+    [TestCase(null, true)]
     [TestCase("true", true)]
-    [TestCase("treu", false)]
-    public async Task ThatAPictureMayGoToClaude_IsSaid_BeforeItAsks(string held, bool said)
+    [TestCase("false", false)]
+    public async Task WherePhotosGo_IsSaid_BeforeItAsks(string? held, bool said)
     {
         await using var eye = await PretendEye.StartAsync();
         var start = await BenchWithTheEyeAcceptedAsync();
-        start.Environment["Pictures__GoToClaude"] = held;
+        start.Environment.Remove("Pictures__GoToTheAi");
+        start.Environment.Remove("Pictures__LookByThemselves");
+        if (held is not null) start.Environment["Pictures__GoToTheAi"] = held;
 
-        var written = await RunToItsEndAsync(start, exitCode: 0);
+        var before = (await RunToItsEndAsync(start, exitCode: 0)).Split(Prompt)[0];
 
-        Assert.That(written.Split(Prompt)[0].Contains("Photos go to claude-"), Is.EqualTo(said), written);
+        Assert.Multiple(() =>
+        {
+            Assert.That(before.Contains("Photos go to claude-haiku-5-5 at this computer."), Is.EqualTo(said), before);
+            Assert.That(before.Contains("I'm watching. Your Eye is on."), Is.EqualTo(said), before);
+        });
+    }
+
+    /// <summary>
+    /// The setting's old name at true is told in one line and stops nothing. At false it stops the start, so whoever
+    /// once said no is never overruled, and so does a word nobody can read under the new name.
+    /// </summary>
+    [TestCase("Pictures__GoToClaude", "true", 0, "Pictures:GoToClaude has a new name: Pictures:GoToTheAi.")]
+    [TestCase("Pictures__GoToClaude", "false", 1, "dotnet user-secrets set \"Pictures:GoToTheAi\" false")]
+    [TestCase("Pictures__GoToTheAi", "treu", 1, "Pictures:GoToTheAi can't be read. It is true or false.")]
+    public async Task TheOldName_AndAWordNobodyCanRead_AreTold(string name, string held, int exitCode, string said)
+    {
+        await using var eye = await PretendEye.StartAsync();
+        var start = await BenchWithTheEyeAcceptedAsync();
+        start.Environment.Remove("Pictures__GoToTheAi");
+        start.Environment[name] = held;
+
+        var written = await RunToItsEndAsync(start, exitCode);
+
+        Assert.That(written, Does.Contain(said));
     }
 
     /// <summary>

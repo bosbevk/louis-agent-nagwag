@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Nagwag.Devices.Contract.Health;
 using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Movements;
 using Nagwag.Packs.Watch.Movements.Holding;
@@ -31,6 +32,7 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
     private readonly ConcurrentQueue<WakeCall> _calls = new();
     private readonly ConcurrentQueue<AwakeNews> _told = new();
     private readonly ConcurrentQueue<News> _shown = new();
+    private readonly IReadOnlyList<DevicePart> _pretend;
 
     /// <summary>One that waits for movements already.</summary>
     public AwakeRig(WakeLimits? limits = null, NoticingSensors fitted = Both, bool canLook = true,
@@ -38,8 +40,9 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
     {
         Limits = limits ?? WakeLimits.Default;
         Health = opening ?? EventPhotosRig.Pretend;
+        _pretend = Health.Health?.PretendParts ?? [];
         Offered = new OfferedPhotos(Limits, Screen);
-        Hold = new PhotoLock(Health, () => Task.FromResult(Health), onePerEvent: false);
+        Hold = new PhotoLock(Health, () => Task.FromResult(Health), opensByItself: false);
         Lines = new MovementLines(_shown.Enqueue);
         var parts = new AwakeParts(this, Turn, Hold, Offered, canLook, new AwakeLog(Log), Lines);
         Watch = new AwakeWatch(parts, Limits, fitted, Clock);
@@ -113,7 +116,7 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
     public DateTimeOffset Move(NoticingSensors by = Both)
     {
         // The same parts as at the opening, or it would be another Eye.
-        Health = EventPhotosRig.HealthWith(EventPhotosRig.Pretend.Health!.PretendParts, EventPhotosRig.AnEvent());
+        Health = EventPhotosRig.HealthWith(_pretend, EventPhotosRig.AnEvent());
         return MoveWithNoNewEvent(by);
     }
 

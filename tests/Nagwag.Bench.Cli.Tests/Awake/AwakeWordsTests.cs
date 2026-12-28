@@ -46,7 +46,6 @@ public sealed class AwakeWordsTests
             [
                 "22:00  I can't look again until 23:20. The sensors still notice.",
                 "22:00  We were busy here, so I didn't look. Have a look yourself.",
-                "22:00  I don't look by myself with this camera yet. Ask me for a photo.",
                 "22:00  I can't reach the Eye. Check that it's on.",
                 "22:00  The camera was busy, so I didn't see it. Have a look yourself.",
                 "22:00  The camera wouldn't take a photo.",

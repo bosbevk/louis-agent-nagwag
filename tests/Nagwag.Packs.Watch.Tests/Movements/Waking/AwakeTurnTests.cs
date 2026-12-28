@@ -1,4 +1,4 @@
-using Nagwag.Packs.Watch.Movements.Holding;
+using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Movements.Waking.Offering;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
@@ -147,23 +147,23 @@ public sealed class AwakeTurnTests
     }
 
     /// <summary>
-    /// A real camera takes no photo unasked, at the first look or a later one. The lock says so before anything is paid
-    /// for, which the person hears once, and would say so to a turn's tool too.
+    /// An Eye that can't say how it is when something moves is found before anything is paid for: no model is asked,
+    /// the person hears why once, and the log has it each time.
     /// </summary>
     [Test]
-    public async Task ARealCamera_IsNeverAsked_AndNoModelIs()
+    public async Task AnEyeThatCantBeRead_WakesNoModel()
     {
-        await using var rig = new AwakeRig(opening: EventPhotosRig.HealthWith([], EventPhotosRig.AnEvent()));
+        await using var rig = new AwakeRig();
+        rig.Health = HealthRead.Unread(new TimeoutException());
         rig.MoveWithNoNewEvent();
         await rig.UntilAsync(() => rig.Log.Lines.Count == 1, "The first refusal");
         rig.Clock.Advance(rig.Limits.LookAgainAfter);
         rig.MoveWithNoNewEvent();
         await rig.UntilAsync(() => rig.Log.Lines.Count == 2, "The second refusal");
-        var toTheTool = await new PhotoAttempt(rig.Hold, () => false).MayAskAsync(CancellationToken.None);
 
-        Assert.That((rig.Calls.Count, string.Join(",", rig.Told.Select(news => news.Why)), toTheTool),
-            Is.EqualTo((0, $"{NoLook.RealCamera}", false)));
-        Assert.That(rig.Log.Lines.Select(line => line.Text), Is.All.Contains("real_camera"));
+        Assert.That((rig.Calls.Count, string.Join(",", rig.Told.Select(news => news.Why))),
+            Is.EqualTo((0, $"{NoLook.EyeAway}")));
+        Assert.That(rig.Log.Lines.Select(line => line.Text), Is.All.Contains("eye_away"));
     }
 
     /// <summary>In quiet nobody is woken, and a turn that runs then tells nothing.</summary>

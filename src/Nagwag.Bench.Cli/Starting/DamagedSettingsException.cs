@@ -37,6 +37,11 @@ public sealed class DamagedSettingsException : Exception
     {
     }
 
+    /// <summary>What these words of the program's own say by themselves.</summary>
+    public DamagedSettingsException(BenchUserText why) : base(MessageText.Format(why))
+    {
+    }
+
     /// <summary>The words for a file.</summary>
     private static string Describe(InvalidDataException damaged)
     {

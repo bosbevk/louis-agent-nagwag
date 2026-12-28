@@ -31,11 +31,8 @@ public enum BenchUserText
     [Description("I'm not watching by myself. Your Eye is on.")]
     NotWatching,
 
-    [Description("I can't look until you turn on Pictures:GoToClaude. Your Eye is on.")]
+    [Description("I can't look until you turn on Pictures:GoToTheAi. Your Eye is on.")]
     CantLookYet,
-
-    [Description("I don't look by myself with this camera yet. Your Eye is on.")]
-    RealCameraUnasked,
 
     [Description("The Eye is in fault.")] InFault,
 
@@ -43,9 +40,28 @@ public enum BenchUserText
     [Holes(typeof(PretendNamesHoles))]
     PretendNames,
 
-    [Description("Photos go to {Model}.")]
+    [Description("Photos go to {Model} at {Place}.")]
     [Holes(typeof(WakingHoles))]
     PhotosGoTo,
+
+    [Description("its maker's own address")]
+    MakersAddress,
+
+    [Description("this computer")] ThisComputer,
+
+    [Description("""
+        Pictures:GoToClaude has a new name: Pictures:GoToTheAi. Only the new one counts, so take the old one away.
+        """)]
+    OldPictureName,
+
+    [Description("""
+        Pictures:GoToClaude is called Pictures:GoToTheAi now, and yours doesn't say true, so I haven't started.
+        Photos go to the AI unless the new one says false. To keep them from it, from src/Nagwag.Bench.Cli:
+          dotnet user-secrets set "Pictures:GoToTheAi" false
+        Then take the old one away, wherever you set it. If that is your user secrets:
+          dotnet user-secrets remove "Pictures:GoToClaude"
+        """)]
+    OldPictureNameSaysNo,
 
     [Description("""
         The Eye didn't answer when I asked how it is ({Failure}), so I haven't started.

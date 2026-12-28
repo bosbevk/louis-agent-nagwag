@@ -17,12 +17,12 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
     private const int MostMoved = 20;
 
     private readonly List<Moved> _moved = [];
-    private readonly HashSet<NoLook> _told = [];
     private long? _noticedAt;
     private long? _turnAt;
     private (long From, TimeSpan For)? _full;
     private int _turns;
     private bool _saidNoLook;
+    private bool _saidHourFull;
 
     /// <summary>When the newest movement began that a turn took, or that got none.</summary>
     private DateTimeOffset? _takenAt;
@@ -109,17 +109,16 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
     public void NoteSeen() => _saidNoLook = false;
 
     /// <summary>
-    /// Whether the person is told why nobody looked. A full hour, and a real camera, which stands in the way of every
-    /// photo of this visit, is told once in it; something that went wrong is told again only once the AI saw something
-    /// in between.
+    /// Whether the person is told why nobody looked. A full hour is told once in a visit; something that went wrong is
+    /// told again only once the AI saw something in between.
     /// </summary>
     public bool TryTell(NoLook why)
     {
-        var isFirst = _told.Add(why);
-        if (why is NoLook.HourFull) return isFirst;
-        if (_saidNoLook || (!isFirst && why is NoLook.RealCamera)) return false;
+        ref var said = ref _saidNoLook;
+        if (why is NoLook.HourFull) said = ref _saidHourFull;
+        if (said) return false;
 
-        _saidNoLook = true;
+        said = true;
         return true;
     }
 
@@ -146,8 +145,7 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
     {
         if (_moved.Count > 0) missed();
         _moved.Clear();
-        _told.Clear();
         (_noticedAt, _turnAt, _full, _turns, _takenAt) = (null, null, null, 0, null);
-        _saidNoLook = false;
+        (_saidNoLook, _saidHourFull) = (false, false);
     }
 }

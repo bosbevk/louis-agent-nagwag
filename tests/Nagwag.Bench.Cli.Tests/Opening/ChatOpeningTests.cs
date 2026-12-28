@@ -1,3 +1,4 @@
+using Nagwag.Bench.Cli.Messages.Awake.Holes;
 using Nagwag.Bench.Cli.Opening;
 using Nagwag.Bench.Cli.Starting.Parts;
 using Nagwag.Bench.Cli.Starting.Switches;
@@ -16,24 +17,29 @@ namespace Nagwag.Bench.Cli.Tests.Opening;
 public sealed class ChatOpeningTests
 {
     private const string Watching = "I'm watching. Your Eye is on.";
-    private const string Goes = "Photos go to a-model.";
+    private const string Goes = "Photos go to a-model at a-place.";
 
     private static readonly EventPhotoSwitch Off = new(IsOn: false, IsReadable: true);
 
-    /// <summary>A real Eye with nothing wrong says two lines, and the camera's own reason it can't look.</summary>
+    /// <summary>What is pretend is named, since nothing real can be seen there.</summary>
     [Test]
     public void APretendCamera_IsWatched_AndNamedAsPretend() =>
         Assert.That(Describe(Eye([DevicePart.CameraModule, DevicePart.Radar])), Is.EqualTo(
             $"{Watching}\nPretend, so nothing real happens there: camera, radar.\n{Goes}"));
 
-    /// <summary>Only a pretend camera or sensor is worth a line.</summary>
+    /// <summary>
+    /// A real Eye with nothing wrong is watched, in two lines. Only a pretend camera or sensor is worth one of its own.
+    /// </summary>
     [Test]
-    public void APretendSpeakerAlone_IsNotSaid()
-    {
-        var eye = Eye([DevicePart.Speaker], cameraReal: true);
+    public void ARealCamera_IsWatched_AndAPretendSpeakerIsNotSaid() =>
+        Assert.That(Describe(Eye([DevicePart.Speaker])), Is.EqualTo($"{Watching}\n{Goes}"));
 
-        Assert.That(Describe(eye), Is.EqualTo($"I don't look by myself with this camera yet. Your Eye is on.\n{Goes}"));
-    }
+    /// <summary>The old name of the setting is told in one line, wherever photos go.</summary>
+    [Test]
+    public void TheOldNameOfTheSetting_IsTold([Values] bool goToTheAi) =>
+        Assert.That(Describe(Eye([DevicePart.CameraModule]), goToTheAi, hasOldName: true).Split('\n')[^1], Is.EqualTo(
+            "Pictures:GoToClaude has a new name: Pictures:GoToTheAi. " +
+            "Only the new one counts, so take the old one away."));
 
     /// <summary>A real part that is broken is named, and a state of fault is said.</summary>
     [Test]
@@ -49,13 +55,13 @@ public sealed class ChatOpeningTests
 
     /// <summary>Off, or unable to look, the first line says so instead.</summary>
     [TestCase(false, true, "I'm not watching by myself. Your Eye is on.")]
-    [TestCase(true, false, "I can't look until you turn on Pictures:GoToClaude. Your Eye is on.")]
-    public void WhereItDoesNotWatch_TheFirstLineSaysSo(bool wakes, bool goToClaude, string first)
+    [TestCase(true, false, "I can't look until you turn on Pictures:GoToTheAi. Your Eye is on.")]
+    public void WhereItDoesNotWatch_TheFirstLineSaysSo(bool wakes, bool goToTheAi, string first)
     {
-        var said = Describe(Eye([DevicePart.CameraModule]), goToClaude, wakes: wakes);
+        var said = Describe(Eye([DevicePart.CameraModule]), goToTheAi, wakes: wakes);
 
         Assert.That(said.Split('\n')[0], Is.EqualTo(first));
-        Assert.That(said.Contains(Goes), Is.EqualTo(goToClaude));
+        Assert.That(said.Contains(Goes), Is.EqualTo(goToTheAi));
     }
 
     /// <summary>A switch nobody can read is still said on the screen.</summary>
@@ -97,14 +103,14 @@ public sealed class ChatOpeningTests
     }
 
     /// <summary>The start's lines for this Eye.</summary>
-    private static string Describe(HealthRead eye, bool goToClaude = true, EventPhotoSwitch? photos = null,
-        bool wakes = true) =>
-        ChatOpening.Describe(eye, goToClaude, photos ?? Off, EyeParts.Everything, "a-model", wakes);
+    private static string Describe(HealthRead eye, bool goToTheAi = true, EventPhotoSwitch? photos = null,
+        bool wakes = true, bool hasOldName = false) =>
+        ChatOpening.Describe(eye, goToTheAi, photos ?? Off, EyeParts.Everything, new WakingHoles("a-model", "a-place"),
+            wakes, hasOldName);
 
     /// <summary>An Eye with these pretend parts.</summary>
-    private static HealthRead Eye(IReadOnlyList<DevicePart> pretend, bool cameraReal = false,
-        OperatingState state = OperatingState.Watching, params PartHealth[] parts) =>
-        HealthRead.Of(new HealthReply(state, Readiness.Ready, parts, null, [],
-            cameraReal ? [.. pretend.Where(part => part != DevicePart.CameraModule)] : pretend, SwitchState.Off,
+    private static HealthRead Eye(IReadOnlyList<DevicePart> pretend, OperatingState state = OperatingState.Watching,
+        params PartHealth[] parts) =>
+        HealthRead.Of(new HealthReply(state, Readiness.Ready, parts, null, [], pretend, SwitchState.Off,
             NewestEvent: null, PiWarmth.Unread));
 }

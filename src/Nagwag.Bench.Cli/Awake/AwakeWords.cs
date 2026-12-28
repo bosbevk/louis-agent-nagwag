@@ -51,7 +51,6 @@ internal sealed class AwakeWords(TimeProvider clock)
     private static AwakeUserText ReasonOf(NoLook why) => why switch
     {
         NoLook.PersonBusy => AwakeUserText.PersonBusy,
-        NoLook.RealCamera => AwakeUserText.RealCamera,
         NoLook.EyeAway => AwakeUserText.EyeAway,
         NoLook.CameraBusy => AwakeUserText.CameraBusy,
         NoLook.Refused => AwakeUserText.Refused,
