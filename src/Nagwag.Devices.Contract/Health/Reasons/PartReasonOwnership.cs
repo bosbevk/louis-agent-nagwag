@@ -19,6 +19,7 @@ public static class PartReasonOwnership
         PartReason.Overheated => PartReasonOwner.Driver,
         PartReason.HeatUnread => PartReasonOwner.Driver,
         PartReason.CannotClose => PartReasonOwner.Driver,
+        PartReason.CameraOffUnseen => PartReasonOwner.Driver,
         PartReason.InUse => PartReasonOwner.Driver,
         PartReason.HardwareFault => PartReasonOwner.Driver,
         PartReason.OverCurrent => PartReasonOwner.Driver,

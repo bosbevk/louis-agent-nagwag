@@ -36,16 +36,16 @@ public sealed class PiTemperatureReaderTests<TRig> where TRig : IPiThermometerRi
     public void LetTheThermometerGo() => _rig.Dispose();
 
     /// <summary>
-    /// A number counts from 10 °C on and under 100. Any other is not known, whichever thermometer gave it, and never
-    /// told as a cool chip.
+    /// A number counts from -20 °C on and under 100, but never 0. Any other is not known, whichever thermometer gave
+    /// it, and never told as a cool chip.
     /// </summary>
-    [TestCase(9.999, false)]
-    [TestCase(10, true)]
+    [TestCase(-20.001, false)]
+    [TestCase(-20, true)]
+    [TestCase(-0.108, true)]
+    [TestCase(0, false)]
     [TestCase(48.312, true)]
     [TestCase(99.999, true)]
     [TestCase(100, false)]
-    [TestCase(0, false)]
-    [TestCase(-5, false)]
     [TestCase(250, false)]
     public async Task ANumberNoSuchChipCanHave_IsNotKnown(double celsius, bool isKnown)
     {

@@ -10,5 +10,8 @@ namespace Nagwag.Devices.Contract.Health.Reporting.Temperatures;
 public enum Thermometer
 {
     /// <summary>The chip in the Eye's own small computer, which every Eye has.</summary>
-    [WireName("pi_chip")] PiChip
+    [WireName("pi_chip")] PiChip,
+
+    /// <summary>The chip in the camera of an Eye that watches its heat. It is off while the camera is.</summary>
+    [WireName("camera_chip")] CameraChip
 }

@@ -17,7 +17,7 @@ refusal is written in one exact form, and anything else that is read there is no
 readiness travels as `waiting`, `ready` or `lost`, and those three are all there are, and held work's failure as
 `camera_operation_failed` or `controller_work_failed`, the only two. A way of watching that fails travels as
 `presence_sampling_failed` or `health_check_failed`, the only two, and its fault refuses a kind or a part that isn't
-a code. Each of a part's fifteen reasons has its owner written out, the register's five and a driver's ten, and a
+a code. Each of a part's sixteen reasons has its owner written out, the register's five and a driver's eleven, and a
 driver's fault refuses a reason that isn't its own, or a part that isn't one. A health and a fault each keep a second
 reason beside the first, and refuse one that can't stand there. It also holds the contract's
 records to their rules: a picture is never empty and keeps its own copy of the driver's bytes, a hotspot lies on the
@@ -32,8 +32,9 @@ default id or a blank area. And it holds that a finished sound is a whole WAV in
 header right to the byte, that a WAV with anything else about it isn't read, and that a sound whose end is missing is
 told from an answer that is no sound. It holds that an event's id travels as its text and nothing else is read as one,
 how the newest event travels in a health, that a temperature in one is a number with its time or a reason with neither,
-and that an event drives the camera in four states alone. A setting's range allows both its ends, nothing past them
-and never NaN. Its tests run offline, on NUnit, with
+that what the heat lets the camera do stands beside the camera's chip and both chips' limits or not at all, and that an
+event drives the camera in four states alone. A setting's range allows both its ends, nothing past them and never NaN.
+Its tests run offline, on NUnit, with
 `dotnet test tests/Nagwag.Devices.Contract.Tests`.
 
 The second is `Nagwag.Devices.Emulators.Tests`. It holds that each pretend device does what its real twin would, through
@@ -143,15 +144,18 @@ photo and works again at once. In five minutes on the pretend clock the camera c
 at most 21 events, since it rests before each trial. It runs on the real driver as it is, an Eye without motors.
 `TrialInFaultTests` needs a device that stays in Fault whatever its camera does, so it runs on `DriverOnAPretendHead`:
 the real driver for the pictures and the trials, and the pretend camera for a head that is broken for good. In
-`Camera/Cooling/`, `StoppedCameraInFaultTests` starts the whole service with its camera too hot, and holds that after ten
-minutes it takes one photo that nobody gets and leaves Fault. `HotStartScenario` builds that service.
+`Camera/Cooling/`, `StoppedCameraInFaultTests` starts the whole service with its camera too hot, and holds that after
+ten minutes it takes one photo that nobody gets and leaves Fault. `HotStartScenario` builds that service.
 `EyeObeysItsHeatTests` does it with the Eye as the program puts it together: the real driver over pretend single stills,
-beside a pretend Pi and a pretend switch of the camera's power. It holds that a cool Eye is never slowed, that one whose Pi
-can't be read takes one photo in ten seconds, and that one that got too hot goes on noticing people, takes none, and comes
-back by itself. `Rigs/` holds what builds it and moves its clock. In `Camera/Endings/`, `PhotoOfAnEndedStateTests` holds
-that the Eye's own look at the light waits for a photo that runs on after its state ended. In `Camera/Asking/`,
-`OnlyTheseMayAskTheCameraTests` holds the list of the service's types that have something a photo can be had from,
-so a new one is put there on purpose. `HolderScan`, in `Scanning/`, finds them.
+beside a pretend Pi and a pretend switch of the camera's power. It holds that a cool Eye is never slowed, that one whose
+Pi can't be read takes one photo in ten seconds, and that one that got too hot goes on noticing people, takes none, and
+comes back by itself. `StopNobodySeesTheEndOfTests` stops that Eye while nobody can read its camera's switch, and holds
+that its health says both, whoever asks. `EyeNoticesThroughItsHeatTests` walks that Eye through every stage of its heat
+and back: each movement is an event of its own, its sensors are read every half second all the way, and an event that is
+on as the camera turns warm stays the same one. `Rigs/` holds what builds it and moves its clock. In `Camera/Endings/`,
+`PhotoOfAnEndedStateTests` holds that the Eye's own look at the light waits for a photo that runs on after its state
+ended. In `Camera/Asking/`, `OnlyTheseMayAskTheCameraTests` holds the list of the service's types that have something a
+photo can be had from, so a new one is put there on purpose. `HolderScan`, in `Scanning/`, finds them.
 
 Its `Camera/Feed/` tests call `camera_capture_frame` on the real camera driver over a camera that can be kept open, fed
 by the pretend feed and the pretend single stills, behind the real gate. While the open camera closes, a caller is told
@@ -303,7 +307,9 @@ eight readers against a camera that keeps changing its state, Fault among them, 
 in Verification tells of the event that is verified; with one processor core it can't find a mistake.
 `Health/Reporting/Temperatures/` reads how warm the Pi's chip is off the page, over the pretend thermometer.
 `EyeWarmthTests` holds the number and its age in every state, letter for letter, and `HungThermometerTests` that a
-thermometer that hangs holds up no fault, no photo and no stop. `FittedThermometerTests`, in `Hosting/Fitting/Warmth/`,
+thermometer that hangs holds up no fault, no photo and no stop. `CameraWarmthTests` holds letter for letter what the page
+says of an Eye that watches its camera's heat, and `WarmthOnThePageTests`, in `Camera/Cooling/Telling/`, that the whole
+Eye says it with nobody waiting for a thermometer and no setting moving a limit. `FittedThermometerTests`, in `Hosting/Fitting/Warmth/`,
 holds that the camera its program makes has the real thermometer, and watches on a computer that has no such chip.
 `FittedHeatWatchTests` beside it holds that the real camera's heat is watched through that same reader, and that a test can
 give a thermometer and a switch of the camera's power of its own.
@@ -1069,8 +1075,10 @@ camera. `HeatInTheMiddleTests` runs on one of single stills, and there the heat 
 way. `ReasonsAtOnceTests` puts two troubles at it at once and reads which one its health names. `StoppedCamera` stops the
 camera, takes a look at its power every 10 seconds, and asks each second whether a trial is due, as the device does.
 `Unread/` holds the other stop, when neither the Pi nor the camera can be read: `BothLostStopTests` how long it lasts, and
-`AfterBothLostTests` how the camera goes on. `Hours/` runs the same rig for hours of its clock, in a second or so:
-`HeatCirclesTests` warms and cools it fifteen times, and `StoppedForHoursTests` leaves the Pi a degree too warm all night.
+`AfterBothLostTests` how the camera goes on. `StopNobodySeesTheEndOfTests` holds that a start too hot, with the camera's
+switch unread, is refused with both reasons, as its health says. `Hours/` runs the same rig for hours of its clock, in a
+second or so: `HeatCirclesTests` warms and cools it fifteen times, and `StoppedForHoursTests` leaves the Pi a degree too
+warm all night.
 
 These tests move their clock half a second at a time and wait for each picture to be read, with `RunOnAsync`. A clock that
 jumps past 2 s before the reader has caught up makes a camera that still sends look quiet, and it is then lost. A race can't
@@ -1085,9 +1093,8 @@ one thing of all that fill the camera's port, the pretend stills, the real adapt
 ends once its program is gone, and a failure is told whoever left. The first two then give a whole still all the same, for
 the heat it tells of, and this camera, which has told its own, gives none.
 
-In `Camera/Heat/` they hold what a warm camera goes by. `HeatLimitsTests` has the six limits as digits, the ten
-minutes a stopped camera rests, and which numbers the camera's chip can give. `HeatRuleTests` holds the rule over them:
-which of the two chips counts, from which number, and that a missing or impossible number is never cool.
+In `Camera/Heat/` they hold what a warm camera goes by. `HeatLimitsTests` has the six limits as digits and the ten
+minutes a stopped camera rests. `HeatRuleTests` holds the rule over them: which of the two chips counts, from which number, and that a missing or impossible number is never cool.
 `HeatRuleReturnTests`, `HeatRuleRestTests` and `HeatRuleLostReadingTests` hold it over time: the 2 minutes back
 from too warm, a camera at rest, and a reading that is lost, or both. The time is only counted, so nothing there waits.
 `CameraReadingsTests` holds what the camera says of itself, the temperature of each photo
@@ -1124,6 +1131,11 @@ In `Sharing/` below it many tell of the camera's heat and ask about it at once. 
 turn whole, and that a look at the camera's power from before a photo says nothing of it after. `ProgramsEndTheRestTests`
 holds that each of the six ways to start the camera ends its rest first, and `ProgramsEndHeardTests` that each program's end
 is heard once, however it came.
+
+In `Telling/` below it they hold what a person is told of that heat, on the rig `ToldWarmth`. `CameraWithoutANumberTests`
+and `PiWithoutANumberTests` hold how long a number stands, and why there is none after that: a camera that may be on is
+never said to rest. `LastStopTests` holds when the last stop began and ended, and `OneMomentTests` that all of it is of
+one moment, by reading it over and over while the Pi gets too hot.
 
 Its `Presence/` tests hold the presence sensor's driver over the pretend lines and the pretend radar. Each line and the
 radar's frames are read into their own half of the answer, and a part that turns faulty is thrown once, at the next read.
@@ -1561,8 +1573,9 @@ repository's own `docs/` or the one given with `--docs`, and that one that isn't
 The tenth is `Nagwag.Packs.Watch.Tests`, the watch pack's, offline. Its `EyeHealthReaderTests` hold that an Eye's health
 is read whole, in the contract's own words, or not at all, and that a failed read gives the kind of failure and never its
 message. Its `NoticedEventReadTests` hold the same of the newest event, and that a page with no word on it, or one that
-contradicts itself, is unread, and its `EyeWarmthReadTests` the same of how warm the Eye is. Its `HealthReadTests` hold
-that only a head that isn't fitted means an Eye without motors, and when two reads may be of the same Eye. In
+contradicts itself, is unread, and its `EyeWarmthReadTests` the same of how warm the Eye is and what that
+lets its camera do. Its `HealthReadTests` hold that only a head that isn't fitted means an Eye without
+motors, and when two reads may be of the same Eye. In
 `Warmth/`, its `WarmthWordsTests` hold what the agent hears of the Eye's warmth: whole degrees and whole seconds,
 never rounded up, and by the Eye's clock alone. In `Photos/`, its
 `TakenPictureTests` hold that only the one picture that was taken, whole, is a photo, that a refusal by a change of state

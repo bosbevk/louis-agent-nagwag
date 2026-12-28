@@ -1,19 +1,24 @@
 using LouisAgent.Choices;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
+using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Drivers.Board.Heat;
 using Nagwag.Devices.Drivers.Board.Heat.Hardware;
+using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Heat.Hardware;
 using Nagwag.Devices.Emulators.Board;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Emulators.Camera.Heat;
 using Nagwag.Devices.Emulators.Events;
+using Nagwag.Devices.Service.Control.Events;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Hosting;
@@ -21,6 +26,7 @@ using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tests.Camera.Trials;
 using Nagwag.Devices.Service.Tests.Control.Presence;
 using Nagwag.Devices.Service.Tests.Control.Presence.Unnoticed;
+using Nagwag.Devices.Service.Tests.Health.Fakes;
 using Nagwag.Devices.Service.Tests.Hosting;
 using Nagwag.Devices.Service.Tests.Hosting.WithoutMotors;
 using Nagwag.Testing.Clocks;
@@ -43,10 +49,11 @@ internal sealed class EyeBesideAPi : IAsyncDisposable
     private readonly DeviceSteps _steps;
     private McpClient _client = null!;
 
-    /// <summary>An Eye not started yet.</summary>
-    private EyeBesideAPi()
+    /// <summary>An Eye not started yet, with these settings beside its own.</summary>
+    private EyeBesideAPi(string[] settings)
     {
-        _service = CameraComposition.Compose(CompleteCamera.Arguments(RealCamera), new PretendEventFlow())
+        string[] all = [.. RealCamera, .. settings];
+        _service = CameraComposition.Compose(CompleteCamera.Arguments(all), new PretendEventFlow())
             .WithCameraHardware(() => Stills)
             .WithPresenceSensor(Presence)
             .WithWebHost(web => web
@@ -54,7 +61,8 @@ internal sealed class EyeBesideAPi : IAsyncDisposable
                 .ConfigureServices(services => services
                     .AddSingleton<TimeProvider>(_clock)
                     .AddSingleton<IPiThermometer>(Pi)
-                    .AddSingleton<ICameraPower>(Power)))
+                    .AddSingleton<ICameraPower>(Power)
+                    .AddSingleton<ILogger<EventLedger>>(LedgerLogger)))
             .Build();
         _steps = new DeviceSteps(_clock, _service.Services);
     }
@@ -71,6 +79,12 @@ internal sealed class EyeBesideAPi : IAsyncDisposable
     /// <summary>The radar and the heat sensor, sensing nobody until a test says.</summary>
     public FailingPresence Presence { get; } = new();
 
+    /// <summary>What the Eye wrote of the events it opened.</summary>
+    public RecordingLogger<EventLedger> LedgerLogger { get; } = new();
+
+    /// <summary>The time its clock shows.</summary>
+    public DateTimeOffset Now => _clock.GetUtcNow();
+
     /// <summary>The state it is in now.</summary>
     public OperatingState State => Part<CameraStates>().Current;
 
@@ -81,12 +95,17 @@ internal sealed class EyeBesideAPi : IAsyncDisposable
     /// <summary>How many pictures it keeps.</summary>
     public int PicturesKept => Part<FrameStore>().Count;
 
-    /// <summary>Starts it beside a Pi this warm, or one nobody can read, and waits for its first state.</summary>
-    public static async Task<EyeBesideAPi> StartAsync(double? piCelsius, OperatingState first = OperatingState.Watching)
+    /// <summary>
+    /// Starts it beside a Pi this warm, or one nobody can read, and waits for its first state. Its stills may fail from
+    /// the start, and it may be given settings of the test's own.
+    /// </summary>
+    public static async Task<EyeBesideAPi> StartAsync(double? piCelsius, OperatingState first = OperatingState.Watching,
+        CameraCause? failing = null, string[]? settings = null)
     {
-        var eye = new EyeBesideAPi();
+        var eye = new EyeBesideAPi(settings ?? []);
         if (piCelsius is { } celsius) eye.Pi.Show(celsius);
         else eye.Pi.Refuse();
+        if (failing is { } cause) eye.Stills.Fail(cause);
 
         var server = InMemoryDeviceHost.TellAddresses(eye._service, InMemoryDeviceHost.LoopbackAddresses);
         await eye._service.StartAsync().WaitAsync(TrialRig.Patience);
@@ -131,6 +150,22 @@ internal sealed class EyeBesideAPi : IAsyncDisposable
         await Part<HealthRegister>().RefreshAsync(CancellationToken.None);
         return Module;
     }
+
+    /// <summary>
+    /// Asks the camera's driver itself for a photo, as a call does that was let in just before the Eye went to Fault,
+    /// and gives what the register says of the module by that call alone.
+    /// </summary>
+    public async Task<PartHealth> AskTheDriverForAPhotoAsync()
+    {
+        var asked = Part<PartCalls>().RunAsync([DevicePart.CameraModule],
+            calledOff => Part<ICamera>().CaptureAsync(PictureRequest.Usual, calledOff), CancellationToken.None);
+        Assert.That(await asked.ContinueWith(ended => ended.Exception?.InnerException).WaitAsync(TrialRig.Patience),
+            Is.TypeOf<PartFailedException>(), "the driver refuses the photo");
+        return Module;
+    }
+
+    /// <summary>Moves the clock by the smallest step there is, after which nothing new is due.</summary>
+    public void MoveATick() => _clock.Advance(TimeSpan.FromTicks(1));
 
     /// <summary>Closes the client, then stops the Eye.</summary>
     public async ValueTask DisposeAsync()
