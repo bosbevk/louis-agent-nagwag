@@ -412,12 +412,22 @@ The Eye's own
 [picture switch](../guides/set-the-camera-on-the-bench.md#allow-a-picture-while-the-eye-watches) is on by default. When
 it is set on and still opens nothing, or when it can't be read, the Eye's own log says why.
 
-The chat doesn't open when the read fails, since nobody can tell then whether the Eye has motors. It waits 5 seconds,
-asks once more, and then says "The Eye didn't answer when I asked how it is (TimeoutException), so I haven't started."
-and what to check. The word in brackets is the kind of failure, by the name .NET gives it. `JsonException` means the
-Eye answered something this program's contract doesn't know, as an Eye built from another commit may.
-`HttpRequestException` means nothing answered, the answer was too big, or the server there offers nothing to read. The
-failure's own message is never shown, since it may hold words the Eye wrote.
+The chat doesn't open when the read fails, since nobody can tell then whether the Eye has motors. It waits 5 seconds
+and asks once more. When nothing answered at all, the Eye isn't on: the program says "Your Eye isn't on yet. I'll keep
+trying." once, and tries again after 2 seconds, then 4, 8, 16 and every 30 (`EyeLine:StartRetryAtMost`), opening its
+line again when it needs to. Ctrl+C ends it at once, its `ssh` with it. With a question typed with the command, or with
+its input redirected, nobody is there to wait, so it says "Your Eye isn't on. Switch it on and start me again." A key
+that isn't taken, an unknown host key, no `ssh` and a held port stop the start at once, since waiting mends none of
+them. An Eye that answered something this program doesn't understand, as one built from another commit may, stops it
+too. The kind of failure, by the name .NET gives it, and the `ssh` command go to a `start-….log` file among the logs.
+
+Any failure the program has no words for is said in one sentence, with the folder of the log. The whole of it is in a
+`crash-….log` file there, and a window of its own waits for a key. Your user secrets are read however the program is run,
+with `DOTNET_ENVIRONMENT` at `Production` too, so a no of yours about photos always counts.
+
+Beside a real camera, the first line says "I can't notice anybody: this Eye has no working sensors. Your Eye is on." when
+both sensors are pretend, not fitted or down, and the health tool doesn't say that the program looks by itself. When just
+one of the two is pretend, a line names it. Beside a pretend camera nothing of this is said.
 
 The lines are on your screen, so the Eye doesn't get to write any of them. The answer is read into the contract's own
 records, and only the names those know are printed. One unknown word, a number in place of a name or a value that is
@@ -495,9 +505,9 @@ under it, so there the model hears that there is no number, and that this doesn'
 
 The Eye still decides. While it is only watching it refuses a picture, unless
 [the Eye's picture switch](../guides/set-the-camera-on-the-bench.md#allow-a-picture-while-the-eye-watches) is on, and
-the model reads the Eye's own words: "camera_capture_frame isn't allowed while the camera is in Watching, so nothing was
-asked." Once a sensor has noticed someone and the Eye is in Detection, the same question brings a picture. The bench has
-no say in that.
+the model is told in the program's words, "The camera may not take one as things stand, such as while it only watches."
+The Eye's own words, which name a tool and a state, go to the log. Once a sensor has noticed someone and the Eye is in
+Detection, the same question brings a picture. The bench has no say in that.
 
 If the Eye goes away in the middle of a chat, a read comes back as a call that was not run, and never as a reading.
 The program waits up to 30 seconds for an answer, the framework's own limit. A picture may take the Eye 10 seconds, so
@@ -860,6 +870,9 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Approvals/AskBeforeActing.cs` | What waits for your yes: every tool but the three reads, the two photo tools, how warm the Eye is and the clock |
 | `Approvals/OneReadingAMessage.cs` | One picture read for each message you type: `TryTake()`, asked before each |
 | `Opening/ChatOpening.cs` | All that is said before your first question: whether it watches, what is wrong or pretend, which model photos go to and where, and the old name of that setting |
+| `Opening/WorkingSensors.cs` | Whether a real camera has a sensor that could notice anybody, and which one is pretend |
+| `Reaching/Waiting/` | The start's wait for an Eye that isn't on yet: `EyeWait`, what it came to, `EyeArrival`, and Ctrl+C, `StopKey` |
+| `Launching/LastCatch.cs` | What is said and logged for a failure nothing else catches |
 | `Opening/OpeningLine.cs` | Makes the lines that say which Eye this is, from the read of the Eye's health and your `EyeParts` |
 | `Opening/OpeningDetail.cs` | Writes in the chat's log what those lines leave out: each part's reason, by the Eye's own names |
 | `Opening/ChatLook.cs` | The chat's card and the row for the Eye's camera, made from that same read |

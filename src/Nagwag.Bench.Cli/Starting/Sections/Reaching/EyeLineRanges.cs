@@ -22,4 +22,7 @@ public static class EyeLineRanges
 
     public static AllowedRange<TimeSpan> RetryAtMost { get; } =
         new(TimeSpan.FromSeconds(30), TimeSpan.FromMinutes(10));
+
+    public static AllowedRange<TimeSpan> StartRetryAtMost { get; } =
+        new(TimeSpan.FromSeconds(5), TimeSpan.FromMinutes(5));
 }

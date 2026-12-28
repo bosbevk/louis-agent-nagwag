@@ -2,8 +2,11 @@ using LouisAgent.Abstractions.Messages;
 using Nagwag.Bench.Cli.Messages;
 using Nagwag.Bench.Cli.Messages.Awake.Holes;
 using Nagwag.Bench.Cli.Messages.Holes.Opening;
+using Nagwag.Bench.Cli.Messages.Holes.Reaching;
 using Nagwag.Bench.Cli.Messages.Holes.Sections;
+using Nagwag.Bench.Cli.Reaching;
 using Nagwag.Bench.Cli.Starting.Parts;
+using Nagwag.Bench.Cli.Starting.Sections.Reaching;
 using Nagwag.Bench.Cli.Starting.Switches;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
@@ -29,8 +32,20 @@ public static class ChatOpening
     {
         if (eye is null || opening.Health is not null) return null;
 
-        var silent = new PretendPartsUnreadHoles(opening.Failure!);
-        return MessageText.Format(BenchUserText.NoAnswerAtStart, silent);
+        return MessageText.Format(opening.IsSilence ? BenchUserText.EyeNotOn : BenchUserText.EyeNotUnderstood);
+    }
+
+    /// <summary>Why no chat opens when no line to the Eye can be had, with what to do about it.</summary>
+    internal static string DescribeDeadLine(LineOutcome line, EyeLineOptions to)
+    {
+        var login = new EyeLoginHoles(to.Account, to.Host);
+        return line switch
+        {
+            LineOutcome.NoSsh => MessageText.Format(BenchUserText.LineNoSsh),
+            LineOutcome.KeyRefused => MessageText.Format(BenchUserText.LineKeyRefused, login),
+            LineOutcome.HostKeyUnknown => MessageText.Format(BenchUserText.LineHostKeyUnknown, login),
+            _ => MessageText.Format(BenchUserText.LinePortTaken)
+        };
     }
 
     /// <summary>The words for the Eye this read is of.</summary>
@@ -40,40 +55,58 @@ public static class ChatOpening
     /// <param name="parts">What the Eye has.</param>
     /// <param name="reader">The model a picture goes to, and where it runs.</param>
     /// <param name="wakes">Whether the AI is woken for what the sensors notice.</param>
-    /// <param name="hasOldName">Whether the person still set the picture setting's old name.</param>
     public static string Describe(HealthRead opening, bool picturesGoToTheAi, EventPhotoSwitch eventPhotos,
-        EyeParts parts, WakingHoles reader, bool wakes, bool hasOldName)
+        EyeParts parts, WakingHoles reader, bool wakes)
     {
+        var sensors = WorkingSensors.Of(opening, parts);
         List<string?> lines = opening.Health is { } health
             ?
             [
-                MessageText.Format(FindWatching(picturesGoToTheAi, wakes)),
-                OpeningLine.DescribeWrong(health, parts), DescribeFault(health), DescribeUnreal(health)
+                MessageText.Format(FindWatching(picturesGoToTheAi, wakes, sensors.CanNotice)),
+                OpeningLine.DescribeWrong(health, parts), DescribeFault(health), DescribeUnreal(health),
+                DescribePretendSensor(sensors)
             ]
             : [OpeningLine.Of(opening, parts)];
         // A switch nobody can read is said wherever it decides something.
         if (!wakes && !eventPhotos.IsReadable) lines.Add(FindWhyNoneOpens(eventPhotos, parts));
         if (picturesGoToTheAi) lines.Add(MessageText.Format(BenchUserText.PhotosGoTo, reader));
-        if (hasOldName) lines.Add(MessageText.Format(BenchUserText.OldPictureName));
 
         return string.Join('\n', lines.OfType<string>());
     }
 
     /// <summary>All the screen leaves out or says in short, on one line, for the log.</summary>
-    public static string DescribeRest(HealthRead opening, EventPhotoSwitch eventPhotos, EyeParts parts)
+    public static string DescribeRest(HealthRead opening, EventPhotoSwitch eventPhotos, EyeParts parts,
+        bool hasOldName = false)
     {
-        string?[] said = [OpeningLine.Of(opening, parts), FindWhyNoneOpens(eventPhotos, parts)];
+        string?[] said =
+        [
+            OpeningLine.Of(opening, parts), FindWhyNoneOpens(eventPhotos, parts),
+            hasOldName ? MessageText.Format(BenchUserText.OldPictureName) : null
+        ];
         return string.Join(' ', said.OfType<string>()).ReplaceLineEndings(" ");
     }
 
-    /// <summary>That it watches, or why it doesn't: it is off, or may send no picture.</summary>
-    internal static BenchUserText FindWatching(bool canLook, bool wakes) =>
-        (wakes, canLook) switch
+    /// <summary>
+    /// That it watches, or why it doesn't: it is off, may send no picture, or has no sensor that could notice anybody.
+    /// </summary>
+    internal static BenchUserText FindWatching(bool canLook, bool wakes, bool canNotice = true) =>
+        (wakes, canLook, canNotice) switch
         {
-            (false, _) => BenchUserText.NotWatching,
-            (_, false) => BenchUserText.CantLookYet,
+            (false, _, _) => BenchUserText.NotWatching,
+            (_, false, _) => BenchUserText.CantLookYet,
+            (_, _, false) => BenchUserText.CantNotice,
             _ => BenchUserText.Watching
         };
+
+    /// <summary>Which one sensor is pretend beside a real camera; none when neither is.</summary>
+    private static string? DescribePretendSensor(WorkingSensors sensors)
+    {
+        if (sensors.Pretend is not { } pretend) return null;
+
+        var named = pretend == DevicePart.Radar ? BenchUserText.RadarPart : BenchUserText.MotionSensorPart;
+        var sensor = new PretendSensorHoles(MessageText.Format(named));
+        return MessageText.Format(BenchUserText.PretendSensor, sensor);
+    }
 
     /// <summary>That the Eye says it is in fault; nothing in any other state.</summary>
     private static string? DescribeFault(HealthReply health) =>

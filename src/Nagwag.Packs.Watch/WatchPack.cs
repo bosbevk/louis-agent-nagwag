@@ -128,6 +128,9 @@ public sealed class WatchPack : IAgentPack
             [.. all.Where(set => set.Name is not (Ending or Looking) || AwakeToolsets.Contains(set.Name))];
     }
 
+    /// <summary>Where the Eye's words of a refused photo go, since no person and no AI reads them.</summary>
+    public void Report(ILogger log) => _photographer.Log = log;
+
     /// <inheritdoc />
     public string Name => PackName;
 

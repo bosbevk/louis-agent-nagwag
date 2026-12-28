@@ -93,13 +93,17 @@ public static class BenchComposition
     /// <param name="wakes">
     /// Whether the AI is woken for what the sensors notice. Left out it isn't, and nothing of that is made.
     /// </param>
+    /// <param name="canNotice">
+    /// Whether the Eye has a sensor that can notice anybody, so the AI never says it watches where none can.
+    /// </param>
     /// <returns>
     /// The agent's tools for its Eye. A photo that opens by itself is taken through the same ones, since the Eye takes
     /// one at a time.
     /// </returns>
     public static WatchPack AddTo(IHostApplicationBuilder builder, PhotoFolder photos, IPhotoViewer viewer,
         Func<TextWriter> notes, bool picturesGoToTheAi, ChatLimits limits,
-        Action<LouisAgentBuilder>? besides = null, bool hasNoMotors = false, bool wakes = false)
+        Action<LouisAgentBuilder>? besides = null, bool hasNoMotors = false, bool wakes = false,
+        bool canNotice = true)
     {
         EyeTools.LayOver(builder.Configuration, hasNoMotors);
 
@@ -113,7 +117,7 @@ public static class BenchComposition
         var pack = new WatchPack(eye, limits.Photos, new ViewerPhotoScreen(photos, viewer, notes),
             picturesGoToTheAi ? () => counted! : null, limits.Reading, limits.Health, new OneReadingAMessage().TryTake,
             hasNoMotors, limits.Waking, wakes, parts.Lacks,
-            ChatOpening.FindWatching(picturesGoToTheAi, wakes) == BenchUserText.Watching);
+            ChatOpening.FindWatching(picturesGoToTheAi, wakes, canNotice) == BenchUserText.Watching);
         builder.AddLouisAgent(agent =>
         {
             Compose(agent, pack);

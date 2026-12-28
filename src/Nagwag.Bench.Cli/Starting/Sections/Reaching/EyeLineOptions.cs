@@ -41,6 +41,12 @@ public sealed record EyeLineOptions
     /// <summary>The longest of those waits.</summary>
     public TimeSpan RetryAtMost { get; init; } = TimeSpan.FromMinutes(1);
 
+    /// <summary>
+    /// The longest wait between two tries while the chat waits at its start for an Eye that isn't on yet. The first is
+    /// <see cref="RetryAfter"/>, and each later one twice the one before.
+    /// </summary>
+    public TimeSpan StartRetryAtMost { get; init; } = TimeSpan.FromSeconds(30);
+
     /// <summary>Each setting and its range; the two names are held to their own rule once read.</summary>
     private static IReadOnlyList<SettingRule<EyeLineOptions>> Rules =>
     [
@@ -52,7 +58,9 @@ public sealed record EyeLineOptions
         SettingRule<EyeLineOptions>.For(nameof(AliveEvery), options => options.AliveEvery, EyeLineRanges.AliveEvery),
         SettingRule<EyeLineOptions>.For(nameof(AliveMisses), options => options.AliveMisses, EyeLineRanges.AliveMisses),
         SettingRule<EyeLineOptions>.For(nameof(RetryAfter), options => options.RetryAfter, EyeLineRanges.RetryAfter),
-        SettingRule<EyeLineOptions>.For(nameof(RetryAtMost), options => options.RetryAtMost, EyeLineRanges.RetryAtMost)
+        SettingRule<EyeLineOptions>.For(nameof(RetryAtMost), options => options.RetryAtMost, EyeLineRanges.RetryAtMost),
+        SettingRule<EyeLineOptions>.For(nameof(StartRetryAtMost), options => options.StartRetryAtMost,
+            EyeLineRanges.StartRetryAtMost)
     ];
 
     /// <summary>

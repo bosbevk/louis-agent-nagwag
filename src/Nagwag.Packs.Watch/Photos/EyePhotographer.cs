@@ -1,4 +1,9 @@
+using LouisAgent.Abstractions.Logging;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using ModelContextProtocol.Protocol;
+using Nagwag.Packs.Watch.Messages.PhotoLog;
+using Nagwag.Packs.Watch.Messages.PhotoLog.Holes;
 using Nagwag.Packs.Watch.Photos.Asking;
 using Nagwag.Packs.Watch.Photos.Failures;
 
@@ -30,6 +35,9 @@ public sealed class EyePhotographer
         _clock = clock;
         _turn = new CameraTurn(limits, clock);
     }
+
+    /// <summary>Where the Eye's words of a refused photo go.</summary>
+    internal ILogger Log { get; set; } = NullLogger.Instance;
 
     /// <summary>
     /// The photo of what the camera faces now. When there is none, a <see cref="PhotoFailedException"/> says why, but
@@ -84,8 +92,9 @@ public sealed class EyePhotographer
         {
             throw new OperationCanceledException(stop);
         }
-        catch (PhotoFailedException)
+        catch (PhotoFailedException refused)
         {
+            NoteSaid(refused);
             throw;
         }
         // What went wrong isn't kept underneath, since its words may be the Eye's.
@@ -186,6 +195,15 @@ public sealed class EyePhotographer
         {
             // It never opened, or broke as it closed, and there is nobody left to tell.
         }
+    }
+
+    /// <summary>Keeps in the log what the Eye said of a photo it refused, which nobody else reads.</summary>
+    private void NoteSaid(PhotoFailedException refused)
+    {
+        if (refused.Said is not { } said) return;
+
+        var words = new EyeSaidHoles(said);
+        Log.Log(LogLevel.Information, PhotoLogMessage.EyeSaid, words);
     }
 
     /// <summary>Why there is no photo, by the kind of error alone.</summary>

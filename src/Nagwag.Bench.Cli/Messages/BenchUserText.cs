@@ -63,16 +63,26 @@ public enum BenchUserText
         """)]
     OldPictureNameSaysNo,
 
-    [Description("""
-        The Eye didn't answer when I asked how it is ({Failure}), so I haven't started.
-        Check that it's on, or that the tunnel to it is open, and start me again.
-        For trying without one, the chat's page says how to start the pretend Eye.
-        The tunnel to the Eye on the bench:
-          ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:5100:127.0.0.1:5100 nagwag-eye@nagwag-eye.local
-        How to do both is in docs/guides/ask-the-eye-from-a-terminal.md.
-        """)]
-    [Holes(typeof(PretendPartsUnreadHoles))]
-    NoAnswerAtStart,
+    [Description("Your Eye isn't on yet. I'll keep trying.")]
+    EyeNotOnYet,
+
+    [Description("Your Eye isn't on. Switch it on and start me again.")]
+    EyeNotOn,
+
+    [Description("Your Eye answered with something I don't understand, so I haven't started. " +
+                 "Update the Eye or this program, and start me again.")]
+    EyeNotUnderstood,
+
+    [Description("I can't notice anybody: this Eye has no working sensors. Your Eye is on.")]
+    CantNotice,
+
+    [Description("Its {Sensor} is pretend.")]
+    [Holes(typeof(PretendSensorHoles))]
+    PretendSensor,
+
+    [Description("Something went wrong, and I had to stop. What happened is in the log, in {Folder}.")]
+    [Holes(typeof(CrashLogHoles))]
+    Crashed,
 
     [Description("Photos don't open by themselves here: that switch is off.")]
     EventPhotosOff,
@@ -195,12 +205,9 @@ public enum BenchUserText
     [Holes(typeof(EyeLoginHoles))]
     LineHostKeyUnknown,
 
-    [Description("Couldn't open the line to the Eye: something else holds its port on this computer.")]
+    [Description("Couldn't open the line to the Eye: something else holds its port here, so close that and " +
+                 "start me again.")]
     LinePortTaken,
-
-    [Description("Couldn't reach the Eye at {Host}. Is it on, and on your network?")]
-    [Holes(typeof(EyeHostHoles))]
-    LineNotReached,
 
     [Description("Press any key to close this window.")]
     PressAKey

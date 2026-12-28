@@ -82,6 +82,19 @@ public sealed class EyeLineTests
         Assert.That(CountStandIns(), Is.EqualTo(before));
     }
 
+    /// <summary>Ctrl+C while the line is being opened ends the wait at once, and its ssh with it.</summary>
+    [Test]
+    public async Task SshThatIsStoppedOn_IsEndedAtOnce()
+    {
+        var before = CountStandIns();
+        await using var line = Line("hangs");
+        using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(1));
+
+        Assert.That(async () => await line.OpenAsync(stop.Token).WaitAsync(TimeSpan.FromSeconds(15)),
+            Throws.InstanceOf<OperationCanceledException>());
+        Assert.That(CountStandIns(), Is.EqualTo(before));
+    }
+
     [Test]
     public async Task AnSshThatIsntThere_IsSaidSo()
     {

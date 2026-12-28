@@ -59,13 +59,15 @@ public sealed class AwakeWordsTests
                 "22:00  We were busy here, so I didn't look. Have a look yourself.",
                 "22:00  I can't reach the Eye. Check that it's on.",
                 "22:00  The camera was busy, so I didn't see it. Have a look yourself.",
-                "22:00  The camera wouldn't take a photo.",
+                "22:00  I couldn't take a photo just now.",
                 "22:00  No photo came. Check the camera.",
                 "22:00  I couldn't make out the photo. Have a look yourself.",
                 "22:00  I couldn't tell what it was. Have a look yourself."
             ]));
-            Assert.That(words.Write(new AwakeNews(At, null, NoLook.Refused, "too warm")), Is.EqualTo(
-                "22:00  The camera wouldn't take a photo. It says: \"too warm\""));
+            // What the Eye said names a tool and a state, so the person never reads it.
+            const string eyeSaid = "camera_capture_frame isn't allowed while the camera is in Watching";
+            Assert.That(words.Write(new AwakeNews(At, null, NoLook.Refused, eyeSaid)), Is.EqualTo(
+                "22:00  I couldn't take a photo just now."));
         });
     }
 

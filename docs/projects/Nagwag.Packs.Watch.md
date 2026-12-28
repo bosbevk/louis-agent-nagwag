@@ -164,7 +164,7 @@ by a code beside its words, which [the contract](Nagwag.Devices.Contract.md) tel
 - `state_changed`: somebody walked up while the Eye took your photo, and its waking cut the photo off. It is asked for
   again at once.
 - `too_soon`: the camera is warm and rests between two pictures. The Eye says how many seconds are left. Up to ten are
-  waited for. When it is longer, or no number is there, you get the refusal in the Eye's own words.
+  waited for. When it is longer, or no number is there, you are told that the camera is resting.
 - `camera_busy`: somebody else has the camera, such as a second program. It is asked again every second, for 11 seconds
   at most.
 
@@ -479,8 +479,9 @@ handed to the person's screen, and that nobody knows whether they have seen it. 
 screen says why in fixed words of its own. After both comes the Eye's sentence, inside the frame the framework puts
 around words from outside, so the Eye can't pass its words off as ours.
 
-When there is no photo, the answer says which of the eight ways it went wrong. Only for a refusal do the Eye's own words
-follow, in that same frame. By then a photo that was cut off, or found the camera busy, was already asked for again, as
+When there is no photo, the answer says which of the eight ways it went wrong, always in our own words. A refusal's own
+words from the Eye name tools and states, so they go to the log, and the answer says what they mean: the camera wouldn't
+take one, may not as things stand, or is resting. By then a photo that was cut off, or found the camera busy, was already asked for again, as
 part 4 tells, so the answer says only that, and why. After a line that broke, a time that ran out, an
 answer that is too big or one that isn't a whole picture, it says that nobody knows whether a picture was taken, because
 the Eye may have taken one.

@@ -56,12 +56,12 @@ left alone. A line that drops while you chat is opened again. Only Windows does 
 
 | It says | What it means |
 |---|---|
-| `Reached the Eye at …` | It opened the line, and will close it when it ends |
+| `Reached the Eye at …` | The Eye answered over a line the program opened, which it closes when it ends |
+| `Your Eye isn't on yet. I'll keep trying.` | Switch it on. The chat opens by itself once it answers; Ctrl+C stops waiting |
 | `ssh wasn't found` | Add OpenSSH Client to Windows' optional features |
 | `it didn't accept your key` | Try the `ssh` command it shows. It has to get in without asking for a password |
 | `this computer doesn't know the Eye's key, or the key has changed` | Connect once by hand and read what ssh says |
-| `something else holds its port on this computer` | Close whatever uses port 5100, or the port you set |
-| `Couldn't reach the Eye at … Is it on, and on your network?` | Check the Eye's power and your Wi-Fi |
+| `something else holds its port here` | Close whatever uses port 5100, or the port you set |
 
 What ssh wrote goes to the log. If you ever need the line by hand, this is it:
 
@@ -196,7 +196,7 @@ name at `true`, the program tells you to take it away, and at anything else it d
 agent says when it was taken, in UTC, and never gets the picture itself. From a pretend Eye it is a stored night
 picture.
 
-Photos the program opens are kept in `%LOCALAPPDATA%\Nagwag\bench-photos`, closed to other people on the computer
+Photos the program opens are kept in `%LOCALAPPDATA%\louis-agent Eye\bench-photos`, closed to other people on the computer
 though its administrators can open it, and deleted when you type `exit`. Save a copy from the viewer to keep one. A
 single question's photo, one your viewer still holds and those of a chat that was cut off stay until you next start the
 program. What Windows itself keeps hasn't been looked at.
@@ -243,7 +243,9 @@ A stop at the start ends the program before any model is asked.
 | `Pictures:GoToClaude is called Pictures:GoToTheAi now` | Set your no under the new name and remove the old one, as it shows |
 | `There is no appsettings.json in …` | Publish the program again |
 | `No model is chosen` or `There is no Anthropic key` | Do what it shows |
-| `The Eye didn't answer when I asked how it is (…)` | Check that it is on and see [the line](#the-line-to-the-eye). `JsonException` may mean an Eye built from another commit |
+| `Your Eye isn't on. Switch it on and start me again.` | Said for a question, or input from elsewhere. Check the Eye's power and your Wi-Fi, and see [the line](#the-line-to-the-eye) |
+| `Your Eye answered with something I don't understand` | Update the Eye or the program: they may be from different commits |
+| `Something went wrong, and I had to stop` | The folder it names holds the whole failure in a `crash-….log` |
 | `This program doesn't know this Eye's version` | Update the Eye or the program. The log has the tools' hash |
 | `Unknown toolset(s): eye` | Put the `eye` server back under `McpServers:Servers` in `appsettings.json` |
 | `which the server eye doesn't list` | Check that the Eye and the program are from the same commit |

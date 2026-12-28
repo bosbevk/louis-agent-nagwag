@@ -70,8 +70,8 @@ internal sealed class ChatProgram : IDisposable
 
     /// <summary>
     /// The program started from its own folder with nothing at the Eye's address, nothing at the model's and no key,
-    /// outside Development so it reads nobody's secrets, away from the person's own photos, with none of the
-    /// settings this machine may hold for a real run, and with no photo going to a model.
+    /// away from the person's own secrets and photos, with none of the settings this machine may hold for a real run,
+    /// and with no photo going to a model.
     /// </summary>
     public ProcessStartInfo Prepare()
     {
@@ -95,6 +95,8 @@ internal sealed class ChatProgram : IDisposable
         start.Environment["DOTNET_ENVIRONMENT"] = "Production";
         // The photos go to the test's own folder too, never to the person's.
         start.Environment["LOCALAPPDATA"] = Path.Combine(Folder, "data");
+        // The person's user secrets are read in every environment, so the program looks for them there too.
+        start.Environment["APPDATA"] = Path.Combine(Folder, "roaming");
         start.Environment["Agent__LogDirectory"] = Path.Combine(Folder, "logs");
         // The exchange rates' address and the model's are the closed one too, so the program asks nothing of the
         // network, not even when a line gets through that shouldn't.

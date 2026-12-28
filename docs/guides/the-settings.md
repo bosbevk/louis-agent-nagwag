@@ -240,6 +240,7 @@ It reads them once, as it starts. They never go in the Eye's `eye.env`.
 | `EyeLine:AliveMisses` | How many of those checks may stay unanswered before the line ends | `3` | `1` to `10` |
 | `EyeLine:RetryAfter` | How long the chat waits before it opens a lost line again, the first time | `00:00:02`, two seconds | `00:00:01` to `00:00:30` |
 | `EyeLine:RetryAtMost` | The longest that wait grows to | `00:01:00`, one minute | `00:00:30` to `00:10:00` |
+| `EyeLine:StartRetryAtMost` | The longest wait between two tries while the chat waits at its start for an Eye that isn't on; the first is `RetryAfter` | `00:00:30`, 30 seconds | `00:00:05` to `00:05:00` |
 
 Keep your own number in the chat's user secrets, from the program's folder:
 

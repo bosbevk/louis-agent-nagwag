@@ -127,7 +127,8 @@ public sealed class SettingsPageTests
         ["EyeLine:AliveEvery"] = ReadFrom(EyeLineRanges.AliveEvery),
         ["EyeLine:AliveMisses"] = ReadFrom(EyeLineRanges.AliveMisses),
         ["EyeLine:RetryAfter"] = ReadFrom(EyeLineRanges.RetryAfter),
-        ["EyeLine:RetryAtMost"] = ReadFrom(EyeLineRanges.RetryAtMost)
+        ["EyeLine:RetryAtMost"] = ReadFrom(EyeLineRanges.RetryAtMost),
+        ["EyeLine:StartRetryAtMost"] = ReadFrom(EyeLineRanges.StartRetryAtMost)
     };
 
     private static readonly Table EyesTable = new(EyesHeading, SettingsFile, Ranges);

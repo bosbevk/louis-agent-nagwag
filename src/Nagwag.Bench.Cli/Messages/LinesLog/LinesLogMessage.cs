@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using LouisAgent.Abstractions.Messages;
+using Nagwag.Bench.Cli.Messages.Holes.Opening;
 using Nagwag.Bench.Cli.Messages.LinesLog.Holes;
 
 namespace Nagwag.Bench.Cli.Messages.LinesLog;
@@ -21,6 +22,13 @@ public enum LinesLogMessage
     [Description("ssh, on the line to the Eye, wrote: {Said}")]
     [Holes(typeof(SshSaidHoles))]
     SshSaid,
+
+    [Description("The Eye didn't answer as an Eye when it was asked how it is ({Failure}). By hand the line to it " +
+                 "is: ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:5100:127.0.0.1:5100 " +
+                 "nagwag-eye@nagwag-eye.local. To try without an Eye, start the pretend one. Both are in " +
+                 "docs/guides/ask-the-eye-from-a-terminal.md.")]
+    [Holes(typeof(PretendPartsUnreadHoles))]
+    NoAnswerAtStart,
 
     [Description("The line to the Eye dropped, so it is opened again.")]
     LineDropped,
