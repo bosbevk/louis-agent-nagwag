@@ -77,6 +77,8 @@ public sealed class MovementPhotoTests
 
         listening.Pass(60);
         await rig.UntilAsync(() => !rig.Photos.HasOneWaiting, "The look at what was noticed");
+        // Nothing waits any more once its photo has begun, and one that ends after the clock moved holds back the next.
+        if (brings) await rig.UntilUsedAsync(1);
         // One far later comes after whatever became of that.
         rig.Clock.Advance(TimeSpan.FromMinutes(2));
         var later = rig.Move();

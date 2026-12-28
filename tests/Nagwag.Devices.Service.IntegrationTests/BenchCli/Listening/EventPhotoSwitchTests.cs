@@ -76,7 +76,7 @@ public class EventPhotoSwitchTests
                 Does.Match($@"\[INFO\] {ByItself}[\dT:.-]+Z: the camera was asked, but no photo arrived\."));
             // This plain screen writes nothing until the chat next does, so all that waited is one text with counts.
             Assert.That(written, Does.Match(@"\d\d:\d\d:\d\d Photos that didn't open since \d\d:\d\d:\d\d: 2\.\r?\n" +
-                                            @" +The motion sensor and the radar noticed something 2 times since "));
+                                            @" +The motion sensor and the radar noticed something 2 times from "));
             Assert.That(written, Does.Not.Contain("by itself").And.Not.Contain("open by themselves"));
         });
     }

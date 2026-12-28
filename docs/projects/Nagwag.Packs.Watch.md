@@ -595,7 +595,8 @@ a sensor or an Eye that can't be heard are never held.
 The AI may also say that there is nothing new, and code doesn't take its word for that. It stands only when the reader saw
 people, no more of them than you were told of, and no writing meant for it. So whoever sits there is told of once. People
 you weren't told of get the program's own sentence, "I see somebody. Want to see it?". In every other case the held line
-is shown: one line with the time of the first movement, and how many there were if there were more.
+is shown: one line with the time of the movement, or with the times of the first and the last and how many there were if
+there were more.
 
 No line is held longer than five minutes, whatever the settings say. A look that would still be running by then comes up
 to a minute early instead, so somebody who moves right after a look isn't told of twice. So somebody noticed reaches you

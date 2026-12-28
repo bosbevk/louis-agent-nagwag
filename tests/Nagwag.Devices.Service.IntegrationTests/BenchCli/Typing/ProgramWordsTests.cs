@@ -40,7 +40,9 @@ public class ProgramWordsTests
         var shown = await BenchChat.TypeBesideAsync(model, Unread, () => Unread, (line, tell) =>
         {
             if (line != "n") return;
-            for (var i = 0; i < 15; i++) tell(new News(EyeNews.RadarNoticed, DateTimeOffset.UtcNow));
+            // One moment for all, or a second that turns in between would have the line name two times.
+            var now = DateTimeOffset.UtcNow;
+            for (var i = 0; i < 15; i++) tell(new News(EyeNews.RadarNoticed, now));
             // The lines are said by a thread of their own, which has far longer here than it needs.
             Thread.Sleep(TimeSpan.FromSeconds(1));
         }, "Go on.", "n");

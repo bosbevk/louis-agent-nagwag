@@ -785,8 +785,9 @@ screen that hangs.
 
 While a yes-or-no question is open, the framework's chat keeps every line back until you answer. A long question would
 then end in a whole list. So what waits is one text, and the next thing that happens changes that text in place of adding
-a second. "The radar noticed something" becomes "The radar noticed something 15 times since" with the time it began. An
-answer to `quiet` takes its place too, since those are the lines you asked it to stop.
+a second. "The radar noticed something" becomes "The radar noticed something 15 times from" the first time "to" the
+last, or "15 times since" one time when the clock shows the same for both. An answer to `quiet` takes its place too,
+since those are the lines you asked it to stop.
 
 Whatever goes wrong costs one line. A sentence that can't be made, or a screen that refuses one, is a line in the log with
 the kind of the fault and none of its words, and the next line comes as ever. Should the loop itself ever end, the chat

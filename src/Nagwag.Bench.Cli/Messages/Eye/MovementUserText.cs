@@ -2,6 +2,7 @@ using System.ComponentModel;
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Bench.Cli.Messages.Eye.Holes.Counts;
 using Nagwag.Bench.Cli.Messages.Eye.Holes.Lines;
+using Nagwag.Bench.Cli.Messages.Eye.Holes.Spans;
 
 namespace Nagwag.Bench.Cli.Messages.Eye;
 
@@ -58,5 +59,21 @@ public enum MovementUserText
 
     [Description("The {Sensor} noticed something {Count} times since {Since}.")]
     [Holes(typeof(SensorCountHoles))]
-    SeveralTimes
+    SeveralTimes,
+
+    [Description("{Since} to {Until} The motion sensor and the radar noticed something, {Count} times.")]
+    [Holes(typeof(CountSpanHoles))]
+    BothOverSpan,
+
+    [Description("{Since} to {Until} The {Sensor} noticed something, {Count} times.")]
+    [Holes(typeof(SensorSpanHoles))]
+    OverSpan,
+
+    [Description("The motion sensor and the radar noticed something {Count} times from {Since} to {Until}.")]
+    [Holes(typeof(CountSpanHoles))]
+    BothSeveralTimesUntil,
+
+    [Description("The {Sensor} noticed something {Count} times from {Since} to {Until}.")]
+    [Holes(typeof(SensorSpanHoles))]
+    SeveralTimesUntil
 }
