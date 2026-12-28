@@ -123,6 +123,14 @@ caller is told that the camera is taking a picture. Once it has ended they get t
 is never kept. A picture is kept stamped with the state and the generation of the ticket it was let in under, and the
 stamp stays when the camera moves on afterwards.
 
+Its `Tools/Adjusting/AdjustedPictureReaderTests` hold what a caller may ask of a picture with settings of its own. Each
+mistake is refused in words the test writes out: a name that isn't exactly the tool's, a wrong kind, a word that is no
+choice, a missing mode, distance or side, a value of another mode, and each value just past its limit, while the one at
+the limit is taken. A distance is refused by the reach of the camera at hand. Of two mistakes the same one is named in
+either order, a name sent twice counts by its last value, and a call that asks nothing is the usual picture.
+`AdjustedPictureSchemaTests` beside them hold that the schema a caller is shown and the reader know the same names, words
+and nulls, and that no group allows another name.
+
 Its `Camera/CameraWorkTests` hold the camera's work taken with a ticket, on its own. A ticket of the state now takes
 the camera with the call's token joined to the lease, which the call's cancellation cancels. One from an earlier
 state is refused as stale, even while the camera is busy, and leaves it free; a current ticket while a caller moves
