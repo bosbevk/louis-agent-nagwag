@@ -1,4 +1,6 @@
+using Nagwag.Packs.Watch.Messages.AwakeTool;
 using Nagwag.Packs.Watch.Movements.Holding;
+using Nagwag.Packs.Watch.Movements.Waking.Turns.Looks;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Reading.Form;
@@ -21,11 +23,15 @@ internal sealed class AwakeTurn
     private TurnEnd? _now;
     private PhotoAttempt? _photo;
 
+    /// <summary>What the turn leaves for looks at its photo.</summary>
+    private AskingRoom _asking = new(0, CancellationToken.None);
+
     /// <summary>A turn begins.</summary>
     /// <param name="photo">What says before each ask of the camera whether it may be asked.</param>
-    public void Begin(PhotoAttempt photo)
+    /// <param name="asking">How many looks it has, and until when.</param>
+    public void Begin(PhotoAttempt photo, AskingRoom asking)
     {
-        lock (_gate) (_now, _photo) = (new TurnEnd(), photo);
+        lock (_gate) (_now, _photo, _asking) = (new TurnEnd(), photo, asking);
     }
 
     /// <summary>The turn is over, and this is how it ended. A tool that still runs changes nothing any more.</summary>
@@ -51,6 +57,40 @@ internal sealed class AwakeTurn
             return photo;
         }
     }
+
+    /// <summary>
+    /// Uses one of the turn's looks: the first takes its one photo, and each later one has a question about that same
+    /// photo. A call that may not look uses none up.
+    /// </summary>
+    /// <param name="asks">Whether the call brings a question.</param>
+    /// <param name="stop">The stop of the turn the call was made in.</param>
+    public TurnLook TakeLook(bool asks, CancellationToken stop)
+    {
+        lock (_gate)
+        {
+            if (TakePhoto(stop) is { } photo)
+            {
+                _asking = _asking.UseOne();
+                return new TurnLook.First(photo, _asking);
+            }
+
+            var whyNot = stop.IsCancellationRequested ? AwakeToolMessage.HadItsLook : WhyNoQuestion(asks);
+            if (whyNot is { } why) return new TurnLook.None(why);
+
+            _asking = _asking.UseOne();
+            return new TurnLook.Again(_now!.Seen!, _asking);
+        }
+    }
+
+    /// <summary>What stands in the way of a question about the turn's photo; none when nothing does.</summary>
+    private AwakeToolMessage? WhyNoQuestion(bool asks) => _now switch
+    {
+        null or { Trouble: not null } => AwakeToolMessage.HadItsLook,
+        { Seen: null } => AwakeToolMessage.StillLooking,
+        _ when !_asking.HasLook => AwakeToolMessage.LooksUsedUp,
+        _ when !asks => AwakeToolMessage.QuestionNeeded,
+        _ => null
+    };
 
     /// <summary>This photo was read, and this is what the reader made of it.</summary>
     public void NoteSeen(EyePhoto photo, PictureReading reading, CancellationToken stop) =>

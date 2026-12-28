@@ -6,6 +6,7 @@ using Nagwag.Packs.Watch.Movements.Looking;
 using Nagwag.Packs.Watch.Movements.Waking.Lines;
 using Nagwag.Packs.Watch.Movements.Waking.Offering;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
+using Nagwag.Packs.Watch.Movements.Waking.Turns.Looks;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Noticing;
 
@@ -216,8 +217,10 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
             _teller.LastFailed);
         using var over = new CancellationTokenSource(_limits.TurnTime, _clock);
         using var either = CancellationTokenSource.CreateLinkedTokenSource(stop, over.Token);
+        using var asked = new CancellationTokenSource(_limits.TurnTime - WakeLimits.KeptForTheEnd, _clock);
         TurnEnd end;
-        _parts.Turn.Begin(new PhotoAttempt(_parts.Hold, () => quietChanges != Volatile.Read(ref _quietChanges)));
+        var photo = new PhotoAttempt(_parts.Hold, () => quietChanges != Volatile.Read(ref _quietChanges));
+        _parts.Turn.Begin(photo, new AskingRoom(_limits.LooksInATurn, asked.Token));
         try
         {
             // A model that takes no notice of the stop is left behind.

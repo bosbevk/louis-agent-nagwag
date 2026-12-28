@@ -227,9 +227,10 @@ It reads them once, as it starts. They never go in the Eye's `eye.env`.
 | `Awake:ThenEvery` | How long after each later look the next may come | `00:05:00`, five minutes | `00:01:00` to `00:30:00` |
 | `Awake:VisitOverAfter` | How long nothing is noticed before whoever comes next is a new visit | `00:10:00`, ten minutes | `00:02:00` to `00:30:00` |
 | `Awake:WaitForPerson` | The longest the AI waits while you are busy in the chat | `00:05:00`, five minutes | `00:00:10` to `00:10:00` |
-| `Awake:TurnTime` | The longest one turn may take | `00:01:00`, one minute | `00:00:30` to `00:01:00` |
-| `Awake:ToolCalls` | The most tools one turn may call | `6` | `2` to `6` |
-| `Awake:TurnDollars` | What one turn may cost, in US dollars | `0.02` | `0.005` to `0.02` |
+| `Awake:TurnTime` | The longest one turn may take. It has to be 30 seconds, and five more for each look after the first | `00:01:00`, one minute | `00:00:30` to `00:01:00` |
+| `Awake:ToolCalls` | The most tools one turn may call. It has to be one more than its looks | `6` | `2` to `8` |
+| `Awake:Looks` | How many looks one turn has at its one photo, to ask about what isn't clear. A turn too short, too cheap or with too few calls for them stops the start | `4` | `1` to `7` |
+| `Awake:TurnDollars` | What one turn may cost, in US dollars. It has to be 0.005, and 0.0015 more for each look after the first | `0.02` | `0.005` to `0.02` |
 | `Awake:AnswerLetters` | The most letters of its answer you see | `240` | `80` to `240` |
 | `Awake:PhotosKept` | How many offered photos stay in memory while the chat runs, the newest ones | `50` | `1` to `200` |
 | `Awake:PhotoBytes` | How large those may be together, in bytes | `134217728`, which is 128 MiB | `16777216` to `536870912`, which is 16 to 512 MiB |

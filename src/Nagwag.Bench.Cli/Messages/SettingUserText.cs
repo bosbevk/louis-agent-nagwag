@@ -56,6 +56,13 @@ public enum SettingUserText
     SettingOutsideRange,
 
     [Description("""
+        {Key} leaves no room for what {Other} asks: with that it has to be at least {Least}. Make {Key} larger or
+        {Other} smaller, wherever you set them.
+        """)]
+    [Holes(typeof(SettingRoomHoles))]
+    SettingLeavesNoRoom,
+
+    [Description("""
         {Key} can't be read. It may be from {Least} to {Most}. Mend it, or take it away, wherever you set it.
         """)]
     [Holes(typeof(SettingRangeHoles))]

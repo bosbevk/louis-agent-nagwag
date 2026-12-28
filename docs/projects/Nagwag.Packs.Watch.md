@@ -587,6 +587,17 @@ goes through the same `PhotoLock` as one that opens by itself, but it may come f
 guards itself. It isn't held to one photo for each event of the Eye either, since its turns are counted already. So it can look at somebody who was there before the chat
 opened, and look again at one who stays. When there is no photo, the person is told why by code, never in the AI's words.
 
+When the reading leaves something open, such as what somebody holds, the AI calls `LookNow` again with a question. No new
+photo is taken: `AwakeTurn` keeps the one it had read, and `PictureReader.AskAsync` sends that one again, whole. A turn has
+four looks unless `LooksInATurn` says otherwise. The question is the AI's own words, and a sign in the picture may have
+steered those. So `PictureQuestion` makes it one line of at most 200 letters and puts it in a frame, apart from our own
+words, and the reader still has no tools. It answers in a small form: one sentence, whether it can tell, and how sure it is.
+That comes back to the AI in a frame too, as words about a picture and never an order.
+
+The program goes by the first reading alone, so no later answer can take away that somebody was seen. A question that
+comes with the first look is therefore sent after that reading, on its own. One that fails costs that look and nothing
+else, and none runs in the last ten seconds of a turn, so the AI can still end it with what it has.
+
 While the AI looks after what moved, `MovementLines` holds the sensors' own line of it. A movement the AI told you of
 keeps that line in the log alone. When nobody can look, since the hour is full, the Eye refuses, you are busy, the turn
 fails or the listening ends, what is held is shown, and so is each movement after it until a look works again. Lines about
@@ -844,14 +855,15 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the on
 | `Photos/Describing/ReadingWords.cs` | What the agent hears of a photo that was read, or of one that wasn't, and `LeavesPeopleUnknown(reading)`, which the screen's line hangs on |
 | `Health/HealthTools.cs` | The tool, `ReadEyeHealth`: reads the Eye's health anew and says how it is |
 | `Health/HealthWords.cs` | What the agent hears of that read, broken parts first, or that nobody can say |
-| `Reading/PictureReader.cs` | Has a model read one or several pictures: `ReadAsync(pictures, cancellationToken)` |
+| `Reading/PictureReader.cs` | Has a model read one or several pictures: `ReadAsync(pictures, cancellationToken)`, or answer one question about one: `AskAsync(jpeg, question, cancellationToken)` |
+| `Reading/Asking/` | The question, cleaned and framed; what we send with it; and the answer's form, with how sure the model is |
 | `Reading/ReadingLimits.cs` | How long the model may take, how big the pictures may be, and how much it may answer: `Default`, and the range each may be set in |
 | `Reading/FormRoom.cs` | How many lines each list of the form has room for, and how many letters each line |
 | `Reading/ReadingRequest.cs` | What we send the model: our fixed words, the pictures after their numbers, and the form |
 | `Reading/Form/PictureReading.cs` | The form, filled in: `Seen`, `CannotTell`, `People` and `WritingToYou` |
 | `Reading/Form/SeenLine.cs` | One thing that is seen, and the numbers of the pictures that show it |
 | `Reading/Form/PeopleSeen.cs` | How many people: none, one, more than one, or can't tell |
-| `Reading/Form/ReadingForm.cs` | How the form is asked for, and every rule an answer is held to |
+| `Reading/Form/ReadingForm.cs`, `FormWire.cs` | How the form is asked for, and every rule an answer is held to; and how both forms are written as JSON |
 | `Reading/Failures/ReadingFailure.cs` | Why pictures weren't read, six codes |
 | `Reading/Failures/ReadingFailedException.cs` | Pictures that weren't read: `Why`, and nothing the model said |
 | `Outside/OutsideWords.cs` | Makes an Eye's or a model's words fit for a screen: `Clean(words, letters)` and `CountLetters(words)` |
@@ -869,7 +881,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the on
 | `Movements/Waking/Lines/AwakeTeller.cs`, `IHeldLines.cs` | Tells the person how a turn ended or why nobody could look; and what the waking says of the held lines |
 | `Telling/Sources/MovementLines.cs` | Holds the sensors' lines of movement while the AI looks after them |
 | `Movements/Waking/WakeLimits.cs`, `AwakeLog.cs` | How often, how long and how much, `Default`, each with its range; and its lines in the log |
-| `Movements/Waking/Turns/` | The one turn that runs and how it ended, its two tools, `LookNow` and `Conclude`, and which failure is told as what |
+| `Movements/Waking/Turns/` | The one turn that runs and how it ended, its two tools, `LookNow` and `Conclude`, and which failure is told as what; in `Looks/`, what one call of the look may do and how an answer is told |
 | `Movements/Waking/Offering/OfferedPhotos.cs` | The photos the person was told of, in memory alone |
 | `Movements/Waking/Words/` | What the AI is told when it is woken, what the person is told afterwards, and why nobody could look |
 | `Noticing/Logging/LoggedListening.cs` | The listening: `Start(eye, log)`, and `DisposeAsync`, which ends it within about a second |
@@ -918,7 +930,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the on
 | `Messages/PhotoTool/PhotoToolMessage.cs` | What the agent reads once it asked for a photo, ten answers, with the holes of three in `Holes/` |
 | `Messages/ViewTool/ViewToolMessage.cs` | What the agent reads once it asked what the camera sees, with the holes in `Holes/` |
 | `Messages/HealthTool/` | What the agent reads once it asked how the Eye is: the sentences, the parts' names and the reasons, with their holes in `Holes/` |
-| `Messages/Reader/ReaderMessage.cs` | All that we tell the reading model, with the holes in `Holes/` |
+| `Messages/Reader/ReaderMessage.cs`, `AskerMessage.cs` | All that we tell the reading model, for a reading and for a question, with the holes in `Holes/` |
 | `Messages/NoticeLog/NoticeLogMessage.cs` | The seven lines the listening writes in the log and the names of the sensors in them, with the holes of six in `Holes/` |
 | `Messages/HearingLog/HearingLogMessage.cs` | The line in the log on something a hearer lost to a fault of ours, with its hole in `Holes/` |
 | `Messages/PhotoLog/PhotoLogMessage.cs` | The lines about a photo that opens by itself, with what became of it, and their holes in `Holes/` |
@@ -1080,7 +1092,9 @@ thread holds up the start or the end.
 `Movements/Waking/` holds the AI that is woken, on such a clock and with a script in the model's place: `VisitTests` when
 it is woken, over a whole hour too, and `AwakeTurnTests` what one turn may do and what becomes of its photo.
 `NextLookTests` tells a whole visit as a story, and holds how long a line may be held. `NothingNewTests` holds when
-"nothing new" stands, and `SensorLineTests` when the sensors' line is shown.
+"nothing new" stands, and `SensorLineTests` when the sensors' line is shown. `LookAgainTests` holds the questions about
+the photo, how many there may be and that one that fails spoils nothing, and `PictureQuestionTests`, in
+`Reading/Asking/`, what the reader is sent for one.
 
 `Movements/` holds the photo that opens by itself, on a clock the test moves. `MovementPhotoTests` holds what brings one:
 both sensors at once or a second one at 3 seconds, and never one alone or one at 3.1. It holds that a movement 59.9

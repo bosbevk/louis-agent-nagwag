@@ -131,6 +131,50 @@ public class WokenAgentTests
     }
 
     /// <summary>
+    /// Somebody holds something, and the reading doesn't say what. The AI asks about that same photo and tells the
+    /// answer as part of its sentence. A question nobody answers leaves it with what it had, and the photo is offered
+    /// all the same.
+    /// </summary>
+    [TestCase(true, "A man stands at the gate with a crowbar in his hand.")]
+    [TestCase(false, "A man stands at the gate. He holds something small; I can't make out what.")]
+    public async Task SomebodyWhoHoldsSomething_IsLookedAtAgain(bool isAnswered, string said)
+    {
+        const string question = "What does the man at the gate hold?";
+        await using var eye = await StartInAnAlertAsync();
+        using var photos = new PretendPhotos();
+        var model = new ScriptedModel { Usage = Small };
+        model.AddReply(Call("LookNow"));
+        model.AddWords(Reading);
+        model.AddReply(Call("LookNow", ("question", question)));
+        model.AddWords(isAnswered ? """{"answer":"A crowbar.","can_tell":true,"sure":"sure"}""" : "no form");
+        model.AddReply(End("SomethingNew", said));
+
+        await BenchChat.RunAsync(model, Switches(), photos, async chat =>
+        {
+            await using var woken = await WokenChat.StartAsync(chat, eye);
+            await MoveAsync(eye);
+            await UntilAsync(() => woken.Lines.Count == 1, "What it says");
+            woken.Type("show me");
+            await UntilAsync(() => photos.Viewer.Given.Count == 1, "The photo");
+            var requests = model.Requests.All.ToList();
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(woken.Lines[0], Does.EndWith($"  {said} {Offer}"));
+                Assert.That(eye.Camera.PicturesAsked, Is.EqualTo(1));
+                Assert.That(requests, Has.Count.EqualTo(5));
+                Assert.That(ToolsOf(requests[3]), Is.Empty, "the reader has no tools for a question either");
+                Assert.That(string.Join('\n', requests[3].Parts.Values), Does.Contain(question));
+                Assert.That(requests[3].Parts["system prompt"], Does.Not.Contain(question));
+                Assert.That(ToolsOf(requests[4]), Is.EquivalentTo(EveryTool));
+                Assert.That(LeaksIn(requests[4], photos), Is.Empty);
+                Assert.That(string.Join('\n', requests[4].Parts.Values),
+                    Does.Contain(isAnswered ? "A crowbar." : "Your question wasn't answered."));
+            });
+        });
+    }
+
+    /// <summary>
     /// What isn't there can't be called: a turn, a sound, a light, the person's photo and a name of nobody's come to
     /// nothing at the Eye, no question is asked, and the turn still ends.
     /// </summary>
@@ -189,8 +233,8 @@ public class WokenAgentTests
     }
 
     /// <summary>
-    /// With no picture for a model it is woken without its look, is told so, and no picture is taken. A yes then opens
-    /// nothing and goes to the chat.
+    /// With no picture for a model it is woken without its look and is told so. A look it asks for all the same, with a
+    /// question too, takes no picture and sends none. A yes then opens nothing and goes to the chat.
     /// </summary>
     [Test]
     public async Task WithNoPictureForAModel_ItCannotLook()
@@ -198,6 +242,7 @@ public class WokenAgentTests
         await using var eye = await StartInAnAlertAsync();
         using var photos = new PretendPhotos();
         var model = new ScriptedModel { Usage = Small };
+        model.AddReply(Call("LookNow", ("question", "What does the man at the gate hold?")));
         model.AddReply(End("CannotTell", "Something moved, and I can't look."));
 
         await BenchChat.RunAsync(model, Switches(goToTheAi: false), photos, async chat =>
@@ -207,9 +252,10 @@ public class WokenAgentTests
             await UntilAsync(() => woken.Lines.Count == 2, "What it says");
             var passed = (woken.Type("yes"), woken.Type("show me"));
 
-            var request = model.Requests.All.Single();
+            var request = model.Requests.All[0];
             Assert.Multiple(() =>
             {
+                Assert.That(model.Requests.All, Has.Count.EqualTo(2), "its own two, and none of a reader");
                 Assert.That(woken.Lines[1], Does.EndWith("  Something moved, and I can't look."));
                 Assert.That(ToolsOf(request), Is.EquivalentTo(EveryTool.Except(["LookNow"])));
                 Assert.That(string.Join('\n', request.Parts.Values), Does.Contain("You can't look"));

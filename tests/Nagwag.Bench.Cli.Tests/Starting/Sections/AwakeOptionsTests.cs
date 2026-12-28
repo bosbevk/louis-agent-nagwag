@@ -18,10 +18,13 @@ public sealed class AwakeOptionsTests
         var limits = ChatLimits.ReadFrom(Set(("TurnsAnHour", "10"), ("KeptForNewVisits", "2"),
             ("LookAgainAfter", "00:03:00"), ("ThenEvery", "00:06:00"), ("VisitOverAfter", "00:09:00"),
             ("WaitForPerson", "00:04:00"), ("TurnTime", "00:00:50"), ("ToolCalls", "5"), ("TurnDollars", "0.01"),
-            ("AnswerLetters", "200"), ("PhotosKept", "40"), ("PhotoBytes", "67108864"))).Waking;
+            ("AnswerLetters", "200"), ("PhotosKept", "40"), ("PhotoBytes", "67108864"), ("Looks", "3"))).Waking;
 
         var expected = new WakeLimits(new LookLimits(10, 2), TimeSpan.FromMinutes(3), TimeSpan.FromMinutes(6),
-            TimeSpan.FromMinutes(9), TimeSpan.FromMinutes(4), TimeSpan.FromSeconds(50), 5, 0.01m, 200, 40, 67108864);
+            TimeSpan.FromMinutes(9), TimeSpan.FromMinutes(4), TimeSpan.FromSeconds(50), 5, 0.01m, 200, 40, 67108864)
+        {
+            LooksInATurn = 3
+        };
         Assert.Multiple(() =>
         {
             Assert.That(limits, Is.EqualTo(expected));
@@ -31,7 +34,9 @@ public sealed class AwakeOptionsTests
 
     /// <summary>No setting lets it be woken, call, spend, say or keep more than the limits in code.</summary>
     [TestCase("TurnsAnHour", "13")]
-    [TestCase("ToolCalls", "7")]
+    [TestCase("ToolCalls", "9")]
+    [TestCase("Looks", "0")]
+    [TestCase("Looks", "8")]
     [TestCase("TurnDollars", "0.03")]
     [TestCase("AnswerLetters", "241")]
     [TestCase("PhotosKept", "201")]
@@ -41,6 +46,32 @@ public sealed class AwakeOptionsTests
     public void PastItsRange_ItStopsTheStart_ByName(string name, string value) =>
         Assert.That(Assert.Throws<DamagedSettingsException>(() => ChatLimits.ReadFrom(Set((name, value))))!.Message,
             Does.StartWith($"Awake:{name} is outside its range"));
+
+    /// <summary>
+    /// Looks that a turn has no calls, time or money for stop the start, with the setting that is too small and the
+    /// least it has to be.
+    /// </summary>
+    [TestCase("7", "ToolCalls", "7", "8")]
+    [TestCase("4", "TurnTime", "00:00:44", "00:00:45")]
+    [TestCase("4", "TurnDollars", "0.009", "0.0095")]
+    public void LooksThatDontFitTheTurn_StopTheStart(string looks, string name, string value, string least)
+    {
+        var refused = Assert.Throws<DamagedSettingsException>(() =>
+            ChatLimits.ReadFrom(Set(("Looks", looks), (name, value))));
+
+        Assert.That(refused!.Message, Does.StartWith($"Awake:{name} leaves no room").And.Contain($"at least {least}."));
+    }
+
+    /// <summary>The fewest and the most looks each fit a turn that has just enough, the end of it counted in.</summary>
+    [TestCase("1", "2", "00:00:30", "0.005")]
+    [TestCase("7", "8", "00:01:00", "0.014")]
+    public void LooksThatJustFit_AreTaken(string looks, string calls, string time, string dollars)
+    {
+        var limits = ChatLimits.ReadFrom(Set(("Looks", looks), ("ToolCalls", calls), ("TurnTime", time),
+            ("TurnDollars", dollars))).Waking;
+
+        Assert.That($"{limits.LooksInATurn}", Is.EqualTo(looks));
+    }
 
     /// <summary>These settings of the group, and no others.</summary>
     private static IConfiguration Set(params (string Name, string Value)[] settings) => new ConfigurationBuilder()
