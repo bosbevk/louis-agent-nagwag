@@ -94,6 +94,39 @@ public class WokenAgentTests
     }
 
     /// <summary>
+    /// Somebody the reader listed has a name. The person reads it in the AI's words, without a number it made up, or in
+    /// the program's own sentence when the AI told nothing.
+    /// </summary>
+    [TestCase("SomethingNew", "Man 1 sits at the desk. Man 7 isn't there.", "Man 1 sits at the desk. Man isn't there.")]
+    [TestCase("NothingNew", "", "I see man 1.")]
+    public async Task SomebodyListed_IsToldOfByTheirName(string finding, string said, string told)
+    {
+        const string reading =
+            """
+            {"seen":[{"what":"A man sits at a desk.","pictures":[1]}],"cannot_tell":[],"people":"one",
+            "writing_to_you":false,"persons":[{"word":"man","looks":{"clothing":"coat","colour":"black","hat":"none",
+            "shoes":"cannot_tell","carries":"nothing"}}]}
+            """;
+        await using var eye = await StartInAnAlertAsync();
+        using var photos = new PretendPhotos();
+        var model = new ScriptedModel { Usage = Small };
+        model.AddReply(Call("LookNow"));
+        model.AddWords(reading);
+        model.AddReply(End(finding, said));
+
+        await BenchChat.RunAsync(model, Switches(), photos, async chat =>
+        {
+            await using var woken = await WokenChat.StartAsync(chat, eye);
+            await MoveAsync(eye);
+            await UntilAsync(() => woken.Lines.Count == 1, "What it says");
+
+            Assert.That(woken.Lines[0], Does.EndWith($"  {told} {Offer}"));
+            Assert.That(string.Join('\n', model.Requests.All[2].Parts.Values),
+                Does.Contain("man 1, new, clothing coat, colour black, hat none, carries nothing"));
+        });
+    }
+
+    /// <summary>
     /// Somebody at the desk since before the chat opened: the Eye goes on in the event it had, and the AI still takes
     /// its photo and says what it saw.
     /// </summary>

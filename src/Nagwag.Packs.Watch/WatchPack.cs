@@ -13,6 +13,7 @@ using Nagwag.Packs.Watch.Movements.Waking.Offering;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Noticing;
 using Nagwag.Packs.Watch.Noticing.Logging;
+using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Describing;
 using Nagwag.Packs.Watch.Photos.Showing;
@@ -71,6 +72,9 @@ public sealed class WatchPack : IAgentPack
     /// <summary>The turn of the AI that is woken for a movement, which its own tools write in.</summary>
     private readonly AwakeTurn _turn = new();
 
+    /// <summary>Everybody who was given a number since the chat opened.</summary>
+    private readonly PeopleInThisChat _people;
+
     /// <summary>The tools for this Eye.</summary>
     /// <param name="eye">Where the Eye answers, or none when the settings name no Eye.</param>
     /// <param name="limits">How large a photo may be and how long it may take.</param>
@@ -101,6 +105,7 @@ public sealed class WatchPack : IAgentPack
         _screen = screen;
         _healthLimits = healthLimits;
         _waking = waking;
+        _people = new PeopleInThisChat(waking.People);
         AwakeToolsets = !wakes ? [] : readingModel is null ? [Ending] : [Ending, Looking];
         PackToolset[] all =
         [
@@ -124,7 +129,10 @@ public sealed class WatchPack : IAgentPack
             new PackToolset(Looking, "Takes a photo nobody asked for and says what it shows", Skill: null,
                 MissingSettings: _ => [],
                 CreateTools: _ =>
-                    [new LookTools(_turn, photographer, ReaderWith(readingModel, readingLimits, sight)!, waking.Photo)],
+                [
+                    new LookTools(_turn, photographer, ReaderWith(readingModel, readingLimits, sight)!, waking.Photo,
+                        _people)
+                ],
                 ToolTypes: [typeof(LookTools)])
         ];
         // The framework puts every toolset there is before its first model, so one that isn't wanted isn't there.
@@ -218,7 +226,7 @@ public sealed class WatchPack : IAgentPack
         // Its turns are counted, so it may look again at somebody whose event had a photo.
         var hold = LockFor(opening, opensByItself: false);
         var parts = new AwakeParts(host, _turn, hold, new OfferedPhotos(_waking, _screen),
-            CanLook: AwakeToolsets.Contains(Looking), new AwakeLog(log), lines);
+            CanLook: AwakeToolsets.Contains(Looking), new AwakeLog(log), lines, _people);
         return new AwakeWatch(parts, _waking, fitted, TimeProvider.System);
     }
 

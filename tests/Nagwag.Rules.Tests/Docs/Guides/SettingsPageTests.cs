@@ -15,6 +15,7 @@ using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Movements;
 using Nagwag.Packs.Watch.Movements.Looking;
 using Nagwag.Packs.Watch.Movements.Waking;
+using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Reading;
 using Nagwag.Packs.Watch.Telling;
@@ -122,6 +123,7 @@ public sealed class SettingsPageTests
         ["Awake:AnswerLetters"] = ReadFrom(WakeLimits.AnswerLettersRange),
         ["Awake:PhotosKept"] = ReadFrom(WakeLimits.PhotosKeptRange),
         ["Awake:PhotoBytes"] = ReadFrom(WakeLimits.PhotoBytesRange),
+        ["RememberedPeople:Most"] = ReadFrom(PeopleLimits.MostRange),
         ["EyeLine:EyePort"] = ReadFrom(EyeLineRanges.EyePort),
         ["EyeLine:Patience"] = ReadFrom(EyeLineRanges.Patience),
         ["EyeLine:ConnectTime"] = ReadFrom(EyeLineRanges.ConnectTime),

@@ -30,6 +30,9 @@ public sealed record ChatLimits(ReadingLimits Reading, PhotoLimits Photos, EyeHe
             EyeHealthOptions.ReadFrom(settings).ToLimits(),
             eventPhotos,
             ChatLinesOptions.ReadFrom(settings).ToLimits(),
-            AwakeOptions.ReadFrom(settings).ToLimits(eventPhotos));
+            AwakeOptions.ReadFrom(settings).ToLimits(eventPhotos) with
+            {
+                People = RememberedPeopleOptions.ReadFrom(settings).ToLimits()
+            });
     }
 }

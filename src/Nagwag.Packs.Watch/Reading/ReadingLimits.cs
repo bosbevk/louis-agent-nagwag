@@ -19,6 +19,20 @@ public sealed record ReadingLimits(TimeSpan OnePicture, TimeSpan SeveralPictures
         SeveralPictures: TimeSpan.FromSeconds(30), PictureBytes: 7 * 1024 * 1024, TogetherBytes: 20 * 1024 * 1024,
         AnswerTokens: 4000, Told: new FormRoom(Lines: 12, Letters: 200), Held: new FormRoom(Lines: 18, Letters: 300));
 
+    /// <summary>
+    /// The tokens an answer may have besides, when it lists people one by one: as many as the most that are read take.
+    /// It is no setting, since the list is there to take nothing from the reading before it.
+    /// </summary>
+    private const int TokensForPeople = 1000;
+
+    /// <summary>
+    /// The tokens of an answer that lists people too, never more than a person may set, since a model may take no more.
+    /// </summary>
+    public int AnswerTokensWithPeople => Math.Min(AnswerTokens + TokensForPeople, AnswerTokensRange.Most);
+
+    /// <summary>The time it may take besides, for the same reason.</summary>
+    public static TimeSpan TimeForPeople { get; } = TimeSpan.FromSeconds(5);
+
     /// <summary>How short or long a person may make the time for one picture.</summary>
     public static AllowedRange<TimeSpan> OnePictureRange { get; } =
         new(TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(30));

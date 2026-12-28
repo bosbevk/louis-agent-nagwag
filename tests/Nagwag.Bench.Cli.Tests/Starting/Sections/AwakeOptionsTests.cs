@@ -82,9 +82,11 @@ public sealed class AwakeOptionsTests
     [TestCase("ToolCalls", "4", 3)]
     [TestCase("ToolCalls", "8", 4)]
     [TestCase("TurnTime", "00:00:30", 1)]
-    [TestCase("TurnTime", "00:00:44", 3)]
+    [TestCase("TurnTime", "00:00:44", 2)]
+    [TestCase("TurnTime", "00:00:50", 4)]
     [TestCase("TurnDollars", "0.005", 1)]
-    [TestCase("TurnDollars", "0.0095", 4)]
+    [TestCase("TurnDollars", "0.0095", 3)]
+    [TestCase("TurnDollars", "0.01", 4)]
     public void WithNoLooksOfTheirOwn_TheMostThatFitAreTaken(string name, string value, int looks)
     {
         var shipped = new ConfigurationBuilder()

@@ -1,0 +1,63 @@
+using System.Text.Json;
+using LouisAgent.Abstractions.Messages;
+using LouisAgent.Choices;
+using Nagwag.Packs.Watch.Messages.People;
+using Nagwag.Packs.Watch.Messages.People.Holes;
+
+namespace Nagwag.Packs.Watch.Reading.People.Looks;
+
+/// <summary>
+/// What somebody looks like, in fixed choices alone. No word of the reader's own is in it, so nothing it copied out of
+/// a picture is told on with it.
+/// </summary>
+/// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md">the framework's ADR 0040: records for values, classes for things</seealso>
+public sealed record PersonLooks(ClothingKind Clothing, ClothingColour Colour, HatKind Hat, ShoeKind Shoes,
+    CarriedThing Carries)
+{
+    /// <summary>How each choice says that the picture doesn't show it.</summary>
+    private static readonly string Unknown = ClothingKind.CannotTell.Wire();
+
+    /// <summary>The choices for what isn't on somebody now, and may be the next time, or the other way round.</summary>
+    private static readonly string[] Absent = [HatKind.None.Wire(), CarriedThing.Nothing.Wire()];
+
+    /// <summary>The choices that fit almost anybody, so nobody is known by them.</summary>
+    private static readonly string[] TellNothing = [Unknown, .. Absent, ClothingKind.Other.Wire()];
+
+    /// <summary>Every choice with the form's part it is for, always in the same order.</summary>
+    private IReadOnlyList<(string Part, string Choice)> All =>
+    [
+        (nameof(Clothing), Clothing.Wire()), (nameof(Colour), Colour.Wire()), (nameof(Hat), Hat.Wire()),
+        (nameof(Shoes), Shoes.Wire()), (nameof(Carries), Carries.Wire())
+    ];
+
+    /// <summary>How many of these looks somebody can be known by.</summary>
+    public int CountTelling() => All.Count(look => !TellNothing.Contains(look.Choice));
+
+    /// <summary>
+    /// Whether these may be the same person's as those of before: at least one look they can be known by is the same,
+    /// and no more differ than are the same. What the picture doesn't show, or isn't on them, is no difference.
+    /// </summary>
+    public bool SpeakFor(PersonLooks before)
+    {
+        var both = All.Zip(before.All, (now, then) => (Now: now.Choice, Then: then.Choice)).ToList();
+        var same = both.Count(look => look.Now == look.Then && !TellNothing.Contains(look.Now));
+        var different = both.Count(look => look.Now != look.Then && IsSeen(look.Now) && IsSeen(look.Then));
+        return same >= 1 && different <= same;
+
+        static bool IsSeen(string choice) => choice != Unknown && !Absent.Contains(choice);
+    }
+
+    /// <summary>What is known of it: a few words for each choice that says something.</summary>
+    public IReadOnlyList<string> TellKnown() =>
+        [.. All.Where(look => look.Choice != Unknown).Select(look => TellOne(look.Part, look.Choice))];
+
+    /// <summary>That it is somebody's looks, for a log say, and none of them.</summary>
+    public override string ToString() => nameof(PersonLooks);
+
+    /// <summary>One choice after the form's own name for it.</summary>
+    private static string TellOne(string part, string choice)
+    {
+        var look = new LookHoles(JsonNamingPolicy.SnakeCaseLower.ConvertName(part), choice);
+        return MessageText.Format(PeopleMessage.Look, look);
+    }
+}

@@ -2,6 +2,7 @@ using Nagwag.Packs.Watch.Messages.AwakeTool;
 using Nagwag.Packs.Watch.Movements.Holding;
 using Nagwag.Packs.Watch.Movements.Waking.Turns.Looks;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
+using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Reading.Form;
 
@@ -100,6 +101,10 @@ internal sealed class AwakeTurn
     /// <summary>This photo was read, and this is what the reader made of it.</summary>
     public void NoteSeen(EyePhoto photo, PictureReading reading, CancellationToken stop) =>
         Change(turn => turn with { Seen = photo, Reading = reading }, stop);
+
+    /// <summary>The people in this turn's photo have these names. Told before the photo is said to be seen.</summary>
+    public void NoteNames(IReadOnlyList<SeenPerson> names, CancellationToken stop) =>
+        Change(turn => turn with { Names = names }, stop);
 
     /// <summary>The look showed nothing, for this reason.</summary>
     public void NoteTrouble(NoLook why, string? eyeSaid, CancellationToken stop) =>

@@ -3,6 +3,7 @@ using Nagwag.Packs.Watch.Movements;
 using Nagwag.Packs.Watch.Movements.Holding;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Turns.Looks;
+using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Reading;
 using Nagwag.Packs.Watch.Tests.Photos.Asking;
@@ -36,7 +37,8 @@ internal sealed class LookRig : IDisposable
         Model = new PretendModel(_ => _answers.Dequeue()());
         var photographer = new EyePhotographer(Camera.OpenAsync, PhotoLimits.Default, Camera.Clock);
         _tools = new LookTools(Turn, photographer,
-            new PictureReader(Model, ReadingLimits.Default, TimeProvider.System), EventPhotoLimits.Default);
+            new PictureReader(Model, ReadingLimits.Default, TimeProvider.System), EventPhotoLimits.Default,
+            new PeopleInThisChat(PeopleLimits.Default));
         var health = EventPhotosRig.Pretend;
         var hold = new PhotoLock(health, () => Task.FromResult(health), opensByItself: false);
         Turn.Begin(new PhotoAttempt(hold, () => IsQuiet), new AskingRoom(looks, _over.Token));

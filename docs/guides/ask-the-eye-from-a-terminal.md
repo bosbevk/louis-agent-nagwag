@@ -216,8 +216,17 @@ With `Pictures:LookByThemselves`, a watchman wakes when the sensors notice somet
 says what it sees in one or two sentences and offers the photo:
 
 ```text
-14:02  A man sits at the desk, hands behind his head. Nothing that needs you. Want to see it?
+14:02  Man 1 sits at the desk, hands behind his head. Nothing that needs you. Want to see it?
 ```
+
+The watchman calls people by a word and a number, such as "man 1" or "woman 2", so you can tell who came back from who
+is new. When it has nothing of its own to say, you may read "I see somebody who looks like man 1." When it sounds too
+sure, the program adds "Looks like man 1 again."
+
+It goes by clothes, their colour, hat, shoes and what somebody carries, never by a face, and it's never certain. Somebody
+who changes a coat may get a new number, and two people dressed alike may be taken for one. So a number is no reason to
+stay in bed. It knows no real name, and everything is forgotten when the chat closes. To know people again, a few fixed
+words about those seen earlier go along with the next photo to the model you chose. No older photo does.
 
 When the first reading leaves something unclear, the watchman may ask about that same photo with a question of its own.
 That makes four looks at one photo in all: the first reading and up to three questions.
@@ -234,7 +243,7 @@ When you ask `what do you see?`, the program takes a new photo and opens it on y
 model in a call of its own with no tools, and the chat's AI gets only the words. Each message you type gets one reading
 at most. When the model can't tell whether anybody is there, the program prints `Couldn't tell whether anybody is in
 this photo.` **No such line is never proof that nobody is there.** The model can be wrong, or be fooled by writing in
-the picture. It is told never to say who somebody is.
+the picture. It is told never to say who somebody is, and the watchman's numbers don't say it either.
 
 A photo of your yard shows whoever stands in it. To switch off either one, stop the chat, then from
 `src/Nagwag.Bench.Cli`:

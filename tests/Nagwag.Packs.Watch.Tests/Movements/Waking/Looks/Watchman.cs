@@ -1,0 +1,53 @@
+using Nagwag.Packs.Watch.Movements;
+using Nagwag.Packs.Watch.Movements.Waking.Turns;
+using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Reading;
+using Nagwag.Packs.Watch.Tests.Photos.Asking;
+using Nagwag.Packs.Watch.Tests.Reading.Fakes;
+
+namespace Nagwag.Packs.Watch.Tests.Movements.Waking.Looks;
+
+/// <summary>
+/// The AI that is woken, by a script: each turn it looks, through the real tool and a pretend camera, and then says
+/// what the test wrote.
+/// </summary>
+internal sealed class Watchman
+{
+    private readonly AwakeRig _rig;
+    private readonly LookTools _tools;
+    private readonly List<string> _heard = [];
+    private (string Reading, string Said, Finding? Finding) _next;
+
+    /// <summary>One that is woken by this rig.</summary>
+    public Watchman(AwakeRig rig)
+    {
+        _rig = rig;
+        Reader = new PretendModel(_ => LookRig.Reply(_next.Reading));
+        var camera = new StagedCamera(rig.Clock);
+        _tools = new LookTools(rig.Turn, new EyePhotographer(camera.OpenAsync, PhotoLimits.Default, rig.Clock),
+            new PictureReader(Reader, ReadingLimits.Default, TimeProvider.System), EventPhotoLimits.Default,
+            rig.People);
+        rig.Model = (_, stop) => TakeTurnAsync(stop);
+    }
+
+    /// <summary>The model that reads the photos.</summary>
+    public PretendModel Reader { get; }
+
+    /// <summary>What it was told of each photo.</summary>
+    public IReadOnlyList<string> Heard => _heard;
+
+    /// <summary>What happens once it has looked and before it ends its turn; nothing until a test says so.</summary>
+    public Action BeforeItsEnd { get; set; } = () => { };
+
+    /// <summary>From now on the reader answers this, and it says this; no finding leaves its turn open.</summary>
+    public void Expect(string reading, string said, Finding? finding = Finding.SomethingNew) =>
+        _next = (reading, said, finding);
+
+    /// <summary>One turn.</summary>
+    private async Task TakeTurnAsync(CancellationToken stop)
+    {
+        _heard.Add(await _tools.LookNow(cancellationToken: stop));
+        BeforeItsEnd();
+        if (_next.Finding is { } finding) _rig.Turn.TryConclude(finding, _next.Said, stop);
+    }
+}
