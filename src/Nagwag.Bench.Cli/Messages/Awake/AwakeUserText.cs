@@ -31,9 +31,6 @@ public enum AwakeUserText
     [Description("We were busy here, so I didn't look. Have a look yourself.")]
     PersonBusy,
 
-    [Description("I don't look by myself with this camera yet. Ask me for a photo.")]
-    RealCamera,
-
     [Description("I can't reach the Eye. Check that it's on.")]
     EyeAway,
 

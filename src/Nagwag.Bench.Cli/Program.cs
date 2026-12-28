@@ -84,7 +84,7 @@ ILogger? log = null;
 try
 {
     // Read once, so what the person is told below is what the agent was made with.
-    var picturesGoToClaude = PictureConsent.IsGiven(builder.Configuration);
+    var picturesGoToTheAi = PictureConsent.IsGiven(builder.Configuration);
     var eventPhotos = EventPhotoSwitch.ReadFrom(builder.Configuration);
     var parts = EyeParts.ReadFrom(builder.Configuration);
     // An Eye gets a yes from the person's own hash or from the release's list, and from nothing else.
@@ -101,7 +101,7 @@ try
                 parts.Sensors is not NoticingSensors.None;
     // The console's error stream is looked up at each note, since the chat may have put its own in place by then.
     var pack = BenchComposition.AddTo(builder, photos, new WindowsPhotoViewer(), () => Console.Error,
-        picturesGoToClaude, limits, hasNoMotors: opening.HasNoMotors, wakes: wakes);
+        picturesGoToTheAi, limits, hasNoMotors: opening.HasNoMotors, wakes: wakes);
 
     // Where a line of the program's own goes while the chat is open, above what the person is typing.
     var host = builder.Build();
@@ -137,8 +137,8 @@ try
             }
         };
     Console.SetIn(lines);
-    var said = ChatOpening.Describe(opening, picturesGoToClaude, eventPhotos, parts,
-        BenchComposition.FindModelName(builder.Configuration), wakes);
+    var said = ChatOpening.Describe(opening, picturesGoToTheAi, eventPhotos, parts,
+        BenchComposition.FindReader(builder.Configuration), wakes, PictureConsent.HasOldName(builder.Configuration));
     await host.RunCliAsync(args, BenchComposition.Toolsets, said, ChatLook.Of(opening));
     if (!lines.HasEnded) return 0;
 

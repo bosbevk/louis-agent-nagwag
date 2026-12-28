@@ -20,8 +20,8 @@ internal static class HealthWords
     /// <summary>What this read of an Eye's health says, or that nobody can say.</summary>
     /// <param name="read">The read.</param>
     /// <param name="isMissing">Whether the settings say the Eye has no such part, which is then left out.</param>
-    /// <param name="watches">Whether this program looks by itself at an Eye in this health.</param>
-    public static string Tell(HealthRead read, Func<DevicePart, bool> isMissing, Func<HealthReply, bool> watches)
+    /// <param name="watches">Whether this program looks by itself.</param>
+    public static string Tell(HealthRead read, Func<DevicePart, bool> isMissing, bool watches)
     {
         if (read.Health is not { } health) return MessageText.Format(HealthToolMessage.NoAnswer);
 
@@ -34,7 +34,7 @@ internal static class HealthWords
                 ? HealthToolMessage.PhotoSwitchOn
                 : HealthToolMessage.PhotoSwitchOff),
             .. DescribeWarmth(health.Warmth),
-            MessageText.Format(watches(health) ? HealthToolMessage.Watches : HealthToolMessage.DoesNotWatch)
+            MessageText.Format(watches ? HealthToolMessage.Watches : HealthToolMessage.DoesNotWatch)
         ];
         return string.Join('\n', lines.OfType<string>());
     }

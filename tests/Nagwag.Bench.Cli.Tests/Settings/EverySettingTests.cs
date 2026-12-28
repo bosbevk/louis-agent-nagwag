@@ -53,7 +53,7 @@ public sealed class EverySettingTests
         "Llm:Profiles:anthropic:Alias",
         "Llm:Profiles:anthropic:Endpoint",
         "Llm:Profiles:anthropic:Thinking",
-        "Pictures:GoToClaude",
+        "Pictures:GoToTheAi",
         "Pictures:OpenByThemselves",
         "Pictures:LookByThemselves",
         "EyeParts",
@@ -229,12 +229,12 @@ public sealed class EverySettingTests
         BenchComposition.FindAddressToAsk(builder.Configuration);
         var limits = ChatLimits.ReadFrom(builder.Configuration);
         EyeLineOptions.ReadFrom(builder.Configuration);
-        var picturesGoToClaude = PictureConsent.IsGiven(builder.Configuration);
+        var picturesGoToTheAi = PictureConsent.IsGiven(builder.Configuration);
         EventPhotoSwitch.ReadFrom(builder.Configuration);
         LookSwitch.IsOn(builder.Configuration);
         // With no place for them no folder is made or cleared.
         using var photos = PhotoFolder.Open(null, leavesItsPhotos: false, TimeProvider.System);
-        BenchComposition.AddTo(builder, photos, new WindowsPhotoViewer(), () => TextWriter.Null, picturesGoToClaude,
+        BenchComposition.AddTo(builder, photos, new WindowsPhotoViewer(), () => TextWriter.Null, picturesGoToTheAi,
             limits, hasNoMotors: hasNoMotors);
 
         using var host = builder.Build();

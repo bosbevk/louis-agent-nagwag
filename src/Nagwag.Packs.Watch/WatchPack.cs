@@ -3,7 +3,6 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Logging;
 using Nagwag.Devices.Contract.Health;
-using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Movements;
 using Nagwag.Packs.Watch.Movements.Hearing;
@@ -89,13 +88,11 @@ public sealed class WatchPack : IAgentPack
     /// <param name="waking">When the AI is woken for a movement, and what one of its turns may use.</param>
     /// <param name="wakes">Whether it ever is. Left out it isn't, and its tools aren't here at all.</param>
     /// <param name="isMissing">Whether the settings say the Eye has no such part. Left out it has every part.</param>
-    /// <param name="watches">
-    /// Whether the program looks by itself at an Eye in this health. Left out it never does.
-    /// </param>
+    /// <param name="watches">Whether the program looks by itself, as its first line says. Left out it doesn't.</param>
     public WatchPack(Uri? eye, PhotoLimits limits, IPhotoScreen screen, Func<IChatClient>? readingModel,
         ReadingLimits readingLimits, EyeHealthLimits healthLimits, Func<bool> tryTakeReading, bool hasNoMotors,
         WakeLimits waking, bool wakes = false, Func<DevicePart, bool>? isMissing = null,
-        Func<HealthReply, bool>? watches = null)
+        bool watches = false)
     {
         var photographer = new EyePhotographer(eye, limits);
         _eye = eye;
@@ -116,7 +113,7 @@ public sealed class WatchPack : IAgentPack
                 ToolTypes: [typeof(ViewTools)]),
             new PackToolset(Health, "Says how the Eye is", Skill: null, MissingSettings: _ => [],
                 CreateTools: _ =>
-                    [new HealthTools(eye, healthLimits, isMissing ?? (_ => false), watches ?? (_ => false))],
+                    [new HealthTools(eye, healthLimits, isMissing ?? (_ => false), watches)],
                 ToolTypes: [typeof(HealthTools)]),
             new PackToolset(Ending, "Ends a turn the AI was woken for", Skill: null, MissingSettings: _ => [],
                 CreateTools: _ => [new EndingTools(_turn)], ToolTypes: [typeof(EndingTools)]),
@@ -211,20 +208,20 @@ public sealed class WatchPack : IAgentPack
         // Without its tools there is nothing to wake.
         if (AwakeToolsets.Count == 0) throw new InvalidOperationException();
         // Its turns are counted, so it may look again at somebody whose event had a photo.
-        var hold = LockFor(opening, onePerEvent: false);
+        var hold = LockFor(opening, opensByItself: false);
         var parts = new AwakeParts(host, _turn, hold, new OfferedPhotos(_waking, _screen),
             CanLook: AwakeToolsets.Contains(Looking), new AwakeLog(log), lines);
         return new AwakeWatch(parts, _waking, fitted, TimeProvider.System);
     }
 
     /// <summary>What a photo that nobody asked for goes through.</summary>
-    private PhotoLock LockFor(HealthRead opening, bool onePerEvent) =>
-        new(opening, () => EyeHealthReader.ReadAsync(_eye, _healthLimits), onePerEvent);
+    private PhotoLock LockFor(HealthRead opening, bool opensByItself) =>
+        new(opening, () => EyeHealthReader.ReadAsync(_eye, _healthLimits), opensByItself);
 
     /// <summary>Starts waiting for movements that a photo opens for.</summary>
     private EventPhotos StartPhotos(HealthRead opening, EventPhotoLimits photos, ILogger log, HeardEvents heard)
     {
-        var hold = LockFor(opening, onePerEvent: true);
+        var hold = LockFor(opening, opensByItself: true);
         var written = new PhotoLog(log);
         return EventPhotos.Start(
             (guard, stop) => _photographer.TakeByItselfAsync(photos.UntilAsked, photos.Try, guard, stop),

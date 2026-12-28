@@ -53,6 +53,7 @@ public static class BenchHost
         limits = ChatLimits.ReadFrom(builder.Configuration);
         PictureSwitches.RequireNoOther(builder.Configuration);
         // Each read for its refusal alone: whoever needs one reads it again from these settings.
+        PictureConsent.IsGiven(builder.Configuration);
         LookSwitch.IsOn(builder.Configuration);
         EyeParts.ReadFrom(builder.Configuration);
         EyeLineOptions.ReadFrom(builder.Configuration);

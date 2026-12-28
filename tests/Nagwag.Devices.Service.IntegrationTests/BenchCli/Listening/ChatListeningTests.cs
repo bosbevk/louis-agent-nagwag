@@ -75,7 +75,7 @@ public class ChatListeningTests
     }
 
     /// <summary>
-    /// The real program with the switch on says at its start which model is woken, and wakes it for a movement while
+    /// The real program with the switch on says at its start that it can't look yet, and wakes it for a movement while
     /// the person types nothing. A model that never answers doesn't hold up the chat's end.
     /// </summary>
     [Test]
@@ -102,7 +102,7 @@ public class ChatListeningTests
         var ended = Stopwatch.GetElapsedTime(typed);
         Assert.Multiple(() =>
         {
-            Assert.That(written, Does.Contain("I can't look until you turn on Pictures:GoToClaude."));
+            Assert.That(written, Does.Contain("I can't look until you turn on Pictures:GoToTheAi. Your Eye is on."));
             Assert.That(written, Does.Contain("The motion sensor and the radar noticed something."));
             Assert.That(ended, Is.LessThan(TimeSpan.FromSeconds(3)));
         });

@@ -1,5 +1,6 @@
 using LouisAgent.Abstractions.Logging.Content;
 using LouisAgent.Choices;
+using LouisAgent.Core.Config.Choices;
 using LouisAgent.Core.Config.Settings;
 using LouisAgent.Core.Config.ToolSearch;
 using LouisAgent.Core.Logging;
@@ -88,10 +89,7 @@ public sealed class BenchSettingsTests
         });
     }
 
-    /// <summary>
-    /// The model has a short name and a price, and no thinking is asked for, so none of it comes back as text: the
-    /// bench's model still thinks by itself, and the chat shows only its answer.
-    /// </summary>
+    /// <summary>The model has a short name, thinks at the effort chosen for the bench, and has a price.</summary>
     [Test]
     public void TheModel_IsNamed_AndPriced()
     {
@@ -103,7 +101,7 @@ public sealed class BenchSettingsTests
         Assert.Multiple(() =>
         {
             Assert.That(model.Alias, Is.EqualTo("haiku"));
-            Assert.That(model.ResolveThinking(), Is.Null);
+            Assert.That(model.Thinking, Is.EqualTo(ThinkingEffort.Medium));
             Assert.That(price?.Input, Is.EqualTo(0.10m));
             Assert.That(price?.Output, Is.EqualTo(0.50m));
         });

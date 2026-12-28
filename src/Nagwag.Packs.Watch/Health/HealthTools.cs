@@ -1,7 +1,6 @@
 using System.ComponentModel;
 using LouisAgent.Abstractions.Tools;
 using Nagwag.Devices.Contract.Health;
-using Nagwag.Devices.Contract.Health.Reporting;
 
 namespace Nagwag.Packs.Watch.Health;
 
@@ -11,9 +10,8 @@ namespace Nagwag.Packs.Watch.Health;
 /// <param name="eye">Where the Eye answers, or none when the settings name no Eye.</param>
 /// <param name="limits">How long the Eye may take and how much it may answer.</param>
 /// <param name="isMissing">Whether the settings say the Eye has no such part.</param>
-/// <param name="watches">Whether this program looks by itself at an Eye in this health.</param>
-public sealed class HealthTools(Uri? eye, EyeHealthLimits limits, Func<DevicePart, bool> isMissing,
-    Func<HealthReply, bool> watches)
+/// <param name="watches">Whether this program looks by itself.</param>
+public sealed class HealthTools(Uri? eye, EyeHealthLimits limits, Func<DevicePart, bool> isMissing, bool watches)
 {
     // The method's name is the tool's, and the AI knows it by that, so it has no Async at its end.
 

@@ -1,7 +1,6 @@
 using Microsoft.Extensions.Configuration;
-using Nagwag.Bench.Cli.Messages;
-using Nagwag.Bench.Cli.Messages.Holes.Sections;
 using Nagwag.Bench.Cli.Starting.Sections;
+using Nagwag.Bench.Cli.Starting.Switches;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Tools;
 using Nagwag.Packs.Watch.Noticing;
@@ -39,7 +38,9 @@ public sealed record EyeParts(IReadOnlyList<EyePart> Missing)
     public static EyeParts ReadFrom(IConfiguration settings)
     {
         SettingsSection.RequireOnly(settings, Section, [.. Enum.GetValues<EyePart>().Select(SettingOf)]);
-        return new EyeParts([.. Enum.GetValues<EyePart>().Where(part => !IsThere(settings, part))]);
+        // Only true and false are taken, and a part left out is there.
+        return new EyeParts([.. Enum.GetValues<EyePart>().Where(part =>
+            SwitchWord.Read(settings, SettingOf(part)) == false)]);
     }
 
     /// <summary>Whether the Eye has this part.</summary>
@@ -64,20 +65,4 @@ public sealed record EyeParts(IReadOnlyList<EyePart> Missing)
         DevicePart.Speaker => !Has(EyePart.Speaker),
         _ => false
     };
-
-    /// <summary>
-    /// Whether this part's setting says it is there. Only true and false are taken, and a part left out is there.
-    /// </summary>
-    /// <exception cref="DamagedSettingsException">It holds anything else, a blank and a null too.</exception>
-    private static bool IsThere(IConfiguration settings, EyePart part)
-    {
-        var setting = settings.GetSection(SettingOf(part));
-        var isWritten = settings.GetSection(Section).GetChildren()
-            .Any(written => written.Key.Equals(setting.Key, StringComparison.OrdinalIgnoreCase));
-        if (!isWritten) return true;
-        if (bool.TryParse(setting.Value, out var isThere)) return isThere;
-
-        var unread = new SettingKeyHoles(setting.Path);
-        throw new DamagedSettingsException(SettingUserText.EyePartUnread, unread);
-    }
 }

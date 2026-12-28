@@ -1,4 +1,4 @@
 namespace Nagwag.Bench.Cli.Messages.Awake.Holes;
 
-/// <summary>The own name of a model that is woken and may look.</summary>
-public sealed record WakingHoles(string Model);
+/// <summary>The own name of the model a photo goes to, and where it runs.</summary>
+public sealed record WakingHoles(string Model, string Place);

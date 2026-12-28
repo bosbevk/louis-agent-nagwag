@@ -65,7 +65,7 @@ public class EvalRunTests
             Assert.That(kept["verdict"]!.GetValue<string>(), Is.EqualTo("passed"));
             Assert.That(kept["provider"]?.GetValue<string>(), Is.EqualTo(ScriptedProvider.ProviderName));
             Assert.That(kept["model"]!.GetValue<string>(), Is.EqualTo("claude-haiku-5-5"));
-            Assert.That(kept["thinking"]?.GetValue<string>(), Is.EqualTo("off"));
+            Assert.That(kept["thinking"]?.GetValue<string>(), Is.EqualTo("medium"));
             Assert.That(kept["promptHash"]?.GetValue<string>(), Has.Length.EqualTo(64));
             Assert.That(kept["startedAt"]!.GetValue<string>(), Does.EndWith("Z"));
             var plays = kept["conversations"]![0]!["plays"]!.AsArray();
@@ -273,7 +273,7 @@ public class EvalRunTests
 
         await RunAsync(model, screen);
 
-        Assert.That(before, Does.Contain("About to ask claude-haiku-5-5 (provider scripted, thinking off)."));
+        Assert.That(before, Does.Contain("About to ask claude-haiku-5-5 (provider scripted, thinking medium)."));
         Assert.That(before, Does.Contain("Conversations: 1. Plays: 10."));
         Assert.That(before, Does.Contain("move-9-degrees-left, 10 times:"));
         Assert.That(before, Does.Contain("once it has spent $0.04, about R0.80."));

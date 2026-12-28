@@ -8,28 +8,27 @@ namespace Nagwag.Bench.Cli.Tests.Starting.Switches;
 /// <summary>Whether the AI is woken, as a person sets it.</summary>
 public sealed class LookSwitchTests
 {
-    /// <summary>True and false count. Left out or blank it is as the committed file has it.</summary>
+    /// <summary>True and false count.</summary>
     [TestCase("true", true)]
     [TestCase(" True ", true)]
     [TestCase("false", false)]
-    [TestCase("  ", LookSwitch.Default)]
-    [TestCase(null, LookSwitch.Default)]
-    public void TrueAndFalse_Count_AndNothingIsTheDefault(string? written, bool isOn) =>
+    public void TrueAndFalse_Count(string? written, bool isOn) =>
         Assert.That(LookSwitch.IsOn(Set(written)), Is.EqualTo(isOn));
 
-    /// <summary>The program's own file holds it, at what it is without the file.</summary>
+    /// <summary>The program's own file holds it on, and with nothing set anywhere it is on too.</summary>
     [Test]
-    public void TheCommittedFile_HoldsTheDefault()
+    public void AsCommitted_AndWithNothingSet_ItIsOn()
     {
         var settings = new ConfigurationBuilder()
             .AddJsonFile(RepositoryFolder.PathOf("src/Nagwag.Bench.Cli/appsettings.json")).Build();
 
-        Assert.That(settings[LookSwitch.Setting], Is.EqualTo(LookSwitch.Default.ToString()));
+        Assert.That((settings[LookSwitch.Setting], LookSwitch.IsOn(new ConfigurationBuilder().Build())),
+            Is.EqualTo(("True", true)));
     }
 
-    /// <summary>A word nobody can read stops the start in one line that names the setting.</summary>
+    /// <summary>What nobody can read may be a no, so it stops the start in one line that names the setting.</summary>
     [Test]
-    public void AWordNobodyCanRead_StopsTheStart([Values("on", "1", "yes")] string written)
+    public void AWordNobodyCanRead_StopsTheStart([Values("on", "1", "yes", "", "  ", null)] string? written)
     {
         var refused = Assert.Throws<DamagedSettingsException>(() => LookSwitch.IsOn(Set(written)))!;
 

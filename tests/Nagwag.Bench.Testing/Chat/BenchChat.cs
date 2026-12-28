@@ -369,6 +369,9 @@ public sealed class BenchChat
             // Blank, so no exchange rates are fetched from the network.
             ["Agent:RatesUrl"] = "",
             ["Llm:Profiles:anthropic:Provider"] = ScriptedProvider.ProviderName,
+            // Both are on as committed. Here no photo goes anywhere and nothing is woken unless a test asks for it.
+            [PictureConsent.Setting] = "false",
+            [LookSwitch.Setting] = "false",
             [EyeTools.HashSettingFor(hasNoMotors)] =
                 await AcceptAsync(builder.Configuration, hasNoMotors, PartsOf(settings))
         };
@@ -376,9 +379,9 @@ public sealed class BenchChat
         builder.Configuration.AddInMemoryCollection(EyeParts.EveryPartSettings)
             .AddInMemoryCollection(forThisTest).AddInMemoryCollection(settings);
 
-        var picturesGoToClaude = PictureConsent.IsGiven(builder.Configuration);
+        var picturesGoToTheAi = PictureConsent.IsGiven(builder.Configuration);
         var limits = ChatLimits.ReadFrom(builder.Configuration);
-        var pack = BenchComposition.AddTo(builder, photos.Folder, photos.Viewer, () => notes, picturesGoToClaude,
+        var pack = BenchComposition.AddTo(builder, photos.Folder, photos.Viewer, () => notes, picturesGoToTheAi,
             limits, agent =>
             {
                 agent.Provider(new ScriptedProvider(model));

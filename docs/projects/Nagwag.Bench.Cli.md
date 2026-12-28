@@ -5,7 +5,7 @@
 > orders is in [Nagwag.Devices.Service](Nagwag.Devices.Service.md). How to use it is in
 > [Ask the Eye from a terminal](../guides/ask-the-eye-from-a-terminal.md).
 
-![Nagwag.Bench.Cli at a glance: a console tool that asks and orders the Eye in plain words, holding how its agent is put together, BenchComposition, who the agent is and what it is told, BenchIdentity and voice.md, the committed settings and prices, what your Eye has, EyeParts, what waits for a yes, AskBeforeActing, which Eye it talks to, OpeningLine, the look at each typed line, TypedLines, what the chat says by itself, ToldLines, where a photo is kept, PhotoFolder, what opens it, WindowsPhotoViewer, and whether a photo may go to Claude, PictureConsent, and whether one may open by itself, EventPhotoSwitch](diagrams/Nagwag.Bench.Cli.svg)
+![Nagwag.Bench.Cli at a glance: a console tool that asks and orders the Eye in plain words, holding how its agent is put together, BenchComposition, who the agent is and what it is told, BenchIdentity and voice.md, the committed settings and prices, what your Eye has, EyeParts, what waits for a yes, AskBeforeActing, which Eye it talks to, OpeningLine, the look at each typed line, TypedLines, what the chat says by itself, ToldLines, where a photo is kept, PhotoFolder, what opens it, WindowsPhotoViewer, and whether a photo may go to the AI, PictureConsent, and whether one may open by itself, EventPhotoSwitch](diagrams/Nagwag.Bench.Cli.svg)
 
 It's a console tool for a developer's machine, never for one of Nagwag's boards. You type a question or an order in
 plain words, and a small agent carries it to the Eye, Nagwag's camera device. This page starts with how you start it,
@@ -217,8 +217,9 @@ It is also told that it has no tools for some things, such as the Eye's lights, 
 and it should say so in one short sentence, without listing what it can do. How the Eye is, it reads with
 `ReadEyeHealth`: what is broken first, what is pretend, and how warm it is. It never says that your house is safe.
 
-You see only its answer. While it thinks, the chat shows one short sign. The bench asks for no thinking text
-(`Thinking` is `off`, and the model still thinks by itself), but the chat still shows a line for each tool call.
+You don't see it think. While it does, the chat shows one short sign. It thinks as hard as `Thinking` says, but the
+program's provider, `UnshownThinkingProvider`, asks for none of the thinking's text. The chat still shows a line for
+each tool call.
 
 It is just as plain about what the sensors can't tell. The radar and the heat sensor notice movement or warmth. They
 never say that someone is there, or that nobody is, so the agent is told not to say it either.
@@ -387,7 +388,7 @@ apart either, so the program tells you itself, before your first question:
 I'm watching. Your Eye is on.
 Something is wrong with: radar.
 This is a pretend Eye.
-Photos go to claude-haiku-5-5.
+Photos go to claude-haiku-5-5 at api.anthropic.com.
 ```
 
 It learns that from `nagwag://health`, the address where a device says how it is. `EyeHealthReader`, in
@@ -395,12 +396,12 @@ It learns that from `nagwag://health`, the address where a device says how it is
 what came back and from your settings. They are for you alone and never become part of the conversation. Ask one
 question with no chat and you get the same lines, on the error stream, so an answer you send to a file stays clean.
 
-The first line says whether the AI watches. When it doesn't, the line says so instead: "I'm not watching by myself.",
-"I can't look until you turn on Pictures:GoToClaude." or "I don't look by myself with this camera yet.", each followed
-by "Your Eye is on." The rest come only when there is something to say. A real part that is broken, or that the Eye
-can't see now, is named. An Eye in fault says so. When the camera is pretend, it says "This is a pretend Eye.", and the
-list of pretend parts goes to the log. With the watchman off, a `Pictures:OpenByThemselves` that can't be read is said too. And when pictures may go to
-a model, the last line names that model, as
+The first line says whether the AI watches. When it doesn't, the line says so instead: "I'm not watching by myself." or
+"I can't look until you turn on Pictures:GoToTheAi.", each followed by "Your Eye is on." The rest come only when there
+is something to say. A real part that is broken, or that the Eye can't see now, is named. An Eye in fault says so. When
+the camera is pretend, it says "This is a pretend Eye.", and the list of pretend parts goes to the log. With the
+watchman off, a `Pictures:OpenByThemselves` that can't be read is said too. And when pictures may go to a model, a line
+names that model and where it runs, as
 [record 0016](../adr/0016-camera-captures-are-returned-by-reference.md) asks.
 
 All else the program knows goes to its log, as `OpeningLine` words it: the reason behind each broken part, the Eye's
@@ -664,7 +665,7 @@ have the file to itself, and only if the name is one of ours. Anything else in t
 ### 12. What the camera sees
 
 You type "what do you see?". The model calls `DescribeView`, which takes a new picture and opens it on your screen, just
-as in section 10. Then that one picture goes to Claude, who fills in a small form about it, and the chat's agent reads
+as in section 10. Then that one picture goes to the AI, which fills in a small form about it, and the chat's agent reads
 the form's words. How that works, and what it does with an answer it can't use, is in
 [the watch pack](Nagwag.Packs.Watch.md#14-having-a-photo-read).
 
@@ -692,18 +693,22 @@ line should stay out of it. Both are read from the code and haven't been tried. 
 to, only the line is lost: the agent still gets the reading and answers you. The line has been seen in tests with a
 pretend Eye and a scripted model, and not yet in the coloured terminal or with the real Eye.
 
-This is off until you switch it on, since a picture of your yard then leaves your computer. The setting is
-`Pictures:GoToClaude`, and only the word `true` turns it on. A setting that is missing, or that holds anything else, is
-a no, and the program starts all the same. `PictureConsent` reads it once, at the start. No tool can change it, so the
-agent can't switch it on for you. While it's off the tool is still there, so the agent can tell you why it can't say what
-the camera sees. No picture is taken then, and none is sent.
+This is on until you say no, and it means that a picture of your yard leaves your computer, unless your model runs on it.
+The setting is `Pictures:GoToTheAi`. With `false` there no picture is taken for the AI and none is sent. The tool stays,
+so the agent can tell you why it can't say what the camera sees. Anything that is neither `true` nor `false`, a blank
+too, stops the start in one line, since it may be a no you misspelt. `PictureConsent` reads it once, at the start, and no
+tool can change it. While it is on, the start says where your photos go, such as
+"Photos go to claude-haiku-5-5 at api.anthropic.com." A model on your own computer is "at this computer".
 
-.NET lets an environment variable, `Pictures__GoToClaude`, set it too, and that one wins from your user secrets. So
-whoever starts the program can turn it on, and a variable left behind keeps it on after you took your own setting out.
-Whichever of them turned it on, the program says at its start that it is on.
+It was called `Pictures:GoToClaude` before. That name at `true` stops nothing, and one line tells you to take it away. At
+anything else it stops the start, and says how to write your no under the new name.
 
-The `Pictures` section holds that switch, `Pictures:OpenByThemselves` and `Pictures:LookByThemselves`, and nothing else. A
-name there that is none of them, such as a misspelt one, stops the start in one line that names it. It would otherwise stay off, and nobody would know why.
+.NET lets an environment variable, `Pictures__GoToTheAi`, set it too, and that one wins from your user secrets. So
+whoever starts the program can turn it on or off, whatever your own setting says.
+
+The `Pictures` section holds that switch, `Pictures:OpenByThemselves` and `Pictures:LookByThemselves`, and nothing else
+but that old name. Any other name there, such as a misspelt one, stops the start in one line that names it. It would
+otherwise change nothing, and nobody would know why.
 
 One message you type gets one picture read, whatever the model does. `OneReadingAMessage` holds that, and the pack asks
 it right before each picture. A model that calls the tool again hears that this message's picture was already asked for,
@@ -785,8 +790,8 @@ under *Configuration*.
 
 ### 14. The AI that is woken
 
-With `Pictures:LookByThemselves` on, the program wakes a second agent when your sensors notice something. It runs on the
-same model as your chat and has a goal of its own, in `agents/awake/voice.md`: to find out what moved and tell you what a
+Unless `Pictures:LookByThemselves` is `false`, the program wakes a second agent when your sensors notice something. It
+runs on the same model as your chat and has a goal of its own, in `agents/awake/voice.md`: to find out what moved and tell you what a
 watchman would. While it looks after a movement, the sensors' own line goes to the log alone, so you read one thing, for
 example, "14:02  A man sits at the desk, hands behind his head. Nothing that needs you. Want to see it?" Whenever it
 can't look or fails, you get the sensors' line as ever. When there is nothing worth telling it says nothing, and only
@@ -809,9 +814,9 @@ and never starts while you wait for an answer or have a question open. A turn th
 or costs too much is broken off, and you are told. `quiet` stops it with the rest. The
 [watch pack's page](Nagwag.Packs.Watch.md#how-many-looks-an-hour) tells how a visit is followed.
 
-Three things to know. `Pictures:GoToClaude` has to be on too, or it is woken and can only say that it can't look. With a
-real camera it takes no photo yet and says so. And it can't see that you are half-way through typing a line: its own line
-then comes above yours, which stays whole.
+Three things to know. With `Pictures:GoToTheAi` at `false` it is woken and can only say that it can't look. A real camera
+is asked just like a pretend one, and the Eye itself says no, or makes it wait, when that camera is too warm. And it can't
+see that you are half-way through typing a line: its own line then comes above yours, which stays whole.
 
 ## Structure
 
@@ -826,6 +831,7 @@ then comes above yours, which stays whole.
 | `Reaching/SshCommand.cs`, `SshChild.cs` | Which `ssh` is started and with what, and the one child the program started |
 | `Reaching/SshWords.cs`, `LoopbackPort.cs` | What `ssh` wrote, cleaned, for the log, and what it says went wrong; and whether something answers on this computer |
 | `Starting/Sections/Reaching/EyeLineOptions.cs`, `EyeLineRanges.cs` | Whom the line reaches and its times, from `EyeLine`, and what each may be |
+| `Thinking/` | `UnshownThinkingProvider`, the model's provider with the thinking's text left out, with the client and the resumed chat's way it wraps |
 | `Starting/BenchHost.cs` | Makes the host builder, which reads the settings files once, for this program and for the evals' one |
 | `Starting/ChatLimits.cs` | The chat's limits in one record, for reading a picture, taking a photo, asking how the Eye is, a photo that opens by itself and the lines it says first: `ReadFrom(settings)` |
 | `Starting/Sections/SettingsSection.cs` | Reads one section of our own settings strictly, and refuses what it doesn't take by name |
@@ -837,9 +843,10 @@ then comes above yours, which stays whole.
 | `Starting/Sections/Lines/ChatLinesOptions.cs` | How often the chat may speak first, from `ChatLines`: `ReadFrom(settings)` and `ToLimits()` |
 | `Starting/DamagedSettingsException.cs` | A settings file that is missing or can't be read, or a setting that holds something it doesn't take, in words that hold nothing of what stands there |
 | `Starting/SingleQuestion.cs` | Whether the program was started for one question, whose photo stays, or for a chat |
-| `Starting/PictureConsent.cs` | Whether your settings let a picture go to Claude: `IsGiven(settings)`, off for anything but `true` |
+| `Starting/PictureConsent.cs` | Whether your settings let a picture go to the AI: `IsGiven(settings)`, on when it is missing, and a start that stops at a word it can't read or a no under the old name, which `HasOldName` finds |
 | `Starting/Switches/EventPhotoSwitch.cs` | Whether a photo may open by itself: `ReadFrom(settings)`, with `IsOn`, and `IsReadable`, which tells a word it can't read from off |
 | `Starting/Switches/LookSwitch.cs` | Whether the AI is woken for what the sensors notice: `IsOn(settings)`, which stops the start at a word it can't read |
+| `Starting/Switches/SwitchWord.cs` | Reads a setting that is `true` or `false`: `Read(settings, name)`, none when nobody wrote it, and a stop at anything else |
 | `Starting/Switches/PictureSwitches.cs` | Refuses a name in the `Pictures` section that is none of its three switches |
 | `Starting/Sections/Waking/AwakeOptions.cs` | How often the AI is woken and what one of its turns may use, from `Awake`: `ReadFrom(settings)` and `ToLimits(photo)` |
 | `Awake/AwakeAgent.cs`, `TurnBudget.cs` | The AI that is woken, with its own conversation, and the most one of its turns may cost |
@@ -852,7 +859,7 @@ then comes above yours, which stays whole.
 | `Starting/Parts/WholeList.cs` | A source of settings that lays a list over the ones under it whole, so the list of tools can get shorter |
 | `Approvals/AskBeforeActing.cs` | What waits for your yes: every tool but the three reads, the two photo tools, how warm the Eye is and the clock |
 | `Approvals/OneReadingAMessage.cs` | One picture read for each message you type: `TryTake()`, asked before each |
-| `Opening/ChatOpening.cs` | All that is said before your first question: which Eye this is, that a picture may go to Claude when it may, and that no photo opens by itself when none will |
+| `Opening/ChatOpening.cs` | All that is said before your first question: whether it watches, what is wrong or pretend, which model photos go to and where, and the old name of that setting |
 | `Opening/OpeningLine.cs` | Makes the lines that say which Eye this is, from the read of the Eye's health and your `EyeParts` |
 | `Opening/OpeningDetail.cs` | Writes in the chat's log what those lines leave out: each part's reason, by the Eye's own names |
 | `Opening/ChatLook.cs` | The chat's card and the row for the Eye's camera, made from that same read |
@@ -920,10 +927,10 @@ same command when the key is missing.
 | `Agent:DisplayCurrency` | empty | The currency costs are shown in; empty takes your region's |
 | `Agent:UsageLedger` | `true` | Whether every model request is recorded in the log folder |
 | `Agent:ReplayDirectory` | empty | Where recordings are kept for a replay; empty keeps none |
-| `Llm:Profiles:anthropic` | `claude-haiku-5-5`, `off` | The model, at Anthropic's own address. `off` asks for no thinking text; this model still thinks by itself |
-| `Pictures:GoToClaude` | `false` | Whether a picture goes to Claude when you ask what the camera sees; only `true` turns it on, best in your own user secrets, where it isn't committed |
+| `Llm:Profiles:anthropic` | `claude-haiku-5-5`, `medium` | The model and how hard it thinks, at Anthropic's own address |
+| `Pictures:GoToTheAi` | `true` | Whether a picture goes to the AI, when you ask what the camera sees and when it looks by itself; a word that is neither `true` nor `false` stops the start |
 | `Pictures:OpenByThemselves` | `false` | Whether one photo opens by itself for each event of the Eye that both of its sensors noticed; only `true` turns it on, and today only a pretend camera is asked |
-| `Pictures:LookByThemselves` | `false` | Whether the AI is woken when the sensors notice something, looks and tells you; no photo then opens by itself, and a word that is neither `true` nor `false` stops the start |
+| `Pictures:LookByThemselves` | `true` | Whether the AI is woken when the sensors notice something, looks and tells you; no photo then opens by itself, and a word that is neither `true` nor `false` stops the start |
 | `Awake:TurnsAnHour`, `:KeptForNewVisits` | `12`, `3` | How often an hour it may be woken, 1 to 12, and how many of those only a new visit may use, 0 to 12 |
 | `Awake:LookAgainAfter`, `:ThenEvery`, `:VisitOverAfter` | 2, 5 and 10 minutes | When it looks again in one visit, then how often, and how long nothing moves before the next is a new visit |
 | `Awake:WaitForPerson`, `:TurnTime` | 5 minutes, 1 minute | The longest a turn waits while you are busy in the chat, and the longest it takes |
@@ -1021,9 +1028,9 @@ range start and one step past either is refused, that nothing you wrote is repea
 time you set. `EventPhotosOptionsTests`, beside it, holds the same ends for the three times of a photo by itself,
 and `ChatLinesOptionsTests` for the four numbers of the chat's own lines.
 `SingleQuestionTests`, beside `BenchHostTests`, holds that no question and a blank one both count as a chat. `PictureConsentTests` holds
-that only the word `true` lets a picture go to Claude, that nothing else in that setting stops the program, and that it
-is committed as off. `EventPhotoSwitchTests`, in `Starting/Switches/`, holds the same of the photos that open by
-themselves, and that a word nobody can read is told apart from off.
+that a picture may go to the AI until you say no, that any other word stops the start, and that a no under the old name
+does too. `EventPhotoSwitchTests`, in `Starting/Switches/`, holds that only `true` lets a photo open by itself, that it is
+committed as off, and that a word nobody can read is told apart from off.
 `EyeToolsTests`, beside them, holds each kind's tools in the one order and on its own yes, that a yes to one kind never
 serves the other, that a name in both lists stays twice so the framework refuses it, and that settings that name no Eye
 still name none afterwards.
@@ -1041,9 +1048,9 @@ never a pretend part as wrong, each part in everyday words, once what isn't here
 can't turn, the photo switch only when it is on, and a read that failed. What an answer of the Eye's is read as is held in
 [the watch pack's own tests](Nagwag.Packs.Watch.md#tests). `ChatLookTests` holds the card's words and the camera's row:
 one for each health it can have, a pretend camera called pretend, one that isn't fitted or watched never called real,
-and no row for a camera nobody knows about. `ChatOpeningTests` holds that a picture may go to Claude is said after the
-opening line when it may, and not at all when it may not, and that no photo opens by itself is the last line, with why: the
-switch is off or unread, or one of the two sensors is missing.
+and no row for a camera nobody knows about. `ChatOpeningTests` holds the first line for each way it does or doesn't
+watch, a real camera's too, that where photos go is said when they may go and not at all when they may not, and the line
+on the setting's old name.
 
 `AskBeforeActingTests` holds that the three reads, the two photo tools, how warm the Eye is and the clock run. Anything
 else asks every time, whatever the Eye says of it, a name that only ends as one of those does among them.
@@ -1112,8 +1119,8 @@ Four more of the `BenchStartTests` start the program with nothing wrong. One hol
 row, and that no ordinary log line is on the screen while the log file has them. One holds that the last thing it says
 before it asks for a question is which Eye this is, and that no photo opens by itself. One waits for that question, swaps
 the Eye for another on the same port and types an order, and then does it all again with `/tools`: each time the program
-ends, no model is asked and no tool is listed. The last lets pictures go to Claude, and holds that the program says so before it asks for a question.
-With a word there that it can't read, it says nothing of it.
+ends, no model is asked and no tool is listed. The last holds what it says of where photos go, with
+nothing set at all too. Another starts it on the setting's old name, and on a word it can't read.
 
 `EyeKindTests`, in `BenchCli/Opening/`, starts the program on each kind of Eye. A person who accepted both opens on an
 Eye with motors, one without and the first kind again, with no new question, and `/tools` lists the turns only where

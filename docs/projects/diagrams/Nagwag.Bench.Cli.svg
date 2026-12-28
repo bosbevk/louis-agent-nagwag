@@ -355,9 +355,9 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       </g>
       <text class="crd-name quiet" x="509" y="617" text-anchor="start">PictureConsent</text>
       <text class="pic-text" x="479" y="643" text-anchor="start">Whether a photo may go to</text>
-      <text class="pic-text" x="479" y="660" text-anchor="start">Claude to be read. Off,</text>
+      <text class="pic-text" x="479" y="660" text-anchor="start">the AI to be read. On,</text>
       <text class="pic-text" x="479" y="677" text-anchor="start">unless your own settings</text>
-      <text class="pic-text" x="479" y="694" text-anchor="start">say true.</text>
+      <text class="pic-text" x="479" y="694" text-anchor="start">say false.</text>
       <rect class="crd-quiet" x="688.5" y="583" width="207.5" height="142" rx="14" />
       <g class="crd-icon quiet" transform="translate(708.5 603) scale(0.75)">
         <path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065z" />
@@ -385,7 +385,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <tspan class="note-rest">You ask or order in plain words, and a small agent carries it to the Eye. A read runs at once, and a photo you ask</tspan>
   </text>
   <text class="notes" x="38" y="878">
-    <tspan class="note-rest">for opens on your screen. Claude can read that photo too, once your settings allow it. A turn or a sentence waits for</tspan>
+    <tspan class="note-rest">for opens on your screen. The AI reads that photo too, unless your settings say no. A turn or a sentence waits for</tspan>
   </text>
   <text class="notes" x="38" y="895">
     <tspan class="note-rest">your yes. It can't switch a light.</tspan>

@@ -14,9 +14,6 @@ public enum NoLook
     /// <summary>The person was busy in the chat for as long as a turn may wait.</summary>
     [WireName("person_busy")] PersonBusy,
 
-    /// <summary>The Eye doesn't say its camera is a pretend one, and a real one takes no photo unasked yet.</summary>
-    [WireName("real_camera")] RealCamera,
-
     /// <summary>The Eye couldn't be reached, or its health couldn't be read.</summary>
     [WireName("eye_away")] EyeAway,
 

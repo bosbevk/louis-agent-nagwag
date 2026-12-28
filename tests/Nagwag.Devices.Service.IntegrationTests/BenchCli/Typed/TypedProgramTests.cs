@@ -46,8 +46,8 @@ public class TypedProgramTests
 
     /// <summary>
     /// It is the built program, started in the folder that holds its settings. The user secrets with the key are read
-    /// only in Development, and that, the Eye's address, where its photos go, that none opens by itself and that it
-    /// opens no line of its own are all that differs from the terminal it is started in.
+    /// only in Development, and that, the Eye's address, its parts, where its photos go, the three picture switches off
+    /// and that it opens no line of its own are all that differs from the terminal it is started in.
     /// </summary>
     [Test]
     public void TheProgram_IsStartedAsAPersonStartsIt()
@@ -71,6 +71,8 @@ public class TypedProgramTests
                 ("McpServers__Servers__eye__Address", Eye.ToString()),
                 ("Pictures__OpenByThemselves", "false"),
                 ("EyeLine__Host", ""),
+                ("Pictures__GoToTheAi", "false"),
+                ("Pictures__LookByThemselves", "false"),
                 ("EyeParts__MotionSensor", "true"),
                 ("EyeParts__Radar", "true"),
                 ("EyeParts__HeatCamera", "true"),
@@ -81,10 +83,13 @@ public class TypedProgramTests
 
     /// <summary>
     /// A photo that opened by itself in the middle of a run would be a window nobody asked for, and a call at the Eye
-    /// that no line typed. So the switch is off there, whatever the person's own settings say.
+    /// that no line typed. One that went to the AI, or an AI that woke, would cost money nobody agreed to. So all three
+    /// switches are off there, whatever the person's own settings say.
     /// </summary>
     [TestCase("Pictures__OpenByThemselves")]
     [TestCase("pictures:openbythemselves")]
+    [TestCase("Pictures__GoToTheAi")]
+    [TestCase("pictures:lookbythemselves")]
     public void ATypedRun_ForcesTheSwitchOff(string name)
     {
         Environment.SetEnvironmentVariable(name, "true");
@@ -93,7 +98,7 @@ public class TypedProgramTests
             var start = TypedProgram.Prepare(Eye, PersonsData);
 
             var switches = start.Environment.Where(kept =>
-                kept.Key.Replace("__", ":").Equals("Pictures:OpenByThemselves", StringComparison.OrdinalIgnoreCase));
+                kept.Key.Replace("__", ":").Equals(name.Replace("__", ":"), StringComparison.OrdinalIgnoreCase));
             Assert.That(switches.Select(kept => kept.Value), Is.EqualTo(new[] { "false" }));
         }
         finally

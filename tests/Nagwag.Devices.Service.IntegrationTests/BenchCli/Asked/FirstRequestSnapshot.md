@@ -132,7 +132,7 @@ sentence, without listing what you can do.
 
 # settings
 
-{"maxOutputTokens":16000,"toolMode":{"$type":"auto"}}
+{"maxOutputTokens":16000,"reasoning":{"effort":"Medium","output":"Full"},"toolMode":{"$type":"auto"}}
 
 # tools
 

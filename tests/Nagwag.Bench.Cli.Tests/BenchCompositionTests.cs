@@ -3,6 +3,7 @@ using LouisAgent.Core.Hosting;
 using LouisAgent.Core.Mcp;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
+using Nagwag.Bench.Cli.Messages.Awake.Holes;
 using Nagwag.Bench.Cli.Photos;
 using Nagwag.Bench.Cli.Photos.Viewing;
 using Nagwag.Bench.Cli.Starting;
@@ -122,18 +123,39 @@ public sealed class BenchCompositionTests
     }
 
     /// <summary>
-    /// The agent's host is registered once, whether or not a picture may go to Claude, so nobody who asks for every one
+    /// A photo goes to the model the settings choose, and the person reads which that is and where it runs, whoever
+    /// made it.
+    /// </summary>
+    [TestCase(null, null, "claude-haiku-5-5", "api.anthropic.com")]
+    [TestCase("a-model", "http://127.0.0.1:11434", "a-model", "this computer")]
+    [TestCase("a-model", "http://localhost.:11434/v1", "a-model", "this computer")]
+    [TestCase("a-model", "https://models.example:8443/v1", "a-model", "models.example")]
+    [TestCase("a-model", "", "a-model", "its maker's own address")]
+    public void TheReader_IsTheModelOfTheSettings(string? model, string? address, string name, string place)
+    {
+        var changed = new Dictionary<string, string?>();
+        if (model is not null) changed["Llm:Profiles:anthropic:Model"] = model;
+        if (address is not null) changed["Llm:Profiles:anthropic:Endpoint"] = address;
+        var settings = new ConfigurationBuilder()
+            .AddJsonFile(RepositoryFolder.PathOf("src/Nagwag.Bench.Cli/appsettings.json"))
+            .AddInMemoryCollection(changed).Build();
+
+        Assert.That(BenchComposition.FindReader(settings), Is.EqualTo(new WakingHoles(name, place)));
+    }
+
+    /// <summary>
+    /// The agent's host is registered once, whether or not a picture may go to the AI, so nobody who asks for every one
     /// of them starts a second.
     /// </summary>
     [Test]
-    public void TheHost_IsRegisteredOnce([Values] bool picturesGoToClaude)
+    public void TheHost_IsRegisteredOnce([Values] bool picturesGoToTheAi)
     {
         var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
         builder.Configuration.AddJsonFile(RepositoryFolder.PathOf("src/Nagwag.Bench.Cli/appsettings.json"));
         // With no place for them no folder is made or cleared.
         using var photos = PhotoFolder.Open(null, leavesItsPhotos: false, TimeProvider.System);
 
-        BenchComposition.AddTo(builder, photos, new WindowsPhotoViewer(), () => TextWriter.Null, picturesGoToClaude,
+        BenchComposition.AddTo(builder, photos, new WindowsPhotoViewer(), () => TextWriter.Null, picturesGoToTheAi,
             Untouched);
 
         Assert.That(builder.Services.Count(service => service.ServiceType == typeof(AgentHostContext)), Is.EqualTo(1));
@@ -159,7 +181,7 @@ public sealed class BenchCompositionTests
         using var photos = PhotoFolder.Open(null, leavesItsPhotos: false, TimeProvider.System);
 
         Assert.DoesNotThrow(() => BenchComposition.AddTo(builder, photos, new WindowsPhotoViewer(),
-            () => TextWriter.Null, picturesGoToClaude: true, Untouched));
+            () => TextWriter.Null, picturesGoToTheAi: true, Untouched));
     }
 
     /// <summary>The Eye's address as the framework binds it, under the name its toolset is asked for by.</summary>

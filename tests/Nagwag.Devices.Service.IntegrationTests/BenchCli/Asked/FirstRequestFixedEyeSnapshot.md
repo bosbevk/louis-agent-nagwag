@@ -148,7 +148,7 @@ stays as it is: photos, what can be seen, the sensors, how warm the Eye is, and 
 
 # settings
 
-{"maxOutputTokens":16000,"toolMode":{"$type":"auto"}}
+{"maxOutputTokens":16000,"reasoning":{"effort":"Medium","output":"Full"},"toolMode":{"$type":"auto"}}
 
 # tools
 

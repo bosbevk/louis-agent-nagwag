@@ -347,7 +347,7 @@ public class EyeTemperaturesTests
     }
 
     /// <summary>The tool for the Eye at this address, with every part and a program that doesn't look.</summary>
-    private static HealthTools ToolAt(Uri? eye) => new(eye, EyeHealthLimits.Default, _ => false, _ => false);
+    private static HealthTools ToolAt(Uri? eye) => new(eye, EyeHealthLimits.Default, _ => false, watches: false);
 
     /// <summary>What goes wrong with an Eye that answered well a moment ago.</summary>
     public enum Trouble

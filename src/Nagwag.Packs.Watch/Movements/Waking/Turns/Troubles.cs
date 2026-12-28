@@ -11,7 +11,6 @@ internal static class Troubles
     /// <summary>Why nobody could look when the camera wasn't asked.</summary>
     public static NoLook NoLookFor(PhotoHold hold) => hold switch
     {
-        PhotoHold.RealCamera => NoLook.RealCamera,
         PhotoHold.NoTurn => NoLook.CameraBusy,
         _ => NoLook.EyeAway
     };

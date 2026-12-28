@@ -580,8 +580,8 @@ moves while a turn runs or waits joins the next one.
 
 In its turn it may take one photo, through `LookNow`, and has to end with `Conclude`: something new, nothing new, or it
 can't tell. `AwakeTurn` refuses an end that says what is there, or that nothing is, when no picture was seen. Its photo
-goes through the same `PhotoLock` as one that opens by itself, so a real camera gives none. But it isn't held to one photo
-for each event of the Eye, since its turns are counted already. So it can look at somebody who was there before the chat
+goes through the same `PhotoLock` as one that opens by itself, but it may come from a real camera, whose heat the Eye
+guards itself. It isn't held to one photo for each event of the Eye either, since its turns are counted already. So it can look at somebody who was there before the chat
 opened, and look again at one who stays. When there is no photo, the person is told why by code, never in the AI's words.
 
 While the AI looks after what moved, `MovementLines` holds the sensors' own line of it. A movement it saw keeps that
