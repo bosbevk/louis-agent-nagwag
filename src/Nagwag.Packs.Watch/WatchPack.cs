@@ -11,6 +11,7 @@ using Nagwag.Packs.Watch.Movements.Logging;
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Movements.Waking.Offering;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
+using Nagwag.Packs.Watch.Movements.Waking.Turns.Closer;
 using Nagwag.Packs.Watch.Noticing;
 using Nagwag.Packs.Watch.Noticing.Logging;
 using Nagwag.Packs.Watch.People;
@@ -53,6 +54,9 @@ public sealed class WatchPack : IAgentPack
 
     /// <summary>The tool it looks with, by that name.</summary>
     public const string LookingTool = nameof(LookTools.LookNow);
+
+    /// <summary>The tool it looks closer at one place of that picture with, by that name.</summary>
+    public const string CloserTool = nameof(LookCloserTools.LookCloser);
 
     /// <summary>The guide that tells an agent its Eye can't turn.</summary>
     private const string CantTurnGuide = "eye-that-cant-turn";
@@ -129,11 +133,15 @@ public sealed class WatchPack : IAgentPack
             new PackToolset(Looking, "Takes a photo nobody asked for and says what it shows", Skill: null,
                 MissingSettings: _ => [],
                 CreateTools: _ =>
-                [
-                    new LookTools(_turn, photographer, ReaderWith(readingModel, readingLimits, sight)!, waking.Photo,
-                        _people)
-                ],
-                ToolTypes: [typeof(LookTools)])
+                {
+                    var reader = ReaderWith(readingModel, readingLimits, sight)!;
+                    return
+                    [
+                        new LookTools(_turn, photographer, reader, waking.Photo, _people),
+                        new LookCloserTools(_turn, reader)
+                    ];
+                },
+                ToolTypes: [typeof(LookTools), typeof(LookCloserTools)])
         ];
         // The framework puts every toolset there is before its first model, so one that isn't wanted isn't there.
         Toolsets =

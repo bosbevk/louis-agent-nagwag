@@ -29,6 +29,9 @@ internal sealed record TurnEnd(Finding? Finding = null, string Answer = "", NoLo
     /// </summary>
     public LabelledMarks? Marks { get; init; }
 
+    /// <summary>The fault of the first closer look whose cut failed, by its name alone; none when none did.</summary>
+    public string? CutFault { get; init; }
+
     /// <summary>
     /// The people its photo shows, by the reader's count, its list or an answer about it, whichever says most.
     /// </summary>

@@ -3,6 +3,7 @@ using LouisAgent.Abstractions.Messages;
 using LouisAgent.Abstractions.Tools;
 using Nagwag.Packs.Watch.Marks;
 using Nagwag.Packs.Watch.Messages.AwakeTool;
+using Nagwag.Packs.Watch.Movements.Waking.Turns.Closer;
 using Nagwag.Packs.Watch.Movements.Waking.Turns.Looks;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.People;
@@ -89,7 +90,7 @@ internal sealed class LookTools(AwakeTurn turn, EyePhotographer photographer, Pi
             // The AI hears the larger count, or it could read of nobody and of man 1 in one answer.
             var told = read.Reading with { People = read.MostPeople };
             var reading = ReadingWords.Tell(told, Words, marks?.TellThings() ?? []);
-            return string.Join('\n', [reading, .. PeopleWords.Tell(names), after]);
+            return string.Join('\n', [reading, .. PeopleWords.Tell(names), .. CloserWords.TellPlaces(marks), after]);
         }
         catch (PhotoFailedException failure)
         {
@@ -106,7 +107,7 @@ internal sealed class LookTools(AwakeTurn turn, EyePhotographer photographer, Pi
         look switch
         {
             TurnLook.Again again => await AnswerAsync(again.Photo, asked!, again.Asking, stop),
-            TurnLook.None none => MessageText.Format(none.Why),
+            TurnLook.None none => none.Told,
             _ => throw new InvalidOperationException()
         };
 

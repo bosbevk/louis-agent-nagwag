@@ -869,10 +869,11 @@ only the log knows it looked again. [The pack](Nagwag.Packs.Watch.md#how-many-lo
 door, a window, a gate or a vehicle, climbs in, hides or carries something off, lies hurt, or there is fire or smoke, it
 is told to say that first and to tell you to get up and look now.
 
-It has three tools and no others: `LookNow`, which takes one new photo, has it read and then answers its questions about
-that same photo, `Conclude`, which ends its turn, and the framework's clock. So when a man holds something and the reading
-doesn't say what, it asks, and tells you "Man 1 stands at the gate with a crowbar in his hand." It
-can't turn the Eye, speak, light a lamp or ask you for a yes. It never gets the photo, only the reader's words. Its
+It has four tools and no others: `LookNow`, which takes one new photo, has it read and then answers its questions about
+that same photo, `LookCloser`, which cuts one marked place from that photo and has a question about it answered,
+`Conclude`, which ends its turn, and the framework's clock. So when a man holds something and the reading doesn't say
+what, it asks or looks closer, and tells you "Man 1 stands at the gate with a crowbar in his hand." It can't turn the
+Eye, speak, light a lamp or ask you for a yes. It never gets the photo or a cut of it, only the reader's words. Its
 conversation is its own too: your chat's agent hears nothing of it.
 
 No photo of it opens by itself. Type `show me` or `wys my` and the program opens the one it told you of last, with
@@ -884,7 +885,8 @@ stop don't matter. Those photos stay in memory alone, the newest 50, until the c
 the chat says so in the program's own words, such as "14:02 I can't look again until 14:40. The sensors still notice." The exact cause goes to the log.
 
 Code holds it back, not the model. It is woken at most twelve times an hour, one turn at a time, takes one photo a turn
-and has four looks at it, and never starts while you wait for an answer or have a question open. A turn that calls too
+and has four looks at it, questions and closer looks counted together, and never starts while you wait for an answer or
+have a question open. A turn that calls too
 many tools, takes too long or costs too much is broken off, and you are told. If its photo showed somebody you weren't
 told of, you read "I see man 1. Want to see it?" instead, or "I see somebody who looks like man 1.", and "I see
 somebody." of one without a name. `quiet` stops it with the rest. The

@@ -1,4 +1,3 @@
-using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Time.Testing;
 using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Cli.Starting.Switches;
@@ -9,6 +8,7 @@ using Nagwag.Bench.Testing.Model;
 using Nagwag.Bench.Testing.Photos;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Testing;
+using static Nagwag.Devices.Service.IntegrationTests.BenchCli.Awake.WokenStage;
 using static Nagwag.Devices.Service.IntegrationTests.BenchCli.Showing.MovementStage;
 
 namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Awake;
@@ -39,11 +39,8 @@ public class WokenAgentTests
     /// <summary>What follows its words when a photo is offered.</summary>
     private const string Offer = "Want to see it?";
 
-    /// <summary>The tokens of one request, so few that a whole turn costs next to nothing.</summary>
-    private static readonly UsageDetails Small = new() { InputTokenCount = 100, OutputTokenCount = 10 };
-
     /// <summary>The only tools it has on an Eye with every part: they look and end its turn.</summary>
-    private static readonly string[] EveryTool = ["Conclude", "GetToday", "LookNow"];
+    private static readonly string[] EveryTool = ["Conclude", "GetToday", "LookCloser", "LookNow"];
 
     /// <summary>
     /// One movement: what it saw and the offer, and no line of the sensors' own. The photo opens on no screen until
@@ -91,7 +88,8 @@ public class WokenAgentTests
 
             // The chat's own agent has none of this, whether the other one is there or not.
             await chat.CallAsync(EyeCall.Pan(15));
-            Assert.That(chat.Offered, Has.None.EqualTo("LookNow").And.None.EqualTo("Conclude"));
+            Assert.That(chat.Offered,
+                Has.None.EqualTo("LookNow").And.None.EqualTo("LookCloser").And.None.EqualTo("Conclude"));
             Assert.That(string.Join('\n', model.Requests.All[^1].Parts.Values), Does.Not.Contain("hands behind"));
         });
     }
@@ -456,7 +454,7 @@ public class WokenAgentTests
             {
                 Assert.That(model.Requests.All, Has.Count.EqualTo(2), "its own two, and none of a reader");
                 Assert.That(woken.Lines[1], Does.EndWith("  Something moved, and I can't look."));
-                Assert.That(ToolsOf(request), Is.EquivalentTo(EveryTool.Except(["LookNow"])));
+                Assert.That(ToolsOf(request), Is.EquivalentTo(EveryTool.Except(["LookNow", "LookCloser"])));
                 Assert.That(string.Join('\n', request.Parts.Values), Does.Contain("You can't look"));
                 Assert.That(passed, Is.EqualTo(("yes", "show me")));
                 Assert.That(eye.Camera.PicturesAsked, Is.Zero);
@@ -489,32 +487,6 @@ public class WokenAgentTests
             Assert.That(model.Requests.All, Is.Empty);
         });
     }
-
-    /// <summary>The settings that have it woken, and let a picture go to a model or not.</summary>
-    private static Dictionary<string, string?> Switches(bool goToTheAi = true) => new()
-    {
-        [LookSwitch.Setting] = "true",
-        [PictureConsent.Setting] = goToTheAi ? "true" : "false"
-    };
-
-    /// <summary>Has both sensors notice somebody who came just now.</summary>
-    private static async Task MoveAsync(PretendEye eye)
-    {
-        eye.Presence.Sense(Reading(someone: false));
-        // Only after two asks was a no surely heard.
-        await PassAsksAsync(eye, 2);
-        eye.Presence.Sense(Reading(someone: true));
-        await PassAsksAsync(eye, 2);
-        eye.Presence.Sense(Reading(someone: false));
-    }
-
-    /// <summary>A call as a model writes it. It has no id: the scripted model gives it one.</summary>
-    private static FunctionCallContent Call(string tool, params (string Name, object? Value)[] arguments) =>
-        new("", tool, arguments.ToDictionary(argument => argument.Name, argument => argument.Value));
-
-    /// <summary>The end of a turn as a model writes it.</summary>
-    private static FunctionCallContent End(string finding, string answer) =>
-        Call("Conclude", ("finding", finding), ("answer", answer));
 
     /// <summary>The tools a request offers.</summary>
     private static string[] ToolsOf(KeptRequest request) =>

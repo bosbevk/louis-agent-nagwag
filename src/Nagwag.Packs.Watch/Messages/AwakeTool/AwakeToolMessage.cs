@@ -69,6 +69,24 @@ public enum AwakeToolMessage
     [Description("Your picture isn't read yet. Wait for what it shows, and ask then.")]
     StillLooking,
 
+    [Description("Places you can look closer at with LookCloser, by their labels: {Labels}.")]
+    [Holes(typeof(LabelsHoles))]
+    Places,
+
+    [Description("There is no picture yet to look closer at. Call LookNow first, without a question.")]
+    LookFirst,
+
+    [Description("Nobody looked, and no look was used. Say in a question what you want to know about the place.")]
+    NeedsQuestion,
+
+    [Description("Nobody looked, and no look was used. No place in LookNow's picture was marked, so ask LookNow " +
+                 "your question instead.")]
+    NoPlaces,
+
+    [Description("Nobody looked, and no look was used. No place has that label. Choose one of these: {Labels}.")]
+    [Holes(typeof(LabelsHoles))]
+    NotAPlace,
+
     [Description("Ended.")] Concluded,
 
     // The framework takes a tool's answer for a refusal by its first word, and then asks for the end again.

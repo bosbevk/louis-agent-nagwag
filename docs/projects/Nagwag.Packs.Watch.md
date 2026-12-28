@@ -629,16 +629,37 @@ program goes by when it decides whether you hear of somebody, one person as one 
 adds. An answer that sees nobody, or can't tell, changes nothing, and neither does a later one that sees fewer. The
 reading itself and the names stay as the first look left them. A reader that leaves the count out still has its sentence
 taken, and counts as one that can't tell. One that fills it in with two words at once, or one the form doesn't have,
-gives no answer at all.
+gives no answer at all. The count of a closer look adds in the same way, and it gives nobody a name.
 
 What you read is still the AI's own sentence, though, and an answer can sway it. Its voice tells it to pass a doubt on as
 a doubt, never as nobody, but no code holds it to that. A question that comes with the first look is sent after that
 reading, on its own, and takes a look of its own.
 
-The reader can also be told two things about the picture before it sees it. One is that it shows only a part of what the
-camera sees, so a person who is cut off at an edge is still a person. The other is that our program made its dark parts
-lighter, so its colours aren't to be gone by. Today `LookNow` always sends the whole photo as it came, so neither note
-goes out.
+Sometimes size or darkness is what keeps it from knowing, and for that it has `LookCloser`. When the first reading
+marked places in the photo, `LookNow` names their labels, and the AI picks one and asks its question about it. No new
+photo is taken here either. The program cuts that place from the photo as it came, never from the copy with boxes, and
+no strip of ours goes into the cut. It takes some of what is around the place with it: half the place's own size on
+each side, or only a tenth when the AI says `Close`. A cut is never less than 12 parts in 100 of the photo's width by
+20 in 100 of its height, which is 276 by 259 pixels of a photo of 2304 by 1296, since less than that holds too little
+to judge by. That least is a starting number nobody has measured yet. When the place itself is dark, the cut is made
+lighter.
+
+The reader is told two things about such a cut before it sees it. One is that it shows only a part of what the camera
+sees, so a person who is cut off at an edge is still a person. The other, when it applies, is that our program made its
+dark parts lighter, so its colours aren't to be gone by. `LookNow` sends the whole photo as it came, so neither note
+goes out with its questions. The AI gets the reader's sentence in a frame and never the picture, and it is told that
+this is one place only, so somebody who was seen before and isn't in it was still there. The cut lives in memory and
+goes into that one request, and no file, log or audit record holds it.
+
+A closer look uses one of the same looks as a question. A call that is refused, because there is no photo yet, no
+question, no marked place or no place of that label, costs none. One that was begun costs one, whatever comes of it.
+The cutting itself stands alone, in `PlaceCutter`: it takes the photo, the place and how close, and gives back the cut
+and whether it was made lighter. It knows nothing of the turn, its looks or the reader, and keeps nothing, so whoever
+wants the same cut again makes it again from the photo.
+
+Cutting is given two seconds, and a turn in which it fails gets one line in the log, with the fault's name. A cut or a
+closer look that fails never counts as the turn having failed: the photo, its reading and the names stand. Once you
+have asked for `quiet`, no cut goes to the reader.
 
 A question that fails costs that look, and none runs in the last ten seconds of a turn, so the AI can still end it with
 what it has. One that hangs costs more: nobody knows then what it cost, so the turn asks no model any more. When the AI
@@ -977,6 +998,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the on
 | `Photos/PhotoLimits.cs` | How much one reply may hold, how long one try may take, how many of the Eye's letters are kept and how long a person waits for the turn: `Default` has 16 MiB, 30 seconds, 500 and 20 seconds, and the range each may be set in. Also the 11 seconds the Eye has to answer, which has none |
 | `Photos/TakenPicture.cs` | The picture the Eye says it took, read from its answer by `Of`; `CodeOf`, the code a refusal carries; `FailureOf`, the failure a refusal is; and `ReadPhoto`, which checks what was fetched against it, the strip's rows too |
 | `Photos/JpegHead.cs` | How many rows a JPEG says it has, by `FindHeight`, or none, as Nagwag.Pictures reads its size |
+| `Photos/Cutting/PlaceCutter.cs` | Cuts one place from a photo: `Cut(photo, place, closeness)` gives the JPEG and whether it was made lighter, above any strip of ours; in the same folder, `Closeness`, and `CloserArea`, how much round a place is cut |
 | `Photos/Failures/PhotoFailure.cs` | Why there is no photo, eight codes |
 | `Photos/Failures/PhotoFailedException.cs` | A photo that isn't there: `Why`, and the Eye's own words in `Said` when it refused |
 | `Photos/Showing/PhotoTools.cs` | The tool, `ShowPhoto`: takes a new picture and hands it to the person's screen |
@@ -1020,7 +1042,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the on
 | `Movements/Waking/Lines/AwakeTeller.cs`, `IHeldLines.cs` | Tells the person how a turn ended or why nobody could look; and what the waking says of the held lines |
 | `Telling/Sources/MovementLines.cs` | Holds the sensors' lines of movement while the AI looks after them |
 | `Movements/Waking/WakeLimits.cs`, `AwakeLog.cs` | How often, how long and how much, `Default`, each with its range; and its lines in the log |
-| `Movements/Waking/Turns/` | The one turn that runs and how it ended, its two tools, `LookNow` and `Conclude`, and which failure is told as what; in `Looks/`, what one call of the look may do and how an answer is told |
+| `Movements/Waking/Turns/` | The one turn that runs and how it ended, the tools `LookNow` and `Conclude`, and which failure is told as what; in `Looks/`, what one call of a look may do and how an answer is told; in `Closer/`, the tool `LookCloser` and how its answer is told |
 | `Movements/Waking/Offering/OfferedPhotos.cs`, `OfferedPhoto.cs` | The photos the person was told of, in memory alone; and one of them with its marks and how many people it shows |
 | `Movements/Waking/Offering/PhotoMarker.cs`, `ShownPhoto.cs` | Draws the marks on a copy; and whether the photo opened, and with somebody marked |
 | `Movements/Waking/Words/` | What the AI is told when it is woken, what the person is told afterwards, and why nobody could look |
@@ -1085,8 +1107,8 @@ alone. `Photos/` uses `Reading/`, which knows of none of them, and both use `Out
 person's name as words, and takes `Outside/` and the contract's `ViewArea`. None of these knows of the voices,
 and the voices know of none of them.
 
-Of Nagwag's projects it references `Nagwag.Devices.Contract` and `Nagwag.Pictures`, which draws the marks and reads a
-photo's size. The bench's command line references this pack, so
+Of Nagwag's projects it references `Nagwag.Devices.Contract` and `Nagwag.Pictures`, which draws the marks, reads a
+photo's size and cuts a place from it. The bench's command line references this pack, so
 `BenchCliReferencesTests`, in `tests/Nagwag.Rules.Tests`, would find a driver, a pretend device, the device service or the
 siren's board here too.
 
@@ -1259,6 +1281,12 @@ name nobody was given and which figures are no name. `PeopleReadingTests`, in `R
 with the list, broken off or not, costs the reading, and
 `PeopleRequestSnapshotTests` all that is sent for it, with and without people to compare with, and our note on a strip
 with it. `LookAgainTests` holds too that `LookNow` sends that note, to be read and to be asked about.
+
+`Movements/Waking/Closer/` holds the closer look. `CloserPictureTests` holds which part of the photo reaches the reader
+and what the AI is told of its answer. `CloserRefusalTests` holds the refusals that cost no look, the one count and that
+no cut goes out after quiet, and `CloserTroubleTests` that nothing that fails costs the turn what it had seen. In
+`Photos/Cutting/`, `CloserAreaTests` holds how much round a place is cut, and `PlaceCutterTests` that a place is cut
+from a photo alone.
 
 `Movements/` holds the photo that opens by itself, on a clock the test moves. `MovementPhotoTests` holds what brings one:
 both sensors at once or a second one at 3 seconds, and never one alone or one at 3.1. It holds that a movement 59.9

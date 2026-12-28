@@ -1,0 +1,40 @@
+using Microsoft.Extensions.AI;
+using Nagwag.Bench.Cli.Starting;
+using Nagwag.Bench.Cli.Starting.Switches;
+using Nagwag.Bench.Testing.Eye;
+using static Nagwag.Devices.Service.IntegrationTests.BenchCli.Showing.MovementStage;
+
+namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Awake;
+
+/// <summary>What the tests of the woken AI set up alike: its switches, a movement and a model's calls.</summary>
+internal static class WokenStage
+{
+    /// <summary>The tokens of one request, so few that a whole turn costs next to nothing.</summary>
+    public static readonly UsageDetails Small = new() { InputTokenCount = 100, OutputTokenCount = 10 };
+
+    /// <summary>The settings that have it woken, and let a picture go to a model or not.</summary>
+    public static Dictionary<string, string?> Switches(bool goToTheAi = true) => new()
+    {
+        [LookSwitch.Setting] = "true",
+        [PictureConsent.Setting] = goToTheAi ? "true" : "false"
+    };
+
+    /// <summary>Has both sensors notice somebody who came just now.</summary>
+    public static async Task MoveAsync(PretendEye eye)
+    {
+        eye.Presence.Sense(Reading(someone: false));
+        // Only after two asks was a no surely heard.
+        await PassAsksAsync(eye, 2);
+        eye.Presence.Sense(Reading(someone: true));
+        await PassAsksAsync(eye, 2);
+        eye.Presence.Sense(Reading(someone: false));
+    }
+
+    /// <summary>A call as a model writes it. It has no id: the scripted model gives it one.</summary>
+    public static FunctionCallContent Call(string tool, params (string Name, object? Value)[] arguments) =>
+        new("", tool, arguments.ToDictionary(argument => argument.Name, argument => argument.Value));
+
+    /// <summary>The end of a turn as a model writes it.</summary>
+    public static FunctionCallContent End(string finding, string answer) =>
+        Call("Conclude", ("finding", finding), ("answer", answer));
+}

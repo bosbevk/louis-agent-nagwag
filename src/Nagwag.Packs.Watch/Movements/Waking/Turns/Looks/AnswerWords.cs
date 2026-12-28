@@ -17,10 +17,12 @@ internal static class AnswerWords
     /// <param name="words">What frames its own words, under the tool's name.</param>
     public static string Tell(PictureAnswer answer, PhotoWords words)
     {
-        var judged = MessageText.Format(MessageOf(answer));
-        var answered = new AnsweredHoles(judged, words.Frame(answer.Answer));
+        var answered = new AnsweredHoles(TellJudged(answer), words.Frame(answer.Answer));
         return MessageText.Format(AwakeToolMessage.Answered, answered);
     }
+
+    /// <summary>How sure the reader says it is, in our words.</summary>
+    public static string TellJudged(PictureAnswer answer) => MessageText.Format(MessageOf(answer));
 
     /// <summary>How many looks are left, or that none is.</summary>
     public static string TellLeft(AskingRoom asking)

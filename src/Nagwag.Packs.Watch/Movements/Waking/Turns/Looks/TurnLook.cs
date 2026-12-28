@@ -1,10 +1,10 @@
-using Nagwag.Packs.Watch.Messages.AwakeTool;
+using Nagwag.Packs.Watch.Marks;
 using Nagwag.Packs.Watch.Movements.Holding;
 using Nagwag.Packs.Watch.Photos;
 
 namespace Nagwag.Packs.Watch.Movements.Waking.Turns.Looks;
 
-/// <summary>What one call of the look may do in the turn it was made in, which the turn decides.</summary>
+/// <summary>What one call of a look may do in the turn it was made in, which the turn decides.</summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md">the framework's ADR 0040: records for values, classes for things</seealso>
 internal abstract record TurnLook
 {
@@ -22,7 +22,13 @@ internal abstract record TurnLook
     /// <param name="Asking">What the turn leaves for questions.</param>
     internal sealed record Again(EyePhoto Photo, AskingRoom Asking) : TurnLook;
 
+    /// <summary>A closer look at one marked place of the photo that was read already.</summary>
+    /// <param name="Photo">That photo, whole.</param>
+    /// <param name="Mark">The place, with its label.</param>
+    /// <param name="Asking">What the turn leaves after this look.</param>
+    internal sealed record Closer(EyePhoto Photo, LabelledMark Mark, AskingRoom Asking) : TurnLook;
+
     /// <summary>No look, and what the AI is told of that.</summary>
-    /// <param name="Why">The words.</param>
-    internal sealed record None(AwakeToolMessage Why) : TurnLook;
+    /// <param name="Told">The words.</param>
+    internal sealed record None(string Told) : TurnLook;
 }
