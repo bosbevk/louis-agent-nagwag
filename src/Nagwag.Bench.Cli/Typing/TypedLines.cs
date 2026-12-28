@@ -69,9 +69,14 @@ internal sealed class TypedLines(TextReader typed, HealthRead opening, Func<Task
         var bare = typedWord.TrimEnd('.');
         if (!SettingChoice.TryParse<ChatWord>(bare, out var word) || word is not { } known) return null;
 
-        var isAnswer = known is ChatWord.ShowMe or ChatWord.WysMy or ChatWord.Yes or ChatWord.Ja;
-        return isAnswer || bare == typedWord ? known : null;
+        return IsShowMe(known) || IsYes(known) || bare == typedWord ? known : null;
     }
+
+    private static bool IsShowMe(ChatWord word) => word is ChatWord.ShowMe or ChatWord.WysMy;
+
+    /// <summary>Whether the word is a yes, which counts only right after an offer.</summary>
+    private static bool IsYes(ChatWord word) => word is ChatWord.Yes or ChatWord.Ja or ChatWord.Yeah or ChatWord.Yep
+        or ChatWord.Yup or ChatWord.Sure or ChatWord.YesPlease or ChatWord.Yebo;
 
     /// <summary>Waits for what the person types next.</summary>
     private string? ReadTyped()
@@ -103,8 +108,8 @@ internal sealed class TypedLines(TextReader typed, HealthRead opening, Func<Task
                 answers.Listen();
                 return Nothing;
             // The AI picks what the word means. The program answers it only while no line reaches the AI.
-            case ChatWord.ShowMe or ChatWord.WysMy or ChatWord.Yes or ChatWord.Ja:
-                return PassOn(line, word);
+            case var answer when IsShowMe(answer) || IsYes(answer):
+                return PassOn(line, answer);
             default:
                 return line;
         }
@@ -146,5 +151,5 @@ internal sealed class TypedLines(TextReader typed, HealthRead opening, Func<Task
     /// own questions is never one to an offer.
     /// </summary>
     private bool TryOpenPhoto(ChatWord? answer) => answer is { } word && IsAtThePrompt
-        && answers.TryShowPhoto(onlyJustOffered: word is ChatWord.Yes or ChatWord.Ja);
+        && answers.TryShowPhoto(onlyJustOffered: IsYes(word));
 }

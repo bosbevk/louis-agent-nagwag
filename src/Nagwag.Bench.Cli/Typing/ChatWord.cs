@@ -27,5 +27,23 @@ internal enum ChatWord
     [WireName("yes")] Yes,
 
     /// <summary>Yes, in Afrikaans.</summary>
-    [WireName("ja")] Ja
+    [WireName("ja")] Ja,
+
+    /// <summary>Yes, the way people say it.</summary>
+    [WireName("yeah")] Yeah,
+
+    /// <summary>The same.</summary>
+    [WireName("yep")] Yep,
+
+    /// <summary>The same.</summary>
+    [WireName("yup")] Yup,
+
+    /// <summary>The same.</summary>
+    [WireName("sure")] Sure,
+
+    /// <summary>The same, politely.</summary>
+    [WireName("yes please")] YesPlease,
+
+    /// <summary>Yes, as many South Africans say it.</summary>
+    [WireName("yebo")] Yebo
 }

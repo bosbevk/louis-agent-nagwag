@@ -979,7 +979,7 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Opening/OpeningDetail.cs` | Writes in the chat's log what those lines leave out: each part's reason, by the Eye's own names |
 | `Opening/ChatLook.cs` | The chat's card and the row for the Eye's camera, made from that same read |
 | `Typing/TypedLines.cs` | Looks at each line you type before the chat gets it: it obeys the program's own words, runs nothing while the Eye is away, and ends the chat when the Eye changed; `WhenFirstAsked` happens once, as the chat waits for its first line |
-| `Typing/ChatWord.cs`, `ITypedAnswers.cs` | The program's own words, `exit`, `quiet`, `listen`, `show me`, `wys my`, `yes` and `ja`; what happens for a line that never reaches the AI, and what stands before one that does |
+| `Typing/ChatWord.cs`, `ITypedAnswers.cs` | The program's own words, `exit`, `quiet`, `listen`, `show me`, `wys my`, `yes`, `ja` and the other ways of saying yes, such as `yeah` and `yebo`; what happens for a line that never reaches the AI, and what stands before one that does |
 | `Listening/ToldNotesWords.cs`, `Messages/Awake/ToldNoteText.cs` | The message the chat's agent gets for your line, with what the watchman told before it |
 | `Typing/ChatPause.cs` | Whether the chat waits for a new line, which a turn of the woken AI waits for |
 | `Listening/ChatListening.cs` | What runs beside an open chat: the listening to the Eye's sensors, for its log and, with your switch on, for the photos that open by themselves, and the lines the chat says; a single question has none of it |
@@ -1198,7 +1198,7 @@ the news, nor your words, nor the end, and that the loop's own end is said. The 
 every sentence to the letter.
 
 `Awake/` holds the woken AI's words, both ways, and its instructions in a golden file. `OfferedPhotoTests` and
-`OfferLineTests` hold when `show me`, `wys my`, `yes` and `ja` go to the agent and when they open a photo while the Eye
+`OfferLineTests` hold when `show me`, `wys my` and a yes, such as `ja` or `yeah`, go to the agent and when they open a photo while the Eye
 is away, and `ToldNotesWordsTests` holds the whole message the agent gets. `ToldTests`, in the integration project, plays
 a chat that was told of somebody and then asks to be shown, with no picture asked of the Eye.
 `WokenAgentTests`, in `tests/Nagwag.Devices.Service.IntegrationTests`, plays whole turns with a pretend Eye and a

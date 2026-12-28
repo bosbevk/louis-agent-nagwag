@@ -33,6 +33,8 @@ public sealed class OfferedPhotoTests
     [TestCase("Wys my.")]
     [TestCase("yes")]
     [TestCase("Ja.")]
+    [TestCase("yeah")]
+    [TestCase("Yes please.")]
     [TestCase("who is woman 2? show me")]
     public void WithTheEyeThere_TheWordGoesToTheAi_AfterWhatWasTold(string typed)
     {
@@ -51,6 +53,7 @@ public sealed class OfferedPhotoTests
     [TestCase("Wys my.", true, "show me")]
     [TestCase("yes", true, "yes")]
     [TestCase("Ja.", true, "yes")]
+    [TestCase("yeah", true, "yes")]
     [TestCase("show me", false, "show me,SayEyeIsAway")]
     [TestCase("who is woman 2? show me", true, "SayEyeIsAway")]
     public void WithTheEyeAway_TheBareWordOpensThePhoto(string typed, bool hasPhoto, string asked)
@@ -84,6 +87,9 @@ public sealed class OfferedPhotoTests
     /// <summary>A yes to one of the chat's own questions reaches that question, and opens no photo.</summary>
     [TestCase("yes")]
     [TestCase("Ja.")]
+    [TestCase("yeah")]
+    [TestCase("Yes please.")]
+    [TestCase("sure")]
     [TestCase("show me")]
     [TestCase("wys my")]
     public void AtAQuestion_TheWordIsItsAnswer(string typed)
