@@ -93,7 +93,8 @@ The program knows the Eyes it ships with, so you copy no hash. It opens with a c
 the camera, such as `Camera   ok   pretend`, and a few lines:
 
 - `I'm watching. Your Eye is on.`, or why it isn't watching.
-- What is wrong, what is in fault and `This is a pretend Eye.`, only when there is something to say.
+- What is wrong, what is in fault and what is pretend, such as `This is a pretend Eye.`, only when there is something
+  to say.
 - `Photos go to …`, with the model and where it runs, while a photo may go to the AI.
 
 The rest, such as the Eye's state, which parts are pretend and the parts it hasn't got, is in the log. Before you order
@@ -160,16 +161,20 @@ look at the Eye before you order again.
 ## Let the AI say what the camera sees
 
 Both photo switches are on as the program comes. With `Pictures:GoToTheAi`, a photo goes to the AI model you chose.
-With `Pictures:LookByThemselves`, the AI wakes by itself when one of the sensors notices something, looks, says what it
-sees in one or two sentences and offers the photo:
+With `Pictures:LookByThemselves`, a watchman wakes when the sensors notice something. It looks at the first movement,
+says what it sees in one or two sentences and offers the photo:
 
 ```text
 14:02  A man sits at the desk, hands behind his head. Nothing that needs you. Want to see it?
 ```
 
-It looks only in a chat, at most twelve times an hour, and each look costs a little. When there is nothing worth telling
-it says nothing, and when it can't look you get the sensors' line. A real camera is asked just like a pretend one. An
-Eye that is too warm says no or makes it wait.
+While somebody stays and the sensors keep noticing, it looks again after about 2 minutes, and then about every 5. When
+nothing is new, it says nothing. When its photo shows nobody and it has nothing else to tell you, you get the sensors'
+own line with its time, so you can see that they've gone. The next movement after that is looked at right away.
+
+It holds the sensors' lines back while it looks, never for more than five minutes. When it can't look, you get those
+lines and one that says why. It looks only in a chat, at most twelve times an hour, and each look costs a little. A real
+camera is asked just like a pretend one. An Eye that is too warm says no or makes it wait.
 
 When you ask `what do you see?`, the program takes a new photo and opens it on your screen. That one photo goes to the
 model in a call of its own with no tools, and the chat's AI gets only the words. Each message you type gets one reading
@@ -199,7 +204,8 @@ picture.
 Photos the program opens are kept in `%LOCALAPPDATA%\louis-agent Eye\bench-photos`, closed to other people on the computer
 though its administrators can open it, and deleted when you type `exit`. Save a copy from the viewer to keep one. A
 single question's photo, one your viewer still holds and those of a chat that was cut off stay until you next start the
-program. What Windows itself keeps hasn't been looked at.
+program. The watchman's photos stay in memory, and one is written there only when you ask to see it. What Windows
+itself keeps hasn't been looked at.
 
 When no photo comes, the agent says why. In Watching, the Eye's
 [photo switch](set-the-camera-on-the-bench.md#allow-a-picture-while-the-eye-watches) may be off. A state change may have
