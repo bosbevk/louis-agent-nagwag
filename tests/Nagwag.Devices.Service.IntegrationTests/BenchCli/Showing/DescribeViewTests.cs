@@ -165,7 +165,8 @@ public class DescribeViewTests
 
         await BenchChat.RunAsync(model, SwitchOn(), photos, chat => chat.DescribeViewAsync(Answer));
 
-        var principles = model.Requests.All[0].Parts["system prompt"].Split("\n\n# Nagwag's bench agent")[0];
+        var principles = model.Requests.All[0].Parts["system prompt"]
+            .Split("\n\n# The night watchman of the louis-agent Eye")[0];
         var told = ReadingLimits.Default.Told;
         var room = new InstructionsHoles(told.Lines, told.Letters);
         var instructions = MessageText.Format(ReaderMessage.Instructions, room);

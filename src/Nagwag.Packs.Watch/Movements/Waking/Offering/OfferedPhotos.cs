@@ -18,7 +18,7 @@ internal sealed class OfferedPhotos(WakeLimits limits, IPhotoScreen screen, Func
 
     private readonly Func<OfferedPhoto, byte[]> _draw = draw ?? PhotoMarker.Draw;
     private readonly Lock _gate = new();
-    private readonly Queue<EyePhoto> _photos = [];
+    private readonly Queue<OfferedPhoto> _photos = [];
     private long _bytes;
     private Task<byte[]>? _drawing;
 
@@ -48,22 +48,33 @@ internal sealed class OfferedPhotos(WakeLimits limits, IPhotoScreen screen, Func
 
         lock (_gate)
         {
-            _photos.Enqueue(photo);
+            _photos.Enqueue(offered);
             LastOffer = offered;
             _bytes += photo.Jpeg.Length;
             while (_photos.Count > limits.PhotosKept || _bytes > limits.PhotoBytes)
-                _bytes -= _photos.Dequeue().Jpeg.Length;
+                _bytes -= _photos.Dequeue().Photo.Jpeg.Length;
             return true;
         }
     }
 
-    /// <summary>
-    /// Opens the last one on the person's screen, and says when it can't be. It opens with its marks when it has any,
-    /// and whatever goes wrong with those, the photo opens without them.
-    /// </summary>
-    public async Task<ShownPhoto> TryShowLastAsync(CancellationToken cancellationToken)
+    /// <summary>The kept one with this id; none once it was let go.</summary>
+    public OfferedPhoto? Find(Guid id)
     {
-        if (LastOffer is not { } offered) return ShownPhoto.NotShown;
+        lock (_gate) return _photos.FirstOrDefault(kept => kept.Id == id);
+    }
+
+    /// <summary>Opens the last one on the person's screen, and says when it can't be.</summary>
+    public Task<ShownPhoto> TryShowLastAsync(CancellationToken cancellationToken) =>
+        LastOffer is { } offered
+            ? TryShowAsync(offered, cancellationToken)
+            : Task.FromResult(ShownPhoto.NotShown);
+
+    /// <summary>
+    /// Opens this one on the person's screen, and says when it can't be. It opens with its marks when it has any, and
+    /// whatever goes wrong with those, the photo opens without them.
+    /// </summary>
+    public async Task<ShownPhoto> TryShowAsync(OfferedPhoto offered, CancellationToken cancellationToken)
+    {
         if (await TryShowMarkedAsync(offered, cancellationToken)) return offered.TellShown(isMarked: true);
 
         return await screen.ShowAsync(offered.Photo, cancellationToken) is null

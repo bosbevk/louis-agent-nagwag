@@ -10,6 +10,7 @@ using Nagwag.Packs.Watch.Movements.Holding;
 using Nagwag.Packs.Watch.Movements.Logging;
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Movements.Waking.Offering;
+using Nagwag.Packs.Watch.Movements.Waking.Told;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Noticing;
 using Nagwag.Packs.Watch.Noticing.Logging;
@@ -42,6 +43,12 @@ public sealed class WatchPack : IAgentPack
     /// <summary>The toolset that says how the Eye is.</summary>
     public const string Health = "health";
 
+    /// <summary>
+    /// The toolset that opens the photo of something the watchman told. It is the chat's AI's alone, and it is empty
+    /// where nothing is ever woken.
+    /// </summary>
+    public const string Told = "told";
+
     /// <summary>The toolset the AI that is woken for a movement ends its turn with.</summary>
     public const string Ending = "ending";
 
@@ -56,6 +63,12 @@ public sealed class WatchPack : IAgentPack
 
     /// <summary>The guide that tells an agent its Eye can't turn.</summary>
     private const string CantTurnGuide = "eye-that-cant-turn";
+
+    /// <summary>The guide that tells an agent it is the watchman who told what stands in the chat.</summary>
+    private const string ToldGuide = "told-photos";
+
+    /// <summary>The same guide where it can't look by itself, such as when no picture may go to a model.</summary>
+    private const string ToldGuideWithNoWatch = "told-photos-no-watch";
 
     /// <summary>
     /// The prompts built into this pack, one source for the whole process: once the framework has read a process's
@@ -75,6 +88,9 @@ public sealed class WatchPack : IAgentPack
     /// <summary>Everybody who was given a number since the chat opened.</summary>
     private readonly PeopleInThisChat _people;
 
+    /// <summary>What looks after a movement, asked from a tool's own thread; none until the listening began.</summary>
+    private volatile AwakeWatch? _watch;
+
     /// <summary>The tools for this Eye.</summary>
     /// <param name="eye">Where the Eye answers, or none when the settings name no Eye.</param>
     /// <param name="limits">How large a photo may be and how long it may take.</param>
@@ -92,12 +108,18 @@ public sealed class WatchPack : IAgentPack
     /// <param name="waking">When the AI is woken for a movement, and what one of its turns may use.</param>
     /// <param name="wakes">Whether it ever is. Left out it isn't, and its tools aren't here at all.</param>
     /// <param name="isMissing">Whether the settings say the Eye has no such part. Left out it has every part.</param>
-    /// <param name="watches">Whether the program looks by itself, as its first line says. Left out it doesn't.</param>
+    /// <param name="watches">
+    /// Whether the program can look by itself, as its first line says; whether it does is asked of its watch each time.
+    /// Left out it can't.
+    /// </param>
     /// <param name="sight">Whether the model sees pictures. Left out it does.</param>
+    /// <param name="findMessage">
+    /// Which message of the person's is being answered, so one message opens each photo once; none when nobody says.
+    /// </param>
     public WatchPack(Uri? eye, PhotoLimits limits, IPhotoScreen screen, Func<IChatClient>? readingModel,
         ReadingLimits readingLimits, EyeHealthLimits healthLimits, Func<bool> tryTakeReading, bool hasNoMotors,
         WakeLimits waking, bool wakes = false, Func<DevicePart, bool>? isMissing = null,
-        bool watches = false, PictureSight sight = PictureSight.Yes)
+        bool watches = false, PictureSight sight = PictureSight.Yes, Func<string?>? findMessage = null)
     {
         var photographer = new EyePhotographer(eye, limits);
         _eye = eye;
@@ -111,7 +133,13 @@ public sealed class WatchPack : IAgentPack
         [
             new PackToolset(Photos, "Takes a photo with the Eye and shows it to the person",
                 Skill: hasNoMotors ? CantTurnGuide : null, MissingSettings: _ => [],
-                CreateTools: _ => [new PhotoTools(photographer, screen)], ToolTypes: [typeof(PhotoTools)]),
+                CreateTools: _ =>
+                [
+                    new PhotoTools(photographer, screen,
+                        new PhotoReading(ReaderWith(readingModel, readingLimits, sight), screen, tryTakeReading,
+                            sight))
+                ],
+                ToolTypes: [typeof(PhotoTools)]),
             new PackToolset(View, "Takes a photo with the Eye, shows it to the person and says what it shows",
                 Skill: null, MissingSettings: _ => [],
                 CreateTools: _ =>
@@ -122,8 +150,20 @@ public sealed class WatchPack : IAgentPack
                 ToolTypes: [typeof(ViewTools)]),
             new PackToolset(Health, "Says how the Eye is", Skill: null, MissingSettings: _ => [],
                 CreateTools: _ =>
-                    [new HealthTools(eye, healthLimits, isMissing ?? (_ => false), watches)],
+                [
+                    new HealthTools(eye, healthLimits, isMissing ?? (_ => false),
+                        () => watches && _watch is { } watch ? watch.Condition : WatchCondition.Off)
+                ],
                 ToolTypes: [typeof(HealthTools)]),
+            new PackToolset(Told, "Opens the photo of something the watchman told the person",
+                Skill: (wakes, watches) switch
+                {
+                    (false, _) => null,
+                    (_, true) => ToldGuide,
+                    _ => ToldGuideWithNoWatch
+                }, MissingSettings: _ => [],
+                CreateTools: _ => wakes ? [new ToldPhotoTools(Notes, findMessage ?? (() => null))] : [],
+                ToolTypes: wakes ? [typeof(ToldPhotoTools)] : []),
             new PackToolset(Ending, "Ends a turn the AI was woken for", Skill: null, MissingSettings: _ => [],
                 CreateTools: _ => [new EndingTools(_turn)], ToolTypes: [typeof(EndingTools)]),
             new PackToolset(Looking, "Takes a photo nobody asked for and says what it shows", Skill: null,
@@ -145,6 +185,9 @@ public sealed class WatchPack : IAgentPack
 
     /// <inheritdoc />
     public string Name => PackName;
+
+    /// <summary>What the watchman told the person in this chat.</summary>
+    public WatchNotes Notes { get; } = new(TimeProvider.System);
 
     /// <summary>
     /// The toolsets that only the AI that is woken may have. They look and end its turn, and do nothing else.
@@ -225,9 +268,11 @@ public sealed class WatchPack : IAgentPack
         if (AwakeToolsets.Count == 0) throw new InvalidOperationException();
         // Its turns are counted, so it may look again at somebody whose event had a photo.
         var hold = LockFor(opening, opensByItself: false);
-        var parts = new AwakeParts(host, _turn, hold, new OfferedPhotos(_waking, _screen),
+        var offered = new OfferedPhotos(_waking, _screen);
+        Notes.Photos = offered;
+        var parts = new AwakeParts(host, _turn, hold, offered,
             CanLook: AwakeToolsets.Contains(Looking), new AwakeLog(log), lines, _people);
-        return new AwakeWatch(parts, _waking, fitted, TimeProvider.System);
+        return _watch = new AwakeWatch(parts, _waking, fitted, TimeProvider.System);
     }
 
     /// <summary>What a photo that nobody asked for goes through.</summary>

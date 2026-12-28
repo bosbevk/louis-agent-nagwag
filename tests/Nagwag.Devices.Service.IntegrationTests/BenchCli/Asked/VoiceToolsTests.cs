@@ -26,7 +26,8 @@ public class VoiceToolsTests
         await BenchChat.TypeOnAsync(model, hasNoMotors, "Go on.");
 
         // The framework's own principles come before the voice, and name no tool.
-        var prompt = model.Requests.All.Single().Parts["system prompt"].Split("# Nagwag's bench agent");
+        var prompt = model.Requests.All.Single().Parts["system prompt"]
+            .Split("# The night watchman of the louis-agent Eye");
         Assert.That(prompt, Has.Length.EqualTo(2), "the voice's own heading");
         var named = FindNames(prompt[1]);
         var expected = new[] { "ShowPhoto", "DescribeView", "ReadEyeHealth", "eye_camera_capture_frame" };

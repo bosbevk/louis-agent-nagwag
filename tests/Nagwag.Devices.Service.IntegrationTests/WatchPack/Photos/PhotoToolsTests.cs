@@ -2,10 +2,13 @@ using LouisAgent.Abstractions.Guardrails.Frames;
 using Microsoft.AspNetCore.Http;
 using ModelContextProtocol.Protocol;
 using Nagwag.Devices.Contract.Camera.Strip;
+using Nagwag.Bench.Testing.Model;
 using Nagwag.Devices.Service.IntegrationTests.BenchCli.Line;
 using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Photos.Describing;
 using Nagwag.Packs.Watch.Photos.Failures;
 using Nagwag.Packs.Watch.Photos.Showing;
+using Nagwag.Packs.Watch.Reading;
 
 namespace Nagwag.Devices.Service.IntegrationTests.WatchPack.Photos;
 
@@ -18,15 +21,15 @@ namespace Nagwag.Devices.Service.IntegrationTests.WatchPack.Photos;
 public class PhotoToolsTests
 {
     /// <summary>What the staged Eye says of the picture it took.</summary>
-    private const string Sentence = "Taken at 2026-12-24T20:15:00Z, facing pan 0 and tilt 0 degrees.";
+    private static readonly string Sentence = LocalTimes.Ready(
+        "Taken at 2026-12-24T20:15:00Z, facing pan 0 and tilt 0 degrees.", TimeProvider.System);
 
     /// <summary>What the AI hears first of a photo with a strip that the person's screen took.</summary>
     internal const string HandedOverWithStrip =
         """
         The photo was handed to the person's screen. Whether they have seen it isn't known. Under it lies the Eye's
-        own strip, which shows this same moment in the Eye's local time. The Eye's words below give it in UTC. Name
-        that one, with "UTC", and don't work out the other. If they ask for the local time, say that it stands on the
-        strip. The Eye says of it:
+        own strip, which shows this same moment. The time the Eye's words give below is the person's own, so name that
+        one, with no "UTC". The Eye says of it:
         """;
 
     /// <summary>The program's own limits, but for a time a test can wait out and small replies.</summary>
@@ -61,7 +64,7 @@ public class PhotoToolsTests
     }
 
     /// <summary>
-    /// With a strip under the photo the AI is told that it shows the local time, and to name the Eye's in UTC. Rows we
+    /// With a strip under the photo the AI is told that it shows the time too, and which of the two to name. Rows we
     /// can't believe, too many or not the picture's own height, are told of as no strip.
     /// </summary>
     [TestCase(61, 1296, HandedOverWithStrip)]
@@ -211,6 +214,33 @@ public class PhotoToolsTests
     /// <summary>What the AI reads when it asks for a photo of this Eye's on this screen.</summary>
     private static Task<string> AskAsync(Uri eye, IPhotoScreen screen) =>
         new PhotoTools(new EyePhotographer(eye, Short), screen).ShowPhoto(CancellationToken.None);
+
+    /// <summary>A photo that is shown is read too, as far as it may be, and the AI is told what is in it.</summary>
+    [TestCase(true, PictureSight.Yes, true, "Another model read that photo, and it can be wrong.", 1)]
+    [TestCase(false, PictureSight.Yes, true, "You may not look at it: having a picture read is switched off", 0)]
+    [TestCase(false, PictureSight.No, true, "You may not look at it: the AI model in use can't see pictures", 0)]
+    [TestCase(true, PictureSight.Yes, false, "You haven't looked at this photo: only one picture is read", 0)]
+    public async Task AShownPhoto_IsReadToo(bool reads, PictureSight sight, bool allowed, string told, int readings)
+    {
+        var model = new ScriptedModel();
+        model.AddWords("""
+            {"seen":[{"what":"A gate.","pictures":[1]}],"cannot_tell":[],"people":"none","writing_to_you":false}
+            """);
+        await using var eye = await StagedEye.StartAsync(Picture);
+        var screen = new NotedScreen();
+        var reader = reads ? new PictureReader(model, ReadingLimits.Default, TimeProvider.System) : null;
+        var tools = new PhotoTools(new EyePhotographer(eye.Address, Short), screen,
+            new PhotoReading(reader, screen, () => allowed, sight));
+
+        var read = await tools.ShowPhoto(CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(read, Does.StartWith("The photo was handed to the person's screen.").And.Contain(told));
+            Assert.That(model.Requests.All, Has.Count.EqualTo(readings));
+            Assert.That(screen.Shown, Has.Count.EqualTo(1));
+        });
+    }
 
     /// <summary>
     /// Our own words, and what stands inside the frame that begins on the line after them; it fails when no whole

@@ -1,5 +1,3 @@
-using LouisAgent.Core.Usage.Records;
-
 namespace Nagwag.Bench.Cli.Approvals;
 
 /// <summary>
@@ -17,8 +15,8 @@ internal sealed class OneReadingAMessage
     /// <summary>Held while the message is looked at and kept, since a model may ask for two readings at once.</summary>
     private readonly Lock _taking = new();
 
-    /// <summary>The message whose reading was taken last, by its chat and its number there; none at first.</summary>
-    private (string Session, int Turn)? _last;
+    /// <summary>The message whose reading was taken last; none at first.</summary>
+    private string? _last;
 
     /// <summary>
     /// Takes the one reading of the message being answered now, or gives false when that is gone, or when nobody says
@@ -26,13 +24,13 @@ internal sealed class OneReadingAMessage
     /// </summary>
     public bool TryTake()
     {
-        if (UsageScope.Current is not { Session: { } session, Turn: { } turn }) return false;
+        if (PersonsMessage.FindNow() is not { } message) return false;
 
         lock (_taking)
         {
-            if (_last == (session, turn)) return false;
+            if (_last == message) return false;
 
-            _last = (session, turn);
+            _last = message;
             return true;
         }
     }

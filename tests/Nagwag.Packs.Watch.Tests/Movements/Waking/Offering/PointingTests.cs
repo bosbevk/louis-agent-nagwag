@@ -146,7 +146,8 @@ public sealed class PointingTests
         rig.Move();
         await rig.UntilToldAsync(1);
 
-        Assert.That(rig.Told[0].Said, Is.EqualTo(said));
+        // Nothing of the sentence was whole, so it ends at its last whole word and says that it goes on.
+        Assert.That(rig.Told[0].Said, Is.EqualTo($"{said}..."));
     }
 
     /// <summary>When the program itself tells of people, only people are marked.</summary>

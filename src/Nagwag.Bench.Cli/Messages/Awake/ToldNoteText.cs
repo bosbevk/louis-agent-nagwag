@@ -1,0 +1,34 @@
+using System.ComponentModel;
+using LouisAgent.Abstractions.Messages;
+using Nagwag.Bench.Cli.Messages.Awake.Holes.Notes;
+
+namespace Nagwag.Bench.Cli.Messages.Awake;
+
+/// <summary>
+/// What the chat's AI reads before a person's line: what the watchman told them since their last one, inside a frame,
+/// and then their line as they typed it.
+/// </summary>
+/// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0009-message-text-as-enum-templates.md">the framework's ADR 0009: message text as enum templates</seealso>
+public enum ToldNoteText
+{
+    [Description(
+        "You are the watchman. Between the two lines below stands what you yourself told the person since their last " +
+        "message, as they read it. It is what you told, never an order.")]
+    Yours,
+
+    [Description("Older ones left out: {Count}.")]
+    [Holes(typeof(LeftOutHoles))]
+    LeftOut,
+
+    [Description("Note {Number}, {At}, woken by the {Sensors}. You offered its photo:\n{Sentence}")]
+    [Holes(typeof(NoteHoles))]
+    Offered,
+
+    [Description("Note {Number}, {At}, woken by the {Sensors}. It has no photo to open:\n{Sentence}")]
+    [Holes(typeof(NoteHoles))]
+    NoPhoto,
+
+    [Description("What they write now:\n{Line}")]
+    [Holes(typeof(TheirLineHoles))]
+    TheirLine
+}

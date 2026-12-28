@@ -13,6 +13,9 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Offering;
 internal sealed record OfferedPhoto(EyePhoto Photo, LabelledMarks? Marks = null,
     PeopleSeen People = PeopleSeen.CannotTell, int Listed = 0)
 {
+    /// <summary>What it is found by for as long as it is kept, so nothing else holds on to its picture.</summary>
+    public Guid Id { get; } = Guid.NewGuid();
+
     /// <summary>The fewest people it shows, by the reader's list and its count.</summary>
     private int FewestPeople => Math.Max(Listed, People switch
     {

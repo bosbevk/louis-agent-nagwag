@@ -37,6 +37,12 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
     /// <summary>When the newest movement began that a turn took, or that got none.</summary>
     private DateTimeOffset? _takenAt;
 
+    /// <summary>The sensors of the movements the last turn took, or that got none.</summary>
+    private NoticingSensors _tookBy;
+
+    /// <summary>The sensors that noticed what the person is told of next.</summary>
+    public NoticingSensors WokenBy => _moved.Count > 0 ? SensorsOf(_moved) : _tookBy;
+
     /// <summary>The sensors that can't be heard now.</summary>
     public NoticingSensors Lost { get; private set; }
 
@@ -63,6 +69,7 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
             // The other sensor on a movement a turn took already keeps the visit going, and asks no turn of its own.
             case Notice.Joined joined when joined.MovementAt == _takenAt:
                 _noticedAt = clock.GetTimestamp();
+                _tookBy |= joined.By;
                 break;
             case Notice.Joined joined:
                 Note(joined.MovementAt, joined.By);
@@ -97,7 +104,7 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
     /// </summary>
     public void Skip()
     {
-        if (_moved.Count > 0) _takenAt = _moved[^1].At;
+        if (_moved.Count > 0) (_takenAt, _tookBy) = (_moved[^1].At, SensorsOf(_moved));
         _moved.Clear();
         _turnAt = clock.GetTimestamp();
         _full = null;
@@ -164,6 +171,10 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
         var inTime = untilShown - limits.TurnTime;
         return untilNext <= untilShown && untilNext > inTime ? inTime : untilNext;
     }
+
+    /// <summary>Every sensor that noticed one of these.</summary>
+    private static NoticingSensors SensorsOf(IEnumerable<Moved> moved) =>
+        moved.Aggregate(NoticingSensors.None, (all, one) => all | one.By);
 
     /// <summary>Whether a photo shows anybody, as far as its reader can tell.</summary>
     private static bool IsAnybody(PeopleSeen people) => people is PeopleSeen.One or PeopleSeen.MoreThanOne;

@@ -166,12 +166,12 @@ public sealed class NamedPeopleTests
         var watchman = new Watchman(rig);
         var twelve = string.Join(',', Enumerable.Repeat($$"""{"word":"man","looks":{{ACoat}}}""", 12));
         // The bound falls between the two figures of man 12.
-        var before = new string('.', 75);
+        var before = $"{new string('n', 74)} ";
         watchman.Expect(Read(twelve), $"{before}man 12 waits.");
         rig.Move();
         await rig.UntilToldAsync(1);
 
-        Assert.That(rig.Told[0].Said, Is.EqualTo($"{before}man"));
+        Assert.That(rig.Told[0].Said, Is.EqualTo($"{before}man..."));
     }
 
     /// <summary>The log has what came of each turn, and of the people nothing.</summary>

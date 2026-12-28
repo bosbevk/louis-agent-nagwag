@@ -81,7 +81,7 @@ public class ListedSomebodyTests
             await using var woken = await WokenChat.StartAsync(chat, eye);
             await MoveAsync(eye);
             await UntilAsync(() => woken.Lines.Count == 1, "What it says");
-            woken.Type("show me");
+            woken.TypeWhileAway("show me");
             await UntilAsync(() => woken.Lines.Count == (unmarked is null ? 2 : 3), "The photo");
 
             string[] lines = unmarked is null ? ["Here is that photo."] : ["Here is that photo.", unmarked];

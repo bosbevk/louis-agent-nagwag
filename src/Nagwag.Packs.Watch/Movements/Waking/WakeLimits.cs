@@ -58,7 +58,7 @@ public sealed record WakeLimits(LookLimits Looks, TimeSpan LookAgainAfter, TimeS
         TurnTime: TimeSpan.FromMinutes(1),
         ToolCalls: 6,
         TurnDollars: 0.02m,
-        AnswerLetters: 240,
+        AnswerLetters: 600,
         PhotosKept: 50,
         PhotoBytes: 128 * 1024 * 1024);
 
@@ -131,8 +131,16 @@ public sealed record WakeLimits(LookLimits Looks, TimeSpan LookAgainAfter, TimeS
     /// <summary>The bounds of what one turn may cost.</summary>
     public static AllowedRange<decimal> TurnDollarsRange { get; } = new(0.005m, 0.02m);
 
-    /// <summary>The bounds of how much of an answer is shown.</summary>
-    public static AllowedRange<int> AnswerLettersRange { get; } = new(80, 240);
+    /// <summary>
+    /// The bounds of how much of an answer is shown. With less, who is there and what they do wouldn't fit.
+    /// </summary>
+    public static AllowedRange<int> AnswerLettersRange { get; } = new(240, 600);
+
+    /// <summary>
+    /// The most letters kept of an answer the person read only a part of, for the AI they ask about it. It is no
+    /// setting, since it only bounds what that AI is sent.
+    /// </summary>
+    public static int MostLettersKept => 2000;
 
     /// <summary>The bounds of how many photos are kept: the last one, up to a whole night of them.</summary>
     public static AllowedRange<int> PhotosKeptRange { get; } = new(1, 200);

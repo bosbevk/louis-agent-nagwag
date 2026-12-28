@@ -1,3 +1,4 @@
+using Nagwag.Packs.Watch.Movements.Waking.Told;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 
 namespace Nagwag.Packs.Watch.Movements.Waking;
@@ -17,5 +18,7 @@ public interface IAwakeHost
     Task<bool> WaitForPersonAsync(TimeSpan longest, CancellationToken cancellationToken);
 
     /// <summary>Tells the person something. It comes after what the sensors noticed, and never waits.</summary>
-    void Tell(AwakeNews news);
+    /// <param name="news">What they are told.</param>
+    /// <param name="origin">Which sensors noticed what it is about, and which kept photo it speaks of.</param>
+    void Tell(AwakeNews news, NewsOrigin origin);
 }
