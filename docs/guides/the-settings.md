@@ -157,15 +157,15 @@ keeps your photos for an hour without a word.
 The window fills with an error. One line in it says what is wrong, such as this one for a photo kept two hours:
 
 ```text
-Photos:MaxAge is 02:00:00, and it may be from 00:01:00 to 01:00:00.
+Photos:MaxAge is outside its range: it may be from 00:01:00 to 01:00:00.
 ```
 
 | What it says | What to do |
 |---|---|
-| `… is …, and it may be from … to …` | Write a number inside the range it names |
-| `… is …, and for now it may only be …` | Take the line out, since only the default is allowed |
+| `… is outside its range: it may be from … to …` | Write a number inside the range it names |
+| `… is outside its range: for now it may only be …` | Take the line out, since only the default is allowed |
 | `No setting takes …, so the device service did not start` | The name is misspelt, or this version doesn't have it. Correct it, or take the line out |
-| `Failed to convert configuration value … at …` | Write the value as the table above shows it: a time in three parts, a count or bytes in digits alone |
+| `… can't be read, so the device service did not start. …` | It doesn't repeat what you wrote. Write the value as the table above shows it: a time in three parts, a count or bytes in digits alone |
 
 Mend the file, then load it and start the Eye again.
 

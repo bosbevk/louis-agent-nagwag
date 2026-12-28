@@ -245,7 +245,7 @@ nothing of yours. About half a minute after your program is gone, it takes a tri
 | `Permission denied` | Run the `chmod` in step 5 |
 | `Couldn't find a valid ICU package` | Do step 2 |
 | `The settings name no area for the camera` | Give `--Device:Area` |
-| `Failed to convert configuration value … at 'Composition:Presence'` | The word isn't `Pretend` or `Real` |
+| `Composition:Presence can't be read, so the device service did not start. …` | The word isn't `Pretend` or `Real` |
 | `No setting takes …, so the device service did not start` | Correct the name it gives, or take that setting out, the environment variable too |
 | `One value stands at …, where a group of settings belongs` | Something gives a whole group one value, often a variable of that name, such as `DEVICE`. `unset` it in this window, or write the setting under it that you meant |
 | `The setting … holds nothing: it is null or an empty object` | Give the setting it names a value in `appsettings.json`, or take it out there, and it has its default |
