@@ -89,6 +89,8 @@ public sealed class CameraStillOptionsValidatorTests
     /// A still's setting stops the start when it is outside the limits or misspelt, naming it.
     /// </summary>
     [TestCase("--CameraStill:Width=4609", "CameraStill:Width")]
+    [TestCase("--CameraStill:Width=1535", "CameraStill:Width")]
+    [TestCase("--CameraStill:Height=865", "CameraStill:Height")]
     [TestCase("--CameraStill:Widht=1536", "CameraStill:Widht")]
     [TestCase("--CameraStill:Mounting=Sideways", "CameraStill:Mounting")]
     [TestCase("--CameraStill:Mounting=0", "CameraStill:Mounting")]

@@ -18,6 +18,11 @@ Quiet now: until you type listen, no lines and no photos by themselves. I'll sti
     [Description("I can't hear the Eye right now, so what you typed didn't run, and a waiting question counts as no.")]
     EyeAway,
 
+    [Description("Here is that photo.")] PhotoShown,
+
+    [Description("I couldn't open that photo here.")]
+    PhotoNotShown,
+
     [Description("Try it again in a moment.")]
     TryAgain,
 

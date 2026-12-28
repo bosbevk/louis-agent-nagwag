@@ -8,5 +8,5 @@ public sealed record WrongSettingHoles(string Settings)
     /// <summary>These settings, or that nobody knows which.</summary>
     public static WrongSettingHoles Of(IReadOnlyList<string> names) => names.Count > 0
         ? new WrongSettingHoles(string.Join("\n  ", names))
-        : new WrongSettingHoles(MessageText.Format(BenchUserText.UnknownSetting));
+        : new WrongSettingHoles(MessageText.Format(SettingUserText.UnknownSetting));
 }

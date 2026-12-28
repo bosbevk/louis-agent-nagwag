@@ -85,8 +85,8 @@ shown stays as it was. A folder with no picture in it is refused at its first ca
 `InvalidOperationException`. A capture whose caller has already given up takes no picture.
 
 A capture is asked for with the contract's `PictureRequest`. The camera keeps the Eye's own `Limits`: a lens sent no
-nearer than 10 dioptres, a part at least 0.08 of the view wide and high, a width from 368 to 2304 pixels, a height from 64
-to 1296, light from -3 to 3 and sharpness from 0 to 4. Past them it refuses by itself, with an
+nearer than 10 dioptres, a part at least 0.08 of the view wide and high, a width from 368 to 2304 pixels in steps of
+16, a height from 64 to 1296, light from -3 to 3 and sharpness from 0 to 4. Past them it refuses by itself, with an
 `ArgumentOutOfRangeException` naming `request`, and its module stays well. A module that a test failed is asked about first. `Requests` keeps what each picture it began was asked for
 with, in order, and never one it refused.
 
@@ -667,7 +667,8 @@ comes. Two searches that differ in range, speed and window each reach the hardwa
 
 `CameraFramingContract` holds that a part comes back with its real pixels and as wide as them, that the whole view and a
 large part come no wider than 2304 and a tall one no higher than 1296, that a width asked for is kept and the
-height follows the part's shape. A darker, sharper picture reaches the hardware as asked and says how it was exposed. The next usual picture after a close-up is as
+height follows the part's shape. Whatever the part, both sides are multiples of 16, so the pretend camera never gives a
+size the real one's program refuses, and the reading says the few pixels more that are shown for it. A darker, sharper picture reaches the hardware as asked and says how it was exposed. The next usual picture after a close-up is as
 it was before, and a camera that says nothing of the framing or the light still gives a whole picture. Each setting is
 taken at both of its ends, and just past them, or as no finite number, the camera refuses it, naming `request`, with
 nothing begun.

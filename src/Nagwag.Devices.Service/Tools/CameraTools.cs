@@ -90,9 +90,11 @@ public sealed class CameraTools
         Takes one picture where the camera faces now, with settings of its own that hold for this picture alone. Every
         group may be left out, and what is left out is as usual. For the camera's usual picture use
         camera_capture_frame, which comes first: this one is called off when other work needs the camera.
-        Limits: a part at least 0.08 of the view wide and high; a width of 368 to 2304 pixels, and a height of 64 to
-        1296, which follows from the width and the part's shape; light from -3 to 3; sharpness from 0 to 4; a lens
-        distance from 0 to 10 dioptres. A value outside them is refused, never changed to fit.
+        Limits: a part at least 0.08 of the view wide and high; a width of 368 to 2304 pixels, a multiple of 16, and a
+        height of 64 to 1296, which follows from the width and the part's shape; light from -3 to 3; sharpness from 0 to
+        4; a lens distance from 0 to 10 dioptres. A value outside them is refused, never changed to fit.
+        Both sides of a picture are multiples of 16. To fill them without stretching anything it shows a little more
+        than the part asked for, or a little less of a part that fills the view, and the answer says what it shows.
         Answers a link to the JPEG, read with resources/read while the device still keeps it, when and where it was
         taken, and what the camera says of its focus, the part it shows and its real pixels.
         """)]

@@ -1,0 +1,103 @@
+using System.ComponentModel;
+using LouisAgent.Abstractions.Messages;
+using Nagwag.Bench.Cli.Messages.Holes;
+using Nagwag.Bench.Cli.Messages.Holes.Sections;
+
+namespace Nagwag.Bench.Cli.Messages;
+
+/// <summary>
+/// What the program says to the person at the terminal when a setting of theirs keeps it from starting, and how to
+/// mend it.
+/// </summary>
+public enum SettingUserText
+{
+    [Description("""
+        There is no appsettings.json in {Folder}, beside this program, so it has none of its settings.
+
+        Publish it again, with the publish command on the chat's page.
+        """)]
+    [Holes(typeof(NoSettingsFileHoles))]
+    NoSettingsFile,
+
+    [Description("""
+        {Failure}
+        {Reason}
+
+        What stands in that file isn't shown here, since it may hold your keys.
+        Open it and mend it: look for a value that lost a quote, or a setting that stands there twice.
+        If it is secrets.json you may delete it instead. That takes the hash of the Eye's tools away too.
+
+        Mend or delete it before you run dotnet user-secrets, which shows what stands in a file it can't read.
+        From then on set a key with that command and never by hand. From the chat's project folder, in PowerShell 7.1
+        or newer:
+          dotnet user-secrets set "<the setting>" (Read-Host "Paste your key" -MaskInput)
+        """)]
+    [Holes(typeof(DamagedSettingsHoles))]
+    DamagedSettings,
+
+    [Description("""
+        A setting holds something it doesn't take. Look at:
+          {Settings}
+
+        What it holds isn't shown here, since it may be a key that was kept under the wrong name.
+        Take it away, wherever you set it. If that is your user secrets, from the chat's project folder:
+          dotnet user-secrets remove "<the setting>"
+        """)]
+    [Holes(typeof(WrongSettingHoles))]
+    WrongSetting,
+
+    [Description("one under Agent, Llm or Limits, I can't tell which")]
+    UnknownSetting,
+
+    [Description("""
+        {Key} is outside its range: it may be from {Least} to {Most}. Mend it, or take it away, wherever you set it.
+        """)]
+    [Holes(typeof(SettingRangeHoles))]
+    SettingOutsideRange,
+
+    [Description("""
+        {Key} can't be read. It may be from {Least} to {Most}. Mend it, or take it away, wherever you set it.
+        """)]
+    [Holes(typeof(SettingRangeHoles))]
+    SettingUnread,
+
+    [Description("No setting takes {Key}. Take it away, wherever you set it.")]
+    [Holes(typeof(SettingKeyHoles))]
+    SettingNotTaken,
+
+    [Description("{Key} holds no group of settings. Take it away, wherever you set it.")]
+    [Holes(typeof(SettingKeyHoles))]
+    SettingsGroupUnread,
+
+    [Description("""
+        {Key} can't be read. It is true or false. Mend it, or take it away, wherever you set it.
+        """)]
+    [Holes(typeof(SettingKeyHoles))]
+    EyePartUnread,
+
+    [Description("""
+        No model is chosen: the setting Llm:Profile is blank.
+
+        Take that blank away, wherever you set it, and the program uses the one in appsettings.json.
+        Or set it to the name of a profile of your own.
+        """)]
+    NoModelChosen,
+
+    [Description("""
+        There is no Anthropic key: the setting {Setting} is missing or blank.
+
+        Keep the key in your user secrets, outside the repository.
+        From the chat's project folder, in PowerShell 7.1 or newer:
+          dotnet user-secrets set "{Setting}" (Read-Host "Paste your key" -MaskInput)
+        It asks for the key and shows only asterisks, so the key never stands on your screen.
+        """)]
+    [Holes(typeof(NoModelKeyHoles))]
+    NoModelKey,
+
+    [Description("""
+        {Key} isn't a plain name. Use letters, digits, dots, hyphens and underscores, with no hyphen first.
+        Mend it, or take it away, wherever you set it. Left blank, the program opens no line to the Eye.
+        """)]
+    [Holes(typeof(SettingKeyHoles))]
+    SettingNotAName
+}

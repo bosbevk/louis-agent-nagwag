@@ -10,9 +10,6 @@ namespace Nagwag.Devices.Contract.Camera.Pictures.Settings;
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0123-ask-the-type.md">the framework's ADR 0123: ask the type</seealso>
 public sealed record PictureFraming
 {
-    /// <summary>The Eye's sensor in its own pixels, the Camera Module 3's by its maker.</summary>
-    private static readonly PixelSize Sensor = new(4608, 2592);
-
     /// <summary>All of the view.</summary>
     private static readonly ViewArea WholeView = new(0, 0, 1, 1);
 
@@ -20,40 +17,59 @@ public sealed record PictureFraming
     public ViewArea? Area { get; init; }
 
     /// <summary>
-    /// How wide the picture comes, in pixels; none gives the part's real pixels, or as many of them as fit in
-    /// <see cref="PictureLimits.WidestPicture"/> and <see cref="PictureLimits.HighestPicture"/>.
+    /// How wide the picture comes, in pixels and in whole blocks of <see cref="PictureLimits.BlockSide"/>; none gives
+    /// the part's real pixels, or as many of them as fit in <see cref="PictureLimits.WidestPicture"/> and
+    /// <see cref="PictureLimits.HighestPicture"/>.
     /// </summary>
     public int? Width { get; init; }
 
-    /// <summary>What a picture framed like this shows on the Eye's sensor, and how large it comes.</summary>
-    public FramingReading WorkOutReading() => new(Area ?? WholeView, WorkOutRealPixels(), WorkOutSize());
-
     /// <summary>
-    /// How large a picture framed like this comes. Its height follows from the part's shape, so nothing is ever out of
-    /// proportion.
+    /// What a picture framed like this really shows on the Eye's sensor, and how large it comes. Its size is in whole
+    /// blocks, and a little more of the view is shown to fill them, so nothing is stretched.
     /// </summary>
-    public PixelSize WorkOutSize()
+    public FramingReading WorkOutReading()
     {
-        var real = WorkOutRealPixels();
-        int width = Width ?? WidestThatFits(real);
-        return new PixelSize(width, ToPixels((double)width * real.Height / real.Width));
+        var asked = SensorPart.PartOf(Area ?? WholeView);
+        return Width is { } width ? FrameAtWidth(asked, width) : FrameInItsOwnPixels(asked);
     }
 
-    /// <summary>How many of the sensor's own pixels the part has.</summary>
-    private PixelSize WorkOutRealPixels()
+    /// <summary>How large a picture framed like this comes, whether or not the camera's limits allow it.</summary>
+    public PixelSize WorkOutSize() => WorkOutReading().Size!;
+
+    /// <summary>A part at the width named. One with no room to grow in the view loses a little instead.</summary>
+    private static FramingReading FrameAtWidth(SensorPart asked, int width)
     {
-        var shown = Area ?? WholeView;
-        return new PixelSize(ToPixels(shown.Width * Sensor.Width), ToPixels(shown.Height * Sensor.Height));
+        double height = (double)width * asked.Pixels.Height / asked.Pixels.Width;
+        var holdsAll = new PixelSize(width, RoundUpToBlocks(height));
+        if (asked.FindGrownTo(holdsAll) is { } grown) return ReadingOf(grown, holdsAll);
+
+        var nearest = new PixelSize(width, RoundToBlocks(height));
+        return ReadingOf(asked.FindGrownTo(nearest) ?? asked.GrowToTheView(nearest), nearest);
     }
 
-    /// <summary>The widest a part comes by itself: no wider than it is, and neither too wide nor too high.</summary>
-    private static int WidestThatFits(PixelSize real)
+    /// <summary>A part as large as its own pixels, or smaller where they are more than a picture may have.</summary>
+    private static FramingReading FrameInItsOwnPixels(SensorPart asked)
     {
-        // The height is rounded to the nearest pixel, so half a pixel over the highest still fits.
-        double widestByHeight = (PictureLimits.HighestPicture + 0.5) * real.Width / real.Height;
-        return Math.Min((int)widestByHeight, Math.Min(real.Width, PictureLimits.WidestPicture));
+        var (width, height) = asked.Pixels;
+        double scale = Math.Min(1, Math.Min((double)PictureLimits.WidestPicture / width,
+            (double)PictureLimits.HighestPicture / height));
+
+        // The most a picture may be is half the sensor each way and in whole blocks, so the view always has room.
+        var size = new PixelSize(RoundUpToBlocks(width * scale), RoundUpToBlocks(height * scale));
+        var shown = new PixelSize((int)Math.Round(size.Width / scale), (int)Math.Round(size.Height / scale));
+        return ReadingOf(asked.Resize(shown), size);
     }
 
-    /// <summary>The nearest whole number of pixels.</summary>
-    private static int ToPixels(double pixels) => (int)Math.Round(pixels);
+    /// <summary>What a picture of this size says when it shows this part.</summary>
+    private static FramingReading ReadingOf(SensorPart shown, PixelSize size) =>
+        new(shown.ToArea(), shown.Pixels, size);
+
+    /// <summary>The fewest whole blocks that hold this many pixels.</summary>
+    // A side that comes out a hair over a whole number, by the way a computer divides, doesn't get a block for it.
+    private static int RoundUpToBlocks(double pixels) =>
+        (int)Math.Ceiling(Math.Round(pixels, 6) / PictureLimits.BlockSide) * PictureLimits.BlockSide;
+
+    /// <summary>The whole blocks nearest this many pixels.</summary>
+    private static int RoundToBlocks(double pixels) =>
+        (int)Math.Round(pixels / PictureLimits.BlockSide) * PictureLimits.BlockSide;
 }

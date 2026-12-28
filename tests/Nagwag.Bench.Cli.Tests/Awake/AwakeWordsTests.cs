@@ -1,0 +1,104 @@
+using Microsoft.Extensions.Time.Testing;
+using Nagwag.Bench.Cli.Awake;
+using Nagwag.Packs.Watch.Movements.Waking.Words;
+using Nagwag.Packs.Watch.Noticing;
+using Nagwag.Packs.Watch.Reading.Form;
+
+namespace Nagwag.Bench.Cli.Tests.Awake;
+
+/// <summary>What the person reads of the AI that is woken, and what it reads itself, each word for word.</summary>
+public sealed class AwakeWordsTests
+{
+    private static readonly DateTimeOffset At = new(2027, 1, 10, 20, 0, 0, TimeSpan.Zero);
+
+    /// <summary>Two minutes later, on a clock two hours ahead of UTC, as the person's is.</summary>
+    private static readonly FakeTimeProvider Clock = MakeClock();
+
+    /// <summary>A line is the person's own time and its words, with an offer only for a photo.</summary>
+    [Test]
+    public void WhatItSaid_IsTold_WithAnOfferOnlyForAPhoto()
+    {
+        var words = new AwakeWords(Clock);
+        var news = new AwakeNews(At, "A man sits at the desk.", Why: null);
+        string[] told =
+        [
+            words.Write(news), words.Write(news with { HasPhoto = true }), words.Write(news with { HasPhoto = true })
+        ];
+
+        Assert.That(told, Is.EqualTo((string[])
+        [
+            "22:00  A man sits at the desk.",
+            "22:00  A man sits at the desk. Want to see it?",
+            "22:00  A man sits at the desk. Want to see it?"
+        ]));
+    }
+
+    /// <summary>People the AI had no word for are told of in the program's own sentence, with the photo.</summary>
+    [TestCase(PeopleSeen.One, "22:00  I see somebody. Want to see it?")]
+    [TestCase(PeopleSeen.MoreThanOne, "22:00  I see more than one person. Want to see it?")]
+    public void PeopleItHadNoWordFor_AreToldOfByTheProgram(PeopleSeen people, string line)
+    {
+        var news = new AwakeNews(At, Said: null, Why: null, HasPhoto: true, Sees: people);
+
+        Assert.That(new AwakeWords(Clock).Write(news), Is.EqualTo(line));
+    }
+
+    /// <summary>Why nobody could look is a sentence of the program's own, for each reason another one.</summary>
+    [Test]
+    public void EachReason_HasItsOwnSentence()
+    {
+        var words = new AwakeWords(Clock);
+        var told = Enum.GetValues<NoLook>()
+            .Select(why => words.Write(new AwakeNews(At, Said: null, why, LooksAgainAt: At.AddMinutes(80)))).ToList();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(told, Is.EqualTo((string[])
+            [
+                "22:00  I can't look again until 23:20. The sensors still notice.",
+                "22:00  We were busy here, so I didn't look. Have a look yourself.",
+                "22:00  I can't reach the Eye. Check that it's on.",
+                "22:00  The camera was busy, so I didn't see it. Have a look yourself.",
+                "22:00  I couldn't take a photo just now.",
+                "22:00  No photo came. Check the camera.",
+                "22:00  I couldn't make out the photo. Have a look yourself.",
+                "22:00  I couldn't tell what it was. Have a look yourself."
+            ]));
+            // What the Eye said names a tool and a state, so the person never reads it.
+            const string eyeSaid = "camera_capture_frame isn't allowed while the camera is in Watching";
+            Assert.That(words.Write(new AwakeNews(At, null, NoLook.Refused, eyeSaid)), Is.EqualTo(
+                "22:00  I couldn't take a photo just now."));
+        });
+    }
+
+    /// <summary>
+    /// It is told each movement with who noticed it, which sensor can't be heard, and what it said before in a place
+    /// that says these are its own notes.
+    /// </summary>
+    [Test]
+    public void ItsMessage_KeepsItsNotesApart()
+    {
+        var before = new ToldBefore(At.AddMinutes(-5), "A man sits at the desk.");
+        var call = new WakeCall([new Moved(At, NoticingSensors.MotionSensor)], NoticingSensors.Radar,
+            IsNewVisit: false, CanLook: true, before, LastFailed: true);
+
+        Assert.That(new AwakePrompt(Clock).Write(call), Is.EqualTo(
+            """
+            The program wakes you: the sensors noticed more in the visit you were woken for before.
+            - 22:00:00: the motion sensor
+            The radar can't be heard now, so it may have missed something.
+
+            Your own notes, which the program keeps for you. They are what you did before, and the person wrote none:
+            - 21:55:00: you told the person "A man sits at the desk."
+            - Your last turn came to nothing. The person knows that already, so it is no news.
+            """.ReplaceLineEndings("\n")));
+    }
+
+    /// <summary>A clock whose person lives two hours ahead of UTC.</summary>
+    private static FakeTimeProvider MakeClock()
+    {
+        var clock = new FakeTimeProvider(At.AddMinutes(2));
+        clock.SetLocalTimeZone(TimeZoneInfo.CreateCustomTimeZone("ours", TimeSpan.FromHours(2), "ours", "ours"));
+        return clock;
+    }
+}

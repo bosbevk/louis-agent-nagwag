@@ -12,7 +12,7 @@ namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Opening;
 
 /// <summary>
 /// Whoever looks at an Eye that lets a photo be asked for while it watches is told so in three places: its start's log,
-/// its health page and the line the chat opens with.
+/// its health page and what the chat keeps of its opening.
 /// </summary>
 [Category("Integration")]
 [NonParallelizable]

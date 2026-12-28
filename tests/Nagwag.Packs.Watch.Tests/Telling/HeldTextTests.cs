@@ -25,8 +25,23 @@ public sealed class HeldTextTests
         {
             Assert.That((last.About, last.Count), Is.EqualTo((Subject.Radar, 15)));
             Assert.That(last.Since, Is.EqualTo(DateTimeOffset.UnixEpoch), "Since the first one, which had the line.");
+            Assert.That(last.LastAt, Is.EqualTo(DateTimeOffset.UnixEpoch.AddSeconds(294)), "Until the last one.");
             Assert.That(run.Door.RadarInHand, Is.EqualTo(11), "Only the first one was paid for.");
         });
+    }
+
+    /// <summary>A line of several movements that has to be counted keeps how many they were and both ends.</summary>
+    [Test]
+    public void ALineOfSeveralMovements_ThatIsCounted_KeepsItsNumberAndBothEnds()
+    {
+        var run = new DoorRun();
+        var first = DateTimeOffset.UnixEpoch;
+        var last = first.AddSeconds(3);
+        run.GiveHeld(5, new News(BothNoticed, first, new News.Walk(first)) { Times = 2, LastAt = last });
+
+        var entry = run.Messages.Single().News.Entries.Single();
+        Assert.That((entry.Count, entry.Since, entry.LastAt),
+            Is.EqualTo((2, (DateTimeOffset?)first, (DateTimeOffset?)last)));
     }
 
     /// <summary>Once the person has seen it, nothing in it is counted a second time.</summary>

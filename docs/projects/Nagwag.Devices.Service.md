@@ -755,7 +755,10 @@ nothing is kept.
 Watching by the same switch. Its caller may choose the focus, the part shown and its width, the light and the sharpness,
 each left as usual when nothing is said of it. `AdjustedPictureReader` reads all of that before the camera is asked, so a
 call it refuses calls nothing off. Nothing is ignored or moved inside a limit: one mistake is named, and no picture is
-taken. The settings hold for that picture alone. The answer is a link and a line too, and the line goes on with what
+taken. A width that isn't a multiple of 16 is such a mistake, and the refusal names the nearest two that are. Only the
+part shown may differ a little from the part asked for, to fill whole blocks of 16 pixels with nothing stretched, as
+[the contract's doc](Nagwag.Devices.Contract.md) tells, and the answer says which part it was. The settings hold for that
+picture alone. The answer is a link and a line too, and the line goes on with what
 `AdjustedPictureWords` makes of the camera's own report: what came of the focus, the part shown, how many of the pixels
 are real, and that this isn't the camera's usual picture. What the camera didn't say is said not to be known, never
 worked out from what was asked.
@@ -2578,8 +2581,8 @@ for a capture, under 10, 11 for the stop, under 12, and 16 for the start, under 
 
 | Setting | Default | What it is |
 |---|---|---|
-| `CameraStill:Width` | `2304` | The still's width in pixels, from 1 to 4608 |
-| `CameraStill:Height` | `1296` | The still's height in pixels, from 1 to 2592 |
+| `CameraStill:Width` | `2304` | The still's width in pixels, an even number from 2 to 4608 |
+| `CameraStill:Height` | `1296` | The still's height in pixels, an even number from 2 to 2592 |
 | `CameraStill:Quality` | `93` | The JPEG's quality, from 1 to 100 |
 | `CameraStill:JpegCapBytes` | `3145728` | The most a still, with its metadata, may weigh before it is stopped as too big, from 64 KiB to 8 MiB |
 | `CameraStill:WarmTimeout` | `00:00:07` | How long a still may take once the camera has given a good one, from 4 seconds more than the settle to 30 seconds |

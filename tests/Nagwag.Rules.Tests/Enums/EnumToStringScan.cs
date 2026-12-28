@@ -33,11 +33,15 @@ public static class EnumToStringScan
     /// <summary>One method that calls ToString on an enum of ours: its assembly, the method, and the enum.</summary>
     public sealed record EnumToStringCall(string Assembly, string Method, string Enum);
 
+    /// <summary>The chat's assembly, which is named for what a person sees.</summary>
+    private const string Chat = "louis-agent Eye.dll";
+
     /// <summary>The src assemblies this test project references, as copied beside it, all but its own.</summary>
     public static IReadOnlyList<string> FindSourceAssemblies()
     {
         string own = Path.GetFileName(typeof(EnumToStringScan).Assembly.Location);
         return Directory.EnumerateFiles(AppContext.BaseDirectory, "Nagwag.*.dll")
+            .Concat(Directory.EnumerateFiles(AppContext.BaseDirectory, Chat))
             .Where(path => Path.GetFileName(path) != own)
             .Order()
             .ToList();

@@ -958,6 +958,14 @@ the limits [the contract's doc](Nagwag.Devices.Contract.md) tells. The part goes
 one isn't named, so an ordinary picture's command stays exactly what it was. The device service's
 `camera_capture_adjusted` is the tool that asks for all of this.
 
+The utility refuses a picture with an odd width or height, and ends with an error, which would look like a broken camera.
+So every size the contract gives is a multiple of 16, and `CameraStill:Width` and `CameraStill:Height` have to be even.
+It also stretches the part it is given to the size it is given. So `--roi` names the part `WorkOutReading` says is shown,
+which has the picture's own shape, never the part as the caller wrote it. The whole view gets a `--roi` too, at a width
+its shape doesn't fit. The utility turns each share back into pixels as a small float and drops what is left of a pixel.
+So each share is written half a pixel on, or it could show one pixel fewer than the picture has, and the answer would call
+the picture enlarged.
+
 A picture never comes lower than 64 pixels. The Pi's image chip makes no side shorter than that. Asked for less, it raises
 it to 64 without a word, and the picture would come stretched.
 
@@ -965,7 +973,7 @@ Every picture with a framing of its own also names how the sensor is read, `--mo
 every pixel it has. Left to itself the utility chooses by the picture's size. It may then join the sensor's pixels in fours,
 which leaves a part half its detail each way, or, for 1536 by 864, read only the middle of the view. Reading all of it is
 slower, so such a picture may take longer than a usual one. It gets no more time for that: 7 seconds for a search, and the
-warm or the cold time for any other. A search that names no window looks at the part shown, since the utility would look at the
+warm or the cold time for any other. A search that names no window looks at the part asked for, since the utility would look at the
 middle of the whole view, which may not be in the picture.
 
 No picture comes larger than a usual one's 2304 by 1296, so all of them keep the settings' one cap on what a still may weigh.
@@ -3146,8 +3154,8 @@ was slow, and a stop ends the wait at once with nothing started.
 once. No test there runs beside a program that is really stuck, since nothing can make one safely.
 `StillArgumentsTests`, in `Arguments/`, holds what each kind of picture asks the utility for: the usual one's and a search's
 arguments written out one by one, a close-up's too, a distance over the setting's, and every number with a dot under German
-settings. A width of its own names the full mode, a part keeps its shape, and a search looks at the part shown unless it
-names a window.
+settings. A width of its own names the full mode, a part keeps its shape, and a search looks at the part asked for unless
+it names a window. For 921 parts it also reads `--roi` back as the utility does, and finds exactly the pixels worked out.
 It also holds that a held still, one at a distance and a searching one are each told once how the camera sits, and that
 a way of sitting that is neither of the two starts no child.
 `FocusedCaptureTests` holds that a search has its own two times while the others, and a search asked to keep the usual

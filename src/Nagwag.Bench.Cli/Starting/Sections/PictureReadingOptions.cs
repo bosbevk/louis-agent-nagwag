@@ -4,7 +4,7 @@ using Nagwag.Packs.Watch.Reading;
 namespace Nagwag.Bench.Cli.Starting.Sections;
 
 /// <summary>
-/// The limits of having a picture read, from the chat's settings: how long Claude may take, how big what is sent may
+/// The limits of having a picture read, from the chat's settings: how long the AI may take, how big what is sent may
 /// be, how long its answer may be, and the room it is told of and held to.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0139-a-hosts-settings-are-options-appsettings-their-defaults.md">the framework's ADR 0139: a host's settings are options, appsettings their defaults</seealso>
@@ -28,10 +28,10 @@ public sealed record PictureReadingOptions
     /// <summary>The longest answer, in tokens.</summary>
     public int AnswerTokens { get; init; } = ReadingLimits.Default.AnswerTokens;
 
-    /// <summary>The lines Claude is told each list has room for.</summary>
+    /// <summary>The lines the AI is told each list has room for.</summary>
     public int ToldLines { get; init; } = ReadingLimits.Default.Told.Lines;
 
-    /// <summary>The letters Claude is told each line has room for.</summary>
+    /// <summary>The letters the AI is told each line has room for.</summary>
     public int ToldLetters { get; init; } = ReadingLimits.Default.Told.Letters;
 
     /// <summary>The lines past which an answer is refused.</summary>

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Reflection;
 using Microsoft.Extensions.Configuration;
+using Nagwag.Bench.Cli.Starting.Sections.Reaching;
 using Nagwag.Devices.Contract.Ranges;
 using Nagwag.Devices.Service.Control;
 using Nagwag.Devices.Service.Frames;
@@ -12,9 +13,12 @@ using Nagwag.Devices.Service.Settings.Retries;
 using Nagwag.Devices.Service.Speech;
 using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Movements;
+using Nagwag.Packs.Watch.Movements.Looking;
+using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Reading;
 using Nagwag.Packs.Watch.Telling;
+using Nagwag.Rules.Tests.Projects;
 
 namespace Nagwag.Rules.Tests.Docs.Guides;
 
@@ -104,7 +108,27 @@ public sealed class SettingsPageTests
         ["ChatLines:InHand"] = ReadFrom(LineLimits.StockRange),
         ["ChatLines:LineGap"] = ReadFrom(LineLimits.LineGapRange),
         ["ChatLines:GatherAfter"] = ReadFrom(LineLimits.GatherAfterRange),
-        ["ChatLines:SameAgainAfter"] = ReadFrom(LineLimits.HourRange)
+        ["ChatLines:SameAgainAfter"] = ReadFrom(LineLimits.HourRange),
+        ["Awake:TurnsAnHour"] = ReadFrom(LookLimits.MostAnHourRange),
+        ["Awake:KeptForNewVisits"] = ReadFrom(LookLimits.KeptForNewVisitsRange),
+        ["Awake:LookAgainAfter"] = ReadFrom(WakeLimits.LookAgainAfterRange),
+        ["Awake:ThenEvery"] = ReadFrom(WakeLimits.ThenEveryRange),
+        ["Awake:VisitOverAfter"] = ReadFrom(WakeLimits.VisitOverAfterRange),
+        ["Awake:WaitForPerson"] = ReadFrom(WakeLimits.WaitForPersonRange),
+        ["Awake:TurnTime"] = ReadFrom(WakeLimits.TurnTimeRange),
+        ["Awake:ToolCalls"] = ReadFrom(WakeLimits.ToolCallsRange),
+        ["Awake:TurnDollars"] = ReadFrom(WakeLimits.TurnDollarsRange),
+        ["Awake:AnswerLetters"] = ReadFrom(WakeLimits.AnswerLettersRange),
+        ["Awake:PhotosKept"] = ReadFrom(WakeLimits.PhotosKeptRange),
+        ["Awake:PhotoBytes"] = ReadFrom(WakeLimits.PhotoBytesRange),
+        ["EyeLine:EyePort"] = ReadFrom(EyeLineRanges.EyePort),
+        ["EyeLine:Patience"] = ReadFrom(EyeLineRanges.Patience),
+        ["EyeLine:ConnectTime"] = ReadFrom(EyeLineRanges.ConnectTime),
+        ["EyeLine:AliveEvery"] = ReadFrom(EyeLineRanges.AliveEvery),
+        ["EyeLine:AliveMisses"] = ReadFrom(EyeLineRanges.AliveMisses),
+        ["EyeLine:RetryAfter"] = ReadFrom(EyeLineRanges.RetryAfter),
+        ["EyeLine:RetryAtMost"] = ReadFrom(EyeLineRanges.RetryAtMost),
+        ["EyeLine:StartRetryAtMost"] = ReadFrom(EyeLineRanges.StartRetryAtMost)
     };
 
     private static readonly Table EyesTable = new(EyesHeading, SettingsFile, Ranges);
@@ -267,7 +291,7 @@ public sealed class SettingsPageTests
 
     /// <summary>Every range a type of ours keeps, by the type's and the member's names.</summary>
     private static IEnumerable<(string Name, object? Value)> FindRangesInCode() =>
-        Projects.SelectMany(project => Assembly.Load(project).GetTypes())
+        Projects.SelectMany(project => Assembly.Load(ProjectFile.AssemblyOf(project)).GetTypes())
             .Where(type => !type.ContainsGenericParameters)
             .SelectMany(type => type
                 .GetProperties(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)

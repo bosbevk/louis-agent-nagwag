@@ -26,7 +26,7 @@ public static class CameraFramingContract
     /// <summary>A quarter of the view's width and all of its height.</summary>
     private static readonly ViewArea Tall = new(0.25, 0, 0.25, 1);
 
-    /// <summary>All of the view's width and the least of its height, 64 pixels high from a width of 1414.</summary>
+    /// <summary>All of the view's width and the least of its height, 64 pixels high from a width of 1072.</summary>
     private static readonly ViewArea Thin = new(0, 0.5, 1, 0.08);
 
     /// <summary>Every check a camera's framing must pass, each a case under its own name.</summary>
@@ -34,6 +34,8 @@ public static class CameraFramingContract
     [
         new TestCaseData<Func<ICameraFramingRig, Task>>(APart_ComesAsWideAsItsRealPixels)
             .SetName(nameof(APart_ComesAsWideAsItsRealPixels)),
+        new TestCaseData<Func<ICameraFramingRig, Task>>(EveryPicture_ComesInWholeBlocks)
+            .SetName(nameof(EveryPicture_ComesInWholeBlocks)),
         new TestCaseData<Func<ICameraFramingRig, Task>>(APicture_ComesAsWideAsAsked_OrNoWiderThanTheWidest)
             .SetName(nameof(APicture_ComesAsWideAsAsked_OrNoWiderThanTheWidest)),
         new TestCaseData<Func<ICameraFramingRig, Task>>(LightAndSharpness_AreAskedFor_AndExposureAndGainComeBack)
@@ -48,13 +50,42 @@ public static class CameraFramingContract
             .SetName(nameof(PastItsLimits_APictureIsRefused_AndNothingIsBegun))
     ];
 
-    /// <summary>A part with no width asked for comes back as wide as its real pixels, never stretched.</summary>
+    /// <summary>
+    /// A part with no width asked for comes back in its real pixels, neither enlarged nor stretched. A few more of them
+    /// are shown on each side, to make whole blocks, and the reading says so.
+    /// </summary>
     public static async Task APart_ComesAsWideAsItsRealPixels(ICameraFramingRig rig)
     {
         var framing = await FramingOfAsync(rig, new PictureFraming { Area = Small });
 
-        var itsOwnPixels = new PixelSize(553, 311);
-        Assert.That(framing, Is.EqualTo(new FramingReading(Small, itsOwnPixels, itsOwnPixels)));
+        var wholeBlocks = new PixelSize(560, 320);
+        var shown = new ViewArea(1840 / 4608d, 1033 / 2592d, 560 / 4608d, 320 / 2592d);
+        Assert.That(framing, Is.EqualTo(new FramingReading(shown, wholeBlocks, wholeBlocks)));
+    }
+
+    /// <summary>
+    /// No picture has an odd side, which the Eye's still utility refuses. Every side is in whole blocks, whatever the
+    /// part and whether or not a width was asked for.
+    /// </summary>
+    public static async Task EveryPicture_ComesInWholeBlocks(ICameraFramingRig rig)
+    {
+        double[] sides = [0.08, 0.12, 0.333, 0.9983, 1];
+        var framings =
+            from width in sides
+            from height in sides
+            from asked in new int?[] { null, 1536 }
+            select new PictureFraming { Area = new ViewArea(0, 0, width, height), Width = asked };
+        var allowed = framings.Where(one => rig.Camera.Limits.Allows(new PictureRequest { Framing = one })).ToArray();
+
+        var broken = new List<PixelSize?>();
+        foreach (var framing in allowed)
+        {
+            var size = (await FramingOfAsync(rig, framing)).Size;
+            if (size is null || size.Width % 16 != 0 || size.Height % 16 != 0) broken.Add(size);
+        }
+
+        Assert.That(allowed, Has.Length.GreaterThan(sides.Length * sides.Length));
+        Assert.That(broken, Is.Empty);
     }
 
     /// <summary>
@@ -80,7 +111,8 @@ public static class CameraFramingContract
                 Is.EqualTo((new PixelSize(2304, 1296), new PixelSize(2304, 1296))));
             Assert.That((large.RealPixels, large.Size),
                 Is.EqualTo((new PixelSize(3456, 1944), new PixelSize(2304, 1296))));
-            Assert.That(flat.Size, Is.EqualTo(new PixelSize(2304, 648)));
+            Assert.That((flat.RealPixels, flat.Size),
+                Is.EqualTo((new PixelSize(2304, 656), new PixelSize(2304, 656))));
             Assert.That((stretched.RealPixels, stretched.Size),
                 Is.EqualTo((new PixelSize(553, 311), new PixelSize(1536, 864))));
         });
@@ -155,7 +187,7 @@ public static class CameraFramingContract
             Framed(null, 368),
             Framed(null, 2304),
             Framed(Tall, 576),
-            Framed(Thin, 1414),
+            Framed(Thin, 1072),
             Lit(-3),
             Lit(3),
             Finished(0),
@@ -178,10 +210,14 @@ public static class CameraFramingContract
         [
             Framed(new ViewArea(0, 0, 0.079, 0.5), null),
             Framed(new ViewArea(0, 0, 0.5, 0.079), null),
+            Framed(null, 352),
             Framed(null, 367),
+            Framed(null, 1535),
+            Framed(null, 1528),
             Framed(null, 2305),
-            Framed(Tall, 577),
-            Framed(Thin, 1413),
+            Framed(null, 2320),
+            Framed(Tall, 592),
+            Framed(Thin, 1056),
             Framed(Thin, 368),
             Lit(-3.1),
             Lit(3.1),

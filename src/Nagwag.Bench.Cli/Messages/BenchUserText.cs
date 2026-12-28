@@ -1,7 +1,9 @@
 using System.ComponentModel;
 using LouisAgent.Abstractions.Messages;
+using Nagwag.Bench.Cli.Messages.Awake.Holes;
 using Nagwag.Bench.Cli.Messages.Holes;
 using Nagwag.Bench.Cli.Messages.Holes.Opening;
+using Nagwag.Bench.Cli.Messages.Holes.Reaching;
 using Nagwag.Bench.Cli.Messages.Holes.Sections;
 
 namespace Nagwag.Bench.Cli.Messages;
@@ -24,8 +26,63 @@ public enum BenchUserText
 
     [Description("pretend")] PretendPart,
 
-    [Description("Pictures:GoToClaude is on: when you ask what the camera sees, one new picture goes to Claude.")]
-    PicturesGoToClaude,
+    [Description("I'm watching. Your Eye is on.")]
+    Watching,
+
+    [Description("I'm not watching by myself. Your Eye is on.")]
+    NotWatching,
+
+    [Description("I can't look until you turn on Pictures:GoToTheAi. Your Eye is on.")]
+    CantLookYet,
+
+    [Description("The Eye is in fault.")] InFault,
+
+    [Description("This is a pretend Eye.")]
+    PretendEye,
+
+    [Description("Photos go to {Model} at {Place}.")]
+    [Holes(typeof(WakingHoles))]
+    PhotosGoTo,
+
+    [Description("its maker's own address")]
+    MakersAddress,
+
+    [Description("this computer")] ThisComputer,
+
+    [Description("""
+        Pictures:GoToClaude has a new name: Pictures:GoToTheAi. Only the new one counts, so take the old one away.
+        """)]
+    OldPictureName,
+
+    [Description("""
+        Pictures:GoToClaude is called Pictures:GoToTheAi now, and yours doesn't say true, so I haven't started.
+        Photos go to the AI unless the new one says false. To keep them from it, from the chat's project folder:
+          dotnet user-secrets set "Pictures:GoToTheAi" false
+        Then take the old one away, wherever you set it. If that is your user secrets:
+          dotnet user-secrets remove "Pictures:GoToClaude"
+        """)]
+    OldPictureNameSaysNo,
+
+    [Description("Your Eye isn't on yet. I'll keep trying.")]
+    EyeNotOnYet,
+
+    [Description("Your Eye isn't on. Switch it on and start me again.")]
+    EyeNotOn,
+
+    [Description("Your Eye answered with something I don't understand, so I haven't started. " +
+                 "Update the Eye or this program, and start me again.")]
+    EyeNotUnderstood,
+
+    [Description("I can't notice anybody: this Eye has no working sensors. Your Eye is on.")]
+    CantNotice,
+
+    [Description("Its {Sensor} is pretend.")]
+    [Holes(typeof(PretendSensorHoles))]
+    PretendSensor,
+
+    [Description("Something went wrong, and I had to stop. What happened is in the log, in {Folder}.")]
+    [Holes(typeof(CrashLogHoles))]
+    Crashed,
 
     [Description("Photos don't open by themselves here: that switch is off.")]
     EventPhotosOff,
@@ -50,108 +107,26 @@ public enum BenchUserText
     QuestionNotQuoted,
 
     [Description("""
-        There is no appsettings.json in {Folder}, where this program reads its settings, so it has none of them.
-
-        Start it in its own folder. From the repository's root:
-          cd src/Nagwag.Bench.Cli
-          dotnet run
-        """)]
-    [Holes(typeof(NoSettingsFileHoles))]
-    NoSettingsFile,
-
-    [Description("""
-        {Failure}
-        {Reason}
-
-        What stands in that file isn't shown here, since it may hold your keys.
-        Open it and mend it: look for a value that lost a quote, or a setting that stands there twice.
-        If it is secrets.json you may delete it instead. That takes the hash of the Eye's tools away too.
-
-        Mend or delete it before you run dotnet user-secrets, which shows what stands in a file it can't read.
-        From then on set a key with that command and never by hand. From src/Nagwag.Bench.Cli, in PowerShell 7.1
-        or newer:
-          dotnet user-secrets set "<the setting>" (Read-Host "Paste your key" -MaskInput)
-        """)]
-    [Holes(typeof(DamagedSettingsHoles))]
-    DamagedSettings,
-
-    [Description("""
-        A setting holds something it doesn't take. Look at:
-          {Settings}
-
-        What it holds isn't shown here, since it may be a key that was kept under the wrong name.
-        Take it away, wherever you set it. If that is your user secrets, from src/Nagwag.Bench.Cli:
-          dotnet user-secrets remove "<the setting>"
-        """)]
-    [Holes(typeof(WrongSettingHoles))]
-    WrongSetting,
-
-    [Description("one under Agent, Llm or Limits, I can't tell which")]
-    UnknownSetting,
-
-    [Description("""
-        {Key} is outside its range: it may be from {Least} to {Most}. Mend it, or take it away, wherever you set it.
-        """)]
-    [Holes(typeof(SettingRangeHoles))]
-    SettingOutsideRange,
-
-    [Description("""
-        {Key} can't be read. It may be from {Least} to {Most}. Mend it, or take it away, wherever you set it.
-        """)]
-    [Holes(typeof(SettingRangeHoles))]
-    SettingUnread,
-
-    [Description("No setting takes {Key}. Take it away, wherever you set it.")]
-    [Holes(typeof(SettingKeyHoles))]
-    SettingNotTaken,
-
-    [Description("{Key} holds no group of settings. Take it away, wherever you set it.")]
-    [Holes(typeof(SettingKeyHoles))]
-    SettingsGroupUnread,
-
-    [Description("""
-        {Key} can't be read. It is true or false. Mend it, or take it away, wherever you set it.
-        """)]
-    [Holes(typeof(SettingKeyHoles))]
-    EyePartUnread,
-
-    [Description("""
-        No model is chosen: the setting Llm:Profile is blank.
-
-        Take that blank away, wherever you set it, and the program uses the one in appsettings.json.
-        Or set it to the name of a profile of your own.
-        """)]
-    NoModelChosen,
-
-    [Description("""
-        There is no Anthropic key: the setting {Setting} is missing or blank.
-
-        Keep the key in your user secrets, outside the repository. From this folder, in PowerShell 7.1 or newer:
-          dotnet user-secrets set "{Setting}" (Read-Host "Paste your key" -MaskInput)
-        It asks for the key and shows only asterisks, so the key never stands on your screen.
-        """)]
-    [Holes(typeof(NoModelKeyHoles))]
-    NoModelKey,
-
-    [Description("""
         {Reason}.
 
-        If the Eye didn't answer, start it or open the tunnel to it, and then start this program again.
-        The pretend Eye, from the repository's root:
-          dotnet run --project src/Nagwag.Devices.Service -- --Device:Area=front-yard
-        The tunnel to the Eye on the bench:
+        If the Eye didn't answer, start it, and then start this program again.
+        For trying without one, the chat's page says how to start the pretend Eye.
+        The program opens the line to the Eye on the bench itself. By hand it is:
           ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:5100:127.0.0.1:5100 nagwag-eye@nagwag-eye.local
         If you set another port, change it there: the first 5100 is the one in this program's address for the Eye,
         the second is the Eye's own.
 
         If it asks for the hash, first read what the Eye says of its tools, in the lines above.{OtherName}
-        Then, from this folder:
+        Then, from the chat's project folder:
           dotnet user-secrets set "{HashSetting}" "<the hash>"
 
         How to do both is in docs/guides/ask-the-eye-from-a-terminal.md.
         """)]
     [Holes(typeof(EyeNotReadyHoles))]
     EyeNotReady,
+
+    [Description("This program doesn't know this Eye's version, so it won't use it until one of the two is updated.")]
+    UnknownEye,
 
     [Description("This Eye has no motors, so use the name below: those lines still show the other one.")]
     OtherHashName,
@@ -207,5 +182,33 @@ public enum BenchUserText
         It was closed, or another one took its place. What you just typed was not run.
         Start the program again, and it says which Eye you have.
         """)]
-    AnotherEye
+    AnotherEye,
+
+    [Description("Reached the Eye at {Host}. This program opened the line, and closes it when it ends.")]
+    [Holes(typeof(EyeHostHoles))]
+    LineOpened,
+
+    [Description("Couldn't reach the Eye: ssh wasn't found. Add OpenSSH Client to Windows' optional features.")]
+    LineNoSsh,
+
+    [Description("""
+        Couldn't reach the Eye: it didn't accept your key. Try it by hand: ssh {Account}@{Host}
+        It has to get in without asking you for a password.
+        """)]
+    [Holes(typeof(EyeLoginHoles))]
+    LineKeyRefused,
+
+    [Description("""
+        Couldn't reach the Eye: this computer doesn't know the Eye's key, or the key has changed.
+        Connect once by hand and read what ssh says: ssh {Account}@{Host}
+        """)]
+    [Holes(typeof(EyeLoginHoles))]
+    LineHostKeyUnknown,
+
+    [Description("Couldn't open the line to the Eye: something else holds its port here, so close that and " +
+                 "start me again.")]
+    LinePortTaken,
+
+    [Description("Press any key to close this window.")]
+    PressAKey
 }

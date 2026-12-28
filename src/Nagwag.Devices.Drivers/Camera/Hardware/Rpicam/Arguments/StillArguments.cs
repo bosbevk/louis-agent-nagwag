@@ -43,9 +43,23 @@ internal sealed class StillArguments(StillSettings settings)
     {
         if (framing == PictureRequest.Usual.Framing) return ForSize(new PixelSize(settings.Width, settings.Height));
 
-        string[] part = framing.Area is { } area ? ["--roi", Area(area)] : [];
-        return ["--mode", SensorMode.Full.ToArgument(), .. part, .. ForSize(framing.WorkOutSize())];
+        // The part it really shows, which has the picture's own shape, since the utility stretches any other to fit.
+        var worked = framing.WorkOutReading();
+        string[] part = worked.Shown is null or { Width: 1, Height: 1 } ? [] : ["--roi", Crop(worked.Shown)];
+        return ["--mode", SensorMode.Full.ToArgument(), .. part, .. ForSize(worked.Size!)];
     }
+
+    /// <summary>A part of the view as the utility crops the sensor to it: left, top, width and height.</summary>
+    private static string Crop(ViewArea part) => string.Join(',',
+        CropShare(part.Left, SensorMode.Full.Width), CropShare(part.Top, SensorMode.Full.Height),
+        CropShare(part.Width, SensorMode.Full.Width), CropShare(part.Height, SensorMode.Full.Height));
+
+    /// <summary>
+    /// This share of a side of the sensor, set half a pixel on, since the utility drops what is left of a pixel and
+    /// would show one fewer when its own number comes out a hair short.
+    /// </summary>
+    private static string CropShare(double share, int pixels) =>
+        Math.Min(1, (Math.Round(share * pixels) + 0.5) / pixels).ToString("0.######", CultureInfo.InvariantCulture);
 
     /// <summary>The picture's size.</summary>
     private static string[] ForSize(PixelSize size) =>

@@ -46,14 +46,14 @@ public sealed class ToldLinesTests
             rig.Pass(21);
             rig.Tell(RadarNoticed);
             string at = rig.Clock.GetUtcNow().ToString("HH:mm:ss");
-            await rig.UntilSaidAsync($"{at} The radar noticed something {count} times since 18:00:00.");
+            await rig.UntilSaidAsync($"{at} The radar noticed something {count} times from 18:00:00 to {at}.");
         }
 
         rig.Screen.LetThrough();
         rig.Pass(60);
         rig.Tell(EyeLost);
 
-        await rig.UntilSaidAsync("18:04:54 The radar noticed something 15 times since 18:00:00.",
+        await rig.UntilSaidAsync("18:04:54 The radar noticed something 15 times from 18:00:00 to 18:04:54.",
             "I can't hear the Eye since 18:05:54, so I may miss something.");
     }
 

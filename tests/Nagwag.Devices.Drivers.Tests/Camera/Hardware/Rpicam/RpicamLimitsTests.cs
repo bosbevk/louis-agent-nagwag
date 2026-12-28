@@ -161,10 +161,13 @@ public sealed class RpicamLimitsTests
         var at = new StillSettings();
         var settled = at.Settle + Limits.TimeoutMargin;
 
-        yield return Edge(at with { Width = 0 }, at with { Width = 1 }, nameof(StillSettings.Width));
+        // The utility refuses an odd side, so such a camera would never give a photo.
+        yield return Edge(at with { Width = 2303 }, at with { Width = 2302 }, nameof(StillSettings.Width));
+        yield return Edge(at with { Height = 1297 }, at with { Height = 1298 }, nameof(StillSettings.Height));
+        yield return Edge(at with { Width = 0 }, at with { Width = 2 }, nameof(StillSettings.Width));
         yield return Edge(at with { Width = Limits.LargestWidth + 1 }, at with { Width = Limits.LargestWidth },
             nameof(StillSettings.Width));
-        yield return Edge(at with { Height = 0 }, at with { Height = 1 }, nameof(StillSettings.Height));
+        yield return Edge(at with { Height = 0 }, at with { Height = 2 }, nameof(StillSettings.Height));
         yield return Edge(at with { Height = Limits.LargestHeight + 1 }, at with { Height = Limits.LargestHeight },
             nameof(StillSettings.Height));
         yield return Edge(at with { Quality = 0 }, at with { Quality = 1 }, nameof(StillSettings.Quality));

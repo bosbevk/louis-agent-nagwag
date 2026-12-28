@@ -1,0 +1,203 @@
+using System.Collections.Concurrent;
+using Nagwag.Devices.Contract.Health;
+using Nagwag.Packs.Watch.Health;
+using Nagwag.Packs.Watch.Movements;
+using Nagwag.Packs.Watch.Movements.Holding;
+using Nagwag.Packs.Watch.Movements.Waking;
+using Nagwag.Packs.Watch.Movements.Waking.Offering;
+using Nagwag.Packs.Watch.Movements.Waking.Turns;
+using Nagwag.Packs.Watch.Movements.Waking.Words;
+using Nagwag.Packs.Watch.Noticing;
+using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Reading.Form;
+using Nagwag.Packs.Watch.Telling;
+using Nagwag.Packs.Watch.Telling.Kinds;
+using Nagwag.Packs.Watch.Telling.Sources;
+using Nagwag.Packs.Watch.Tests.Speaking.Voices;
+using Nagwag.Testing.Clocks;
+
+namespace Nagwag.Packs.Watch.Tests.Movements.Waking;
+
+/// <summary>
+/// The waking with nothing real around it: a clock the test moves, an Eye whose events the test opens, and a script in
+/// the model's place, which works the turn as its tools would.
+/// </summary>
+internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
+{
+    /// <summary>Both sensors.</summary>
+    public const NoticingSensors Both = NoticingSensors.MotionSensor | NoticingSensors.Radar;
+
+    /// <summary>How long a test waits in real time for what should come at once.</summary>
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(20);
+
+    private readonly ConcurrentQueue<WakeCall> _calls = new();
+    private readonly ConcurrentQueue<AwakeNews> _told = new();
+    private readonly ConcurrentQueue<News> _shown = new();
+    private readonly IReadOnlyList<DevicePart> _pretend;
+
+    /// <summary>One that waits for movements already.</summary>
+    public AwakeRig(WakeLimits? limits = null, NoticingSensors fitted = Both, bool canLook = true,
+        HealthRead? opening = null)
+    {
+        Limits = limits ?? WakeLimits.Default;
+        Health = opening ?? EventPhotosRig.Pretend;
+        _pretend = Health.Health?.PretendParts ?? [];
+        Offered = new OfferedPhotos(Limits, Screen);
+        Hold = new PhotoLock(Health, () => Task.FromResult(Health), opensByItself: false);
+        Lines = new MovementLines(_shown.Enqueue, Clock);
+        var parts = new AwakeParts(this, Turn, Hold, Offered, canLook, new AwakeLog(Log), Lines);
+        Watch = new AwakeWatch(parts, Limits, fitted, Clock);
+        Model = SeeAsync;
+    }
+
+    /// <summary>Where the sensors' own news goes on its way to the person.</summary>
+    public MovementLines Lines { get; }
+
+    /// <summary>The news of the sensors the person was shown.</summary>
+    public IReadOnlyList<News> Shown => [.. _shown];
+
+    /// <summary>What looks at the Eye before each photo.</summary>
+    public PhotoLock Hold { get; }
+
+    /// <summary>The time.</summary>
+    public DeadlineClock Clock { get; } = new(EventPhotosRig.Began);
+
+    /// <summary>The limits it runs with.</summary>
+    public WakeLimits Limits { get; }
+
+    /// <summary>What the Eye says of itself now.</summary>
+    public HealthRead Health { get; set; }
+
+    /// <summary>The turn the script works in.</summary>
+    public AwakeTurn Turn { get; } = new();
+
+    /// <summary>The person's screen.</summary>
+    public KeptScreen Screen { get; } = new();
+
+    /// <summary>The photos they were offered.</summary>
+    public OfferedPhotos Offered { get; }
+
+    /// <summary>The log.</summary>
+    public KeptLog<AwakeWatch> Log { get; } = new();
+
+    /// <summary>What is tested.</summary>
+    public AwakeWatch Watch { get; }
+
+    /// <summary>What the model does when it is woken; it looks and tells until a test says otherwise.</summary>
+    public Func<WakeCall, CancellationToken, Task> Model { get; set; }
+
+    /// <summary>Whether the person leaves room for a turn; at once until a test says otherwise.</summary>
+    public Func<CancellationToken, Task<bool>> Person { get; set; } = _ => Task.FromResult(true);
+
+    /// <summary>What the model was woken with, each time.</summary>
+    public IReadOnlyList<WakeCall> Calls => [.. _calls];
+
+    /// <summary>What the person was told, in order.</summary>
+    public IReadOnlyList<AwakeNews> Told => [.. _told];
+
+    /// <inheritdoc />
+    public Task WakeAsync(WakeCall call, CancellationToken cancellationToken)
+    {
+        _calls.Enqueue(call);
+        return Model(call, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task<bool> WaitForPersonAsync(TimeSpan longest, CancellationToken cancellationToken)
+    {
+        // A wait of no time says whether there is room now, as the chat's own does.
+        var room = Person(cancellationToken);
+        return longest == TimeSpan.Zero && !room.IsCompleted ? Task.FromResult(false) : room;
+    }
+
+    /// <inheritdoc />
+    public void Tell(AwakeNews news) => _told.Enqueue(news);
+
+    /// <summary>Has these sensors notice something now, for which the Eye opens an event of its own.</summary>
+    public DateTimeOffset Move(NoticingSensors by = Both)
+    {
+        // The same parts as at the opening, or it would be another Eye.
+        Health = EventPhotosRig.HealthWith(_pretend, EventPhotosRig.AnEvent());
+        return MoveWithNoNewEvent(by);
+    }
+
+    /// <summary>The same, in the event the Eye has already.</summary>
+    public DateTimeOffset MoveWithNoNewEvent(NoticingSensors by = Both)
+    {
+        var now = Clock.GetUtcNow();
+        var kind = by switch
+        {
+            NoticingSensors.MotionSensor => EyeNews.MotionNoticed,
+            NoticingSensors.Radar => EyeNews.RadarNoticed,
+            _ => EyeNews.BothNoticed
+        };
+        // As the listening hands it on: the sensors' news first, then the waking.
+        Lines.Tell(new News(kind, now));
+        Watch.Hear(new Notice.Movement(now, by));
+        return now;
+    }
+
+    /// <summary>Lets this many minutes pass, and has something move at their end.</summary>
+    public DateTimeOffset MoveAfter(int minutes)
+    {
+        Clock.Advance(TimeSpan.FromMinutes(minutes));
+        return Move();
+    }
+
+    /// <summary>
+    /// A turn that takes its photo, has it read and says this. The reader sees one person until a test says otherwise.
+    /// </summary>
+    public async Task SayAsync(string words, Finding finding = Finding.SomethingNew,
+        PeopleSeen people = PeopleSeen.One, bool writing = false)
+    {
+        var photo = Turn.TakePhoto(CancellationToken.None);
+        Assert.That(photo, Is.Not.Null, "the turn has a photo");
+        Assert.That(await photo!.MayAskAsync(CancellationToken.None), Is.True, "the lock lets it through");
+        photo.NoteAsked();
+        Turn.NoteSeen(EventPhotosRig.APhoto, new PictureReading([], [], people, writing), CancellationToken.None);
+        Assert.That(Turn.TryConclude(finding, words, CancellationToken.None), Is.True, "the end of the turn is taken");
+    }
+
+    /// <summary>Has each later turn find nothing worth telling in a photo that shows these people.</summary>
+    public void FindNothingNew(PeopleSeen people, bool writing = false) =>
+        Model = (_, _) => SayAsync("", Finding.NothingNew, people, writing);
+
+    /// <summary>Lets this many seconds pass, and has something move at their end.</summary>
+    public DateTimeOffset MoveAfterSeconds(int seconds, NoticingSensors by = Both)
+    {
+        Clock.Advance(TimeSpan.FromSeconds(seconds));
+        return Move(by);
+    }
+
+    /// <summary>
+    /// Waits until the wait for a look this far off is set. The clock moved before that, it would be counted from the
+    /// new time.
+    /// </summary>
+    public Task UntilLookIsSetAsync(int seconds) => UntilAsync(
+        () => Clock.CountSet(TimeSpan.FromSeconds(seconds)) > 0, $"The wait of {seconds} s for the next look");
+
+    /// <summary>Waits until the model was woken this many times and each turn's end is in the log.</summary>
+    public Task UntilWokenAsync(int times) =>
+        UntilAsync(() => _calls.Count >= times && Log.Lines.Count >= times, $"Turn {times}");
+
+    /// <summary>Waits until the person was told this many things.</summary>
+    public Task UntilToldAsync(int times) => UntilAsync(() => _told.Count >= times, $"Line {times}");
+
+    /// <summary>Waits until this holds, and fails naming it when it never does.</summary>
+    public async Task UntilAsync(Func<bool> holds, string what)
+    {
+        using var over = new CancellationTokenSource(Patience);
+        while (!holds())
+        {
+            if (over.IsCancellationRequested)
+                Assert.Fail($"{what} never came. Told: {string.Join(", ", Told)}. Log: {string.Join(", ", Log.Lines)}");
+            await Task.Delay(TimeSpan.FromMilliseconds(5), CancellationToken.None);
+        }
+    }
+
+    /// <summary>Lets it go.</summary>
+    public ValueTask DisposeAsync() => Watch.DisposeAsync();
+
+    /// <summary>The usual turn.</summary>
+    private Task SeeAsync(WakeCall call, CancellationToken stop) => SayAsync("A man sits at the desk.");
+}

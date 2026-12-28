@@ -12,5 +12,17 @@ internal enum ChatWord
     [WireName("quiet")] Quiet,
 
     /// <summary>They come again.</summary>
-    [WireName("listen")] Listen
+    [WireName("listen")] Listen,
+
+    /// <summary>The photo that was offered last opens. With none offered it is a line for the AI.</summary>
+    [WireName("show me")] ShowMe,
+
+    /// <summary>Show me, in Afrikaans.</summary>
+    [WireName("wys my")] WysMy,
+
+    /// <summary>The same, but only right after the offer. At any other time it is a line for the chat.</summary>
+    [WireName("yes")] Yes,
+
+    /// <summary>Yes, in Afrikaans.</summary>
+    [WireName("ja")] Ja
 }

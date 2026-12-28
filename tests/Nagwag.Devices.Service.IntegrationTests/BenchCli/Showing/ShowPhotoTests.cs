@@ -116,13 +116,11 @@ public class ShowPhotoTests
         {
             var shown = await chat.ShowPhotoAsync();
 
-            const string refusal =
-                "camera_capture_frame isn't allowed while the camera is in Watching, so nothing was asked.";
             Assert.Multiple(() =>
             {
-                Assert.That(shown.Read,
-                    Does.StartWith("No photo was opened. The Eye's picture tool says that it failed:\n<outside-text "));
-                Assert.That(shown.Read, Does.Contain($"\n{refusal}\n</outside-text"));
+                Assert.That(shown.Read, Is.EqualTo(
+                    "No photo was opened. The camera may not take one as things stand, " +
+                    "such as while it only watches."));
                 Assert.That(eye.Camera.Taken, Is.Empty);
                 Assert.That(photos.Viewer.Given, Is.Empty);
                 Assert.That(photos.Kept, Is.Empty);
@@ -147,7 +145,7 @@ public class ShowPhotoTests
             Assert.Multiple(() =>
             {
                 Assert.That(shown.Read, Does.StartWith("The photo was saved, but their picture viewer didn't open."));
-                Assert.That(shown.Read, Does.Contain(@"It is in %LOCALAPPDATA%\Nagwag\bench-photos."));
+                Assert.That(shown.Read, Does.Contain(@"It is in %LOCALAPPDATA%\louis-agent Eye\bench-photos."));
                 Assert.That(photos.Kept, Is.EqualTo(photos.Viewer.Given.Select(photo => photo.Path)));
                 Assert.That(eye.Camera.Taken, Has.Count.EqualTo(1), "it isn't tried again");
             });

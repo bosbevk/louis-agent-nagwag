@@ -7,7 +7,11 @@ namespace Nagwag.Packs.Watch.Telling;
 public sealed record GatheredNews(IReadOnlyList<GatheredNews.Entry> Entries)
 {
     /// <summary>One subject as it stands now, with the time of its oldest count, or none for a change alone.</summary>
-    public sealed record Entry(Subject About, int Count, EyeNews Now, DateTimeOffset? Since);
+    public sealed record Entry(Subject About, int Count, EyeNews Now, DateTimeOffset? Since)
+    {
+        /// <summary>The newest time of what is counted, or none for a change alone.</summary>
+        public DateTimeOffset? LastAt { get; init; }
+    }
 
     /// <summary>One occurrence that can still leave a count when a line tells it instead.</summary>
     internal sealed record Item(News News, TimeSpan At, TimeSpan Due);
@@ -239,7 +243,11 @@ public sealed record GatheredNews(IReadOnlyList<GatheredNews.Entry> Entries)
         public Entry Gather(TimeSpan now)
         {
             var oldest = _items.MinBy(item => item.At);
-            var entry = new Entry(about, _items.Count, _now, oldest?.News.When);
+            // One line that waited here may stand for several movements, and each of them counts.
+            var entry = new Entry(about, _items.Sum(item => item.News.Times), _now, oldest?.News.When)
+            {
+                LastAt = _items.Max(item => (DateTimeOffset?)(item.News.LastAt ?? item.News.When))
+            };
             _given.AddRange(_items);
             _gaveChange = _standing is not null;
             _items.Clear();

@@ -91,8 +91,8 @@ every start, with a pretend camera too, but only a real camera takes a still wit
 
 | Setting | Default | From and to |
 |---|---|---|
-| `CameraStill:Width` | `2304` | 1 to 4608 pixels |
-| `CameraStill:Height` | `1296` | 1 to 2592 pixels |
+| `CameraStill:Width` | `2304` | an even number from 2 to 4608 pixels |
+| `CameraStill:Height` | `1296` | an even number from 2 to 2592 pixels |
 | `CameraStill:Quality` | `93` | 1 to 100 |
 | `CameraStill:JpegCapBytes` | `3145728` | 65536 to 8388608 bytes |
 | `CameraStill:Settle` | `00:00:01` | 500 milliseconds to 3 seconds, in whole milliseconds |
@@ -103,6 +103,8 @@ every start, with a pretend camera too, but only a real camera takes a still wit
 | `CameraStill:FocusTimeout` | `00:00:07` | the focus settle plus 4 seconds, to 30 seconds |
 | `CameraStill:UsualPicturesSearchForFocus` | `False` | True or False. On, a photo that is asked for looks for focus inside its usual time; it does nothing on a camera that can be kept open |
 | `CameraStill:Mounting` | `Upright` | `Upright` or `UpsideDown`, in any letter case |
+
+The camera's program refuses an odd width or height.
 
 `FocusSettle` and `FocusTimeout` are for a still that looks for focus, which a program can ask for by
 `camera_capture_adjusted`. A photo that

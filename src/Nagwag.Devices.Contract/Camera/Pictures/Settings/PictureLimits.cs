@@ -12,8 +12,15 @@ public sealed record PictureLimits(LensReach Lens)
     public const double SmallestPartSide = 0.08;
 
     /// <summary>
-    /// The narrowest a picture may be asked for, the smallest part's own pixels. A tall part that nobody asked a width
-    /// for may come narrower.
+    /// Each side of a picture is so many whole blocks of this many pixels, the blocks a JPEG is made of. The Eye's
+    /// still utility refuses an odd side.
+    /// </summary>
+    // A strip can be joined under a JPEG without opening it only where its last row and column of blocks are whole.
+    public const int BlockSide = 16;
+
+    /// <summary>
+    /// The narrowest a picture may be asked for, about the smallest part's own pixels. A tall part that nobody asked a
+    /// width for may come narrower.
     /// </summary>
     public const int NarrowestPicture = 368;
 
@@ -27,7 +34,7 @@ public sealed record PictureLimits(LensReach Lens)
     public const int HighestPicture = 1296;
 
     /// <summary>
-    /// The lowest a picture may come. A narrow one needs no such limit, since the narrowest a part ever comes is 184
+    /// The lowest a picture may come. A narrow one needs no such limit, since the narrowest a part ever comes is 192
     /// pixels.
     /// </summary>
     // The Pi's image chip makes no side shorter than this, and raises one without a word, which would stretch the
@@ -68,13 +75,14 @@ public sealed record PictureLimits(LensReach Lens)
     };
 
     /// <summary>
-    /// Whether the part is large enough and the picture neither too narrow, too wide, too low nor too high. That the
-    /// part lies inside the view is <see cref="ViewArea"/>'s own to hold.
+    /// Whether the part is large enough, a width named is in whole blocks, and the picture is neither too narrow, too
+    /// wide, too low nor too high. That the part lies inside the view is <see cref="ViewArea"/>'s own to hold.
     /// </summary>
     private static bool AllowsFraming(PictureFraming framing)
     {
         if (framing.Area is { } area && Math.Min(area.Width, area.Height) < SmallestPartSide) return false;
         if (framing.Width is { } width && !IsWithin(width, NarrowestPicture, WidestPicture)) return false;
+        if (framing.Width % BlockSide is not (null or 0)) return false;
 
         return framing.WorkOutSize().Height is >= LowestPicture and <= HighestPicture;
     }

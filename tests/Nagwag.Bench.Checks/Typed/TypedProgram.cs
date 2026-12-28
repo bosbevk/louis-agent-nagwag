@@ -6,6 +6,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Nagwag.Bench.Checks.Typed.Screen;
 using Nagwag.Bench.Cli;
+using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Cli.Starting.Parts;
 using Nagwag.Bench.Cli.Starting.Switches;
 using Nagwag.Bench.Testing;
@@ -63,7 +64,8 @@ public sealed class TypedProgram : IAsyncDisposable
 
     /// <summary>
     /// How the program is started: as a person starts it, in its own folder and on their own settings, but always with
-    /// the Eye at this address, with its photos in this folder in place of theirs, and with none that opens by itself.
+    /// the Eye at this address, with its photos in this folder in place of theirs, with none that opens by itself or
+    /// goes to the AI, and with nothing that wakes the AI.
     /// </summary>
     public static ProcessStartInfo Prepare(Uri eye, string personsData)
     {
@@ -83,6 +85,11 @@ public sealed class TypedProgram : IAsyncDisposable
         Force(start, "LOCALAPPDATA", personsData);
         // A photo that opened by itself would be a window on the person's screen, and a call at the Eye no line typed.
         Force(start, EventPhotoSwitch.Setting, "false");
+        // No line of its own to the person's Eye: the lines typed go to the address above and nowhere else.
+        Force(start, "EyeLine:Host", "");
+        // Both are on unless somebody says no, and no line typed asks for a photo to leave or for a turn to be paid.
+        Force(start, PictureConsent.Setting, "false");
+        Force(start, LookSwitch.Setting, "false");
         // Every part, so the lines typed meet the same tools whatever the person's own Eye has.
         foreach (var (setting, value) in EyeParts.EveryPartSettings)
             Force(start, setting, value!);

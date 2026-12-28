@@ -1,5 +1,6 @@
 using LouisAgent.Abstractions.Guardrails.Frames;
 using LouisAgent.Abstractions.Messages;
+using Nagwag.Devices.Contract.Tools;
 using Nagwag.Packs.Watch.Messages.PhotoTool;
 using Nagwag.Packs.Watch.Messages.PhotoTool.Holes;
 using Nagwag.Packs.Watch.Photos.Failures;
@@ -27,10 +28,13 @@ internal sealed class PhotoWords(string tool)
         return MessageText.Format(PhotoToolMessage.NotShown, notShown);
     }
 
-    /// <summary>Why there is no photo. Only a refusal passes on what the Eye said.</summary>
+    /// <summary>
+    /// Why there is no photo, in our own words alone: what the Eye said of a refusal names tools and states, which the
+    /// person would then read.
+    /// </summary>
     public string TellFailure(PhotoFailedException failure) => failure.Why switch
     {
-        PhotoFailure.Refused => TellRefusal(failure.Said),
+        PhotoFailure.Refused => MessageText.Format(MessageOf(failure.Code)),
         PhotoFailure.CutOff => MessageText.Format(PhotoToolMessage.CutOff),
         PhotoFailure.CameraBusy => MessageText.Format(PhotoToolMessage.CameraBusy),
         PhotoFailure.Gone => MessageText.Format(PhotoToolMessage.Gone),
@@ -47,10 +51,11 @@ internal sealed class PhotoWords(string tool)
         return new OutsideText(source, said).Framed();
     }
 
-    /// <summary>That the Eye refused or failed, with its own words after ours.</summary>
-    private string TellRefusal(string? said)
+    /// <summary>How a refusal is told, by the code beside the Eye's words.</summary>
+    private static PhotoToolMessage MessageOf(ToolRefusal? code) => code switch
     {
-        var refused = new RefusedHoles(Frame(said ?? ""));
-        return MessageText.Format(PhotoToolMessage.Refused, refused);
-    }
+        ToolRefusal.StateRefused => PhotoToolMessage.NotAllowedNow,
+        ToolRefusal.TooSoon => PhotoToolMessage.Resting,
+        _ => PhotoToolMessage.Refused
+    };
 }

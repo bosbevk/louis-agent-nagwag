@@ -136,8 +136,8 @@ public sealed record RpicamLimits
     /// </summary>
     public string? FindSettingOutside(StillSettings settings) => settings switch
     {
-        { Width: var width } when width < 1 || width > LargestWidth => nameof(StillSettings.Width),
-        { Height: var height } when height < 1 || height > LargestHeight => nameof(StillSettings.Height),
+        { Width: var width } when !AllowsSide(width, LargestWidth) => nameof(StillSettings.Width),
+        { Height: var height } when !AllowsSide(height, LargestHeight) => nameof(StillSettings.Height),
         { Quality: < LowestQuality or > HighestQuality } => nameof(StillSettings.Quality),
         { JpegCapBytes: var cap } when cap < SmallestJpegCapBytes || cap > JpegCeilingBytes =>
             nameof(StillSettings.JpegCapBytes),
@@ -171,6 +171,10 @@ public sealed record RpicamLimits
     /// is still finishing, then what any capture allowed this long may take.
     /// </summary>
     public TimeSpan LongestFirstCapture(TimeSpan timeout) => LeftoverWait + LongestCapture(timeout);
+
+    /// <summary>Whether a still may have a side this long: even, since the utility refuses an odd one.</summary>
+    private static bool AllowsSide(int pixels, int largest) =>
+        pixels >= 1 && pixels <= largest && int.IsEvenInteger(pixels);
 
     /// <summary>Whether the lens may be sent here, both ends allowed. A number that isn't one never is.</summary>
     private bool AllowsLens(double lensDioptres) => lensDioptres >= 0 && lensDioptres <= NearestLensDioptres;

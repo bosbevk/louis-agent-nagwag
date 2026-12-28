@@ -1,9 +1,10 @@
 # The tests
 
 One test project for each project in `src/`, named for it with `.Tests` at the end, or `.IntegrationTests` for a test
-that starts a process or binds a real socket. Beside them are nine more: `Nagwag.Rules.Tests`, which holds the rules
+that starts a process or binds a real socket. Beside them are ten more: `Nagwag.Rules.Tests`, which holds the rules
 that read the whole repository and runs whole on every step, four shared test libraries, `Nagwag.Storage.Testing`,
-`Nagwag.Testing`, `Nagwag.Bench.Testing` and `Nagwag.Devices.Contract.Testing`, and four programs of the tests' own:
+`Nagwag.Testing`, `Nagwag.Bench.Testing` and `Nagwag.Devices.Contract.Testing`, and five programs of the tests' own:
+`Nagwag.Bench.ScriptedSsh`, which stands in for `ssh` so the chat's line to the Eye is tried with no network,
 `Nagwag.Devices.Service.FailingHost`, `Nagwag.Devices.Drivers.ScriptedRpicamStill`, which plays the camera's still
 utility and stands in for Piper, `Nagwag.Bench.AlertEye`, which you start by hand to have a pretend Eye with an alert on
 that you can order from the chat, and `Nagwag.Bench.Checks`, which you start by hand to play an eval with the real model,
@@ -62,8 +63,9 @@ pictures, a picture's focus, its framing, light and finish, and a failing module
 one about aiming on the head's, `HeadDriver`, over two pretend motors. The sixth is about a camera without motors, which
 answers for its module alone and refuses every aim. It runs on the pretend camera made without them and on the real
 camera's driver, which has none either, and the four about pictures run on both too. The framing part holds what a
-picture may be asked for with: a part at least 0.08 of the view wide and high, a width from 368 to 2304 pixels, no
-picture higher than 1296, light from -3 to 3 and sharpness from 0 to 4, anything past them refused with nothing begun. The
+picture may be asked for with: a part at least 0.08 of the view wide and high, a width from 368 to 2304 pixels in
+steps of 16, no picture higher than 1296, light from -3 to 3 and sharpness from 0 to 4, anything past them refused with
+nothing begun. It also holds that both sides of every picture are multiples of 16, whatever the part. The
 presence contract meets the real driver in three scenes: an empty room, someone there, and a radar that never sends a
 frame. Its fault contract, for one of the two sensors broken for good, meets the driver with someone there: it may cost
 one read at most, and the other sensor still answers. The checks of both live in `Nagwag.Devices.Contract.Testing`, a
@@ -1631,8 +1633,8 @@ the settings it is committed with, which calls ask you first, that each message 
 what becomes of a line you type, the card a chat opens with, and the opening line on how the Eye is. `BenchHostTests`,
 in `Starting/`, holds that the error for a damaged settings file names that file and has no key in it, and that a file
 that turns wrong once it was read ends nothing, and
-`PictureConsentTests` that only the word `true` lets a picture go to Claude, and `EventPhotoSwitchTests`, in `Switches/`,
-the same of the photos that open by themselves. `PictureReadingOptionsTests`, in
+`PictureConsentTests` that a picture may go to the AI until a person says no, and `EventPhotoSwitchTests`, in `Switches/`,
+that only the word `true` lets a photo open by itself. `PictureReadingOptionsTests`, in
 `Starting/Sections/`, holds each number for having a picture read to its range, and refuses anything else by name, and
 holds that the committed numbers for a photo, for the Eye's health and for a photo by itself are the code's own.
 `EventPhotosOptionsTests`, beside it, holds each number of a photo by itself to its range, and `ChatLinesOptionsTests`
@@ -1655,8 +1657,8 @@ message. Its `NoticedEventReadTests` hold the same of the newest event, and that
 contradicts itself, is unread, and its `EyeWarmthReadTests` the same of how warm the Eye is and what that
 lets its camera do. Its `HealthReadTests` hold that only a head that isn't fitted means an Eye without
 motors, and when two reads may be of the same Eye. In
-`Warmth/`, its `WarmthWordsTests` hold what the agent hears of the Eye's warmth: whole degrees and whole seconds,
-never rounded up, and by the Eye's clock alone. In `Photos/`, its
+`Health/Words/`, its `HealthWordsTests` hold what the agent hears of how the Eye is: broken parts first, in words of
+ours, with the Eye's own limits for its chip. In `Photos/`, its
 `TakenPictureTests` hold that only the one picture that was taken, whole, is a photo, that a refusal by a change of state
 is told from any other, and that the Eye's words are cut and cleaned. Its `EyePhotoTests` hold that a photo's own text
 has none of those words, its `PhotoLimitsTests` how large and how slow one may be, and its `EyePhotographerTests` that
