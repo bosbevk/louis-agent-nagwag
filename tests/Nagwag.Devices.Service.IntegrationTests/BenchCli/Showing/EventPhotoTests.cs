@@ -5,6 +5,7 @@ using Nagwag.Bench.Testing.Photos;
 using Nagwag.Devices.Service.IntegrationTests.WatchPack.Noticing;
 using Nagwag.Devices.Service.Settings;
 using Nagwag.Packs.Watch.Movements;
+using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Telling;
 using Nagwag.Packs.Watch.Telling.Kinds;
 using static Nagwag.Devices.Service.IntegrationTests.BenchCli.Showing.MovementStage;
@@ -101,20 +102,19 @@ public class EventPhotoTests
     }
 
     /// <summary>
-    /// A person who asks while a photo by itself hangs at the Eye gets theirs once that one gave up, and the Eye never
-    /// has two asks at once. What didn't arrive is said, and isn't tried again.
+    /// A person asks while the camera takes as long as it may over a photo by itself. Theirs waits its turn, and both
+    /// photos open.
     /// </summary>
     [Test]
     public async Task YourPhoto_DuringTheEventPhoto_StillOpens()
     {
-        // Given up and let go before the Eye itself would call a camera that takes this long broken.
-        Assert.That(EventPhotoLimits.Default.Time + EventPhotoLimits.Default.LetGo,
-            Is.LessThan(new CameraOptions().CaptureDeadline),
-            "a photo by itself must be given up, and the camera let go, before the Eye calls its camera broken");
+        // The turn is kept until the Eye itself has given up on a camera that takes this long.
+        Assert.That(PhotoLimits.Default.UntilAnswered, Is.GreaterThan(new CameraOptions().CaptureDeadline),
+            "an ask must wait longer for its answer than the Eye waits for its camera");
         await using var eye = await StartInAnAlertAsync();
         using var photos = new PretendPhotos();
         var log = new LineLog();
-        var held = eye.Camera.HoldNextPicture();
+        var held = eye.Camera.HoldNextPicture(TimeSpan.FromSeconds(9));
 
         await BenchChat.RunAsync(photos, async chat =>
         {
@@ -131,10 +131,9 @@ public class EventPhotoTests
             {
                 Assert.That(askedMeanwhile, Is.EqualTo(1), "theirs waits its turn");
                 Assert.That(shown.Read, Does.StartWith("The photo was handed to the person's screen."));
-                Assert.That(photos.Viewer.Given, Has.Count.EqualTo(1));
+                Assert.That(photos.Viewer.Given, Has.Count.EqualTo(2));
                 Assert.That(eye.Camera.PicturesAsked, Is.EqualTo(2));
-                Assert.That(log.Lines, Has.One.StartsWith(ByItself).And
-                    .One.EndsWith(": the camera was asked, but no photo arrived."));
+                Assert.That(log.Lines.Single(line => line.StartsWith(ByItself)), Does.EndWith(": opened."));
             });
         });
     }
@@ -208,7 +207,7 @@ public class EventPhotoTests
             await listening.DisposeAsync();
             var took = Stopwatch.GetElapsedTime(began);
             // Longer than the photo had left.
-            await Task.Delay(EventPhotoLimits.Default.Time);
+            await Task.Delay(PhotoLimits.Default.UntilAnswered);
 
             Assert.Multiple(() =>
             {

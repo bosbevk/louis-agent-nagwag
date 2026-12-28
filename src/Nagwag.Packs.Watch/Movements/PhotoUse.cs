@@ -7,7 +7,8 @@ namespace Nagwag.Packs.Watch.Movements;
 /// <param name="MovementAt">When the movement began, also when its second sensor came later.</param>
 /// <param name="End">How the photo ended.</param>
 /// <param name="Tries">
-/// How many times the camera was asked for it: once, or twice when the Eye broke off the first try.
+/// How many pictures the camera was at for it: one, two when the Eye broke off the first, or none when the Eye said no
+/// before it took any.
 /// </param>
 /// <param name="EndedAt">When that was known.</param>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md">the framework's ADR 0040: records for values, classes for things</seealso>

@@ -10,6 +10,9 @@ public enum PhotoFailure
     /// <summary>The Eye's state changed while the picture was taken, and that cut it off.</summary>
     CutOff,
 
+    /// <summary>The camera was at work for somebody else, and didn't come free while this one waited.</summary>
+    CameraBusy,
+
     /// <summary>The Eye took the picture and no longer had it when it was fetched.</summary>
     Gone,
 

@@ -14,28 +14,25 @@ namespace Nagwag.Packs.Watch.Movements;
 /// How long after a movement was heard to go on looking for its event. The Eye notices by rules of its own, so its
 /// event may come a little after the movement was heard here.
 /// </param>
-/// <param name="Time">
-/// How long one may take in all, from waiting for its turn to the whole picture. With <paramref name="LetGo"/> it
-/// stays under the 10 seconds after which the Eye by default calls its camera broken, so a photo a person asked for
-/// meets a camera let go, not one called broken. It is well under what theirs gets, so theirs still comes after it.
+/// <param name="UntilAsked">
+/// How long one may take until the camera is asked: its turn, the look at the Eye and the opening of the connection. It
+/// begins again before each ask, and is part of how long a person's own photo may have to wait for its turn.
 /// </param>
-/// <param name="LetGo">
-/// How long the Eye has to let its camera go once one was given up, before the next photo is asked for.
-/// </param>
+/// <param name="Try">How long one ask and its fetch may take together, from the ask to the whole picture.</param>
 /// <param name="End">The longest the end waits for one that hangs, such as a disk that no longer answers.</param>
-public sealed record EventPhotoLimits(TimeSpan Between, TimeSpan LookEvery, TimeSpan LookFor, TimeSpan Time,
-    TimeSpan LetGo, TimeSpan End)
+public sealed record EventPhotoLimits(TimeSpan Between, TimeSpan LookEvery, TimeSpan LookFor, TimeSpan UntilAsked,
+    TimeSpan Try, TimeSpan End)
 {
     /// <summary>
-    /// The limits a program runs with. The first three are a person's to set; the rest are held to the Eye's own
-    /// deadline and to how fast a chat has to end.
+    /// The limits a program runs with. The first three are a person's to set; the rest are held to how long a person
+    /// may have to wait for their own photo and to how fast a chat has to end.
     /// </summary>
     public static EventPhotoLimits Default { get; } = new(
         Between: TimeSpan.FromMinutes(1),
         LookEvery: TimeSpan.FromSeconds(1),
         LookFor: TimeSpan.FromSeconds(3),
-        Time: TimeSpan.FromSeconds(8),
-        LetGo: TimeSpan.FromSeconds(1),
+        UntilAsked: TimeSpan.FromSeconds(8),
+        Try: TimeSpan.FromSeconds(15),
         End: TimeSpan.FromSeconds(1));
 
     /// <summary>How short or long a person may make the time between two.</summary>

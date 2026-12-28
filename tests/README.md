@@ -952,8 +952,8 @@ The third, in `WatchPack/Photos/`, takes photos over a real connection. `EyePhot
 the one just taken, that the largest one, 8 MiB, comes back whole, and what every way to get none comes to.
 `PhotoConnectionTests` holds that closing the connection holds nobody up, and how many lines may be open at once.
 `CutOffPhotoTests` holds that a photo cut off because the Eye's state changed is asked for once more and never a third
-time, that nothing else is asked twice, and that both asks share one time and one stop. For it `PretendEye` starts with
-its photo switch on, by `picturesInWatching`, and its camera holds the next picture until somebody is noticed.
+time, that no refusal without a code is asked twice, that each ask has its own time and that one stop ends both. For it
+`PretendEye` starts with its photo switch on, by `picturesInWatching`, and its camera holds the next picture until somebody is noticed.
 `PhotoToolsTests` holds what the agent reads after a photo, and after each way to get none, and `ViewToolsTests` what it
 reads after one that a model read, and after each way it wasn't read, and that the person's screen is told once, and only
 then, when the reader couldn't tell whether anybody is in it. The true answers come from the pretend Eye, on port 5100.
@@ -1615,7 +1615,10 @@ never rounded up, and by the Eye's clock alone. In `Photos/`, its
 `TakenPictureTests` hold that only the one picture that was taken, whole, is a photo, that a refusal by a change of state
 is told from any other, and that the Eye's words are cut and cleaned. Its `EyePhotoTests` hold that a photo's own text
 has none of those words, its `PhotoLimitsTests` how large and how slow one may be, and its `EyePhotographerTests` that
-with no address the Eye is lost. In `Describing/`, its `ReadingWordsTests` hold that the person is told a reader
+with no address the Eye is lost. In `Asking/` there, over a `StagedCamera` that says when it is warm, busy or changing its
+state, its `CameraTurnTests` hold how a photo gets its turn at the camera and that the turn always comes back, and its
+`AskingAgainTests` when a photo is asked for again and when it gives up, all on a clock the test moves. In
+`Describing/`, its `ReadingWordsTests` hold that the person is told a reader
 couldn't tell whether anybody is in a photo just when the agent is, for every answer the form has and for one it hasn't.
 `EyeConnectionTests`, in `Connection/`, holds that the pack's connection can't be used from outside it. `WatchPackTests`
 holds that no tool is made with a model that is missing. In `Noticing/`, on a clock the test moves, its `MovementTests`
@@ -1627,7 +1630,8 @@ what the Eye's answer is read as, and in its `Logging/`, `NoticeLogTests` holds 
 `MovementPhotoTests` hold which movement opens a photo by itself and when the next may, its `PhotoTroubleTests` that
 whatever goes wrong costs that one photo alone, and its `EventListeningTests` that another Eye ends the listening too. In
 `Holding/` there, `OneEventOnePhotoTests` hold that one event of the Eye brings one photo at most, and `SecondTryTests`
-the one more try after a cut-off, and `QuietPhotoTests` that no photo opens under quiet. In `Hearing/`,
+the one more try after a cut-off, `WaitingMovementTests` what is told of a photo that had to wait, and `QuietPhotoTests`
+that no photo opens under quiet. In `Hearing/`,
 `HeardEventsTests` hold that whoever hears of it all may break and costs nobody else anything. All of them share
 `EventPhotosRig`, whose clock says when the next look is waited for. In `Telling/`, `LineDoorTests`, `QuietTests`,
 `LastLinesTests` and `HeldTextTests` hold what the one door lets through and when, the last of them while an open question
