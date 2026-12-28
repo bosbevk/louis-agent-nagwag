@@ -10,13 +10,13 @@ internal static class PiWarmth
     public static WarmthReply Unread { get; } = new(DateTimeOffset.UnixEpoch,
     [
         new TemperatureReply(Thermometer.PiChip, new MeasurementReply(false, null), readAtUtc: null,
-            MissingTemperature.Unreadable)
-    ]);
+            MissingTemperature.Unreadable, limits: null)
+    ], camera: null);
 
     /// <summary>An Eye whose chip is this warm.</summary>
     public static WarmthReply Reading(double celsius) => new(DateTimeOffset.UnixEpoch,
     [
         new TemperatureReply(Thermometer.PiChip, new MeasurementReply(true, celsius), DateTimeOffset.UnixEpoch,
-            missing: null)
-    ]);
+            missing: null, limits: null)
+    ], camera: null);
 }

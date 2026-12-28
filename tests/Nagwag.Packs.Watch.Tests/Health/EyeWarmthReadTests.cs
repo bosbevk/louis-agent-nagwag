@@ -1,4 +1,5 @@
 using Nagwag.Devices.Contract.Health.Reporting.Temperatures;
+using Nagwag.Devices.Contract.Health.Reporting.Temperatures.Camera;
 using Nagwag.Packs.Watch.Health;
 
 namespace Nagwag.Packs.Watch.Tests.Health;
@@ -13,16 +14,19 @@ public sealed class EyeWarmthReadTests
     private const string Chip =
         """
         {"of":"pi_chip","celsius":{"measured":true,"value":58.532},"readAtUtc":"2027-01-10T18:00:01Z",
-        "missing":null}
+        "missing":null,"limits":null}
         """;
 
     /// <summary>The same thermometer with no number to give.</summary>
     private const string NoChip =
-        """{"of":"pi_chip","celsius":{"measured":false,"value":null},"readAtUtc":null,"missing":"unreadable"}""";
+        """
+        {"of":"pi_chip","celsius":{"measured":false,"value":null},"readAtUtc":null,"missing":"unreadable",
+        "limits":null}
+        """;
 
     /// <summary>The whole of what the page says of the warmth, which an older Eye leaves out.</summary>
     private const string Warmth =
-        $$""","warmth":{"answeredAtUtc":"2027-01-10T18:00:07Z","temperatures":[{{Chip}}]}""";
+        $$""","warmth":{"answeredAtUtc":"2027-01-10T18:00:07Z","temperatures":[{{Chip}}],"camera":null}""";
 
     /// <summary>A whole health with a number in it, for a test to change one thing in.</summary>
     private const string Whole =
@@ -65,8 +69,8 @@ public sealed class EyeWarmthReadTests
     public async Task AWrongList_IsUnread(string right, string wrong) => await AssertIsUnreadAsync(right, wrong);
 
     /// <summary>
-    /// A thermometer the contract has no name for is refused, the camera's own chip among them, and so is a number in
-    /// place of a name.
+    /// A thermometer the contract has no name for is refused, and so is a number in place of a name. The camera's chip
+    /// has a name, but it can't stand in for the Pi's.
     /// </summary>
     [TestCase("\"pi_chip\"", "\"wheels\"", TestName = "UnreadWarmth_AnUnknownThermometer")]
     [TestCase("\"pi_chip\"", "\"camera_chip\"", TestName = "UnreadWarmth_TheCamerasChip")]
@@ -76,20 +80,19 @@ public sealed class EyeWarmthReadTests
     public async Task AThermometerTheContractDoesntHave_IsUnread(string right, string wrong) =>
         await AssertIsUnreadAsync(right, wrong);
 
-    /// <summary>A chip that can't be read is said to be unreadable, by that name and no other.</summary>
-    [TestCase("\"unreadable\"", true, TestName = "AReason_IsRead")]
-    [TestCase("\"tired\"", false, TestName = "UnreadWarmth_AnUnknownReason")]
-    [TestCase("\"resting\"", false, TestName = "UnreadWarmth_AReasonOfACameraAtRest")]
-    [TestCase("\"not_read_yet\"", false, TestName = "UnreadWarmth_AReasonOfACameraNotReadYet")]
-    [TestCase("0", false, TestName = "UnreadWarmth_AReasonByNumber")]
-    [TestCase("null", false, TestName = "UnreadWarmth_NoNumberAndNoReason")]
-    public async Task AReason_IsTheContractsOwn(string reason, bool isRead)
+    /// <summary>Why a chip has no number is read by the contract's own names for it, and by no other.</summary>
+    [TestCase("\"unreadable\"", MissingTemperature.Unreadable, TestName = "AReason_IsRead")]
+    [TestCase("\"resting\"", MissingTemperature.Resting, TestName = "AReason_OfAChipAtRest_IsRead")]
+    [TestCase("\"not_read_yet\"", MissingTemperature.NotReadYet, TestName = "AReason_OfAChipNotReadYet_IsRead")]
+    [TestCase("\"tired\"", null, TestName = "UnreadWarmth_AnUnknownReason")]
+    [TestCase("0", null, TestName = "UnreadWarmth_AReasonByNumber")]
+    [TestCase("null", null, TestName = "UnreadWarmth_NoNumberAndNoReason")]
+    public async Task AReason_IsTheContractsOwn(string reason, MissingTemperature? expected)
     {
         var read = await ReadAsync(Whole.Replace(Chip, NoChip).Replace("\"unreadable\"", reason));
 
-        Assert.That(read.Health?.Warmth.Temperatures.Single().Missing,
-            Is.EqualTo(isRead ? MissingTemperature.Unreadable : (MissingTemperature?)null), read.Failure);
-        Assert.That(read.Health is not null, Is.EqualTo(isRead));
+        Assert.That(read.Health?.Warmth.Temperatures.Single().Missing, Is.EqualTo(expected), read.Failure);
+        Assert.That(read.Health is not null, Is.EqualTo(expected is not null));
     }
 
     /// <summary>A number, its time and the reason must fit each other, and each must be there.</summary>
@@ -118,14 +121,44 @@ public sealed class EyeWarmthReadTests
     [TestCase("18:00:01Z", "18:00:07.0000001Z", TestName = "UnreadWarmth_ReadAMomentAfterTheAnswer")]
     public async Task ATimeThatCantBe_IsUnread(string right, string wrong) => await AssertIsUnreadAsync(right, wrong);
 
+    /// <summary>
+    /// A stage and its reason that can't both be true are refused, and so are two stages in one text, which .NET adds
+    /// up. The page they are changed in is read whole.
+    /// </summary>
+    [TestCase("normal", "\"overheated\"", TestName = "UnreadWarmth_NormalWithAReason")]
+    [TestCase("slowed", "null", TestName = "UnreadWarmth_SlowedForNoReason")]
+    [TestCase("slowed", "\"no_response\"", TestName = "UnreadWarmth_SlowedForAReasonOfAnotherPart")]
+    [TestCase("slowed, stopped", "\"overheated\"", TestName = "UnreadWarmth_TwoStagesInOne")]
+    public async Task AStageThatContradictsItself_IsUnread(string stage, string reason)
+    {
+        // An Eye that tells what its camera may do tells of its chip too, and of the limits of both.
+        const string bothChips =
+            """
+            {"of":"pi_chip","celsius":{"measured":true,"value":71.204},"readAtUtc":"2027-01-10T18:00:03Z",
+            "missing":null,"limits":{"warmFrom":70,"stopFrom":75,"coolUnder":65}},
+            {"of":"camera_chip","celsius":{"measured":false,"value":null},"readAtUtc":null,
+            "missing":"resting","limits":{"warmFrom":48,"stopFrom":50,"coolUnder":45}}
+            """;
+        const string slowed = """{"stage":"slowed","reason":"overheated","lastStop":null,"seesTheCameraOff":true}""";
+        var whole = Whole.Replace(Chip, bothChips).Replace("\"camera\":null", $"\"camera\":{slowed}");
+        var wrong = whole.Replace("\"slowed\",\"reason\":\"overheated\"", $"\"{stage}\",\"reason\":{reason}");
+
+        Assert.That((await ReadAsync(whole)).Health?.Warmth.Camera?.Stage, Is.EqualTo(WarmthStage.Slowed));
+        AssertIsUnread(await ReadAsync(wrong));
+    }
+
     /// <summary>Holds that nothing of the page is kept once this one thing in it has changed.</summary>
     private static async Task AssertIsUnreadAsync(string right, string wrong)
     {
         var page = Whole.Replace(right, wrong);
         Assert.That(page, Is.Not.EqualTo(Whole), "the case changes something");
 
-        var read = await ReadAsync(page);
+        AssertIsUnread(await ReadAsync(page));
+    }
 
+    /// <summary>Holds that this read kept nothing, since the page was refused.</summary>
+    private static void AssertIsUnread(HealthRead read)
+    {
         // A page refused by the reader ends as a JsonException, and one a record refuses as an ArgumentException. Any
         // other kind would be the reader breaking on the page.
         Assert.Multiple(() =>

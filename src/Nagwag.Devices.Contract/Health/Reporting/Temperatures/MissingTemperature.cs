@@ -7,5 +7,11 @@ namespace Nagwag.Devices.Contract.Health.Reporting.Temperatures;
 public enum MissingTemperature
 {
     /// <summary>It should be there and couldn't be read, or the last number got too old to give.</summary>
-    [WireName("unreadable")] Unreadable
+    [WireName("unreadable")] Unreadable,
+
+    /// <summary>Its chip is switched off with the camera, so it says nothing. That is no fault.</summary>
+    [WireName("resting")] Resting,
+
+    /// <summary>It is too early for a number, and one is on its way. That is no fault either.</summary>
+    [WireName("not_read_yet")] NotReadYet
 }

@@ -1,3 +1,4 @@
+using Nagwag.Devices.Contract.Health.Reporting.Temperatures;
 using Nagwag.Devices.Drivers.Camera.Heat;
 
 namespace Nagwag.Devices.Drivers.Camera.Feed.State;
@@ -19,7 +20,7 @@ internal sealed class PictureWarmth(CameraHeat heat, TimeProvider clock)
     public HeatStage? Judge(double? celsius)
     {
         long now = clock.GetTimestamp();
-        _isMissing = !(celsius is { } given && HeatLimits.CameraCanGive(given));
+        _isMissing = !(celsius is { } given && ThermometerRange.Includes(Thermometer.CameraChip, given));
         if (!_isMissing)
         {
             _knownSince = now;

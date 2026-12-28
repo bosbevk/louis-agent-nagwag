@@ -258,9 +258,10 @@ public class PhotoTurnTests
         };
         var reads = 0;
         var unread = new TemperatureReply(Thermometer.PiChip, new MeasurementReply(false, null), readAtUtc: null,
-            MissingTemperature.Unreadable);
+            MissingTemperature.Unreadable, limits: null);
         var noEvent = HealthRead.Of(new HealthReply(OperatingState.Watching, Readiness.Ready, [], null, [],
-            [DevicePart.CameraModule], SwitchState.Off, null, new WarmthReply(DateTimeOffset.UtcNow, [unread])));
+            [DevicePart.CameraModule], SwitchState.Off, null,
+            new WarmthReply(DateTimeOffset.UtcNow, [unread], camera: null)));
         var hold = new PhotoLock(noEvent, () =>
         {
             Interlocked.Increment(ref reads);

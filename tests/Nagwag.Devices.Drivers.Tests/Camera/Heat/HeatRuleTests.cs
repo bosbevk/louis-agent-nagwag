@@ -58,8 +58,10 @@ public sealed class HeatRuleTests
     /// do count, as cool and as too hot.
     /// </summary>
     [TestCase(null, HeatStage.Warm)]
-    [TestCase(9.999, HeatStage.Warm)]
-    [TestCase(10, HeatStage.Normal)]
+    [TestCase(double.NaN, HeatStage.Warm)]
+    [TestCase(-20.001, HeatStage.Warm)]
+    [TestCase(-20, HeatStage.Normal)]
+    [TestCase(0, HeatStage.Warm)]
     [TestCase(99.999, HeatStage.Stopped)]
     [TestCase(100, HeatStage.Warm)]
     public void ANumberThePiCannotHave_IsNeverCool(double? celsius, object stage)

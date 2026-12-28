@@ -51,7 +51,7 @@ internal sealed record HeatAllowance
         MayTakeStills && !MayStayOpen ? HeatLimits.RestBetweenSlowedPhotos : TimeSpan.Zero;
 
     /// <summary>The camera module's health, as far as the heat goes.</summary>
-    public PartHealth Health { get; }
+    public PartHealth Health { get; private init; }
 
     /// <summary>Whether it may take a photo now that isn't its cooling photo.</summary>
     private bool MayTryAStill => MayTakeStills && !IsTryHeldBack;
@@ -69,23 +69,30 @@ internal sealed record HeatAllowance
 
     /// <summary>
     /// What this heat allows now, the cooling photo of a stopped camera too, and whether one that only fails must wait
-    /// before its next try.
+    /// before its next try. A stop that nobody can see the end of says so beside its reason.
     /// </summary>
     public static HeatAllowance ReadFrom(CameraHeat heat)
     {
         var allowed = ForStage(heat.JudgeNow());
-        return allowed.MayTakeStills
-            ? allowed with { IsTryHeldBack = heat.HoldsBackATry }
-            : allowed with { IsCoolingPhotoDue = heat.IsCoolingPhotoDue };
+        if (allowed.MayTakeStills) return allowed with { IsTryHeldBack = heat.HoldsBackATry };
+
+        // It comes back only once it was seen off for a while, which a switch that can't be read never shows.
+        var stopped = allowed with { IsCoolingPhotoDue = heat.IsCoolingPhotoDue };
+        return heat.SeesTheCameraOff ? stopped : stopped with { Health = UnseenHealthOf(stopped.Health) };
     }
 
     /// <summary>
     /// What to tell whoever asked for more than this. A camera that may still take single stills works and is only held
-    /// back, and one that may take none, or whose next try must wait, refuses as the part that is down.
+    /// back, and one that may take none, or whose next try must wait, refuses as the part that is down, with all that
+    /// its health says.
     /// </summary>
     public Exception Refusal() => MayTryAStill || Health.Reason is not { } reason
         ? CameraHeldBackException.CreateKeptClosed()
-        : new PartFailedException(DevicePart.CameraModule, reason);
+        : new PartFailedException(DevicePart.CameraModule, reason, beside: Health.Beside);
+
+    /// <summary>A stopped camera's health, with what else is wrong: nobody can see whether it is off.</summary>
+    private static PartHealth UnseenHealthOf(PartHealth stopped) =>
+        new(stopped.Part, stopped.Condition, stopped.Reason, PartReason.CameraOffUnseen);
 
     /// <summary>One photo at a time, for this reason. The Eye watches on.</summary>
     private static HeatAllowance SingleStills(PartReason reason) => new(mayStayOpen: false, mayTakeStills: true,

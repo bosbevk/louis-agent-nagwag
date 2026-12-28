@@ -3,6 +3,7 @@ using Microsoft.Extensions.Options;
 using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Events;
+using Nagwag.Devices.Contract.Health.Reporting.Temperatures.Camera;
 using Nagwag.Devices.Contract.Qualification;
 using Nagwag.Devices.Drivers.Board.Heat;
 using Nagwag.Devices.Drivers.Camera.Hardware;
@@ -134,6 +135,13 @@ internal static class FittedCamera
     /// </summary>
     internal static IProvesAgain? ProvingIn(IServiceProvider services) =>
         services.GetService<ICamera>() as IProvesAgain;
+
+    /// <summary>
+    /// The camera when its driver watches the heat and can tell of it, and nothing when it watches none, as the pretend
+    /// one, or when the device has no camera.
+    /// </summary>
+    internal static IReportsWarmth? WarmthIn(IServiceProvider services) =>
+        services.GetService<ICamera>() as IReportsWarmth;
 
     /// <summary>What the controller does with the head by itself: Watching's sweep and Recovery's return.</summary>
     private static void AddHeadsWork(IServiceCollection services)

@@ -110,7 +110,7 @@ public sealed class EyeWarmthTests
 
     /// <summary>
     /// The whole of what the health says of its warmth, letter for letter, with a number read six seconds before the
-    /// answer. No limit stands beside it, and nothing is said of the camera.
+    /// answer. No limit stands beside it and nothing is said of the camera, and both are written as null.
     /// </summary>
     [Test]
     public async Task ANumber_IsWrittenLetterForLetter()
@@ -172,8 +172,10 @@ public sealed class EyeWarmthTests
     private async Task AssertTheWarmthIsAsync(string celsius, string readAt, string missing)
     {
         var temperature =
-            $$"""{"of":"pi_chip","celsius":{{celsius}},"readAtUtc":{{readAt}},"missing":{{missing}}}""";
-        Assert.That(await _rig.ReadTextAsync(), Does.EndWith(
-            $$$""","warmth":{"answeredAtUtc":"2027-01-10T18:00:07Z","temperatures":[{{{temperature}}}]}}"""));
+            $$"""{"of":"pi_chip","celsius":{{celsius}},"readAtUtc":{{readAt}},"missing":{{missing}},"limits":null}""";
+        var warmth = $$$"""
+            ,"warmth":{"answeredAtUtc":"2027-01-10T18:00:07Z","temperatures":[{{{temperature}}}],"camera":null}}
+            """;
+        Assert.That(await _rig.ReadTextAsync(), Does.EndWith(warmth));
     }
 }

@@ -17,7 +17,7 @@ public sealed record TemperatureReply
     /// that isn't one of the contract's.
     /// </summary>
     public TemperatureReply(Thermometer of, MeasurementReply celsius, DateTimeOffset? readAtUtc,
-        MissingTemperature? missing)
+        MissingTemperature? missing, LimitsReply? limits)
     {
         // A thermometer and a reason each travel by a name of their own, so a number that is neither is refused.
         if (!Enum.IsDefined(of))
@@ -39,6 +39,7 @@ public sealed record TemperatureReply
         Celsius = celsius;
         ReadAtUtc = readAtUtc;
         Missing = missing;
+        Limits = limits;
     }
 
     /// <summary>What this is the temperature of.</summary>
@@ -53,4 +54,10 @@ public sealed record TemperatureReply
 
     /// <summary>Why there is no number; none when there is one.</summary>
     public MissingTemperature? Missing { get; }
+
+    /// <summary>
+    /// The limits the Eye goes by for this chip, with or without a number; none on an Eye that doesn't watch its
+    /// camera's heat.
+    /// </summary>
+    public LimitsReply? Limits { get; }
 }

@@ -15,8 +15,9 @@ internal sealed class MovementListener : IAsyncDisposable
     private readonly NoticeWatch _watch;
     private readonly CancellationTokenSource _stop = new();
     private readonly Task _listening;
+    private readonly TaskCompletionSource _firstWait = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-    /// <summary>A listener that is asking already.</summary>
+    /// <summary>A listener whose asking is under way, on a thread of its own.</summary>
     private MovementListener(Func<CancellationToken, Task<PresenceAnswer>> ask, Action<Notice> tell,
         Action<Exception> tellEnd, ListeningLimits limits, TimeProvider clock, NoticingSensors listened)
     {
@@ -26,10 +27,23 @@ internal sealed class MovementListener : IAsyncDisposable
         _limits = limits;
         _clock = clock;
         _watch = new NoticeWatch(limits, clock, listened);
-        _listening = ListenAsync(_stop.Token);
+        // An answer that is there as it is asked for is told at once, and a log that hangs would then hold whoever
+        // starts the listening.
+        _listening = Task.Run(() =>
+        {
+            var listening = ListenAsync(_stop.Token);
+            _firstWait.SetResult();
+            return listening;
+        }, CancellationToken.None);
     }
 
-    /// <summary>Starts listening at once.</summary>
+    /// <summary>
+    /// Done once the listening has come to its first wait, or ended. A clock that a test moves has nothing to fire
+    /// before that.
+    /// </summary>
+    public Task FirstWait => _firstWait.Task;
+
+    /// <summary>Starts listening at once, and never on the caller's thread.</summary>
     /// <param name="ask">Asks the Eye once. It stops when its token says so.</param>
     /// <param name="tell">Gets each notice, one at a time. The next ask waits for it, so it must be quick.</param>
     /// <param name="tellEnd">Gets the fault that ended the listening, if one ever does. It is the last word.</param>

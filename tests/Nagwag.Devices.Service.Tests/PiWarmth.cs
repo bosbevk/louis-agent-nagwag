@@ -13,10 +13,11 @@ internal static class PiWarmth
     public static WarmthReply Unread { get; } = new(DateTimeOffset.UnixEpoch,
     [
         new TemperatureReply(Thermometer.PiChip, new MeasurementReply(false, null), null,
-            MissingTemperature.Unreadable)
-    ]);
+            MissingTemperature.Unreadable, limits: null)
+    ], camera: null);
 
     /// <summary>What a health resource asks, over a pretend thermometer that answers at once.</summary>
     public static EyeWarmth Pretend() =>
-        new(new PiTemperatureReader(new PretendPiThermometer(), TimeProvider.System), TimeProvider.System);
+        new(camera: null, new PiTemperatureReader(new PretendPiThermometer(), TimeProvider.System),
+            TimeProvider.System);
 }
