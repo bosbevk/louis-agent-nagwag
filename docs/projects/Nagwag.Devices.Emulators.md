@@ -106,8 +106,10 @@ instead, so the part it shows may be a pixel off what was asked.
 
 The camera's own folder holds ten real photographs taken at night, one for each of ten scenes: an empty garden, one
 person, a group, a distant person, a dog, a cat, wildlife, a person with a dog, a person with another animal, and a
-difficult scene. They're openly licensed, each used unchanged apart from its size, and only under a licence Nagwag
-may redistribute: public domain, CC0, CC BY or CC BY-SA, so none forbids commercial use or changes.
+difficult scene. They're openly licensed, and only under a licence Nagwag may redistribute: public domain, CC0,
+CC BY or CC BY-SA, so none forbids commercial use or changes. Each was saved again as the one kind of JPEG the Eye's
+camera writes, with both sides a whole number of 16 dots and some bottom rows cropped for it, so that the Eye's strip
+can be joined under it.
 `pictures.json` beside them holds each picture's scene, the observations expected of it, such as one
 person, with a range where a count is honestly
 unclear, its lighting and visibility, and where it came from: its title, author, page and licence. `CREDITS.md`
