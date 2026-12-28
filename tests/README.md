@@ -701,7 +701,11 @@ refuses a word or a key the settings don't know. `BenchPathTests` holds how an a
 MCP: refused while the camera watches, and let in once a real sensor's sighting has it in Detection. In
 `Hosting/Logging/`, `FullLogTests` holds that a full log drops lines whatever the settings say, that a setting can
 make its queue shorter but never longer, that a queue with no room is refused, and that the log's form and
-time are still settings.
+time are still settings. `FailedLogWriteTests` runs the service through `DeviceRun`, as the program does, over a console
+whose first write fails and whose next one hangs, and holds that whoever logs after that isn't held, once for the
+output and once for the errors. It sets the test process's own console and puts it back, so it runs beside no other
+test. `UnfailingWriterTests` holds the writer round the console: no way of writing to it lets a failure through, and
+each text goes on in one piece.
 
 Its `Hosting/WithoutMotors/` tests are about an Eye without motors. `HeadSettingTests` holds its setting: the Eye turns
 unless `Composition:Head` is `None`, and a blank or unknown word is refused. So is the real camera with a pretend head,

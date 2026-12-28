@@ -2049,7 +2049,8 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | File | What it is |
 |---|---|
 | `Program.cs` | Hands `CameraComposition` the pretend event flow, and has `DeviceRun` build what comes back and run it to its end, adding nothing |
-| `Hosting/DeviceRun.cs` | Builds the device and runs it to its end; a build that is refused or a run that fails is written to the error output within 2 seconds, after the device's own stop and the letting go, and ends the program with code 1 |
+| `Hosting/Logging/UnfailingWriter.cs` | A writer round another output that swallows a failed write or flush, and passes each text on in one piece; `WrapTheConsole()` puts one round the program's output and one round its errors, so .NET's logger never hears of a failed write and never gives up its queue |
+| `Hosting/DeviceRun.cs` | Wraps the console first, then builds the device and runs it to its end; a build that is refused or a run that fails is written to the error output within 2 seconds, after the device's own stop and the letting go, and ends the program with code 1 |
 | `Hosting/CameraComposition.cs` | `Compose(args, flow)`: the camera's service put together once, its profile, which the head's setting picks, and the pretend thermal sensor and speaker given to `DeviceHostBuilder`, the lights' `InfraredLightsDriver` over `PretendLightsHardware` made by the factory `WithInfraredLights` takes, the board's flow it is handed, and the camera and the presence driver `Composition:Camera` and `Composition:Presence` choose, read once from the builder's own settings: the pretend twin given as it is, the camera the one without motors when `Composition:Head` is `None`, or the real `CameraDriver`, with a watch over a `CameraHeat` of its own, or `PresenceSensorDriver` through the factory `WithCamera` or `WithPresenceSensor` takes; and the parts those choices leave pretend, eight, six or four, and one fewer with no head, as a `FittedComposition` given to `WithComposition`, never the frame store; the program and the failing host both build from it; and, internal, `Compose(args, flow, lightsHardware)`, the same over the hardware a test gives |
 | `Hosting/Composition/FittedComposition.cs` | How a device was put together: `PretendParts`, the parts it runs as pretend, each once in the order `DevicePart` names them, a part that isn't one of the contract's refused |
 | `Hosting/Composition/DriverSource.cs` | Whether a part runs on its pretend twin, `Pretend` (wire `pretend`), the default, or its real driver, `Real` (wire `real`), read from a setting by the framework's `SettingChoiceConverter`, so a number or an unknown word is refused |
@@ -2246,6 +2247,14 @@ is 2,500 lines long, as `Logging:Console:MaxQueueLength` stands in the file. Tha
 longer, since a queue with no end would fill the memory and drop nothing: a bigger number is quietly held to 2,500. Zero
 or less, a queue with no room for a line, stops the start, naming the key. Once there is room again, the log says how
 many it dropped. .NET's own words for that advise a longer queue, and here that advice does nothing.
+
+That queue also has to survive a line that can't be written, on a full card when the log goes straight to a file, say.
+.NET's logger gives its queue up for
+good at the first failed write it hears of. From then on each line is written by whoever logs it, and a log nobody
+reads would hold that one, and the Eye with it, until a restart. So the program puts a writer of its own round its
+output and its errors, before the device and its log are made. That writer lets no failure through. The line that
+failed is lost, nothing says so, and the next one is tried as usual. .NET sends a line on in pieces of 256 characters,
+though, so a long line whose later piece fails may leave its beginning, and the next line then follows on the same row.
 
 The service reads its settings files once, as it starts, and never follows them. So anything you change in one, a log
 level too, counts from the next start. That keeps a wrong value saved while it runs from doing harm later. The stop's
@@ -3681,7 +3690,10 @@ With somebody reading, it drops none. The same tests hold that a driver that fai
 that isn't zero, through the failing host's `StuckSensor`, and that it does so with its errors full and unread too, only
 once the sensor's slow stop has run to its end. That sensor writes to the service's log as it stops, and the full log
 doesn't hold it. `FullLogTests`, in the unit tests, holds that no setting changes what a full log does or makes its
-queue longer, and that a queue with no room is refused.
+queue longer, and that a queue with no room is refused. `FailedLogWriteTests`, beside it, runs the service in memory the
+way its program does, over a console whose first write fails and whose next one hangs. It holds that whoever logs then
+isn't held, in the output and in the errors. `UnfailingWriterTests` holds the writer that sees to it: no way of writing
+to it lets a failure through, and each text goes on in one piece.
 `ClosedWindowTests` starts the service's own program too, waits until it lets requests in, sends it `SIGHUP` as a
 closing window does, and holds that it ends by itself with exit code 0 and says that it is shutting down. On Windows it is skipped, and says so. Beside them, `KestrelTests` starts the service on Kestrel's
 real loopback sockets at port 5100, and at another port set, and holds that it listens on the two loopback addresses
