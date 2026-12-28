@@ -10,7 +10,8 @@ namespace Nagwag.Packs.Watch.Movements.Waking;
 /// <param name="limits">How long between two turns, and how long until a visit is over.</param>
 /// <param name="fitted">The sensors the Eye has.</param>
 /// <param name="clock">The time, by its steady clock.</param>
-internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeProvider clock)
+/// <param name="missed">Is told when a visit is over with a movement that no turn took.</param>
+internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeProvider clock, Action missed)
 {
     /// <summary>How many movements one turn is told of. The newest are kept, and the first of them all.</summary>
     private const int MostMoved = 20;
@@ -21,8 +22,10 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
     private long? _turnAt;
     private (long From, TimeSpan For)? _full;
     private int _turns;
-    private bool _isOn;
     private bool _saidNoLook;
+
+    /// <summary>When the newest movement began that a turn took, or that got none.</summary>
+    private DateTimeOffset? _takenAt;
 
     /// <summary>The sensors that can't be heard now.</summary>
     public NoticingSensors Lost { get; private set; }
@@ -47,6 +50,10 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
             case Notice.Movement movement:
                 Note(movement.At, movement.By);
                 break;
+            // The other sensor on a movement a turn took already keeps the visit going, and asks no turn of its own.
+            case Notice.Joined joined when joined.MovementAt == _takenAt:
+                _noticedAt = clock.GetTimestamp();
+                break;
             case Notice.Joined joined:
                 Note(joined.MovementAt, joined.By);
                 break;
@@ -58,7 +65,7 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
     {
         // Whoever moved is long gone, as when the hour was full for all that time.
         if (IsOver()) End();
-        if (!_isOn || _moved.Count == 0) return null;
+        if (_moved.Count == 0) return null;
 
         var between = _turns switch
         {
@@ -86,6 +93,7 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
     /// </summary>
     public void Skip()
     {
+        if (_moved.Count > 0) _takenAt = _moved[^1].At;
         _moved.Clear();
         _turnAt = clock.GetTimestamp();
         _full = null;
@@ -115,28 +123,20 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
         return true;
     }
 
-    /// <summary>Notes a movement, or the other sensor that joined one.</summary>
+    /// <summary>
+    /// Notes a movement, or the other sensor that joined one. Either sensor alone begins a visit and keeps it going,
+    /// since each can miss somebody the other sees.
+    /// </summary>
     private void Note(DateTimeOffset at, NoticingSensors by)
     {
         if (IsOver()) End();
         _noticedAt = clock.GetTimestamp();
-        // Outside a visit one sensor's word waits for the other's, and only the newest movement can still get it.
-        if (!_isOn && _moved.Count > 0 && _moved[^1].At != at) _moved.Clear();
 
         var known = _moved.FindIndex(moved => moved.At == at);
-        var whole = known < 0 ? new Moved(at, by) : _moved[known] with { By = _moved[known].By | by };
-        if (known < 0) _moved.Add(whole);
-        else _moved[known] = whole;
+        if (known >= 0) _moved[known] = _moved[known] with { By = _moved[known].By | by };
+        else _moved.Add(new Moved(at, by));
         if (_moved.Count > MostMoved) _moved.RemoveAt(1);
-
-        _isOn |= IsEnough(whole.By);
     }
-
-    /// <summary>
-    /// Whether a visit begins with what these noticed: every sensor that can be heard did. So one is enough when the
-    /// other is broken, silent or not there, and a visit that goes on takes whatever moves.
-    /// </summary>
-    private bool IsEnough(NoticingSensors by) => (fitted & ~Lost & ~by) == NoticingSensors.None;
 
     /// <summary>Whether nothing was noticed for so long that the visit is over.</summary>
     private bool IsOver() => _noticedAt is { } last && clock.GetElapsedTime(last) >= limits.VisitOverAfter;
@@ -144,9 +144,10 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
     /// <summary>Forgets the visit, and what waited of it.</summary>
     private void End()
     {
+        if (_moved.Count > 0) missed();
         _moved.Clear();
         _told.Clear();
-        (_noticedAt, _turnAt, _full, _turns) = (null, null, null, 0);
-        (_isOn, _saidNoLook) = (false, false);
+        (_noticedAt, _turnAt, _full, _turns, _takenAt) = (null, null, null, 0, null);
+        _saidNoLook = false;
     }
 }

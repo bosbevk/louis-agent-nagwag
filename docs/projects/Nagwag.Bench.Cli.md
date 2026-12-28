@@ -93,12 +93,13 @@ Then it looks at which model profile the settings choose. If you left that choic
 key, since no setting would hold one. Then it looks for your Anthropic key in that profile. If that is missing or blank,
 it names that very setting and the command that keeps it.
 
-Last it asks the Eye for its tools. If no Eye answers, if you haven't accepted its tools yet, or if the settings name no
+Last it asks the Eye how it is, and then for its tools. An Eye that doesn't answer the first ask stops the start, and
+section 6 tells what you read then. If you haven't accepted its tools yet, or if the settings name no
 Eye at all, you get the framework's own reason. Under it are the two commands above, and the one that accepts the tools,
 which section 5 explains. It never opens a chat without the Eye's tools. When the chat does open, it says
 whose chat it is and which Eye you have, and section 6 is about that.
 
-Those eight stops are all it knows at the start. Anything else that goes wrong there, such as an address of the Eye that
+Those nine stops are all it knows at the start. Anything else that goes wrong there, such as an address of the Eye that
 isn't one, still ends in .NET's own error with its stack trace. The program can't say what to do about it, so it doesn't
 hide it. One more stop can come later, in the middle of a chat, when the Eye is no longer the same one. Section 6 tells
 that too.
@@ -252,9 +253,10 @@ below.
 An Eye without motors is another kind. It can't turn, so it offers neither `camera_set_pan` nor `camera_set_tilt`, and
 the agent gets the other four of the six. Which kind it is comes from the Eye itself. Before the agent is made, the
 program asks how the Eye is, and only a head that the Eye says is `not_fitted` makes it one without motors. Everything
-else counts as an Eye that turns: a head that failed, one not checked yet, a health that says nothing of a head and one
-that can't be read. So an Eye that merely lost its turning tools doesn't get in as the other kind. The framework finds
-that two tools you accepted are gone, and the program stops.
+else counts as an Eye that turns: a head that failed, one not checked yet and a health that says nothing of a head. So
+an Eye that merely lost its turning tools doesn't get in as the other kind. The framework finds that two tools you
+accepted are gone, and the program stops. A health that can't be read at all is neither kind, so the program stops there
+too, as section 6 tells.
 
 The health is asked for before anything is accepted, so the program looks at the address first.
 `BenchComposition.FindAddressToAsk` gives one only when it is whole, has no user or password in it, and is on this
@@ -354,56 +356,35 @@ A pretend Eye answers just like a real one. It says the camera turned, and nothi
 apart either, so the program tells you itself, before your first question:
 
 ```
-Something is wrong with: camera, radar.
-Pretend, so nothing real happens there: head, speaker.
-The Eye is in watching.
-Not here yet: heat camera, speaker.
+I'm watching. Your Eye is on.
+Something is wrong with: radar.
+Pretend, so nothing real happens there: camera, speaker.
+Photos go to claude-haiku-5-5.
 ```
 
 It learns that from `nagwag://health`, the address where a device says how it is. `EyeHealthReader`, in
-[the watch pack](Nagwag.Packs.Watch.md), reads it over a connection of its own, and `OpeningLine` makes the lines from
-what came back and from your `EyeParts`. They are for you alone and never become part of the conversation, so the agent
-doesn't see them. Ask one question with no chat and you get the same lines, on the error stream, so an answer you send
-to a file stays clean. Each sentence has a line of its own, and what is wrong comes first.
+[the watch pack](Nagwag.Packs.Watch.md), reads it over a connection of its own, and `ChatOpening` makes the lines from
+what came back and from your settings. They are for you alone and never become part of the conversation. Ask one
+question with no chat and you get the same lines, on the error stream, so an answer you send to a file stays clean.
 
-So when a part is degraded or unavailable, the top line is its name and the reason: "Not ok: radar (no_response)." A
-part that is ok, not fitted or not monitored isn't named there, and neither is a part you haven't got, which would only
-look broken. The plain pretend Eye, started with the command in section 1, does name one:
-"infrared_lights (protection_lockout)". Its settings name no folder for the lights' protection history, and with that
-history missing it keeps its lights locked out.
+The first line says whether the AI watches. When it doesn't, the line says so instead: "I'm not watching by myself.",
+"I can't look until you turn on Pictures:GoToClaude." or "I don't look by myself with this camera yet.", each followed
+by "Your Eye is on." The rest come only when there is something to say. A real part that is broken, or that the Eye
+can't see now, is named. An Eye in fault says so. The pretend parts are listed when the camera or a sensor is one of
+them. With the watchman off, a `Pictures:OpenByThemselves` that can't be read is said too. And when pictures may go to
+a model, the last line names that model, as
+[record 0016](../adr/0016-camera-captures-are-returned-by-reference.md) asks.
 
-An Eye can also lose sight of a part. Its last word on the radar may be that all is well, while the watching that should
-notice a fault has itself stopped working. So the parts it can't see come next, each with the watching that fails: "It
-can't see: radar (presence_sampling_failed)."
+All else the program knows goes to its log, as `OpeningLine` words it: the reason behind each broken part, the Eye's
+state, the parts you haven't got, the missing motors, the picture switch and why no photo opens by itself. A broken part
+you haven't got isn't named, which would only make it look broken.
 
-Then comes what is pretend and the Eye's state, as above, or "This Eye says none of its parts is pretend." and "It is
-in watching." After that "Not here yet:" names the parts your settings say aren't there. It is said once, and not at all
-when your Eye has every part. A pretend part that you haven't got stands in both, as the speaker does above, since the
-one is what the Eye says and the other what you wrote. An Eye without motors says next, "This Eye has no motors, so it
-can't turn." It is said once, and never under "Not ok", since nothing is wrong with it.
-
-An Eye whose [picture switch](../guides/set-the-camera-on-the-bench.md#allow-a-picture-while-the-eye-watches) is on says
-one thing more: "Its photo switch is on, so you can ask for a photo while it watches." With the switch off, for whatever
-reason, nothing mentions it. When somebody turned it on and it still opens nothing, or when it can't be read, the Eye's
-own log says why.
-
-Under all that stand two more things the program says of its own settings. When you have let pictures go to Claude, it
-says "Pictures:GoToClaude is on: when you ask what the camera sees, one new picture goes to Claude." With that setting
-off nothing is said of it. Section 12 is about it. The last is about the photos that open by themselves, and comes only
-when none will: "Photos don't open by themselves here: that switch is off." You would otherwise wait for one and never
-know. When the switch holds a word the program can't read, it says that and names the setting: "Photos don't open by
-themselves here: I can't read that switch, Pictures:OpenByThemselves." and then "Only the word true turns it on." With
-the switch on and one of the two sensors a no in your `EyeParts`, it says "Photos don't open by themselves here: that
-takes the motion sensor and the radar." With the switch on and both sensors there, nothing is said of it.
-
-If the read fails, you are told that too: "I couldn't read which parts of this Eye are pretend (JsonException)." and
-"Don't count its answers as the bench's." It is said for any failure at all, because a missing line would look as if
-there was
-nothing to warn you of. The word in brackets is the kind of failure, by the name .NET gives it. `JsonException` means the
+The chat doesn't open when the read fails, since nobody can tell then whether the Eye has motors. It waits 5 seconds,
+asks once more, and then says "The Eye didn't answer when I asked how it is (TimeoutException), so I haven't started."
+and what to check. The word in brackets is the kind of failure, by the name .NET gives it. `JsonException` means the
 Eye answered something this program's contract doesn't know, as an Eye built from another commit may.
-`HttpRequestException` means nothing answered, the answer was too big, or the server there offers nothing to read. An
-Eye that doesn't answer in time mostly shows `TimeoutException`. The failure's own message is never shown, since it may
-hold words the Eye wrote. When no Eye answers, the chat never opens, and you only see the stop from section 1.
+`HttpRequestException` means nothing answered, the answer was too big, or the server there offers nothing to read. The
+failure's own message is never shown, since it may hold words the Eye wrote.
 
 The lines are on your screen, so the Eye doesn't get to write any of them. The answer is read into the contract's own
 records, and only the names those know are printed. One unknown word, a number in place of a name or a value that is
@@ -773,9 +754,10 @@ under *Configuration*.
 
 With `Pictures:LookByThemselves` on, the program wakes a second agent when your sensors notice something. It runs on the
 same model as your chat and has a goal of its own, in `agents/awake/voice.md`: to find out what moved and tell you what a
-watchman would. The sensors' own line comes first, as ever. Then you read, for example, "14:02  A man sits at the desk,
-hands behind his head. Nothing that needs you. Want to see it?" The first offer in a chat adds "Say yes, or show me
-later." When there is nothing worth telling it says nothing, and only the log knows it looked. When somebody tries a
+watchman would. While it looks after a movement, the sensors' own line goes to the log alone, so you read one thing, for
+example, "14:02  A man sits at the desk, hands behind his head. Nothing that needs you. Want to see it?" Whenever it
+can't look or fails, you get the sensors' line as ever. When there is nothing worth telling it says nothing, and only
+the log knows it looked. When somebody tries a
 door, a window, a gate or a vehicle, climbs in, hides or carries something off, lies hurt, or there is fire or smoke, it
 is told to say that first and to tell you to get up and look now.
 

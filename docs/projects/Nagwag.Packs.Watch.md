@@ -553,9 +553,9 @@ Each turn is paid for, so `LooksInAnHour` allows twelve in any 60 minutes, and k
 is no giving one back, however it ends. The count goes by the steady clock, which only runs forward, so setting the
 computer's time frees none. `LookEnd` names the three ways a look can end: read, not read, or the hour was full.
 
-Movements that follow each other are one visit, which `VisitBook` keeps. A visit begins once every sensor that can be
-heard noticed something, so one is enough when the other is broken, silent or not there. The AI is woken at its start, two
-minutes later, and then every five, but only if something moved since. After ten quiet minutes the visit is over. What
+Movements that follow each other are one visit, which `VisitBook` keeps. Either sensor alone begins a visit and keeps
+it going, and the AI is told which one noticed and whether the other is broken. It is woken at its start, two minutes
+later, and then every five, but only if something moved since. After ten quiet minutes the visit is over. What
 moves while a turn runs or waits joins the next one.
 
 In its turn it may take one photo, through `LookNow`, and has to end with `Conclude`: something new, nothing new, or it
@@ -563,6 +563,11 @@ can't tell. `AwakeTurn` refuses an end that says what is there, or that nothing 
 goes through the same `PhotoLock` as one that opens by itself, so a real camera gives none. But it isn't held to one photo
 for each event of the Eye, since its turns are counted already. So it can look at somebody who was there before the chat
 opened, and look again at one who stays. When there is no photo, the person is told why by code, never in the AI's words.
+
+While the AI looks after what moved, `MovementLines` holds the sensors' own line of it. A movement it saw keeps that
+line in the log alone. When nobody can look, since the hour is full, the Eye refuses, you are busy, the turn fails or
+the listening ends, what is held is shown, and so is each movement after it until a look works again. Lines about a
+sensor or an Eye that can't be heard are never held. So somebody noticed reaches you by one line or the other.
 
 A photo that was told of is kept by `OfferedPhotos`, in memory alone, until the person asks for it or the program ends:
 the newest 50, and no more bytes together than its bound. Any other is let go at once.
@@ -822,6 +827,8 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the on
 | `Movements/Looking/LooksInAnHour.cs`, `LookLimits.cs`, `LookEnd.cs` | The count of the last hour's turns, `TryTake(newVisit)` and `UntilFree(newVisit)`, how many an hour, `Default`, and the three ends of a look, which nothing uses yet |
 | `Movements/Waking/AwakeWatch.cs`, `VisitBook.cs` | Wakes the AI, one turn at a time, and tells what came of it; and the visit that goes on, with when its next turn is due |
 | `Movements/Waking/IAwakeHost.cs`, `AwakeParts.cs` | What a program gives to have an AI woken; and all that the waking works with |
+| `Movements/Waking/Lines/AwakeTeller.cs`, `IHeldLines.cs` | Tells the person how a turn ended or why nobody could look; and what the waking says of the held lines |
+| `Telling/Sources/MovementLines.cs` | Holds the sensors' lines of movement while the AI looks after them |
 | `Movements/Waking/WakeLimits.cs`, `AwakeLog.cs` | How often, how long and how much, `Default`, each with its range; and its lines in the log |
 | `Movements/Waking/Turns/` | The one turn that runs and how it ended, its two tools, `LookNow` and `Conclude`, and which failure is told as what |
 | `Movements/Waking/Offering/OfferedPhotos.cs` | The photos the person was told of, in memory alone |

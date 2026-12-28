@@ -8,6 +8,9 @@ using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Noticing;
 using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Telling;
+using Nagwag.Packs.Watch.Telling.Kinds;
+using Nagwag.Packs.Watch.Telling.Sources;
 using Nagwag.Packs.Watch.Tests.Speaking.Voices;
 using Nagwag.Testing.Clocks;
 
@@ -27,6 +30,7 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
 
     private readonly ConcurrentQueue<WakeCall> _calls = new();
     private readonly ConcurrentQueue<AwakeNews> _told = new();
+    private readonly ConcurrentQueue<News> _shown = new();
 
     /// <summary>One that waits for movements already.</summary>
     public AwakeRig(WakeLimits? limits = null, NoticingSensors fitted = Both, bool canLook = true,
@@ -36,10 +40,17 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
         Health = opening ?? EventPhotosRig.Pretend;
         Offered = new OfferedPhotos(Limits, Screen);
         Hold = new PhotoLock(Health, () => Task.FromResult(Health), onePerEvent: false);
-        var parts = new AwakeParts(this, Turn, Hold, Offered, canLook, new AwakeLog(Log));
+        Lines = new MovementLines(_shown.Enqueue);
+        var parts = new AwakeParts(this, Turn, Hold, Offered, canLook, new AwakeLog(Log), Lines);
         Watch = new AwakeWatch(parts, Limits, fitted, Clock);
         Model = SeeAsync;
     }
+
+    /// <summary>Where the sensors' own news goes on its way to the person.</summary>
+    public MovementLines Lines { get; }
+
+    /// <summary>The news of the sensors the person was shown.</summary>
+    public IReadOnlyList<News> Shown => [.. _shown];
 
     /// <summary>What looks at the Eye before each photo.</summary>
     public PhotoLock Hold { get; }
@@ -88,8 +99,12 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
     }
 
     /// <inheritdoc />
-    public Task<bool> WaitForPersonAsync(TimeSpan longest, CancellationToken cancellationToken) =>
-        Person(cancellationToken);
+    public Task<bool> WaitForPersonAsync(TimeSpan longest, CancellationToken cancellationToken)
+    {
+        // A wait of no time says whether there is room now, as the chat's own does.
+        var room = Person(cancellationToken);
+        return longest == TimeSpan.Zero && !room.IsCompleted ? Task.FromResult(false) : room;
+    }
 
     /// <inheritdoc />
     public void Tell(AwakeNews news) => _told.Enqueue(news);
@@ -106,6 +121,14 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
     public DateTimeOffset MoveWithNoNewEvent(NoticingSensors by = Both)
     {
         var now = Clock.GetUtcNow();
+        var kind = by switch
+        {
+            NoticingSensors.MotionSensor => EyeNews.MotionNoticed,
+            NoticingSensors.Radar => EyeNews.RadarNoticed,
+            _ => EyeNews.BothNoticed
+        };
+        // As the listening hands it on: the sensors' news first, then the waking.
+        Lines.Tell(new News(kind, now));
         Watch.Hear(new Notice.Movement(now, by));
         return now;
     }

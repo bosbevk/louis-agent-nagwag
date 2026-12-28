@@ -160,9 +160,13 @@ public sealed class WatchPack : IAgentPack
     /// </param>
     public EventListening StartListening(HealthRead opening, bool opensPhotos, EventPhotoLimits photos, ILogger log,
         Action<News> tell, NoticingSensors listened = NoticingSensors.MotionSensor | NoticingSensors.Radar,
-        IAwakeHost? awake = null) =>
-        StartListening(opening, opensPhotos, photos, log, listened,
-            sensors => [new NewsHearer(new NewsSource(sensors, TimeProvider.System), tell)], awake);
+        IAwakeHost? awake = null)
+    {
+        // With the AI woken, a movement's line waits for what that comes to.
+        var lines = new MovementLines(tell);
+        return StartListening(opening, opensPhotos, photos, log, listened,
+            sensors => [new NewsHearer(new NewsSource(sensors, TimeProvider.System), lines.Tell)], awake, lines);
+    }
 
     /// <summary>The same, with whoever hears all of it before a photo is thought of and before the log.</summary>
     /// <param name="opening">The read of the Eye's health the program opened with.</param>
@@ -174,11 +178,14 @@ public sealed class WatchPack : IAgentPack
     /// Makes them for the sensors that are listened to. It is given those here, so the two never differ.
     /// </param>
     /// <param name="awake">Whom the AI is woken through; none when it isn't.</param>
+    /// <param name="lines">The sensors' own news on its way to the person, which the waking may hold back.</param>
     internal EventListening StartListening(HealthRead opening, bool opensPhotos, EventPhotoLimits photos, ILogger log,
         NoticingSensors listened, Func<NoticingSensors, IReadOnlyList<IEventHearer>> makeHearers,
-        IAwakeHost? awake = null)
+        IAwakeHost? awake = null, MovementLines? lines = null)
     {
-        var waking = awake is null ? null : StartWaking(opening, listened, log, awake);
+        var waking = awake is null
+            ? null
+            : StartWaking(opening, listened, log, awake, lines ?? new MovementLines(_ => { }));
         // The AI hears each notice last, so the person has the sensor's own line first.
         var heard = new HeardEvents(waking is null ? makeHearers(listened) : [.. makeHearers(listened), waking], log);
         var byItself = opensPhotos && waking is null ? StartPhotos(opening, photos, log, heard) : null;
@@ -191,14 +198,15 @@ public sealed class WatchPack : IAgentPack
     }
 
     /// <summary>Starts waiting for movements the AI is woken for.</summary>
-    private AwakeWatch StartWaking(HealthRead opening, NoticingSensors fitted, ILogger log, IAwakeHost host)
+    private AwakeWatch StartWaking(HealthRead opening, NoticingSensors fitted, ILogger log, IAwakeHost host,
+        MovementLines lines)
     {
         // Without its tools there is nothing to wake.
         if (AwakeToolsets.Count == 0) throw new InvalidOperationException();
         // Its turns are counted, so it may look again at somebody whose event had a photo.
         var hold = LockFor(opening, onePerEvent: false);
         var parts = new AwakeParts(host, _turn, hold, new OfferedPhotos(_waking, _screen),
-            CanLook: AwakeToolsets.Contains(Looking), new AwakeLog(log));
+            CanLook: AwakeToolsets.Contains(Looking), new AwakeLog(log), lines);
         return new AwakeWatch(parts, _waking, fitted, TimeProvider.System);
     }
 

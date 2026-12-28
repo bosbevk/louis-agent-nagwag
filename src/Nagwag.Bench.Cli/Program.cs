@@ -9,7 +9,6 @@ using Microsoft.Extensions.Hosting;
 using Nagwag.Bench.Cli;
 using Nagwag.Bench.Cli.Listening;
 using Nagwag.Bench.Cli.Messages;
-using Nagwag.Bench.Cli.Messages.Awake.Holes;
 using Nagwag.Bench.Cli.Messages.Eye;
 using Nagwag.Bench.Cli.Messages.Holes;
 using Nagwag.Bench.Cli.Opening;
@@ -52,7 +51,9 @@ if (FindWhatIsMissing(builder) is { } missing) return Stop(missing);
 // agent may have. It is read before the agent is made, so only at an address that is safe to ask. The agent never
 // sees the health, but is told in our own words when the Eye can't turn.
 var eye = BenchComposition.FindAddressToAsk(builder.Configuration);
-var opening = await EyeHealthReader.ReadAsync(eye, limits.Health);
+var opening = await EyeHealthReader.ReadOpeningAsync(eye, limits.Health);
+// Without its health nobody knows which tools it has.
+if (ChatOpening.FindWhyNoStart(eye, opening) is { } silent) return Stop(silent);
 
 try
 {
@@ -89,15 +90,14 @@ try
             // The chat is open by now, and so is its log file.
             WhenFirstAsked = () =>
             {
-                OpeningDetail.Write(opening, AgentLogging.For<ChatListening>());
+                var rest = ChatOpening.DescribeRest(opening, eventPhotos, parts);
+                OpeningDetail.Write(opening, rest, AgentLogging.For<ChatListening>());
                 listening.Start();
             }
         };
     Console.SetIn(lines);
-    var waking = wakes
-        ? new WakingHoles(BenchComposition.FindModelName(builder.Configuration))
-        : null;
-    var said = ChatOpening.Describe(opening, picturesGoToClaude, eventPhotos, parts, waking);
+    var said = ChatOpening.Describe(opening, picturesGoToClaude, eventPhotos, parts,
+        BenchComposition.FindModelName(builder.Configuration), wakes);
     await host.RunCliAsync(args, BenchComposition.Toolsets, said, ChatLook.Of(opening));
     if (!lines.HasEnded) return 0;
 

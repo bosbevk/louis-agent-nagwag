@@ -13,10 +13,7 @@ public sealed class AwakeWordsTests
     /// <summary>Two minutes later, on a clock two hours ahead of UTC, as the person's is.</summary>
     private static readonly FakeTimeProvider Clock = MakeClock();
 
-    /// <summary>
-    /// A line is the person's own time and its words, with an offer only for a photo. Only the first offer says how to
-    /// answer it.
-    /// </summary>
+    /// <summary>A line is the person's own time and its words, with an offer only for a photo.</summary>
     [Test]
     public void WhatItSaid_IsTold_WithAnOfferOnlyForAPhoto()
     {
@@ -30,7 +27,7 @@ public sealed class AwakeWordsTests
         Assert.That(told, Is.EqualTo((string[])
         [
             "22:00  A man sits at the desk.",
-            "22:00  A man sits at the desk. Want to see it? Say yes, or show me later.",
+            "22:00  A man sits at the desk. Want to see it?",
             "22:00  A man sits at the desk. Want to see it?"
         ]));
     }

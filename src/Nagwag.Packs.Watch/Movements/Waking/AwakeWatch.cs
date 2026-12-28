@@ -3,11 +3,11 @@ using Nagwag.Packs.Watch.Messages.AwakeLog;
 using Nagwag.Packs.Watch.Movements.Hearing;
 using Nagwag.Packs.Watch.Movements.Holding;
 using Nagwag.Packs.Watch.Movements.Looking;
+using Nagwag.Packs.Watch.Movements.Waking.Lines;
 using Nagwag.Packs.Watch.Movements.Waking.Offering;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Noticing;
-using Nagwag.Packs.Watch.Outside;
 
 namespace Nagwag.Packs.Watch.Movements.Waking;
 
@@ -33,8 +33,7 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
     private readonly CancellationTokenSource _stop = new();
     private readonly TaskCompletionSource _anotherEye = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly Task _watching;
-    private ToldBefore? _before;
-    private bool _lastFailed;
+    private readonly AwakeTeller _teller;
 
     /// <summary>How often quiet was asked for or lifted. Odd while it is quiet.</summary>
     private int _quietChanges;
@@ -45,8 +44,10 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
         _parts = parts;
         _limits = limits;
         _clock = clock;
-        _visit = new VisitBook(limits, fitted, clock);
+        _visit = new VisitBook(limits, fitted, clock, parts.Lines.ShowHeld);
         _looks = new LooksInAnHour(limits.Looks, clock);
+        _teller = new AwakeTeller(parts, _visit, limits, clock, () => IsQuiet(Volatile.Read(ref _quietChanges)));
+        if (parts.CanLook) parts.Lines.LookAfter();
         // On a thread of its own, so nothing a model or a tool does keeps the listening waiting.
         _watching = Task.Run(() => WatchAsync(_stop.Token), CancellationToken.None);
     }
@@ -84,6 +85,7 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
     {
         var changes = Volatile.Read(ref _quietChanges);
         if (IsQuiet(changes) != quiet) Interlocked.CompareExchange(ref _quietChanges, changes + 1, changes);
+        _parts.Lines.SetQuiet(quiet);
     }
 
     /// <summary>Ends it, with a turn that runs. One that hangs is left behind once the end had its time.</summary>
@@ -110,6 +112,11 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
         catch (OperationCanceledException) when (stop.IsCancellationRequested)
         {
             // It was let go, which is how it ends.
+        }
+        finally
+        {
+            // Whatever ended it, nobody looks from now on.
+            _parts.Lines.GiveUp();
         }
     }
 
@@ -146,7 +153,7 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
             stop.ThrowIfCancellationRequested();
             _parts.Log.WriteFault(movementAt, fault);
             _visit.Skip();
-            TellNoLook(movementAt, NoLook.AiFailed);
+            _teller.TellNoLook(movementAt, NoLook.AiFailed);
         }
     }
 
@@ -161,7 +168,7 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
             return;
         }
 
-        if (!await _parts.Host.WaitForPersonAsync(_limits.WaitForPerson, stop))
+        if (!await WaitForPersonAsync(stop))
         {
             TellSkipped(movementAt, NoLook.PersonBusy);
             return;
@@ -181,11 +188,22 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
         {
             var wait = _looks.UntilFree(_visit.IsNew);
             _visit.WaitForRoom(wait);
-            TellNoLook(movementAt, NoLook.HourFull, looksAgainAt: _clock.GetUtcNow() + wait);
+            _teller.TellNoLook(movementAt, NoLook.HourFull, looksAgainAt: _clock.GetUtcNow() + wait);
             return;
         }
 
         await WakeAsync(movementAt, stop);
+    }
+
+    /// <summary>
+    /// Waits for room in the chat. The sensors' line doesn't wait: a person who is busy has it at once.
+    /// </summary>
+    private async Task<bool> WaitForPersonAsync(CancellationToken stop)
+    {
+        if (await _parts.Host.WaitForPersonAsync(TimeSpan.Zero, stop)) return true;
+
+        _parts.Lines.GiveUp();
+        return await _parts.Host.WaitForPersonAsync(_limits.WaitForPerson, stop);
     }
 
     /// <summary>Has the AI take its turn within its time, and tells what came of it.</summary>
@@ -193,7 +211,8 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
     {
         var quietChanges = Volatile.Read(ref _quietChanges);
         var isNew = _visit.IsNew;
-        var call = new WakeCall(_visit.BeginTurn(), _visit.Lost, isNew, _parts.CanLook, _before, _lastFailed);
+        var call = new WakeCall(_visit.BeginTurn(), _visit.Lost, isNew, _parts.CanLook, _teller.Before,
+            _teller.LastFailed);
         using var over = new CancellationTokenSource(_limits.TurnTime, _clock);
         using var either = CancellationTokenSource.CreateLinkedTokenSource(stop, over.Token);
         TurnEnd end;
@@ -214,49 +233,14 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
         }
 
         if (quietChanges != Volatile.Read(ref _quietChanges)) _parts.Log.Write(movementAt, AwakeLogMessage.Quiet);
-        else TellEnd(movementAt, end);
-    }
-
-    /// <summary>Tells how a turn ended, in the AI's words only when it ended the turn and its photo came.</summary>
-    private void TellEnd(DateTimeOffset movementAt, TurnEnd end)
-    {
-        if (end.Seen is not null) _visit.NoteSeen();
-        NoLook? why = end.Finding is null ? end.Trouble ?? NoLook.AiFailed : end.Trouble;
-        _lastFailed = why is not null;
-        if (why is { } trouble)
-        {
-            TellNoLook(movementAt, trouble, end.EyeSaid);
-            return;
-        }
-
-        if (end.Finding is Finding.NothingNew)
-        {
-            // Its photo goes with it: only one the person was told of is kept.
-            _parts.Log.Write(movementAt, AwakeLogMessage.NothingNew);
-            return;
-        }
-
-        var said = OutsideWords.Clean(end.Answer, _limits.AnswerLetters).Trim();
-        _before = new ToldBefore(_clock.GetUtcNow(), said);
-        var hasPhoto = end.Seen is { } photo && _parts.Offered.TryKeep(photo);
-        _parts.Host.Tell(new AwakeNews(movementAt, said, Why: null, HasPhoto: hasPhoto));
-        _parts.Log.Write(movementAt, AwakeLogMessage.Told);
+        else _teller.TellEnd(movementAt, end, call.Moved);
     }
 
     /// <summary>What moved gets no turn, and the person hears why.</summary>
     private void TellSkipped(DateTimeOffset movementAt, NoLook why)
     {
         _visit.Skip();
-        TellNoLook(movementAt, why);
-    }
-
-    /// <summary>Tells why nobody could look, unless this visit had that already. The log always has it.</summary>
-    private void TellNoLook(DateTimeOffset movementAt, NoLook why, string? eyeSaid = null,
-        DateTimeOffset? looksAgainAt = null)
-    {
-        if (_visit.TryTell(why) && !IsQuiet(Volatile.Read(ref _quietChanges)))
-            _parts.Host.Tell(new AwakeNews(movementAt, Said: null, why, eyeSaid, LooksAgainAt: looksAgainAt));
-        _parts.Log.Write(movementAt, why);
+        _teller.TellNoLook(movementAt, why);
     }
 
     /// <summary>Another Eye's movements aren't this chat's.</summary>

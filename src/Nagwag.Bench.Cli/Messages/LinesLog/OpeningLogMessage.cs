@@ -13,5 +13,9 @@ public enum OpeningLogMessage
     [Holes(typeof(EyeAtStartHoles))]
     EyeAtStart,
 
+    [Description("At the chat's start, in full: {Rest}")]
+    [Holes(typeof(NotShownHoles))]
+    NotShown,
+
     [Description("none")] NoPart
 }
