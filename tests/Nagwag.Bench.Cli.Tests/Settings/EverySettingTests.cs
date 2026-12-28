@@ -170,7 +170,7 @@ public sealed class EverySettingTests
         var ours = _file.Keys.Where(key => !OurChoices.Any(choice => IsAtOrUnder(key, choice)));
 
         var held = ours.Where(key => !_file.Keys.Any(under => under != key && IsAtOrUnder(under, key)))
-            .Where(key => ReadBound(_file.Where(setting => setting.Key != key)) != whole)
+            .Where(key => ReadBound(FileWithout(key)) != whole)
             .Order()
             .ToList();
 
@@ -181,6 +181,14 @@ public sealed class EverySettingTests
     /// <summary>A choice the file no longer makes leaves the list.</summary>
     [Test]
     public void EveryChoiceOfOurs_IsStillInTheFile() => Assert.That(OurChoices, Is.SubsetOf(_file.Keys));
+
+    /// <summary>
+    /// The file with this value taken out, and with it each section that held nothing else. A section left with nothing
+    /// in it is one a person emptied, and the chat refuses it.
+    /// </summary>
+    private IEnumerable<KeyValuePair<string, string?>> FileWithout(string key) =>
+        _file.Where(setting => !IsAtOrUnder(key, setting.Key) ||
+                               _file.Keys.Any(other => IsAtOrUnder(other, setting.Key) && !IsAtOrUnder(key, other)));
 
     /// <summary>Whether this key is that one or stands under it.</summary>
     private static bool IsAtOrUnder(string key, string section) =>

@@ -1,0 +1,16 @@
+using Nagwag.Packs.Watch.Reading.People.Looks;
+
+namespace Nagwag.Packs.Watch.Reading.People;
+
+/// <summary>Somebody a model saw in a picture, in the form's own choices.</summary>
+/// <param name="Word">What to call them.</param>
+/// <param name="Looks">What they look like.</param>
+/// <param name="Like">
+/// The number of the one on the list they look like; none when it says nobody, or was sent no list.
+/// </param>
+/// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md">the framework's ADR 0040: records for values, classes for things</seealso>
+public sealed record DescribedPerson(PersonWord Word, PersonLooks Looks, int? Like)
+{
+    /// <summary>That it is somebody, for a log say, and nothing of them.</summary>
+    public override string ToString() => nameof(DescribedPerson);
+}

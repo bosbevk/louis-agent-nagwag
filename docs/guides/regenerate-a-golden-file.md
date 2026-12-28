@@ -5,7 +5,7 @@
 > in `.claude/rules/tests.md` and `.claude/rules/prompts.md`; what every test holds, in
 > [the tests' README](../../tests/README.md).
 
-![Regenerate a golden file at a glance: seven golden files, the tools' texts, the device's two listings, the bench's voice and three things a model is sent, are written again with LOUIS_UPDATE_GOLDEN=1 and their diff is read; on CI nothing is ever written, and a failed match names the first line that differs](diagrams/regenerate-a-golden-file.svg)
+![Regenerate a golden file at a glance: twelve golden files, the tools' texts, the device's two listings, two voices, the accepted Eyes and what a model is sent, are written again with LOUIS_UPDATE_GOLDEN=1 and their diff is read; on CI nothing is ever written, and a failed match names the first line that differs](diagrams/regenerate-a-golden-file.svg)
 
 A golden file is a copy of some text, committed in the repository, that a test makes again on every run and compares
 with the copy. Nagwag keeps what the model reads this way. The model acts on a tool's words, its hints, its schema
@@ -13,10 +13,10 @@ and the answers it gives, and on what its voice tells it, so none of them should
 change, the test goes red. When you meant the change, you write the file again. The diff of that file then shows
 you, and whoever reviews the step, what will now be different.
 
-## The seven golden files
+## The twelve golden files
 
-Three live in the device service's tests, two in its integration tests, one in the bench's command line's and one in the
-tests of the agent's own tools. Each stands with the test that holds it.
+Three live in the device service's tests, three belong to its integration tests, two to the bench's command line's and
+four to the tests of the agent's own tools. Each is held by one test.
 
 | Golden | Test | What it pins |
 |---|---|---|
@@ -24,9 +24,14 @@ tests of the agent's own tools. Each stands with the test that holds it.
 | `tests/Nagwag.Devices.Service.Tests/Hosting/DeviceListingSnapshot.json` | `DeviceListingSnapshotTests` | Everything a complete pretend camera with its lights fitted lists: its tools, its resources and its resource templates |
 | `tests/Nagwag.Devices.Service.Tests/Hosting/WithoutMotors/FixedEyeListingSnapshot.json` | `DeviceListingSnapshotTests` | The same for an Eye without motors, which lists no turning tool |
 | `tests/Nagwag.Bench.Cli.Tests/Identity/BenchVoiceSnapshot.md` | `BenchVoiceSnapshotTests` | The bench agent's voice, `agents/bench/voice.md`, without its header |
+| `tests/Nagwag.Bench.Cli.Tests/Awake/AwakeVoiceSnapshot.md` | `AwakeVoiceSnapshotTests` | The watchman's voice, without its header |
+| `src/Nagwag.Bench.Cli/accepted-eyes.json` | `ShippedEyesTests` | The hashes of this repository's own Eye's tools, which the chat ships with |
 | `tests/Nagwag.Devices.Service.IntegrationTests/BenchCli/Asked/FirstRequestSnapshot.md` | `FirstRequestSnapshotTests` | All the bench's model is sent with a chat's first line |
 | `tests/Nagwag.Devices.Service.IntegrationTests/BenchCli/Asked/FirstRequestFixedEyeSnapshot.md` | `FirstRequestSnapshotTests` | The same on an Eye without motors: no turning tools, and the guide that says it can't turn |
 | `tests/Nagwag.Packs.Watch.Tests/Reading/ReadingRequestSnapshot.md` | `ReadingRequestSnapshotTests` | Every word of our own sent to have two pictures read |
+| `tests/Nagwag.Packs.Watch.Tests/Reading/Asking/AskingRequestSnapshot.md` | `PictureQuestionTests` | Every word of our own sent to ask one question about a picture |
+| `tests/Nagwag.Packs.Watch.Tests/Reading/People/FirstLookSnapshot.md` | `PeopleRequestSnapshotTests` | All that goes to read a chat's first picture with its people listed, the form too |
+| `tests/Nagwag.Packs.Watch.Tests/Reading/People/LaterLookSnapshot.md` | `PeopleRequestSnapshotTests` | The same for a later picture, with people of earlier ones to compare with |
 
 The message golden finds its enums by their name. It takes every enum in the service whose name ends `ToolMessage`,
 with a `Messages` part somewhere in its namespace. So a new tool's texts are pinned the moment they exist.
@@ -62,7 +67,8 @@ to what one of the Eye's six tools the bench's agent has says of itself moves th
 Eye with motors. When an Eye without motors has that tool too, it moves all four. A change to the guide moves the first
 request of the Eye without motors alone.
 
-The service's own three files are indented JSON, and the other four are Markdown. All seven are written with `\n` line ends,
+The service's three files and `accepted-eyes.json` are indented JSON, and the other eight are Markdown. All twelve are
+written with `\n` line ends,
 one at the very end, and UTF-8 with no byte order mark. A `\n` inside a pinned tool text is the raw string's own line
 break, and the model is sent it just as it's written. A test finds its golden by climbing from where the tests run to
 the folder that holds `Nagwag.slnx`, so the path in the table is the path it reads.
@@ -84,14 +90,15 @@ golden again, as below.
 1. Make the change you meant, such as a new word in a tool's `[Description]`, in a `*ToolMessage` template or in the
    bench's voice.
 2. Run the golden tests of what you changed with `LOUIS_UPDATE_GOLDEN=1`. In Git Bash or on Linux, the first line is
-   for the service's tool words, the second for the bench's voice, the third for the first request and the fourth for
-   the reading request. The third starts a pretend Eye, so port 5100 has to be free:
+   for the service's tool words, the second for the bench's and the watchman's voices, the third for the first requests
+   and the accepted Eyes, and the fourth for what a model is sent about pictures. The third starts a pretend Eye, so port
+   5100 has to be free:
 
    ```bash
    LOUIS_UPDATE_GOLDEN=1 dotnet test tests/Nagwag.Devices.Service.Tests --filter "ToolMessageSnapshotTests|DeviceListingSnapshotTests"
-   LOUIS_UPDATE_GOLDEN=1 dotnet test tests/Nagwag.Bench.Cli.Tests --filter "BenchVoiceSnapshotTests"
-   LOUIS_UPDATE_GOLDEN=1 dotnet test tests/Nagwag.Devices.Service.IntegrationTests --filter "FirstRequestSnapshotTests"
-   LOUIS_UPDATE_GOLDEN=1 dotnet test tests/Nagwag.Packs.Watch.Tests --filter "ReadingRequestSnapshotTests"
+   LOUIS_UPDATE_GOLDEN=1 dotnet test tests/Nagwag.Bench.Cli.Tests --filter "VoiceSnapshotTests"
+   LOUIS_UPDATE_GOLDEN=1 dotnet test tests/Nagwag.Devices.Service.IntegrationTests --filter "FirstRequestSnapshotTests|ShippedEyesTests"
+   LOUIS_UPDATE_GOLDEN=1 dotnet test tests/Nagwag.Packs.Watch.Tests --filter "RequestSnapshotTests|PictureQuestionTests"
    ```
 
    In PowerShell, set the variable and clear it after the run, in a `finally`, so it's cleared even when the run
@@ -131,8 +138,8 @@ golden tests, and from their folders the projects whose goldens a run may write:
 git grep -l "Golden.Match" -- '*.cs'
 ```
 
-Today it names five test files, which hold the seven goldens above: the listing's test and the first request's hold two
-each.
+Today it names nine test files, which hold the twelve goldens above: the listing's test, the first request's and the
+people's hold two each.
 
 ---
 [Docs index](../README.md) · Related: [Guides](README.md) · [The tests](../../tests/README.md) ·

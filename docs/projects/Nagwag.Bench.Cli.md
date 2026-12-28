@@ -836,15 +836,17 @@ under *Configuration*.
 Unless `Pictures:LookByThemselves` is `false`, the program wakes a second agent when your sensors notice something. It
 runs on the same model as your chat and has a goal of its own, in `agents/awake/voice.md`: to find out what moved and tell you what a
 watchman would. While it looks after a movement, the sensors' own line goes to the log alone, so you read one thing, for
-example, "14:02  A man sits at the desk, hands behind his head. Nothing that needs you. Want to see it?" Whenever it
-can't look or fails, you get the sensors' line as ever. Somebody you were told of who just sits there is told of once, and
+example, "14:02  Man 1 sits at the desk, hands behind his head. Nothing that needs you. Want to see it?" People get a word
+and a number as they are first seen. Somebody who seems to be back is told of as "Looks like man 1 again", since that is
+never certain, and the program adds that when the AI's own sentence leaves it out. [The pack](Nagwag.Packs.Watch.md#people-by-their-number) gives the numbers in code, and forgets them when
+the chat ends. Whenever it can't look or fails, you get the sensors' line as ever. Somebody you were told of who just sits there is told of once, and
 only the log knows it looked again. [The pack](Nagwag.Packs.Watch.md#how-many-looks-an-hour) decides that in code. When somebody tries a
 door, a window, a gate or a vehicle, climbs in, hides or carries something off, lies hurt, or there is fire or smoke, it
 is told to say that first and to tell you to get up and look now.
 
 It has three tools and no others: `LookNow`, which takes one new photo, has it read and then answers its questions about
 that same photo, `Conclude`, which ends its turn, and the framework's clock. So when a man holds something and the reading
-doesn't say what, it asks, and tells you "A man stands at the gate with a crowbar in his hand." It
+doesn't say what, it asks, and tells you "Man 1 stands at the gate with a crowbar in his hand." It
 can't turn the Eye, speak, light a lamp or ask you for a yes. It never gets the photo, only the reader's words. Its
 conversation is its own too: your chat's agent hears nothing of it.
 
@@ -857,7 +859,8 @@ I can't look again until 14:40. The sensors still notice." The exact cause goes 
 Code holds it back, not the model. It is woken at most twelve times an hour, one turn at a time, takes one photo a turn
 and has four looks at it, and never starts while you wait for an answer or have a question open. A turn that calls too
 many tools, takes too long or costs too much is broken off, and you are told. If its photo showed somebody you weren't
-told of, you read "I see somebody. Want to see it?" instead. `quiet` stops it with the rest. The
+told of, you read "I see man 1. Want to see it?" instead, or "I see somebody who looks like man 1.", and "I see
+somebody." of one without a name. `quiet` stops it with the rest. The
 [watch pack's page](Nagwag.Packs.Watch.md#how-many-looks-an-hour) tells how a visit is followed.
 
 Three things to know. With `Pictures:GoToTheAi` at `false` it is woken and can only say that it can't look. A real camera
@@ -897,6 +900,7 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Starting/Switches/SwitchWord.cs` | Reads a setting that is `true` or `false`: `Read(settings, name)`, none when nobody wrote it, and a stop at anything else |
 | `Starting/Switches/PictureSwitches.cs` | Refuses a name in the `Pictures` section that is none of its three switches |
 | `Starting/Sections/Waking/AwakeOptions.cs` | How often the AI is woken and what one of its turns may use, from `Awake`: `ReadFrom(settings)` and `ToLimits(photo)` |
+| `Starting/Sections/Waking/RememberedPeopleOptions.cs` | How many people can be known again by their number, from `RememberedPeople`: `ReadFrom(settings)` and `ToLimits()` |
 | `Awake/AwakeAgent.cs`, `TurnBudget.cs` | The AI that is woken, with its own conversation, and the most one of its turns may cost |
 | `Awake/AwakeIdentity.cs`, `agents/awake/voice.md` | Who it is, and its instructions |
 | `Awake/AwakePrompt.cs`, `AwakeWords.cs`, `AwakeHost.cs` | What it reads each time, the line you read, and what joins both to the open chat, with their texts in `Messages/Awake/` |
@@ -990,6 +994,7 @@ same command when the key is missing.
 | `Awake:ToolCalls`, `:TurnDollars`, `:AnswerLetters` | `6`, `0.02`, `240` | What one turn may call and cost, and the letters of its answer you are shown; only the calls can be set higher, to 8 |
 | `Awake:Looks` | blank | How many looks one turn has at its photo, 1 to 7; blank, it has as many as `:ToolCalls`, `:TurnTime` and `:TurnDollars` leave room for, up to 4. A number of your own that doesn't fit them stops the start |
 | `Awake:PhotosKept`, `:PhotoBytes` | `50`, 128 MiB written in bytes | How many offered photos stay in memory, 1 to 200, and how large together, 16 to 512 MiB |
+| `RememberedPeople:Most` | `20` | How many people the AI can know again by their number while the chat runs, 5 to 50; past it, the one not seen for longest is forgotten |
 | `EyePhotos:Time` | 30 seconds | How long one try at a photo may take once it has the camera's turn, 15 to 60 seconds |
 | `EyePhotos:TurnWait` | 20 seconds | How long you wait for the camera's turn before you hear that it is busy, 20 to 60 seconds |
 | `EyePhotos:ReplyBytes`, `:SaidLetters` | 16 MiB, written in bytes, and `500` | The biggest reply the chat takes while it gets a photo, 12 to 32 MiB, and how many of the Eye's letters are kept, 100 to 2000 |
@@ -1001,7 +1006,7 @@ same command when the key is missing.
 | `ChatLines:GatherAfter`, `:SameAgainAfter` | 10 minutes, 1 hour | How long the oldest thing that was only counted waits for the message that tells it, 1 to 10 minutes; and how long the same thing goes on before it is told only that often, 10 minutes to an hour |
 | `PictureReading:OnePicture`, `:SeveralPictures` | 20 and 30 seconds | How long Claude may take over one picture, 10 to 30 seconds, and over several, 30 to 120 |
 | `PictureReading:PictureBytes`, `:TogetherBytes` | 7 and 20 MiB, written in bytes | The biggest picture that is sent, 3 to 7 MiB, and all of them together, 7 to 20 MiB |
-| `PictureReading:AnswerTokens` | `4000` | The longest answer you pay for, 1000 to 8000 tokens |
+| `PictureReading:AnswerTokens` | `4000` | The longest answer you pay for, 1000 to 8000 tokens; the AI that is woken may have 1,000 more, for its list of people, up to 8,000 in all |
 | `PictureReading:ToldLines`, `:ToldLetters` | `12`, `200` | The room Claude is told each list and line has, 4 to 18 and 100 to 300 |
 | `PictureReading:HeldLines`, `:HeldLetters` | `18`, `300` | Past this an answer is refused, 18 to 36 and 300 to 600 |
 | `McpServers:Servers:eye` | `http://127.0.0.1:5100/mcp` | Where the Eye is, the four tools every Eye has, and that its word on what only reads is trusted, which reaches the audit record and never decides what asks you |

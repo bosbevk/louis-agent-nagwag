@@ -4,6 +4,7 @@ using LouisAgent.Abstractions.Tools;
 using Nagwag.Packs.Watch.Messages.AwakeTool;
 using Nagwag.Packs.Watch.Movements.Waking.Turns.Looks;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
+using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Describing;
 using Nagwag.Packs.Watch.Photos.Failures;
@@ -27,9 +28,10 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Turns;
 /// <param name="photographer">What takes the photo.</param>
 /// <param name="reader">What reads it and answers questions about it.</param>
 /// <param name="photos">How long a photo by itself may take.</param>
+/// <param name="people">Numbers the people the reader lists, and remembers them for the next photo.</param>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0016-camera-captures-are-returned-by-reference.md">decision record 0016: camera captures are returned by reference</seealso>
 internal sealed class LookTools(AwakeTurn turn, EyePhotographer photographer, PictureReader reader,
-    EventPhotoLimits photos)
+    EventPhotoLimits photos, PeopleInThisChat people)
 {
     /// <summary>What frames the reader's own words, under this tool's name.</summary>
     private static readonly PhotoWords Words = new(nameof(LookNow));
@@ -70,13 +72,18 @@ internal sealed class LookTools(AwakeTurn turn, EyePhotographer photographer, Pi
                 return Fail(attempt.Hold is { } hold ? Troubles.NoLookFor(hold) : NoLook.EyeAway, null, stop);
 
             // Read without the question, so nothing in that can bend what the program goes by.
-            var reading = await reader.ReadAsync([photo.Jpeg], stop);
-            turn.NoteSeen(photo, reading, stop);
+            var listed = people.List();
+            var read = await reader.ReadLookAsync(photo.Jpeg, listed, stop);
+            var names = people.Name(read, listed);
+            turn.NoteNames(names, stop);
+            turn.NoteSeen(photo, read.Reading, stop);
             // The question sends the photo once more, so it takes a look of its own, as one that comes later does.
             var after = asked is null
                 ? AnswerWords.TellLeft(look.Asking)
                 : await LookAgainAsync(turn.TakeLook(asks: true, stop), asked, stop);
-            return $"{ReadingWords.Tell(reading, Words)}\n{after}";
+            // The AI hears the larger count, or it could read of nobody and of man 1 in one answer.
+            var told = read.Reading with { People = read.MostPeople };
+            return string.Join('\n', [ReadingWords.Tell(told, Words), .. PeopleWords.Tell(names), after]);
         }
         catch (PhotoFailedException failure)
         {

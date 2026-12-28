@@ -2,6 +2,7 @@ using Microsoft.Extensions.AI;
 using Nagwag.Packs.Watch.Reading.Asking;
 using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Packs.Watch.Reading.Form;
+using Nagwag.Packs.Watch.Reading.People;
 
 namespace Nagwag.Packs.Watch.Reading;
 
@@ -22,8 +23,24 @@ public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeP
     {
         ArgumentOutOfRangeException.ThrowIfZero(pictures.Count, nameof(pictures));
         return SendAsync(pictures, () => ReadingRequest.Build(pictures, limits),
-            answer => Believe(ReadingForm.Read(answer, pictures.Count, limits)), cancellationToken);
+            answer => Believe(ReadingForm.Read(WholeTextOf(answer), pictures.Count, limits)),
+            limits.TimeFor(pictures.Count), cancellationToken);
     }
+
+    /// <summary>
+    /// The same of one JPEG, with each person in it listed by themselves and held against these of earlier pictures.
+    /// </summary>
+    public Task<LookReading> ReadLookAsync(ReadOnlyMemory<byte> jpeg, IReadOnlyList<ListedPerson> listed,
+        CancellationToken cancellationToken) =>
+        SendAsync([jpeg], () => PeopleRequest.Build(jpeg, listed, limits), answer =>
+        {
+            var compares = listed.Count > 0;
+            // The list stands last, so an answer that ran out of room in it has the whole reading.
+            var look = answer.FinishReason == ChatFinishReason.Length
+                ? PeopleForm.ReadCut(answer.Text, limits)
+                : PeopleForm.Read(WholeTextOf(answer), compares, limits);
+            return look with { Reading = Believe(look.Reading) };
+        }, limits.TimeFor(pictures: 1) + ReadingLimits.TimeForPeople, cancellationToken);
 
     /// <summary>
     /// The reading as far as this model is believed. One nobody tried may not see at all and fill in the form from
@@ -43,24 +60,24 @@ public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeP
     /// </summary>
     public Task<PictureAnswer> AskAsync(ReadOnlyMemory<byte> jpeg, PictureQuestion question,
         CancellationToken cancellationToken) =>
-        SendAsync([jpeg], () => AskingRequest.Build(jpeg, question, limits), answer => AnswerForm.Read(answer, limits),
-            cancellationToken);
+        SendAsync([jpeg], () => AskingRequest.Build(jpeg, question, limits),
+            answer => AnswerForm.Read(WholeTextOf(answer), limits), limits.TimeFor(pictures: 1), cancellationToken);
 
-    /// <summary>Sends the model one request about these pictures, within its time, and reads its answer.</summary>
+    /// <summary>Sends the model one request about these pictures, within this time, and reads its answer.</summary>
     private async Task<T> SendAsync<T>(IReadOnlyList<ReadOnlyMemory<byte>> pictures, Func<ReadingRequest> build,
-        Func<string, T> read, CancellationToken cancellationToken)
+        Func<ChatResponse, T> read, TimeSpan longest, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (!limits.Allows(pictures)) throw new ReadingFailedException(ReadingFailure.TooBig);
 
-        using var bound = new CancellationTokenSource(limits.TimeFor(pictures.Count), time);
+        using var bound = new CancellationTokenSource(longest, time);
         using var either = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, bound.Token);
         try
         {
             var request = build();
             var asked = model.GetResponseAsync(request.Messages, request.Options, either.Token);
             // A model that takes no notice of the stop is left behind.
-            return read(WholeTextOf(await asked.WaitAsync(either.Token)));
+            return read(await asked.WaitAsync(either.Token));
         }
         // Looked at first, since the time may be up by now as well.
         catch (Exception) when (cancellationToken.IsCancellationRequested)

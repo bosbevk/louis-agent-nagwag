@@ -8,6 +8,7 @@ using Nagwag.Packs.Watch.Movements.Waking.Offering;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Noticing;
+using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Reading.Form;
 using Nagwag.Packs.Watch.Telling;
@@ -45,7 +46,8 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
         Offered = new OfferedPhotos(Limits, Screen);
         Hold = new PhotoLock(Health, () => Task.FromResult(Health), opensByItself: false);
         Lines = new MovementLines(_shown.Enqueue, Clock);
-        var parts = new AwakeParts(this, Turn, Hold, Offered, canLook, new AwakeLog(Log), Lines);
+        var parts = new AwakeParts(this, Turn, Hold, Offered, canLook, new AwakeLog(Log), Lines,
+            People);
         Watch = new AwakeWatch(parts, Limits, fitted, Clock);
         Model = SeeAsync;
     }
@@ -70,6 +72,9 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
 
     /// <summary>The turn the script works in.</summary>
     public AwakeTurn Turn { get; } = new();
+
+    /// <summary>Who was given a number; nobody, until a test has a look name them.</summary>
+    public PeopleInThisChat People { get; } = new(PeopleLimits.Default);
 
     /// <summary>The person's screen.</summary>
     public KeptScreen Screen { get; } = new();

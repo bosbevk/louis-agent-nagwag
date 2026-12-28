@@ -199,11 +199,11 @@ It reads them once, as it starts. They never go in the Eye's `eye.env`.
 
 | Setting | What it says | Default | Allowed |
 |---|---|---|---|
-| `PictureReading:OnePicture` | How long the AI may take to read one picture | `00:00:20`, twenty seconds | `00:00:10` to `00:00:30` |
+| `PictureReading:OnePicture` | How long the AI may take to read one picture. The watchman's first look of a turn gets 5 seconds more, for its list of people | `00:00:20`, twenty seconds | `00:00:10` to `00:00:30` |
 | `PictureReading:SeveralPictures` | How long the AI may take over several pictures at once. The chat sends one at a time today | `00:00:30`, thirty seconds | `00:00:30` to `00:02:00` |
 | `PictureReading:PictureBytes` | The biggest picture that is sent to the AI, in bytes | `7340032`, which is 7 MiB | `3145728` to `7340032`, which is 3 to 7 MiB |
 | `PictureReading:TogetherBytes` | The most all the pictures of one question may take together, in bytes. It does nothing while one is sent | `20971520`, which is 20 MiB | `7340032` to `20971520`, which is 7 to 20 MiB |
-| `PictureReading:AnswerTokens` | The longest answer you pay for, in tokens. With too few, a busy picture's answer breaks off and isn't used | `4000` | `1000` to `8000` |
+| `PictureReading:AnswerTokens` | The longest answer you pay for, in tokens. With too few, a busy picture's answer breaks off and isn't used. The watchman's first look gets 1000 more for its list of people, never above 8000 in all | `4000` | `1000` to `8000` |
 | `PictureReading:ToldLines` | The short lines the AI is told each of its two lists may have | `12` | `4` to `18` |
 | `PictureReading:ToldLetters` | The letters the AI is told one line may have | `200` | `100` to `300` |
 | `PictureReading:HeldLines` | An answer with more lines than this in a list is thrown away | `18` | `18` to `36` |
@@ -234,6 +234,7 @@ It reads them once, as it starts. They never go in the Eye's `eye.env`.
 | `Awake:AnswerLetters` | The most letters of its answer you see | `240` | `80` to `240` |
 | `Awake:PhotosKept` | How many offered photos stay in memory while the chat runs, the newest ones | `50` | `1` to `200` |
 | `Awake:PhotoBytes` | How large those may be together, in bytes | `134217728`, which is 128 MiB | `16777216` to `536870912`, which is 16 to 512 MiB |
+| `RememberedPeople:Most` | How many people the AI can know again by their number, such as man 1, while the chat runs. Past it, the one not seen for longest is forgotten | `20` | `5` to `50` |
 | `EyeLine:EyePort` | The port the Eye's service listens on, on the Eye itself | `5100` | `1` to `65535` |
 | `EyeLine:Patience` | How long the chat waits for the line to the Eye at its start | `00:00:20`, 20 seconds | `00:00:05` to `00:01:00` |
 | `EyeLine:ConnectTime` | How long ssh may take to connect | `00:00:10`, ten seconds | `00:00:03` to `00:00:30` |

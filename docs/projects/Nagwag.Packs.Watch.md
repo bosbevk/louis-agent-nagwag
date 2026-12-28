@@ -617,9 +617,9 @@ a sensor or an Eye that can't be heard are never held.
 
 The AI may also say that there is nothing new, and code doesn't take its word for that. It stands only when the reader saw
 people, no more of them than you were told of, and no writing meant for it. So whoever sits there is told of once. People
-you weren't told of get the program's own sentence, "I see somebody. Want to see it?". In every other case the held line
-is shown: one line with the time of the movement, or with the times of the first and the last and how many there were if
-there were more.
+you weren't told of get the program's own sentence, such as "I see man 1. Want to see it?", or "I see somebody." when
+they have no name. In every other case the held line is shown: one line with the time of the movement, or with the times
+of the first and the last and how many there were if there were more.
 
 No line is held longer than five minutes, whatever the settings say. A look that would still be running by then comes up
 to a minute early instead, so somebody who moves right after a look isn't told of twice. So somebody noticed reaches you
@@ -627,6 +627,45 @@ by one line or the other.
 
 A photo that was told of is kept by `OfferedPhotos`, in memory alone, until the person asks for it or the program ends:
 the newest 50, and no more bytes together than its bound. Any other is let go at once.
+
+#### People by their number
+
+Somebody who is seen while the chat runs gets a word and a number, such as "man 1" or "woman 2". So you can tell who came
+back from who is new. It is one count for everybody, over the whole chat, and no number is given twice. Only the AI that
+is woken has names. `DescribeView` asks its reader just what it always did.
+
+For the first look of a turn `PictureReader.ReadLookAsync` asks for one part more in the form: everybody in the picture,
+one by one. The reader picks each word and each look, such as clothing and its colour, from a fixed list, so nothing it
+writes in its own words is ever kept of a person. When somebody is remembered already, those people go along as a list,
+in our words made from those same choices, and the reader may say whom somebody looks like. A list that breaks the form,
+or that the answer breaks off in, costs the names alone, and the reading before it counts as ever. The list has 1,000
+tokens and 5 seconds of its own, on top of the limits a reading has, though an answer never gets more than 8,000 tokens.
+A reader that uses up all of that time gives no reading, as one without a list does.
+
+The list can only have you told of more. When it has more people than the reader counted, the larger number decides
+whether you hear of somebody. All that keeps something from you goes by the reader's own count: when it says there is
+nothing new, when it waits before the next look, when the sensors' line is left out and what you count as told of. So
+with a list of one and a count of nobody, you get both the sentence and the sensors' line.
+
+The reader never gives a number. `PeopleInThisChat` does, in code, and somebody keeps one of before only when their looks
+speak for it. At least two of those have to say something, at least one of them has to be the same as before, and no more
+may differ than are the same. No hat, nothing in the hands and "other" say nothing, since they fit almost anybody, and a
+hat that is gone isn't a difference. That person also has to be on the list that was sent and be remembered still, nobody
+else in the picture may have the same number, and the word has to be the same. Only a person who turns out to be a man, a
+woman or a child keeps the number, and is still called "person 1". In a picture with writing meant for the reader nobody
+keeps one. Anybody else is new. Somebody with fewer than two looks that say something gets a number and isn't remembered.
+What somebody is remembered by is their first look, and stays that. Past 20 people the one who wasn't seen for longest is
+forgotten. All of it is in memory alone, never in a log, and gone when the chat ends.
+
+The AI hears the names with its first look, and that somebody "looks like" one of before, never that it is them. When its
+sentence names such a person as if it's sure, the program adds "Looks like man 1 again." after it, for three people at
+most, so what can't wait stays first. A number you never read, say because it was given while you had asked for quiet, is
+plain "man 1" the first time you do.
+
+Its answer also goes past `NameWall`. A name the chat never gave out loses its number there, so "man 7" reaches you as
+"man", and the rest is told as it was said, at once. Only figures one space after the word are a name, and only when
+nothing after them makes them an age, a count, a time or a distance. So "a child 6 or 7 years old" and "a man 2 metres
+from the door" stay as they are.
 
 ### 15. Saying how the Eye is
 
@@ -868,7 +907,10 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the on
 | `Photos/Describing/ReadingWords.cs` | What the agent hears of a photo that was read, or of one that wasn't, and `LeavesPeopleUnknown(reading)`, which the screen's line hangs on |
 | `Health/HealthTools.cs` | The tool, `ReadEyeHealth`: reads the Eye's health anew and says how it is |
 | `Health/HealthWords.cs` | What the agent hears of that read, broken parts first, or that nobody can say |
-| `Reading/PictureReader.cs` | Has a model read one or several pictures: `ReadAsync(pictures, cancellationToken)`, or answer one question about one: `AskAsync(jpeg, question, cancellationToken)` |
+| `Reading/PictureReader.cs` | Has a model read one or several pictures: `ReadAsync(pictures, cancellationToken)`, one with its people listed: `ReadLookAsync(jpeg, listed, cancellationToken)`, or answer one question about one: `AskAsync(jpeg, question, cancellationToken)` |
+| `Reading/People/` | The list of people beside a reading: what we send for it, the form with it, each `DescribedPerson` on it, and each `ListedPerson` they are held against; in `Looks/`, the choices a look has |
+| `People/PeopleInThisChat.cs`, `PeopleLimits.cs` | Gives people their numbers and remembers them: `List()`, `Name(look, sent)`, `HasGiven(word, number)` and `NoteTold(person)`; and how many, `Default`, with its range |
+| `People/SeenPerson.cs`, `NameWall.cs`, `NamesSaid.cs` | Somebody with a name, and whether they only look like one of before; what takes a number nobody was given out of the AI's words; and whom those words name, and how surely |
 | `Reading/Asking/` | The question, cleaned and framed; what we send with it; and the answer's form, with how sure the model is |
 | `Reading/PictureSight.cs` | Whether the model sees pictures: `Yes`, `No` or `Untried` |
 | `Reading/ReadingLimits.cs` | How long the model may take, how big the pictures may be, and how much it may answer: `Default`, and the range each may be set in |
@@ -945,6 +987,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the on
 | `Messages/ViewTool/ViewToolMessage.cs` | What the agent reads once it asked what the camera sees, with the holes in `Holes/` |
 | `Messages/HealthTool/` | What the agent reads once it asked how the Eye is: the sentences, the parts' names and the reasons, with their holes in `Holes/` |
 | `Messages/Reader/ReaderMessage.cs`, `AskerMessage.cs` | All that we tell the reading model, for a reading and for a question, with the holes in `Holes/` |
+| `Messages/People/PeopleMessage.cs` | What we tell the reading model of the list of people, and how a person and a name are written, with the holes in `Holes/` |
 | `Messages/NoticeLog/NoticeLogMessage.cs` | The seven lines the listening writes in the log and the names of the sensors in them, with the holes of six in `Holes/` |
 | `Messages/HearingLog/HearingLogMessage.cs` | The line in the log on something a hearer lost to a fault of ours, with its hole in `Holes/` |
 | `Messages/PhotoLog/PhotoLogMessage.cs` | The lines about a photo that opens by itself, with what became of it, and their holes in `Holes/` |
@@ -952,7 +995,8 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the on
 | `Messages/VoiceLog/VoiceLogMessage.cs` | The four lines in the log: made, failed, failed with a status, and a Piper that won't go, with the holes of the first three in `Holes/` |
 
 `Health/` and `Photos/` each use `Connection/`, never the other way round, and never each other. `Health/`'s tool uses its read
-alone. `Photos/` uses `Reading/`, which knows of none of them, and both use `Outside/`. None of these knows of the voices,
+alone. `Photos/` uses `Reading/`, which knows of none of them, and both use `Outside/`. `People/` uses `Reading/` too, and
+`Reading/` never uses `People/`: it is handed a list and knows no names. None of these knows of the voices,
 and the voices know of none of them.
 
 Of Nagwag's projects it references `Nagwag.Devices.Contract` alone. The bench's command line references this pack, so
@@ -1110,6 +1154,14 @@ it is woken, over a whole hour too, and `AwakeTurnTests` what one turn may do an
 when the sensors' line is shown. `LookAgainTests` holds the questions about the photo, how many there may be, that one
 that fails spoils nothing and that none goes out in quiet. `PictureQuestionTests`, in `Reading/Asking/`, holds what the
 reader is sent for one.
+
+`NamedPeopleTests`, in `Movements/Waking/Looks/`, holds the names from the movement to your line: one man who comes twice
+and a woman after him, and that a kept number changes nothing about who is told of. `ListedPeopleTests`, beside it, holds
+that the list only has more told and keeps nothing back, and who is said to look like one of before.
+`PeopleInThisChatTests`, in `People/`, holds each reason for a new number alone, and `NameWallTests` what becomes of a
+name nobody was given and which figures are no name. `PeopleReadingTests`, in `Reading/People/`, holds that nothing wrong
+with the list, broken off or not, costs the reading, and
+`PeopleRequestSnapshotTests` all that is sent for it, with and without people to compare with.
 
 `Movements/` holds the photo that opens by itself, on a clock the test moves. `MovementPhotoTests` holds what brings one:
 both sensors at once or a second one at 3 seconds, and never one alone or one at 3.1. It holds that a movement 59.9
