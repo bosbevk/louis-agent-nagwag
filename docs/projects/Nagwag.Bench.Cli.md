@@ -885,10 +885,11 @@ is told to say "Get up and look now." first, and then what it is.
 An answer longer than `Awake:AnswerLetters`, 600 letters, ends at its last whole sentence that fits. Then the program
 says "I saw more than this. Ask me." and your chat's agent has all of it, so you can.
 
-It has three tools and no others: `LookNow`, which takes one new photo, has it read and then answers its questions about
-that same photo, `Conclude`, which ends its turn, and the framework's clock. So when a man holds something and the reading
-doesn't say what, it asks, and tells you "Man 1 stands at the gate with a crowbar in his hand." It
-can't turn the Eye, speak, light a lamp or ask you for a yes. It never gets the photo, only the reader's words. Its
+It has four tools and no others: `LookNow`, which takes one new photo, has it read and then answers its questions about
+that same photo, `LookCloser`, which cuts one marked place from that photo and has a question about it answered,
+`Conclude`, which ends its turn, and the framework's clock. So when a man holds something and the reading doesn't say
+what, it asks or looks closer, and tells you "Man 1 stands at the gate with a crowbar in his hand." It can't turn the
+Eye, speak, light a lamp or ask you for a yes. It never gets the photo or a cut of it, only the reader's words. Its
 looks are a conversation of their own, and your chat's agent hears nothing of them but what you were told.
 
 For you it is one watchman, so what he told you goes to your chat's agent with your next line, in the same message. One
@@ -917,10 +918,18 @@ what it told you of has one. A bare `yes` or `ja` does the same, but only while 
 said, and never at a yes-or-no question. Capitals and a full stop don't matter.
 
 Code holds it back, not the model. It is woken at most twelve times an hour, one turn at a time, takes one photo a turn
-and has four looks at it, and never starts while you wait for an answer or have a question open. A turn that calls too
+and has four looks at it, questions and closer looks counted together, and never starts while you wait for an answer or
+have a question open. A turn that calls too
 many tools, takes too long or costs too much is broken off, and you are told. If its photo showed somebody you weren't
-told of, you read "I see man 1. Want to see it?" instead, or "I see somebody who looks like man 1.", and "I see
-somebody." of one without a name. `quiet` stops it with the rest. The
+told of, you read "I see man 1. Want to see it?" instead, and "I see somebody." of one without a name.
+
+Sometimes it is unsure whether somebody is man 1 of before. When the AI has nothing to say of the photo, you then read "I
+see somebody who looks like man 1.", or "I see more than one person." when the names don't fit. When its own words leave
+him out, the program adds "I also see somebody who looks like man 1." after them. Once you read that he looks like man 1,
+you hear it again only when he looks different. Of a crowd the program names three, and says "The others only look like
+people of before." of the rest.
+
+`quiet` stops it with the rest. The
 [watch pack's page](Nagwag.Packs.Watch.md#how-many-looks-an-hour) tells how a visit is followed.
 
 Three things to know. With `Pictures:GoToTheAi` at `false` it is woken and can only say that it can't look. A real camera
@@ -1056,7 +1065,7 @@ same command when the key is missing.
 | `Awake:TurnsAnHour`, `:KeptForNewVisits` | `12`, `3` | How often an hour it may be woken, 1 to 12, and how many of those only a new visit may use, 0 to 12 |
 | `Awake:LookAgainAfter`, `:ThenEvery`, `:VisitOverAfter` | 2, 5 and 10 minutes | When it looks again in one visit, then how often, and how long nothing moves before the next is a new visit |
 | `Awake:WaitForPerson`, `:TurnTime` | 5 minutes, 1 minute | The longest a turn waits while you are busy in the chat, and the longest it takes |
-| `Awake:ToolCalls`, `:TurnDollars`, `:AnswerLetters` | `6`, `0.02`, `600` | What one turn may call and cost, and the letters of its answer you are shown, 240 to 600; only the calls can be set higher, to 8 |
+| `Awake:ToolCalls`, `:TurnDollars`, `:AnswerLetters` | `10`, `0.02`, `600` | What one turn may call and cost, and the letters of its answer you are shown, 240 to 600; only the calls can be set higher, to 14, though past `Limits:Turns:ToolRounds`, 10 as shipped, only calls made in one reply fit |
 | `Awake:Looks` | blank | How many looks one turn has at its photo, 1 to 7; blank, it has as many as `:ToolCalls`, `:TurnTime` and `:TurnDollars` leave room for, up to 4. A number of your own that doesn't fit them stops the start |
 | `Awake:PhotosKept`, `:PhotoBytes` | `50`, 128 MiB written in bytes | How many offered photos stay in memory, 1 to 200, and how large together, 16 to 512 MiB |
 | `RememberedPeople:Most` | `20` | How many people the AI can know again by their number while the chat runs, 5 to 50; past it, the one not seen for longest is forgotten |

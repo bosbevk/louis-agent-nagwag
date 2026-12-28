@@ -243,7 +243,8 @@ To you it is one watchman. It knows what it told you in this chat, so you can as
 forgotten when the chat ends. Times are your own.
 
 When the first reading leaves something unclear, the watchman may ask about that same photo with a question of its own.
-That makes four looks at one photo in all: the first reading and up to three questions.
+The watchman may also look closer at one marked place: a larger cut of that same photo goes to the model you chose.
+That makes four looks at one photo in all: the first reading, and up to three questions or closer looks.
 
 When you say `yes` or type `show me`, the photo opens with a purple box round each person, named "man 1", or "man 1?"
 when they only look like one of before. A thing the watchman told you of has a box with its letter, as in "Something lies

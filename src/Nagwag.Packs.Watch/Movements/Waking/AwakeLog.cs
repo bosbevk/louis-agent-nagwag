@@ -36,6 +36,15 @@ internal sealed class AwakeLog(ILogger log)
         Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.Fault, lost));
     }
 
+    /// <summary>Writes that a closer look's cut failed, by the fault's name alone; nothing when none did.</summary>
+    public void WriteCutFault(DateTimeOffset movementAt, string? fault)
+    {
+        if (fault is null) return;
+
+        var failed = new AwakeFaultHoles(UtcLogTime.Write(movementAt), fault);
+        Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.CutFailed, failed));
+    }
+
     /// <summary>Writes that another Eye ended it all.</summary>
     public void WriteAnotherEye() => Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.AnotherEye));
 

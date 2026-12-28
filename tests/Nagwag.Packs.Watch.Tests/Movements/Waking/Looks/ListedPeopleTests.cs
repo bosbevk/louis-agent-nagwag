@@ -103,12 +103,15 @@ public sealed class ListedPeopleTests
         rig.MoveAfter(minutes: 12);
         await rig.UntilToldAsync(2);
 
-        var names = rig.Told[1].OnlyLooksLike?.Select(person => person.TellName()) ?? [];
+        var names = rig.Told[1].Doubts?.OnlyLooksLike.Select(person => person.TellName()) ?? [];
         Assert.That(string.Join(", ", names), Is.EqualTo(like));
         Assert.That(rig.Told[1].Said, Is.EqualTo(said.Replace("Man 12", "Man")));
     }
 
-    /// <summary>However many there are, three at most are said so of, or the line is too long to read.</summary>
+    /// <summary>
+    /// However many there are, three at most are said so of by name, or the line is too long to read. That there are
+    /// others is said too, so nobody unsure sounds sure.
+    /// </summary>
     [Test]
     public async Task OfACrowd_ThreeAtMost()
     {
@@ -123,7 +126,28 @@ public sealed class ListedPeopleTests
         rig.MoveAfter(minutes: 12);
         await rig.UntilToldAsync(2);
 
-        Assert.That((rig.Told[0].OnlyLooksLike, rig.Told[1].OnlyLooksLike?.Count), Is.EqualTo(((object?)null, 3)));
+        var doubts = rig.Told[1].Doubts!;
+        Assert.That((rig.Told[0].Doubts, doubts.OnlyLooksLike.Count, doubts.AlsoSees.Count, doubts.HasOthers),
+            Is.EqualTo(((object?)null, 3, 0, true)));
+    }
+
+    /// <summary>With just three there are no others to speak of.</summary>
+    [Test]
+    public async Task OfThree_ThereAreNoOthers()
+    {
+        await using var rig = new AwakeRig();
+        var watchman = new Watchman(rig);
+        const string all = "Man 1, man 2 and man 3 wait.";
+        watchman.Expect(Read("more_than_one", $"{AMan},{AMan},{AMan}"), all);
+        rig.Move();
+        await rig.UntilToldAsync(1);
+        var again = string.Join(',', Enumerable.Range(1, 3).Select(number => LikeMan1.Replace("1}", $"{number}}}")));
+        watchman.Expect(Read("more_than_one", again), all);
+        rig.MoveAfter(minutes: 12);
+        await rig.UntilToldAsync(2);
+
+        var doubts = rig.Told[1].Doubts!;
+        Assert.That((doubts.OnlyLooksLike.Count, doubts.HasOthers), Is.EqualTo((3, false)));
     }
 
     /// <summary>

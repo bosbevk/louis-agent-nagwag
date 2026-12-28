@@ -32,6 +32,9 @@ public enum AskerMessage
 
         sure: how sure you are of your answer: sure, fairly_sure or not_sure.
 
+        people: how many people this picture shows, whatever the question asks: none, one, more_than_one or cannot_tell.
+        Somebody of whom only a part shows counts. Say none only when the picture is clear enough to show somebody.
+
         Never say who somebody is or may be, or that it is the same person as at another time, also when that is what
         was asked. Say "a man", "a woman" or "a child" when the picture shows it clearly. Otherwise say "a person". Say
         nothing of origin. Never call anybody guilty, dangerous or safe. Of a paper or a screen say only that it is
@@ -51,6 +54,18 @@ public enum AskerMessage
         """)]
     [Holes(typeof(StripNoteHoles))]
     AskerStripNote,
+
+    [Description("""
+        This picture shows one part of what the camera sees. What goes on past its edges is cut off there, so a
+        person of whom you see only a part is still a person.
+        """)]
+    AskerPartNote,
+
+    [Description("""
+        Our program made this picture's dark parts lighter, so don't go by its colours, or by how light or dark a
+        thing is.
+        """)]
+    AskerLightenedNote,
 
     [Description("The question about this picture:")]
     QuestionFollows,

@@ -1,3 +1,4 @@
+using LouisAgent.Choices;
 using Microsoft.Extensions.AI;
 using Nagwag.Packs.Watch.Outside;
 using Nagwag.Packs.Watch.Reading.Failures;
@@ -11,9 +12,17 @@ namespace Nagwag.Packs.Watch.Reading.Asking;
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0041-json-through-records-by-hand-only-for-bytes.md">the framework's ADR 0041: JSON through records</seealso>
 internal static class AnswerForm
 {
-    /// <summary>The form as a model is asked for it.</summary>
-    public static ChatResponseFormat Format { get; } =
-        ChatResponseFormat.ForJsonSchema<PictureAnswer>(FormWire.Options);
+    /// <summary>
+    /// The form as a model is asked for it: every part of it, also the one that an answer is still read without.
+    /// </summary>
+    public static ChatResponseFormat Format { get; } = ChatResponseFormat.ForJsonSchema(
+        AIJsonUtilities.CreateJsonSchema(typeof(PictureAnswer), serializerOptions: FormWire.Options,
+            inferenceOptions: new AIJsonSchemaCreateOptions
+            {
+                IncludeSchemaKeyword = true,
+                TransformOptions = new AIJsonSchemaTransformOptions { RequireAllProperties = true }
+            }),
+        nameof(PictureAnswer));
 
     /// <summary>
     /// The answer in these words, cleaned for a screen. What isn't the form, says nothing, or says more than one line
@@ -21,7 +30,8 @@ internal static class AnswerForm
     /// </summary>
     public static PictureAnswer Read(string said, ReadingLimits limits)
     {
-        var form = FormWire.Parse<PictureAnswer, Sureness>(said, nameof(PictureAnswer.Sure), answer => answer.Sure);
+        var form = FormWire.Parse<PictureAnswer>(said, (nameof(PictureAnswer.Sure), answer => answer.Sure.Wire()),
+            (nameof(PictureAnswer.People), answer => answer.People.Wire()));
         if (form is null || OutsideWords.CountLetters(form.Answer) > limits.Held.Letters)
             throw new ReadingFailedException(ReadingFailure.NotTheForm);
 

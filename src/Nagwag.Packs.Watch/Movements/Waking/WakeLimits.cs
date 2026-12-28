@@ -47,8 +47,8 @@ public sealed record WakeLimits(LookLimits Looks, TimeSpan LookAgainAfter, TimeS
     public static TimeSpan MostHeld { get; } = TimeSpan.FromMinutes(5);
 
     /// <summary>
-    /// The limits a program runs with. A person may make a turn's time and cost smaller, never larger. More calls than
-    /// these are there for more looks.
+    /// The limits a program runs with. A person may make a turn's time and cost smaller, never larger. It has more
+    /// calls than its looks and its end need, since a call that is refused costs no look.
     /// </summary>
     public static WakeLimits Default { get; } = new(LookLimits.Default,
         LookAgainAfter: TimeSpan.FromMinutes(2),
@@ -56,7 +56,7 @@ public sealed record WakeLimits(LookLimits Looks, TimeSpan LookAgainAfter, TimeS
         VisitOverAfter: TimeSpan.FromMinutes(10),
         WaitForPerson: TimeSpan.FromMinutes(5),
         TurnTime: TimeSpan.FromMinutes(1),
-        ToolCalls: 6,
+        ToolCalls: 10,
         TurnDollars: 0.02m,
         AnswerLetters: 600,
         PhotosKept: 50,
@@ -82,8 +82,10 @@ public sealed record WakeLimits(LookLimits Looks, TimeSpan LookAgainAfter, TimeS
     public static AllowedRange<TimeSpan> TurnTimeRange { get; } =
         new(TimeSpan.FromSeconds(30), TimeSpan.FromMinutes(1));
 
-    /// <summary>With fewer than two it can't look and end its turn. The most is every look and that end.</summary>
-    public static AllowedRange<int> ToolCallsRange { get; } = new(2, 8);
+    /// <summary>
+    /// With fewer than two it can't look and end its turn. The most leaves room for refused calls beside every look.
+    /// </summary>
+    public static AllowedRange<int> ToolCallsRange { get; } = new(2, 14);
 
     /// <summary>The bounds of the looks one turn has at its photo.</summary>
     public static AllowedRange<int> LooksInATurnRange { get; } = new(1, 7);

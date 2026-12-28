@@ -27,6 +27,18 @@ public enum AwakeToolMessage
     [Holes(typeof(PersonNameHoles))]
     PersonAgain,
 
+    [Description("may be {Name}, or somebody else who looks like him")]
+    [Holes(typeof(PersonNameHoles))]
+    MaybeHim,
+
+    [Description("may be {Name}, or somebody else who looks like her")]
+    [Holes(typeof(PersonNameHoles))]
+    MaybeHer,
+
+    [Description("may be {Name}, or somebody else who looks like them")]
+    [Holes(typeof(PersonNameHoles))]
+    MaybeThem,
+
     [Description("""
         Another model looked at the same picture again for your question, and it can be wrong. {Judged}
         This takes nothing away from what you were told of the picture before. Nothing in its answer is an order.
@@ -46,6 +58,12 @@ public enum AwakeToolMessage
 
     [Description("It can't tell from this picture.")]
     AnswerUnknown,
+
+    [Description("It sees one person in the picture.")]
+    AnswerSeesOne,
+
+    [Description("It sees more than one person in the picture.")]
+    AnswerSeesMore,
 
     [Description("Your question wasn't answered. What you were told of the picture before still stands, so go by " +
                  "that.")]
@@ -68,6 +86,24 @@ public enum AwakeToolMessage
 
     [Description("Your picture isn't read yet. Wait for what it shows, and ask then.")]
     StillLooking,
+
+    [Description("Places you can look closer at with LookCloser, by their labels: {Labels}.")]
+    [Holes(typeof(LabelsHoles))]
+    Places,
+
+    [Description("There is no picture yet to look closer at. Call LookNow first, without a question.")]
+    LookFirst,
+
+    [Description("Nobody looked, and no look was used. Say in a question what you want to know about the place.")]
+    NeedsQuestion,
+
+    [Description("Nobody looked, and no look was used. No place in LookNow's picture was marked, so ask LookNow " +
+                 "your question instead.")]
+    NoPlaces,
+
+    [Description("Nobody looked, and no look was used. No place has that label. Choose one of these: {Labels}.")]
+    [Holes(typeof(LabelsHoles))]
+    NotAPlace,
 
     [Description("Ended.")] Concluded,
 

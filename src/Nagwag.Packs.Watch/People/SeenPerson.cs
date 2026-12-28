@@ -14,9 +14,19 @@ namespace Nagwag.Packs.Watch.People;
 /// <param name="IsAgain">
 /// Whether they only look like somebody the person read of by this name, which is never certain.
 /// </param>
+/// <param name="IsUnsure">
+/// Whether they keep the number only by the easier rules, so it may as well be somebody else who looks alike, and the
+/// person wasn't told so yet of somebody who looks like this.
+/// </param>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md">the framework's ADR 0040: records for values, classes for things</seealso>
-public sealed record SeenPerson(int Number, PersonWord Word, PersonLooks Looks, bool IsAgain)
+public sealed record SeenPerson(int Number, PersonWord Word, PersonLooks Looks, bool IsAgain, bool IsUnsure = false)
 {
+    /// <summary>What they were read as in this picture, which may be another word than their name has.</summary>
+    public PersonWord ReadAs { get; init; } = Word;
+
+    /// <summary>Whether the person is only ever told that they look like that one, and never that it is them.</summary>
+    public bool OnlyLooksAlike => IsAgain || IsUnsure;
+
     /// <summary>What everybody calls them, such as "man 1".</summary>
     public string TellName()
     {
@@ -29,7 +39,7 @@ public sealed record SeenPerson(int Number, PersonWord Word, PersonLooks Looks, 
     /// </summary>
     public string TellLabel()
     {
-        if (!IsAgain) return TellName();
+        if (!OnlyLooksAlike) return TellName();
 
         var name = new NameHoles(Word.Wire(), Number);
         return MessageText.Format(PeopleMessage.NameAlike, name);

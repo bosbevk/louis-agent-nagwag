@@ -2,6 +2,7 @@ using LouisAgent.Abstractions.Messages;
 using Nagwag.Packs.Watch.Messages.AwakeTool;
 using Nagwag.Packs.Watch.Messages.AwakeTool.Holes;
 using Nagwag.Packs.Watch.People;
+using Nagwag.Packs.Watch.Reading.People;
 
 namespace Nagwag.Packs.Watch.Movements.Waking.Turns.Looks;
 
@@ -24,7 +25,17 @@ internal static class PeopleWords
     private static string TellOne(SeenPerson person)
     {
         var name = new PersonNameHoles(person.TellName());
-        var told = MessageText.Format(person.IsAgain ? AwakeToolMessage.PersonAgain : AwakeToolMessage.NewPerson, name);
+        var told = MessageText.Format(MessageFor(person), name);
         return string.Join(", ", [told, .. person.Looks.TellKnown()]);
     }
+
+    /// <summary>Which of our sentences names them: unsure, one of before, or new.</summary>
+    private static AwakeToolMessage MessageFor(SeenPerson person) => person switch
+    {
+        { IsUnsure: true, Word: PersonWord.Man } => AwakeToolMessage.MaybeHim,
+        { IsUnsure: true, Word: PersonWord.Woman } => AwakeToolMessage.MaybeHer,
+        { IsUnsure: true } => AwakeToolMessage.MaybeThem,
+        { IsAgain: true } => AwakeToolMessage.PersonAgain,
+        _ => AwakeToolMessage.NewPerson
+    };
 }

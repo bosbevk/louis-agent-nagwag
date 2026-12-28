@@ -7,6 +7,7 @@ using Nagwag.Bench.Testing.Eye;
 using Nagwag.Bench.Testing.Model;
 using Nagwag.Bench.Testing.Photos;
 using Nagwag.Devices.Contract.State;
+using Nagwag.Testing;
 using static Nagwag.Devices.Service.IntegrationTests.BenchCli.Awake.AwakeStage;
 using static Nagwag.Devices.Service.IntegrationTests.BenchCli.Showing.MovementStage;
 
@@ -36,7 +37,7 @@ public class WokenAgentTests
     private const string Said = "A man sits at the desk, hands behind his head. Nothing that needs you.";
 
     /// <summary>The only tools it has on an Eye with every part: they look and end its turn.</summary>
-    private static readonly string[] EveryTool = ["Conclude", "GetToday", "LookNow"];
+    private static readonly string[] EveryTool = ["Conclude", "GetToday", "LookCloser", "LookNow"];
 
     /// <summary>
     /// One movement: what it saw and the offer, and no line of the sensors' own. The photo opens on no screen until
@@ -85,7 +86,8 @@ public class WokenAgentTests
 
             // The chat's own agent has none of this, whether the other one is there or not.
             await chat.CallAsync(EyeCall.Pan(15));
-            Assert.That(chat.Offered, Has.None.EqualTo("LookNow").And.None.EqualTo("Conclude"));
+            Assert.That(chat.Offered,
+                Has.None.EqualTo("LookNow").And.None.EqualTo("LookCloser").And.None.EqualTo("Conclude"));
             Assert.That(string.Join('\n', model.Requests.All[^1].Parts.Values), Does.Not.Contain("hands behind"));
         });
     }
@@ -273,7 +275,7 @@ public class WokenAgentTests
 
         model.AddReply(End("SomethingNew", Said));
 
-        await BenchChat.RunAsync(model, Switches(), photos, async chat =>
+        await BenchChat.RunAsync(model, WithSixCalls(), photos, async chat =>
         {
             await using var woken = await WokenChat.StartAsync(chat, eye);
             await MoveAsync(eye);
@@ -333,7 +335,7 @@ public class WokenAgentTests
         var model = new ScriptedModel { Usage = isPriced ? Small : null };
         for (var call = 0; call < calls; call++) model.AddReply(Call("GetToday"));
 
-        await BenchChat.RunAsync(model, Switches(), photos, async chat =>
+        await BenchChat.RunAsync(model, WithSixCalls(), photos, async chat =>
         {
             await using var woken = await WokenChat.StartAsync(chat, eye);
             await MoveAsync(eye);
@@ -373,7 +375,7 @@ public class WokenAgentTests
             {
                 Assert.That(model.Requests.All, Has.Count.EqualTo(2), "its own two, and none of a reader");
                 Assert.That(woken.Lines[1], Does.EndWith("  Something moved, and I can't look."));
-                Assert.That(ToolsOf(request), Is.EquivalentTo(EveryTool.Except(["LookNow"])));
+                Assert.That(ToolsOf(request), Is.EquivalentTo(EveryTool.Except(["LookNow", "LookCloser"])));
                 Assert.That(string.Join('\n', request.Parts.Values), Does.Contain("You can't look"));
                 // Both words go to the chat, the first with what was told before it.
                 Assert.That(passed.Item1, Does.StartWith("You are the watchman.").And.EndWith("\nyes"));
@@ -408,6 +410,9 @@ public class WokenAgentTests
             Assert.That(model.Requests.All, Is.Empty);
         });
     }
+
+    /// <summary>The switches, with a turn of six calls, so few calls are too many.</summary>
+    private static Dictionary<string, string?> WithSixCalls() => new(Switches()) { ["Awake:ToolCalls"] = "6" };
 
     /// <summary>The tools a request offers.</summary>
     private static string[] ToolsOf(KeptRequest request) =>

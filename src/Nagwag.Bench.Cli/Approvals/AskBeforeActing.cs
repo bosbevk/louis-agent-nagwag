@@ -46,7 +46,7 @@ internal sealed class AskBeforeActing(string server) : IApprovalPolicy
     /// would be refused.
     /// </summary>
     private static readonly HashSet<string> RunsAwake =
-        [nameof(ClockTools.GetToday), WatchPack.LookingTool, WatchPack.EndingTool];
+        [nameof(ClockTools.GetToday), WatchPack.LookingTool, WatchPack.CloserTool, WatchPack.EndingTool];
 
     /// <summary>
     /// Runs a tool on the list, and asks about any other every time, so no yes to an act reaches further than its one

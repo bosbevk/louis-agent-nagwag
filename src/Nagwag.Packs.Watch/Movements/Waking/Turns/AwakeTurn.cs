@@ -1,5 +1,7 @@
+using LouisAgent.Abstractions.Messages;
 using Nagwag.Packs.Watch.Marks;
 using Nagwag.Packs.Watch.Messages.AwakeTool;
+using Nagwag.Packs.Watch.Messages.AwakeTool.Holes;
 using Nagwag.Packs.Watch.Movements.Holding;
 using Nagwag.Packs.Watch.Movements.Waking.Turns.Looks;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
@@ -30,6 +32,15 @@ internal sealed class AwakeTurn
 
     /// <summary>What the turn leaves for looks at its photo.</summary>
     private AskingRoom _asking = new(0, CancellationToken.None);
+
+    /// <summary>Whether the person asked for quiet since the turn's photo was asked for.</summary>
+    public bool IsHushed
+    {
+        get
+        {
+            lock (_gate) return _taken is { IsHushed: true };
+        }
+    }
 
     /// <summary>A turn begins.</summary>
     /// <param name="photo">What says before each ask of the camera whether it may be asked.</param>
@@ -81,11 +92,48 @@ internal sealed class AwakeTurn
             }
 
             var whyNot = stop.IsCancellationRequested ? AwakeToolMessage.HadItsLook : WhyNoQuestion(asks);
-            if (whyNot is { } why) return new TurnLook.None(why);
+            if (whyNot is { } why) return new TurnLook.None(MessageText.Format(why));
 
             _asking = _asking.UseOne();
             return new TurnLook.Again(_now!.Seen!, _asking);
         }
+    }
+
+    /// <summary>
+    /// Uses one of the turn's looks for a closer look at one marked place of its photo. A call that may not look, or
+    /// names no such place, uses none up.
+    /// </summary>
+    /// <param name="place">The label the call names the place by.</param>
+    /// <param name="asks">Whether the call brings a question.</param>
+    /// <param name="stop">The stop of the turn the call was made in.</param>
+    public TurnLook TakeCloser(string place, bool asks, CancellationToken stop)
+    {
+        lock (_gate)
+        {
+            if (WhyNoCloser(asks, stop) is { } why) return new TurnLook.None(MessageText.Format(why));
+
+            var (photo, marks) = (_now!.Seen!, _now.Marks!);
+            if (marks.FindMark(place) is not { } mark)
+            {
+                var labels = new LabelsHoles(marks.TellLabels());
+                return new TurnLook.None(MessageText.Format(AwakeToolMessage.NotAPlace, labels));
+            }
+
+            _asking = _asking.UseOne();
+            return new TurnLook.Closer(photo, mark, _asking);
+        }
+    }
+
+    /// <summary>What stands in the way of a closer look, whichever place it names; none when nothing does.</summary>
+    private AwakeToolMessage? WhyNoCloser(bool asks, CancellationToken stop)
+    {
+        if (stop.IsCancellationRequested) return AwakeToolMessage.HadItsLook;
+        // A turn with no trouble whose photo nobody asked for hasn't looked yet.
+        if (_now is { Trouble: null } && _taken is null) return AwakeToolMessage.LookFirst;
+        if (WhyNoQuestion(asks: true) is { } why) return why;
+        if (!asks) return AwakeToolMessage.NeedsQuestion;
+
+        return _now!.Marks is { All.Count: > 0 } ? null : AwakeToolMessage.NoPlaces;
     }
 
     /// <summary>What stands in the way of a question about the turn's photo; none when nothing does.</summary>
@@ -110,6 +158,19 @@ internal sealed class AwakeTurn
     /// <summary>These places in this turn's photo have a label. Told before the photo is said to be seen.</summary>
     public void NoteMarks(LabelledMarks? marks, CancellationToken stop) =>
         Change(turn => turn with { Marks = marks }, stop);
+
+    /// <summary>
+    /// An answer about this turn's photo saw these people. It can only add to what the program goes by.
+    /// </summary>
+    public void NoteMorePeople(PeopleSeen people, CancellationToken stop) =>
+        Change(turn => turn.NoteAnswered(people), stop);
+
+    /// <summary>
+    /// A closer look's cut failed, with this fault. It is kept for the log alone, the first of the turn, and costs the
+    /// turn nothing of what it saw.
+    /// </summary>
+    public void NoteCutFault(string fault, CancellationToken stop) =>
+        Change(turn => turn with { CutFault = turn.CutFault ?? fault }, stop);
 
     /// <summary>The look showed nothing, for this reason.</summary>
     public void NoteTrouble(NoLook why, string? eyeSaid, CancellationToken stop) =>

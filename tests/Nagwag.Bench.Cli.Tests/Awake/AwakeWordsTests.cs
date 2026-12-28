@@ -52,6 +52,7 @@ public sealed class AwakeWordsTests
     /// </summary>
     [TestCase(PeopleSeen.One, "1", "I see man 1.")]
     [TestCase(PeopleSeen.One, "1 again", "I see somebody who looks like man 1.")]
+    [TestCase(PeopleSeen.One, "1 unsure", "I see somebody who looks like man 1.")]
     [TestCase(PeopleSeen.MoreThanOne, "1,2 again", "I see man 1 and somebody who looks like man 2.")]
     [TestCase(PeopleSeen.MoreThanOne, "1,2,3", "I see man 1, man 2 and man 3.")]
     [TestCase(PeopleSeen.MoreThanOne, "1,2,3,4", "I see more than one person.")]
@@ -62,7 +63,8 @@ public sealed class AwakeWordsTests
         var looks = new PersonLooks(ClothingKind.Coat, ClothingColour.Black, HatKind.None, ShoeKind.Boots,
             CarriedThing.Bag);
         var seen = names.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(name => name.Split(' '))
-            .Select(name => new SeenPerson(int.Parse(name[0]), PersonWord.Man, looks, IsAgain: name.Length > 1));
+            .Select(name => new SeenPerson(int.Parse(name[0]), PersonWord.Man, looks,
+                IsAgain: name is [_, "again"], IsUnsure: name is [_, "unsure"]));
         var news = new AwakeNews(At, Said: null, Why: null, HasPhoto: true, Sees: people, Names: [.. seen]);
 
         Assert.That(new AwakeWords(Clock).Write(news), Is.EqualTo($"22:00  {line} Want to see it?"));
@@ -81,9 +83,36 @@ public sealed class AwakeWordsTests
             CarriedThing.Bag);
         var like = numbers.Split(',')
             .Select(number => new SeenPerson(int.Parse(number), PersonWord.Man, looks, IsAgain: true));
-        var news = new AwakeNews(At, said, Why: null, HasPhoto: true, OnlyLooksLike: [.. like]);
+        var news = new AwakeNews(At, said, Why: null, HasPhoto: true, Doubts: new Doubts([.. like], []));
 
         Assert.That(new AwakeWords(Clock).Write(news), Is.EqualTo($"22:00  {told} Want to see it?"));
+    }
+
+    /// <summary>
+    /// Whom the AI's words leave out comes after them in one sentence, and that there are others last. Its own note
+    /// of what it told has the same.
+    /// </summary>
+    [TestCase("", "1", false, "I also see somebody who looks like man 1.")]
+    [TestCase("", "1,2", false, "I also see somebody who looks like man 1 and somebody who looks like man 2.")]
+    [TestCase("3", "1", false, "Looks like man 3 again. I also see somebody who looks like man 1.")]
+    [TestCase("1,2,3", "", true, "Looks like man 1 again. Looks like man 2 again. Looks like man 3 again. " +
+                                 "Some others only look like people of before.")]
+    public void Doubts_ComeAfterItsWords_AndInItsNote(string tooSure, string leftOut, bool hasOthers, string added)
+    {
+        var doubts = new Doubts(Named(tooSure), Named(leftOut), hasOthers);
+        var news = new AwakeNews(At, "Get up now", Why: null, HasPhoto: true, Doubts: doubts);
+        var call = new WakeCall([new Moved(At, NoticingSensors.Radar)], NoticingSensors.None, IsNewVisit: false,
+            CanLook: true, new ToldBefore(At, "Get up now", doubts), LastFailed: false);
+
+        Assert.That(new AwakeWords(Clock).Write(news), Is.EqualTo($"22:00  Get up now. {added} Want to see it?"));
+        Assert.That(new AwakePrompt(Clock).Write(call), Does.Contain($"you told the person \"Get up now. {added}\""));
+
+        static SeenPerson[] Named(string numbers) =>
+        [
+            .. numbers.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(number => new SeenPerson(
+                int.Parse(number), PersonWord.Man, new PersonLooks(ClothingKind.Coat, ClothingColour.Black,
+                    HatKind.Cap, ShoeKind.Boots, CarriedThing.Bag), IsAgain: false, IsUnsure: true))
+        ];
     }
 
     /// <summary>
@@ -97,12 +126,12 @@ public sealed class AwakeWordsTests
         var looks = new PersonLooks(ClothingKind.Coat, ClothingColour.Black, HatKind.Cap, ShoeKind.Boots,
             CarriedThing.Bag);
         var news = new AwakeNews(At, said, Why: null, HasPhoto: true,
-            OnlyLooksLike: [new SeenPerson(1, PersonWord.Man, looks, IsAgain: true)],
+            Doubts: new Doubts([new SeenPerson(1, PersonWord.Man, looks, IsAgain: true)], []),
             InFull: "Man 1 waits at the gate. A dog barks.");
 
         Assert.That(new AwakeWords(Clock).Read(news), Is.EqualTo((told,
             "Man 1 waits at the gate. A dog barks. Looks like man 1 again.", $"22:00  {told} Want to see it?")));
-        Assert.That(new AwakeWords(Clock).Write(news with { OnlyLooksLike = null, HasPhoto = false }),
+        Assert.That(new AwakeWords(Clock).Write(news with { Doubts = null, HasPhoto = false }),
             Is.EqualTo($"22:00  {said} I saw more than this. Ask me."));
     }
 

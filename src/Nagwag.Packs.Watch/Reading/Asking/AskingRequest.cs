@@ -19,6 +19,7 @@ internal static class AskingRequest
         var system = new ChatMessage(ChatRole.System, MessageText.Format(AskerMessage.AskerInstructions, room));
         var user = new ChatMessage(ChatRole.User,
         [
+            .. NotesOn(picture),
             .. ReadingRequest.ShowWithItsNote(picture, AskerMessage.AskerStripNote),
             new TextContent(MessageText.Format(AskerMessage.QuestionFollows)),
             new TextContent(question.Framed()),
@@ -31,5 +32,14 @@ internal static class AskingRequest
             ResponseFormat = AnswerForm.Format
         };
         return new ReadingRequest([system, user], options);
+    }
+
+    /// <summary>
+    /// What the model is told of the picture before it sees it: that it is a part, or was made lighter.
+    /// </summary>
+    private static IEnumerable<AIContent> NotesOn(PictureToRead picture)
+    {
+        if (picture.IsPart) yield return new TextContent(MessageText.Format(AskerMessage.AskerPartNote));
+        if (picture.IsLightened) yield return new TextContent(MessageText.Format(AskerMessage.AskerLightenedNote));
     }
 }
