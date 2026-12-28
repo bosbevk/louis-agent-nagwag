@@ -2248,11 +2248,13 @@ longer, since a queue with no end would fill the memory and drop nothing: a bigg
 or less, a queue with no room for a line, stops the start, naming the key. Once there is room again, the log says how
 many it dropped. .NET's own words for that advise a longer queue, and here that advice does nothing.
 
-That queue also has to survive a line that can't be written, on a full card, say. .NET's logger gives its queue up for
+That queue also has to survive a line that can't be written, on a full card when the log goes straight to a file, say.
+.NET's logger gives its queue up for
 good at the first failed write it hears of. From then on each line is written by whoever logs it, and a log nobody
 reads would hold that one, and the Eye with it, until a restart. So the program puts a writer of its own round its
 output and its errors, before the device and its log are made. That writer lets no failure through. The line that
-failed is lost, nothing says so, and the next one is tried as usual.
+failed is lost, nothing says so, and the next one is tried as usual. .NET sends a line on in pieces of 256 characters,
+though, so a long line whose later piece fails may leave its beginning, and the next line then follows on the same row.
 
 The service reads its settings files once, as it starts, and never follows them. So anything you change in one, a log
 level too, counts from the next start. That keeps a wrong value saved while it runs from doing harm later. The stop's

@@ -20,8 +20,9 @@ the first of them, since .NET swallows that one itself.
 
 `UnfailingWriter` sits round the console's output and errors, put on before the service is built. It swallows a failed
 write or flush, so .NET never hears of one and keeps its queue. That is the *Decorator* pattern. The text of the failed
-write is lost. A second queue of our own, or `NoteQueue` at every place that logs, would have been more work for less,
-since ASP.NET's own lines would stay outside the second.
+write is lost. .NET sends a line on in pieces of 256 characters, so a long line may leave its beginning, and the next
+line then follows on the same row. A second queue of our own, or `NoteQueue` at every place that logs, would have been
+more work for less, since ASP.NET's own lines would stay outside the second.
 
 `FailedLogWriteTests` runs the service with .NET's real console logger, over a console whose first write fails and
 whose next one hangs, and checks that whoever logs isn't held. A test of the small writer alone would prove little.

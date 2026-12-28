@@ -38,12 +38,23 @@ public sealed class FailedLogWriteTests
             var built = new TaskCompletionSource<DeviceHost>(TaskCreationOptions.RunContinuationsAsynchronously);
             var running = Task.Run(() => DeviceRun.RunToItsEndAsync(() =>
             {
-                var device = CompleteCamera.Create(new PretendCamera(), threshold)
-                    .WithWebHost(web => web.UseTestServer())
-                    .Build();
-                InMemoryDeviceHost.TellAddresses(device, InMemoryDeviceHost.LoopbackAddresses);
-                built.SetResult(device);
-                return device;
+                try
+                {
+                    var device = CompleteCamera.Create(new PretendCamera(), threshold)
+                        .WithWebHost(web => web.UseTestServer())
+                        .Build();
+                    InMemoryDeviceHost.TellAddresses(device, InMemoryDeviceHost.LoopbackAddresses);
+                    built.SetResult(device);
+                    return device;
+                }
+                catch (Exception failure)
+                {
+                    // The run would end the tests' own program over this console, so the test is told instead, and
+                    // the run never hears of it: this background thread waits until the program ends.
+                    built.SetException(failure);
+                    Thread.Sleep(Timeout.Infinite);
+                    throw;
+                }
             }));
             var services = (await built.Task.WaitAsync(Patience)).Services;
             var logger = services.GetRequiredService<ILogger<FailedLogWriteTests>>();
