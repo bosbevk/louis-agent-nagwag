@@ -1,6 +1,6 @@
-using System.ComponentModel;
 using LouisAgent.Abstractions.Messages;
 using LouisAgent.Choices;
+using Microsoft.Extensions.AI;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Health;
@@ -43,12 +43,20 @@ public sealed class SpeechTools
         _clock = clock;
         _calls = calls;
 
+        var most = new MostCharactersHoles(limits.MaxCharacters);
+        var textDescription = MessageText.Format(SpeechToolMessage.TextDescription, most);
+
         // Speaking changes the world outside and destroys nothing, but each utterance is heard again, so it is never
         // idempotent.
         var speak = new McpServerToolCreateOptions
         {
             Name = DeviceTool.AudioSpeak.Wire(),
             Title = "audio.speak",
+            Description = MessageText.Format(SpeechToolMessage.ToolDescription, most),
+            SchemaCreateOptions = new AIJsonSchemaCreateOptions
+            {
+                ParameterDescriptionProvider = parameter => parameter.Name == "text" ? textDescription : null
+            },
             ReadOnly = false,
             Destructive = false,
             Idempotent = false,
@@ -64,13 +72,7 @@ public sealed class SpeechTools
     /// Says one utterance at the device's volume, or refuses without asking the speaker; past the deadline it is cut
     /// off. The turn is freed only once the speaker is silent.
     /// </summary>
-    [Description("""
-        Says one utterance aloud through the device's speaker, at the device's own volume. Plain words only, at most
-        200 characters, one utterance at a time with a short rest after each; the device checks it and refuses
-        anything else.
-        """)]
     public async Task<CallToolResult> SpeakAsync(
-        [Description("The plain words to say, at most 200 characters, on one line, with no markup.")]
         string text,
         RequestContext<CallToolRequestParams> call,
         CancellationToken cancellationToken)
@@ -100,7 +102,7 @@ public sealed class SpeechTools
         catch (OperationCanceledException) when (deadline.IsCancellationRequested &&
                                                  !cancellationToken.IsCancellationRequested)
         {
-            var cutOff = new CutOffHoles((int)_limits.Deadline.TotalSeconds);
+            var cutOff = new CutOffHoles(_limits.Deadline.TotalSeconds);
             return Answer(MessageText.Format(SpeechToolMessage.CutOff, cutOff), isError: true);
         }
         // A state that ended cut it off too, and the words already spoken are never asked for again, so it says so.
