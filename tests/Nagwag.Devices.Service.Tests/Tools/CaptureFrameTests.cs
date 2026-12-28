@@ -459,7 +459,7 @@ public class CaptureFrameTests
         var calls = LonePartCalls.Create();
         var head = new HeadTools(EyeRanges, camera, work, calls, DefaultSettings.AimDeadline);
         var tools = new CameraTools(camera, _store, GateCamera, work, calls, OpenPace.Create(),
-            DefaultSettings.CaptureDeadline, turns: true);
+            DefaultSettings.CaptureDeadline, turns: true, PictureRequest.Usual);
         return InMemoryMcp.StartAsync([.. head.ServerTools, .. tools.ServerTools],
             [new FrameResource(_store, GateCamera)], filters: filters);
     }

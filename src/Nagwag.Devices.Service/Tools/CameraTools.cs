@@ -5,6 +5,7 @@ using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Service.Camera;
 using Nagwag.Devices.Service.Camera.Pace;
@@ -34,15 +35,15 @@ public sealed class CameraTools
     /// The picture's tool, for a camera that keeps its pictures here, does one job at a time by the work it is given,
     /// and is asked only at the callers' pace and through the calls that mark a failed part down, a picture within its
     /// deadline. Whether the device turns is for its kind to say, never for how far the camera reaches, which may be
-    /// nowhere on motors too.
+    /// nowhere on motors too. A caller's picture is the usual one as this device asks for it.
     /// </summary>
     public CameraTools(ICamera camera, FrameStore store, FrameAddress address, CameraWork work, PartCalls calls,
-        CallersPace pace, TimeSpan captureDeadline, bool turns)
+        CallersPace pace, TimeSpan captureDeadline, bool turns, PictureRequest usual)
     {
         _store = store;
         _address = address;
         _turns = turns;
-        _pictures = new CameraPictures(camera, work, calls, pace, captureDeadline);
+        _pictures = new CameraPictures(camera, work, calls, pace, captureDeadline, usual);
 
         // A picture only looks, so it changes and destroys nothing, but each one is a new picture of the world
         // outside.

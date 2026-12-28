@@ -4,6 +4,7 @@ using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Contract.Tools;
@@ -240,7 +241,8 @@ internal sealed class OpenCameraRig : IAsyncDisposable
         var work = new CameraWork(States);
         var head = new HeadTools(Ranges, Driver, work, calls, Settings.AimDeadline);
         var pace = new CallersPace(Driver, Clock);
-        var tools = new CameraTools(Driver, Frames, Address, work, calls, pace, Settings.CaptureDeadline, turns: true);
+        var tools = new CameraTools(Driver, Frames, Address, work, calls, pace, Settings.CaptureDeadline, turns: true,
+            PictureRequest.Usual);
         _mcp = await InMemoryMcp.StartAsync([.. head.ServerTools, .. tools.ServerTools],
             [new FrameResource(Frames, Address)], filters: filters);
     }

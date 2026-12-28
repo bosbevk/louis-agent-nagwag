@@ -107,7 +107,7 @@ Its `Tools/CaptureFrameTests` call `camera_capture_frame` the same way. They hol
 four hints; that a picture answers a link to `nagwag://camera/{id}/frames/` and a 22-character id, of type `image/jpeg`
 and the picture's size, with a line saying when, in UTC, and at what pan and tilt it was taken, also on a device that
 turns whose camera reaches home alone; that the camera is asked for its usual picture, with no
-focus of its own; and that reading the link gives the very picture the pretend camera
+focus of its own, unless the usual pictures are set to search; and that reading the link gives the very picture the pretend camera
 showed. With `ReusingCamera`, a camera that writes every picture into one buffer, the first link still reads the first
 picture. A picture over 16 MiB is refused with its size and the cap, and nothing is kept. With `HeldCamera` held
 mid-turn, a picture is refused naming the turn and the camera isn't asked; held mid-picture, a pan and a second picture

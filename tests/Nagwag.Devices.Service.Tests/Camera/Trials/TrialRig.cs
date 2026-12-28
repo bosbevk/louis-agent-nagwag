@@ -260,7 +260,7 @@ internal sealed class TrialRig : IDisposable
     public async Task<string> AskForAPictureAsync()
     {
         var tools = new CameraTools(Driver, _frames, new FrameAddress("camera"), Work, _calls,
-            OpenPace.Create(), DefaultSettings.CaptureDeadline, turns: true);
+            OpenPace.Create(), DefaultSettings.CaptureDeadline, turns: true, PictureRequest.Usual);
         await using var mcp = await InMemoryMcp.StartAsync(tools.ServerTools, [], filters: Admitting.Now(_states));
         var answer = await mcp.Client.CallToolAsync(DeviceTool.CameraCaptureFrame.Wire()).AsTask().WaitAsync(Patience);
         return string.Concat(answer.Content.OfType<TextContentBlock>().Select(block => block.Text));

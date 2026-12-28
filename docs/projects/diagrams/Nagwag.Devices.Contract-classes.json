@@ -110,7 +110,7 @@
         "kind": "record",
         "members": [
           "Held",
-          "Automatic(Range, Speed), Window",
+          "Automatic(Range, Speed), Window, KeepsTheUsualTime",
           "AtDistance(LensDioptres)"
         ]
       },

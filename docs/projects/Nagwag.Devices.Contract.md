@@ -150,7 +150,8 @@ request that says nothing of that is the camera's usual picture, `PictureRequest
 
 Where a picture is to be sharp is a `PictureFocus`, and there are three ways to say it. `Held` leaves the lens where the
 camera always holds it, and that is the usual one. `Automatic` lets the camera look for focus by itself, over a
-`FocusRange` and at a `FocusSpeed`. It may name a `Window`, the part of the view to focus on. `AtDistance` sends the lens
+`FocusRange` and at a `FocusSpeed`. It may name a `Window`, the part of the view to focus on, and it may set
+`KeepsTheUsualTime`, so the search has to fit in an ordinary picture's time. `AtDistance` sends the lens
 to one place, in dioptres. A dioptre is one divided by the metres, so 0 is far away, 2 is half a metre and 10 is 10 cm.
 The three are a closed set, so a search that is also given a distance can't be written down.
 
@@ -560,7 +561,7 @@ This is the place to look things up.
 | `Aim/IAimMount.cs` | A mount that aims what it carries on two axes: `Aim`, where it last stopped, kept in memory, `Reach`, an `AimReach`, and `AimAtAsync(aim, cancellationToken)`, which ends once the motor has stopped and throws the head's `PositionLost` when it can't say where, which every refusal then says until it knows again, with its health through `IReportsHealth` |
 | `Camera/ICamera.cs` | A camera that takes pictures, on a two-axis mount or without motors: `IAimMount`, `Parts` (the camera module and the head's position), `FixedParts`, what one without motors answers for (the camera module alone), `Limits`, the `PictureLimits` it keeps by itself, `MayKeepItsModuleOpen`, yes for a camera that doesn't say, `CaptureAsync(request, cancellationToken)` and `ReadSceneLightAsync(cancellationToken)` |
 | `Camera/Pictures/PictureRequest.cs` | What one picture is asked for with, for that picture alone: `Focus`, a `PictureFocus`, held unless set, and `Usual`, the camera's own usual picture |
-| `Camera/Pictures/PictureFocus.cs` | Where one picture is to be sharp, one of three: `Held`, `Automatic(Range, Speed)` with an optional `Window`, or `AtDistance(LensDioptres)` |
+| `Camera/Pictures/PictureFocus.cs` | Where one picture is to be sharp, one of three: `Held`, `Automatic(Range, Speed)` with an optional `Window` and `KeepsTheUsualTime`, or `AtDistance(LensDioptres)` |
 | `Camera/Pictures/FocusRange.cs` | How near and far a search for focus looks: `Normal`, `Macro` or `Full` |
 | `Camera/Pictures/FocusSpeed.cs` | How fast a search moves the lens: `Normal` or `Fast` |
 | `Camera/Pictures/ViewArea.cs` | A part of the whole view, as shares of it: `Left`, `Top`, `Width` and `Height`, wholly inside it, with no side under `ShortestSide`, 0.01 |

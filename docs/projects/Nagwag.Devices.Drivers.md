@@ -938,13 +938,16 @@ no picture's request can ask for it. A value that is neither of the two is refus
 `ArgumentOutOfRangeException` before any child starts.
 
 What the lens does depends on the picture, and `StillArguments`, in `Camera/Hardware/Rpicam/Arguments/`, turns the
-picture's request into words the utility knows. A usual picture settles for a moment, or with no settle takes the first
-frame, and holds the lens at a position, by default its own hyperfocal one. A picture sent to a distance is the same but
-for one thing: it names its own distance in place of the setting's. A picture that looks for focus names a mode, a range,
-a speed and, when one was asked for, the part of the view to focus on. It holds no position, since the search moves the
-lens. The search starts with the camera and ends with a settle of its own, 3 seconds, and the still is taken then, found
-or not. The utility also knows a search just before the still, `--autofocus-on-capture`, whose wait has no end, so that
-one is never asked for.
+picture's request into words the utility knows. A usual picture settles for a moment and holds the lens at a position, by
+default 0.33 dioptres, which is 3 metres; a blank setting holds it at the lens's own hyperfocal one. That settle is never
+under half a second, held picture or not, since the lens moves only as the camera starts. A picture sent to a distance is
+the same but for one thing: it names its own distance in place of the setting's. A picture that looks for focus names a
+mode, a range, a speed and, when one was asked for, the part of the view to focus on. It holds no position, since the
+search moves the lens. The search starts with the camera and ends with a settle of its own, 3 seconds, and the still is
+taken then, found or not. A search may also be asked to keep the usual time, `KeepsTheUsualTime`: it then ends with the
+usual settle and runs under the warm or the cold time, so it is never later or warmer than a held picture. The utility
+also knows a search just before the still, `--autofocus-on-capture`, whose wait has no end, so that one is never asked
+for.
 
 Every child is told all of its settings, and the adapter remembers no request. So however a picture with a focus of its own
 ended, the next usual one is asked for exactly as always.
@@ -968,8 +971,8 @@ One of those limits is a floor under each photo's time: 4 seconds more than the 
 focus. No setting goes under it, since a time too short would kill a healthy photo, and that kill may leave the camera
 stuck. The slowest of 14 photos measured on the Eye took 4.1 seconds with a settle of 1, so the rest of it took 3.1. A
 usual photo gets at least 5 seconds that way, and one that looks for focus 7, which is the time it has by default. With
-no settle at all the floor is 4 seconds. That is under those 4.1 on purpose, as that photo leaves the settle's second
-out, though nobody has measured one without it.
+the shortest settle, half a second, the floor is 4.5 seconds, though nobody has measured a photo that settles for so
+little.
 
 Before every photo, and before the camera is opened, the Eye looks whether a camera program is running already, whoever
 started it. If one is, or if it can't look, it starts nothing. Two camera programs at once can leave the camera stuck, and
@@ -1006,7 +1009,8 @@ child. Everything on the output, the still and its metadata together, is read up
 soon as more comes the child is killed. The errors are drained to their end by `StderrTail`, in
 `Camera/Hardware/Rpicam/Output/`, which keeps only the last part and counts the rest. All of it runs inside the
 capture's time, which is longer until the first good still, since that one pays for loading the camera's stack. A still
-that looks for focus has a time of its own, 7 seconds, since its search alone may take 3. By default a usual still has
+that looks for focus has a time of its own, 7 seconds, since its search alone may take 3, unless it keeps the usual
+time. By default a usual still has
 7 seconds too, the first one and those after it alike. A child that runs past its time or its cap is killed and waited
 for within the reap bound. Only one capture runs at a time, and a second is refused while it runs.
 
@@ -2653,7 +2657,7 @@ both chips are `unreadable`, never on their way, and nobody sees whether the cam
 | `Camera/Feed/StillTurn.cs` | Whose turn it is while the camera isn't open, read and changed only under the same lock: `BeginStill`, `EndStill` and `StillEnded` for the single still that runs, `CountOpeners` for whoever waits to open it, and `IsFree`, whether a new still may begin |
 | `Camera/Feed/WaitPurpose.cs` | What a caller waits for: a `Picture`, a `Proof` or an `Opening` |
 | `Camera/Hardware/Rpicam/RpicamCameraHardware.cs` | The adapter: `CaptureStillAsync`, a distance past the lens's reach refused with no child started, a still beside another camera program refused too, one child for each still, its metadata asked for after it, bounded, drained and gone before it returns, a capture called off running on to its child's own end or its own time and given all the same when it came whole, the JPEG part alone judged, and a still that failed kept as that failure whenever its caller left, with how warm the camera had said it was; `ProveAsync`, a usual still like any other, and `StopAsync`, which has nothing to close; `HoldsAChild`, as its reaper says; `Settings`, the working numbers it was made with; `Dispose` lets go of a child that couldn't be reaped and refuses every capture after |
-| `Camera/Hardware/Rpicam/Arguments/StillArguments.cs` | `For(request)`, what the utility is started with for one picture: turned as the camera sits, and its lens held as the settings say, sent to a distance, or searching for focus within a settle of its own |
+| `Camera/Hardware/Rpicam/Arguments/StillArguments.cs` | `For(request)`, what the utility is started with for one picture: turned as the camera sits, and its lens held as the settings say, sent to a distance, or searching for focus within a settle of its own or, when asked to keep the usual time, the usual one |
 | `Camera/Hardware/Rpicam/Arguments/CameraMounting.cs` | How the camera sits in its housing: `Upright` or `UpsideDown`, read in any letter case, never as a number |
 | `Camera/Hardware/Rpicam/ChildReaper.cs` | `EndAsync(child)`: a child killed and waited for within the reap bound, true once it is gone, or kept; `HoldsAChild`, whether a kept child may still run, letting go of one that has ended; `Dispose` lets go of a kept one |
 | `Camera/Hardware/Rpicam/RpicamLimits.cs` | The camera's limits, refused when they don't hold together; `FindSettingOutside`, `Allows(request)`, whether the lens can be sent where a picture asks, `IsWholeJpeg`, `LeftoverWait`, how long the first still waits for an older camera program, `LongestCapture`, `LongestFirstCapture`, the same with that wait before it, and `Provisional`, the values until the bench |
@@ -3097,7 +3101,8 @@ waits and a second photo is refused. A program that ends by itself ends the phot
 `FailedPhotosWarmthTests`, there too, holds that a photo which isn't whole, or whose program wrote it and then hung, fails
 with how warm the camera had said it was. `StillBytesTests`, in `Output/`, holds that a reading whose time runs out gives
 what came so far.
-`RpicamLimitsTests` holds the floor under a photo's time as plain numbers, a photo with no settle among them.
+`RpicamLimitsTests` holds the floor under a photo's time as plain numbers, a photo with the shortest settle among
+them.
 The look at other camera programs is tested in `Running/`, on a camera whose looks the test answers, `LookingCamera`.
 `LaterLookTests` holds that a photo beside another camera program is refused at once, with that program's number and
 name, and starts nothing. A program whose name only sounds like one holds nothing back. A look that fails refuses its own
@@ -3110,7 +3115,8 @@ once. No test there runs beside a program that is really stuck, since nothing ca
 arguments written out one by one, a distance over the setting's, and every number with a dot under German settings.
 It also holds that a held still, one at a distance and a searching one are each told once how the camera sits, and that
 a way of sitting that is neither of the two starts no child.
-`FocusedCaptureTests` holds that a search has its own two times while the others keep the usual one, that a distance past
+`FocusedCaptureTests` holds that a search has its own two times while the others, and a search asked to keep the usual
+time, run under the usual one, that a distance past
 the reach starts nothing, and that a picture with a focus of its own leaves the driver's module well. It also holds that
 the next usual picture is asked for as always after such a picture came, failed, ran out of time, was called off, or had
 a program that couldn't be ended and went later. And it holds that what the camera says of its lens comes back with the

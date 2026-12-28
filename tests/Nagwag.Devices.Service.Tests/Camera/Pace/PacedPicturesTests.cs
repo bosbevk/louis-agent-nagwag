@@ -1,6 +1,7 @@
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Camera.HeldBack;
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting.Temperatures.Camera;
 using Nagwag.Devices.Contract.Tools;
@@ -136,7 +137,8 @@ public sealed class PacedPicturesTests
     /// <summary>A caller asks this camera for a picture, under the state now.</summary>
     private Task<Taking> TakeAsync(ICamera camera)
     {
-        var pictures = new CameraPictures(camera, _work, LonePartCalls.Create(), _pace, TimeSpan.FromSeconds(10));
+        var pictures = new CameraPictures(camera, _work, LonePartCalls.Create(), _pace, TimeSpan.FromSeconds(10),
+            PictureRequest.Usual);
         return pictures.TakeAsync(_states.Ticket, CancellationToken.None);
     }
 

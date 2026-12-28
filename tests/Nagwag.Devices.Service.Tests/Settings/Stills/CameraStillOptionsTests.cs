@@ -73,7 +73,7 @@ public sealed class CameraStillOptionsTests
         Assert.That(BoundFrom(keys).ToSettings().Mounting, Is.EqualTo(CameraMounting.UpsideDown));
     }
 
-    /// <summary>A lens position left blank, as the shipped settings leave it, holds the lens where it was.</summary>
+    /// <summary>A lens position left blank names none, so the lens goes to the maker's own place.</summary>
     [Test]
     public void ABlankLensPosition_IsNone()
     {
@@ -96,7 +96,8 @@ public sealed class CameraStillOptionsTests
     /// <summary>Every property is one a key can set, so the strict binding takes no worked-out one.</summary>
     [Test]
     public void EveryProperty_IsOneAKeyCanSet() =>
-        Assert.That(NamesIn(typeof(CameraStillOptions)), Is.EquivalentTo(NamesIn(typeof(StillSettings))));
+        Assert.That(NamesIn(typeof(CameraStillOptions)), Is.EquivalentTo(
+            NamesIn(typeof(StillSettings)).Append(nameof(CameraStillOptions.UsualPicturesSearchForFocus))));
 
     /// <summary>The names of a type's own settings, those with a setter.</summary>
     private static IEnumerable<string> NamesIn(Type settings) =>

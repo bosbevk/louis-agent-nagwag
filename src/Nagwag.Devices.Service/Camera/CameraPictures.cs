@@ -19,10 +19,14 @@ namespace Nagwag.Devices.Service.Camera;
 /// that can't give one just now is answered as busy, or with the seconds left, which is no failure of the module.
 /// </summary>
 internal sealed class CameraPictures(
-    ICamera camera, CameraWork work, PartCalls calls, CallersPace pace, TimeSpan deadline)
+    ICamera camera, CameraWork work, PartCalls calls, CallersPace pace, TimeSpan deadline, PictureRequest usual)
 {
     /// <summary>The part a picture asks.</summary>
     private static readonly DevicePart[] Module = [DevicePart.CameraModule];
+
+    // A camera that may be kept open takes every picture with the lens held: a lens that searches between the pictures
+    // of an open camera could blur just as somebody walks in.
+    private readonly PictureRequest _usual = camera.MayKeepItsModuleOpen ? PictureRequest.Usual : usual;
 
     /// <summary>
     /// Takes one usual picture under the ticket the call was let in with, or says why none was taken. A call that was
@@ -77,7 +81,7 @@ internal sealed class CameraPictures(
         var tookNone = false;
         try
         {
-            return await camera.CaptureAsync(PictureRequest.Usual, cancellationToken);
+            return await camera.CaptureAsync(_usual, cancellationToken);
         }
         catch (Exception refusal) when (refusal is CameraBusyException or CameraHeldBackException)
         {

@@ -85,6 +85,18 @@ public enum DeviceServiceStartMessage
     PicturesInWatchingUnreadable,
 
     [Description("""
+        CameraStill:UsualPicturesSearchForFocus is on: a photo that is asked for looks for focus inside its usual time,
+        so it may be sharp on the wrong thing, or soft in the dark, and the Eye may notice less.
+        """)]
+    UsualPicturesSearchForFocus,
+
+    [Description("""
+        CameraStill:UsualPicturesSearchForFocus is on, but this camera can be kept open, so it does nothing: every photo
+        is taken with the lens held.
+        """)]
+    UsualPicturesSearchBesideOpenCamera,
+
+    [Description("""
         The device service was given real drivers for these parts: {Parts}, with an event flow that isn't the pretend
         one. Until N2.2.1.8, a real part runs only beside the pretend flow, where nothing it says, or fails to say,
         reaches a house, so it did not start.

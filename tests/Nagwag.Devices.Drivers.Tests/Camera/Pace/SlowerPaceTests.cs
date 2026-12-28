@@ -50,6 +50,27 @@ public sealed class SlowerPaceTests
         await SlowedPhotos.AssertTakenAsync(bench, "the photo at 10 s");
     }
 
+    /// <summary>A photo that looks for focus inside the usual time rests as long as any other.</summary>
+    [Test]
+    public async Task ASlowedPhotoThatLooksForFocus_RestsTheSameTenSeconds()
+    {
+        var bench = await SlowedPhotos.TooWarmAndRestedAsync(DrivenCamera.OfSingleStills);
+        var focus = new PictureFocus.Automatic(FocusRange.Full, FocusSpeed.Normal) { KeepsTheUsualTime = true };
+        var searching = new PictureRequest { Focus = focus };
+        await bench.Driver.CaptureAsync(searching, CancellationToken.None);
+        bench.Clock.Advance(SlowedPhotos.Rest - SlowedPhotos.Second);
+
+        var early = await CameraBench.OutcomeOfAsync(bench.Driver.CaptureAsync(searching, CancellationToken.None));
+        bench.Clock.Advance(SlowedPhotos.Second);
+        var due = await CameraBench.OutcomeOfAsync(bench.Driver.CaptureAsync(searching, CancellationToken.None));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(early, SlowedPhotos.TooSoon(secondsLeft: 1));
+            Assert.That(due, Is.Null);
+        });
+    }
+
     /// <summary>
     /// One reading is lost, the Pi's or the camera's own. The open camera closes, and single photos come no closer
     /// together than from one that is too warm, though nothing was read too warm.

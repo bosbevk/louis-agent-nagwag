@@ -128,6 +128,29 @@ public sealed class FocusedCaptureTests
     }
 
     /// <summary>
+    /// A usual picture that looks for focus is ended at the ordinary time, here longer than a search's own.
+    /// </summary>
+    [Test]
+    public async Task ASearchThatKeepsTheUsualTime_IsEndedAtTheOrdinaryLimit()
+    {
+        using var camera = CameraWith(Settings with
+        {
+            WarmTimeout = TimeSpan.FromSeconds(8),
+            ColdTimeout = TimeSpan.FromSeconds(8),
+            FocusTimeout = TimeSpan.FromSeconds(7)
+        });
+        var usual = new PictureFocus.Automatic(FocusRange.Full, FocusSpeed.Normal) { KeepsTheUsualTime = true };
+
+        var capture = camera.CaptureStillAsync(new PictureRequest { Focus = usual }, CancellationToken.None);
+        _clock.Advance(TimeSpan.FromSeconds(8) - Tick);
+        await Task.Delay(Moment);
+        Assert.That(_started[^1].Killed.IsCompleted, Is.False, "ended before its time");
+        _clock.Advance(Tick);
+
+        Assert.That(await CauseOfAsync(capture), Is.EqualTo(CameraCause.TimedOut));
+    }
+
+    /// <summary>
     /// A distance the lens can't be sent to is refused by the adapter itself, with nothing started, and the next
     /// picture comes. The utility would have taken it without a word.
     /// </summary>

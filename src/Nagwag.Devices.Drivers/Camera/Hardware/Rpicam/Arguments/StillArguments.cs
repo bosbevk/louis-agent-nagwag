@@ -39,22 +39,21 @@ internal sealed class StillArguments(StillSettings settings)
     };
 
     /// <summary>
-    /// The search for focus, which ends with its settle. The utility's own search before the capture is never asked
-    /// for, since it has no end.
+    /// The search for focus, which ends with its settle, the usual one for a search that keeps the usual time. The
+    /// utility's own search before the capture is never asked for, since it has no end.
     /// </summary>
     // No lens position either: the search moves the lens, and the still is taken where that left it.
     private string[] ForSearch(PictureFocus.Automatic search) =>
     [
-        "-t", Milliseconds(settings.FocusSettle),
+        "-t", Milliseconds(search.KeepsTheUsualTime ? settings.Settle : settings.FocusSettle),
         "--autofocus-mode", "auto",
         "--autofocus-range", Word(search.Range),
         "--autofocus-speed", Word(search.Speed),
         .. search.Window is { } window ? new[] { "--autofocus-window", Area(window) } : []
     ];
 
-    /// <summary>The usual settle; a time of zero would run for ever, so none takes the first frame instead.</summary>
-    private string[] UsualSettle() =>
-        settings.Settle == TimeSpan.Zero ? ["--immediate"] : ["-t", Milliseconds(settings.Settle)];
+    /// <summary>The usual settle, never zero, which the utility would read as no end at all.</summary>
+    private string[] UsualSettle() => ["-t", Milliseconds(settings.Settle)];
 
     /// <summary>Where the settings hold the lens, or the utility's word for its hyperfocal position.</summary>
     private string HeldPosition() => settings.LensDioptres is { } lens ? Number(lens) : "default";

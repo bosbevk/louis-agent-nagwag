@@ -31,7 +31,7 @@ public sealed class StillArgumentsTests
     [Test]
     public void AUsualPicture_AsksForExactlyThis_AndSoDoesOneWithTheLensHeld()
     {
-        string[] usual = [.. SizeQualityAndTurn, "-t", "1000", "--lens-position", "default", .. Outputs];
+        string[] usual = [.. SizeQualityAndTurn, "-t", "1000", "--lens-position", "0.33", .. Outputs];
 
         Assert.Multiple(() =>
         {
@@ -40,20 +40,57 @@ public sealed class StillArgumentsTests
         });
     }
 
-    /// <summary>No settle takes the first frame, and never asks for a timeout of zero, which would never end.</summary>
+    /// <summary>A blank lens place names the utility's own.</summary>
     [Test]
-    public void NoSettle_TakesTheFirstFrame_AndNeverAsksForATimeoutOfZero()
-    {
-        // Upside down, so the turn isn't a 0 of its own.
-        var settings = new StillSettings { Settle = TimeSpan.Zero, Mounting = CameraMounting.UpsideDown };
+    public void ABlankLensPosition_NamesTheMakersOwnPlace() =>
+        Assert.That(ValueOf("--lens-position", ArgumentsFor(new StillSettings { LensDioptres = null })),
+            Is.EqualTo("default"));
 
-        var arguments = ArgumentsFor(settings);
+    /// <summary>
+    /// A usual picture that looks for focus searches the whole range at the usual speed, inside the usual settle, and
+    /// names no lens place.
+    /// </summary>
+    [Test]
+    public void AUsualPictureThatLooksForFocus_SearchesInsideTheUsualSettle()
+    {
+        var usual = new PictureFocus.Automatic(FocusRange.Full, FocusSpeed.Normal) { KeepsTheUsualTime = true };
+        string[] asked =
+        [
+            .. SizeQualityAndTurn, "-t", "1000", "--autofocus-mode", "auto", "--autofocus-range", "full",
+            "--autofocus-speed", "normal", .. Outputs
+        ];
+
+        Assert.That(ArgumentsFor(new StillSettings(), usual), Is.EqualTo(asked));
+    }
+
+    /// <summary>The photo that proves the camera is always taken with the lens held.</summary>
+    [Test]
+    public void TheProofOfTheCamera_IsAskedForWithTheLensHeld()
+    {
+        var started = new List<FakeStillChild>();
+        using var camera = new RpicamCameraHardware(new StillSettings(), RpicamLimits.Provisional,
+            new FakeTimeProvider(), FakeStillChild.StartingInto(started), () => null);
+
+        _ = camera.ProveAsync(CancellationToken.None);
+
+        Assert.That(started.Single().Arguments, Is.EqualTo(ArgumentsFor(new StillSettings())));
+    }
+
+    /// <summary>At the shortest settle a still is still given its time, held and at a distance alike.</summary>
+    [Test]
+    public void TheShortestSettle_IsNamed_AndNeverTakenAtOnce()
+    {
+        var settings = new StillSettings { Settle = TimeSpan.FromMilliseconds(500) };
+        PictureFocus[] focuses = [new PictureFocus.Held(), new PictureFocus.AtDistance(2.5)];
 
         Assert.Multiple(() =>
         {
-            Assert.That(arguments, Does.Contain("--immediate"));
-            Assert.That(arguments, Does.Not.Contain("-t"));
-            Assert.That(arguments, Does.Not.Contain("0"));
+            foreach (var focus in focuses)
+            {
+                var arguments = ArgumentsFor(settings, focus);
+                Assert.That(ValueOf("-t", arguments), Is.EqualTo("500"), $"{focus}");
+                Assert.That(arguments, Does.Not.Contain("--immediate"), $"{focus}");
+            }
         });
     }
 
@@ -65,9 +102,9 @@ public sealed class StillArgumentsTests
             Is.EqualTo("0.15"));
 
     /// <summary>No setting ever makes a usual picture look for focus.</summary>
-    [TestCase(0, null)]
+    [TestCase(500, null)]
     [TestCase(1000, null)]
-    [TestCase(0, 0.0)]
+    [TestCase(500, 0.0)]
     [TestCase(3000, 10.0)]
     public void NoSetting_MakesAUsualPictureLookForFocus(int settleMilliseconds, double? lensDioptres)
     {
@@ -82,7 +119,7 @@ public sealed class StillArgumentsTests
 
     /// <summary>
     /// A picture that looks for focus names its mode, its range and its speed, each an argument of its own, and gives
-    /// the search its own settle, though the usual pictures have none and hold the lens somewhere.
+    /// the search its own settle, though the usual pictures have the shortest one and hold the lens somewhere.
     /// </summary>
     [TestCase(FocusRange.Normal, FocusSpeed.Normal, "normal", "normal")]
     [TestCase(FocusRange.Macro, FocusSpeed.Fast, "macro", "fast")]
@@ -90,7 +127,7 @@ public sealed class StillArgumentsTests
     public void APictureThatLooksForFocus_AsksForExactlyThat(FocusRange range, FocusSpeed speed, string rangeWord,
         string speedWord)
     {
-        var settings = new StillSettings { Settle = TimeSpan.Zero, LensDioptres = 1 };
+        var settings = new StillSettings { Settle = TimeSpan.FromMilliseconds(500), LensDioptres = 1 };
         string[] asked =
         [
             .. SizeQualityAndTurn, "-t", "3000", "--autofocus-mode", "auto", "--autofocus-range", rangeWord,

@@ -237,8 +237,9 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
     }
 
     /// <summary>
-    /// Takes the camera for one capture and gives its time: a search's own, or else cold until a still has come back.
-    /// It is refused while another capture runs or a child that couldn't be reaped may still hold the camera.
+    /// Takes the camera for one capture and gives its time: a search's own unless it keeps the usual time, or else cold
+    /// until a still has come back. It is refused while another capture runs or a child that couldn't be reaped may
+    /// still hold the camera.
     /// </summary>
     private TimeSpan Take(PictureFocus focus)
     {
@@ -250,7 +251,7 @@ public sealed class RpicamCameraHardware : ICameraHardware, IDisposable
             _busy = true;
             return focus switch
             {
-                PictureFocus.Automatic => Settings.FocusTimeout,
+                PictureFocus.Automatic { KeepsTheUsualTime: false } => Settings.FocusTimeout,
                 _ when _warm => Settings.WarmTimeout,
                 _ => Settings.ColdTimeout
             };

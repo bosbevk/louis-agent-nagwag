@@ -55,11 +55,13 @@ public sealed class RpicamLimitsTests
     [TestCase(nameof(RpicamLimits.LongestSettle), 9)]
     [TestCase(nameof(RpicamLimits.NearestLensDioptres), 10)]
     [TestCase(nameof(RpicamLimits.LeftoverWait), 11)]
+    [TestCase(nameof(RpicamLimits.ShortestSettle), 12)]
+    [TestCase(nameof(RpicamLimits.ShortestSettle), 13)]
     public void LimitsThatDoNotHoldTogether_AreRefused_NamingTheOneAtFault(string named, int broken)
     {
         // Each case breaks one limit against the provisional rest: a ceiling under the smallest cap, a smallest cap
-        // no bigger than the smallest still, a settle that leaves no margin within the longest time, and each other at
-        // zero.
+        // no bigger than the smallest still, a settle that leaves no margin within the longest time, a shortest settle
+        // longer than the longest, and each other at zero.
         Assert.That(() => Make(broken),
             Throws.TypeOf<ArgumentOutOfRangeException>().With.Property(nameof(ArgumentException.ParamName))
                 .EqualTo(char.ToLowerInvariant(named[0]) + named[1..]));
@@ -87,14 +89,14 @@ public sealed class RpicamLimitsTests
 
     /// <summary>
     /// No setting brings the kill into a healthy photo, of which the slowest measured took 4.1 s with a settle of 1 s:
-    /// a photo gets 4 s beyond its settle, one with no settle too, and beyond its search for focus.
+    /// a photo gets 4 s beyond its settle, one with the shortest settle too, and beyond its search for focus.
     /// </summary>
-    [TestCase(1, 5)]
-    [TestCase(0, 4)]
-    public void APhotosTime_IsAtLeastFourSecondsBeyondItsSettle(int settle, int shortest)
+    [TestCase(1000, 5000)]
+    [TestCase(500, 4500)]
+    public void APhotosTime_IsAtLeastFourSecondsBeyondItsSettle(int settleMilliseconds, int shortestMilliseconds)
     {
-        var at = new StillSettings { Settle = TimeSpan.FromSeconds(settle) };
-        var allowed = TimeSpan.FromSeconds(shortest);
+        var at = new StillSettings { Settle = TimeSpan.FromMilliseconds(settleMilliseconds) };
+        var allowed = TimeSpan.FromMilliseconds(shortestMilliseconds);
         var tooShort = allowed - TimeSpan.FromTicks(1);
 
         Assert.Multiple(() =>
@@ -171,7 +173,11 @@ public sealed class RpicamLimitsTests
             at with { JpegCapBytes = Limits.JpegCeilingBytes }, nameof(StillSettings.JpegCapBytes));
         yield return Edge(at with { JpegCapBytes = Limits.SmallestJpegCapBytes - 1 },
             at with { JpegCapBytes = Limits.SmallestJpegCapBytes }, nameof(StillSettings.JpegCapBytes));
-        yield return Edge(at with { Settle = TimeSpan.FromMilliseconds(-1) }, at with { Settle = TimeSpan.Zero },
+        // Written as digits: a shortest settle of 1 ms would pass a case that works them out from the limit. A settle
+        // of zero would take the picture while the lens may still move.
+        yield return Edge(at with { Settle = TimeSpan.FromMilliseconds(499) },
+            at with { Settle = TimeSpan.FromMilliseconds(500) }, nameof(StillSettings.Settle));
+        yield return Edge(at with { Settle = TimeSpan.Zero }, at with { Settle = TimeSpan.FromMilliseconds(500) },
             nameof(StillSettings.Settle));
         yield return Edge(at with { Settle = Limits.LongestSettle + TimeSpan.FromMilliseconds(1) },
             at with
@@ -181,8 +187,8 @@ public sealed class RpicamLimitsTests
                 ColdTimeout = Limits.LongestTimeout
             },
             nameof(StillSettings.Settle));
-        yield return Edge(at with { Settle = TimeSpan.FromMilliseconds(1.5) },
-            at with { Settle = TimeSpan.FromMilliseconds(2) }, nameof(StillSettings.Settle));
+        yield return Edge(at with { Settle = TimeSpan.FromMilliseconds(500.5) },
+            at with { Settle = TimeSpan.FromMilliseconds(501) }, nameof(StillSettings.Settle));
         yield return Edge(at with { WarmTimeout = settled - TimeSpan.FromTicks(1) }, at with { WarmTimeout = settled },
             nameof(StillSettings.WarmTimeout));
         yield return Edge(at with { WarmTimeout = Limits.LongestTimeout + TimeSpan.FromTicks(1) },
@@ -198,14 +204,14 @@ public sealed class RpicamLimitsTests
         yield return Edge(at with { LensDioptres = double.NaN }, at with { LensDioptres = null },
             nameof(StillSettings.LensDioptres));
 
-        // A search with no time finds nothing, so none is refused here, though the exposure's own settle may be none.
+        // A search has the same shortest time.
         var searched = at.FocusSettle + Limits.TimeoutMargin;
-        yield return Edge(at with { FocusSettle = TimeSpan.Zero },
-            at with { FocusSettle = TimeSpan.FromMilliseconds(1) }, nameof(StillSettings.FocusSettle));
+        yield return Edge(at with { FocusSettle = TimeSpan.FromMilliseconds(499) },
+            at with { FocusSettle = TimeSpan.FromMilliseconds(500) }, nameof(StillSettings.FocusSettle));
         yield return Edge(at with { FocusSettle = Limits.LongestSettle + TimeSpan.FromMilliseconds(1) },
             at with { FocusSettle = Limits.LongestSettle }, nameof(StillSettings.FocusSettle));
-        yield return Edge(at with { FocusSettle = TimeSpan.FromMilliseconds(1.5) },
-            at with { FocusSettle = TimeSpan.FromMilliseconds(2) }, nameof(StillSettings.FocusSettle));
+        yield return Edge(at with { FocusSettle = TimeSpan.FromMilliseconds(500.5) },
+            at with { FocusSettle = TimeSpan.FromMilliseconds(501) }, nameof(StillSettings.FocusSettle));
         yield return Edge(at with { FocusTimeout = searched - TimeSpan.FromTicks(1) },
             at with { FocusTimeout = searched }, nameof(StillSettings.FocusTimeout));
         yield return Edge(at with { FocusTimeout = Limits.LongestTimeout + TimeSpan.FromTicks(1) },
@@ -230,6 +236,12 @@ public sealed class RpicamLimitsTests
             smallestJpegCapBytes: broken == 6 ? p.SmallestJpegBytes : p.SmallestJpegCapBytes,
             timeoutMargin: broken == 7 ? TimeSpan.Zero : p.TimeoutMargin,
             longestTimeout: broken == 8 ? TimeSpan.Zero : p.LongestTimeout,
+            shortestSettle: broken switch
+            {
+                12 => TimeSpan.Zero,
+                13 => p.LongestSettle + TimeSpan.FromMilliseconds(1),
+                _ => p.ShortestSettle
+            },
             longestSettle: broken == 9 ? p.LongestTimeout : p.LongestSettle,
             nearestLensDioptres: broken == 10 ? 0 : p.NearestLensDioptres,
             leftoverWait: broken == 11 ? TimeSpan.Zero : p.LeftoverWait);
