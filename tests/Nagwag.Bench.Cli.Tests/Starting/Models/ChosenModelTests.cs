@@ -94,6 +94,24 @@ public sealed class ChosenModelTests
     }
 
     /// <summary>
+    /// The free price is the committed local model's alone. A paid model whose name starts as that one's does has no
+    /// known price, so it is never counted as free.
+    /// </summary>
+    [Test]
+    public void APaidModel_NamedLikeTheFreeOne_HasNoPrice()
+    {
+        var paid = ChosenModel.From(Settings(("Llm:Profile", "mine"), ("Llm:Profiles:mine:Alias", "mine"),
+            ("Llm:Profiles:mine:Model", "qwen3-max")), Prices);
+        var local = Prices.Find(ChosenModel.From(Settings(("Llm:Profile", "ollama")), Prices).Name);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(paid.HasPrice, Is.False);
+            Assert.That((local?.Input, local?.Output), Is.EqualTo(((decimal?)0m, (decimal?)0m)));
+        });
+    }
+
+    /// <summary>
     /// Prices from an address are asked for by the program's host alone, so such a model is taken to have one. With
     /// neither an address nor a file there are none.
     /// </summary>

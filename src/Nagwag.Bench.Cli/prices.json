@@ -30,8 +30,9 @@
       "cache_write_5m": 2.50,
       "cache_write_1h": 4.00
     },
-    // A model on your own computer is free to run, so it is priced at nothing on purpose, unlike an unlisted one.
-    "qwen": {
+    // A model on your own computer is free to run, so it is priced at nothing on purpose, unlike an unlisted one. The
+    // name is whole, since a line here covers every model whose name starts with it, and a paid one is never free.
+    "qwen3:4b-instruct-2507-q4_K_M": {
       "input": 0,
       "output": 0,
       "cache_read": 0,
