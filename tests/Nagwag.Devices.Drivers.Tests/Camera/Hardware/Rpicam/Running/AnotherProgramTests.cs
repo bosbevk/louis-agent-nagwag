@@ -37,6 +37,7 @@ public sealed class AnotherProgramTests
         _journal = new RecordingCameraJournal();
         var watch = QuietWatch.BuildBesideACoolPi(_camera.Clock);
         _driver = new CameraDriver(_camera.Hardware, watch, _journal, _camera.Clock);
+        _journal.Follow(_driver);
     }
 
     /// <summary>Lets the camera go.</summary>

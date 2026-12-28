@@ -1101,11 +1101,13 @@ nothing, and after that it says nothing of its own.
 `WatchedByItsDriverTests` takes the Pi to 75 while nobody asks, while a picture hangs and while a single still does, and
 the camera is closed or stopped in that round. `LogThatGoesWrongTests` does it with a log that hangs or throws, and holds
 that a round that breaks is told once. `ProofBeforeItsNoteTests` hangs that log too, just as the camera has proved
-itself: the proof stands, and a stop doesn't wait for the log. `WatchAtTheStopTests` holds that the watch ends
-last, however a stop ends, and `WatchAtTheStartTests` that a watch that can't start means no photo at all,
-and that a start waits for the first round. `BrokenCameraTests`, in `Broken/` below it, goes without that rig: it stands on
-`FeedBench` and moves the clock with `StoppedCamera`. It holds that a camera broken at the start is tried for as long as it
-is broken, that each cause is told once, and that the tries come less often when the Pi can't be read either.
+itself: the proof stands, and a stop waits for the log for a second at most. `HeldLogTests`, in `Camera/Notes/`, hangs
+it for good: a Pi that turns too hot later still stops the camera, and photos, health checks and trials are answered.
+`WatchAtTheStopTests` holds that the watch ends last, however a stop ends, and `WatchAtTheStartTests` that a watch that
+can't start means no photo at all, and that a start waits for the first round.
+`BrokenCameraTests`, in `Broken/` below it, goes without that rig: it stands on `FeedBench` and moves the
+clock with `StoppedCamera`. It holds that a camera broken at the start is tried for as long as it is broken, that each
+cause is told once, and that the tries come less often when the Pi can't be read either.
 
 In `Sharing/` below it many tell of the camera's heat and ask about it at once. `HeatAskedByManyTests` holds that each has its
 turn whole, and that a look at the camera's power from before a photo says nothing of it after. `ProgramsEndTheRestTests`
@@ -1154,7 +1156,9 @@ journal does with it, and `HeadStartNotesTests` the same of the head's start, wi
 switch in the motors' supply can fail its check. Both hold that a fault such a note leaves out is noted after it,
 even while the stop it led to hangs. `HeadHoldNotesTests` holds that a fault found while the head only holds
 is noted once, with its motor and its time, and before the stop it leads to, and `HeadNotesQueueTests` that a journal that
-is too slow loses the newest notes and holds up nobody.
+is too slow loses the newest notes and holds up nobody. The head's, the camera's and the sensors' notes share one queue.
+`NoteQueueTests`, in `Notes/`, holds that a note handed over just as its writer leaves is written, and that a writer
+that can't start costs nobody anything and is tried again with the next note.
 
 Then comes that switch. `SupplyCheckTests` holds that no motor gets a pulse, and no angle counts, before it has closed,
 opened and closed again, that one false look never passes for the opening, and that a start always ends.

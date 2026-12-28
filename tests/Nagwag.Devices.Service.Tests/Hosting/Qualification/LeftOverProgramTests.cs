@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using Microsoft.Extensions.DependencyInjection;
+using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Drivers.Board.Heat.Hardware;
@@ -102,6 +103,7 @@ public sealed class LeftOverProgramTests
         Assert.That(_started, Is.Empty, "a second program was started beside the one left over");
         await using var device = await starting;
 
+        await AllNotesOfAsync(device);
         var failure = _notes.Single(note => note.Finding == CameraFinding.StillFailed).Failure;
         Assert.Multiple(() =>
         {
@@ -155,6 +157,7 @@ public sealed class LeftOverProgramTests
         bool waits = await IsStillWaitingAsync(starting);
         still.GoAtLast();
         await using var device = await starting.WaitAsync(Patience);
+        await AllNotesOfAsync(device);
 
         Assert.Multiple(() =>
         {
@@ -217,6 +220,10 @@ public sealed class LeftOverProgramTests
             _clock.Advance(LookPeriod);
         }
     }
+
+    /// <summary>Waits until the camera's every note so far is among those the test reads.</summary>
+    private static Task AllNotesOfAsync(InMemoryDeviceHost device) =>
+        ((CameraDriver)device.Services.GetRequiredService<ICamera>()).NotesWritten.WaitAsync(Patience);
 
     /// <summary>Whether this is still under way after a moment of real time.</summary>
     private static async Task<bool> IsStillWaitingAsync(Task call)

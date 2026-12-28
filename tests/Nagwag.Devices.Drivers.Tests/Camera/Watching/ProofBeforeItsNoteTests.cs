@@ -13,7 +13,7 @@ namespace Nagwag.Devices.Drivers.Tests.Camera.Watching;
 
 /// <summary>
 /// A trial's photo that came back counts before the log hears of it. So a log that hangs until the trial's time is up
-/// costs the camera nothing it is owed, and holds up no stop.
+/// costs the camera nothing it is owed, and holds up no stop past its deadline.
 /// </summary>
 public sealed class ProofBeforeItsNoteTests
 {
@@ -60,6 +60,7 @@ public sealed class ProofBeforeItsNoteTests
         };
 
         await CameraBench.OutcomeOfAsync(bench.Driver.TakeTrialAsync(time.Token));
+        await CameraBench.OutcomeOfAsync(bench.Driver.NotesWritten);
         var missed = await bench.ModuleAsync();
         var stills = await StoppedCamera.WatchAsync(bench, TimeSpan.FromMinutes(2));
 
@@ -71,8 +72,8 @@ public sealed class ProofBeforeItsNoteTests
     }
 
     /// <summary>
-    /// A trial's photo has come back after a failure, and the log hangs over the line that says so. No photo is under
-    /// way any more, so a stop with one second to spare ends well.
+    /// A trial's photo has come back after a failure, and the log hangs over the line that says so. The trial is over
+    /// all the same, and a stop with one second to spare ends well at the end of that second.
     /// </summary>
     [Test]
     public async Task AStop_IsntHeldUpByTheProofsNote()
@@ -87,12 +88,13 @@ public sealed class ProofBeforeItsNoteTests
         var trial = Task.Run(() => bench.Driver.TakeTrialAsync(CancellationToken.None));
         await WatchBench.AssertBecomesAsync(
             () => bench.Journal.Findings.Contains(CameraFinding.ModuleProvedAgain), "the proof was never told");
+        Assert.That(await CameraBench.OutcomeOfAsync(trial), Is.Null, "the trial, while the log hangs");
 
+        // The clock the stop's own short wait is on stands still, so only this deadline can end it.
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(1));
         var stop = await CameraBench.OutcomeOfAsync(Task.Run(() => bench.Driver.StopAsync(deadline.Token)));
 
         Assert.That(stop, Is.Null);
-        Assert.That(trial.IsCompleted, Is.False, "the log hung as it stopped");
     }
 
     /// <summary>A camera of single stills that nobody has started yet.</summary>

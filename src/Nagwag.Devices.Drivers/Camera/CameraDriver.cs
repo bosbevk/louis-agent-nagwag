@@ -54,7 +54,7 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
         _watch = watch;
         _heat = heat;
         _state = new CameraModuleState(clock);
-        _notes = new CameraNotes(journal);
+        _notes = new CameraNotes(journal, clock);
         _stamps = new PictureStamps(_state, _notes.Write);
 
         // A camera that can stay open tells the heat itself, since only it knows a single still from a picture of an
@@ -75,6 +75,9 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
 
     /// <summary>As its own hardware can, whatever its heat allows now.</summary>
     public bool MayKeepItsModuleOpen => _hardware.CanStayOpen;
+
+    /// <summary>Ends once the journal has been given every note made so far.</summary>
+    internal Task NotesWritten => _notes.AllWritten;
 
     /// <summary>How the camera stands now, by its port and its heat.</summary>
     private CameraStanding Standing => CameraStanding.ReadFrom(_hardware, _heat);
@@ -206,7 +209,13 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
     /// deadline, for every child to be gone; one it can't see gone fails the stop, as a module that can't be closed.
     /// The heat is watched until then, and a second stop does nothing.
     /// </summary>
-    public async Task StopAsync(CancellationToken cancellationToken)
+    public Task StopAsync(CancellationToken cancellationToken) =>
+        _notes.WriteOutAfterAsync(CloseDownAsync(cancellationToken), cancellationToken);
+
+    /// <summary>
+    /// Ends the camera and its watch, or answers at once when an earlier stop did, and makes the notes of a stop.
+    /// </summary>
+    private async Task CloseDownAsync(CancellationToken cancellationToken)
     {
         // Read before the closing, since nobody may ask anything after it.
         var (lost, isLeftOn) = (_hardware.Lost, _heat.IsLeftOn);
@@ -223,8 +232,7 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
         }
         finally
         {
-            // Last, however the closing went, since a camera that runs on is a warm one. The log is told only after
-            // it, so one that hangs holds up neither.
+            // Last, however the closing went, since a camera that runs on is a warm one.
             await _watch.StopAsync();
             _notes.WriteTrouble(lost, isLeftOn);
         }
@@ -307,7 +315,7 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
         }
         catch (CaptureFailedException failed)
         {
-            // Kept, then noted, then thrown, so a journal that goes wrong can never stand in for the failure.
+            // Kept before it is noted, so whoever reads the note finds the module down.
             _state.KeepFailure(failed);
             _search.HearIfItCantClose(failed);
             NoteTrouble();
@@ -323,7 +331,7 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
             ended.SetResult();
         }
 
-        // Told only now, so a log that hangs holds up neither a stop nor what this still has proved.
+        // Told only now, so whoever reads it finds the camera proved.
         if (hasCleared) _notes.Write(new CameraNote(DevicePart.CameraModule, CameraFinding.ModuleProvedAgain));
         return still;
     }

@@ -27,6 +27,7 @@ internal sealed class CameraBench
         Heat = new CameraHeat(HeatLimits.Highest, Clock);
         Pi = new SteadyPi(Heat, Clock);
         Driver = new CameraDriver(Hardware, QuietWatch.BuildOver(Heat), Journal, Clock);
+        Journal.Follow(Driver);
     }
 
     /// <summary>The clock the driver stamps its pictures with, and measures its hold-off on.</summary>
