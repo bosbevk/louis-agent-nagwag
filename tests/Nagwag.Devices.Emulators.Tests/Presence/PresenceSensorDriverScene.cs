@@ -34,7 +34,7 @@ public sealed class PresenceSensorDriverScene : IAsyncDisposable
         Driver = new PresenceSensorDriver(_pir, radarOut, _port, PresenceLimits.Provisional, new UnreadJournal(),
             TimeProvider.System);
 
-        // The start reads both lines once and hands the loops on, so it has already ended when it returns.
+        // The start waits for the first read of both lines, so what they say is already in the scene once it returns.
         Driver.QualifyAsync(CancellationToken.None).GetAwaiter().GetResult();
     }
 

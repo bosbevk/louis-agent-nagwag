@@ -296,6 +296,7 @@
     <File Path="docs/learning/NFX13-only-their-own-child.md" />
     <File Path="docs/learning/NFX16-a-late-call-always-logged.md" />
     <File Path="docs/learning/NFX17-a-watching-eye-writes-down-as-much.md" />
+    <File Path="docs/learning/NFX20-a-start-that-breaks-goes-on.md" />
     <File Path="docs/learning/NFX22-the-log-never-holds-the-heat-stop.md" />
     <File Path="docs/learning/NCL12-the-everyday-numbers-become-settings.md" />
     <File Path="docs/learning/NFX6-bench-logs-can-be-committed.md" />

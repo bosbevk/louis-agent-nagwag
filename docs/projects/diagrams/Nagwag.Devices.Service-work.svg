@@ -265,7 +265,7 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <path class="cls-divide" d="M14 758H273" />
       <text class="cls-member" x="14" y="776" text-anchor="start">each look: is a trial due?</text>
       <text class="cls-member" x="14" y="790" text-anchor="start">only in Fault, under its ticket</text>
-      <text class="cls-member" x="14" y="804" text-anchor="start">came back: one refresh of the health</text>
+      <text class="cls-member" x="14" y="804" text-anchor="start">ended well: one refresh of the health</text>
       <rect class="cls-cover" x="367" y="340" width="287" height="152" rx="14" />
       <rect class="mrq-glass" x="367" y="340" width="287" height="152" rx="14" />
       <rect class="cls-badge tone-green" x="381" y="358" width="28" height="28" rx="9" />
@@ -430,6 +430,6 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <tspan class="note-rest">head's fault marks it down, and any other failure of the driver's is thrown as HeadTurnFailedException. Beside the controller, CameraTrials tries a failed camera again in Fault. It takes the camera through CameraWork with Fault's ticket, asks the driver through</tspan>
   </text>
   <text class="notes" x="38" y="1580">
-    <tspan class="note-rest">PartCalls, and has the HealthRegister refreshed once a trial has come back.</tspan>
+    <tspan class="note-rest">PartCalls, and has the HealthRegister refreshed once a trial has ended well, with a photo or without.</tspan>
   </text>
 </svg>

@@ -21,6 +21,9 @@ internal sealed class RadarWatch(PresenceLimits limits, TimeProvider time)
     private long? _lastRefusedAt;
     private bool? _out;
     private long? _unreadableSince;
+
+    // When the read of the line that is under way began, or none between two reads.
+    private long? _outAskedAt;
     private long? _disagreeingSince;
     private int _goodRun;
 
@@ -74,6 +77,15 @@ internal sealed class RadarWatch(PresenceLimits limits, TimeProvider time)
             Settle(at, changes);
             return changes;
         }
+    }
+
+    /// <summary>
+    /// Takes that a read of the radar's line begins. One that never ends is a lost line once it has lasted the bound.
+    /// </summary>
+    public void BeginOutRead(long at)
+    {
+        lock (_gate)
+            _outAskedAt ??= at;
     }
 
     /// <summary>Takes one read of the radar's line, and gives back what changed.</summary>
@@ -148,11 +160,12 @@ internal sealed class RadarWatch(PresenceLimits limits, TimeProvider time)
         if (!IsFresh(at)) return WasRefusedWithin(at) ? PresenceCause.RadarFramesRefused : PresenceCause.RadarSilent;
 
         // A running disagreement is judged whether or not the line still reads, so a line that fails can't hide it. It
-        // comes before the lost line: only a line that read can start one, so with both past the bound it began first.
+        // comes before the lost line: a line whose reads fail starts none, so with both past the bound it began first.
         if (IsPastTheBound(_disagreeingSince, at)) return PresenceCause.RadarCrossCheckFailed;
 
-        // Without its line the radar's frames are half its word, so their nobody can't be trusted for ever.
-        return IsPastTheBound(_unreadableSince, at) ? PresenceCause.RadarLineLost : null;
+        // Without its line the radar's frames are half its word, so their nobody can't be trusted for ever. A read that
+        // never comes back tells no more than one that fails.
+        return IsPastTheBound(_unreadableSince ?? _outAskedAt, at) ? PresenceCause.RadarLineLost : null;
     }
 
     /// <summary>Whether what began then, if anything did, has lasted longer than the cross-check bound.</summary>
@@ -168,6 +181,7 @@ internal sealed class RadarWatch(PresenceLimits limits, TimeProvider time)
 
             // What the time alone changed is settled before the new level is taken, as a frame's is.
             Settle(at, changes);
+            _outAskedAt = null;
 
             // A failed read after the start or a good read begins a spell, noted once, not at every failed read.
             if (level is null && _unreadableSince is null) changes.Add(PresenceCause.RadarLineUnreadable);

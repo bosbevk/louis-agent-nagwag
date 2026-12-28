@@ -45,8 +45,11 @@ internal sealed class HeldLights : IInfraredLights, IQualifies
     /// <summary>The token the last qualification was given.</summary>
     public CancellationToken QualificationToken { get; private set; }
 
-    /// <summary>A fault the qualification throws once released, when the test gives one.</summary>
-    public PartFailedException? Fault { get; init; }
+    /// <summary>What the qualification throws once released, a part's fault or anything else, if given.</summary>
+    public Exception? Fault { get; init; }
+
+    /// <summary>What the qualification does as its token is cancelled, though it runs on, if given.</summary>
+    public Action? OnCallOff { get; init; }
 
     /// <summary>Lets a held qualification end.</summary>
     public void Release() => _released.TrySetResult();
@@ -58,6 +61,8 @@ internal sealed class HeldLights : IInfraredLights, IQualifies
     public Task QualifyAsync(CancellationToken cancellationToken)
     {
         QualificationToken = cancellationToken;
+        if (OnCallOff is { } answer)
+            cancellationToken.Register(answer);
         Note("qualify");
         _qualificationBegan.TrySetResult();
 

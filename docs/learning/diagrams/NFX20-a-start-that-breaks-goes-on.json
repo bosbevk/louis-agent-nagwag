@@ -1,0 +1,47 @@
+{
+  "kind": "cards",
+  "title": "NFX20 at a glance",
+  "caption": "A start that is late or breaks goes on: each part proves itself in a compartment of its own, and the camera and the sensors may come back.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "info",
+            "title": "NFX20, a start that goes on",
+            "look": "highlight",
+            "text": "One small fix. Skills 9, 14 and 18."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "apart",
+            "icon": "shield",
+            "title": "A compartment each",
+            "text": "A part that hangs or breaks takes only itself down."
+          },
+          {
+            "id": "camera",
+            "icon": "search",
+            "title": "The camera tries again",
+            "text": "One good trial photo brings it back."
+          },
+          {
+            "id": "held",
+            "icon": "clock",
+            "title": "Sensors come back",
+            "text": "Once they read well. Lights stay dark until a restart."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "apart" },
+      { "from": "top", "to": "camera" },
+      { "from": "top", "to": "held" }
+    ]
+  }
+}
