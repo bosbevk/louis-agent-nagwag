@@ -5,7 +5,7 @@
 > [decision record 0021](../adr/0021-speech-is-made-on-the-main-computer.md), and where the pack sits among Nagwag's
 > projects is in [the building block view](../architecture/05-building-block-view.md).
 
-![Nagwag.Packs.Watch at a glance: a library with three tools, PhotoTools, which takes a photo and hands it to the person's screen, ViewTools, which has that photo read by a model too, and WarmthTools, which says how warm the Eye's small computer is, with PictureReader, which asks that model, PictureReading, the form it fills in, and ReadingFailure, why a photo wasn't read, and beside them what a voice provider is, a voice's profile, why a voice makes no sound, the pretend voice, Azure's voice, Piper's voice, the voice chosen for each language, the settings that choose it, the check of those settings, and the stand-in that speaks when the chosen voice can't; and beside the voices one connection to the Eye, EyeConnection, the read of the Eye's health over it, EyeHealthReader, what such a read brought, HealthRead, EyePhotographer, which takes one photo and says why when there is none, and MovementListener, which asks about the motion sensor each second and tells a Notice when there is something to tell](diagrams/Nagwag.Packs.Watch.svg)
+![Nagwag.Packs.Watch at a glance: a library with three tools, PhotoTools, which takes a photo and hands it to the person's screen, ViewTools, which has that photo read by a model too, and WarmthTools, which says how warm the Eye's small computer is, with PictureReader, which asks that model, PictureReading, the form it fills in, and ReadingFailure, why a photo wasn't read, and beside them what a voice provider is, a voice's profile, why a voice makes no sound, the pretend voice, Azure's voice, Piper's voice, the voice chosen for each language, the settings that choose it, the check of those settings, and the stand-in that speaks when the chosen voice can't; and beside the voices one connection to the Eye, EyeConnection, the read of the Eye's health over it, EyeHealthReader, what such a read brought, HealthRead, EyePhotographer, which takes one photo and says why when there is none, and MovementListener, which asks about the motion sensor and the radar each second and tells a Notice when there is something to tell](diagrams/Nagwag.Packs.Watch.svg)
 
 A pack is the framework's word for a set of tools an agent is built with. This one is for the tools that are Nagwag's own.
 It's a library. Of Nagwag's projects it takes the devices' contract alone. Beside that it takes two of the framework's
@@ -573,26 +573,43 @@ The Eye never calls us, so to hear of a movement the pack has to ask. `MovementL
 on until you let it go. It is handed the ask itself, so it knows nothing of a connection. No program starts one yet, and
 the ask that goes to a real Eye isn't built.
 
-It asks once a second. One movement keeps the motion sensor at yes for about 2.4 seconds, so each one is met at least
-twice, and yes after yes is still one movement. It gets the time of the first yes. After a no, the next yes is a new one.
+It asks once a second, and one answer has a half for each of the Eye's two sensors, the motion sensor and the radar. Each
+half is a yes, a no, or empty when that sensor gave no reading. Each sensor has its own last answer, whatever the other
+one says. Somebody at a desk can keep the radar at yes for an hour, and whoever walks past the motion sensor is still
+noticed.
+
+One movement keeps the motion sensor at yes for about 2.4 seconds, so each one is met at least twice, and yes after yes is
+still one movement. It gets the time of the first yes. After a no, the next yes is a new one. The radar can say no
+for some seconds to what is still there, so its yes after a no is new only when its last yes is at least ten seconds old.
+
+Often both sensors notice the same thing. Both in one answer are one movement that names both. When the second one comes
+up to three seconds after the movement began, it joins that movement and has its time. Later than that it is a movement of
+its own, and so is the same sensor once more.
 
 Sometimes there is no reading. An answer that takes longer than two seconds is given up, and the next ask starts once the
 old one has ended, so the two never run side by side. An ask that won't end gets two seconds more, and is then left
-behind. Whatever goes wrong with an ask, the asking goes on. No reading is neither yes nor no, so the last answer still
-counts, but only for five seconds. After that nobody knows what happened in between, and a yes is a new movement.
+behind. Whatever goes wrong with an ask, the asking goes on. No reading is neither yes nor no, so a sensor's last answer
+still counts, but only until five seconds have passed since its last reading. After that nobody knows what happened in
+between, so its last yes is forgotten too, and its next yes is a new movement.
 
 An Eye also refuses. In some states it lets nobody read its sensors, and it drops an ask that meets a change of its state.
 A movement is too short to lose a second over the second kind, so the first refusal is asked again at once. After that the
 asking goes on each second.
 
-What is worth telling comes out as a `Notice`, and there are four. A movement is one. When five seconds went by with no
-sign of the Eye, it tells that it can't hear, with the time it last did, and tells that once. When a reading comes again
-it tells that too. A refusal is a sign of the Eye, so it is never told as silence. The fourth is a gap. That is any stretch
-of more than two seconds without a reading, with both its ends, since a movement in it may have been missed. No notice
-says that somebody was there, or nobody, because the sensor can't tell.
+What is worth telling comes out as a `Notice`. There are five, and each names its sensor, or both. A movement is one, and a
+second sensor that joins it is another. When five seconds went by with no reading of a sensor and no refusal, it tells that
+it can't hear that sensor, and tells that once. The time in it is that of the sensor's last reading, never of a refusal,
+since a refusal says nothing of the sensor. When a reading comes again it tells that too. A refusal does show that the Eye
+is there, so it is never told as silence. The last is a gap. That is any stretch of more than two seconds without a
+reading of a sensor, with both its ends, since a movement in it may have been missed. What happens to both sensors at one
+moment is told once, with both names. No notice says that somebody was there, or nobody, because the sensors can't tell.
 
-`NoticeWatch` holds these rules and asks nothing itself. It measures by the steady clock, which only runs on, and takes the
-times it tells from the time of day, in UTC. So a computer that sets its clock right makes no silence and no gap.
+A sensor may not be there at all, and nothing tells the listener so. While the other one has been heard, one that never
+was isn't told as lost. When neither ever was, that is told after five seconds, once, with both names.
+
+`NoticeWatch` holds these rules and asks nothing itself. It keeps a small watch for each sensor and joins what the two
+bring. It measures by the steady clock, which only runs on, and takes the times it tells from the time of day, in UTC. So a
+computer that sets its clock right makes no movement, no silence and no gap.
 
 ## Structure
 
@@ -634,9 +651,10 @@ What asks the Eye is in `Connection/`, `Health/`, `Photos/` and `Warmth/`, and w
 | `Outside/OutsideWords.cs` | Makes an Eye's or a model's words fit for a screen: `Clean(words, letters)` and `CountLetters(words)` |
 | `Noticing/MovementListener.cs` | Asks again and again and tells each notice: `Start(ask, tell, limits, clock)`, and `DisposeAsync`, which ends it |
 | `Noticing/NoticeWatch.cs` | What an answer is worth telling, by when it comes: `Take(answer)`, `Look()` for a silence, and `FindTimeLeft()` until one |
-| `Noticing/Notice.cs` | What is told: `Movement`, `CantHear`, `HeardAgain` or `Gap`, each with its times in UTC |
-| `Noticing/HeatAnswer.cs` | What one ask told: `Movement`, `Still`, `Refused` or `Nothing` |
-| `Noticing/ListeningLimits.cs` | How often to ask and how long to wait: `Default` has 1, 2, 5 and 2 seconds |
+| `Noticing/Notice.cs` | What is told: `Movement`, `Joined`, `CantHear`, `HeardAgain` or `Gap`, each with its times in UTC and its sensors in `By` |
+| `Noticing/NoticingSensors.cs` | Which sensor a notice is about: `MotionSensor`, `Radar` or both |
+| `Noticing/PresenceAnswer.cs` | What one ask told: `MotionSensor` and `Radar`, each yes, no or no reading, or that the Eye `IsRefused` |
+| `Noticing/ListeningLimits.cs` | Every time the listening goes by: `Default` asks each second, waits 2 seconds, tells a silence at 5 and a gap over 2, wants the radar's last yes 10 seconds old, and joins two sensors within 3 |
 | `Speaking/SpokenLanguage.cs` | The languages Nagwag speaks: `afrikaans` and `english` |
 | `Speaking/Voices/IVoiceProvider.cs` | What every provider keeps: `FindWhyOut(profile)` and `MakeAsync(profile, words, cancellationToken)` |
 | `Speaking/Voices/VoiceProviderName.cs` | Who makes a voice's sound: `azure`, `piper` or `pretend` |
@@ -785,11 +803,14 @@ is, and what would drive a screen becomes a space. A model that fails is asked o
 left in the error. `ReadingSizeTests` holds both limits on the pictures, and `ReadingTimeTests` the times on a fake clock,
 and that a caller who stops gets their own stop back.
 
-`MovementTests` and `SilenceTests`, in `Noticing/`, hold the listening, on a clock the test moves and with answers from a
-script. The first holds when a yes is a movement of its own and which time it gets. The second holds what is told when no
-reading comes: nothing at 4.9 seconds and once at 5, a gap at 2.1 seconds and none at 1.9. It also holds that no failure
-ends the asking, that two asks never run side by side, and that nothing is asked after the end. `ListeningRig` is the
-listener they share.
+`MovementTests`, `RadarTests` and `SilenceTests`, in `Noticing/`, hold the listening, on a clock the test moves and with
+answers from a script. The first holds when a yes of the motion sensor is a movement of its own and which time it gets.
+`RadarTests` holds the same for the radar, 9.9 and 10 seconds after its last yes, and what the two sensors make together:
+one movement in one answer, one that joins at 3 seconds and not at 3.1, a radar at yes that hides no walk past, and each
+sensor lost by its own name and with its own time. `SilenceTests` holds what is told when no reading comes: nothing at 4.9
+seconds and once at 5, the last reading's time after a row of refusals, a gap at 2.1 seconds and none at 1.9. It also
+holds that no failure ends the asking, that two asks never run side by side, and that nothing is asked after the end.
+`ListeningRig` is the listener they share.
 
 `PretendVoiceTests` holds that a sound lasts 80 ms for each letter, an accented one counted once. A length of the test's
 own is kept to the sample, as a quiet 440 Hz tone. A slow voice isn't done at 1,999 ms and is at 2,000, whether it gives
@@ -921,8 +942,9 @@ you get is still the one in its last answer.
 These tests ask no real model about a photo. They hold what is sent and what is done with an answer, and not how well a
 model sees. What the reader says can be wrong, and nothing here checks it against the picture.
 
-Nothing starts a `MovementListener` yet but its tests, and it has never asked an Eye, a pretend one or a real one. It
-listens to the motion sensor alone and not to the radar.
+Nothing starts a `MovementListener` yet but its tests, and it has never asked an Eye, a pretend one or a real one. So
+nobody has seen yet whether 3 and 10 seconds fit a real walk past both sensors. It also can't tell a sensor that isn't
+there from one that has been broken since the start. Once the other one was heard, it says nothing of such a sensor.
 
 No program can speak yet, and the voices aren't ready for one. `StandInVoice` is handed the providers by name and
 doesn't check that they are all there. So a program that forgot to hand Piper's in would get an exception as soon as

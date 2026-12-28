@@ -1,11 +1,11 @@
 namespace Nagwag.Packs.Watch.Noticing;
 
 /// <summary>
-/// Asks the Eye about its motion sensor again and again, and tells what is worth telling, until it is let go.
+/// Asks the Eye about its two sensors again and again, and tells what is worth telling, until it is let go.
 /// </summary>
 internal sealed class MovementListener : IAsyncDisposable
 {
-    private readonly Func<CancellationToken, Task<HeatAnswer>> _ask;
+    private readonly Func<CancellationToken, Task<PresenceAnswer>> _ask;
     private readonly Action<Notice> _tell;
     private readonly ListeningLimits _limits;
     private readonly TimeProvider _clock;
@@ -14,7 +14,7 @@ internal sealed class MovementListener : IAsyncDisposable
     private readonly Task _listening;
 
     /// <summary>A listener that is asking already.</summary>
-    private MovementListener(Func<CancellationToken, Task<HeatAnswer>> ask, Action<Notice> tell,
+    private MovementListener(Func<CancellationToken, Task<PresenceAnswer>> ask, Action<Notice> tell,
         ListeningLimits limits, TimeProvider clock)
     {
         _ask = ask;
@@ -30,7 +30,7 @@ internal sealed class MovementListener : IAsyncDisposable
     /// <param name="tell">Gets each notice, one at a time. The next ask waits for it, so it must be quick.</param>
     /// <param name="limits">How often to ask, and how long to wait.</param>
     /// <param name="clock">The time, for the asks and for the notices.</param>
-    public static MovementListener Start(Func<CancellationToken, Task<HeatAnswer>> ask, Action<Notice> tell,
+    public static MovementListener Start(Func<CancellationToken, Task<PresenceAnswer>> ask, Action<Notice> tell,
         ListeningLimits limits, TimeProvider clock) => new(ask, tell, limits, clock);
 
     /// <summary>Stops asking, and comes back when nothing more will be told.</summary>
@@ -54,8 +54,8 @@ internal sealed class MovementListener : IAsyncDisposable
 
                 // The Eye refuses an ask that meets a change of its state, and a movement is short, so the first
                 // refusal is asked again at once. One more is the state itself, which can last.
-                if (answer is HeatAnswer.Refused && !refused) answer = await AskAndTellAsync(stop);
-                refused = answer is HeatAnswer.Refused;
+                if (answer.IsRefused && !refused) answer = await AskAndTellAsync(stop);
+                refused = answer.IsRefused;
 
                 var left = _limits.Every - _clock.GetElapsedTime(began);
                 if (left > TimeSpan.Zero) await WaitAsync(Task.Delay(left, _clock, stop), stop);
@@ -68,7 +68,7 @@ internal sealed class MovementListener : IAsyncDisposable
     }
 
     /// <summary>Asks once, and tells what the answer is worth.</summary>
-    private async Task<HeatAnswer> AskAndTellAsync(CancellationToken stop)
+    private async Task<PresenceAnswer> AskAndTellAsync(CancellationToken stop)
     {
         var answer = await HearAsync(stop);
         // An ask that was cut off by the end says nothing of the Eye.
@@ -78,7 +78,7 @@ internal sealed class MovementListener : IAsyncDisposable
     }
 
     /// <summary>The answer to one ask. Whatever goes wrong with it only means that there was no reading.</summary>
-    private async Task<HeatAnswer> HearAsync(CancellationToken stop)
+    private async Task<PresenceAnswer> HearAsync(CancellationToken stop)
     {
         try
         {
@@ -86,12 +86,12 @@ internal sealed class MovementListener : IAsyncDisposable
         }
         catch (Exception)
         {
-            return HeatAnswer.Nothing;
+            return PresenceAnswer.Nothing;
         }
     }
 
     /// <summary>Asks once, and gives up when the answer takes too long.</summary>
-    private async Task<HeatAnswer> AskOnceAsync(CancellationToken stop)
+    private async Task<PresenceAnswer> AskOnceAsync(CancellationToken stop)
     {
         using var over = CancellationTokenSource.CreateLinkedTokenSource(stop);
         var asked = _ask(over.Token);

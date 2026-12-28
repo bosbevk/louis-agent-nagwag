@@ -173,19 +173,19 @@
             "id": "listener",
             "icon": "search",
             "title": "MovementListener",
-            "text": "Asks about the motion sensor each second, whatever goes wrong. No program starts it yet."
+            "text": "Asks about the motion sensor and the radar each second, whatever goes wrong. No program starts it yet."
           },
           {
             "id": "noticewatch",
             "icon": "clock",
             "title": "NoticeWatch",
-            "text": "Makes one movement of yes after yes, and tells of a silence once."
+            "text": "Makes one movement of yes after yes, joins the two sensors, and tells of a silence once."
           },
           {
             "id": "notice",
             "icon": "message",
             "title": "Notice",
-            "text": "A movement, nothing heard, heard again, or a gap, each with its time."
+            "text": "A movement, a second sensor joining it, a sensor lost, heard again, or a gap, each with its sensor and time."
           }
         ]
       }

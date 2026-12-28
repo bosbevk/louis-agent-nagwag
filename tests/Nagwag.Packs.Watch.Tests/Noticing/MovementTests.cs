@@ -14,7 +14,8 @@ public sealed class MovementTests
 
         rig.Pass(4);
 
-        Assert.That(rig.Told, Is.EqualTo(new[] { new Notice.Movement(ListeningRig.At(1)) }));
+        Notice[] one = [new Notice.Movement(ListeningRig.At(1), NoticingSensors.MotionSensor)];
+        Assert.That(rig.Told, Is.EqualTo(one));
     }
 
     /// <summary>Once the sensor was quiet, the next yes is a new movement.</summary>
@@ -25,8 +26,12 @@ public sealed class MovementTests
 
         rig.Pass(4);
 
-        Notice[] both = [new Notice.Movement(ListeningRig.At(1)), new Notice.Movement(ListeningRig.At(3))];
-        Assert.That(rig.Told, Is.EqualTo(both));
+        Notice[] two =
+        [
+            new Notice.Movement(ListeningRig.At(1), NoticingSensors.MotionSensor),
+            new Notice.Movement(ListeningRig.At(3), NoticingSensors.MotionSensor)
+        ];
+        Assert.That(rig.Told, Is.EqualTo(two));
     }
 
     /// <summary>Nothing is known before the first answer, so a yes there is a movement.</summary>
@@ -37,7 +42,8 @@ public sealed class MovementTests
 
         rig.Pass(3);
 
-        Assert.That(rig.Told, Is.EqualTo(new[] { new Notice.Movement(ListeningRig.At(0)) }));
+        Notice[] one = [new Notice.Movement(ListeningRig.At(0), NoticingSensors.MotionSensor)];
+        Assert.That(rig.Told, Is.EqualTo(one));
     }
 
     /// <summary>An ask with no reading is neither yes nor no, so the yes before it and the one after are one.</summary>
@@ -48,7 +54,8 @@ public sealed class MovementTests
 
         rig.Pass(4);
 
-        Assert.That(rig.Told, Is.EqualTo(new[] { new Notice.Movement(ListeningRig.At(0)) }));
+        Notice[] one = [new Notice.Movement(ListeningRig.At(0), NoticingSensors.MotionSensor)];
+        Assert.That(rig.Told, Is.EqualTo(one));
     }
 
     /// <summary>
@@ -70,8 +77,9 @@ public sealed class MovementTests
 
         rig.Pass(6);
 
-        Assert.That(rig.Told, Does.Contain(new Notice.Movement(ListeningRig.At(0))));
-        Assert.That(rig.Told.Contains(new Notice.Movement(ListeningRig.At(comes))), Is.EqualTo(isNew));
+        var first = new Notice.Movement(ListeningRig.At(0), NoticingSensors.MotionSensor);
+        Assert.That(rig.Told, Does.Contain(first));
+        Assert.That(rig.Told.Contains(first with { At = ListeningRig.At(comes) }), Is.EqualTo(isNew));
     }
 
     /// <summary>
@@ -92,7 +100,8 @@ public sealed class MovementTests
 
         rig.Pass(2);
 
-        Assert.That(rig.Told, Is.EqualTo(new[] { new Notice.Movement(ListeningRig.At(1)) }));
+        Notice[] one = [new Notice.Movement(ListeningRig.At(1), NoticingSensors.MotionSensor)];
+        Assert.That(rig.Told, Is.EqualTo(one));
     }
 
     /// <summary>While the Eye keeps refusing, it is asked each second as always, and not twice.</summary>

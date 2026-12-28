@@ -522,17 +522,18 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
         <path d="M21 21l-6 -6" />
       </g>
       <text class="crd-name quiet" x="50" y="1185" text-anchor="start">MovementListener</text>
-      <text class="pic-text" x="20" y="1211" text-anchor="start">Asks about the motion sensor each</text>
-      <text class="pic-text" x="20" y="1228" text-anchor="start">second, whatever goes wrong. No program</text>
-      <text class="pic-text" x="20" y="1245" text-anchor="start">starts it yet.</text>
+      <text class="pic-text" x="20" y="1211" text-anchor="start">Asks about the motion sensor and the</text>
+      <text class="pic-text" x="20" y="1228" text-anchor="start">radar each second, whatever goes wrong.</text>
+      <text class="pic-text" x="20" y="1245" text-anchor="start">No program starts it yet.</text>
       <rect class="crd-quiet" x="306" y="1151" width="284" height="108" rx="14" />
       <g class="crd-icon quiet" transform="translate(326 1171) scale(0.75)">
         <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" />
         <path d="M12 7v5l3 3" />
       </g>
       <text class="crd-name quiet" x="356" y="1185" text-anchor="start">NoticeWatch</text>
-      <text class="pic-text" x="326" y="1211" text-anchor="start">Makes one movement of yes after yes, and</text>
-      <text class="pic-text" x="326" y="1228" text-anchor="start">tells of a silence once.</text>
+      <text class="pic-text" x="326" y="1211" text-anchor="start">Makes one movement of yes after yes,</text>
+      <text class="pic-text" x="326" y="1228" text-anchor="start">joins the two sensors, and tells of a</text>
+      <text class="pic-text" x="326" y="1245" text-anchor="start">silence once.</text>
       <rect class="crd-quiet" x="612" y="1151" width="284" height="108" rx="14" />
       <g class="crd-icon quiet" transform="translate(632 1171) scale(0.75)">
         <path d="M8 9h8" />
@@ -540,8 +541,9 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
         <path d="M18 4a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-5l-5 3v-3h-2a3 3 0 0 1 -3 -3v-8a3 3 0 0 1 3 -3h12z" />
       </g>
       <text class="crd-name quiet" x="662" y="1185" text-anchor="start">Notice</text>
-      <text class="pic-text" x="632" y="1211" text-anchor="start">A movement, nothing heard, heard again,</text>
-      <text class="pic-text" x="632" y="1228" text-anchor="start">or a gap, each with its time.</text>
+      <text class="pic-text" x="632" y="1211" text-anchor="start">A movement, a second sensor joining it,</text>
+      <text class="pic-text" x="632" y="1228" text-anchor="start">a sensor lost, heard again, or a gap,</text>
+      <text class="pic-text" x="632" y="1245" text-anchor="start">each with its sensor and time.</text>
     </g>
     <rect class="mrq-rule" x="0" y="1323" width="896" height="1" rx="0" />
     <g class="pic-brand" transform="translate(0 0)">

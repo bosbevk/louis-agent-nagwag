@@ -8,6 +8,9 @@ namespace Nagwag.Packs.Watch.Tests.Noticing;
 /// </summary>
 internal sealed class ListeningRig : IAsyncDisposable
 {
+    /// <summary>What a notice says that is about the motion sensor and the radar.</summary>
+    public const NoticingSensors Both = NoticingSensors.MotionSensor | NoticingSensors.Radar;
+
     /// <summary>How far the clock goes at a time, small enough that no round is passed over.</summary>
     private static readonly TimeSpan Step = TimeSpan.FromMilliseconds(100);
 
@@ -55,7 +58,7 @@ internal sealed class ListeningRig : IAsyncDisposable
     public ValueTask DisposeAsync() => _listener.DisposeAsync();
 
     /// <summary>Answers one ask by the script, and stops when the ask is given up.</summary>
-    private async Task<HeatAnswer> AskAsync(CancellationToken givenUp)
+    private async Task<PresenceAnswer> AskAsync(CancellationToken givenUp)
     {
         var now = Math.Round(Clock.GetElapsedTime(_start).TotalSeconds, 1);
         Asked.Add(now);

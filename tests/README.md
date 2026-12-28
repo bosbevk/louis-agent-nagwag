@@ -1513,8 +1513,9 @@ with no address the Eye is lost. In `Describing/`, its `ReadingWordsTests` hold 
 couldn't tell whether anybody is in a photo just when the agent is, for every answer the form has and for one it hasn't.
 `EyeConnectionTests`, in `Connection/`, holds that the pack's connection can't be used from outside it. `WatchPackTests`
 holds that no tool is made with a model that is missing. In `Noticing/`, on a clock the test moves, its `MovementTests`
-hold when a yes of the motion sensor is a movement of its own, and its `SilenceTests` what is told when no reading
-comes, and that no failure ends the asking.
+hold when a yes of the motion sensor is a movement of its own, its `RadarTests` the same for the radar, and when the two
+sensors are one movement and which of them a notice names, and its `SilenceTests` what is told when no reading comes, and
+that no failure ends the asking.
 
 Those in `Reading/` have pictures read by a model the test plays. `PictureReaderTests` holds what goes out: the pictures
 in their order, no tools, and nothing that leads the model to an answer. `ReadingRequestSnapshotTests` holds our own

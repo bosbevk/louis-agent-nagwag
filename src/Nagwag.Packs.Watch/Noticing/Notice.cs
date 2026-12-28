@@ -1,17 +1,25 @@
 namespace Nagwag.Packs.Watch.Noticing;
 
-/// <summary>Something worth telling about the motion sensor. Every time in it is in UTC.</summary>
-internal abstract record Notice
+/// <summary>Something worth telling about the Eye's sensors. Every time in it is in UTC.</summary>
+/// <param name="By">Which sensor it is about, or both.</param>
+internal abstract record Notice(NoticingSensors By)
 {
-    /// <summary>The sensor noticed movement, first heard of at this time. It can't tell who or what moved.</summary>
-    internal sealed record Movement(DateTimeOffset At) : Notice;
+    /// <summary>
+    /// A sensor noticed something, first heard of at this time, or both did at once. Neither can tell who or what.
+    /// </summary>
+    internal sealed record Movement(DateTimeOffset At, NoticingSensors By) : Notice(By);
 
-    /// <summary>Nothing has been heard since this time, so a movement may be missed.</summary>
-    internal sealed record CantHear(DateTimeOffset Since) : Notice;
+    /// <summary>
+    /// The other sensor noticed something soon after a movement began, so it belongs to that one, and this is its time.
+    /// </summary>
+    internal sealed record Joined(DateTimeOffset MovementAt, NoticingSensors By) : Notice(By);
 
-    /// <summary>After it was told that nothing is heard, the sensor is heard again from this time.</summary>
-    internal sealed record HeardAgain(DateTimeOffset At) : Notice;
+    /// <summary>The sensor hasn't been read since this time, so something may be missed.</summary>
+    internal sealed record CantHear(DateTimeOffset Since, NoticingSensors By) : Notice(By);
 
-    /// <summary>Between these two times there was no reading, so a movement may have been missed.</summary>
-    internal sealed record Gap(DateTimeOffset From, DateTimeOffset To) : Notice;
+    /// <summary>After it was told that the sensor can't be heard, it is heard again from this time.</summary>
+    internal sealed record HeardAgain(DateTimeOffset At, NoticingSensors By) : Notice(By);
+
+    /// <summary>Between these two times the sensor wasn't read, so something may have been missed.</summary>
+    internal sealed record Gap(DateTimeOffset From, DateTimeOffset To, NoticingSensors By) : Notice(By);
 }
