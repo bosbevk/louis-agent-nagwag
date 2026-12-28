@@ -157,8 +157,7 @@ public class EyePartsChatTests
             ("McpServers:Servers:eye:Tools:3", "thermal_get_hotspots"),
             (EyeParts.SettingOf(EyePart.Speaker), "false"), (EyeParts.SettingOf(EyePart.HeatCamera), "false"));
 
-        // Not through the program's own run to a stop, which holds that no stack trace is shown: this one has the
-        // framework's own fault on the screen as it is.
+        // The framework refuses such a list. The person reads one sentence, and the log has the refusal whole.
         using var running = Process.Start(start)!;
         running.StandardInput.Close();
         var errors = running.StandardError.ReadToEndAsync();
@@ -177,7 +176,10 @@ public class EyePartsChatTests
         Assert.Multiple(() =>
         {
             Assert.That(running.ExitCode, Is.Not.Zero);
-            Assert.That(said, Does.Contain("McpServers:Servers:eye:Tools names no tool"));
+            Assert.That(said, Does.Contain("Something went wrong, and I had to stop."));
+            var crashes = Directory.GetFiles(Path.Combine(program.Folder, "logs"), "crash-*.log");
+            Assert.That(crashes.Select(File.ReadAllText),
+                Has.One.Contains("McpServers:Servers:eye:Tools names no tool"));
             Assert.That(asked, Does.Not.Contain(ChatProgram.Prompt));
         });
     }

@@ -70,10 +70,13 @@ public sealed class VisitTests
         await rig.UntilWokenAsync(1);
 
         var early = rig.MoveAfter(minutes: 1);
-        var due = rig.MoveAfter(minutes: 1);
+        rig.Clock.Advance(TimeSpan.FromSeconds(30));
+        var later = rig.Move();
+        // Only now is the turn due, so both were there before it however the threads fall.
+        rig.Clock.Advance(TimeSpan.FromSeconds(30));
         await rig.UntilWokenAsync(2);
 
-        Assert.That(rig.Calls[1].Moved.Select(moved => moved.At), Is.EqualTo(new[] { early, due }));
+        Assert.That(rig.Calls[1].Moved.Select(moved => moved.At), Is.EqualTo(new[] { early, later }));
     }
 
     /// <summary>A later turn knows what the person was last told, so it can speak only of what changed.</summary>
