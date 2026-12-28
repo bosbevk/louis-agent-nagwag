@@ -24,13 +24,10 @@ public sealed class StopNobodySeesTheEndOfTests
     /// <summary>How far apart the looks at the camera's switch are.</summary>
     private static readonly TimeSpan Round = HeatLimits.WatchPeriod;
 
-    /// <summary>How long the last look that could read the switch still counts.</summary>
-    private static readonly TimeSpan LongestUnread = TimeSpan.FromSeconds(32);
-
     /// <summary>
-    /// The switch can't be read any more after the stop. At 32 seconds the Eye says only why it was stopped. A tick
-    /// later it says the second reason too, before a photo is refused, by that refusal and after it. A round that reads
-    /// the switch again ends that.
+    /// The switch can't be read for one round after the stop. The Eye says the second reason then, before a photo is
+    /// refused, by that refusal and after it. It still does once the switch is read again, until the camera has rested
+    /// its ten minutes anew.
     /// </summary>
     [TestCase(PartReason.Overheated)]
     [TestCase(PartReason.HeatUnread)]
@@ -40,20 +37,22 @@ public sealed class StopNobodySeesTheEndOfTests
         await StopItAsync(eye, why);
         var (stopped, unseen) = (TrialRig.Down(why), Unseen(why));
 
+        // A round that sees it off, so there is a rest for the failed read to end: a photo may have been last.
+        await eye.PassTimeAsync(Round);
         eye.Power.Show(CameraPowerStatus.NotKnown);
-        await eye.PassTimeAsync(LongestUnread);
-        var atItsAge = await eye.CheckTheModuleAsync();
-        eye.MoveATick();
+        await eye.PassTimeAsync(Round);
         var before = await eye.CheckTheModuleAsync();
         var refused = await eye.AskTheDriverForAPhotoAsync();
         var after = await eye.CheckTheModuleAsync();
         eye.Power.Show(CameraPowerStatus.Off);
         await eye.PassTimeAsync(Round);
         var readAgain = await eye.CheckTheModuleAsync();
+        await eye.PassTimeAsync(HeatLimits.RestAfterStop);
+        var rested = await eye.CheckTheModuleAsync();
 
-        Assert.That(atItsAge, Is.EqualTo(stopped), "32 seconds after the last good look");
-        Assert.That((before, refused, after), Is.EqualTo((unseen, unseen, unseen)), "a tick later");
-        Assert.That(readAgain, Is.EqualTo(stopped), "once the switch is read again");
+        Assert.That((before, refused, after), Is.EqualTo((unseen, unseen, unseen)), "one round unread");
+        Assert.That(readAgain, Is.EqualTo(unseen), "read again, and not rested yet");
+        Assert.That(rested, Is.EqualTo(stopped), "once it has rested");
     }
 
     /// <summary>

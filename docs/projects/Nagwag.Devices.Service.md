@@ -1149,8 +1149,8 @@ An Eye with the real camera says more, since its driver watches the heat. Say th
 seconds after a photo. Then this stands there:
 `{"answeredAtUtc":"2027-01-10T18:00:07Z","temperatures":[{"of":"pi_chip","celsius":{"measured":true,"value":71.204},"readAtUtc":"2027-01-10T18:00:03Z","missing":null,"limits":{"warmFrom":70,"stopFrom":75,"coolUnder":65}},{"of":"camera_chip","celsius":{"measured":true,"value":44},"readAtUtc":"2027-01-10T18:00:01Z","missing":null,"limits":{"warmFrom":48,"stopFrom":50,"coolUnder":45}}],"camera":{"stage":"slowed","reason":"overheated","lastStop":null,"seesTheCameraOff":true}}`.
 Both chips are there, each beside its own three limits, and both numbers may be some seconds old, since nobody read them
-for the page. The camera's chip speaks only with a photo. So 32 seconds after the last one it has no number, and while the
-camera is seen off the reason is `resting`.
+for the page. The camera's chip speaks only with a photo. So 32 seconds after the last one it has no number, or at once
+after a photo that came without one, and while the camera is seen off the reason is `resting`.
 
 `stage` is what the heat lets the camera do now: `normal`, `slowed`, which is one photo in ten seconds, or `stopped`.
 `reason` says why it isn't normal, `overheated` or `heat_unread`. The stage goes by heat alone. A camera whose program is
@@ -2811,9 +2811,10 @@ comes back by itself after ten minutes, as it does from a start beside a hot Pi,
 those ten minutes begin again. A camera that stays on for a while after each photo is never a fault. `EyeBesideAPi`, in
 `Rigs/`, builds it, and `DeviceSteps` moves the clock of a whole device half a second at a time.
 
-`StopNobodySeesTheEndOfTests` stops that same Eye while its switch can't be read, once too hot and once with both chips
-silent. The health says why it stopped with `camera_off_unseen` beside it, a refused photo leaves both reasons standing, and
-so does the next check. An Eye that is only slowed says one reason.
+`StopNobodySeesTheEndOfTests` stops that same Eye and then has its switch unread for a round, once too hot and once with
+both chips silent. The health says why it stopped with `camera_off_unseen` beside it, a refused photo leaves both reasons
+standing, and so does the next check. Both are still said once the switch is read again, until the camera has rested its ten
+minutes. An Eye that is only slowed says one reason.
 
 `WarmthOnThePageTests`, in `Telling/`, reads the page of that Eye. One whose camera is broken from the start says so among
 its parts, and its stage goes by the heat alone: `normal` beside a cool Pi, `slowed` once the Pi can't be read, `normal`

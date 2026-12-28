@@ -107,6 +107,29 @@ public sealed class CameraWithoutANumberTests
         Assert.That(told.CameraChip, Is.EqualTo(Without(MissingTemperature.Resting)));
     }
 
+    /// <summary>
+    /// A failed photo that said nothing leaves the last number standing. One that came without a number takes the old
+    /// cool one with it, though the camera's program is still there, and only a look that sees it off says it rests.
+    /// </summary>
+    [Test]
+    public void APhotoWithoutANumber_TakesTheOldOneWithIt()
+    {
+        var told = ToldWarmth.BesideACoolPi();
+        told.TakePhoto(44);
+        told.Clock.Advance(TimeSpan.FromSeconds(10));
+        told.FailAPhoto(celsius: null);
+        var afterTheFailedOne = told.CameraChip;
+        told.Heat.BeginProgram();
+        told.Heat.JudgeCamera(null);
+        var stillThere = told.CameraChip;
+        told.Heat.EndProgram();
+        told.Look(CameraPowerStatus.Off);
+
+        Assert.That(afterTheFailedOne, Is.EqualTo(new ToldWarmth.Chip(44, TimeSpan.FromSeconds(10), null)));
+        Assert.That(stillThere, Is.EqualTo(Without(MissingTemperature.Unreadable)));
+        Assert.That(told.CameraChip, Is.EqualTo(Without(MissingTemperature.Resting)));
+    }
+
     /// <summary>A chip with no number, for this reason.</summary>
     private static ToldWarmth.Chip Without(MissingTemperature missing) => new(null, null, missing);
 }

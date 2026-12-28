@@ -89,7 +89,8 @@ these as they are made, so the page is unread. A page that says the chip can't b
 
 An Eye that watches its camera's heat also says what the heat lets the camera do. The reader checks that itself. `normal`
 stands with no reason, and `slowed` and `stopped` each with one of the two heat has, `overheated` or `heat_unread`. A page
-with any other pair is unread, and so is one with two of those stages written as one.
+with any other pair is unread, and so is one with two of those stages written as one. The last stop has to fit too: a
+camera is `stopped` exactly while that stop has no end, so a page that says otherwise is unread.
 
 One wrong word does get past all of it: two names that add up to a third one, as "watching, detection" is read as
 `verification`. How ready the Eye is and the work it holds aren't looked at a second time either. The device service
@@ -729,7 +730,7 @@ the five states no event drives in. A yes is read in the four others, and a no i
 the same of the warmth. A number is read with both its times, and a chip that can't be read with its reason. A page with
 no word on it, a list with a hole in it, without the Pi's chip or with it twice, a name the contract doesn't have, a
 number that is said to be missing, one the Pi's chip can't have, a time that isn't in UTC and a number read after the
-answer are each unread, and so is a stage of the camera's heat whose reason can't be true beside it.
+answer are each unread, and so is a stage of the camera's heat whose reason or last stop can't be true beside it.
 `HealthReadTests` holds what a read may hold, that only a head that isn't fitted means an Eye without
 motors, and when two reads may be of the same Eye.
 
