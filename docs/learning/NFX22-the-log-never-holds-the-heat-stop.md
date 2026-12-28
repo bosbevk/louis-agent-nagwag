@@ -17,8 +17,9 @@ that the log was why. The camera chip's own stop at 50 °C stayed.
 The two presence sensors' loops wrote their notes the same way. Somebody could walk past unseen, though their health
 would have said they were down.
 
-It couldn't happen on the real Eye as it is, since the service's log is a queue that drops lines when it is full. But a
-protection may not rest on the log it happens to be given. The gap had been in the main code since
+It wasn't seen on the real Eye, and it would take two faults there. The service's log is a queue that drops lines when it
+is full. Only after one write has failed does it write on the thread of whoever logs, and then a write that hangs could
+hold that thread. But a protection may not rest on the log it happens to be given. The gap had been in the main code since
 [N2.10.1.2](N2.10.1.2-the-driver-guards-each-photo.md).
 
 ## A short queue
@@ -34,11 +35,14 @@ keep. This is *producer and consumer*: one side makes, the other writes, and the
 The program may end right after the camera stops, and "the camera stays on" is what a person needs to read. So the
 camera's stop waits for its last notes, for one second at most and never past its deadline.
 
+So that line doesn't always get its second. A stop that has already run out of time doesn't wait for its own last line.
+The service still writes a line of its own, saying that this part's stop failed.
+
 ## How it was found
 
 A test on GitHub was red now and then. It looked like the test's fault, and the first reading said so. Before anybody
-ran it again, somebody asked: can the driver itself be held there? The answer was yes. The test had a race of its own too,
-and that is mended here with another unsteady one.
+ran it again, somebody asked: can the driver itself be held there? The answer was yes. The test had a race of its own
+too, and that is mended here with another unsteady one.
 
 The idea to keep: when a test fails now and then, ask what the code would do if the test is right.
 
@@ -56,7 +60,12 @@ somebody past while the log hangs.
 
 ## What the review found
 
-The review isn't in yet.
+Nothing held up the merge. The review found one medium thing and five small ones. Two tests now hold the stop to its
+one second, and some words are mended.
+
+Two things are left on purpose. A note lost to a full queue isn't told again, though the health still says the trouble.
+Nothing in the log says that a line is missing, and that is logged for later. And a stop out of time doesn't wait for
+its own last line, since the service's own line tells of that stop.
 
 ## What isn't proved
 

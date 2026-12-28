@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Time.Testing;
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Camera;
@@ -8,6 +7,7 @@ using Nagwag.Devices.Drivers.Tests.Camera.Fakes;
 using Nagwag.Devices.Drivers.Tests.Camera.Heat.Rigs;
 using Nagwag.Devices.Drivers.Tests.Camera.Notes;
 using Nagwag.Devices.Emulators.Camera;
+using Nagwag.Testing.Clocks;
 using NUnit.Framework.Constraints;
 
 namespace Nagwag.Devices.Drivers.Tests.Camera;
@@ -30,8 +30,8 @@ internal sealed class CameraBench
         Journal.Follow(Driver);
     }
 
-    /// <summary>The clock the driver stamps its pictures with, and measures its hold-off on.</summary>
-    public FakeTimeProvider Clock { get; } = new(new DateTimeOffset(2026, 12, 22, 21, 0, 0, TimeSpan.Zero));
+    /// <summary>The clock the driver stamps its pictures with, and measures its hold-off and its waits on.</summary>
+    public DeadlineClock Clock { get; } = new(new DateTimeOffset(2026, 12, 22, 21, 0, 0, TimeSpan.Zero));
 
     /// <summary>The camera's hardware, which the test fails, holds, gives a sensor time and counts.</summary>
     public PretendCameraHardware Hardware { get; } = new();

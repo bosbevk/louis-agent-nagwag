@@ -1217,11 +1217,12 @@ hold the camera. So the stop fails as a camera module that can't be closed, the 
 and a note says that the child outlived the stop. A held child fails the stop without waiting for the deadline, and one
 that has gone by itself by then leaves nothing to fail.
 
-A stop with no still in flight and no camera kept open ends at once, and a second stop does nothing more, neither
-waiting nor failing again. After a stop, a capture and a scene read are refused as the module locked out by the stop,
-and the module's health says that too, whatever failure came before it. A trial under way is called off like any other
-still, and no trial is due after a stop. The driver offers this stop through the contract's `IStops`, as the presence
-sensor's does, so the device service's orderly stop takes it whether or not the module qualified.
+A stop with no still in flight and no camera kept open has nothing to wait for but its last notes, as told below, and so
+has a second stop, which closes nothing more and never fails again. After a stop, a capture and a scene read are refused
+as the module locked out by the stop, and the module's health says that too, whatever failure came before it. A trial
+under way is called off like any other still, and no trial is due after a stop. The driver offers this stop through the
+contract's `IStops`, as the presence sensor's does, so the device service's orderly stop takes it whether or
+not the module qualified.
 
 After the stills the stop asks the port to close the camera, and waits for that until the same deadline. It asks even when
 the stills used the deadline up, so a camera that was kept open is told to end though the stop itself fails by then. A
@@ -1230,8 +1231,12 @@ closing that can't see its program gone fails the stop as a child left behind do
 The watch over the heat is ended last, however the closing went, since a camera that still runs still warms up. So the
 rounds go on while the stop waits, and none begins once it is over. A round that is under way gets 2 seconds to end, and
 those come on top of the stop's own deadline, which the watch doesn't look at. The program may end right after the stop,
-and what was noted in it, a camera that stays on say, is what a person needs to read. So once the camera is closed, the
-stop waits for its journal to have written every note, for a second at most and never past its caller's deadline.
+and what was noted in it, a camera that stays on say, is what a person needs to read. So before a stop ends or fails, it
+waits for its journal to have written every note, for a second at most and never past its caller's deadline.
+
+A stop that ran out of time has none left for that. It fails at once, and its own last note, that a child outlived the
+stop, may still be unwritten when the program ends. The service then says it in a line of its own: "The stop of the
+driver for camera_module didn't finish, so its own work may still be running", with the reason after it.
 
 A capture can also end with its child unreaped and no stop in sight. Its child may still hold the camera, so while the
 port says it holds one the module is down for `cannot_close`, however long ago the still failed. The health check
@@ -1261,9 +1266,10 @@ program said something else each time, and the note keeps what it said first.
 **Nothing but the stop, for that one second, ever waits for the journal.** A round of the heat's watch, a photo, a
 trial or a health check hands its note over and goes on. `CameraNotes` decides whether it is news and gives it to a
 `NoteQueue`, the same queue that takes the head's notes, as section 30 tells: one note at a time, in order, sixteen
-waiting at most, and a seventeenth is lost. A journal that throws loses that one note and is handed the next. Each note
-goes out after the state's lock is let go. On a failed still the failure is kept first, then noted, then thrown. No aim
-writes a note.
+waiting at most, and a seventeenth is lost. A trouble whose note was lost that way counts as told and isn't noted again
+while it lasts, but the module's health still says it. A journal that throws loses that one note and is handed the next.
+Each note goes out after the state's lock is let go. On a failed still the failure is kept first, then noted, then
+thrown. No aim writes a note.
 
 A loss is noted once, by the first caller who waited for it, or else by whatever the driver is asked first after it: a health
 check, a picture, a look at the light, a trial or the stop. The health check comes round by itself, so a loss is written
@@ -3099,7 +3105,8 @@ A good one notes nothing, and a failed one only its failed still.
 deadline and no longer and noted, a port that says a child couldn't be reaped, a stop after a capture left its child
 unreaped failing at once and noted, a stop once that child has gone, or after a later trial came back, ending well, a
 stop in the middle of a trial calling it off and owing none after, a second stop, the refusals after a stop, and the
-stop outranking the hold-off's end.
+stop outranking the hold-off's end. It also holds that a stop gives a log that hangs one second and no more, also when a
+child was left behind and the stop then fails.
 
 The driver also keeps the same contract the pretend camera keeps. The pretend devices' tests run every case of
 `CameraContract`, `CameraFaultContract`, `CameraFocusContract` and `FixedCameraContract`, from

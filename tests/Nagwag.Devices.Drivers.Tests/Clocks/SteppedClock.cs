@@ -17,7 +17,8 @@ internal class SteppedClock : FakeTimeProvider
     public bool SeeEverybodyWoken(TimeSpan atMost)
     {
         // The clock wakes one after the other, by when each is due and then by when its timer was set. So one that is
-        // due now and set only now comes last.
+        // due now and set only now comes last, as long as no single move goes over two beats of a timer that repeats:
+        // such a timer is set again in this same moment, and either of the two may then come first.
         var woken = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         using var last = CreateTimer(_ => woken.TrySetResult(), null, TimeSpan.Zero, Timeout.InfiniteTimeSpan);
         return woken.Task.Wait(atMost);

@@ -186,7 +186,8 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
         if (cancellationToken.IsCancellationRequested)
             return Task.FromCanceled<IReadOnlyList<PartHealth>>(cancellationToken);
 
-        // The health round comes whether or not anybody asks for a picture, so nothing stays unsaid for long.
+        // The health round comes whether or not anybody asks for a picture, so a trouble is soon noted. Only a log that
+        // is stuck may lose that note, and the answer below says the trouble all the same.
         NoteTrouble();
         var module = _state.Health(Standing);
         return Task.FromResult<IReadOnlyList<PartHealth>>([module]);
@@ -205,9 +206,9 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IStops
     }
 
     /// <summary>
-    /// Refuses every still from now on, calls off any in flight, closes a camera kept open and waits, until its
-    /// deadline, for every child to be gone; one it can't see gone fails the stop, as a module that can't be closed.
-    /// The heat is watched until then, and a second stop does nothing.
+    /// Refuses every still from now on, calls off any in flight and closes a camera kept open, its heat watched until
+    /// every child is gone; one it can't see gone by its deadline fails the stop, as a module that can't be closed. Any
+    /// stop then waits a second at most for the last notes, never past its deadline, and a second one does no more.
     /// </summary>
     public Task StopAsync(CancellationToken cancellationToken) =>
         _notes.WriteOutAfterAsync(CloseDownAsync(cancellationToken), cancellationToken);
