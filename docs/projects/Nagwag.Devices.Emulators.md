@@ -85,8 +85,8 @@ shown stays as it was. A folder with no picture in it is refused at its first ca
 `InvalidOperationException`. A capture whose caller has already given up takes no picture.
 
 A capture is asked for with the contract's `PictureRequest`. The camera keeps the Eye's own `Limits`: a lens sent no
-nearer than 10 dioptres, a part at least 0.08 of the view wide and high, a width from 368 to 2304 pixels, no picture higher
-than 1296, light from -3 to 3 and sharpness from 0 to 4. Past them it refuses by itself, with an
+nearer than 10 dioptres, a part at least 0.08 of the view wide and high, a width from 368 to 2304 pixels, a height from 64
+to 1296, light from -3 to 3 and sharpness from 0 to 4. Past them it refuses by itself, with an
 `ArgumentOutOfRangeException` naming `request`, and its module stays well. A module that a test failed is asked about first. `Requests` keeps what each picture it began was asked for
 with, in order, and never one it refused.
 
@@ -407,8 +407,9 @@ only the opens that worked. An open whose token is already cancelled starts noth
 A feed sends a picture every half second, on the clock the test gave the port, so a test moves an hour in a moment. Each
 picture is a copy of the first night picture, which the reader owns, and it carries the moment it was taken as a
 timestamp of that same clock. Pictures nobody read wait in their order, each with its own moment and not the moment it
-was read. A read that is called off ends only its own wait, and the next read gets the picture. `PicturesSent` counts every
-picture sent, read or not, so a test can see whether its clock has run ahead of the reader.
+was read. On the machine's own clock a timer may come up to a few milliseconds early, and the picture then says now: one
+from later than now would be a broken one to whoever reads it. A read that is called off ends only its own wait,
+and the next read gets the picture. `PicturesSent` counts every picture sent, read or not, so a test can see whether its clock has run ahead of the reader.
 
 A real camera can't be told to break on time, but this one can. `SendOversized`, `SendBroken`, `SendWithoutTime` and `Die`
 each end the feed after the pictures already sent, and every read from then on throws a `CaptureFailedException` with its
@@ -511,7 +512,8 @@ and none for a still that was refused or already called off. A proof is one usua
 
 `PretendCameraFeedTests` runs the camera that is kept open on a clock the test moves. It holds that three pictures come
 half a second apart, not a millisecond sooner, each whole and with its own timestamp, and that pictures read late keep
-their order, their moments and their own bytes. It holds that too big, broken, without its time, dead and refusing to end
+their order, their moments and their own bytes. A timer that comes early sends no picture from later than now. It holds
+that too big, broken, without its time, dead and refusing to end
 each show as their own cause, that a waiting read hears of a fault at once and later reads hear the first one, and that a
 picture sent before a fault is still given. A quiet feed keeps a read waiting for an hour, a read called off loses no
 picture, and a hundred pictures sent in one second all come. A feed that ended lets the next one open. One that refused to

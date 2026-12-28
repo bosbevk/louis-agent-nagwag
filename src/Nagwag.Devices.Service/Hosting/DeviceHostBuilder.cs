@@ -51,6 +51,12 @@ public sealed class DeviceHostBuilder
     /// <summary>Where MCP is served.</summary>
     private const string McpPath = "/mcp";
 
+    /// <summary>
+    /// The most bytes one call may have. The largest any tool has a use for is 200 characters to say, each a whole
+    /// family of emoji written out as numbers, about 23,000 bytes.
+    /// </summary>
+    private const int LargestCallBytes = 64 * 1024;
+
     /// <summary>The names this machine answers to, with no port: a request addressed to any other is refused.</summary>
     private static readonly string[] LoopbackHosts = ["localhost", "127.0.0.1", "[::1]"];
 
@@ -259,6 +265,11 @@ public sealed class DeviceHostBuilder
             // Kestrel reads no settings itself, at start or on a reload, so none can hand it another address. The
             // port is asked for as the server is made, and one outside its range stops the start here.
             kestrel.Configure(new ConfigurationBuilder().Build(), reloadOnChange: false);
+
+            // A larger call is turned away before a tool reads it, since reading one costs many times its size in
+            // memory. Kestrel's own limit is about 30 MB, far too much for the small computer in an Eye.
+            kestrel.Limits.MaxRequestBodySize = LargestCallBytes;
+
             var port = kestrel.ApplicationServices.GetRequiredService<IOptions<ConnectionOptions>>().Value.Port;
             kestrel.Listen(IPAddress.Loopback, port);
             kestrel.Listen(IPAddress.IPv6Loopback, port);

@@ -116,6 +116,9 @@ public class AdjustedPictureReaderTests
     [TestCase("""{"picture":{"area":{"left":0,"top":0,"width":0.1,"height":1},"width":368}}""",
         "A picture of this part would be 2069 pixels high at that width, and 1296 is the most.\n" +
         "Ask for a smaller picture.width, or leave it out. ")]
+    [TestCase("""{"picture":{"area":{"left":0,"top":0.5,"width":1,"height":0.08},"width":368}}""",
+        "A picture of this part would be 17 pixels high at that width, and 64 is the least.\n" +
+        "Ask for a larger picture.width, or leave it out. ")]
     [TestCase("""{"light":{"ev":-3.1}}""", "light.ev can't be -3.1, only -3 to 3. ")]
     [TestCase("""{"light":{"ev":3.1}}""", "light.ev can't be 3.1, only -3 to 3. ")]
     [TestCase("""{"finish":{"sharpness":-0.1}}""", "finish.sharpness can't be -0.1, only 0 to 4. ")]
@@ -130,6 +133,8 @@ public class AdjustedPictureReaderTests
     [TestCase("""{"picture":{"area":{"left":0.92,"top":0,"width":0.08,"height":0.08},"width":368}}""")]
     [TestCase("""{"picture":{"width":2304}}""")]
     [TestCase("""{"picture":{"area":{"left":0,"top":0,"width":0.1,"height":1}}}""")]
+    [TestCase("""{"picture":{"area":{"left":0,"top":0.5,"width":1,"height":0.08},"width":1414}}""")]
+    [TestCase("""{"picture":{"area":{"left":0,"top":0.5,"width":1,"height":0.08}}}""")]
     [TestCase("""{"light":{"ev":-3}}""")]
     [TestCase("""{"light":{"ev":3}}""")]
     [TestCase("""{"finish":{"sharpness":0}}""")]

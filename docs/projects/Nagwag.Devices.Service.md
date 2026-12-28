@@ -238,6 +238,13 @@ nothing, and the service stops. If any address isn't exactly `127.0.0.1` or `[::
 A name such as `localhost` is refused too, since the program binds by address, never by name. And Kestrel reads a
 name it doesn't know, such as `*` or `+`, as every address.
 
+A call is held to a size as well, before anything reads it. The builder lets Kestrel take 64 KB at most, where its own
+limit is about 30 MB, and no setting changes that. Reading a call costs many times its size in memory, and the Eye's small
+computer has 512 MB for everything. A larger one is answered with HTTP's 413, "content too large", and no tool hears of it.
+The largest call any tool has a use for is a text to say: 200 characters, each a whole family of emoji written out as
+numbers, come to about 23,000 bytes. No tool takes a finished sound yet. One that does will need more room: 15 seconds of
+speech is about 880,000 bytes as text.
+
 That check runs after the server has opened its sockets, so for a moment the server already takes requests. The
 startup gate, `StartupGate`, covers that moment. It's the first middleware the service adds, ahead of everything
 else, and it starts closed: while closed, it answers every request 503 with no body, `/mcp` and any other path alike.
@@ -731,7 +738,9 @@ still. The service makes no such camera yet, so only its tests put one behind it
 
 The picture goes into `FrameStore`, the one place the service keeps pictures, in memory. Unless you set otherwise, it
 holds at most 20 pictures and 16 MiB in all, for ten minutes each. Those three are settings, told under
-*Configuration*. When a new one doesn't fit, the oldest go first, and a timer lets go of each one as its time ends.
+*Configuration*. When a new one doesn't fit, the oldest picture with settings of its own goes first, and an ordinary one
+only when none of those is left. So a program that asks for many of them can't push out a movement's photo that nobody has
+fetched yet. A timer lets go of each one as its time ends.
 The store gives each picture a capture id, `FrameId`: 128 random bits written as 22 URL-safe characters. A picture
 keeps its own copy of its bytes, so a camera that writes every picture into the same buffer can't change one already
 kept. A picture larger than all the room the store has is refused, marked `isError`, naming its size and the cap, and
@@ -2298,7 +2307,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Messages/Settings/Ranges/RangeMessage.cs` | The two texts for a setting outside its range, or off the only value it may have, each naming its key and never its value, their holes in `Holes/` |
 | `Settings/Changed/ChangedSettings.cs` | `DescribeFrom(configuration, sections)`, the start's line that names each setting of those sections, and the bench's switch, whose value isn't its options' default |
 | `Messages/Settings/Changed/ChangedSettingsMessage.cs` | The two texts of that line, with names and with none, the holes in `Holes/` |
-| `Frames/FrameStore.cs` | The pictures in memory, each kept with its stamp, oldest let go first and each let go after its time, found by capture id, and its stamp found the same way; it answers its own part, the frame store, ok |
+| `Frames/FrameStore.cs` | The pictures in memory, each kept with its stamp, the oldest with settings of its own let go first, then the oldest of all, and each let go after its time, found by capture id, and its stamp found the same way; it answers its own part, the frame store, ok |
 | `Frames/FrameStamp.cs` | What a picture is kept with: the camera's state and generation from the ticket its capture was let in under, and `IsAdjusted`, whether it had settings of its own, made by `Of(ticket, isAdjusted)` |
 | `Frames/FrameAddress.cs` | A picture's address on this device, its template, and reading one back only when it rebuilds to itself |
 | `Frames/FrameResource.cs` | The pictures through `resources/read`, listed under the contract's `camera_frame`: an address of its own read from the store, anything else answered by `ResourceNotFound` |
@@ -2810,7 +2819,8 @@ still is taken once those are over.
 `FrameStoreTests` holds the store's limits on a clock the test moves: the twenty-first picture pushes out the
 first, one that would pass 16 MiB pushes out the oldest until it fits, one larger than the whole is refused, a picture
 is found until ten minutes and not at ten, the store holds nothing after ten minutes with nothing else asked, and fifty
-pictures kept at once leave twenty. It holds too that a picture keeps its own stamp until it goes, and that the store
+pictures kept at once leave twenty. However many pictures with settings of their own come, an ordinary one stays until
+none of those is left. It holds too that a picture keeps its own stamp until it goes, and that the store
 answers its own part ok.
 `FrameIdTests` holds that ids differ, are 22 URL-safe characters and read
 back only from that one text, and `FrameAddressTests` that an address reads back only when it rebuilds to itself, with
@@ -3727,8 +3737,9 @@ its code and no cut-off line, a stray cancellation after it as a failure, and th
 A tool the SDK doesn't know stays its protocol error, and a probe that began and found no ticket is the device's
 failure. In each, no line the SDK logged holds the tool's exception, its words or its stack. `ToolFamilyFailureTests`
 serves the whole service and fails the camera's motor, its pictures, the presence sensor, a broken radar reading, the
-thermal sensor's part and the speaker in turn, holding the same for all six tools of the camera, the sensors and the
-speaker, the motor failing a pan and a tilt alike. An angle of 1.5, 1e400, `"NaN"`, `null`, a word holding a secret, or
+thermal sensor's part and the speaker in turn, holding the same for six of the seven tools of the camera, the sensors and
+the speaker, the motor failing a pan and a tilt alike. The seventh, `camera_capture_adjusted`, has it held by
+`AdjustedAtTheGateTests`. An angle of 1.5, 1e400, `"NaN"`, `null`, a word holding a secret, or
 none, never reaches the camera: its caller is asked to check its arguments, and the SDK logs no error and nothing it
 held.
 
@@ -3869,7 +3880,9 @@ to it lets a failure through, and each text goes on in one piece.
 closing window does, and holds that it ends by itself with exit code 0 and says that it is shutting down. On Windows it is skipped, and says so. Beside them, `KestrelTests` starts the service on Kestrel's
 real loopback sockets at port 5100, and at another port set, and holds that it listens on the two loopback addresses
 only, and that an address beyond them, a port outside its range or a port already taken stops it, and `ReloadTests`
-holds that an address or a port written into the settings file while it runs is never bound. All of these but
+holds that an address or a port written into the settings file while it runs is never bound. `CallSizeTests` sends an Eye
+in an alert the longest text there is, which is said, and a call of exactly the largest size and one a byte larger, which
+is answered 413 and said by nobody, also when it doesn't tell its length beforehand. All of these but
 `FullLogTests` bind a real socket, so they live in the integration tests too, never in parallel, and a copy of the
 service already running on the same machine makes them fail. The `BenchCli/` folder there holds the bench's own tests,
 which ask a pretend Eye on that same port through a scripted model, as

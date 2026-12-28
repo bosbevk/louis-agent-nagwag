@@ -26,6 +26,9 @@ public static class CameraFramingContract
     /// <summary>A quarter of the view's width and all of its height.</summary>
     private static readonly ViewArea Tall = new(0.25, 0, 0.25, 1);
 
+    /// <summary>All of the view's width and the least of its height, 64 pixels high from a width of 1414.</summary>
+    private static readonly ViewArea Thin = new(0, 0.5, 1, 0.08);
+
     /// <summary>Every check a camera's framing must pass, each a case under its own name.</summary>
     public static IEnumerable<TestCaseData> Cases =>
     [
@@ -152,6 +155,7 @@ public static class CameraFramingContract
             Framed(null, 368),
             Framed(null, 2304),
             Framed(Tall, 576),
+            Framed(Thin, 1414),
             Lit(-3),
             Lit(3),
             Finished(0),
@@ -177,6 +181,8 @@ public static class CameraFramingContract
             Framed(null, 367),
             Framed(null, 2305),
             Framed(Tall, 577),
+            Framed(Thin, 1413),
+            Framed(Thin, 368),
             Lit(-3.1),
             Lit(3.1),
             Lit(double.NaN),

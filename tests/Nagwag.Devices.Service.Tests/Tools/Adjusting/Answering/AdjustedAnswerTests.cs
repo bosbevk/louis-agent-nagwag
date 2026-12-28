@@ -224,7 +224,7 @@ public class AdjustedAnswerTests
         [
             $"a part at least {PictureLimits.SmallestPartSide} of the view wide and high;",
             $"a width of {PictureLimits.NarrowestPicture} to {PictureLimits.WidestPicture} pixels,",
-            $"never higher than {PictureLimits.HighestPicture};",
+            $"a height of {PictureLimits.LowestPicture} to {PictureLimits.HighestPicture},",
             $"light from {PictureLimits.LeastEv} to {PictureLimits.MostEv};",
             $"sharpness from {PictureLimits.LeastSharpness} to {PictureLimits.MostSharpness};",
             $"a lens distance from 0 to {nearest} dioptres."

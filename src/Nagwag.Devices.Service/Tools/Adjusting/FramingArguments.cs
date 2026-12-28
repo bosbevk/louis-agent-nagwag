@@ -38,6 +38,12 @@ internal sealed record FramingArguments
         }
 
         var height = ToFraming().WorkOutSize().Height;
+        if (height < PictureLimits.LowestPicture)
+        {
+            var tooLow = new PictureTooLowHoles(height, PictureLimits.LowestPicture);
+            return MessageText.Format(AdjustedPictureToolMessage.PictureTooLow, tooLow);
+        }
+
         if (height <= PictureLimits.HighestPicture)
             return null;
 

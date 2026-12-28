@@ -19,7 +19,7 @@ numbers there on the Pi, since a new version replaces the whole folder. Put them
 | Setting | What it says | Default | Allowed |
 |---|---|---|---|
 | `Photos:MaxAge` | How long a photo is kept before it is gone | `00:10:00`, ten minutes | `00:01:00` to `01:00:00` |
-| `Photos:MaxFrames` | The most photos kept at once. The oldest goes first | `20` | `2` to `100` |
+| `Photos:MaxFrames` | The most photos kept at once. The oldest close-up goes first, then the oldest of all | `20` | `2` to `100` |
 | `Photos:MaxBytes` | The most memory all the kept photos take together, in bytes | `16777216`, which is 16 MiB | `16777216` to `33554432`, which is 32 MiB |
 | `Speech:MaxCharacters` | The longest text the Eye says at once, in characters | `200` | `20` to `200` |
 | `Speech:Deadline` | How long it may speak before it is cut off | `00:00:15`, fifteen seconds | `00:00:05` to `00:00:15` |
