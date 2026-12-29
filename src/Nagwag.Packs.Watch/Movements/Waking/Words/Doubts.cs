@@ -18,7 +18,7 @@ public sealed record Doubts(IReadOnlyList<SeenPerson> OnlyLooksLike, IReadOnlyLi
 
     /// <summary>
     /// The doubts to add; none when the words need none. Whom the person didn't read of is looked for in all the
-    /// words, since the AI they ask may tell of them.
+    /// words, since the AI they ask may tell of them. Of whoever stayed since the person read their name there is none.
     /// </summary>
     /// <param name="people">The people in the photo.</param>
     /// <param name="said">The words the person reads.</param>
@@ -26,7 +26,7 @@ public sealed record Doubts(IReadOnlyList<SeenPerson> OnlyLooksLike, IReadOnlyLi
     internal static Doubts? Find(IReadOnlyList<SeenPerson> people, string said, string? inFull)
     {
         var (read, all) = (new NamesSaid(said), new NamesSaid(inFull ?? said));
-        var tooSure = people.Where(person => person.OnlyLooksAlike).Where(person =>
+        var tooSure = people.Where(person => person is { OnlyLooksAlike: true, IsStillHere: false }).Where(person =>
         {
             var words = read.Has(person) ? read : all;
             return words.Has(person) && !words.SaysLooksLike(person);

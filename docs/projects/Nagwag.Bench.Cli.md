@@ -949,7 +949,7 @@ told of, you read "I see man 1. Want to see it?" instead, and "I see somebody." 
 Sometimes it is unsure whether somebody is man 1 of before. When the AI has nothing to say of the photo, you then read "I
 see somebody who looks like man 1.", or "I see more than one person." when the names don't fit. When its own words leave
 him out, the program adds "I also see somebody who looks like man 1." after them. Once you read that he looks like man 1,
-you hear it again only when he looks different. Of a crowd the program names three, and says "The others only look like
+you hear it again only when he clearly looks different, or when he left and somebody like him came. Of a crowd the program names three, and says "The others only look like
 people of before." of the rest.
 
 `quiet` stops it with the rest. The

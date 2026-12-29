@@ -97,7 +97,7 @@ public sealed class LongAnswerTests
     {
         await using var rig = new AwakeRig(Least);
         await TellAsync(rig, "Man 1 stands at the gate.", "one", AMan);
-        var again = $"{AMan[..^1]},\"like\":1}}";
+        var again = $"{AMan[..^1]},\"match\":\"on_the_list\",\"like\":1}}";
         var watchman = new Watchman(rig);
         watchman.Expect(Read("one", again), $"{FireStart} {DarkStart} He is back: man 1 stands at the back door now.");
 

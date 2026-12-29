@@ -4,6 +4,7 @@ using Microsoft.Extensions.AI;
 using Nagwag.Packs.Watch.Marks;
 using Nagwag.Packs.Watch.Marks.Checking;
 using Nagwag.Packs.Watch.Reading.Form;
+using Nagwag.Packs.Watch.Reading.People.Comparing;
 using Nagwag.Packs.Watch.Reading.People.Looks;
 
 namespace Nagwag.Packs.Watch.Reading.People.Places;
@@ -23,7 +24,7 @@ internal static class PlacedForm
         FormWire.Options);
 
     /// <summary>The form of one whose people are held against a list.</summary>
-    private static readonly ChatResponseFormat Later = ChatResponseFormat.ForJsonSchema<Form<ComparedPerson>>(
+    private static readonly ChatResponseFormat Later = ChatResponseFormat.ForJsonSchema<Form<PlacedPerson>>(
         FormWire.Options);
 
     /// <summary>What the list of other things is called on the wire.</summary>
@@ -142,8 +143,8 @@ internal static class PlacedForm
     private sealed record NewPerson(PersonWord Word, PersonLooks Looks, int? Left, int? Top, int? Right, int? Bottom);
 
     /// <summary>Somebody in one that is.</summary>
-    private sealed record ComparedPerson(PersonWord Word, PersonLooks Looks, int? Like, int? Left, int? Top,
-        int? Right, int? Bottom);
+    private sealed record PlacedPerson(PersonWord Word, PersonLooks Looks, ListMatch Match, int? Like, int? Left,
+        int? Top, int? Right, int? Bottom);
 
     /// <summary>Anything else worth a closer look, and where it is.</summary>
     private sealed record Thing(MarkKind Kind, string Name, string Why, int? Left, int? Top, int? Right, int? Bottom);
