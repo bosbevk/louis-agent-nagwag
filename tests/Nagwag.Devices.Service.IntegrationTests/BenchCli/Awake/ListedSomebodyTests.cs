@@ -41,7 +41,7 @@ public class ListedSomebodyTests
         {
             await using var woken = await WokenChat.StartAsync(chat, eye);
             await MoveAsync(eye);
-            await UntilAsync(() => woken.Lines.Count == 1, "What it says");
+            await UntilLinesAsync(woken, 1, "What it says");
 
             Assert.That(woken.Lines[0], Does.EndWith($"  {told} {Offer}"));
             Assert.That(string.Join('\n', model.Requests.All[2].Parts.Values),
@@ -126,7 +126,7 @@ public class ListedSomebodyTests
         {
             await using var woken = await WokenChat.StartAsync(chat, eye);
             await MoveAsync(eye);
-            await UntilAsync(() => woken.Lines.Count == 1, "What it says");
+            await UntilLinesAsync(woken, 1, "What it says");
             woken.TypeWhileAway("show me");
             await UntilAsync(() => woken.Lines.Count == 2, "The photo");
 

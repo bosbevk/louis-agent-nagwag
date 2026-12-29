@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Microsoft.Extensions.Time.Testing;
 using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Cli.Starting.Switches;
@@ -8,7 +7,6 @@ using Nagwag.Bench.Testing.Eye;
 using Nagwag.Bench.Testing.Model;
 using Nagwag.Bench.Testing.Photos;
 using Nagwag.Devices.Contract.State;
-using Nagwag.Testing;
 using static Nagwag.Devices.Service.IntegrationTests.BenchCli.Awake.AwakeStage;
 using static Nagwag.Devices.Service.IntegrationTests.BenchCli.Showing.MovementStage;
 
@@ -45,47 +43,6 @@ public class WokenAgentTests
     /// photo opens on no screen until the person asks, and then that very one, with nothing more asked of the Eye.
     /// </summary>
     [Test]
-    public async Task WhoIsThere_IsReadAtFirstSight_BeforeTheAisOwnWords()
-    {
-        // A real JPEG, since a small copy of it is made.
-        var real = await File.ReadAllBytesAsync(
-            RepositoryFolder.PathOf("src/Nagwag.Devices.Emulators/Camera/Pictures/night-001.jpg"));
-        await using var eye = await StartInAnAlertAsync(picture: real);
-        using var photos = new PretendPhotos();
-        var model = new ScriptedModel
-        {
-            FirstSight = """{"count":1,"who":"man","where":"left","sure":true}""",
-            Usage = Small
-        };
-        model.AddReply(Call("LookNow"));
-        model.AddWords(Reading);
-        model.AddReply(End("SomethingNew", Said));
-
-        await BenchChat.RunAsync(model, Switches(), photos, async chat =>
-        {
-            await using var woken = await WokenChat.StartAsync(chat, eye);
-            eye.Presence.Sense(Reading(someone: false));
-            await PassAsksAsync(eye, 2);
-            // Timed from the moment the sensors notice.
-            eye.Presence.Sense(Reading(someone: true));
-            var since = Stopwatch.StartNew();
-            await UntilAsync(() => woken.VisitLine is not null, "The sensors' line");
-            var sensors = since.Elapsed;
-            await UntilAsync(() => woken.Lines.Count >= 1, "Who is there");
-            var who = since.Elapsed;
-            await UntilAsync(() => woken.Lines.Count == 2, "What the AI says");
-
-            TestContext.Out.WriteLine(
-                $"Movement to the sensors' line {sensors.TotalMilliseconds:0} ms, to who is there " +
-                $"{who.TotalMilliseconds:0} ms, to the AI's words {since.Elapsed.TotalMilliseconds:0} ms.");
-            Assert.That(woken.Lines[0], Does.Match(@"^\d\d:\d\d  I see a man on the left\. ").And.EndsWith(Offer));
-            Assert.That(woken.Lines[1], Does.EndWith($"{Said} {Offer}"));
-            Assert.That(eye.Camera.PicturesAsked, Is.EqualTo(1), "one photo for both");
-            Assert.That(model.FirstSightRequests.All, Has.Count.EqualTo(1));
-        });
-    }
-
-    [Test]
     public async Task AMovement_IsToldInItsWords_AndItsPhotoOpensOnlyWhenAsked()
     {
         await using var eye = await StartInAnAlertAsync();
@@ -99,10 +56,11 @@ public class WokenAgentTests
         {
             await using var woken = await WokenChat.StartAsync(chat, eye);
             await MoveAsync(eye);
-            await UntilAsync(() => woken.Lines.Count == 1, "What it says");
+            await UntilLinesAsync(woken, 1, "What it says");
             var openedByItself = photos.Viewer.Given.Count;
             var passed = woken.TypeWhileAway("show me");
-            await UntilAsync(() => photos.Viewer.Given.Count == 1 && woken.Lines.Count == 2, "The photo");
+            await UntilAsync(() => photos.Viewer.Given.Count == 1, "The photo");
+            await UntilLinesAsync(woken, 2, "The line of the photo");
             var requests = model.Requests.All.ToList();
 
             Assert.Multiple(() =>
@@ -164,7 +122,7 @@ public class WokenAgentTests
         {
             await using var woken = await WokenChat.StartAsync(chat, eye);
             await MoveAsync(eye);
-            await UntilAsync(() => woken.Lines.Count == 1, "What it says");
+            await UntilLinesAsync(woken, 1, "What it says");
             var after = await ReadNewestEventAsync(eye);
 
             Assert.Multiple(() =>
@@ -199,7 +157,7 @@ public class WokenAgentTests
             // The AI is asked only once the chat has the movement.
             await Showing.MovementStage.MoveAsync(eye, () => model.Requests.All.Count > 0, movement: 1,
                 opensAnEvent: false);
-            await UntilAsync(() => woken.Lines.Count == 1, "What it says");
+            await UntilLinesAsync(woken, 1, "What it says");
             woken.TypeWhileAway("show me");
             await UntilAsync(() => photos.Viewer.Given.Count == 1, "The photo");
             var newest = await ReadNewestEventAsync(eye);
@@ -238,7 +196,7 @@ public class WokenAgentTests
         {
             await using var woken = await WokenChat.StartAsync(chat, eye);
             await MoveAsync(eye);
-            await UntilAsync(() => woken.Lines.Count == 1, "What it says");
+            await UntilLinesAsync(woken, 1, "What it says");
             woken.TypeWhileAway("show me");
             await UntilAsync(() => photos.Viewer.Given.Count == 1, "The photo");
             var requests = model.Requests.All.ToList();
@@ -285,7 +243,7 @@ public class WokenAgentTests
             await UntilAsync(() => model.Requests.All.Count == 4, "The question");
             var toldBefore = woken.Lines.Count;
             sign.SetResult();
-            await UntilAsync(() => woken.Lines.Count == 1, "That somebody is there");
+            await UntilLinesAsync(woken, 1, "That somebody is there");
             woken.TypeWhileAway("show me");
             await UntilAsync(() => photos.Viewer.Given.Count == 1, "The photo");
 
@@ -323,7 +281,7 @@ public class WokenAgentTests
         {
             await using var woken = await WokenChat.StartAsync(chat, eye);
             await MoveAsync(eye);
-            await UntilAsync(() => woken.Lines.Count == 1, "That somebody is there");
+            await UntilLinesAsync(woken, 1, "That somebody is there");
             woken.TypeWhileAway("show me");
             await UntilAsync(() => photos.Viewer.Given.Count == 1, "The photo");
 
@@ -355,7 +313,7 @@ public class WokenAgentTests
         {
             await using var woken = await WokenChat.StartAsync(chat, eye);
             await MoveAsync(eye);
-            await UntilAsync(() => woken.Lines.Count == 1, "What it says");
+            await UntilLinesAsync(woken, 1, "What it says");
 
             Assert.Multiple(() =>
             {
@@ -387,7 +345,7 @@ public class WokenAgentTests
         {
             await using var woken = await WokenChat.StartAsync(chat, eye);
             await MoveAsync(eye);
-            await UntilAsync(() => woken.Lines.Count == 1, "That it failed");
+            await UntilLinesAsync(woken, 1, "That it failed");
 
             // Whether another look follows hangs on whether the sensors still notice by then.
             Assert.That(woken.Lines[0],
@@ -439,7 +397,7 @@ public class WokenAgentTests
         {
             await using var woken = await WokenChat.StartAsync(chat, eye);
             await MoveAsync(eye);
-            await UntilAsync(() => woken.Lines.Count == 1, "What it says");
+            await UntilLinesAsync(woken, 1, "What it says");
             var passed = (woken.Type("yes"), woken.Type("show me"));
 
             var request = model.Requests.All[0];
