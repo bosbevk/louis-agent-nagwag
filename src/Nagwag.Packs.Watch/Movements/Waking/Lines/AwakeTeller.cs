@@ -60,8 +60,8 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
             var offered = new OfferedPhoto(taken, Marks: null, Counted(sight.Count));
             var hasPhoto = parts.Offered.TryKeep(offered);
             visit.NoteTold(offered.People);
-            Tell(new AwakeNews(movementAt, Said: null, Why: null, HasPhoto: hasPhoto, First: sight),
-                hasPhoto ? offered : null);
+            Tell(new AwakeNews(movementAt, Said: null, Why: null, HasPhoto: hasPhoto, First: sight,
+                PhotoAt: taken.TakenAt), hasPhoto ? offered : null);
             parts.Turn.NoteFirstTold();
         }
         catch (Exception fault) when (!stop.IsCancellationRequested)
@@ -188,8 +188,8 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
         var names = end.Names ?? [];
         var doubts = Doubts.Find(names, said, inFull);
         Before = new ToldBefore(clock.GetUtcNow(), plain, doubts);
-        Tell(new AwakeNews(movementAt, said, Why: null, HasPhoto: hasPhoto, Doubts: doubts, InFull: inFull),
-            hasPhoto ? offered : null);
+        Tell(new AwakeNews(movementAt, said, Why: null, HasPhoto: hasPhoto, Doubts: doubts, InFull: inFull,
+            PhotoAt: end.Seen?.TakenAt), hasPhoto ? offered : null);
         parts.Lines.Withdraw(moved);
         NoteTold([.. names.Where(new NamesSaid(said).Has).Union(doubts?.Named ?? [])]);
         parts.Log.Write(movementAt, AwakeLogMessage.Told);
@@ -220,7 +220,7 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
             if (hasPhoto && IsAnybody(form.People)) parts.Lines.DropSeen(moved);
             else ShowLine(end, moved);
             var news = new AwakeNews(movementAt, Said: null, Why: null, HasPhoto: hasPhoto, Sees: end.MostPeople,
-                Names: end.Names);
+                Names: end.Names, PhotoAt: photo.TakenAt);
             Tell(news, hasPhoto ? offered : null);
             // The line shown just now may have been kept for later, and these words told the person of it.
             parts.Lines.Withdraw(moved);

@@ -26,6 +26,12 @@ public sealed class ScriptedModel : IChatClient
     /// <summary>Every request for a first sight.</summary>
     public KeptRequests FirstSightRequests { get; } = new();
 
+    /// <summary>
+    /// Answers requests without a script, any number of them, as looks that go on and on need. What its task gives is
+    /// the reply. Where it gives no task the request isn't its own, and the script answers it.
+    /// </summary>
+    public Func<IReadOnlyList<ChatMessage>, ChatOptions?, CancellationToken, Task<AIContent>?>? Standing { get; init; }
+
     /// <summary>The names of the tools the last request offered it.</summary>
     public IReadOnlyList<string> Offered { get; private set; } = [];
 
@@ -93,6 +99,9 @@ public sealed class ScriptedModel : IChatClient
             return seen;
         }
 
+        if (Standing?.Invoke(sent, options, cancellationToken) is { } standing)
+            return await AnswerAsStandingAsync(standing);
+
         Requests.Keep(sent, options);
         Offered = [.. (options?.Tools ?? []).Select(tool => tool.Name)];
 
@@ -123,6 +132,18 @@ public sealed class ScriptedModel : IChatClient
     /// <summary>It holds nothing to let go.</summary>
     public void Dispose()
     {
+    }
+
+    /// <summary>The reply of a request answered without the script, whose call gets the next id.</summary>
+    private async Task<ChatResponse> AnswerAsStandingAsync(Task<AIContent> standing)
+    {
+        var content = await standing;
+        if (content is FunctionCallContent call)
+            content = new FunctionCallContent($"call_{Interlocked.Increment(ref _calls)}", call.Name, call.Arguments);
+
+        var reply = Reply([content]);
+        (reply.ModelId, reply.Usage) = (Name, Usage);
+        return reply;
     }
 
     /// <summary>Adds a reply that comes at once.</summary>

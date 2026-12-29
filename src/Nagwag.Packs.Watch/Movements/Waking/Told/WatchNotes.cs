@@ -25,7 +25,7 @@ public sealed class WatchNotes(TimeProvider clock)
 
     /// <summary>Keeps one thing told, as the person reads it.</summary>
     /// <param name="origin">Which sensors noticed it, and which kept photo it speaks of.</param>
-    /// <param name="at">When the movement began that it is about.</param>
+    /// <param name="at">The time the person read with it: its photo's, and without one the movement's.</param>
     /// <param name="sentence">Its words, as the person reads them.</param>
     /// <param name="inFull">All that was seen, when those words are only a part of it.</param>
     public void Add(NewsOrigin origin, DateTimeOffset at, string sentence, string? inFull = null)

@@ -22,12 +22,17 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Words;
 /// All of the AI's own words, when those the person reads are only a part of them; none when they are all of them.
 /// </param>
 /// <param name="First">Who the first small copy of the visit's photo shows, told at once; none otherwise.</param>
+/// <param name="PhotoAt">When the photo it is about was taken; none for a line without a photo.</param>
 public sealed record AwakeNews(DateTimeOffset MovementAt, string? Said, NoLook? Why, string? EyeSaid = null,
     bool HasPhoto = false, PeopleSeen? Sees = null,
-    IReadOnlyList<SeenPerson>? Names = null, Doubts? Doubts = null, string? InFull = null, FirstSight? First = null)
+    IReadOnlyList<SeenPerson>? Names = null, Doubts? Doubts = null, string? InFull = null, FirstSight? First = null,
+    DateTimeOffset? PhotoAt = null)
 {
     /// <summary>The most people one sentence names. More are easier read as that there are more.</summary>
     private const int MostNamed = 3;
+
+    /// <summary>The time the person reads with it: its photo's, and without one the movement's.</summary>
+    public DateTimeOffset At => PhotoAt ?? MovementAt;
 
     /// <summary>
     /// Whether the program's own sentence has their names: only when those are of everybody who was seen, or it would

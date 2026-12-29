@@ -1,4 +1,4 @@
-namespace Nagwag.Packs.Watch.Noticing;
+namespace Nagwag.Packs.Watch.Noticing.State;
 
 /// <summary>
 /// What the Eye's sensors say now, taken together. The higher one wins, so one sensor that notices is enough, and one

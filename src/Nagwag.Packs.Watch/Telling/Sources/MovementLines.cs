@@ -2,6 +2,7 @@ using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Movements.Waking.Lines;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Noticing;
+using Nagwag.Packs.Watch.Noticing.State;
 using Nagwag.Packs.Watch.Telling.Kinds;
 using static Nagwag.Packs.Watch.Telling.Kinds.EyeNews;
 

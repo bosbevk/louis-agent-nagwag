@@ -1014,7 +1014,7 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Messages/Eye/TypedUserText.cs` | What the chat answers to `quiet` and `listen`, and to a line it doesn't run |
 | `Messages/Eye/MovementUserText.cs`, `LinkUserText.cs` | The sentences the chat says by itself, on movements and photos, and on what it can and can't hear, with their holes in `Holes/` |
 | `Messages/Eye/PartUserText.cs` | What you read a part of the Eye called, where `BenchUserText` has no name for it |
-| `Messages/LinesLog/LinesLogMessage.cs` | The lines in the log on a line that was lost and on the end of the loop that says them, and on what `ssh` wrote and the line to the Eye dropping and coming back, with their holes in `Holes/` |
+| `Messages/LinesLog/LinesLogMessage.cs` | The lines in the log on a line that was lost and on the end of the loop that says them, on a line of the watchman's as it reaches the screen (its kind, the movement's time and the photo's, never its words), and on what `ssh` wrote and the line to the Eye dropping and coming back, with their holes in `Holes/` |
 | `Messages/LinesLog/OpeningLogMessage.cs` | The line in the log on the Eye at the chat's start |
 | `Messages/Holes/` | What fills the texts of a stop: the framework's reason with the setting this kind of Eye's hash goes in, the folder that holds no settings, the setting a key is missing from, which settings file can't be read and why, and which settings hold something they don't take |
 | `Messages/Holes/Sections/` | What fills the line that refuses one of our own settings: its name, and the two ends it may take |

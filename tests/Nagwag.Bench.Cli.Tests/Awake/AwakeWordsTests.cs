@@ -36,6 +36,15 @@ public sealed class AwakeWordsTests
         ]));
     }
 
+    /// <summary>A line about a photo has the photo's time, not the time of the movement it was taken for.</summary>
+    [Test]
+    public void ALineAboutAPhoto_HasThePhotosTime()
+    {
+        var news = new AwakeNews(At, "A man sits at the desk.", Why: null, PhotoAt: At.AddSeconds(150));
+
+        Assert.That(new AwakeWords(Clock).Write(news), Is.EqualTo("22:02  A man sits at the desk."));
+    }
+
     /// <summary>People the AI had no word for are told of in the program's own sentence, with the photo.</summary>
     [TestCase(PeopleSeen.One, "22:00  I see somebody. Want to see it?")]
     [TestCase(PeopleSeen.MoreThanOne, "22:00  I see more than one person. Want to see it?")]

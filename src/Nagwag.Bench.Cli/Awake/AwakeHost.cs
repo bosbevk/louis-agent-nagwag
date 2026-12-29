@@ -9,11 +9,11 @@ namespace Nagwag.Bench.Cli.Awake;
 /// <remarks>Adapter (Gang of Four): the pack knows no terminal, so another program can put its own here.</remarks>
 /// <param name="agent">The AI that is woken.</param>
 /// <param name="pause">Whether the chat waits for a line.</param>
-/// <param name="say">Where a line goes, and whether it offers a photo. It never waits.</param>
+/// <param name="say">Where a line goes, whether it offers a photo and what it is about. It never waits.</param>
 /// <param name="clock">The time, and the person's own time of day.</param>
 /// <param name="notes">Where what they are told is kept, for the AI they talk to.</param>
-internal sealed class AwakeHost(AwakeAgent agent, ChatPause pause, Action<string, bool> say, TimeProvider clock,
-    WatchNotes notes) : IAwakeHost
+internal sealed class AwakeHost(AwakeAgent agent, ChatPause pause, Action<string, bool, AwakeNews> say,
+    TimeProvider clock, WatchNotes notes) : IAwakeHost
 {
     private readonly AwakePrompt _prompt = new(clock);
     private readonly AwakeWords _words = new(clock);
@@ -34,7 +34,7 @@ internal sealed class AwakeHost(AwakeAgent agent, ChatPause pause, Action<string
     {
         var (sentence, inFull, line) = _words.Read(news);
         // Kept before it is said, so whoever answers the line finds it here.
-        notes.Add(origin, news.MovementAt, sentence, inFull);
-        say(line, news.HasPhoto);
+        notes.Add(origin, news.At, sentence, inFull);
+        say(line, news.HasPhoto, news);
     }
 }

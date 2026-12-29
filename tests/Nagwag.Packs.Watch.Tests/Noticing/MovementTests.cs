@@ -1,4 +1,5 @@
 using Nagwag.Packs.Watch.Noticing;
+using Nagwag.Packs.Watch.Noticing.State;
 
 namespace Nagwag.Packs.Watch.Tests.Noticing;
 

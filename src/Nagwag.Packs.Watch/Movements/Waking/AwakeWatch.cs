@@ -11,6 +11,7 @@ using Nagwag.Packs.Watch.Movements.Waking.Turns.Looks;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Packs.Watch.Noticing;
+using Nagwag.Packs.Watch.Noticing.State;
 
 namespace Nagwag.Packs.Watch.Movements.Waking;
 
@@ -35,8 +36,7 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
     private readonly Task _watching;
     private readonly AwakeTeller _teller;
 
-    /// <summary>How often quiet was asked for or lifted. Odd while it is quiet.</summary>
-    private int _quietChanges;
+    private readonly Quietness _quiet = new();
 
     /// <summary>What the sensors said last, and whether the last look due was one.</summary>
     private volatile SensorsNow _sensors;
@@ -50,7 +50,7 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
         _clock = clock;
         _visit = new VisitBook(limits, fitted, clock, parts.Lines.ShowHeld);
         _brake = new DayBrake(limits.DayDollars, limits.DayLooks, clock);
-        _teller = new AwakeTeller(parts, _visit, limits, clock, () => IsQuiet(Volatile.Read(ref _quietChanges)));
+        _teller = new AwakeTeller(parts, _visit, limits, clock, () => _quiet.IsNow);
         if (parts.CanLook) parts.Lines.LookAfter();
         // On a thread of its own, so nothing a model or a tool does keeps the listening waiting.
         _watching = Task.Run(() => WatchAsync(_stop.Token), CancellationToken.None);
@@ -60,7 +60,7 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
     public Task AnotherEye => _anotherEye.Task;
 
     /// <summary>Whether it looks after what moves as things are now.</summary>
-    public WatchCondition Condition => (_watching.IsCompleted, IsQuiet(Volatile.Read(ref _quietChanges))) switch
+    public WatchCondition Condition => (_watching.IsCompleted, _quiet.IsNow) switch
     {
         (true, _) => WatchCondition.Off,
         (_, true) => WatchCondition.Quiet,
@@ -75,7 +75,7 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
     {
         // Which sensor can't be heard counts in quiet too. A movement then is one the AI is never told of.
         var isMovement = notice is Notice.Movement or Notice.Joined;
-        if (!isMovement || !IsQuiet(Volatile.Read(ref _quietChanges))) _notices.Writer.TryWrite(notice);
+        if (!isMovement || !_quiet.IsNow) _notices.Writer.TryWrite(notice);
     }
 
     /// <inheritdoc />
@@ -91,12 +91,11 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
     public void HearAnotherEye() => _notices.Writer.TryComplete();
 
     /// <summary>
-    /// While it is quiet no turn begins. One that runs isn't broken off, but nothing of it is told any more.
+    /// While it is quiet no turn begins. One that runs is broken off, and nothing of it is told any more.
     /// </summary>
     public void SetQuiet(bool quiet)
     {
-        var changes = Volatile.Read(ref _quietChanges);
-        if (IsQuiet(changes) != quiet) Interlocked.CompareExchange(ref _quietChanges, changes + 1, changes);
+        _quiet.Set(quiet);
         _parts.Lines.SetQuiet(quiet);
     }
 
@@ -153,7 +152,7 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
     private void TakeInNotices()
     {
         while (_notices.Reader.TryRead(out var notice)) _visit.Hear(notice);
-        if (IsQuiet(Volatile.Read(ref _quietChanges))) _visit.Hush();
+        if (_quiet.IsNow) _visit.Hush();
     }
 
     /// <summary>Has a turn for what moved. What goes wrong costs that turn alone, and the person hears it.</summary>
@@ -205,7 +204,7 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
     /// <summary>Has the AI take its turn within its time, and tells what came of it.</summary>
     private async Task WakeAsync(DateTimeOffset movementAt, CancellationToken stop)
     {
-        var quietChanges = Volatile.Read(ref _quietChanges);
+        var quietChanges = _quiet.Changes;
         var isNew = _visit.IsNew;
         _parts.Lines.BeginTurn();
         var call = new WakeCall(_visit.BeginTurn(), _visit.Lost, isNew, _parts.CanLook, _teller.Before,
@@ -213,8 +212,9 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
         using var over = new CancellationTokenSource(_limits.TurnTime, _clock);
         using var either = CancellationTokenSource.CreateLinkedTokenSource(stop, over.Token);
         using var asked = new CancellationTokenSource(_limits.TurnTime - WakeLimits.KeptForTheEnd, _clock);
+        using var hush = _quiet.Hushed.Register(() => { asked.Cancel(); either.Cancel(); });
         TurnEnd end;
-        var photo = new PhotoAttempt(_parts.Hold, () => quietChanges != Volatile.Read(ref _quietChanges));
+        var photo = new PhotoAttempt(_parts.Hold, () => quietChanges != _quiet.Changes);
         _parts.Turn.Begin(photo, new AskingRoom(_limits.LooksInATurn, asked.Token));
         var first = _teller.TellFirstAsync(movementAt, isNew, photo, stop);
         ModelRefusal? refused = null;
@@ -226,7 +226,8 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
         catch (Exception fault)
         {
             stop.ThrowIfCancellationRequested();
-            _parts.Log.WriteFault(movementAt, fault);
+            // A turn that quiet broke off is no fault of anybody's.
+            if (quietChanges == _quiet.Changes) _parts.Log.WriteFault(movementAt, fault);
             refused = _parts.RefusalOf?.Invoke(fault) ?? ModelRefusal.Other;
         }
         finally
@@ -241,7 +242,7 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
         // Before the turn's end is told, so the two lines never come the other way round.
         await first;
         _parts.Log.WriteCutFault(movementAt, end.CutFault);
-        if (quietChanges == Volatile.Read(ref _quietChanges))
+        if (quietChanges == _quiet.Changes)
         {
             _teller.TellEnd(movementAt, end, call.Moved, refused);
             return;
@@ -269,7 +270,4 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
         _parts.Log.WriteAnotherEye();
         _anotherEye.TrySetResult();
     }
-
-    /// <summary>Whether it is quiet after this many changes.</summary>
-    private static bool IsQuiet(int changes) => changes % 2 != 0;
 }

@@ -1,3 +1,5 @@
+using Nagwag.Packs.Watch.Noticing.State;
+
 namespace Nagwag.Packs.Watch.Noticing;
 
 /// <summary>One sensor's last reading and last yes, whatever the other one says, and its silence.</summary>

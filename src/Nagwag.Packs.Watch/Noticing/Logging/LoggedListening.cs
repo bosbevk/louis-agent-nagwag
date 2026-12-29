@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Nagwag.Packs.Watch.Noticing.Asking;
+using Nagwag.Packs.Watch.Noticing.State;
 
 namespace Nagwag.Packs.Watch.Noticing.Logging;
 

@@ -624,6 +624,9 @@ it going, and the AI is told which one noticed and whether the other is broken. 
 whatever moves after. Once the sensors notice nothing it looks no more until something moves, and asking for quiet ends
 it at once. After ten quiet minutes the visit is over. What moves while a turn runs or waits joins the next one.
 
+A line about a photo has the time that photo was taken, as the Eye said it, on your screen and in what is kept of it.
+A line without a photo has the time of the movement it is about.
+
 At the start of a visit you hear who is there before the AI is done. `FirstLook` takes the turn's photo at once, without
 asking the AI, and `PictureReader.ReadFirstAsync` sends a small copy of it, without its strip, to the model you chose,
 with no tools, no thinking asked for, and a form of four fields: how many people, man, woman, child or person, where, and
@@ -1164,6 +1167,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Noticing/Notice.cs` | What is told: `Movement`, `Joined`, `CantHear`, `AnswersAgain`, `HeardAgain` or `Gap`, each with its times in UTC and its sensors in `By` |
 | `Noticing/NoticingSensors.cs` | Which sensors are meant, `MotionSensor`, `Radar` or both: those a notice is about, or those listened to |
 | `Noticing/SensorWatch.cs` | One sensor's last reading, its last yes and its silence, for `NoticeWatch` |
+| `Noticing/State/SensorsNow.cs` | What the two sensors say now, taken together: they notice something, nothing, or none can be heard |
 | `Noticing/ListeningLimits.cs` | Every time the listening goes by: `Default` asks each second, waits 2 seconds, tells a silence at 5 and a gap over 2, wants the radar's last yes 10 seconds old, and joins two sensors within 3 |
 | `Telling/LineDoor.cs` | The one door: `Take(news, held)` gives a line, a message or neither, `Rest()` what a text shown just then left out, `Quiet(held)` and `Listen()` stop and resume the ordinary lines, `CantHear` says what can't be heard now, and `MotionInHand` and `RadarInHand` say how many lines are left |
 | `Telling/News.cs`, `GatheredNews.cs` | One thing that happened, with its time and the movement it belongs to; and a message of what was counted, one entry for each subject |
