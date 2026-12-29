@@ -42,8 +42,9 @@ public static class StepWords
         var turnedOut = new WithHoles(step.Words, step.Who);
         var sentence = step switch
         {
-            { Kind: StepKind.Unsure, IsOfAPerson: true } => MessageText.Format(RoomMessage.ThisMayBeThem, who),
-            { Kind: StepKind.Unsure } => MessageText.Format(RoomMessage.ThisMayBeIt, who),
+            { Kind: StepKind.Unsure, Words.Length: > 0 } =>
+                MessageText.Format(RoomMessage.ThisMayBeThem, new WithHoles(step.Who, step.Words)),
+            { Kind: StepKind.Unsure } => MessageText.Format(RoomMessage.CannotSeeIfStill, who),
             { Kind: StepKind.NotPlaced } => TellWithoutName(step),
             { Kind: StepKind.TurnedOutKnown } => MessageText.Format(RoomMessage.TurnedOutKnown, turnedOut),
             { Kind: StepKind.TurnedOutNew } => MessageText.Format(RoomMessage.TurnedOutNew, turnedOut),

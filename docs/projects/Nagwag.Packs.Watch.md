@@ -719,8 +719,12 @@ two in a row.
 
 When something did happen, `StepTeller` tells you at once who came or left, such as "Man 1 is there: on the left,
 sitting, types.", and offers the photo with its boxes. That takes no model: the photo and its one reading are all you
-wait for. Then `VisitFollower` wakes the AI for that same photo. It reads the visit so far, what the program told you
-just now, what else is new, who is there and what it can point at, all that a model may have said in a frame. It is asked
+wait for. Every line with a photo offers it, and only some ask if you want to see it: the first of a visit, and after
+that one where somebody came or more people are counted, or `TurnedOutNew` says that somebody you were told of as unknown
+is new. `VisitBook` remembers that it asked, and `AwakeNews.Asks` carries it to whoever writes the line.
+
+Then `VisitFollower` wakes the AI for that same photo. It reads the visit so far, what the program told you just now,
+what else is new, who is there and what it can point at, all that a model may have said in a frame. It is asked
 for no more than what it can add, such as that you should get up and look, and may ask about the photo first. Its words
 follow only when they say more. You can give the AI the first word instead, for as long as `WakeLimits.WordsWithin` says,
 up to thirty seconds; what has to be told and isn't by then, the program tells. A first sight of the small copy that
@@ -976,8 +980,8 @@ A sure number you never read, say because it was given while you had asked for q
 do. An unsure one is "looks like man 1" to you either way.
 
 An unsure number is never passed over either. When the AI finds nothing new over such a photo, however many people you
-were told of, the program says so in the words of [the room](#the-room-it-remembers), such as "This may be man 1, or
-somebody else.", and offers the photo, or says it beside the sensors' line where no photo can be opened.
+were told of, the program says so in the words of [the room](#the-room-it-remembers), and offers the photo, or says it
+beside the sensors' line where no photo can be opened.
 
 The same goes for whoever comes while others of the visit are known: somebody new, or one who had gone and is back. You
 hear of them at once, also when there are no more people than you were told of. The first time you hear of one who is
@@ -1030,9 +1034,16 @@ with nothing in it, is refused. `FormFault` then says which, in a fixed word tha
 `VisitRoom` is the memory of one visit, and a new visit begins with an empty one. Each reading in the short
 form goes in with the time its picture was taken. People get their number from `PeopleInThisChat`, as everywhere, so
 there is one place that knows who somebody is. Animals and things are matched here by the same idea: a doubt keeps the
-one it was. So a cat that one look calls a dog is still the cat, and you hear once that it may be another one. Of a
-kind, the first is "the cat" and the next "cat 2". A thing is known by what it is called, so a cup never turns into a
-book.
+one it was. So a cat that one look calls a dog is still the cat. Of a kind, the first is "the cat" and the next
+"cat 2". A thing is known by what it is called, so a cup never turns into a book.
+
+A doubt says why. Each person is remembered by how they last clearly looked, part by part, since a poor look says
+nothing of them. When a doubted look clearly differs from that in the clothes, the hat or the shoes, you read it at
+once: "Man 1 wears a red jacket now, not a blue shirt. It may be somebody else." Near garments and colours are no
+difference, and what somebody carries is left out, since anybody puts things down. When nothing clearly differs, or it
+is an animal, you read "I can't see enough to tell if this is still man 1." That one is held back for a look: it goes
+with the next line about them, or comes alone when the next look still can't tell, and is dropped when it can. That
+somebody is there is never held back.
 
 Code alone says what changed, by holding each look against the memory. It can be somebody who came, is back, has left or
 may be another. It can be another posture or place, something held or no longer held, or something done that wasn't told
@@ -1754,7 +1765,10 @@ sensor notices something, and nothing is said of whoever is missed once. `Walkin
 holds which steps come of somebody who gets up, crosses the room and sits down, and that pacing up and down wakes the AI
 each time, or less often once a time is set. `MissedOnceTests` there holds that no line takes somebody for gone after
 one look without them, that it is no failed look, and that the look after it counts against the day. `ListedAnimalTests`,
-beside `GonePeopleTests`, holds that an animal put among the people gets no number. `LookSizeTests`, beside
+beside `GonePeopleTests`, holds that an animal put among the people gets no number. `VisitDoubtTests` there holds what a
+doubt says, that whoever one look missed is still held against their clear looks, and that a doubted look never counts
+as one without them. `FollowedOfferTests`, beside `FollowedVisitTests`, holds when a line asks if you want to see its
+photo. `LookSizeTests`, beside
 `WalkingTests`, holds which looks are small and which are at full size, and the one more look for whoever is missed.
 `StoryPictureSizeTests`, in `Reading/Story/`, holds that a place said of a small copy lands on the same spot of the whole
 photo.

@@ -41,6 +41,12 @@ public sealed record AwakeNews(DateTimeOffset MovementAt, string? Said, NoLook? 
     /// </summary>
     public bool TriesAgain { get; init; }
 
+    /// <summary>
+    /// Whether this line asks the person if they want to see its photo. Every line with a photo offers it, asked or
+    /// not.
+    /// </summary>
+    public bool Asks { get; init; }
+
     /// <summary>The time the person reads with it: its photo's, and without one the movement's.</summary>
     public DateTimeOffset At => PhotoAt ?? MovementAt;
 

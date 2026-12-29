@@ -76,10 +76,10 @@ internal sealed class ChatListening(WatchPack pack, HealthRead opening, bool ope
     }
 
     /// <inheritdoc />
-    public bool TryShowPhoto(bool onlyJustOffered)
+    public bool TryShowPhoto(bool onlyStanding)
     {
         if (_listening is not { } listening || _told is not { } told) return false;
-        if (onlyJustOffered && !told.IsOfferLast) return false;
+        if (onlyStanding && !told.IsOfferStanding) return false;
         // Fixed as they pressed Enter: an offer the screen takes from now on isn't the one they answered.
         if (told.Offer is not { } offer) return false;
 

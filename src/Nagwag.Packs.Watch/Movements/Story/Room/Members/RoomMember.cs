@@ -26,6 +26,15 @@ internal sealed class RoomMember(int? number, MemberName name, StoryOther? other
     /// <summary>When each of their steps of late was news.</summary>
     private readonly Dictionary<(StepKind, string), DateTimeOffset> _news = [];
 
+    /// <summary>
+    /// How they last clearly looked, part by part; none for an animal or a thing. A look that misses them changes
+    /// nothing of it.
+    /// </summary>
+    private PersonLooks? _clearLooks = first.Looks;
+
+    /// <summary>Whether it waits to be said that too little can be seen to tell if it is still them.</summary>
+    public bool IsDoubtWaiting { get; private set; }
+
     /// <summary>Their number; none for a person who waits for one.</summary>
     public int? Number { get; private set; } = number;
 
@@ -73,6 +82,23 @@ internal sealed class RoomMember(int? number, MemberName name, StoryOther? other
         Last = Presence is Presence.Here ? now.FillFrom(Last) : now;
         (LastSeenAt, Presence, Missed) = (at, Presence.Here, 0);
         return steps;
+    }
+
+    /// <summary>
+    /// Weighs whether to say now that they may be somebody or something else. It gives what clearly differs from how
+    /// they last clearly looked, or nothing but empty words when too little can be seen, and none when there is
+    /// nothing to say yet: with nothing to go by it waits for their next line, or for the next look that still can't
+    /// tell.
+    /// </summary>
+    /// <param name="now">How they are in this look.</param>
+    /// <param name="isDoubt">Whether there is a doubt that isn't said yet.</param>
+    /// <param name="hasOtherNews">Whether this look has more to say of them, which it can go with.</param>
+    public string? Doubt(Sighting now, bool isDoubt, bool hasOtherNews)
+    {
+        var otherwise = now.Looks is { } looks && _clearLooks is { } before ? looks.TellOtherwise(before) : "";
+        if (now.Looks is { } seen) _clearLooks = seen.FillFrom(_clearLooks ?? seen);
+        IsDoubtWaiting = isDoubt && otherwise.Length == 0 && !hasOtherNews && !IsDoubtWaiting;
+        return isDoubt && !IsDoubtWaiting ? otherwise : null;
     }
 
     /// <summary>Whoever waited for a number is nobody of before, and gets this one.</summary>

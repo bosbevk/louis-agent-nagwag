@@ -18,22 +18,23 @@ public sealed class AwakeWordsTests
     /// <summary>Two minutes later, on a clock two hours ahead of UTC, as the person's is.</summary>
     private static readonly FakeTimeProvider Clock = MakeClock();
 
-    /// <summary>A line is the person's own time and its words, with an offer only for a photo.</summary>
+    /// <summary>A line is the person's time and its words, and asks only for a photo and only when it is to.</summary>
     [Test]
-    public void WhatItSaid_IsTold_WithAnOfferOnlyForAPhoto()
+    public void WhatItSaid_IsTold_AndAsksOnlyWhenItIsTo()
     {
         var words = new AwakeWords(Clock);
         var news = new AwakeNews(At, "A man sits at the desk.", Why: null);
         string[] told =
         [
-            words.Write(news), words.Write(news with { HasPhoto = true }), words.Write(news with { HasPhoto = true })
+            words.Write(news with { Asks = true }), words.Write(news with { HasPhoto = true, Asks = true }),
+            words.Write(news with { HasPhoto = true })
         ];
 
         Assert.That(told, Is.EqualTo((string[])
         [
             "22:00  A man sits at the desk.",
             "22:00  A man sits at the desk. Want to see it?",
-            "22:00  A man sits at the desk. Want to see it?"
+            "22:00  A man sits at the desk."
         ]));
     }
 
@@ -51,7 +52,7 @@ public sealed class AwakeWordsTests
     [TestCase(PeopleSeen.MoreThanOne, "22:00  I see more than one person. Want to see it?")]
     public void PeopleItHadNoWordFor_AreToldOfByTheProgram(PeopleSeen people, string line)
     {
-        var news = new AwakeNews(At, Said: null, Why: null, HasPhoto: true, Sees: people);
+        var news = new AwakeNews(At, Said: null, Why: null, HasPhoto: true, Sees: people) { Asks = true };
 
         Assert.That(new AwakeWords(Clock).Write(news), Is.EqualTo(line));
     }
@@ -75,7 +76,10 @@ public sealed class AwakeWordsTests
         var seen = names.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(name => name.Split(' '))
             .Select(name => new SeenPerson(int.Parse(name[0]), PersonWord.Man, looks,
                 IsAgain: name is [_, "again"], IsUnsure: name is [_, "unsure"]));
-        var news = new AwakeNews(At, Said: null, Why: null, HasPhoto: true, Sees: people, Names: [.. seen]);
+        var news = new AwakeNews(At, Said: null, Why: null, HasPhoto: true, Sees: people, Names: [.. seen])
+        {
+            Asks = true
+        };
 
         Assert.That(new AwakeWords(Clock).Write(news), Is.EqualTo($"22:00  {line} Want to see it?"));
     }
@@ -155,7 +159,10 @@ public sealed class AwakeWordsTests
             CarriedThing.Bag);
         var like = numbers.Split(',')
             .Select(number => new SeenPerson(int.Parse(number), PersonWord.Man, looks, IsAgain: true));
-        var news = new AwakeNews(At, said, Why: null, HasPhoto: true, Doubts: new Doubts([.. like], []));
+        var news = new AwakeNews(At, said, Why: null, HasPhoto: true, Doubts: new Doubts([.. like], []))
+        {
+            Asks = true
+        };
 
         Assert.That(new AwakeWords(Clock).Write(news), Is.EqualTo($"22:00  {told} Want to see it?"));
     }
@@ -172,7 +179,7 @@ public sealed class AwakeWordsTests
     public void Doubts_ComeAfterItsWords_AndInItsNote(string tooSure, string leftOut, bool hasOthers, string added)
     {
         var doubts = new Doubts(Named(tooSure), Named(leftOut), hasOthers);
-        var news = new AwakeNews(At, "Get up now", Why: null, HasPhoto: true, Doubts: doubts);
+        var news = new AwakeNews(At, "Get up now", Why: null, HasPhoto: true, Doubts: doubts) { Asks = true };
         var call = new WakeCall([new Moved(At, NoticingSensors.Radar)], NoticingSensors.None, IsNewVisit: false,
             CanLook: true, new ToldBefore(At, "Get up now", doubts), LastFailed: false);
 
@@ -199,7 +206,10 @@ public sealed class AwakeWordsTests
             CarriedThing.Bag);
         var news = new AwakeNews(At, said, Why: null, HasPhoto: true,
             Doubts: new Doubts([new SeenPerson(1, PersonWord.Man, looks, IsAgain: true)], []),
-            InFull: "Man 1 waits at the gate. A dog barks.");
+            InFull: "Man 1 waits at the gate. A dog barks.")
+        {
+            Asks = true
+        };
 
         Assert.That(new AwakeWords(Clock).Read(news), Is.EqualTo((told,
             "Man 1 waits at the gate. A dog barks. Looks like man 1 again.", $"22:00  {told} Want to see it?")));
@@ -291,7 +301,11 @@ public sealed class AwakeWordsTests
     [Test]
     public void WhatHappened_IsToldInTheProgramsWords()
     {
-        var news = new AwakeNews(At, Said: null, Why: null, HasPhoto: true) { Steps = "Man 1 has left." };
+        var news = new AwakeNews(At, Said: null, Why: null, HasPhoto: true)
+        {
+            Steps = "Man 1 has left.",
+            Asks = true
+        };
 
         Assert.That(new AwakeWords(Clock).Write(news), Is.EqualTo("22:00  Man 1 has left. Want to see it?"));
     }

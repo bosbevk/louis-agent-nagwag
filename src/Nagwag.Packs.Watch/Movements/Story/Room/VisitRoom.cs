@@ -237,12 +237,14 @@ public sealed class VisitRoom(PeopleInThisChat people, RoomLimits limits)
             var hasDoubt = steps is [(StepKind.CameBack, _), ..] || _untold.Exists(step =>
                 step.Who == member.Name.Tell() && step.Kind is StepKind.Came or StepKind.CameBack or StepKind.Unsure
                     or StepKind.TurnedOutKnown);
-            if (isNewDoubt && !hasDoubt) Note(member, at, StepKind.Unsure, "", member.Matters);
+            if (member.Doubt(now, isNewDoubt && !hasDoubt, steps.Count > 0) is { } why)
+                Note(member, at, StepKind.Unsure, why, member.Matters);
             foreach (var (kind, words) in steps)
                 Note(member, at, kind, words, kind is StepKind.CameBack && member.Matters);
         }
 
-        member.WasDoubted |= isUnsure;
+        // One that waits to be said has not been doubted yet, so it is weighed again at the next look.
+        member.WasDoubted |= isUnsure && !member.IsDoubtWaiting;
         return member;
     }
 

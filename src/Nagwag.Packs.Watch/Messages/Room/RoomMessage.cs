@@ -48,13 +48,32 @@ public enum RoomMessage
     [Description("not seen in the last look, which doesn't say that they have gone")]
     MissedForNow,
 
-    [Description("This may be {Words}, or somebody else")]
-    [Holes(typeof(WordsHoles))]
+    [Description("{Before} wears {Words}. It may be somebody else")]
+    [Holes(typeof(WithHoles))]
     ThisMayBeThem,
 
-    [Description("This may be {Words}, or another one")]
+    [Description("I can't see enough to tell if this is still {Words}")]
     [Holes(typeof(WordsHoles))]
-    ThisMayBeIt,
+    CannotSeeIfStill,
+
+    [Description("an {Words}")]
+    [Holes(typeof(WordsHoles))]
+    AnOtherSomething,
+
+    [Description("{Words} clothes")]
+    [Holes(typeof(WordsHoles))]
+    Clothes,
+
+    [Description("many-coloured")] ManyColoured,
+    [Description("bare feet")] BareFeet,
+
+    [Description("{Before} and {Words}")]
+    [Holes(typeof(WithHoles))]
+    And,
+
+    [Description("{Before} now, not {Words}")]
+    [Holes(typeof(WithHoles))]
+    NowNot,
 
     [Description("I can't tell yet if it's {Words}")]
     [Holes(typeof(WordsHoles))]

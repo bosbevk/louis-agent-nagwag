@@ -28,6 +28,14 @@ public sealed record RoomStep(DateTimeOffset At, StepKind Kind, string Who, stri
     /// </summary>
     public bool IsRepeat { get; init; }
 
+    /// <summary>
+    /// Whether it matters enough to ask the person once more if they want to see: a person came, or more people are
+    /// counted.
+    /// </summary>
+    public bool AsksAgain =>
+        // A listed thing seen or seen again, and a "get up", belong here too once the program knows them.
+        Kind is StepKind.MorePeople || (IsOfAPerson && Kind is StepKind.Came or StepKind.TurnedOutNew);
+
     /// <summary>What kind of step it is, for a log say, and nothing a model said.</summary>
     public override string ToString() => $"{nameof(RoomStep)} {Enum.GetName(Kind)}";
 }

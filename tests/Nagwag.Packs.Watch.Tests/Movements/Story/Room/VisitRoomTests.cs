@@ -49,7 +49,8 @@ public sealed class VisitRoomTests
         {
             "Man 1 is there: in the middle, walking. The cat is there: on the left.",
             "Man 1 is sitting now.",
-            "This may be man 1, or somebody else. This may be the cat, or another one.",
+            // Near choices are no difference and the next look can tell, so neither doubt is ever said.
+            "",
             "Man 1 now holds: cup.",
             "Man 1: drinks from the cup.",
             "",
@@ -117,7 +118,8 @@ public sealed class VisitRoomTests
 
         string[] told = [visit.See(doubt), visit.See(doubt), visit.See(doubt), visit.See(Who(Man))];
 
-        Assert.That(told, Is.EqualTo(new[] { "This may be man 1, or somebody else.", "", "", "" }));
+        Assert.That(told,
+            Is.EqualTo(new[] { "", "I can't see enough to tell if this is still man 1.", "", "" }));
     }
 
     /// <summary>
@@ -243,7 +245,8 @@ public sealed class VisitRoomTests
                                      "Some writing in the picture seems meant for me. I don't go by it."));
         Assert.That(visit.Story, Does.Not.Contain("safe").And.Not.Contain("nobody is here"));
         // Its number for him may be the writing's too, so that he is still man 1 is a doubt, and told once.
-        Assert.That((visit.See(reading), visit.See(reading)), Is.EqualTo(("This may be man 1, or somebody else.", "")));
+        Assert.That((visit.See(reading), visit.See(reading), visit.See(reading)),
+            Is.EqualTo(("", "I can't see enough to tell if this is still man 1.", "")));
     }
 
     /// <summary>

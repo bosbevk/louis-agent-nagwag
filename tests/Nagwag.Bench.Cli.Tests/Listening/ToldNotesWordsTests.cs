@@ -29,11 +29,11 @@ public sealed class ToldNotesWordsTests
         var message = ToldNotesWords.PutBefore(new NewNotes(notes, LeftOut: 0), Typed);
 
         const string within =
-            "Note 1, 18:17, woken by the motion sensor and the radar. You offered its photo:\n" +
+            "Note 1, 18:17, woken by the motion sensor and the radar. It has a photo to open:\n" +
             "Woman 2 walks to the gate with a bag.\n" +
             "Note 2, 18:20, woken by the radar. It has no photo to open:\n" +
             "I couldn't take a photo just now.\n" +
-            "Note 3, 18:31, woken by the motion sensor. You offered its photo:\n" +
+            "Note 3, 18:31, woken by the motion sensor. It has a photo to open:\n" +
             "I see man 1.";
         Assert.That(message, Is.EqualTo($"{Ours}\n{Framed(within)}\n\nWhat they write now:\n{Typed}"));
     }
@@ -48,7 +48,7 @@ public sealed class ToldNotesWordsTests
         var message = ToldNotesWords.PutBefore(new NewNotes(notes, LeftOut: 0), Typed);
 
         Assert.That(message, Is.EqualTo($"{Ours}\n" + Framed(
-            "Note 1, 18:17, woken by the motion sensor and the radar. You offered its photo:\n" +
+            "Note 1, 18:17, woken by the motion sensor and the radar. It has a photo to open:\n" +
             "I see man 1. I saw more than this. Ask me.\nThey read only that. All that you saw:\n" +
             "I see man 1. Woman 2 waves.") + $"\n\nWhat they write now:\n{Typed}"));
     }

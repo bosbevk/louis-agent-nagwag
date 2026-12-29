@@ -60,7 +60,7 @@ public sealed class NothingNewTests
         await rig.UntilWokenAsync(1);
 
         Assert.That((rig.Told.SingleOrDefault(), rig.Shown.Count, rig.Offered.Count), Is.EqualTo(
-            (new AwakeNews(at, Said: null, Why: null, HasPhoto: true, Sees: people), 0, 1)));
+            (new AwakeNews(at, Said: null, Why: null, HasPhoto: true, Sees: people) { Asks = true }, 0, 1)));
     }
 
     /// <summary>With no photo to open there is nothing to offer, so the sensors' line is shown.</summary>

@@ -20,7 +20,7 @@ public enum ToldNoteText
     [Holes(typeof(LeftOutHoles))]
     LeftOut,
 
-    [Description("Note {Number}, {At}, woken by the {Sensors}. You offered its photo:\n{Sentence}")]
+    [Description("Note {Number}, {At}, woken by the {Sensors}. It has a photo to open:\n{Sentence}")]
     [Holes(typeof(NoteHoles))]
     Offered,
 

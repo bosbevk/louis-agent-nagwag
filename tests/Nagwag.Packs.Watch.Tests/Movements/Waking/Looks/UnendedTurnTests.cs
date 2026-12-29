@@ -30,7 +30,7 @@ public sealed class UnendedTurnTests
         Assert.Multiple(() =>
         {
             Assert.That(rig.Told[0], Is.EqualTo(
-                new AwakeNews(at, Said: null, Why: null, HasPhoto: true, Sees: people)));
+                new AwakeNews(at, Said: null, Why: null, HasPhoto: true, Sees: people) { Asks = true }));
             Assert.That((rig.Told[1].Said, rig.Shown.Count), Is.EqualTo(("A man stands at the gate.", 0)));
             Assert.That((rig.Calls[1].LastFailed, rig.Calls[1].Before), Is.EqualTo((false, (ToldBefore?)null)));
             Assert.That(rig.Log.Lines.Select(line => line.Text),

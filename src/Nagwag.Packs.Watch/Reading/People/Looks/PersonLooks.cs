@@ -4,6 +4,8 @@ using LouisAgent.Choices;
 using Nagwag.Packs.Watch.Messages.People;
 using Nagwag.Packs.Watch.Messages.People.Holes;
 using Nagwag.Packs.Watch.Messages.People.Holes.Clothes;
+using Nagwag.Packs.Watch.Messages.Room;
+using Nagwag.Packs.Watch.Messages.Room.Holes;
 
 namespace Nagwag.Packs.Watch.Reading.People.Looks;
 
@@ -69,6 +71,35 @@ public sealed record PersonLooks(ClothingKind Clothing, ClothingColour Colour, H
         return different > same;
     }
 
+    /// <summary>These looks, with what they don't say as it was before.</summary>
+    public PersonLooks FillFrom(PersonLooks before) => new(
+        Clothing is ClothingKind.CannotTell or ClothingKind.Other ? before.Clothing : Clothing,
+        Colour is ClothingColour.CannotTell ? before.Colour : Colour,
+        Hat is HatKind.CannotTell ? before.Hat : Hat,
+        Shoes is ShoeKind.CannotTell ? before.Shoes : Shoes,
+        Carries is CarriedThing.CannotTell ? before.Carries : Carries);
+
+    /// <summary>
+    /// What of their clothes, head and feet is clearly otherwise than before, such as "a red jacket now, not a blue
+    /// shirt"; empty when nothing clearly is. What they carry is left out, since anybody puts things down.
+    /// </summary>
+    public string TellOtherwise(PersonLooks before)
+    {
+        List<(string Now, string Then)> otherwise = [];
+        if (IsOtherwise(Clothing.Wire(), before.Clothing.Wire()) ||
+            IsOtherwise(Colour.Wire(), before.Colour.Wire()))
+            otherwise.Add((TellClothes(), before.TellClothes()));
+        if (IsOtherwise(Hat.Wire(), before.Hat.Wire())) otherwise.Add((TellHat(), before.TellHat()));
+        if (IsOtherwise(Shoes.Wire(), before.Shoes.Wire())) otherwise.Add((TellShoes(), before.TellShoes()));
+        if (otherwise.Count == 0) return "";
+
+        var said = new WithHoles(Join(otherwise.Select(look => look.Now)), Join(otherwise.Select(look => look.Then)));
+        return MessageText.Format(RoomMessage.NowNot, said);
+
+        static string Join(IEnumerable<string> words) =>
+            words.Aggregate((all, next) => MessageText.Format(RoomMessage.And, new WithHoles(all, next)));
+    }
+
     /// <summary>How many more of these looks are the same as those of before than differ from them.</summary>
     public int CountCloseness(PersonLooks before)
     {
@@ -81,13 +112,59 @@ public sealed record PersonLooks(ClothingKind Clothing, ClothingColour Colour, H
     {
         var both = All.Zip(before.All, (now, then) => (Now: now.Choice, Then: then.Choice)).ToList();
         var same = both.Count(look => look.Now == look.Then && !TellNothing.Contains(look.Now));
-        var different = both.Count(look => look.Now != look.Then && IsSeen(look.Now) && IsSeen(look.Then) &&
-                                           !(isNearAllowed && AreNear(look.Now, look.Then)));
+        var different = both.Count(look => Differ(look.Now, look.Then, isNearAllowed));
         return (same, different);
+    }
 
-        static bool IsSeen(string choice) => choice != Unknown && !Absent.Contains(choice);
+    /// <summary>Whether two choices for a part differ: each is seen, and near ones don't count where allowed.</summary>
+    private static bool Differ(string now, string then, bool isNearAllowed) =>
+        now != then && IsSeen(now) && IsSeen(then) &&
+        !(isNearAllowed && Near.Any(row => row.Contains(now) && row.Contains(then)));
 
-        static bool AreNear(string one, string other) => Near.Any(row => row.Contains(one) && row.Contains(other));
+    private static bool IsSeen(string choice) => choice != Unknown && !Absent.Contains(choice);
+
+    /// <summary>Whether it is clearly otherwise: different, not near, and neither is only "other".</summary>
+    private static bool IsOtherwise(string now, string then) =>
+        Differ(now, then, isNearAllowed: true) && now != ClothingKind.Other.Wire() &&
+        then != ClothingKind.Other.Wire();
+
+    /// <summary>
+    /// Their clothes as a sentence names them, such as "a blue shirt", "a shirt" or "blue clothes". Here many colours
+    /// are said, since the sentence sets these clothes beside those of before.
+    /// </summary>
+    private string TellClothes()
+    {
+        var colour = Colour is ClothingColour.Mixed
+            ? MessageText.Format(RoomMessage.ManyColoured)
+            : NameColour();
+        var garment = NameGarment();
+        if (garment.Length == 0) return MessageText.Format(RoomMessage.Clothes, new WordsHoles(colour));
+
+        return TellOneOf(Pair(colour, garment));
+    }
+
+    /// <summary>What they wear, in a word; empty when the picture doesn't show it or the form has no word.</summary>
+    private string NameGarment() => Clothing is ClothingKind.Other or ClothingKind.CannotTell ? "" : Clothing.Wire();
+
+    /// <summary>The word for its colour; empty when the picture doesn't show it, or no one colour stands out.</summary>
+    private string NameColour() =>
+        Colour is ClothingColour.Mixed or ClothingColour.CannotTell ? "" : Colour.Wire();
+
+    /// <summary>A colour and a garment as one, such as "blue shirt"; the garment alone with no colour.</summary>
+    private static string Pair(string colour, string garment) => colour.Length == 0
+        ? garment
+        : MessageText.Format(PeopleMessage.Clothing, new ClothingHoles(colour, garment));
+
+    private string TellHat() => TellOneOf(Hat.Wire().Replace('_', ' '));
+
+    private string TellShoes() =>
+        Shoes is ShoeKind.Barefoot ? MessageText.Format(RoomMessage.BareFeet) : Shoes.Wire();
+
+    /// <summary>One of it, as "a shirt" or "an overall".</summary>
+    private static string TellOneOf(string thing)
+    {
+        var article = "aeiou".Contains(thing[0]) ? RoomMessage.AnOtherSomething : RoomMessage.Somebody;
+        return MessageText.Format(article, new WordsHoles(thing));
     }
 
     /// <summary>What is known of it: a few words for each choice that says something.</summary>
@@ -99,13 +176,10 @@ public sealed record PersonLooks(ClothingKind Clothing, ClothingColour Colour, H
     /// </summary>
     public string TellClothing()
     {
-        var clothing = Clothing is ClothingKind.Other or ClothingKind.CannotTell ? "" : Clothing.Wire();
-        // Mixed says that no colour stands out.
-        if (Colour is ClothingColour.Mixed or ClothingColour.CannotTell) return clothing;
-        if (clothing.Length == 0) return MessageText.Format(PeopleMessage.InColour, new ColourHoles(Colour.Wire()));
+        var (colour, garment) = (NameColour(), NameGarment());
+        if (garment.Length > 0 || colour.Length == 0) return Pair(colour, garment);
 
-        var both = new ClothingHoles(Colour.Wire(), clothing);
-        return MessageText.Format(PeopleMessage.Clothing, both);
+        return MessageText.Format(PeopleMessage.InColour, new ColourHoles(colour));
     }
 
     /// <summary>That it is somebody's looks, for a log say, and none of them.</summary>

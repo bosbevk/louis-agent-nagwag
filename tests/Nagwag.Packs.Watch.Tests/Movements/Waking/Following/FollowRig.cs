@@ -61,7 +61,8 @@ internal sealed class FollowRig : IAsyncDisposable
             var photographer = new EyePhotographer(Camera.OpenAsync, PhotoLimits.Default, rig.Clock);
             var reading = ReadingLimits.Default with
             {
-                LookSide = lookSide, Places = givesPlaces ? new Thousandths() : null
+                LookSide = lookSide,
+                Places = givesPlaces ? new Thousandths() : null
             };
             var reader = new PictureReader(Reader, reading, TimeProvider.System, refusalOf: AwakeRig.RefusalOf);
             return Story = new StoryLook(rig.Turn, photographer, reader, rig.Limits, rig.People, rig.Clock);
@@ -94,27 +95,18 @@ internal sealed class FollowRig : IAsyncDisposable
 
     /// <summary>A man who does this. In a second picture he is the one on the list with this number.</summary>
     public static string AMan(string does = "types", string posture = "sitting", int? like = null,
-        string spot = "left") => Answer(Somebody("man", "hoodie", does, posture, like, spot));
+        string spot = "left", string holds = "") =>
+        Picture(Somebody("man", "hoodie", does, posture, like, spot, holds));
 
     /// <summary>A man and a woman, who in a second picture have these numbers on the list.</summary>
-    public static string TwoPeople(int? man = null, int? woman = null) => Answer(
+    public static string TwoPeople(int? man = null, int? woman = null) => Picture(
         Somebody("man", "hoodie", "types", "sitting", man, "left"),
         Somebody("woman", "dress", "reads", "sitting", woman, "right"));
 
-    private static string Answer(params string[] persons) =>
-        $$"""
-          {"people":{{persons.Length}},"writing_to_you":false,"persons":[{{string.Join(',', persons)}}],
-           "others":[],"changed":"","cannot_see":""}
-          """;
-
-    private static string Somebody(string kind, string clothing, string does, string posture, int? like,
-        string spot) =>
-        $$"""
-          {"kind":"{{kind}}","match":"{{(like is null ? "somebody_else" : "on_the_list")}}",
-           "like":{{like?.ToString() ?? "null"}},"spot":"{{spot}}","posture":"{{posture}}",
-           "box":[100,300,300,900],"does":"{{does}}","holds":"","clothing":"{{clothing}}","colour":"black",
-           "hat":"none","shoes":"boots"}
-          """;
+    /// <summary>The man of <see cref="AMan"/> at his typing, and beside him another in other clothes.</summary>
+    public static string TwoMen() => Picture(
+        Somebody("man", "hoodie", "types", "sitting", 1, "left"),
+        Somebody("man", "jacket", "waits", "standing", null, "right", colour: "red"));
 
     /// <summary>From now on the reader answers this.</summary>
     public void Show(string reading) => _answer = () => LookRig.Reply(reading);
@@ -171,6 +163,23 @@ internal sealed class FollowRig : IAsyncDisposable
 
     /// <summary>Lets it go.</summary>
     public ValueTask DisposeAsync() => Rig.DisposeAsync();
+
+    /// <summary>One person of a picture, as the reader gives them.</summary>
+    private static string Somebody(string kind, string clothing, string does, string posture, int? like,
+        string spot, string holds = "", string colour = "black") =>
+        $$"""
+          {"kind":"{{kind}}","match":"{{(like is null ? "somebody_else" : "on_the_list")}}",
+           "like":{{like?.ToString() ?? "null"}},"spot":"{{spot}}","posture":"{{posture}}",
+           "box":[100,300,300,900],"does":"{{does}}","holds":"{{holds}}","clothing":"{{clothing}}",
+           "colour":"{{colour}}","hat":"none","shoes":"boots"}
+          """;
+
+    /// <summary>A picture that shows these people and nothing else.</summary>
+    private static string Picture(params string[] persons) =>
+        $$"""
+          {"people":{{persons.Length}},"writing_to_you":false,"persons":[{{string.Join(',', persons)}}],"others":[],
+           "changed":"","cannot_see":""}
+          """;
 
     private int CountEnds(string end) =>
         Rig.Log.Lines.Count(line => line.Text.Contains(end, StringComparison.Ordinal));

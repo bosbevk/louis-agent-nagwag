@@ -1,5 +1,6 @@
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Packs.Watch.Marks.Checking;
+using Nagwag.Packs.Watch.Reading.People.Looks;
 using Nagwag.Packs.Watch.Reading.People.Postures;
 using Nagwag.Packs.Watch.Reading.Story;
 using Nagwag.Packs.Watch.Reading.Story.Choices;
@@ -18,9 +19,12 @@ internal sealed record Sighting(StorySpot Spot, ViewArea? Area, PersonPosture Po
     /// <summary>How much two places may share and still be two. Two boxes round one who sits share more.</summary>
     private const double MostSharedOfTwo = 0.3;
 
+    /// <summary>What a person looks like, in fixed choices; none for an animal or a thing.</summary>
+    public PersonLooks? Looks { get; init; }
+
     /// <summary>How a person was.</summary>
     public static Sighting SightingOf(StoryPerson person) =>
-        new(person.Spot, person.Area, person.Posture, person.Does, person.Holds);
+        new(person.Spot, person.Area, person.Posture, person.Does, person.Holds) { Looks = person.Seen.Looks };
 
     /// <summary>How an animal or a thing was.</summary>
     public static Sighting SightingOf(StoryOther other) =>
