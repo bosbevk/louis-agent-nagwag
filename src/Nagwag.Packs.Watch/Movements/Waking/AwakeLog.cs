@@ -34,6 +34,13 @@ internal sealed class AwakeLog(ILogger log)
         Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.Sign, sign));
     }
 
+    /// <summary>Writes the longest a visit had no line for the person while a sensor noticed something.</summary>
+    public void WriteSilence(TimeSpan longest)
+    {
+        var silence = new SilenceHoles((long)longest.TotalMilliseconds);
+        Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.LongestSilence, silence));
+    }
+
     /// <summary>Writes why nobody could say what moved.</summary>
     public void Write(DateTimeOffset movementAt, NoLook why)
     {

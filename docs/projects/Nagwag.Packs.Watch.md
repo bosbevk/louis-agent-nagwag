@@ -630,8 +630,12 @@ A look that finds nothing new tells nothing, so `SignOfLifeWatch`, in `Movements
 `SignOfLife` to show: still looking, at most once in `WakeLimits.StillLookingEvery` after any line, and once when every
 sensor goes quiet after a look. It is made from the reader's count, names and boxes with no model call, and never marks
 anybody as told of, so what is told later is the same as without it. A look that failed has its own words and no such
-line. Nor does a look after which it stops, at the day's limit or with no credit, say that it is still looking. One
-sensor quiet while another can't be heard is `SensorsNow.PartlyOut`, which is no quiet.
+line. Nor does a look after which it stops, at the day's limit or with no credit, say what it saw. One sensor quiet
+while another can't be heard is `SensorsNow.PartlyOut`, which is no quiet.
+
+`SilenceWatch`, beside it, keeps for the log how long none of the watchman's lines came while a sensor noticed
+something. It writes each visit's longest once nothing was noticed for `WakeLimits.VisitOverAfter`, or as the chat
+ends, and counts no time the person asked for quiet.
 
 `TroubleBook`, in `Movements/Waking/Lines/`, says each reason once in `WakeLimits.NoLookToldAgainAfter`, however the
 reasons take turns, and at most once in that time that he can see again. A new visit hears its reason afresh. A reading

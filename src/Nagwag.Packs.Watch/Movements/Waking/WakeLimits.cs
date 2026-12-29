@@ -81,7 +81,7 @@ public sealed record WakeLimits(TimeSpan VisitOverAfter, TimeSpan WaitForPerson,
         new(TimeSpan.FromMinutes(1), TimeSpan.FromHours(1));
 
     /// <summary>The least time from a line of the watchman's to one that only says it is still looking.</summary>
-    public TimeSpan StillLookingEvery { get; init; } = TimeSpan.FromMinutes(1);
+    public TimeSpan StillLookingEvery { get; init; } = TimeSpan.FromSeconds(15);
 
     /// <summary>What that may be set to.</summary>
     public static AllowedRange<TimeSpan> StillLookingEveryRange { get; } =

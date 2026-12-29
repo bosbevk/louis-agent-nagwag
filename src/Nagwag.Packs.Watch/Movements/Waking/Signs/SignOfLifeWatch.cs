@@ -24,6 +24,7 @@ internal sealed class SignOfLifeWatch(IAwakeHost host, AwakeLog log, WakeLimits 
     Func<bool> isQuiet)
 {
     private readonly Lock _gate = new();
+    private readonly SilenceWatch _silence = new(log, limits.VisitOverAfter, clock);
     private SensorsNow _sensors;
 
     /// <summary>What the last look saw, and what the last one saw clearly.</summary>
@@ -63,6 +64,7 @@ internal sealed class SignOfLifeWatch(IAwakeHost host, AwakeLog log, WakeLimits 
         lock (_gate)
         {
             _sensors = now;
+            _silence.Hear(now is SensorsNow.Notices && !isQuiet());
             if (!_isLooking) TellQuiet();
         }
     }
@@ -71,7 +73,11 @@ internal sealed class SignOfLifeWatch(IAwakeHost host, AwakeLog log, WakeLimits 
     public void NoteLine()
     {
         lock (_gate) (_saidAt, _saidInThisLook) = (clock.GetTimestamp(), true);
+        _silence.NoteLine();
     }
+
+    /// <summary>The chat ends, and with it the visit.</summary>
+    public void EndVisit() => _silence.End();
 
     /// <summary>A look ended well.</summary>
     public void NoteLooked(TurnEnd end)
@@ -133,6 +139,7 @@ internal sealed class SignOfLifeWatch(IAwakeHost host, AwakeLog log, WakeLimits 
     private void Tell(SignKind kind, Sight seen, DateTimeOffset at)
     {
         _saidAt = clock.GetTimestamp();
+        _silence.NoteLine();
         host.TellSign(new SignOfLife(kind, at, seen.PhotoAt, seen.People, seen.Who));
         log.Write(at, kind);
     }

@@ -39,7 +39,7 @@ public class AtOnceTests
             Assert.That(stage.Woken.Lines.Count(IsStillLooking), Is.EqualTo(1));
         }, stillLookingEvery: "00:00:10");
 
-    private static bool IsStillLooking(string line) => line.Contains("Still looking.", StringComparison.Ordinal);
+    private static bool IsStillLooking(string line) => line.Contains("I looked:", StringComparison.Ordinal);
 
     /// <summary>A question typed while a look runs is answered then, and not after the looks.</summary>
     [Test]

@@ -57,6 +57,7 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
     {
         _door = new LineDoor(limits, clock);
         _words = new LineWords(clock, log);
+        show = _words.Timed(show);
         _show = text =>
         {
             _isOfferLast = false;
