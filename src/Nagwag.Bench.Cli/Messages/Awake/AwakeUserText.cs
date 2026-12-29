@@ -104,5 +104,12 @@ public enum AwakeUserText
     LookYourself,
 
     [Description("I can see again.")]
-    SeesAgain
+    SeesAgain,
+
+    [Holes(typeof(MissedAtHoles))]
+    [Description("I can see again. Something moved at {At}, and I couldn't look then.")]
+    SeesAgainAfter,
+
+    [Description("I looked when the Eye was back and saw nobody.")]
+    NobodyByThen
 }

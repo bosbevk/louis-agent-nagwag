@@ -63,6 +63,12 @@ public sealed record WakeLimits(TimeSpan VisitOverAfter, TimeSpan WaitForPerson,
     public static TimeSpan AfterNoCredit { get; } = TimeSpan.FromMinutes(1);
 
     /// <summary>
+    /// How long it waits before it asks an Eye again whose sensors are all silent. The first answer of the sensors ends
+    /// the wait.
+    /// </summary>
+    public static TimeSpan WhileSilent { get; } = TimeSpan.FromMinutes(1);
+
+    /// <summary>
     /// How long after a look the next one may begin, while the sensors notice something and nothing new moved. None:
     /// it begins as soon as the one before has ended.
     /// </summary>

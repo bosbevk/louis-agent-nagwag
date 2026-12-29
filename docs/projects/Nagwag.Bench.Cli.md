@@ -946,6 +946,10 @@ words, such as "14:02  I looked, but my answer didn't come through. I'm trying a
 again after `Awake:NoLookToldAgainAfter` while it goes on, at once when the reason changes, and "I can see again." once a
 look works. The exact cause goes to the log.
 
+When the Eye was away while something moved, he still looks once it is back, with nothing new moving. After more than a
+minute he says when it was, as in "22:00  I can see again. Something moved at 21:10, and I couldn't look then." When
+nobody is in that photo he says "I looked when the Eye was back and saw nobody.", never that nobody was there.
+
 Looks that find nothing new would leave the screen still, which looks broken. So while the sensors notice something he
 says now and then that he is still looking, such as "09:04  Still looking. Man 1 on the left and woman 2 on the right,
 nothing new.", at most once in `Awake:StillLookingEvery` after any line of his. When every sensor goes quiet after a

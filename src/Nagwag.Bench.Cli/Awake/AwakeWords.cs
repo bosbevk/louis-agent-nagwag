@@ -151,12 +151,19 @@ internal sealed class AwakeWords(TimeProvider clock)
     /// </summary>
     private string ReasonFor(AwakeNews news)
     {
+        if (news.MissedAt is { } missedAt)
+        {
+            var missed = new MissedAtHoles(_times.Minute(missedAt, clock.GetLocalNow()));
+            return MessageText.Format(AwakeUserText.SeesAgainAfter, missed);
+        }
+
         var why = news.Why ?? NoLook.AiFailed;
         var reason = ReasonOf(why);
         var said = MessageText.Format(reason);
         var isOfTheReading = reason is AwakeUserText.NotRead or AwakeUserText.AiFailed or AwakeUserText.AnswerLost
             or AwakeUserText.TooSlow;
-        if (!isOfTheReading) return said;
+        var isOfTheEye = reason is AwakeUserText.EyeAway or AwakeUserText.NoPhoto;
+        if (!isOfTheReading && !(isOfTheEye && news.TriesAgain)) return said;
 
         var next = news.TriesAgain ? AwakeUserText.TriesAgain : AwakeUserText.LookYourself;
         return $"{said} {MessageText.Format(next)}";
@@ -179,6 +186,7 @@ internal sealed class AwakeWords(TimeProvider clock)
         NoLook.AnswerNotTheForm or NoLook.AnswerCutShort or NoLook.AnswerRefused => AwakeUserText.AnswerLost,
         NoLook.ReaderTooSlow => AwakeUserText.TooSlow,
         NoLook.SeesAgain => AwakeUserText.SeesAgain,
+        NoLook.NobodyByThen => AwakeUserText.NobodyByThen,
         _ => AwakeUserText.AiFailed
     };
 }

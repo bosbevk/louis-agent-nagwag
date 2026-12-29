@@ -636,8 +636,17 @@ sensor quiet while another can't be heard is `SensorsNow.PartlyOut`, which is no
 `TroubleBook`, in `Movements/Waking/Lines/`, says each reason once in `WakeLimits.NoLookToldAgainAfter`, however the
 reasons take turns, and at most once in that time that he can see again. A new visit hears its reason afresh. A reading
 that failed has its own reason, such as `not_the_form` or `too_slow`, which the log keeps, and the line says "I'm trying
-again" only while the sensors notice. After the first word said who is there, a turn that ends with no reading says
-nothing, since "I couldn't tell" would take that line back.
+again" while the sensors notice, or while a missed movement waits. After the first word said who is there, a turn that
+ends with no reading says nothing, since "I couldn't tell" would take that line back.
+
+A movement keeps its look when the Eye didn't answer or its photo broke off. `MissedLook`, beside `TroubleBook`, holds
+the first such movement, and the look comes with nothing new moving: at once when the sensors answer after a silence,
+else 10 seconds after the last try, or a minute while they are all silent. Asking an Eye that is away wakes no model, so
+it has no end, but a photo that keeps breaking off is given up after three turns of the AI. However long the Eye is away,
+it is said once and looked at once. What the look shows has the photo's own time. From a minute on, the line that he can
+see again also has the time of the movement, and a photo that shows nobody is told as `nobody_by_then`: nobody was there
+when he looked, which says nothing of when it moved. Quiet drops a missed look, and an Eye whose health couldn't be read
+at the start gets none.
 
 What is known to be spent always counts. The host gives each turn an `ITurnCost`, which the brake asks again every time,
 since a turn may still run when it is left behind. A request whose cost nobody knows, as one that was cut off, counts as
@@ -1292,6 +1301,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Movements/Waking/AwakeWatch.cs`, `VisitBook.cs` | Wakes the AI, one turn at a time, and tells what came of it; and the visit that goes on, with when its next turn is due |
 | `Movements/Waking/IAwakeHost.cs`, `AwakeParts.cs` | What a program gives to have an AI woken; and all that the waking works with |
 | `Movements/Waking/Lines/AwakeTeller.cs`, `IHeldLines.cs` | Tells the person how a turn ended or why nobody could look; and what the waking says of the held lines |
+| `Movements/Waking/Lines/MissedLook.cs` | The movement nobody could look at since the Eye was away or its photo broke off, which keeps its look |
 | `Movements/Waking/Lines/MoneyTeller.cs` | Tells of the day's brake and a used-up credit, and says how long the next look rests |
 | `Telling/Sources/MovementLines.cs` | Holds the sensors' lines of movement while the AI looks after them |
 | `Movements/Story/FirstLook.cs` | The first word about a visit: the turn's photo, taken at once, and who its small copy shows |

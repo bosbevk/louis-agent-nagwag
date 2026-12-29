@@ -279,10 +279,12 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
         // The sensors' line first, as it would have been had nobody been there to look.
         parts.Lines.GiveUp();
         Signs.NoteFailed();
+        // An Eye whose health couldn't be read at the start is never asked for a photo, so nothing waits for it.
+        if (parts.Hold.CanEverAsk) visit.Missed.Note(new Moved(movementAt, visit.WokenBy), why);
         // Quiet first, so a reason nobody heard isn't counted as told.
         if (!isWhoSaid && !isQuiet() && visit.TryTell(why))
         {
-            var tries = Signs.Sensors is SensorsNow.Notices;
+            var tries = Signs.Sensors is SensorsNow.Notices || visit.Missed.IsWaiting;
             Tell(new AwakeNews(movementAt, Said: null, why, eyeSaid) { TriesAgain = tries }, photo: null);
         }
 
@@ -292,8 +294,9 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
     /// <summary>A look came to something. After a failure the person heard of, they hear that it sees again.</summary>
     private void NoteLooked(DateTimeOffset movementAt, TurnEnd end)
     {
-        if (visit.NoteLooked(end.Seen is not null) && !isQuiet())
-            Tell(new AwakeNews(movementAt, Said: null, NoLook.SeesAgain), photo: null);
+        foreach (var news in visit.NoteLooked(movementAt, end))
+            if (!isQuiet())
+                Tell(news, photo: null);
         Signs.NoteLooked(end);
     }
 }

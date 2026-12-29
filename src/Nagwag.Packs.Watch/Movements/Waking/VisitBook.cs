@@ -1,4 +1,5 @@
 using Nagwag.Packs.Watch.Movements.Waking.Lines;
+using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Noticing;
 using Nagwag.Packs.Watch.Reading.Form;
@@ -40,6 +41,9 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
     /// <summary>The sensors that noticed what the person is told of next.</summary>
     public NoticingSensors WokenBy => _moved.Count > 0 ? SensorsOf(_moved) : _tookBy;
 
+    /// <summary>The movement that waits for the Eye to be back, longer than its visit lasts if need be.</summary>
+    public MissedLook Missed { get; } = new(clock);
+
     /// <summary>The sensors that can't be heard now.</summary>
     public NoticingSensors Lost { get; private set; }
 
@@ -62,6 +66,9 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
         {
             case Notice.CantHear lost:
                 Lost |= lost.By & fitted;
+                break;
+            case Notice.AnswersAgain:
+                if (Missed.IsWaiting) LookByItself(clock.GetUtcNow(), TimeSpan.Zero);
                 break;
             case Notice.HeardAgain heard:
                 Lost &= ~heard.By;
@@ -99,6 +106,11 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
         IReadOnlyList<Moved> moved = _moved.Count == 0 && _byItself is { } own
             ? [new Moved(own.At, _tookBy)]
             : [.. _moved];
+        if (Missed.Moved is { } missed)
+            moved = [missed, .. _moved.Where(one => one.At != missed.At)];
+        Missed.NoteTurn();
+        // A look long after its visit begins one, which has to end as any other does.
+        _noticedAt ??= clock.GetTimestamp();
         _turns++;
         Skip();
         return moved;
@@ -111,6 +123,9 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
         _moved.Clear();
         (_rest, _byItself) = (null, null);
     }
+
+    /// <summary>A look is due by itself this long from now, though the sensors notice nothing.</summary>
+    public void LookByItself(DateTimeOffset at, TimeSpan after) => _byItself = (at, clock.GetTimestamp(), after);
 
     /// <summary>
     /// The sensors still notice something once a look has ended, so another look is due by itself, and the visit goes
@@ -137,11 +152,15 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
     }
 
     /// <summary>
-    /// Quiet is over and the sensors notice something, so a look is due at once, in a new visit when the one before
-    /// ended meanwhile. Which of them noticed it nobody kept, so it is every one that can be heard.
+    /// Quiet is over, and what waited in it is no news, however short it was. While the sensors notice something a look
+    /// is due at once, in a new visit when the one before ended meanwhile. Which of them noticed it nobody kept, so it
+    /// is every one that can be heard.
     /// </summary>
-    public void NoticeAfterQuiet(DateTimeOffset at)
+    public void EndQuiet(DateTimeOffset at, bool isNoticed)
     {
+        Hush();
+        if (!isNoticed) return;
+
         if (IsOver()) End();
         _tookBy = fitted & ~Lost;
         StillNoticed(at, TimeSpan.Zero);
@@ -152,6 +171,7 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
     {
         _moved.Clear();
         _byItself = null;
+        Missed.Drop();
     }
 
     /// <summary>The turn's photo shows these people, by its reader's own form.</summary>
@@ -162,10 +182,13 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
     }
 
     /// <summary>
-    /// A turn ended well, so the next time nobody can look is news again. Whether the person hears that it sees again.
+    /// A turn ended well, so the next time nobody can look is news again. Gives what the person hears of that before
+    /// the look's own words.
     /// </summary>
-    /// <param name="saw">Whether that turn looked at a photo.</param>
-    public bool NoteLooked(bool saw) => _troubles.NoteLooked(saw);
+    /// <param name="lookAt">When that look began.</param>
+    /// <param name="end">What it left.</param>
+    public IReadOnlyList<AwakeNews> NoteLooked(DateTimeOffset lookAt, TurnEnd end) =>
+        Missed.TellLooked(lookAt, end, _troubles.NoteLooked(end.Seen is not null));
 
     /// <summary>Whether a photo shows more people than the person was told of, as far as its reader can tell.</summary>
     public bool ShowsMore(PeopleSeen people) => IsAnybody(people) && people > _toldOf;
@@ -182,6 +205,7 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
     /// </summary>
     public bool TryTell(NoLook why)
     {
+        if (why is NoLook.EyeAway && !Missed.MaySayEyeIsAway()) return false;
         if (why is not NoLook.DayFull) return _troubles.TryTell(why);
         if (_saidDayFull) return false;
 
@@ -220,7 +244,9 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
     {
         if (_moved.Count > 0) missed();
         _moved.Clear();
-        (_noticedAt, _rest, _byItself, _turns, _takenAt) = (null, null, null, 0, null);
+        // The look at a missed movement outlives its visit, however long the Eye is away.
+        if (!Missed.IsWaiting) _byItself = null;
+        (_noticedAt, _rest, _turns, _takenAt) = (null, null, 0, null);
         _troubles.Forget();
         (_saidDayFull, _toldOf) = (false, PeopleSeen.None);
     }

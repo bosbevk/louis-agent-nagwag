@@ -141,7 +141,7 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
     /// <summary>Takes in all that was noticed since. In quiet it is noticed, but the AI isn't woken for it.</summary>
     private void TakeInNotices()
     {
-        _notices.TakeAll(_visit.Hear, () => { if (SeesSomebodyStay) _visit.NoticeAfterQuiet(_clock.GetUtcNow()); });
+        _notices.TakeAll(_visit.Hear, () => _visit.EndQuiet(_clock.GetUtcNow(), SeesSomebodyStay));
         if (_quiet.IsNow) _visit.Hush();
     }
 
@@ -257,12 +257,14 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
 
     /// <summary>
     /// While the sensors notice something, the next look begins as soon as this one has ended, or once the day has
-    /// room for it.
+    /// room for it. A movement the Eye was away for keeps its look, whatever the sensors say by now.
     /// </summary>
     private void LookOn()
     {
         // In quiet what is noted here is dropped again at once, so nothing is looked at.
         if (SeesSomebodyStay) _teller.Money.LookOn(_clock.GetUtcNow(), _brake, !_looked || _teller.LastFailed);
+        else if (_visit.Missed.IsWaiting)
+            _teller.Money.LookForMissed(_clock.GetUtcNow(), _brake, _teller.Signs.Sensors is SensorsNow.Out);
     }
 
     /// <summary>Another Eye's movements aren't this chat's.</summary>

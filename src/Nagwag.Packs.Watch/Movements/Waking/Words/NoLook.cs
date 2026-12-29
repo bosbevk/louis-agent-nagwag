@@ -50,6 +50,9 @@ public enum NoLook
     /// <summary>A look came to something again, after the person was told that one didn't.</summary>
     [WireName("sees_again")] SeesAgain,
 
+    /// <summary>The look at a movement came only once the Eye was back, and its photo shows nobody by then.</summary>
+    [WireName("nobody_by_then")] NobodyByThen,
+
     /// <summary>The AI failed, took too long or went over what one turn may use.</summary>
     [WireName("ai_failed")] AiFailed,
 

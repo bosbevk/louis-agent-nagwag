@@ -36,6 +36,12 @@ public sealed record AwakeNews(DateTimeOffset MovementAt, string? Said, NoLook? 
     /// </summary>
     public bool TriesAgain { get; init; }
 
+    /// <summary>
+    /// When the movement began that nobody could look at until now, when that is long enough ago to say; none
+    /// otherwise.
+    /// </summary>
+    public DateTimeOffset? MissedAt { get; init; }
+
     /// <summary>The time the person reads with it: its photo's, and without one the movement's.</summary>
     public DateTimeOffset At => PhotoAt ?? MovementAt;
 

@@ -62,7 +62,8 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
         Health = opening ?? EventPhotosRig.Pretend;
         _pretend = Health.Health?.PretendParts ?? [];
         Offered = new OfferedPhotos(Limits, Screen);
-        Hold = new PhotoLock(Health, () => Task.FromResult(Health), opensByItself: false);
+        ReadHealth = () => Task.FromResult(Health);
+        Hold = new PhotoLock(Health, () => ReadHealth(), opensByItself: false);
         Lines = new MovementLines(_shown.Enqueue, Clock, (from, until) => _withdrawn.Enqueue((from, until)));
         if (visitIsTold)
         {
@@ -96,6 +97,9 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
 
     /// <summary>What the Eye says of itself now.</summary>
     public HealthRead Health { get; set; }
+
+    /// <summary>How the Eye's health is read; at once until a test says otherwise.</summary>
+    public Func<Task<HealthRead>> ReadHealth { get; set; }
 
     /// <summary>The turn the script works in.</summary>
     public AwakeTurn Turn { get; } = new();

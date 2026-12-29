@@ -23,6 +23,9 @@ internal sealed class PhotoLock(HealthRead opening, Func<Task<HealthRead>> readH
     /// </summary>
     private DeviceEventId? _used = opening.Health?.NewestEvent?.EventId;
 
+    /// <summary>Whether a photo may ever be asked for, which takes an Eye whose health was read at the start.</summary>
+    public bool CanEverAsk => opening.Health is not null;
+
     /// <summary>What the Eye says now. It gives up when it is told to.</summary>
     public async Task<Look> LookAsync(CancellationToken ending)
     {

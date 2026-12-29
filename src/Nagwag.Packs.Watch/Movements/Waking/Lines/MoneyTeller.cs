@@ -71,6 +71,17 @@ internal sealed class MoneyTeller(AwakeParts parts, VisitBook visit, Func<bool> 
     }
 
     /// <summary>
+    /// Has the look at a missed movement come by itself, though the sensors notice nothing: after the rest of a look
+    /// that failed, more seldom while no sensor can be heard, and with the day's most used up once there is room. The
+    /// Eye's first answer after a silence brings it sooner.
+    /// </summary>
+    public void LookForMissed(DateTimeOffset now, DayBrake brake, bool isSilent)
+    {
+        var rest = isSilent ? WakeLimits.WhileSilent : RestAfter(failed: true)!.Value;
+        visit.LookByItself(now, brake.IsReached ? brake.UntilRoom() : rest);
+    }
+
+    /// <summary>
     /// How long the next look waits after a turn that came to nothing or was refused, whoever its photo showed; none
     /// after any other.
     /// </summary>
