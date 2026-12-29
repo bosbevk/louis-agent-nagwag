@@ -38,6 +38,7 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
     private readonly ConcurrentQueue<WakeCall> _calls = new();
     private readonly ConcurrentQueue<AwakeNews> _told = new();
     private readonly ConcurrentQueue<News> _shown = new();
+    private readonly ConcurrentQueue<ShownPhoto> _followed = new();
     private readonly IReadOnlyList<DevicePart> _pretend;
 
     private readonly ConcurrentQueue<(DateTimeOffset From, DateTimeOffset Until)> _withdrawn = new();
@@ -137,6 +138,12 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
 
     /// <inheritdoc />
     public void Tell(AwakeNews news, NewsOrigin origin) => _told.Enqueue(news);
+
+    /// <summary>Each time they were told that an open photo is there with its marks now.</summary>
+    public IReadOnlyList<ShownPhoto> Followed => [.. _followed];
+
+    /// <inheritdoc />
+    public void TellMarked(ShownPhoto shown) => _followed.Enqueue(shown);
 
     /// <summary>Tells a provider's refusal by the status alone, as a test scripts it.</summary>
     public static ModelRefusal RefusalOf(Exception failure) => failure switch

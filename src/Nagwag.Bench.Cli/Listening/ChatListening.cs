@@ -56,7 +56,7 @@ internal sealed class ChatListening(WatchPack pack, HealthRead opening, bool ope
 
         var awake = Awake is null
             ? null
-            : new AwakeHost(Awake, Pause, _told.Say, TimeProvider.System, pack.Notes);
+            : new AwakeHost(Awake, Pause, _told.Say, _told.SayBeside, TimeProvider.System, pack.Notes);
         // The lines are there before the first ask, so nothing the Eye notices comes too early for them.
         _listening = pack.StartListening(opening, opensPhotos, limits.EventPhotos,
             AgentLogging.For<LoggedListening>(), _told.Tell, sensors, awake, _told.Withdraw);

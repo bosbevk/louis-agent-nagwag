@@ -865,6 +865,13 @@ any AI gets. No AI ever gets the copy. When it can't be drawn, or takes longer t
 mark, the photo opens as it was taken. One drawing runs at a time. While one that took too long still runs, the next photo
 opens without marks.
 
+The first word about a visit offers its photo before any model was asked where things are on it. So those marks come
+later, from the full reading of that same photo. `LateMarks` puts them on that very offer, found by its own number, and
+then it opens with them however you ask. When you were quicker, the photo opens at once as it was taken. Its marked copy
+opens beside it as soon as it is drawn, once, with one line, "Here it is with the marks." `PhotoOpener` sees to that.
+Nothing follows when you asked for quiet, closed the chat, opened another photo since or never opened this one, or when
+nobody could be marked. Marks that were ready stay with the photo for the next time you ask.
+
 The chat says when somebody or something it told you of has no mark on the photo that opened. When there are people and
 none has a box, it says "I couldn't point at them on the photo." When only some have one, or a thing told by its letter
 isn't marked, it says "I couldn't point at everything on the photo." More people than the five boxes counts too.
@@ -1164,6 +1171,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Movements/Waking/Told/ToldPhotoTools.cs`, `ToldPhotoWords.cs`, `Messages/ToldTool/` | `ShowToldPhoto` and what the AI reads of it |
 | `skills/told-photos/SKILL.md`, `skills/told-photos-no-watch/SKILL.md` | What the chat's AI is told of the watchman it is, where he looks by himself and where he can't |
 | `Movements/Waking/Offering/PhotoMarker.cs`, `ShownPhoto.cs` | Draws the marks on a copy; and whether the photo opened, and with somebody marked |
+| `Movements/Waking/Offering/PhotoOpener.cs`, `LateMarks.cs` | Opens a photo with its marks, or lets them follow once; and puts the marks of the full reading on the photo the first word offered |
 | `Movements/Waking/Words/` | What the AI is told when it is woken, what the person is told afterwards, and why nobody could look |
 | `Noticing/Logging/LoggedListening.cs` | The listening: `Start(eye, log)`, and `DisposeAsync`, which ends it within about a second |
 | `Noticing/Logging/NoticeLog.cs` | Writes each notice as one line of the log, and the end by a fault |
@@ -1318,6 +1326,7 @@ The tests in `Marks/` hold the size a model sees, the checks on a place in eithe
 leaving one out and both sides of each bound, the labels, and which letters stay in a sentence. `PlacedReadingTests` and
 `PlacedRequestSnapshotTests` hold what is asked about places and what an answer is read as. `PointingTests` and
 `MarkedPhotoTests` hold the way from the reading to the photo that opens, and that no model gets the marked copy.
+`LateMarksTests` and `FollowedPhotoTests` hold the marks that come after their photo, and when none may follow.
 
 `HealthWordsTests`, in `Health/Words/`, holds what the agent hears of such a read, written out: broken parts first, the
 limits and the heat's stop as the Eye gives them, a read that failed, and words of ours for every part and reason.
