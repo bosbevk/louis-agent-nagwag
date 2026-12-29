@@ -26,6 +26,9 @@ public sealed record AwakeOptions
     /// <summary>How long after a look the next may begin, while the sensors notice something.</summary>
     public TimeSpan NextLookAfter { get; init; } = WakeLimits.Default.NextLookAfter;
 
+    /// <summary>How long until the person is told the same reason once more for why nobody could look.</summary>
+    public TimeSpan NoLookToldAgainAfter { get; init; } = WakeLimits.Default.NoLookToldAgainAfter;
+
     /// <summary>The least time from a line of the watchman's to one that only says it is still looking.</summary>
     public TimeSpan StillLookingEvery { get; init; } = WakeLimits.Default.StillLookingEvery;
 
@@ -65,6 +68,8 @@ public sealed record AwakeOptions
         SettingRule<AwakeOptions>.For(nameof(DayLooks), options => options.DayLooks, WakeLimits.DayLooksRange),
         SettingRule<AwakeOptions>.For(nameof(NextLookAfter), options => options.NextLookAfter,
             WakeLimits.NextLookAfterRange),
+        SettingRule<AwakeOptions>.For(nameof(NoLookToldAgainAfter), options => options.NoLookToldAgainAfter,
+            WakeLimits.NoLookToldAgainAfterRange),
         SettingRule<AwakeOptions>.For(nameof(StillLookingEvery), options => options.StillLookingEvery,
             WakeLimits.StillLookingEveryRange),
         SettingRule<AwakeOptions>.For(nameof(VisitOverAfter), options => options.VisitOverAfter,
@@ -115,6 +120,7 @@ public sealed record AwakeOptions
         DayDollars = DayDollars,
         DayLooks = DayLooks,
         NextLookAfter = NextLookAfter,
+        NoLookToldAgainAfter = NoLookToldAgainAfter,
         StillLookingEvery = StillLookingEvery,
         VisitOverAfter = VisitOverAfter,
         WaitForPerson = WaitForPerson,

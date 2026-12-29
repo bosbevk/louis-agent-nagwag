@@ -31,6 +31,11 @@ public sealed record AwakeNews(DateTimeOffset MovementAt, string? Said, NoLook? 
     /// <summary>The most people one sentence names. More are easier read as that there are more.</summary>
     private const int MostNamed = 3;
 
+    /// <summary>
+    /// Whether another look follows by itself after this one, so the line about a failed one may say so.
+    /// </summary>
+    public bool TriesAgain { get; init; }
+
     /// <summary>The time the person reads with it: its photo's, and without one the movement's.</summary>
     public DateTimeOffset At => PhotoAt ?? MovementAt;
 

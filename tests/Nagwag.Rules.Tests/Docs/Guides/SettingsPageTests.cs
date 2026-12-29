@@ -114,6 +114,7 @@ public sealed class SettingsPageTests
         ["Awake:DayDollars"] = ReadFrom(WakeLimits.DayDollarsRange),
         ["Awake:DayLooks"] = ReadFrom(WakeLimits.DayLooksRange),
         ["Awake:NextLookAfter"] = ReadFrom(WakeLimits.NextLookAfterRange),
+        ["Awake:NoLookToldAgainAfter"] = ReadFrom(WakeLimits.NoLookToldAgainAfterRange),
         ["Awake:StillLookingEvery"] = ReadFrom(WakeLimits.StillLookingEveryRange),
         ["Awake:VisitOverAfter"] = ReadFrom(WakeLimits.VisitOverAfterRange),
         ["Awake:WaitForPerson"] = ReadFrom(WakeLimits.WaitForPersonRange),

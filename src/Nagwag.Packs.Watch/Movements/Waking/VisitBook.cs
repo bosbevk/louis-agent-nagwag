@@ -1,3 +1,4 @@
+using Nagwag.Packs.Watch.Movements.Waking.Lines;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Noticing;
 using Nagwag.Packs.Watch.Reading.Form;
@@ -24,7 +25,7 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
     /// <summary>The look that is due with nothing new noticed: its time, and how long it waits from when.</summary>
     private (DateTimeOffset At, long From, TimeSpan After)? _byItself;
     private int _turns;
-    private bool _saidNoLook;
+    private readonly TroubleBook _troubles = new(limits.NoLookToldAgainAfter, clock);
     private bool _saidDayFull;
 
     /// <summary>The most people the person was told of since a photo last showed nobody.</summary>
@@ -132,8 +133,11 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
         if (people is PeopleSeen.None) _toldOf = PeopleSeen.None;
     }
 
-    /// <summary>A turn ended well, so the next time nobody can look is news again.</summary>
-    public void NoteLooked() => _saidNoLook = false;
+    /// <summary>
+    /// A turn ended well, so the next time nobody can look is news again. Whether the person hears that it sees again.
+    /// </summary>
+    /// <param name="saw">Whether that turn looked at a photo.</param>
+    public bool NoteLooked(bool saw) => _troubles.NoteLooked(saw);
 
     /// <summary>Whether a photo shows more people than the person was told of, as far as its reader can tell.</summary>
     public bool ShowsMore(PeopleSeen people) => IsAnybody(people) && people > _toldOf;
@@ -146,15 +150,14 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
 
     /// <summary>
     /// Whether the person is told why nobody looked. The day's brake is told once in a visit; something that went wrong
-    /// is told again only once a turn ended well in between.
+    /// as <see cref="TroubleBook"/> has it.
     /// </summary>
     public bool TryTell(NoLook why)
     {
-        ref var said = ref _saidNoLook;
-        if (why is NoLook.DayFull) said = ref _saidDayFull;
-        if (said) return false;
+        if (why is not NoLook.DayFull) return _troubles.TryTell(why);
+        if (_saidDayFull) return false;
 
-        said = true;
+        _saidDayFull = true;
         return true;
     }
 
@@ -190,6 +193,7 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
         if (_moved.Count > 0) missed();
         _moved.Clear();
         (_noticedAt, _rest, _byItself, _turns, _takenAt) = (null, null, null, 0, null);
-        (_saidNoLook, _saidDayFull, _toldOf) = (false, false, PeopleSeen.None);
+        _troubles.Forget();
+        (_saidDayFull, _toldOf) = (false, PeopleSeen.None);
     }
 }

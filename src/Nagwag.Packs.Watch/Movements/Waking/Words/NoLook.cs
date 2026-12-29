@@ -29,8 +29,26 @@ public enum NoLook
     /// <summary>The camera was asked, and no photo came.</summary>
     [WireName("no_photo")] NoPhoto,
 
+    /// <summary>No picture may go to a model that could read it, so nobody looks at all.</summary>
+    [WireName("cannot_look")] CannotLook,
+
     /// <summary>The photo came, and no reading of it did.</summary>
     [WireName("not_read")] NotRead,
+
+    /// <summary>The photo was read, and what came back isn't the form that was asked for.</summary>
+    [WireName("not_the_form")] AnswerNotTheForm,
+
+    /// <summary>The photo was read, and the answer ran out of room before its end.</summary>
+    [WireName("cut_short")] AnswerCutShort,
+
+    /// <summary>The model that reads photos wouldn't read this one.</summary>
+    [WireName("answer_refused")] AnswerRefused,
+
+    /// <summary>The model that reads photos gave no answer in its time.</summary>
+    [WireName("too_slow")] ReaderTooSlow,
+
+    /// <summary>A look came to something again, after the person was told that one didn't.</summary>
+    [WireName("sees_again")] SeesAgain,
 
     /// <summary>The AI failed, took too long or went over what one turn may use.</summary>
     [WireName("ai_failed")] AiFailed,

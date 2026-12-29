@@ -853,7 +853,8 @@ hands what happened to the watch pack's one door, which decides what is worth a 
 the chat. Section 18 of [the watch pack's page](Nagwag.Packs.Watch.md) tells how that door chooses.
 
 Walk past the motion sensor and the chat says "14:02:10 The motion sensor noticed something.", in the time of your own
-computer. It names the radar in the same way, or both, and never says somebody, since a sensor can't tell. When the Eye is
+computer. It names the radar in the same way, or both, and never says somebody, since a sensor can't tell. When the other
+sensor notices the same movement just after, one short line says so, "14:02:10 The radar notices it too.", once. When the Eye is
 gone for five seconds it says "I can't hear the Eye since 14:02:10, so I may miss something.", and later "I hear the Eye
 again." One sensor that falls silent has a line of its own, which also says that it still hears the other. If the photos
 that open by themselves are on, a line says what became of each one the camera was asked for, and with them off a movement
@@ -937,7 +938,9 @@ the gate (B)." When you ask before the marks are ready, the photo opens without 
 "Here it is with the marks." An offer that came meanwhile still stands after that line, so your `yes` means it. Those
 photos stay in memory alone, the newest 50, until the chat ends, and one that is gone is said to be gone, never taken
 again. When nobody could look the chat says so in the program's own
-words, such as "14:02 I can't look again until 14:40. The sensors still notice." The exact cause goes to the log.
+words, such as "14:02  I looked, but my answer didn't come through. I'm trying again." He says the same reason once,
+again after `Awake:NoLookToldAgainAfter` while it goes on, at once when the reason changes, and "I can see again." once a
+look works. The exact cause goes to the log.
 
 Looks that find nothing new would leave the screen still, which looks broken. So while the sensors notice something he
 says now and then that he is still looking, such as "09:04  Still looking. Man 1 on the left and woman 2 on the right,
@@ -974,7 +977,8 @@ crowd the program names three, and says "Some others only look like people of be
 `quiet` stops it with the rest. The
 [watch pack's page](Nagwag.Packs.Watch.md#how-long-it-looks) tells how a visit is followed.
 
-Three things to know. With `Pictures:GoToTheAi` at `false` it is woken and can only say that it can't look. A real camera
+Three things to know. With `Pictures:GoToTheAi` at `false` it is woken and can't look, which the program says, "I can't
+look. Have a look yourself.", once a visit. A real camera
 is asked just like a pretend one, and the Eye itself says no, or makes it wait, when that camera is too warm. And it can't
 see that you are half-way through typing a line: its own line then comes above yours, which stays whole.
 
@@ -1109,6 +1113,7 @@ same command when the key is missing.
 | `Pictures:OpenByThemselves` | `false` | Whether one photo opens by itself for each event of the Eye that both of its sensors noticed; only `true` turns it on, and today only a pretend camera is asked |
 | `Pictures:LookByThemselves` | `true` | Whether the AI is woken when the sensors notice something, looks and tells you; no photo then opens by itself, and a word that is neither `true` nor `false` stops the start |
 | `Awake:DayDollars`, `:DayLooks` | `25`, `12000` | What looking by itself may cost in 24 hours, 1 to 100 US dollars, and how often it may look with a model that has no price, 100 to 20000 |
+| `Awake:NoLookToldAgainAfter` | ten minutes | How long until the same reason for not looking is said once more, 1 minute to 1 hour |
 | `Awake:StillLookingEvery` | one minute | The least time from a line of his to one that only says he is still looking, 10 seconds to 10 minutes |
 | `Awake:NextLookAfter` | none | How long after a look the next may begin while the sensors notice something, at most 10 minutes; whatever moves anew is looked at at once |
 | `Awake:VisitOverAfter` | 10 minutes | How long nothing moves before the next is a new visit |
