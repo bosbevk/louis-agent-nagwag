@@ -808,6 +808,20 @@ it was taken. Some looks are at full size all the same, one every `Awake:FullLoo
 The two profiles beside `anthropic` carry the aliases `nagwag-sonnet` and `nagwag-qwen`, since no two profiles may share
 an alias at one `Thinking`. So a profile of your own may be called `sonnet` or `qwen`.
 
+A model on your own computer is loaded when it is first asked, and Ollama unloads it five minutes after its last use.
+So the first look after a quiet hour would be the slow one. Where `ModelWarmth:<profile>:Warm` is `true`, as it ships
+for `ollama` alone, `ModelWarmer` asks the model something as the chat opens and again every `AskEvery`, beside the
+chat, which never waits for it. Ollama is sent no message at all, which loads a model and makes no answer, with
+`keep_alive` set to `StayLoaded`, through the framework's own client and with the same options as a look, so no second
+load follows. Any other provider you turn it on for is sent the one word "ok" and may answer with one token. Neither
+holds a photo, anything about your home or a tool, and none of it reaches the conversation or your screen.
+
+Each request is counted in the usage ledger under the purpose `warm`, priced like any other. It isn't part of
+`Awake:DayDollars`, which holds what looking by itself costs. A model with no price isn't asked, since its requests
+couldn't be counted, and the log says so. A request that fails is one line in the log for each run of failures, and the
+next is tried at its time. Nothing unloads the model when a chat ends, so one chat never takes it from under another:
+it goes by itself, at most `StayLoaded` after the last request of the last chat. A single question asks for nothing.
+
 It was called `Pictures:GoToClaude` before. That name at `true` stops nothing, and one line tells you to take it away. At
 anything else it stops the start, and says how to write your no under the new name.
 
@@ -1098,6 +1112,9 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Messages/Eye/PartUserText.cs` | What you read a part of the Eye called, where `BenchUserText` has no name for it |
 | `Messages/LinesLog/LinesLogMessage.cs` | The lines in the log on a line that was lost and on the end of the loop that says them, on a line of the watchman's as it reaches the screen (its kind, the movement's time and the photo's, never its words), and on what `ssh` wrote and the line to the Eye dropping and coming back, with their holes in `Holes/` |
 | `Messages/LinesLog/OpeningLogMessage.cs` | The lines in the log on the Eye at the chat's start and on the program's own version |
+| `Warming/ChosenModelWarming.cs`, `ModelWarmer.cs`, `WarmRequest.cs` | Keeps the chosen model loaded while the chat is open: whether it is asked, the asking beside the chat, and what is asked |
+| `Starting/Sections/Warming/ModelWarmthOptions.cs` | Whether a profile's model is warmed, how often and how long it is kept, from `ModelWarmth:<profile>`: `ReadFrom(settings, profile)` |
+| `Messages/Warming/` | The word a model is asked and the two lines in the log on warming, with their holes in `Holes/` |
 | `Messages/Holes/` | What fills the texts of a stop: the framework's reason with the setting this kind of Eye's hash goes in, the folder that holds no settings, the setting a key is missing from, which settings file can't be read and why, and which settings hold something they don't take |
 | `Messages/Holes/Sections/` | What fills the line that refuses one of our own settings: its name, and the two ends it may take |
 | `Messages/Holes/Opening/` | What fills the opening lines: the pretend parts with the state, the state alone, the parts something is wrong with, the parts that aren't here yet, and the kind of failure |
@@ -1149,6 +1166,9 @@ same command when the key is missing.
 | `ModelPictures:<profile>:LongestSide` | `2576`, not there, not there | The longest side, in pixels, at which it sees a picture |
 | `ModelPictures:<profile>:MostTokens` | `4784`, not there, not there | The most tokens a picture may be for it |
 | `ModelPictures:<profile>:LookSide` | blank, blank, `1152` | The longest side, in pixels, of the photo it reads for a look that begins by itself, 512 to 2576; blank is the photo as it was taken |
+| `ModelWarmth:<profile>:Warm` | `false`, `false`, `true` | Whether that model is asked something as the chat opens, and again while it is open, so it is loaded before anybody comes; a missing one is `false` |
+| `ModelWarmth:<profile>:AskEvery` | four minutes | How long after one such ask until the next, 30 seconds to 1 hour |
+| `ModelWarmth:<profile>:StayLoaded` | five minutes | How long Ollama is told to keep it after an ask, 1 minute to 2 hours, and longer than `:AskEvery` or the start stops |
 | `Pictures:GoToTheAi` | `true` | Whether a picture goes to the AI, when you ask what the camera sees and when it looks by itself; a word that is neither `true` nor `false` stops the start |
 | `Pictures:OpenByThemselves` | `false` | Whether one photo opens by itself for each event of the Eye that both of its sensors noticed; only `true` turns it on, and today only a pretend camera is asked |
 | `Pictures:LookByThemselves` | `true` | Whether the AI is woken when the sensors notice something, looks and tells you; no photo then opens by itself, and a word that is neither `true` nor `false` stops the start |
@@ -1240,6 +1260,10 @@ none, that it is looked for in the profile the settings choose, that the health 
 calls the Eye's tools at, never at an address with a user or a password in it or over plain `http` on another machine,
 and that the agent's host is registered once. `ModelAddressTests`, in `Starting/Models/`, holds which address a model may
 be asked at, and `ModelAnswerTests`, in `Thinking/`, that no thought in text and no key comes back from one.
+`ModelWarmerTests` and `ChosenModelWarmingTests`, in `Warming/`, hold when a model is asked to get ready, what that
+request holds and costs, and that one that doesn't answer disturbs nothing, on a stand-in inside the test.
+`ModelWarmthOptionsTests`, in `Starting/Sections/Warming/`, holds which profiles ship warmed and what is refused, and
+`ModelWarmingTests`, in the integration tests' `BenchCli/Models/`, that the real program has its model loaded as it opens.
 `TurnThinkingTests` holds beside it that the woken AI thinks as `Awake:Thinking` says and your chat as its profile does.
 `AwakeAgentTests`, in `Awake/`, holds what a turn of the AI that is woken costs, on a scripted model: a request that is
 cut off hides nothing that is known, and the first look at the photo counts too.

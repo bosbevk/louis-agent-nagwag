@@ -22,6 +22,10 @@ internal sealed record SettingRule<TOptions>(string Name, string Least, string M
     public static SettingRule<TOptions> ForName(string name) =>
         new(name, "", "", _ => true, _ => true) { MayBeBlank = true };
 
+    /// <summary>The rule for a setting that is true or false.</summary>
+    public static SettingRule<TOptions> ForSwitch(string name) =>
+        new(name, "false", "true", CanBeRead<bool>, _ => true);
+
     /// <summary>The rule for a setting that is one of a few words, from the least of them to the most.</summary>
     public static SettingRule<TOptions> ForChoice<T>(string name)
         where T : struct, Enum
