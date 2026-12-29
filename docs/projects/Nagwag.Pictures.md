@@ -1,10 +1,11 @@
 # Nagwag.Pictures
 
-> **Explanation.** How to get a closer look at one place in a photo, and how to mark places on a copy of it.
+> **Explanation.** How to get a closer look at one place in a photo, how to mark places on a copy of it, and how to
+> press places into the squares of numbers a model takes.
 
-Nagwag.Pictures is a library that cuts a rectangle from a full-size JPEG and draws boxes with labels on a copy of
-one. [The watch pack](Nagwag.Packs.Watch.md#marks-on-a-photo) draws its marks with it and reads a photo's size with it.
-Only its tests call the cutter so far.
+Nagwag.Pictures is a library that cuts a rectangle from a full-size JPEG, draws boxes with labels on a copy of one,
+and presses places of one into small squares of numbers. [The watch pack](Nagwag.Packs.Watch.md#marks-on-a-photo) draws
+its marks with it and reads a photo's size with it. Only its tests call the cutter and the presser so far.
 
 ## Purpose
 
@@ -56,10 +57,24 @@ strip.
 Line and letters grow with the photo: at 2304 pixels wide the line is 3 and the letters are 32. On a computer with no
 typeface the plate is still drawn, sized by the number of letters, and nothing can be read on it.
 
+### 5. Press it into squares
+
+A model that looks at a photo takes a small square of numbers, not a JPEG. `PicturePresser.Press` takes the JPEG, the
+height of the strip, how many pixels the square has each way and the places you want, in the contract's `ViewArea`. It
+opens the photo once and gives one square for each place, in the order you asked: red, green and blue of each pixel, row
+by row, from 0 to 255 and not rounded. It refuses a photo as the cutter does. Nothing calls it yet but its tests.
+
+A place is pressed to a square whatever its shape, so people in it look narrower or wider than they are. Each new pixel
+takes the two old ones nearest its middle each way, and weighs them by how near they are. It never smooths the pixels it
+passes over, and it reads none outside the place, so one place is pressed as if nothing lay beside it. The arithmetic is
+our own and not the drawing library's, so it comes out the same to the number.
+
 ## Structure
 
 | File | What to look for |
 |---|---|
+| `Pressing/PicturePresser.cs` | `Press(jpeg, stripHeight, side, places)`, a square of numbers for each place |
+| `Pressing/Bilinear.cs` | The pressing of one box of pixels |
 | `Opening/PictureSize.cs` | Width and height in pixels, and `TryRead(jpeg)`, which finds them without decoding a pixel, or none |
 | `Opening/OpeningLimits.cs` | Size limits and JPEG quality |
 | `Opening/OpenedPicture.cs` | Reading the JPEG, with its strip or without |
@@ -87,7 +102,8 @@ projects it takes the devices' contract alone, for `ViewArea`.
 ## Tests
 
 `Nagwag.Pictures.Tests` draws its own photos and opens the cuts and marked copies to check their pixels. Of the marks it
-looks at lines and plates, never at the shapes of letters. It also draws the baked letters of the Eye's strip, since
+looks at lines and plates, never at the shapes of letters. The pressing is held to numbers worked out by hand, on raw
+pixels, since a JPEG changes them. It also draws the baked letters of the Eye's strip, since
 only it may draw: `BakedLettersTests` compares the sheets in the device service with what the two fonts beside it draw,
 on Windows. `DrawingLibraryTests` in `Nagwag.Rules.Tests` checks which project takes SkiaSharp.
 
