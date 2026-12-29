@@ -27,6 +27,14 @@ public enum AwakeLogMessage
     [Holes(typeof(AwakeFaultHoles))]
     CutFailed,
 
+    [Description("In the photo of {PhotoAtUtc}, number {Number}: {Why}.")]
+    [Holes(typeof(NumberHoles))]
+    Number,
+
+    [Description("In the photo of {PhotoAtUtc}, no number: {Why}.")]
+    [Holes(typeof(WaitingHoles))]
+    NoNumber,
+
     [Description("""
         Another Eye answers now, so the listening stopped. This chat notices nothing more, so open it again.
         """)]

@@ -84,8 +84,10 @@ public sealed record LabelledMarks(IReadOnlyList<LabelledMark> All)
         return MessageText.Format(MarkMessage.Thing, thing);
     }
 
-    /// <summary>A label without the question mark of somebody who only looks like one of before.</summary>
-    private static string Plain(string label) => label.Trim().TrimEnd('?');
+    /// <summary>
+    /// A label without the question mark of somebody who only looks like one of before or has no number yet.
+    /// </summary>
+    private static string Plain(string label) => label.Trim().TrimEnd('?', ' ');
 
     /// <summary>Whether this mark has a letter: a thing, or somebody the reader's list left out.</summary>
     private static bool HasLetter(LabelledMark mark) => mark.Mark.PersonAt is null;

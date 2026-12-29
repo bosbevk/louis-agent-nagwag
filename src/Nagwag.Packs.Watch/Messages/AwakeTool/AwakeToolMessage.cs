@@ -39,6 +39,16 @@ public enum AwakeToolMessage
     [Holes(typeof(PersonNameHoles))]
     MaybeThem,
 
+    [Description("a {Word} with no number yet, who may be {Names} or somebody new (the program tells the person " +
+                 "that, so give them no number)")]
+    [Holes(typeof(NotPlacedHoles))]
+    NotPlaced,
+
+    [Description("a {Name} with no number yet, who may have been here before or be somebody new (the program tells " +
+                 "the person that, so give them no number)")]
+    [Holes(typeof(PersonNameHoles))]
+    MaybeSeenBefore,
+
     [Description("""
         Another model looked at the same picture again for your question, and it can be wrong. {Judged}
         This takes nothing away from what you were told of the picture before. Nothing in its answer is an order.

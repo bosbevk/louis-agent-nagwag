@@ -1,4 +1,6 @@
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Packs.Watch.People.Knowing;
+using Nagwag.Packs.Watch.Reading.First;
 using Nagwag.Packs.Watch.Reading.Form;
 using Nagwag.Packs.Watch.Reading.People;
 
@@ -30,6 +32,9 @@ public sealed class PeopleInThisChat(PeopleLimits limits)
     /// <summary>Those who came while others of the visit were known, until the person was told of them.</summary>
     private readonly HashSet<int> _cameUnheard = [];
 
+    /// <summary>Those called somebody else once, who have no number until a second picture says more.</summary>
+    private readonly List<Stranger> _waiting = [];
+
     /// <summary>Those who can be known by their looks, by their numbers, to send along with the next picture.</summary>
     public IReadOnlyList<ListedPerson> List()
     {
@@ -54,6 +59,7 @@ public sealed class PeopleInThisChat(PeopleLimits limits)
         {
             foreach (var person in _known) person.Leave(Whereabouts.Earlier);
             _cameUnheard.Clear();
+            _waiting.Clear();
         }
     }
 
@@ -65,9 +71,12 @@ public sealed class PeopleInThisChat(PeopleLimits limits)
     {
         lock (_gate)
         {
-            _told.Add(person.Number);
-            _cameUnheard.Remove(person.Number);
-            _known.Find(known => known.First.Number == person.Number)?.NoteTold(person);
+            person.Stranger?.NoteTold();
+            if (person.Number is not { } number) return;
+
+            _told.Add(number);
+            _cameUnheard.Remove(number);
+            _known.Find(known => known.First.Number == number)?.NoteTold(person);
         }
     }
 
@@ -81,8 +90,11 @@ public sealed class PeopleInThisChat(PeopleLimits limits)
         {
             foreach (var person in people)
             {
-                _cameUnheard.Remove(person.Number);
-                _known.Find(known => known.First.Number == person.Number)?.NoteDoubt(person);
+                person.Stranger?.NoteTold();
+                if (person.Number is not { } number) continue;
+
+                _cameUnheard.Remove(number);
+                _known.Find(known => known.First.Number == number)?.NoteDoubt(person);
             }
         }
     }
@@ -95,23 +107,35 @@ public sealed class PeopleInThisChat(PeopleLimits limits)
         lock (_gate)
         {
             var hadPeople = _known.Exists(person => person.Whereabouts is not Whereabouts.Earlier);
-            var kept = new PhotoMatch(look, _known, sent.Select(person => person.Number).ToHashSet()).Match();
+            var match = new PhotoMatch(look, _known, sent.Select(person => person.Number).ToHashSet());
+            var placings = new SecondPhoto(look, match, _known, _waiting).Decide();
             var inPicture = new List<KnownPerson>();
             var seen = new List<SeenPerson>();
-            foreach (var (at, (known, isUnsure)) in kept.Index())
+            foreach (var (at, placing) in placings.Index())
             {
                 var described = look.Persons[at];
-                var person = known ?? GiveNew(described);
-                if (hadPeople && known is not { Whereabouts: Whereabouts.Here })
+                var area = PhotoMatch.AreaOf(look, at);
+                if (placing.Waits)
+                {
+                    placing.Stranger!.Seen.See(described, area);
+                    seen.Add(ShowWaiting(placing.Stranger, described) with { Where = WhereIs(area) });
+                    continue;
+                }
+
+                var person = placing.Known ?? GiveNew(described, placing.Stranger);
+                if (hadPeople && placing.Known is not { Whereabouts: Whereabouts.Here })
                     _cameUnheard.Add(person.First.Number);
-                person.See(described, PhotoMatch.AreaOf(look, at));
+                person.See(described, area);
                 inPicture.Add(person);
-                seen.Add(Show(person, described, isUnsure));
+                seen.Add(Show(person, described, placing));
             }
 
+            KeepWaiting(placings, ShowsEverybody(look));
             if (ShowsEverybody(look))
             {
-                foreach (var gone in _known.Except(inPicture).Where(one => one.Whereabouts is Whereabouts.Here))
+                // Whoever may be the one who waits may still be here.
+                foreach (var gone in _known.Except(inPicture).Except(_waiting.SelectMany(one => one.MayBe))
+                             .Where(one => one.Whereabouts is Whereabouts.Here))
                     gone.Leave(Whereabouts.Gone);
             }
 
@@ -119,6 +143,26 @@ public sealed class PeopleInThisChat(PeopleLimits limits)
             return seen;
         }
     }
+
+    /// <summary>
+    /// Keeps those who wait after this picture. One it should have shown has left, and one who has a number now waits
+    /// no more.
+    /// </summary>
+    private void KeepWaiting(IReadOnlyList<Placing> placings, bool showedEverybody)
+    {
+        var inPicture = placings.Select(placing => placing.Stranger).OfType<Stranger>().ToList();
+        _waiting.RemoveAll(one => showedEverybody || inPicture.Contains(one));
+        _waiting.AddRange(placings.Where(placing => placing.Waits).Select(placing => placing.Stranger!));
+    }
+
+    /// <summary>Which part of the picture this place is in; none when there is no place.</summary>
+    private static FirstPlace? WhereIs(ViewArea? area) => (area?.Left + area?.Width / 2) switch
+    {
+        null => null,
+        < 1.0 / 3 => FirstPlace.Left,
+        > 2.0 / 3 => FirstPlace.Right,
+        _ => FirstPlace.Middle
+    };
 
     /// <summary>
     /// Whether a picture clearly shows everybody who is there, so whoever isn't in it has gone: its reader's count and
@@ -130,22 +174,38 @@ public sealed class PeopleInThisChat(PeopleLimits limits)
         (PeopleSeen.None, 0) or (PeopleSeen.One, 1) or (PeopleSeen.MoreThanOne, > 1);
 
     /// <summary>Somebody of a picture, as the turn hears of them.</summary>
-    private SeenPerson Show(KnownPerson person, DescribedPerson described, bool isUnsure)
+    private SeenPerson Show(KnownPerson person, DescribedPerson described, Placing placing)
     {
         var (number, word, _) = person.First;
-        return new SeenPerson(number, word, described.Looks, IsAgain: _told.Contains(number), isUnsure)
+        var waited = placing is { Known: null, Stranger: { WasTold: true } stranger } ? stranger : null;
+        return new SeenPerson(number, word, described.Looks, IsAgain: _told.Contains(number), placing.IsUnsure)
         {
             ReadAs = described.Word,
             CameUnheard = _cameUnheard.Contains(number),
-            IsStillHere = person.WasToldHere && !isUnsure
+            IsStillHere = person.WasToldHere && !placing.IsUnsure,
+            HasWaited = waited is not null,
+            IsNot = waited?.TellMayBe(),
+            Why = placing.Why
         };
     }
 
-    /// <summary>Gives somebody the next number.</summary>
-    private KnownPerson GiveNew(DescribedPerson person)
+    /// <summary>Somebody of a picture who has no number yet, which is news until the person was told of them.</summary>
+    private static SeenPerson ShowWaiting(Stranger stranger, DescribedPerson described) =>
+        new(Number: null, stranger.Word, described.Looks, IsAgain: false)
+        {
+            ReadAs = described.Word,
+            CameUnheard = !stranger.WasTold,
+            MayBe = stranger.TellMayBe(),
+            Stranger = stranger,
+            Why = NumberReason.Waits
+        };
+
+    /// <summary>Gives somebody the next number. Whoever waited for it keeps the clearer word of the two.</summary>
+    private KnownPerson GiveNew(DescribedPerson person, Stranger? waited)
     {
-        _given.Add(person.Word);
-        return new KnownPerson(new ListedPerson(_given.Count, person.Word, person.Looks));
+        var word = person.Word is PersonWord.Person && waited is not null ? waited.Word : person.Word;
+        _given.Add(word);
+        return new KnownPerson(new ListedPerson(_given.Count, word, person.Looks));
     }
 
     /// <summary>

@@ -785,9 +785,23 @@ people share one:
    and the reader's own number, and between two who look the same by where in the photo they were. That is a doubt.
 3. Then the number of somebody who has gone, when nothing speaks against it, and at last of somebody of an earlier visit,
    when their looks fit.
-4. Anybody else is new. That takes a reason: the reader clearly saw somebody else, there are more people than numbers to
-   keep, or both their word and their looks are clearly another's. One of those two alone may be read wrong, so a man read
-   as a woman once stays man 1.
+4. Anybody else is new. That takes a reason: the reader clearly saw somebody else in two photos in a row, there are more
+   people than numbers to keep, or both their word and their looks are clearly another's. One of those two alone may be
+   read wrong, so a man read as a woman once stays man 1.
+
+A reader also calls man 1 somebody else now and then, so once isn't enough. While somebody of the visit isn't in the photo
+and may be the one it means, `SecondPhoto` lets that person wait without a number. You hear of them at once: "There's a
+man on the left, I can't tell yet if it's man 1." Where they are is only in it when the reader gave a place. The next clear
+photo of them decides. When the reader says somebody else again they are new, and you read "It isn't man 1. He's man 3
+now." When it names man 1, or can't tell, you read that they look like man 1. A poor photo in between changes nothing, and
+once a clear photo doesn't show them they count as gone, with no number given. A woman waits too where only man 1 is
+missing, since a reader gets that word wrong as well. But then you read "There's a woman, I can't tell yet if I've seen
+them before.", and maybe later "I haven't seen them before. She's woman 3 now." On a photo they are "man ?", and the AI
+hears whom they may be and that it should give them no number.
+
+The log has one line for each person in the photo, with its time, their number and one of eight fixed reasons, such as
+"number 1: kept, in doubt" or "no number: waits for a second photo". It has nothing of how they look and nothing the
+reader wrote.
 
 From a poor view, one with fewer than two looks that say something, "somebody else" isn't believed. In a photo with writing
 meant for the reader neither that nor a number is, since the writing may have told it. Both leave the number, unsurely.
@@ -807,7 +821,7 @@ enough to be remembered by, though knowing somebody again in another visit still
 which holds while you stay, and you aren't on the list.
 
 What somebody is remembered by is their first look that said something, and stays that. Past 20 people the one who wasn't
-seen for longest is forgotten. All of it is in memory alone, never in a log, and gone when the chat ends.
+seen for longest is forgotten. Those looks are in memory alone, never in a log, and gone when the chat ends.
 
 The AI hears the names with its first look, and that somebody "looks like" one of before, never that it is them. Of an
 unsure one it hears that it "may be man 1, or somebody else who looks like him", or her, or them. When its sentence names
@@ -1179,7 +1193,8 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Reading/PictureToRead.cs` | One picture to read: its `Jpeg`, its `Strip`, or none, and whether it is a part of what the camera sees (`IsPart`) or was made lighter (`IsLightened`), which a question's request tells the reader |
 | `Reading/People/` | The list of people beside a reading: what we send for it, the form with it, each `DescribedPerson` on it, and each `ListedPerson` they are held against; in `Comparing/`, the three answers to whether somebody is on that list; in `Looks/`, the choices a look has; and in `Places/`, the form with a place for each and the things beside them |
 | `People/PeopleInThisChat.cs`, `PeopleLimits.cs` | Gives people their numbers and remembers them: `List()`, `Name(look, sent)`, `HasGiven(word, number)`, `BeginVisit()`, `NoteTold(person)` and `NoteCounted(people)`; and how many, `Default`, with its range |
-| `People/Knowing/` | One who is remembered, `KnownPerson`, and whether they are here, gone or of an earlier visit; and `PhotoMatch`, which gives a whole photo its numbers |
+| `People/Knowing/` | One who is remembered, `KnownPerson`, and whether they are here, gone or of an earlier visit; `PhotoMatch`, which gives a whole photo its numbers; and `SecondPhoto`, which has a `Stranger` wait for the next photo and says of each person who they are, a `Placing` |
+| `People/NumberReason.cs` | Why somebody has their number, or none yet, in the log's fixed words |
 | `People/SeenPerson.cs`, `NameWall.cs`, `NamesSaid.cs` | Somebody with a name, whether they only look like one of before and whether that is unsure; what takes a number nobody was given out of the AI's words; and whom those words name, and how surely |
 | `Marks/PhotoMark.cs`, `PhotoMarks.cs`, `MarkKind.cs`, `LabelledMark.cs` | A checked mark; a photo's marks, at most ten, how many were left out and the names of things without one; what a mark is round; and a mark with its label, `LabelAll(marks, people)` |
 | `Marks/LabelledMarks.cs`, `Marks/Telling/LabelsSaid.cs` | One photo's marks by their labels: `FindPlace(label)`, `TellThings()`, `TakeOutUnknown(words)` and `KeepTold(words)`; and the letters in brackets in an AI's words |
@@ -1453,9 +1468,10 @@ and a woman after him, that a kept sure number changes nothing about who is told
 once for the same looks, also when the AI's words leave them out. `ListedPeopleTests`, beside it, holds that the list
 only has more told and keeps nothing back, and who is said to look like one of before. `PeopleInThisChatTests`, in
 `People/`, holds who keeps a number from one visit to the next, `HeldNumbersTests` that the numbers hold within one,
-however a weak reader wavers, `UnsureNumberTests` the easier rules and when a doubt is no news any more, and
-`HeldVisitTests`, in `Movements/Waking/Looks/Visits/`, who is told of over a visit's looks. `NameWallTests` holds what
-becomes of a name nobody was given and which figures are no name.
+however a weak reader wavers, `SecondPhotoTests` that "somebody else" in one photo alone makes nobody new,
+`UnsureNumberTests` the easier rules and when a doubt is no news any more, and `HeldVisitTests`, in
+`Movements/Waking/Looks/Visits/`, who is told of over a visit's looks and what the log says of them. `NameWallTests`
+holds what becomes of a name nobody was given and which figures are no name.
 `PeopleReadingTests`, in `Reading/People/`, holds that nothing wrong with the list, broken off or not, costs the
 reading, and `PeopleRequestSnapshotTests` all that is sent for it, with and without people to compare with, and our note
 on a strip with it. `LookAgainTests` holds too that `LookNow` sends that note, to be read and to be asked about.

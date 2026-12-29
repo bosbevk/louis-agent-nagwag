@@ -236,9 +236,11 @@ sure, the program adds "Looks like man 1 again." When you read "I saw more than 
 to show, so ask it "what more?"
 
 It goes by clothes, their colour, hat, shoes and what somebody carries, never by a face, and it's never certain. When it
-can't tell, somebody who stays keeps their number. Somebody who comes back later in another coat may get a new one, and
-two people dressed alike may be taken for one. So a number is no reason to stay in bed. It knows no real name, and everything is forgotten when the chat closes. To know people again, a few fixed
-words about those seen earlier go along with the next photo to the model you chose. No older photo does.
+can't tell, somebody who stays keeps their number. You may also read "There's a man, I can't tell yet if it's man 1.", and
+the next clear photo then decides; until then he is "man ?" on the photo. Somebody who comes back later in another
+coat may get a new number, and two people dressed alike may be taken for one. So a number is no reason to stay in bed. It
+knows no real name, and everything is forgotten when the chat closes. To know people again, a few fixed words about those
+seen earlier go along with the next photo to the model you chose. No older photo does.
 
 To you it is one watchman. It knows what it told you in this chat, so you can ask about that, and all of it is
 forgotten when the chat ends. Times are your own.

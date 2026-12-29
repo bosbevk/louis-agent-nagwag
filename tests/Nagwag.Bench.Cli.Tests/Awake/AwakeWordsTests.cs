@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Time.Testing;
 using Nagwag.Bench.Cli.Awake;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
+using Nagwag.Packs.Watch.Reading.First;
 using Nagwag.Packs.Watch.Noticing;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Reading.Form;
@@ -77,6 +78,50 @@ public sealed class AwakeWordsTests
         var news = new AwakeNews(At, Said: null, Why: null, HasPhoto: true, Sees: people, Names: [.. seen]);
 
         Assert.That(new AwakeWords(Clock).Write(news), Is.EqualTo($"22:00  {line} Want to see it?"));
+    }
+
+    /// <summary>
+    /// Whoever has no number yet, or just got one after that, has a sentence of their own: beside the others' names,
+    /// after a mere count, and after the AI's words.
+    /// </summary>
+    [TestCase(null, 2, "I see man 1. There's a man on the left, I can't tell yet if it's man 2 or man 3. " +
+                       "It isn't man 2. She's woman 4 now.")]
+    [TestCase(null, 1, "I see more than one person. There's a man on the left, I can't tell yet if it's man 2 or " +
+                       "man 3. It isn't man 2. She's woman 4 now.")]
+    [TestCase("A man waits", 1, "A man waits. There's a man on the left, I can't tell yet if it's man 2 or man 3. " +
+                                "It isn't man 2. She's woman 4 now.")]
+    public void WhoeverHasNoNumberYet_HasASentence(string? said, int others, string line)
+    {
+        var looks = new PersonLooks(ClothingKind.Coat, ClothingColour.Black, HatKind.None, ShoeKind.Boots,
+            CarriedThing.Bag);
+        var one = new SeenPerson(1, PersonWord.Man, looks, IsAgain: false);
+        var waits = one with { Number = null, MayBe = "man 2 or man 3", CameUnheard = true, Where = FirstPlace.Left };
+        var decided = new SeenPerson(4, PersonWord.Woman, looks, IsAgain: false) { HasWaited = true, IsNot = "man 2" };
+        SeenPerson[] names = others == 2 ? [one, waits, decided] : [one, one, waits, decided];
+        var doubts = said is null ? null : new Doubts([], []) { WithOwnSentence = [waits, decided] };
+        var news = new AwakeNews(At, said, Why: null, Sees: PeopleSeen.MoreThanOne, Names: names, Doubts: doubts);
+
+        Assert.That(new AwakeWords(Clock).Write(news), Is.EqualTo($"22:00  {line}"));
+        Assert.That((waits.TellLabel(), waits.TellName()), Is.EqualTo(("man ?", "man")));
+    }
+
+    /// <summary>With nobody to name, as for a woman where only man 1 is missing, the sentences name nobody.</summary>
+    [TestCase(null, null, "There's a woman, I can't tell yet if I've seen them before.")]
+    [TestCase(null, FirstPlace.Right, "There's a woman on the right, I can't tell yet if I've seen them before.")]
+    [TestCase(3, null, "I haven't seen them before. She's woman 3 now.")]
+    public void WithNobodyToName_TheSentenceNamesNobody(int? number, FirstPlace? where, string line)
+    {
+        var looks = new PersonLooks(ClothingKind.Coat, ClothingColour.Black, HatKind.None, ShoeKind.Boots,
+            CarriedThing.Bag);
+        var woman = new SeenPerson(number, PersonWord.Woman, looks, IsAgain: false)
+        {
+            CameUnheard = true,
+            HasWaited = number is not null,
+            Where = where
+        };
+        var news = new AwakeNews(At, Said: null, Why: null, Sees: PeopleSeen.One, Names: [woman]);
+
+        Assert.That(new AwakeWords(Clock).Write(news), Is.EqualTo($"22:00  {line}"));
     }
 
     /// <summary>

@@ -235,8 +235,8 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
             Tell(news, hasPhoto ? offered : null);
             // The line shown just now may have been kept for later, and these words told the person of it.
             parts.Lines.Withdraw(moved);
-            if (news.TellsNames) NoteTold(news.Names!);
-            else parts.People.NoteCounted(end.Names ?? []);
+            NoteTold(news.NamesRead);
+            if (!news.TellsNames) parts.People.NoteCounted(end.Names ?? []);
             return AwakeLogMessage.ToldByTheProgram;
         }
 

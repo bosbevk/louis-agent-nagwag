@@ -40,4 +40,11 @@ public sealed record AwakeNews(DateTimeOffset MovementAt, string? Said, NoLook? 
     /// </summary>
     public bool TellsNames => (Sees, Names?.Count) is
         (PeopleSeen.One, 1) or (PeopleSeen.MoreThanOne, >= 2 and <= MostNamed);
+
+    /// <summary>
+    /// Those the program's own words are about one by one: everybody it names, and beside a mere count whoever still
+    /// has a sentence of their own to come.
+    /// </summary>
+    public IReadOnlyList<SeenPerson> NamesRead =>
+        TellsNames ? Names! : [.. (Names ?? []).Where(person => person.HasUntoldSentence)];
 }
