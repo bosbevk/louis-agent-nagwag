@@ -75,6 +75,26 @@ public sealed class LateMarksTests
     }
 
     /// <summary>
+    /// The first look counts two and gives one of them a box, and the full reading lists nobody. That one box stays, on
+    /// the first word's offer and on the turn's own of the same photo, and that somebody has none is still said.
+    /// </summary>
+    [Test]
+    public async Task AReadingThatListsNobody_TakesNoBoxAndNobodyAway(
+        [Values("none", "cannot_tell", "more_than_one")] string people, [Values] bool isToldAgain)
+    {
+        var full = new TaskCompletionSource<ChatResponse>();
+        await using var rig = await OfferAsync(full, AFirstBox.Replace("\"count\":1", "\"count\":2"),
+            isToldAgain ? "They stand at the gate." : "");
+        full.SetResult(await LookRig.Reply(NobodyPlaced.Replace("\"one\"", $"\"{people}\"")));
+        await rig.UntilAsync(() => rig.Log.Lines.Any(line => line.Text.Contains("was woken for")), "The end");
+
+        var shown = await rig.Offered.TryShowLastAsync(CancellationToken.None);
+
+        Assert.That((rig.Offered.Count, rig.Offered.LastOffer!.Marks!.People, shown.How),
+            Is.EqualTo((isToldAgain ? 2 : 1, 1, ShownPhoto.WithSomethingUnmarked)));
+    }
+
+    /// <summary>
     /// The yes came first, so the photo opens at once as it is. Its marked copy follows with one line, once, and asked
     /// for again it opens with the marks.
     /// </summary>
@@ -152,7 +172,9 @@ public sealed class LateMarksTests
     /// <summary>A waking whose first word offered its photo, while the full reading of it waits for the test.</summary>
     /// <param name="full">What the full reading says, once the test lets it.</param>
     /// <param name="word">What the first look says; one with a box in it is counted in thousandths.</param>
-    private static async Task<AwakeRig> OfferAsync(TaskCompletionSource<ChatResponse> full, string word = AFirstWord)
+    /// <param name="said">What the AI then says of it; nothing new when it says nothing.</param>
+    private static async Task<AwakeRig> OfferAsync(TaskCompletionSource<ChatResponse> full, string word = AFirstWord,
+        string said = "")
     {
         var camera = new StagedCamera
         {
@@ -170,7 +192,7 @@ public sealed class LateMarksTests
         rig.Model = async (_, stop) =>
         {
             await tools.LookNow("", stop);
-            rig.Turn.TryConclude(Finding.NothingNew, "", stop);
+            rig.Turn.TryConclude(said.Length == 0 ? Finding.NothingNew : Finding.SomethingNew, said, stop);
         };
 
         rig.Move();

@@ -12,7 +12,8 @@ public sealed class LabelledMarkTests
     private static readonly ViewArea Somewhere = new(0.1, 0.1, 0.2, 0.2);
 
     /// <summary>
-    /// People go by name, with a question mark for one who only looks like somebody of before, and the rest from A on.
+    /// People go by name, whether or not there is a doubt, and the rest from A on. One with no number yet is only
+    /// called what they are.
     /// </summary>
     [Test]
     public void PeopleGoByName_AndTheRestByLetter()
@@ -20,13 +21,15 @@ public sealed class LabelledMarkTests
         SeenPerson[] people =
         [
             new(1, PersonWord.Man, Clear, IsAgain: false),
-            new(2, PersonWord.Man, Other, IsAgain: true)
+            new(2, PersonWord.Man, Other, IsAgain: true, IsUnsure: true),
+            new(null, PersonWord.Woman, Other, IsAgain: false)
         ];
-        var marks = new PhotoMarks([Person(1), Person(0), Thing(), Thing()], 0);
+        var marks = new PhotoMarks([Person(1), Person(0), Person(2), Thing(), Thing()], 0);
 
-        var labelled = LabelledMark.LabelAll(marks, [.. people.Select(person => person.TellLabel())]);
+        var labelled = LabelledMark.LabelAll(marks, [.. people.Select(person => person.TellName())]);
 
-        Assert.That(labelled.Select(mark => mark.Label), Is.EqualTo(new[] { "man 2?", "man 1", "A", "B" }));
+        Assert.That(labelled.Select(mark => mark.Label),
+            Is.EqualTo(new[] { "man 2", "man 1", "woman", "A", "B" }));
     }
 
     /// <summary>A mark for somebody who has no name is left out, and the letters still start at A.</summary>

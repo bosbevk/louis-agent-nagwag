@@ -9,6 +9,7 @@ using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Noticing.Logging;
 using Nagwag.Packs.Watch.Reading.Failures;
+using Nagwag.Packs.Watch.Reading.Form;
 
 namespace Nagwag.Packs.Watch.Movements.Waking;
 
@@ -56,6 +57,30 @@ internal sealed class AwakeLog(ILogger log)
         WriteFormFaults(movementAt, end.FormFaults);
         WriteCutFault(movementAt, end.CutFault);
         WriteNumbers(movementAt, end);
+        WriteShortList(movementAt, end);
+    }
+
+    /// <summary>
+    /// Writes how many people were counted, listed and boxed in a turn's photo, when those don't add up or something
+    /// was told of a photo with nobody on its list. An empty place with nothing new isn't worth a line.
+    /// </summary>
+    private void WriteShortList(DateTimeOffset movementAt, TurnEnd end)
+    {
+        if (end is not { Seen: { } photo, Reading.People: var counted, Names.Count: var listed }) return;
+
+        var least = counted switch
+        {
+            PeopleSeen.MoreThanOne => 2,
+            PeopleSeen.None when end.Finding is not Finding.SomethingNew => 0,
+            _ => 1
+        };
+        // A reader that gives no places boxes nobody, and lacks nothing by that.
+        var boxed = end.Marks?.People ?? listed;
+        if (listed >= least && boxed >= listed) return;
+
+        var people = new PeopleCountedHoles(UtcLogTime.Write(photo.TakenAt ?? movementAt), counted.Wire(), listed,
+            end.Marks?.People ?? 0);
+        Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.PeopleShort, people));
     }
 
     /// <summary>Writes which of the form's rules an answer broke, in fixed words; nothing when it broke none.</summary>

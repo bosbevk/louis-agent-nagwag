@@ -30,8 +30,24 @@ public sealed record OfferedPhoto(EyePhoto Photo, LabelledMarks? Marks = null,
     });
 
     /// <summary>
+    /// This one with what an earlier offer of the same photo had and it lacks: the boxes round people when it has
+    /// none, and the larger count, since the person was told of them.
+    /// </summary>
+    public OfferedPhoto KeepFrom(OfferedPhoto earlier)
+    {
+        IReadOnlyList<LabelledMark> boxes = Marks is { People: > 0 } ? [] : earlier.Marks?.Somebody ?? [];
+        return this with
+        {
+            Marks = boxes.Count == 0 ? Marks ?? earlier.Marks : (Marks ?? new LabelledMarks([])).Add(boxes),
+            People = earlier.FewestPeople > FewestPeople ? earlier.People : People,
+            Listed = Math.Max(Listed, earlier.Listed)
+        };
+    }
+
+    /// <summary>
     /// How it was opened. Whoever and whatever the person was told of and has no box is said, so that no box never
-    /// looks like nobody.
+    /// looks like nobody. It goes by the count and the list, so a photo with no box at all is said to have none also
+    /// when they have nobody: the words may still have told of somebody.
     /// </summary>
     /// <param name="isMarked">Whether the copy with the marks was the one that opened.</param>
     public OpenedPhoto TellShown(bool isMarked)
@@ -44,6 +60,7 @@ public sealed record OfferedPhoto(EyePhoto Photo, LabelledMarks? Marks = null,
         var how = (lacksPeople, boxed, things.Count) switch
         {
             (true, 0, _) => ShownPhoto.WithNobodyMarked,
+            (false, 0, 0) when !isMarked || People is PeopleSeen.CannotTell => ShownPhoto.WithNoBox,
             (false, _, 0) => ShownPhoto.Shown,
             _ => ShownPhoto.WithSomethingUnmarked
         };

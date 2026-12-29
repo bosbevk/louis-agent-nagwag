@@ -56,14 +56,6 @@ public enum PeopleMessage
     [Holes(typeof(NameHoles))]
     Name,
 
-    [Description("{Word} {Number}?")]
-    [Holes(typeof(NameHoles))]
-    NameAlike,
-
-    [Description("{Word} ?")]
-    [Holes(typeof(NoNumberHoles))]
-    NoNumber,
-
     [Description("{Before} or {Last}")]
     [Holes(typeof(OrLastHoles))]
     OrLast
