@@ -1,0 +1,20 @@
+using Nagwag.Devices.Contract.Camera.Pictures;
+using Nagwag.Packs.Watch.Reading.People;
+using Nagwag.Packs.Watch.Reading.Story.Choices;
+
+namespace Nagwag.Packs.Watch.Reading.Story;
+
+/// <summary>Somebody in the newest picture, as the short form has them. The words are text from outside.</summary>
+/// <param name="Seen">What to call them, what they look like, and whom of the list they are.</param>
+/// <param name="Spot">Where across the picture they are.</param>
+/// <param name="Area">The place itself; none when the model gave none that can be used.</param>
+/// <param name="Posture">How they hold themselves.</param>
+/// <param name="Does">What they do; empty when it says nothing of that.</param>
+/// <param name="Holds">What they hold or carry; empty for nothing, and none when it can't tell.</param>
+/// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md">the framework's ADR 0040: records for values, classes for things</seealso>
+public sealed record StoryPerson(DescribedPerson Seen, StorySpot Spot, ViewArea? Area, StoryPosture Posture,
+    string Does, string? Holds)
+{
+    /// <summary>That it is somebody, for a log say, and nothing of them.</summary>
+    public override string ToString() => nameof(StoryPerson);
+}

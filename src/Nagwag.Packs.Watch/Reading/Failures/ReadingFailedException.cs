@@ -9,4 +9,7 @@ public sealed class ReadingFailedException(ReadingFailure why) : Exception(null)
 {
     /// <summary>Why they were not read.</summary>
     public ReadingFailure Why { get; } = why;
+
+    /// <summary>What was wrong with the form, for the log; none when that isn't why, or nobody looked closer.</summary>
+    public FormFault? Fault { get; init; }
 }

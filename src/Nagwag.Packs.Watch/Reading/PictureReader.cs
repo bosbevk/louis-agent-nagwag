@@ -5,6 +5,8 @@ using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Packs.Watch.Reading.First;
 using Nagwag.Packs.Watch.Reading.Form;
 using Nagwag.Packs.Watch.Reading.People;
+using Nagwag.Packs.Watch.Reading.Story;
+using Nagwag.Packs.Watch.Reading.Story.Asking;
 using Nagwag.Pictures.Opening;
 
 namespace Nagwag.Packs.Watch.Reading;
@@ -64,6 +66,30 @@ public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeP
             return look with { Reading = Believe(look.Reading) };
         }, seen is null ? longest : longest + ReadingLimits.TimeForPlaces, cancellationToken);
     }
+
+    /// <summary>
+    /// Who and what the newest of these pictures shows, in the short form, for whoever follows what goes on. An answer
+    /// that ran out of room counts as far as it came. It fails and is stopped as a reading is.
+    /// </summary>
+    public Task<StoryReading> ReadStoryAsync(StoryQuestion question, StoryLimits room,
+        CancellationToken cancellationToken)
+    {
+        IReadOnlyList<PictureToRead> pictures = [.. question.Pictures.Select(one => one.Picture)];
+        ArgumentOutOfRangeException.ThrowIfZero(pictures.Count, nameof(question));
+        var scale = FindScale(pictures[^1]);
+        return SendAsync(pictures, () => StoryRequest.Build(question, room, scale), answer =>
+        {
+            var isWhole = answer.FinishReason != ChatFinishReason.Length;
+            var story = StoryForm.Read(isWhole ? WholeTextOf(answer) : answer.Text, room, scale);
+            return IsBlindTo(story) ? story with { Count = null } : story;
+        }, limits.TimeFor(pictures.Count), cancellationToken);
+    }
+
+    /// <summary>
+    /// Whether a model nobody tried says that nobody is there and names nothing it saw, as one that can't see does.
+    /// </summary>
+    private bool IsBlindTo(StoryReading story) => sight == PictureSight.Untried &&
+        story is { MostPeople: 0, Others.Count: 0, Changed: "" };
 
     /// <summary>
     /// How the model counts places in this picture, when it can be asked for them; none when it gives none, or when

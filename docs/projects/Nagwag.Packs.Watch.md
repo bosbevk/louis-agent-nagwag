@@ -843,6 +843,26 @@ news, up to 2,000 letters, and the program says in words of its own that more wa
 AI the person asks knows what they read and can tell them the rest. Somebody of before whom only the rest names is still
 said to look like them.
 
+#### The short form
+
+The long form takes a model many seconds, and every look starts from nothing. The short form is meant to end that. It is
+built and tested, but no look uses it yet: the watching still goes as the parts above tell.
+
+`PictureReader.ReadStoryAsync` asks for it. It takes one picture or several in order, each with its time, and the answer
+is about the newest. First comes how many people there are. Then each person has a place, a
+posture from a fixed list, what they do in a few words, what they hold and what they wear. Each animal, each vehicle and
+each thing that matters has a shorter entry of its own. Two short lines at the end say what stands open or changed and
+what can't be seen. When somebody or something is known already, both lists go along, and the reader says of each whether
+it is on them, as it does in the long form. The story so far goes along too. The story and the lists each stand in a
+frame, there are no tools, and the model isn't asked to think. An answer gets 1,200 tokens, and as long as any
+reading of so many pictures.
+
+A small model fills in a form badly, so this one is read field by field. An odd word costs that field, and a broken entry
+costs that entry. Capitals, a number written as a text and words round the form cost nothing. An answer that broke off
+counts as far as it came through whole, with `MayBeMore` to say that something may be missing. Since the count comes
+first, it is nearly always there. A cat that was put among the people is still a cat. Only an answer with no form, or
+with nothing in it, is refused. `FormFault` then says which, in a fixed word that never holds what the model said.
+
 #### Marks on a photo
 
 A mark is a box round something in a photo, with a few words beside it: a person's name, or a letter for anything else.
@@ -1187,6 +1207,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Telling/Sources/MovementLines.cs` | Holds the sensors' lines of movement while the AI looks after them |
 | `Movements/Story/FirstLook.cs` | The first word about a visit: the turn's photo, taken at once, and who its small copy shows |
 | `Reading/First/` | What a model is sent for that first sight, the form it answers in, and what it says, `FirstSight` |
+| `Reading/Story/` | The short form and what it says, `StoryReading`, with its limits; in `Asking/`, what goes along with it; in `Choices/`, its fixed words; and in `Parsing/`, how an answer is read field by field |
 | `Movements/Waking/WakeLimits.cs`, `AwakeLog.cs` | How often, how long and how much, `Default`, each with its range; and its lines in the log |
 | `Movements/Waking/Turns/` | The one turn that runs and how it ended, the tools `LookNow` and `Conclude`, and which failure is told as what; in `Looks/`, what one call of a look may do and how an answer is told; in `Closer/`, the tool `LookCloser` and how its answer is told |
 | `Movements/Waking/Offering/OfferedPhotos.cs`, `OfferedPhoto.cs` | The photos the person was told of, in memory alone; and one of them with its marks and how many people it shows |
@@ -1244,6 +1265,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Messages/HealthTool/` | What the agent reads once it asked how the Eye is: the sentences, the parts' names and the reasons, with their holes in `Holes/` |
 | `Messages/Reader/ReaderMessage.cs`, `AskerMessage.cs` | All that we tell the reading model, for a reading and for a question, with the holes in `Holes/` |
 | `Messages/People/PeopleMessage.cs` | What we tell the reading model of the list of people, and how a person and a name are written, with the holes in `Holes/` |
+| `Messages/Story/StoryMessage.cs` | What we tell a model for the short form, with its holes in `Holes/` |
 | `Messages/Marks/MarkMessage.cs` | What we ask a model about places, the line for each thing, the note on the copy, and our own words for a mark where the model's aren't taken |
 | `Messages/NoticeLog/NoticeLogMessage.cs` | The seven lines the listening writes in the log and the names of the sensors in them, with the holes of six in `Holes/` |
 | `Messages/HearingLog/HearingLogMessage.cs` | The line in the log on something a hearer lost to a fault of ours, with its hole in `Holes/` |
@@ -1434,6 +1456,10 @@ becomes of a name nobody was given and which figures are no name.
 `PeopleReadingTests`, in `Reading/People/`, holds that nothing wrong with the list, broken off or not, costs the
 reading, and `PeopleRequestSnapshotTests` all that is sent for it, with and without people to compare with, and our note
 on a strip with it. `LookAgainTests` holds too that `LookNow` sends that note, to be read and to be asked about.
+
+`StoryFormTests`, in `Reading/Story/`, holds the short form: a sloppy answer, a broken entry, and one cut off at each
+letter, where the count and whatever came through whole always live on. `StoryRequestSnapshotTests` holds all that is sent
+for it.
 
 `Movements/Waking/Closer/` holds the closer look. `CloserPictureTests` holds which part of the photo reaches the reader
 and what the AI is told of its answer. `CloserRefusalTests` holds the refusals that cost no look, the one count and that
