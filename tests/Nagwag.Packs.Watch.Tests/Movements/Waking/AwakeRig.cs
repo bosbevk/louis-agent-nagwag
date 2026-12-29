@@ -43,6 +43,7 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
     private readonly ConcurrentQueue<WakeCall> _calls = new();
     private readonly ConcurrentQueue<KeptCost> _costs = new();
     private readonly ConcurrentQueue<AwakeNews> _told = new();
+    private readonly ConcurrentQueue<NewsOrigin> _origins = new();
     private readonly ConcurrentQueue<News> _shown = new();
     private readonly ConcurrentQueue<OpenedPhoto> _followed = new();
     private readonly ConcurrentQueue<SignOfLife> _signs = new();
@@ -147,7 +148,14 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
     }
 
     /// <inheritdoc />
-    public void Tell(AwakeNews news, NewsOrigin origin) => _told.Enqueue(news);
+    public void Tell(AwakeNews news, NewsOrigin origin)
+    {
+        _origins.Enqueue(origin);
+        _told.Enqueue(news);
+    }
+
+    /// <summary>What each of those was about, in order.</summary>
+    public IReadOnlyList<NewsOrigin> Origins => [.. _origins];
 
     /// <summary>Each time they were told of the marks of a photo that was open already.</summary>
     public IReadOnlyList<OpenedPhoto> Followed => [.. _followed];

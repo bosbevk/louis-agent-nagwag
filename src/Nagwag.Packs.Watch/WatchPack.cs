@@ -13,6 +13,7 @@ using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Movements.Waking.Following;
 using Nagwag.Packs.Watch.Movements.Waking.Offering;
 using Nagwag.Packs.Watch.Movements.Waking.Told;
+using Nagwag.Packs.Watch.Movements.Waking.Told.Asking;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Turns.Closer;
 using Nagwag.Packs.Watch.Noticing;
@@ -172,15 +173,16 @@ public sealed class WatchPack : IAgentPack
                         () => watches && _watch is { } watch ? watch.Condition : WatchCondition.Off)
                 ],
                 ToolTypes: [typeof(HealthTools)]),
-            new PackToolset(Told, "Opens the photo of something the watchman told the person",
+            new PackToolset(Told, "Opens, or reads again, the photo of something the watchman told the person",
                 Skill: (wakes, watches) switch
                 {
                     (false, _) => null,
                     (_, true) => ToldGuide,
                     _ => ToldGuideWithNoWatch
                 }, MissingSettings: _ => [],
-                CreateTools: _ => wakes ? [new ToldPhotoTools(Notes, findMessage ?? (() => null))] : [],
-                ToolTypes: wakes ? [typeof(ToldPhotoTools)] : []),
+                CreateTools: _ => !wakes ? [] : AskToldPhotoTools.MakeSet(Notes, findMessage,
+                    ReaderWith(readingModel, readingLimits, sight), tryTakeReading, sight),
+                ToolTypes: wakes ? [typeof(ToldPhotoTools), typeof(AskToldPhotoTools)] : []),
             new PackToolset(Ending, "Ends a turn the AI was woken for", Skill: null, MissingSettings: _ => [],
                 CreateTools: _ => [new EndingTools(_turn)], ToolTypes: [typeof(EndingTools)]),
             new PackToolset(Looking, "Takes a photo nobody asked for and says what it shows", Skill: null,
