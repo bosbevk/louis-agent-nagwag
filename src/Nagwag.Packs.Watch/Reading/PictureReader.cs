@@ -2,6 +2,7 @@ using Microsoft.Extensions.AI;
 using Nagwag.Packs.Watch.Marks.Checking;
 using Nagwag.Packs.Watch.Reading.Asking;
 using Nagwag.Packs.Watch.Reading.Failures;
+using Nagwag.Packs.Watch.Reading.First;
 using Nagwag.Packs.Watch.Reading.Form;
 using Nagwag.Packs.Watch.Reading.People;
 using Nagwag.Pictures.Opening;
@@ -32,6 +33,14 @@ public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeP
             answer => Believe(ReadingForm.Read(WholeTextOf(answer), pictures.Count, limits)),
             limits.TimeFor(pictures.Count), cancellationToken);
     }
+
+    /// <summary>
+    /// Who a small copy of this JPEG shows at first sight, asked for with no tools and as little thinking as a request
+    /// can ask for. It fails and is stopped as a reading is.
+    /// </summary>
+    public Task<FirstSight> ReadFirstAsync(PictureToRead picture, CancellationToken cancellationToken) =>
+        SendAsync([picture], () => FirstRequest.Build(picture, limits),
+            answer => FirstForm.Read(WholeTextOf(answer)), limits.TimeFor(pictures: 1), cancellationToken);
 
     /// <summary>
     /// The same of one JPEG, with each person in it listed by themselves and held against these of earlier pictures.

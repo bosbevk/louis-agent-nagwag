@@ -20,6 +20,12 @@ public sealed record ReadingLimits(TimeSpan OnePicture, TimeSpan SeveralPictures
         SeveralPictures: TimeSpan.FromSeconds(30), PictureBytes: 7 * 1024 * 1024, TogetherBytes: 20 * 1024 * 1024,
         AnswerTokens: 4000, Told: new FormRoom(Lines: 12, Letters: 200), Held: new FormRoom(Lines: 18, Letters: 300));
 
+    /// <summary>The longest side, in pixels, of the small copy that is read at first sight.</summary>
+    public int FirstSide { get; init; } = 1152;
+
+    /// <summary>The bounds of that side.</summary>
+    public static AllowedRange<int> FirstSideRange { get; } = new(512, 2576);
+
     /// <summary>How large a picture the model sees whole, or none when it gives no places in one.</summary>
     public SeenLimits? Places { get; init; }
 

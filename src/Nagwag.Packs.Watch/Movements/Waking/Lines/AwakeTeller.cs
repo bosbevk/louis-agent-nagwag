@@ -1,6 +1,7 @@
 using System.Text;
 using Nagwag.Packs.Watch.Marks;
 using Nagwag.Packs.Watch.Messages.AwakeLog;
+using Nagwag.Packs.Watch.Movements.Holding;
 using Nagwag.Packs.Watch.Movements.Waking.Offering;
 using Nagwag.Packs.Watch.Movements.Waking.Told;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
@@ -13,7 +14,8 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Lines;
 
 /// <summary>
 /// Tells the person what came of a movement: the AI's words, or why nobody could look, and with it whether the sensors'
-/// own line is still needed. One loop alone uses it.
+/// own line is still needed. One loop alone uses it, but for the first word of a visit, which runs beside that loop's
+/// turn and ends before the turn's own end is told.
 /// </summary>
 /// <param name="parts">What the waking works with.</param>
 /// <param name="visit">The visit that goes on, which knows what was said of it already.</param>
@@ -30,6 +32,46 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
 
     /// <summary>Whether the last turn came to nothing, which the person knows by then.</summary>
     public bool LastFailed { get; private set; }
+
+    /// <summary>
+    /// Tells who the first small copy of a new visit's photo shows, while the AI still looks at that photo. It only
+    /// ever adds: when nothing comes of it, nothing is said and the turn goes on as it would.
+    /// </summary>
+    /// <param name="movementAt">When the movement began.</param>
+    /// <param name="isNew">Whether this turn is the visit's first, the only one this is for.</param>
+    /// <param name="photo">What takes the turn's one photo, and says when the person asked for quiet since.</param>
+    /// <param name="stop">The stop of the whole watch.</param>
+    public async Task TellFirstAsync(DateTimeOffset movementAt, bool isNew, PhotoAttempt photo,
+        CancellationToken stop)
+    {
+        if (!isNew || !parts.CanLook || parts.First is not { } first) return;
+
+        try
+        {
+            if (await first.LookAsync(photo, stop) is not var (taken, sight) || photo.IsHushed) return;
+
+            var offered = new OfferedPhoto(taken, Marks: null, Counted(sight.Count));
+            var hasPhoto = parts.Offered.TryKeep(offered);
+            visit.NoteTold(offered.People);
+            Tell(new AwakeNews(movementAt, Said: null, Why: null, HasPhoto: hasPhoto, First: sight),
+                hasPhoto ? offered : null);
+            parts.Turn.NoteFirstTold();
+        }
+        catch (Exception fault) when (!stop.IsCancellationRequested)
+        {
+            parts.Log.WriteFault(movementAt, fault);
+        }
+    }
+
+    /// <summary>What moved gets no turn, and the person hears why.</summary>
+    public void TellSkipped(DateTimeOffset movementAt, NoLook why)
+    {
+        visit.Skip();
+        TellNoLook(movementAt, why);
+    }
+
+    /// <summary>So many people, as a count the visit goes by.</summary>
+    private static PeopleSeen Counted(int people) => people > 1 ? PeopleSeen.MoreThanOne : PeopleSeen.One;
 
     /// <summary>
     /// Tells how a turn ended, in the AI's words only when it ended the turn and its photo came. A turn it never ended

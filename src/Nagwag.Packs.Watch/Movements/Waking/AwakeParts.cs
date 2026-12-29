@@ -1,4 +1,5 @@
 using Nagwag.Packs.Watch.Movements.Holding;
+using Nagwag.Packs.Watch.Movements.Story;
 using Nagwag.Packs.Watch.Movements.Waking.Lines;
 using Nagwag.Packs.Watch.Movements.Waking.Offering;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
@@ -15,5 +16,6 @@ namespace Nagwag.Packs.Watch.Movements.Waking;
 /// <param name="Log">Where each turn is written down.</param>
 /// <param name="Lines">The sensors' own news, which it holds back while it looks after what moved.</param>
 /// <param name="People">The names that were given in this chat, the only ones the AI's words may hold.</param>
+/// <param name="First">What gives the first word about a new visit; none where nothing can look.</param>
 internal sealed record AwakeParts(IAwakeHost Host, AwakeTurn Turn, PhotoLock Hold, OfferedPhotos Offered,
-    bool CanLook, AwakeLog Log, IHeldLines Lines, PeopleInThisChat People);
+    bool CanLook, AwakeLog Log, IHeldLines Lines, PeopleInThisChat People, FirstLook? First = null);

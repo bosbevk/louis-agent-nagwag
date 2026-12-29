@@ -70,7 +70,9 @@ internal sealed class LookTools(AwakeTurn turn, EyePhotographer photographer, Pi
         var attempt = look.Photo;
         try
         {
-            var photo = await photographer.TakeByItselfAsync(photos.UntilAsked, photos.Try, attempt, stop);
+            // The first word about a visit may have taken it already, and then this is that same photo.
+            var photo = await attempt.TakeOnceAsync(
+                () => photographer.TakeByItselfAsync(photos.UntilAsked, photos.Try, attempt, stop));
             if (photo is null)
                 return Fail(attempt.Hold is { } hold ? Troubles.NoLookFor(hold) : NoLook.EyeAway, null, stop);
 
@@ -92,8 +94,9 @@ internal sealed class LookTools(AwakeTurn turn, EyePhotographer photographer, Pi
             var told = read.Reading with { People = read.MostPeople };
             var reading = ReadingWords.Tell(told, Words, marks?.TellThings() ?? []);
             string[] pointing = marks is { HasLetters: true } ? [MessageText.Format(MarkMessage.HowToPoint)] : [];
+            string[] known = turn.WasFirstTold ? [MessageText.Format(AwakeToolMessage.AlreadyTold)] : [];
             return string.Join('\n',
-                [reading, .. pointing, .. PeopleWords.Tell(names), .. CloserWords.TellPlaces(marks), after]);
+                [reading, .. pointing, .. PeopleWords.Tell(names), .. CloserWords.TellPlaces(marks), .. known, after]);
         }
         catch (PhotoFailedException failure)
         {

@@ -1,0 +1,166 @@
+using Microsoft.Extensions.AI;
+using Nagwag.Packs.Watch.Movements;
+using Nagwag.Packs.Watch.Movements.Story;
+using Nagwag.Packs.Watch.Movements.Waking.Turns;
+using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Reading;
+using Nagwag.Packs.Watch.Reading.First;
+using Nagwag.Packs.Watch.Tests.Movements.Waking;
+using Nagwag.Packs.Watch.Tests.Movements.Waking.Looks;
+using Nagwag.Packs.Watch.Tests.Photos.Asking;
+using Nagwag.Packs.Watch.Tests.Reading.Fakes;
+using Nagwag.Pictures.Opening;
+using Nagwag.Testing;
+
+namespace Nagwag.Packs.Watch.Tests.Movements.Story;
+
+/// <summary>
+/// The first word about a new visit, with a pretend camera and pretend models: one for the first small copy, one for
+/// the look the AI has at the same photo.
+/// </summary>
+public class FirstLookTests
+{
+    private const string AMan = """{"count":1,"who":"man","where":"left","sure":true}""";
+    private const string Nobody = """{"count":0,"who":"person","where":"middle","sure":true}""";
+    private const int Side = 512;
+
+    /// <summary>A real picture, since a smaller copy of it is made.</summary>
+    private static readonly byte[] WidePhoto = File.ReadAllBytes(
+        RepositoryFolder.PathOf("src/Nagwag.Devices.Emulators/Camera/Pictures/night-001.jpg"));
+
+    [Test]
+    public async Task FirstLook_SendsOneSmallPhoto_AndAsksForNoThinking()
+    {
+        var first = PretendModel.Saying(AMan);
+        var (rig, camera) = Rig(first);
+        await using var _ = rig;
+
+        rig.Move();
+        await rig.UntilToldAsync(1);
+
+        Assert.That(first.Asks, Has.Count.EqualTo(1));
+        var ask = first.Asks[0];
+        var pictures = ask.Messages.SelectMany(message => message.Contents).OfType<DataContent>().ToList();
+        Assert.That(pictures, Has.Count.EqualTo(1));
+        var small = PictureSize.TryRead(pictures[0].Data.Span)!;
+        Assert.That(Math.Max(small.Width, small.Height), Is.EqualTo(Side));
+        Assert.That(ask.Options!.Tools, Is.Null);
+        Assert.That(ask.Options.Reasoning?.Effort, Is.EqualTo(ReasoningEffort.None));
+        Assert.That(camera.Stills, Has.Count.EqualTo(1), "the AI looked at the same photo");
+    }
+
+    [Test]
+    public async Task WhoIsThere_IsToldAtOnce_WhileTheAiStillLooks()
+    {
+        var (rig, _) = Rig(PretendModel.Saying(AMan));
+        await using var disposing = rig;
+        var release = new TaskCompletionSource();
+        rig.Model = async (_, stop) => await release.Task.WaitAsync(stop);
+
+        rig.Move();
+        await rig.UntilToldAsync(1);
+
+        Assert.That(rig.Told[0].First, Is.EqualTo(new FirstSight(1, FirstWho.Man, FirstPlace.Left, Sure: true)));
+        Assert.That(rig.Told[0].HasPhoto, Is.True);
+        release.SetResult();
+    }
+
+    [Test]
+    public async Task ALaterLine_NeverRepeatsIt()
+    {
+        var (rig, camera) = Rig(PretendModel.Saying(AMan), Finding.NothingNew);
+        await using var _ = rig;
+
+        rig.Move();
+        await rig.UntilWokenAsync(1);
+
+        Assert.That(rig.Told.Select(news => news.First?.Who), Is.EqualTo(new FirstWho?[] { FirstWho.Man }));
+        Assert.That(camera.Stills, Has.Count.EqualTo(1));
+    }
+
+    [Test]
+    public async Task NobodyAtFirstSight_IsNeverTold_AndTheTurnGoesOn()
+    {
+        var first = PretendModel.Saying(Nobody);
+        var (rig, camera) = Rig(first);
+        await using var _ = rig;
+
+        rig.Move();
+        await rig.UntilWokenAsync(1);
+
+        Assert.That(first.Asks, Has.Count.EqualTo(1));
+        Assert.That(rig.Told.Select(news => news.Said), Is.EqualTo(new[] { "A man stands at the gate." }));
+        Assert.That(camera.Stills, Has.Count.EqualTo(1));
+    }
+
+    [Test]
+    public async Task AFirstReadingThatFails_CostsNothing()
+    {
+        var first = PretendModel.Failing(new InvalidOperationException("no"));
+        var (rig, camera) = Rig(first);
+        await using var _ = rig;
+
+        rig.Move();
+        // Not until it was woken: the failure has a log line of its own before the turn's.
+        await rig.UntilToldAsync(1);
+
+        Assert.That(first.Asks, Has.Count.EqualTo(1));
+        Assert.That(rig.Told.Select(news => news.Said), Is.EqualTo(new[] { "A man stands at the gate." }));
+        Assert.That(camera.Stills, Has.Count.EqualTo(1));
+    }
+
+    [Test]
+    public async Task WithNoWayToLook_NothingIsSent()
+    {
+        var first = PretendModel.Saying(AMan);
+        var (rig, camera) = Rig(first, canLook: false);
+        await using var _ = rig;
+        rig.Model = (_, _) => Task.CompletedTask;
+
+        rig.Move();
+        await rig.UntilWokenAsync(1);
+
+        Assert.That(first.Asks, Is.Empty);
+        Assert.That(camera.Stills, Is.Empty);
+    }
+
+    [Test]
+    public async Task QuietAskedForWhileItReads_TellsNothing()
+    {
+        var answer = new TaskCompletionSource<ChatResponse>();
+        var first = new PretendModel(_ => answer.Task);
+        var (rig, _) = Rig(first);
+        await using var disposing = rig;
+
+        rig.Move();
+        await rig.UntilAsync(() => first.Asks.Count == 1, "The first reading");
+        rig.Watch.SetQuiet(true);
+        answer.SetResult(await LookRig.Reply(AMan));
+        await rig.UntilWokenAsync(1);
+
+        Assert.That(rig.Told, Is.Empty);
+    }
+
+    /// <summary>
+    /// A waking with a first look in it, on one camera. The AI looks as its tool does and then ends with this finding.
+    /// </summary>
+    private static (AwakeRig Rig, StagedCamera Camera) Rig(PretendModel first, Finding finding = Finding.SomethingNew,
+        bool canLook = true)
+    {
+        var camera = new StagedCamera { Still = WidePhoto };
+        var photographer = new EyePhotographer(camera.OpenAsync, PhotoLimits.Default, camera.Clock);
+        var reader = new PictureReader(first, ReadingLimits.Default with { FirstSide = Side }, TimeProvider.System);
+        var rig = new AwakeRig(canLook: canLook, visitIsTold: false,
+            first: new FirstLook(photographer, reader, EventPhotoLimits.Default));
+        var second = new PictureReader(PretendModel.Saying(LookRig.Reading), ReadingLimits.Default,
+            TimeProvider.System);
+        var tools = new LookTools(rig.Turn, photographer, second, EventPhotoLimits.Default, rig.People);
+        rig.Model = async (_, stop) =>
+        {
+            await tools.LookNow("", stop);
+            var words = finding == Finding.NothingNew ? "" : "A man stands at the gate.";
+            rig.Turn.TryConclude(finding, words, stop);
+        };
+        return (rig, camera);
+    }
+}

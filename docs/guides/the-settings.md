@@ -214,6 +214,7 @@ It reads them once, as it starts. They never go in the Eye's `eye.env`.
 | `PictureReading:ToldLetters` | The letters the AI is told one line may have | `200` | `100` to `300` |
 | `PictureReading:HeldLines` | An answer with more lines than this in a list is thrown away | `18` | `18` to `36` |
 | `PictureReading:HeldLetters` | An answer with more letters than this in a line is thrown away | `300` | `300` to `600` |
+| `PictureReading:FirstSide` | The longest side, in pixels, of the small copy the watchman reads at once when somebody comes, so you hear who is there before he has looked properly. A smaller one is read sooner and costs less, and may miss somebody far off | `1152` | `512` to `2576` |
 | `EyePhotos:Time` | How long one try at a photo may take once it is its turn at the camera, from reaching the Eye to having the whole picture | `00:00:30`, thirty seconds | `00:00:15` to `00:01:00` |
 | `EyePhotos:TurnWait` | How long your photo waits for its turn at the camera before you hear that the camera is busy | `00:00:20`, twenty seconds | `00:00:20` to `00:01:00` |
 | `EyePhotos:ReplyBytes` | The largest single answer the chat takes from the Eye while getting a photo, in bytes | `16777216`, which is 16 MiB | `12582912` to `33554432`, which is 12 to 32 MiB |

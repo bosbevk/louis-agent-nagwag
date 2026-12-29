@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Microsoft.Extensions.Time.Testing;
 using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Cli.Starting.Switches;
@@ -43,6 +44,47 @@ public class WokenAgentTests
     /// One movement: the visit's first line, then what it saw and the offer, and no other line of the sensors. The
     /// photo opens on no screen until the person asks, and then that very one, with nothing more asked of the Eye.
     /// </summary>
+    [Test]
+    public async Task WhoIsThere_IsReadAtFirstSight_BeforeTheAisOwnWords()
+    {
+        // A real JPEG, since a small copy of it is made.
+        var real = await File.ReadAllBytesAsync(
+            RepositoryFolder.PathOf("src/Nagwag.Devices.Emulators/Camera/Pictures/night-001.jpg"));
+        await using var eye = await StartInAnAlertAsync(picture: real);
+        using var photos = new PretendPhotos();
+        var model = new ScriptedModel
+        {
+            FirstSight = """{"count":1,"who":"man","where":"left","sure":true}""",
+            Usage = Small
+        };
+        model.AddReply(Call("LookNow"));
+        model.AddWords(Reading);
+        model.AddReply(End("SomethingNew", Said));
+
+        await BenchChat.RunAsync(model, Switches(), photos, async chat =>
+        {
+            await using var woken = await WokenChat.StartAsync(chat, eye);
+            eye.Presence.Sense(Reading(someone: false));
+            await PassAsksAsync(eye, 2);
+            // Timed from the moment the sensors notice.
+            eye.Presence.Sense(Reading(someone: true));
+            var since = Stopwatch.StartNew();
+            await UntilAsync(() => woken.VisitLine is not null, "The sensors' line");
+            var sensors = since.Elapsed;
+            await UntilAsync(() => woken.Lines.Count >= 1, "Who is there");
+            var who = since.Elapsed;
+            await UntilAsync(() => woken.Lines.Count == 2, "What the AI says");
+
+            TestContext.Out.WriteLine(
+                $"Movement to the sensors' line {sensors.TotalMilliseconds:0} ms, to who is there " +
+                $"{who.TotalMilliseconds:0} ms, to the AI's words {since.Elapsed.TotalMilliseconds:0} ms.");
+            Assert.That(woken.Lines[0], Does.Match(@"^\d\d:\d\d  I see a man on the left\. ").And.EndsWith(Offer));
+            Assert.That(woken.Lines[1], Does.EndWith($"{Said} {Offer}"));
+            Assert.That(eye.Camera.PicturesAsked, Is.EqualTo(1), "one photo for both");
+            Assert.That(model.FirstSightRequests.All, Has.Count.EqualTo(1));
+        });
+    }
+
     [Test]
     public async Task AMovement_IsToldInItsWords_AndItsPhotoOpensOnlyWhenAsked()
     {
@@ -292,7 +334,8 @@ public class WokenAgentTests
 
     /// <summary>
     /// What isn't there can't be called: a turn, a sound, a light, the person's photo and a name of nobody's come to
-    /// nothing at the Eye, no question is asked, and the turn still ends.
+    /// nothing at the Eye, no question is asked, and the turn still ends. The one photo is the program's own, for who
+    /// is there at first sight.
     /// </summary>
     [TestCase("eye_motion_pan_tilt")]
     [TestCase("eye_speak_message")]
@@ -317,8 +360,9 @@ public class WokenAgentTests
             Assert.Multiple(() =>
             {
                 Assert.That(woken.Lines[0], Does.EndWith("  Something moved, and I couldn't look."));
-                Assert.That(eye.Calls.Names.Distinct().Where(name => name != "motion_get_presence"), Is.Empty);
-                Assert.That(eye.Camera.PicturesAsked, Is.Zero);
+                Assert.That(eye.Calls.Names.Distinct(),
+                    Is.SubsetOf(new[] { "motion_get_presence", "camera_capture_frame" }));
+                Assert.That(eye.Camera.PicturesAsked, Is.EqualTo(1));
                 Assert.That(photos.Viewer.Given, Is.Empty);
             });
         });

@@ -1,4 +1,5 @@
 using Nagwag.Packs.Watch.People;
+using Nagwag.Packs.Watch.Reading.First;
 using Nagwag.Packs.Watch.Reading.Form;
 
 namespace Nagwag.Packs.Watch.Movements.Waking.Words;
@@ -21,9 +22,10 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Words;
 /// <param name="InFull">
 /// All of the AI's own words, when those the person reads are only a part of them; none when they are all of them.
 /// </param>
+/// <param name="First">Who the first small copy of the visit's photo shows, told at once; none otherwise.</param>
 public sealed record AwakeNews(DateTimeOffset MovementAt, string? Said, NoLook? Why, string? EyeSaid = null,
     bool HasPhoto = false, DateTimeOffset? LooksAgainAt = null, PeopleSeen? Sees = null,
-    IReadOnlyList<SeenPerson>? Names = null, Doubts? Doubts = null, string? InFull = null)
+    IReadOnlyList<SeenPerson>? Names = null, Doubts? Doubts = null, string? InFull = null, FirstSight? First = null)
 {
     /// <summary>The most people one sentence names. More are easier read as that there are more.</summary>
     private const int MostNamed = 3;

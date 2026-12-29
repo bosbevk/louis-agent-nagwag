@@ -615,6 +615,15 @@ the next movement is somebody new for all we know, and is looked at at once. If 
 them, so the next look waits two minutes, and then five, and comes only if something moved since. After ten quiet minutes
 the visit is over. What moves while a turn runs or waits joins the next one.
 
+At the start of a visit you hear who is there before the AI is done. `FirstLook` takes the turn's photo at once, without
+asking the AI, and `PictureReader.ReadFirstAsync` sends a small copy of it, without its strip, to the model you chose,
+with no tools, no thinking asked for, and a form of four fields: how many people, man, woman, child or person, where, and
+whether it is sure. The program writes one sentence from that, such as "I see a man on the left.", or "I think I see..."
+for a guess. The AI's turn goes on with that very photo, so none is taken twice, and its `LookNow` answer then tells it
+you read that already, so it says only what is new. That first word only ever adds. A small copy that shows nobody is
+not told, and ends nothing, and a reading that fails is written in the log and costs nothing. With quiet asked for, or no
+way to look, nothing is sent.
+
 In its turn it may take one photo, through `LookNow`, and has to end with `Conclude`: something new, nothing new, or it
 can't tell. `AwakeTurn` refuses an end that says what is there, or that nothing is, when no picture was seen. Its photo
 goes through the same `PhotoLock` as one that opens by itself, but it may come from a real camera, whose heat the Eye
@@ -1127,6 +1136,8 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Movements/Waking/IAwakeHost.cs`, `AwakeParts.cs` | What a program gives to have an AI woken; and all that the waking works with |
 | `Movements/Waking/Lines/AwakeTeller.cs`, `IHeldLines.cs` | Tells the person how a turn ended or why nobody could look; and what the waking says of the held lines |
 | `Telling/Sources/MovementLines.cs` | Holds the sensors' lines of movement while the AI looks after them |
+| `Movements/Story/FirstLook.cs` | The first word about a visit: the turn's photo, taken at once, and who its small copy shows |
+| `Reading/First/` | What a model is sent for that first sight, the form it answers in, and what it says, `FirstSight` |
 | `Movements/Waking/WakeLimits.cs`, `AwakeLog.cs` | How often, how long and how much, `Default`, each with its range; and its lines in the log |
 | `Movements/Waking/Turns/` | The one turn that runs and how it ended, the tools `LookNow` and `Conclude`, and which failure is told as what; in `Looks/`, what one call of a look may do and how an answer is told; in `Closer/`, the tool `LookCloser` and how its answer is told |
 | `Movements/Waking/Offering/OfferedPhotos.cs`, `OfferedPhoto.cs` | The photos the person was told of, in memory alone; and one of them with its marks and how many people it shows |

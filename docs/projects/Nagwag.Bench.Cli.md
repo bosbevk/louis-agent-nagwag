@@ -877,7 +877,9 @@ of it comes later.
 
 Unless `Pictures:LookByThemselves` is `false`, the program wakes a second agent when your sensors notice something. It
 runs on the same model as your chat and has a goal of its own, in `agents/awake/voice.md`: to find out what moved and tell you what a
-watchman would. While it looks after a movement, the sensors' own line goes to the log alone, so you read one thing, for
+watchman would. At the start of a visit you first read one short sentence of who is there, such as "14:02  I see a man on
+the left. Want to see it?", from a small copy of the photo, while the watchman still looks at it; the setting
+`PictureReading:FirstSide` says how small. While it looks after a movement, the sensors' own line goes to the log alone, so you read one thing, for
 example, "14:02  Man 1 sits at the desk, hands behind his head. Nothing that needs you. Want to see it?" People get a word
 and a number as they are first seen. Somebody who seems to be back is told of as "Looks like man 1 again", since that is
 never certain, and the program adds that when the AI's own sentence leaves it out. [The pack](Nagwag.Packs.Watch.md#people-by-their-number) gives the numbers in code, and forgets them when

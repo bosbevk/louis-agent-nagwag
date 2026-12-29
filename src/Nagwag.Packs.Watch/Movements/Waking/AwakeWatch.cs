@@ -159,8 +159,7 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
         {
             stop.ThrowIfCancellationRequested();
             _parts.Log.WriteFault(movementAt, fault);
-            _visit.Skip();
-            _teller.TellNoLook(movementAt, NoLook.AiFailed);
+            _teller.TellSkipped(movementAt, NoLook.AiFailed);
         }
     }
 
@@ -171,13 +170,13 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
         if (_parts.CanLook && (await _parts.Hold.LookAsync(stop)).Hold is { } hold)
         {
             if (hold is PhotoHold.AnotherEye) EndForAnotherEye();
-            else TellSkipped(movementAt, Troubles.NoLookFor(hold));
+            else _teller.TellSkipped(movementAt, Troubles.NoLookFor(hold));
             return;
         }
 
         if (!await WaitForPersonAsync(stop))
         {
-            TellSkipped(movementAt, NoLook.PersonBusy);
+            _teller.TellSkipped(movementAt, NoLook.PersonBusy);
             return;
         }
 
@@ -227,6 +226,7 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
         TurnEnd end;
         var photo = new PhotoAttempt(_parts.Hold, () => quietChanges != Volatile.Read(ref _quietChanges));
         _parts.Turn.Begin(photo, new AskingRoom(_limits.LooksInATurn, asked.Token));
+        var first = _teller.TellFirstAsync(movementAt, isNew, photo, stop);
         try
         {
             // A model that takes no notice of the stop is left behind.
@@ -244,6 +244,8 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
             end = _parts.Turn.End();
         }
 
+        // Before the turn's end is told, so the two lines never come the other way round.
+        await first;
         _parts.Log.WriteCutFault(movementAt, end.CutFault);
         if (quietChanges == Volatile.Read(ref _quietChanges))
         {
@@ -253,13 +255,6 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
 
         _visit.NoteUntold();
         _parts.Log.Write(movementAt, AwakeLogMessage.Quiet);
-    }
-
-    /// <summary>What moved gets no turn, and the person hears why.</summary>
-    private void TellSkipped(DateTimeOffset movementAt, NoLook why)
-    {
-        _visit.Skip();
-        _teller.TellNoLook(movementAt, why);
     }
 
     /// <summary>Another Eye's movements aren't this chat's.</summary>

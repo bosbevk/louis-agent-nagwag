@@ -3,6 +3,7 @@ using Nagwag.Devices.Contract.Health;
 using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Movements;
 using Nagwag.Packs.Watch.Movements.Holding;
+using Nagwag.Packs.Watch.Movements.Story;
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Movements.Waking.Offering;
 using Nagwag.Packs.Watch.Movements.Waking.Told;
@@ -44,8 +45,9 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
     /// Whether the sensors have noticed something all along, so the visit's first line is behind them and each movement
     /// here is a later one of it.
     /// </param>
+    /// <param name="first">What gives the first word about a new visit; none until a test brings one.</param>
     public AwakeRig(WakeLimits? limits = null, NoticingSensors fitted = Both, bool canLook = true,
-        HealthRead? opening = null, bool visitIsTold = true)
+        HealthRead? opening = null, bool visitIsTold = true, FirstLook? first = null)
     {
         Limits = limits ?? WakeLimits.Default;
         Health = opening ?? EventPhotosRig.Pretend;
@@ -60,7 +62,7 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
         }
 
         var parts = new AwakeParts(this, Turn, Hold, Offered, canLook, new AwakeLog(Log), Lines,
-            People);
+            People, first);
         Watch = new AwakeWatch(parts, Limits, fitted, Clock);
         Model = SeeAsync;
     }

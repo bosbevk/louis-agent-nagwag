@@ -17,6 +17,15 @@ public sealed class ScriptedModel : IChatClient
     /// <summary>What it says when it has nothing to call.</summary>
     private static TextContent Done => new("Done.");
 
+    /// <summary>
+    /// What it answers a request for a first sight, which is kept out of its script, since that request runs beside
+    /// the AI's own turn. Nobody until a test says otherwise, which is never told.
+    /// </summary>
+    public string FirstSight { get; set; } = """{"count":0,"who":"person","where":"middle","sure":true}""";
+
+    /// <summary>Every request for a first sight.</summary>
+    public KeptRequests FirstSightRequests { get; } = new();
+
     /// <summary>The names of the tools the last request offered it.</summary>
     public IReadOnlyList<string> Offered { get; private set; } = [];
 
@@ -76,6 +85,14 @@ public sealed class ScriptedModel : IChatClient
         CancellationToken cancellationToken = default)
     {
         List<ChatMessage> sent = [.. messages];
+        if (options?.ResponseFormat is ChatResponseFormatJson { SchemaName: nameof(FirstSight) })
+        {
+            FirstSightRequests.Keep(sent, options);
+            var seen = Reply([new TextContent(FirstSight)]);
+            (seen.ModelId, seen.Usage) = (Name, Usage);
+            return seen;
+        }
+
         Requests.Keep(sent, options);
         Offered = [.. (options?.Tools ?? []).Select(tool => tool.Name)];
 

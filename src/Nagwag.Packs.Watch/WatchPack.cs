@@ -1,6 +1,7 @@
 using LouisAgent.Abstractions.Packs;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.FileProviders;
+using Nagwag.Packs.Watch.Movements.Story;
 using Microsoft.Extensions.Logging;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Packs.Watch.Health;
@@ -92,6 +93,9 @@ public sealed class WatchPack : IAgentPack
     /// <summary>Everybody who was given a number since the chat opened.</summary>
     private readonly PeopleInThisChat _people;
 
+    /// <summary>Makes what gives the first word about a visit; none while no photo may go to a model.</summary>
+    private readonly Func<FirstLook>? _makeFirst;
+
     /// <summary>What looks after a movement, asked from a tool's own thread; none until the listening began.</summary>
     private volatile AwakeWatch? _watch;
 
@@ -133,6 +137,9 @@ public sealed class WatchPack : IAgentPack
         _waking = waking;
         _people = new PeopleInThisChat(waking.People);
         AwakeToolsets = !wakes ? [] : readingModel is null ? [Ending] : [Ending, Looking];
+        _makeFirst = readingModel is null
+            ? null
+            : () => new FirstLook(photographer, ReaderWith(readingModel, readingLimits, sight)!, waking.Photo);
         PackToolset[] all =
         [
             new PackToolset(Photos, "Takes a photo with the Eye and shows it to the person",
@@ -284,7 +291,7 @@ public sealed class WatchPack : IAgentPack
         var offered = new OfferedPhotos(_waking, _screen);
         Notes.Photos = offered;
         var parts = new AwakeParts(host, _turn, hold, offered,
-            CanLook: AwakeToolsets.Contains(Looking), new AwakeLog(log), lines, _people);
+            CanLook: AwakeToolsets.Contains(Looking), new AwakeLog(log), lines, _people, _makeFirst?.Invoke());
         return _watch = new AwakeWatch(parts, _waking, fitted, TimeProvider.System);
     }
 

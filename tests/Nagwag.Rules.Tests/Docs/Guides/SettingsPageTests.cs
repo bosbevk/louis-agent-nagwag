@@ -97,6 +97,7 @@ public sealed class SettingsPageTests
         ["PictureReading:ToldLetters"] = ReadFrom(ReadingLimits.ToldLettersRange),
         ["PictureReading:HeldLines"] = ReadFrom(ReadingLimits.HeldLinesRange),
         ["PictureReading:HeldLetters"] = ReadFrom(ReadingLimits.HeldLettersRange),
+        ["PictureReading:FirstSide"] = ReadFrom(ReadingLimits.FirstSideRange),
         ["EyePhotos:Time"] = ReadFrom(PhotoLimits.TimeRange),
         ["EyePhotos:TurnWait"] = ReadFrom(PhotoLimits.TurnWaitRange),
         ["EyePhotos:ReplyBytes"] = ReadFrom(PhotoLimits.ReplyBytesRange),
