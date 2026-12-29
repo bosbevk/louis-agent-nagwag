@@ -1118,6 +1118,21 @@ quick boxes of the first word, when the full reading has none. The log has one l
 boxes don't add up, such as "people counted: more_than_one, listed: 0, boxed: 0". Somebody who is counted and not listed
 has no number, and is somebody all the same: you are told of them and the next look comes.
 
+#### What somebody is doing
+
+One photo shows how somebody stands, and a few in a row show what they do. `ReadDoingAsync` asks a model exactly that.
+You give it a `DoingQuestion`: the small photos with their numbers and times, sent either as
+[one collage](Nagwag.Pictures.md) or each as a picture of its own, and after them the newest photo whole. It is a small
+request of its own. It has no tools, no story, no list of people and no name.
+
+The answer holds what happened, a few steps at most, and one line of what goes on now. Each step says who, by where they
+stand, what they did in one of a fixed set of words, from which photo to which, and what it was about. It is read one
+field at a time: an odd word, or a photo number that was never sent, costs that one step and nothing else. When the model
+can't tell, you are told so, which is never the same as nothing happening. It counts nobody, says nobody left and ends
+nothing.
+
+The caller gives the longest answer and the time it may take. Nothing in the watching asks this yet.
+
 ### 15. Saying how the Eye is
 
 `ReadEyeHealth` is for "how is the Eye doing?" and "how warm are you?". It takes nothing, and each time it reads the
@@ -1418,6 +1433,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Movements/Story/FirstWord.cs` | The room a turn leaves for that word: when it is waited for, and when it is over |
 | `Reading/First/` | What a model is sent for that first sight, the form it answers in, with boxes from a model that gives places, and what it says, `FirstSight` |
 | `Reading/Story/` | The short form and what it says, `StoryReading`, with its limits; in `Asking/`, what goes along with it; in `Choices/`, its fixed words; and in `Parsing/`, how an answer is read field by field |
+| `Reading/Doing/` | What a model says was done over a few photos, `DoingReading`, with its steps, its form and its limits; in `Asking/`, the question and the request for a collage or for separate photos; in `Choices/`, the fixed words for who and what; and in `Parsing/`, how an answer is read. Its words to the model are in `Messages/Doing/` |
 | `Movements/Story/Room/` | The memory of one visit, `VisitRoom`: `ListOthers()`, `Take(reading, at, sentPeople, sentOthers)`, `NoteTold(look, said, at)` and `TellStory(tellTime)`; what one look came to, `RoomLook`; each `RoomStep`; and `RoomLimits` |
 | `Movements/Story/Room/Members/`, `Choices/`, `Telling/` | One of a visit and their name, and which animal or thing of before one is; what kind of step it is and whether one is still there; and the story and the steps in words |
 | `Movements/Waking/WakeLimits.cs`, `AwakeLog.cs` | How often, how long and how much, `Default`, each with its range; and its lines in the log |
@@ -1689,6 +1705,10 @@ no poor answer takes anybody away, and that 5,000 looks grow it no larger than i
 it, holds that somebody without a number is told of at once, and that their story goes on with whoever they turn out to
 be. `FollowedVisitTests`, in `Movements/Waking/Following/`, holds that a look with nothing new is one request and wakes
 nobody, and that whoever came is told of whatever the AI says, however slow it is, and after quiet too.
+
+`DoingRequestTests`, in `Reading/Doing/`, holds what is sent to ask what is done, both ways, and that it has no tools.
+`DoingAnswerTests`, beside it, holds that an odd step costs only itself, that "can't tell" never reads as nothing
+happening, and that the model is stopped when its time is up.
 
 `Movements/Waking/Closer/` holds the closer look. `CloserPictureTests` holds which part of the photo reaches the reader
 and what the AI is told of its answer. `CloserRefusalTests` holds the refusals that cost no look, the one count and that

@@ -1,6 +1,8 @@
 using Microsoft.Extensions.AI;
 using Nagwag.Packs.Watch.Marks.Scales;
 using Nagwag.Packs.Watch.Reading.Asking;
+using Nagwag.Packs.Watch.Reading.Doing;
+using Nagwag.Packs.Watch.Reading.Doing.Asking;
 using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Packs.Watch.Reading.First;
 using Nagwag.Packs.Watch.Reading.Form;
@@ -98,6 +100,23 @@ public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeP
             var story = StoryForm.Read(isWhole ? WholeTextOf(answer) : answer.Text, room, scale);
             return IsBlindTo(story) ? story with { Count = null } : story;
         }, limits.TimeFor(pictures.Count), cancellationToken);
+    }
+
+    /// <summary>
+    /// What the model says was done over the small photos of this question. An answer that ran out of room counts as
+    /// far as it came. It takes no longer than <paramref name="room"/> gives, and else fails and is stopped as a
+    /// reading is.
+    /// </summary>
+    public Task<DoingReading> ReadDoingAsync(DoingQuestion question, DoingLimits room,
+        CancellationToken cancellationToken)
+    {
+        if (!question.HasItsPictures) throw new ArgumentException(null, nameof(question));
+
+        return SendAsync([.. question.Small, question.Newest], () => DoingRequest.Build(question, room), answer =>
+        {
+            var isWhole = answer.FinishReason != ChatFinishReason.Length;
+            return DoingForm.Read(isWhole ? WholeTextOf(answer) : answer.Text, question.Photos, room);
+        }, room.LongestAnswer, cancellationToken);
     }
 
     /// <summary>
