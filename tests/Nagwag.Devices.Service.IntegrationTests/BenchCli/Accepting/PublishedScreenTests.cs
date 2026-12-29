@@ -35,7 +35,7 @@ public sealed class PublishedScreenTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(written, Does.Contain("=== louis-agent Eye ==="));
+            Assert.That(written, Does.Match("=== louis-agent Eye Version .+ ==="));
             // The exchange rates' address is a closed one here, which the framework warns about.
             Assert.That(written, Does.Not.Match(@"\[(INFO|WARN|ERROR|FATAL)\]"));
             Assert.That(_chat.ReadLog(), Does.Contain("[WARN]"));

@@ -45,6 +45,12 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
     /// <summary>Whether this visit had no turn yet.</summary>
     public bool IsNew => _turns == 0;
 
+    /// <summary>Whether something moved that no turn took yet, beside a look that is due by itself.</summary>
+    public bool HasMoved => _moved.Count > 0;
+
+    /// <summary>Whether the person was told in this visit that the day's most is used up.</summary>
+    public bool SaidDayFull => _saidDayFull;
+
     /// <summary>When the first movement began that nobody was told of; asked only while something is due.</summary>
     public DateTimeOffset FirstAt => _moved.Count > 0 ? _moved[0].At : _byItself!.Value.At;
 
@@ -116,6 +122,28 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
         _noticedAt = now;
         _byItself = (at, now, afterAFailure ?? limits.NextLookAfter);
         _rest = afterAFailure is { } rest ? (now, rest) : null;
+    }
+
+    /// <summary>
+    /// The sensors still notice something, but looking has to wait until there is room in the day. The look by itself
+    /// is due then, or earlier when the visit would be over before it, and whatever moves is taken as it comes.
+    /// </summary>
+    public void WaitForRoom(DateTimeOffset at, TimeSpan untilRoom)
+    {
+        StillNoticed(at, afterAFailure: null);
+        var beforeItsEnd = limits.VisitOverAfter / 2;
+        _byItself = (at, clock.GetTimestamp(), untilRoom < beforeItsEnd ? untilRoom : beforeItsEnd);
+    }
+
+    /// <summary>
+    /// Quiet is over and the sensors notice something, so a look is due at once, in a new visit when the one before
+    /// ended meanwhile. Which of them noticed it nobody kept, so it is every one that can be heard.
+    /// </summary>
+    public void NoticeAfterQuiet(DateTimeOffset at)
+    {
+        if (IsOver()) End();
+        _tookBy = fitted & ~Lost;
+        StillNoticed(at, TimeSpan.Zero);
     }
 
     /// <summary>The person asked for quiet, so what moved until now is no news any more.</summary>

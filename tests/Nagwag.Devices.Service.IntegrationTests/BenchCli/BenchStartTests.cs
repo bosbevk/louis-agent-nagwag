@@ -308,7 +308,7 @@ public class BenchStartTests
             Directory.GetFiles(Path.Combine(_chat.Folder, "logs"), "*.log", SearchOption.AllDirectories).Single());
         Assert.Multiple(() =>
         {
-            Assert.That(written, Does.StartWith("=== louis-agent Eye ==="), log);
+            Assert.That(written, Does.Match(@"\A=== louis-agent Eye Version .+ ===\r?\n"), log);
             Assert.That(written, Does.Contain("A security camera you can talk to. Still being built."));
             Assert.That(written, Does.Contain("Runs on louis-agent 0.6.1"));
             Assert.That(written, Does.Match(@"  Camera   ok   pretend\r?\n"));

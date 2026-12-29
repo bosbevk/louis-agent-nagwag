@@ -231,7 +231,7 @@ It reads them once, as it starts. They never go in the Eye's `eye.env`.
 | `Awake:DayDollars` | What looking by itself may cost in 24 hours, in US dollars. You hear once when most of it is used, and then that he stopped | `25` | `1` to `100` |
 | `Awake:DayLooks` | How often he may look in 24 hours with a model that has no price | `12000` | `100` to `20000` |
 | `Awake:NextLookAfter` | How long after a look the next may begin, while the sensors notice something. None means at once | `00:00:00` | `00:00:00` to `00:10:00` |
-| `Awake:VisitOverAfter` | How long nothing is noticed before whoever comes next is a new visit | `00:10:00`, ten minutes | `00:02:00` to `00:30:00` |
+| `Awake:VisitOverAfter` | How long nothing is noticed before whoever comes next is a new visit. With an `Awake:NextLookAfter` it has to be at least a minute longer than that, or the program doesn't start | `00:10:00`, ten minutes | `00:02:00` to `00:30:00` |
 | `Awake:WaitForPerson` | The longest the AI waits while you are busy in the chat | `00:05:00`, five minutes | `00:00:10` to `00:10:00` |
 | `Awake:TurnTime` | The longest one turn may take. It has to be 30 seconds, and five more for each look after the first | `00:01:00`, one minute | `00:00:30` to `00:01:00` |
 | `Awake:ToolCalls` | The most tools one turn may call, a refused call among them. It has to be one more than its looks. Past `Limits:Turns:ToolRounds`, only calls made in one reply fit | `10` | `2` to `14` |

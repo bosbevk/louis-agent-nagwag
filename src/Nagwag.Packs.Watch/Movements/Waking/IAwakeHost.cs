@@ -1,3 +1,4 @@
+using Nagwag.Packs.Watch.Movements.Looking;
 using Nagwag.Packs.Watch.Movements.Waking.Told;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 
@@ -7,16 +8,16 @@ namespace Nagwag.Packs.Watch.Movements.Waking;
 public interface IAwakeHost
 {
     /// <summary>
-    /// Has the AI take one turn on this, in its own conversation and never the person's, and comes back when that
-    /// ended. What it came to is told by its tools alone.
+    /// A turn begins now. It gives what that turn costs, by every request to a model that whoever asked for it makes
+    /// from here on: the first word about its photo, and the AI's own.
     /// </summary>
-    Task WakeAsync(WakeCall call, CancellationToken cancellationToken);
+    ITurnCost BeginTurn();
 
     /// <summary>
-    /// What the turn that ended last cost, in US dollars; none when nobody knows, which the day's brake counts by
-    /// looks instead.
+    /// Has the AI take the turn that began on this, in its own conversation and never the person's, and comes back
+    /// when that ended. What it came to is told by its tools alone.
     /// </summary>
-    decimal? LastTurnCost() => null;
+    Task WakeAsync(WakeCall call, CancellationToken cancellationToken);
 
     /// <summary>
     /// Waits until the person isn't busy in the chat, for at most this long, and gives whether they aren't.

@@ -1,4 +1,5 @@
 using Nagwag.Bench.Cli.Typing;
+using Nagwag.Packs.Watch.Movements.Looking;
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Movements.Waking.Told;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
@@ -19,11 +20,11 @@ internal sealed class AwakeHost(AwakeAgent agent, ChatPause pause, Action<string
     private readonly AwakeWords _words = new(clock);
 
     /// <inheritdoc />
-    public Task WakeAsync(WakeCall call, CancellationToken cancellationToken) =>
-        agent.TakeTurnAsync(_prompt.Write(call), cancellationToken);
+    public ITurnCost BeginTurn() => agent.BeginTurn();
 
     /// <inheritdoc />
-    public decimal? LastTurnCost() => agent.LastTurnCost;
+    public Task WakeAsync(WakeCall call, CancellationToken cancellationToken) =>
+        agent.TakeTurnAsync(_prompt.Write(call), cancellationToken);
 
     /// <inheritdoc />
     public Task<bool> WaitForPersonAsync(TimeSpan longest, CancellationToken cancellationToken) =>

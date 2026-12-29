@@ -1,3 +1,4 @@
+using System.Text;
 using Nagwag.Packs.Watch.Marks;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.People;
@@ -34,6 +35,17 @@ internal sealed record TurnEnd(Finding? Finding = null, string Answer = "", NoLo
     /// has to hear, however many people they were told of.
     /// </summary>
     public bool HasNewsOfSomebody => Names?.Any(person => person.IsUnsure || person.CameUnheard) is true;
+
+    /// <summary>
+    /// Whether the person hears something of its photo by this end alone: the AI's own word, or that the photo shows
+    /// somebody.
+    /// </summary>
+    public bool TellsOfItsPhoto =>
+        this is { Trouble: null, Reading: not null } &&
+        (Finding is Turns.Finding.SomethingNew or Turns.Finding.CannotTell
+            // Words that only point at something tell nothing, and the person then hears that it failed.
+            ? (Marks ?? new LabelledMarks([])).TakeOutAll(Answer).EnumerateRunes().Any(Rune.IsLetterOrDigit)
+            : MostPeople is PeopleSeen.One or PeopleSeen.MoreThanOne);
 
     /// <summary>The fault of the first closer look whose cut failed, by its name alone; none when none did.</summary>
     public string? CutFault { get; init; }

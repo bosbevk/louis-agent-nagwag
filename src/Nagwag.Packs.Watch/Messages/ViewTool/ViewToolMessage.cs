@@ -93,5 +93,9 @@ public enum ViewToolMessage
 
     [Description("The photo wasn't read. The model that reads photos couldn't be reached, or it failed. What it " +
                  "shows isn't known.")]
-    ModelFailed
+    ModelFailed,
+
+    [Description("The photo wasn't read. The model that reads photos didn't accept the request. What it shows isn't " +
+                 "known.")]
+    BadRequest
 }

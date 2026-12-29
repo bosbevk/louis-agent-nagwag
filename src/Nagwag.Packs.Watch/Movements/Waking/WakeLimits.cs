@@ -89,6 +89,13 @@ public sealed record WakeLimits(TimeSpan VisitOverAfter, TimeSpan WaitForPerson,
     public static AllowedRange<TimeSpan> VisitOverAfterRange { get; } =
         new(TimeSpan.FromMinutes(2), TimeSpan.FromMinutes(30));
 
+    /// <summary>
+    /// The shortest a visit may last with this long until its next look: a minute longer, since a visit that is over
+    /// first never has that look.
+    /// </summary>
+    public static TimeSpan LeastVisitFor(TimeSpan nextLookAfter) =>
+        nextLookAfter > TimeSpan.Zero ? nextLookAfter + TimeSpan.FromMinutes(1) : VisitOverAfterRange.Least;
+
     /// <summary>The bounds of the wait for a person who is busy.</summary>
     public static AllowedRange<TimeSpan> WaitForPersonRange { get; } =
         new(TimeSpan.FromSeconds(10), TimeSpan.FromMinutes(10));

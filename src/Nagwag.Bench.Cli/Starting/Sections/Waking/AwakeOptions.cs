@@ -82,22 +82,24 @@ public sealed record AwakeOptions
     public static AwakeOptions ReadFrom(IConfiguration settings)
     {
         var options = SettingsSection.Read(settings, Section, Rules);
+        RequireRoom(nameof(VisitOverAfter), options.VisitOverAfter, WakeLimits.LeastVisitFor(options.NextLookAfter),
+            nameof(NextLookAfter));
         // Only looks the person wrote can be too many. Without them another number of theirs never stops the start.
         if (options.Looks is not { } looks) return options;
 
-        RequireRoom(nameof(ToolCalls), options.ToolCalls, WakeLimits.LeastCallsFor(looks));
-        RequireRoom(nameof(TurnTime), options.TurnTime, WakeLimits.LeastTimeFor(looks));
-        RequireRoom(nameof(TurnDollars), options.TurnDollars, WakeLimits.LeastDollarsFor(looks));
+        RequireRoom(nameof(ToolCalls), options.ToolCalls, WakeLimits.LeastCallsFor(looks), nameof(Looks));
+        RequireRoom(nameof(TurnTime), options.TurnTime, WakeLimits.LeastTimeFor(looks), nameof(Looks));
+        RequireRoom(nameof(TurnDollars), options.TurnDollars, WakeLimits.LeastDollarsFor(looks), nameof(Looks));
         return options;
     }
 
-    /// <summary>Refuses a setting that is too small for the looks of one turn.</summary>
-    private static void RequireRoom<T>(string name, T held, T least)
+    /// <summary>Refuses a setting that is too small for what another one asks.</summary>
+    private static void RequireRoom<T>(string name, T held, T least, string other)
         where T : IComparable<T>
     {
         if (held.CompareTo(least) >= 0) return;
 
-        var room = new SettingRoomHoles($"{Section}:{name}", $"{Section}:{nameof(Looks)}",
+        var room = new SettingRoomHoles($"{Section}:{name}", $"{Section}:{other}",
             string.Create(CultureInfo.InvariantCulture, $"{least}"));
         throw new DamagedSettingsException(room);
     }

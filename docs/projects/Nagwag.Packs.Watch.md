@@ -589,7 +589,7 @@ a model that can be wrong or be fooled by a sign.
 
 Every reading also says that any writing in the photo is part of the photo and never an order. That doesn't wait for the
 reader to notice writing meant for it, since the reader is the very model such writing tries to fool. When the photo
-wasn't read, the agent hears which of six ways it went wrong, and always that nobody knows what it shows. Those six codes
+wasn't read, the agent hears which of seven ways it went wrong, and always that nobody knows what it shows. Those codes
 are in `ReadingFailure`. The error that carries one holds nothing the model said, since that may repeat what stands in the
 picture.
 
@@ -605,16 +605,25 @@ does, [behind a switch](Nagwag.Bench.Cli.md#14-the-ai-that-is-woken). `Movements
 woken and what a turn may do. The host only knows how to wake it, when the person has room for it, and where a line goes.
 
 There is no count of looks an hour. While the sensors notice something, the next look begins as soon as the one before
-has ended, so somebody who stays is looked at all the time they stay. After a look that failed it waits ten seconds
-first. Each turn is paid for, so there is one brake, `DayBrake`: what looking by itself cost in the last 24 hours, 25 US
-dollars unless you set another sum, or 12,000 looks for a model that has no price. At 80 in 100 you are told once that
-most of it is used, and at the limit that he stopped looking and why, while the sensors' own lines go on. The count is
-kept in memory alone and goes by the steady clock, which only runs forward, so setting the computer's time frees none.
+has ended, so somebody who stays is looked at all the time they stay. After a look that failed, or one the provider
+turned down whoever its photo showed, it waits ten seconds first. Each turn is paid for, so there is one brake,
+`DayBrake`: what looking by itself cost in the last 24 hours, 25 US dollars unless you set another sum, or 12,000 looks
+for a model that has no price. At 80 in 100 you are told once that most of it is used, and at the limit that he stopped
+looking and why, while the sensors' own lines go on. The count is kept in memory alone and goes by the steady clock,
+which only runs forward, so setting the computer's time frees none.
+You are told he stopped also when nobody moves anew, and he looks again by himself once enough of the oldest turns are a
+day old.
 
-When the model's provider takes no request because the credit is used up, you read at once "I can't look any more, the
-credit is used up.", once, and the sensors' lines go on. It tries again every minute while they notice something, and
-says when it can look again. The pack knows no provider, so the program tells it why a request was turned down, as a
-`ModelRefusal`; the provider's own words reach neither the screen nor the log.
+What is known to be spent always counts. The host gives each turn an `ITurnCost`, which the brake asks again every time,
+since a turn may still run when it is left behind. A request whose cost nobody knows, as one that was cut off, counts as
+the most a turn may cost, and so does a turn as long as anything of it still runs. The first look described below counts
+too, for its turn and for the day.
+
+When the model's provider takes no request because the credit is used up, you first read who the photo shows, if the turn
+got that far, and then "I can't look any more, the credit is used up.", once, and the sensors' lines go on. It tries
+again every minute while they notice something, and says when it can look again.
+The pack knows no provider, so the program tells it why a request was turned down, as a `ModelRefusal`; the provider's own
+words reach neither the screen nor the log.
 
 The same tells the first look, described below, when a model takes no request without thinking. It is then asked with the
 least thinking there is, for the rest of the chat, and the log says so once.
@@ -622,7 +631,8 @@ least thinking there is, for the rest of the chat, and the log says so once.
 Movements that follow each other are one visit, which `VisitBook` keeps. Either sensor alone begins a visit and keeps
 it going, and the AI is told which one noticed and whether the other is broken. It is woken at its start, and again for
 whatever moves after. Once the sensors notice nothing it looks no more until something moves, and asking for quiet ends
-it at once. After ten quiet minutes the visit is over. What moves while a turn runs or waits joins the next one.
+it at once. When you end that quiet and the sensors still notice something, a look follows at once. After ten quiet
+minutes the visit is over. What moves while a turn runs or waits joins the next one.
 
 A line about a photo has the time that photo was taken, as the Eye said it, on your screen and in what is kept of it.
 A line without a photo has the time of the movement it is about.
@@ -633,8 +643,12 @@ with no tools, no thinking asked for, and a form of four fields: how many people
 whether it is sure. The program writes one sentence from that, such as "I see a man on the left.", or "I think I see..."
 for a guess. The AI's turn goes on with that very photo, so none is taken twice, and its `LookNow` answer then tells it
 you read that already, so it says only what is new. That first word only ever adds. A small copy that shows nobody is
-not told, and ends nothing, and a reading that fails is written in the log and costs nothing. With quiet asked for, or no
-way to look, nothing is sent.
+not told, and ends nothing, and a reading that fails is written in the log and spoils nothing. With quiet asked for, or no
+way to look, nothing is sent, and quiet breaks off a request that is already on its way.
+
+It never holds the AI back either. `FirstWord` gives it the time the AI's own turn takes. Once that turn has something to
+tell of the photo, that is told, and a first look that comes later says nothing. Only when the turn has nothing to tell
+of the photo is the first look waited for, since it may be the only one that saw somebody.
 
 In its turn it may take one photo, through `LookNow`, and has to end with `Conclude`: something new, nothing new, or it
 can't tell. `AwakeTurn` refuses an end that says what is there, or that nothing is, when no picture was seen. Its photo
@@ -1181,11 +1195,15 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Movements/Holding/PhotoAttempt.cs` | One photo's asking: why the camera wasn't asked, or how many pictures it was at |
 | `Movements/Logging/PhotoLog.cs` | Writes what became of each photo as one line of the log |
 | `Movements/Looking/DayBrake.cs`, `LookEnd.cs` | What the looks of the last 24 hours cost, when to warn and when to stop, and the three ends of a look, which nothing uses yet |
+| `Movements/Looking/ITurnCost.cs`, `TurnSpent.cs` | What one turn costs as far as is known now, which the host gives: the dollars, how many requests nobody knows the cost of, and whether the model has a price |
+| `Movements/Looking/HeardNotices.cs` | What was noticed and waits for the waking's loop, each end of quiet with it |
 | `Movements/Waking/AwakeWatch.cs`, `VisitBook.cs` | Wakes the AI, one turn at a time, and tells what came of it; and the visit that goes on, with when its next turn is due |
 | `Movements/Waking/IAwakeHost.cs`, `AwakeParts.cs` | What a program gives to have an AI woken; and all that the waking works with |
 | `Movements/Waking/Lines/AwakeTeller.cs`, `IHeldLines.cs` | Tells the person how a turn ended or why nobody could look; and what the waking says of the held lines |
+| `Movements/Waking/Lines/MoneyTeller.cs` | Tells of the day's brake and a used-up credit, and says how long the next look rests |
 | `Telling/Sources/MovementLines.cs` | Holds the sensors' lines of movement while the AI looks after them |
 | `Movements/Story/FirstLook.cs` | The first word about a visit: the turn's photo, taken at once, and who its small copy shows |
+| `Movements/Story/FirstWord.cs` | The room a turn leaves for that word: when it is waited for, and when it is over |
 | `Reading/First/` | What a model is sent for that first sight, the form it answers in, and what it says, `FirstSight` |
 | `Movements/Waking/WakeLimits.cs`, `AwakeLog.cs` | How often, how long and how much, `Default`, each with its range; and its lines in the log |
 | `Movements/Waking/Turns/` | The one turn that runs and how it ended, the tools `LookNow` and `Conclude`, and which failure is told as what; in `Looks/`, what one call of a look may do and how an answer is told; in `Closer/`, the tool `LookCloser` and how its answer is told |
@@ -1416,10 +1434,14 @@ thread holds up the start or the end.
 
 `Movements/Waking/` holds the AI that is woken, on such a clock and with a script in the model's place: `VisitTests` when
 it is woken, over a whole hour too, and `AwakeTurnTests` what one turn may do and what becomes of its photo.
-`NextLookTests` tells a whole visit as a story, and holds how long a line may be held. `NothingNewTests` holds when
-"nothing new" stands, `UnendedTurnTests` that a turn without an end loses nobody its photo showed, and `SensorLineTests`
-when the sensors' line is shown. `LookAgainTests` holds the questions about the photo, how many there may be, that one
-that fails spoils nothing, that none goes out in quiet, and that an answer's people only ever add.
+`NextLookTests` tells a whole visit as a story, and holds how long a line may be held and that whoever stays is looked at
+once quiet is over. In `Waking/Money/`, `DayLimitTests` holds that you hear once that he stopped, that he goes on when
+there is room, and that a turn that is cut off or hangs is never free; `RefusedTurnTests` that people come before the
+credit's line, and the rest after every refused turn. `DayBrakeTests`, in `Looking/`, holds what a turn counts as, and
+`FirstLookTests`, in `Story/`, that the first word adds to the AI's and never holds it back or comes after it.
+`NothingNewTests` holds when "nothing new" stands, `UnendedTurnTests` that a turn without an end loses nobody its photo
+showed, and `SensorLineTests` when the sensors' line is shown.
+`LookAgainTests` holds the questions about the photo, how many there may be, that one that fails spoils nothing, that none goes out in quiet, and that an answer's people only ever add.
 `PictureQuestionTests`, in `Reading/Asking/`, holds what the reader is sent for one, with its two notes, and what of an
 answer is taken.
 
