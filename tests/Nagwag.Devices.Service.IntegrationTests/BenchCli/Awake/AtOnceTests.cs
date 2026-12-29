@@ -24,8 +24,10 @@ public class AtOnceTests
     {
         await UntilAsync(() => stage.Woken.Lines.Count >= 3, "What three looks say");
 
-        Assert.That(stage.Woken.Lines, Has.All.EndsWith(Offer));
-        Assert.That(stage.Woken.Lines.Distinct().Count(), Is.EqualTo(stage.Woken.Lines.Count), "none twice");
+        // Read once, since the looks go on and each adds a line.
+        var lines = stage.Woken.Lines;
+        Assert.That(lines, Has.All.EndsWith(Offer));
+        Assert.That(lines, Is.Unique);
     });
 
     /// <summary>A question typed while a look runs is answered then, and not after the looks.</summary>
@@ -57,7 +59,7 @@ public class AtOnceTests
         var looks = new Looks { SaysSomethingNewOnce = true };
         return WatchAsync(looks, async stage =>
         {
-            await UntilAsync(() => stage.Woken.Lines.Count == 1, "What the first look says");
+            await UntilLinesAsync(stage.Woken, 1, "What the first look says");
             stage.Eye.Camera.Show([.. Picture.SkipLast(2), 0x01, 0xFF, 0xD9]);
             var asked = stage.Eye.Camera.PicturesAsked;
             await UntilAsync(() => stage.Eye.Camera.PicturesAsked >= asked + 2, "Two newer photos");

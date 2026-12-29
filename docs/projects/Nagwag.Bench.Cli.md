@@ -1246,7 +1246,8 @@ a chat that was told of somebody and then asks to be shown, with no picture aske
 `WokenAgentTests`, in `tests/Nagwag.Devices.Service.IntegrationTests`, plays whole turns with a pretend Eye and a
 scripted model: the exact tools, that no picture reaches it, that a sign's words stay in their frame, and that a turn
 past its bounds is broken off. `ListedSomebodyTests` beside it holds the name the person reads and the marks on the photo
-they open.
+they open. `FirstSightTests`, in `Story/` there, holds that who is there at first sight is read before the AI's words,
+and never after them.
 
 `PhotoFolderTests` and `PhotoNameTests`, in `Photos/`, hold what section 11 tells, in a temporary folder in place of
 yours: a second chat clears a leftover and never the first one's photo, a chat takes its own photos along and no other's,
