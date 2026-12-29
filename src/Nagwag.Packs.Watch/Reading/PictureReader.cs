@@ -22,6 +22,9 @@ namespace Nagwag.Packs.Watch.Reading;
 public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeProvider time,
     PictureSight sight = PictureSight.Yes, Func<Exception, ModelRefusal>? refusalOf = null)
 {
+    /// <summary>Whether the model can be asked where things are.</summary>
+    public bool GivesPlaces => limits.Places is not null;
+
     /// <summary>
     /// What the model says these JPEGs show, numbered from 1 in the order they are given. When they aren't read, a
     /// <see cref="ReadingFailedException"/> says why, but whoever stops it themselves gets their own cancellation back.

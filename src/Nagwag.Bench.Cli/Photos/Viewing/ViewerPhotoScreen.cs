@@ -5,6 +5,7 @@ using Nagwag.Bench.Cli.Photos.Failures;
 using Nagwag.Devices.Contract.Camera.Strip;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Showing;
+using Nagwag.Packs.Watch.Photos.Showing.Marked;
 
 namespace Nagwag.Bench.Cli.Photos.Viewing;
 
@@ -46,6 +47,12 @@ internal sealed class ViewerPhotoScreen(PhotoFolder photos, IPhotoViewer viewer,
     /// <inheritdoc />
     public void ShowPeopleUnknown() => Tell(BenchUserText.PeopleUnknown);
 
+    /// <inheritdoc />
+    public void TellFollowed(OpenedPhoto opened)
+    {
+        if (OpenedWords.TellFollowed(opened) is { } line) Write(line);
+    }
+
     /// <summary>
     /// The line for a photo with no strip, by what the Eye told of it. Rows we can't believe explain nothing.
     /// </summary>
@@ -56,10 +63,11 @@ internal sealed class ViewerPhotoScreen(PhotoFolder photos, IPhotoViewer viewer,
     };
 
     /// <summary>Writes the person one line of ours beside the chat.</summary>
-    private void Tell(BenchUserText words)
+    private void Tell(BenchUserText words) => Write(MessageText.Format(words));
+
+    /// <summary>Writes this line. It was put together before, so a fault in our own words isn't hidden here.</summary>
+    private void Write(string line)
     {
-        // Put together first, so a fault in our own words isn't hidden below.
-        var line = MessageText.Format(words);
         try
         {
             notes().WriteLine(line);

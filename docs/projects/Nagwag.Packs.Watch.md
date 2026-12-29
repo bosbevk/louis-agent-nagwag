@@ -530,6 +530,12 @@ and it counts however the rest goes: a camera that fails, a photo that wasn't sh
 After the photo is taken, it goes to the reader only when the screen took it. So nothing is sent to a model that wasn't
 handed to the person too.
 
+The photo opens at once, as it was taken. `MarkedReading` then has it read, and a model that gives places says in that one
+answer where everybody and everything is. The copy with the [marks](#marks-on-a-photo) opens beside the photo when they
+are drawn, with "Here it is with the marks." So the boxes and the words come from one and the same reading. `ShowPhoto`
+does all of this too, where a photo may be read. With a model that gives no places the photo stays as it opened, and the
+reader is asked for no more than the reading.
+
 The program also says what that model sees, a `PictureSight`. One that can't see is given no picture, and the agent hears
 so. For one nobody tried, an answer that lists nothing and sees nobody is told as "can't tell".
 
@@ -745,8 +751,11 @@ there only where the watchman may be woken, and the woken AI has none of it.
 #### People by their number
 
 Somebody who is seen while the chat runs gets a word and a number, such as "man 1" or "woman 2". So you can tell who came
-back from who is new. It is one count for everybody, over the whole chat, and no number is given twice. Only the AI that
-is woken has names. `DescribeView` asks its reader for no list of people.
+back from who is new. It is one count for everybody, over the whole chat, and no number is given twice.
+
+On a photo you asked for yourself, people get a new number from the same count, for that photo alone: `NameAlone`. Nothing
+of earlier people is sent with it, so nobody can say who of them it is, and the chat's AI is told to say so. A model that
+gives no places is asked for no list of people there.
 
 For the first look of a turn `PictureReader.ReadLookAsync` asks for one part more in the form: everybody in the picture,
 one by one. The reader picks each word and each look, such as clothing and its colour, from a fixed list, so nothing it
@@ -817,8 +826,10 @@ said to look like them.
 #### Marks on a photo
 
 A mark is a box round something in a photo, with a few words beside it: a person's name, or a letter for anything else.
-The AI makes them, for the photo the watchman looked at. The photo you then ask to see has them on it, with "The AI's
-marks. Pointers, not proof." in its lower left corner.
+The AI makes them, for the photo the watchman looked at and for one you ask for yourself. The photo you see has them on
+it, with "The AI's marks. Pointers, not proof." in its lower left corner. On your own photo everything the reader placed
+has its box, since the copy opens before the AI has said a word. One `PhotoOpener` opens both kinds, so the marks of an
+older photo never open over a newer one.
 
 The reader gives the places in the first look of a turn, in the same call as the reading and the list of people. Only a
 model whose settings say that it gives places is asked, and any other gets the request it always got. The words tell it
@@ -1130,9 +1141,10 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Photos/Failures/PhotoFailure.cs` | Why there is no photo, eight codes |
 | `Photos/Failures/PhotoFailedException.cs` | A photo that isn't there: `Why`, and the Eye's own words in `Said` when it refused |
 | `Photos/Showing/PhotoTools.cs` | The tool, `ShowPhoto`: takes a new picture and hands it to the person's screen |
+| `Photos/Describing/MarkedReading.cs` | Reads a photo the person asked for, lets its marked copy follow, and gives what the agent hears, all from one reading |
 | `Photos/Describing/PhotoReading.cs`, `Photos/Showing/LocalTimes.cs` | What reads a shown photo, where one may be read; and a time written as the person's own, with its date when that isn't today, for all who write one |
 | `Movements/Waking/Lines/CutLine.cs` | Where a line that was cut to its bound ends: at its last whole sentence or word |
-| `Photos/Showing/IPhotoScreen.cs` | Where a person sees a photo: `WhyNot()`, asked before one is taken, `ShowAsync(photo, cancellationToken)`, `TryShowMarkedAsync(photo, marked, cancellationToken)`, which opens a copy with marks in its place, and `ShowPeopleUnknown()`, which tells them that the reader couldn't tell whether anybody is in it |
+| `Photos/Showing/IPhotoScreen.cs` | Where a person sees a photo: `WhyNot()`, asked before one is taken, `ShowAsync(photo, cancellationToken)`, `TryShowMarkedAsync(photo, marked, cancellationToken)`, which opens a copy with marks in its place, `ShowPeopleUnknown()`, which tells them that the reader couldn't tell whether anybody is in it, and `TellFollowed(opened)`, which tells them of the marks of a photo they asked for |
 | `Photos/Showing/Marked/PhotoOpener.cs`, `PhotoMarker.cs` | Opens a photo with its marks, or lets them follow once; and draws the marks on a copy |
 | `Photos/Showing/Marked/OfferedPhoto.cs`, `OpenedPhoto.cs`, `ShownPhoto.cs` | A photo that can open, with its marks and how many people it shows; how it opened and what has no mark; and whether it opened, and with somebody marked |
 | `Photos/Showing/PhotoWords.cs` | What the agent hears of a photo one of our tools took, and the frame around words from outside, under that tool's name |

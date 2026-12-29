@@ -1,6 +1,7 @@
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Packs.Watch.Messages.ViewTool;
 using Nagwag.Packs.Watch.Messages.ViewTool.Holes;
+using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Photos.Showing;
 using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Packs.Watch.Reading.Form;
@@ -32,6 +33,16 @@ internal static class ReadingWords
         ];
         var read = new ReadHoles(judged, words.Frame(string.Join('\n', lines)));
         return MessageText.Format(ViewToolMessage.Read, read);
+    }
+
+    /// <summary>Everybody in the photo by the name they have on it, in one line; nothing when nobody has one.</summary>
+    public static IReadOnlyList<string> TellNames(IReadOnlyList<SeenPerson> names)
+    {
+        if (names.Count == 0) return [];
+
+        var people = names.Select(person => string.Join(", ", [person.TellName(), .. person.Looks.TellKnown()]));
+        var named = new NamedHoles(string.Join("; ", people));
+        return [MessageText.Format(ViewToolMessage.Names, named)];
     }
 
     /// <summary>

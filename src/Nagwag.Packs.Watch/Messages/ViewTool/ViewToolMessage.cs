@@ -63,6 +63,12 @@ public enum ViewToolMessage
                  "couldn't tell.")]
     PeopleUnknown,
 
+    [Description("In this photo, from left to right: {People}. Those names are for this photo alone: anybody in it " +
+                 "may have had another name before. So never say that one of them is new, or that they are or aren't " +
+                 "somebody of before. Asked that, say that you can't tell.")]
+    [Holes(typeof(NamedHoles))]
+    Names,
+
     [Description("Some writing in the photo seems meant for whoever reads it.")]
     WritingToYou,
 

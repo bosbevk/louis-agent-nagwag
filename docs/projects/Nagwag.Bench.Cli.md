@@ -713,6 +713,10 @@ as in section 10. Then that one picture goes to the AI, which fills in a small f
 the form's words. How that works, and what it does with an answer it can't use, is in
 [the watch pack](Nagwag.Packs.Watch.md#14-having-a-photo-read).
 
+The same answer says where everybody and everything is, when the model gives places. A copy with the marks then opens
+beside the photo, and the program prints "Here it is with the marks.", followed by what it couldn't point at. A photo from
+"take a picture" gets its marks the same way, where it may be read.
+
 Sometimes Claude can't tell whether anybody is in the photo, because it is too dark for example. Then the program itself
 prints one line, always the same and always in English:
 

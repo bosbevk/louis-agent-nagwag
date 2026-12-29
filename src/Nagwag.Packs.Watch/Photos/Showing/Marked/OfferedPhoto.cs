@@ -12,7 +12,7 @@ namespace Nagwag.Packs.Watch.Photos.Showing.Marked;
 /// <param name="People">How many people the photo shows, by the reader's count or its list.</param>
 /// <param name="Listed">How many people the reader listed, whether or not it could say where they are.</param>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md">the framework's ADR 0040: records for values, classes for things</seealso>
-internal sealed record OfferedPhoto(EyePhoto Photo, LabelledMarks? Marks = null,
+public sealed record OfferedPhoto(EyePhoto Photo, LabelledMarks? Marks = null,
     PeopleSeen People = PeopleSeen.CannotTell, int Listed = 0)
 {
     /// <summary>The most that is named one by one, so the sentence stays short.</summary>

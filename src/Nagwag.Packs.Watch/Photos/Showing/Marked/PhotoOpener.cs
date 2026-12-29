@@ -5,9 +5,10 @@ namespace Nagwag.Packs.Watch.Photos.Showing.Marked;
 /// is followed by the copy with them, once, as long as it is the last photo the person opened.
 /// </summary>
 /// <param name="screen">Where the person sees it.</param>
-/// <param name="draw">What draws the marks on a copy.</param>
-internal sealed class PhotoOpener(IPhotoScreen screen, Func<OfferedPhoto, byte[]> draw)
+/// <param name="draw">What draws the marks on a copy, which a test may break or slow down.</param>
+public sealed class PhotoOpener(IPhotoScreen screen, Func<OfferedPhoto, byte[]>? draw = null)
 {
+    private readonly Func<OfferedPhoto, byte[]> _draw = draw ?? PhotoMarker.Draw;
     /// <summary>The longest the person waits for the marks. After that the photo opens without them.</summary>
     private static readonly TimeSpan LongestDrawing = TimeSpan.FromSeconds(2);
 
@@ -78,7 +79,7 @@ internal sealed class PhotoOpener(IPhotoScreen screen, Func<OfferedPhoto, byte[]
         lock (_gate)
         {
             if (_drawing is { IsCompleted: false }) return null;
-            return _drawing = Task.Run(() => draw(photo));
+            return _drawing = Task.Run(() => _draw(photo));
         }
     }
 

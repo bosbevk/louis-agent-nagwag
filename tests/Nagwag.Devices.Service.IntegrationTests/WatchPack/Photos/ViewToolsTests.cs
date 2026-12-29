@@ -2,6 +2,7 @@ using LouisAgent.Abstractions.Guardrails.Frames;
 using Microsoft.Extensions.AI;
 using Nagwag.Bench.Testing.Model;
 using Nagwag.Devices.Contract.Camera.Strip;
+using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Describing;
 using Nagwag.Packs.Watch.Photos.Showing;
@@ -285,8 +286,8 @@ public class ViewToolsTests
         await using var eye = await StagedEye.StartAsync(Picture);
         var taken = 0;
 
-        await new ViewTools(new EyePhotographer(eye.Address, PhotoLimits.Default), new KeptScreen(), reader: null, Take)
-            .DescribeView(CancellationToken.None);
+        await new ViewTools(new EyePhotographer(eye.Address, PhotoLimits.Default), new KeptScreen(), reader: null, Take,
+            new PeopleInThisChat(PeopleLimits.Default)).DescribeView(CancellationToken.None);
         await ToolsOf(eye, new KeptScreen { Reason = "There is no screen here." }, new ScriptedModel(),
             tryTakeReading: Take).DescribeView(CancellationToken.None);
 
@@ -377,7 +378,7 @@ public class ViewToolsTests
     {
         var reader = new PictureReader(model, limits ?? ReadingLimits.Default, TimeProvider.System);
         return new ViewTools(new EyePhotographer(eye.Address, PhotoLimits.Default), screen, reader,
-            tryTakeReading ?? (() => true));
+            tryTakeReading ?? (() => true), new PeopleInThisChat(PeopleLimits.Default));
     }
 
     /// <summary>What stands in the Eye's frame and in the reader's; it fails without two whole ones.</summary>

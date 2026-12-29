@@ -47,7 +47,9 @@ public sealed record LabelledMarks(IReadOnlyList<LabelledMark> All)
     public string TellLabels() => string.Join(", ", All.Select(mark => mark.Label));
 
     /// <summary>One line for each with a letter, with that letter, what it is and why it is worth a look.</summary>
-    public IReadOnlyList<string> TellThings() => [.. All.Where(HasLetter).Select(TellThing)];
+    /// <param name="byLetter">Whether they stand on the photo. When they don't, their lines have no letter.</param>
+    public IReadOnlyList<string> TellThings(bool byLetter = true) =>
+        [.. All.Where(HasLetter).Select(mark => TellThing(mark, byLetter))];
 
     /// <summary>
     /// These words with only those letters in brackets that a thing here was given. When nothing was given one, such a
@@ -78,8 +80,14 @@ public sealed record LabelledMarks(IReadOnlyList<LabelledMark> All)
     }
 
     /// <summary>The line for one thing.</summary>
-    private static string TellThing(LabelledMark mark)
+    private static string TellThing(LabelledMark mark, bool byLetter)
     {
+        if (!byLetter)
+        {
+            var unmarked = new UnmarkedThingHoles(mark.Mark.Name, mark.Mark.Why);
+            return MessageText.Format(MarkMessage.UnmarkedThing, unmarked);
+        }
+
         var thing = new ThingHoles(mark.Label, mark.Mark.Name, mark.Mark.Why);
         return MessageText.Format(MarkMessage.Thing, thing);
     }

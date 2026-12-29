@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using LouisAgent.Abstractions.Tools;
 using Nagwag.Packs.Watch.Photos.Failures;
+using Nagwag.Packs.Watch.Photos.Showing.Marked;
 
 namespace Nagwag.Packs.Watch.Photos.Showing;
 
@@ -14,10 +15,17 @@ namespace Nagwag.Packs.Watch.Photos.Showing;
 /// be handed a link it would have to carry from one tool to the next.
 /// </remarks>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0016-camera-captures-are-returned-by-reference.md">decision record 0016: camera captures are returned by reference</seealso>
-public sealed class PhotoTools(EyePhotographer photographer, IPhotoScreen screen, IShownPhotoReading? reading = null)
+/// <param name="photographer">What takes the picture.</param>
+/// <param name="screen">Where the person sees it.</param>
+/// <param name="reading">What says what is on it; left out, the AI hears nothing of that.</param>
+/// <param name="opener">What opens it, the same one as for the watchman's photos; left out, one of its own.</param>
+public sealed class PhotoTools(EyePhotographer photographer, IPhotoScreen screen, IShownPhotoReading? reading = null,
+    PhotoOpener? opener = null)
 {
     /// <summary>How the AI is told of a photo of this tool's.</summary>
     private static readonly PhotoWords Words = new(nameof(ShowPhoto));
+
+    private readonly PhotoOpener _opener = opener ?? new PhotoOpener(screen);
 
     // The method's name is the tool's, and the AI knows it by that, so it has no Async at its end.
 
@@ -37,12 +45,13 @@ public sealed class PhotoTools(EyePhotographer photographer, IPhotoScreen screen
 
         try
         {
-            var photo = await photographer.TakeAsync(cancellationToken);
-            var whyNotShown = await screen.ShowAsync(photo, cancellationToken);
-            var shown = Words.TellShown(photo, whyNotShown);
+            // It opens at once and without marks. Those follow when the reading gives any.
+            var photo = new OfferedPhoto(await photographer.TakeAsync(cancellationToken));
+            var opened = await _opener.OpenAsync(photo.Id, () => photo, cancellationToken);
+            var shown = Words.TellShown(photo.Photo, opened.WhyNot);
             if (reading is null) return shown;
 
-            var seen = await reading.TellAsync(photo, whyNotShown, cancellationToken);
+            var seen = await reading.TellAsync(photo, _opener, opened.WhyNot, cancellationToken);
             return $"{shown}\n{seen}";
         }
         catch (PhotoFailedException failure)

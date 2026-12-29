@@ -80,7 +80,7 @@ public sealed class FollowedPhotoTests
     /// <summary>Both photos, offered, with this in the drawing's place.</summary>
     private OfferedPhotos Offer(Func<OfferedPhoto, byte[]> draw)
     {
-        var offered = new OfferedPhotos(WakeLimits.Default, _screen, draw);
+        var offered = new OfferedPhotos(WakeLimits.Default, _screen, new PhotoOpener(_screen, draw));
         offered.TryKeep(_older);
         offered.TryKeep(_newer);
         return offered;
