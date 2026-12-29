@@ -22,7 +22,8 @@ internal static class AwakeStage
         [PictureConsent.Setting] = goToTheAi ? "true" : "false",
         // These tests script one look for each movement, and the radar's yes holds for some seconds after it. So no
         // look follows by itself here; that it does has its own tests in the pack.
-        ["Awake:NextLookAfter"] = "00:10:00"
+        // Nine minutes, since a visit of ten has to last a minute longer than that.
+        ["Awake:NextLookAfter"] = "00:09:00"
     };
 
     /// <summary>Has both sensors notice somebody who came just now.</summary>

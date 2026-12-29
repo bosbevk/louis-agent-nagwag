@@ -940,8 +940,8 @@ a box with their name round each person, and one with a letter round each thing 
 the gate (B)." When you ask before the marks are ready, the photo opens without them, and the copy with them follows with
 "Here it is with the marks." An offer that came meanwhile still stands after that line, so your `yes` means it. Those
 photos stay in memory alone, the newest 50, until the chat ends, and one that is gone is said to be gone, never taken
-again. When nobody could look the chat says so in the program's own
-words, such as "14:02 I can't look again until 14:40. The sensors still notice." The exact cause goes to the log.
+again. When nobody could look the chat says so in the program's own words, such as "14:02 I've stopped looking: I've
+looked as much as I may in 24 hours. The sensors still notice." The exact cause goes to the log.
 
 Looks that find nothing new would leave the screen still, which looks broken. So while the sensors notice something he
 says now and then that he is still looking, such as "09:04  Still looking. Man 1 on the left and woman 2 on the right,
@@ -1017,7 +1017,8 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Starting/Switches/PictureSwitches.cs` | Refuses a name in the `Pictures` section that is none of its three switches |
 | `Starting/Sections/Waking/AwakeOptions.cs` | How often the AI is woken and what one of its turns may use, from `Awake`: `ReadFrom(settings)` and `ToLimits(photo)` |
 | `Starting/Sections/Waking/RememberedPeopleOptions.cs` | How many people can be known again by their number, from `RememberedPeople`: `ReadFrom(settings)` and `ToLimits()` |
-| `Awake/AwakeAgent.cs`, `TurnBudget.cs` | The AI that is woken, with its own conversation, and the most one of its turns may cost |
+| `Awake/AwakeAgent.cs`, `TurnBudget.cs` | The AI that is woken, with its own conversation, and the most one of its turns may cost, the first look at its photo counted too |
+| `Awake/Costs/CountedTurnCost.cs` | What such a turn costs, by the framework's own count of its requests, also after it ended |
 | `Awake/AwakeIdentity.cs`, `agents/awake/voice.md` | Who it is, and its instructions |
 | `Awake/AwakePrompt.cs`, `AwakeWords.cs`, `AwakeHost.cs` | What it reads each time, the line you read, and what joins both to the open chat, with their texts in `Messages/Awake/` |
 | `Starting/Accepting/AcceptedEyes.cs`, `ShippedYes.cs` | The hashes the release ships with, read from `accepted-eyes.json`, and which hash the framework holds the Eye to: your own or a shipped one |
@@ -1116,7 +1117,7 @@ same command when the key is missing.
 | `Awake:DayDollars`, `:DayLooks` | `25`, `12000` | What looking by itself may cost in 24 hours, 1 to 100 US dollars, and how often it may look with a model that has no price, 100 to 20000 |
 | `Awake:StillLookingEvery` | one minute | The least time from a line of his to one that only says he is still looking, 10 seconds to 10 minutes |
 | `Awake:NextLookAfter` | none | How long after a look the next may begin while the sensors notice something, at most 10 minutes; whatever moves anew is looked at at once |
-| `Awake:VisitOverAfter` | 10 minutes | How long nothing moves before the next is a new visit |
+| `Awake:VisitOverAfter` | 10 minutes | How long nothing moves before the next is a new visit; at least a minute longer than an `:NextLookAfter` you set, or the start stops |
 | `Awake:WaitForPerson`, `:TurnTime` | 5 minutes, 1 minute | The longest a turn waits while you are busy in the chat, and the longest it takes, 30 seconds to 3 minutes; one with no room for `PictureReading:OnePicture` stops the start |
 | `Awake:ToolCalls`, `:TurnDollars`, `:AnswerLetters` | `10`, `0.02`, `600` | What one turn may call and cost, and the letters of its answer you are shown, 240 to 600; only the calls can be set higher, to 14, though past `Limits:Turns:ToolRounds`, 10 as shipped, only calls made in one reply fit |
 | `Awake:Looks` | blank | How many looks one turn has at its photo, 1 to 7; blank, it has as many as `:ToolCalls`, `:TurnTime` and `:TurnDollars` leave room for, up to 4. A number of your own that doesn't fit them stops the start |
@@ -1195,6 +1196,8 @@ none, that it is looked for in the profile the settings choose, that the health 
 calls the Eye's tools at, never at an address with a user or a password in it or over plain `http` on another machine,
 and that the agent's host is registered once. `ModelAddressTests`, in `Starting/Models/`, holds which address a model may
 be asked at, and `ModelAnswerTests`, in `Thinking/`, that no thought in text and no key comes back from one.
+`AwakeAgentTests`, in `Awake/`, holds what a turn of the AI that is woken costs, on a scripted model: a request that is
+cut off hides nothing that is known, and the first look at the photo counts too.
 `LoopbackBypassProxyTests`, in `Launching/`, holds that this computer is asked straight. `ModelProvidersTests` and
 `ModelPricesTests`, in the integration tests' `BenchCli/Models/`, hold the same of the real program and of the prices at
 an address, on stand-ins on this computer.

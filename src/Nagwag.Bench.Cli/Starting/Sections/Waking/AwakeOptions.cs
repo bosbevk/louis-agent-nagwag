@@ -89,6 +89,8 @@ public sealed record AwakeOptions
     public static AwakeOptions ReadFrom(IConfiguration settings, TimeSpan onePicture)
     {
         var options = SettingsSection.Read(settings, Section, Rules);
+        RequireRoom(nameof(VisitOverAfter), options.VisitOverAfter, WakeLimits.LeastVisitFor(options.NextLookAfter),
+            $"{Section}:{nameof(NextLookAfter)}");
         // In a turn shorter than this a slow reading would never come to its end, and nothing would be told of it.
         RequireRoom(nameof(TurnTime), options.TurnTime, WakeLimits.LeastTimeFor(looks: 1, onePicture),
             $"{PictureReadingOptions.Section}:{nameof(PictureReadingOptions.OnePicture)}");
@@ -102,7 +104,7 @@ public sealed record AwakeOptions
         return options;
     }
 
-    /// <summary>Refuses a setting that is too small for what another one asks of a turn.</summary>
+    /// <summary>Refuses a setting that is too small for what another one, by its whole name, asks.</summary>
     private static void RequireRoom<T>(string name, T held, T least, string other)
         where T : IComparable<T>
     {

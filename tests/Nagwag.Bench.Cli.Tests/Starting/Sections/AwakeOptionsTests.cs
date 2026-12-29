@@ -103,6 +103,31 @@ public sealed class AwakeOptionsTests
         }
     }
 
+    /// <summary>
+    /// A visit has to last a minute longer than the wait for its next look, or it would be over before that look came.
+    /// </summary>
+    [TestCase("00:02:00", "00:02:00", "00:03:00")]
+    [TestCase("00:10:00", "00:10:00", "00:11:00")]
+    [TestCase("00:01:00", "00:02:00", null)]
+    public void AVisitThatEndsBeforeItsNextLook_StopsTheStart(string next, string over, string? least)
+    {
+        string? refused = null;
+        try
+        {
+            ChatLimits.ReadFrom(Set(("NextLookAfter", next), ("VisitOverAfter", over)));
+        }
+        catch (DamagedSettingsException stopped)
+        {
+            refused = stopped.Message.ReplaceLineEndings(" ");
+        }
+
+        Assert.That(refused, Is.EqualTo(least is null
+            ? null
+            : "Awake:VisitOverAfter leaves no room for what Awake:NextLookAfter asks: with that it has to be at " +
+              $"least {least}. Make Awake:VisitOverAfter larger or Awake:NextLookAfter smaller, wherever you " +
+              "set them."));
+    }
+
     /// <summary>The fewest and the most looks each fit a turn that has just enough, the end of it counted in.</summary>
     [TestCase("1", "2", "00:00:30", "0.005")]
     [TestCase("7", "8", "00:01:00", "0.014")]

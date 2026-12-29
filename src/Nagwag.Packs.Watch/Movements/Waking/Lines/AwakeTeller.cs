@@ -2,7 +2,7 @@ using System.Text;
 using Nagwag.Packs.Watch.Marks;
 using Nagwag.Packs.Watch.Messages.AwakeLog;
 using Nagwag.Packs.Watch.Movements.Holding;
-using Nagwag.Packs.Watch.Movements.Looking;
+using Nagwag.Packs.Watch.Movements.Story;
 using Nagwag.Packs.Watch.Movements.Waking.Offering;
 using Nagwag.Packs.Watch.Movements.Waking.Signs;
 using Nagwag.Packs.Watch.Movements.Waking.Told;
@@ -19,7 +19,7 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Lines;
 /// <summary>
 /// Tells the person what came of a movement: the AI's words, or why nobody could look, and with it whether the sensors'
 /// own line is still needed. One loop alone uses it, but for the first word of a visit, which runs beside that loop's
-/// turn and ends before the turn's own end is told.
+/// turn and tells nothing any more once the turn's own end is told.
 /// </summary>
 /// <param name="parts">What the waking works with.</param>
 /// <param name="visit">The visit that goes on, which knows what was said of it already.</param>
@@ -40,86 +40,47 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
     /// <summary>Whether the last turn came to nothing, which the person knows by then.</summary>
     public bool LastFailed { get; private set; }
 
-    /// <summary>Whether the person was told the credit is used up, and not yet that there is credit again.</summary>
-    private bool _outOfCredit;
+    /// <summary>What tells of the day's brake and of a used-up credit.</summary>
+    public MoneyTeller Money =>
+        field ??= new MoneyTeller(parts, visit, isQuiet, news => Tell(news, photo: null), TellSkipped);
 
     /// <summary>
     /// Tells who the first small copy of a new visit's photo shows, while the AI still looks at that photo. It only
-    /// ever adds: when nothing comes of it, nothing is said and the turn goes on as it would.
+    /// ever adds: when nothing comes of it, or it comes after the AI's own word, nothing is said and the turn goes on
+    /// as it would.
     /// </summary>
     /// <param name="movementAt">When the movement began.</param>
     /// <param name="isNew">Whether this turn is the visit's first, the only one this is for.</param>
     /// <param name="photo">What takes the turn's one photo, and says when the person asked for quiet since.</param>
     /// <param name="marks">Hears which offer it made, for the marks that a later reading finds.</param>
-    /// <param name="stop">The stop of the whole watch.</param>
+    /// <param name="word">The room the turn leaves for it.</param>
     public async Task TellFirstAsync(DateTimeOffset movementAt, bool isNew, PhotoAttempt photo, LateMarks marks,
-        CancellationToken stop)
+        FirstWord word)
     {
         if (!isNew || !parts.CanLook || parts.First is not { } first) return;
 
         try
         {
             var looked = await first.LookAsync(photo,
-                () => parts.Log.Write(movementAt, AwakeLogMessage.FirstThinks), stop);
+                () => parts.Log.Write(movementAt, AwakeLogMessage.FirstThinks), word.Stop);
             if (looked is not var (taken, sight) || photo.IsHushed) return;
 
-            var offered = new OfferedPhoto(taken, sight.Boxes, Counted(sight.Count));
-            var hasPhoto = parts.Offered.TryKeep(offered);
-            visit.NoteTold(offered.People);
-            Tell(new AwakeNews(movementAt, Said: null, Why: null, HasPhoto: hasPhoto, First: sight,
-                PhotoAt: taken.TakenAt), hasPhoto ? offered : null);
-            parts.Turn.NoteFirstTold();
-            if (hasPhoto) marks.NoteOffered(offered.Id);
+            word.Tell(() =>
+            {
+                var offered = new OfferedPhoto(taken, sight.Boxes, Counted(sight.Count));
+                var hasPhoto = parts.Offered.TryKeep(offered);
+                visit.NoteTold(offered.People);
+                Tell(new AwakeNews(movementAt, Said: null, Why: null, HasPhoto: hasPhoto, First: sight,
+                    PhotoAt: taken.TakenAt), hasPhoto ? offered : null);
+                parts.Turn.NoteFirstTold();
+                if (hasPhoto) marks.NoteOffered(offered.Id);
+            });
         }
-        catch (Exception fault) when (!stop.IsCancellationRequested)
+        catch (Exception fault)
         {
-            parts.Log.WriteFault(movementAt, fault);
+            // One that nobody waits for any more was broken off, which is no fault.
+            if (!word.IsOver) parts.Log.WriteFault(movementAt, fault);
         }
-    }
-
-    /// <summary>
-    /// Whether the day's brake lets a look begin. Past it the person hears that it stopped, and near it they are warned
-    /// once while the look goes on.
-    /// </summary>
-    public bool MayAfford(DateTimeOffset movementAt, DayBrake brake)
-    {
-        if (brake.IsReached)
-        {
-            TellSkipped(movementAt, NoLook.DayFull);
-            return false;
-        }
-
-        if (brake.TakeWarning() && !isQuiet())
-            Tell(new AwakeNews(movementAt, Said: null, NoLook.DayNearlyFull), photo: null);
-        return true;
-    }
-
-    /// <summary>How long it waits after a look that failed before it tries the next one by itself.</summary>
-    public TimeSpan RestAfterAFailure =>
-        _outOfCredit ? WakeLimits.AfterNoCredit : WakeLimits.AfterAFailure;
-
-    /// <summary>
-    /// Says once that the credit is used up, and once that there is credit again. Whether the turn ends with that,
-    /// since with no credit there is nothing more to tell of it.
-    /// </summary>
-    private bool TellCredit(DateTimeOffset movementAt, ModelRefusal? refused)
-    {
-        if (refused is not ModelRefusal.CreditUsedUp)
-        {
-            if (!_outOfCredit || refused is not null) return false;
-
-            _outOfCredit = false;
-            Tell(new AwakeNews(movementAt, Said: null, NoLook.CreditBack), photo: null);
-            return false;
-        }
-
-        LastFailed = true;
-        Signs.NoteFailed();
-        parts.Lines.GiveUp();
-        if (!_outOfCredit) Tell(new AwakeNews(movementAt, Said: null, NoLook.NoCredit), photo: null);
-        _outOfCredit = true;
-        parts.Log.Write(movementAt, NoLook.NoCredit);
-        return true;
     }
 
     /// <summary>What moved gets no turn, and the person hears why.</summary>
@@ -142,7 +103,20 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
     /// <param name="refused">Why the model gave the turn no answer; none when it did.</param>
     public void TellEnd(DateTimeOffset movementAt, TurnEnd end, IReadOnlyList<Moved> moved, ModelRefusal? refused)
     {
-        if (TellCredit(movementAt, refused)) return;
+        Money.TellCreditBack(movementAt, refused);
+        var isOutOfCredit = refused is ModelRefusal.CreditUsedUp;
+        // Whoever its photo shows comes first, since they were there before the credit ran out.
+        TellTurn(movementAt, end, moved, isOutOfCredit);
+        if (!isOutOfCredit) return;
+
+        LastFailed = true;
+        Signs.NoteFailed();
+        Money.TellNoCredit(movementAt);
+    }
+
+    /// <summary>The same of the turn alone, with no word of a failure that the credit explains.</summary>
+    private void TellTurn(DateTimeOffset movementAt, TurnEnd end, IReadOnlyList<Moved> moved, bool isOutOfCredit)
+    {
         if (end.Reading is { } reading) visit.NoteSeen(reading.People);
         // Whoever or whatever its photo shows, a turn whose photo was read is no failed look.
         if (end is { Finding: null, Trouble: null, Seen: not null, Reading: not null })
@@ -166,7 +140,7 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
         LastFailed = why is not null;
         if (why is { } trouble)
         {
-            TellNoLook(movementAt, trouble, end.EyeSaid);
+            if (!isOutOfCredit) TellNoLook(movementAt, trouble, end.EyeSaid);
             return;
         }
 
@@ -304,7 +278,7 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
         // The sensors' line first, as it would have been had nobody been there to look.
         parts.Lines.GiveUp();
         Signs.NoteFailed();
-        if (visit.TryTell(why) && !isQuiet())
+        if (!isQuiet() && visit.TryTell(why))
             Tell(new AwakeNews(movementAt, Said: null, why, eyeSaid), photo: null);
         parts.Log.Write(movementAt, why);
     }
