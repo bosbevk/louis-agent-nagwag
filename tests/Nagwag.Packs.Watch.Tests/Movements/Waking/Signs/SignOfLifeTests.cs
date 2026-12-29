@@ -21,41 +21,40 @@ public sealed class SignOfLifeTests
 
     private static readonly WakeLimits Limits = WakeLimits.Default with { NextLookAfter = Between };
 
-    /// <summary>Looks with nothing new give one line at the first of them, and the next after a minute.</summary>
+    /// <summary>Looks with nothing new give at most one line in 15 seconds, so one at every other of them.</summary>
     [Test]
-    public async Task LooksWithNothingNew_GiveOneLineAMinute()
+    public async Task LooksWithNothingNew_GiveALineEvery15Seconds()
     {
         await using var rig = new AwakeRig(Limits);
         rig.FindNothingNew(PeopleSeen.None);
         await StartAsync(rig);
-        for (var look = 2; look <= 5; look++) await NextLookAsync(rig, look);
-        var inTheFirstMinute = rig.Signs.Count;
-        await NextLookAsync(rig, 6);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(inTheFirstMinute, Is.EqualTo(1));
-            var each = (SignKind.StillLooking, PeopleSeen.None);
-            Assert.That(rig.Signs.Select(sign => (sign.Kind, sign.People)), Is.EqualTo(new[] { each, each }));
-        });
-    }
-
-    /// <summary>A line about something new starts the minute anew, and its own look gets no second line.</summary>
-    [Test]
-    public async Task SomethingNew_StartsTheMinuteAnew()
-    {
-        await using var rig = new AwakeRig(Limits);
-        await StartAsync(rig);
-        rig.FindNothingNew(PeopleSeen.One);
         var seen = new List<int> { rig.Signs.Count };
-        for (var look = 2; look <= 6; look++)
+        for (var look = 2; look <= 5; look++)
         {
             await NextLookAsync(rig, look);
             seen.Add(rig.Signs.Count);
         }
 
-        // The looks end 0, 14, 28, 42, 56 and 70 s after the line about the man.
-        Assert.That(seen, Is.EqualTo(new[] { 0, 0, 0, 0, 0, 1 }));
+        // The looks end 0, 14, 28, 42 and 56 s after the first.
+        Assert.That(seen, Is.EqualTo(new[] { 1, 1, 2, 2, 3 }));
+    }
+
+    /// <summary>A line about something new starts the wait anew, and its own look gets no second line.</summary>
+    [Test]
+    public async Task SomethingNew_StartsTheWaitAnew()
+    {
+        await using var rig = new AwakeRig(Limits);
+        await StartAsync(rig);
+        rig.FindNothingNew(PeopleSeen.One);
+        var seen = new List<int> { rig.Signs.Count };
+        for (var look = 2; look <= 3; look++)
+        {
+            await NextLookAsync(rig, look);
+            seen.Add(rig.Signs.Count);
+        }
+
+        // The looks end 0, 14 and 28 s after the line about the man.
+        Assert.That(seen, Is.EqualTo(new[] { 0, 0, 1 }));
     }
 
     /// <summary>Quiet silences the line of sensors that go quiet too.</summary>

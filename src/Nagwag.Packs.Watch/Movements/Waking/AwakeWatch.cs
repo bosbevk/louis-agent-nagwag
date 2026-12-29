@@ -107,6 +107,7 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
     {
         await _stop.CancelAsync();
         await Task.WhenAny(_watching, Task.Delay(_limits.Photo.End));
+        _teller.Signs.EndVisit();
     }
 
     /// <summary>Takes in what is noticed, and has a turn whenever one is due.</summary>
