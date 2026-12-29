@@ -76,6 +76,10 @@ and makes the one request and input tensor it runs with. It asks to answer soon 
 numbers of a square of 384 pixels, red for every pixel, then green, then blue, and gives back the two outputs, `dets`
 and `labels`, copied into your own memory. An output is read only after its kind and its size are found possible.
 
+Those two copies go into two arrays the model keeps, so read what you need before the next run writes over them. The
+scores alone are 109,200 bytes, and .NET keeps an array that large until it next does a full collection, which can be
+thousands of runs away. A new one for every run looked like a leak.
+
 One thread at a time may run it. Letting it go frees what it made, newest first, and keeps the model until the compiled
 one is gone, since nobody has tried freeing it sooner. A call that fails is an `OpenVinoException` with Intel's own
 words. Those may hold a path, so they are for the log and never for the chat.

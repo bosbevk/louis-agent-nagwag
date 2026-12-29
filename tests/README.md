@@ -1751,8 +1751,10 @@ It also holds the numbers in and out of the model, who is one box and who is two
 spotter itself: the places a look runs, a stop, a failure and the letting go.
 
 `Nagwag.Spotter.RfDetr.IntegrationTests` is where the real library runs the real model: its calls, a spoilt model, the
-memory over a thousand runs, which files are loaded, the spotter's contract and how long a look takes. They carry the
-`Integration` category, you run them by hand, and on a computer without the files they skip themselves.
+memory over a thousand runs, which files are loaded, the spotter's contract and how long a look takes. One more measure
+of memory goes on for three thousand runs and takes some minutes: it collects our own garbage first, writes what the
+program holds every 250 runs, and fails only if that still grows in the second half. They all carry the `Integration`
+category, you run them by hand, and on a computer without the files they skip themselves.
 
 Last is `Nagwag.Rules.Tests`, whose tests read the repository itself. They walk it through `RepositoryFiles`, from the
 folder that holds `Nagwag.slnx` down. The walk leaves out `bin` and `obj`, a link, and any folder below the root that

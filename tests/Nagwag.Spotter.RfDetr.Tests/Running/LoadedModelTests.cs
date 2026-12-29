@@ -93,6 +93,43 @@ public sealed class LoadedModelTests
         Assert.That(_calls.Log.Count(call => call == "FreeTensor"), Is.EqualTo(4));
     }
 
+    /// <summary>
+    /// The scores are large enough that .NET keeps each new array of them for long, so a later run reads into the two
+    /// arrays the first one made.
+    /// </summary>
+    [Test]
+    public void ALaterRun_ReadsIntoTheSameArrays()
+    {
+        using var model = Load();
+        var input = new float[3 * LoadedModel.Side * LoadedModel.Side];
+        var (dets, labels) = model.Run(input);
+        _calls.Outputs["labels"].Numbers[^1] = 7;
+
+        var (laterDets, laterLabels) = model.Run(input);
+
+        Assert.That(laterDets.Numbers, Is.SameAs(dets.Numbers));
+        Assert.That(laterLabels.Numbers, Is.SameAs(labels.Numbers));
+        Assert.That(laterLabels.Numbers, Is.EqualTo(new float[] { 9, 7 }));
+    }
+
+    /// <summary>A run that fails at any call has let go of every tensor it was given, and so has the model.</summary>
+    [TestCase("Infer", 1)]
+    [TestCase("GetTensor", 1)]
+    [TestCase("GetElement", 2)]
+    [TestCase("GetShape", 2)]
+    [TestCase("GetData", 2)]
+    public void AFailedRun_FreesEveryTensor(string call, int made)
+    {
+        var model = Load();
+        _calls.FailsAt = call;
+
+        Assert.That(
+            () => model.Run(new float[3 * LoadedModel.Side * LoadedModel.Side]), Throws.TypeOf<OpenVinoException>());
+        model.Dispose();
+
+        Assert.That(_calls.Log.Count(name => name == "FreeTensor"), Is.EqualTo(made));
+    }
+
     /// <summary>An output of other numbers, or of no possible size, is refused before a number is read.</summary>
     [TestCase(false, 2)]
     [TestCase(true, -1)]
