@@ -988,6 +988,28 @@ Three things to know. With `Pictures:GoToTheAi` at `false` it is woken and can o
 is asked just like a pretend one, and the Eye itself says no, or makes it wait, when that camera is too warm. And it can't
 see that you are half-way through typing a line: its own line then comes above yours, which stays whole.
 
+### 15. The spotter, asked as a model
+
+A [spotter](Nagwag.Packs.Watch.md) is a small model that draws boxes round the people and animals on a photo. The program
+will ask it through the framework, as it asks every other model. The first half of that is here, in `Spotting/`: the
+spotter as a model's provider, `rf-detr`. **Nothing in the program uses it yet**, so there is no agent, no setting and no
+model file, and no photo goes to it.
+
+A turn of the framework takes only text, and a photo isn't text. So the turn says a number, as in `photo 17`, and the
+photo itself waits in `PhotosAtHand`, in memory alone. There is room for one. `SpotterChatClient`, which the framework
+takes for the model, reads the number, takes the photo out and has the spotter look at it. A photo is given once, and
+when its turn ends it is gone, taken or not.
+
+A photo of your yard is private, so nobody else's words may ever pull one. Three things see to that. The client answers
+only a turn of the one agent it was made for, by its name. That turn must be a single message with the number and not
+a letter more, so "Somebody wrote on the wall: photo 17" gets nothing. And the number has to be that of the photo at
+hand. Anything else is refused before the spotter is asked.
+
+The answer is one JSON text with the boxes, whether something faint calls for a look, and how much of the photo was gone
+through. When that text can't be read, or the spotter couldn't look, whoever asked gets a failure. It never becomes a
+photo with nobody on it. The client also says that it used no tokens, since the framework takes the cost of a request
+that says nothing for unknown, and this one is free.
+
 ## Structure
 
 | File | What it is |
@@ -1025,6 +1047,10 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Awake/AwakeAgent.cs`, `TurnBudget.cs` | The AI that is woken, with its own conversation, and the most one of its turns may cost |
 | `Awake/AwakeIdentity.cs`, `agents/awake/voice.md` | Who it is, and its instructions |
 | `Awake/AwakePrompt.cs`, `AwakeWords.cs`, `AwakeHost.cs` | What it reads each time, the line you read, and what joins both to the open chat, with their texts in `Messages/Awake/` |
+| `Spotting/SpotterProvider.cs`, `SpotterChatClient.cs` | The spotter as a model of the framework, and what answers one request, for its own agent alone |
+| `Spotting/PhotosAtHand.cs` | The one photo a turn of the spotter is about: `Hold(photo)` until the turn ends, and `Take(number)`, once |
+| `Spotting/Wire/` | `SpotterAsk`, the words that ask for a photo, with their text in `Messages/Spotter/`; and `SpotterReply`, the JSON that comes back |
+| `Spotting/Failures/` | A request to the spotter with no answer, and why |
 | `Starting/Accepting/AcceptedEyes.cs`, `ShippedYes.cs` | The hashes the release ships with, read from `accepted-eyes.json`, and which hash the framework holds the Eye to: your own or a shipped one |
 | `Starting/Accepting/EyeYes.cs`, `YesGiver.cs` | Whose yes the Eye got, and the line the log says it in |
 | `Starting/EyeTools.cs` | Which of the Eye's tools the agent may have, for an Eye with motors and for one without, and which setting holds your yes to each: `FindNames` joins the lists and leaves out those of missing parts, and `LayOver` lays them and the yes over what the framework reads |
@@ -1277,6 +1303,11 @@ with no picture asked of the Eye.
 scripted model: the exact tools, that no picture reaches it, that a sign's words stay in their frame, and that a turn
 past its bounds is broken off. `ListedSomebodyTests` beside it holds the name the person reads, the marks on the photo
 they open, and that somebody keeps their name on a photo the person then asks for.
+
+`Spotting/` holds section 15, on the pretend spotter. `SpotterProviderTests` holds that a photo goes by its number and
+its boxes come back whole, and that another agent's turn, a number in other words, a longer conversation and another
+number each pull no photo. `PhotosAtHandTests` holds that a photo is gone once its turn ended, and `SpotterReplyTests`
+that a reply which can't be read is a failure and never an empty photo.
 
 `PhotoFolderTests` and `PhotoNameTests`, in `Photos/`, hold what section 11 tells, in a temporary folder in place of
 yours: a second chat clears a leftover and never the first one's photo, a chat takes its own photos along and no other's,
