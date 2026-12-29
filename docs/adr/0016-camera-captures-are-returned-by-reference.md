@@ -1,6 +1,6 @@
 # 0016. Camera captures are returned by reference, not inline
 
-**Status:** Accepted · **Date:** 2026-12-06 · **Recorded:** 2026-12-06 (Louis, closing N2.2.1: "This is no longer just an implementation detail. It establishes how Nagwag's camera, Brain and MCP resource reader exchange image data. Both N2.4 and N2.5 depend on it.") · **Amended:** 2026-12-20, 2026-12-24, 2026-12-28
+**Status:** Accepted · **Date:** 2026-12-06 · **Recorded:** 2026-12-06 (Louis, closing N2.2.1: "This is no longer just an implementation detail. It establishes how Nagwag's camera, Brain and MCP resource reader exchange image data. Both N2.4 and N2.5 depend on it.") · **Amended:** 2026-12-20, 2026-12-24, 2026-12-28, 2026-12-29
 
 ![0016 at a glance: a capture tool answers a nagwag:// reference, the picture is read through resources/read, the address grants nothing, and pictures are held in bounded memory](diagrams/0016-camera-captures-are-returned-by-reference.svg)
 
@@ -21,15 +21,19 @@ Louis, 6 December 2026, on why the brain gains from it: the brain "can decide wh
 - **Authentication and authorisation apply to `resources/read` exactly as they apply to tool calls.** The token check of [record 0007](0007-a-tool-call-carries-a-short-lived-token.md) guards a read too.
 - **N2.5 defines the longer-term policy** for keeping pictures and for reading them into records.
 - **A live view is never kept, linked or logged, and it passes the same state gate** (Louis: "take all recommendations", 20 December 2026).
-- **A question on the bench may send one picture to the AI model Louis chose.** When Louis asks what the camera sees, or asks for a photo, that one new picture is given to the AI model Louis chose in a call of its own, which has no tools, and the chat's own AI gets only its answer. It is on by default. Only Louis can turn it off, no tool of ours can change it, and the program says at its start which model it is and where it runs.
-- **A photo the Eye took because somebody moved is given by itself to the AI model Louis chose, and the chat says what it shows.** It is on by default, and only Louis can turn it off.
-- For one movement, the AI that keeps watch may have up to seven looks: at the photo, at parts cut from it, and at new closer photos it asks for. Each goes to the AI model Louis chose in a call of its own that has no tools. Our code counts them. A closer look only adds reasons to wake. A few fixed words about the people seen earlier in the same chat may go with a photo: man, woman, child or person, and what they wore and carried. Never a name, and never anything about a face.
+- Photos the Eye takes, by itself while the watching is on or because Louis asked, may go to the AI model Louis chose: one or several together, earlier ones from the same chat beside new ones, whole or as close-ups, with the story so far and what he kept of the last days, as often as the AI needs to tell what somebody is doing and whether it looks like the same person. Each time in a call of its own that has no tools. It goes by clothes, build and what they carry, is told never to go by the face, and never says who somebody is. Looking more only adds reasons to wake. When Louis turns photos off, none go, and only Louis can turn them on or off. A limit on money, or on the number of looks for a model without a price, is a setting.
+- **It is on by default.** No tool of ours can change it, and the program says at its start which model it is and where it runs.
+- The chat's own AI gets only the answer. Never a name, and never anything about a face.
+
+Reading each picture alone for "an animal" in an armed area stays as [record 0006](0006-what-nagwag-may-do-alone.md) has it.
 
 *Amended 2026-12-24 (Louis, 24 December 2026: "yes and yes", then "yes go" for the wording):* the question on the bench came in, to Claude alone, and off until Louis turned it on.
 
 *Amended 2026-12-28 (Louis, 28 December 2026, "yes change it it is not true" of the record saying Claude, and "IT MUST ALWAYS BE ON"):* the picture goes to the AI model Louis chose, both are on until he turns them off, and a photo taken because somebody moved came in.
 
 *Amended 2026-12-28 (Louis, 28 December 2026, "that is smart", shown both texts and asked for a yes):* a photo Louis asks for went in beside the question, and the seven looks and the words about people seen earlier came in.
+
+*Amended 2026-12-29 (Louis, 29 December 2026, "finish the fucking features", to the PC's question "May I put this rule in, so they can build the burst, the zoom and the findings on it?", with the rule shown word for word):* the rule for photos took the place of the question on the bench, the photo taken because somebody moved and the seven looks.
 
 ## What it costs
 
@@ -41,7 +45,7 @@ A caller that does want the picture makes a second request, and reading it still
 - [Record 0017](0017-the-camera-keeps-its-own-operating-state.md), the camera's operating state, where the state gate a live view passes lives
 - [The device service](../projects/Nagwag.Devices.Service.md), how the capture, the frame store and the frame resource work today
 - [N2.2.1's write-up](../learning/N2.2.1-the-cameras-night-tools.md), where it was first built
-- [N1.9.2's write-up](../learning/N1.9.2-what-do-you-see.md), the bench question that sends one picture to Claude
+- [N1.9.2's write-up](../learning/N1.9.2-what-do-you-see.md), where the bench question first sent one picture to Claude
 - MCP, [Tools](https://modelcontextprotocol.io/specification/2025-11-25/server/tools), a tool result's `resource_link`, and [Resources](https://modelcontextprotocol.io/specification/2025-11-25/server/resources), `resources/read`
 
 ---
