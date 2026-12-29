@@ -111,7 +111,7 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
         if (!isOutOfCredit) return;
 
         LastFailed = true;
-        Signs.NoteFailed();
+        Signs.NoteFailed(NoLook.NoCredit);
         Money.TellNoCredit(movementAt);
     }
 
@@ -278,7 +278,7 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
     {
         // The sensors' line first, as it would have been had nobody been there to look.
         parts.Lines.GiveUp();
-        Signs.NoteFailed();
+        Signs.NoteFailed(Money.IsOutOfCredit ? NoLook.NoCredit : why);
         // Quiet first, so a reason nobody heard isn't counted as told.
         if (!isWhoSaid && !isQuiet() && visit.TryTell(why))
         {

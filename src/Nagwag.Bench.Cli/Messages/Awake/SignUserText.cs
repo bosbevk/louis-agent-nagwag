@@ -18,6 +18,9 @@ public enum SignUserText
     [Description("I looked: I can't tell from the photo whether anybody is there.")]
     Unclear,
 
+    [Description("I still can't see. I'm trying again.")]
+    CannotSee,
+
     [Description("The sensors are quiet now. {Who} was still there at {At}.")]
     [Holes(typeof(WhoAtHoles))]
     QuietOne,

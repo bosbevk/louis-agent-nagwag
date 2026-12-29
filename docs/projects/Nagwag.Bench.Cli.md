@@ -956,6 +956,10 @@ the one offered before, the next one takes the place of one you haven't seen yet
 them, and the log gets their kind and time alone. Each is a new line, since the framework's chat can't change a line
 that is on the screen already.
 
+While the sensors notice something and look after look fails, he says why once, as above, and then "10:25:46  I still
+can't see. I'm trying again." at most once in `Awake:StillTryingEvery` after any line of his. You never read it once he
+has stopped, at the day's most or with the credit used up, in quiet, or after a look that worked.
+
 So that a long silence can be found afterwards, the log also gets, with each line the chat takes, the milliseconds
 since the one before, and for each of the watchman's visits the longest that none of his lines came while a sensor
 noticed something. A visit's figure is written once nothing was noticed for `Awake:VisitOverAfter`, or as the chat
@@ -1129,6 +1133,7 @@ same command when the key is missing.
 | `Awake:DayDollars`, `:DayLooks` | `25`, `12000` | What looking by itself may cost in 24 hours, 1 to 100 US dollars, and how often it may look with a model that has no price, 100 to 20000 |
 | `Awake:NoLookToldAgainAfter` | ten minutes | How long until the same reason for not looking is said once more, 1 minute to 1 hour |
 | `Awake:StillLookingEvery` | 15 seconds | The least time from a line of his to one that only says what a look that found nothing new saw, 10 seconds to 10 minutes |
+| `Awake:StillTryingEvery` | one minute | The least time from a line of his to one that only says he still can't see, while look after look fails, 10 seconds to 10 minutes |
 | `Awake:NextLookAfter` | none | How long after a look the next may begin while the sensors notice something, at most 10 minutes; whatever moves anew is looked at at once |
 | `Awake:VisitOverAfter` | 10 minutes | How long nothing moves before the next is a new visit; at least a minute longer than an `:NextLookAfter` you set, or the start stops |
 | `Awake:WaitForPerson`, `:TurnTime` | 5 minutes, 1 minute | The longest a turn waits while you are busy in the chat, and the longest it takes, 30 seconds to 3 minutes; one with no room for `PictureReading:OnePicture` stops the start |

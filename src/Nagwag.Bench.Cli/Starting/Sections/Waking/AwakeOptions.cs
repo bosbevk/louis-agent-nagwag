@@ -32,6 +32,9 @@ public sealed record AwakeOptions
     /// <summary>The least time from a line of the watchman's to one that only says it is still looking.</summary>
     public TimeSpan StillLookingEvery { get; init; } = WakeLimits.Default.StillLookingEvery;
 
+    /// <summary>The same to one that only says it still can't see, while look after look fails.</summary>
+    public TimeSpan StillTryingEvery { get; init; } = WakeLimits.Default.StillTryingEvery;
+
     /// <summary>How long nothing is noticed before whoever comes next is a new visit.</summary>
     public TimeSpan VisitOverAfter { get; init; } = WakeLimits.Default.VisitOverAfter;
 
@@ -72,6 +75,8 @@ public sealed record AwakeOptions
             WakeLimits.NoLookToldAgainAfterRange),
         SettingRule<AwakeOptions>.For(nameof(StillLookingEvery), options => options.StillLookingEvery,
             WakeLimits.StillLookingEveryRange),
+        SettingRule<AwakeOptions>.For(nameof(StillTryingEvery), options => options.StillTryingEvery,
+            WakeLimits.StillTryingEveryRange),
         SettingRule<AwakeOptions>.For(nameof(VisitOverAfter), options => options.VisitOverAfter,
             WakeLimits.VisitOverAfterRange),
         SettingRule<AwakeOptions>.For(nameof(WaitForPerson), options => options.WaitForPerson,
@@ -131,6 +136,7 @@ public sealed record AwakeOptions
         NextLookAfter = NextLookAfter,
         NoLookToldAgainAfter = NoLookToldAgainAfter,
         StillLookingEvery = StillLookingEvery,
+        StillTryingEvery = StillTryingEvery,
         VisitOverAfter = VisitOverAfter,
         WaitForPerson = WaitForPerson,
         TurnTime = TurnTime,

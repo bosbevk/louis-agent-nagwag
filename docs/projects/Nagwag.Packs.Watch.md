@@ -633,6 +633,11 @@ anybody as told of, so what is told later is the same as without it. A look that
 line. Nor does a look after which it stops, at the day's limit or with no credit, say what it saw. One sensor quiet
 while another can't be heard is `SensorsNow.PartlyOut`, which is no quiet.
 
+While look after look fails and the sensors notice, the line says only that it still can't see and is trying again, at
+most once in `WakeLimits.StillTryingEvery` after any line. `Troubles.IsTriedAgain` says which failures it goes on
+trying, so the line never comes with the day's most or the credit used up, with no model to look with, or for a person
+who was busy.
+
 `SilenceWatch`, beside it, keeps for the log how long none of the watchman's lines came while a sensor noticed
 something. It writes each visit's longest once nothing was noticed for `WakeLimits.VisitOverAfter`, or as the chat
 ends, and counts no time the person asked for quiet.
