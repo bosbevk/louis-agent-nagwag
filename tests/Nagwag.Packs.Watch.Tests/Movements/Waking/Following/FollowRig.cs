@@ -33,7 +33,8 @@ internal sealed class FollowRig : IAsyncDisposable
             var photographer = new EyePhotographer(Camera.OpenAsync, PhotoLimits.Default, rig.Clock);
             var reader = new PictureReader(Reader, ReadingLimits.Default, TimeProvider.System,
                 refusalOf: AwakeRig.RefusalOf);
-            return new StoryLook(rig.Turn, photographer, reader, EventPhotoLimits.Default, rig.People, rig.Clock);
+            return Story = new StoryLook(rig.Turn, photographer, reader, EventPhotoLimits.Default, rig.People,
+                rig.Clock);
         });
         End(Finding.NothingNew, "");
     }
@@ -46,6 +47,9 @@ internal sealed class FollowRig : IAsyncDisposable
 
     /// <summary>The Eye's camera.</summary>
     public StagedCamera Camera { get; private set; } = null!;
+
+    /// <summary>What looks, and remembers the visit.</summary>
+    public StoryLook Story { get; private set; } = null!;
 
     /// <summary>The program's words told so far, one for each line of its own.</summary>
     public IReadOnlyList<string?> Steps => [.. Rig.Told.Select(news => news.Steps)];

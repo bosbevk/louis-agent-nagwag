@@ -927,6 +927,10 @@ no command such as `/usage`, none of the program's own words and no answer to a 
 your next line. A turn that fails or that you stop keeps it, since the message is in the conversation before the model
 is asked.
 
+When the watchman looked since your last line, the visit so far goes along as well, in a frame of its own: who and what
+is there, since when, what each did and who went, at most 1,600 letters. So "who is here?" and "since when?" have an
+answer though he told you nothing of it.
+
 So you can ask "who is woman 2?" and hear what you were told of her, or type "who is woman 2? show me" and get that
 photo. No photo of it opens by itself. The agent opens one with `ShowToldPhoto`, by the number of what was told, with
 nothing asked of the Eye, also hours later, and each photo once for one message of yours. `show me`, `wys my`,

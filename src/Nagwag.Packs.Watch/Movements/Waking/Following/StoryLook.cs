@@ -33,8 +33,17 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
 
     private readonly LeastThinking _thinking = new();
 
+    /// <summary>The visit of the newest look and when that was, set as one since the chat reads it meanwhile.</summary>
+    private volatile Tuple<VisitRoom, DateTimeOffset>? _newest;
+
     /// <summary>All that is known of the visit.</summary>
     public VisitRoom Room { get; private set; } = new(people, RoomLimits.Default);
+
+    /// <summary>
+    /// The story as the newest look left it; none before the first. It stays that of the visit before until a new one
+    /// has a look of its own, so the person can still ask about it.
+    /// </summary>
+    public ToldStory? Newest => _newest is var (room, at) ? new ToldStory(at, room.TellStory(TellTime)) : null;
 
     /// <summary>A new visit begins, of which nothing is known.</summary>
     public void BeginVisit() => Room = new VisitRoom(people, RoomLimits.Default);
@@ -84,6 +93,7 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
             effort => reader.ReadStoryAsync(question with { Effort = effort }, StoryLimits.Default, stop), thinksNow);
 
         var look = Room.Take(reading, at, listed, others);
+        _newest = Tuple.Create(Room, at);
         var marks = reading.Marks is { } places
             ? LabelledMarks.Of(places, [.. look.People.Select(person => person.TellLabel())])
             : null;

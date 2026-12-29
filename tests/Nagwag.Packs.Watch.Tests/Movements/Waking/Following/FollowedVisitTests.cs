@@ -1,4 +1,5 @@
 using System.Net;
+using Nagwag.Packs.Watch.Movements.Waking.Told;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 
@@ -157,6 +158,30 @@ public sealed class FollowedVisitTests
 
         Assert.That(inQuiet, Is.Zero);
         Assert.That(visit.Steps, Is.EqualTo((string[])[ManOneCame]));
+    }
+
+    /// <summary>
+    /// The chat's AI gets the visit so far with the person's next line, once for each look, also when a look had
+    /// nothing to tell. So it can say who is there and since when.
+    /// </summary>
+    [Test]
+    public async Task TheStory_GoesToTheChat_OnceForEachLook()
+    {
+        await using var visit = new FollowRig();
+        var notes = new WatchNotes(visit.Rig.Clock) { Story = () => visit.Story.Newest };
+        var before = notes.TakeNew().Story;
+        visit.Show(FollowRig.AMan());
+        await visit.LookAsync();
+        var (first, again) = (notes.TakeNew().Story, notes.TakeNew().Story);
+        visit.Show(FollowRig.AMan(like: 1));
+        await visit.LookAsync();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((before, again), Is.EqualTo(("", "")));
+            Assert.That(first, Does.Contain("man 1: here since").And.Contain("types"));
+            Assert.That(notes.TakeNew().Story, Does.Contain("man 1: here since").And.Not.EqualTo(first));
+        });
     }
 
     /// <summary>A look that can't be read wakes nobody, and the person hears why, also that the credit is up.</summary>

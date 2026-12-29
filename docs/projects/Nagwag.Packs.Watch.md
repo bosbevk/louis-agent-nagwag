@@ -757,6 +757,10 @@ its time, the sensors that woke him, the sentence as they read it and which kept
 while the chat runs. The program fills it as it tells, and hands what is new to its chat's AI with the person's next
 line, each once, at most the newest 20. The time is written as it is handed over, so a thing of another day has its date.
 
+With them goes the story of the visit, as [the room](#the-room-it-remembers) tells it, when a look was made since the
+person's last line. So that AI can say who is there, since when and what they did, also when nothing of it was told. The
+story of a visit that is over stays until a new visit has had its first look.
+
 That AI has one tool for it, `ShowToldPhoto`, in the set `told`. It takes a number and opens that thing's photo with its
 marks, from memory: the Eye is asked for nothing and no model gets the picture. It answers with the time and the words of
 what was told, inside the frame for outside words, and says when something on the photo has no box. A number nothing was
