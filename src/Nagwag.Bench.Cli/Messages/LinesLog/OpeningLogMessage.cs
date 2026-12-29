@@ -1,10 +1,13 @@
 using System.ComponentModel;
 using LouisAgent.Abstractions.Messages;
+using Nagwag.Bench.Cli.Messages.Holes.Versioning;
 using Nagwag.Bench.Cli.Messages.LinesLog.Holes;
 
 namespace Nagwag.Bench.Cli.Messages.LinesLog;
 
-/// <summary>What the log keeps of the Eye at the chat's start, by the contract's own names.</summary>
+/// <summary>
+/// What the log keeps of the chat's start: the Eye, by the contract's own names, and the program's own version.
+/// </summary>
 public enum OpeningLogMessage
 {
     [Description("""
@@ -17,5 +20,9 @@ public enum OpeningLogMessage
     [Holes(typeof(NotShownHoles))]
     NotShown,
 
-    [Description("none")] NoPart
+    [Description("none")] NoPart,
+
+    [Description("{Line}, commit {Commit}")]
+    [Holes(typeof(VersionLogHoles))]
+    Version
 }

@@ -44,6 +44,22 @@ it. The switch puts `libSkiaSharp.dll`, which draws the marks on a photo, inside
 beside the program and has to stay there. At a start the program unpacks it into your temporary folder. As the last step
 delete `libSkiaSharp.pdb` there. It is 101 MB, only helps whoever repairs that library, and no setting leaves it out.
 The program is 38.7 MB. It still needs .NET 11 on the computer.
+
+So that two windows can be told apart at once, the program says which version it is, on the card the chat opens with:
+`Version 0.1.1635, built 29 December 08:08`. The number is how many commits it was built from, and the publish command
+passes it in, with `-p:InformationalVersion=0.1.1635` added to the line above. A script is meant to run that line, so
+nobody counts or types anything. Built with files that aren't committed, the script passes `0.1.1635-changes`, and the
+line says `with changes`, since two different programs would otherwise carry one number. Where it can't count them all,
+as in a shallow clone, it passes nothing, and so does a plain `dotnet publish` or `dotnet run`: then the line says
+`Version unknown`. Any other odd value reads as unknown too, and never stops the start.
+
+Nothing is stamped into the code for this, so an ordinary build stays as quick as before. The time is when the program's
+own file was last written, in your own time, with the date left out on the day it was built. A copy made by Windows keeps
+it, while a tool that doesn't, such as Git Bash's plain `cp`, gives the copy the time of the copying. Run from source,
+it is the time of the small starter file .NET builds, which can be older than the code beside it. The log gets the same
+line with the commit, which the .NET SDK puts into the program by itself. `BuildStampReader` reads all this once, and
+`VersionLine` words it.
+
 The window is titled "louis-agent Eye", and when the program ends with a message in a window of its own, it waits for a key, so you can read it. A published program's screen is the chat's alone: no log line shows on
 it, not even a warning, and every one is in its log. The framework can only quieten its console down to warnings, so
 `QuietConsole` reaches for the framework's own console level.
@@ -379,8 +395,8 @@ names and a hash the framework worked out itself.
 
 ### 6. Which Eye this is
 
-The chat opens with a card. It gives the name people know the product by, louis-agent Eye, what it is for, and the
-version of louis-agent it runs on. Nagwag is only the project's name, so the card doesn't use it. In a terminal with
+The chat opens with a card. It gives the name people know the product by, louis-agent Eye, with the program's own
+version and build time beside it (section 1), what it is for, and the version of louis-agent it runs on. Nagwag is only the project's name, so the card doesn't use it. In a terminal with
 colours the card is a box with louis-agent's mark beside it. Send the output to a file and you get the same words as
 plain lines. Under the card stands one row about the Eye's camera:
 
@@ -1003,6 +1019,9 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Telling/WaitingText.cs`, `ShowLine.cs` | The last text the door gave, which may still wait and can then be replaced; and how a line is shown |
 | `Telling/NewsWords.cs`, `CountedWords.cs` | The words and local times of a line, `Line(news, eyeHeard)`, or of a whole message, `Message(gathered)`; and one sentence of a message |
 | `Telling/LineWords.cs` | Asks for those words, so that one which can't be made is lost alone and the log gets the kind of the fault |
+| `Versioning/BuildStampReader.cs`, `BuildStamp.cs` | What the program knows of its own build: the number the publish command passed, the commit, and when its file was written |
+| `Versioning/VersionLine.cs` | The line that says which version runs, for the card and for the log |
+| `Messages/VersionUserText.cs` | The words of that line, with their holes in `Holes/Versioning/` |
 | `Photos/PhotoFolder.cs` | Keeps photos in a folder closed to others, clears what earlier chats left, and deletes a chat's own when it ends |
 | `Photos/PhotoName.cs` | The name a photo gets, and whether a file's name is one of ours |
 | `Photos/Failures/` | A photo that couldn't be kept, and the three reasons: no place for it, a folder that isn't private, a file that couldn't be written |
@@ -1015,7 +1034,7 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Messages/Eye/MovementUserText.cs`, `LinkUserText.cs` | The sentences the chat says by itself, on movements and photos, and on what it can and can't hear, with their holes in `Holes/` |
 | `Messages/Eye/PartUserText.cs` | What you read a part of the Eye called, where `BenchUserText` has no name for it |
 | `Messages/LinesLog/LinesLogMessage.cs` | The lines in the log on a line that was lost and on the end of the loop that says them, and on what `ssh` wrote and the line to the Eye dropping and coming back, with their holes in `Holes/` |
-| `Messages/LinesLog/OpeningLogMessage.cs` | The line in the log on the Eye at the chat's start |
+| `Messages/LinesLog/OpeningLogMessage.cs` | The lines in the log on the Eye at the chat's start and on the program's own version |
 | `Messages/Holes/` | What fills the texts of a stop: the framework's reason with the setting this kind of Eye's hash goes in, the folder that holds no settings, the setting a key is missing from, which settings file can't be read and why, and which settings hold something they don't take |
 | `Messages/Holes/Sections/` | What fills the line that refuses one of our own settings: its name, and the two ends it may take |
 | `Messages/Holes/Opening/` | What fills the opening lines: the pretend parts with the state, the state alone, the parts something is wrong with, the parts that aren't here yet, and the kind of failure |
@@ -1194,7 +1213,9 @@ never a pretend part as wrong, each part in everyday words, once what isn't here
 can't turn, the photo switch only when it is on, and a read that failed. What an answer of the Eye's is read as is held in
 [the watch pack's own tests](Nagwag.Packs.Watch.md#tests). `ChatLookTests` holds the card's words and the camera's row:
 one for each health it can have, a pretend camera called pretend, one that isn't fitted or watched never called real,
-and no row for a camera nobody knows about. `ChatOpeningTests` holds the first line for each way it does or doesn't
+and no row for a camera nobody knows about. `BuildStampReaderTests` and `VersionLineTests`, in `Versioning/`, hold what
+is read of a build and the words for it: a number passed in, none, an odd one, a file's time and a copy's, and the commit
+in the log and not on the card. `ChatOpeningTests` holds the first line for each way it does or doesn't
 watch, a real camera's too, that where photos go is said when they may go and not at all when they may not, and the line
 on the setting's old name.
 
