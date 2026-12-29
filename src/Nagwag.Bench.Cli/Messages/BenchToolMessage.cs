@@ -3,11 +3,14 @@ using System.ComponentModel;
 namespace Nagwag.Bench.Cli.Messages;
 
 /// <summary>
-/// What the AI reads of this computer when a photo can't be shown on it. A text that ends in a colon leads up to what
-/// the Eye says of the photo.
+/// What the AI reads of this computer: why a photo can't be shown on it, or that none was opened. A text that ends in
+/// a colon leads up to what the Eye says of the photo.
 /// </summary>
 public enum BenchToolMessage
 {
+    [Description("Nothing was opened on the person's screen.")]
+    NothingOpened,
+
     [Description("Photos open only on Windows, so no picture was taken.")]
     NotOnWindows,
 

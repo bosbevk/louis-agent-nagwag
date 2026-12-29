@@ -191,7 +191,8 @@ try
             }
         };
     Console.SetIn(lines);
-    var said = ChatOpening.Describe(opening, picturesGoToTheAi, eventPhotos, parts, model, looksByItself);
+    var said = ChatOpening.Describe(opening, picturesGoToTheAi, eventPhotos, parts, model, looksByItself,
+        ConsoleWindow.IsPlain());
     var look = ChatLook.Of(opening) with { Version = VersionLine.Of(stamp, TimeProvider.System) };
     await host.RunCliAsync(args, BenchComposition.Toolsets, said, look);
     if (!lines.HasEnded) return 0;

@@ -45,6 +45,7 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
 
     private int _timeWaits;
     private volatile bool _isOfferLast;
+    private volatile ShownOffer? _offer;
 
     /// <summary>One that tells already.</summary>
     /// <param name="limits">How often the chat may speak first.</param>
@@ -92,16 +93,21 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
     /// </summary>
     public bool IsOfferLast => _isOfferLast;
 
+    /// <summary>The newest offer of a photo the screen took, whatever was said since; none before the first.</summary>
+    public ShownOffer? Offer => _offer;
+
     /// <summary>Says something that is no news of the sensors, under all that was said before it.</summary>
     /// <param name="text">The line.</param>
-    /// <param name="offersPhoto">Whether it offers a photo.</param>
+    /// <param name="offer">The photo it offers; none when it offers none.</param>
     /// <param name="news">What the watchman's line is about, for the log; none for a line of the program's.</param>
-    public void Say(string text, bool offersPhoto, AwakeNews? news = null) => _turns.Writer.TryWrite(() =>
+    public void Say(string text, ShownOffer? offer, AwakeNews? news = null) => _turns.Writer.TryWrite(() =>
     {
         // What stands above it is never put in other words from now on, or it would tell something newer than this.
         _last.LetGo();
         _show(text);
-        _isOfferLast = offersPhoto;
+        // Only once the screen took it, so a yes never means an offer the person couldn't see yet.
+        if (offer is not null) _offer = offer;
+        _isOfferLast = offer is not null;
         // Only now, since a screen that blocks may have kept it from the person for a while.
         if (news is not null) _words.WriteShown(news);
     });

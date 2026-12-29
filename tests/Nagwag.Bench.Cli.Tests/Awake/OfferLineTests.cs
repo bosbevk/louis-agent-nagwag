@@ -1,4 +1,5 @@
 using Nagwag.Bench.Cli.Tests.Telling;
+using Nagwag.Bench.Cli.Typing;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Telling.Kinds;
 
@@ -12,6 +13,31 @@ public sealed class OfferLineTests
 {
     private const string Offer = "18:00  A man sits at the desk. Want to see it?";
 
+    private static readonly ShownOffer Offered = new(Guid.NewGuid(), ToldLinesRig.Began);
+
+    /// <summary>
+    /// A yes means the newest offer the screen took: a newer one that still waits for the screen isn't it, and what
+    /// is said after an offer leaves it the one.
+    /// </summary>
+    [Test]
+    public async Task TheOffer_IsTheNewestOneTheScreenTook()
+    {
+        await using var rig = new ToldLinesRig();
+        var newer = new ShownOffer(Guid.NewGuid(), ToldLinesRig.Began.AddMinutes(1));
+        rig.Told.Say(Offer, Offered);
+        await rig.UntilSaidAsync(Offer);
+        rig.Screen.Block();
+
+        rig.Told.Say("18:01  Man 1 waves. Want to see it?", newer);
+        await Task.Delay(TimeSpan.FromMilliseconds(100));
+        var whileItWaits = rig.Told.Offer;
+        rig.Screen.Unblock();
+        rig.Told.SayBeside("Here it is with the marks.");
+        await rig.UntilSaidAsync(Offer, "18:01  Man 1 waves. Want to see it?", "Here it is with the marks.");
+
+        Assert.That((whileItWaits, rig.Told.Offer), Is.EqualTo((Offered, newer)));
+    }
+
     /// <summary>
     /// The sensors' line stays as it was said, also while both wait on the screen. An offer is the last thing said
     /// until another line comes, or a line of the person's goes to the AI.
@@ -22,7 +48,7 @@ public sealed class OfferLineTests
         await using var rig = new ToldLinesRig();
         rig.Screen.Hold();
         rig.Tell(EyeNews.RadarNoticed);
-        rig.Told.Say(Offer, offersPhoto: true);
+        rig.Told.Say(Offer, Offered);
         await rig.UntilSaidAsync("18:00:00 The radar noticed something.", Offer);
         Assert.That(() => rig.Told.IsOfferLast, Is.True.After(5000, 5));
 
@@ -43,7 +69,7 @@ public sealed class OfferLineTests
     public async Task ALineBesideAnOffer_LeavesItStanding()
     {
         await using var rig = new ToldLinesRig();
-        rig.Told.Say(Offer, offersPhoto: true);
+        rig.Told.Say(Offer, Offered);
         rig.Told.SayBeside("Here it is with the marks.");
 
         await rig.UntilSaidAsync(Offer, "Here it is with the marks.");
@@ -61,7 +87,7 @@ public sealed class OfferLineTests
             PhotoAt: ToldLinesRig.Began.AddSeconds(150));
         rig.Screen.Block();
 
-        rig.Told.Say(Offer, offersPhoto: true, news);
+        rig.Told.Say(Offer, Offered, news);
         await Task.Delay(TimeSpan.FromMilliseconds(100));
         Assert.That(rig.Log, Is.Empty, "nothing reached the screen yet");
         rig.Screen.Unblock();

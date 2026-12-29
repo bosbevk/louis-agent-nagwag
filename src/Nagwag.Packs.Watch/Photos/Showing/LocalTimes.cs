@@ -32,7 +32,7 @@ public static partial class LocalTimes
     /// These words with each time in UTC written as the person's own, to the minute, and with its date when that isn't
     /// today.
     /// </summary>
-    internal static string Ready(string said, TimeProvider clock) => Stamp().Replace(said, found =>
+    public static string Ready(string said, TimeProvider clock) => Stamp().Replace(said, found =>
         DateTimeOffset.TryParse(found.Value, CultureInfo.InvariantCulture, out var when)
             ? Write(when, clock)
             : found.Value);

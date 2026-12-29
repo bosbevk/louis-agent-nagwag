@@ -20,6 +20,14 @@ internal static class ConsoleWindow
     }
 
     /// <summary>
+    /// Whether the chat draws no colour, as when its output goes to a file or <c>NO_COLOR</c> is set. The framework's
+    /// chat then keeps a line that comes by itself until the person presses Enter.
+    /// </summary>
+    /// <seealso href="https://no-color.org">NO_COLOR</seealso>
+    public static bool IsPlain() => Console.IsOutputRedirected ||
+                                    !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("NO_COLOR"));
+
+    /// <summary>
     /// Waits for a key after the program's last words, when the window would vanish before a double-click's owner had
     /// read them.
     /// </summary>

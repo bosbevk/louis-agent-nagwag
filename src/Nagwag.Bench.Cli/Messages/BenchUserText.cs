@@ -181,6 +181,12 @@ public enum BenchUserText
     [Description("Couldn't tell whether anybody is in this photo.")]
     PeopleUnknown,
 
+    [Description("The photo is on your screen.")]
+    PhotoOnScreen,
+
+    [Description("This screen has no colour, so what I notice by myself shows only once you press Enter.")]
+    LinesWaitForEnter,
+
     [Description("This photo is from the Eye, but has no strip: the Eye couldn't put it on.")]
     StripNotPutOn,
 

@@ -107,9 +107,9 @@ internal sealed class TypedLines(TextReader typed, HealthRead opening, Func<Task
             case ChatWord.Listen:
                 answers.Listen();
                 return Nothing;
-            // The AI picks what the word means. The program answers it only while no line reaches the AI.
+            // Right after an offer the program opens its photo itself. Any other time the AI picks what the word means.
             case var answer when IsShowMe(answer) || IsYes(answer):
-                return PassOn(line, answer);
+                return TryOpenPhoto(onlyJustOffered: true) ? Nothing : PassOn(line, answer);
             default:
                 return line;
         }
@@ -131,7 +131,9 @@ internal sealed class TypedLines(TextReader typed, HealthRead opening, Func<Task
         // One that was read at the opening and can't be now is only away. It may be back in a moment.
         if (opening.Health is not null && now.Health is null)
         {
-            if (!TryOpenPhoto(answer)) answers.SayEyeIsAway();
+            // A yes long after its offer means nothing by itself; "show me" still means the newest one.
+            var opens = answer is { } word && IsShowMe(word) && TryOpenPhoto(onlyJustOffered: false);
+            if (!opens) answers.SayEyeIsAway();
             return Nothing;
         }
 
@@ -147,9 +149,9 @@ internal sealed class TypedLines(TextReader typed, HealthRead opening, Func<Task
     private static bool IsForTheAi(string line) => IsAtThePrompt && !line.TrimStart().StartsWith('/');
 
     /// <summary>
-    /// Opens the last photo for a word that answers an offer, with nothing asked of the AI. A yes to one of the chat's
-    /// own questions is never one to an offer.
+    /// Opens the photo of the offer a word answers, with nothing asked of the AI: the offer that was the last thing
+    /// said, or with <paramref name="onlyJustOffered"/> off the newest one. A word typed at one of the chat's own
+    /// questions never answers an offer.
     /// </summary>
-    private bool TryOpenPhoto(ChatWord? answer) => answer is { } word && IsAtThePrompt
-        && answers.TryShowPhoto(onlyJustOffered: IsYes(word));
+    private bool TryOpenPhoto(bool onlyJustOffered) => IsAtThePrompt && answers.TryShowPhoto(onlyJustOffered);
 }
