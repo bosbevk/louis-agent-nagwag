@@ -37,9 +37,9 @@ public sealed class OfferedPhotoTests
     [TestCase("show me")]
     [TestCase(" Show Me. ")]
     [TestCase("Wys my.")]
-    public void RightAfterAnOffer_TheProgramOpensThePhoto_AndAsksNoAi(string typed)
+    public void WhileAnOfferStands_TheProgramOpensThePhoto_AndAsksNoAi(string typed)
     {
-        _answers.IsOfferLast = true;
+        _answers.IsOfferStanding = true;
         var reads = 0;
         using var lines = Lines(typed, () =>
         {
@@ -50,20 +50,20 @@ public sealed class OfferedPhotoTests
         var passed = lines.ReadLine();
 
         Assert.That((passed, string.Join(",", _answers.Given), _answers.Sent.Count, reads),
-            Is.EqualTo(("", "just offered", 0, 0)));
+            Is.EqualTo(("", "standing", 0, 0)));
     }
 
     /// <summary>
-    /// With something else said last, the word goes to the AI with what was told before it, and nothing opens. So does
-    /// a line that only holds the word, even right after an offer.
+    /// With no offer standing, the word goes to the AI with what was told before it, and nothing opens. So does a line
+    /// that only holds the word, even while an offer stands.
     /// </summary>
-    [TestCase("yes", false, "just offered")]
-    [TestCase("show me", false, "just offered")]
+    [TestCase("yes", false, "standing")]
+    [TestCase("show me", false, "standing")]
     [TestCase("who is woman 2? show me", true, "")]
     [TestCase("no", true, "")]
-    public void OtherwiseTheWordGoesToTheAi_AfterWhatWasTold(string typed, bool isOfferLast, string asked)
+    public void OtherwiseTheWordGoesToTheAi_AfterWhatWasTold(string typed, bool isStanding, string asked)
     {
-        (_answers.HasPhoto, _answers.IsOfferLast) = (true, isOfferLast);
+        (_answers.HasPhoto, _answers.IsOfferStanding) = (true, isStanding);
         using var lines = Lines(typed, () => Watching);
 
         Assert.That((lines.ReadLine(), string.Join(",", _answers.Given)), Is.EqualTo(($"told: {typed}", asked)));
@@ -71,12 +71,12 @@ public sealed class OfferedPhotoTests
 
     /// <summary>
     /// While the Eye is away no line reaches the AI, and a bare "show me" still opens the last photo. A yes opens one
-    /// only right after its offer. With nothing to open the person hears that the Eye is away.
+    /// only while its offer stands. With nothing to open the person hears that the Eye is away.
     /// </summary>
-    [TestCase("show me", true, "just offered,any offered")]
-    [TestCase("Wys my.", true, "just offered,any offered")]
-    [TestCase("show me", false, "just offered,any offered,SayEyeIsAway")]
-    [TestCase("yes", true, "just offered,SayEyeIsAway")]
+    [TestCase("show me", true, "standing,any offered")]
+    [TestCase("Wys my.", true, "standing,any offered")]
+    [TestCase("show me", false, "standing,any offered,SayEyeIsAway")]
+    [TestCase("yes", true, "standing,SayEyeIsAway")]
     [TestCase("who is woman 2? show me", true, "SayEyeIsAway")]
     public void WithTheEyeAway_TheBareWordOpensThePhoto(string typed, bool hasPhoto, string asked)
     {
@@ -137,7 +137,7 @@ public sealed class OfferedPhotoTests
         lines.ReadLine();
 
         Assert.That(_answers.Given,
-            Is.EqualTo((string[])["Listen", "ForgetOffer", "just offered", "SayEyeIsAway"]));
+            Is.EqualTo((string[])["Listen", "ForgetOffer", "standing", "SayEyeIsAway"]));
     }
 
     /// <summary>

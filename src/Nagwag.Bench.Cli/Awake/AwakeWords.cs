@@ -33,7 +33,7 @@ internal sealed class AwakeWords(TimeProvider clock)
         var at = _times.Minute(news.At, clock.GetLocalNow());
         if ((TellSaid(news) ?? TellOf(news)) is { } said)
         {
-            var offer = news.HasPhoto ? AwakeUserText.ToldWithPhoto : AwakeUserText.Told;
+            var offer = news is { HasPhoto: true, Asks: true } ? AwakeUserText.ToldWithPhoto : AwakeUserText.Told;
             var inFull = news.InFull is { } all ? AddDoubts(all, news.Doubts) : null;
             return (said, inFull, MessageText.Format(offer, new ToldHoles(at, said)));
         }

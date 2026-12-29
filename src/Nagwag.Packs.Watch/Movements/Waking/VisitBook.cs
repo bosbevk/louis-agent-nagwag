@@ -27,6 +27,7 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
     private int _turns;
     private readonly TroubleBook _troubles = new(limits.NoLookToldAgainAfter, clock);
     private bool _saidDayFull;
+    private bool _hasAsked;
 
     /// <summary>The most people the person was told of since a photo last showed nobody.</summary>
     private PeopleSeen _toldOf = PeopleSeen.None;
@@ -189,6 +190,21 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
         return true;
     }
 
+    /// <summary>
+    /// Whether this line, which offers a photo, asks the person if they want to see it: the first of a visit does, and
+    /// the next after something that matters.
+    /// </summary>
+    public bool TryAsk()
+    {
+        if (_hasAsked) return false;
+
+        _hasAsked = true;
+        return true;
+    }
+
+    /// <summary>Something happened that matters, so the next offer asks again.</summary>
+    public void AskAgain() => _hasAsked = false;
+
     /// <summary>Every sensor that noticed one of these.</summary>
     private static NoticingSensors SensorsOf(IEnumerable<Moved> moved) =>
         moved.Aggregate(NoticingSensors.None, (all, one) => all | one.By);
@@ -222,6 +238,6 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
         _moved.Clear();
         (_noticedAt, _rest, _byItself, _turns, _takenAt) = (null, null, null, 0, null);
         _troubles.Forget();
-        (_saidDayFull, _toldOf) = (false, PeopleSeen.None);
+        (_saidDayFull, _toldOf, _hasAsked) = (false, PeopleSeen.None, false);
     }
 }

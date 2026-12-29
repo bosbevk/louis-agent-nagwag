@@ -947,10 +947,14 @@ model keeps to that only a run with one shows.
 
 So you can ask "who is woman 2?" and hear what you were told of her, or type "who is woman 2? show me" and get that
 photo. No photo of it opens by itself. The agent opens one with `ShowToldPhoto`, by the number of what was told, with
-nothing asked of the Eye, also hours later, and each photo once for one message of yours. A clear yes, such as `yes` or
-`ja`, or a bare `show me` or `wys my`, typed while the offer is the last thing the chat said, never reaches the agent:
-the program opens the photo of that offer itself and says one line, "Here it is, from 09:03.", and your next line tells
-the agent which photo it opened. A yes after the agent's own question goes to the agent. Ask what is on such a picture
+nothing asked of the Eye, also hours later, and each photo once for one message of yours.
+
+Every line with a photo offers it, but only some ask "Want to see it?": the first of a visit, and after that a line
+where somebody new came or more people are counted. Asking or not, the offer stands until you write to the agent, so
+the chat's own lines, the sensors' too, leave it where it is. While it stands, a clear yes, such as `yes` or `ja`, or a
+bare `show me` or `wys my`, never reaches the agent: the program opens the newest offered photo itself and says one
+line, "Here it is, from 09:03.", and your next line tells the agent which photo it opened. A yes after the agent's own
+question goes to the agent. Ask what is on such a picture
 and the agent has `AskToldPhoto` read that kept photo again, without a new one, and says it is about that photo and its
 time. The photo opens with the AI's marks:
 a box with their name round each person, and one with a letter round each thing it told you of, as in "Something lies by
@@ -982,11 +986,11 @@ noticed something. A visit's figure is written once nothing was noticed for `Awa
 ends. A screen with no colour may hold a line until you press Enter, which neither figure can see.
 
 While the Eye is away no line reaches the agent, and then a bare `show me` or `wys my` opens the newest offered photo
-even when other lines came after it. The program's line is "Here it is, from 09:03.", with "I couldn't point at them on
+even when no offer stands any more. The program's line is "Here it is, from 09:03.", with "I couldn't point at them on
 the photo." after it when it shows people and none has a box, "I couldn't point at the cat." for a thing it named, or "I
 couldn't point at everything on the photo." for the rest. With nobody counted and no box at all it is "I couldn't point at
-anybody on the photo." A bare `yes` or `ja` opens a photo only while the offer is the
-last thing the chat said, and never at a yes-or-no question. Capitals and a full stop don't matter.
+anybody on the photo." A bare `yes` or `ja` opens a photo only while an offer stands,
+and never at a yes-or-no question. Capitals and a full stop don't matter.
 
 A screen with no colour, as with `NO_COLOR` set or output to a file, shows what comes by itself only when you press
 Enter, and the chat's start says so in one line.

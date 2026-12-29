@@ -33,6 +33,9 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
     /// <summary>What the program told them of this look; empty while it said nothing.</summary>
     private string _said = "";
 
+    /// <summary>Whether the visit heard of what matters in this look, which it does once.</summary>
+    private bool _isWeighed;
+
     /// <summary>Whether there is something that has to be told and wasn't yet.</summary>
     public bool HasDue => ListDue().Count > 0;
 
@@ -54,6 +57,7 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
 
         // A first word that is being told comes before this, and may leave less to tell.
         word.Close();
+        NoteWhatMatters();
         var due = ListDue();
         if (due.Count > 0) teller.TellSeesAgain(movementAt);
         while (due.Count > 0)
@@ -75,6 +79,7 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
     /// <param name="refused">Why the model gave the turn no answer; none when it did.</param>
     public void TellEnd(DateTimeOffset movementAt, TurnEnd end, IReadOnlyList<Moved> moved, ModelRefusal? refused)
     {
+        NoteWhatMatters();
         if (end.Finding is Finding.SomethingNew or Finding.CannotTell && AddsTo(end.Answer))
         {
             var before = teller.Before;
@@ -91,6 +96,20 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
         // The program has told what there is, so to the rest of the waking this look found nothing more.
         var nothingMore = end with { Finding = Finding.NothingNew, Answer = "", IsFollowed = true };
         teller.TellEnd(movementAt, nothingMore, moved, refused);
+    }
+
+    /// <summary>
+    /// Has the next offer ask again when this look shows something that matters. Who came that the first word named
+    /// already was asked about with that word.
+    /// </summary>
+    private void NoteWhatMatters()
+    {
+        if (_isWeighed) return;
+
+        _isWeighed = true;
+        var first = FirstWas.FindTold(look, parts.Turn);
+        if (look.InRoom.Untold.Any(step => step.AsksAgain && step.At == look.InRoom.At && !first.Contains(step)))
+            visit.AskAgain();
     }
 
     /// <summary>All that has to be told and wasn't yet, the oldest first.</summary>

@@ -1,6 +1,9 @@
+using Nagwag.Bench.Cli.Awake;
 using Nagwag.Bench.Cli.Tests.Telling;
 using Nagwag.Bench.Cli.Typing;
+using Nagwag.Packs.Watch.Movements.Waking.Told;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
+using Nagwag.Packs.Watch.Noticing;
 using Nagwag.Packs.Watch.Telling.Kinds;
 
 namespace Nagwag.Bench.Cli.Tests.Awake;
@@ -39,27 +42,24 @@ public sealed class OfferLineTests
     }
 
     /// <summary>
-    /// The sensors' line stays as it was said, also while both wait on the screen. An offer is the last thing said
-    /// until another line comes, or a line of the person's goes to the AI.
+    /// The sensors' line stays as it was said, also while both wait on the screen. An offer stands whatever the program
+    /// says after it, and only a line of the person's that goes to the AI ends it.
     /// </summary>
     [Test]
-    public async Task AnOffer_StandsUnderTheSensorsLine_UntilMoreIsSaid([Values] bool isAnotherLine)
+    public async Task AnOffer_StandsUnderTheProgramsLines_UntilTheAiGetsALine([Values] bool isSentToTheAi)
     {
         await using var rig = new ToldLinesRig();
         rig.Screen.Hold();
         rig.Tell(EyeNews.RadarNoticed);
         rig.Told.Say(Offer, Offered);
         await rig.UntilSaidAsync("18:00:00 The radar noticed something.", Offer);
-        Assert.That(() => rig.Told.IsOfferLast, Is.True.After(5000, 5));
+        Assert.That(() => rig.Told.IsOfferStanding, Is.True.After(5000, 5));
 
-        if (isAnotherLine)
-        {
-            rig.Told.SayEyeIsAway();
-            Assert.That(() => rig.Screen.Texts.Count, Is.EqualTo(3).After(5000, 5));
-        }
-        else rig.Told.ForgetOffer();
+        rig.Told.SayEyeIsAway();
+        Assert.That(() => rig.Screen.Texts.Count, Is.EqualTo(3).After(5000, 5));
+        if (isSentToTheAi) rig.Told.ForgetOffer();
 
-        Assert.That(rig.Told.IsOfferLast, Is.False);
+        Assert.That(rig.Told.IsOfferStanding, Is.EqualTo(!isSentToTheAi));
         Assert.That(rig.Screen.Texts.Take(2),
             Is.EqualTo((string[])["18:00:00 The radar noticed something.", Offer]));
     }
@@ -73,7 +73,38 @@ public sealed class OfferLineTests
         rig.Told.SayBeside("Here it is with the marks.");
 
         await rig.UntilSaidAsync(Offer, "Here it is with the marks.");
-        Assert.That(() => rig.Told.IsOfferLast, Is.True.After(5000, 5));
+        Assert.That(() => rig.Told.IsOfferStanding, Is.True.After(5000, 5));
+    }
+
+    /// <summary>
+    /// The question stands once in ten lines, and a yes after the tenth still means the tenth's photo, asked or not.
+    /// </summary>
+    [Test]
+    public async Task AfterTenLines_TheQuestionStoodOnce_AndAYesMeansTheTenthsPhoto()
+    {
+        await using var rig = new ToldLinesRig();
+        var host = new AwakeHost(null!, new ChatPause(), rig.Told.Say, _ => { }, _ => { }, rig.Clock,
+            new WatchNotes(rig.Clock));
+        var photos = Enumerable.Range(1, 10).Select(_ => Guid.NewGuid()).ToList();
+
+        foreach (var (at, photo) in photos.Index())
+        {
+            var news = new AwakeNews(ToldLinesRig.Began, $"Man 1 waves {at} times.", Why: null, HasPhoto: true)
+            {
+                Asks = at == 0
+            };
+            host.Tell(news, new NewsOrigin(NoticingSensors.Radar, photo));
+        }
+
+        rig.Tell(EyeNews.RadarNoticed);
+
+        Assert.That(() => rig.Screen.Texts.Count, Is.EqualTo(11).After(5000, 5));
+        Assert.Multiple(() =>
+        {
+            Assert.That(rig.Told.Offer?.Photo, Is.EqualTo(photos[^1]));
+            Assert.That(rig.Screen.Texts.Count(text => text.Contains("Want to see it?")), Is.EqualTo(1));
+            Assert.That(rig.Told.IsOfferStanding, Is.True);
+        });
     }
 
     /// <summary>

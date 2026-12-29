@@ -72,13 +72,12 @@ internal sealed class FollowRig : IAsyncDisposable
     public IReadOnlyList<string?> Steps => [.. Rig.Told.Select(news => news.Steps)];
 
     /// <summary>A man who does this. In a second picture he is the one on the list with this number.</summary>
-    public static string AMan(string does = "types", string posture = "sitting", int? like = null) =>
-        $$"""
-          {"people":1,"writing_to_you":false,"persons":[{"kind":"man","match":"{{(like is null ? "somebody_else"
-              : "on_the_list")}}","like":{{like?.ToString() ?? "null"}},"spot":"left","posture":"{{posture}}",
-           "does":"{{does}}","holds":"","clothing":"hoodie","colour":"black","hat":"none","shoes":"boots"}],
-           "others":[],"changed":"","cannot_see":""}
-          """;
+    public static string AMan(string does = "types", string posture = "sitting", int? like = null,
+        string holds = "") => Picture(APerson(does, posture, like, holds));
+
+    /// <summary>The man of <see cref="AMan"/> at his typing, and beside him another in other clothes.</summary>
+    public static string TwoMen() => Picture(APerson("types", "sitting", like: 1, holds: ""),
+        APerson("waits", "standing", like: null, holds: "", "right", "jacket", "red"));
 
     /// <summary>From now on the reader answers this.</summary>
     public void Show(string reading) => _answer = () => LookRig.Reply(reading);
@@ -124,6 +123,22 @@ internal sealed class FollowRig : IAsyncDisposable
 
     /// <summary>Lets it go.</summary>
     public ValueTask DisposeAsync() => Rig.DisposeAsync();
+
+    /// <summary>One man of a picture, as the reader gives him.</summary>
+    private static string APerson(string does, string posture, int? like, string holds, string spot = "left",
+        string clothing = "hoodie", string colour = "black") =>
+        $$"""
+          {"kind":"man","match":"{{(like is null ? "somebody_else" : "on_the_list")}}",
+           "like":{{like?.ToString() ?? "null"}},"spot":"{{spot}}","posture":"{{posture}}","does":"{{does}}",
+           "holds":"{{holds}}","clothing":"{{clothing}}","colour":"{{colour}}","hat":"none","shoes":"boots"}
+          """;
+
+    /// <summary>A picture that shows these people and nothing else.</summary>
+    private static string Picture(params string[] persons) =>
+        $$"""
+          {"people":{{persons.Length}},"writing_to_you":false,"persons":[{{string.Join(',', persons)}}],"others":[],
+           "changed":"","cannot_see":""}
+          """;
 
     private int CountEnds(string end) =>
         Rig.Log.Lines.Count(line => line.Text.Contains(end, StringComparison.Ordinal));

@@ -27,7 +27,9 @@ public class AtOnceTests
 
         // Read once, since the looks go on and each adds a line.
         var lines = stage.Woken.Lines;
-        Assert.That(lines, Has.All.EndsWith(Offer));
+        // Only the first line of the visit asks, since nobody new came.
+        Assert.That(lines.Select(line => line.EndsWith(Offer, StringComparison.Ordinal)),
+            Is.EqualTo(lines.Select((_, at) => at == 0)));
         Assert.That(lines, Is.Unique);
     });
 
@@ -104,8 +106,8 @@ public class AtOnceTests
 
             Assert.That(whileThere, Is.EqualTo(Picture));
             Assert.That(stage.Photos.Viewer.Given.Last().Jpeg, Is.EqualTo(Picture));
-            Assert.That(stage.Woken.Lines.Count(line => line.EndsWith(Offer, StringComparison.Ordinal)),
-                Is.EqualTo(2), "nothing newer was told");
+            Assert.That(stage.Woken.Lines.Count(line => line.Contains("post ")), Is.EqualTo(1),
+                "nothing newer was told");
         });
     }
 

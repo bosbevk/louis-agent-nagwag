@@ -44,7 +44,7 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
     private News? _lastWord;
 
     private int _timeWaits;
-    private volatile bool _isOfferLast;
+    private volatile bool _isOfferStanding;
     private volatile ShownOffer? _offer;
 
     /// <summary>One that tells already.</summary>
@@ -57,15 +57,9 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
     {
         _door = new LineDoor(limits, clock);
         _words = new LineWords(clock, log);
-        show = _words.Timed(show);
-        _show = text =>
-        {
-            _isOfferLast = false;
-            return show(text);
-        };
+        _show = _words.Timed(show);
         _last = new WaitingText(_show);
-        // Past the wrapper above, since a line that only passes by takes no offer's place.
-        _passing = new WaitingText(show);
+        _passing = new WaitingText(_show);
         _sensors = sensors;
         _clock = clock;
         _telling = Task.Run(TellAsync);
@@ -76,7 +70,7 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
 
     /// <summary>
     /// Shows a short line that only says the watching goes on. It takes the place of an earlier one that can't be seen
-    /// yet, and leaves the last offer of a photo as it was.
+    /// yet.
     /// </summary>
     public void SayPassing(string text) => _turns.Writer.TryWrite(() =>
     {
@@ -90,9 +84,10 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
         _turns.Writer.TryWrite(() => _door.Withdraw(from, until));
 
     /// <summary>
-    /// Whether the last thing said here offers the person a photo, with no line of theirs gone to the AI since.
+    /// Whether an offer of a photo still stands: the screen took one, and no line of the person's has gone to the AI
+    /// since. What the program says after it leaves it standing.
     /// </summary>
-    public bool IsOfferLast => _isOfferLast;
+    public bool IsOfferStanding => _isOfferStanding;
 
     /// <summary>The newest offer of a photo the screen took, whatever was said since; none before the first.</summary>
     public ShownOffer? Offer => _offer;
@@ -107,31 +102,22 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
         _last.LetGo();
         _show(text);
         // Only once the screen took it, so a yes never means an offer the person couldn't see yet.
-        if (offer is not null) _offer = offer;
-        _isOfferLast = offer is not null;
+        if (offer is not null) (_offer, _isOfferStanding) = (offer, true);
         // Only now, since a screen that blocks may have kept it from the person for a while.
         if (news is not null) _words.WriteShown(news);
     });
 
-    /// <summary>
-    /// Says something of the program's own beside whatever was offered, so a yes typed after it still means that offer.
-    /// </summary>
-    public void SayBeside(string text) => _turns.Writer.TryWrite(() =>
-    {
-        var isOffered = _isOfferLast;
-        _last.LetGo();
-        _show(text);
-        _isOfferLast = isOffered;
-    });
+    /// <summary>Says something of the program's own that offers no photo.</summary>
+    public void SayBeside(string text) => Say(text, offer: null);
 
     /// <summary>Whoever keeps the photos opens one, and these lines have none.</summary>
-    public bool TryShowPhoto(bool onlyJustOffered) => false;
+    public bool TryShowPhoto(bool onlyStanding) => false;
 
     /// <summary>Nothing is told here that the AI doesn't get from whoever keeps it.</summary>
     public string PutToldBefore(string line) => line;
 
     /// <inheritdoc />
-    public void ForgetOffer() => _isOfferLast = false;
+    public void ForgetOffer() => _isOfferStanding = false;
 
     /// <inheritdoc />
     public void Quiet() => Answer(() =>
@@ -143,8 +129,7 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
         if (!held || !_last.TryReplace(answer))
         {
             // A line that only passes by and can't be seen yet gives its place to the answer.
-            if (_passing.TryReplace(answer)) _isOfferLast = false;
-            else _show(answer);
+            if (!_passing.TryReplace(answer)) _show(answer);
             if (held) message = _door.Rest();
         }
 

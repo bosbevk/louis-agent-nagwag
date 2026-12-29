@@ -15,7 +15,7 @@ namespace Nagwag.Bench.Cli.Awake;
 /// <param name="agent">The AI that is woken.</param>
 /// <param name="pause">Whether the chat waits for a line.</param>
 /// <param name="say">Where a line goes, what photo it offers and what it is about. It never waits.</param>
-/// <param name="sayBeside">Where a line goes that leaves an offer as it is. It never waits either.</param>
+/// <param name="sayBeside">Where a line goes that offers nothing and is no news. It never waits either.</param>
 /// <param name="pass">
 /// Where a short line goes that only says the watching goes on. It offers nothing and replaces one not yet seen.
 /// </param>

@@ -237,6 +237,7 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
     public void Tell(AwakeNews news, OfferedPhoto? photo)
     {
         Signs.NoteLine();
+        if (news.HasPhoto) news = news with { Asks = visit.TryAsk() };
         parts.Host.Tell(news, new NewsOrigin(visit.WokenBy, photo?.Id));
     }
 

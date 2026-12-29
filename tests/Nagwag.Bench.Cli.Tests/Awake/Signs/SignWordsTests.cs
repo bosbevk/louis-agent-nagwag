@@ -80,7 +80,7 @@ public sealed class SignWordsTests
         rig.Told.SayPassing("The sensors are quiet now.");
 
         await rig.UntilSaidAsync(Offer, "The sensors are quiet now.");
-        Assert.That(rig.Told.IsOfferLast, Is.True);
+        Assert.That(rig.Told.IsOfferStanding, Is.True);
     }
 
     /// <summary>Quiet puts its answer where an unshown sign stood.</summary>

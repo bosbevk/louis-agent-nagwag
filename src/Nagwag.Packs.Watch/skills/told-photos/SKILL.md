@@ -39,7 +39,7 @@ picture you told of without asking it first. When it answers that nothing was re
 ## Showing a photo you told of
 
 `ShowToldPhoto` opens that photo on their screen with its boxes, from memory, with no new picture. "Show me" with a name
-or a time means this, never a new photo. A clear yes or a bare "show me" right after your offer never reaches you: the
+or a time means this, never a new photo. A clear yes or a bare "show me" after your offer, before they write you anything else, never reaches you: the
 program opens that photo itself, and their next line says which, so "it" and "that one" mean that photo. A "yes" or
 "ja" that does reach you answers whatever was asked last, so after a question of your own it answers that. With a name
 it is the newest that names them, with a time the nearest. A new photo is only for what is there now. You never get the
