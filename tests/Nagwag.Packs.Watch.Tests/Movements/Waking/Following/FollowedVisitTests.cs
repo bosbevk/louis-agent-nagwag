@@ -79,6 +79,18 @@ public sealed class FollowedVisitTests
         });
     }
 
+    /// <summary>The program's own line speaks of a kept photo, so that one can be opened and asked about.</summary>
+    [Test]
+    public async Task TheProgramsOwnLine_SpeaksOfAKeptPhoto()
+    {
+        await using var visit = new FollowRig();
+        visit.Show(FollowRig.AMan());
+        await visit.LookAsync(ToldByTheProgram);
+
+        var spokenOf = visit.Rig.Origins.Single().Photo;
+        Assert.That(spokenOf is { } photo ? visit.Rig.Offered.Find(photo) : null, Is.Not.Null);
+    }
+
     /// <summary>
     /// Who came is told as soon as the look is read. The AI hears that in the same words, and that only what adds to
     /// them is wanted of it.

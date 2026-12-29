@@ -37,6 +37,12 @@ public enum LinesLogMessage
 
     [Description("why nobody can say what moved")] ShownNoLook,
 
+    [Description("that he can see again")] ShownSeesAgain,
+
+    [Description("that he can look again")] ShownCreditBack,
+
+    [Description("that the day's most is nearly used up")] ShownDayNearlyFull,
+
     [Description("none")] NoPhotoTime,
 
     [Description("ssh, on the line to the Eye, wrote: {Said}")]

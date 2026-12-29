@@ -77,6 +77,25 @@ public sealed class OfferLineTests
     }
 
     /// <summary>
+    /// The log calls only a failure that nobody can say what moved. That he sees again, can look again or is near the
+    /// day's most has a name of its own.
+    /// </summary>
+    [TestCase(NoLook.EyeAway, "why nobody can say what moved")]
+    [TestCase(NoLook.SeesAgain, "that he can see again")]
+    [TestCase(NoLook.CreditBack, "that he can look again")]
+    [TestCase(NoLook.DayNearlyFull, "that the day's most is nearly used up")]
+    public async Task ALineWithAReason_IsLoggedByWhatItSays(NoLook why, string kind)
+    {
+        await using var rig = new ToldLinesRig();
+        rig.Told.Say(Offer, offer: null, new AwakeNews(ToldLinesRig.Began, Said: null, why));
+        await rig.UntilLoggedAsync(1);
+
+        Assert.That(rig.Log.Single(), Is.EqualTo(
+            $"Information: A line of the watchman's reached the screen: {kind}, of the movement of " +
+            "2027-01-10T18:00:00.000Z. Its photo: none."));
+    }
+
+    /// <summary>
     /// A line of the watchman's is written in the log once the screen has taken it, by its kind and times alone.
     /// </summary>
     [Test]

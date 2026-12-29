@@ -93,6 +93,9 @@ internal sealed class LineWords(TimeProvider clock, ILogger log)
         var kind = news switch
         {
             { First: not null } => LinesLogMessage.ShownFirstSight,
+            { Why: NoLook.SeesAgain } => LinesLogMessage.ShownSeesAgain,
+            { Why: NoLook.CreditBack } => LinesLogMessage.ShownCreditBack,
+            { Why: NoLook.DayNearlyFull } => LinesLogMessage.ShownDayNearlyFull,
             { Why: not null } => LinesLogMessage.ShownNoLook,
             { Said: not null } => LinesLogMessage.ShownWords,
             _ => LinesLogMessage.ShownPeople

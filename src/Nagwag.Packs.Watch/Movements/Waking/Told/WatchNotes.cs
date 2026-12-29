@@ -51,8 +51,8 @@ public sealed class WatchNotes(TimeProvider clock)
     }
 
     /// <summary>
-    /// What was told since this was last asked, each once, the oldest first, and the visit so far when a look was made
-    /// since.
+    /// What was told since this was last asked, each once, the oldest first, the visit so far when a look was made
+    /// since, and the newest look's time beside the time now.
     /// </summary>
     public NewNotes TakeNew()
     {
@@ -69,7 +69,9 @@ public sealed class WatchNotes(TimeProvider clock)
             _storyTaken = story?.LookedAt ?? _storyTaken;
             return new NewNotes([.. Enumerable.Range(from, _kept.Count - from).Select(NoteAt)], leftOut, opened)
             {
-                Story = isNew ? story!.Words : ""
+                Story = isNew ? story!.Words : "",
+                LookedAt = story is null ? "" : LocalTimes.Write(story.LookedAt, clock),
+                Now = story is null ? "" : LocalTimes.Write(clock.GetUtcNow(), clock)
             };
         }
     }
@@ -90,16 +92,26 @@ public sealed class WatchNotes(TimeProvider clock)
         lock (_gate) return number > 0 && number <= _kept.Count ? NoteAt(number - 1) : null;
     }
 
-    /// <summary>Opens the photo this number's note speaks of, if it is still kept.</summary>
-    internal Task<OpenedPhoto> TryShowAsync(int number, CancellationToken cancellationToken)
+    /// <summary>The newest one that speaks of this photo, if any does.</summary>
+    internal ToldNote? FindBy(Guid photo)
+    {
+        lock (_gate) return _kept.FindLastIndex(kept => kept.Photo == photo) is var at and >= 0 ? NoteAt(at) : null;
+    }
+
+    /// <summary>The photo this number's note speaks of, while it is still kept.</summary>
+    internal OfferedPhoto? FindPhoto(int number)
     {
         Guid? id;
         lock (_gate) id = number > 0 && number <= _kept.Count ? _kept[number - 1].Photo : null;
 
-        return id is { } photo && Photos?.Find(photo) is { } offered
-            ? Photos.TryShowAsync(offered, cancellationToken)
-            : Task.FromResult(OpenedPhoto.None);
+        return id is { } photo ? Photos?.Find(photo) : null;
     }
+
+    /// <summary>Opens the photo this number's note speaks of, if it is still kept.</summary>
+    internal Task<OpenedPhoto> TryShowAsync(int number, CancellationToken cancellationToken) =>
+        FindPhoto(number) is { } offered
+            ? Photos!.TryShowAsync(offered, cancellationToken)
+            : Task.FromResult(OpenedPhoto.None);
 
     /// <summary>The note at this place, with whether its photo is still kept. Its number is its place from 1.</summary>
     private ToldNote NoteAt(int at)

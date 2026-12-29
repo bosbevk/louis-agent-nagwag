@@ -1,9 +1,11 @@
+using Microsoft.Extensions.Time.Testing;
+using Nagwag.Packs.Watch.Movements.Story.Room;
 using Nagwag.Packs.Watch.Movements.Waking.Told;
 using Nagwag.Packs.Watch.Noticing;
 
 namespace Nagwag.Packs.Watch.Tests.Movements.Waking.Told;
 
-/// <summary>What the chat's AI hears of the photos the program opened by itself.</summary>
+/// <summary>What the chat's AI hears, beside what was told, of what the program did by itself.</summary>
 public sealed class WatchNotesTests
 {
     /// <summary>The note whose photo opened is named once, with the next line, and not again.</summary>
@@ -24,5 +26,23 @@ public sealed class WatchNotesTests
             Assert.That(first.Opened?.Number, Is.EqualTo(1));
             Assert.That(second.Opened, Is.Null);
         });
+    }
+
+    /// <summary>
+    /// The newest look's time and the time now go with every line after it, also when the story was handed over
+    /// already, so "is he still there?" goes by them.
+    /// </summary>
+    [Test]
+    public void TheNewestLooksTime_GoesWithEveryLine()
+    {
+        var clock = new FakeTimeProvider(new DateTimeOffset(2026, 12, 24, 19, 0, 0, TimeSpan.Zero));
+        var look = new ToldStory(clock.GetUtcNow(), "man 1: here since 19:00:00");
+        var notes = new WatchNotes(clock) { Story = () => look };
+        notes.TakeNew();
+
+        clock.Advance(TimeSpan.FromMinutes(4));
+        var later = notes.TakeNew();
+
+        Assert.That((later.Story, later.LookedAt, later.Now), Is.EqualTo(("", "19:00", "19:04")));
     }
 }

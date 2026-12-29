@@ -840,7 +840,10 @@ With them goes the story of the visit, as [the room](#the-room-it-remembers) tel
 person's last line. So that AI can say who is there, since when and what they did, also when nothing of it was told. The
 story of a visit that is over stays until a new visit has had its first look.
 
-That AI has one tool for it, `ShowToldPhoto`, in the set `told`. It takes a number and opens that thing's photo with its
+The newest look's time and the time now go with every line once there was a look, since the story is handed over only
+once and "is he still there?" turns on how old it is.
+
+To open the photo that AI has `ShowToldPhoto`, in the set `told`. It takes a number and opens that thing's photo with its
 marks, from memory: the Eye is asked for nothing and no model gets the picture. It answers with the time and the words of
 what was told, inside the frame for outside words, and says when something on the photo has no box. A number nothing was
 told under gets the numbers and times there are, and a photo that is gone is said to be gone. For one message of the
@@ -848,6 +851,13 @@ person's each photo opens once, and a second call hears that it was opened alrea
 `skills/told-photos/SKILL.md`, which tells the AI that the watchman is itself. Where he can't look by himself, such as
 when no picture may go to a model, `skills/told-photos-no-watch/SKILL.md` comes in its place and says so. All of it is
 there only where the watchman may be woken, and the woken AI has none of it.
+
+The set has a second tool, `AskToldPhoto`, for what you ask about the picture itself, such as what somebody holds. It
+takes your question and, if you named one, the number; with none it takes the photo you opened last, and else the newest
+offered. That kept photo goes with the question to the model without tools that reads for `DescribeView`, and no new one
+is taken. It counts as the one picture read for your message, and the answer comes back in the frame for outside words,
+with the time of the photo. When reading is off, or the model can't see, or the photo was let go, nothing is sent and the
+answer says which. Who was there, when and what happened is still answered from what was told.
 
 #### People by their number
 
@@ -1470,6 +1480,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Movements/Waking/Offering/OfferedPhotos.cs`, `LateMarks.cs` | The photos the person was told of, in memory alone; and what puts the marks of the full reading on the photo the first word offered |
 | `Movements/Waking/Told/WatchNotes.cs`, `ToldNote.cs`, `NewNotes.cs`, `NewsOrigin.cs` | What the watchman told, kept while the chat runs; one such thing, what is new of it, and where one came from |
 | `Movements/Waking/Told/ToldPhotoTools.cs`, `ToldPhotoWords.cs`, `Messages/ToldTool/` | `ShowToldPhoto` and what the AI reads of it |
+| `Movements/Waking/Told/Asking/AskToldPhotoTools.cs`, `Messages/AskToldTool/` | `AskToldPhoto`, which has a kept photo read again for a question, and what the AI reads of it |
 | `skills/told-photos/SKILL.md`, `skills/told-photos-no-watch/SKILL.md` | What the chat's AI is told of the watchman it is, where he looks by himself and where he can't |
 | `Movements/Waking/Words/` | What the AI is told when it is woken, what the person is told afterwards, and why nobody could look |
 | `Noticing/Logging/LoggedListening.cs` | The listening: `Start(eye, log)`, and `DisposeAsync`, which ends it within about a second |

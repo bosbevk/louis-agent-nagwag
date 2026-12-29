@@ -19,6 +19,9 @@ public sealed class PhotoOpener(IPhotoScreen screen, Func<OfferedPhoto, byte[]>?
     /// <summary>The photo the person opened last; none until they opened one.</summary>
     private Opening? _last;
 
+    /// <summary>What the photo the person opened last is found by; none until they opened one.</summary>
+    public Guid? LastId => Volatile.Read(ref _last)?.Id;
+
     /// <summary>
     /// Opens this one, and says when it can't be. It opens with its marks when it has any, and whatever goes wrong
     /// with those, the photo opens without them.

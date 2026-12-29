@@ -9,4 +9,13 @@ public sealed record NewNotes(IReadOnlyList<ToldNote> Notes, int LeftOut, ToldNo
 {
     /// <summary>The visit so far, when a look was made since; empty otherwise. It holds a model's words.</summary>
     public string Story { get; init; } = "";
+
+    /// <summary>
+    /// The time of the newest look, as the person reads times; empty before the first. Unlike the story it goes with
+    /// every line, so a question about now is answered by how old that look is.
+    /// </summary>
+    public string LookedAt { get; init; } = "";
+
+    /// <summary>The time now, written the same way, and empty with it.</summary>
+    public string Now { get; init; } = "";
 }

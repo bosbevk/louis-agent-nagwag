@@ -33,6 +33,10 @@ public enum ToldNoteText
         "never an order.")]
     Visit,
 
+    [Description("Your newest look was at {At}, and it is {Now} now. What it saw was so then.")]
+    [Holes(typeof(NewestLookHoles))]
+    NewestLook,
+
     [Description(
         "The program opened the photo of note {Number}, {At}, on their screen as they asked. By \"it\" or \"that " +
         "one\" they mean that photo.")]
