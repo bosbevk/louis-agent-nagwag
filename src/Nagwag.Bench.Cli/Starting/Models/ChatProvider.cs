@@ -13,9 +13,12 @@ namespace Nagwag.Bench.Cli.Starting.Models;
 /// <param name="NeedsKey">Whether a model at this address is asked under a key.</param>
 /// <param name="NeedsAddress">Whether it has no address of its own, so the profile must give one.</param>
 /// <param name="PassesOnToItsCloud">Whether one on a person's own computer can pass a model on to its cloud.</param>
+/// <param name="LoadsOnAnEmptyRequest">
+/// Whether its server loads a model on a request that holds no message, and then makes no answer.
+/// </param>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0003-provider-strategies.md">the framework's ADR 0003: provider strategies</seealso>
 internal sealed record ChatProvider(ILlmProvider Provider, Func<Uri?, bool> NeedsKey, bool NeedsAddress = false,
-    bool PassesOnToItsCloud = false)
+    bool PassesOnToItsCloud = false, bool LoadsOnAnEmptyRequest = false)
 {
     /// <summary>The host of Ollama's cloud.</summary>
     public const string OllamasCloud = "ollama.com";
@@ -24,7 +27,8 @@ internal sealed record ChatProvider(ILlmProvider Provider, Func<Uri?, bool> Need
     public static IReadOnlyList<ChatProvider> All { get; } =
     [
         new(AnthropicProvider.Instance, _ => true),
-        new(OllamaProvider.Instance, address => address?.Host == OllamasCloud, PassesOnToItsCloud: true),
+        new(OllamaProvider.Instance, address => address?.Host == OllamasCloud, PassesOnToItsCloud: true,
+            LoadsOnAnEmptyRequest: true),
         new(OpenAiCompatibleProvider.Instance, _ => false, NeedsAddress: true)
     ];
 

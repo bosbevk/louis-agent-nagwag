@@ -297,6 +297,28 @@ used. When you don't know how an AI counts, leave `none`: with the wrong word a 
 For photos without marks, and a look that costs a little less, set `Places` to `none`. The chat then says at its start
 "This model can't point at things on a photo."
 
+## A model that is ready before anybody comes
+
+A model on your own computer has to be loaded before it can look, and that made the first look take far longer than the
+later ones. Ollama unloads a model five minutes after its last use. So the chat asks such a model something tiny as it
+opens, and again from time to time while it is open. You see nothing of it. Each profile says so for its own model, so
+`ollama` stands below for the profile you use. You set them the same way as the chat's numbers.
+
+| Setting | What it says | Default | Allowed |
+|---|---|---|---|
+| `ModelWarmth:ollama:Warm` | Whether the model is kept loaded while the chat is open. Left out it is `false` | `true` for `ollama`, `false` for `anthropic` and `sonnet` | `true` or `false` |
+| `ModelWarmth:ollama:AskEvery` | How long the chat waits from one such ask to the next | `00:04:00` | `00:00:30` to `01:00:00` |
+| `ModelWarmth:ollama:StayLoaded` | How long Ollama is told to keep the model after an ask. It has to be longer than `AskEvery` | `00:05:00` | `00:01:00` to `02:00:00` |
+
+After you close the last chat the model stays loaded a little longer and then goes by itself, at most `StayLoaded` after
+the last thing any chat asked it: with the numbers above, within five minutes. Nothing unloads it sooner, so closing one
+window never takes it from another. If two chats use two different models on your computer and your graphics card can't
+hold both, Ollama swaps them each time one is asked. Set `Warm` to `false` for one of them then.
+
+A profile of your own is only kept ready when you say so, since the chat can't tell by itself that its model is on your
+computer. Turning `Warm` on for a model that costs money makes it cost money while nobody is there: each ask is a small
+request, counted and priced like any other. A model with no price is never asked.
+
 ## Where your photos go
 
 The chat's `Pictures` settings are yes or no too, and you keep your own the same way as above. The chat says at its start

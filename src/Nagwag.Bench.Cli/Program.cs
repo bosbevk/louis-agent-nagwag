@@ -29,10 +29,12 @@ using Nagwag.Bench.Cli.Starting.Accepting;
 using Nagwag.Bench.Cli.Starting.Models;
 using Nagwag.Bench.Cli.Starting.Parts;
 using Nagwag.Bench.Cli.Starting.Sections.Reaching;
+using Nagwag.Bench.Cli.Starting.Sections.Warming;
 using Nagwag.Bench.Cli.Starting.Switches;
 using Nagwag.Bench.Cli.Telling;
 using Nagwag.Bench.Cli.Typing;
 using Nagwag.Bench.Cli.Versioning;
+using Nagwag.Bench.Cli.Warming;
 using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Noticing;
 using Nagwag.Packs.Watch.Photos;
@@ -175,6 +177,10 @@ try
             Awake = wakes ? BenchComposition.MakeAwakeAgent(host.Services, pack, limits) : null,
             Pause = pause
         };
+    // A single question is over before a model loaded ahead of it would be of any use, so it asks for none.
+    await using var warming = new ChosenModelWarming(host.Services,
+        SingleQuestion.IsIn(args) ? new ModelWarmthOptions()
+            : ModelWarmthOptions.ReadFrom(builder.Configuration, core.Llm.Profile));
     using var lines =
         new TypedLines(Console.In, opening, () => EyeHealthReader.ReadAsync(eye, limits.Health), listening)
         {
@@ -187,6 +193,7 @@ try
                 OpeningDetail.Write(opening, rest, AgentLogging.For<ChatListening>());
                 yes?.WriteTo(AgentLogging.For<AcceptedEyes>(), EyeTools.HashSettingFor(opening.HasNoMotors));
                 listening.Start();
+                warming.Start();
                 line.Keep();
             }
         };

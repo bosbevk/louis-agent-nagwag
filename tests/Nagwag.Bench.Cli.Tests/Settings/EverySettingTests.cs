@@ -8,6 +8,7 @@ using Nagwag.Bench.Cli.Photos.Viewing;
 using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Cli.Starting.Models;
 using Nagwag.Bench.Cli.Starting.Sections.Reaching;
+using Nagwag.Bench.Cli.Starting.Sections.Warming;
 using Nagwag.Bench.Cli.Starting.Switches;
 using Nagwag.Testing;
 
@@ -245,6 +246,7 @@ public sealed class EverySettingTests
         EyeLineOptions.ReadFrom(builder.Configuration);
         var picturesGoToTheAi = PictureConsent.IsGiven(builder.Configuration);
         ModelPictures.RequireReadable(builder.Configuration);
+        ModelWarmthOptions.RequireReadable(builder.Configuration);
         EventPhotoSwitch.ReadFrom(builder.Configuration);
         LookSwitch.IsOn(builder.Configuration);
         // With no place for them no folder is made or cleared.
