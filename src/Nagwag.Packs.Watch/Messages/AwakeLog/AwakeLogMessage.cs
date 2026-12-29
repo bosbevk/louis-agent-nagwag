@@ -62,6 +62,9 @@ public enum AwakeLogMessage
     [Description("it never ended its turn, so the program went by the people in the photo")]
     NeverEnded,
 
+    [Description("the program told what happened, in its own words")]
+    ToldSteps,
+
     [Description("quiet was asked for meanwhile, so nothing was told")]
     Quiet,
 

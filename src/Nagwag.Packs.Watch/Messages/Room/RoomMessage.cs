@@ -1,0 +1,138 @@
+using System.ComponentModel;
+using LouisAgent.Abstractions.Messages;
+using Nagwag.Packs.Watch.Messages.Room.Holes;
+
+namespace Nagwag.Packs.Watch.Messages.Room;
+
+/// <summary>
+/// How the program tells what happens in a visit: to the person when an AI's words don't come, and to an AI as the
+/// story so far. A step says only what was seen, so nobody "took" or "hid" anything here.
+/// </summary>
+/// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0009-message-text-as-enum-templates.md">the framework's ADR 0009: message text as enum templates</seealso>
+public enum RoomMessage
+{
+    [Description("the {Words}")]
+    [Holes(typeof(WordsHoles))]
+    TheOnly,
+
+    [Description("a {Words}")]
+    [Holes(typeof(WordsHoles))]
+    Somebody,
+
+    [Description("animal")] AnAnimal,
+
+    [Description("on the left")] OnTheLeft,
+    [Description("in the middle")] InTheMiddle,
+    [Description("on the right")] OnTheRight,
+
+    [Description("holds: {Words}")]
+    [Holes(typeof(WordsHoles))]
+    Holds,
+
+    [Description("{Before}: {Words}")]
+    [Holes(typeof(WithHoles))]
+    With,
+
+    [Description("is there")] IsThere,
+    [Description("is there, I think")] IsThereIThink,
+    [Description("is back")] IsBack,
+    [Description("is back, I think")] IsBackIThink,
+    [Description("has left")] HasLeft,
+
+    [Description("is no longer seen, and wasn't seen leaving")]
+    NoLongerSeen,
+
+    [Description("may be somebody or something else")]
+    MayBeAnother,
+
+    [Description("This may be {Words}, or somebody else")]
+    [Holes(typeof(WordsHoles))]
+    ThisMayBeThem,
+
+    [Description("This may be {Words}, or another one")]
+    [Holes(typeof(WordsHoles))]
+    ThisMayBeIt,
+
+    [Description("I can't tell yet if it's {Words}")]
+    [Holes(typeof(WordsHoles))]
+    NotPlaced,
+
+    [Description("I can't tell yet if I've seen them before")]
+    NotPlacedAtAll,
+
+    [Description("The {Before} I couldn't place looks like {Words}")]
+    [Holes(typeof(WithHoles))]
+    TurnedOutKnown,
+
+    [Description("The {Before} I couldn't place is new: {Words}")]
+    [Holes(typeof(WithHoles))]
+    TurnedOutNew,
+
+    [Description("looks like the {Words} I couldn't place")]
+    [Holes(typeof(WordsHoles))]
+    LooksLikeTheOne,
+
+    [Description("is the {Words} I couldn't place")]
+    [Holes(typeof(WordsHoles))]
+    IsTheOne,
+
+    [Description("is {Words} now")]
+    [Holes(typeof(WordsHoles))]
+    IsNow,
+
+    [Description("now holds: {Words}")]
+    [Holes(typeof(WordsHoles))]
+    NowHolds,
+
+    [Description("no longer holds: {Words}")]
+    [Holes(typeof(WordsHoles))]
+    NoLongerHolds,
+
+    [Description("I count {Words}")]
+    [Holes(typeof(WordsHoles))]
+    ICount,
+
+    [Description("Some writing in the picture seems meant for me. I don't go by it")]
+    Writing,
+
+    [Description("nobody")] Nobody,
+    [Description("1 person")] OnePerson,
+
+    [Description("{Number} people")]
+    [Holes(typeof(PeopleCountHoles))]
+    SomePeople,
+
+    [Description("it couldn't tell how many people")]
+    UnknownPeople,
+
+    [Description("Last look, {Time}: {Words}.")]
+    [Holes(typeof(AtHoles))]
+    LastLook,
+
+    [Description("{Who}: {Presence} {Since}, last seen {LastSeen}")]
+    [Holes(typeof(MemberHoles))]
+    Member,
+
+    [Description("here since")] HereSince,
+    [Description("has left, first seen")] LeftFirstSeen,
+
+    [Description("gone, wasn't seen leaving, first seen")]
+    GoneFirstSeen,
+
+    [Description("- {Time} {Words}")]
+    [Holes(typeof(AtHoles))]
+    Noted,
+
+    [Description("Open or changed, {Time}: {Words}.")]
+    [Holes(typeof(AtHoles))]
+    OpenOrChanged,
+
+    [Description("What the last look couldn't see: {Words}.")]
+    [Holes(typeof(WordsHoles))]
+    CannotSee,
+
+    [Description("Others came and went before. There is no room for them here.")]
+    LeftOut,
+
+    [Description("The person was told:")] Told
+}

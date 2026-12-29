@@ -898,10 +898,14 @@ of it comes later.
 
 ### 14. The AI that is woken
 
-Unless `Pictures:LookByThemselves` is `false`, the program wakes a second agent when your sensors notice something. It
-runs on the same model as your chat and has a goal of its own, in `agents/awake/voice.md`: to find out what moved and tell you what a
-watchman would. At the start of a visit you first read one short sentence of who is there, such as "14:02  I see a man on
-the left. Want to see it?", from a small copy of the photo, while the watchman still looks at it; the setting
+Unless `Pictures:LookByThemselves` is `false`, the program looks by itself when your sensors notice something. It takes a
+photo and has a model read it in a short form, and code holds that against what it remembers of the visit. Only when
+something happened does it wake a second agent. That one runs on the same model as your chat and has a goal of its own,
+in `agents/awake/voice.md`: to find out what moved and tell you what a watchman would. The program itself tells you who
+came or left as soon as the photo is read, and that agent's words follow when they say more. `Awake:WordsWithin` gives it
+the first word instead, for as long as you set there. It thinks as hard as `Awake:Thinking` says, not at all as shipped,
+whatever your chat's model does: `TurnThinkingClient` says so in each request of its turn. At the start of a visit you
+first read one short sentence of who is there, such as "14:02  I see a man on the left. Want to see it?", from a small copy of the photo, while the watchman still looks at it; the setting
 `PictureReading:FirstSide` says how small. While it looks after a movement, the sensors' own line goes to the log alone, so you read one thing, for
 example, "14:02  Man 1 sits at the desk, hands behind his head. Nothing that needs you. Want to see it?" People get a word
 and a number as they are first seen. Somebody who seems to be back is told of as "Looks like man 1 again", since that is
@@ -914,8 +918,8 @@ is told to say "Get up and look now." first, and then what it is.
 An answer longer than `Awake:AnswerLetters`, 600 letters, ends at its last whole sentence that fits. Then the program
 says "I saw more than this. Ask me." and your chat's agent has all of it, so you can.
 
-It has four tools and no others: `LookNow`, which takes one new photo, has it read and then answers its questions about
-that same photo, `LookCloser`, which cuts one marked place from that photo and has a question about it answered,
+It has four tools and no others: `LookNow`, which answers its questions about the photo the program took, and takes one
+when there is none yet, `LookCloser`, which cuts one marked place from that photo and has a question about it answered,
 `Conclude`, which ends its turn, and the framework's clock. So when a man holds something and the reading doesn't say
 what, it asks or looks closer, and tells you "Man 1 stands at the gate with a crowbar in his hand." It can't turn the
 Eye, speak, light a lamp or ask you for a yes. It never gets the photo or a cut of it, only the reader's words. Its
@@ -930,6 +934,10 @@ screen. Each thing goes once, the oldest first, at most the newest 20, with a co
 no command such as `/usage`, none of the program's own words and no answer to a yes-or-no question, and then waits for
 your next line. A turn that fails or that you stop keeps it, since the message is in the conversation before the model
 is asked.
+
+When the watchman looked since your last line, the visit so far goes along as well, in a frame of its own: who and what
+is there, since when, what each did and who went, at most 1,600 letters. So "who is here?" and "since when?" have an
+answer though he told you nothing of it.
 
 So you can ask "who is woman 2?" and hear what you were told of her, or type "who is woman 2? show me" and get that
 photo. No photo of it opens by itself. The agent opens one with `ShowToldPhoto`, by the number of what was told, with
@@ -979,11 +987,11 @@ Code holds it back, not the model. While the sensors notice something it looks a
 one turn at a time, and stops for the day once looking has cost 25 US dollars in 24 hours. It takes one photo a turn
 and has four looks at it, questions and closer looks counted together, and never starts while you wait for an answer or
 have a question open. A turn that calls too
-many tools, takes too long or costs too much is broken off, and you are told. If its photo showed somebody you weren't
-told of, you read "I see man 1. Want to see it?" instead, and "I see somebody." of one without a name.
+many tools, takes too long or costs too much is broken off. You still read who came or left,
+as "Man 1 is there: on the left, sitting, types. Want to see it?"
 
-Sometimes it is unsure whether somebody is man 1 of before. When the AI has nothing to say of the photo, you then read "I
-see somebody who looks like man 1.", or "I see more than one person." when the names don't fit. When its own words leave
+Sometimes it is unsure whether somebody is man 1 of before. When the AI has nothing to say of the photo, you then read
+"Man 1 is back, I think", or "I count 2 people." when not all of them could be told apart. When its own words leave
 him out, the program adds "I also see somebody who looks like man 1." after them. Once you read that he looks like man 1,
 you hear it again only when he clearly looks different, or when he left and somebody like him came. When one photo alone
 says he is somebody else, you read "There's a man, I can't tell yet if it's man 1.", and the next clear one decides. If it
@@ -1014,7 +1022,7 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Reaching/SshCommand.cs`, `SshChild.cs` | Which `ssh` is started and with what, and the one child the program started |
 | `Reaching/SshWords.cs`, `LoopbackPort.cs` | What `ssh` wrote, cleaned, for the log, and what it says went wrong; and whether something answers on this computer |
 | `Starting/Sections/Reaching/EyeLineOptions.cs`, `EyeLineRanges.cs` | Whom the line reaches and its times, from `EyeLine`, and what each may be |
-| `Thinking/` | `UnshownThinkingProvider`, the model's provider with the thinking's text left out, with the client and the resumed chat's way it wraps; `UnshownKeyClient`, which hides the key in what a failure says; `ModelRefusals`, which tells the watch pack why the provider turned a request down, and a used-up credit from any other |
+| `Thinking/` | `UnshownThinkingProvider`, the model's provider with the thinking's text left out, with the client and the resumed chat's way it wraps; `TurnThinkingClient`, which lets the woken AI's turn think as its own setting says; `UnshownKeyClient`, which hides the key in what a failure says; `ModelRefusals`, which tells the watch pack why the provider turned a request down, and a used-up credit from any other |
 | `Starting/BenchHost.cs` | Makes the host builder, which reads the settings files once, for this program and for the evals' one |
 | `Starting/ChatLimits.cs` | The chat's limits in one record, for reading a picture, taking a photo, asking how the Eye is, a photo that opens by itself and the lines it says first: `ReadFrom(settings)` |
 | `Starting/Sections/SettingsSection.cs` | Reads one section of our own settings strictly, and refuses what it doesn't take by name |
@@ -1137,7 +1145,9 @@ same command when the key is missing.
 | `Awake:NextLookAfter` | none | How long after a look the next may begin while the sensors notice something, at most 10 minutes; whatever moves anew is looked at at once |
 | `Awake:VisitOverAfter` | 10 minutes | How long nothing moves before the next is a new visit; at least a minute longer than an `:NextLookAfter` you set, or the start stops |
 | `Awake:WaitForPerson`, `:TurnTime` | 5 minutes, 1 minute | The longest a turn waits while you are busy in the chat, and the longest it takes, 30 seconds to 3 minutes; one with no room for `PictureReading:OnePicture` stops the start |
-| `Awake:ToolCalls`, `:TurnDollars`, `:AnswerLetters` | `10`, `0.02`, `600` | What one turn may call and cost, and the letters of its answer you are shown, 240 to 600; only the calls can be set higher, to 14, though past `Limits:Turns:ToolRounds`, 10 as shipped, only calls made in one reply fit |
+| `Awake:WordsWithin` | none | How long the AI has to find its words before the program itself tells you who came or left, up to 30 seconds; with none the program tells you at once, and the AI only what adds to it |
+| `Awake:Thinking` | `off` | How hard a model thinks for a look that begins by itself and for the woken AI's turn: `off`, `low`, `medium` or `high`. A model that takes no request without thinking is asked with `low`. Your own chat goes by its profile's `Thinking` |
+| `Awake:ToolCalls`, `:TurnDollars`, `:AnswerLetters` | `10`, `0.02`, `600` | What one turn may call and cost with the program's own look in it, and the letters of its answer you are shown, 240 to 600; only the calls can be set higher, to 14, though past `Limits:Turns:ToolRounds`, 10 as shipped, only calls made in one reply fit |
 | `Awake:Looks` | blank | How many looks one turn has at its photo, 1 to 7; blank, it has as many as `:ToolCalls`, `:TurnTime` and `:TurnDollars` leave room for, up to 4. A number of your own that doesn't fit them stops the start |
 | `Awake:PhotosKept`, `:PhotoBytes` | `50`, 128 MiB written in bytes | How many offered photos stay in memory, 1 to 200, and how large together, 16 to 512 MiB |
 | `RememberedPeople:Most` | `20` | How many people the AI can know again by their number while the chat runs, 5 to 50; past it, the one not seen for longest is forgotten |
@@ -1214,6 +1224,7 @@ none, that it is looked for in the profile the settings choose, that the health 
 calls the Eye's tools at, never at an address with a user or a password in it or over plain `http` on another machine,
 and that the agent's host is registered once. `ModelAddressTests`, in `Starting/Models/`, holds which address a model may
 be asked at, and `ModelAnswerTests`, in `Thinking/`, that no thought in text and no key comes back from one.
+`TurnThinkingTests` holds beside it that the woken AI thinks as `Awake:Thinking` says and your chat as its profile does.
 `AwakeAgentTests`, in `Awake/`, holds what a turn of the AI that is woken costs, on a scripted model: a request that is
 cut off hides nothing that is known, and the first look at the photo counts too.
 `LoopbackBypassProxyTests`, in `Launching/`, holds that this computer is asked straight. `ModelProvidersTests` and

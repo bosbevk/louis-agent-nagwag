@@ -96,9 +96,12 @@ internal sealed class AwakeWords(TimeProvider clock)
         return MessageText.Format(first.Sure ? FirstSightText.Sees : FirstSightText.Thinks, holes);
     }
 
-    /// <summary>The program's own sentence for people the AI had no word for; none when it isn't about any.</summary>
+    /// <summary>
+    /// The program's own words for what happened or for people the AI had no word for; none when there are none.
+    /// </summary>
     private static string? TellOf(AwakeNews news) => news.Sees switch
     {
+        _ when news.Steps is { } steps => steps,
         _ when news.First is { } first => TellFirst(first),
         _ when news.TellsNames => TellNames(news.Names!),
         PeopleSeen.One => PlacingWords.AddTo(MessageText.Format(AwakeUserText.SeesSomebody), news.NamesRead),

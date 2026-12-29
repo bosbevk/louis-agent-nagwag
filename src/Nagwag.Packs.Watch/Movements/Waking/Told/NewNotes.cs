@@ -5,4 +5,8 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Told;
 /// <param name="LeftOut">How many older ones are not among them.</param>
 /// <param name="Opened">The one whose photo the program opened for the person since then; none when none.</param>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md">the framework's ADR 0040: records for values, classes for things</seealso>
-public sealed record NewNotes(IReadOnlyList<ToldNote> Notes, int LeftOut, ToldNote? Opened = null);
+public sealed record NewNotes(IReadOnlyList<ToldNote> Notes, int LeftOut, ToldNote? Opened = null)
+{
+    /// <summary>The visit so far, when a look was made since; empty otherwise. It holds a model's words.</summary>
+    public string Story { get; init; } = "";
+}

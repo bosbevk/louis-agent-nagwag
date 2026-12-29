@@ -13,8 +13,9 @@ namespace Nagwag.Bench.Cli.Thinking;
 
 /// <summary>
 /// A model provider whose thinking a person doesn't see: it asks for none of its text and passes none on, so the chat
-/// shows the answer alone. Its failures never say the key either, and its model is given the tools and their answers as
-/// <see cref="ModelViewClient"/> has them. In all else it is the provider it holds.
+/// shows the answer alone. No failure says the key, a woken AI's turn thinks as its own setting says, and the model is
+/// given the tools and their answers as <see cref="ModelViewClient"/> has them. In all else it is the provider it
+/// holds.
 /// </summary>
 /// <remarks>
 /// Decorator (Gang of Four) over the framework's strategy. The framework has no setting that hides a thought it asks
@@ -31,7 +32,7 @@ public sealed class UnshownThinkingProvider(ILlmProvider inner) : ILlmProvider
     public IChatClient Create(LlmOptions options)
     {
         var client = new ModelViewClient(inner.Create(options), TimeProvider.System);
-        return new UnshownThinkingClient(new UnshownKeyClient(client, options.ApiKey));
+        return new UnshownThinkingClient(new TurnThinkingClient(new UnshownKeyClient(client, options.ApiKey)));
     }
 
     /// <inheritdoc />

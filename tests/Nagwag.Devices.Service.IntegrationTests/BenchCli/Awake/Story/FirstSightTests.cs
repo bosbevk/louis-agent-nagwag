@@ -20,13 +20,9 @@ public class FirstSightTests
 {
     private const string AMan = """{"count":1,"who":"man","where":"left","sure":true}""";
 
-    private const string Reading =
-        """
-        {"seen":[{"what":"A man sits at a desk.","pictures":[1]}],"cannot_tell":[],"people":"one",
-        "writing_to_you":false}
-        """;
+    private static readonly string Reading = OneMan();
 
-    private const string Said = "A man sits at the desk, hands behind his head. Nothing that needs you.";
+    private const string Said = "Man 1 sits at the desk, hands behind his head. Nothing that needs you.";
 
     /// <summary>First sight comes first: the person reads who is there, then the AI's words, of one photo.</summary>
     [Test]
@@ -90,13 +86,13 @@ public class FirstSightTests
         {
             await using var woken = await WokenChat.StartAsync(chat, eye);
             await MoveAsync(eye);
-            await UntilLinesAsync(woken, 1, "What the AI says");
+            await UntilAsync(() => woken.Lines.Any(line => line.Contains(Said)), "What the AI says");
+            var before = woken.Lines.Count;
             late.SetResult();
             // Time enough for a line that would be told.
             await PassAsksAsync(eye, 2);
 
-            Assert.That(woken.Lines, Has.Count.EqualTo(1));
-            Assert.That(woken.Lines[0], Does.EndWith($"  {Said} {Offer}"));
+            Assert.That(woken.Lines, Has.Count.EqualTo(before).And.None.Contains("I see a man"));
             Assert.That(eye.Camera.PicturesAsked, Is.EqualTo(1), "one photo for both");
         });
     }
@@ -106,11 +102,10 @@ public class FirstSightTests
         picture: await File.ReadAllBytesAsync(
             RepositoryFolder.PathOf("src/Nagwag.Devices.Emulators/Camera/Pictures/night-001.jpg")));
 
-    /// <summary>The AI's turn, which looks once this sign is given and then says what it saw.</summary>
+    /// <summary>The program's look, read once this sign is given, and then what the AI says of it.</summary>
     private static void AddTurn(ScriptedModel model, Task sign)
     {
-        model.AddReply(Call("LookNow"), sign);
-        model.AddWords(Reading);
+        model.AddWords(Reading, sign);
         model.AddReply(End("SomethingNew", Said));
     }
 }

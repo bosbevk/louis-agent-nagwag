@@ -1,0 +1,76 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Microsoft.Extensions.AI;
+using Nagwag.Packs.Watch.Marks.Scales;
+using Nagwag.Packs.Watch.Reading.Form;
+using Nagwag.Packs.Watch.Reading.People;
+using Nagwag.Packs.Watch.Reading.People.Comparing;
+using Nagwag.Packs.Watch.Reading.People.Looks;
+using Nagwag.Packs.Watch.Reading.Story.Choices;
+using Nagwag.Packs.Watch.Reading.Story.Parsing;
+
+namespace Nagwag.Packs.Watch.Reading.Story;
+
+/// <summary>
+/// The short form a watching model answers in: who and what is there, what they do and hold, and no line more. The
+/// count stands first, so it is there however soon an answer breaks off.
+/// </summary>
+/// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0041-json-through-records-by-hand-only-for-bytes.md">the framework's ADR 0041: JSON through records</seealso>
+internal static class StoryForm
+{
+    /// <summary>The whole form, which the shorter ones are made from.</summary>
+    private static readonly JsonElement Whole =
+        ((ChatResponseFormatJson)ChatResponseFormat.ForJsonSchema<Answer>(FormWire.Options)).Schema!.Value;
+
+    /// <summary>The form as a model is asked for it.</summary>
+    /// <param name="hasPeople">Whether a list of people goes along to hold those in the picture against.</param>
+    /// <param name="hasOthers">Whether one of animals and things does.</param>
+    /// <param name="hasPlaces">Whether the model is asked for places.</param>
+    public static ChatResponseFormat FormatFor(bool hasPeople, bool hasOthers, bool hasPlaces)
+    {
+        var form = JsonObject.Create(Whole)!;
+        string[] match = [NameOf(nameof(Person.Match)), NameOf(nameof(Person.Like))];
+        string[] box = [NameOf(nameof(Person.Box))];
+        LeaveOut(form, nameof(Answer.Persons), [.. hasPeople ? [] : match, .. hasPlaces ? [] : box]);
+        LeaveOut(form, nameof(Answer.Others), [.. hasOthers ? [] : match, .. hasPlaces ? [] : box]);
+        return ChatResponseFormat.ForJsonSchema(JsonSerializer.SerializeToElement(form), nameof(StoryReading));
+    }
+
+    /// <summary>
+    /// What this answer says. What is wrong costs itself alone, and only an answer with no form or nothing in it is a
+    /// failure.
+    /// </summary>
+    /// <param name="answer">What the model said.</param>
+    /// <param name="limits">How much of it is read.</param>
+    /// <param name="scale">How it counted places, when it was asked for them; none when it wasn't.</param>
+    public static StoryReading Read(string answer, StoryLimits limits, PlaceScale? scale) =>
+        new StoryParser(limits, scale).Read(answer);
+
+    /// <summary>What a property of the form is called on the wire.</summary>
+    public static string NameOf(string property) => JsonNamingPolicy.SnakeCaseLower.ConvertName(property);
+
+    /// <summary>Takes these fields out of the entries of a list.</summary>
+    private static void LeaveOut(JsonObject form, string list, string[] fields)
+    {
+        var entry = form["properties"]![NameOf(list)]!["items"]!.AsObject();
+        var required = entry["required"]!.AsArray();
+        foreach (var field in fields)
+        {
+            entry["properties"]!.AsObject().Remove(field);
+            required.Remove(required.Single(name => name!.GetValue<string>() == field));
+        }
+    }
+
+    /// <summary>The form's parts, in the order they are answered.</summary>
+    internal sealed record Answer(int? People, bool WritingToYou, IReadOnlyList<Person> Persons,
+        IReadOnlyList<Other> Others, string Changed, string CannotSee);
+
+    /// <summary>One person of the newest picture.</summary>
+    internal sealed record Person(PersonWord Kind, ListMatch Match, int? Like, StorySpot Spot,
+        IReadOnlyList<int> Box, StoryPosture Posture, string Does, string Holds, ClothingKind Clothing,
+        ClothingColour Colour, HatKind Hat, ShoeKind Shoes);
+
+    /// <summary>One animal or thing of it.</summary>
+    internal sealed record Other(OtherKind Kind, string Name, ListMatch Match, int? Like, StorySpot Spot,
+        IReadOnlyList<int> Box, string Does, ClothingColour Colour, OtherSize Size);
+}

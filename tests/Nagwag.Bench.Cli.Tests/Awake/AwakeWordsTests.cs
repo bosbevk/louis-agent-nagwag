@@ -276,6 +276,26 @@ public sealed class AwakeWordsTests
             """.ReplaceLineEndings("\n")));
     }
 
+    /// <summary>A look of the program's own stands before those notes, as the pack wrote it.</summary>
+    [Test]
+    public void ItsMessage_HoldsTheProgramsOwnLook()
+    {
+        var call = new WakeCall([], NoticingSensors.None, IsNewVisit: true, CanLook: true, Before: null,
+            LastFailed: false)
+        { Looked = "\nMan 1 is there." };
+
+        Assert.That(new AwakePrompt(Clock).Write(call), Does.Contain("visit.\n\nMan 1 is there.\n\nYour own notes"));
+    }
+
+    /// <summary>What happened is told as the pack put it, with the time of its photo.</summary>
+    [Test]
+    public void WhatHappened_IsToldInTheProgramsWords()
+    {
+        var news = new AwakeNews(At, Said: null, Why: null, HasPhoto: true) { Steps = "Man 1 has left." };
+
+        Assert.That(new AwakeWords(Clock).Write(news), Is.EqualTo("22:00  Man 1 has left. Want to see it?"));
+    }
+
     /// <summary>A clock whose person lives two hours ahead of UTC.</summary>
     private static FakeTimeProvider MakeClock()
     {
