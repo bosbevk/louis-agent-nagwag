@@ -23,11 +23,15 @@ internal sealed record MemberName(string What, int Which, bool IsPerson)
     /// <summary>The signs a name may hold beside letters and figures. With any other it isn't shown.</summary>
     private const string SimpleSigns = " '-";
 
+    /// <summary>What stands for the number of a person who has none yet. They are "a man" until then.</summary>
+    private const int NoNumber = 0;
+
     /// <summary>What a model may put before a name.</summary>
     private static readonly string[] Articles = ["a ", "an ", "the "];
 
     /// <summary>The name of this person.</summary>
-    public static MemberName NameOf(SeenPerson person) => new(person.Word.Wire(), person.Number, IsPerson: true);
+    public static MemberName NameOf(SeenPerson person) =>
+        new(person.Word.Wire(), person.Number ?? NoNumber, IsPerson: true);
 
     /// <summary>The name of this animal or thing beside those that are taken.</summary>
     public static MemberName NameOf(StoryOther other, IEnumerable<MemberName> taken)
@@ -40,6 +44,12 @@ internal sealed record MemberName(string What, int Which, bool IsPerson)
     /// <summary>The name as it is said.</summary>
     public string Tell()
     {
+        if (IsPerson && Which == NoNumber)
+        {
+            var somebody = new WordsHoles(What);
+            return MessageText.Format(RoomMessage.Somebody, somebody);
+        }
+
         if (IsPerson || Which > 1)
         {
             var numbered = new NameHoles(What, Which);

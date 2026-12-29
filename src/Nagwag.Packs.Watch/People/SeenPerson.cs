@@ -58,7 +58,9 @@ public sealed record SeenPerson(int? Number, PersonWord Word, PersonLooks Looks,
     /// <summary>Why they have their number, or none yet, for the log.</summary>
     public NumberReason Why { get; init; }
 
-    /// <summary>Who they are among those with no number yet; none for anybody else.</summary>
+    /// <summary>
+    /// Who they are among those with no number yet, or were until this picture; none for anybody else.
+    /// </summary>
     internal Stranger? Stranger { get; init; }
 
     /// <summary>Whether the person is only ever told that they look like that one, and never that it is them.</summary>

@@ -1,5 +1,6 @@
 using LouisAgent.Choices;
 using Nagwag.Packs.Watch.Movements.Story.Room.Choices;
+using Nagwag.Packs.Watch.People.Knowing;
 using Nagwag.Packs.Watch.Reading.People.Looks;
 using Nagwag.Packs.Watch.Reading.Story;
 using Nagwag.Packs.Watch.Reading.Story.Choices;
@@ -7,12 +8,14 @@ using Nagwag.Packs.Watch.Reading.Story.Choices;
 namespace Nagwag.Packs.Watch.Movements.Story.Room.Members;
 
 /// <summary>Somebody, an animal or a thing of a visit, and what is known of them.</summary>
-/// <param name="number">Their number: the chat's for a person, and the list's for anything else.</param>
+/// <param name="number">
+/// Their number: the chat's for a person, none while they wait for one, and the list's for anything else.
+/// </param>
 /// <param name="name">What they are called.</param>
 /// <param name="other">What an animal or a thing was read as; none for a person.</param>
 /// <param name="first">How they were first seen.</param>
 /// <param name="since">When that was, in UTC.</param>
-internal sealed class RoomMember(int number, MemberName name, StoryOther? other, Sighting first, DateTimeOffset since)
+internal sealed class RoomMember(int? number, MemberName name, StoryOther? other, Sighting first, DateTimeOffset since)
 {
     /// <summary>The most things done that are remembered as told, so they aren't told again.</summary>
     private const int MostDone = 20;
@@ -20,11 +23,14 @@ internal sealed class RoomMember(int number, MemberName name, StoryOther? other,
     private readonly List<string> _done = [ComparedWords.FirstOf(first.Does)];
     private readonly List<RoomStep> _steps = [];
 
-    /// <summary>Their number.</summary>
-    public int Number { get; } = number;
+    /// <summary>Their number; none for a person who waits for one.</summary>
+    public int? Number { get; private set; } = number;
 
     /// <summary>What they are called.</summary>
     public MemberName Name { get; set; } = name;
+
+    /// <summary>Who they are among those with no number yet; none for anybody else.</summary>
+    public Stranger? Stranger { get; init; }
 
     /// <summary>What an animal or a thing is known as; none for a person.</summary>
     public StoryOther? Other { get; private set; } = other;
@@ -64,6 +70,21 @@ internal sealed class RoomMember(int number, MemberName name, StoryOther? other,
         Last = Presence is Presence.Here ? now.FillFrom(Last) : now;
         (LastSeenAt, Presence, Missed) = (at, Presence.Here, 0);
         return steps;
+    }
+
+    /// <summary>Whoever waited for a number is nobody of before, and gets this one.</summary>
+    public void Become(int given, MemberName called) => (Number, Name) = (given, called);
+
+    /// <summary>
+    /// The one who waited for a number is this one, so all they did since is this one's too, and they are as they were
+    /// last seen without it.
+    /// </summary>
+    public void TakeOver(RoomMember waited, int most)
+    {
+        foreach (var step in waited._steps) Note(step, most);
+        _done.Clear();
+        _done.AddRange(waited._done);
+        (Last, LastSeenAt, Presence, Missed) = (waited.Last, waited.LastSeenAt, Presence.Here, 0);
     }
 
     /// <summary>

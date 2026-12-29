@@ -185,6 +185,7 @@ public sealed class PeopleInThisChat(PeopleLimits limits)
             IsStillHere = person.WasToldHere && !placing.IsUnsure,
             HasWaited = waited is not null,
             IsNot = waited?.TellMayBe(),
+            Stranger = placing.Stranger,
             Why = placing.Why
         };
     }

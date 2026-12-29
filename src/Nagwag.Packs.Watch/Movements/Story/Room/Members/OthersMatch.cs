@@ -36,13 +36,15 @@ internal sealed class OthersMatch(IReadOnlyList<RoomMember> known, IReadOnlySet<
     }
 
     private bool IsNamed(StoryOther now, RoomMember before) =>
-        now.Like == before.Number && sent.Contains(before.Number);
+        now.Like == before.Number && WasSent(before);
+
+    private bool WasSent(RoomMember before) => before.Number is { } number && sent.Contains(number);
 
     /// <summary>Whether nothing speaks against it that this is the one of before.</summary>
     private bool MayBe(StoryOther now, RoomMember before)
     {
         var then = before.Other!;
-        if (now.IsAnotherOne && sent.Contains(before.Number)) return false;
+        if (now.IsAnotherOne && WasSent(before)) return false;
         if (now.IsAnimal != then.IsAnimal) return false;
 
         var (isOtherKind, isOtherColour) = (AreTwoKinds(now, then), AreTwoColours(now, then));

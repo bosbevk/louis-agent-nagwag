@@ -39,6 +39,7 @@ public sealed class VisitRoomTests
             visit.See(Who(Man, "sitting"), Who(Other, "leaving", spot: "right"), cat),
             visit.See(Who(Man, "sitting"), cat),
             visit.See(cat),
+            visit.See(Who("man overall green beanie shoes else", "standing"), cat),
             visit.See(Who("man overall green beanie shoes else", "standing"), cat)
         ];
 
@@ -55,7 +56,8 @@ public sealed class VisitRoomTests
             "Man 2 is leaving now.",
             "Man 2 has left.",
             "Man 1 is no longer seen, and wasn't seen leaving.",
-            "Man 3 is there: in the middle, standing."
+            "A man is there: in the middle, standing. I can't tell yet if it's man 1 or man 2.",
+            "The man I couldn't place is new: man 3."
         }));
     }
 

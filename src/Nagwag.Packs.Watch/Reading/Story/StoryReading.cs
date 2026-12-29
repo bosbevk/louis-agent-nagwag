@@ -2,6 +2,7 @@ using Nagwag.Packs.Watch.Marks;
 using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Packs.Watch.Reading.Form;
 using Nagwag.Packs.Watch.Reading.People;
+using Nagwag.Packs.Watch.Reading.Story.Choices;
 
 namespace Nagwag.Packs.Watch.Reading.Story;
 
@@ -30,6 +31,23 @@ public sealed record StoryReading(int? Count, bool WritingToYou, IReadOnlyList<S
     /// lost.
     /// </summary>
     public bool MayBeMore { get; init; }
+
+    /// <summary>
+    /// The same without a word of the model's own, since writing in the picture may have given it those. A mere thing
+    /// is known by such a word alone, so none is kept.
+    /// </summary>
+    public StoryReading WithoutWords() => this with
+    {
+        Persons = [.. Persons.Select(person => person with { Does = "", Holds = null })],
+        Others =
+        [
+            .. from other in Others
+               where other.Kind is not OtherKind.Thing
+               select other with { Name = "", Does = "" }
+        ],
+        Changed = "",
+        CannotSee = ""
+    };
 
     /// <summary>The same as a look at one picture, which is what people are given their numbers by.</summary>
     public LookReading ToLook()

@@ -22,6 +22,10 @@ public static class StepWords
             StepKind.Left => MessageText.Format(RoomMessage.HasLeft),
             StepKind.LostSight => MessageText.Format(RoomMessage.NoLongerSeen),
             StepKind.Unsure => MessageText.Format(RoomMessage.MayBeAnother),
+            StepKind.NotPlaced when step.Words.Length == 0 => MessageText.Format(RoomMessage.NotPlacedAtAll),
+            StepKind.NotPlaced => MessageText.Format(RoomMessage.NotPlaced, words),
+            StepKind.TurnedOutKnown => MessageText.Format(RoomMessage.LooksLikeTheOne, words),
+            StepKind.TurnedOutNew => MessageText.Format(RoomMessage.IsTheOne, words),
             StepKind.Posture or StepKind.Moved => MessageText.Format(RoomMessage.IsNow, words),
             StepKind.PickedUp => MessageText.Format(RoomMessage.NowHolds, words),
             StepKind.PutDown => MessageText.Format(RoomMessage.NoLongerHolds, words),
@@ -35,10 +39,14 @@ public static class StepWords
     private static string TellOne(RoomStep step)
     {
         var who = new WordsHoles(step.Who);
+        var turnedOut = new WithHoles(step.Words, step.Who);
         var sentence = step switch
         {
             { Kind: StepKind.Unsure, IsOfAPerson: true } => MessageText.Format(RoomMessage.ThisMayBeThem, who),
             { Kind: StepKind.Unsure } => MessageText.Format(RoomMessage.ThisMayBeIt, who),
+            { Kind: StepKind.NotPlaced } => TellWithoutName(step),
+            { Kind: StepKind.TurnedOutKnown } => MessageText.Format(RoomMessage.TurnedOutKnown, turnedOut),
+            { Kind: StepKind.TurnedOutNew } => MessageText.Format(RoomMessage.TurnedOutNew, turnedOut),
             { Kind: StepKind.Does } => MessageText.Format(RoomMessage.With, new WithHoles(step.Who, step.Words)),
             _ => $"{step.Who} {TellWithoutName(step)}".Trim()
         };

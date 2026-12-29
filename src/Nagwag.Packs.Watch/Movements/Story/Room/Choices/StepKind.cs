@@ -19,6 +19,15 @@ public enum StepKind
     /// <summary>One may as well be somebody or something else.</summary>
     Unsure,
 
+    /// <summary>Somebody has no number yet, since they may be one of the visit.</summary>
+    NotPlaced,
+
+    /// <summary>One without a number turns out to look like one of the visit.</summary>
+    TurnedOutKnown,
+
+    /// <summary>One without a number turns out to be nobody of the visit.</summary>
+    TurnedOutNew,
+
     /// <summary>One stands, sits or moves otherwise than before.</summary>
     Posture,
 

@@ -905,6 +905,12 @@ row leave it out, since a reader forgets those easily. The memory says "has left
 showed them on their way out. Otherwise it says that nobody saw them leave. An answer that broke off or can't tell how
 many people there are takes nobody away. One that counts two people and lists one takes no person away.
 
+Somebody whom a second photo has yet to place is in the memory too, as "a man" without a number. You hear of them at
+once: "A man is there: in the middle, sitting. I can't tell yet if it's man 1." While they wait, whoever they may be
+isn't gone. When the next clear photo decides, all they did meanwhile goes to whoever they are, and you hear that as
+well: "The man I couldn't place looks like man 1", or that he is new, with his number. So nobody is in the story twice.
+If they go first, you hear that they are no longer seen.
+
 `TellStory` puts it in words for an AI: who is there and since when, what each did with the times, who went, and what you
 were told. `StepWords.Tell` puts single steps in the program's own sentences, such as "Man 1 is sitting now." Both hold
 words of the reader's, so the story goes to an AI only in a frame. Of a picture with writing meant for the reader the
@@ -1539,7 +1545,9 @@ letter, where the count and whatever came through whole always live on. `StoryRe
 for it. `VisitRoomTests`, in `Movements/Story/Room/`, plays whole visits through a pretend weak reader and holds what is
 told, in order: one man who sits down, turns away in other light and picks up a cup, a second who comes and leaves, and
 another who comes after the first left unseen. It holds too what the story says of them, that nothing untold is lost, that
-no poor answer takes anybody away, and that 5,000 looks grow it no larger than its limits.
+no poor answer takes anybody away, and that 5,000 looks grow it no larger than its limits. `WaitingPeopleTests`, beside
+it, holds that somebody without a number is told of at once, and that their story goes on with whoever they turn out to
+be.
 
 `Movements/Waking/Closer/` holds the closer look. `CloserPictureTests` holds which part of the photo reaches the reader
 and what the AI is told of its answer. `CloserRefusalTests` holds the refusals that cost no look, the one count and that

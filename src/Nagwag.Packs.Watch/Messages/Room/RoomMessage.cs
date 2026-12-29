@@ -15,6 +15,10 @@ public enum RoomMessage
     [Holes(typeof(WordsHoles))]
     TheOnly,
 
+    [Description("a {Words}")]
+    [Holes(typeof(WordsHoles))]
+    Somebody,
+
     [Description("animal")] AnAnimal,
 
     [Description("on the left")] OnTheLeft,
@@ -48,6 +52,29 @@ public enum RoomMessage
     [Description("This may be {Words}, or another one")]
     [Holes(typeof(WordsHoles))]
     ThisMayBeIt,
+
+    [Description("I can't tell yet if it's {Words}")]
+    [Holes(typeof(WordsHoles))]
+    NotPlaced,
+
+    [Description("I can't tell yet if I've seen them before")]
+    NotPlacedAtAll,
+
+    [Description("The {Before} I couldn't place looks like {Words}")]
+    [Holes(typeof(WithHoles))]
+    TurnedOutKnown,
+
+    [Description("The {Before} I couldn't place is new: {Words}")]
+    [Holes(typeof(WithHoles))]
+    TurnedOutNew,
+
+    [Description("looks like the {Words} I couldn't place")]
+    [Holes(typeof(WordsHoles))]
+    LooksLikeTheOne,
+
+    [Description("is the {Words} I couldn't place")]
+    [Holes(typeof(WordsHoles))]
+    IsTheOne,
 
     [Description("is {Words} now")]
     [Holes(typeof(WordsHoles))]
