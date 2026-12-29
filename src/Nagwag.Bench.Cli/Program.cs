@@ -147,9 +147,8 @@ try
     var prices = looksByItself ? await ChosenModel.FindPricesAsync(core.Agent, core.Limits.Host) : null;
     var model = ChosenModel.From(builder.Configuration, prices);
     var wakes = looksByItself && model.HasPrice;
-    // Made before anything watches, and let go after the watching has ended. This version has no model for it yet.
-    await using var spotting = await SpotterStart.MakeAsync(builder.Configuration, wakes && picturesGoToTheAi,
-        make: null);
+    // Made before anything watches, and let go after the watching has ended.
+    await using var spotting = await SpotterStart.MakeAsync(builder.Configuration, wakes && picturesGoToTheAi);
     // The console's error stream is looked up at each note, since the chat may have put its own in place by then.
     var pack = BenchComposition.AddTo(builder, photos, new WindowsPhotoViewer(), () => Console.Error,
         picturesGoToTheAi, limits, hasNoMotors: opening.HasNoMotors, wakes: wakes,
@@ -165,6 +164,7 @@ try
     VersionLine.WriteTo(logs.CreateLogger(typeof(VersionLine)), stamp, TimeProvider.System);
     line.Report(logs.CreateLogger<EyeLine>());
     pack.Report(logs.CreateLogger<EyePhotographer>());
+    spotting.Report(logs.CreateLogger<SpotterStart>());
     var shown = host.Services.GetRequiredService<ChatLines>();
     ShowLine show = text => shown.TryShow(text, out var line) ? line.TryReplace : null;
 

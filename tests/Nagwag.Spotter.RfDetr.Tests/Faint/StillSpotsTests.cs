@@ -14,7 +14,33 @@ public sealed class StillSpotsTests
     private StillSpots _still = null!;
 
     [SetUp]
-    public void SetUp() => _still = new StillSpots(_clock);
+    public void SetUp() => _still = new StillSpots(new StillLimits(), _clock);
+
+    /// <summary>Each number set stricter calls again where the default stays quiet.</summary>
+    [Test]
+    public void AStricterNumber_CallsMoreOften()
+    {
+        var nearlyThere = At(0.305, 0.2, 0.1, 0.3);
+        var elsewhere = At(0.6, 0.2, 0.1, 0.3);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(CallsAgain(new StillLimits(), nearlyThere), Is.False);
+            Assert.That(CallsAgain(new StillLimits(same: 0.95), nearlyThere), Is.True);
+            Assert.That(CallsAgain(new StillLimits(forgottenAfter: TimeSpan.FromMinutes(1)), Shelf), Is.True);
+            Assert.That(CallsAgain(new StillLimits(most: 1), Shelf), Is.True);
+        });
+
+        // The shelf, then something elsewhere, then this one two minutes later.
+        bool CallsAgain(StillLimits limits, SpottedBox then)
+        {
+            var still = new StillSpots(limits, _clock);
+            still.SeeNew([Shelf]);
+            still.SeeNew([elsewhere]);
+            _clock.Advance(TimeSpan.FromMinutes(2));
+            return still.SeeNew([then]);
+        }
+    }
 
     /// <summary>A step too small to matter on each photo adds up, since the first place is what counts.</summary>
     [Test]

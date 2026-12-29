@@ -414,6 +414,6 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
     <tspan class="note-rest">A library that finds people and animals on a photo with the model RF-DETR, after making sure its files are the ones</tspan>
   </text>
   <text class="notes" x="38" y="679">
-    <tspan class="note-rest">the code names. No program uses it yet.</tspan>
+    <tspan class="note-rest">the code names. The chat makes one when it is switched on, and doesn't show it a photo yet.</tspan>
   </text>
 </svg>

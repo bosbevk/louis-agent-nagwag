@@ -13,10 +13,10 @@ namespace Nagwag.Spotter.RfDetr.Tests.Spotting;
 /// <summary>A spotter over an interface with no runtime, with the finds a test says every run gives.</summary>
 internal sealed class SpotterRig : IDisposable
 {
-    public SpotterRig()
+    public SpotterRig(RfDetrLimits? limits = null)
     {
         Finds(new Outputs());
-        Spotter = new RfDetrSpotter(LoadedModel.Load(Calls, [1], 4), new RfDetrLimits(), Clock);
+        Spotter = new RfDetrSpotter(LoadedModel.Load(Calls, [1], 4), limits ?? new RfDetrLimits(), Clock);
     }
 
     public FakeOpenVino Calls { get; } = new();

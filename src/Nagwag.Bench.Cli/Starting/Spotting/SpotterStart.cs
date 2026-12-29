@@ -1,17 +1,22 @@
+using LouisAgent.Abstractions.Logging;
 using LouisAgent.Abstractions.Messages;
 using LouisAgent.Core.Hosting;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
+using Nagwag.Bench.Cli.Messages.Holes.Spotter;
 using Nagwag.Bench.Cli.Messages.Spotter;
 using Nagwag.Bench.Cli.Spotting;
 using Nagwag.Packs.Watch.Spotting;
+using Nagwag.Spotter.RfDetr.Files;
 
 namespace Nagwag.Bench.Cli.Starting.Spotting;
 
 /// <summary>
 /// The spotter of one run of the program: made before the chat opens, if the settings want one, and let go after the
-/// watching has ended. With none wanted no file of it is opened, nothing is loaded and nothing is said.
+/// watching has ended. With none wanted no file of it is opened, nothing is loaded and nothing is said. One that can't
+/// be made is said once, and never stops the chat.
 /// </summary>
-internal sealed class SpotterStart : IAsyncDisposable
+public sealed class SpotterStart : IAsyncDisposable
 {
     private readonly ISpotter? _spotter;
     private readonly TimeSpan _lookTime;
@@ -33,21 +38,51 @@ internal sealed class SpotterStart : IAsyncDisposable
     /// <summary>What the framework is given of it; none when there is no spotter.</summary>
     public SpotterSetup? Setup { get; }
 
-    /// <summary>Makes the spotter these settings want.</summary>
+    /// <summary>
+    /// Why one that was wanted couldn't be made, whole and with its folder, as the log has it. It isn't for the chat.
+    /// </summary>
+    public string? WhyNotMade => NotMade is { } why ? MessageText.Format(SpotterLogMessage.NotMade, why) : null;
+
+    /// <summary>What the log is told of one that couldn't be made; none when it was, or when none was wanted.</summary>
+    private SpotterNotMadeHoles? NotMade { get; init; }
+
+    /// <summary>Makes the spotter these settings want, with the real model.</summary>
     /// <param name="settings">The program's settings.</param>
     /// <param name="isWanted">Whether a photo could go to it: they may go to the AI, and it looks by itself.</param>
-    /// <param name="make">
-    /// Makes the real one on its model's settings, and loads what it needs. None in a version that hasn't got it.
-    /// </param>
     /// <exception cref="DamagedSettingsException">A setting of it isn't taken.</exception>
-    public static async Task<SpotterStart> MakeAsync(IConfiguration settings, bool isWanted,
-        Func<ModelSpottingOptions, Task<ISpotter>>? make)
+    public static Task<SpotterStart> MakeAsync(IConfiguration settings, bool isWanted) =>
+        MakeAsync(settings, isWanted, SpotterModel.MakeAsync, TimeProvider.System);
+
+    /// <summary>The same, with what makes the model and the clock given.</summary>
+    internal static async Task<SpotterStart> MakeAsync(IConfiguration settings, bool isWanted,
+        Func<ModelSpottingOptions, Task<ISpotter>> make, TimeProvider clock)
     {
         var options = SpotterOptions.ReadFrom(settings);
         if (!options.On || !isWanted) return new SpotterStart(said: null);
-        if (make is null) return new SpotterStart(MessageText.Format(SpotterUserText.NotHereYet));
 
-        return new SpotterStart(await make(ModelSpottingOptions.ReadFrom(settings, options.Profile)), options);
+        var model = ModelSpottingOptions.ReadFrom(settings, options.Profile);
+        // On the pool, since the loading itself waits for nothing and would hold the start past its time.
+        var making = Task.Run(() => make(model));
+        try
+        {
+            return new SpotterStart(await making.WaitAsync(model.StartTime, clock), options);
+        }
+        // Whatever it is: the chat looked at photos before there was a spotter, and does without one.
+        catch (Exception failure)
+        {
+            _ = LetGoWhenItComesAsync(making);
+            var off = new SpotterOffHoles(MessageText.Format(SpotterModel.WhyNot(failure)));
+            return new SpotterStart(MessageText.Format(SpotterUserText.Off, off))
+            {
+                NotMade = new SpotterNotMadeHoles(model.Folder, Describe(failure))
+            };
+        }
+    }
+
+    /// <summary>Writes to the log why it couldn't be made, whole, when it couldn't.</summary>
+    public void Report(ILogger log)
+    {
+        if (NotMade is { } why) log.Log(LogLevel.Warning, SpotterLogMessage.NotMade, why);
     }
 
     /// <summary>
@@ -68,4 +103,15 @@ internal sealed class SpotterStart : IAsyncDisposable
         if (_opened is not null) await _opened.DisposeAsync();
         if (_spotter is IAsyncDisposable real) await real.DisposeAsync();
     }
+
+    /// <summary>Lets one go that came after it was given up, since nobody will ever ask it.</summary>
+    private static async Task LetGoWhenItComesAsync(Task<ISpotter> making)
+    {
+        await ((Task)making).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        if (making.IsCompletedSuccessfully && await making is IAsyncDisposable late) await late.DisposeAsync();
+    }
+
+    /// <summary>What went wrong, for the log. A file's own fault says neither which nor why in its message.</summary>
+    private static string Describe(Exception failure) =>
+        failure is PinnedFileException file ? $"{file.Fault}: {file.FileName}" : $"{failure}";
 }

@@ -1,6 +1,10 @@
 using Microsoft.Extensions.Configuration;
 using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Cli.Starting.Spotting;
+using Nagwag.Spotter.RfDetr;
+using Nagwag.Spotter.RfDetr.Faint;
+using Nagwag.Spotter.RfDetr.Files;
+using Nagwag.Spotter.RfDetr.Pieces;
 using Nagwag.Testing;
 
 namespace Nagwag.Bench.Cli.Tests.Starting.Spotting;
@@ -76,6 +80,16 @@ public sealed class SpotterSettingsTests
     [TestCase("FaintScore", "0.04", "is outside its range: it may be from 0.05 to 0.9.")]
     [TestCase("Threads", "0", "is outside its range: it may be from 1 to 32.")]
     [TestCase("Pieces", "some", "can't be read. It may be from by_pace to always_all.")]
+    [TestCase("StartTime", "00:05:00", "is outside its range: it may be from 00:00:05 to 00:02:00.")]
+    [TestCase("CutEdge", "0.02", "is outside its range: it may be from 0 to 0.01.")]
+    [TestCase("CutCovered", "0.4", "is outside its range: it may be from 0.5 to 1.")]
+    [TestCase("SameAcrossRuns", "0.4", "is outside its range: it may be from 0.5 to 1.")]
+    [TestCase("SameInOneRun", "0.7", "is outside its range: it may be from 0.8 to 1.")]
+    [TestCase("SameAsPerson", "0.7", "is outside its range: it may be from 0.8 to 1.")]
+    [TestCase("SameSpot", "0.7", "is outside its range: it may be from 0.8 to 1.")]
+    [TestCase("ForgottenAfter", "00:11:00", "is outside its range: it may be from 00:01:00 to 00:10:00.")]
+    [TestCase("MostSpots", "51", "is outside its range: it may be from 1 to 50.")]
+    [TestCase("Folder", "spotter", "has to be a folder's whole path on this computer")]
     [TestCase("Boxes", "3", null)]
     public void ANumberItDoesntTake_IsRefused(string setting, string value, string? says)
     {
@@ -102,6 +116,42 @@ public sealed class SpotterSettingsTests
 
         Assert.That((read.Threads, read.BoxScore, read.Pieces), Is.EqualTo(
             (Math.Clamp(Environment.ProcessorCount / 2, 1, 32), 0.5, SpotterPieces.AlwaysAll)));
+    }
+
+    /// <summary>Every number a person set reaches the model, and as committed they are its own.</summary>
+    [Test]
+    public void EveryNumber_GoesToTheModel()
+    {
+        const string group = "ModelSpotting:spotter:";
+        var set = ModelSpottingOptions.ReadFrom(Settings((group + "Threads", "1"), (group + "BoxScore", "0.6"),
+            (group + "FaintScore", "0.2"), (group + "CutEdge", "0.005"), (group + "CutCovered", "0.6"),
+            (group + "SameAcrossRuns", "0.7"), (group + "SameInOneRun", "0.85"), (group + "SameAsPerson", "0.9"),
+            (group + "SameSpot", "0.95"), (group + "ForgottenAfter", "00:02:00"), (group + "MostSpots", "7")),
+            "spotter");
+        var committed = ModelSpottingOptions.ReadFrom(Settings((group + "Threads", "1")), "spotter");
+
+        Assert.That(set.ToLimits(), Is.EqualTo(new RfDetrLimits(1, 0.6, 0.2,
+            new JoinLimits(0.005, 0.6, 0.7, 0.85, 0.9), new StillLimits(0.95, TimeSpan.FromMinutes(2), 7))));
+        Assert.That(committed.ToLimits(), Is.EqualTo(new RfDetrLimits(threads: 1)));
+    }
+
+    /// <summary>Blank is the program's own folder in the person's data, and what they set is taken as it is.</summary>
+    [Test]
+    public void TheFolder_IsTheirs_OrTheProgramsOwn()
+    {
+        var data = Path.GetTempPath();
+        var theirs = Path.Combine(data, "theirs");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(SpotterModel.FolderOf(new ModelSpottingOptions(), data),
+                Is.EqualTo(Path.Combine(data, "louis-agent Eye", "spotter")));
+            Assert.That(SpotterModel.FolderOf(new ModelSpottingOptions { Folder = theirs }, data),
+                Is.EqualTo(theirs));
+            // With no data folder there is no file either, and no path from wherever the program stands.
+            Assert.That(() => SpotterModel.FolderOf(new ModelSpottingOptions(), null),
+                Throws.TypeOf<PinnedFileException>());
+        });
     }
 
     /// <summary>What the start says as it stops.</summary>

@@ -1065,9 +1065,10 @@ In `Judging/`, `LiveJudge` asks the second model, through the framework's own ju
 Under `Trial/` it is tried on answers whose marks are known, and under `Runs/` it marks the first three plays of a
 conversation's newest kept run. In `Typed/`, `TypedRun` types 25 lines into the real command line. In
 `Looks/`, `LooksTry` has the chat's own model look twice at each photo of a folder outside the repository, and
-`LooksTryTests` holds that with a pretend one. The judge and those looks start no Eye, and everything else runs only
-on one that `PretendCheck`, in `Pretend/`, lets through. Everything but a replay costs
-money, so no test and nothing on GitHub asks a real model. How it works is in
+`LooksTryTests` holds that with a pretend one. In `Spotting/`, `SpotterTry` has the small model on this computer look at
+such a folder, and `SpotterTryTests` holds that with a pretend one too. The judge and those looks start no Eye, and
+everything else runs only on one that `PretendCheck`, in `Pretend/`, lets through. Everything but a replay and the
+spotter costs money, so no test and nothing on GitHub asks a real model. How it works is in
 [Nagwag.Bench.Cli](../docs/projects/Nagwag.Bench.Cli.md#the-eval-that-asks-the-real-model).
 
 The fifth is `Nagwag.Storage.Tests`, the durable state storage's. Its `LibCTests` run on Linux only, against the

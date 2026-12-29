@@ -8,22 +8,27 @@ namespace Nagwag.Spotter.RfDetr.Faint;
 /// Where the two thresholds sit. From the higher one come boxes; from the lower one only a yes or no, whether something
 /// is worth a closer look. A faint find's place, kind and score never leave here, so nobody can take it for a box.
 /// </summary>
-/// <param name="boxScore">The score from which a find is a box.</param>
-/// <param name="faintScore">The score from which a find calls for a look.</param>
-/// <param name="still">What stays still and has called already.</param>
-internal sealed class FoundSplit(double boxScore, double faintScore, StillSpots still)
+/// <param name="limits">The two thresholds, and the numbers for joining and for what stays still.</param>
+/// <param name="clock">The time, for what stays still.</param>
+internal sealed class FoundSplit(RfDetrLimits limits, TimeProvider clock)
 {
+    private readonly PieceJoiner _joiner = new(limits.Join);
+
+    /// <summary>What stays still and has called already.</summary>
+    private readonly StillSpots _still = new(limits.Still, clock);
+
+
     /// <summary>The boxes of one photo, and whether it holds something faint that is new.</summary>
     public (IReadOnlyList<SpottedBox> Boxes, bool CallsForALook) Split(IReadOnlyList<RawFind> finds)
     {
-        var boxes = PieceJoiner.Join([.. finds.Where(IsBox)]);
+        var boxes = _joiner.Join([.. finds.Where(IsBox)]);
         var faint = finds
-            .Where(find => !IsBox(find) && find.Box.Score >= faintScore && !PieceJoiner.IsTaken(find, boxes))
+            .Where(find => !IsBox(find) && find.Box.Score >= limits.FaintScore && !_joiner.IsTaken(find, boxes))
             .Select(find => find.Box);
 
-        return ([.. boxes.Select(find => find.Box)], still.SeeNew(faint));
+        return ([.. boxes.Select(find => find.Box)], _still.SeeNew(faint));
     }
 
     /// <summary>Whether a find is sure enough for a box: the highest in its row, from the higher score up.</summary>
-    private bool IsBox(RawFind find) => find.LeadsItsRow && find.Box.Score >= boxScore;
+    private bool IsBox(RawFind find) => find.LeadsItsRow && find.Box.Score >= limits.BoxScore;
 }

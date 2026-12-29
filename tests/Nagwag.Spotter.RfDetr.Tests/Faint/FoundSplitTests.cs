@@ -12,7 +12,7 @@ public sealed class FoundSplitTests
     private FoundSplit _split = null!;
 
     [SetUp]
-    public void SetUp() => _split = new FoundSplit(0.3, 0.15, new StillSpots(_clock));
+    public void SetUp() => _split = new FoundSplit(new RfDetrLimits(), _clock);
 
     /// <summary>Between the two thresholds there is no box, only the yes.</summary>
     [Test]

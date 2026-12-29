@@ -12,19 +12,20 @@ internal static class FoundNumbers
     /// <summary>A box is four numbers: its middle across and down, its width and its height.</summary>
     private const int Sides = 4;
 
-    /// <summary>How near a piece's side a box's edge counts as touching it, as a share of the piece's width.</summary>
-    private const double Touching = 0.01;
+    /// <summary>The last piece's thirds aren't exact, so a hair short of the photo's side is its side.</summary>
+    private const double Hair = 1e-9;
 
     /// <summary>
     /// The people and animals in these outputs that score at least <paramref name="lowest"/>, from a run that looked at
-    /// <paramref name="place"/>.
+    /// <paramref name="place"/>. A box whose edge is as near a piece's side as <paramref name="cutEdge"/>, a share of
+    /// the piece's width, counts as cut by it.
     /// </summary>
     /// <exception cref="InvalidDataException">
     /// An output has another shape than ours, or holds a number that isn't finite.
     /// </exception>
     /// <exception cref="ArgumentOutOfRangeException">A box has no part in the view.</exception>
     public static IReadOnlyList<RawFind> Read(
-        TensorValues dets, TensorValues labels, ViewArea place, int run, double lowest)
+        TensorValues dets, TensorValues labels, ViewArea place, int run, double lowest, double cutEdge)
     {
         Check(dets, Sides);
         Check(labels, DetrClasses.Count);
@@ -44,7 +45,7 @@ internal static class FoundNumbers
                     continue;
 
                 var leads = !scores.ContainsAnyInRange(MathF.BitIncrement(scores[number]), float.MaxValue);
-                var find = SetInView(DetrClasses.KindOf(number)!.Value, said, place, score);
+                var find = SetInView(DetrClasses.KindOf(number)!.Value, said, place, score, cutEdge);
                 finds.Add(find with { Run = run, LeadsItsRow = leads });
             }
         }
@@ -74,7 +75,8 @@ internal static class FoundNumbers
     }
 
     /// <summary>A row's box, said in shares of the place, as a find in the whole view.</summary>
-    private static RawFind SetInView(SpottedKind kind, ReadOnlySpan<float> said, ViewArea place, double score)
+    private static RawFind SetInView(
+        SpottedKind kind, ReadOnlySpan<float> said, ViewArea place, double score, double cutEdge)
     {
         double left = said[0] - (said[2] / 2), right = said[0] + (said[2] / 2);
         double top = said[1] - (said[3] / 2), bottom = said[1] + (said[3] / 2);
@@ -87,8 +89,8 @@ internal static class FoundNumbers
             score);
 
         // The pieces are as high as the photo, so only their left and right sides can cut it.
-        var isCut = (place.Left > 0 && left <= Touching) ||
-            (place.Left + place.Width < 1 - Touching && right >= 1 - Touching);
+        var isCut = (place.Left > 0 && left <= cutEdge) ||
+            (place.Left + place.Width < 1 - Hair && right >= 1 - cutEdge);
         return new RawFind(box, Run: 0, isCut, LeadsItsRow: false);
     }
 }

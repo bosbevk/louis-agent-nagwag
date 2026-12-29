@@ -49,6 +49,25 @@ public sealed class RfDetrSpotterTests
         Assert.That(spotted.Boxes, Is.Not.Empty);
     }
 
+    /// <summary>What a person set for the joining is what a look joins by.</summary>
+    [Test]
+    public async Task ALook_JoinsByTheLimitsItWasGiven()
+    {
+        // Two people nearly in one place, in each run.
+        var finds = new Outputs()
+            .Box(0, 0.50, 0.5, 0.3, 0.4).Score(0, Person, 0.9)
+            .Box(1, 0.52, 0.5, 0.3, 0.4).Score(1, Person, 0.8);
+        var apart = new JoinLimits(sameInOneRun: 0.95, sameAcrossRuns: 0.95);
+        using var strict = new SpotterRig(new RfDetrLimits(join: apart));
+        _rig.Finds(finds);
+        strict.Finds(finds);
+
+        var usual = await _rig.LookAsync();
+        var kept = await strict.LookAsync();
+
+        Assert.That(kept.Boxes, Has.Count.EqualTo(usual.Boxes.Count * 2));
+    }
+
     /// <summary>
     /// A look at the next piece runs the whole view and one piece, 1, 3, 5, 2 and 4 in turn. The box every run finds
     /// in its middle tells which piece it was.

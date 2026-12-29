@@ -3,12 +3,13 @@
 > **Explanation.** How the start of the RF-DETR spotter works, and where to look in it. **Elsewhere:** what a spotter is,
 > with its limits and the pretend one, is in [the watch pack's page](Nagwag.Packs.Watch.md#19-boxes-round-people-and-animals).
 
-![Nagwag.Spotter.RfDetr at a glance: a library that no program uses yet, with PinnedFiles, which names the model's file and the five files that run it in code, PinnedFileReader, which reads a file and hands it out only when it is that one, HeldFiles, which checks a folder of files and holds them open, RuntimeLibraries, which loads the five checked files in their order, LoadedModel, which runs the model, FoundSplit, which makes boxes of what the runs found, RfDetrSpotter, which looks at one photo, and PinnedFileException, which says why a file couldn't be had](diagrams/Nagwag.Spotter.RfDetr.svg)
+![Nagwag.Spotter.RfDetr at a glance: a library the bench's command line takes, with PinnedFiles, which names the model's file and the five files that run it in code, PinnedFileReader, which reads a file and hands it out only when it is that one, HeldFiles, which checks a folder of files and holds them open, RuntimeLibraries, which loads the five checked files in their order, LoadedModel, which runs the model, FoundSplit, which makes boxes of what the runs found, RfDetrSpotter, which looks at one photo, and PinnedFileException, which says why a file couldn't be had](diagrams/Nagwag.Spotter.RfDetr.svg)
 
 A spotter draws boxes round the people and animals on a photo. This project is where one that does it with the model
 RF-DETR lives. It's a library. It takes no package of its own, and of Nagwag's projects the watch pack, for the port it
-answers, and the picture library, to open a photo. No program uses it yet. It checks the files, loads the ones that run
-the model, and finds people and animals on a photo with it.
+answers, and the picture library, to open a photo. The bench's command line makes one at its start when `Spotter:On` is
+`true`, and [doesn't show it photos yet](Nagwag.Bench.Cli.md#15-the-spotter-a-third-agent). The library checks the files,
+loads the ones that run the model, and finds people and animals on a photo with it.
 
 ## Purpose
 
@@ -180,18 +181,31 @@ makers ship them. A program that takes this library gets that folder beside it w
 | `Faint/` | The two thresholds, and the still spots |
 | `Licences/` | The texts that go along with the runtime and the model |
 | `RfDetrSpotterMaker.cs`, `RuntimeOnce.cs` | A spotter made from its folder, the runtime loaded once |
-| `RfDetrSpotter.cs`, `RfDetrLimits.cs` | One look, the letting go, and what a person may set |
+| `RfDetrSpotter.cs` | One look, and the letting go |
+| `RfDetrLimits.cs`, `RfDetrRanges.cs` | What a person may set, with `JoinLimits` in `Pieces/` and `StillLimits` in `Faint/`, and how far each number may go |
 
 ## Configuration
 
-No program reads settings for it yet. Whoever calls gives the folder and, in `RfDetrLimits`, three numbers, each
-refused outside its range.
+The library reads no settings itself. Whoever calls gives the folder and the numbers in `RfDetrLimits`, each refused
+outside its range. The bench's command line fills them from its
+[settings of the same names](../guides/the-settings.md#a-second-pair-of-eyes).
 
 | Limit | Default | Range |
 |---|---|---|
 | `Threads` | 4 | 1 or more |
 | `BoxScore` | 0.3 | 0.3 to 0.9 |
 | `FaintScore` | 0.15 | 0.05 to under `BoxScore` |
+| `Join.CutEdge` | 0.01 | 0 to 0.01 |
+| `Join.CutCovered` | 0.5 | 0.5 to 1 |
+| `Join.SameAcrossRuns` | 0.5 | 0.5 to 1 |
+| `Join.SameInOneRun` | 0.8 | 0.8 to 1 |
+| `Join.SameAsPerson` | 0.8 | 0.8 to 1 |
+| `Still.SameSpot` | 0.8 | 0.8 to 1 |
+| `Still.ForgottenAfter` | 10 minutes | 1 to 10 minutes |
+| `Still.MostSpots` | 50 | 1 to 50 |
+
+The last eight go one way only. A looser number there could make two people one, or keep somebody quiet as a still thing,
+so each default is also the loosest it may be.
 
 ## Extending it
 
@@ -233,9 +247,11 @@ Elsewhere it skips itself and says so.
 
 ## Limits and plans
 
-No program uses any of it yet. The real loader, the calls on Intel's library and the real wheel have not been run, so
-nobody has seen these five load, the model run through our code, or how long a look takes. The numbers for joining and
-for still spots are first guesses, to be measured on real photos.
+Nothing in the chat shows it a photo yet; [a command by hand](Nagwag.Bench.Cli.md#the-spotter-on-a-folder-of-photos) does,
+once its files are there. On the real files the program's memory grew by 109 MB over a thousand runs, and whether that is
+a leak isn't known yet. So the spotter stays off by default, however fast it turns out to be. That same command, with a
+number of rounds, shows how the memory goes. The numbers for joining and for still spots are first guesses, to be
+measured on real photos.
 
 ## Related docs
 

@@ -37,7 +37,7 @@ public sealed class RfDetrSpotter : ISpotter, IAsyncDisposable
     internal RfDetrSpotter(LoadedModel model, RfDetrLimits limits, TimeProvider clock)
     {
         _model = model;
-        _split = new FoundSplit(limits.BoxScore, limits.FaintScore, new StillSpots(clock));
+        _split = new FoundSplit(limits, clock);
         _limits = limits;
         _clock = clock;
     }
@@ -98,7 +98,8 @@ public sealed class RfDetrSpotter : ISpotter, IAsyncDisposable
         {
             cancellationToken.ThrowIfCancellationRequested();
             var (dets, labels) = _model.Run(InputNumbers.From(square));
-            finds.AddRange(FoundNumbers.Read(dets, labels, LookPieces.All[place], place, _limits.FaintScore));
+            finds.AddRange(FoundNumbers.Read(
+                dets, labels, LookPieces.All[place], place, _limits.FaintScore, _limits.Join.CutEdge));
         }
 
         // Asked before anything is noted as seen, so a look nobody waits for doesn't use up a faint find's one call.

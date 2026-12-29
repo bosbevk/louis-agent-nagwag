@@ -21,6 +21,7 @@ using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Reading;
 using Nagwag.Packs.Watch.Telling;
 using Nagwag.Rules.Tests.Projects;
+using Nagwag.Spotter.RfDetr;
 
 namespace Nagwag.Rules.Tests.Docs.Guides;
 
@@ -49,7 +50,7 @@ public sealed class SettingsPageTests
     private static readonly string[] Projects =
     [
         "Nagwag.Bench.Cli", "Nagwag.Devices.Contract", "Nagwag.Devices.Drivers", "Nagwag.Devices.Service",
-        "Nagwag.Packs.Watch"
+        "Nagwag.Packs.Watch", "Nagwag.Spotter.RfDetr"
     ];
 
     /// <summary>Each setting with a range, and where the code keeps it. A new one joins with its row.</summary>
@@ -130,9 +131,18 @@ public sealed class SettingsPageTests
         ["Awake:PhotoBytes"] = ReadFrom(WakeLimits.PhotoBytesRange),
         ["RememberedPeople:Most"] = ReadFrom(PeopleLimits.MostRange),
         ["Llm:Profiles:spotter:Timeout"] = ReadFrom(SpotterRanges.LookTime),
+        ["ModelSpotting:spotter:StartTime"] = ReadFrom(SpotterRanges.StartTime),
         ["ModelSpotting:spotter:Threads"] = ReadFrom(SpotterRanges.Threads),
-        ["ModelSpotting:spotter:BoxScore"] = ReadFrom(SpotterRanges.BoxScore),
-        ["ModelSpotting:spotter:FaintScore"] = ReadFrom(SpotterRanges.FaintScore),
+        ["ModelSpotting:spotter:BoxScore"] = ReadFrom(RfDetrRanges.BoxScore),
+        ["ModelSpotting:spotter:FaintScore"] = ReadFrom(RfDetrRanges.FaintScore),
+        ["ModelSpotting:spotter:CutEdge"] = ReadFrom(RfDetrRanges.CutEdge),
+        ["ModelSpotting:spotter:CutCovered"] = ReadFrom(RfDetrRanges.CutCovered),
+        ["ModelSpotting:spotter:SameAcrossRuns"] = ReadFrom(RfDetrRanges.SameAcrossRuns),
+        ["ModelSpotting:spotter:SameInOneRun"] = ReadFrom(RfDetrRanges.SameInOneRun),
+        ["ModelSpotting:spotter:SameAsPerson"] = ReadFrom(RfDetrRanges.SameAsPerson),
+        ["ModelSpotting:spotter:SameSpot"] = ReadFrom(RfDetrRanges.SameSpot),
+        ["ModelSpotting:spotter:ForgottenAfter"] = ReadFrom(RfDetrRanges.ForgottenAfter),
+        ["ModelSpotting:spotter:MostSpots"] = ReadFrom(RfDetrRanges.MostSpots),
         ["EyeLine:EyePort"] = ReadFrom(EyeLineRanges.EyePort),
         ["EyeLine:Patience"] = ReadFrom(EyeLineRanges.Patience),
         ["EyeLine:ConnectTime"] = ReadFrom(EyeLineRanges.ConnectTime),

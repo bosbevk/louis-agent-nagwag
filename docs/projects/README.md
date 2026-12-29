@@ -9,8 +9,8 @@ fifth the durable state storage, which keeps state whole through a power cut, an
 docs' pictures. The seventh is the bench's command line, a small agent you ask and order the Eye through in plain words.
 The eighth is the watch pack, for the agent's own tools, which so far reads how the Eye is, fetches a photo it took, can
 have a model say what that photo shows, and has the start of Nagwag's voices. The ninth is the pictures library, which
-cuts a place from a photo and draws boxes on a copy of one. The tenth is the start of the spotter with the model RF-DETR,
-which so far only makes sure the model's file, and the files that run it, are the ones it knows.
+cuts a place from a photo and draws boxes on a copy of one. The tenth is the spotter with the model RF-DETR,
+which finds people and animals on a photo once it has made sure that its files are the ones it knows.
 What each of the others is for is in [the building block view](../architecture/05-building-block-view.md).
 
 | Project | Kind | What it is for |
@@ -24,7 +24,7 @@ What each of the others is for is in [the building block view](../architecture/0
 | [Nagwag.Bench.Cli](Nagwag.Bench.Cli.md) | Console tool | The bench's command line: you talk to the Eye in plain words, and a small agent reads its sensors, takes a picture and opens it on your screen, has Claude say what is in it once your settings allow that, and after your yes turns the camera or says a sentence; it can't switch a light |
 | [Nagwag.Packs.Watch](Nagwag.Packs.Watch.md) | Library | The agent's own tools: today one that shows a person a photo, one that also has a model say what it shows, and `ReadEyeHealth`, which says how the Eye is; one connection to the Eye and the read of its health, whole or not at all, with whether it may still be the same Eye; one new photo, taken, fetched and checked, or why there is none; what a model says some pictures show, read whole or not at all; the listening for a movement, which no program starts yet; and what a voice provider is, which makes a sentence into sound, the pretend one, Azure's and Piper's, the voice chosen for each language, with the check of its settings, and the stand-in that speaks when that one can't |
 | [Nagwag.Pictures](Nagwag.Pictures.md) | Library | Cuts a place from a full-size photo, and draws boxes with labels on a copy of one |
-| [Nagwag.Spotter.RfDetr](Nagwag.Spotter.RfDetr.md) | Library | Finds people and animals on a photo with the model RF-DETR, on this computer, from files it checks first; no program uses it yet |
+| [Nagwag.Spotter.RfDetr](Nagwag.Spotter.RfDetr.md) | Library | Finds people and animals on a photo with the model RF-DETR, on this computer, from files it checks first; the bench's command line makes one when it is switched on, and doesn't show it photos yet |
 
 One page here is about no single project. [The Eye's parts and their drivers](the-eyes-parts.md) goes from each part you
 can hold to the code that drives it, and says how far each one is.

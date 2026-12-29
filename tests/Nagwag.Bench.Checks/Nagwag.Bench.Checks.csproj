@@ -6,7 +6,8 @@
        starts itself. "judge trial" has the judge mark answers whose right marks are known, with no Eye at all. "looks"
        has the chat's model look twice at each photo of a folder outside the repository, with no Eye either. "replay"
        plays a kept run back from its recording, and "runtime" puts the spotter's runtime files out of a wheel the
-       person fetched; those two ask no model and cost nothing. The rest
+       person fetched. "spotter" has the small model on this computer look at each photo of a folder outside the
+       repository. Those three ask no paid model and cost nothing. The rest
        spends money, so no test and no check on GitHub ever runs it live. It ships nowhere. It reads your key
        from the user secrets of the bench's command line, so it names no store of its own, and it is no friend of the
        service's or of the command line's. -->

@@ -81,6 +81,19 @@ public sealed class FoundNumbersTests
         Assert.That(Read(outputs, place).Single().IsCut, Is.EqualTo(isCut));
     }
 
+    /// <summary>
+    /// With the narrowest edge a box near a side is whole, and the photo's own side, last piece too, still cuts nobody.
+    /// </summary>
+    [TestCase(3, 0.105, 0.01, true)]
+    [TestCase(3, 0.105, 0, false)]
+    [TestCase(5, 0.95, 0, false)]
+    public void HowNearASideCounts_IsSaidByTheCaller(int place, double middle, double cutEdge, bool isCut)
+    {
+        var outputs = new Outputs().Box(0, middle, 0.5, 0.2, 0.2).Score(0, Person, 0.9);
+
+        Assert.That(Read(outputs, place, cutEdge).Single().IsCut, Is.EqualTo(isCut));
+    }
+
     /// <summary>One number that isn't finite spoils the run, wherever it stands.</summary>
     [TestCase(float.NaN, true)]
     [TestCase(float.PositiveInfinity, false)]
@@ -103,11 +116,11 @@ public sealed class FoundNumbersTests
         var labels = new TensorValues([photos, rows, classes], new float[photos * rows * classes]);
 
         Assert.That(
-            () => FoundNumbers.Read(dets, labels, LookPieces.All[0], 0, 0.15),
+            () => FoundNumbers.Read(dets, labels, LookPieces.All[0], 0, 0.15, 0.01),
             Throws.TypeOf<InvalidDataException>());
     }
 
     /// <summary>What a run on the place of this number found, from a score of 0.15.</summary>
-    private static IReadOnlyList<RawFind> Read(Outputs outputs, int place = 0) =>
-        FoundNumbers.Read(outputs.DetsValues, outputs.LabelsValues, LookPieces.All[place], place, 0.15);
+    private static IReadOnlyList<RawFind> Read(Outputs outputs, int place = 0, double cutEdge = 0.01) =>
+        FoundNumbers.Read(outputs.DetsValues, outputs.LabelsValues, LookPieces.All[place], place, 0.15, cutEdge);
 }

@@ -1017,8 +1017,10 @@ see that you are half-way through typing a line: its own line then comes above y
 
 A [spotter](Nagwag.Packs.Watch.md) is a small model that draws boxes round the people and animals on a photo. To the
 framework it is a model like any other, so the program asks it, logs it and counts it as it does the rest: it has a
-provider, `rf-detr`, a profile, a price of nothing, and an agent of its own in `Spotting/`. **It is off, and the real
-model isn't here yet.** Switched on, the program says so once at its start and goes on without it. No photo goes to it.
+provider, `rf-detr`, a profile, a price of nothing, and an agent of its own in `Spotting/`. The model behind it is
+[RF-DETR](Nagwag.Spotter.RfDetr.md), inside this same program. **It is off, and nothing in the chat shows it a photo yet.**
+Switched on, it is made ready at the start and the program says so. A command by hand
+[tries it on a folder of photos](#the-spotter-on-a-folder-of-photos).
 
 `SpotterAgent` is that agent. It has no tool and nothing to say about itself: what looks at a photo reads no words, so
 `agents/spotter/voice.md` is a header with nothing below it. Each photo is one turn in a conversation of its own, which
@@ -1031,6 +1033,13 @@ of another one.
 look by itself, no file is opened, nothing is loaded and nothing is said. `BoundedSpotter` stands round the agent, so a
 photo that comes while another is looked at costs no turn, and a look has the `Timeout` of its profile and no more. At
 the end no new look starts, the one that runs is given two seconds, and then the model is let go.
+
+`SpotterModel` makes the real one, from the folder in its settings or else `louis-agent Eye\spotter` in your
+`%LOCALAPPDATA%`. The chat looked at photos before there was a spotter, so nothing that goes wrong there stops it. A file
+that is missing or isn't the one we know, a library that won't load, or a start that takes longer than `StartTime`: the
+chat says once "My quick check of photos is off" with the reason in plain words, and goes on. The folder and the failure's
+own words go to the log alone. A model that comes after it was given up is let go at once. Only a wrong setting stops the
+start, as every wrong setting does, and a `Folder` that is no whole path is one.
 
 A turn of the framework takes only text, and a photo isn't text. So the turn says a number, as in `photo 17`, and the
 photo itself waits in `PhotosAtHand`, in memory alone. There is room for one. `SpotterChatClient`, which the framework
@@ -1057,7 +1066,7 @@ spotter's stops at the start and says why. The other way round, `Spotter:Profile
 |---|---|
 | `Program.cs` | The start: it looks for what is wrong, asks which Eye this is, builds the host for that kind of Eye, runs the chat with the Eye's tools, and gives the exit code |
 | `BenchComposition.cs` | The agent's parts, the four sets of tools it is given, the model that may read a photo, the Eye's address when it is one that may be asked, whether a model is chosen, why the chosen one can't be asked, and the setting of a key that is missing; `RunChatAsync`, which runs the chat under its own name |
-| `Starting/Spotting/` | `SpotterStart`, the spotter made with the chat and let go after it; `SpotterOptions` and `ModelSpottingOptions`, with `SpotterPieces`, its settings; `SpotterRanges`, what each number may be |
+| `Starting/Spotting/` | `SpotterStart`, the spotter made with the chat and let go after it; `SpotterOptions` and `ModelSpottingOptions`, with `SpotterPieces`, its settings; `SpotterRanges`, what the program's own numbers may be; `SpotterModel`, the real model, its folder, and why it can't be had |
 | `Starting/Models/` | `ChatProvider`, the providers a profile may name and whether each can talk; `ChosenModel`, its name, where it runs, what it sees and whether its price is known; `ModelAddress`, which address it may be asked at; `ModelPictures`, the word for what each profile sees |
 | `Launching/ProgramFolder.cs` | Which folder holds the program's settings and prices, however it was started, where a published one's logs go, and the environment a double-click gets |
 | `Launching/ConsoleWindow.cs` | The window's title, and the wait for a key when a window of the program's own would vanish with its last words |
@@ -1184,9 +1193,11 @@ same command when the key is missing.
 | `Llm:Profiles:sonnet`, `:ollama` | `claude-sonnet-5-6`, `low`; `qwen3:4b-instruct-2507-q4_K_M` | Two more models to choose with `Llm:Profile`, the second on your own computer |
 | `Llm:Profiles:spotter` | `rf-detr`, `rfdetr-nano`, 2 seconds | The spotter's model, which nobody can talk to, and how long one look may take, 1 to 10 seconds |
 | `Spotter:On`, `:Profile` | `false`, `spotter` | Whether a small model on this computer checks each photo for people and animals, and which profile it runs on |
-| `ModelSpotting:spotter:Folder`, `:Threads` | empty, `4` | The folder its model is in, the program's own when empty, and the threads it may use, 1 to 32 and never more than half the computer's |
+| `ModelSpotting:spotter:Folder`, `:StartTime`, `:Threads` | empty, 30 seconds, `4` | The whole path of the folder its files are in, `louis-agent Eye\spotter` in your `%LOCALAPPDATA%` when empty; how long the start waits for it, 5 seconds to 2 minutes; and the threads it may use, 1 to 32 and never more than half the computer's |
 | `ModelSpotting:spotter:BoxScore`, `:FaintScore` | `0.3`, `0.15` | How sure it has to be for a box, 0.3 to 0.9, and to call for a look, from 0.05 and always lower than the first |
 | `ModelSpotting:spotter:Pieces` | `by_pace` | How much of each photo it goes through: `by_pace` or `always_all` |
+| `ModelSpotting:spotter:CutEdge`, `:CutCovered`, `:SameAcrossRuns`, `:SameInOneRun`, `:SameAsPerson` | `0.01`, `0.5`, `0.5`, `0.8`, `0.8` | When two boxes are one, each only to be made more careful. What each does is on [the settings page](../guides/the-settings.md) |
+| `ModelSpotting:spotter:SameSpot`, `:ForgottenAfter`, `:MostSpots` | `0.8`, 10 minutes, `50` | When something faint that never moves stops asking for a look, the same way |
 | `ModelPictures:<profile>:CanSee` | `yes`, `yes`, `no` | Whether that model can see a picture: `yes`, `no` or `untried` |
 | `ModelPictures:<profile>:Places` | `pixels`, `none`, `none` | How that model says where in a picture something is: `pixels`, `thousandths` or `none` |
 | `ModelPictures:<profile>:LongestSide` | `2576`, not there, not there | The longest side, in pixels, at which it sees a picture |
@@ -1368,8 +1379,10 @@ number each pull no photo. `PhotosAtHandTests` holds that a photo is gone once i
 that a reply which can't be read is a failure and never an empty photo. `SpotterAgentTests` runs whole turns through the
 framework's real engine, on the committed settings and prices: one request a photo, a cost of nothing under its own name,
 no tool, none of the chat's words, and no photo asked inside a recorded run. `SpotterRig` puts that program together
-without the Eye. In `Starting/Spotting/`, `SpotterStartTests` holds that nothing of it is made while it is off and that it
-ends with the chat, and `SpotterSettingsTests` holds what each setting refuses.
+without the Eye. In `Starting/Spotting/`, `SpotterStartTests` holds that nothing of it is made while it is off, that it
+ends with the chat, and that a missing file, another file or a start that hangs is said in plain words and stops nothing.
+`SpotterSettingsTests` holds what each setting refuses, and that each number reaches the model. No test here loads the
+real one.
 
 `PhotoFolderTests` and `PhotoNameTests`, in `Photos/`, hold what section 11 tells, in a temporary folder in place of
 yours: a second chat clears a leftover and never the first one's photo, a chat takes its own photos along and no other's,
@@ -1917,6 +1930,30 @@ look says how many boxes it gave, how many seconds it took and how many tokens w
 read as part of it here, so take photos without one. It judges nothing, so exit code 0 only says that it came to the end.
 A paid model costs money, and the run stops by itself once it has spent $0.05. A model with no line in `prices.json` is
 stopped after its first answer, since nobody knows then what it costs.
+
+### The spotter on a folder of photos
+
+Nothing in the chat shows the spotter of section 15 a photo yet, so this command does. It says what the spotter finds and
+how long that takes on your computer. Put its files in their folder, as
+[the settings page](../guides/the-settings.md#a-second-pair-of-eyes) says, and give it a folder of photos outside the
+repository:
+
+```
+dotnet run --project tests/Nagwag.Bench.Checks -- spotter C:\some\photos
+```
+
+It costs nothing, needs no key and starts no Eye, and it doesn't matter that `Spotter:On` is `false`. `SpotterTry` makes
+the spotter as the chat does and puts the chat's own program round it, so each `.jpg` is a whole turn of the framework. You
+get a line for each, such as `gate: 2 boxes (person 0.91, animal 0.44), 240 ms`, and at the end the middle and the
+slowest time. A photo is named by its file and never by its folder. One that wasn't looked at says why, such as `TooSlow`
+when it ran past the profile's `Timeout`, and then the exit code is not 0. No box means only that it found nobody, never
+that nobody is there.
+
+A number after the folder, as in `-- spotter C:\some\photos 100`, goes through it that many times, to see whether the
+memory grows. The command tells the program's private memory before the first photo, after each hundred and at the end,
+and how much of it .NET's own objects are. What grows beyond those is the model's library. Only the first round has a
+line for each photo. A later one tells just the photos that weren't looked at. `SpotterTryTests` holds all this with a
+pretend spotter.
 
 ### The lines typed into the real program
 

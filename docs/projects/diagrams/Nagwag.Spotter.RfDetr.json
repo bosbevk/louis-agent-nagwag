@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "Nagwag.Spotter.RfDetr at a glance",
-  "caption": "A library that finds people and animals on a photo with the model RF-DETR, after making sure its files are the ones the code names. No program uses it yet.",
+  "caption": "A library that finds people and animals on a photo with the model RF-DETR, after making sure its files are the ones the code names. The chat makes one when it is switched on, and doesn't show it a photo yet.",
   "cards": {
     "rows": [
       {

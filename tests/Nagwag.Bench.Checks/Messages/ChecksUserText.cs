@@ -39,8 +39,13 @@ public enum ChecksUserText
             no model is asked, so it costs nothing and needs no key
           dotnet run --project tests/Nagwag.Bench.Checks -- runtime <wheel>
             puts the spotter's runtime files out of Intel's wheel; no model is asked
+          dotnet run --project tests/Nagwag.Bench.Checks -- spotter <folder> [rounds]
+            has the spotter on this computer look at each photo (*.jpg) of a folder outside the repository
+            and says how many boxes it found, of what, how sure it was and how long it took; it costs nothing
+            with a number it goes through the folder that often, and tells its memory each 100 photos
 
-        All but replay and runtime ask the real model, so each run of those costs a little. The conversations are:
+        All but replay, runtime and spotter ask the real model, so each run of those costs a little.
+        The conversations are:
           {Conversations}
         """)]
     [Holes(typeof(HowToRunHoles))]

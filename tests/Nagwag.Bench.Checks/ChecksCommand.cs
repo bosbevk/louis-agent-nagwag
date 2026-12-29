@@ -20,5 +20,8 @@ public enum ChecksCommand
     Replay,
 
     /// <summary>Puts the spotter's runtime files out of their wheel, with no model asked.</summary>
-    Runtime
+    Runtime,
+
+    /// <summary>Has the spotter look at a folder's photos, with no paid model asked.</summary>
+    Spotter
 }

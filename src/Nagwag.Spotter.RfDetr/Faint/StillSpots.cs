@@ -7,22 +7,17 @@ namespace Nagwag.Spotter.RfDetr.Faint;
 /// Remembers where each faint find was first seen, so that what never moves, a picture on a shelf, stops calling for a
 /// look. It takes away no box and skips no look. One look at a time uses it.
 /// </summary>
-internal sealed class StillSpots(TimeProvider clock)
+/// <param name="limits">When a find is a still one, for how long, and how many are remembered.</param>
+/// <param name="clock">The time.</param>
+internal sealed class StillSpots(StillLimits limits, TimeProvider clock)
 {
-    private const int Most = 50;
-
-    /// <summary>The share of its first place a find must still cover to be the same still one.</summary>
-    private const double Same = 0.8;
-
-    private static readonly TimeSpan ForgottenAfter = TimeSpan.FromMinutes(10);
-
     private readonly List<(SpottedBox First, long Seen)> _spots = [];
 
     /// <summary>Whether any of these finds is new or has moved, noting each one.</summary>
     public bool SeeNew(IEnumerable<SpottedBox> finds)
     {
         var now = clock.GetTimestamp();
-        _spots.RemoveAll(spot => clock.GetElapsedTime(spot.Seen, now) >= ForgottenAfter);
+        _spots.RemoveAll(spot => clock.GetElapsedTime(spot.Seen, now) >= limits.ForgottenAfter);
 
         var isNew = false;
         foreach (var find in finds)
@@ -36,7 +31,7 @@ internal sealed class StillSpots(TimeProvider clock)
         // An animal's spot stands for no person: somebody may have come to where the animal was.
         var index = _spots.FindIndex(spot =>
             (find.Kind != SpottedKind.Person || spot.First.Kind == SpottedKind.Person) &&
-            PieceJoiner.ShareOfBoth(spot.First.Area, find.Area) >= Same);
+            PieceJoiner.ShareOfBoth(spot.First.Area, find.Area) >= limits.Same);
         if (index >= 0)
         {
             _spots[index] = (_spots[index].First, now);
@@ -44,7 +39,7 @@ internal sealed class StillSpots(TimeProvider clock)
         }
 
         // The one not found for longest gives way, so at worst something calls once too often.
-        if (_spots.Count == Most)
+        if (_spots.Count == limits.Most)
             _spots.Remove(_spots.MinBy(spot => spot.Seen));
 
         _spots.Add((find, now));
