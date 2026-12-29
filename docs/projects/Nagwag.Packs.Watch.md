@@ -630,8 +630,20 @@ A look that finds nothing new tells nothing, so `SignOfLifeWatch`, in `Movements
 `SignOfLife` to show: still looking, at most once in `WakeLimits.StillLookingEvery` after any line, and once when every
 sensor goes quiet after a look. It is made from the reader's count, names and boxes with no model call, and never marks
 anybody as told of, so what is told later is the same as without it. A look that failed has its own words and no such
-line. Nor does a look after which it stops, at the day's limit or with no credit, say that it is still looking. One
-sensor quiet while another can't be heard is `SensorsNow.PartlyOut`, which is no quiet.
+line. Nor does a look after which it stops, at the day's limit or with no credit, say what it saw. One sensor quiet
+while another can't be heard is `SensorsNow.PartlyOut`, which is no quiet.
+
+The line never takes somebody for gone whom one look missed. `TurnEnd.MissesSomebody` says that there is one: a photo
+with nobody else then "can't tell", and one that shows another person names no one.
+
+While look after look fails and the sensors notice, the line says only that it still can't see and is trying again, at
+most once in `WakeLimits.StillTryingEvery` after any line. `Troubles.IsTriedAgain` says which failures it goes on
+trying, so the line never comes with the day's most or the credit used up, with no model to look with, or for a person
+who was busy.
+
+`SilenceWatch`, beside it, keeps for the log how long none of the watchman's lines came while a sensor noticed
+something. It writes each visit's longest once nothing was noticed for `WakeLimits.VisitOverAfter`, or as the chat
+ends, and counts no time the person asked for quiet.
 
 `TroubleBook`, in `Movements/Waking/Lines/`, says each reason once in `WakeLimits.NoLookToldAgainAfter`, however the
 reasons take turns, and at most once in that time that he can see again. A new visit hears its reason afresh. A reading
@@ -865,6 +877,17 @@ answer breaks off in, costs the names alone, and the reading before it counts as
 and 5 seconds of its own, on top of the limits a reading has, though an answer never gets more than 8,000 tokens.
 A reader that uses up all of that time gives no reading, as one without a list does.
 
+Before anything on who somebody is, the reader says what they are: a person, a cat, a dog, another animal, or that it
+can't tell. A weak reader once called a dog that somebody held upright a man, and the dog got the man's number. So
+`KindForm` takes the animals off the list before any number is given. An animal has a box with its own word, such as "dog",
+and never a number. The other way round is worse, since a person taken for an animal is somebody you don't hear of. So only
+a clear animal goes: one that is also called a man, that wears anything, or that stands in a photo with writing meant for
+the reader, may be a person. Whatever may be either counts as somebody who is there and has no number, and you read
+"Somebody or an animal is there on the left, I can't tell which." You hear that once while it stays. And nobody counts as gone
+from such a photo, so whoever isn't seen in it stays known as here. The first look is asked the same of each box: one
+round an animal isn't kept, and how many it counted stays as it was. When the full reading finds an animal where the first
+look had boxed a person, that box goes too. When it can't tell, the box stays.
+
 The list can only have you told of more. When it has more people than the reader counted, the larger number decides
 whether you hear of somebody. All that keeps something from you goes by the reader's own count: when it says there is
 nothing new, when it waits before the next look, when the sensors' line is left out and what you count as told of. So
@@ -882,25 +905,33 @@ people share one:
 
 1. The number the reader gave, when neither the word nor the looks speak against it. When it gave one number twice, the
    one who fits best has it, unsurely.
-2. Whoever is left over gets the number left over of those here, the closest two first: by their looks, then their word
-   and the reader's own number, and between two who look the same by where in the photo they were. That is a doubt.
+2. Whoever is left over gets a number left over of those here, so that the whole photo fits best, whatever order the
+   reader lists them in. That is a doubt. Each two are held against each other by points. The same place as in the last
+   photo gives 4, none of it shared takes 2 off, and in between it goes by how far the two boxes cover each other. Each
+   look that is the same gives 2 and each that differs takes 2 off, and so does the word. The number the reader gave,
+   which wasn't believed, gives 1. Most people stay where they are between two photos, so the place counts for two looks.
+   Three clear looks still outweigh it, so somebody who walks to the other side keeps their number.
 3. Then the number of somebody who has gone, when nothing speaks against it, and at last of somebody of an earlier visit,
    when their looks fit.
 4. Anybody else is new. That takes a reason: the reader clearly saw somebody else in two photos in a row, there are more
    people than numbers to keep, or both their word and their looks are clearly another's. One of those two alone may be
    read wrong, so a man read as a woman once stays man 1.
 
-A reader also calls man 1 somebody else now and then, so once isn't enough. While somebody of the visit isn't in the photo
-and may be the one it means, `SecondPhoto` lets that person wait without a number. You hear of them at once: "There's a
-man on the left, I can't tell yet if it's man 1." Where they are is only in it when the reader gave a place. The next clear
-photo of them decides. When the reader says somebody else again they are new, and you read "It isn't man 1. He's man 3
-now." When it names man 1, or can't tell, you read that they look like man 1. A poor photo in between changes nothing, and
-once a clear photo doesn't show them they count as gone, with no number given. A woman waits too where only man 1 is
-missing, since a reader gets that word wrong as well. But then you read "There's a woman, I can't tell yet if I've seen
-them before.", and maybe later "I haven't seen them before. She's woman 3 now." On a photo they are only "man", and the AI
-hears whom they may be and that it should give them no number.
+When a number went to the wrong one after all, the next clear photo gives it back: clear clothes count for more than the
+wrong place of one photo. You then read that they look like man 1. That the program had it wrong it doesn't say.
 
-The log has one line for each person in the photo, with its time, their number and one of eight fixed reasons, such as
+A reader also calls man 1 somebody else now and then, so once isn't enough. Nor is once enough for somebody whom one photo
+shows too poorly to say more than that they fit nobody: they wait too, and are new when a second photo says the same.
+While somebody of the visit isn't in the photo and may be the one it means, `SecondPhoto` lets that person wait without
+a number. You hear of them at once: "There's a man on the left, I can't tell yet if it's man 1." Where they are is only
+in it when the reader gave a place. The next clear photo of them decides. When the reader says somebody else again they
+are new, and you read "It isn't man 1. He's man 3 now." When it names man 1, or can't tell, you read that they look like
+man 1. A poor photo in between changes nothing, and once a clear photo doesn't show them they count as gone, with no
+number given. A woman waits too where only man 1 is missing, since a reader gets that word wrong as well. But then you
+read "There's a woman, I can't tell yet if I've seen them before.", and maybe later "I haven't seen them before. She's
+woman 3 now." On a photo they are only "man", and the AI hears whom they may be and that it should give them no number.
+
+The log has one line for each person in the photo, with its time, their number and one of nine fixed reasons, such as
 "number 1: kept, in doubt" or "no number: waits for a second photo". It has nothing of how they look and nothing the
 reader wrote.
 
@@ -1001,9 +1032,9 @@ rather than not. Each step waits in `RoomLook.Untold` until `NoteTold` says that
 loses nothing. `MustBeTold` marks the steps that no AI may keep from you: a person, an animal or a vehicle that is new,
 gone or unsure, more people, and writing meant for the reader.
 
-Whoever walks up and down makes the same few steps over and over. A step that the same one made less than a minute ago,
-by `RoomLimits.SameStepAfter`, is marked `IsRepeat`: it stays in the story, but no AI is woken for it alone. So getting
-up, crossing the room and sitting down each wake it once, and again a minute later if it still goes on.
+Whoever walks up and down makes the same few steps over and over, and each time is news that wakes the AI. A person who
+wants fewer of those sets `WakeLimits.SameStepAgainAfter`. A step the same one made less than that long ago is then
+marked `IsRepeat`: it stays in the story, but no AI is woken for it alone.
 
 One reading alone never says that somebody is gone, since a reader misses somebody half hidden at any size of photo. Two
 clear pictures in a row that show everybody and not them do, or a single one while every sensor notices nothing. A
@@ -1369,7 +1400,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Health/HealthWords.cs` | What the agent hears of that read, broken parts first, or that nobody can say |
 | `Reading/PictureReader.cs` | Has a model read one or several pictures: `ReadAsync(pictures, cancellationToken)`, one with its people listed: `ReadLookAsync(picture, listed, cancellationToken)`, or answer one question about one: `AskAsync(picture, question, cancellationToken)` |
 | `Reading/PictureToRead.cs` | One picture to read: its `Jpeg`, its `Strip`, or none, and whether it is a part of what the camera sees (`IsPart`) or was made lighter (`IsLightened`), which a question's request tells the reader |
-| `Reading/People/` | The list of people beside a reading: what we send for it, the form with it, each `DescribedPerson` on it, and each `ListedPerson` they are held against; in `Comparing/`, the three answers to whether somebody is on that list; in `Looks/`, the choices a look has; and in `Places/`, the form with a place for each and the things beside them |
+| `Reading/People/` | The list of people beside a reading: what we send for it, the form with it, each `DescribedPerson` on it, and each `ListedPerson` they are held against; in `Comparing/`, the three answers to whether somebody is on that list; in `Kinds/`, whether each is a person or an animal, asked first, and the animals taken off; in `Looks/`, the choices a look has; and in `Places/`, the form with a place for each and the things beside them |
 | `People/PeopleInThisChat.cs`, `PeopleLimits.cs` | Gives people their numbers and remembers them: `List()`, `Name(look, sent)`, `HasGiven(word, number)`, `BeginVisit()`, `NoteTold(person)`, `NoteShown(people)` and `NoteCounted(people)`; and how many, `Default`, with its range |
 | `People/Telling/PeopleWords.cs` | What the agent hears of the people in a photo by name, the watch's or one the person asked for |
 | `People/Knowing/` | One who is remembered, `KnownPerson`, and whether they are here, gone or of an earlier visit; `PhotoMatch`, which gives a whole photo its numbers; and `SecondPhoto`, which has a `Stranger` wait for the next photo and says of each person who they are, a `Placing` |
@@ -1687,10 +1718,13 @@ nobody, and that whoever came is told of whatever the AI says, however slow it i
 
 `GonePeopleTests`, beside `VisitRoomTests`, holds when somebody is told of as gone: never on one reading alone while a
 sensor notices something, and nothing is said of whoever is missed once. `WalkingTests`, beside `FollowedVisitTests`,
-holds which steps come of somebody who gets up, crosses the room and sits down, and that pacing up and down doesn't wake
-the AI over and over. `LookSizeTests` there holds which looks are small and which are at full size, and the one more look
-for whoever is missed. `StoryPictureSizeTests`, in `Reading/Story/`, holds that a place said of a small copy lands on the
-same spot of the whole photo.
+holds which steps come of somebody who gets up, crosses the room and sits down, and that pacing up and down wakes the AI
+each time, or less often once a time is set. `MissedOnceTests` there holds that no line takes somebody for gone after
+one look without them, that it is no failed look, and that the look after it counts against the day. `ListedAnimalTests`,
+beside `GonePeopleTests`, holds that an animal put among the people gets no number. `LookSizeTests`, beside
+`WalkingTests`, holds which looks are small and which are at full size, and the one more look for whoever is missed.
+`StoryPictureSizeTests`, in `Reading/Story/`, holds that a place said of a small copy lands on the same spot of the whole
+photo.
 
 `Movements/Waking/Closer/` holds the closer look. `CloserPictureTests` holds which part of the photo reaches the reader
 and what the AI is told of its answer. `CloserRefusalTests` holds the refusals that cost no look, the one count and that

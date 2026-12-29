@@ -1,5 +1,5 @@
 using Nagwag.Devices.Contract.Camera.Pictures;
-using Nagwag.Packs.Watch.People.Knowing;
+using Nagwag.Packs.Watch.Marks.Checking;
 using Nagwag.Packs.Watch.Reading.Story;
 using Nagwag.Packs.Watch.Reading.Story.Choices;
 
@@ -31,7 +31,7 @@ internal sealed record Sighting(StorySpot Spot, ViewArea? Area, StoryPosture Pos
     /// </summary>
     public bool IsElsewhere(Sighting before) =>
         Spot is not StorySpot.CannotTell && before.Spot is not StorySpot.CannotTell && Spot != before.Spot &&
-        !(Area is { } now && before.Area is { } then && PhotoMatch.CountOverlap(now, then) > MostSharedOfTwo);
+        !(Area is { } now && before.Area is { } then && Overlap.CountShare(now, then) > MostSharedOfTwo);
 
     /// <summary>
     /// This one, with what it can't tell as it was before. What somebody did then is no word of what they do now.

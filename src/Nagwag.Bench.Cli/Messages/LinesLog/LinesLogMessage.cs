@@ -25,6 +25,10 @@ public enum LinesLogMessage
     [Holes(typeof(LineShownHoles))]
     LineShown,
 
+    [Description("A line for the person, {Milliseconds} ms after the one before.")]
+    [Holes(typeof(LineGapHoles))]
+    LineGap,
+
     [Description("who is there at first sight")] ShownFirstSight,
 
     [Description("what the AI said")] ShownWords,

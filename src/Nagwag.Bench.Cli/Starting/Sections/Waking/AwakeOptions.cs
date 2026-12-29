@@ -35,6 +35,9 @@ public sealed record AwakeOptions
     /// <summary>The least time from a line of the watchman's to one that only says it is still looking.</summary>
     public TimeSpan StillLookingEvery { get; init; } = WakeLimits.Default.StillLookingEvery;
 
+    /// <summary>The same to one that only says it still can't see, while look after look fails.</summary>
+    public TimeSpan StillTryingEvery { get; init; } = WakeLimits.Default.StillTryingEvery;
+
     /// <summary>How long nothing is noticed before whoever comes next is a new visit.</summary>
     public TimeSpan VisitOverAfter { get; init; } = WakeLimits.Default.VisitOverAfter;
 
@@ -49,6 +52,9 @@ public sealed record AwakeOptions
 
     /// <summary>How long its looks may be at a smaller size before one is at full size.</summary>
     public TimeSpan FullLookEvery { get; init; } = WakeLimits.Default.FullLookEvery;
+
+    /// <summary>How long after a step the same one of the same person wakes the AI again.</summary>
+    public TimeSpan SameStepAgainAfter { get; init; } = WakeLimits.Default.SameStepAgainAfter;
 
     /// <summary>How hard a model thinks for its looks and for the AI's turn, whatever its profile says.</summary>
     public ThinkingEffort Thinking { get; init; } = ThinkingEffort.Off;
@@ -84,6 +90,8 @@ public sealed record AwakeOptions
             WakeLimits.NoLookToldAgainAfterRange),
         SettingRule<AwakeOptions>.For(nameof(StillLookingEvery), options => options.StillLookingEvery,
             WakeLimits.StillLookingEveryRange),
+        SettingRule<AwakeOptions>.For(nameof(StillTryingEvery), options => options.StillTryingEvery,
+            WakeLimits.StillTryingEveryRange),
         SettingRule<AwakeOptions>.For(nameof(VisitOverAfter), options => options.VisitOverAfter,
             WakeLimits.VisitOverAfterRange),
         SettingRule<AwakeOptions>.For(nameof(WaitForPerson), options => options.WaitForPerson,
@@ -93,6 +101,8 @@ public sealed record AwakeOptions
             WakeLimits.WordsWithinRange),
         SettingRule<AwakeOptions>.For(nameof(FullLookEvery), options => options.FullLookEvery,
             WakeLimits.FullLookEveryRange),
+        SettingRule<AwakeOptions>.For(nameof(SameStepAgainAfter), options => options.SameStepAgainAfter,
+            WakeLimits.SameStepAgainAfterRange),
         SettingRule<AwakeOptions>.ForChoice<ThinkingEffort>(nameof(Thinking)),
         SettingRule<AwakeOptions>.For(nameof(ToolCalls), options => options.ToolCalls, WakeLimits.ToolCallsRange),
         SettingRule<AwakeOptions>.ForOptional(nameof(Looks), options => options.Looks, WakeLimits.LooksInATurnRange),
@@ -148,7 +158,9 @@ public sealed record AwakeOptions
         NextLookAfter = NextLookAfter,
         NoLookToldAgainAfter = NoLookToldAgainAfter,
         StillLookingEvery = StillLookingEvery,
+        StillTryingEvery = StillTryingEvery,
         FullLookEvery = FullLookEvery,
+        SameStepAgainAfter = SameStepAgainAfter,
         VisitOverAfter = VisitOverAfter,
         WaitForPerson = WaitForPerson,
         TurnTime = TurnTime,

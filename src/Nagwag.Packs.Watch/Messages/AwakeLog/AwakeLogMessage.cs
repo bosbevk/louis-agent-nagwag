@@ -75,7 +75,14 @@ public enum AwakeLogMessage
     [Holes(typeof(AwakeHoles))]
     Sign,
 
+    [Description("A visit ended. The longest the person saw no line while a sensor noticed something was " +
+                 "{Milliseconds} ms.")]
+    [Holes(typeof(SilenceHoles))]
+    LongestSilence,
+
     [Description("still looking")] StillLooking,
+
+    [Description("still can't see")] StillCannotSee,
 
     [Description("the sensors are quiet")] SensorsQuiet
 }

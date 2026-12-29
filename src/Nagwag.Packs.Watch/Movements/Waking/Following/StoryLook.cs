@@ -38,7 +38,7 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
     private volatile Tuple<VisitRoom, DateTimeOffset>? _newest;
 
     /// <summary>All that is known of the visit.</summary>
-    public VisitRoom Room { get; private set; } = new(people, RoomLimits.Default);
+    public VisitRoom Room { get; private set; } = new(people, RoomFor(limits));
 
     /// <summary>
     /// The story as the newest look left it; none before the first. It stays that of the visit before until a new one
@@ -55,7 +55,7 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
     /// <summary>A new visit begins, of which nothing is known.</summary>
     public void BeginVisit()
     {
-        Room = new VisitRoom(people, RoomLimits.Default);
+        Room = new VisitRoom(people, RoomFor(limits));
         _sizes.BeginVisit();
     }
 
@@ -126,6 +126,10 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
         turn.NoteSeen(photo, seen.Reading!, stop);
         return new FollowedLook(look, seen);
     }
+
+    /// <summary>How much of a visit is remembered, with what a person set for a step made again.</summary>
+    private static RoomLimits RoomFor(WakeLimits limits) =>
+        RoomLimits.Default with { SameStepAgainAfter = limits.SameStepAgainAfter };
 
     private string TellTime(DateTimeOffset at) => LocalTimes.Write(at, clock, ToTheSecond);
 }

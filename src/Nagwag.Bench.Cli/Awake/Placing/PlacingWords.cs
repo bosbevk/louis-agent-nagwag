@@ -24,6 +24,8 @@ internal static class PlacingWords
     /// <summary>The sentence of one of them.</summary>
     private static string Tell(SeenPerson person)
     {
+        if (person.MayBeAnimal) return TellMayBeAnimal(person.Where);
+
         if (person.HasWaited)
         {
             var nobody = TellThem(person.IsNot, PlacingText.ItIsNotThem, PlacingText.NotSeenBefore);
@@ -40,6 +42,15 @@ internal static class PlacingWords
 
         var there = new NotPlacedThereHoles(person.Word.Wire(), WhereIs(where), doubt);
         return MessageText.Format(PlacingText.NotPlacedThere, there);
+    }
+
+    /// <summary>The sentence of somebody who may as well be an animal, and where they are if that is known.</summary>
+    private static string TellMayBeAnimal(FirstPlace? where)
+    {
+        if (where is not { } place) return MessageText.Format(PlacingText.MayBeAnimal);
+
+        var there = new ThereHoles(WhereIs(place));
+        return MessageText.Format(PlacingText.MayBeAnimalThere, there);
     }
 
     /// <summary>The words about those of before: with their names, or without when there are none to tell.</summary>

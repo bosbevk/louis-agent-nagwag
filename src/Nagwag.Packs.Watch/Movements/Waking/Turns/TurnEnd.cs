@@ -42,6 +42,9 @@ internal sealed record TurnEnd(Finding? Finding = null, string Answer = "", NoLo
     /// </summary>
     public bool IsFollowed { get; init; }
 
+    /// <summary>Whether somebody who counts as there wasn't in its photo, so that doesn't show everybody.</summary>
+    public bool MissesSomebody { get; init; }
+
     /// <summary>
     /// Whether the person hears something of its photo by this end alone: the AI's own word, or that the photo shows
     /// somebody.

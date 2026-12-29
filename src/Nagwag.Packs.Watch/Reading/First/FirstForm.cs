@@ -6,6 +6,7 @@ using Nagwag.Packs.Watch.Marks.Checking;
 using Nagwag.Packs.Watch.Marks.Scales;
 using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Packs.Watch.Reading.Form;
+using Nagwag.Packs.Watch.Reading.People.Kinds;
 using Nagwag.Packs.Watch.Reading.People.Places;
 
 namespace Nagwag.Packs.Watch.Reading.First;
@@ -59,7 +60,7 @@ internal static class FirstForm
             if (fields is null || !fields.Remove(BoxesName, out var boxes)) return (said, []);
 
             return (JsonSerializer.Serialize(fields, FormWire.Options), boxes.ValueKind is JsonValueKind.Array
-                ? [.. boxes.EnumerateArray().Select(PlacedForm.PlaceOf)]
+                ? [.. boxes.EnumerateArray().Where(box => !KindForm.SaysAnimal(box)).Select(PlacedForm.PlaceOf)]
                 : []);
         }
         // The second is for words that can't even be written as bytes.
@@ -100,6 +101,6 @@ internal static class FirstForm
     /// <summary>The same form with the boxes last, so what a person is told stands before them.</summary>
     private sealed record PlacedSight(int Count, FirstWho Who, FirstPlace Where, bool Sure, IReadOnlyList<Box> Boxes);
 
-    /// <summary>The four edges of a box round one person.</summary>
-    private sealed record Box(int Left, int Top, int Right, int Bottom);
+    /// <summary>What is in a box, and its four edges. One round an animal is left out.</summary>
+    private sealed record Box(ListedKind Kind, int Left, int Top, int Right, int Bottom);
 }

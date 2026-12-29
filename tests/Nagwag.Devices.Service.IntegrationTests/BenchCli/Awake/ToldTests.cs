@@ -43,7 +43,7 @@ public class ToldTests
         {
             await using var woken = await WokenChat.StartAsync(chat, eye);
             await MoveAsync(eye);
-            await UntilAsync(() => woken.Lines.Count == 1, "What it says");
+            await UntilLinesAsync(woken, 1, "What it says");
             var at = woken.Lines[0][..5];
             var sent = woken.Type(typed);
             var outcome = await chat.SayAsync(sent!, Call("ShowToldPhoto", ("number", 1)));
@@ -112,7 +112,7 @@ public class ToldTests
         {
             await using var woken = await WokenChat.StartAsync(chat, eye);
             await MoveAsync(eye);
-            await UntilAsync(() => woken.Lines.Count == 1, "What it says");
+            await UntilLinesAsync(woken, 1, "What it says");
             Assert.ThrowsAsync<InvalidOperationException>(() => chat.SayAsync(woken.Type("who is woman 2?")!));
             model.AddWords("I told you.");
 
@@ -135,7 +135,7 @@ public class ToldTests
         {
             await using var woken = await WokenChat.StartAsync(chat, eye);
             await MoveAsync(eye);
-            await UntilAsync(() => woken.Lines.Count == 1, "What it says");
+            await UntilLinesAsync(woken, 1, "What it says");
             await chat.StopAsync(woken.Type("who is woman 2?")!);
 
             await chat.SayAsync(woken.Type("well?")!);
@@ -161,7 +161,7 @@ public class ToldTests
         {
             await using var woken = await WokenChat.StartAsync(chat, eye);
             await MoveAsync(eye);
-            await UntilAsync(() => woken.Lines.Count == 1, "What it says");
+            await UntilLinesAsync(woken, 1, "What it says");
 
             Assert.That(woken.Lines[0], Does.EndWith("behind them. I saw more than this. Ask me. Want to see it?"));
             Assert.That(woken.Type("what more?"), Does.Contain($"All that you saw:\n{Said}{rest}\n"));

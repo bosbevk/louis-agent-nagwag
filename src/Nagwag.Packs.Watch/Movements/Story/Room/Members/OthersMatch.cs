@@ -1,3 +1,4 @@
+using Nagwag.Packs.Watch.Marks.Checking;
 using Nagwag.Packs.Watch.Movements.Story.Room.Choices;
 using Nagwag.Packs.Watch.People.Knowing;
 using Nagwag.Packs.Watch.Reading.People.Looks;
@@ -71,7 +72,7 @@ internal sealed class OthersMatch(IReadOnlyList<RoomMember> known, IReadOnlySet<
         if (AreCalledAlike(now, then)) closeness++;
         if (now.Colour == then.Colour) closeness++;
         if (now.Size == then.Size) closeness++;
-        if (now.Area is { } area && before.Last.Area is { } last) closeness += PhotoMatch.CountOverlap(area, last);
+        if (now.Area is { } area && before.Last.Area is { } last) closeness += Overlap.CountShare(area, last);
         return closeness;
     }
 

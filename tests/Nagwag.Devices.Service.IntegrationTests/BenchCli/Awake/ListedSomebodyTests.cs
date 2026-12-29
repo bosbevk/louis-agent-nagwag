@@ -34,7 +34,7 @@ public class ListedSomebodyTests
         {
             await using var woken = await WokenChat.StartAsync(chat, eye);
             await MoveAsync(eye);
-            await UntilAsync(() => woken.Lines.Count == 1, "What it says");
+            await UntilLinesAsync(woken, 1, "What it says");
 
             Assert.That(woken.Lines[0], Does.EndWith($"  {told} {Offer}"));
             Assert.That(string.Join('\n', model.Requests.All[1].Parts.Values),
@@ -64,15 +64,14 @@ public class ListedSomebodyTests
         await using var eye = await StartInAnAlertAsync(picture: night);
         using var photos = new PretendPhotos();
         var model = new ScriptedModel { Usage = Small };
-        model.AddReply(Call("LookNow"));
-        model.AddWords(start + him);
+        model.AddWords(OneMan());
         model.AddReply(End("SomethingNew", "Man 1 is at the gate."));
 
         await BenchChat.RunAsync(model, Switches(), photos, async chat =>
         {
             await using var woken = await WokenChat.StartAsync(chat, eye);
             await MoveAsync(eye);
-            await UntilAsync(() => woken.Lines.Count == 1, "What it says");
+            await UntilAsync(() => woken.Lines.Any(line => line.Contains("at the gate")), "What the AI says");
             var asked = model.Requests.All.Count;
 
             var told = await chat.DescribeViewAsync($"""{start}"match":"on_the_list","like":1,{him}""");
@@ -110,7 +109,7 @@ public class ListedSomebodyTests
         {
             await using var woken = await WokenChat.StartAsync(chat, eye);
             await MoveAsync(eye);
-            await UntilAsync(() => woken.Lines.Count == 1, "What it says");
+            await UntilLinesAsync(woken, 1, "What it says");
             woken.TypeWhileAway("show me");
             await UntilAsync(() => woken.Lines.Count == 2, "The photo");
 

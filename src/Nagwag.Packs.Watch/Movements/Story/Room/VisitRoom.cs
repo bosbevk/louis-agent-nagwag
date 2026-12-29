@@ -86,7 +86,7 @@ public sealed class VisitRoom(PeopleInThisChat people, RoomLimits limits)
             TakeTheRest(kept, at);
             Forget();
             MissesSomebody = Missed.Count > 0;
-            return _last = new RoomLook(at, reading, seen, [.. _untold]);
+            return _last = new RoomLook(at, reading, seen, [.. _untold]) { MissesSomebody = MissesSomebody };
         }
     }
 
@@ -261,7 +261,7 @@ public sealed class VisitRoom(PeopleInThisChat people, RoomLimits limits)
             IsOfAPerson = member is { Other: null },
             IsUnsure = member is { IsUnsure: true },
             MustBeTold = mustBeTold,
-            IsRepeat = !mustBeTold && member is not null && !member.TakeAsNews(kind, words, at, limits.SameStepAfter)
+            IsRepeat = !mustBeTold && member?.TakeAsNews(kind, words, at, limits.SameStepAgainAfter) is false
         };
         member?.Note(step, limits.Steps);
         _untold.Add(step);

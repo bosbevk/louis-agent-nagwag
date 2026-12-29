@@ -22,6 +22,9 @@ internal sealed class MoneyTeller(AwakeParts parts, VisitBook visit, Func<bool> 
     /// <summary>Whether the model took a request of the last turn down, or gave it no answer.</summary>
     private bool _wasRefused;
 
+    /// <summary>Whether it has stopped with the credit used up.</summary>
+    public bool IsOutOfCredit => _outOfCredit;
+
     /// <summary>
     /// Whether the day's brake lets a look begin. Past it the person hears that it stopped, and near it they are warned
     /// once while the look goes on.

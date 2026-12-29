@@ -36,15 +36,21 @@ public sealed class SignWordsTests
         var many = PeopleSeen.MoreThanOne;
         yield return new(Sign(SignKind.StillLooking, many, man with { Place = FirstPlace.Left },
                 woman with { Place = FirstPlace.Right }),
-            "18:00  Still looking. Man 1 on the left and woman 2 on the right, nothing new.");
+            "18:00:00  I looked: man 1, on the left; woman 2, on the right.");
+        yield return new(Sign(SignKind.StillLooking, PeopleSeen.One, man with { Place = FirstPlace.Right }),
+            "18:00:00  I looked: man 1, on the right.");
         yield return new(Sign(SignKind.StillLooking, many, man, woman),
-            "18:00  Still looking. Man 1 and woman 2 are there, nothing new.");
+            "18:00:00  I looked: man 1 and woman 2.");
         yield return new(Sign(SignKind.StillLooking, PeopleSeen.One, man),
-            "18:00  Still looking. Man 1 is there, nothing new.");
+            "18:00:00  I looked: man 1.");
         yield return new(Sign(SignKind.StillLooking, many),
-            "18:00  Still looking. More than one person is there, nothing new.");
+            "18:00:00  I looked: more than one person.");
         yield return new(Sign(SignKind.StillLooking, PeopleSeen.None),
-            "18:00  Still looking. I see nobody in the photos, but the sensors still notice something.");
+            "18:00:00  I looked: I see nobody.");
+        yield return new(Sign(SignKind.StillLooking, PeopleSeen.CannotTell),
+            "18:00:00  I looked: I can't tell from the photo whether anybody is there.");
+        yield return new(Sign(SignKind.StillCannotSee, PeopleSeen.CannotTell),
+            "18:00:00  I still can't see. I'm trying again.");
         yield return new(Sign(SignKind.SensorsQuiet, PeopleSeen.One, man),
             "18:00  The sensors are quiet now. Man 1 was still there at 17:59.");
         var alike = man with { Person = man.Person with { IsUnsure = true } };
@@ -52,7 +58,7 @@ public sealed class SignWordsTests
             "18:00  The sensors are quiet now. Somebody who looks like man 1 was still there at 17:59.");
         var nameless = man with { Person = man.Person with { Number = null } };
         yield return new(Sign(SignKind.StillLooking, PeopleSeen.One, nameless),
-            "18:00  Still looking. A man I can't place yet is there, nothing new.");
+            "18:00:00  I looked: a man I can't place yet.");
         yield return new(Sign(SignKind.SensorsQuiet, PeopleSeen.One, nameless),
             "18:00  The sensors are quiet now. A man I can't place yet was still there at 17:59.");
         yield return new(Sign(SignKind.SensorsQuiet, PeopleSeen.None),
@@ -103,7 +109,7 @@ public sealed class SignWordsTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(said, Is.EqualTo((string[])["18:00  Still looking. Man 1 is there, nothing new."]));
+            Assert.That(said, Is.EqualTo((string[])["18:00:00  I looked: man 1."]));
             Assert.That(notes.TakeNew().Notes, Is.Empty);
         });
     }

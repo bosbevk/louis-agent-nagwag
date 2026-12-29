@@ -81,8 +81,18 @@ public sealed record WakeLimits(TimeSpan VisitOverAfter, TimeSpan WaitForPerson,
     public static AllowedRange<TimeSpan> NoLookToldAgainAfterRange { get; } =
         new(TimeSpan.FromMinutes(1), TimeSpan.FromHours(1));
 
+    /// <summary>
+    /// The least time from a line of the watchman's to one that only says it still can't see, while look after look
+    /// fails.
+    /// </summary>
+    public TimeSpan StillTryingEvery { get; init; } = TimeSpan.FromMinutes(1);
+
+    /// <summary>What that may be set to.</summary>
+    public static AllowedRange<TimeSpan> StillTryingEveryRange { get; } =
+        new(TimeSpan.FromSeconds(10), TimeSpan.FromMinutes(10));
+
     /// <summary>The least time from a line of the watchman's to one that only says it is still looking.</summary>
-    public TimeSpan StillLookingEvery { get; init; } = TimeSpan.FromMinutes(1);
+    public TimeSpan StillLookingEvery { get; init; } = TimeSpan.FromSeconds(15);
 
     /// <summary>What that may be set to.</summary>
     public static AllowedRange<TimeSpan> StillLookingEveryRange { get; } =
@@ -106,6 +116,16 @@ public sealed record WakeLimits(TimeSpan VisitOverAfter, TimeSpan WaitForPerson,
     /// <summary>What that may be set to.</summary>
     public static AllowedRange<TimeSpan> FullLookEveryRange { get; } =
         new(TimeSpan.FromSeconds(10), TimeSpan.FromMinutes(5));
+
+    /// <summary>
+    /// How long after a step the very same one of the same person wakes the AI again. None: it does so each time, so
+    /// whoever walks up and down is told of each time.
+    /// </summary>
+    public TimeSpan SameStepAgainAfter { get; init; } = TimeSpan.Zero;
+
+    /// <summary>What that may be set to.</summary>
+    public static AllowedRange<TimeSpan> SameStepAgainAfterRange { get; } =
+        new(TimeSpan.Zero, TimeSpan.FromMinutes(10));
 
     /// <summary>
     /// How hard a model thinks for a look the program begins and for the turn of the AI it wakes. Nobody waits for the

@@ -1,5 +1,6 @@
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Packs.Watch.Marks;
+using Nagwag.Packs.Watch.Marks.Checking;
 using Nagwag.Packs.Watch.Messages.Marks;
 using Nagwag.Packs.Watch.Messages.Marks.Holes;
 using Nagwag.Packs.Watch.Reading.Form;
@@ -31,17 +32,24 @@ public sealed record OfferedPhoto(EyePhoto Photo, LabelledMarks? Marks = null,
 
     /// <summary>
     /// This one with what an earlier offer of the same photo had and it lacks: the boxes round people when it has
-    /// none, and the larger count, since the person was told of them.
+    /// none, and the larger count, since the person was told of them. A box where this one has an animal goes, and is
+    /// counted no more.
     /// </summary>
     public OfferedPhoto KeepFrom(OfferedPhoto earlier)
     {
-        IReadOnlyList<LabelledMark> boxes = Marks is { People: > 0 } ? [] : earlier.Marks?.Somebody ?? [];
+        var somebody = earlier.Marks?.Somebody ?? [];
+        IReadOnlyList<LabelledMark> people = [.. somebody.Where(box => !IsAnimal(box))];
+        var boxes = Marks is { People: > 0 } ? [] : people;
+        var counted = earlier.FewestPeople - (somebody.Count - people.Count);
         return this with
         {
             Marks = boxes.Count == 0 ? Marks ?? earlier.Marks : (Marks ?? new LabelledMarks([])).Add(boxes),
-            People = earlier.FewestPeople > FewestPeople ? earlier.People : People,
+            People = counted <= FewestPeople ? People : counted > 1 ? PeopleSeen.MoreThanOne : PeopleSeen.One,
             Listed = Math.Max(Listed, earlier.Listed)
         };
+
+        bool IsAnimal(LabelledMark box) =>
+            Marks is { Animals: var animals } && animals.Any(animal => Overlap.AreAlike(animal, box.Mark.Area));
     }
 
     /// <summary>

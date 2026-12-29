@@ -126,6 +126,9 @@ internal sealed class RoomMember(int? number, MemberName name, StoryOther? other
     /// </summary>
     public bool TakeAsNews(StepKind kind, string words, DateTimeOffset at, TimeSpan sameAfter)
     {
+        // Without a time it is news by itself, also when the Eye's clock was set back.
+        if (sameAfter <= TimeSpan.Zero) return true;
+
         foreach (var (old, _) in _news.Where(one => at - one.Value >= sameAfter).ToList()) _news.Remove(old);
         return _news.TryAdd((kind, kind is StepKind.Does ? ComparedWords.FirstOf(words) : words), at);
     }

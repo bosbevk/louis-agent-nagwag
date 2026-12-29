@@ -51,7 +51,7 @@ public class CloserLookTests
             {
                 await using var woken = await WokenChat.StartAsync(chat, eye);
                 await MoveAsync(eye);
-                await UntilAsync(() => woken.Lines.Count == 1, "What it says");
+                await UntilLinesAsync(woken, 1, "What it says");
                 requests = [.. model.Requests.All];
                 woken.Type("show me");
                 await UntilAsync(() => photos.Viewer.Given.Count == 1, "The photo");
@@ -107,7 +107,7 @@ public class CloserLookTests
         {
             await using var woken = await WokenChat.StartAsync(chat, eye);
             await MoveAsync(eye);
-            await UntilAsync(() => woken.Lines.Count == 1, "What it says");
+            await UntilLinesAsync(woken, 1, "What it says");
 
             Assert.That(woken.Lines[0], Does.Contain(Said));
             Assert.That(model.Requests.All, Has.Count.EqualTo(10), "six of its own and four of the reader");

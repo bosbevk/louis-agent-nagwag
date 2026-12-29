@@ -20,7 +20,8 @@ public sealed class AwakeOptionsTests
             ("NextLookAfter", "00:00:30"), ("VisitOverAfter", "00:09:00"),
             ("WaitForPerson", "00:04:00"), ("TurnTime", "00:00:50"), ("ToolCalls", "5"), ("TurnDollars", "0.01"),
             ("AnswerLetters", "300"), ("PhotosKept", "40"), ("PhotoBytes", "67108864"), ("Looks", "3"),
-            ("WordsWithin", "00:00:07"), ("FullLookEvery", "00:00:20"), ("Thinking", "Low"))).Waking;
+            ("StillTryingEvery", "00:00:30"), ("WordsWithin", "00:00:07"), ("FullLookEvery", "00:00:20"),
+            ("SameStepAgainAfter", "00:02:00"), ("Thinking", "Low"))).Waking;
 
         var expected = new WakeLimits(TimeSpan.FromMinutes(9), TimeSpan.FromMinutes(4), TimeSpan.FromSeconds(50), 5,
             0.01m, 300, 40, 67108864)
@@ -29,8 +30,10 @@ public sealed class AwakeOptionsTests
             DayDollars = 10,
             DayLooks = 200,
             NextLookAfter = TimeSpan.FromSeconds(30),
+            StillTryingEvery = TimeSpan.FromSeconds(30),
             WordsWithin = TimeSpan.FromSeconds(7),
             FullLookEvery = TimeSpan.FromSeconds(20),
+            SameStepAgainAfter = TimeSpan.FromMinutes(2),
             Thinking = ReasoningEffort.Low
         };
         Assert.Multiple(() =>
@@ -67,6 +70,8 @@ public sealed class AwakeOptionsTests
     [TestCase("PhotosKept", "201")]
     [TestCase("PhotoBytes", "536870913")]
     [TestCase("TurnTime", "01:00:00")]
+    [TestCase("StillTryingEvery", "00:00:09")]
+    [TestCase("StillTryingEvery", "00:10:01")]
     public void PastItsRange_ItStopsTheStart_ByName(string name, string value) =>
         Assert.That(Assert.Throws<DamagedSettingsException>(() => ChatLimits.ReadFrom(Set((name, value))))!.Message,
             Does.StartWith($"Awake:{name} is outside its range"));

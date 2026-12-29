@@ -43,6 +43,13 @@ internal static class Troubles
         return canLook ? NoLook.AiFailed : NoLook.CannotLook;
     }
 
+    /// <summary>
+    /// Whether a look that failed for this is one it goes on trying. Not once it has stopped, with the day's most or
+    /// the credit used up, or with no model to look with, and a person who is busy kept it from nothing it can't see.
+    /// </summary>
+    public static bool IsTriedAgain(NoLook why) =>
+        why is not (NoLook.DayFull or NoLook.NoCredit or NoLook.CannotLook or NoLook.PersonBusy);
+
     /// <summary>Why nobody could say what moved when the photo came and its reading didn't.</summary>
     public static NoLook NoReadingFor(ReadingFailure why) => why switch
     {

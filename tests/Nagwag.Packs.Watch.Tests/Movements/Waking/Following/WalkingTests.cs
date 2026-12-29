@@ -1,12 +1,13 @@
 using Nagwag.Packs.Watch.Movements.Story.Room;
 using Nagwag.Packs.Watch.Movements.Story.Room.Choices;
+using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Tests.Movements.Story.Room;
 
 namespace Nagwag.Packs.Watch.Tests.Movements.Waking.Following;
 
 /// <summary>
-/// Somebody who walks about: getting up, crossing and sitting down are each a step the AI is woken for, and the same
-/// steps back and forth aren't, until a while later.
+/// Somebody who walks about: getting up, crossing and sitting down are each a step the AI is woken for, and so are the
+/// same steps back and forth, unless a person set a time for those.
 /// </summary>
 public sealed class WalkingTests
 {
@@ -47,13 +48,28 @@ public sealed class WalkingTests
         });
     }
 
+    /// <summary>Pacing up and down wakes the AI each time, as the program comes.</summary>
+    [Test]
+    public async Task WhoPacesUpAndDown_WakesTheAiEachTime() =>
+        Assert.That(await PaceAsync(WakeLimits.Default), Is.EqualTo(Enumerable.Range(2, 24)));
+
     /// <summary>
-    /// Pacing up and down wakes the AI for each place once. After a minute of it, once more, so it isn't forgotten.
+    /// With a time set it wakes the AI for each place once, and once more after that long, so it isn't forgotten.
     /// </summary>
     [Test]
-    public async Task WhoPacesUpAndDown_WakesTheAiForEachPlaceOnce_AndAgainAMinuteLater()
+    public async Task WithATimeSet_ItWakesTheAiForEachPlaceOnce_AndAgainThatMuchLater()
     {
-        await using var visit = new FollowRig();
+        var calls = await PaceAsync(WakeLimits.Default with { SameStepAgainAfter = TimeSpan.FromMinutes(1) });
+
+        // He came, was on the right after three seconds and on the left after six; a minute later each is news again.
+        Assert.That((calls[0], calls[1], calls[19], calls[20], calls[21], calls[23]),
+            Is.EqualTo((2, 3, 3, 4, 5, 5)));
+    }
+
+    /// <summary>How often the AI was woken by the end of each of 24 looks at a man who goes to and fro.</summary>
+    private static async Task<IReadOnlyList<int>> PaceAsync(WakeLimits limits)
+    {
+        await using var visit = new FollowRig(most: limits);
         visit.Show(FollowRig.AMan("walks", "walking"));
         await visit.LookAsync();
         var calls = new List<int>();
@@ -64,8 +80,6 @@ public sealed class WalkingTests
             calls.Add(visit.Rig.Calls.Count);
         }
 
-        // He came, was on the right after three seconds and on the left after six; a minute later each is news again.
-        Assert.That((calls[0], calls[1], calls[19], calls[20], calls[21], calls[23]),
-            Is.EqualTo((2, 3, 3, 4, 5, 5)));
+        return calls;
     }
 }

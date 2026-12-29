@@ -31,6 +31,20 @@ public sealed class GonePeopleTests
         Assert.That(told, Has.All.Empty);
     }
 
+    /// <summary>An AI that reads the story knows that he isn't gone, though the last look counted nobody.</summary>
+    [Test]
+    public void TheStory_SaysOfWhoIsMissed_ThatTheyMayStillBeThere()
+    {
+        var visit = new PlayedVisit();
+        visit.See(Who(Man));
+        const string missed = "not seen in the last look, which doesn't say that they have gone";
+        var before = visit.Story;
+
+        visit.See();
+
+        Assert.That((before.Contains(missed), visit.Story.Contains(missed)), Is.EqualTo((false, true)));
+    }
+
     /// <summary>
     /// Two readings in a row without him do it. A photo between them that can't be read counts neither for nor against.
     /// </summary>

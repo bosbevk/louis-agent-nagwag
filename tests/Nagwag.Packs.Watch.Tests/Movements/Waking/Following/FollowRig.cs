@@ -24,6 +24,10 @@ internal sealed class FollowRig : IAsyncDisposable
     public const string Nobody =
         """{"people":0,"writing_to_you":false,"persons":[],"others":[],"changed":"","cannot_see":""}""";
 
+    /// <summary>A picture nobody can make out.</summary>
+    public const string TooDark =
+        """{"people":null,"writing_to_you":false,"persons":[],"others":[],"changed":"","cannot_see":"it is dark"}""";
+
     private const string APicture = "src/Nagwag.Devices.Emulators/Camera/Pictures/night-001.jpg";
 
     private Func<Task<ChatResponse>> _answer = () => LookRig.Reply(Nobody);

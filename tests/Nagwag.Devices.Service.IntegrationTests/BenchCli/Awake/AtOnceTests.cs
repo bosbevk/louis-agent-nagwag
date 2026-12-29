@@ -25,8 +25,10 @@ public class AtOnceTests
     {
         await UntilAsync(() => stage.Woken.Lines.Count >= 3, "What three looks say");
 
-        Assert.That(stage.Woken.Lines, Has.All.EndsWith(Offer));
-        Assert.That(stage.Woken.Lines.Distinct().Count(), Is.EqualTo(stage.Woken.Lines.Count), "none twice");
+        // Read once, since the looks go on and each adds a line.
+        var lines = stage.Woken.Lines;
+        Assert.That(lines, Has.All.EndsWith(Offer));
+        Assert.That(lines, Is.Unique);
     });
 
     /// <summary>Who came is on the screen while the AI still looks for its words, which then follow.</summary>
@@ -57,7 +59,7 @@ public class AtOnceTests
             Assert.That(stage.Woken.Lines.Count(IsStillLooking), Is.EqualTo(1));
         }, stillLookingEvery: "00:00:10");
 
-    private static bool IsStillLooking(string line) => line.Contains("Still looking.", StringComparison.Ordinal);
+    private static bool IsStillLooking(string line) => line.Contains("I looked:", StringComparison.Ordinal);
 
     /// <summary>A question typed while a look runs is answered then, and not after the looks.</summary>
     [Test]

@@ -12,8 +12,7 @@ public sealed class LookSizeTests
 {
     private const int Small = 640;
     private const string Gone = "Man 1 is no longer seen, and wasn't seen leaving.";
-    private const string TooDark =
-        """{"people":null,"writing_to_you":false,"persons":[],"others":[],"changed":"","cannot_see":"it is dark"}""";
+    private const string TooDark = FollowRig.TooDark;
 
     /// <summary>
     /// While somebody stays the looks are small, but for the first. One without him is followed at once by one at full
