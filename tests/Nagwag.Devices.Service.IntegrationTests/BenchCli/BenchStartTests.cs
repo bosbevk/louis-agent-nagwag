@@ -234,7 +234,9 @@ public class BenchStartTests
 
         // Each system's console ends a line its own way.
         var beforeItAsks = written.Split(Prompt)[0].TrimEnd().ReplaceLineEndings("\n");
-        Assert.That(beforeItAsks, Does.EndWith("I'm not watching by myself. Your Eye is on.\nThis is a pretend Eye."));
+        // The test's program has no console, so its screen has no colour, and that is said last.
+        Assert.That(beforeItAsks, Does.EndWith("I'm not watching by myself. Your Eye is on.\nThis is a pretend Eye.\n" +
+            "This screen has no colour, so what I notice by myself shows only once you press Enter."));
 
         // What the screen says in short stands whole in the chat's log.
         var logs = Directory.EnumerateFiles(Path.Combine(_chat.Folder, "logs"), "*", SearchOption.AllDirectories);

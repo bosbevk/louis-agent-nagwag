@@ -196,7 +196,8 @@ public class EventPhotoSwitchTests
             Assert.That(ReadLog(), Does.Contain(SomethingNoticed).And.Not.Contain(ByItself));
             // The chat's screen ends each line as the system does.
             var opening = written.Split(Prompt)[0].ReplaceLineEndings("\n").TrimEnd();
-            Assert.That(opening.EndsWith(said, StringComparison.Ordinal), Is.EqualTo(onScreen), written);
+            // Not the last of the opening: a screen with no colour says after it that lines wait for Enter.
+            Assert.That(opening.Contains(said, StringComparison.Ordinal), Is.EqualTo(onScreen), written);
             Assert.That(ReadLog(), Does.Contain(said.ReplaceLineEndings(" ")));
         });
     }
