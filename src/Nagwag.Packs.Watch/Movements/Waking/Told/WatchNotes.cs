@@ -1,3 +1,4 @@
+using Nagwag.Packs.Watch.Movements.Story.Room;
 using Nagwag.Packs.Watch.Movements.Waking.Offering;
 using Nagwag.Packs.Watch.Noticing;
 using Nagwag.Packs.Watch.Photos.Showing;
@@ -21,11 +22,17 @@ public sealed class WatchNotes(TimeProvider clock)
     /// <summary>How many of them were handed over already.</summary>
     private int _taken;
 
+    /// <summary>The look whose story was handed over last; none before the first.</summary>
+    private DateTimeOffset? _storyTaken;
+
     /// <summary>The place of the one whose photo the program opened since the last handing over, if any.</summary>
     private int? _opened;
 
     /// <summary>Where the photos they speak of are kept; none until the waking has begun.</summary>
     internal OfferedPhotos? Photos { get; set; }
+
+    /// <summary>What gives the visit's story as the newest look left it; none where no look is read for one.</summary>
+    internal Func<ToldStory?>? Story { get; set; }
 
     /// <summary>Keeps one thing told, as the person reads it.</summary>
     /// <param name="origin">Which sensors noticed it, and which kept photo it speaks of.</param>
@@ -43,9 +50,13 @@ public sealed class WatchNotes(TimeProvider clock)
         lock (_gate) _opened = _kept.FindLastIndex(kept => kept.Photo == photo) is var at and >= 0 ? at : _opened;
     }
 
-    /// <summary>What was told since this was last asked, each once, the oldest first.</summary>
+    /// <summary>
+    /// What was told since this was last asked, each once, the oldest first, and the visit so far when a look was made
+    /// since.
+    /// </summary>
     public NewNotes TakeNew()
     {
+        var story = Story?.Invoke();
         lock (_gate)
         {
             var from = Math.Max(_taken, _kept.Count - MostAtOnce);
@@ -53,7 +64,13 @@ public sealed class WatchNotes(TimeProvider clock)
             _taken = _kept.Count;
             var opened = _opened is { } at ? NoteAt(at) : null;
             _opened = null;
-            return new NewNotes([.. Enumerable.Range(from, _kept.Count - from).Select(NoteAt)], leftOut, opened);
+            // By the look and not by the words, since those change with each thing told, which goes along anyway.
+            var isNew = story is not null && story.LookedAt != _storyTaken;
+            _storyTaken = story?.LookedAt ?? _storyTaken;
+            return new NewNotes([.. Enumerable.Range(from, _kept.Count - from).Select(NoteAt)], leftOut, opened)
+            {
+                Story = isNew ? story!.Words : ""
+            };
         }
     }
 

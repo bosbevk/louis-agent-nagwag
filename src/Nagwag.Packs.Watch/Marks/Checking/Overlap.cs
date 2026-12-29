@@ -9,12 +9,22 @@ internal static class Overlap
     private const double SamePlace = 0.8;
 
     /// <summary>Whether two places nearly cover each other.</summary>
-    public static bool AreOne(ViewArea one, ViewArea other)
+    // Shares of pixels don't come out exact, so a hair under still counts.
+    public static bool AreOne(ViewArea one, ViewArea other) => CountShare(one, other) >= SamePlace - 1e-9;
+
+    /// <summary>
+    /// Whether two places are round the same one thing, each drawn a little otherwise. A small one inside a large one
+    /// isn't: that may be a dog in somebody's arms.
+    /// </summary>
+    public static bool AreAlike(ViewArea one, ViewArea other) => CountShare(one, other) >= 0.5;
+
+    /// <summary>
+    /// How much of what two places cover together both cover, from 0 when they lie apart to 1 for the same place.
+    /// </summary>
+    public static double CountShare(ViewArea one, ViewArea other)
     {
         var shared = FindShared(one, other);
-        var together = AreaOf(one) + AreaOf(other) - shared;
-        // Shares of pixels don't come out exact, so a hair under still counts.
-        return shared / together >= SamePlace - 1e-9;
+        return shared / (AreaOf(one) + AreaOf(other) - shared);
     }
 
     /// <summary>Whether the smaller of the two lies for more than half in the larger.</summary>

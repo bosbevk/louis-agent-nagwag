@@ -117,11 +117,22 @@ public sealed class PeopleReadingTests
     /// <summary>An answer that was no reading without the list is none with it either.</summary>
     [TestCase("no form")]
     [TestCase("[]")]
-    [TestCase($$"""{"seen":[],"cannot_tell":[],"people":"one","writing_to_you":false,"persons":[{{AnotherMan}}]}""")]
-    [TestCase($$"""{"seen":[],"cannot_tell":["it"],"people":"2","writing_to_you":false,"persons":[{{AnotherMan}}]}""")]
+    [TestCase("""{"seen":[],"cannot_tell":[],"people":"none","writing_to_you":false,"persons":[]}""")]
     public void AnAnswerThatIsNoReading_StaysNone(string answer) =>
         Assert.That(Assert.ThrowsAsync<ReadingFailedException>(() => ReadAsync(answer))!.Why,
             Is.EqualTo(ReadingFailure.NotTheForm));
+
+    /// <summary>Whoever is listed lives on, however little of the rest can be used.</summary>
+    [TestCase("\"none\"")]
+    [TestCase("\"2\"")]
+    public async Task SomebodyListed_IsAReadingOfTheirOwn(string people)
+    {
+        var look = await ReadAsync($$"""
+            {"seen":[null],"cannot_tell":[],"people":{{people}},"writing_to_you":false,"persons":[{{AnotherMan}}]}
+            """);
+
+        Assert.That((look.Persons.Count, look.MostPeople), Is.EqualTo((1, PeopleSeen.One)));
+    }
 
     /// <summary>
     /// An answer that broke off anywhere in the list costs the list alone, whether or not the model says that it ran

@@ -27,7 +27,7 @@ internal sealed class NewsWords(TimeProvider clock)
         {
             case MotionNoticed or RadarNoticed:
                 var noticed = new SensorAtHoles(when, Sensor(news.Kind));
-                return Format(Movement.Noticed, noticed);
+                return Format(news.IsAlso ? Movement.AlsoNoticed : Movement.Noticed, noticed);
             case BothNoticed:
                 return Format(Movement.BothNoticed, at);
             case EyeLost:

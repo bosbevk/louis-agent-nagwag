@@ -20,6 +20,7 @@ public sealed class OfferOpeningTests
     /// </summary>
     [TestCase(ShownPhoto.Shown, "Here it is, from 09:03.", true)]
     [TestCase(ShownPhoto.WithNobodyMarked, "Here it is, from 09:03. I couldn't point at them on the photo.", true)]
+    [TestCase(ShownPhoto.WithNoBox, "Here it is, from 09:03. I couldn't point at anybody on the photo.", true)]
     [TestCase(ShownPhoto.NotShown, "I couldn't open that photo here.", false)]
     [TestCase(null, "I don't keep that photo any more, so I can't open it.", false)]
     public async Task ThePerson_HearsInOneLineHowItWent(ShownPhoto? how, string line, bool isNoted)

@@ -96,9 +96,12 @@ internal sealed class AwakeWords(TimeProvider clock)
         return MessageText.Format(first.Sure ? FirstSightText.Sees : FirstSightText.Thinks, holes);
     }
 
-    /// <summary>The program's own sentence for people the AI had no word for; none when it isn't about any.</summary>
+    /// <summary>
+    /// The program's own words for what happened or for people the AI had no word for; none when there are none.
+    /// </summary>
     private static string? TellOf(AwakeNews news) => news.Sees switch
     {
+        _ when news.Steps is { } steps => steps,
         _ when news.First is { } first => TellFirst(first),
         _ when news.TellsNames => TellNames(news.Names!),
         PeopleSeen.One => PlacingWords.AddTo(MessageText.Format(AwakeUserText.SeesSomebody), news.NamesRead),
@@ -152,7 +155,14 @@ internal sealed class AwakeWords(TimeProvider clock)
     private string ReasonFor(AwakeNews news)
     {
         var why = news.Why ?? NoLook.AiFailed;
-        return MessageText.Format(ReasonOf(why));
+        var reason = ReasonOf(why);
+        var said = MessageText.Format(reason);
+        var isOfTheReading = reason is AwakeUserText.NotRead or AwakeUserText.AiFailed or AwakeUserText.AnswerLost
+            or AwakeUserText.TooSlow;
+        if (!isOfTheReading) return said;
+
+        var next = news.TriesAgain ? AwakeUserText.TriesAgain : AwakeUserText.LookYourself;
+        return $"{said} {MessageText.Format(next)}";
     }
 
     /// <summary>Why nobody could look, as the person reads it.</summary>
@@ -167,7 +177,11 @@ internal sealed class AwakeWords(TimeProvider clock)
         NoLook.CameraBusy => AwakeUserText.CameraBusy,
         NoLook.Refused => AwakeUserText.Refused,
         NoLook.NoPhoto => AwakeUserText.NoPhoto,
+        NoLook.CannotLook => AwakeUserText.CannotLook,
         NoLook.NotRead => AwakeUserText.NotRead,
+        NoLook.AnswerNotTheForm or NoLook.AnswerCutShort or NoLook.AnswerRefused => AwakeUserText.AnswerLost,
+        NoLook.ReaderTooSlow => AwakeUserText.TooSlow,
+        NoLook.SeesAgain => AwakeUserText.SeesAgain,
         _ => AwakeUserText.AiFailed
     };
 }

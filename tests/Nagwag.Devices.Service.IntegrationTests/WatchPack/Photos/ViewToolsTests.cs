@@ -1,3 +1,4 @@
+using System.Net;
 using LouisAgent.Abstractions.Guardrails.Frames;
 using Microsoft.Extensions.AI;
 using Nagwag.Bench.Testing.Model;
@@ -169,6 +170,7 @@ public class ViewToolsTests
     [TestCase(ReadingFailure.CutShort, "The model that reads photos broke off before the end of its answer.")]
     [TestCase(ReadingFailure.NotTheForm, "The model that reads photos gave an answer that can't be used.")]
     [TestCase(ReadingFailure.ModelFailed, "The model that reads photos couldn't be reached, or it failed.")]
+    [TestCase(ReadingFailure.BadRequest, "The model that reads photos didn't accept the request.")]
     public async Task APhotoThatWasntRead_IsSaidToBeUnread(ReadingFailure why, string because)
     {
         var limits = why == ReadingFailure.TooBig
@@ -347,7 +349,12 @@ public class ViewToolsTests
     {
         var model = new ScriptedModel
         {
-            Failure = () => why == ReadingFailure.TimedOut ? new TaskCanceledException() : new HttpRequestException()
+            Failure = () => why switch
+            {
+                ReadingFailure.TimedOut => new TaskCanceledException(),
+                ReadingFailure.BadRequest => new HttpRequestException(null, null, HttpStatusCode.BadRequest),
+                _ => new HttpRequestException()
+            }
         };
         if (why == ReadingFailure.Refused) model.AddDone(ChatFinishReason.ContentFilter);
         if (why == ReadingFailure.CutShort) model.AddDone(ChatFinishReason.Length);
@@ -376,7 +383,10 @@ public class ViewToolsTests
     private static ViewTools ToolsOf(StagedEye eye, KeptScreen screen, ScriptedModel model,
         ReadingLimits? limits = null, Func<bool>? tryTakeReading = null)
     {
-        var reader = new PictureReader(model, limits ?? ReadingLimits.Default, TimeProvider.System);
+        var reader = new PictureReader(model, limits ?? ReadingLimits.Default, TimeProvider.System,
+            refusalOf: failure => failure is HttpRequestException { StatusCode: HttpStatusCode.BadRequest }
+                ? ModelRefusal.BadRequest
+                : ModelRefusal.Other);
         return new ViewTools(new EyePhotographer(eye.Address, PhotoLimits.Default), screen, reader,
             tryTakeReading ?? (() => true), new PeopleInThisChat(PeopleLimits.Default));
     }

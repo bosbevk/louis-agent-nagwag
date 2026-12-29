@@ -27,6 +27,10 @@ public enum AwakeLogMessage
     [Holes(typeof(AwakeFaultHoles))]
     CutFailed,
 
+    [Description("Not all of the reading for the movement of {MovementAtUtc} could be used ({Fault}).")]
+    [Holes(typeof(AwakeFaultHoles))]
+    FormWrong,
+
     [Description("In the photo of {PhotoAtUtc}, number {Number}: {Why}.")]
     [Holes(typeof(NumberHoles))]
     Number,
@@ -34,6 +38,11 @@ public enum AwakeLogMessage
     [Description("In the photo of {PhotoAtUtc}, no number: {Why}.")]
     [Holes(typeof(WaitingHoles))]
     NoNumber,
+
+    [Description("In the photo of {PhotoAtUtc} not everybody is listed with a place (people counted: {Counted}, " +
+                 "listed: {Listed}, boxed: {Boxed}).")]
+    [Holes(typeof(PeopleCountedHoles))]
+    PeopleShort,
 
     [Description("""
         Another Eye answers now, so the listening stopped. This chat notices nothing more, so open it again.
@@ -53,6 +62,9 @@ public enum AwakeLogMessage
     [Description("it never ended its turn, so the program went by the people in the photo")]
     NeverEnded,
 
+    [Description("the program told what happened, in its own words")]
+    ToldSteps,
+
     [Description("quiet was asked for meanwhile, so nothing was told")]
     Quiet,
 
@@ -63,7 +75,14 @@ public enum AwakeLogMessage
     [Holes(typeof(AwakeHoles))]
     Sign,
 
+    [Description("A visit ended. The longest the person saw no line while a sensor noticed something was " +
+                 "{Milliseconds} ms.")]
+    [Holes(typeof(SilenceHoles))]
+    LongestSilence,
+
     [Description("still looking")] StillLooking,
+
+    [Description("still can't see")] StillCannotSee,
 
     [Description("the sensors are quiet")] SensorsQuiet
 }

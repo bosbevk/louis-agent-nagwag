@@ -3,6 +3,10 @@ using LouisAgent.Core.Agent;
 using LouisAgent.Core.Hosting;
 using LouisAgent.Core.Usage.Records;
 using Microsoft.Extensions.AI;
+using Nagwag.Bench.Cli.Awake.Costs;
+using Nagwag.Bench.Cli.Thinking;
+using Nagwag.Packs.Watch.Movements.Looking;
+using Nagwag.Packs.Watch.Movements.Story;
 using Nagwag.Packs.Watch.Movements.Waking;
 
 namespace Nagwag.Bench.Cli.Awake;
@@ -28,12 +32,17 @@ internal sealed class AwakeAgent(Func<AgentEngineFactory> engines, IReadOnlyList
     private readonly string _session = $"{AwakeIdentity.IdentityName}_{Guid.NewGuid():N}";
 
     private readonly AwakeIdentity _identity = new();
+    private readonly LeastThinking _thinking = new(limits.Thinking);
     private AgentEngine? _engine;
     private Conversation? _conversation;
     private int _turns;
 
-    /// <summary>What the turn that ended last cost, in US dollars; none when nobody knows.</summary>
-    public decimal? LastTurnCost { get; private set; }
+    /// <summary>
+    /// A turn begins, and this is what it costs. Whatever the caller has a model asked from here on counts for it.
+    /// </summary>
+    // The scope isn't let go here, since the caller's own method ends it: .NET forgets it as that method returns.
+    public ITurnCost BeginTurn() =>
+        new CountedTurnCost(UsageScope.Begin(host: AwakeIdentity.IdentityName, session: _session, turn: _turns + 1));
 
     /// <summary>
     /// Has it take one turn on this. What it writes beside its tools' arguments goes nowhere. It ends in an error when
@@ -49,25 +58,19 @@ internal sealed class AwakeAgent(Func<AgentEngineFactory> engines, IReadOnlyList
 
         using var principal = TurnPrincipal.Use(null);
         using var identity = TurnIdentity.Use(TurnIdentity.Of(_identity));
-        var budget = new TurnBudget(limits.TurnDollars);
+        // Inside the scope of the turn that began, which hears of every request of this one too.
+        var budget = new TurnBudget(limits.TurnDollars, UsageScope.Current);
         using var usage = UsageScope.Begin(host: AwakeIdentity.IdentityName, session: _session, turn: _turns,
             check: budget);
         budget.Turn = usage;
+        TurnThinkingClient.ThinkAs(_thinking);
 
         var calls = 0;
-        try
+        await foreach (var update in _engine.StreamPromptAsync(conversation, message, cancellationToken))
         {
-            await foreach (var update in _engine.StreamPromptAsync(conversation, message, cancellationToken))
-            {
-                calls += update.Contents.OfType<FunctionCallContent>().Count();
-                // The framework runs a reply's calls only once this loop asks for more, so none past the limit runs.
-                if (calls > limits.ToolCalls) throw new InvalidOperationException();
-            }
-        }
-        finally
-        {
-            var spent = usage.Total();
-            LastTurnCost = spent.Unpriced == 0 ? spent.Cost ?? 0 : null;
+            calls += update.Contents.OfType<FunctionCallContent>().Count();
+            // The framework runs a reply's calls only once this loop asks for more, so none past the limit runs.
+            if (calls > limits.ToolCalls) throw new InvalidOperationException();
         }
 
         _conversation = conversation;

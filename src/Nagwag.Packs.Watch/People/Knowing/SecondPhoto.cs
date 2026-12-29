@@ -3,8 +3,8 @@ using Nagwag.Packs.Watch.Reading.People;
 namespace Nagwag.Packs.Watch.People.Knowing;
 
 /// <summary>
-/// Has nobody become new because a reader said once that they are somebody else. While they may be one of the visit
-/// they wait without a number, and the next clear picture of them decides.
+/// Has nobody become new because a reader said once that they are somebody else, or since they fitted nobody once.
+/// While they may be one of the visit they wait without a number, and the next clear picture of them decides.
 /// </summary>
 /// <remarks>
 /// It takes what <see cref="PhotoMatch" /> made of the picture, and only looks at those with no number in it and at
@@ -40,6 +40,8 @@ internal sealed class SecondPhoto(LookReading look, PhotoMatch match, IReadOnlyL
     /// <summary>Who this person is.</summary>
     private Placing Place(int at, Stranger? stranger)
     {
+        if (look.Persons[at].IsUnclear) return new Placing(NumberReason.MayBeAnimal);
+
         // A poor picture decides nothing about whoever waits.
         if (stranger is not null && !match.IsClear(at))
         {
@@ -51,16 +53,28 @@ internal sealed class SecondPhoto(LookReading look, PhotoMatch match, IReadOnlyL
 
         var mayBe = MayBe(at);
         if (mayBe.FirstOrDefault(one => !_taken.Contains(one)) is not { } nearest)
-            return new Placing(WhyNew(mayBe), Stranger: stranger);
-        if (match.IsSomebodyElse(at) && stranger is not null)
-            return new Placing(NumberReason.ElseTwice, Stranger: stranger);
-        if (!match.IsSomebodyElse(at) && stranger is null) return new Placing(NumberReason.NobodyToBe);
+            return PlaceNew(at, WhyNew(mayBe), stranger);
+        var isElse = match.IsSomebodyElse(at);
+        if (stranger is not null && isElse) return new Placing(NumberReason.ElseTwice, Stranger: stranger);
+        if (stranger is { FitsNobody: true }) return new Placing(NumberReason.NobodyToBe, Stranger: stranger);
 
         _taken.Add(nearest);
         // The second picture doesn't say again that it is somebody else, so the doubt keeps the number.
         return stranger is null
-            ? new Placing(NumberReason.Waits, Stranger: new Stranger(look.Persons[at], mayBe))
+            ? new Placing(NumberReason.Waits, Stranger: new Stranger(look.Persons[at], mayBe, fitsNobody: !isElse))
             : Keep(at, nearest, isUnsure: true, stranger);
+    }
+
+    /// <summary>
+    /// They are new, but for one whose word and clothes speak against everybody in a picture that shows too little of
+    /// them: they wait.
+    /// </summary>
+    private Placing PlaceNew(int at, NumberReason why, Stranger? stranger)
+    {
+        if (why is not NumberReason.WordAndClothes || match.IsClear(at)) return new Placing(why, Stranger: stranger);
+
+        IReadOnlyList<KnownPerson> left = [.. _ofThisVisit.Where(one => !IsPlaced(one))];
+        return new Placing(NumberReason.Waits, Stranger: new Stranger(look.Persons[at], left, fitsNobody: true));
     }
 
     /// <summary>They keep this number. Whoever waited may be that one, which the person has to hear.</summary>
@@ -103,7 +117,8 @@ internal sealed class SecondPhoto(LookReading look, PhotoMatch match, IReadOnlyL
         var pairs = from at in Enumerable.Range(0, _kept.Count)
                     from one in waiting
                     let kept = _kept[at].Known
-                    where (kept is null || one.MayBe.Contains(kept)) && !one.Seen.IsClearlyNot(look.Persons[at])
+                    where !look.Persons[at].IsUnclear &&
+                          (kept is null || one.MayBe.Contains(kept)) && !one.Seen.IsClearlyNot(look.Persons[at])
                     orderby kept is null descending, match.ClosenessOf(at, one.Seen) descending
                     select (at, one);
         foreach (var (at, one) in pairs.ToList())

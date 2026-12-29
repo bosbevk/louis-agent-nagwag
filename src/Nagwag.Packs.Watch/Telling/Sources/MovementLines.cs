@@ -54,7 +54,14 @@ internal sealed class MovementLines(Action<News> show, TimeProvider clock,
             var isMovement = news.Kind is MotionNoticed or RadarNoticed or BothNoticed;
             if (isMovement && !_quiet)
             {
-                if (_told.Contains(news.When) || news.When == _openedAt || news.When == _openedBefore) return;
+                if (_told.Contains(news.When)) return;
+                // The visit's opening line may name one sensor, and the chat's door says the other one, once.
+                if (news.When == _openedAt || news.When == _openedBefore)
+                {
+                    show(news);
+                    return;
+                }
+
                 if (_openedAt is null)
                 {
                     _openedAt = news.When;

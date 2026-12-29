@@ -5,6 +5,8 @@ using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Packs.Watch.Reading.First;
 using Nagwag.Packs.Watch.Reading.Form;
 using Nagwag.Packs.Watch.Reading.People;
+using Nagwag.Packs.Watch.Reading.Story;
+using Nagwag.Packs.Watch.Reading.Story.Asking;
 using Nagwag.Pictures.Opening;
 
 namespace Nagwag.Packs.Watch.Reading;
@@ -39,13 +41,25 @@ public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeP
     }
 
     /// <summary>
-    /// Who a small copy of this JPEG shows at first sight, asked for with no tools and this much thinking. It fails and
-    /// is stopped as a reading is.
+    /// Who a small copy of this JPEG shows at first sight, asked for with no tools and this much thinking. A model that
+    /// gives places puts a box round each of them on that same copy. It fails and is stopped as a reading is.
     /// </summary>
     public Task<FirstSight> ReadFirstAsync(PictureToRead picture, ReasoningEffort effort,
-        CancellationToken cancellationToken) =>
-        SendAsync([picture], () => FirstRequest.Build(picture, limits, effort),
-            answer => FirstForm.Read(WholeTextOf(answer)), limits.TimeFor(pictures: 1), cancellationToken);
+        CancellationToken cancellationToken)
+    {
+        PlaceScale? seen = null;
+        return SendAsync([picture], () =>
+        {
+            var small = FirstRequest.SmallCopyOf(picture, limits.FirstSide);
+            seen = FindScale(small);
+            return FirstRequest.Build(small, limits, effort, seen);
+        }, answer =>
+        {
+            // The boxes stand last, so an answer that ran out of room in them has all that is told.
+            var isCutInBoxes = seen is not null && answer.FinishReason == ChatFinishReason.Length;
+            return FirstForm.Read(isCutInBoxes ? answer.Text : WholeTextOf(answer), seen);
+        }, limits.TimeFor(pictures: 1), cancellationToken);
+    }
 
     /// <summary>
     /// The same of one JPEG, with each person in it listed by themselves and held against these of earlier pictures.
@@ -67,6 +81,30 @@ public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeP
             return look with { Reading = Believe(look.Reading) };
         }, seen is null ? longest : longest + ReadingLimits.TimeForPlaces, cancellationToken);
     }
+
+    /// <summary>
+    /// Who and what the newest of these pictures shows, in the short form, for whoever follows what goes on. An answer
+    /// that ran out of room counts as far as it came. It fails and is stopped as a reading is.
+    /// </summary>
+    public Task<StoryReading> ReadStoryAsync(StoryQuestion question, StoryLimits room,
+        CancellationToken cancellationToken)
+    {
+        IReadOnlyList<PictureToRead> pictures = [.. question.Pictures.Select(one => one.Picture)];
+        ArgumentOutOfRangeException.ThrowIfZero(pictures.Count, nameof(question));
+        var scale = FindScale(pictures[^1]);
+        return SendAsync(pictures, () => StoryRequest.Build(question, room, scale), answer =>
+        {
+            var isWhole = answer.FinishReason != ChatFinishReason.Length;
+            var story = StoryForm.Read(isWhole ? WholeTextOf(answer) : answer.Text, room, scale);
+            return IsBlindTo(story) ? story with { Count = null } : story;
+        }, limits.TimeFor(pictures.Count), cancellationToken);
+    }
+
+    /// <summary>
+    /// Whether a model nobody tried says that nobody is there and names nothing it saw, as one that can't see does.
+    /// </summary>
+    private bool IsBlindTo(StoryReading story) => sight == PictureSight.Untried &&
+        story is { MostPeople: 0, Others.Count: 0, Changed: "" };
 
     /// <summary>
     /// How the model counts places in this picture, when it can be asked for them; none when it gives none, or when
@@ -149,7 +187,11 @@ public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeP
     private ReadingFailure WhyOf(Exception failure) => failure switch
     {
         OperationCanceledException => ReadingFailure.TimedOut,
-        _ when refusalOf?.Invoke(failure) is ModelRefusal.BadRequest => ReadingFailure.BadRequest,
-        _ => ReadingFailure.ModelFailed
+        _ => refusalOf?.Invoke(failure) switch
+        {
+            ModelRefusal.BadRequest => ReadingFailure.BadRequest,
+            ModelRefusal.CreditUsedUp => ReadingFailure.NoCredit,
+            _ => ReadingFailure.ModelFailed
+        }
     };
 }

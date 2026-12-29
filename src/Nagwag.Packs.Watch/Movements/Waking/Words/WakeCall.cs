@@ -10,4 +10,10 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Words;
 /// <param name="Before">What it last told the person in this chat; none when it told nothing yet.</param>
 /// <param name="LastFailed">Whether its last turn came to nothing, which the person was told then.</param>
 public sealed record WakeCall(IReadOnlyList<Moved> Moved, NoticingSensors Lost, bool IsNewVisit, bool CanLook,
-    ToldBefore? Before, bool LastFailed);
+    ToldBefore? Before, bool LastFailed)
+{
+    /// <summary>
+    /// What a look the program began came to, with any other model's words in a frame; none when the AI looks itself.
+    /// </summary>
+    public string? Looked { get; init; }
+}

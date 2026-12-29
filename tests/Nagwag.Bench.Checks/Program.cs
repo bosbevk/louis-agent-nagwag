@@ -6,6 +6,7 @@ using Nagwag.Bench.Checks.Evals.Replay;
 using Nagwag.Bench.Checks.Judging;
 using Nagwag.Bench.Checks.Judging.Runs;
 using Nagwag.Bench.Checks.Judging.Trial;
+using Nagwag.Bench.Checks.Looks;
 using Nagwag.Bench.Checks.Typed;
 using Nagwag.Bench.Checks.Typed.Steps;
 using Nagwag.Bench.Checks.Unpacking;
@@ -13,8 +14,8 @@ using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Testing.Stops;
 
 // Usage: dotnet run --project tests/Nagwag.Bench.Checks -- evals <id>, -- evals all, -- typed, -- judge trial,
-// -- judge trial <id>, -- judge <id>, -- replay <id>, or -- runtime <wheel>, from the repository's root. Each but the
-// last two asks a real model, so it costs money, and nothing is asked until all of that is typed.
+// -- judge trial <id>, -- judge <id>, -- looks <folder>, -- replay <id>, or -- runtime <wheel>, from the repository's
+// root. Each but the last two asks a real model, so it costs money, and nothing is asked until all of that is typed.
 SettingChoice.TryParse(args.FirstOrDefault(), out ChecksCommand? command);
 string[] words = [.. args.Skip(1)];
 try
@@ -24,6 +25,7 @@ try
         ChecksCommand.Evals => PlayAsync(words),
         ChecksCommand.Typed when words is [] => TypeAsync(),
         ChecksCommand.Judge => JudgeAsync(words),
+        ChecksCommand.Looks when words is [var folder] => LookAsync(folder),
         ChecksCommand.Replay => ReplayAsync(words),
         ChecksCommand.Runtime => UnpackAsync(words),
         // No conversation is asked for, so this says how to run it.
@@ -67,6 +69,18 @@ static async Task<int> JudgeAsync(string[] words)
         return (int)(await new JudgeRun(judge, Console.Out).RunAsync(plays, stop.Token)).Verdict;
 
     return (int)(await new JudgeTrial(judge, Console.Out).RunAsync(asked, stop.Token)).Verdict;
+}
+
+static async Task<int> LookAsync(string folder)
+{
+    var asked = AskedPhotos.From(folder);
+    if ((asked.WhyNone ?? EvalsSettings.FindWhatIsMissing()) is { } why) return Stop(why);
+
+    using var stop = new PersonsStop();
+    using var settings = EvalsSettings.CreateBuilder(out var limits).Configuration;
+    var reader = LiveReader.Create(settings);
+    using var model = reader.Model;
+    return (int)await new LooksTry(reader, limits.Reading, Console.Out).RunAsync(asked, stop.Token);
 }
 
 // It asks no model, so no key is looked for.

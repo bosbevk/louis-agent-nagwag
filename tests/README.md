@@ -9,8 +9,8 @@ what every spotter keeps, and five programs of the tests' own:
 `Nagwag.Devices.Service.FailingHost`, `Nagwag.Devices.Drivers.ScriptedRpicamStill`, which plays the camera's still
 utility and stands in for Piper, `Nagwag.Bench.AlertEye`, which you start by hand to have a pretend Eye with an alert on
 that you can order from the chat, and `Nagwag.Bench.Checks`, which you start by hand to play an eval with the real model,
-to have a second model judge what the agent said, to play a kept run back for nothing, or to type 25 lines into the real
-command line.
+to have a second model judge what the agent said, to have the chat's model look twice at a folder's photos, to play a
+kept run back for nothing, or to type 25 lines into the real command line.
 
 The first is `Nagwag.Devices.Contract.Tests`. It holds that every device tool travels by a name an MCP client and
 every model provider accept, so a tool is checked the moment it is named, and every resource a device serves by a
@@ -1063,8 +1063,10 @@ the agent and the judge both run on. `Kept/` saves a run's file, finds the newes
 
 In `Judging/`, `LiveJudge` asks the second model, through the framework's own judge from the package `LouisAgent.Evals`.
 Under `Trial/` it is tried on answers whose marks are known, and under `Runs/` it marks the first three plays of a
-conversation's newest kept run. In `Typed/`, `TypedRun` types 25 lines into the real command line. The judge starts no
-Eye, and everything else runs only on one that `PretendCheck`, in `Pretend/`, lets through. Everything but a replay costs
+conversation's newest kept run. In `Typed/`, `TypedRun` types 25 lines into the real command line. In
+`Looks/`, `LooksTry` has the chat's own model look twice at each photo of a folder outside the repository, and
+`LooksTryTests` holds that with a pretend one. The judge and those looks start no Eye, and everything else runs only
+on one that `PretendCheck`, in `Pretend/`, lets through. Everything but a replay costs
 money, so no test and nothing on GitHub asks a real model. How it works is in
 [Nagwag.Bench.Cli](../docs/projects/Nagwag.Bench.Cli.md#the-eval-that-asks-the-real-model).
 

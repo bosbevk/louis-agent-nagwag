@@ -44,7 +44,8 @@ internal sealed class OfferedPhotos(WakeLimits limits, IPhotoScreen screen, Phot
 
     /// <summary>
     /// Keeps this photo as the newest, and lets go of the oldest that no longer fit beside it. It says no to one that
-    /// can't be offered: no photo opens on this computer, or it is larger than all of them may be together.
+    /// can't be offered: no photo opens on this computer, or it is larger than all of them may be together. The same
+    /// photo offered again keeps the boxes and the count it had, where the new offer has fewer.
     /// </summary>
     public bool TryKeep(OfferedPhoto offered)
     {
@@ -53,8 +54,12 @@ internal sealed class OfferedPhotos(WakeLimits limits, IPhotoScreen screen, Phot
 
         lock (_gate)
         {
-            _photos.Add(offered);
-            LastOffer = offered;
+            // The first word may have offered this very photo, with boxes that a later reading of it lacks.
+            var kept = _photos.FindLast(earlier => ReferenceEquals(earlier.Photo, photo)) is { } first
+                ? offered.KeepFrom(first)
+                : offered;
+            _photos.Add(kept);
+            LastOffer = kept;
             _bytes += photo.Jpeg.Length;
             while (_photos.Count > limits.PhotosKept || _bytes > limits.PhotoBytes)
             {
@@ -87,7 +92,8 @@ internal sealed class OfferedPhotos(WakeLimits limits, IPhotoScreen screen, Phot
 
     /// <summary>
     /// Puts what a later reading found onto the kept photo with this id, so it opens with those marks from now on. It
-    /// gives that photo as it is then, and none once it was let go.
+    /// gives that photo as it is then, and none once it was let go. A reading that places nobody takes no box away that
+    /// the first look put there.
     /// </summary>
     /// <param name="id">What the photo is found by.</param>
     /// <param name="marks">What is drawn on its copy.</param>
@@ -100,7 +106,7 @@ internal sealed class OfferedPhotos(WakeLimits limits, IPhotoScreen screen, Phot
             var at = _photos.FindIndex(kept => kept.Id == id);
             if (at < 0) return null;
 
-            var marked = _photos[at] with { Marks = marks, People = people, Listed = listed };
+            var marked = (_photos[at] with { Marks = marks, People = people, Listed = listed }).KeepFrom(_photos[at]);
             _photos[at] = marked;
             if (LastOffer?.Id == id) LastOffer = marked;
             return marked;

@@ -1,7 +1,9 @@
 using System.ClientModel;
 using System.Net;
 using Anthropic.Exceptions;
+using LouisAgent.Core.Agent.Turns.Ending;
 using LouisAgent.Core.Llm.Failures;
+using LouisAgent.Core.Usage.Budgets;
 using Nagwag.Packs.Watch.Reading.Failures;
 
 namespace Nagwag.Bench.Cli.Thinking;
@@ -26,6 +28,7 @@ internal static class ModelRefusals
         AnthropicApiException refused => Of(refused.StatusCode, $"{refused.Message} {refused.ResponseBody}"),
         ClientResultException { Status: > 0 } refused => Of((HttpStatusCode)refused.Status, refused.Message),
         HttpRequestException { StatusCode: { } status } refused => Of(status, refused.Message),
+        OwedToolMissingException or BudgetReachedException or OperationCanceledException => ModelRefusal.NotRefused,
         _ => ModelRefusal.Other
     };
 

@@ -15,6 +15,7 @@ internal static class OpenedWords
         { Unmarked.Length: > 0 } =>
             MessageText.Format(TypedUserText.ThisUnmarked, new UnmarkedHoles(opened.Unmarked)),
         { How: ShownPhoto.WithNobodyMarked } => MessageText.Format(TypedUserText.NobodyMarked),
+        { How: ShownPhoto.WithNoBox } => MessageText.Format(TypedUserText.NoBox),
         _ => MessageText.Format(TypedUserText.SomethingUnmarked)
     };
 

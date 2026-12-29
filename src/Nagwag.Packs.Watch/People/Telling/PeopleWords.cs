@@ -34,6 +34,8 @@ internal static class PeopleWords
     /// <summary>What they are called, or whom they may be while they have no number.</summary>
     private static string NameOf(SeenPerson person, bool wasAskedFor)
     {
+        if (person.MayBeAnimal) return MessageText.Format(AwakeToolMessage.MaybeAnimal);
+
         if (person.MayBe is { } mayBe)
         {
             var nameless = new NotPlacedHoles(person.Word.Wire(), mayBe);

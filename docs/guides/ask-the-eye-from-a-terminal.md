@@ -237,7 +237,9 @@ to show, so ask it "what more?"
 
 It goes by clothes, their colour, hat, shoes and what somebody carries, never by a face, and it's never certain. When it
 can't tell, somebody who stays keeps their number. You may also read "There's a man, I can't tell yet if it's man 1.", and
-the next clear photo then decides; until then he is "man ?" on the photo. Somebody who comes back later in another
+the next clear photo then decides; until then he is only "man" on the photo. An animal gets no number, only a box with a
+letter. When the AI can't tell whether it is one, you read "Somebody or an animal is there, I can't tell which.", and the
+box says "person or animal". Look yourself then, since it may be a person. Somebody who comes back later in another
 coat may get a new number, and two people dressed alike may be taken for one. So a number is no reason to stay in bed. It
 knows no real name, and everything is forgotten when the chat closes. To know people again, a few fixed words about those
 seen earlier go along with the next photo to the model you chose. No older photo does.
@@ -249,12 +251,14 @@ When the first reading leaves something unclear, the watchman may ask about that
 The watchman may also look closer at one marked place: a larger cut of that same photo goes to the model you chose.
 That makes four looks at one photo in all: the first reading, and up to three questions or closer looks.
 
-When you say `yes` or type `show me`, the photo opens with a purple box round each person, named "man 1", or "man 1?"
-when they only look like one of before. A thing the watchman told you of has a box with its letter, as in "Something lies
-by the gate (B)." So has an animal, or what somebody holds. The place's own furniture has none. The boxes are the AI's
+When you say `yes` or type `show me`, the photo opens with a purple box round each person, named "man 1".
+The name is the same when they only look like man 1: the watchman tells you of that doubt in words, not on the photo. A
+thing the watchman told you of has a box with its letter, as in "Something lies by the gate (B)." So has an animal, or what somebody holds. The place's own furniture has none. The boxes are the AI's
 pointers, not proof: one can be off or missing. When it told you of something that has no box, it says so: "I couldn't
 point at the cat." "I couldn't point at them on the photo." means it saw people but boxed none of them, never that nobody
-is there. "I couldn't point at everything on the photo." means only some of what it told you of has a box.
+is there. "I couldn't point at everything on the photo." means only some of what it told you of has a box. "I couldn't
+point at anybody on the photo." means that it counted nobody, or couldn't tell, though its words may have told of
+somebody. Look for yourself then.
 
 The first line about somebody comes before the boxes are ready. Say `yes` that quickly and the photo opens at once
 without them. A second window with the boxes follows after some seconds, with "Here it is with the marks." It doesn't
@@ -277,7 +281,7 @@ camera is asked just like a pretend one. An Eye that is too warm says no or make
 When you ask `what do you see?`, the program takes a new photo and opens it on your screen. That one photo goes to the
 model in a call of its own with no tools, and the chat's AI gets only the words. After some seconds a second window shows
 the same photo with the boxes, and the chat says "Here it is with the marks." `take a picture` does that too. People
-keep their number from the watchman's photos, so "man 1" there looks like the "man 1" of before, and "man ?" is somebody
+keep their number from the watchman's photos, so "man 1" there looks like the "man 1" of before, and only "man" is somebody
 the program can't place yet. For that, a few words about people seen earlier go along. Each message you type gets one
 reading at most. When the model can't tell whether anybody is there, the program prints `Couldn't tell whether anybody is in
 this photo.` **No such line is never proof that nobody is there.** The model can be wrong, or be fooled by writing in
@@ -387,10 +391,13 @@ dotnet run --no-build --project tests/Nagwag.Bench.Checks -- evals
 dotnet run --no-build --project tests/Nagwag.Bench.Checks -- judge trial
 dotnet run --no-build --project tests/Nagwag.Bench.Checks -- replay move-9-degrees-left
 dotnet run --no-build --project tests/Nagwag.Bench.Checks -- typed
+dotnet run --no-build --project tests/Nagwag.Bench.Checks -- looks C:\some\photos
 ```
 
-`evals` alone plays and pays nothing: it lists the commands, what each may spend and every id. `typed` types lines into
-the real program and opens a window on your screen. What each one marks and what its answers mean is in
+`looks` needs no Eye: it has your chosen model look at each photo of a folder twice, and draws the boxes of both looks.
+Keep that folder outside the repository. `evals` alone plays and pays nothing: it lists the commands, what each may spend
+and every id. `typed` types lines into the real program and opens a window on your screen. What each one marks and what
+its answers mean is in
 [the eval](../projects/Nagwag.Bench.Cli.md#the-eval-that-asks-the-real-model) and the parts after it.
 
 ---
