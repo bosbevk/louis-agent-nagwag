@@ -7,6 +7,7 @@ using Nagwag.Packs.Watch.Movements.Waking.Turns.Looks;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Reading.Asking;
 using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Packs.Watch.Reading.First;
 using Nagwag.Packs.Watch.Reading.Form;
@@ -202,10 +203,11 @@ internal sealed class AwakeTurn
         Change(turn => turn with { Marks = marks }, stop);
 
     /// <summary>
-    /// An answer about this turn's photo saw these people. It can only add to what the program goes by.
+    /// An answer about this turn's photo: how many people it saw, and what it named of the safety list. It can only
+    /// add to what the program goes by.
     /// </summary>
-    public void NoteMorePeople(PeopleSeen people, CancellationToken stop) =>
-        Change(turn => turn.NoteAnswered(people), stop);
+    public void NoteAnswer(PictureAnswer answer, CancellationToken stop) =>
+        Change(turn => turn.NoteAnswered(answer), stop);
 
     /// <summary>
     /// A closer look's cut failed, with this fault. It is kept for the log alone, the first of the turn, and costs the
@@ -226,7 +228,11 @@ internal sealed class AwakeTurn
     /// Takes the AI's own end of the turn. It says no to an end that would keep from the person what they have to hear:
     /// one with no words, or one that says what is there, or that nothing is, when it saw no picture.
     /// </summary>
-    public bool TryConclude(Finding finding, string answer, CancellationToken stop)
+    /// <param name="finding">What it came to.</param>
+    /// <param name="answer">Its words for the person.</param>
+    /// <param name="getUp">Whether those tell them to get up and look.</param>
+    /// <param name="stop">The stop of the turn the call was made in.</param>
+    public bool TryConclude(Finding finding, string answer, bool getUp, CancellationToken stop)
     {
         lock (_gate)
         {
@@ -234,10 +240,14 @@ internal sealed class AwakeTurn
 
             var isAnEnd = (finding is Finding.CannotTell || turn.Seen is not null) &&
                           (finding is Finding.NothingNew || !string.IsNullOrWhiteSpace(answer));
-            if (isAnEnd) _now = turn with { Finding = finding, Answer = answer };
+            if (isAnEnd) _now = turn with { Finding = finding, Answer = answer, GetUp = getUp };
             return isAnEnd;
         }
     }
+
+    /// <summary>The same for words that tell nobody to get up.</summary>
+    public bool TryConclude(Finding finding, string answer, CancellationToken stop) =>
+        TryConclude(finding, answer, getUp: false, stop);
 
     /// <summary>Changes the turn that runs, if this call was made in it.</summary>
     private void Change(Func<TurnEnd, TurnEnd> change, CancellationToken stop)

@@ -29,6 +29,9 @@ public class WokenAgentTests
     /// <summary>What it answers to a question about what somebody holds.</summary>
     private const string Crowbar = """{"answer":"A crowbar.","can_tell":true,"sure":"sure"}""";
 
+    /// <summary>The same of something the program has no line of its own for.</summary>
+    private const string Cup = """{"answer":"A cup.","can_tell":true,"sure":"sure"}""";
+
     private const string Said = "Man 1 sits at the desk, hands behind his head. Nothing that needs you.";
 
     /// <summary>The only tools it has on an Eye with every part: they look and end its turn.</summary>
@@ -222,7 +225,7 @@ public class WokenAgentTests
         model.AddWords(Reading);
         model.AddReply(Call("LookNow", ("question", "What does the man at the gate hold?")));
         if (hangs) model.AddHanging(sign.Task);
-        else model.AddWords(Crowbar, sign.Task);
+        else model.AddWords(Cup, sign.Task);
         model.AddReply(End("SomethingNew", Said));
 
         await BenchChat.RunAsync(model, Switches(), photos, async chat =>
@@ -261,7 +264,7 @@ public class WokenAgentTests
         {
             model.AddReply(Call("LookNow", ("question", "What does the man at the gate hold?")));
             // The fourth is a look more than it has, so no reader is asked.
-            if (question < 3) model.AddWords(Crowbar);
+            if (question < 3) model.AddWords(Cup);
         }
 
         model.AddReply(End("SomethingNew", Said));

@@ -1,8 +1,11 @@
 using System.Text;
 using Nagwag.Packs.Watch.Marks;
+using Nagwag.Packs.Watch.Messages.Open;
+using Nagwag.Packs.Watch.Movements.Story.Things;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Reading.Asking;
 using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Packs.Watch.Reading.Form;
 using Nagwag.Packs.Watch.Reading.People;
@@ -30,6 +33,12 @@ internal sealed record TurnEnd(Finding? Finding = null, string Answer = "", NoLo
     /// Where the people and things in its photo are, by their labels; none at all when the reader gives no places.
     /// </summary>
     public LabelledMarks? Marks { get; init; }
+
+    /// <summary>Whether the AI says that its answer tells the person to get up and look.</summary>
+    public bool GetUp { get; init; }
+
+    /// <summary>The things on the safety list that an answer about its photo named, by our own word for each.</summary>
+    public IReadOnlyList<WatchedThing> AnsweredThings { get; init; } = [];
 
     /// <summary>
     /// Whether its photo shows somebody with an unsure number, or who came while others were known. Of both the person
@@ -72,7 +81,13 @@ internal sealed record TurnEnd(Finding? Finding = null, string Answer = "", NoLo
     /// The same end with what one more answer saw. It only ever adds: nobody seen, or a picture that didn't let it
     /// tell, changes nothing.
     /// </summary>
-    public TurnEnd NoteAnswered(PeopleSeen people) => this with { Answered = Math.Max(Answered, CountOf(people)) };
+    public TurnEnd NoteAnswered(PictureAnswer answer) => this with
+    {
+        Answered = Math.Max(Answered, CountOf(answer.People)),
+        AnsweredThings = answer.CanTell
+            ? [.. AnsweredThings.Union(ThingWords.FindIn(answer.Answer))]
+            : AnsweredThings
+    };
 
     /// <summary>How many people an answer's word stands for.</summary>
     private static int CountOf(PeopleSeen people) => people switch

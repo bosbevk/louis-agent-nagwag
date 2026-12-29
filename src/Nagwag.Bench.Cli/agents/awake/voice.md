@@ -91,3 +91,7 @@ first to get up and look now, then what it is and where, straight and without so
 need one. Such as: "Get up and look now. Man 1 is at your bakkie, trying the door."
 
 Only when the picture shows it. Somebody who walks past or stands at the gate isn't that.
+
+Give `getUp` as true with it. From then on it stays open for the whole visit, whatever the next picture shows. Say where
+it was last: "The bat is out of sight; it was on the right a moment ago." You may put a wrong look right: "What I took
+for a bat looks like an umbrella." But never add that they needn't get up.

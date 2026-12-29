@@ -38,6 +38,9 @@ public sealed record AwakeOptions
     /// <summary>The same to one that only says it still can't see, while look after look fails.</summary>
     public TimeSpan StillTryingEvery { get; init; } = WakeLimits.Default.StillTryingEvery;
 
+    /// <summary>How long after a visit's last look a new one still takes over what was open in it.</summary>
+    public TimeSpan OpenTakenOverWithin { get; init; } = WakeLimits.Default.OpenTakenOverWithin;
+
     /// <summary>How long nothing is noticed before whoever comes next is a new visit.</summary>
     public TimeSpan VisitOverAfter { get; init; } = WakeLimits.Default.VisitOverAfter;
 
@@ -86,6 +89,8 @@ public sealed record AwakeOptions
             WakeLimits.StillLookingEveryRange),
         SettingRule<AwakeOptions>.For(nameof(StillTryingEvery), options => options.StillTryingEvery,
             WakeLimits.StillTryingEveryRange),
+        SettingRule<AwakeOptions>.For(nameof(OpenTakenOverWithin), options => options.OpenTakenOverWithin,
+            WakeLimits.OpenTakenOverWithinRange),
         SettingRule<AwakeOptions>.For(nameof(VisitOverAfter), options => options.VisitOverAfter,
             WakeLimits.VisitOverAfterRange),
         SettingRule<AwakeOptions>.For(nameof(WaitForPerson), options => options.WaitForPerson,
@@ -149,6 +154,7 @@ public sealed record AwakeOptions
         NoLookToldAgainAfter = NoLookToldAgainAfter,
         StillLookingEvery = StillLookingEvery,
         StillTryingEvery = StillTryingEvery,
+        OpenTakenOverWithin = OpenTakenOverWithin,
         VisitOverAfter = VisitOverAfter,
         WaitForPerson = WaitForPerson,
         TurnTime = TurnTime,

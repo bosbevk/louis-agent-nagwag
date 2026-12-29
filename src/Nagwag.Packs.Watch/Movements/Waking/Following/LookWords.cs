@@ -27,12 +27,15 @@ internal static class LookWords
     /// </param>
     /// <param name="told">What the program told of this look just now, in its words; empty when nothing.</param>
     /// <param name="untold">What the person wasn't told of.</param>
+    /// <param name="open">What is still open, in the program's own words; empty when nothing is.</param>
     public static string Tell(FollowedLook look, string story, bool wasFirstTold, string told,
-        IReadOnlyList<RoomStep> untold)
+        IReadOnlyList<RoomStep> untold, string open)
     {
         var marks = look.Seen.Marks;
         var isAllUntold = told.Length == 0;
-        List<string> lines = [MessageText.Format(FollowingMessage.Story), Frame(story)];
+        // Before all else and outside every frame, since these are the program's words and no model's.
+        List<string> lines = open.Length == 0 ? [] : [open];
+        lines.AddRange([MessageText.Format(FollowingMessage.Story), Frame(story)]);
         if (!isAllUntold) lines.AddRange([MessageText.Format(FollowingMessage.ToldNow), Frame(told)]);
         if (untold.Count > 0)
             lines.AddRange(

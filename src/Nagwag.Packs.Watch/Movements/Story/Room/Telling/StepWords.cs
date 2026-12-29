@@ -2,14 +2,19 @@ using LouisAgent.Abstractions.Messages;
 using Nagwag.Packs.Watch.Messages.Room;
 using Nagwag.Packs.Watch.Messages.Room.Holes;
 using Nagwag.Packs.Watch.Movements.Story.Room.Choices;
+using Nagwag.Packs.Watch.Movements.Story.Things;
 
 namespace Nagwag.Packs.Watch.Movements.Story.Room.Telling;
 
 /// <summary>The steps of a visit in the program's own sentences, for when no AI's words come.</summary>
 public static class StepWords
 {
-    /// <summary>These steps, one sentence each, in their order; empty when there are none.</summary>
-    public static string Tell(IReadOnlyList<RoomStep> steps) => string.Join(' ', steps.Select(TellOne));
+    /// <summary>
+    /// These steps, one sentence each, in their order; empty when there are none. What one says of a thing isn't said
+    /// twice.
+    /// </summary>
+    public static string Tell(IReadOnlyList<RoomStep> steps) =>
+        string.Join(' ', steps.Where(step => !step.IsSaidIn(steps)).Select(TellOne));
 
     /// <summary>What happened without whom it is about, as it stands in the story under their name.</summary>
     internal static string TellWithoutName(RoomStep step)
@@ -28,6 +33,9 @@ public static class StepWords
             StepKind.TurnedOutNew => MessageText.Format(RoomMessage.IsTheOne, words),
             StepKind.Posture or StepKind.Moved => MessageText.Format(RoomMessage.IsNow, words),
             StepKind.PickedUp => MessageText.Format(RoomMessage.NowHolds, words),
+            // That a bat isn't in his hands in one photo is no word of where it is.
+            StepKind.PutDown when ThingWords.FindIn(step.Words).Count > 0 =>
+                MessageText.Format(RoomMessage.NotSeenWith, words),
             StepKind.PutDown => MessageText.Format(RoomMessage.NoLongerHolds, words),
             StepKind.MorePeople => MessageText.Format(RoomMessage.ICount, words),
             StepKind.WritingToYou => MessageText.Format(RoomMessage.Writing),

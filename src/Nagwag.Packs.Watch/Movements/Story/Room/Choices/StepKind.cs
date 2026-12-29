@@ -50,5 +50,14 @@ public enum StepKind
     StandsOpen,
 
     /// <summary>Writing in the picture seems meant for whoever reads it.</summary>
-    WritingToYou
+    WritingToYou,
+
+    /// <summary>A thing on the safety list is seen for the first time.</summary>
+    ThingSeen,
+
+    /// <summary>Such a thing wasn't in the last looks. It is never said to be gone.</summary>
+    ThingOutOfSight,
+
+    /// <summary>Such a thing is seen again.</summary>
+    ThingSeenAgain
 }

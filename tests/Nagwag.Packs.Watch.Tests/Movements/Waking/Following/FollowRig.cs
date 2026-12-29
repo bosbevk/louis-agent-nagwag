@@ -51,7 +51,7 @@ internal sealed class FollowRig : IAsyncDisposable
             var reader = new PictureReader(Reader, ReadingLimits.Default, TimeProvider.System,
                 refusalOf: AwakeRig.RefusalOf);
             return Story = new StoryLook(rig.Turn, photographer, reader, EventPhotoLimits.Default, rig.People,
-                rig.Clock);
+                rig.Clock, openTakenOverWithin: limits.OpenTakenOverWithin);
         });
         End(Finding.NothingNew, "");
     }
@@ -72,12 +72,27 @@ internal sealed class FollowRig : IAsyncDisposable
     public IReadOnlyList<string?> Steps => [.. Rig.Told.Select(news => news.Steps)];
 
     /// <summary>A man who does this. In a second picture he is the one on the list with this number.</summary>
-    public static string AMan(string does = "types", string posture = "sitting", int? like = null) =>
+    /// <param name="does">What he does.</param>
+    /// <param name="posture">How he holds himself.</param>
+    /// <param name="like">That number; none in the first picture.</param>
+    /// <param name="holds">What he holds.</param>
+    /// <param name="spot">Where in the picture he is.</param>
+    /// <param name="writes">Whether a sign in the picture is meant for the reader.</param>
+    public static string AMan(string does = "types", string posture = "sitting", int? like = null, string holds = "",
+        string spot = "left", bool writes = false) =>
         $$"""
-          {"people":1,"writing_to_you":false,"persons":[{"kind":"man","match":"{{(like is null ? "somebody_else"
-              : "on_the_list")}}","like":{{like?.ToString() ?? "null"}},"spot":"left","posture":"{{posture}}",
-           "does":"{{does}}","holds":"","clothing":"hoodie","colour":"black","hat":"none","shoes":"boots"}],
-           "others":[],"changed":"","cannot_see":""}
+          {"people":1,"writing_to_you":{{(writes ? "true" : "false")}},"persons":[{"kind":"man","match":"{{(like is null
+              ? "somebody_else" : "on_the_list")}}","like":{{like?.ToString() ?? "null"}},"spot":"{{spot}}",
+           "posture":"{{posture}}","does":"{{does}}","holds":"{{holds}}","clothing":"hoodie","colour":"black",
+           "hat":"none","shoes":"boots"}],"others":[],"changed":"","cannot_see":""}
+          """;
+
+    /// <summary>A picture with nobody and one animal or thing, of this kind and name.</summary>
+    public static string AnOther(string kind, string name) =>
+        $$"""
+          {"people":0,"writing_to_you":false,"persons":[],"others":[{"kind":"{{kind}}","name":"{{name}}",
+           "colour":"black","size":"small","match":"another_one","like":null,"spot":"right","does":""}],
+           "changed":"","cannot_see":""}
           """;
 
     /// <summary>From now on the reader answers this.</summary>
@@ -108,6 +123,25 @@ internal sealed class FollowRig : IAsyncDisposable
         var ends = CountEnds(end);
         Rig.MoveAfterSeconds(3);
         await UntilEndedAsync(end, ends + 1);
+    }
+
+    /// <summary>What the person read, by whomever.</summary>
+    public IReadOnlyList<string?> Lines => [.. Rig.Told.Select(news => news.Said ?? news.Steps)];
+
+    /// <summary>A look at this, of which the AI says this and is heard.</summary>
+    public async Task SayAsync(string reading, string words)
+    {
+        Show(reading);
+        End(Finding.SomethingNew, words);
+        await LookAsync("it told the person");
+    }
+
+    /// <summary>A look at this, of which the AI has nothing to say.</summary>
+    public async Task SayNothingAsync(string reading)
+    {
+        Show(reading);
+        End(Finding.NothingNew, "");
+        await LookAsync();
     }
 
     /// <summary>Waits until so many looks ended with this in the log.</summary>

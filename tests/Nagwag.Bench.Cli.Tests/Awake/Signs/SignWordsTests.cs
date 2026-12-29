@@ -53,6 +53,14 @@ public sealed class SignWordsTests
             "18:00:00  I still can't see. I'm trying again.");
         yield return new(Sign(SignKind.SensorsQuiet, PeopleSeen.One, man),
             "18:00  The sensors are quiet now. Man 1 was still there at 17:59.");
+        // What is still open ends both, and a look that failed has only its own words.
+        const string open = "The bat was last seen at 17:24, on the right.";
+        yield return new(Sign(SignKind.StillLooking, PeopleSeen.None) with { StillOpen = open },
+            $"18:00:00  I looked: I see nobody. {open}");
+        yield return new(Sign(SignKind.SensorsQuiet, PeopleSeen.One, man) with { StillOpen = open },
+            $"18:00  The sensors are quiet now. Man 1 was still there at 17:59. {open}");
+        yield return new(Sign(SignKind.StillCannotSee, PeopleSeen.CannotTell) with { StillOpen = open },
+            "18:00:00  I still can't see. I'm trying again.");
         var alike = man with { Person = man.Person with { IsUnsure = true } };
         yield return new(Sign(SignKind.SensorsQuiet, PeopleSeen.One, alike),
             "18:00  The sensors are quiet now. Somebody who looks like man 1 was still there at 17:59.");

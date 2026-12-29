@@ -26,6 +26,16 @@ internal sealed class AwakeLog(ILogger log)
         Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.Woken, woken));
     }
 
+    /// <summary>Writes that calming words were taken out of an answer while something was open, not which.</summary>
+    /// <param name="movementAt">When the movement began.</param>
+    /// <param name="mayHaveLostNews">Whether a sentence went that may have held news.</param>
+    public void WriteCalmCut(DateTimeOffset movementAt, bool mayHaveLostNews)
+    {
+        var what = mayHaveLostNews ? AwakeLogMessage.CalmSentence : AwakeLogMessage.CalmWords;
+        var cut = new AwakeHoles(UtcLogTime.Write(movementAt), MessageText.Template(what));
+        Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.CalmCut, cut));
+    }
+
     /// <summary>Writes that the person got a short line that the watching goes on, by its kind and time.</summary>
     public void Write(DateTimeOffset at, SignKind kind)
     {

@@ -26,7 +26,8 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Turns;
 /// </summary>
 /// <remarks>
 /// The turn keeps the first reading alone. An answer's words are told to the AI and kept nowhere. Of an answer the turn
-/// keeps only that it saw more people, so none can take away what the program goes by.
+/// keeps only that it saw more people and which things of the safety list it named, so none can take away what the
+/// program goes by.
 /// </remarks>
 /// <param name="turn">The turn that runs, which holds its one photo and its looks.</param>
 /// <param name="photographer">What takes the photo.</param>
@@ -134,7 +135,7 @@ internal sealed class LookTools(AwakeTurn turn, EyePhotographer photographer, Pi
         try
         {
             var answer = await reader.AskAsync(photo.ToPictureToRead(), question, either.Token);
-            turn.NoteMorePeople(answer.People, stop);
+            turn.NoteAnswer(answer, stop);
             return AnswerWords.Tell(answer, Words);
         }
         catch (Exception failure) when (failure is ReadingFailedException or OperationCanceledException &&

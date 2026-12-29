@@ -1,6 +1,8 @@
 using Microsoft.Extensions.AI;
 using Nagwag.Packs.Watch.Marks;
+using Nagwag.Packs.Watch.Messages.Open;
 using Nagwag.Packs.Watch.Movements.Story;
+using Nagwag.Packs.Watch.Movements.Story.Open;
 using Nagwag.Packs.Watch.Movements.Story.Room;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Turns.Looks;
@@ -27,9 +29,12 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Following;
 /// <param name="people">Numbers the people, and remembers them for the next photo.</param>
 /// <param name="clock">The time, and the person's own time of day.</param>
 /// <param name="effort">How hard the reader may think.</param>
+/// <param name="openTakenOverWithin">
+/// How long after the last look a new visit takes over what is open; left out, as long as the limits say by default.
+/// </param>
 internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, PictureReader reader,
     EventPhotoLimits photos, PeopleInThisChat people, TimeProvider clock,
-    ReasoningEffort effort = ReasoningEffort.None)
+    ReasoningEffort effort = ReasoningEffort.None, TimeSpan? openTakenOverWithin = null)
 {
     /// <summary>How a time is written for a model, which has to tell looks a few seconds apart.</summary>
     private const string ToTheSecond = "HH:mm:ss";
@@ -42,17 +47,46 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
     /// <summary>All that is known of the visit.</summary>
     public VisitRoom Room { get; private set; } = new(people, RoomLimits.Default);
 
+    /// <summary>What stays open whatever the next photo shows, also into a visit that follows soon.</summary>
+    public OpenThings Open { get; } = new(clock, openTakenOverWithin ?? WakeLimits.Default.OpenTakenOverWithin);
+
     /// <summary>
     /// The story as the newest look left it; none before the first. It stays that of the visit before until a new one
     /// has a look of its own, so the person can still ask about it.
     /// </summary>
-    public ToldStory? Newest => _newest is var (room, at) ? new ToldStory(at, room.TellStory(TellTime)) : null;
+    public ToldStory? Newest => _newest is var (room, at) ? new ToldStory(at, TellOf(room)) : null;
 
-    /// <summary>A new visit begins, of which nothing is known.</summary>
-    public void BeginVisit() => Room = new VisitRoom(people, RoomLimits.Default);
+    /// <summary>A new visit begins, of which nothing is known but what is still open.</summary>
+    public void BeginVisit()
+    {
+        Room = new VisitRoom(people, RoomLimits.Default);
+        Open.BeginVisit();
+    }
 
     /// <summary>The story of the visit so far, with the person's own times.</summary>
-    public string TellStory() => Room.TellStory(TellTime);
+    public string TellStory() => TellOf(Room);
+
+    /// <summary>
+    /// The person was told of these steps of a look, in these words. Those of what is open are kept apart from the
+    /// room's, so it is told to both.
+    /// </summary>
+    public void NoteTold(RoomLook look, IReadOnlyList<RoomStep> steps, string said)
+    {
+        Room.NoteTold(look with { Untold = steps }, said, clock.GetUtcNow());
+        Open.NoteTold(steps);
+    }
+
+    /// <summary>
+    /// An answer about the look's photo may name a thing on the safety list. Gives the look with what is news by that.
+    /// </summary>
+    public FollowedLook TakeAnswered(FollowedLook look, IReadOnlyList<WatchedThing> things)
+    {
+        if (things.Count == 0) return look;
+
+        var room = look.InRoom;
+        Open.TakeAnswered(things, room.Reading, room.People, room.At);
+        return look with { InRoom = room with { Untold = [.. room.Untold.Union(Open.Untold)] } };
+    }
 
     /// <summary>
     /// Takes the photo and reads it. It gives none when nothing was seen, and why is then in the turn. That the credit
@@ -99,6 +133,8 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
         stop.ThrowIfCancellationRequested();
 
         var look = Room.Take(reading, at, listed, others);
+        Open.Take(reading, look.People, at);
+        look = look with { Untold = [.. look.Untold, .. Open.Untold] };
         _newest = Tuple.Create(Room, at);
         var marks = reading.Marks is { } places
             ? LabelledMarks.Of(places, [.. look.People.Select(person => person.TellName())])
@@ -108,6 +144,13 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
         turn.NoteMarks(marks, stop);
         turn.NoteSeen(photo, seen.Reading!, stop);
         return new FollowedLook(look, seen);
+    }
+
+    /// <summary>This room's story, after what is open. No limit of the story counts that, so it stays.</summary>
+    private string TellOf(VisitRoom room)
+    {
+        var (open, story) = (Open.TellInTheStory(), room.TellStory(TellTime));
+        return open.Length == 0 || story.Length == 0 ? $"{open}{story}" : $"{open}\n{story}";
     }
 
     private string TellTime(DateTimeOffset at) => LocalTimes.Write(at, clock, ToTheSecond);

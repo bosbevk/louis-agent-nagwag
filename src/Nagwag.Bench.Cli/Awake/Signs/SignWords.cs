@@ -24,14 +24,18 @@ internal sealed class SignWords(TimeProvider clock)
         if (sign.Kind is SignKind.StillLooking or SignKind.StillCannotSee)
         {
             var sentence = sign.Kind is SignKind.StillLooking
-                ? Looked(sign)
+                ? AddOpen(Looked(sign), sign)
                 : MessageText.Format(SignUserText.CannotSee);
             return MessageText.Format(AwakeUserText.Told, new ToldHoles(_times.Time(sign.At, now), sentence));
         }
 
-        var said = Quiet(sign, _times.Minute(sign.PhotoAt, now));
+        var said = AddOpen(Quiet(sign, _times.Minute(sign.PhotoAt, now)), sign);
         return MessageText.Format(AwakeUserText.Told, new ToldHoles(_times.Minute(sign.At, now), said));
     }
+
+    /// <summary>These words, and after them where whatever is still open was last seen.</summary>
+    private static string AddOpen(string said, SignOfLife sign) =>
+        sign.StillOpen.Length == 0 ? said : $"{said} {sign.StillOpen}";
 
     /// <summary>What a look that found nothing new saw.</summary>
     private static string Looked(SignOfLife sign)

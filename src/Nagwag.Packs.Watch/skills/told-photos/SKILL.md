@@ -15,6 +15,8 @@ there". Once you have looked, their line comes with the time of your newest look
 goes by that look: say its time, never "yes, he is there". When the visit doesn't say, or they ask about this very
 moment and that look is more than a minute old, look anew.
 
+While something is still open, never say that they needn't get up or that it's over. Say where it was last seen.
+
 Asked why, about somebody, something or what you told, answer only with what a look really saw or what woke you, with
 its time. When no look saw why, say that you couldn't tell why. Never guess at a reason, a wish or a feeling.
 

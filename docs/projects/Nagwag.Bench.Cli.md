@@ -976,6 +976,13 @@ While the sensors notice something and look after look fails, he says why once, 
 can't see. I'm trying again." at most once in `Awake:StillTryingEvery` after any line of his. You never read it once he
 has stopped, at the day's most or with the credit used up, in quiet, or after a look that worked.
 
+He never calms you because of one photo. Once he saw a weapon, or something that can be one, or told you to get up, that
+stays open for the whole visit. When the thing isn't in two photos in a row he says so, as "The bat is out of sight. It
+was on the right a moment ago, with man 1.", and once more when he sees it again. Until the visit ends, both short lines
+above close with "The bat was last seen at 10:24, on the right.", and words of the AI's such as "no need to get up"
+don't reach your screen. [How the program holds that](Nagwag.Packs.Watch.md#never-calmer-because-of-one-photo) is told
+with the pack.
+
 So that a long silence can be found afterwards, the log also gets, with each line the chat takes, the milliseconds
 since the one before, and for each of the watchman's visits the longest that none of his lines came while a sensor
 noticed something. A visit's figure is written once nothing was noticed for `Awake:VisitOverAfter`, or as the chat
@@ -1150,6 +1157,7 @@ same command when the key is missing.
 | `Awake:NoLookToldAgainAfter` | ten minutes | How long until the same reason for not looking is said once more, 1 minute to 1 hour |
 | `Awake:StillLookingEvery` | 15 seconds | The least time from a line of his to one that only says what a look that found nothing new saw, 10 seconds to 10 minutes |
 | `Awake:StillTryingEvery` | one minute | The least time from a line of his to one that only says he still can't see, while look after look fails, 10 seconds to 10 minutes |
+| `Awake:OpenTakenOverWithin` | one hour | How long after a visit's last look a new visit still takes over what was open in it, such as a bat that was seen, 30 minutes to 12 hours |
 | `Awake:NextLookAfter` | none | How long after a look the next may begin while the sensors notice something, at most 10 minutes; whatever moves anew is looked at at once |
 | `Awake:VisitOverAfter` | 10 minutes | How long nothing moves before the next is a new visit; at least a minute longer than an `:NextLookAfter` you set, or the start stops |
 | `Awake:WaitForPerson`, `:TurnTime` | 5 minutes, 1 minute | The longest a turn waits while you are busy in the chat, and the longest it takes, 30 seconds to 3 minutes; one with no room for `PictureReading:OnePicture` stops the start |

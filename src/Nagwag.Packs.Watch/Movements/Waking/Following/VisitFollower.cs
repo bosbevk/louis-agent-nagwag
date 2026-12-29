@@ -1,5 +1,6 @@
 using Nagwag.Packs.Watch.Messages.AwakeLog;
 using Nagwag.Packs.Watch.Movements.Story;
+using Nagwag.Packs.Watch.Movements.Waking.Calming;
 using Nagwag.Packs.Watch.Movements.Waking.Lines;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
@@ -52,7 +53,7 @@ internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitB
         Running = looking;
         if (await looking.WaitAsync(stop) is not { } look) return;
 
-        var steps = _steps = new StepTeller(parts, teller, visit, limits, clock, story.Room, look, word);
+        var steps = _steps = new StepTeller(parts, teller, visit, limits, story, look, word);
         if (!look.NeedsWords)
         {
             parts.Turn.TryConclude(Finding.NothingNew, "", stop);
@@ -63,7 +64,7 @@ internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitB
         stop.ThrowIfCancellationRequested();
         var waitsForWords = limits.WordsWithin > TimeSpan.Zero;
         if (!waitsForWords) steps.TellDue(movementAt, call.Moved);
-        var words = parts.Host.WakeAsync(call with { Looked = steps.TellTheAi(story.TellStory()) }, stop);
+        var words = parts.Host.WakeAsync(call with { Looked = steps.TellTheAi() }, stop);
         Running = words;
         if (waitsForWords)
         {
@@ -74,11 +75,43 @@ internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitB
         await words.WaitAsync(stop);
     }
 
-    /// <summary>Tells how the turn ended. A turn that saw nothing is told as any other.</summary>
+    /// <summary>
+    /// Tells how the turn ended. A turn that saw nothing is told as any other. What calms in the AI's words is taken
+    /// out first while something is open, so its own notes don't hold that either.
+    /// </summary>
     public void TellEnd(DateTimeOffset movementAt, TurnEnd end, IReadOnlyList<Moved> moved, ModelRefusal? refused)
     {
-        if (_steps is { } steps) steps.TellEnd(movementAt, end, moved, refused);
-        else teller.TellEnd(movementAt, end, moved, refused);
+        _steps?.TakeAnswered(end.AnsweredThings);
+        var getsUp = end.Finding is Finding.SomethingNew or Finding.CannotTell &&
+                     (end.GetUp || CalmWords.TellToGetUp(end.Answer));
+        var open = parts.Story?.Open;
+        var (told, mayHaveLostNews) = getsUp || open is { IsOpen: true }
+            ? TakeOutCalm(movementAt, end)
+            : (end, false);
+        var before = teller.Before;
+        if (_steps is { } steps) steps.TellEnd(movementAt, told, moved, refused, mayHaveLostNews);
+        else teller.TellEnd(movementAt, told, moved, refused);
+        // Only what the person read is open. Every line of the AI's is a new note, also one in the same words.
+        if (getsUp && !ReferenceEquals(teller.Before, before)) open?.NoteToldToGetUp();
+    }
+
+    /// <summary>
+    /// The end without calming words, and whether news may have gone with them. When there were no others it found
+    /// nothing new, but one that couldn't tell stays that.
+    /// </summary>
+    private (TurnEnd End, bool MayHaveLostNews) TakeOutCalm(DateTimeOffset movementAt, TurnEnd end)
+    {
+        var cut = CalmWords.TakeOut(end.Answer);
+        if (!cut.WasCut || end.Finding is Finding.NothingNew or null) return (end, false);
+
+        parts.Log.WriteCalmCut(movementAt, cut.MayHaveLostNews);
+        var isEmpty = cut.Said.Length == 0 && end.Finding is Finding.SomethingNew;
+        return (end with
+        {
+            Finding = isEmpty ? Finding.NothingNew : end.Finding,
+            Answer = cut.Said,
+            GetUp = end.GetUp && cut.Said.Length > 0
+        }, cut.MayHaveLostNews);
     }
 
     /// <summary>Waits until the AI has ended its turn, or until the program tells by itself.</summary>

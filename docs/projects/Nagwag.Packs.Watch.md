@@ -719,6 +719,32 @@ again. What happened while you had asked for quiet is told after it. The next lo
 
 With no reader for the photos there is no such look, and the AI is woken for each movement as it always was.
 
+#### Never calmer because of one photo
+
+A photo that doesn't show the bat any more says nothing of where the bat is. So `OpenThings`, in `Movements/Story/Open/`,
+keeps two things open beside the room, whatever the next photo shows: each thing on our own safety list that a photo of
+the visit showed, and that you were told to get up. Nothing closes them but the end of the visit, and a new visit within
+`WakeLimits.OpenTakenOverWithin` of the last look, an hour, takes them over.
+
+The list is `WatchedThing`, 24 words such as gun, knife, panga, bat and crowbar, each with the other ways to write it.
+`ThingWords` finds them as whole words in what somebody holds or does, in the name of a thing, and in an answer to a
+question about the photo. It never takes an animal's, since a bat may fly, nor a word that stands after "no" or "not".
+The words are read before a sign in the photo takes the reader's words away, and only our own word is ever kept. A thing on
+the list has to be told once: "I see a bat: man 1 has it, on the right." It says nothing of getting up, or every kitchen
+knife would.
+
+After two looks in a row without it you hear "The bat is out of sight. It was on the right a moment ago, with man 1.", and
+"I see the bat again: man 1 has it, on the left." once it is back. The two short lines, that he looked and that the
+sensors are quiet, end with where it was last. The AI reads all of it before anything else, outside the frame, with the
+order never to say that you needn't get up. The story begins with it too, where no limit cuts it.
+
+You were told to get up when the AI gave `getUp` with its answer, or wrote "get up", and you read that line. From then on
+`CalmWords` takes words that calm out of its answers, such as "no need to get up" or "nothing needs you", before you or
+its own notes get them. Only the calming part goes when it can be cut cleanly. When it can't, or when the rest only says
+who isn't there, the whole sentence goes, and the program tells every step of that look itself, so no news is lost with
+it. An answer that only calmed is nothing new, and one that couldn't tell stays that. Each cut is in the log, without the
+words.
+
 In its turn it may take one photo, through `LookNow`, when the program took none, and has to end with `Conclude`:
 something new, nothing new, or it can't tell. `AwakeTurn` refuses an end that says what is there, or that nothing is, when no picture was seen. Its photo
 goes through the same `PhotoLock` as one that opens by itself, but it may come from a real camera, whose heat the Eye
@@ -1430,6 +1456,8 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Reading/Story/` | The short form and what it says, `StoryReading`, with its limits; in `Asking/`, what goes along with it; in `Choices/`, its fixed words; and in `Parsing/`, how an answer is read field by field |
 | `Movements/Story/Room/` | The memory of one visit, `VisitRoom`: `ListOthers()`, `Take(reading, at, sentPeople, sentOthers)`, `NoteTold(look, said, at)` and `TellStory(tellTime)`; what one look came to, `RoomLook`; each `RoomStep`; and `RoomLimits` |
 | `Movements/Story/Room/Members/`, `Choices/`, `Telling/` | One of a visit and their name, and which animal or thing of before one is; what kind of step it is and whether one is still there; and the story and the steps in words |
+| `Movements/Story/Open/`, `Movements/Story/Things/ThingWords.cs`, `Messages/Open/` | What stays open for a whole visit, `OpenThings`, each an `OpenThing`; how a thing on the safety list is found in words; and the list itself, `WatchedThing`, with how it is said, `OpenMessage` |
+| `Movements/Waking/Calming/` | `CalmWords`, which takes what calms out of an answer, and `CalmCut`, what is left and whether news may have gone with it |
 | `Movements/Waking/WakeLimits.cs`, `AwakeLog.cs` | How often, how long and how much, `Default`, each with its range; and its lines in the log |
 | `Movements/Waking/Turns/` | The one turn that runs and how it ended, the tools `LookNow` and `Conclude`, and which failure is told as what; in `Looks/`, what one call of a look may do and how an answer is told; in `Closer/`, the tool `LookCloser` and how its answer is told |
 | `Movements/Waking/Offering/OfferedPhotos.cs`, `LateMarks.cs` | The photos the person was told of, in memory alone; and what puts the marks of the full reading on the photo the first word offered |
@@ -1700,6 +1728,11 @@ no poor answer takes anybody away, and that 5,000 looks grow it no larger than i
 it, holds that somebody without a number is told of at once, and that their story goes on with whoever they turn out to
 be. `FollowedVisitTests`, in `Movements/Waking/Following/`, holds that a look with nothing new is one request and wakes
 nobody, and that whoever came is told of whatever the AI says, however slow it is, and after quiet too.
+
+`StillOpenTests` and `ToldToGetUpTests`, in `Following/Open/`, hold that nobody is calmed by one photo: a bat that is out
+of sight, seen again, hidden by a sign, or an animal; an answer that names a thing; and a new visit before and after the
+hour. `ThingWordsTests` holds the whole safety list and what does and doesn't name a thing, and `CalmWordsTests` each way to
+calm somebody, where it is cut, and that a sentence that may hold news is said to be gone.
 
 `Movements/Waking/Closer/` holds the closer look. `CloserPictureTests` holds which part of the photo reaches the reader
 and what the AI is told of its answer. `CloserRefusalTests` holds the refusals that cost no look, the one count and that

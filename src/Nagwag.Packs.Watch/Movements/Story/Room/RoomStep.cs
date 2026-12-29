@@ -1,4 +1,7 @@
+using Nagwag.Packs.Watch.Messages.Open;
 using Nagwag.Packs.Watch.Movements.Story.Room.Choices;
+using Nagwag.Packs.Watch.Movements.Story.Things;
+using Nagwag.Packs.Watch.People;
 
 namespace Nagwag.Packs.Watch.Movements.Story.Room;
 
@@ -21,6 +24,20 @@ public sealed record RoomStep(DateTimeOffset At, StepKind Kind, string Who, stri
     /// unsure, more people, and writing meant for the reader.
     /// </summary>
     public bool MustBeTold { get; init; }
+
+    /// <summary>The thing on the safety list it is about; none for any other step.</summary>
+    public WatchedThing? Thing { get; init; }
+
+    /// <summary>
+    /// Whether one of these says the same of its thing already, as "man 1 is there, holds: bat" does of the bat that
+    /// man 1 has.
+    /// </summary>
+    internal bool IsSaidIn(IEnumerable<RoomStep> others) =>
+        Thing is { } thing && Kind is not StepKind.ThingOutOfSight &&
+        others.Any(other => other.At == At && other.IsOfAPerson &&
+                            other.Kind is StepKind.Came or StepKind.CameBack or StepKind.PickedUp &&
+                            ThingWords.FindIn(other.Words).Contains(thing) &&
+                            new NamesSaid(Words).HasName(other.Who));
 
     /// <summary>What kind of step it is, for a log say, and nothing a model said.</summary>
     public override string ToString() => $"{nameof(RoomStep)} {Enum.GetName(Kind)}";

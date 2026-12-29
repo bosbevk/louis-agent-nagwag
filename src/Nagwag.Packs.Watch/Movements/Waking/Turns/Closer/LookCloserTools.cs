@@ -21,7 +21,7 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Turns.Closer;
 /// </summary>
 /// <remarks>
 /// The cut lives in memory alone and goes into that one request. Of its answer the turn keeps only that it saw more
-/// people, and a look that fails is never the turn's trouble.
+/// people and which things of the safety list it named, and a look that fails is never the turn's trouble.
 /// </remarks>
 /// <param name="turn">The turn that runs, which holds its photo, its marks and its looks.</param>
 /// <param name="reader">What answers questions about a picture.</param>
@@ -91,7 +91,7 @@ internal sealed class LookCloserTools(AwakeTurn turn, PictureReader reader,
             if (turn.IsHushed) return MessageText.Format(AwakeToolMessage.LooksUsedUp);
             var picture = new PictureToRead(part.Jpeg, Strip: null, IsPart: true, IsLightened: part.Brighter);
             var answer = await reader.AskAsync(picture, question, either.Token);
-            turn.NoteMorePeople(answer.People, stop);
+            turn.NoteAnswer(answer, stop);
             return TellWithLeft(CloserWords.Tell(look.Mark.Label, part.Brighter, answer, Words), look.Asking);
         }
         catch (Exception failure) when (failure is ReadingFailedException or OperationCanceledException &&

@@ -88,6 +88,10 @@ public enum RoomMessage
     [Holes(typeof(WordsHoles))]
     NoLongerHolds,
 
+    [Description("isn't seen with this now: {Words}")]
+    [Holes(typeof(WordsHoles))]
+    NotSeenWith,
+
     [Description("I count {Words}")]
     [Holes(typeof(WordsHoles))]
     ICount,

@@ -33,7 +33,8 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
     private readonly NameWall _names = new(parts.People);
 
     /// <summary>The short lines that say the watching goes on, which every line told here puts off.</summary>
-    public SignOfLifeWatch Signs { get; } = new(parts.Host, parts.Log, limits, clock, isQuiet);
+    public SignOfLifeWatch Signs { get; } = new(parts.Host, parts.Log, limits, clock, isQuiet,
+        () => parts.Story?.Open.TellLastSeen() ?? "");
 
     /// <summary>What the person was told last; none when nothing was yet.</summary>
     public ToldBefore? Before { get; private set; }

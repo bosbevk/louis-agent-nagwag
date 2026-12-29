@@ -20,8 +20,9 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Signs;
 /// <param name="limits">How far apart the lines are, and how long a visit lasts.</param>
 /// <param name="clock">The time.</param>
 /// <param name="isQuiet">Whether the person asked for quiet.</param>
+/// <param name="tellOpen">Tells where each thing that is still open was last seen; empty when there is none.</param>
 internal sealed class SignOfLifeWatch(IAwakeHost host, AwakeLog log, WakeLimits limits, TimeProvider clock,
-    Func<bool> isQuiet)
+    Func<bool> isQuiet, Func<string> tellOpen)
 {
     private readonly Lock _gate = new();
     private readonly SilenceWatch _silence = new(log, limits.VisitOverAfter, clock);
@@ -155,7 +156,7 @@ internal sealed class SignOfLifeWatch(IAwakeHost host, AwakeLog log, WakeLimits 
     {
         _saidAt = clock.GetTimestamp();
         _silence.NoteLine();
-        host.TellSign(new SignOfLife(kind, at, seen.PhotoAt, seen.People, seen.Who));
+        host.TellSign(new SignOfLife(kind, at, seen.PhotoAt, seen.People, seen.Who) { StillOpen = tellOpen() });
         log.Write(at, kind);
     }
 

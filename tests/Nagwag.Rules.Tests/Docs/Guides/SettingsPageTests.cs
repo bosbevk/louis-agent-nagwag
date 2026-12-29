@@ -117,6 +117,7 @@ public sealed class SettingsPageTests
         ["Awake:NoLookToldAgainAfter"] = ReadFrom(WakeLimits.NoLookToldAgainAfterRange),
         ["Awake:StillLookingEvery"] = ReadFrom(WakeLimits.StillLookingEveryRange),
         ["Awake:StillTryingEvery"] = ReadFrom(WakeLimits.StillTryingEveryRange),
+        ["Awake:OpenTakenOverWithin"] = ReadFrom(WakeLimits.OpenTakenOverWithinRange),
         ["Awake:VisitOverAfter"] = ReadFrom(WakeLimits.VisitOverAfterRange),
         ["Awake:WaitForPerson"] = ReadFrom(WakeLimits.WaitForPersonRange),
         ["Awake:TurnTime"] = ReadFrom(WakeLimits.TurnTimeRange),

@@ -99,6 +99,16 @@ public sealed record WakeLimits(TimeSpan VisitOverAfter, TimeSpan WaitForPerson,
         new(TimeSpan.FromSeconds(10), TimeSpan.FromMinutes(10));
 
     /// <summary>
+    /// How long after the last look of a visit a new one still takes over what was open in it, such as a bat that was
+    /// seen.
+    /// </summary>
+    public TimeSpan OpenTakenOverWithin { get; init; } = TimeSpan.FromHours(1);
+
+    /// <summary>What that may be set to: never less than the longest that nothing is noticed in one visit.</summary>
+    public static AllowedRange<TimeSpan> OpenTakenOverWithinRange { get; } =
+        new(TimeSpan.FromMinutes(30), TimeSpan.FromHours(12));
+
+    /// <summary>
     /// How long the AI's words may take before the program tells by itself what has to be told. None: it tells that at
     /// once, and the AI is asked for no more than what it can add.
     /// </summary>
