@@ -955,7 +955,8 @@ them, and the log gets their kind and time alone.
 While the Eye is away no line reaches the agent, and then a bare `show me` or `wys my` opens the newest offered photo
 even when other lines came after it. The program's line is "Here it is, from 09:03.", with "I couldn't point at them on
 the photo." after it when it shows people and none has a box, "I couldn't point at the cat." for a thing it named, or "I
-couldn't point at everything on the photo." for the rest. A bare `yes` or `ja` opens a photo only while the offer is the
+couldn't point at everything on the photo." for the rest. With nobody counted and no box at all it is "I couldn't point at
+anybody on the photo." A bare `yes` or `ja` opens a photo only while the offer is the
 last thing the chat said, and never at a yes-or-no question. Capitals and a full stop don't matter.
 
 A screen with no colour, as with `NO_COLOR` set or output to a file, shows what comes by itself only when you press

@@ -254,7 +254,9 @@ when they only look like one of before. A thing the watchman told you of has a b
 by the gate (B)." So has an animal, or what somebody holds. The place's own furniture has none. The boxes are the AI's
 pointers, not proof: one can be off or missing. When it told you of something that has no box, it says so: "I couldn't
 point at the cat." "I couldn't point at them on the photo." means it saw people but boxed none of them, never that nobody
-is there. "I couldn't point at everything on the photo." means only some of what it told you of has a box.
+is there. "I couldn't point at everything on the photo." means only some of what it told you of has a box. "I couldn't
+point at anybody on the photo." means that it counted nobody, or couldn't tell, though its words may have told of
+somebody. Look for yourself then.
 
 The first line about somebody comes before the boxes are ready. Say `yes` that quickly and the photo opens at once
 without them. A second window with the boxes follows after some seconds, with "Here it is with the marks." It doesn't

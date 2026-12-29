@@ -65,7 +65,8 @@ public sealed class PhotoOpener(IPhotoScreen screen, Func<OfferedPhoto, byte[]>?
         {
             either.Token.ThrowIfCancellationRequested();
             var opened = marked.TellShown(await TryShowMarkedAsync(marked, either.Token));
-            return opened is { IsMarked: false, How: ShownPhoto.Shown } ? null : opened;
+            // With nobody counted and no box there is nothing to follow, and nothing new to say.
+            return opened is { IsMarked: false, How: ShownPhoto.Shown or ShownPhoto.WithNoBox } ? null : opened;
         }
         catch (Exception) when (either.IsCancellationRequested)
         {

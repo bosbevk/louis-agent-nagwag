@@ -13,6 +13,12 @@ public enum ShownPhoto
     /// <summary>It opened, and shows people that nobody could point at.</summary>
     WithNobodyMarked,
 
+    /// <summary>
+    /// It opened with no box round anybody, and the reader counted nobody for sure. The person may still have been told
+    /// of somebody, since its words and its count don't always agree.
+    /// </summary>
+    WithNoBox,
+
     /// <summary>It opened, and somebody or something the person was told of has no mark on it.</summary>
     WithSomethingUnmarked
 }

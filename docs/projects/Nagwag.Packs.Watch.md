@@ -968,6 +968,13 @@ them, each time the photo opens and never at a look. A thing the reader named bu
 them. When there are people, none has a box and no thing is to be named, it says "I couldn't point at them on the photo."
 In any other case, more than three things too, it says "I couldn't point at everything on the photo."
 
+It goes by the reader's count and its list, never by its sentences. Those don't always agree: a reader may write of a man
+and count nobody. So a photo with no box at all says "I couldn't point at anybody on the photo." even then, and so does
+one whose reader couldn't tell whether anybody is there. The same photo offered twice keeps the larger count and the
+quick boxes of the first word, when the full reading has none. The log has one line when the count, the list and the
+boxes don't add up, such as "people counted: more_than_one, listed: 0, boxed: 0". Somebody who is counted and not listed
+has no number, and is somebody all the same: you are told of them and the next look comes.
+
 ### 15. Saying how the Eye is
 
 `ReadEyeHealth` is for "how is the Eye doing?" and "how warm are you?". It takes nothing, and each time it reads the

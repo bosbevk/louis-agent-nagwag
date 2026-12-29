@@ -39,6 +39,11 @@ public enum AwakeLogMessage
     [Holes(typeof(WaitingHoles))]
     NoNumber,
 
+    [Description("In the photo of {PhotoAtUtc} not everybody is listed with a place (people counted: {Counted}, " +
+                 "listed: {Listed}, boxed: {Boxed}).")]
+    [Holes(typeof(PeopleCountedHoles))]
+    PeopleShort,
+
     [Description("""
         Another Eye answers now, so the listening stopped. This chat notices nothing more, so open it again.
         """)]

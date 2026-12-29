@@ -22,7 +22,13 @@ public sealed record LabelledMarks(IReadOnlyList<LabelledMark> All)
         new(LabelledMark.LabelAll(marks, people)) { Unplaced = marks.Unplaced };
 
     /// <summary>How many of them are people.</summary>
-    public int People => All.Count(IsSomebody);
+    public int People => Somebody.Count;
+
+    /// <summary>Those of them that are people.</summary>
+    public IReadOnlyList<LabelledMark> Somebody => [.. All.Where(IsSomebody)];
+
+    /// <summary>These marks with the boxes of these people before them.</summary>
+    public LabelledMarks Add(IReadOnlyList<LabelledMark> people) => this with { All = [.. people, .. All] };
 
     /// <summary>Whether anything here was given a letter.</summary>
     public bool HasLetters => All.Any(HasLetter);
