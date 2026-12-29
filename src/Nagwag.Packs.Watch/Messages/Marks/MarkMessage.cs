@@ -18,15 +18,17 @@ public enum MarkMessage
         left, top, right, bottom: where each person is, as the four edges of a box close round all of them that can be
         seen. {Counting} When you see something but can't say where it is, leave its four numbers null.
 
-        marks: what else is worth a closer look, the most important first, at most {MostThings}. That is an animal, a
-        vehicle, and anything small, dark or unclear that somebody should look at again. People never go here, since
-        they stand in persons. Leave out what is ordinary for the place. It is empty when there is nothing. For each:
+        marks: where everything else is that you wrote of, the most important first, at most {MostThings}. That is every
+        animal, every vehicle, what somebody holds or carries, each other thing you named in seen, and anything small,
+        dark or unclear that somebody should look at again. People never go here, since they stand in persons. Leave
+        out the place's own furniture, such as a wall, a table or a bed, unless something is odd about it. It is empty
+        when there is nothing. For each:
 
         kind: animal, vehicle, writing, or thing for anything else.
 
         name: what it is, in at most 25 letters, such as "dog" or "small dark shape". Don't guess what it is.
 
-        why: why it is worth a closer look, in at most 60 letters, such as "it lies by the gate".
+        why: what to know of it, in at most 60 letters, such as "it lies by the gate" or "man on the left holds it".
 
         A name and a why are plain words without quotes. They never hold writing from the picture, who somebody is, or
         that anything is safe or dangerous.
@@ -63,11 +65,26 @@ public enum MarkMessage
     [Holes(typeof(ThingHoles))]
     Thing,
 
+    [Description("{Name}, {Why}")]
+    [Holes(typeof(UnmarkedThingHoles))]
+    UnmarkedThing,
+
     [Description("""
-        The person's picture can show a box with its letter round each thing listed above. When you tell of one, put its
-        letter in brackets, such as: "Something lies by the gate (B)." Use only a letter you were given.
+        The person's picture can show a box with its letter round each thing listed above. When you tell of one, always
+        put its letter in brackets, such as: "Something lies by the gate (B)." Use only a letter you were given.
         """)]
     HowToPoint,
+
+    [Description("everybody")]
+    Everybody,
+
+    [Description("the {Name}")]
+    [Holes(typeof(NameHoles))]
+    TheThing,
+
+    [Description("{Others} and {Last}")]
+    [Holes(typeof(BothHoles))]
+    Both,
 
     [Description("The AI's marks. Pointers, not proof.")]
     Note

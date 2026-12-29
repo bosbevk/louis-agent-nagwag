@@ -20,6 +20,7 @@ using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Describing;
 using Nagwag.Packs.Watch.Photos.Showing;
+using Nagwag.Packs.Watch.Photos.Showing.Marked;
 using Nagwag.Packs.Watch.Reading;
 using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Packs.Watch.Telling;
@@ -94,6 +95,9 @@ public sealed class WatchPack : IAgentPack
     /// <summary>Everybody who was given a number since the chat opened.</summary>
     private readonly PeopleInThisChat _people;
 
+    /// <summary>Opens every photo the person asks to see, so it knows which of them is the last.</summary>
+    private readonly PhotoOpener _opener;
+
     /// <summary>Makes what gives the first word about a visit; none while no photo may go to a model.</summary>
     private readonly Func<FirstLook>? _makeFirst;
     private readonly Func<Exception, ModelRefusal>? _refusalOf;
@@ -143,6 +147,7 @@ public sealed class WatchPack : IAgentPack
         _healthLimits = healthLimits;
         _waking = waking;
         _people = new PeopleInThisChat(waking.People);
+        _opener = new PhotoOpener(screen);
         AwakeToolsets = !wakes ? [] : readingModel is null ? [Ending] : [Ending, Looking];
         _makeFirst = readingModel is null
             ? null
@@ -156,7 +161,7 @@ public sealed class WatchPack : IAgentPack
                 [
                     new PhotoTools(photographer, screen,
                         new PhotoReading(ReaderWith(readingModel, readingLimits, sight), screen, tryTakeReading,
-                            sight))
+                            _people, sight), _opener)
                 ],
                 ToolTypes: [typeof(PhotoTools)]),
             new PackToolset(View, "Takes a photo with the Eye, shows it to the person and says what it shows",
@@ -164,7 +169,7 @@ public sealed class WatchPack : IAgentPack
                 CreateTools: _ =>
                 [
                     new ViewTools(photographer, screen, ReaderWith(readingModel, readingLimits, sight),
-                        tryTakeReading, sight)
+                        tryTakeReading, _people, sight, _opener)
                 ],
                 ToolTypes: [typeof(ViewTools)]),
             new PackToolset(Health, "Says how the Eye is", Skill: null, MissingSettings: _ => [],
@@ -300,7 +305,7 @@ public sealed class WatchPack : IAgentPack
         if (AwakeToolsets.Count == 0) throw new InvalidOperationException();
         // Its turns are counted, so it may look again at somebody whose event had a photo.
         var hold = LockFor(opening, opensByItself: false);
-        var offered = new OfferedPhotos(_waking, _screen);
+        var offered = new OfferedPhotos(_waking, _screen, _opener);
         Notes.Photos = offered;
         var parts = new AwakeParts(host, _turn, hold, offered,
             CanLook: AwakeToolsets.Contains(Looking), new AwakeLog(log), lines, _people, _makeFirst?.Invoke(),

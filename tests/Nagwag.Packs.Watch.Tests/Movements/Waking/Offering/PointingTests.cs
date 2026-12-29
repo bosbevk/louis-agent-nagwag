@@ -4,6 +4,7 @@ using Nagwag.Packs.Watch.Marks.Checking;
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Movements.Waking.Offering;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
+using Nagwag.Packs.Watch.Photos.Showing.Marked;
 using Nagwag.Packs.Watch.Tests.Movements.Waking.Looks;
 using Nagwag.Testing;
 
@@ -117,7 +118,7 @@ public sealed class PointingTests
         rig.Move();
         await rig.UntilToldAsync(1);
 
-        Assert.That(await rig.Offered.TryShowLastAsync(CancellationToken.None),
+        Assert.That((await rig.Offered.TryShowLastAsync(CancellationToken.None)).How,
             Is.EqualTo(ShownPhoto.WithSomethingUnmarked));
     }
 
@@ -180,7 +181,7 @@ public sealed class PointingTests
 
         Assert.That((rig.Told[0].Said, rig.Told[0].HasPhoto, watchman.Reader.Asks.Count, Labels(rig)),
             Is.EqualTo(("Man 1 is at the door.", true, 1, "")));
-        Assert.That(await rig.Offered.TryShowLastAsync(CancellationToken.None),
+        Assert.That((await rig.Offered.TryShowLastAsync(CancellationToken.None)).How,
             Is.EqualTo(ShownPhoto.WithNobodyMarked));
     }
 

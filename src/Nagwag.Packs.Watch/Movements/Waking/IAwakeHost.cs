@@ -1,6 +1,7 @@
 using Nagwag.Packs.Watch.Movements.Looking;
 using Nagwag.Packs.Watch.Movements.Waking.Told;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
+using Nagwag.Packs.Watch.Photos.Showing.Marked;
 
 namespace Nagwag.Packs.Watch.Movements.Waking;
 
@@ -28,4 +29,11 @@ public interface IAwakeHost
     /// <param name="news">What they are told.</param>
     /// <param name="origin">Which sensors noticed what it is about, and which kept photo it speaks of.</param>
     void Tell(AwakeNews news, NewsOrigin origin);
+
+    /// <summary>
+    /// Tells the person that the photo they opened before its marks were known is there with them now, or what in it
+    /// nobody could point at. It offers nothing, takes back no offer, and never waits.
+    /// </summary>
+    /// <param name="opened">Whether that copy opened, and what has no mark.</param>
+    void TellMarked(OpenedPhoto opened);
 }

@@ -15,6 +15,7 @@ using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Noticing;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Photos.Showing.Marked;
 using Nagwag.Packs.Watch.Reading.Form;
 using Nagwag.Packs.Watch.Telling;
 using Nagwag.Packs.Watch.Telling.Kinds;
@@ -41,6 +42,7 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
     private readonly ConcurrentQueue<KeptCost> _costs = new();
     private readonly ConcurrentQueue<AwakeNews> _told = new();
     private readonly ConcurrentQueue<News> _shown = new();
+    private readonly ConcurrentQueue<OpenedPhoto> _followed = new();
     private readonly IReadOnlyList<DevicePart> _pretend;
 
     private readonly ConcurrentQueue<(DateTimeOffset From, DateTimeOffset Until)> _withdrawn = new();
@@ -140,6 +142,12 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
 
     /// <inheritdoc />
     public void Tell(AwakeNews news, NewsOrigin origin) => _told.Enqueue(news);
+
+    /// <summary>Each time they were told of the marks of a photo that was open already.</summary>
+    public IReadOnlyList<OpenedPhoto> Followed => [.. _followed];
+
+    /// <inheritdoc />
+    public void TellMarked(OpenedPhoto opened) => _followed.Enqueue(opened);
 
     /// <summary>Tells a provider's refusal by the status alone, as a test scripts it.</summary>
     public static ModelRefusal RefusalOf(Exception failure) => failure switch

@@ -38,6 +38,18 @@ public sealed class OfferLineTests
             Is.EqualTo((string[])["18:00:00 The radar noticed something.", Offer]));
     }
 
+    /// <summary>A line said beside an offer leaves it standing, so a yes after it still means that offer.</summary>
+    [Test]
+    public async Task ALineBesideAnOffer_LeavesItStanding()
+    {
+        await using var rig = new ToldLinesRig();
+        rig.Told.Say(Offer, offersPhoto: true);
+        rig.Told.SayBeside("Here it is with the marks.");
+
+        await rig.UntilSaidAsync(Offer, "Here it is with the marks.");
+        Assert.That(() => rig.Told.IsOfferLast, Is.True.After(5000, 5));
+    }
+
     /// <summary>
     /// A line of the watchman's is written in the log once the screen has taken it, by its kind and times alone.
     /// </summary>

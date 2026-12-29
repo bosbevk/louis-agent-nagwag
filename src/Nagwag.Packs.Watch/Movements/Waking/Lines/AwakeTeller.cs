@@ -9,6 +9,7 @@ using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Outside;
 using Nagwag.Packs.Watch.People;
+using Nagwag.Packs.Watch.Photos.Showing.Marked;
 using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Packs.Watch.Reading.Form;
 
@@ -47,8 +48,10 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
     /// <param name="movementAt">When the movement began.</param>
     /// <param name="isNew">Whether this turn is the visit's first, the only one this is for.</param>
     /// <param name="photo">What takes the turn's one photo, and says when the person asked for quiet since.</param>
+    /// <param name="marks">Hears which offer it made, for the marks that a later reading finds.</param>
     /// <param name="word">The room the turn leaves for it.</param>
-    public async Task TellFirstAsync(DateTimeOffset movementAt, bool isNew, PhotoAttempt photo, FirstWord word)
+    public async Task TellFirstAsync(DateTimeOffset movementAt, bool isNew, PhotoAttempt photo, LateMarks marks,
+        FirstWord word)
     {
         if (!isNew || !parts.CanLook || parts.First is not { } first) return;
 
@@ -66,6 +69,7 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
                 Tell(new AwakeNews(movementAt, Said: null, Why: null, HasPhoto: hasPhoto, First: sight,
                     PhotoAt: taken.TakenAt), hasPhoto ? offered : null);
                 parts.Turn.NoteFirstTold();
+                if (hasPhoto) marks.NoteOffered(offered.Id);
             });
         }
         catch (Exception fault)

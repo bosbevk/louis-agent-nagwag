@@ -94,6 +94,17 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
         if (news is not null) _words.WriteShown(news);
     });
 
+    /// <summary>
+    /// Says something of the program's own beside whatever was offered, so a yes typed after it still means that offer.
+    /// </summary>
+    public void SayBeside(string text) => _turns.Writer.TryWrite(() =>
+    {
+        var isOffered = _isOfferLast;
+        _last.LetGo();
+        _show(text);
+        _isOfferLast = isOffered;
+    });
+
     /// <summary>Whoever keeps the photos opens one, and these lines have none.</summary>
     public bool TryShowPhoto(bool onlyJustOffered) => false;
 

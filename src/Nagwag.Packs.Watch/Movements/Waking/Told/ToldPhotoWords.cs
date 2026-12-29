@@ -2,7 +2,7 @@ using LouisAgent.Abstractions.Guardrails.Frames;
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Packs.Watch.Messages.ToldTool;
 using Nagwag.Packs.Watch.Messages.ToldTool.Holes;
-using Nagwag.Packs.Watch.Movements.Waking.Offering;
+using Nagwag.Packs.Watch.Photos.Showing.Marked;
 
 namespace Nagwag.Packs.Watch.Movements.Waking.Told;
 

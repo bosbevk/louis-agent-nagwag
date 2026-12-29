@@ -216,6 +216,20 @@ public sealed class ViewerPhotoScreenTests
         Assert.That(notes.ToString(), Is.EqualTo(line is null ? "" : $"{line}{Environment.NewLine}"));
     }
 
+    /// <summary>A missing strip is said once for a photo, also when its copy with the marks opens after it.</summary>
+    [Test]
+    public async Task AMissingStrip_IsSaidOnceForAPhoto()
+    {
+        using var photos = PhotoFolder.Open(_data, leavesItsPhotos: false, TimeProvider.System);
+        var notes = new StringWriter();
+        IPhotoScreen screen = new ViewerPhotoScreen(photos, new NotedViewer(), () => notes);
+
+        await screen.ShowAsync(Photo, CancellationToken.None);
+        await screen.TryShowMarkedAsync(Photo, Photo.Jpeg, CancellationToken.None);
+
+        Assert.That(notes.ToString().Split("has no strip"), Has.Length.EqualTo(2));
+    }
+
     /// <summary>The copy with the marks is what opens, and the line of a missing strip comes with it too.</summary>
     [Test]
     public async Task ACopyWithMarks_IsWhatOpens()

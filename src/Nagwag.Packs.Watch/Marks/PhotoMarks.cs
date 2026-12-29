@@ -7,7 +7,10 @@ namespace Nagwag.Packs.Watch.Marks;
 public sealed record PhotoMarks(IReadOnlyList<PhotoMark> Marks, int LeftOut)
 {
     /// <summary>The most marks one photo carries.</summary>
-    public const int Most = 5;
+    public const int Most = 10;
+
+    /// <summary>What each thing is called that got no mark, though it has a name to go by.</summary>
+    public IReadOnlyList<string> Unplaced { get; init; } = [];
 
     /// <summary>No marks, and none left out.</summary>
     public static PhotoMarks None { get; } = new([], 0);
