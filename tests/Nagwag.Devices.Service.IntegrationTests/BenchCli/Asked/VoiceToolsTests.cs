@@ -15,8 +15,8 @@ public class VoiceToolsTests
 {
     /// <summary>
     /// Every name written as a tool's is one the model is really offered, on either kind of Eye: the one that shows a
-    /// photo, the one that has a picture read and the one that says how warm the Eye is. The raw picture tool is offered
-    /// only to a camera that turns, so the voice says when to use it without naming it.
+    /// photo, the one that has a picture read and the one that says how warm the Eye is. The raw picture tool is
+    /// offered only to a camera that turns, so the voice says when to use it without naming it.
     /// </summary>
     [Test]
     public async Task EveryToolTheVoiceNames_IsOneTheModelIsOffered([Values] bool hasNoMotors)

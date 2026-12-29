@@ -3,14 +3,16 @@ using Nagwag.Packs.Watch.Movements.Waking.Words;
 namespace Nagwag.Packs.Watch.Movements.Waking.Lines;
 
 /// <summary>
-/// Keeps what the person was last told of why nobody could look, so it is said once, again after a while or when the
-/// reason changes, and so they hear when a look works again. The waking's one loop alone uses it.
+/// Keeps when the person was told each reason why nobody could look, so each is said once in a while, however the
+/// reasons take turns, and so they hear when a look works again. The waking's one loop alone uses it.
 /// </summary>
-/// <param name="toldAgainAfter">How long until the same reason is said once more.</param>
+/// <param name="toldAgainAfter">How long until the same reason is said once more, and that it sees again.</param>
 /// <param name="clock">The time, by its steady clock.</param>
 internal sealed class TroubleBook(TimeSpan toldAgainAfter, TimeProvider clock)
 {
-    private (NoLook As, long At)? _told;
+    private readonly Dictionary<NoLook, long> _toldAt = [];
+
+    private long? _saidAgainAt;
 
     /// <summary>Whether they were told that it couldn't see, and not yet that it can again.</summary>
     private bool _couldNotSee;
@@ -19,29 +21,37 @@ internal sealed class TroubleBook(TimeSpan toldAgainAfter, TimeProvider clock)
     public bool TryTell(NoLook why)
     {
         var reads = SameWordsAs(why);
-        if (_told is { } told && told.As == reads && clock.GetElapsedTime(told.At) < toldAgainAfter) return false;
+        if (_toldAt.TryGetValue(reads, out var at) && IsLately(at)) return false;
 
-        _told = (reads, clock.GetTimestamp());
+        _toldAt[reads] = clock.GetTimestamp();
         // A person who was busy in the chat heard of no fault of its own.
         _couldNotSee |= why is not NoLook.PersonBusy;
         return true;
     }
 
     /// <summary>
-    /// A look came to something, so the next failure is news. Whether the person now hears that it can see again, which
-    /// only a look at a photo shows.
+    /// Whether the person now hears that it can see again, which only a look at a photo shows, after a failure they
+    /// were told. In a row that flaps they hear it once in a while, like a reason.
     /// </summary>
     public bool NoteLooked(bool saw)
     {
-        _told = null;
         if (!saw || !_couldNotSee) return false;
 
         _couldNotSee = false;
+        if (_saidAgainAt is { } at && IsLately(at)) return false;
+
+        _saidAgainAt = clock.GetTimestamp();
         return true;
     }
 
     /// <summary>The visit is over, so the next one hears its reason afresh.</summary>
-    public void Forget() => _told = null;
+    public void Forget()
+    {
+        _toldAt.Clear();
+        _saidAgainAt = null;
+    }
+
+    private bool IsLately(long at) => clock.GetElapsedTime(at) < toldAgainAfter;
 
     /// <summary>Reasons the person reads in the same words are one reason to them.</summary>
     private static NoLook SameWordsAs(NoLook why) =>

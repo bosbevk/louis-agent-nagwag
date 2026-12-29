@@ -166,7 +166,8 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
         LastFailed = why is not null;
         if (why is { } trouble)
         {
-            TellNoLook(movementAt, trouble, end.EyeSaid);
+            // After the first word said who is there, that it couldn't tell would take that back.
+            TellNoLook(movementAt, trouble, end.EyeSaid, isWhoSaid: parts.Turn.WasFirstTold);
             return;
         }
 
@@ -294,14 +295,17 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
         }
     }
 
-    /// <summary>Tells why nobody could look, unless this visit had that already. The log always has it.</summary>
-    public void TellNoLook(DateTimeOffset movementAt, NoLook why, string? eyeSaid = null)
+    /// <summary>
+    /// Tells why nobody could look, unless this visit had that already or <paramref name="isWhoSaid"/>: they read who
+    /// is there. The log always has it.
+    /// </summary>
+    public void TellNoLook(DateTimeOffset movementAt, NoLook why, string? eyeSaid = null, bool isWhoSaid = false)
     {
         // The sensors' line first, as it would have been had nobody been there to look.
         parts.Lines.GiveUp();
         Signs.NoteFailed();
         // Quiet first, so a reason nobody heard isn't counted as told.
-        if (!isQuiet() && visit.TryTell(why))
+        if (!isWhoSaid && !isQuiet() && visit.TryTell(why))
         {
             var tries = Signs.Sensors is SensorsNow.Notices;
             Tell(new AwakeNews(movementAt, Said: null, why, eyeSaid) { TriesAgain = tries }, photo: null);

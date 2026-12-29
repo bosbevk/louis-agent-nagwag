@@ -1,8 +1,17 @@
+using Microsoft.Extensions.Time.Testing;
+using Nagwag.Packs.Watch.Movements;
+using Nagwag.Packs.Watch.Movements.Story;
 using Nagwag.Packs.Watch.Movements.Waking;
+using Nagwag.Packs.Watch.Movements.Waking.Lines;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Noticing.State;
+using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Reading;
 using Nagwag.Packs.Watch.Reading.Failures;
+using Nagwag.Packs.Watch.Tests.Photos.Asking;
+using Nagwag.Packs.Watch.Tests.Reading.Fakes;
+using Nagwag.Testing;
 
 namespace Nagwag.Packs.Watch.Tests.Movements.Waking.Lines;
 
@@ -135,6 +144,83 @@ public sealed class FailedLookTests
 
         Assert.That(rig.Told.Count(news => news.Why == NoLook.SeesAgain), Is.EqualTo(1));
         Assert.That(rig.Told[1].Why, Is.EqualTo(NoLook.SeesAgain), "before the look's own words");
+    }
+
+    /// <summary>
+    /// Reasons that take turns, with looks that work between them, are each said once in their time, and that he sees
+    /// again once, so a row that flaps fills no screen. A new visit hears its reason afresh.
+    /// </summary>
+    [Test]
+    public void InARowThatFlaps_EachReasonIsSaidOnce_AndThatItSeesAgainOnce()
+    {
+        var clock = new FakeTimeProvider();
+        var book = new TroubleBook(TimeSpan.FromMinutes(10), clock);
+        NoLook?[] looks =
+        [
+            NoLook.ReaderTooSlow, null, NoLook.AnswerNotTheForm, NoLook.ReaderTooSlow, null, NoLook.AnswerCutShort,
+            NoLook.ReaderTooSlow, null
+        ];
+
+        var row = Say(looks);
+        clock.Advance(TimeSpan.FromMinutes(10));
+        var later = Say(NoLook.ReaderTooSlow, null);
+        book.Forget();
+        var nextVisit = Say(NoLook.ReaderTooSlow, null);
+
+        NoLook[] once = [NoLook.ReaderTooSlow, NoLook.SeesAgain];
+        Assert.Multiple(() =>
+        {
+            Assert.That(row, Is.EqualTo((NoLook[])[.. once, NoLook.AnswerNotTheForm]));
+            Assert.That(later, Is.EqualTo(once));
+            Assert.That(nextVisit, Is.EqualTo(once));
+        });
+
+        List<NoLook> Say(params NoLook?[] row)
+        {
+            var said = new List<NoLook>();
+            foreach (var look in row)
+            {
+                if (look is { } why && book.TryTell(why)) said.Add(why);
+                if (look is null && book.NoteLooked(saw: true)) said.Add(NoLook.SeesAgain);
+                clock.Advance(TimeSpan.FromSeconds(20));
+            }
+
+            return said;
+        }
+    }
+
+    /// <summary>
+    /// Once the first word said who is there, a turn that ends with no reading says nothing: that it couldn't tell
+    /// would take that line back. The log keeps the cause, and the sensors' line is shown.
+    /// </summary>
+    [Test]
+    public async Task AfterWhoIsThereWasSaid_ATurnWithNoReadingSaysNothing()
+    {
+        var camera = new StagedCamera
+        {
+            Still = File.ReadAllBytes(RepositoryFolder.PathOf(
+                "src/Nagwag.Devices.Emulators/Camera/Pictures/night-001.jpg"))
+        };
+        var photographer = new EyePhotographer(camera.OpenAsync, PhotoLimits.Default, camera.Clock);
+        var model = PretendModel.Saying("""{"count":1,"who":"man","where":"left","sure":true}""");
+        var reader = new PictureReader(model, ReadingLimits.Default, TimeProvider.System);
+        await using var rig = new AwakeRig(visitIsTold: false,
+            first: new FirstLook(photographer, reader, EventPhotoLimits.Default));
+        rig.Model = (_, _) =>
+        {
+            Assert.That(rig.Turn.TryConclude(Finding.CannotTell, "I see nothing.", CancellationToken.None), Is.True);
+            return Task.CompletedTask;
+        };
+
+        rig.Move();
+        await rig.UntilAsync(() => rig.Log.Lines.Any(line => line.Text.Contains("ai_failed")), "The cause in the log");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(rig.Told.Select(news => (news.Why, news.First?.Count)),
+                Is.EqualTo(new[] { ((NoLook?)null, (int?)1) }));
+            Assert.That(rig.Shown, Has.Count.EqualTo(1));
+        });
     }
 
     private static void Fail(AwakeRig rig, NoLook why) => rig.Model = (_, _) =>

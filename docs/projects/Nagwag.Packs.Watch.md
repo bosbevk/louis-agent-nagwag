@@ -615,9 +615,13 @@ A look that finds nothing new tells nothing, so `SignOfLifeWatch`, in `Movements
 `SignOfLife` to show: still looking, at most once in `WakeLimits.StillLookingEvery` after any line, and once when every
 sensor goes quiet after a look. It is made from the reader's count, names and boxes with no model call, and never marks
 anybody as told of, so what is told later is the same as without it. A look that failed has its own words and no such
-line. `TroubleBook`, in `Movements/Waking/Lines/`, says each reason once, again after `WakeLimits.NoLookToldAgainAfter`
-or when the reason changes, and then once that he can see again. A reading that failed has its own reason, such as
-`not_the_form` or `too_slow`, which the log keeps, and the line says "I'm trying again" only while the sensors notice. One sensor quiet while another can't be heard is `SensorsNow.PartlyOut`, which is no quiet.
+line. One sensor quiet while another can't be heard is `SensorsNow.PartlyOut`, which is no quiet.
+
+`TroubleBook`, in `Movements/Waking/Lines/`, says each reason once in `WakeLimits.NoLookToldAgainAfter`, however the
+reasons take turns, and at most once in that time that he can see again. A new visit hears its reason afresh. A reading
+that failed has its own reason, such as `not_the_form` or `too_slow`, which the log keeps, and the line says "I'm trying
+again" only while the sensors notice. After the first word said who is there, a turn that ends with no reading says
+nothing, since "I couldn't tell" would take that line back.
 
 When the model's provider takes no request because the credit is used up, you read at once "I can't look any more, the
 credit is used up.", once, and the sensors' lines go on. It tries again every minute while they notice something, and
