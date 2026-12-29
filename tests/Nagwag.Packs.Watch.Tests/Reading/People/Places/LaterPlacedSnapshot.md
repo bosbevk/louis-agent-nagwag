@@ -40,6 +40,10 @@ The form has one more part. It takes nothing away from the others, which say all
 persons: everybody you can see, one by one, from left to right, at most 10. It is empty when you see
 nobody. It holds none of your own words, only the form's choices. For each person:
 
+kind: decide this first, before who it is. Say person, or cat, dog or other_animal when it turns out to be an
+animal, also one that somebody holds upright or carries. Say an animal only when the picture clearly shows one:
+somebody bent over, crawling or half hidden is a person. Say cannot_tell when it may be either.
+
 word: man, woman or child when the picture shows it clearly, otherwise person.
 
 looks: what they wear, its colour, what they have on their head and their feet, and what they carry. Say
@@ -150,6 +154,16 @@ What do these pictures show?
       "items": {
         "type": "object",
         "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "person",
+              "cat",
+              "dog",
+              "other_animal",
+              "cannot_tell"
+            ]
+          },
           "word": {
             "type": "string",
             "enum": [
@@ -279,6 +293,7 @@ What do these pictures show?
           }
         },
         "required": [
+          "kind",
           "word",
           "looks",
           "match",

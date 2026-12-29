@@ -65,6 +65,8 @@ public sealed class FirstBoxTests
     [TestCase($$""","boxes":[{"left":900,"top":1,"right":100,"bottom":90},{{ABox}}]""", 1)]
     [TestCase(""","boxes":[{"left":0,"top":0,"right":1000,"bottom":1000}]""", 0)]
     [TestCase($",\"boxes\":[{ABox},{AnotherBox},{AnotherBox}]", 2)]
+    [TestCase($$""","boxes":[{"kind":"dog","left":1,"top":1,"right":90,"bottom":90},{{ABox}}]""", 1)]
+    [TestCase(""","boxes":[{"kind":"cannot_tell","left":1,"top":1,"right":90,"bottom":90}]""", 1)]
     [TestCase(",\"boxes\":7", 0)]
     [TestCase("", 0)]
     [TestCase(",\"boxes\":[{\"left\":25", 0, "length")]
@@ -77,6 +79,29 @@ public sealed class FirstBoxTests
 
         Assert.That(sight with { Boxes = null }, Is.EqualTo(TwoMen));
         Assert.That(sight.Boxes?.People ?? 0, Is.EqualTo(kept));
+    }
+
+    /// <summary>
+    /// The first look is told that an animal is nobody and that somebody who crawls is, and says of each box what is in
+    /// it before where that is.
+    /// </summary>
+    [Test]
+    public async Task WhetherItIsAnAnimal_IsAskedFirst()
+    {
+        var (_, ask) = await ReadAsync(Answer($"[{ABox}]"), new Thousandths());
+
+        var words = ask.Words().ReplaceLineEndings(" ");
+        var form = ((ChatResponseFormatJson)ask.Options!.ResponseFormat!).Schema!.Value.GetRawText();
+        Assert.Multiple(() =>
+        {
+            Assert.That(words, Does.Contain("An animal is no person, even one that somebody holds upright. Somebody " +
+                                            "bent over or crawling is a person: count them when in doubt."));
+            Assert.That(words, Does.Contain("kind first: person, cat, dog, other_animal, or cannot_tell when it may " +
+                                            "be either."));
+            // With the colon each is a part of the form, since "left" is a word for where somebody is too.
+            Assert.That(form.IndexOf("\"kind\":", StringComparison.Ordinal),
+                Is.InRange(0, form.IndexOf("\"left\":", StringComparison.Ordinal)));
+        });
     }
 
     /// <summary>A model that gives no places is asked for no box, in no word.</summary>

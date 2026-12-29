@@ -52,6 +52,11 @@ public sealed record SeenPerson(int? Number, PersonWord Word, PersonLooks Looks,
     /// <summary>The names the person was told then; none when there were none to tell.</summary>
     public string? IsNot { get; init; }
 
+    /// <summary>
+    /// Whether the picture doesn't show if this is a person or an animal. They have no number, and count as somebody.
+    /// </summary>
+    public bool MayBeAnimal { get; init; }
+
     /// <summary>Where in the picture they are; none when no place was given.</summary>
     public FirstPlace? Where { get; init; }
 
@@ -78,6 +83,7 @@ public sealed record SeenPerson(int? Number, PersonWord Word, PersonLooks Looks,
     /// </summary>
     public string TellName()
     {
+        if (MayBeAnimal) return MessageText.Format(PeopleMessage.PersonOrAnimal);
         if (Number is not { } number) return Word.Wire();
 
         var name = new NameHoles(Word.Wire(), number);
