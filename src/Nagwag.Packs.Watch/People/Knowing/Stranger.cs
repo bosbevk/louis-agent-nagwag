@@ -7,14 +7,20 @@ using Nagwag.Packs.Watch.Reading.People;
 namespace Nagwag.Packs.Watch.People.Knowing;
 
 /// <summary>
-/// Somebody whom the reader said once to be nobody on its list, though they may be one of the visit. They have no
-/// number until another clear picture says who they are.
+/// Somebody whom one picture showed to be nobody it knows, though they may be one of the visit. They have no number
+/// until another clear picture says who they are.
 /// </summary>
 /// <param name="first">How that picture showed them.</param>
-/// <param name="mayBe">Whom they may be, one at least.</param>
+/// <param name="mayBe">Whom they may be; nobody for what may be an animal.</param>
+/// <param name="fitsNobody">
+/// Whether they wait since they fit nobody, though the reader never said that they are somebody else.
+/// </param>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md">the framework's ADR 0040: records for values, classes for things</seealso>
-internal sealed class Stranger(DescribedPerson first, IReadOnlyList<KnownPerson> mayBe)
+internal sealed class Stranger(DescribedPerson first, IReadOnlyList<KnownPerson> mayBe, bool fitsNobody = false)
 {
+    /// <summary>Whether they are new once a second picture shows nobody whom they fit either.</summary>
+    public bool FitsNobody { get; } = fitsNobody;
+
     /// <summary>What they are called while they wait.</summary>
     public PersonWord Word => first.Word;
 

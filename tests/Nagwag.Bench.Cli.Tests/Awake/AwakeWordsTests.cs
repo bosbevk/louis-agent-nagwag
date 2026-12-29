@@ -124,6 +124,24 @@ public sealed class AwakeWordsTests
         Assert.That(new AwakeWords(Clock).Write(news), Is.EqualTo($"22:00  {line}"));
     }
 
+    /// <summary>Whatever may be a person or an animal is told as just that, and is still told.</summary>
+    [TestCase(null, "Somebody or an animal is there, I can't tell which.")]
+    [TestCase(FirstPlace.Left, "Somebody or an animal is there on the left, I can't tell which.")]
+    public void WhateverMayBeAnAnimal_IsToldAsThat(FirstPlace? where, string line)
+    {
+        var looks = new PersonLooks(ClothingKind.CannotTell, ClothingColour.Yellow, HatKind.None, ShoeKind.CannotTell,
+            CarriedThing.Nothing);
+        var one = new SeenPerson(null, PersonWord.Person, looks, IsAgain: false)
+        {
+            CameUnheard = true,
+            MayBeAnimal = true,
+            Where = where
+        };
+        var news = new AwakeNews(At, Said: null, Why: null, Sees: PeopleSeen.One, Names: [one]);
+
+        Assert.That(new AwakeWords(Clock).Write(news), Is.EqualTo($"22:00  {line}"));
+    }
+
     /// <summary>
     /// Whoever the AI's words name as if they are surely one of before is said to look like them, after those words, so
     /// that what can't wait stays first.

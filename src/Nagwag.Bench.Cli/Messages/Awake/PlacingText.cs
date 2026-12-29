@@ -16,6 +16,13 @@ public enum PlacingText
     [Holes(typeof(NotPlacedThereHoles))]
     NotPlacedThere,
 
+    [Description("Somebody or an animal is there, I can't tell which.")]
+    MayBeAnimal,
+
+    [Description("Somebody or an animal is there {Where}, I can't tell which.")]
+    [Holes(typeof(ThereHoles))]
+    MayBeAnimalThere,
+
     [Description("a {Word} I can't place yet")]
     [Holes(typeof(UnplacedHoles))]
     Unplaced,

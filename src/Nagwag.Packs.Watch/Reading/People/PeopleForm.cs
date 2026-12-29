@@ -7,6 +7,7 @@ using Nagwag.Packs.Watch.Marks.Scales;
 using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Packs.Watch.Reading.Form;
 using Nagwag.Packs.Watch.Reading.People.Comparing;
+using Nagwag.Packs.Watch.Reading.People.Kinds;
 using Nagwag.Packs.Watch.Reading.People.Looks;
 using Nagwag.Packs.Watch.Reading.People.Places;
 
@@ -26,11 +27,11 @@ internal static class PeopleForm
     private const int MostRead = 20;
 
     /// <summary>The form of a picture whose people are held against nobody.</summary>
-    private static readonly ChatResponseFormat First = ChatResponseFormat.ForJsonSchema<Form<NewPerson>>(
+    private static readonly ChatResponseFormat First = ChatResponseFormat.ForJsonSchema<Form<AskedPerson>>(
         FormWire.Options);
 
     /// <summary>The form of one whose people are held against a list.</summary>
-    private static readonly ChatResponseFormat Later = ChatResponseFormat.ForJsonSchema<Form<ComparedPerson>>(
+    private static readonly ChatResponseFormat Later = ChatResponseFormat.ForJsonSchema<Form<AskedAgainstList>>(
         FormWire.Options);
 
     /// <summary>What the list is called on the wire.</summary>
@@ -48,16 +49,33 @@ internal static class PeopleForm
     /// <param name="seen">How the model counted places in it, when it was asked for them; none when it wasn't.</param>
     public static LookReading Read(string answer, bool compares, ReadingLimits limits, PlaceScale? seen = null)
     {
+        var look = Read(answer, compares, limits, seen, trustsAnimals: true);
+        // Writing meant for the reader may have told it that somebody is an animal.
+        return look.Reading.WritingToYou ? Read(answer, compares, limits, seen, trustsAnimals: false) : look;
+    }
+
+    /// <summary>The same, with whether an animal on the list is believed to be one.</summary>
+    private static LookReading Read(string answer, bool compares, ReadingLimits limits, PlaceScale? seen,
+        bool trustsAnimals)
+    {
         var (rest, list, marks) = Split(answer, seen is not null);
+        // The animals go first, and then the places, so neither ever costs a person their entry.
+        var sorted = KindForm.Sort(list, trustsAnimals);
+        list = sorted.People;
         IReadOnlyList<SaidPlace> places = [];
-        // Taken out first, so a wrong place never costs the person who stands there.
         if (seen is not null) (list, places) = PlacedForm.TakeOutPlaces(list);
 
         IReadOnlyList<DescribedPerson> persons = compares
             ? [.. ReadList<ComparedPerson>(list).Select(person => person.Describe())]
             : [.. ReadList<NewPerson>(list).Select(person => new DescribedPerson(person.Word, person.Looks, null))];
-        persons = [.. persons.Take(MostRead)];
-        var reading = ReadingForm.Read(rest, pictures: 1, limits, listsSomebody: persons.Count > 0);
+        persons =
+        [
+            .. persons.Take(MostRead).Select((person, at) => sorted.AreUnclear.ElementAtOrDefault(at)
+                ? person with { Word = PersonWord.Person, IsUnclear = true }
+                : person)
+        ];
+        var reading = ReadingForm.Read(rest, pictures: 1, limits,
+            listsSomebody: persons.Count + sorted.Animals.Count > 0);
         var counted = reading.People switch
         {
             PeopleSeen.MoreThanOne => 2,
@@ -68,7 +86,8 @@ internal static class PeopleForm
         {
             Marks = seen is null
                 ? null
-                : MarkCheck.Check([.. persons.Select(MarkOf), .. PlacedForm.ReadMarks(marks)], seen,
+                : MarkCheck.Check(
+                    [.. persons.Select(MarkOf), .. PlacedForm.ReadMarks(marks, sorted.Animals, seen)], seen,
                     notListed: Math.Max(0, counted - persons.Count))
         };
 
@@ -157,6 +176,13 @@ internal static class PeopleForm
     private sealed record Form<TPerson>(IReadOnlyList<SeenLine> Seen, IReadOnlyList<string> CannotTell,
         PeopleSeen People, bool WritingToYou, IReadOnlyList<TPerson> Persons);
 
-    /// <summary>Somebody in a picture that is held against no list, so nobody is asked whom they look like.</summary>
+    /// <summary>What is asked of somebody in a picture that is held against no list: first what they are.</summary>
+    private sealed record AskedPerson(ListedKind Kind, PersonWord Word, PersonLooks Looks);
+
+    /// <summary>What is asked of somebody in one that is.</summary>
+    private sealed record AskedAgainstList(ListedKind Kind, PersonWord Word, PersonLooks Looks, ListMatch Match,
+        int? Like);
+
+    /// <summary>Somebody held against no list, as they are read once their kind is taken out.</summary>
     private sealed record NewPerson(PersonWord Word, PersonLooks Looks);
 }

@@ -14,12 +14,19 @@ public sealed record LabelledMarks(IReadOnlyList<LabelledMark> All)
     /// <summary>What each thing is called that the reader named and that has no mark.</summary>
     public IReadOnlyList<string> Unplaced { get; init; } = [];
 
+    /// <summary>Where the reader saw an animal, whether or not the person was told of it.</summary>
+    public IReadOnlyList<ViewArea> Animals { get; init; } = [];
+
     /// <summary>What each marked thing is called, everybody left out.</summary>
     public IReadOnlyList<string> Things => [.. All.Where(mark => !IsSomebody(mark)).Select(mark => mark.Mark.Name)];
 
     /// <summary>These marks with the labels of these people, in the order of the reading's list.</summary>
     public static LabelledMarks Of(PhotoMarks marks, IReadOnlyList<string> people) =>
-        new(LabelledMark.LabelAll(marks, people)) { Unplaced = marks.Unplaced };
+        new(LabelledMark.LabelAll(marks, people))
+        {
+            Unplaced = marks.Unplaced,
+            Animals = [.. marks.Marks.Where(mark => mark.Kind is MarkKind.Animal).Select(mark => mark.Area)]
+        };
 
     /// <summary>How many of them are people.</summary>
     public int People => Somebody.Count;
@@ -78,7 +85,8 @@ public sealed record LabelledMarks(IReadOnlyList<LabelledMark> All)
                                  LabelsSaid.Names(words, mark.Mark.Name))
         ])
         {
-            Unplaced = [.. Unplaced.Where(name => LabelsSaid.Names(words, name))]
+            Unplaced = [.. Unplaced.Where(name => LabelsSaid.Names(words, name))],
+            Animals = Animals
         };
     }
 

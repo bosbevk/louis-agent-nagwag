@@ -974,7 +974,8 @@ see somebody who looks like man 1.", or "I see more than one person." when the n
 him out, the program adds "I also see somebody who looks like man 1." after them. Once you read that he looks like man 1,
 you hear it again only when he clearly looks different, or when he left and somebody like him came. When one photo alone
 says he is somebody else, you read "There's a man, I can't tell yet if it's man 1.", and the next clear one decides. If it
-says so too, you read "It isn't man 1. He's man 3 now." `PlacingWords` writes both, also after the AI's words. Of a
+says so too, you read "It isn't man 1. He's man 3 now." `PlacingWords` writes both, also after the AI's words. For what may
+be an animal it writes "Somebody or an animal is there, I can't tell which." Of a
 crowd the program names three, and says "Some others only look like people of before." of the rest.
 
 `quiet` stops it with the rest. The

@@ -794,6 +794,17 @@ answer breaks off in, costs the names alone, and the reading before it counts as
 and 5 seconds of its own, on top of the limits a reading has, though an answer never gets more than 8,000 tokens.
 A reader that uses up all of that time gives no reading, as one without a list does.
 
+Before anything on who somebody is, the reader says what they are: a person, a cat, a dog, another animal, or that it
+can't tell. A weak reader once called a dog that somebody held upright a man, and the dog got the man's number. So
+`KindForm` takes the animals off the list before any number is given. An animal has a box with its own word, such as "dog",
+and never a number. The other way round is worse, since a person taken for an animal is somebody you don't hear of. So only
+a clear animal goes: one that is also called a man, that wears anything, or that stands in a photo with writing meant for
+the reader, may be a person. Whatever may be either counts as somebody who is there and has no number, and you read
+"Somebody or an animal is there on the left, I can't tell which." You hear that once while it stays. And nobody counts as gone
+from such a photo, so whoever isn't seen in it stays known as here. The first look is asked the same of each box: one
+round an animal isn't kept, and how many it counted stays as it was. When the full reading finds an animal where the first
+look had boxed a person, that box goes too. When it can't tell, the box stays.
+
 The list can only have you told of more. When it has more people than the reader counted, the larger number decides
 whether you hear of somebody. All that keeps something from you goes by the reader's own count: when it says there is
 nothing new, when it waits before the next look, when the sensors' line is left out and what you count as told of. So
@@ -811,25 +822,33 @@ people share one:
 
 1. The number the reader gave, when neither the word nor the looks speak against it. When it gave one number twice, the
    one who fits best has it, unsurely.
-2. Whoever is left over gets the number left over of those here, the closest two first: by their looks, then their word
-   and the reader's own number, and between two who look the same by where in the photo they were. That is a doubt.
+2. Whoever is left over gets a number left over of those here, so that the whole photo fits best, whatever order the
+   reader lists them in. That is a doubt. Each two are held against each other by points. The same place as in the last
+   photo gives 4, none of it shared takes 2 off, and in between it goes by how far the two boxes cover each other. Each
+   look that is the same gives 2 and each that differs takes 2 off, and so does the word. The number the reader gave,
+   which wasn't believed, gives 1. Most people stay where they are between two photos, so the place counts for two looks.
+   Three clear looks still outweigh it, so somebody who walks to the other side keeps their number.
 3. Then the number of somebody who has gone, when nothing speaks against it, and at last of somebody of an earlier visit,
    when their looks fit.
 4. Anybody else is new. That takes a reason: the reader clearly saw somebody else in two photos in a row, there are more
    people than numbers to keep, or both their word and their looks are clearly another's. One of those two alone may be
    read wrong, so a man read as a woman once stays man 1.
 
-A reader also calls man 1 somebody else now and then, so once isn't enough. While somebody of the visit isn't in the photo
-and may be the one it means, `SecondPhoto` lets that person wait without a number. You hear of them at once: "There's a
-man on the left, I can't tell yet if it's man 1." Where they are is only in it when the reader gave a place. The next clear
-photo of them decides. When the reader says somebody else again they are new, and you read "It isn't man 1. He's man 3
-now." When it names man 1, or can't tell, you read that they look like man 1. A poor photo in between changes nothing, and
-once a clear photo doesn't show them they count as gone, with no number given. A woman waits too where only man 1 is
-missing, since a reader gets that word wrong as well. But then you read "There's a woman, I can't tell yet if I've seen
-them before.", and maybe later "I haven't seen them before. She's woman 3 now." On a photo they are only "man", and the AI
-hears whom they may be and that it should give them no number.
+When a number went to the wrong one after all, the next clear photo gives it back: clear clothes count for more than the
+wrong place of one photo. You then read that they look like man 1. That the program had it wrong it doesn't say.
 
-The log has one line for each person in the photo, with its time, their number and one of eight fixed reasons, such as
+A reader also calls man 1 somebody else now and then, so once isn't enough. Nor is once enough for somebody whom one photo
+shows too poorly to say more than that they fit nobody: they wait too, and are new when a second photo says the same.
+While somebody of the visit isn't in the photo and may be the one it means, `SecondPhoto` lets that person wait without
+a number. You hear of them at once: "There's a man on the left, I can't tell yet if it's man 1." Where they are is only
+in it when the reader gave a place. The next clear photo of them decides. When the reader says somebody else again they
+are new, and you read "It isn't man 1. He's man 3 now." When it names man 1, or can't tell, you read that they look like
+man 1. A poor photo in between changes nothing, and once a clear photo doesn't show them they count as gone, with no
+number given. A woman waits too where only man 1 is missing, since a reader gets that word wrong as well. But then you
+read "There's a woman, I can't tell yet if I've seen them before.", and maybe later "I haven't seen them before. She's
+woman 3 now." On a photo they are only "man", and the AI hears whom they may be and that it should give them no number.
+
+The log has one line for each person in the photo, with its time, their number and one of nine fixed reasons, such as
 "number 1: kept, in doubt" or "no number: waits for a second photo". It has nothing of how they look and nothing the
 reader wrote.
 
@@ -1232,7 +1251,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Health/HealthWords.cs` | What the agent hears of that read, broken parts first, or that nobody can say |
 | `Reading/PictureReader.cs` | Has a model read one or several pictures: `ReadAsync(pictures, cancellationToken)`, one with its people listed: `ReadLookAsync(picture, listed, cancellationToken)`, or answer one question about one: `AskAsync(picture, question, cancellationToken)` |
 | `Reading/PictureToRead.cs` | One picture to read: its `Jpeg`, its `Strip`, or none, and whether it is a part of what the camera sees (`IsPart`) or was made lighter (`IsLightened`), which a question's request tells the reader |
-| `Reading/People/` | The list of people beside a reading: what we send for it, the form with it, each `DescribedPerson` on it, and each `ListedPerson` they are held against; in `Comparing/`, the three answers to whether somebody is on that list; in `Looks/`, the choices a look has; and in `Places/`, the form with a place for each and the things beside them |
+| `Reading/People/` | The list of people beside a reading: what we send for it, the form with it, each `DescribedPerson` on it, and each `ListedPerson` they are held against; in `Comparing/`, the three answers to whether somebody is on that list; in `Kinds/`, whether each is a person or an animal, asked first, and the animals taken off; in `Looks/`, the choices a look has; and in `Places/`, the form with a place for each and the things beside them |
 | `People/PeopleInThisChat.cs`, `PeopleLimits.cs` | Gives people their numbers and remembers them: `List()`, `Name(look, sent)`, `HasGiven(word, number)`, `BeginVisit()`, `NoteTold(person)`, `NoteShown(people)` and `NoteCounted(people)`; and how many, `Default`, with its range |
 | `People/Telling/PeopleWords.cs` | What the agent hears of the people in a photo by name, the watch's or one the person asked for |
 | `People/Knowing/` | One who is remembered, `KnownPerson`, and whether they are here, gone or of an earlier visit; `PhotoMatch`, which gives a whole photo its numbers; and `SecondPhoto`, which has a `Stranger` wait for the next photo and says of each person who they are, a `Placing` |

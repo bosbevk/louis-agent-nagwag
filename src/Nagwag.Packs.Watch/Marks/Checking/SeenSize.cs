@@ -1,7 +1,7 @@
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Packs.Watch.Marks.Scales;
 using Nagwag.Packs.Watch.Messages.Marks;
-using Nagwag.Packs.Watch.Messages.Marks.Holes;
+using Nagwag.Packs.Watch.Messages.Marks.Holes.Asking;
 
 namespace Nagwag.Packs.Watch.Marks.Checking;
 
