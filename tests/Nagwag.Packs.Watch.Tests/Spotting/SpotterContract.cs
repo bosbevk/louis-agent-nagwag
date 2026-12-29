@@ -35,6 +35,19 @@ public abstract class SpotterContract
         });
     }
 
+    /// <summary>The answer says how much of the photo was gone through, which is what the caller asked for.</summary>
+    [TestCase(SpotterCare.AllPieces)]
+    [TestCase(SpotterCare.NextPiece)]
+    public async Task AnAnswer_SaysWithWhatCareItLooked(SpotterCare care)
+    {
+        var spotter = MakeSpotter();
+        var photo = new PhotoToSpot(7, new PictureToRead(new byte[] { 1 }, Strip: null), Taken, care);
+
+        var answer = await spotter.LookAsync(photo, CancellationToken.None).WaitAsync(Patience);
+
+        Assert.That(answer, Is.InstanceOf<Spotted>().With.Property(nameof(Spotted.Care)).EqualTo(care));
+    }
+
     /// <summary>A caller who has left hears a cancel, never an answer it could count.</summary>
     [Test]
     public void ACallerWhoLeft_GetsACancel_NotAnAnswer()

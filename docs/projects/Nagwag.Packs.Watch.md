@@ -1178,9 +1178,17 @@ A spotter looks at one photo and draws a box round each person and each animal i
 with one method, `LookAsync`. You hand it a `PhotoToSpot`: your own number for the photo, the photo, and when the Eye says
 it took it, if it said. A part of a photo is refused, since a box is told in shares of the whole view.
 
-The answer carries your number back, so a late one can't land on another photo. It is `Spotted`, with its boxes, or
-`NotSpotted`, with why it couldn't look. They are two types on purpose: whoever asks has to tell them apart, so a failure
-can't pass for an empty photo. Even `Spotted` with no box only says that none was found. It never says nobody is there.
+You also say how carefully to look, with `SpotterCare`. `AllPieces` asks for the whole view and every piece of it, and is
+what you get unless you say otherwise. `NextPiece` asks for the whole view and the next piece in turn, for photos that
+come less than a second apart, so that together they cover the view.
+
+The answer carries your number back, so a late one can't land on another photo. It is `Spotted`, with its boxes and the
+care it looked with, or `NotSpotted`, with why it couldn't look. They are two types on purpose: whoever asks has to tell
+them apart, so a failure can't pass for an empty photo. Even `Spotted` with no box only says that none was found. It
+never says nobody is there.
+
+`Spotted` also says yes or no to `CallsForALook`: the spotter saw something too faint for a box that is worth a closer
+look. It tells no place, kind or score of it, so nobody can take it for a box.
 
 A model gives a box as its four edges, and `SpottedBox.FromEdges` makes one of them. What reaches over the view is cut off.
 A side thinner than a hundredth of the view is widened to that and never dropped, since a thin box is somebody far away.
@@ -1195,8 +1203,9 @@ throws is `Failed`, and the answer keeps what was thrown. A caller who leaves he
 the wrapper go takes no new look and waits at most 2 seconds for the one that runs. It leaves the spotter inside to
 whoever made it.
 
-The pretend one, `PretendSpotter`, finds the boxes a test gives it, none at first. A test can make it slow, make it throw,
-or make it deaf to being stopped. It keeps the numbers of the latest 100 photos, and never a picture.
+The pretend one, `PretendSpotter`, finds the boxes a test gives it, none at first, and calls for a look only when a test
+says so. A test can make it slow, make it throw, or make it deaf to being stopped. It keeps the numbers of the latest
+100 photos, and never a picture.
 
 ## Structure
 
@@ -1331,6 +1340,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Speaking/Voices/Piper/PiperReaper.cs` | Ends a Piper and sees it gone, or keeps it: `EndAsync(child)` and `HoldsAChild` |
 | `Speaking/Voices/Pretend/PretendVoice.cs` | The pretend voice: a tone, what a test can set, and `Asked`, the latest 100, `MostKept`, each an `AskedVoice` |
 | `Spotting/ISpotter.cs`, `PhotoToSpot.cs` | What a spotter is, `LookAsync`, and the one whole photo it is handed |
+| `Spotting/SpotterCare.cs` | How much of a photo one look goes through |
 | `Spotting/BoundedSpotter.cs` | One look at a time, each within its time, round any spotter |
 | `Spotting/Answers/` | `Spotted`, with its boxes, or `NotSpotted`, with a `SpotterFailure`: `Busy`, `TooSlow`, `Stuck` or `Failed` |
 | `Spotting/Boxes/` | `SpottedBox`, what it is round (`SpottedKind`), where and how sure, and `FromEdges` |

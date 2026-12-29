@@ -28,6 +28,21 @@ public class PretendSpotterTests : SpotterContract
         Assert.That(((Spotted)after).Boxes, Is.EqualTo(new[] { box }));
     }
 
+    /// <summary>Something faint calls for a look only when a test says so, and that adds no box.</summary>
+    [Test]
+    public async Task ItCallsForALook_OnlyWhenATestSaysSo()
+    {
+        var spotter = new PretendSpotter(new FakeTimeProvider());
+
+        var before = await spotter.LookAsync(Photo(1), CancellationToken.None).WaitAsync(Patience);
+        spotter.CallsForALook = true;
+        var after = await spotter.LookAsync(Photo(2), CancellationToken.None).WaitAsync(Patience);
+
+        Assert.That(((Spotted)before).CallsForALook, Is.False);
+        Assert.That(((Spotted)after).CallsForALook, Is.True);
+        Assert.That(((Spotted)after).Boxes, Is.Empty);
+    }
+
     /// <summary>It keeps the numbers of the latest hundred photos, and no picture.</summary>
     [Test]
     public async Task ItKeepsNumbers_AtMostAHundred()
