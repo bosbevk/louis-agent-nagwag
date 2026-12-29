@@ -38,6 +38,8 @@ public sealed class VisitRoomTests
             visit.See(Who(Man, "sitting"), Who(Other, "standing", spot: "right"), cat),
             visit.See(Who(Man, "sitting"), Who(Other, "leaving", spot: "right"), cat),
             visit.See(Who(Man, "sitting"), cat),
+            visit.See(Who(Man, "sitting"), cat),
+            visit.See(cat),
             visit.See(cat),
             visit.See(Who("man overall green beanie shoes else", "standing"), cat),
             visit.See(Who("man overall green beanie shoes else", "standing"), cat)
@@ -54,7 +56,9 @@ public sealed class VisitRoomTests
             "Man 1 no longer holds: cup.",
             "Man 2 is there: on the right, standing.",
             "Man 2 is leaving now.",
+            "",
             "Man 2 has left.",
+            "",
             "Man 1 is no longer seen, and wasn't seen leaving.",
             "A man is there: in the middle, standing. I can't tell yet if it's man 1 or man 2.",
             "The man I couldn't place is new: man 3."
@@ -68,6 +72,7 @@ public sealed class VisitRoomTests
         var visit = new PlayedVisit();
         visit.See(Who(Man, "walking"));
         visit.See(Who(Man, "sitting", "reads", "book"), Who(Other, "standing", spot: "left"));
+        visit.IsQuiet = true;
         visit.See(Who(Man, "sitting", "reads", "book"), What("cat white small", "white cat"));
 
         Assert.That(visit.Story, Is.EqualTo("""
@@ -251,6 +256,7 @@ public sealed class VisitRoomTests
         var visit = new PlayedVisit();
         visit.See(Reading(1, Who(Man)) with { Others = [What("thing red small", "cup")] }, isTold: false);
         visit.See(Reading(1, Who(Man, "sitting")), isTold: false);
+        visit.IsQuiet = true;
         visit.See(Reading(0), isTold: false);
 
         Assert.That(visit.Last.Untold.Select(step => (step.Kind, step.MustBeTold)), Is.EqualTo(new[]

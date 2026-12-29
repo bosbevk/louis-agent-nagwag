@@ -45,6 +45,9 @@ public enum RoomMessage
     [Description("may be somebody or something else")]
     MayBeAnother,
 
+    [Description("not seen in the last look, which doesn't say that they have gone")]
+    MissedForNow,
+
     [Description("This may be {Words}, or somebody else")]
     [Holes(typeof(WordsHoles))]
     ThisMayBeThem,

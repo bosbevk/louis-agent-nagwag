@@ -270,13 +270,20 @@ or `thousandths`, in [the settings](the-settings.md#whether-the-ai-marks-your-ph
 plain photo opens, and the chat's start says "This model can't point at things on a photo." Of the models that come with
 the program only `anthropic` does this; `sonnet` ships without.
 
-While somebody stays and the sensors keep noticing, it looks again after about 2 minutes, and then about every 5. When
-nothing is new, it says nothing. When its photo shows nobody and it has nothing else to tell you, you get the sensors'
-own line with its time, so you can see that they've gone. The next movement after that is looked at right away.
+While somebody stays and the sensors keep noticing, it looks again as soon as it's done with the last photo. When
+nothing is new, it says no more than a short line now and then that it's still looking. How often the Eye takes a photo
+meanwhile is [a setting](the-settings.md), `Awake:PhotoEvery`. When you read "A moment earlier:", the watchman speaks
+of an older photo than the one you were just told of. When its photo shows nobody and it has nothing else to tell you,
+you get the sensors' own line with its time, so you can see that they've gone. The next movement after that is looked at
+right away.
+
+With a model on your own computer, most of these looks go by a smaller photo, which is read sooner. Somebody small or half
+hidden who joins while the number of people stays the same can then be missed for up to a minute.
 
 It holds the sensors' lines back while it looks, never for more than five minutes. When it can't look, you get those
-lines and one that says why. It looks only in a chat, at most twelve times an hour, and each look costs a little. A real
-camera is asked just like a pretend one. An Eye that is too warm says no or makes it wait.
+lines and one that says why. It looks only in a chat, and each look costs a little. What a day of looking may cost
+is `Awake:DayDollars`: you hear once when most of it is used, and then that it stopped. A real camera is asked just like
+a pretend one. An Eye that is too warm says no or makes it wait.
 
 When you ask `what do you see?`, the program takes a new photo and opens it on your screen. That one photo goes to the
 model in a call of its own with no tools, and the chat's AI gets only the words. After some seconds a second window shows

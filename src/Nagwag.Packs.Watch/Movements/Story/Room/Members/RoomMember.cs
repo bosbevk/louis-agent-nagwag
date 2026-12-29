@@ -23,6 +23,9 @@ internal sealed class RoomMember(int? number, MemberName name, StoryOther? other
     private readonly List<string> _done = [ComparedWords.FirstOf(first.Does)];
     private readonly List<RoomStep> _steps = [];
 
+    /// <summary>When each of their steps of late was news.</summary>
+    private readonly Dictionary<(StepKind, string), DateTimeOffset> _news = [];
+
     /// <summary>Their number; none for a person who waits for one.</summary>
     public int? Number { get; private set; } = number;
 
@@ -113,7 +116,21 @@ internal sealed class RoomMember(int? number, MemberName name, StoryOther? other
         Presence = Last.Posture is StoryPosture.Leaving ? Presence.SeenLeaving : Presence.NotSeenLeaving;
         (WasDoubted, Missed) = (false, 0);
         _done.Clear();
+        _news.Clear();
         return Presence is Presence.SeenLeaving ? StepKind.Left : StepKind.LostSight;
+    }
+
+    /// <summary>
+    /// Whether a step of theirs is news: that very one wasn't within this long. One that isn't does not put off when
+    /// it is news again.
+    /// </summary>
+    public bool TakeAsNews(StepKind kind, string words, DateTimeOffset at, TimeSpan sameAfter)
+    {
+        // Without a time it is news by itself, also when the Eye's clock was set back.
+        if (sameAfter <= TimeSpan.Zero) return true;
+
+        foreach (var (old, _) in _news.Where(one => at - one.Value >= sameAfter).ToList()) _news.Remove(old);
+        return _news.TryAdd((kind, kind is StepKind.Does ? ComparedWords.FirstOf(words) : words), at);
     }
 
     /// <summary>Keeps a step of theirs: the first of all, and then the newest.</summary>

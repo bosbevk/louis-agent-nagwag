@@ -238,12 +238,15 @@ It reads them once, as it starts. They never go in the Eye's `eye.env`.
 | `Awake:WaitForPerson` | The longest the AI waits while you are busy in the chat | `00:05:00`, five minutes | `00:00:10` to `00:10:00` |
 | `Awake:TurnTime` | The longest one turn may take. It has to be 30 seconds, as much more as `PictureReading:OnePicture` is past 20 seconds, and five more for each look after the first. A longer one costs you time: the next look begins only when this one has ended. The first line about somebody new never waits for it | `00:01:00`, one minute | `00:00:30` to `00:03:00` |
 | `Awake:WordsWithin` | How long the AI has to find its words before the program itself tells you who came or left. None means the program tells you at once, and the AI adds only what says more | `00:00:00` | `00:00:00` to `00:00:30` |
+| `Awake:FullLookEvery` | How long the AI's looks may be read from a smaller photo before one is at full size. It counts only for an AI with a `LookSide` | `00:01:00`, one minute | `00:00:10` to `00:05:00` |
+| `Awake:SameStepAgainAfter` | How long after somebody did a thing the very same thing of theirs wakes the AI again. None means each time, so whoever walks up and down is looked at anew each time | `00:00:00` | `00:00:00` to `00:10:00` |
+| `Awake:PhotoEvery` | How often the Eye takes a photo while the sensors notice something, also while the AI reads one or answers. Three seconds, `00:00:03`, shows far more of what happens, and keeps the camera warmer. None means one photo at a time: the next comes once the AI is done with the last. A warm Eye takes fewer whatever this says | `00:00:00` | `00:00:00` to `00:01:00` |
 | `Awake:ToolCalls` | The most tools one turn may call, a refused call among them. It has to be one more than its looks. Past `Limits:Turns:ToolRounds`, only calls made in one reply fit | `10` | `2` to `14` |
 | `Awake:Looks` | How many looks one turn has at its one photo, to ask about what isn't clear. Left blank, it has as many as its time, calls and cost have room for, up to four. A number of your own that doesn't fit stops the start | blank, as many as fit, up to four | `1` to `7` |
 | `Awake:TurnDollars` | What one turn may cost, in US dollars. It has to be 0.005, and 0.0015 more for each look after the first | `0.02` | `0.005` to `0.02` |
 | `Awake:AnswerLetters` | The most letters of its answer you see. A longer one ends at a whole sentence and says "I saw more than this. Ask me." | `600` | `240` to `600` |
-| `Awake:PhotosKept` | How many offered photos stay in memory while the chat runs, the newest ones | `50` | `1` to `200` |
-| `Awake:PhotoBytes` | How large those may be together, in bytes | `134217728`, which is 128 MiB | `16777216` to `536870912`, which is 16 to 512 MiB |
+| `Awake:PhotosKept` | How many offered photos stay in memory while the chat runs, the newest ones. As many more of the visit that goes on stay beside them | `50` | `1` to `200` |
+| `Awake:PhotoBytes` | How large each of those two sets may be together, in bytes | `134217728`, which is 128 MiB | `16777216` to `536870912`, which is 16 to 512 MiB |
 | `RememberedPeople:Most` | How many people the AI can know again by their number, such as man 1, while the chat runs. Past it, the one not seen for longest is forgotten | `20` | `5` to `50` |
 | `EyeLine:EyePort` | The port the Eye's service listens on, on the Eye itself | `5100` | `1` to `65535` |
 | `EyeLine:Patience` | How long the chat waits for the line to the Eye at its start | `00:00:20`, 20 seconds | `00:00:05` to `00:01:00` |
@@ -285,6 +288,7 @@ as the chat's numbers.
 | `ModelPictures:anthropic:Places` | How that AI says where things are: `pixels`, `thousandths`, or `none` when it doesn't. Left out it is `none` | `pixels`, and `none` for `sonnet` and `ollama` |
 | `ModelPictures:anthropic:LongestSide` | The longest side, in pixels, at which that AI sees a picture, a number above 0. It has to be there with `pixels` | `2576` |
 | `ModelPictures:anthropic:MostTokens` | The most tokens a picture may be for that AI, a number above 0. It has to be there with `pixels` | `4784` |
+| `ModelPictures:anthropic:LookSide` | The longest side, in pixels, of the photo that AI reads for a look that begins by itself, 512 to 2576. A smaller photo is read sooner, but somebody small or far may be missed in it, so some looks are at full size all the same. Blank is the photo as it was taken | blank, and `1152` for `ollama` |
 
 The two sizes belong to one AI. When you change the model of a profile, give it that model's own two sizes, or set
 `Places` to `none`. `sonnet` can mark photos too, but it costs more a look, and how much isn't measured yet. So its

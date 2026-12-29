@@ -9,8 +9,17 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Following;
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md">the framework's ADR 0040: records for values, classes for things</seealso>
 internal sealed record FollowedLook(RoomLook InRoom, TurnEnd Seen)
 {
+    /// <summary>How many photos came since the one read before it and were read by nobody.</summary>
+    public int Skipped { get; init; }
+
+    /// <summary>Whether its own photo shows something new, whatever is still untold of those before.</summary>
+    public bool HasNews =>
+        InRoom.Untold.Any(step => step.At == InRoom.At && (step.MustBeTold || !step.IsRepeat));
+
     /// <summary>
-    /// Whether there is something an AI may have to tell. What it once found not worth telling isn't asked again.
+    /// Whether there is something an AI may have to tell. What it once found not worth telling isn't asked again, and
+    /// neither is what somebody does over and over.
     /// </summary>
-    public bool NeedsWords => InRoom.Untold.Any(step => step.MustBeTold || step.At == InRoom.At);
+    public bool NeedsWords =>
+        InRoom.Untold.Any(step => step.MustBeTold || (step.At == InRoom.At && !step.IsRepeat));
 }

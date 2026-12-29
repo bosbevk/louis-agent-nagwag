@@ -799,6 +799,11 @@ framework reads them for its costs.
 the photos open without any. `sonnet` can point at things too, but it ships with `none`: its words cost more, so each look
 would, and how much hasn't been measured yet. To try it, set `pixels` with `2576` and `4784`, as for `anthropic`.
 
+`LookSide` is the longest side of the photo the model reads for a look that begins by itself. It ships as `1152` for
+`ollama`, since a model on your own computer is slow over a large photo, and blank for the others, which get the photo as
+it was taken. Some looks are at full size all the same, one every `Awake:FullLookEvery` among them, as
+[the watch pack](Nagwag.Packs.Watch.md) says. A size below 512 or above 2576 stops the start.
+
 The two profiles beside `anthropic` carry the aliases `nagwag-sonnet` and `nagwag-qwen`, since no two profiles may share
 an alias at one `Thinking`. So a profile of your own may be called `sonnet` or `qwen`.
 
@@ -1135,6 +1140,7 @@ same command when the key is missing.
 | `ModelPictures:<profile>:Places` | `pixels`, `none`, `none` | How that model says where in a picture something is: `pixels`, `thousandths` or `none` |
 | `ModelPictures:<profile>:LongestSide` | `2576`, not there, not there | The longest side, in pixels, at which it sees a picture |
 | `ModelPictures:<profile>:MostTokens` | `4784`, not there, not there | The most tokens a picture may be for it |
+| `ModelPictures:<profile>:LookSide` | blank, blank, `1152` | The longest side, in pixels, of the photo it reads for a look that begins by itself, 512 to 2576; blank is the photo as it was taken |
 | `Pictures:GoToTheAi` | `true` | Whether a picture goes to the AI, when you ask what the camera sees and when it looks by itself; a word that is neither `true` nor `false` stops the start |
 | `Pictures:OpenByThemselves` | `false` | Whether one photo opens by itself for each event of the Eye that both of its sensors noticed; only `true` turns it on, and today only a pretend camera is asked |
 | `Pictures:LookByThemselves` | `true` | Whether the AI is woken when the sensors notice something, looks and tells you; no photo then opens by itself, and a word that is neither `true` nor `false` stops the start |
@@ -1146,10 +1152,13 @@ same command when the key is missing.
 | `Awake:VisitOverAfter` | 10 minutes | How long nothing moves before the next is a new visit; at least a minute longer than an `:NextLookAfter` you set, or the start stops |
 | `Awake:WaitForPerson`, `:TurnTime` | 5 minutes, 1 minute | The longest a turn waits while you are busy in the chat, and the longest it takes, 30 seconds to 3 minutes; one with no room for `PictureReading:OnePicture` stops the start |
 | `Awake:WordsWithin` | none | How long the AI has to find its words before the program itself tells you who came or left, up to 30 seconds; with none the program tells you at once, and the AI only what adds to it |
+| `Awake:FullLookEvery` | one minute | How long its looks may be read at a profile's `LookSide` before one is at full size, 10 seconds to 5 minutes |
+| `Awake:SameStepAgainAfter` | none | How long after a step the very same one of the same person wakes the AI again, at most 10 minutes; with none it does each time |
+| `Awake:PhotoEvery` | none | How often the Eye takes a photo while the sensors notice something, also while a model reads one or answers, at most a minute apart; with none each look takes its own |
 | `Awake:Thinking` | `off` | How hard a model thinks for a look that begins by itself and for the woken AI's turn: `off`, `low`, `medium` or `high`. A model that takes no request without thinking is asked with `low`. Your own chat goes by its profile's `Thinking` |
 | `Awake:ToolCalls`, `:TurnDollars`, `:AnswerLetters` | `10`, `0.02`, `600` | What one turn may call and cost with the program's own look in it, and the letters of its answer you are shown, 240 to 600; only the calls can be set higher, to 14, though past `Limits:Turns:ToolRounds`, 10 as shipped, only calls made in one reply fit |
 | `Awake:Looks` | blank | How many looks one turn has at its photo, 1 to 7; blank, it has as many as `:ToolCalls`, `:TurnTime` and `:TurnDollars` leave room for, up to 4. A number of your own that doesn't fit them stops the start |
-| `Awake:PhotosKept`, `:PhotoBytes` | `50`, 128 MiB written in bytes | How many offered photos stay in memory, 1 to 200, and how large together, 16 to 512 MiB |
+| `Awake:PhotosKept`, `:PhotoBytes` | `50`, 128 MiB written in bytes | How many offered photos stay in memory, 1 to 200, and how large together, 16 to 512 MiB; as many of the visit that goes on stay beside them |
 | `RememberedPeople:Most` | `20` | How many people the AI can know again by their number while the chat runs, 5 to 50; past it, the one not seen for longest is forgotten |
 | `EyePhotos:Time` | 30 seconds | How long one try at a photo may take once it has the camera's turn, 15 to 60 seconds |
 | `EyePhotos:TurnWait` | 20 seconds | How long you wait for the camera's turn before you hear that it is busy, 20 to 60 seconds |

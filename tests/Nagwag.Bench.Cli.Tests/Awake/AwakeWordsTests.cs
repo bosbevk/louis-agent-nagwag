@@ -46,6 +46,16 @@ public sealed class AwakeWordsTests
         Assert.That(new AwakeWords(Clock).Write(news), Is.EqualTo("22:02  A man sits at the desk."));
     }
 
+    /// <summary>Words about a photo from before the one last told of say so.</summary>
+    [Test]
+    public void WordsAboutAnOlderPhoto_SayThatTheyAreOlder()
+    {
+        var news = new AwakeNews(At, "A man sits at the desk.", Why: null, HasPhoto: true) { IsOlder = true };
+
+        Assert.That(new AwakeWords(Clock).Write(news),
+            Is.EqualTo("22:00  A moment earlier: A man sits at the desk. Want to see it?"));
+    }
+
     /// <summary>People the AI had no word for are told of in the program's own sentence, with the photo.</summary>
     [TestCase(PeopleSeen.One, "22:00  I see somebody. Want to see it?")]
     [TestCase(PeopleSeen.MoreThanOne, "22:00  I see more than one person. Want to see it?")]

@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Packs.Watch.Messages.AwakeLog.Holes;
+using Nagwag.Packs.Watch.Messages.AwakeLog.Holes.Looks;
 
 namespace Nagwag.Packs.Watch.Messages.AwakeLog;
 
@@ -38,6 +39,30 @@ public enum AwakeLogMessage
     [Description("In the photo of {PhotoAtUtc}, no number: {Why}.")]
     [Holes(typeof(WaitingHoles))]
     NoNumber,
+
+    [Description("In the photo of {PhotoAtUtc}, person {Number}: {Spot}, {Posture}. New: {News}.")]
+    [Holes(typeof(PersonSeenHoles))]
+    PersonSeen,
+
+    [Description("In the photo of {PhotoAtUtc}, new beside whoever is in it: {News}.")]
+    [Holes(typeof(BesideThemHoles))]
+    BesideThem,
+
+    [Description("Before the photo of {PhotoAtUtc} the Eye took {Skipped} that no model read.")]
+    [Holes(typeof(SkippedHoles))]
+    Skipped,
+
+    [Description("The photos of the visit before this one were let go, {Unread} of them read by no model.")]
+    [Holes(typeof(UnreadHoles))]
+    LetGoUnread,
+
+    [Description("nothing")] NoNews,
+
+    [Description("no number")] Unnumbered,
+
+    [Description("{News} again")]
+    [Holes(typeof(AgainHoles))]
+    Again,
 
     [Description("In the photo of {PhotoAtUtc} not everybody is listed with a place (people counted: {Counted}, " +
                  "listed: {Listed}, boxed: {Boxed}).")]

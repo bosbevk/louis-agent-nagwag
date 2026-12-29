@@ -41,6 +41,11 @@ public sealed record AwakeNews(DateTimeOffset MovementAt, string? Said, NoLook? 
     /// </summary>
     public bool TriesAgain { get; init; }
 
+    /// <summary>
+    /// Whether the person was told of a newer photo already, so the line has to say that it is about one before that.
+    /// </summary>
+    public bool IsOlder { get; init; }
+
     /// <summary>The time the person reads with it: its photo's, and without one the movement's.</summary>
     public DateTimeOffset At => PhotoAt ?? MovementAt;
 

@@ -22,6 +22,7 @@ internal static class ModelPictures
     private const string Places = "Places";
     private const string LongestSide = "LongestSide";
     private const string MostTokens = "MostTokens";
+    private const string LookSide = "LookSide";
 
     /// <summary>What is known of this profile's model.</summary>
     /// <exception cref="DamagedSettingsException">It holds a word that says none of the three.</exception>
@@ -46,17 +47,39 @@ internal static class ModelPictures
         };
     }
 
+    /// <summary>
+    /// The longest side of the photo this profile's model reads for a look the program begins; none when it gets the
+    /// photo as it was taken, which is so unless a person wrote a size.
+    /// </summary>
+    /// <exception cref="DamagedSettingsException">What is written there is no size, or none that is taken.</exception>
+    public static int? LookSideOf(IConfiguration settings, string profile)
+    {
+        var name = ConfigurationPath.Combine(Section, profile, LookSide);
+        if (string.IsNullOrWhiteSpace(settings[name])) return null;
+
+        var range = ReadingLimits.FirstSideRange;
+        var holes = new SettingRangeHoles(name, range.Least.ToString(CultureInfo.InvariantCulture),
+            range.Most.ToString(CultureInfo.InvariantCulture));
+        if (!int.TryParse(settings[name], CultureInfo.InvariantCulture, out var side))
+            throw new DamagedSettingsException(SettingUserText.SettingUnread, holes);
+
+        return range.Allows(side)
+            ? side
+            : throw new DamagedSettingsException(SettingUserText.SettingOutsideRange, holes);
+    }
+
     /// <summary>Refuses a setting nobody has and a word nobody knows, for every profile named there.</summary>
     /// <exception cref="DamagedSettingsException">Something written there isn't taken.</exception>
     public static void RequireReadable(IConfiguration settings)
     {
         foreach (var profile in settings.GetSection(Section).GetChildren())
         {
-            string[] known = [CanSee, Places, LongestSide, MostTokens];
+            string[] known = [CanSee, Places, LongestSide, MostTokens, LookSide];
             SettingsSection.RequireOnly(settings, profile.Path,
                 [.. known.Select(name => ConfigurationPath.Combine(profile.Path, name))]);
             SightOf(settings, profile.Key);
             PlacesOf(settings, profile.Key);
+            LookSideOf(settings, profile.Key);
         }
     }
 

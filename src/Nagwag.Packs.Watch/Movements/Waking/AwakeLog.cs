@@ -1,9 +1,13 @@
+using System.Globalization;
 using LouisAgent.Abstractions.Logging;
 using LouisAgent.Abstractions.Messages;
 using LouisAgent.Choices;
 using Microsoft.Extensions.Logging;
 using Nagwag.Packs.Watch.Messages.AwakeLog;
 using Nagwag.Packs.Watch.Messages.AwakeLog.Holes;
+using Nagwag.Packs.Watch.Messages.AwakeLog.Holes.Looks;
+using Nagwag.Packs.Watch.Movements.Story.Room;
+using Nagwag.Packs.Watch.Movements.Waking.Following;
 using Nagwag.Packs.Watch.Movements.Waking.Signs;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
@@ -138,6 +142,58 @@ internal sealed class AwakeLog(ILogger log)
                 log.Log(LogLevel.Information, AwakeLogMessage.NoNumber, waits);
             });
         }
+    }
+
+    /// <summary>
+    /// Writes of each person in a look their number, where and how they are and what the visit counts as new, and how
+    /// many photos before it were skipped. It holds only fixed choices, and none of a model's own words.
+    /// </summary>
+    public void WriteLook(DateTimeOffset movementAt, FollowedLook look)
+    {
+        var takenAt = UtcLogTime.Write(look.Seen.Seen?.TakenAt ?? movementAt);
+        if (look.Skipped > 0)
+        {
+            var skipped = new SkippedHoles(takenAt, look.Skipped);
+            Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.Skipped, skipped));
+        }
+
+        var news = look.InRoom.Untold.Where(step => step.At == look.InRoom.At).ToLookup(step => step.Who);
+        var inIt = look.InRoom.People.Zip(look.InRoom.Reading.Persons).ToList();
+        foreach (var (person, read) in inIt)
+        {
+            var number = person.Number is { } known
+                ? known.ToString(CultureInfo.InvariantCulture)
+                : MessageText.Template(AwakeLogMessage.Unnumbered);
+            var seen = new PersonSeenHoles(takenAt, number, read.Spot.Wire(), read.Posture.Wire(),
+                KindsOf(news[person.TellName()]));
+            Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.PersonSeen, seen));
+        }
+
+        var names = inIt.Select(pair => pair.First.TellName()).ToHashSet();
+        var others = news.Where(steps => !names.Contains(steps.Key)).SelectMany(steps => steps).ToList();
+        if (others.Count == 0) return;
+
+        var beside = new BesideThemHoles(takenAt, KindsOf(others));
+        Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.BesideThem, beside));
+    }
+
+    /// <summary>Writes how many photos of the visit before were let go unread; nothing when there were none.</summary>
+    public void WriteLetGo(int unread)
+    {
+        if (unread == 0) return;
+
+        var photos = new UnreadHoles(unread);
+        Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.LetGoUnread, photos));
+    }
+
+    /// <summary>The kinds of these steps, and whether each is one made again. Whom they are about stays out.</summary>
+    private static string KindsOf(IEnumerable<RoomStep> steps)
+    {
+        var kinds = steps.Select(step => (Kind: Enum.GetName(step.Kind)!, step.IsRepeat))
+            .Select(step => step.IsRepeat
+                ? MessageText.Format(AwakeLogMessage.Again, new AgainHoles(step.Kind))
+                : step.Kind).Distinct().ToList();
+        return kinds.Count == 0 ? MessageText.Template(AwakeLogMessage.NoNews) : string.Join(", ", kinds);
     }
 
     /// <summary>Writes that another Eye ended it all.</summary>

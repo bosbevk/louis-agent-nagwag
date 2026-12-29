@@ -43,6 +43,14 @@ internal sealed record TurnEnd(Finding? Finding = null, string Answer = "", NoLo
     public bool IsFollowed { get; init; }
 
     /// <summary>
+    /// Whether the person was told of a newer photo while the AI answered, so its words are about a moment before that.
+    /// </summary>
+    public bool IsOlder { get; init; }
+
+    /// <summary>Whether somebody who counts as there wasn't in its photo, so that doesn't show everybody.</summary>
+    public bool MissesSomebody { get; init; }
+
+    /// <summary>
     /// Whether the person hears something of its photo by this end alone: the AI's own word, or that the photo shows
     /// somebody.
     /// </summary>

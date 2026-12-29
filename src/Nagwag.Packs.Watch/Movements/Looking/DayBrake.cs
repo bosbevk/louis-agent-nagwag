@@ -26,6 +26,14 @@ internal sealed class DayBrake(decimal mostDollars, int mostLooks, decimal mostO
     /// <summary>Whether the day's most is used up.</summary>
     public bool IsReached => Used() >= 1;
 
+    /// <summary>Whether the day's most is used up once a turn that runs, and isn't counted yet, is over.</summary>
+    /// <param name="running">What that turn costs.</param>
+    public bool IsReachedWith(ITurnCost running)
+    {
+        var (dollars, looks) = CountOf(running, isOver: false);
+        return Used() + ShareOf(dollars, looks) >= 1;
+    }
+
     /// <summary>Counts a turn. What it costs is asked anew each time, since it may be known only later.</summary>
     /// <param name="cost">What it costs.</param>
     /// <param name="ended">Done once nothing of the turn runs any more.</param>
@@ -38,7 +46,7 @@ internal sealed class DayBrake(decimal mostDollars, int mostLooks, decimal mostO
     public TimeSpan UntilRoom()
     {
         DropOld();
-        var left = _turns.Select(turn => (turn.At, Used: CountOf(turn.Cost, turn.Ended))).ToList();
+        var left = _turns.Select(turn => (turn.At, Used: CountOf(turn.Cost, turn.Ended.IsCompleted))).ToList();
         var (dollars, looks) = (left.Sum(turn => turn.Used.Dollars), left.Sum(turn => turn.Used.Looks));
         var wait = TimeSpan.Zero;
         foreach (var (at, used) in left)
@@ -67,7 +75,7 @@ internal sealed class DayBrake(decimal mostDollars, int mostLooks, decimal mostO
     private decimal Used()
     {
         DropOld();
-        var turns = _turns.Select(turn => CountOf(turn.Cost, turn.Ended)).ToList();
+        var turns = _turns.Select(turn => CountOf(turn.Cost, turn.Ended.IsCompleted)).ToList();
         return ShareOf(turns.Sum(turn => turn.Dollars), turns.Sum(turn => turn.Looks));
     }
 
@@ -81,12 +89,12 @@ internal sealed class DayBrake(decimal mostDollars, int mostLooks, decimal mostO
     private decimal ShareOf(decimal dollars, int looks) => Math.Max(dollars / mostDollars, (decimal)looks / mostLooks);
 
     /// <summary>What one turn counts as now: dollars, and a look only where the model has no price.</summary>
-    private (decimal Dollars, int Looks) CountOf(ITurnCost cost, Task ended)
+    private (decimal Dollars, int Looks) CountOf(ITurnCost cost, bool isOver)
     {
         var spent = cost.Read();
         if (!spent.HasPrice) return (spent.Dollars, 1);
 
-        var unknown = spent.Unknown + (ended.IsCompleted ? 0 : 1);
+        var unknown = spent.Unknown + (isOver ? 0 : 1);
         return (spent.Dollars + unknown * mostOfATurn, 0);
     }
 }

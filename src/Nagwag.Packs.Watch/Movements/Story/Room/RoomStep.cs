@@ -22,6 +22,12 @@ public sealed record RoomStep(DateTimeOffset At, StepKind Kind, string Who, stri
     /// </summary>
     public bool MustBeTold { get; init; }
 
+    /// <summary>
+    /// Whether the same one did just this a moment ago, as whoever walks up and down does. It stays in the story, and
+    /// by itself it is no news.
+    /// </summary>
+    public bool IsRepeat { get; init; }
+
     /// <summary>What kind of step it is, for a log say, and nothing a model said.</summary>
     public override string ToString() => $"{nameof(RoomStep)} {Enum.GetName(Kind)}";
 }

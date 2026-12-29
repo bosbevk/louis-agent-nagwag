@@ -30,6 +30,12 @@ internal sealed class PlayedVisit
     /// <summary>The story as it goes to an AI, its times as the clock of the visit has them.</summary>
     public string Story => _room.TellStory(TimeOf);
 
+    /// <summary>Whether every sensor is quiet while the next looks are read; not, until a test says so.</summary>
+    public bool IsQuiet { get; set; }
+
+    /// <summary>Whether somebody who was there wasn't in the last look, and isn't told of as gone yet.</summary>
+    public bool MissesSomebody => _room.MissesSomebody;
+
     /// <summary>How many animals and things go along with the next look.</summary>
     public int CountListed() => _room.ListOthers().Count;
 
@@ -43,7 +49,7 @@ internal sealed class PlayedVisit
     public string See(StoryReading reading, bool isTold = true)
     {
         var at = Start.AddSeconds(3 * _looks++);
-        Last = _room.Take(reading, at, _people.List(), _room.ListOthers());
+        Last = _room.Take(reading, at, _people.List(), _room.ListOthers(), IsQuiet);
         var said = StepWords.Tell(Last.Untold);
         if (isTold && said.Length > 0) _room.NoteTold(Last, said, at);
         return said;
