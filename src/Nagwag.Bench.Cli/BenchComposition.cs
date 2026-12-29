@@ -1,5 +1,7 @@
 using LouisAgent.Abstractions.Messages;
+using LouisAgent.Abstractions.Sessions;
 using LouisAgent.Cli;
+using LouisAgent.Cli.Looks;
 using LouisAgent.Core.Agent.Catalog;
 using LouisAgent.Core.Config;
 using LouisAgent.Core.Config.Settings;
@@ -202,6 +204,26 @@ public static class BenchComposition
 
         var alone = new LlmSettings { Profile = models.Profile, Profiles = new() { [models.Profile] = chosen } };
         return settings with { Llm = alone };
+    }
+
+    /// <summary>
+    /// Has every turn from here on run as the chat's own agent, until this is disposed. The framework's chat in a
+    /// terminal names nobody by itself, and the rule for a yes refuses every tool to a turn nobody named.
+    /// </summary>
+    public static IDisposable SpeakAsTheChat() => TurnIdentity.Use(TurnIdentity.Of(new BenchIdentity()));
+
+    /// <summary>
+    /// Opens the chat on this host, or answers the one question in the arguments, as the chat's own agent with its own
+    /// toolsets.
+    /// </summary>
+    /// <param name="host">The host the agent was added to. This starts it and lets it go.</param>
+    /// <param name="args">What the program was started with.</param>
+    /// <param name="opening">What it says before the first question.</param>
+    /// <param name="look">The card it opens with.</param>
+    public static async Task RunChatAsync(IHost host, string[] args, string opening, CliLook look)
+    {
+        using var chat = SpeakAsTheChat();
+        await host.RunCliAsync(args, Toolsets, opening, look);
     }
 
     /// <summary>The AI that is woken, for a host the agent was added to with that on.</summary>

@@ -5,6 +5,7 @@ using LouisAgent.Core.Agent.Tools;
 using LouisAgent.Core.Mcp;
 using Nagwag.Bench.Cli.Approvals;
 using Nagwag.Bench.Cli.Awake;
+using Nagwag.Bench.Cli.Identity;
 using Nagwag.Devices.Contract.Tools;
 
 namespace Nagwag.Bench.Cli.Tests.Approvals;
@@ -22,6 +23,9 @@ public sealed class AskBeforeActingTests
     /// <summary>The bench's rule, for the server its settings name.</summary>
     private static readonly AskBeforeActing Rule = new(BenchComposition.Eye);
 
+    /// <summary>Who the chat's own turns run as.</summary>
+    private static readonly TurnIdentity Chat = TurnIdentity.Of(new BenchIdentity());
+
     /// <summary>
     /// The three reads run and every other tool a device has is asked about every time, whatever the Eye says.
     /// </summary>
@@ -35,7 +39,7 @@ public sealed class AskBeforeActingTests
             ? ToolApproval.Run
             : ToolApproval.AskEachTime;
 
-        Assert.That(Rule.Decide(said, NameOf(tool), identity: null), Is.EqualTo(expected));
+        Assert.That(Rule.Decide(said, NameOf(tool), Chat), Is.EqualTo(expected));
     }
 
     /// <summary>
@@ -62,7 +66,7 @@ public sealed class AskBeforeActingTests
     [TestCase("eye_Motion_Get_Presence", ToolApproval.AskEachTime)]
     [TestCase("LookCloser", ToolApproval.AskEachTime)]
     public void ANameOffTheList_IsAskedAbout(string tool, ToolApproval expected) =>
-        Assert.That(Rule.Decide(EffectsAnEyeMaySay[0], tool, identity: null), Is.EqualTo(expected));
+        Assert.That(Rule.Decide(EffectsAnEyeMaySay[0], tool, Chat), Is.EqualTo(expected));
 
     /// <summary>
     /// The AI that is woken runs its own tools and is refused every other, so nothing in its turn ever asks the
@@ -80,6 +84,22 @@ public sealed class AskBeforeActingTests
     [TestCase("eye_motion_pan_tilt", ToolApproval.Refuse)]
     public void TheWokenAi_IsNeverAskedAbout(string tool, ToolApproval expected) => Assert.That(
         Rule.Decide(EffectsAnEyeMaySay[0], tool, TurnIdentity.Of(new AwakeIdentity())), Is.EqualTo(expected));
+
+    /// <summary>
+    /// Anybody else is refused every tool, the harmless ones and those only the chat may ask a yes for alike: another
+    /// agent, a name that is only like one of the two, a blank one and a turn nobody named.
+    /// </summary>
+    [Test]
+    public void AnIdentityItDoesntKnow_IsRefusedEveryTool(
+        [Values("spotter", "Bench", "bench ", "AWAKE", "", null)] string? name,
+        [Values("GetToday", "ShowPhoto", "LookNow", "eye_motion_get_presence", "eye_camera_set_pan",
+            "a_tool_nobody_listed")]
+        string tool)
+    {
+        var identity = name is null ? null : new TurnIdentity(name, IsDemonstration: false);
+
+        Assert.That(Rule.Decide(EffectsAnEyeMaySay[0], tool, identity), Is.EqualTo(ToolApproval.Refuse));
+    }
 
     /// <summary>The name the model calls one of the Eye's tools by.</summary>
     private static string NameOf(DeviceTool tool) =>

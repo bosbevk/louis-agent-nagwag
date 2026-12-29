@@ -5,6 +5,7 @@ using LouisAgent.Core.Agent.EngineTools.Clock;
 using LouisAgent.Core.Agent.Tools;
 using LouisAgent.Core.Mcp;
 using Nagwag.Bench.Cli.Awake;
+using Nagwag.Bench.Cli.Identity;
 using Nagwag.Devices.Contract.Tools;
 using Nagwag.Packs.Watch;
 using Nagwag.Packs.Watch.Health;
@@ -49,15 +50,15 @@ internal sealed class AskBeforeActing(string server) : IApprovalPolicy
         [nameof(ClockTools.GetToday), WatchPack.LookingTool, WatchPack.CloserTool, WatchPack.EndingTool];
 
     /// <summary>
-    /// Runs a tool on the list, and asks about any other every time, so no yes to an act reaches further than its one
-    /// call. A reading the model asks for beside an act is asked about too, by the framework and not by this rule, and
-    /// there a yes may count for the rest of the chat.
+    /// In the chat's own turn, runs a tool on the list and asks about any other every time, so no yes to an act
+    /// reaches further than its one call. A reading the model asks for beside an act is asked about too, by the
+    /// framework and not by this rule, and there a yes may count for the rest of the chat. The AI that is woken has its
+    /// own list, and any other agent, or a turn nobody named, gets no tool at all.
     /// </summary>
-    public ToolApproval Decide(ToolEffect effect, string tool, TurnIdentity? identity)
+    public ToolApproval Decide(ToolEffect effect, string tool, TurnIdentity? identity) => identity?.Name switch
     {
-        if (identity?.Name == AwakeIdentity.IdentityName)
-            return RunsAwake.Contains(tool) ? ToolApproval.Run : ToolApproval.Refuse;
-
-        return _runs.Contains(tool) ? ToolApproval.Run : ToolApproval.AskEachTime;
-    }
+        BenchIdentity.IdentityName => _runs.Contains(tool) ? ToolApproval.Run : ToolApproval.AskEachTime,
+        AwakeIdentity.IdentityName => RunsAwake.Contains(tool) ? ToolApproval.Run : ToolApproval.Refuse,
+        _ => ToolApproval.Refuse
+    };
 }

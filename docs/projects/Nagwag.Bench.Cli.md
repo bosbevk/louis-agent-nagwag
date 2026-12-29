@@ -575,6 +575,11 @@ turned without anyone asking you. So the program keeps its own list, and an Eye 
 your yes. The list holds whole names, never part of one. An Eye that offers a tool called `ReadEyeHealth` gets it to
 the model as `eye_ReadEyeHealth`, and only once your settings name it, and a call to that one waits for your yes.
 
+That list is for the chat's own agent alone, and the program goes by the name a turn runs under. The chat runs as `bench`,
+the AI that is woken as `awake`, with a list of its own and no way to ask you anything. A turn under any other name, or
+under none, is refused every tool. So an agent added later starts with nothing until somebody writes down what it may do.
+What the program starts beside the chat, such as the listening to the sensors, doesn't run under the chat's name either.
+
 You can look that up before you order anything. Type `/tools` in the chat, and it lists every tool the agent has under
 what this program does with a call to it:
 
@@ -988,7 +993,7 @@ see that you are half-way through typing a line: its own line then comes above y
 | File | What it is |
 |---|---|
 | `Program.cs` | The start: it looks for what is wrong, asks which Eye this is, builds the host for that kind of Eye, runs the chat with the Eye's tools, and gives the exit code |
-| `BenchComposition.cs` | The agent's parts, the four sets of tools it is given, the model that may read a photo, the Eye's address when it is one that may be asked, whether a model is chosen, why the chosen one can't be asked, and the setting of a key that is missing |
+| `BenchComposition.cs` | The agent's parts, the four sets of tools it is given, the model that may read a photo, the Eye's address when it is one that may be asked, whether a model is chosen, why the chosen one can't be asked, and the setting of a key that is missing; `RunChatAsync`, which runs the chat under its own name |
 | `Starting/Models/` | `ChatProvider`, the ways of talking to a model; `ChosenModel`, its name, where it runs, what it sees and whether its price is known; `ModelAddress`, which address it may be asked at; `ModelPictures`, the word for what each profile sees |
 | `Launching/ProgramFolder.cs` | Which folder holds the program's settings and prices, however it was started, where a published one's logs go, and the environment a double-click gets |
 | `Launching/ConsoleWindow.cs` | The window's title, and the wait for a key when a window of the program's own would vanish with its last words |
@@ -1025,7 +1030,7 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Starting/EyeTools.cs` | Which of the Eye's tools the agent may have, for an Eye with motors and for one without, and which setting holds your yes to each: `FindNames` joins the lists and leaves out those of missing parts, and `LayOver` lays them and the yes over what the framework reads |
 | `Starting/Parts/EyeParts.cs`, `EyePart.cs` | What your Eye has, from the `EyeParts` section: `ReadFrom(settings)`, which tools and health parts it lacks, and which sensors there are to listen to |
 | `Starting/Parts/WholeList.cs` | A source of settings that lays a list over the ones under it whole, so the list of tools can get shorter |
-| `Approvals/AskBeforeActing.cs` | What waits for your yes: every tool but the three reads, the two photo tools, how warm the Eye is and the clock |
+| `Approvals/AskBeforeActing.cs` | What waits for your yes in the chat: every tool but the three reads, the two photo tools, how warm the Eye is and the clock; the woken AI's own four; and nothing at all for anybody else |
 | `Approvals/OneReadingAMessage.cs`, `PersonsMessage.cs` | One picture read for each message you type: `TryTake()`, asked before each; and which message is being answered, `FindNow()` |
 | `Opening/ChatOpening.cs` | All that is said before your first question: whether it watches, what is wrong or pretend, which model photos go to and where, and the old name of that setting |
 | `Opening/WorkingSensors.cs` | Whether a real camera has a sensor that could notice anybody, and which one is pretend |
@@ -1246,7 +1251,9 @@ watch, a real camera's too, that where photos go is said when they may go and no
 on the setting's old name.
 
 `AskBeforeActingTests` holds that the three reads, the two photo tools, how warm the Eye is and the clock run. Anything
-else asks every time, whatever the Eye says of it, a name that only ends as one of those does among them.
+else asks every time, whatever the Eye says of it, a name that only ends as one of those does among them. It also holds
+that an agent under any other name, or a turn under none, is refused every tool. `ChatsTurnsTests` holds that the
+program's chat runs under its own name, and that what starts beside it has none.
 `OneReadingAMessageTests`, beside it, holds that a message has one reading, that the next one has its own, that of many
 calls at once one gets it, and that a message nobody numbered has none.
 

@@ -58,6 +58,7 @@ public sealed class LiveBench(ILlmProvider? standIn = null)
         try
         {
             var host = Build(builder, workspace, eye, photos, picturesGoToTheAi, limits);
+            using var chat = BenchComposition.SpeakAsTheChat();
             await host.RunAgentAsync(async (context, hostStopping) =>
             {
                 using var ending = CancellationTokenSource.CreateLinkedTokenSource(stopping, hostStopping);

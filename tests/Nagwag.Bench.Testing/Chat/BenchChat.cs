@@ -1,8 +1,8 @@
-using LouisAgent.Cli;
 using LouisAgent.Cli.Lines;
 using LouisAgent.Core.Agent;
 using LouisAgent.Core.Agent.Approvals;
 using LouisAgent.Core.Agent.Toolsets;
+using LouisAgent.Core.Hosting;
 using LouisAgent.Core.Hosting.Builder;
 using LouisAgent.Core.Logging;
 using LouisAgent.Core.Mcp;
@@ -97,7 +97,7 @@ public sealed class BenchChat
         Func<BenchChat, Task> chat)
     {
         var model = new ScriptedModel();
-        return RunHostAsync(model, settings, host => host.RunAgentAsync((context, _) =>
+        return RunHostAsync(model, settings, host => RunAsTheChatAsync(host, context =>
             chat(new BenchChat(model, context.Engines.GetOrCreate(BenchComposition.Toolsets)))),
             hasNoMotors: hasNoMotors);
     }
@@ -108,7 +108,7 @@ public sealed class BenchChat
     /// </summary>
     public static Task RunAsync(ScriptedModel model, Dictionary<string, string?> settings, PretendPhotos photos,
         Func<BenchChat, Task> chat) =>
-        RunHostAsync(model, settings, host => host.RunAgentAsync((context, _) =>
+        RunHostAsync(model, settings, host => RunAsTheChatAsync(host, context =>
             chat(new BenchChat(model, context.Engines.GetOrCreate(BenchComposition.Toolsets))
             {
                 Pack = host.Services.GetRequiredService<WatchPack>(),
@@ -121,7 +121,7 @@ public sealed class BenchChat
     public static Task RunAsync(IApprovalPolicy policy, Func<BenchChat, Task> chat)
     {
         var model = new ScriptedModel();
-        return RunHostAsync(model, [], host => host.RunAgentAsync((context, _) =>
+        return RunHostAsync(model, [], host => RunAsTheChatAsync(host, context =>
             chat(new BenchChat(model, context.Engines.GetOrCreate(BenchComposition.Toolsets)))), policy);
     }
 
@@ -140,7 +140,7 @@ public sealed class BenchChat
         IReadOnlyList<string> toolsets, Func<AgentEngine, PretendViewer, Task> run)
     {
         using var photos = new PretendPhotos();
-        await RunHostAsync(model, settings, host => host.RunAgentAsync((context, _) =>
+        await RunHostAsync(model, settings, host => RunAsTheChatAsync(host, context =>
             run(context.Engines.GetOrCreate(toolsets), photos.Viewer)), photos: photos);
     }
 
@@ -215,7 +215,7 @@ public sealed class BenchChat
                     NoticingSensors.MotionSensor | NoticingSensors.Radar, TimeProvider.System, NullLogger.Instance);
                 using var looked = new TypedLines(Console.In, eye, () => Task.FromResult(now()), lines);
                 Console.SetIn(looked);
-                await host.RunCliAsync([], BenchComposition.Toolsets, "A pretend Eye.", ChatLook.Of(eye));
+                await BenchComposition.RunChatAsync(host, [], "A pretend Eye.", ChatLook.Of(eye));
             }, photos: photos, notes: shown, hasNoMotors: hasNoMotors);
         }
         finally
@@ -225,6 +225,16 @@ public sealed class BenchChat
         }
 
         return shown.ToString();
+    }
+
+    /// <summary>
+    /// Hands over the host's agents under the chat's own name, as the program's chat has it. The terminal's chat above
+    /// takes the program's own way in, so it isn't named here.
+    /// </summary>
+    private static async Task RunAsTheChatAsync(IHost host, Func<AgentHostContext, Task> run)
+    {
+        using var chat = BenchComposition.SpeakAsTheChat();
+        await host.RunAgentAsync((context, _) => run(context));
     }
 
     /// <summary>

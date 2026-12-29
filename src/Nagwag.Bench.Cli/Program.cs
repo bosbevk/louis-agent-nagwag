@@ -1,6 +1,5 @@
 using LouisAgent.Abstractions.Logging;
 using LouisAgent.Abstractions.Messages;
-using LouisAgent.Cli;
 using LouisAgent.Cli.Lines;
 using LouisAgent.Core.Agent.Toolsets;
 using LouisAgent.Core.Config.Settings;
@@ -194,7 +193,7 @@ try
     var said = ChatOpening.Describe(opening, picturesGoToTheAi, eventPhotos, parts, model, looksByItself,
         ConsoleWindow.IsPlain());
     var look = ChatLook.Of(opening) with { Version = VersionLine.Of(stamp, TimeProvider.System) };
-    await host.RunCliAsync(args, BenchComposition.Toolsets, said, look);
+    await BenchComposition.RunChatAsync(host, args, said, look);
     if (!lines.HasEnded) return 0;
 
     // An Eye that could be read at the opening had its last line in the chat already.

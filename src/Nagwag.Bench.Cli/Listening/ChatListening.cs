@@ -1,3 +1,4 @@
+using LouisAgent.Abstractions.Sessions;
 using LouisAgent.Core.Logging;
 using Nagwag.Bench.Cli.Awake;
 using Nagwag.Bench.Cli.Starting;
@@ -47,6 +48,8 @@ internal sealed class ChatListening(WatchPack pack, HealthRead opening, bool ope
     {
         if (SingleQuestion.IsIn(args) || _told is not null) return;
 
+        // It starts inside the chat's own turn, and what it starts would keep the chat's name, and so its tools.
+        using var nobody = TurnIdentity.Use(null);
         // The words a person types are answered on an Eye with no sensor too.
         _told = new ToldLines(limits.Lines, show, sensors, TimeProvider.System, AgentLogging.For<ToldLines>());
         if (sensors is NoticingSensors.None) return;

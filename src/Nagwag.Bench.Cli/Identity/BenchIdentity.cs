@@ -16,8 +16,11 @@ internal sealed class BenchIdentity : IAgentIdentity
     /// </summary>
     internal static readonly IFileProvider SharedPrompts = EmbeddedPrompts.Of(typeof(BenchIdentity).Assembly);
 
+    /// <summary>Its name, by which the rule for what waits for a yes knows the chat.</summary>
+    public const string IdentityName = "bench";
+
     /// <inheritdoc />
-    public string Name => "bench";
+    public string Name => IdentityName;
 
     /// <inheritdoc />
     public string DefaultVoice => $"{Name}/voice";
