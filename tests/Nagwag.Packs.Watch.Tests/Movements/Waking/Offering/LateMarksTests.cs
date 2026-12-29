@@ -52,6 +52,32 @@ public sealed class LateMarksTests
 
         Assert.That((shown.How, rig.Screen.Handed.Count, rig.Screen.Marked.Count, rig.Followed.Count),
             Is.EqualTo((ShownPhoto.Shown, 0, 1, 0)));
+        Assert.That(rig.Offered.LastOffer!.Marks!.All.Single().Words, Is.EqualTo("black coat"));
+    }
+
+    /// <summary>
+    /// How somebody holds themselves stands after what they wear, in a word of ours. What the photo needs no word for
+    /// is left out, and an answer that is none of the form's choices costs itself alone.
+    /// </summary>
+    [TestCase("\"standing\"", "black coat, standing")]
+    [TestCase("\"sitting\"", "black coat, sitting")]
+    [TestCase("\"lying\"", "black coat, lying down")]
+    [TestCase("\"bent_down\"", "black coat, bent down")]
+    [TestCase("\"walking\"", "black coat, walking")]
+    [TestCase("\"climbing\"", "black coat")]
+    [TestCase("\"leaving\"", "black coat")]
+    [TestCase("\"cannot_tell\"", "black coat")]
+    [TestCase("\"a thief\"", "black coat")]
+    [TestCase("7", "black coat")]
+    public async Task APosture_StandsAfterTheClothing(string posture, string words)
+    {
+        var full = new TaskCompletionSource<ChatResponse>();
+        await using var rig = await OfferAsync(full);
+        full.SetResult(await LookRig.Reply(AMan.Replace("\"left\"", $"\"posture\":{posture},\"left\"")));
+        await rig.UntilAsync(() => rig.Offered.LastOffer?.Marks is not null, "The marks");
+
+        Assert.That(rig.Offered.LastOffer!.Marks!.All.Select(mark => (mark.Title, mark.Words)),
+            Is.EqualTo(new[] { ("man 1", words) }));
     }
 
     /// <summary>

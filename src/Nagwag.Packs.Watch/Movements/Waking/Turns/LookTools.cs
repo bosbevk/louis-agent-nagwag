@@ -83,7 +83,8 @@ internal sealed class LookTools(AwakeTurn turn, EyePhotographer photographer, Pi
             var names = people.Name(read, listed);
             turn.NoteNames(names, stop);
             var marks = read.Marks is { } places
-                ? LabelledMarks.Of(places, [.. names.Select(person => person.TellName())])
+                ? LabelledMarks.Of(places, [.. names.Select(person => person.TellName())],
+                    [.. names.Select(person => person.TellPlate())])
                 : null;
             turn.NoteMarks(marks, stop);
             turn.NoteSeen(photo, read.Reading, stop);

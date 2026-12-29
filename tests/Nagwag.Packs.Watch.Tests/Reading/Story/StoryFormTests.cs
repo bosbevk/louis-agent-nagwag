@@ -5,6 +5,7 @@ using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Packs.Watch.Reading.Form;
 using Nagwag.Packs.Watch.Reading.People;
 using Nagwag.Packs.Watch.Reading.People.Looks;
+using Nagwag.Packs.Watch.Reading.People.Postures;
 using Nagwag.Packs.Watch.Reading.Story;
 using Nagwag.Packs.Watch.Reading.Story.Asking;
 using Nagwag.Packs.Watch.Reading.Story.Choices;
@@ -43,7 +44,7 @@ public sealed class StoryFormTests
         {
             Assert.That((story.Count, story.MayBeMore, story.CannotSee), Is.EqualTo((1, false, "his feet")));
             Assert.That((man.Seen.Word, man.Seen.Like, man.Spot, man.Posture),
-                Is.EqualTo((PersonWord.Man, 1, StorySpot.Middle, StoryPosture.Sitting)));
+                Is.EqualTo((PersonWord.Man, 1, StorySpot.Middle, PersonPosture.Sitting)));
             Assert.That((man.Does, man.Holds, man.Seen.Looks), Is.EqualTo(("drinks at the table", "cup",
                 new PersonLooks(ClothingKind.Hoodie, ClothingColour.Black, HatKind.None, ShoeKind.CannotTell,
                     CarriedThing.Other))));
@@ -74,7 +75,7 @@ public sealed class StoryFormTests
         {
             Assert.That((story.Count, man.Seen.Word, man.Seen.Like), Is.EqualTo((1, PersonWord.Man, 1)));
             Assert.That((man.Spot, man.Posture, man.Does, man.Holds),
-                Is.EqualTo((StorySpot.CannotTell, StoryPosture.Sitting, "reads", (string?)null)));
+                Is.EqualTo((StorySpot.CannotTell, PersonPosture.Sitting, "reads", (string?)null)));
             Assert.That((man.Seen.Looks.Clothing, man.Seen.Looks.Colour),
                 Is.EqualTo((ClothingKind.CannotTell, ClothingColour.Blue)));
             Assert.That(story.Faults, Is.EquivalentTo(new[] { FormFault.WordNotOnTheList, FormFault.PartMissing }));

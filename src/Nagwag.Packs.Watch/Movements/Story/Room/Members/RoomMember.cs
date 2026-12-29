@@ -1,7 +1,7 @@
-using LouisAgent.Choices;
 using Nagwag.Packs.Watch.Movements.Story.Room.Choices;
 using Nagwag.Packs.Watch.People.Knowing;
 using Nagwag.Packs.Watch.Reading.People.Looks;
+using Nagwag.Packs.Watch.Reading.People.Postures;
 using Nagwag.Packs.Watch.Reading.Story;
 using Nagwag.Packs.Watch.Reading.Story.Choices;
 
@@ -113,7 +113,7 @@ internal sealed class RoomMember(int? number, MemberName name, StoryOther? other
     /// <summary>They aren't there any more. Gives which way.</summary>
     public StepKind Leave()
     {
-        Presence = Last.Posture is StoryPosture.Leaving ? Presence.SeenLeaving : Presence.NotSeenLeaving;
+        Presence = Last.Posture is PersonPosture.Leaving ? Presence.SeenLeaving : Presence.NotSeenLeaving;
         (WasDoubted, Missed) = (false, 0);
         _done.Clear();
         _news.Clear();
@@ -147,9 +147,9 @@ internal sealed class RoomMember(int? number, MemberName name, StoryOther? other
     private List<(StepKind, string)> Compare(Sighting now)
     {
         List<(StepKind, string)> steps = [];
-        var isPostureNew = now.Posture is not StoryPosture.CannotTell && now.Posture != Last.Posture;
+        var isPostureNew = now.Posture is not PersonPosture.CannotTell && now.Posture != Last.Posture;
         var isElsewhere = now.IsElsewhere(Last);
-        if (isPostureNew) steps.Add((StepKind.Posture, now.Posture.Wire()));
+        if (isPostureNew) steps.Add((StepKind.Posture, now.Posture.Tell()));
         if (isElsewhere) steps.Add((StepKind.Moved, StateWords.TellSpot(now.Spot)));
 
         // Whoever sits down again or goes elsewhere may do the same thing anew there.

@@ -5,6 +5,7 @@ using Nagwag.Packs.Watch.Movements.Story.Room.Telling;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Reading.People;
 using Nagwag.Packs.Watch.Reading.People.Looks;
+using Nagwag.Packs.Watch.Reading.People.Postures;
 using Nagwag.Packs.Watch.Reading.Story;
 using Nagwag.Packs.Watch.Reading.Story.Choices;
 
@@ -66,8 +67,12 @@ internal sealed class PlayedVisit
         var worn = new PersonLooks(Of<ClothingKind>(words[1]), Of<ClothingColour>(words[2]), Of<HatKind>(words[3]),
             Of<ShoeKind>(words[4]), CarriedThing.CannotTell);
         int? like = int.TryParse(words[5], CultureInfo.InvariantCulture, out var number) ? number : null;
-        var seen = new DescribedPerson(Of<PersonWord>(words[0]), worn, like) { IsSomebodyElse = words[5] == "else" };
-        return new StoryPerson(seen, Of<StorySpot>(spot), null, Of<StoryPosture>(posture), does, holds);
+        var seen = new DescribedPerson(Of<PersonWord>(words[0]), worn, like)
+        {
+            IsSomebodyElse = words[5] == "else",
+            Posture = Of<PersonPosture>(posture)
+        };
+        return new StoryPerson(seen, Of<StorySpot>(spot), null, does, holds);
     }
 
     /// <summary>An animal or a thing: its kind, colour and size, and what it is called.</summary>

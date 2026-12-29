@@ -227,6 +227,7 @@ public sealed class PeopleInThisChat(PeopleLimits limits)
         return new SeenPerson(number, word, described.Looks, IsAgain: _told.Contains(number), placing.IsUnsure)
         {
             ReadAs = described.Word,
+            Posture = described.Posture,
             CameUnheard = _cameUnheard.Contains(number),
             IsStillHere = person.WasToldHere && !placing.IsUnsure,
             HasWaited = waited is not null,
@@ -241,6 +242,7 @@ public sealed class PeopleInThisChat(PeopleLimits limits)
         new(Number: null, stranger.Word, described.Looks, IsAgain: false)
         {
             ReadAs = described.Word,
+            Posture = described.Posture,
             CameUnheard = !stranger.WasTold,
             MayBe = stranger.TellMayBe(),
             Stranger = stranger,

@@ -1,4 +1,5 @@
 using Microsoft.Extensions.AI;
+using Nagwag.Packs.Watch.Marks.Scales;
 using Nagwag.Packs.Watch.Movements;
 using Nagwag.Packs.Watch.Movements.Story;
 using Nagwag.Packs.Watch.Movements.Waking;
@@ -40,8 +41,9 @@ internal sealed class FollowRig : IAsyncDisposable
     /// <param name="most">What the looking may use; left out, what the program comes with.</param>
     /// <param name="lookSide">The longest side of a look's photo; left out, each goes out as it was taken.</param>
     /// <param name="realPhoto">Whether the camera takes a real picture, which it also does with a size set.</param>
+    /// <param name="givesPlaces">Whether the reader says where everybody is, in thousandths.</param>
     public FollowRig(int wordsWithin = 0, Func<Task<ChatResponse>>? firstWord = null, WakeLimits? most = null,
-        int? lookSide = null, bool realPhoto = false)
+        int? lookSide = null, bool realPhoto = false, bool givesPlaces = false)
     {
         Reader = new PretendModel(_ => _answer());
         var limits = (most ?? WakeLimits.Default) with { WordsWithin = TimeSpan.FromSeconds(wordsWithin) };
@@ -53,12 +55,15 @@ internal sealed class FollowRig : IAsyncDisposable
         Rig = new AwakeRig(limits, first: first, story: rig =>
         {
             Camera = new StagedCamera(rig.Clock);
-            // Only a real picture has a small copy, for the first word or for a look.
-            if (firstWord is not null || lookSide is not null || realPhoto)
+            // Only a real picture has a small copy, for the first word or for a look, and a size to give places on.
+            if (firstWord is not null || lookSide is not null || realPhoto || givesPlaces)
                 Camera.Still = File.ReadAllBytes(RepositoryFolder.PathOf(APicture));
             var photographer = new EyePhotographer(Camera.OpenAsync, PhotoLimits.Default, rig.Clock);
-            var reader = new PictureReader(Reader, ReadingLimits.Default with { LookSide = lookSide },
-                TimeProvider.System, refusalOf: AwakeRig.RefusalOf);
+            var reading = ReadingLimits.Default with
+            {
+                LookSide = lookSide, Places = givesPlaces ? new Thousandths() : null
+            };
+            var reader = new PictureReader(Reader, reading, TimeProvider.System, refusalOf: AwakeRig.RefusalOf);
             return Story = new StoryLook(rig.Turn, photographer, reader, rig.Limits, rig.People, rig.Clock);
         });
         End(Finding.NothingNew, "");
@@ -106,8 +111,8 @@ internal sealed class FollowRig : IAsyncDisposable
         string spot) =>
         $$"""
           {"kind":"{{kind}}","match":"{{(like is null ? "somebody_else" : "on_the_list")}}",
-           "like":{{like?.ToString() ?? "null"}},"spot":"{{spot}}","posture":"{{posture}}","does":"{{does}}",
-           "holds":"","clothing":"{{clothing}}","colour":"black","hat":"none","shoes":"boots"}
+           "like":{{like?.ToString() ?? "null"}},"spot":"{{spot}}","posture":"{{posture}}",
+           "box":[100,300,300,900],"does":"{{does}}","holds":"","clothing":"{{clothing}}","colour":"black","hat":"none","shoes":"boots"}
           """;
 
     /// <summary>From now on the reader answers this.</summary>

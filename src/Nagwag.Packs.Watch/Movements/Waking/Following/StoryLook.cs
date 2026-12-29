@@ -118,7 +118,8 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
         _sizes.NoteRead(reading, Room.MissesSomebody);
         _newest = Tuple.Create(Room, at);
         var marks = reading.Marks is { } places
-            ? LabelledMarks.Of(places, [.. look.People.Select(person => person.TellName())])
+            ? LabelledMarks.Of(places, [.. look.People.Select(person => person.TellName())],
+                [.. look.People.Select(person => person.TellPlate())])
             : null;
         var seen = new TurnEnd(Seen: photo, Reading: reading.ToLook().Reading, Names: look.People) { Marks = marks };
         turn.NoteNames(look.People, stop);

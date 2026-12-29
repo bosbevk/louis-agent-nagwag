@@ -38,8 +38,9 @@ public static class PictureMarker
         {
             canvas.ClipRect(SKRect.Create(room.Width, room.Height));
             using var pen = new MarkPen(canvas, picture.Width);
-            foreach (var marked in boxes) pen.DrawBox(ToRect(marked));
-            DrawPlates(pen, new SKSizeI(room.Width, room.Height), boxes, note);
+            foreach (var marked in boxes) pen.DrawBox(PlateLayout.ToRect(marked));
+            foreach (var plate in PlateLayout.Arrange(boxes, note, new SKSizeI(room.Width, room.Height), pen.Measure))
+                pen.DrawPlate(plate);
         }
 
         using var image = SKImage.FromBitmap(picture);
@@ -47,25 +48,4 @@ public static class PictureMarker
         if (data is null) throw new PictureRefusedException(PictureFault.Unreadable);
         return data.ToArray();
     }
-
-    /// <summary>The note's plate first, so that no label covers it, and then each label's by its box.</summary>
-    private static void DrawPlates(MarkPen pen, SKSizeI room, IReadOnlyList<LabelledBox> boxes, string note)
-    {
-        var taken = new List<SKRectI>();
-        var lowerLeft = new SKRectI(0, room.Height, 0, room.Height);
-        if (!string.IsNullOrWhiteSpace(note)) Add(lowerLeft, note);
-        foreach (var marked in boxes.Where(marked => !string.IsNullOrWhiteSpace(marked.Label)))
-            Add(ToRect(marked), marked.Label);
-
-        void Add(SKRectI box, string words)
-        {
-            var plate = PlateSpot.Find(box, pen.Measure(words), room, taken);
-            taken.Add(plate);
-            pen.DrawPlate(plate, words);
-        }
-    }
-
-    /// <summary>The box in the drawing library's words.</summary>
-    private static SKRectI ToRect(LabelledBox marked) =>
-        new(marked.Box.Left, marked.Box.Top, marked.Box.Right, marked.Box.Bottom);
 }

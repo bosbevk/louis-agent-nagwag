@@ -8,6 +8,7 @@ using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Packs.Watch.Reading.People;
 using Nagwag.Packs.Watch.Reading.People.Comparing;
 using Nagwag.Packs.Watch.Reading.People.Looks;
+using Nagwag.Packs.Watch.Reading.People.Postures;
 using Nagwag.Packs.Watch.Reading.Story.Choices;
 using static Nagwag.Packs.Watch.Reading.Story.StoryForm;
 
@@ -121,10 +122,12 @@ internal sealed class StoryParser(StoryLimits limits, PlaceScale? scale)
         var (place, area) = ReadPlace(entry);
 
         _personMarks.Add(new SaidMark(word.Wire(), place, PersonAt: _persons.Count));
-        _persons.Add(new StoryPerson(new DescribedPerson(word, looks, like) { IsSomebodyElse = isElse },
-            ReadSpot(entry), area,
-            _fields.ReadChoice(entry, NameOf(nameof(Person.Posture)), StoryPosture.CannotTell), ReadDoes(entry),
-            holds));
+        var person = new DescribedPerson(word, looks, like)
+        {
+            IsSomebodyElse = isElse,
+            Posture = _fields.ReadChoice(entry, NameOf(nameof(Person.Posture)), PersonPosture.CannotTell)
+        };
+        _persons.Add(new StoryPerson(person, ReadSpot(entry), area, ReadDoes(entry), holds));
     }
 
     private void ReadOther(JsonElement entry, bool isInItsList)

@@ -1,7 +1,7 @@
 using LouisAgent.Abstractions.Messages;
-using LouisAgent.Choices;
 using Nagwag.Packs.Watch.Messages.Room;
 using Nagwag.Packs.Watch.Messages.Room.Holes;
+using Nagwag.Packs.Watch.Reading.People.Postures;
 using Nagwag.Packs.Watch.Reading.Story.Choices;
 
 namespace Nagwag.Packs.Watch.Movements.Story.Room.Members;
@@ -12,10 +12,9 @@ internal static class StateWords
     /// <summary>All that is known of how they were; empty when nothing is.</summary>
     public static string Tell(Sighting seen)
     {
-        var posture = seen.Posture is StoryPosture.CannotTell ? "" : seen.Posture.Wire();
         var holds = new WordsHoles(seen.Holds ?? "");
         var held = holds.Words.Length == 0 ? "" : MessageText.Format(RoomMessage.Holds, holds);
-        string[] known = [TellSpot(seen.Spot), posture, seen.Does, held];
+        string[] known = [TellSpot(seen.Spot), seen.Posture.Tell(), seen.Does, held];
         return string.Join(", ", known.Where(words => words.Length > 0));
     }
 

@@ -135,7 +135,7 @@ Fill in the form about the newest picture.
               "standing",
               "sitting",
               "lying",
-              "crouching",
+              "bent_down",
               "walking",
               "climbing",
               "leaving",

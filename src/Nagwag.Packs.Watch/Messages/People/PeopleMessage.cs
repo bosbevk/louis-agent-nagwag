@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Packs.Watch.Messages.People.Holes;
+using Nagwag.Packs.Watch.Messages.People.Holes.Clothes;
 
 namespace Nagwag.Packs.Watch.Messages.People;
 
@@ -61,6 +62,18 @@ public enum PeopleMessage
     Name,
 
     [Description("person or animal")] PersonOrAnimal,
+
+    [Description("{Colour} {Clothing}")]
+    [Holes(typeof(ClothingHoles))]
+    Clothing,
+
+    [Description("in {Colour}")]
+    [Holes(typeof(ColourHoles))]
+    InColour,
+
+    [Description("lying down")] LyingDown,
+
+    [Description("bent down")] BentDown,
 
     [Description("{Before} or {Last}")]
     [Holes(typeof(OrLastHoles))]

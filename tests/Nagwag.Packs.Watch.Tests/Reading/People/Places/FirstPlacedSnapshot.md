@@ -49,7 +49,10 @@ word: man, woman or child when the picture shows it clearly, otherwise person.
 looks: what they wear, its colour, what they have on their head and their feet, and what they carry. Say
 cannot_tell whenever the picture doesn't show it clearly.
 
-The form also has places, and one last part, marks. They take nothing away from the others either.
+The form also has a posture, places, and one last part, marks. They take nothing away from the others either.
+
+posture: how each person holds themselves. Say leaving only when they are on their way out of the picture, and
+cannot_tell when the picture doesn't show it.
 
 left, top, right, bottom: where each person is, as the four edges of a box close round all of them that can be
 seen. Give each place in whole pixels of this picture, which is 2304 wide and 1296 high, counted from its
@@ -229,6 +232,19 @@ What do these pictures show?
             ],
             "additionalProperties": false
           },
+          "posture": {
+            "type": "string",
+            "enum": [
+              "standing",
+              "sitting",
+              "lying",
+              "bent_down",
+              "walking",
+              "climbing",
+              "leaving",
+              "cannot_tell"
+            ]
+          },
           "left": {
             "type": [
               "integer",
@@ -258,6 +274,7 @@ What do these pictures show?
           "kind",
           "word",
           "looks",
+          "posture",
           "left",
           "top",
           "right",

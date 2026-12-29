@@ -60,7 +60,8 @@ internal sealed class MarkedReading(PictureReader reader, IPhotoScreen screen, P
         var names = people.Name(look, listed);
         people.NoteShown(names);
         var marks = look.Marks is { } places
-            ? LabelledMarks.Of(places, [.. names.Select(person => person.TellName())])
+            ? LabelledMarks.Of(places, [.. names.Select(person => person.TellName())],
+                [.. names.Select(person => person.TellPlate())])
             : null;
         var marked = photo with { Marks = marks, People = reading.People, Listed = names.Count };
         var isMarked = await FollowAsync(marked, opener, stop);

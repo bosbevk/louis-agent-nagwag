@@ -1,11 +1,13 @@
 using LouisAgent.Abstractions.Messages;
 using LouisAgent.Choices;
+using Nagwag.Packs.Watch.Marks.Telling;
 using Nagwag.Packs.Watch.Messages.People;
 using Nagwag.Packs.Watch.Messages.People.Holes;
 using Nagwag.Packs.Watch.People.Knowing;
 using Nagwag.Packs.Watch.Reading.First;
 using Nagwag.Packs.Watch.Reading.People;
 using Nagwag.Packs.Watch.Reading.People.Looks;
+using Nagwag.Packs.Watch.Reading.People.Postures;
 
 namespace Nagwag.Packs.Watch.People;
 
@@ -27,6 +29,9 @@ public sealed record SeenPerson(int? Number, PersonWord Word, PersonLooks Looks,
 {
     /// <summary>What they were read as in this picture, which may be another word than their name has.</summary>
     public PersonWord ReadAs { get; init; } = Word;
+
+    /// <summary>How they hold themselves in this picture, and never as an earlier one had it.</summary>
+    public PersonPosture Posture { get; init; } = PersonPosture.CannotTell;
 
     /// <summary>
     /// Whether they came, new or back again, while others of the visit were known, and the person wasn't told of them.
@@ -91,6 +96,9 @@ public sealed record SeenPerson(int? Number, PersonWord Word, PersonLooks Looks,
         var name = new NameHoles(Word.Wire(), number);
         return MessageText.Format(PeopleMessage.Name, name);
     }
+
+    /// <summary>What stands under their name on a photo.</summary>
+    public PlateWords TellPlate() => new(Looks.TellClothing(), Posture.TellOnPhoto());
 
     /// <summary>That it is somebody, for a log say, and nothing of them.</summary>
     public override string ToString() => nameof(SeenPerson);

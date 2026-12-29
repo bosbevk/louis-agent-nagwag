@@ -62,7 +62,10 @@ people of this picture get the same number.
 That somebody looks like a person on the list goes only in these two, never in a line. The list doesn't say
 that anybody on it is in this picture.
 
-The form also has places, and one last part, marks. They take nothing away from the others either.
+The form also has a posture, places, and one last part, marks. They take nothing away from the others either.
+
+posture: how each person holds themselves. Say leaving only when they are on their way out of the picture, and
+cannot_tell when the picture doesn't show it.
 
 left, top, right, bottom: where each person is, as the four edges of a box close round all of them that can be
 seen. Give each place in whole pixels of this picture, which is 2304 wide and 1357 high, counted from its
@@ -267,6 +270,19 @@ What do these pictures show?
               "null"
             ]
           },
+          "posture": {
+            "type": "string",
+            "enum": [
+              "standing",
+              "sitting",
+              "lying",
+              "bent_down",
+              "walking",
+              "climbing",
+              "leaving",
+              "cannot_tell"
+            ]
+          },
           "left": {
             "type": [
               "integer",
@@ -298,6 +314,7 @@ What do these pictures show?
           "looks",
           "match",
           "like",
+          "posture",
           "left",
           "top",
           "right",

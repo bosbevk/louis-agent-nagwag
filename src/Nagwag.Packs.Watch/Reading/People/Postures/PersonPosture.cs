@@ -1,10 +1,10 @@
 using LouisAgent.Choices;
 
-namespace Nagwag.Packs.Watch.Reading.Story.Choices;
+namespace Nagwag.Packs.Watch.Reading.People.Postures;
 
 /// <summary>How somebody holds themselves, in one fixed word.</summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0024-choices-are-enums.md">the framework's ADR 0024: choices are enums</seealso>
-public enum StoryPosture
+public enum PersonPosture
 {
     /// <summary>They stand.</summary>
     [WireName("standing")] Standing,
@@ -16,7 +16,7 @@ public enum StoryPosture
     [WireName("lying")] Lying,
 
     /// <summary>They bend, crouch or kneel.</summary>
-    [WireName("crouching")] Crouching,
+    [WireName("bent_down")] BentDown,
 
     /// <summary>They walk or run.</summary>
     [WireName("walking")] Walking,

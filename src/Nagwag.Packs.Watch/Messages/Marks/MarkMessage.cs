@@ -14,7 +14,10 @@ public enum MarkMessage
 {
     // It is told of fewer letters than a name and a reason may have, since a model counts them badly.
     [Description("""
-        The form also has places, and one last part, marks. They take nothing away from the others either.
+        The form also has a posture, places, and one last part, marks. They take nothing away from the others either.
+
+        posture: how each person holds themselves. Say leaving only when they are on their way out of the picture, and
+        cannot_tell when the picture doesn't show it.
 
         left, top, right, bottom: where each person is, as the four edges of a box close round all of them that can be
         seen. {Counting} When you see something but can't say where it is, leave its four numbers null.
@@ -100,6 +103,14 @@ public enum MarkMessage
     [Description("{Others} and {Last}")]
     [Holes(typeof(BothHoles))]
     Both,
+
+    [Description("{Name} {Label}")]
+    [Holes(typeof(TitleHoles))]
+    Title,
+
+    [Description("{Clothing}, {Posture}")]
+    [Holes(typeof(ClothingAndPostureHoles))]
+    ClothingAndPosture,
 
     [Description("The AI's marks. Pointers, not proof.")]
     Note
