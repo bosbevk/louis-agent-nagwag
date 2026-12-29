@@ -1,3 +1,4 @@
+using Microsoft.Extensions.AI;
 using Nagwag.Packs.Watch.Marks;
 using Nagwag.Packs.Watch.Movements.Story;
 using Nagwag.Packs.Watch.Movements.Story.Room;
@@ -25,13 +26,15 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Following;
 /// <param name="photos">How long a photo by itself may take.</param>
 /// <param name="people">Numbers the people, and remembers them for the next photo.</param>
 /// <param name="clock">The time, and the person's own time of day.</param>
+/// <param name="effort">How hard the reader may think.</param>
 internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, PictureReader reader,
-    EventPhotoLimits photos, PeopleInThisChat people, TimeProvider clock)
+    EventPhotoLimits photos, PeopleInThisChat people, TimeProvider clock,
+    ReasoningEffort effort = ReasoningEffort.None)
 {
     /// <summary>How a time is written for a model, which has to tell looks a few seconds apart.</summary>
     private const string ToTheSecond = "HH:mm:ss";
 
-    private readonly LeastThinking _thinking = new();
+    private readonly LeastThinking _thinking = new(effort);
 
     /// <summary>The visit of the newest look and when that was, set as one since the chat reads it meanwhile.</summary>
     private volatile Tuple<VisitRoom, DateTimeOffset>? _newest;
@@ -89,8 +92,8 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
         var (listed, others) = (people.List(), Room.ListOthers());
         var picture = new StoryPicture(photo.ToPictureToRead(), TellTime(at));
         var question = new StoryQuestion([picture], listed, others, TellStory());
-        var reading = await _thinking.AskAsync(
-            effort => reader.ReadStoryAsync(question with { Effort = effort }, StoryLimits.Default, stop), thinksNow);
+        var reading = await _thinking.ReadAsync(
+            hard => reader.ReadStoryAsync(question with { Effort = hard }, StoryLimits.Default, stop), thinksNow);
 
         var look = Room.Take(reading, at, listed, others);
         _newest = Tuple.Create(Room, at);

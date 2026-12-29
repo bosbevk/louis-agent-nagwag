@@ -29,6 +29,23 @@ public class AtOnceTests
         Assert.That(stage.Woken.Lines.Distinct().Count(), Is.EqualTo(stage.Woken.Lines.Count), "none twice");
     });
 
+    /// <summary>Who came is on the screen while the AI still looks for its words, which then follow.</summary>
+    [Test]
+    public Task WhoCame_IsToldWhileTheAiStillThinks()
+    {
+        var thought = new TaskCompletionSource();
+        var looks = new Looks { SaysSomethingNewOnce = true, WordsAfter = thought.Task };
+        return WatchAsync(looks, async stage =>
+        {
+            await UntilAsync(() => stage.Woken.Lines.Count == 1, "What the program says");
+            var atOnce = stage.Woken.Lines.Single();
+            thought.SetResult();
+            await UntilAsync(() => stage.Woken.Lines.Any(line => line.Contains("post 1")), "What the AI says");
+
+            Assert.That(atOnce, Does.Contain(ManOneIsThere).And.EndsWith(Offer));
+        });
+    }
+
     /// <summary>Looks that find nothing new still show now and then that the watching goes on.</summary>
     [Test]
     public Task SomebodyWhoStaysAsTheyWere_IsSaidToBeStillThere() =>
@@ -70,7 +87,7 @@ public class AtOnceTests
         var looks = new Looks { SaysSomethingNewOnce = true };
         return WatchAsync(looks, async stage =>
         {
-            await UntilAsync(() => stage.Woken.Lines.Count == 1, "What the first look says");
+            await UntilAsync(() => stage.Woken.Lines.Count == 2, "What the program and the AI say of the first look");
             stage.Eye.Camera.Show([.. Picture.SkipLast(2), 0x01, 0xFF, 0xD9]);
             var asked = stage.Eye.Camera.PicturesAsked;
             await UntilAsync(() => stage.Eye.Camera.PicturesAsked >= asked + 2, "Two newer photos");
@@ -84,7 +101,7 @@ public class AtOnceTests
             Assert.That(whileThere, Is.EqualTo(Picture));
             Assert.That(stage.Photos.Viewer.Given.Last().Jpeg, Is.EqualTo(Picture));
             Assert.That(stage.Woken.Lines.Count(line => line.EndsWith(Offer, StringComparison.Ordinal)),
-                Is.EqualTo(1), "nothing newer was told");
+                Is.EqualTo(2), "nothing newer was told");
         });
     }
 
@@ -160,6 +177,7 @@ public class AtOnceTests
         if (firstSight is not null) model.FirstSight = firstSight;
         var settings = Switches();
         settings.Remove("Awake:NextLookAfter");
+        settings.Remove(WordsWithin);
         if (stillLookingEvery is not null) settings["Awake:StillLookingEvery"] = stillLookingEvery;
 
         await BenchChat.RunAsync(model, settings, photos, async chat =>
@@ -197,6 +215,9 @@ public class AtOnceTests
         /// <summary>Which look the reader doesn't answer until then, counted from 1; none by default.</summary>
         public (int Look, Task Until)? Held { get; init; }
 
+        /// <summary>When the woken AI finds its words; at once by default.</summary>
+        public Task WordsAfter { get; init; } = Task.CompletedTask;
+
         /// <summary>Whether he goes on with the same, so only its first look finds something new.</summary>
         public bool SaysSomethingNewOnce { get; init; }
 
@@ -211,12 +232,15 @@ public class AtOnceTests
         {
             var tools = options?.Tools ?? [];
             if (tools.Count == 0) return ReadAsync(stop);
-            return tools.All(tool => tool.Name != "Conclude") ? null : Task.FromResult<AIContent>(Finish());
+            return tools.All(tool => tool.Name != "Conclude") ? null : FinishAsync(stop);
         }
 
         /// <summary>How the AI ends its next turn.</summary>
-        private FunctionCallContent Finish() =>
-            End("SomethingNew", $"Man 1 is at post {Interlocked.Increment(ref _ends)}.");
+        private async Task<AIContent> FinishAsync(CancellationToken stop)
+        {
+            await WordsAfter.WaitAsync(stop);
+            return End("SomethingNew", $"Man 1 is at post {Interlocked.Increment(ref _ends)}.");
+        }
 
         /// <summary>The reader's answer, held back for the look the test holds.</summary>
         private async Task<AIContent> ReadAsync(CancellationToken stop)

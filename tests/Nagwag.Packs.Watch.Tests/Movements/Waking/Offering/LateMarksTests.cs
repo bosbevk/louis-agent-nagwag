@@ -134,7 +134,8 @@ public sealed class LateMarksTests
         };
         var photographer = new EyePhotographer(camera.OpenAsync, PhotoLimits.Default, camera.Clock);
         var first = new PictureReader(PretendModel.Saying(AFirstWord), ReadingLimits.Default, TimeProvider.System);
-        var rig = new AwakeRig(visitIsTold: false, first: new FirstLook(photographer, first, EventPhotoLimits.Default));
+        var rig = new AwakeRig(visitIsTold: false,
+            first: _ => new FirstLook(photographer, first, EventPhotoLimits.Default));
         rig.Screen.TakesMarks = true;
         var second = new PictureReader(new PretendModel(stop => full.Task.WaitAsync(stop)),
             ReadingLimits.Default with { Places = new SeenLimits(2576, 4784) }, TimeProvider.System);

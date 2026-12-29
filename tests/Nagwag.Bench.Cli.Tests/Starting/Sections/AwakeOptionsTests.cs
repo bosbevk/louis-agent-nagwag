@@ -1,3 +1,4 @@
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Nagwag.Bench.Cli.Starting;
 using Nagwag.Packs.Watch.Movements.Waking;
@@ -18,7 +19,8 @@ public sealed class AwakeOptionsTests
         var limits = ChatLimits.ReadFrom(Set(("DayDollars", "10"), ("DayLooks", "200"),
             ("NextLookAfter", "00:00:30"), ("VisitOverAfter", "00:09:00"),
             ("WaitForPerson", "00:04:00"), ("TurnTime", "00:00:50"), ("ToolCalls", "5"), ("TurnDollars", "0.01"),
-            ("AnswerLetters", "300"), ("PhotosKept", "40"), ("PhotoBytes", "67108864"), ("Looks", "3"))).Waking;
+            ("AnswerLetters", "300"), ("PhotosKept", "40"), ("PhotoBytes", "67108864"), ("Looks", "3"),
+            ("WordsWithin", "00:00:07"), ("Thinking", "Low"))).Waking;
 
         var expected = new WakeLimits(TimeSpan.FromMinutes(9), TimeSpan.FromMinutes(4), TimeSpan.FromSeconds(50), 5,
             0.01m, 300, 40, 67108864)
@@ -26,7 +28,9 @@ public sealed class AwakeOptionsTests
             LooksInATurn = 3,
             DayDollars = 10,
             DayLooks = 200,
-            NextLookAfter = TimeSpan.FromSeconds(30)
+            NextLookAfter = TimeSpan.FromSeconds(30),
+            WordsWithin = TimeSpan.FromSeconds(7),
+            Thinking = ReasoningEffort.Low
         };
         Assert.Multiple(() =>
         {
@@ -119,6 +123,17 @@ public sealed class AwakeOptionsTests
             Assert.That(ReadLooks(Set((name, value), ("Looks", ""))), Is.EqualTo(looks), "a blank is none of theirs");
             Assert.That(ReadLooks(shipped), Is.EqualTo(withPlaces), "the shipped file has none of theirs either");
         });
+    }
+
+    /// <summary>A word for the thinking that is none of the four stops the start by its name alone.</summary>
+    [TestCase("secret")]
+    [TestCase("")]
+    public void AThinkingNobodyKnows_StopsTheStart_ByName(string word)
+    {
+        var refused = Assert.Throws<DamagedSettingsException>(() => ChatLimits.ReadFrom(Set(("Thinking", word))));
+
+        Assert.That(refused!.Message, Does.StartWith("Awake:Thinking can't be read").And.Contain("off")
+            .And.Contain("high").And.Not.Contain("secret"));
     }
 
     /// <summary>Looks that are no number stop the start by their name, and what stands there isn't repeated.</summary>

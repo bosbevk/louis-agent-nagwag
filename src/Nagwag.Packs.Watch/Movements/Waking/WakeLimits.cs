@@ -1,3 +1,4 @@
+using Microsoft.Extensions.AI;
 using Nagwag.Devices.Contract.Ranges;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Reading;
@@ -78,12 +79,20 @@ public sealed record WakeLimits(TimeSpan VisitOverAfter, TimeSpan WaitForPerson,
     public static AllowedRange<TimeSpan> StillLookingEveryRange { get; } =
         new(TimeSpan.FromSeconds(10), TimeSpan.FromMinutes(10));
 
-    /// <summary>How long the AI's words may take before the program tells by itself what has to be told.</summary>
-    public TimeSpan WordsWithin { get; init; } = TimeSpan.FromSeconds(6);
+    /// <summary>
+    /// How long the AI's words may take before the program tells by itself what has to be told. None: it tells that at
+    /// once, and the AI is asked for no more than what it can add.
+    /// </summary>
+    public TimeSpan WordsWithin { get; init; } = TimeSpan.Zero;
 
-    /// <summary>Shorter, and the AI is never in time; longer, and somebody who came is old news.</summary>
-    public static AllowedRange<TimeSpan> WordsWithinRange { get; } =
-        new(TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(30));
+    /// <summary>What that may be set to. Any longer, and somebody who came is old news.</summary>
+    public static AllowedRange<TimeSpan> WordsWithinRange { get; } = new(TimeSpan.Zero, TimeSpan.FromSeconds(30));
+
+    /// <summary>
+    /// How hard a model thinks for a look the program begins and for the turn of the AI it wakes. Nobody waits for the
+    /// thinking of a watchman, so that is not at all unless a person sets it.
+    /// </summary>
+    public ReasoningEffort Thinking { get; init; } = ReasoningEffort.None;
 
     /// <summary>
     /// The limits a program runs with. A person may make a turn's time and cost smaller, never larger. It has more

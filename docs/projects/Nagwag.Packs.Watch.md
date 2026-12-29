@@ -647,11 +647,17 @@ sends it to the reader once, in [the short form](#the-short-form). [The room it 
 says in code what is new. When nothing is, that one request was the whole look, and no AI is woken. So a look at
 somebody who sits there as before is over as soon as the reader has answered.
 
-When something did happen, `VisitFollower` wakes the AI for that same photo. It reads the visit so far, what is new, who
-is there and what it can point at, all that a model may have said in a frame. It ends its turn in your words, and may
-ask about the photo first. You never wait long for it, though. After `WakeLimits.WordsWithin`, six seconds unless set
-otherwise, `StepTeller` tells you itself who came or left, such as "Man 1 is there: on the left, sitting, types.", and
-offers the photo with its boxes. The AI's own words follow only when they say more.
+When something did happen, `StepTeller` tells you at once who came or left, such as "Man 1 is there: on the left,
+sitting, types.", and offers the photo with its boxes. That takes no model: the photo and its one reading are all you
+wait for. Then `VisitFollower` wakes the AI for that same photo. It reads the visit so far, what the program told you
+just now, what else is new, who is there and what it can point at, all that a model may have said in a frame. It is asked
+for no more than what it can add, such as that you should get up and look, and may ask about the photo first. Its words
+follow only when they say more. You can give the AI the first word instead, for as long as `WakeLimits.WordsWithin` says,
+up to thirty seconds; what has to be told and isn't by then, the program tells. A first sight of the small copy that
+comes later than the whole look is left out, since you know by then who is there.
+
+None of this thinks unless `WakeLimits.Thinking` says so: neither the first sight, nor the look, nor the AI's turn. The
+AI you talk to goes on thinking as its own model's settings say.
 
 Nor can the AI keep that from you. When it finds nothing new, says nothing or fails, the program tells every step that
 `MustBeTold`, and when its words don't name a person with a number who came or left, a line of the program's own does.
@@ -1306,7 +1312,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Movements/Waking/Lines/AwakeTeller.cs`, `IHeldLines.cs` | Tells the person how a turn ended or why nobody could look; and what the waking says of the held lines |
 | `Telling/Sources/MovementLines.cs` | Holds the sensors' lines of movement while the AI looks after them |
 | `Movements/Waking/Following/` | `VisitFollower`, one look of the program's and the AI's turn when it needs one; `StoryLook`, the photo read in the short form and held against the visit; `LookWords`, what the AI reads of it; and `StepTeller`, who tells you what, with `FollowedLook`. Its texts are in `Messages/Following/` |
-| `Movements/Story/FirstLook.cs`, `LeastThinking.cs` | The first word about a visit: the turn's photo, taken at once, and who its small copy shows; and how a model that takes no request without thinking is asked |
+| `Movements/Story/FirstLook.cs`, `LeastThinking.cs` | The first word about a visit: the turn's photo, taken at once, and who its small copy shows; and how a model is asked with the thinking the settings say, or the least it takes |
 | `Reading/First/` | What a model is sent for that first sight, the form it answers in, and what it says, `FirstSight` |
 | `Reading/Story/` | The short form and what it says, `StoryReading`, with its limits; in `Asking/`, what goes along with it; in `Choices/`, its fixed words; and in `Parsing/`, how an answer is read field by field |
 | `Movements/Story/Room/` | The memory of one visit, `VisitRoom`: `ListOthers()`, `Take(reading, at, sentPeople, sentOthers)`, `NoteTold(look, said, at)` and `TellStory(tellTime)`; what one look came to, `RoomLook`; each `RoomStep`; and `RoomLimits` |

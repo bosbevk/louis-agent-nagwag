@@ -2,6 +2,7 @@ using System.Net;
 using Nagwag.Packs.Watch.Movements.Waking.Told;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
+using Nagwag.Packs.Watch.Tests.Movements.Waking.Looks;
 
 namespace Nagwag.Packs.Watch.Tests.Movements.Waking.Following;
 
@@ -19,7 +20,7 @@ public sealed class FollowedVisitTests
     [Test]
     public async Task ALookWithNothingNew_IsOneRequest_AndWakesNobody()
     {
-        await using var visit = new FollowRig();
+        await using var visit = new FollowRig(wordsWithin: 6);
         visit.Show(FollowRig.AMan());
         visit.End(Finding.SomethingNew, "Man 1 sits on the left and types.");
         await visit.LookAsync("it told the person");
@@ -61,7 +62,7 @@ public sealed class FollowedVisitTests
     [TestCase(Finding.CannotTell, "It is too dark to see much.", "It is too dark to see much.")]
     public async Task WhoeverCame_IsToldOf_WhateverTheAiSays(Finding? finding, string words, string? said)
     {
-        await using var visit = new FollowRig();
+        await using var visit = new FollowRig(wordsWithin: 6);
         visit.Show(FollowRig.AMan());
         if (finding is { } how) visit.End(how, words);
         else visit.Rig.Model = (_, _) => Task.FromException(new InvalidOperationException());
@@ -79,14 +80,67 @@ public sealed class FollowedVisitTests
     }
 
     /// <summary>
-    /// The program doesn't wait for a slow AI: after six seconds it tells who came. The AI's words then come too, but
-    /// only when they say more.
+    /// Who came is told as soon as the look is read. The AI hears that in the same words, and that only what adds to
+    /// them is wanted of it.
     /// </summary>
-    [TestCase("Man 1 sits on the left, typing.", false)]
-    [TestCase("Get up and look now. Man 1 is at your gate.", true)]
-    public async Task ASlowAi_IsNotWaitedFor(string words, bool saysMore)
+    [Test]
+    public async Task WhoCame_IsToldAtOnce_AndTheAiHearsIt()
     {
         await using var visit = new FollowRig();
+        visit.Show(FollowRig.AMan());
+        var toldBefore = -1;
+        visit.Rig.Model = (_, stop) =>
+        {
+            toldBefore = visit.Rig.Told.Count;
+            visit.Rig.Turn.TryConclude(Finding.SomethingNew, "Man 1 sits on the left, typing.", stop);
+            return Task.CompletedTask;
+        };
+        await visit.LookAsync();
+
+        var looked = visit.Rig.Calls.Single().Looked;
+        Assert.Multiple(() =>
+        {
+            Assert.That(toldBefore, Is.EqualTo(1), "told before the AI was woken");
+            Assert.That(visit.Rig.Told.Select(news => news.Steps), Is.EqualTo((string[])[ManOneCame]));
+            Assert.That(looked, Does.Contain("told the person this just now").And.Contain(ManOneCame));
+            Assert.That(looked, Does.Not.Contain("wasn't told of it"));
+        });
+    }
+
+    /// <summary>
+    /// A first word that comes after the whole look has nothing to add. One that comes before it is told, as ever.
+    /// </summary>
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task AFirstWord_IsToldOnlyBeforeTheLook(bool isLate)
+    {
+        var (seen, read) = (new TaskCompletionSource(), new TaskCompletionSource());
+        await using var visit = new FollowRig(firstWord: async () =>
+        {
+            await seen.Task;
+            return await LookRig.Reply("""{"count":1,"who":"man","where":"left","sure":true}""");
+        });
+        visit.ShowAfter(read.Task, FollowRig.AMan());
+        visit.Rig.Move();
+        (isLate ? read : seen).SetResult();
+        await visit.Rig.UntilToldAsync(1);
+        (isLate ? seen : read).SetResult();
+        await visit.UntilEndedAsync("nothing new", 1);
+
+        Assert.That(visit.Rig.Told.Select(news => (news.First is not null, news.Steps)),
+            Is.EqualTo(isLate ? [(false, ManOneCame)] : ((bool, string?)[])[(true, null), (false, ManOneCame)]));
+    }
+
+    /// <summary>
+    /// With a time set for the AI's words the program tells who came once that is over. The words then come too, but
+    /// only when they say more, whether there is such a time or none.
+    /// </summary>
+    [TestCase("Man 1 sits on the left, typing.", false, 6)]
+    [TestCase("Get up and look now. Man 1 is at your gate.", true, 6)]
+    [TestCase("Get up and look now. Man 1 is at your gate.", true, 0)]
+    public async Task ASlowAi_IsNotWaitedFor(string words, bool saysMore, int seconds)
+    {
+        await using var visit = new FollowRig(seconds);
         visit.Show(FollowRig.AMan());
         var thought = new TaskCompletionSource();
         visit.Rig.Model = async (_, stop) =>
@@ -95,7 +149,7 @@ public sealed class FollowedVisitTests
             visit.Rig.Turn.TryConclude(Finding.SomethingNew, words, stop);
         };
         visit.Rig.Move();
-        await visit.PassTheWaitAsync();
+        if (seconds > 0) await visit.PassTheWaitAsync();
         await visit.Rig.UntilToldAsync(1);
         var atOnce = visit.Steps;
         thought.SetResult();
@@ -143,7 +197,7 @@ public sealed class FollowedVisitTests
     [Test]
     public async Task WhoeverCameInQuiet_IsToldOfAfterIt()
     {
-        await using var visit = new FollowRig();
+        await using var visit = new FollowRig(wordsWithin: 6);
         visit.Show(FollowRig.AMan());
         visit.Rig.Model = (_, stop) => Task.Delay(Timeout.InfiniteTimeSpan, stop);
         visit.Rig.Move();

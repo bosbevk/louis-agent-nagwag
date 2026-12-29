@@ -61,7 +61,7 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
         {
             var looked = await first.LookAsync(photo,
                 () => parts.Log.Write(movementAt, AwakeLogMessage.FirstThinks), stop);
-            if (looked is not var (taken, sight) || photo.IsHushed) return;
+            if (looked is not var (taken, sight) || photo.IsHushed || !visit.ShowsMore(Counted(sight.Count))) return;
 
             var offered = new OfferedPhoto(taken, Marks: null, Counted(sight.Count));
             var hasPhoto = parts.Offered.TryKeep(offered);

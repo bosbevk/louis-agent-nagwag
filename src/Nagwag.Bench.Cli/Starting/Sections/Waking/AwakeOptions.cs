@@ -1,4 +1,7 @@
 using System.Globalization;
+using LouisAgent.Core.Config;
+using LouisAgent.Core.Config.Choices;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Nagwag.Bench.Cli.Messages.Holes.Sections;
 using Nagwag.Packs.Watch.Movements;
@@ -41,6 +44,9 @@ public sealed record AwakeOptions
     /// <summary>How long the AI's words may take before the program tells by itself what has to be told.</summary>
     public TimeSpan WordsWithin { get; init; } = WakeLimits.Default.WordsWithin;
 
+    /// <summary>How hard a model thinks for its looks and for the AI's turn, whatever its profile says.</summary>
+    public ThinkingEffort Thinking { get; init; } = ThinkingEffort.Off;
+
     /// <summary>The most tools one turn may call.</summary>
     public int ToolCalls { get; init; } = WakeLimits.Default.ToolCalls;
 
@@ -77,7 +83,8 @@ public sealed record AwakeOptions
         SettingRule<AwakeOptions>.For(nameof(TurnTime), options => options.TurnTime, WakeLimits.TurnTimeRange),
         SettingRule<AwakeOptions>.For(nameof(WordsWithin), options => options.WordsWithin,
             WakeLimits.WordsWithinRange),
-        SettingRule<AwakeOptions>.For(nameof(ToolCalls),options => options.ToolCalls, WakeLimits.ToolCallsRange),
+        SettingRule<AwakeOptions>.ForChoice<ThinkingEffort>(nameof(Thinking)),
+        SettingRule<AwakeOptions>.For(nameof(ToolCalls), options => options.ToolCalls, WakeLimits.ToolCallsRange),
         SettingRule<AwakeOptions>.ForOptional(nameof(Looks), options => options.Looks, WakeLimits.LooksInATurnRange),
         SettingRule<AwakeOptions>.For(nameof(TurnDollars), options => options.TurnDollars,
             WakeLimits.TurnDollarsRange),
@@ -125,6 +132,7 @@ public sealed record AwakeOptions
         WaitForPerson = WaitForPerson,
         TurnTime = TurnTime,
         WordsWithin = WordsWithin,
+        Thinking = new LlmOptions { Thinking = Thinking }.ResolveThinking() ?? ReasoningEffort.None,
         ToolCalls = ToolCalls,
         LooksInATurn = Looks ?? WakeLimits.MostLooksFor(ToolCalls, TurnTime, TurnDollars, givesPlaces),
         TurnDollars = TurnDollars,

@@ -21,6 +21,18 @@ public enum FollowingMessage
         """)]
     Steps,
 
+    [Description("""
+        This happened, and the program told the person this just now, in these words. So don't tell it again. Tell only
+        what adds to it, such as what it means or that they should get up and look, and end with NothingNew when you
+        have nothing to add:
+        """)]
+    ToldNow,
+
+    [Description("""
+        This happened too, and the person wasn't told of it. Tell them only what matters of it:
+        """)]
+    AlsoNew,
+
     [Description("Things in the picture that you can point at:")]
     Things
 }

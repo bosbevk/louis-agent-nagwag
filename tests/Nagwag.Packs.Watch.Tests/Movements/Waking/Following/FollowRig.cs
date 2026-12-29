@@ -1,5 +1,6 @@
 using Microsoft.Extensions.AI;
 using Nagwag.Packs.Watch.Movements;
+using Nagwag.Packs.Watch.Movements.Story;
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Movements.Waking.Following;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
@@ -8,6 +9,7 @@ using Nagwag.Packs.Watch.Reading;
 using Nagwag.Packs.Watch.Tests.Movements.Waking.Looks;
 using Nagwag.Packs.Watch.Tests.Photos.Asking;
 using Nagwag.Packs.Watch.Tests.Reading.Fakes;
+using Nagwag.Testing;
 
 namespace Nagwag.Packs.Watch.Tests.Movements.Waking.Following;
 
@@ -21,15 +23,29 @@ internal sealed class FollowRig : IAsyncDisposable
     public const string Nobody =
         """{"people":0,"writing_to_you":false,"persons":[],"others":[],"changed":"","cannot_see":""}""";
 
+    private const string APicture = "src/Nagwag.Devices.Emulators/Camera/Pictures/night-001.jpg";
+
     private Func<Task<ChatResponse>> _answer = () => LookRig.Reply(Nobody);
 
     /// <summary>A visit nothing moved in yet, in which the AI finds nothing new until a test says otherwise.</summary>
-    public FollowRig()
+    /// <param name="wordsWithin">How many seconds the program waits for the AI's words; left out, none.</param>
+    /// <param name="firstWord">
+    /// What the small copy of a visit's first photo is read as; left out, nothing gives such a first word.
+    /// </param>
+    public FollowRig(int wordsWithin = 0, Func<Task<ChatResponse>>? firstWord = null)
     {
         Reader = new PretendModel(_ => _answer());
-        Rig = new AwakeRig(story: rig =>
+        var limits = WakeLimits.Default with { WordsWithin = TimeSpan.FromSeconds(wordsWithin) };
+        Func<AwakeRig, FirstLook>? first = firstWord is null
+            ? null
+            : rig => new FirstLook(new EyePhotographer(Camera.OpenAsync, PhotoLimits.Default, rig.Clock),
+                new PictureReader(new PretendModel(_ => firstWord()), ReadingLimits.Default, TimeProvider.System),
+                EventPhotoLimits.Default);
+        Rig = new AwakeRig(limits, first: first, story: rig =>
         {
             Camera = new StagedCamera(rig.Clock);
+            // Only a real picture has a small copy to give the first word from.
+            if (firstWord is not null) Camera.Still = File.ReadAllBytes(RepositoryFolder.PathOf(APicture));
             var photographer = new EyePhotographer(Camera.OpenAsync, PhotoLimits.Default, rig.Clock);
             var reader = new PictureReader(Reader, ReadingLimits.Default, TimeProvider.System,
                 refusalOf: AwakeRig.RefusalOf);
@@ -66,6 +82,13 @@ internal sealed class FollowRig : IAsyncDisposable
     /// <summary>From now on the reader answers this.</summary>
     public void Show(string reading) => _answer = () => LookRig.Reply(reading);
 
+    /// <summary>From now on the reader answers this, once the test gives this sign.</summary>
+    public void ShowAfter(Task sign, string reading) => _answer = async () =>
+    {
+        await sign;
+        return await LookRig.Reply(reading);
+    };
+
     /// <summary>From now on the reader's model fails with this.</summary>
     public void Fail(Exception failure) => _answer = () => Task.FromException<ChatResponse>(failure);
 
@@ -93,7 +116,7 @@ internal sealed class FollowRig : IAsyncDisposable
     /// <summary>Lets the time pass that the AI has for its words, once it is waited for.</summary>
     public async Task PassTheWaitAsync()
     {
-        var wait = WakeLimits.Default.WordsWithin;
+        var wait = Rig.Limits.WordsWithin;
         await Rig.UntilAsync(() => Rig.Clock.Runs(wait), "The wait for the AI's words");
         Rig.Clock.Advance(wait);
     }

@@ -31,6 +31,10 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
     /// <summary>What the program told them of this look; empty while it said nothing.</summary>
     private string _said = "";
 
+    /// <summary>What the AI reads of the look, with what the program told of it until now.</summary>
+    public string TellTheAi(string story) => LookWords.Tell(look, story, parts.Turn.WasFirstTold, _said.Trim(),
+        [.. look.InRoom.Untold.Where(step => !_told.Contains(step))]);
+
     /// <summary>
     /// Tells in the program's own words all that has to be told and wasn't yet, in as many lines as that takes.
     /// </summary>

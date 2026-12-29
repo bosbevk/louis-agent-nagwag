@@ -1,3 +1,4 @@
+using Microsoft.Extensions.AI;
 using Nagwag.Packs.Watch.Movements.Holding;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Reading;
@@ -12,9 +13,11 @@ namespace Nagwag.Packs.Watch.Movements.Story;
 /// <param name="photographer">What takes the photo.</param>
 /// <param name="reader">What reads the small copy of it.</param>
 /// <param name="photos">How long a photo by itself may take.</param>
-internal sealed class FirstLook(EyePhotographer photographer, PictureReader reader, EventPhotoLimits photos)
+/// <param name="effort">How hard the reader may think.</param>
+internal sealed class FirstLook(EyePhotographer photographer, PictureReader reader, EventPhotoLimits photos,
+    ReasoningEffort effort = ReasoningEffort.None)
 {
-    private readonly LeastThinking _thinking = new();
+    private readonly LeastThinking _thinking = new(effort);
 
     /// <summary>
     /// The turn's photo and who is in it; none when no photo came or it shows nobody, since that is never told.
@@ -30,7 +33,7 @@ internal sealed class FirstLook(EyePhotographer photographer, PictureReader read
         if (photo is null) return null;
 
         var picture = photo.ToPictureToRead();
-        var sight = await _thinking.AskAsync(effort => reader.ReadFirstAsync(picture, effort, stop), thinksNow);
+        var sight = await _thinking.ReadAsync(hard => reader.ReadFirstAsync(picture, hard, stop), thinksNow);
         return sight.Count > 0 ? (photo, sight) : null;
     }
 }

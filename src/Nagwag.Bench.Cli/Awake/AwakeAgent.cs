@@ -3,6 +3,8 @@ using LouisAgent.Core.Agent;
 using LouisAgent.Core.Hosting;
 using LouisAgent.Core.Usage.Records;
 using Microsoft.Extensions.AI;
+using Nagwag.Bench.Cli.Thinking;
+using Nagwag.Packs.Watch.Movements.Story;
 using Nagwag.Packs.Watch.Movements.Waking;
 
 namespace Nagwag.Bench.Cli.Awake;
@@ -28,6 +30,7 @@ internal sealed class AwakeAgent(Func<AgentEngineFactory> engines, IReadOnlyList
     private readonly string _session = $"{AwakeIdentity.IdentityName}_{Guid.NewGuid():N}";
 
     private readonly AwakeIdentity _identity = new();
+    private readonly LeastThinking _thinking = new(limits.Thinking);
     private AgentEngine? _engine;
     private Conversation? _conversation;
     private int _turns;
@@ -57,6 +60,7 @@ internal sealed class AwakeAgent(Func<AgentEngineFactory> engines, IReadOnlyList
         using var usage = UsageScope.Begin(host: AwakeIdentity.IdentityName, session: _session, turn: _turns,
             check: budget);
         budget.Turn = usage;
+        TurnThinkingClient.ThinkAs(_thinking);
 
         var calls = 0;
         try

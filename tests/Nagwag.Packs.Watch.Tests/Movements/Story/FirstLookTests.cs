@@ -181,7 +181,7 @@ public class FirstLookTests
         var reader = new PictureReader(first, ReadingLimits.Default with { FirstSide = Side }, TimeProvider.System,
             refusalOf: AwakeRig.RefusalOf);
         var rig = new AwakeRig(canLook: canLook, visitIsTold: false,
-            first: new FirstLook(photographer, reader, EventPhotoLimits.Default));
+            first: _ => new FirstLook(photographer, reader, EventPhotoLimits.Default));
         var second = new PictureReader(PretendModel.Saying(LookRig.Reading), ReadingLimits.Default,
             TimeProvider.System);
         var tools = new LookTools(rig.Turn, photographer, second, EventPhotoLimits.Default, rig.People);

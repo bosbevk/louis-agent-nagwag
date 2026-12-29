@@ -22,8 +22,14 @@ internal static class AwakeStage
         [PictureConsent.Setting] = goToTheAi ? "true" : "false",
         // These tests script one look for each movement, and the radar's yes holds for some seconds after it. So no
         // look follows by itself here; that it does has its own tests in the pack.
-        ["Awake:NextLookAfter"] = "00:10:00"
+        ["Awake:NextLookAfter"] = "00:10:00",
+        // Their model answers at once, so they read what its own words come to. That the program is first when it
+        // needn't wait has its own test, on the settings the program comes with.
+        [WordsWithin] = "00:00:06"
     };
+
+    /// <summary>How long the program waits for the AI's words.</summary>
+    public const string WordsWithin = "Awake:WordsWithin";
 
     /// <summary>Has both sensors notice somebody who came just now.</summary>
     public static async Task MoveAsync(PretendEye eye)

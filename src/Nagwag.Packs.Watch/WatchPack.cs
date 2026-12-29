@@ -302,10 +302,11 @@ public sealed class WatchPack : IAgentPack
         var reader = _makeReader();
         var parts = new AwakeParts(host, _turn, hold, offered,
             CanLook: AwakeToolsets.Contains(Looking), new AwakeLog(log), lines, _people,
-            reader is null ? null : new FirstLook(_photographer, reader, _waking.Photo), _refusalOf,
+            reader is null ? null : new FirstLook(_photographer, reader, _waking.Photo, _waking.Thinking), _refusalOf,
             reader is null
                 ? null
-                : new StoryLook(_turn, _photographer, reader, _waking.Photo, _people, TimeProvider.System));
+                : new StoryLook(_turn, _photographer, reader, _waking.Photo, _people, TimeProvider.System,
+                    _waking.Thinking));
         (Notes.Photos, Notes.Story) = (offered, () => parts.Story?.Newest);
         return _watch = new AwakeWatch(parts, _waking, fitted, TimeProvider.System);
     }

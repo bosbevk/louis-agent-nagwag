@@ -47,10 +47,17 @@ internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitB
             return;
         }
 
-        var looked = LookWords.Tell(look, story.TellStory(), parts.Turn.WasFirstTold);
-        var words = parts.Host.WakeAsync(call with { Looked = looked }, stop);
-        await WaitAwhileAsync(words, stop);
-        if (!words.IsCompleted && !stop.IsCancellationRequested) steps.TellDue(movementAt, call.Moved);
+        // Quiet may have come as the look ended, and then nobody is told or woken.
+        stop.ThrowIfCancellationRequested();
+        var waitsForWords = limits.WordsWithin > TimeSpan.Zero;
+        if (!waitsForWords) steps.TellDue(movementAt, call.Moved);
+        var words = parts.Host.WakeAsync(call with { Looked = steps.TellTheAi(story.TellStory()) }, stop);
+        if (waitsForWords)
+        {
+            await WaitAwhileAsync(words, stop);
+            if (!words.IsCompleted && !stop.IsCancellationRequested) steps.TellDue(movementAt, call.Moved);
+        }
+
         await words.WaitAsync(stop);
     }
 

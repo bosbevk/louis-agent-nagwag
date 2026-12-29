@@ -3,6 +3,7 @@ using LouisAgent.Abstractions.Messages;
 using Nagwag.Packs.Watch.Messages.AwakeTool;
 using Nagwag.Packs.Watch.Messages.Following;
 using Nagwag.Packs.Watch.Messages.Marks;
+using Nagwag.Packs.Watch.Movements.Story.Room;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling;
 using Nagwag.Packs.Watch.Movements.Waking.Turns.Closer;
 using Nagwag.Packs.Watch.Movements.Waking.Turns.Looks;
@@ -22,15 +23,22 @@ internal static class LookWords
     /// <param name="look">The look.</param>
     /// <param name="story">The visit so far.</param>
     /// <param name="wasFirstTold">Whether the person already read who the photo shows at first sight.</param>
-    public static string Tell(FollowedLook look, string story, bool wasFirstTold)
+    /// <param name="told">What the program told of this look just now, in its words; empty when nothing.</param>
+    /// <param name="untold">What the person wasn't told of.</param>
+    public static string Tell(FollowedLook look, string story, bool wasFirstTold, string told,
+        IReadOnlyList<RoomStep> untold)
     {
         var marks = look.Seen.Marks;
-        List<string> lines =
-        [
-            MessageText.Format(FollowingMessage.Story), Frame(story),
-            MessageText.Format(FollowingMessage.Steps), Frame(StepWords.Tell(look.InRoom.Untold)),
-            .. PeopleWords.Tell(look.InRoom.People)
-        ];
+        var isAllUntold = told.Length == 0;
+        List<string> lines = [MessageText.Format(FollowingMessage.Story), Frame(story)];
+        if (!isAllUntold) lines.AddRange([MessageText.Format(FollowingMessage.ToldNow), Frame(told)]);
+        if (untold.Count > 0)
+            lines.AddRange(
+            [
+                MessageText.Format(isAllUntold ? FollowingMessage.Steps : FollowingMessage.AlsoNew),
+                Frame(StepWords.Tell(untold))
+            ]);
+        lines.AddRange(PeopleWords.Tell(look.InRoom.People));
         if (marks is { HasLetters: true })
         {
             lines.Add(MessageText.Format(FollowingMessage.Things));
@@ -39,7 +47,7 @@ internal static class LookWords
         }
 
         lines.AddRange(CloserWords.TellPlaces(marks));
-        if (wasFirstTold) lines.Add(MessageText.Format(AwakeToolMessage.AlreadyTold));
+        if (wasFirstTold && isAllUntold) lines.Add(MessageText.Format(AwakeToolMessage.AlreadyTold));
         return string.Join('\n', lines);
     }
 
