@@ -1172,7 +1172,7 @@ in a queue there.
 ### 19. Boxes round people and animals
 
 Nothing uses this yet. No program makes a spotter, no setting turns one on and no model is run. What is here is the shape
-it keeps, with a pretend one behind it.
+it keeps, with a pretend one behind it, and what makes news of its boxes.
 
 A spotter looks at one photo and draws a box round each person and each animal it finds. In the code that is `ISpotter`,
 with one method, `LookAsync`. You hand it a `PhotoToSpot`: your own number for the photo, the photo, and when the Eye says
@@ -1197,6 +1197,27 @@ whoever made it.
 
 The pretend one, `PretendSpotter`, finds the boxes a test gives it, none at first. A test can make it slow, make it throw,
 or make it deaf to being stopped. It keeps the numbers of the latest 100 photos, and never a picture.
+
+Boxes alone are no news. `SeenChanges` takes the answer of one photo after another and says what changed: a person came
+and where, how many people it sees now, or that one went from one third of the picture to another. It does the same for
+animals. `SceneWords.Of` makes one short line of each change, such as "I see a person on the left." The boxes tell a
+person from an animal, but not a dog from a cat, so the line says "an animal".
+
+A person is said on the first photo when the box scores 0.5 or more, and on the second when it scores less. One beside
+another waits for a second photo too when their boxes lie over each other for more than a small part. A move is said on
+the first photo in the new part, once somebody is a little past the line. A new box is taken for the person it is
+nearest to, so two people who cross can be mixed up, and one who leaves just as another comes looks like one who moved. It
+gives nobody a number or a name, so no line gets those wrong.
+
+It never says that nobody is there. A look that failed changes nothing. One photo without somebody is no change either,
+and after two it says how many it sees now. When that was the last one the line is "I don't see them in the picture any
+more. They may still be there." After 2 minutes without a photo whoever is seen next is new.
+
+A picture on a shelf can pass for a person. What was in one spot on ten photos and never moved is marked `NeverMoved`. It
+gives one line for as long as it is seen, also after a pause. A box that comes and goes in one spot twice in ten minutes
+makes that place waver, and from then on one there needs two photos and a score of 0.6. Somebody who sits still gets the
+same treatment, so all this only spares lines. They stay in `InView`, the list of who is in the picture, with those no
+line was said of yet. Whoever decides whether to take another look must not go by the lines alone.
 
 ## Structure
 
@@ -1335,6 +1356,10 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Spotting/Answers/` | `Spotted`, with its boxes, or `NotSpotted`, with a `SpotterFailure`: `Busy`, `TooSlow`, `Stuck` or `Failed` |
 | `Spotting/Boxes/` | `SpottedBox`, what it is round (`SpottedKind`), where and how sure, and `FromEdges` |
 | `Spotting/Pretend/PretendSpotter.cs` | The pretend spotter: its `Boxes`, what a test can set, and `Asked`, the latest 100 numbers |
+| `Spotting/Changes/SeenChanges.cs` | What changed from photo to photo: `Take(answer)` gives `SceneNews`, each `SceneChange` of a `SceneChangeKind`, and `InView`, a `SeenThing` each |
+| `Spotting/Changes/SceneWords.cs` | The line for one change, `Of(change)` |
+| `Spotting/Changes/Following/` | `KindFollower`, which follows all people or all animals, `Followed`, one of them, `WaveringPlaces`, where a box comes and goes, and `AreaPair`, how two boxes lie to each other |
+| `Messages/Scene/SceneMessage.cs` | Those lines and the places in them, with the holes in `Holes/` |
 | `Messages/PhotoTool/PhotoToolMessage.cs` | What the agent reads once it asked for a photo, ten answers, with the holes of three in `Holes/` |
 | `Messages/ViewTool/ViewToolMessage.cs` | What the agent reads once it asked what the camera sees, with the holes in `Holes/` |
 | `Messages/HealthTool/` | What the agent reads once it asked how the Eye is: the sentences, the parts' names and the reasons, with their holes in `Holes/` |
@@ -1348,7 +1373,8 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Messages/VoiceLog/VoiceLogMessage.cs` | The four lines in the log: made, failed, failed with a status, and a Piper that won't go, with the holes of the first three in `Holes/` |
 
 `Health/` and `Photos/` each use `Connection/`, never the other way round, and never each other. `Health/`'s tool uses its read
-alone. `Spotting/` uses `Reading/` for the photo and takes the contract's `ViewArea`, and nothing in the pack uses it.
+alone. `Spotting/` uses `Reading/` for the photo and for the thirds of it, `FirstPlace`, and takes the contract's `ViewArea`.
+Nothing in the pack uses it.
 `Photos/` uses `Reading/`, which knows of none of them, and both use `Outside/`. `People/` uses `Reading/` too, and
 `Reading/` never uses `People/`: it is handed a list and knows no names. `Marks/` uses neither: it is handed each
 person's name as words, and takes `Outside/` and the contract's `ViewArea`. None of these knows of the voices,
@@ -1691,7 +1717,9 @@ Piper, with
 The spotter's tests are in `Spotting/`, on a clock the test moves. `BoundedSpotterTests` holds that a look which fails is
 never an empty list, each of the four reasons, that a caller who leaves hears a cancel, and the 2 seconds of letting go.
 `SpottedBoxTests` holds how edges become a box and which ones are refused. `SpotterContract` holds what every spotter does,
-and `PretendSpotterTests` runs it over the pretend one.
+and `PretendSpotterTests` runs it over the pretend one. `SeenChangesTests` hands boxes over photo by photo and reads the
+lines: who is said at once and who waits, who went, two who cross, a dog held up, a picture on a shelf, a place that
+wavers, and that a look that failed changes nothing.
 
 ## Limits and plans
 
