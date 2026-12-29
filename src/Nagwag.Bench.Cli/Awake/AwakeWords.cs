@@ -4,6 +4,7 @@ using Nagwag.Bench.Cli.Messages.Awake;
 using Nagwag.Bench.Cli.Messages.Awake.Holes;
 using Nagwag.Bench.Cli.Messages.Awake.Holes.First;
 using Nagwag.Bench.Cli.Messages.Awake.Holes.Naming;
+using Nagwag.Bench.Cli.Messages.Awake.Holes.Placing;
 using Nagwag.Bench.Cli.Telling;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.People;
@@ -127,9 +128,17 @@ internal sealed class AwakeWords(TimeProvider clock)
         return MessageText.Format(AwakeUserText.AndLast, people);
     }
 
-    /// <summary>One person's name. Nobody is ever said to be the one of before.</summary>
+    /// <summary>
+    /// One person's name, or that they can't be placed yet. Nobody is ever said to be the one of before.
+    /// </summary>
     internal static string NameOf(SeenPerson person)
     {
+        if (person.Number is null)
+        {
+            var nameless = new UnplacedHoles(person.TellName());
+            return MessageText.Format(PlacingText.Unplaced, nameless);
+        }
+
         if (!person.OnlyLooksAlike) return person.TellName();
 
         var like = new LooksLikeHoles(person.TellName());
