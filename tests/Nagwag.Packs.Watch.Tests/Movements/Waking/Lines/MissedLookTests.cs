@@ -1,5 +1,5 @@
 using Nagwag.Packs.Watch.Health;
-using Nagwag.Packs.Watch.Movements.Waking.Turns;
+using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Noticing;
 using Nagwag.Packs.Watch.Noticing.Asking;
@@ -29,8 +29,9 @@ public sealed class MissedLookTests
         var movedAt = await LoseTheEyeAsync(rig, sensors);
 
         rig.ReadHealth = () => Task.FromResult(rig.Health);
+        rig.Clock.Advance(WakeLimits.BetweenFailures);
         Answer(rig, sensors, No);
-        await rig.UntilAsync(() => rig.Calls.Count == 1, "The look, with no time gone by and nothing new noticed");
+        await rig.UntilAsync(() => rig.Calls.Count == 1, "The look, at the first answer and with nothing new noticed");
         await rig.UntilToldAsync(3);
 
         Assert.Multiple(() =>
@@ -73,6 +74,8 @@ public sealed class MissedLookTests
         }
 
         rig.ReadHealth = () => Task.FromResult(rig.Health);
+        await rig.UntilAsync(() => rig.Clock.CountSet(TimeSpan.FromMinutes(1)) >= 61, "The last try's end");
+        rig.Clock.Advance(WakeLimits.BetweenFailures);
         Answer(rig, sensors, No);
         await rig.UntilToldAsync(3);
         rig.Clock.Advance(TimeSpan.FromMinutes(5));

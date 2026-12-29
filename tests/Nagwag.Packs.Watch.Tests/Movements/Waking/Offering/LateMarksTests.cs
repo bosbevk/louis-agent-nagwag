@@ -95,6 +95,32 @@ public sealed class LateMarksTests
     }
 
     /// <summary>
+    /// The first look took a dog for a man. When the full reading says it is an animal, that box goes and nobody is
+    /// missed. When it can't tell, the box stays, and so it does when somebody's box only has the animal in it.
+    /// The full reading's picture is larger, so 640 there is the box's 500.
+    /// </summary>
+    [TestCase("dog", 640, 0, ShownPhoto.WithNoBox)]
+    [TestCase("cannot_tell", 640, 1, ShownPhoto.Shown)]
+    [TestCase("dog", 800, 1, ShownPhoto.Shown)]
+    public async Task ABoxRoundAnAnimal_DoesNotStay(string kind, int left, int boxes, ShownPhoto how)
+    {
+        var full = new TaskCompletionSource<ChatResponse>();
+        await using var rig = await OfferAsync(full, AFirstBox);
+        var entry = $$"""
+                      "persons":[{"kind":"{{kind}}","word":"person","looks":{"clothing":"cannot_tell",
+                      "colour":"yellow","hat":"none","shoes":"cannot_tell","carries":"nothing"},"left":{{left}},
+                      "top":256,"right":896,"bottom":768}]
+                      """;
+        full.SetResult(await LookRig.Reply(
+            NobodyPlaced.Replace("\"one\"", "\"none\"").Replace("\"persons\":[]", entry)));
+        await rig.UntilAsync(() => rig.Log.Lines.Any(line => line.Text.Contains("was woken for")), "The end");
+
+        var shown = await rig.Offered.TryShowLastAsync(CancellationToken.None);
+
+        Assert.That((rig.Offered.LastOffer!.Marks!.People, shown.How), Is.EqualTo((boxes, how)));
+    }
+
+    /// <summary>
     /// The yes came first, so the photo opens at once as it is. Its marked copy follows with one line, once, and asked
     /// for again it opens with the marks.
     /// </summary>
@@ -184,7 +210,8 @@ public sealed class LateMarksTests
         var photographer = new EyePhotographer(camera.OpenAsync, PhotoLimits.Default, camera.Clock);
         var firstLimits = ReadingLimits.Default with { Places = word == AFirstWord ? null : new Thousandths() };
         var first = new PictureReader(PretendModel.Saying(word), firstLimits, TimeProvider.System);
-        var rig = new AwakeRig(visitIsTold: false, first: new FirstLook(photographer, first, EventPhotoLimits.Default));
+        var rig = new AwakeRig(visitIsTold: false,
+            first: _ => new FirstLook(photographer, first, EventPhotoLimits.Default));
         rig.Screen.TakesMarks = true;
         var second = new PictureReader(new PretendModel(stop => full.Task.WaitAsync(stop)),
             ReadingLimits.Default with { Places = new SeenLimits(2576, 4784) }, TimeProvider.System);

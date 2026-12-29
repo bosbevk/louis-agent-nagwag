@@ -1,3 +1,4 @@
+using Nagwag.Packs.Watch.Movements.Waking.Missing;
 using Nagwag.Packs.Watch.Messages.AwakeLog;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
@@ -24,17 +25,22 @@ internal sealed class SignOfLifeWatch(IAwakeHost host, AwakeLog log, WakeLimits 
     Func<bool> isQuiet)
 {
     private readonly Lock _gate = new();
+    private readonly SilenceWatch _silence = new(log, limits.VisitOverAfter, clock);
     private SensorsNow _sensors;
 
     /// <summary>What the last look saw, and what the last one saw clearly.</summary>
     private Sight? _latest;
     private Sight? _clear;
 
+    /// <summary>When the newest look failed, and why; none when it didn't.</summary>
+    private (DateTimeOffset At, NoLook Why)? _failure;
+
     /// <summary>When the person got the last line of the watchman's.</summary>
     private long? _saidAt;
 
     private bool _isLooking;
     private bool _sawInThisLook;
+    private bool _failedInThisLook;
     private bool _saidInThisLook;
     private bool _owesQuiet;
 
@@ -44,6 +50,18 @@ internal sealed class SignOfLifeWatch(IAwakeHost host, AwakeLog log, WakeLimits 
         get
         {
             lock (_gate) return _sensors;
+        }
+    }
+
+    /// <summary>How the looks went until now.</summary>
+    /// <param name="waits">Whether a movement nobody could look at still gets its look.</param>
+    public LookingState TellState(bool waits)
+    {
+        lock (_gate)
+        {
+            var goesOn = waits || _sensors is SensorsNow.Notices;
+            return new LookingState(_latest?.PhotoAt, _failure?.At, _failure?.Why,
+                TriesAgain: goesOn && _failure is { } failure && Troubles.IsTriedAgain(failure.Why));
         }
     }
 
@@ -63,6 +81,7 @@ internal sealed class SignOfLifeWatch(IAwakeHost host, AwakeLog log, WakeLimits 
         lock (_gate)
         {
             _sensors = now;
+            _silence.Hear(now is SensorsNow.Notices && !isQuiet());
             if (!_isLooking) TellQuiet();
         }
     }
@@ -71,7 +90,11 @@ internal sealed class SignOfLifeWatch(IAwakeHost host, AwakeLog log, WakeLimits 
     public void NoteLine()
     {
         lock (_gate) (_saidAt, _saidInThisLook) = (clock.GetTimestamp(), true);
+        _silence.NoteLine();
     }
+
+    /// <summary>The chat ends, and with it the visit.</summary>
+    public void EndVisit() => _silence.End();
 
     /// <summary>A look ended well.</summary>
     public void NoteLooked(TurnEnd end)
@@ -83,7 +106,8 @@ internal sealed class SignOfLifeWatch(IAwakeHost host, AwakeLog log, WakeLimits 
         var seen = new Sight(photoAt, clock.GetTimestamp(), end.MostPeople, Place(end));
         lock (_gate)
         {
-            (_latest, _sawInThisLook, _owesQuiet) = (seen, true, true);
+            (_latest, _sawInThisLook, _owesQuiet, _failedInThisLook) = (seen, true, true, false);
+            _failure = null;
             // An unclear photo keeps an earlier somebody, and never an earlier nobody: they may have come since.
             if (seen.People is not PeopleSeen.CannotTell) _clear = seen;
             else if (_clear is { People: PeopleSeen.None }) _clear = null;
@@ -91,15 +115,21 @@ internal sealed class SignOfLifeWatch(IAwakeHost host, AwakeLog log, WakeLimits 
     }
 
     /// <summary>Nobody could say what moved, and the words for that stand alone.</summary>
-    public void NoteFailed()
+    /// <param name="why">Why, which says whether it goes on trying.</param>
+    public void NoteFailed(NoLook why)
     {
-        lock (_gate) (_clear, _owesQuiet, _sawInThisLook) = (null, false, false);
+        lock (_gate)
+        {
+            (_clear, _owesQuiet, _sawInThisLook, _failedInThisLook) =
+                (null, false, false, Troubles.IsTriedAgain(why));
+            _failure = (clock.GetUtcNow(), why);
+        }
     }
 
     /// <summary>A look begins, which has seen and said nothing yet.</summary>
     private void BeginLook()
     {
-        lock (_gate) (_isLooking, _sawInThisLook, _saidInThisLook) = (true, false, false);
+        lock (_gate) (_isLooking, _sawInThisLook, _failedInThisLook, _saidInThisLook) = (true, false, false, false);
     }
 
     /// <summary>Says what a look that has ended leaves due, and never that it goes on when it doesn't.</summary>
@@ -110,11 +140,22 @@ internal sealed class SignOfLifeWatch(IAwakeHost host, AwakeLog log, WakeLimits 
             _isLooking = false;
             TellQuiet();
             if (!goesOn) return;
-            if (_sensors is not SensorsNow.Notices || !_sawInThisLook || _saidInThisLook || isQuiet()) return;
-            if (_saidAt is { } said && clock.GetElapsedTime(said) < limits.StillLookingEvery) return;
+            if (_sensors is not SensorsNow.Notices || _saidInThisLook || isQuiet()) return;
 
-            Tell(SignKind.StillLooking, _latest!, _latest!.PhotoAt);
+            if (_sawInThisLook && IsDue(limits.StillLookingEvery))
+                Tell(SignKind.StillLooking, _latest!, _latest!.PhotoAt);
+            if (_failedInThisLook && IsDue(limits.StillTryingEvery)) TellCannotSee();
         }
+    }
+
+    /// <summary>Whether the last line of the watchman's is at least this old.</summary>
+    private bool IsDue(TimeSpan every) => _saidAt is not { } said || clock.GetElapsedTime(said) >= every;
+
+    /// <summary>A look that failed has no photo to go by.</summary>
+    private void TellCannotSee()
+    {
+        var now = clock.GetUtcNow();
+        Tell(SignKind.StillCannotSee, new Sight(now, clock.GetTimestamp(), PeopleSeen.CannotTell, []), now);
     }
 
     /// <summary>Says once after a look that every sensor went quiet; in quiet it is dropped for good.</summary>
@@ -133,6 +174,7 @@ internal sealed class SignOfLifeWatch(IAwakeHost host, AwakeLog log, WakeLimits 
     private void Tell(SignKind kind, Sight seen, DateTimeOffset at)
     {
         _saidAt = clock.GetTimestamp();
+        _silence.NoteLine();
         host.TellSign(new SignOfLife(kind, at, seen.PhotoAt, seen.People, seen.Who));
         log.Write(at, kind);
     }

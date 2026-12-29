@@ -39,7 +39,7 @@ public sealed class TypedWordsTests
 
         rig.Told.Listen();
         rig.Tell(EyeLost);
-        await rig.UntilSaidAsync(Quiet, Listening, "I can't hear the Eye since 18:00:00, so I may miss something.");
+        await rig.UntilSaidAsync(Quiet, Listening, ToldLinesRig.EyeLostAt("18:00:00"));
     }
 
     /// <summary>
@@ -60,8 +60,8 @@ public sealed class TypedWordsTests
         rig.Tell(RadarHeard);
         rig.Told.Listen();
 
-        await rig.UntilSaidAsync(Quiet, "I can't hear the Eye since 18:00:00, so I may miss something.",
-            "I hear the Eye again.",
+        await rig.UntilSaidAsync(Quiet, ToldLinesRig.EyeLostAt("18:00:00"),
+            "The Eye is back.",
             "I can't hear the motion sensor or the radar since 18:00:02, so I notice nothing now.",
             "I hear the radar again, so I can notice something again.\nI still can't hear the motion sensor.",
             Listening,
@@ -79,7 +79,7 @@ public sealed class TypedWordsTests
         rig.Tell(EyeLost);
         rig.Told.Listen();
 
-        await rig.UntilSaidAsync(Quiet, "I can't hear the Eye since 18:00:05, so I may miss something.",
+        await rig.UntilSaidAsync(Quiet, ToldLinesRig.EyeLostAt("18:00:05"),
             $"{Listening}\nI still can't hear the Eye.",
             "I can't hear the motion sensor since 18:00:00, so I notice nothing now.");
     }

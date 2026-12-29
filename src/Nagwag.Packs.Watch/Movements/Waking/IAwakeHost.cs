@@ -11,7 +11,7 @@ public interface IAwakeHost
 {
     /// <summary>
     /// A turn begins now. It gives what that turn costs, by every request to a model that whoever asked for it makes
-    /// from here on: the first word about its photo, and the AI's own.
+    /// from here on: the first word about its photo, the program's own look at it, and the AI's.
     /// </summary>
     ITurnCost BeginTurn();
 

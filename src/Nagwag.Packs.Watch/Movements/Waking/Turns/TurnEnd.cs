@@ -38,6 +38,11 @@ internal sealed record TurnEnd(Finding? Finding = null, string Answer = "", NoLo
     public bool HasNewsOfSomebody => Names?.Any(person => person.IsUnsure || person.CameUnheard) is true;
 
     /// <summary>
+    /// Whether the visit is followed step by step, so whoever is new was told of by that and by no count of people.
+    /// </summary>
+    public bool IsFollowed { get; init; }
+
+    /// <summary>
     /// Whether the person hears something of its photo by this end alone: the AI's own word, or that the photo shows
     /// somebody.
     /// </summary>

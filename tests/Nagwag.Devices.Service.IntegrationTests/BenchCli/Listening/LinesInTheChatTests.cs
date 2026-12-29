@@ -99,9 +99,9 @@ public class LinesInTheChatTests
         Assert.Multiple(() =>
         {
             Assert.That(written, Does.Match(
-                @"I can't hear the Eye since \d\d:\d\d:\d\d, so I may miss something\.(?s:.*)" +
-                $@"I hear the Eye again\.(?s:.*)\d\d:\d\d:\d\d {BothLine.Replace(".", @"\.")}"));
-            Assert.That(written.Split("I can't hear the Eye"), Has.Length.EqualTo(2), written);
+                @"I can't reach the Eye\. I'm trying again\. Since \d\d:\d\d:\d\d I may miss something\.(?s:.*)" +
+                $@"The Eye is back\.(?s:.*)\d\d:\d\d:\d\d {BothLine.Replace(".", @"\.")}"));
+            Assert.That(written.Split("I can't reach the Eye"), Has.Length.EqualTo(2), written);
             Assert.That(_model.Requests, Is.Zero);
         });
     }

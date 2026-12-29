@@ -13,8 +13,8 @@ internal static class NewsSentences
         [MotionNoticed] = "14:02:06 The motion sensor noticed something.",
         [RadarNoticed] = "14:02:06 The radar noticed something.",
         [BothNoticed] = "14:02:06 The motion sensor and the radar noticed something.",
-        [EyeLost] = "I can't hear the Eye since 14:02:06, so I may miss something.",
-        [EyeHeard] = "I hear the Eye again.",
+        [EyeLost] = "I can't reach the Eye. I'm trying again. Since 14:02:06 I may miss something.",
+        [EyeHeard] = "The Eye is back.",
         [MotionLost] = "14:02:10 I can't hear the motion sensor since 14:02:06, so I may miss something. " +
                        "I still hear the radar.",
         [RadarLost] = "14:02:10 I can't hear the radar since 14:02:06, so I may miss something. " +
@@ -63,7 +63,7 @@ internal static class NewsSentences
         (Subject.Eye, [EyeHeard],
             "I lost the Eye at 14:02:06. Right now I hear it again, but I may have missed something.",
             "I have lost the Eye 3 times since 14:02:06. Right now I hear it again, but I may have missed something.",
-            "I hear the Eye again."),
+            "The Eye is back."),
         (Subject.BothLost, [BothLost],
             "I lost both sensors at 14:02:06. I can't hear them now, so I notice nothing.",
             "I lost both sensors 3 times since 14:02:06. I can't hear them now, so I notice nothing.",

@@ -1,5 +1,6 @@
 using Nagwag.Packs.Watch.Movements.Holding;
 using Nagwag.Packs.Watch.Movements.Story;
+using Nagwag.Packs.Watch.Movements.Waking.Following;
 using Nagwag.Packs.Watch.Movements.Waking.Lines;
 using Nagwag.Packs.Watch.Movements.Waking.Offering;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
@@ -19,10 +20,16 @@ namespace Nagwag.Packs.Watch.Movements.Waking;
 /// <param name="People">The names that were given in this chat, the only ones the AI's words may hold.</param>
 /// <param name="First">What gives the first word about a new visit; none where nothing can look.</param>
 /// <param name="RefusalOf">What tells why the model's provider turned a turn down; left out, nothing does.</param>
+/// <param name="Story">What looks without the AI and remembers the visit; none, and the AI looks by itself.</param>
 internal sealed record AwakeParts(IAwakeHost Host, AwakeTurn Turn, PhotoLock Hold, OfferedPhotos Offered,
     bool CanLook, AwakeLog Log, IHeldLines Lines, PeopleInThisChat People, FirstLook? First = null,
-    Func<Exception, ModelRefusal>? RefusalOf = null)
+    Func<Exception, ModelRefusal>? RefusalOf = null, StoryLook? Story = null)
 {
+    /// <summary>Why the model's provider turned a turn down, which a reading that failed says itself.</summary>
+    public ModelRefusal FindRefusal(Exception fault) => fault is ReadingFailedException { Why: ReadingFailure.NoCredit }
+        ? ModelRefusal.CreditUsedUp
+        : RefusalOf?.Invoke(fault) ?? ModelRefusal.Other;
+
     /// <summary>A turn begins, and with a visit's first one nobody is known to be here any more.</summary>
     public void BeginTurn(bool isNewVisit)
     {

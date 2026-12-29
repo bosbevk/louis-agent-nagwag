@@ -21,6 +21,20 @@ internal sealed class LineWords(TimeProvider clock, ILogger log)
 {
     private readonly NewsWords _words = new(clock);
 
+    /// <summary>When the chat took the line before; none before the first.</summary>
+    private long? _lineAt;
+
+    /// <summary>
+    /// The same screen, with each line it takes written down with the time since the one before, so a long silence
+    /// can be found afterwards. A screen may still hold a line back, which nothing here can see.
+    /// </summary>
+    public ShowLine Timed(ShowLine show) => text =>
+    {
+        var replace = show(text);
+        if (replace is not null) WriteGap();
+        return replace;
+    };
+
     /// <summary>The words of a line, or none.</summary>
     /// <param name="line">The news it tells.</param>
     /// <param name="eyeHeard">Whether the Eye can be heard, without which no sensor of it can.</param>
@@ -46,6 +60,10 @@ internal sealed class LineWords(TimeProvider clock, ILogger log)
         var sound = message.Entries.Where(CanSay).ToArray();
         return sound.Length == 0 ? null : _words.Message(new GatheredNews(sound));
     }
+
+    /// <summary>That what was typed didn't run with the Eye away, and to try it again.</summary>
+    public static string ForNotRun() => string.Join(' ', MessageText.Format(TypedUserText.EyeAway),
+        MessageText.Format(TypedUserText.TryAgain));
 
     /// <summary>What still can't be heard, by its name.</summary>
     public static string ForStillLost(EyeNews lost)
@@ -90,6 +108,24 @@ internal sealed class LineWords(TimeProvider clock, ILogger log)
                 : MessageText.Template(LinesLogMessage.NoPhotoTime);
             var shown = new LineShownHoles(MessageText.Template(kind), UtcLogTime.Write(news.MovementAt), photoAt);
             log.Log(LogLevel.Information, LinesLogMessage.LineShown, shown);
+        }
+        catch (Exception)
+        {
+            // The log is the only one to tell, and just couldn't be told.
+        }
+    }
+
+    /// <summary>Writes how long after the line before this one came; nothing for the first.</summary>
+    private void WriteGap()
+    {
+        var before = _lineAt;
+        _lineAt = clock.GetTimestamp();
+        if (before is not { } last) return;
+
+        try
+        {
+            var gap = new LineGapHoles((long)clock.GetElapsedTime(last).TotalMilliseconds);
+            log.Log(LogLevel.Information, LinesLogMessage.LineGap, gap);
         }
         catch (Exception)
         {

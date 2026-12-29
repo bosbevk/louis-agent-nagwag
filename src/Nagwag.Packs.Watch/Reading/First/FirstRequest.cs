@@ -3,7 +3,7 @@ using LouisAgent.Abstractions.Messages;
 using Microsoft.Extensions.AI;
 using Nagwag.Packs.Watch.Marks.Scales;
 using Nagwag.Packs.Watch.Messages.Marks;
-using Nagwag.Packs.Watch.Messages.Marks.Holes;
+using Nagwag.Packs.Watch.Messages.Marks.Holes.Asking;
 using Nagwag.Packs.Watch.Messages.Reader;
 using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Pictures.Cutting;

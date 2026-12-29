@@ -1,5 +1,6 @@
 using Nagwag.Devices.Contract.Events;
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.Health.Reporting.Noticed;
 using Nagwag.Packs.Watch.Health;
 
 namespace Nagwag.Packs.Watch.Movements.Holding;
@@ -23,6 +24,9 @@ internal sealed class PhotoLock(HealthRead opening, Func<Task<HealthRead>> readH
     /// </summary>
     private DeviceEventId? _used = opening.Health?.NewestEvent?.EventId;
 
+    /// <summary>The Eye's newest event that any read of it found, whether or not a photo was asked for.</summary>
+    private DeviceEventId? _seen = opening.Health?.NewestEvent?.EventId;
+
     /// <summary>Whether a photo may ever be asked for, which takes an Eye whose health was read at the start.</summary>
     public bool CanEverAsk => opening.Health is not null;
 
@@ -33,7 +37,22 @@ internal sealed class PhotoLock(HealthRead opening, Func<Task<HealthRead>> readH
         if (opening.Health is null) return new Look(PhotoHold.OpeningUnread, Newest: null);
 
         var now = await readHealth().WaitAsync(ending);
+        _seen = now.Health?.NewestEvent?.EventId ?? _seen;
         return new Look(FindHold(now), now.Health?.NewestEvent?.EventId);
+    }
+
+    /// <summary>
+    /// Whether the Eye opened an event since it was last looked at, and that event; without a read of this same Eye
+    /// nobody knows.
+    /// </summary>
+    public async Task<(bool IsKnown, NoticedEvent? New)> FindNewEventAsync(CancellationToken ending)
+    {
+        var now = await readHealth().WaitAsync(ending);
+        if (now.Health is not { } health || !now.IsSameEyeAs(opening)) return (false, null);
+        if (health.NewestEvent is not { } newest || newest.EventId == _seen) return (true, null);
+
+        _seen = newest.EventId;
+        return (true, newest);
     }
 
     /// <summary>The camera is asked for this event, so no other photo is. None leaves the last one as it is.</summary>

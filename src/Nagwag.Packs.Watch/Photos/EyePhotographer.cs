@@ -137,12 +137,26 @@ public sealed class EyePhotographer
             if (again.WaitAfter(answer) is { } wait) return new Asked(null, answer, wait);
 
             var taken = TakenPicture.Of(answer, _limits);
-            return new Asked(taken.ReadPhoto(await line.FetchAsync(taken.Address, ending.Token)), answer, Wait: null);
+            return new Asked(taken.ReadPhoto(await FetchAsync(line, taken, ending.Token)), answer, Wait: null);
         }
         finally
         {
             // Nobody waits for it: the ask may go on for a while after its caller has left.
             _ = CloseAsync(opening, asking);
+        }
+    }
+
+    /// <summary>Fetches the photo the Eye took. A failure from here on says that there is one.</summary>
+    private static async Task<ReadResourceResult> FetchAsync(IPhotoLine line, TakenPicture taken,
+        CancellationToken ending)
+    {
+        try
+        {
+            return await line.FetchAsync(taken.Address, ending);
+        }
+        catch (Exception failure) when (failure is not PhotoFailedException)
+        {
+            throw new PhotoFailedException(WhyOf(failure)) { WasTaken = true };
         }
     }
 

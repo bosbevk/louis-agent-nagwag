@@ -26,8 +26,14 @@ public enum NoLook
     /// <summary>The Eye was asked for a photo and said no, which is also what a warm camera does.</summary>
     [WireName("refused")] Refused,
 
-    /// <summary>The camera was asked, and no photo came.</summary>
+    /// <summary>The camera was asked, and what came is no photo.</summary>
     [WireName("no_photo")] NoPhoto,
+
+    /// <summary>The Eye was asked for a photo and nothing came back, so nobody knows whether it took one.</summary>
+    [WireName("no_answer")] NoAnswer,
+
+    /// <summary>The Eye took the photo, and then the line broke or stayed silent before it was here.</summary>
+    [WireName("photo_lost")] PhotoLost,
 
     /// <summary>No picture may go to a model that could read it, so nobody looks at all.</summary>
     [WireName("cannot_look")] CannotLook,

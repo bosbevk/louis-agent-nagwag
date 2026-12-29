@@ -1,3 +1,4 @@
+using Microsoft.Extensions.AI;
 using Nagwag.Devices.Contract.Ranges;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Reading;
@@ -63,8 +64,14 @@ public sealed record WakeLimits(TimeSpan VisitOverAfter, TimeSpan WaitForPerson,
     public static TimeSpan AfterNoCredit { get; } = TimeSpan.FromMinutes(1);
 
     /// <summary>
-    /// How long it waits before it asks an Eye again whose sensors are all silent. The first answer of the sensors ends
-    /// the wait.
+    /// The least time from a look that failed to the next one, whatever moves and whatever the sensors do meanwhile.
+    /// It is no setting, since without it a fault that comes at once would have look follow look with no end.
+    /// </summary>
+    public static TimeSpan BetweenFailures { get; } = TimeSpan.FromSeconds(1);
+
+    /// <summary>
+    /// How long it waits before it asks an Eye again whose sensors are all silent, or for a photo that was lost a few
+    /// times already. The first answer of the sensors after a silence ends the wait.
     /// </summary>
     public static TimeSpan WhileSilent { get; } = TimeSpan.FromMinutes(1);
 
@@ -86,12 +93,37 @@ public sealed record WakeLimits(TimeSpan VisitOverAfter, TimeSpan WaitForPerson,
     public static AllowedRange<TimeSpan> NoLookToldAgainAfterRange { get; } =
         new(TimeSpan.FromMinutes(1), TimeSpan.FromHours(1));
 
+    /// <summary>
+    /// The least time from a line of the watchman's to one that only says it still can't see, while look after look
+    /// fails.
+    /// </summary>
+    public TimeSpan StillTryingEvery { get; init; } = TimeSpan.FromMinutes(1);
+
+    /// <summary>What that may be set to.</summary>
+    public static AllowedRange<TimeSpan> StillTryingEveryRange { get; } =
+        new(TimeSpan.FromSeconds(10), TimeSpan.FromMinutes(10));
+
     /// <summary>The least time from a line of the watchman's to one that only says it is still looking.</summary>
-    public TimeSpan StillLookingEvery { get; init; } = TimeSpan.FromMinutes(1);
+    public TimeSpan StillLookingEvery { get; init; } = TimeSpan.FromSeconds(15);
 
     /// <summary>What that may be set to.</summary>
     public static AllowedRange<TimeSpan> StillLookingEveryRange { get; } =
         new(TimeSpan.FromSeconds(10), TimeSpan.FromMinutes(10));
+
+    /// <summary>
+    /// How long the AI's words may take before the program tells by itself what has to be told. None: it tells that at
+    /// once, and the AI is asked for no more than what it can add.
+    /// </summary>
+    public TimeSpan WordsWithin { get; init; } = TimeSpan.Zero;
+
+    /// <summary>What that may be set to. Any longer, and somebody who came is old news.</summary>
+    public static AllowedRange<TimeSpan> WordsWithinRange { get; } = new(TimeSpan.Zero, TimeSpan.FromSeconds(30));
+
+    /// <summary>
+    /// How hard a model thinks for a look the program begins and for the turn of the AI it wakes. Nobody waits for the
+    /// thinking of a watchman, so that is not at all unless a person sets it.
+    /// </summary>
+    public ReasoningEffort Thinking { get; init; } = ReasoningEffort.None;
 
     /// <summary>
     /// The limits a program runs with. A person may make a turn's cost smaller, never larger, and its time longer for a

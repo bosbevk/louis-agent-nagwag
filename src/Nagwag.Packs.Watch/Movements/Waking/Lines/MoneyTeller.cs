@@ -22,6 +22,9 @@ internal sealed class MoneyTeller(AwakeParts parts, VisitBook visit, Func<bool> 
     /// <summary>Whether the model took a request of the last turn down, or gave it no answer.</summary>
     private bool _wasRefused;
 
+    /// <summary>Whether it has stopped with the credit used up.</summary>
+    public bool IsOutOfCredit => _outOfCredit;
+
     /// <summary>
     /// Whether the day's brake lets a look begin. Past it the person hears that it stopped, and near it they are warned
     /// once while the look goes on.
@@ -77,7 +80,8 @@ internal sealed class MoneyTeller(AwakeParts parts, VisitBook visit, Func<bool> 
     /// </summary>
     public void LookForMissed(DateTimeOffset now, DayBrake brake, bool isSilent)
     {
-        var rest = isSilent ? WakeLimits.WhileSilent : RestAfter(failed: true)!.Value;
+        var isSeldom = isSilent || visit.Missed.IsSeldom;
+        var rest = isSeldom ? WakeLimits.WhileSilent : RestAfter(failed: true)!.Value;
         visit.LookByItself(now, brake.IsReached ? brake.UntilRoom() : rest);
     }
 
@@ -89,7 +93,9 @@ internal sealed class MoneyTeller(AwakeParts parts, VisitBook visit, Func<bool> 
     {
         if (!failed && !_wasRefused) return null;
 
-        return _outOfCredit ? WakeLimits.AfterNoCredit : WakeLimits.AfterAFailure;
+        if (_outOfCredit) return WakeLimits.AfterNoCredit;
+        // One photo lost on the way says nothing against the next, which waits by itself for an Eye that is silent.
+        return visit.Missed.IsLostOnce ? WakeLimits.BetweenFailures : WakeLimits.AfterAFailure;
     }
 
     /// <summary>

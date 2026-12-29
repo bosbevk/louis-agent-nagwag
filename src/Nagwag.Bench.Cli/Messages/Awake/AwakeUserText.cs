@@ -70,8 +70,11 @@ public enum AwakeUserText
     [Description("We were busy here, so I didn't look. Have a look yourself.")]
     PersonBusy,
 
-    [Description("I can't reach the Eye. Check that it's on.")]
+    [Description("I can't reach the Eye.")]
     EyeAway,
+
+    [Description("Check that it's on.")]
+    CheckEye,
 
     [Description("The camera was busy, so I didn't see it. Have a look yourself.")]
     CameraBusy,
@@ -79,8 +82,14 @@ public enum AwakeUserText
     [Description("I couldn't take a photo just now.")]
     Refused,
 
-    [Description("No photo came. Check the camera.")]
+    [Description("No photo came.")]
     NoPhoto,
+
+    [Description("I couldn't reach the Eye, so I have no photo.")]
+    NoAnswer,
+
+    [Description("The photo got lost on the way.")]
+    PhotoLost,
 
     [Description("I can't look. Have a look yourself.")]
     CannotLook,
@@ -107,8 +116,8 @@ public enum AwakeUserText
     SeesAgain,
 
     [Holes(typeof(MissedAtHoles))]
-    [Description("I can see again. Something moved at {At}, and I couldn't look then.")]
-    SeesAgainAfter,
+    [Description("Something moved at {At}, and I couldn't look then.")]
+    MissedThen,
 
     [Description("I looked when the Eye was back and saw nobody.")]
     NobodyByThen

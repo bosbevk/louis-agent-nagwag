@@ -17,15 +17,24 @@ internal static class Troubles
     };
 
     /// <summary>Why nobody could look when the photo failed, by whether the camera had been asked by then.</summary>
-    public static NoLook NoLookFor(PhotoFailure why, bool wasAsked) => (why, wasAsked) switch
+    public static NoLook NoLookFor(PhotoFailedException failure, bool wasAsked) => (failure.Why, wasAsked) switch
     {
         (PhotoFailure.Refused, _) => NoLook.Refused,
         // It was at another still the whole time this one waited, so none of its own was made.
         (PhotoFailure.CameraBusy, _) => NoLook.CameraBusy,
-        (PhotoFailure.TimedOut, false) => NoLook.CameraBusy,
+        (PhotoFailure.EyeLost, false) => NoLook.EyeAway,
+        // The line broke or hung, which says nothing of the camera: one that can't take a photo says so itself.
+        (PhotoFailure.EyeLost or PhotoFailure.TimedOut, _) =>
+            failure.WasTaken ? NoLook.PhotoLost : NoLook.NoAnswer,
         (_, false) => NoLook.EyeAway,
         _ => NoLook.NoPhoto
     };
+
+    /// <summary>
+    /// Whether it failed before there was a photo, which cost nothing at a model, and which a look later may mend.
+    /// </summary>
+    public static bool IsOfThePhoto(NoLook why) => why is NoLook.EyeAway or NoLook.NoAnswer or NoLook.PhotoLost
+        or NoLook.NoPhoto or NoLook.CameraBusy;
 
     /// <summary>
     /// Why the person reads the program's words and not the AI's; none when they read the AI's. Of a photo nobody read
@@ -42,6 +51,13 @@ internal static class Troubles
 
         return canLook ? NoLook.AiFailed : NoLook.CannotLook;
     }
+
+    /// <summary>
+    /// Whether a look that failed for this is one it goes on trying. Not once it has stopped, with the day's most or
+    /// the credit used up, or with no model to look with, and a person who is busy kept it from nothing it can't see.
+    /// </summary>
+    public static bool IsTriedAgain(NoLook why) =>
+        why is not (NoLook.DayFull or NoLook.NoCredit or NoLook.CannotLook or NoLook.PersonBusy);
 
     /// <summary>Why nobody could say what moved when the photo came and its reading didn't.</summary>
     public static NoLook NoReadingFor(ReadingFailure why) => why switch

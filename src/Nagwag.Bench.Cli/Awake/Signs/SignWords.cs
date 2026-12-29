@@ -20,26 +20,29 @@ internal sealed class SignWords(TimeProvider clock)
     public string Write(SignOfLife sign)
     {
         var now = clock.GetLocalNow();
-        var said = sign.Kind is SignKind.StillLooking
-            ? StillLooking(sign)
-            : Quiet(sign, _times.Minute(sign.PhotoAt, now));
+        // A look's line comes often, so it says its second too.
+        if (sign.Kind is SignKind.StillLooking or SignKind.StillCannotSee)
+        {
+            var sentence = sign.Kind is SignKind.StillLooking
+                ? Looked(sign)
+                : MessageText.Format(SignUserText.CannotSee);
+            return MessageText.Format(AwakeUserText.Told, new ToldHoles(_times.Time(sign.At, now), sentence));
+        }
+
+        var said = Quiet(sign, _times.Minute(sign.PhotoAt, now));
         return MessageText.Format(AwakeUserText.Told, new ToldHoles(_times.Minute(sign.At, now), said));
     }
 
-    /// <summary>What a look that found nothing new leaves to say.</summary>
-    private static string StillLooking(SignOfLife sign)
+    /// <summary>What a look that found nothing new saw.</summary>
+    private static string Looked(SignOfLife sign)
     {
         if (sign.People is PeopleSeen.None) return MessageText.Format(SignUserText.NobodyThere);
         if (sign.People is PeopleSeen.CannotTell) return MessageText.Format(SignUserText.Unclear);
 
         // A place is said for everybody or for nobody, or the one without would sound as if they are elsewhere.
-        if (sign.Who.Count > 0 && sign.Who.All(one => one.Place is not null))
-            return MessageText.Format(SignUserText.Placed, new WhoHoles(Start(Join([.. sign.Who.Select(Placed)]))));
-
-        var there = IsOne(sign) ? SignUserText.OneThere : SignUserText.ManyThere;
-        // "More than one person" is one thing to the sentence.
-        if (sign.Who.Count == 0) there = SignUserText.OneThere;
-        return MessageText.Format(there, new WhoHoles(Start(Name(sign))));
+        var isPlaced = sign.Who.Count > 0 && sign.Who.All(one => one.Place is not null);
+        var who = isPlaced ? string.Join("; ", sign.Who.Select(Placed)) : Name(sign);
+        return MessageText.Format(SignUserText.Looked, new WhoHoles(who));
     }
 
     /// <summary>Whom the last photo showed. Quiet sensors never say the place is empty.</summary>

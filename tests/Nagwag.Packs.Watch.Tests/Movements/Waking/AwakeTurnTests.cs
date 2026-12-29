@@ -97,7 +97,13 @@ public sealed class AwakeTurnTests
         await rig.UntilToldAsync(1);
         rig.Model = (_, _) => rig.SayAsync("A man sits at the desk.");
         rig.MoveAfter(minutes: 2);
-        await rig.UntilToldAsync(3);
+        // The line comes just before the look has ended, so the rest after it may begin at the new time.
+        await rig.UntilAsync(() =>
+        {
+            if (rig.Told.Count >= 3) return true;
+            rig.Clock.Advance(TimeSpan.FromMilliseconds(100));
+            return false;
+        }, "The next turn's line");
 
         Assert.Multiple(() =>
         {
@@ -145,7 +151,8 @@ public sealed class AwakeTurnTests
     [Test]
     public void ACameraThatStaysBusy_IsToldAsBusy([Values] bool wasAsked)
     {
-        Assert.That(Troubles.NoLookFor(PhotoFailure.CameraBusy, wasAsked), Is.EqualTo(NoLook.CameraBusy));
+        var busy = new PhotoFailedException(PhotoFailure.CameraBusy);
+        Assert.That(Troubles.NoLookFor(busy, wasAsked), Is.EqualTo(NoLook.CameraBusy));
     }
 
     /// <summary>

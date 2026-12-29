@@ -166,7 +166,8 @@ public sealed record GatheredNews(IReadOnlyList<GatheredNews.Entry> Entries)
         /// <summary>A quiet spell ends a run, leaving any time already promised to a count in place.</summary>
         public void PassTime(TimeSpan now)
         {
-            if (_ongoing || _last is not { } last || now - last < limits.FreshAfter) return;
+            var freshAfter = about is Subject.Eye ? LineLimits.EyeFreshAfter : limits.FreshAfter;
+            if (_ongoing || _last is not { } last || now - last < freshAfter) return;
             ForgetRun();
         }
 

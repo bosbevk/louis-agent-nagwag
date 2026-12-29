@@ -25,6 +25,9 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
 
     /// <summary>The look that is due with nothing new noticed: its time, and how long it waits from when.</summary>
     private (DateTimeOffset At, long From, TimeSpan After)? _byItself;
+
+    /// <summary>When the last look came to nothing; none when it came to something.</summary>
+    private long? _failedAt;
     private int _turns;
     private readonly TroubleBook _troubles = new(limits.NoLookToldAgainAfter, clock);
     private bool _saidDayFull;
@@ -43,6 +46,9 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
 
     /// <summary>The movement that waits for the Eye to be back, longer than its visit lasts if need be.</summary>
     public MissedLook Missed { get; } = new(clock);
+
+    /// <summary>Whether the Eye was silent since it was last asked what it noticed meanwhile.</summary>
+    public bool MayHaveMissed { get; set; }
 
     /// <summary>The sensors that can't be heard now.</summary>
     public NoticingSensors Lost { get; private set; }
@@ -69,6 +75,7 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
                 break;
             case Notice.AnswersAgain:
                 if (Missed.IsWaiting) LookByItself(clock.GetUtcNow(), TimeSpan.Zero);
+                else MayHaveMissed = true;
                 break;
             case Notice.HeardAgain heard:
                 Lost &= ~heard.By;
@@ -96,8 +103,14 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
         if (_moved.Count == 0 && _byItself is null) return null;
 
         var left = due is { } set ? set.For - clock.GetElapsedTime(set.From) : TimeSpan.Zero;
+        // Whatever is due, also something that moved just now, a look that failed is never followed by one at once.
+        if (_failedAt is { } failed && WakeLimits.BetweenFailures - clock.GetElapsedTime(failed) is var rest &&
+            rest > left) left = rest;
         return left > TimeSpan.Zero ? left : TimeSpan.Zero;
     }
+
+    /// <summary>The last look came to nothing, or to something.</summary>
+    public void NoteLast(bool failed) => _failedAt = failed ? clock.GetTimestamp() : null;
 
     /// <summary>A turn begins now: gives every movement it is told of, none of which the next one hears.</summary>
     public IReadOnlyList<Moved> BeginTurn()
@@ -171,6 +184,7 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
     {
         _moved.Clear();
         _byItself = null;
+        MayHaveMissed = false;
         Missed.Drop();
     }
 

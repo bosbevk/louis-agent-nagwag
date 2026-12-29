@@ -1,4 +1,5 @@
 using Nagwag.Devices.Contract.Camera.Pictures;
+using Nagwag.Packs.Watch.Marks.Checking;
 using Nagwag.Packs.Watch.Reading.People;
 
 namespace Nagwag.Packs.Watch.People.Knowing;
@@ -71,22 +72,39 @@ internal sealed class PhotoMatch(LookReading look, IReadOnlyList<KnownPerson> kn
 
     /// <summary>Whether somebody whom the reader gave this number may keep it.</summary>
     private static bool IsAllowed(DescribedPerson person, KnownPerson before) =>
-        !KnownPerson.IsPoor(person) &&
+        !person.IsUnclear && !KnownPerson.IsPoor(person) &&
         (before.Whereabouts is Whereabouts.Earlier ? before.Fits(person) : before.Allows(person));
 
-    /// <summary>Gives those left over the numbers left over of these, the closest two first.</summary>
+    /// <summary>
+    /// Gives those left over the numbers left over of these, the closest two first. Then any two swap theirs for as
+    /// long as the whole picture fits better that way.
+    /// </summary>
     private void KeepBest(Whereabouts whereabouts, Func<DescribedPerson, KnownPerson, bool> mayBe)
     {
-        var pairs = from at in Enumerable.Range(0, _kept.Length)
+        var fits = (from at in Enumerable.Range(0, _kept.Length)
                     from before in known
-                    where before.Whereabouts == whereabouts && !IsSomebodyElse(at, before) &&
-                          mayBe(look.Persons[at], before)
-                    orderby ClosenessOf(at, before) descending
-                    select (at, before);
-        foreach (var (at, before) in pairs.ToList())
+                    where _kept[at] is null && !_kept.Contains(before) && before.Whereabouts == whereabouts &&
+                          !look.Persons[at].IsUnclear && !IsSomebodyElse(at, before) && mayBe(look.Persons[at], before)
+                    select (at, before)).ToDictionary(pair => pair, pair => ClosenessOf(pair.at, pair.before));
+        foreach (var (at, before) in fits.OrderByDescending(pair => pair.Value).Select(pair => pair.Key))
         {
             if (_kept[at] is null && !_kept.Contains(before)) _kept[at] = before;
         }
+
+        while (FindSwap(fits) is var (one, other)) (_kept[one], _kept[other]) = (_kept[other], _kept[one]);
+    }
+
+    /// <summary>Two people who fit better with each other's number than with their own; none when no two do.</summary>
+    private (int One, int Other)? FindSwap(Dictionary<(int At, KnownPerson Before), double> fits)
+    {
+        var given = fits.Keys.Where(pair => _kept[pair.At] == pair.Before).ToList();
+        return (from one in given
+                from other in given
+                where one.At < other.At &&
+                      fits.TryGetValue((one.At, other.Before), out var first) &&
+                      fits.TryGetValue((other.At, one.Before), out var second) &&
+                      first + second > fits[one] + fits[other] + 1e-9
+                select ((int, int)?)(one.At, other.At)).FirstOrDefault();
     }
 
     /// <summary>
@@ -97,16 +115,17 @@ internal sealed class PhotoMatch(LookReading look, IReadOnlyList<KnownPerson> kn
         IsSomebodyElse(at) && sent.Contains(before.First.Number);
 
     /// <summary>
-    /// How well somebody fits one of before. Their looks count most, then their word and the reader's own number, and
-    /// where they were decides between two who look the same.
+    /// How well somebody fits one of before. Each look that is the same counts 2 and each that differs 2 against, so
+    /// clear clothes count most. The place of the last picture counts 4, and one that shares nothing with it 2 against:
+    /// that decides when little is seen of anybody. The word counts 2 either way, and the reader's own number 1.
     /// </summary>
     public double ClosenessOf(int at, KnownPerson before)
     {
         var person = look.Persons[at];
         var looks = 2 * person.Looks.CountCloseness(before.First.Looks);
-        var word = person.Word == before.First.Word ? 1 : 0;
+        var word = person.Word == before.First.Word ? 2 : before.MayBeCalled(person.Word) ? 0 : -2;
         var named = !look.Reading.WritingToYou && person.Like == before.First.Number ? 1 : 0;
-        var place = AreaOf(look, at) is { } now && before.Area is { } then ? CountOverlap(now, then) : 0;
+        var place = AreaOf(look, at) is { } now && before.Area is { } then ? 6 * Overlap.CountShare(now, then) - 2 : 0;
         return looks + word + named + place;
     }
 
@@ -116,15 +135,4 @@ internal sealed class PhotoMatch(LookReading look, IReadOnlyList<KnownPerson> kn
     /// </summary>
     private bool IsUnsure(DescribedPerson person, int at) => _kept[at] is { } before &&
         (person.IsSomebodyElse || !before.IsNoNews(person, _isNamed[at]));
-
-    /// <summary>How much two places share, from 0 for nothing to 1 for the same place.</summary>
-    private static double CountOverlap(ViewArea one, ViewArea other)
-    {
-        var width = Math.Min(one.Left + one.Width, other.Left + other.Width) - Math.Max(one.Left, other.Left);
-        var height = Math.Min(one.Top + one.Height, other.Top + other.Height) - Math.Max(one.Top, other.Top);
-        if (width <= 0 || height <= 0) return 0;
-
-        var shared = width * height;
-        return shared / (one.Width * one.Height + other.Width * other.Height - shared);
-    }
 }

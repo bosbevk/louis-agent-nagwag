@@ -41,7 +41,9 @@ internal sealed class HeardNotices(TimeProvider clock)
         var noticed = _waiting.Reader.WaitToReadAsync(either.Token).AsTask();
         if (longest is not { } wait) return await noticed;
 
-        var first = await Task.WhenAny(noticed, Task.Delay(wait, clock, either.Token));
+        // A delay counts whole milliseconds and is over at once with less than one, which would be no wait at all.
+        var whole = TimeSpan.FromMilliseconds(Math.Ceiling(wait.TotalMilliseconds));
+        var first = await Task.WhenAny(noticed, Task.Delay(whole, clock, either.Token));
         var goesOn = first != noticed || await noticed;
         await either.CancelAsync();
         return goesOn;

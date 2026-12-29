@@ -19,7 +19,9 @@ public enum NumberReason
     /// <summary>The same, and the person has to hear that it may be somebody else.</summary>
     [WireName("kept, in doubt")] InDoubt,
 
-    /// <summary>The reader said once that they are somebody else, so they have none yet.</summary>
+    /// <summary>
+    /// The reader said once that they are somebody else, or they fit nobody of the visit once, so they have none yet.
+    /// </summary>
     [WireName("waits for a second photo")] Waits,
 
     /// <summary>It said so in two clear pictures in a row.</summary>
@@ -33,6 +35,11 @@ public enum NumberReason
     [WireName("new, word and clothes against")]
     WordAndClothes,
 
-    /// <summary>Nobody is known whom they fit.</summary>
-    [WireName("new, nobody to be")] NobodyToBe
+    /// <summary>
+    /// Nobody is known whom they fit: at the start of a visit at once, and later on in a second picture.
+    /// </summary>
+    [WireName("new, nobody to be")] NobodyToBe,
+
+    /// <summary>The picture doesn't show whether it is a person or an animal, so they have none.</summary>
+    [WireName("may be an animal")] MayBeAnimal
 }

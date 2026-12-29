@@ -3,6 +3,7 @@ using LouisAgent.Abstractions.Messages;
 using Microsoft.Extensions.Logging;
 using Nagwag.Bench.Cli.Messages.Eye;
 using Nagwag.Bench.Cli.Messages.LinesLog;
+using Nagwag.Bench.Cli.Telling.Absence;
 using Nagwag.Bench.Cli.Typing;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Noticing;
@@ -33,6 +34,7 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
 
     private readonly LineDoor _door;
     private readonly LineWords _words;
+    private readonly EyeAbsence _absence;
     private readonly WaitingText _last;
     private readonly WaitingText _passing;
     private readonly ShowLine _show;
@@ -57,6 +59,8 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
     {
         _door = new LineDoor(limits, clock);
         _words = new LineWords(clock, log);
+        _absence = new EyeAbsence(clock);
+        show = _words.Timed(show);
         _show = text =>
         {
             _isOfferLast = false;
@@ -102,9 +106,10 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
     /// <param name="news">What the watchman's line is about, for the log; none for a line of the program's.</param>
     public void Say(string text, ShownOffer? offer, AwakeNews? news = null) => _turns.Writer.TryWrite(() =>
     {
+        if (_absence.Fit(text, news) is not { } fit) return;
         // What stands above it is never put in other words from now on, or it would tell something newer than this.
         _last.LetGo();
-        _show(text);
+        _show(fit);
         // Only once the screen took it, so a yes never means an offer the person couldn't see yet.
         if (offer is not null) _offer = offer;
         _isOfferLast = offer is not null;
@@ -166,8 +171,7 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
     });
 
     /// <inheritdoc />
-    public void SayEyeIsAway() => Answer(() => _show(string.Join(' ', MessageText.Format(TypedUserText.EyeAway),
-        MessageText.Format(TypedUserText.TryAgain))));
+    public void SayEyeIsAway() => Answer(() => _show(LineWords.ForNotRun()));
 
     /// <inheritdoc />
     public void SayAnotherEye() => Answer(() => Take(new News(EyeNews.AnotherEye, _clock.GetUtcNow())));
@@ -255,7 +259,7 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
         var (line, message) = _door.Take(news, held);
         if (line is { ComesLast: true }) _lastWord = line;
 
-        string? said = WordsOf(line);
+        string? said = _absence.Lets(line, message) ? WordsOf(line) : null;
         string? gathered = _words.For(message);
         // These never join a number, so they are texts of their own beside the one that may be replaced.
         if (line is not ({ ComesLast: true } or { Kind: EyeNews.PhotoOpened }))

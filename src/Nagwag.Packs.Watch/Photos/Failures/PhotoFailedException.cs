@@ -17,4 +17,7 @@ public sealed class PhotoFailedException(PhotoFailure why, string? said = null, 
 
     /// <summary>The code beside those words, when the refusal had one.</summary>
     public ToolRefusal? Code { get; } = code;
+
+    /// <summary>Whether the Eye had answered that it took the photo, so only the way here failed.</summary>
+    public bool WasTaken { get; init; }
 }

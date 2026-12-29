@@ -62,6 +62,9 @@ internal sealed class StagedCamera
     /// <summary>Whether the next ask never ends, whatever it is told, once.</summary>
     public bool HangsOnce { get; set; }
 
+    /// <summary>How many of the next stills are taken and then never arrive, since the line breaks.</summary>
+    public int LosesPhotos { get; set; }
+
     /// <summary>How often it was asked.</summary>
     public int Asks => Volatile.Read(ref _asks);
 
@@ -165,11 +168,19 @@ internal sealed class StagedCamera
         public Task<CallToolResult> AskAsync(CancellationToken ending) => camera.AnswerAsync();
 
         /// <inheritdoc />
-        public Task<ReadResourceResult> FetchAsync(string address, CancellationToken ending) =>
-            Task.FromResult(new ReadResourceResult
+        public Task<ReadResourceResult> FetchAsync(string address, CancellationToken ending)
+        {
+            if (camera.LosesPhotos > 0)
+            {
+                camera.LosesPhotos--;
+                return Task.FromException<ReadResourceResult>(new IOException());
+            }
+
+            return Task.FromResult(new ReadResourceResult
             {
                 Contents = [BlobResourceContents.FromBytes(camera.Still, address, "image/jpeg")]
             });
+        }
 
         /// <inheritdoc />
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;

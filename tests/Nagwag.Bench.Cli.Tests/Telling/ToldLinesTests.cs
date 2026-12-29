@@ -25,11 +25,11 @@ public sealed class ToldLinesTests
         rig.Tell(RadarNoticed);
         // Its turn has to come before the clock moves on.
         rig.Tell(EyeLost);
-        await rig.UntilSaidAsync(FirstRadar, "I can't hear the Eye since 18:00:05, so I may miss something.");
+        await rig.UntilSaidAsync(FirstRadar, ToldLinesRig.EyeLostAt("18:00:05"));
 
         rig.Pass(600);
 
-        await rig.UntilSaidAsync(FirstRadar, "I can't hear the Eye since 18:00:05, so I may miss something.",
+        await rig.UntilSaidAsync(FirstRadar, ToldLinesRig.EyeLostAt("18:00:05"),
             "18:10:05 The radar noticed something at 18:00:05.");
     }
 
@@ -54,7 +54,7 @@ public sealed class ToldLinesTests
         rig.Tell(EyeLost);
 
         await rig.UntilSaidAsync("18:04:54 The radar noticed something 15 times from 18:00:00 to 18:04:54.",
-            "I can't hear the Eye since 18:05:54, so I may miss something.");
+            ToldLinesRig.EyeLostAt("18:05:54"));
     }
 
     /// <summary>The person reads the text just as we look, so the new one holds only what is new to them.</summary>
@@ -99,13 +99,31 @@ public sealed class ToldLinesTests
         rig.Told.Tell(new(PhotoOpened, rig.Clock.GetUtcNow()));
         rig.Tell(EyeLost);
 
-        await rig.UntilSaidAsync("I can't hear the Eye since 18:00:00, so I may miss something.");
+        await rig.UntilSaidAsync(ToldLinesRig.EyeLostAt("18:00:00"));
         await rig.UntilLoggedAsync(1);
         Assert.That(rig.Log, Is.EqualTo((string[])
         [
             "Information: A line of the chat's own was lost to a fault of ours (InvalidOperationException). " +
             "The lines go on."
         ]));
+    }
+
+    /// <summary>
+    /// The log says how long after the line before each line came, one that only passes by included, so a long silence
+    /// can be found afterwards.
+    /// </summary>
+    [Test]
+    public async Task EachLine_IsLoggedWithTheTimeSinceTheOneBefore()
+    {
+        await using var rig = new ToldLinesRig();
+        rig.Told.Say("first", offer: null);
+        await rig.UntilSaidAsync("first");
+        rig.Pass(40);
+        rig.Told.SayPassing("second");
+
+        await rig.UntilSaidAsync("first", "second");
+        await rig.UntilLoggedAsync(1);
+        Assert.That(rig.Log.Single(), Is.EqualTo("Information: A line for the person, 40000 ms after the one before."));
     }
 
     /// <summary>A screen that breaks once costs that line, and its own words stay out of the log.</summary>
@@ -120,7 +138,7 @@ public sealed class ToldLinesTests
         rig.Tell(RadarNoticed);
         rig.Tell(EyeLost);
 
-        await rig.UntilSaidAsync("I can't hear the Eye since 18:00:00, so I may miss something.");
+        await rig.UntilSaidAsync(ToldLinesRig.EyeLostAt("18:00:00"));
         await rig.UntilLoggedAsync(1);
         Assert.That(rig.Log.Single(), Does.Contain("IOException").And.Not.Contains("secret"));
     }

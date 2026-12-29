@@ -1,0 +1,79 @@
+using System.Globalization;
+using LouisAgent.Choices;
+using Nagwag.Packs.Watch.Movements.Story.Room;
+using Nagwag.Packs.Watch.Movements.Story.Room.Telling;
+using Nagwag.Packs.Watch.People;
+using Nagwag.Packs.Watch.Reading.People;
+using Nagwag.Packs.Watch.Reading.People.Looks;
+using Nagwag.Packs.Watch.Reading.Story;
+using Nagwag.Packs.Watch.Reading.Story.Choices;
+
+namespace Nagwag.Packs.Watch.Tests.Movements.Story.Room;
+
+/// <summary>
+/// A visit played look by look, three seconds apart, by a reader whose every word the test gives. All that is untold
+/// after a look is told at once in the program's own words, unless the test says that it can't be.
+/// </summary>
+internal sealed class PlayedVisit
+{
+    private static readonly DateTimeOffset Start = new(2026, 12, 28, 14, 0, 0, TimeSpan.Zero);
+    private readonly PeopleInThisChat _people = new(PeopleLimits.Default);
+    private readonly VisitRoom _room;
+    private int _looks;
+
+    /// <summary>A visit that just began.</summary>
+    public PlayedVisit(RoomLimits? limits = null) => _room = new VisitRoom(_people, limits ?? RoomLimits.Default);
+
+    /// <summary>The last look.</summary>
+    public RoomLook Last { get; private set; } = null!;
+
+    /// <summary>The story as it goes to an AI, its times as the clock of the visit has them.</summary>
+    public string Story => _room.TellStory(TimeOf);
+
+    /// <summary>How many animals and things go along with the next look.</summary>
+    public int CountListed() => _room.ListOthers().Count;
+
+    /// <summary>What the person reads after a look at these people and others.</summary>
+    public string See(params object[] seen) => See(new StoryReading(seen.OfType<StoryPerson>().Count(), false,
+        [.. seen.OfType<StoryPerson>()], [.. seen.OfType<StoryOther>()], "", ""));
+
+    /// <summary>What they read after a look with this reading.</summary>
+    /// <param name="reading">What the reader says.</param>
+    /// <param name="isTold">Whether the telling works.</param>
+    public string See(StoryReading reading, bool isTold = true)
+    {
+        var at = Start.AddSeconds(3 * _looks++);
+        Last = _room.Take(reading, at, _people.List(), _room.ListOthers());
+        var said = StepWords.Tell(Last.Untold);
+        if (isTold && said.Length > 0) _room.NoteTold(Last, said, at);
+        return said;
+    }
+
+    /// <summary>
+    /// Somebody: their word, five looks and whom they are like, as "man hoodie black none boots 1", with "?" when the
+    /// reader can't tell and "else" for somebody else.
+    /// </summary>
+    public static StoryPerson Who(string looks, string posture = "cannot_tell", string does = "",
+        string? holds = "", string spot = "middle")
+    {
+        var words = looks.Split(' ');
+        var worn = new PersonLooks(Of<ClothingKind>(words[1]), Of<ClothingColour>(words[2]), Of<HatKind>(words[3]),
+            Of<ShoeKind>(words[4]), CarriedThing.CannotTell);
+        int? like = int.TryParse(words[5], CultureInfo.InvariantCulture, out var number) ? number : null;
+        var seen = new DescribedPerson(Of<PersonWord>(words[0]), worn, like) { IsSomebodyElse = words[5] == "else" };
+        return new StoryPerson(seen, Of<StorySpot>(spot), null, Of<StoryPosture>(posture), does, holds);
+    }
+
+    /// <summary>An animal or a thing: its kind, colour and size, and what it is called.</summary>
+    public static StoryOther What(string looks, string name, string does = "", bool isAnother = false)
+    {
+        var words = looks.Split(' ');
+        return new StoryOther(Of<OtherKind>(words[0]), name, Of<ClothingColour>(words[1]), Of<OtherSize>(words[2]),
+            null, isAnother, StorySpot.Left, null, does);
+    }
+
+    private static string TimeOf(DateTimeOffset at) => at.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
+
+    private static T Of<T>(string word)
+        where T : struct, Enum => Enum.GetValues<T>().Single(choice => choice.Wire() == word);
+}

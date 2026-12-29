@@ -32,6 +32,11 @@ public sealed record AwakeNews(DateTimeOffset MovementAt, string? Said, NoLook? 
     private const int MostNamed = 3;
 
     /// <summary>
+    /// The program's own sentences for what happened in the visit, when the AI had no word for it; none otherwise.
+    /// </summary>
+    public string? Steps { get; init; }
+
+    /// <summary>
     /// Whether another look follows by itself after this one, so the line about a failed one may say so.
     /// </summary>
     public bool TriesAgain { get; init; }

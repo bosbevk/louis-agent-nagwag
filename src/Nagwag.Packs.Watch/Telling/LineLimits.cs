@@ -17,6 +17,12 @@ public sealed record LineLimits(int Stock, TimeSpan LineGap, TimeSpan Refill, Ti
         Refill: TimeSpan.FromMinutes(10), FreshAfter: TimeSpan.FromMinutes(10), GatherAfter: TimeSpan.FromMinutes(10),
         Hour: TimeSpan.FromHours(1));
 
+    /// <summary>
+    /// How long an Eye has to be back until its next absence has a line at both ends again. One that comes and goes
+    /// faster would fill the screen, and is counted.
+    /// </summary>
+    public static TimeSpan EyeFreshAfter { get; } = TimeSpan.FromMinutes(2);
+
     /// <summary>With fewer than one no movement had a line; with many more a loose cable fills the screen.</summary>
     public static AllowedRange<int> StockRange { get; } = new(1, 30);
 

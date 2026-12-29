@@ -6,6 +6,7 @@ using Nagwag.Bench.Cli.Messages.Awake.Holes.First;
 using Nagwag.Bench.Cli.Messages.Awake.Holes.Naming;
 using Nagwag.Bench.Cli.Messages.Awake.Holes.Placing;
 using Nagwag.Bench.Cli.Telling;
+using Nagwag.Bench.Cli.Telling.Absence;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Reading.First;
@@ -21,6 +22,7 @@ namespace Nagwag.Bench.Cli.Awake;
 internal sealed class AwakeWords(TimeProvider clock)
 {
     private readonly NewsWords _times = new(clock);
+    private readonly ReturnWords _returns = new(clock);
 
     /// <summary>The line for this.</summary>
     public string Write(AwakeNews news) => Read(news).Line;
@@ -96,9 +98,12 @@ internal sealed class AwakeWords(TimeProvider clock)
         return MessageText.Format(first.Sure ? FirstSightText.Sees : FirstSightText.Thinks, holes);
     }
 
-    /// <summary>The program's own sentence for people the AI had no word for; none when it isn't about any.</summary>
+    /// <summary>
+    /// The program's own words for what happened or for people the AI had no word for; none when there are none.
+    /// </summary>
     private static string? TellOf(AwakeNews news) => news.Sees switch
     {
+        _ when news.Steps is { } steps => steps,
         _ when news.First is { } first => TellFirst(first),
         _ when news.TellsNames => TellNames(news.Names!),
         PeopleSeen.One => PlacingWords.AddTo(MessageText.Format(AwakeUserText.SeesSomebody), news.NamesRead),
@@ -151,22 +156,23 @@ internal sealed class AwakeWords(TimeProvider clock)
     /// </summary>
     private string ReasonFor(AwakeNews news)
     {
-        if (news.MissedAt is { } missedAt)
-        {
-            var missed = new MissedAtHoles(_times.Minute(missedAt, clock.GetLocalNow()));
-            return MessageText.Format(AwakeUserText.SeesAgainAfter, missed);
-        }
+        if (_returns.TellMissed(news) is { } missed) return $"{MessageText.Format(AwakeUserText.SeesAgain)} {missed}";
 
         var why = news.Why ?? NoLook.AiFailed;
         var reason = ReasonOf(why);
         var said = MessageText.Format(reason);
         var isOfTheReading = reason is AwakeUserText.NotRead or AwakeUserText.AiFailed or AwakeUserText.AnswerLost
             or AwakeUserText.TooSlow;
-        var isOfTheEye = reason is AwakeUserText.EyeAway or AwakeUserText.NoPhoto;
-        if (!isOfTheReading && !(isOfTheEye && news.TriesAgain)) return said;
-
-        var next = news.TriesAgain ? AwakeUserText.TriesAgain : AwakeUserText.LookYourself;
-        return $"{said} {MessageText.Format(next)}";
+        var isOfTheEye = reason is AwakeUserText.EyeAway or AwakeUserText.NoPhoto or AwakeUserText.NoAnswer
+            or AwakeUserText.PhotoLost;
+        AwakeUserText? next = news.TriesAgain switch
+        {
+            true when isOfTheReading || isOfTheEye => AwakeUserText.TriesAgain,
+            false when isOfTheReading => AwakeUserText.LookYourself,
+            false when reason is AwakeUserText.EyeAway => AwakeUserText.CheckEye,
+            _ => null
+        };
+        return next is { } more ? $"{said} {MessageText.Format(more)}" : said;
     }
 
     /// <summary>Why nobody could look, as the person reads it.</summary>
@@ -181,6 +187,8 @@ internal sealed class AwakeWords(TimeProvider clock)
         NoLook.CameraBusy => AwakeUserText.CameraBusy,
         NoLook.Refused => AwakeUserText.Refused,
         NoLook.NoPhoto => AwakeUserText.NoPhoto,
+        NoLook.NoAnswer => AwakeUserText.NoAnswer,
+        NoLook.PhotoLost => AwakeUserText.PhotoLost,
         NoLook.CannotLook => AwakeUserText.CannotLook,
         NoLook.NotRead => AwakeUserText.NotRead,
         NoLook.AnswerNotTheForm or NoLook.AnswerCutShort or NoLook.AnswerRefused => AwakeUserText.AnswerLost,

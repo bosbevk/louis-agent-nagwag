@@ -74,6 +74,21 @@ public sealed class LineDoorTests
             (3301, Subject.Eye, 11, EyeLost), (3961, Subject.Eye, 4, EyeHeard));
     }
 
+    /// <summary>An Eye that was back for two minutes and goes again has a line at both ends once more.</summary>
+    [Test]
+    public void TheNextAbsence_HasItsOwnLines()
+    {
+        var run = new DoorRun();
+        run.Give(0, EyeLost);
+        run.Give(50, EyeHeard);
+        run.Give(170, EyeLost);
+        run.Give(220, EyeHeard);
+        run.Through(20 * Minute);
+
+        run.ExpectLines((0, EyeLost), (50, EyeHeard), (170, EyeLost), (220, EyeHeard));
+        run.ExpectMessages();
+    }
+
     /// <summary>A failure is new again at ten minutes, even with the previous hour's count waiting.</summary>
     [Test]
     public void ATroubleEvery9Minutes_IsNewOnlyOnce()

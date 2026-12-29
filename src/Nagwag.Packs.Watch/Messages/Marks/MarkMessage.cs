@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Packs.Watch.Messages.Marks.Holes;
+using Nagwag.Packs.Watch.Messages.Marks.Holes.Asking;
 
 namespace Nagwag.Packs.Watch.Messages.Marks;
 
@@ -37,8 +38,9 @@ public enum MarkMessage
     Places,
 
     [Description("""
-        boxes: one for each person, the clearest first, at most {MostBoxes}: left, top, right and bottom, the four edges
-        of a box close round all of them that can be seen. {Counting}
+        boxes: one for each person, the clearest first, at most {MostBoxes}. kind first: person, cat, dog, other_animal,
+        or cannot_tell when it may be either. Then left, top, right and bottom, the four edges of a box close round all
+        of them that can be seen. {Counting}
         """)]
     [Holes(typeof(FirstBoxesHoles))]
     FirstBoxes,
@@ -61,6 +63,12 @@ public enum MarkMessage
 
     [Description("a thing")]
     AThing,
+
+    [Description("animal")]
+    AnAnimal,
+
+    [Description("it is an animal, not a person")]
+    NotAPerson,
 
     [Description("it has writing")]
     HasWriting,

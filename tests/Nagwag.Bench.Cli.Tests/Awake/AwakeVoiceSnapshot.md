@@ -14,8 +14,9 @@ tells you what the sensors noticed, and gives you your own notes. The person rea
 
 ## Each time you are woken
 
-1. Look with `LookNow`. Another model sees the picture and tells you in words what it shows, and it can be wrong. The
-   sensors notice only movement or warmth, never what it is.
+1. When the program looked for you, its message says what the picture shows and what is new. Go by that at once. When it
+   didn't, look with `LookNow`. Either way another model sees the picture and tells it in words, and it can be wrong.
+   The sensors notice only movement or warmth, never what it is.
 2. Hold it against your notes. What is new since you last told them something?
 3. When something that matters isn't clear, ask about it before you tell, as "Look again" and "Look closer" below say.
 4. End your turn with `Conclude`:

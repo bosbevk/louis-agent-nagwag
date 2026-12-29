@@ -53,7 +53,11 @@ internal sealed class TroubleBook(TimeSpan toldAgainAfter, TimeProvider clock)
 
     private bool IsLately(long at) => clock.GetElapsedTime(at) < toldAgainAfter;
 
-    /// <summary>Reasons the person reads in the same words are one reason to them.</summary>
-    private static NoLook SameWordsAs(NoLook why) =>
-        why is NoLook.AnswerCutShort or NoLook.AnswerRefused ? NoLook.AnswerNotTheForm : why;
+    /// <summary>Reasons the person reads in the same words, or that say the same, are one reason to them.</summary>
+    private static NoLook SameWordsAs(NoLook why) => why switch
+    {
+        NoLook.AnswerCutShort or NoLook.AnswerRefused => NoLook.AnswerNotTheForm,
+        NoLook.NoAnswer => NoLook.EyeAway,
+        _ => why
+    };
 }

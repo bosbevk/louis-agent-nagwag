@@ -205,7 +205,7 @@ public sealed class FailedLookTests
         var model = PretendModel.Saying("""{"count":1,"who":"man","where":"left","sure":true}""");
         var reader = new PictureReader(model, ReadingLimits.Default, TimeProvider.System);
         await using var rig = new AwakeRig(visitIsTold: false,
-            first: new FirstLook(photographer, reader, EventPhotoLimits.Default));
+            first: _ => new FirstLook(photographer, reader, EventPhotoLimits.Default));
         rig.Model = (_, _) =>
         {
             Assert.That(rig.Turn.TryConclude(Finding.CannotTell, "I see nothing.", CancellationToken.None), Is.True);

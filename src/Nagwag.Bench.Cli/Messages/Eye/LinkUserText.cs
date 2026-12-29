@@ -17,11 +17,11 @@ public enum LinkUserText
 
     [Description("motion sensor or the radar")] EitherSensor,
 
-    [Description("I can't hear the Eye since {At}, so I may miss something.")]
+    [Description("I can't reach the Eye. I'm trying again. Since {At} I may miss something.")]
     [Holes(typeof(AtHoles))]
     EyeLost,
 
-    [Description("I hear the Eye again.")]
+    [Description("The Eye is back.")]
     EyeHeard,
 
     [Description("""

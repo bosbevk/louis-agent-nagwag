@@ -49,13 +49,16 @@ internal sealed class FirstWord : IDisposable
     /// <param name="hasNews">Whether the turn itself has something to tell of its photo.</param>
     public async Task EndAsync(Task telling, bool hasNews)
     {
-        if (!hasNews) await telling.WaitAsync(Stop).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        if (!hasNews && !IsOver) await telling.WaitAsync(Stop).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         Close();
         await _stop.CancelAsync().ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
     }
 
-    /// <summary>Lets no word be told from here on, once one that is being told is done.</summary>
-    private void Close()
+    /// <summary>
+    /// Lets no word be told from here on, once one that is being told is done. So after it, whether one was told is
+    /// settled.
+    /// </summary>
+    public void Close()
     {
         lock (_gate) _isOver = true;
     }

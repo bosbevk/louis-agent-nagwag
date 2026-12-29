@@ -124,6 +124,24 @@ public sealed class AwakeWordsTests
         Assert.That(new AwakeWords(Clock).Write(news), Is.EqualTo($"22:00  {line}"));
     }
 
+    /// <summary>Whatever may be a person or an animal is told as just that, and is still told.</summary>
+    [TestCase(null, "Somebody or an animal is there, I can't tell which.")]
+    [TestCase(FirstPlace.Left, "Somebody or an animal is there on the left, I can't tell which.")]
+    public void WhateverMayBeAnAnimal_IsToldAsThat(FirstPlace? where, string line)
+    {
+        var looks = new PersonLooks(ClothingKind.CannotTell, ClothingColour.Yellow, HatKind.None, ShoeKind.CannotTell,
+            CarriedThing.Nothing);
+        var one = new SeenPerson(null, PersonWord.Person, looks, IsAgain: false)
+        {
+            CameUnheard = true,
+            MayBeAnimal = true,
+            Where = where
+        };
+        var news = new AwakeNews(At, Said: null, Why: null, Sees: PeopleSeen.One, Names: [one]);
+
+        Assert.That(new AwakeWords(Clock).Write(news), Is.EqualTo($"22:00  {line}"));
+    }
+
     /// <summary>
     /// Whoever the AI's words name as if they are surely one of before is said to look like them, after those words, so
     /// that what can't wait stays first.
@@ -207,7 +225,9 @@ public sealed class AwakeWordsTests
                 "22:00  I can't reach the Eye. Check that it's on.",
                 "22:00  The camera was busy, so I didn't see it. Have a look yourself.",
                 "22:00  I couldn't take a photo just now.",
-                "22:00  No photo came. Check the camera.",
+                "22:00  No photo came.",
+                "22:00  I couldn't reach the Eye, so I have no photo.",
+                "22:00  The photo got lost on the way.",
                 "22:00  I can't look. Have a look yourself.",
                 "22:00  I couldn't make out the photo. Have a look yourself.",
                 "22:00  I looked, but my answer didn't come through. Have a look yourself.",
@@ -231,8 +251,10 @@ public sealed class AwakeWordsTests
     [TestCase(NoLook.AnswerNotTheForm, "22:00  I looked, but my answer didn't come through. I'm trying again.")]
     [TestCase(NoLook.ReaderTooSlow, "22:00  I'm too slow with this photo. I'm trying again.")]
     [TestCase(NoLook.NotRead, "22:00  I couldn't make out the photo. I'm trying again.")]
-    [TestCase(NoLook.NoPhoto, "22:00  No photo came. Check the camera. I'm trying again.")]
-    [TestCase(NoLook.EyeAway, "22:00  I can't reach the Eye. Check that it's on. I'm trying again.")]
+    [TestCase(NoLook.NoPhoto, "22:00  No photo came. I'm trying again.")]
+    [TestCase(NoLook.NoAnswer, "22:00  I couldn't reach the Eye, so I have no photo. I'm trying again.")]
+    [TestCase(NoLook.PhotoLost, "22:00  The photo got lost on the way. I'm trying again.")]
+    [TestCase(NoLook.EyeAway, "22:00  I can't reach the Eye. I'm trying again.")]
     [TestCase(NoLook.Refused, "22:00  I couldn't take a photo just now.")]
     public void ALookThatIsTriedAgain_SaysSo(NoLook why, string line) =>
         Assert.That(new AwakeWords(Clock).Write(new AwakeNews(At, null, why) { TriesAgain = true }),
@@ -266,6 +288,26 @@ public sealed class AwakeWordsTests
             - 21:55:00: you told the person "A man sits at the desk."
             - Your last turn came to nothing. The person knows that already, so it is no news.
             """.ReplaceLineEndings("\n")));
+    }
+
+    /// <summary>A look of the program's own stands before those notes, as the pack wrote it.</summary>
+    [Test]
+    public void ItsMessage_HoldsTheProgramsOwnLook()
+    {
+        var call = new WakeCall([], NoticingSensors.None, IsNewVisit: true, CanLook: true, Before: null,
+            LastFailed: false)
+        { Looked = "\nMan 1 is there." };
+
+        Assert.That(new AwakePrompt(Clock).Write(call), Does.Contain("visit.\n\nMan 1 is there.\n\nYour own notes"));
+    }
+
+    /// <summary>What happened is told as the pack put it, with the time of its photo.</summary>
+    [Test]
+    public void WhatHappened_IsToldInTheProgramsWords()
+    {
+        var news = new AwakeNews(At, Said: null, Why: null, HasPhoto: true) { Steps = "Man 1 has left." };
+
+        Assert.That(new AwakeWords(Clock).Write(news), Is.EqualTo("22:00  Man 1 has left. Want to see it?"));
     }
 
     /// <summary>A clock whose person lives two hours ahead of UTC.</summary>

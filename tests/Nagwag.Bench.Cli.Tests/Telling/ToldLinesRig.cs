@@ -27,6 +27,10 @@ internal sealed class ToldLinesRig : IAsyncDisposable
     /// <summary>When every test begins.</summary>
     public static DateTimeOffset Began { get; } = new(2027, 1, 10, 18, 0, 0, TimeSpan.Zero);
 
+    /// <summary>The line about an Eye that last answered at this time.</summary>
+    public static string EyeLostAt(string time) =>
+        $"I can't reach the Eye. I'm trying again. Since {time} I may miss something.";
+
     public FakeTimeProvider Clock { get; }
     public PretendScreen Screen { get; } = new();
     public ToldLines Told { get; }
