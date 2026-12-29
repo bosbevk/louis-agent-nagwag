@@ -4,6 +4,7 @@ using LouisAgent.Choices;
 using Microsoft.Extensions.Logging;
 using Nagwag.Packs.Watch.Messages.AwakeLog;
 using Nagwag.Packs.Watch.Messages.AwakeLog.Holes;
+using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Noticing.Logging;
 
@@ -36,13 +37,46 @@ internal sealed class AwakeLog(ILogger log)
         Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.Fault, lost));
     }
 
+    /// <summary>Writes that a cut of a turn's photo failed, and why its people have their numbers.</summary>
+    public void WritePhoto(DateTimeOffset movementAt, TurnEnd end)
+    {
+        WriteCutFault(movementAt, end.CutFault);
+        WriteNumbers(movementAt, end);
+    }
+
     /// <summary>Writes that a closer look's cut failed, by the fault's name alone; nothing when none did.</summary>
-    public void WriteCutFault(DateTimeOffset movementAt, string? fault)
+    private void WriteCutFault(DateTimeOffset movementAt, string? fault)
     {
         if (fault is null) return;
 
         var failed = new AwakeFaultHoles(UtcLogTime.Write(movementAt), fault);
         Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.CutFailed, failed));
+    }
+
+    /// <summary>
+    /// Writes why each person of a turn's photo has the number they have, or none yet, and nothing else of them. A
+    /// photo without a time of its own has the movement's.
+    /// </summary>
+    private void WriteNumbers(DateTimeOffset movementAt, TurnEnd end)
+    {
+        if (end.Seen is not { } photo) return;
+
+        var takenAt = UtcLogTime.Write(photo.TakenAt ?? movementAt);
+        foreach (var person in end.Names ?? [])
+        {
+            Guard(() =>
+            {
+                if (person.Number is { } number)
+                {
+                    var known = new NumberHoles(takenAt, number, person.Why.Wire());
+                    log.Log(LogLevel.Information, AwakeLogMessage.Number, known);
+                    return;
+                }
+
+                var waits = new WaitingHoles(takenAt, person.Why.Wire());
+                log.Log(LogLevel.Information, AwakeLogMessage.NoNumber, waits);
+            });
+        }
     }
 
     /// <summary>Writes that another Eye ended it all.</summary>

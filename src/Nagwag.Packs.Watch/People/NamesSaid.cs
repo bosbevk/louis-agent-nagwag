@@ -9,8 +9,8 @@ internal sealed class NamesSaid(string words)
     /// <summary>What follows no name: another figure, or the rest of a longer number.</summary>
     private const string End = @"(?!\w|[.,:]\d)";
 
-    /// <summary>Whether they name this person.</summary>
-    public bool Has(SeenPerson person) => Finds($@"\b{person.TellName()}{End}");
+    /// <summary>Whether they name this person. Nobody without a number has a name: any man may be "a man".</summary>
+    public bool Has(SeenPerson person) => person.Number is not null && Finds($@"\b{person.TellName()}{End}");
 
     /// <summary>Whether they say somewhere that somebody only looks like this person.</summary>
     public bool SaysLooksLike(SeenPerson person) =>

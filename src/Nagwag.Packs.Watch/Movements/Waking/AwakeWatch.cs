@@ -241,7 +241,7 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
 
         // Before the turn's end is told, so the two lines never come the other way round.
         await first;
-        _parts.Log.WriteCutFault(movementAt, end.CutFault);
+        _parts.Log.WritePhoto(movementAt, end);
         if (quietChanges == _quiet.Changes)
         {
             _teller.TellEnd(movementAt, end, call.Moved, refused);

@@ -66,8 +66,10 @@ public sealed record LabelledMarks(IReadOnlyList<LabelledMark> All)
         return MessageText.Format(MarkMessage.Thing, thing);
     }
 
-    /// <summary>A label without the question mark of somebody who only looks like one of before.</summary>
-    private static string Plain(string label) => label.Trim().TrimEnd('?');
+    /// <summary>
+    /// A label without the question mark of somebody who only looks like one of before or has no number yet.
+    /// </summary>
+    private static string Plain(string label) => label.Trim().TrimEnd('?', ' ');
 
     /// <summary>Whether this mark is round a person.</summary>
     private static bool IsSomebody(LabelledMark mark) => mark.Mark.PersonAt is not null;

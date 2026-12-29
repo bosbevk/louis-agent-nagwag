@@ -405,7 +405,9 @@ public sealed class NamedPeopleTests
 
         Assert.That(rig.Log.Lines.Select(line => line.Text), Is.EqualTo((string[])
         [
+            "In the photo of 2027-01-10T18:00:00.000Z, number 1: new, nobody to be.",
             "The AI was woken for the movement of 2027-01-10T18:00:00.000Z: it told the person.",
+            "In the photo of 2027-01-10T18:12:00.000Z, number 2: new, nobody to be.",
             "The AI was woken for the movement of 2027-01-10T18:12:00.000Z: nothing new, so the program told of the " +
             "people in the photo."
         ]));
