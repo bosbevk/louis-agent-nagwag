@@ -150,6 +150,8 @@ internal sealed class AwakeWords(TimeProvider clock)
     {
         NoLook.DayFull => AwakeUserText.DayFull,
         NoLook.DayNearlyFull => AwakeUserText.DayNearlyFull,
+        NoLook.NoCredit => AwakeUserText.NoCredit,
+        NoLook.CreditBack => AwakeUserText.CreditBack,
         NoLook.PersonBusy => AwakeUserText.PersonBusy,
         NoLook.EyeAway => AwakeUserText.EyeAway,
         NoLook.CameraBusy => AwakeUserText.CameraBusy,

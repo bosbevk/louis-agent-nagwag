@@ -171,7 +171,7 @@ public static class BenchComposition
             looks ? () => counted! : null, limits.Reading, limits.Health, new OneReadingAMessage().TryTake,
             hasNoMotors, limits.Waking, wakes, parts.Lacks,
             ChatOpening.FindWatching(looks, wakes, canNotice) == BenchUserText.Watching, sight,
-            PersonsMessage.FindNow);
+            PersonsMessage.FindNow, ModelRefusals.Of);
         builder.AddLouisAgent(agent =>
         {
             Compose(agent, pack);

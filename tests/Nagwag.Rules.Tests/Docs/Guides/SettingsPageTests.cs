@@ -113,6 +113,7 @@ public sealed class SettingsPageTests
         ["ChatLines:SameAgainAfter"] = ReadFrom(LineLimits.HourRange),
         ["Awake:DayDollars"] = ReadFrom(WakeLimits.DayDollarsRange),
         ["Awake:DayLooks"] = ReadFrom(WakeLimits.DayLooksRange),
+        ["Awake:NextLookAfter"] = ReadFrom(WakeLimits.NextLookAfterRange),
         ["Awake:VisitOverAfter"] = ReadFrom(WakeLimits.VisitOverAfterRange),
         ["Awake:WaitForPerson"] = ReadFrom(WakeLimits.WaitForPersonRange),
         ["Awake:TurnTime"] = ReadFrom(WakeLimits.TurnTimeRange),

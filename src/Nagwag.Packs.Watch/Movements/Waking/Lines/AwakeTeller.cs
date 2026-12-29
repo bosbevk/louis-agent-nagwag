@@ -9,6 +9,7 @@ using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Outside;
 using Nagwag.Packs.Watch.People;
+using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Packs.Watch.Reading.Form;
 
 namespace Nagwag.Packs.Watch.Movements.Waking.Lines;
@@ -34,6 +35,9 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
     /// <summary>Whether the last turn came to nothing, which the person knows by then.</summary>
     public bool LastFailed { get; private set; }
 
+    /// <summary>Whether the person was told the credit is used up, and not yet that there is credit again.</summary>
+    private bool _outOfCredit;
+
     /// <summary>
     /// Tells who the first small copy of a new visit's photo shows, while the AI still looks at that photo. It only
     /// ever adds: when nothing comes of it, nothing is said and the turn goes on as it would.
@@ -49,7 +53,9 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
 
         try
         {
-            if (await first.LookAsync(photo, stop) is not var (taken, sight) || photo.IsHushed) return;
+            var looked = await first.LookAsync(photo,
+                () => parts.Log.Write(movementAt, AwakeLogMessage.FirstThinks), stop);
+            if (looked is not var (taken, sight) || photo.IsHushed) return;
 
             var offered = new OfferedPhoto(taken, Marks: null, Counted(sight.Count));
             var hasPhoto = parts.Offered.TryKeep(offered);
@@ -81,6 +87,33 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
         return true;
     }
 
+    /// <summary>How long it waits after a look that failed before it tries the next one by itself.</summary>
+    public TimeSpan RestAfterAFailure =>
+        _outOfCredit ? WakeLimits.AfterNoCredit : WakeLimits.AfterAFailure;
+
+    /// <summary>
+    /// Says once that the credit is used up, and once that there is credit again. Whether the turn ends with that,
+    /// since with no credit there is nothing more to tell of it.
+    /// </summary>
+    private bool TellCredit(DateTimeOffset movementAt, ModelRefusal? refused)
+    {
+        if (refused is not ModelRefusal.CreditUsedUp)
+        {
+            if (!_outOfCredit || refused is not null) return false;
+
+            _outOfCredit = false;
+            Tell(new AwakeNews(movementAt, Said: null, NoLook.CreditBack), photo: null);
+            return false;
+        }
+
+        LastFailed = true;
+        parts.Lines.GiveUp();
+        if (!_outOfCredit) Tell(new AwakeNews(movementAt, Said: null, NoLook.NoCredit), photo: null);
+        _outOfCredit = true;
+        parts.Log.Write(movementAt, NoLook.NoCredit);
+        return true;
+    }
+
     /// <summary>What moved gets no turn, and the person hears why.</summary>
     public void TellSkipped(DateTimeOffset movementAt, NoLook why)
     {
@@ -95,14 +128,20 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
     /// Tells how a turn ended, in the AI's words only when it ended the turn and its photo came. A turn it never ended
     /// loses nobody its photo shows: the program tells of them.
     /// </summary>
-    public void TellEnd(DateTimeOffset movementAt, TurnEnd end, IReadOnlyList<Moved> moved)
+    /// <param name="movementAt">When the movement began.</param>
+    /// <param name="end">What the turn's tools left.</param>
+    /// <param name="moved">What moved that it was for.</param>
+    /// <param name="refused">Why the model gave the turn no answer; none when it did.</param>
+    public void TellEnd(DateTimeOffset movementAt, TurnEnd end, IReadOnlyList<Moved> moved, ModelRefusal? refused)
     {
+        if (TellCredit(movementAt, refused)) return;
         if (end.Reading is { } reading) visit.NoteSeen(reading.People);
         if (end is { Finding: null, Trouble: null, Seen: not null, Reading.People: var counted } &&
             (IsAnybody(counted) || visit.ShowsMore(end.MostPeople) || end.HasUnsure))
         {
             // The person hears of no failure here. What the AI said last stays its note, since it said nothing now.
             LastFailed = false;
+            visit.NoteLooked();
             TellOfPeople(movementAt, end, moved);
             parts.Log.Write(movementAt, AwakeLogMessage.NeverEnded);
             return;
@@ -121,6 +160,8 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
             TellNoLook(movementAt, trouble, end.EyeSaid);
             return;
         }
+
+        visit.NoteLooked();
 
         if (end is { Finding: Finding.NothingNew, Seen: not null, Reading: not null })
         {

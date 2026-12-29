@@ -1,4 +1,6 @@
+using System.Net;
 using Nagwag.Packs.Watch.Movements.Waking;
+using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Noticing;
 using Nagwag.Packs.Watch.Reading.Form;
@@ -83,6 +85,100 @@ public sealed class VisitTests
         await rig.UntilAsync(() => rig.Calls.Count == 5, "A look the next day");
 
         Assert.That(stopped, Is.EqualTo((4, $"{NoLook.DayNearlyFull},{NoLook.DayFull}")));
+    }
+
+    /// <summary>
+    /// With the credit used up it says so once, tries again now and then by itself, and says when it can look again.
+    /// </summary>
+    [Test]
+    public async Task WithTheCreditUsedUp_ItSaysSoOnce_AndWhenItCanLookAgain()
+    {
+        await using var rig = new AwakeRig();
+        var hasCredit = false;
+        rig.Model = async (_, _) =>
+        {
+            if (!Volatile.Read(ref hasCredit))
+                throw new HttpRequestException("no", null, HttpStatusCode.PaymentRequired);
+            await rig.SayAsync("A man sits at the desk.");
+        };
+        rig.Watch.Hear(SensorsNow.Notices);
+        rig.Move();
+        await TurnsAsync(2);
+        Volatile.Write(ref hasCredit, true);
+        await TurnsAsync(3);
+        await rig.UntilAsync(() => rig.Told.Any(news => news.Said is not null), "What was seen");
+
+        Assert.That(rig.Told.Take(3).Select(news => news.Why),
+            Is.EqualTo(new NoLook?[] { NoLook.NoCredit, NoLook.CreditBack, null }));
+        return;
+
+        // The time goes by in small steps until the next try has come, however the threads fall.
+        Task TurnsAsync(int turns) => rig.UntilAsync(() =>
+        {
+            if (rig.Calls.Count >= turns) return true;
+            rig.Clock.Advance(TimeSpan.FromSeconds(5));
+            return false;
+        }, $"Turn {turns}");
+    }
+
+    /// <summary>
+    /// Looks by themselves that fail after their photo was read are said once in the visit, not once a look.
+    /// </summary>
+    [Test]
+    public async Task LooksThatKeepFailing_AreSaidOnce()
+    {
+        await using var rig = new AwakeRig();
+        // It looks, its reader sees nobody, and it never ends its turn.
+        rig.Model = (_, _) =>
+        {
+            rig.Turn.NoteSeen(EventPhotosRig.APhoto, new PictureReading([], [], PeopleSeen.None, false),
+                CancellationToken.None);
+            return Task.CompletedTask;
+        };
+        rig.Watch.Hear(SensorsNow.Notices);
+        rig.Move();
+        await rig.UntilAsync(() =>
+        {
+            if (rig.Calls.Count >= 4) return true;
+            rig.Clock.Advance(TimeSpan.FromSeconds(5));
+            return false;
+        }, "Four turns");
+
+        Assert.That(rig.Told.Count(news => news.Why == NoLook.AiFailed), Is.EqualTo(1));
+    }
+
+    /// <summary>
+    /// Looks back to back never run into an answer the person waits for: none begins while they are busy, and one
+    /// does as soon as they are free. A look that finds nothing new tells nothing and keeps no photo, so the photo
+    /// they were offered stays the newest.
+    /// </summary>
+    [Test]
+    public async Task LooksBackToBack_LeaveThePersonTheirTurn_AndTheirPhoto()
+    {
+        await using var rig = new AwakeRig();
+        var room = new SemaphoreSlim(0);
+        var free = new TaskCompletionSource<bool>();
+        rig.Model = async (call, stop) =>
+        {
+            await room.WaitAsync(stop);
+            if (call.IsNewVisit) await rig.SayAsync("A man sits at the desk.");
+            else await rig.SayAsync("", Finding.NothingNew);
+        };
+        rig.Watch.Hear(SensorsNow.Notices);
+        rig.Move();
+        await rig.UntilAsync(() => rig.Calls.Count == 1, "The first turn");
+        rig.Person = _ => free.Task;
+        room.Release();
+        await rig.UntilAsync(() => rig.Log.Lines.Count == 1, "The first turn's end");
+        await Task.Delay(TimeSpan.FromMilliseconds(100));
+        var whileBusy = rig.Calls.Count;
+        rig.Person = _ => Task.FromResult(true);
+        free.SetResult(true);
+        await rig.UntilAsync(() => rig.Calls.Count == 2, "A look once they are free");
+        room.Release();
+        await rig.UntilAsync(() => rig.Calls.Count == 3, "The one after");
+
+        Assert.That((whileBusy, rig.Told.Count, rig.Offered.Count, rig.Shown.Count), Is.EqualTo((1, 1, 1, 0)));
     }
 
     /// <summary>What moves while a turn runs waits, and the next turn is told of all of it.</summary>

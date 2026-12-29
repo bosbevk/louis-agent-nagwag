@@ -4,6 +4,7 @@ using Nagwag.Packs.Watch.Movements.Waking.Lines;
 using Nagwag.Packs.Watch.Movements.Waking.Offering;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.People;
+using Nagwag.Packs.Watch.Reading.Failures;
 
 namespace Nagwag.Packs.Watch.Movements.Waking;
 
@@ -17,8 +18,10 @@ namespace Nagwag.Packs.Watch.Movements.Waking;
 /// <param name="Lines">The sensors' own news, which it holds back while it looks after what moved.</param>
 /// <param name="People">The names that were given in this chat, the only ones the AI's words may hold.</param>
 /// <param name="First">What gives the first word about a new visit; none where nothing can look.</param>
+/// <param name="RefusalOf">What tells why the model's provider turned a turn down; left out, nothing does.</param>
 internal sealed record AwakeParts(IAwakeHost Host, AwakeTurn Turn, PhotoLock Hold, OfferedPhotos Offered,
-    bool CanLook, AwakeLog Log, IHeldLines Lines, PeopleInThisChat People, FirstLook? First = null)
+    bool CanLook, AwakeLog Log, IHeldLines Lines, PeopleInThisChat People, FirstLook? First = null,
+    Func<Exception, ModelRefusal>? RefusalOf = null)
 {
     /// <summary>
     /// Waits for room in the chat. The sensors' line doesn't wait: a person who is busy has it at once.

@@ -59,6 +59,18 @@ public sealed record WakeLimits(TimeSpan VisitOverAfter, TimeSpan WaitForPerson,
     /// </summary>
     public static TimeSpan MostHeld { get; } = TimeSpan.FromMinutes(5);
 
+    /// <summary>How long it waits before it tries again while the credit is used up.</summary>
+    public static TimeSpan AfterNoCredit { get; } = TimeSpan.FromMinutes(1);
+
+    /// <summary>
+    /// How long after a look the next one may begin, while the sensors notice something and nothing new moved. None:
+    /// it begins as soon as the one before has ended.
+    /// </summary>
+    public TimeSpan NextLookAfter { get; init; } = TimeSpan.Zero;
+
+    /// <summary>What it may be set to.</summary>
+    public static AllowedRange<TimeSpan> NextLookAfterRange { get; } = new(TimeSpan.Zero, TimeSpan.FromMinutes(10));
+
     /// <summary>
     /// The limits a program runs with. A person may make a turn's time and cost smaller, never larger. It has more
     /// calls than its looks and its end need, since a call that is refused costs no look.

@@ -21,6 +21,7 @@ using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Describing;
 using Nagwag.Packs.Watch.Photos.Showing;
 using Nagwag.Packs.Watch.Reading;
+using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Packs.Watch.Telling;
 using Nagwag.Packs.Watch.Telling.Sources;
 
@@ -95,6 +96,7 @@ public sealed class WatchPack : IAgentPack
 
     /// <summary>Makes what gives the first word about a visit; none while no photo may go to a model.</summary>
     private readonly Func<FirstLook>? _makeFirst;
+    private readonly Func<Exception, ModelRefusal>? _refusalOf;
 
     /// <summary>What looks after a movement, asked from a tool's own thread; none until the listening began.</summary>
     private volatile AwakeWatch? _watch;
@@ -124,11 +126,16 @@ public sealed class WatchPack : IAgentPack
     /// <param name="findMessage">
     /// Which message of the person's is being answered, so one message opens each photo once; none when nobody says.
     /// </param>
+    /// <param name="refusalOf">
+    /// What tells why the model's provider turned a request down; left out, nothing does.
+    /// </param>
     public WatchPack(Uri? eye, PhotoLimits limits, IPhotoScreen screen, Func<IChatClient>? readingModel,
         ReadingLimits readingLimits, EyeHealthLimits healthLimits, Func<bool> tryTakeReading, bool hasNoMotors,
         WakeLimits waking, bool wakes = false, Func<DevicePart, bool>? isMissing = null,
-        bool watches = false, PictureSight sight = PictureSight.Yes, Func<string?>? findMessage = null)
+        bool watches = false, PictureSight sight = PictureSight.Yes, Func<string?>? findMessage = null,
+        Func<Exception, ModelRefusal>? refusalOf = null)
     {
+        _refusalOf = refusalOf;
         var photographer = new EyePhotographer(eye, limits);
         _eye = eye;
         _photographer = photographer;
@@ -139,7 +146,8 @@ public sealed class WatchPack : IAgentPack
         AwakeToolsets = !wakes ? [] : readingModel is null ? [Ending] : [Ending, Looking];
         _makeFirst = readingModel is null
             ? null
-            : () => new FirstLook(photographer, ReaderWith(readingModel, readingLimits, sight)!, waking.Photo);
+            : () => new FirstLook(photographer, ReaderWith(readingModel, readingLimits, sight, refusalOf)!,
+                waking.Photo);
         PackToolset[] all =
         [
             new PackToolset(Photos, "Takes a photo with the Eye and shows it to the person",
@@ -295,7 +303,8 @@ public sealed class WatchPack : IAgentPack
         var offered = new OfferedPhotos(_waking, _screen);
         Notes.Photos = offered;
         var parts = new AwakeParts(host, _turn, hold, offered,
-            CanLook: AwakeToolsets.Contains(Looking), new AwakeLog(log), lines, _people, _makeFirst?.Invoke());
+            CanLook: AwakeToolsets.Contains(Looking), new AwakeLog(log), lines, _people, _makeFirst?.Invoke(),
+            _refusalOf);
         return _watch = new AwakeWatch(parts, _waking, fitted, TimeProvider.System);
     }
 
@@ -318,13 +327,14 @@ public sealed class WatchPack : IAgentPack
     }
 
     /// <summary>What reads a photo with this model, or nothing when there is none.</summary>
-    private static PictureReader? ReaderWith(Func<IChatClient>? model, ReadingLimits limits, PictureSight sight)
+    private static PictureReader? ReaderWith(Func<IChatClient>? model, ReadingLimits limits, PictureSight sight,
+        Func<Exception, ModelRefusal>? refusalOf = null)
     {
         if (model is null) return null;
 
         var reading = model();
         // Told as the tools are made, or a photo would be taken and shown before anybody heard of it.
         ArgumentNullException.ThrowIfNull(reading);
-        return new PictureReader(reading, limits, TimeProvider.System, sight);
+        return new PictureReader(reading, limits, TimeProvider.System, sight, refusalOf);
     }
 }

@@ -1,4 +1,6 @@
 using System.Collections.Concurrent;
+using System.Net;
+using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Movements;
@@ -62,7 +64,7 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
         }
 
         var parts = new AwakeParts(this, Turn, Hold, Offered, canLook, new AwakeLog(Log), Lines,
-            People, first);
+            People, first, RefusalOf);
         Watch = new AwakeWatch(parts, Limits, fitted, Clock);
         Model = SeeAsync;
     }
@@ -135,6 +137,14 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
 
     /// <inheritdoc />
     public void Tell(AwakeNews news, NewsOrigin origin) => _told.Enqueue(news);
+
+    /// <summary>Tells a provider's refusal by the status alone, as a test scripts it.</summary>
+    public static ModelRefusal RefusalOf(Exception failure) => failure switch
+    {
+        HttpRequestException { StatusCode: HttpStatusCode.PaymentRequired } => ModelRefusal.CreditUsedUp,
+        HttpRequestException { StatusCode: HttpStatusCode.BadRequest } => ModelRefusal.BadRequest,
+        _ => ModelRefusal.Other
+    };
 
     /// <summary>What each turn costs, in US dollars; nothing until a test says otherwise, none for no price.</summary>
     public decimal? TurnCost { get; set; } = 0m;

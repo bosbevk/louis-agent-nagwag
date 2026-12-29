@@ -18,8 +18,9 @@ namespace Nagwag.Packs.Watch.Reading;
 /// <param name="limits">How long it may take, how much is sent and how much answered.</param>
 /// <param name="time">The time.</param>
 /// <param name="sight">Whether it sees pictures.</param>
+/// <param name="refusalOf">What tells why the model's provider turned a request down; left out, nothing does.</param>
 public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeProvider time,
-    PictureSight sight = PictureSight.Yes)
+    PictureSight sight = PictureSight.Yes, Func<Exception, ModelRefusal>? refusalOf = null)
 {
     /// <summary>
     /// What the model says these JPEGs show, numbered from 1 in the order they are given. When they aren't read, a
@@ -35,11 +36,12 @@ public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeP
     }
 
     /// <summary>
-    /// Who a small copy of this JPEG shows at first sight, asked for with no tools and as little thinking as a request
-    /// can ask for. It fails and is stopped as a reading is.
+    /// Who a small copy of this JPEG shows at first sight, asked for with no tools and this much thinking. It fails and
+    /// is stopped as a reading is.
     /// </summary>
-    public Task<FirstSight> ReadFirstAsync(PictureToRead picture, CancellationToken cancellationToken) =>
-        SendAsync([picture], () => FirstRequest.Build(picture, limits),
+    public Task<FirstSight> ReadFirstAsync(PictureToRead picture, ReasoningEffort effort,
+        CancellationToken cancellationToken) =>
+        SendAsync([picture], () => FirstRequest.Build(picture, limits, effort),
             answer => FirstForm.Read(WholeTextOf(answer)), limits.TimeFor(pictures: 1), cancellationToken);
 
     /// <summary>
@@ -141,6 +143,10 @@ public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeP
     /// Why the model gave no answer, by the kind of error alone. The caller's own stop never gets here, so only a time
     /// that is up, ours or the client's own, ends anything.
     /// </summary>
-    private static ReadingFailure WhyOf(Exception failure) =>
-        failure is OperationCanceledException ? ReadingFailure.TimedOut : ReadingFailure.ModelFailed;
+    private ReadingFailure WhyOf(Exception failure) => failure switch
+    {
+        OperationCanceledException => ReadingFailure.TimedOut,
+        _ when refusalOf?.Invoke(failure) is ModelRefusal.BadRequest => ReadingFailure.BadRequest,
+        _ => ReadingFailure.ModelFailed
+    };
 }

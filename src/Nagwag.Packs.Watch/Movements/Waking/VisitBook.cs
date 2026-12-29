@@ -20,6 +20,9 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
     private readonly List<Moved> _moved = [];
     private long? _noticedAt;
     private (long From, TimeSpan For)? _rest;
+
+    /// <summary>The look that is due with nothing new noticed: its time, and how long it waits from when.</summary>
+    private (DateTimeOffset At, long From, TimeSpan After)? _byItself;
     private int _turns;
     private bool _saidNoLook;
     private bool _saidDayFull;
@@ -43,7 +46,7 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
     public bool IsNew => _turns == 0;
 
     /// <summary>When the first movement began that nobody was told of; asked only while something is due.</summary>
-    public DateTimeOffset FirstAt => _moved[0].At;
+    public DateTimeOffset FirstAt => _moved.Count > 0 ? _moved[0].At : _byItself!.Value.At;
 
     /// <summary>Takes in what the listening noticed.</summary>
     public void Hear(Notice notice)
@@ -75,16 +78,20 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
     {
         // Whoever moved is long gone, as when nobody could look for all that time.
         if (IsOver()) End();
-        if (_moved.Count == 0) return null;
+        var due = _moved.Count > 0 ? _rest : _byItself is { } own ? (own.From, own.After) : null;
+        if (_moved.Count == 0 && _byItself is null) return null;
 
-        var rest = _rest is { } set ? set.For - clock.GetElapsedTime(set.From) : TimeSpan.Zero;
-        return rest > TimeSpan.Zero ? rest : TimeSpan.Zero;
+        var left = due is { } set ? set.For - clock.GetElapsedTime(set.From) : TimeSpan.Zero;
+        return left > TimeSpan.Zero ? left : TimeSpan.Zero;
     }
 
     /// <summary>A turn begins now: gives every movement it is told of, none of which the next one hears.</summary>
     public IReadOnlyList<Moved> BeginTurn()
     {
-        IReadOnlyList<Moved> moved = [.. _moved];
+        // With nothing new noticed, the turn is for what the sensors went on noticing.
+        IReadOnlyList<Moved> moved = _moved.Count == 0 && _byItself is { } own
+            ? [new Moved(own.At, _tookBy)]
+            : [.. _moved];
         _turns++;
         Skip();
         return moved;
@@ -95,31 +102,38 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
     {
         if (_moved.Count > 0) (_takenAt, _tookBy) = (_moved[^1].At, SensorsOf(_moved));
         _moved.Clear();
-        _rest = null;
+        (_rest, _byItself) = (null, null);
     }
 
     /// <summary>
-    /// The sensors still notice something once a look has ended, which the next look is for: it begins at once, or
-    /// after this rest. It keeps the visit going.
+    /// The sensors still notice something once a look has ended, so another look is due by itself, and the visit goes
+    /// on. After a look that failed, that one and whatever moves wait this long; after any other, the look by itself
+    /// waits as long as the settings say, and whatever moves is looked at at once.
     /// </summary>
-    public void StillNoticed(DateTimeOffset at, TimeSpan rest)
+    public void StillNoticed(DateTimeOffset at, TimeSpan? afterAFailure)
     {
-        if (_moved.Count == 0) Note(at, _tookBy);
-        _rest = rest > TimeSpan.Zero ? (clock.GetTimestamp(), rest) : null;
+        var now = clock.GetTimestamp();
+        _noticedAt = now;
+        _byItself = (at, now, afterAFailure ?? limits.NextLookAfter);
+        _rest = afterAFailure is { } rest ? (now, rest) : null;
     }
 
     /// <summary>The person asked for quiet, so what moved until now is no news any more.</summary>
-    public void Hush() => _moved.Clear();
+    public void Hush()
+    {
+        _moved.Clear();
+        _byItself = null;
+    }
 
-    /// <summary>
-    /// The turn's photo shows these people, by its reader's own form. The next time nobody can look is news again.
-    /// </summary>
+    /// <summary>The turn's photo shows these people, by its reader's own form.</summary>
     public void NoteSeen(PeopleSeen people)
     {
-        _saidNoLook = false;
         // Whoever comes after they left is somebody the person wasn't told of.
         if (people is PeopleSeen.None) _toldOf = PeopleSeen.None;
     }
+
+    /// <summary>A turn ended well, so the next time nobody can look is news again.</summary>
+    public void NoteLooked() => _saidNoLook = false;
 
     /// <summary>Whether a photo shows more people than the person was told of, as far as its reader can tell.</summary>
     public bool ShowsMore(PeopleSeen people) => IsAnybody(people) && people > _toldOf;
@@ -132,7 +146,7 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
 
     /// <summary>
     /// Whether the person is told why nobody looked. The day's brake is told once in a visit; something that went wrong
-    /// is told again only once the AI saw something in between.
+    /// is told again only once a turn ended well in between.
     /// </summary>
     public bool TryTell(NoLook why)
     {
@@ -175,7 +189,7 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
     {
         if (_moved.Count > 0) missed();
         _moved.Clear();
-        (_noticedAt, _rest, _turns, _takenAt) = (null, null, 0, null);
+        (_noticedAt, _rest, _byItself, _turns, _takenAt) = (null, null, null, 0, null);
         (_saidNoLook, _saidDayFull, _toldOf) = (false, false, PeopleSeen.None);
     }
 }

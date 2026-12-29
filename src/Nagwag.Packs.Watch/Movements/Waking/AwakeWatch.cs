@@ -9,6 +9,7 @@ using Nagwag.Packs.Watch.Movements.Waking.Offering;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Turns.Looks;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
+using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Packs.Watch.Noticing;
 
 namespace Nagwag.Packs.Watch.Movements.Waking;
@@ -216,6 +217,7 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
         var photo = new PhotoAttempt(_parts.Hold, () => quietChanges != Volatile.Read(ref _quietChanges));
         _parts.Turn.Begin(photo, new AskingRoom(_limits.LooksInATurn, asked.Token));
         var first = _teller.TellFirstAsync(movementAt, isNew, photo, stop);
+        ModelRefusal? refused = null;
         try
         {
             // A model that takes no notice of the stop is left behind.
@@ -225,6 +227,7 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
         {
             stop.ThrowIfCancellationRequested();
             _parts.Log.WriteFault(movementAt, fault);
+            refused = _parts.RefusalOf?.Invoke(fault) ?? ModelRefusal.Other;
         }
         finally
         {
@@ -240,7 +243,7 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
         _parts.Log.WriteCutFault(movementAt, end.CutFault);
         if (quietChanges == Volatile.Read(ref _quietChanges))
         {
-            _teller.TellEnd(movementAt, end, call.Moved);
+            _teller.TellEnd(movementAt, end, call.Moved, refused);
             return;
         }
 
@@ -253,11 +256,11 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
     /// <summary>While the sensors notice something, the next look begins as soon as this one has ended.</summary>
     private void LookOn()
     {
-        if (!_parts.CanLook || _brake.IsReached) return;
-        if (_sensors != SensorsNow.Notices || IsQuiet(Volatile.Read(ref _quietChanges))) return;
+        // In quiet what is noted here is dropped again at once, so nothing is looked at.
+        if (!_parts.CanLook || _brake.IsReached || _sensors != SensorsNow.Notices) return;
 
-        var rest = _looked && !_teller.LastFailed ? TimeSpan.Zero : WakeLimits.AfterAFailure;
-        _visit.StillNoticed(_clock.GetUtcNow(), rest);
+        var failed = !_looked || _teller.LastFailed;
+        _visit.StillNoticed(_clock.GetUtcNow(), failed ? _teller.RestAfterAFailure : null);
     }
 
     /// <summary>Another Eye's movements aren't this chat's.</summary>

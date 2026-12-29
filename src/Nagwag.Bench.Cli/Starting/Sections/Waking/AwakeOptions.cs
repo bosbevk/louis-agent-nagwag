@@ -23,6 +23,9 @@ public sealed record AwakeOptions
     /// <summary>How many looks 24 hours hold of a model that has no price.</summary>
     public int DayLooks { get; init; } = WakeLimits.Default.DayLooks;
 
+    /// <summary>How long after a look the next may begin, while the sensors notice something.</summary>
+    public TimeSpan NextLookAfter { get; init; } = WakeLimits.Default.NextLookAfter;
+
     /// <summary>How long nothing is noticed before whoever comes next is a new visit.</summary>
     public TimeSpan VisitOverAfter { get; init; } = WakeLimits.Default.VisitOverAfter;
 
@@ -57,6 +60,8 @@ public sealed record AwakeOptions
     [
         SettingRule<AwakeOptions>.For(nameof(DayDollars), options => options.DayDollars, WakeLimits.DayDollarsRange),
         SettingRule<AwakeOptions>.For(nameof(DayLooks), options => options.DayLooks, WakeLimits.DayLooksRange),
+        SettingRule<AwakeOptions>.For(nameof(NextLookAfter), options => options.NextLookAfter,
+            WakeLimits.NextLookAfterRange),
         SettingRule<AwakeOptions>.For(nameof(VisitOverAfter), options => options.VisitOverAfter,
             WakeLimits.VisitOverAfterRange),
         SettingRule<AwakeOptions>.For(nameof(WaitForPerson), options => options.WaitForPerson,
@@ -104,6 +109,7 @@ public sealed record AwakeOptions
     {
         DayDollars = DayDollars,
         DayLooks = DayLooks,
+        NextLookAfter = NextLookAfter,
         VisitOverAfter = VisitOverAfter,
         WaitForPerson = WaitForPerson,
         TurnTime = TurnTime,

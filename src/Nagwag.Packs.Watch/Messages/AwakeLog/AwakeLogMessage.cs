@@ -46,5 +46,8 @@ public enum AwakeLogMessage
     NeverEnded,
 
     [Description("quiet was asked for meanwhile, so nothing was told")]
-    Quiet
+    Quiet,
+
+    [Description("the first look was turned down with no thinking, so it gets the least there is from now on")]
+    FirstThinks
 }

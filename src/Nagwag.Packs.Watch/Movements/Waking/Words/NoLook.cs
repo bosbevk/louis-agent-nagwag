@@ -33,5 +33,11 @@ public enum NoLook
     [WireName("not_read")] NotRead,
 
     /// <summary>The AI failed, took too long or went over what one turn may use.</summary>
-    [WireName("ai_failed")] AiFailed
+    [WireName("ai_failed")] AiFailed,
+
+    /// <summary>The model's provider takes no request, since the credit is used up.</summary>
+    [WireName("no_credit")] NoCredit,
+
+    /// <summary>The provider takes requests again, after the credit was used up.</summary>
+    [WireName("credit_back")] CreditBack
 }

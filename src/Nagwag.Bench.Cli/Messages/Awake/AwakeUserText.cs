@@ -61,6 +61,12 @@ public enum AwakeUserText
     [Description("I've used most of the looking I may do in 24 hours.")]
     DayNearlyFull,
 
+    [Description("I can't look any more, the credit is used up.")]
+    NoCredit,
+
+    [Description("I can look again: there is credit.")]
+    CreditBack,
+
     [Description("We were busy here, so I didn't look. Have a look yourself.")]
     PersonBusy,
 

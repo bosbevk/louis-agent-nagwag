@@ -611,6 +611,14 @@ dollars unless you set another sum, or 12,000 looks for a model that has no pric
 most of it is used, and at the limit that he stopped looking and why, while the sensors' own lines go on. The count is
 kept in memory alone and goes by the steady clock, which only runs forward, so setting the computer's time frees none.
 
+When the model's provider takes no request because the credit is used up, you read at once "I can't look any more, the
+credit is used up.", once, and the sensors' lines go on. It tries again every minute while they notice something, and
+says when it can look again. The pack knows no provider, so the program tells it why a request was turned down, as a
+`ModelRefusal`; the provider's own words reach neither the screen nor the log.
+
+The same tells the first look, described below, when a model takes no request without thinking. It is then asked with the
+least thinking there is, for the rest of the chat, and the log says so once.
+
 Movements that follow each other are one visit, which `VisitBook` keeps. Either sensor alone begins a visit and keeps
 it going, and the AI is told which one noticed and whether the other is broken. It is woken at its start, and again for
 whatever moves after. Once the sensors notice nothing it looks no more until something moves, and asking for quiet ends
@@ -1120,7 +1128,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Reading/Form/SeenLine.cs` | One thing that is seen, and the numbers of the pictures that show it |
 | `Reading/Form/PeopleSeen.cs` | How many people: none, one, more than one, or can't tell |
 | `Reading/Form/ReadingForm.cs`, `FormWire.cs` | How the form is asked for, and every rule an answer is held to; and how both forms are written as JSON |
-| `Reading/Failures/ReadingFailure.cs` | Why pictures weren't read, six codes |
+| `Reading/Failures/ReadingFailure.cs`, `ModelRefusal.cs` | Why pictures weren't read, seven codes; and why a provider turned a request down |
 | `Reading/Failures/ReadingFailedException.cs` | Pictures that weren't read: `Why`, and nothing the model said |
 | `Outside/OutsideWords.cs` | Makes an Eye's or a model's words fit for a screen: `Clean(words, letters)` and `CountLetters(words)` |
 | `Movements/EventListening.cs` | What `WatchPack.StartListening` gives a program: the listening with the photos it opens, `SetQuiet(quiet)`, under which none opens, and `DisposeAsync`, which ends both |

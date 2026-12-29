@@ -16,7 +16,7 @@ public sealed class AwakeOptionsTests
     public void EachSetting_FillsItsOwnLimit()
     {
         var limits = ChatLimits.ReadFrom(Set(("DayDollars", "10"), ("DayLooks", "200"),
-            ("VisitOverAfter", "00:09:00"),
+            ("NextLookAfter", "00:00:30"), ("VisitOverAfter", "00:09:00"),
             ("WaitForPerson", "00:04:00"), ("TurnTime", "00:00:50"), ("ToolCalls", "5"), ("TurnDollars", "0.01"),
             ("AnswerLetters", "300"), ("PhotosKept", "40"), ("PhotoBytes", "67108864"), ("Looks", "3"))).Waking;
 
@@ -25,7 +25,8 @@ public sealed class AwakeOptionsTests
         {
             LooksInATurn = 3,
             DayDollars = 10,
-            DayLooks = 200
+            DayLooks = 200,
+            NextLookAfter = TimeSpan.FromSeconds(30)
         };
         Assert.Multiple(() =>
         {

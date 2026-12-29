@@ -1,3 +1,4 @@
+using System.Net;
 using Microsoft.Extensions.AI;
 using Nagwag.Packs.Watch.Movements;
 using Nagwag.Packs.Watch.Movements.Story;
@@ -109,6 +110,34 @@ public class FirstLookTests
         Assert.That(camera.Stills, Has.Count.EqualTo(1));
     }
 
+    /// <summary>
+    /// A model that always thinks may turn down a request for no thinking. It is then asked with the least there is,
+    /// and every later visit is asked so at once.
+    /// </summary>
+    [Test]
+    public async Task AModelThatTurnsDownNoThinking_IsAskedWithTheLeast_AndRemembered()
+    {
+        PretendModel first = null!;
+        first = new PretendModel(_ => first.Asks[^1].Options!.Reasoning!.Effort == ReasoningEffort.None
+            ? Task.FromException<ChatResponse>(new HttpRequestException("no", null, HttpStatusCode.BadRequest))
+            : LookRig.Reply(AMan));
+        var (rig, _) = Rig(first);
+        await using var disposing = rig;
+
+        rig.Move();
+        await rig.UntilWokenAsync(1);
+        rig.MoveAfter(minutes: 15);
+        await rig.UntilAsync(() => rig.Calls.Count == 2 && rig.Told.Count(news => news.First is not null) == 2,
+            "The second visit");
+
+        Assert.That(first.Asks.Select(ask => ask.Options!.Reasoning!.Effort), Is.EqualTo(new ReasoningEffort?[]
+        {
+            ReasoningEffort.None, ReasoningEffort.Low, ReasoningEffort.Low
+        }));
+        Assert.That(rig.Log.Lines.Count(line => line.Text.Contains("thinking", StringComparison.Ordinal)),
+            Is.EqualTo(1));
+    }
+
     [Test]
     public async Task WithNoWayToLook_NothingIsSent()
     {
@@ -149,7 +178,8 @@ public class FirstLookTests
     {
         var camera = new StagedCamera { Still = WidePhoto };
         var photographer = new EyePhotographer(camera.OpenAsync, PhotoLimits.Default, camera.Clock);
-        var reader = new PictureReader(first, ReadingLimits.Default with { FirstSide = Side }, TimeProvider.System);
+        var reader = new PictureReader(first, ReadingLimits.Default with { FirstSide = Side }, TimeProvider.System,
+            refusalOf: AwakeRig.RefusalOf);
         var rig = new AwakeRig(canLook: canLook, visitIsTold: false,
             first: new FirstLook(photographer, reader, EventPhotoLimits.Default));
         var second = new PictureReader(PretendModel.Saying(LookRig.Reading), ReadingLimits.Default,

@@ -15,7 +15,7 @@ namespace Nagwag.Packs.Watch.Reading.First;
 internal static class FirstRequest
 {
     /// <summary>The request for this picture.</summary>
-    public static ReadingRequest Build(PictureToRead picture, ReadingLimits limits)
+    public static ReadingRequest Build(PictureToRead picture, ReadingLimits limits, ReasoningEffort effort)
     {
         var system = new ChatMessage(ChatRole.System, MessageText.Format(ReaderMessage.FirstSight));
         var small = SmallCopyOf(picture, limits.FirstSide);
@@ -24,7 +24,7 @@ internal static class FirstRequest
         {
             MaxOutputTokens = limits.AnswerTokens,
             ResponseFormat = FirstForm.Format,
-            Reasoning = new ReasoningOptions { Effort = ReasoningEffort.None }
+            Reasoning = new ReasoningOptions { Effort = effort }
         };
         return new ReadingRequest([system, user], options);
     }
