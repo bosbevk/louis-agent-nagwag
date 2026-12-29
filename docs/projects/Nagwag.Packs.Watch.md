@@ -35,8 +35,9 @@ The story below first follows the read of the Eye, from the address to the answe
 the bytes. After that it tells how a sentence is asked for, how a voice says it can't, what the pretend one does, how a
 voice is chosen, how the settings that choose it are checked, who speaks when, how Azure's voice is asked, and how Piper's
 is. Then come three parts for the tools: one puts a photo in front of a person, one has it read as well, and one says
-how warm the Eye is. The last three are how a movement is noticed, the photo it can open by itself, and the one door for
-what the chat says by itself. The table after them is the place to look things up.
+how warm the Eye is. Then come how a movement is noticed, the photo it can open by itself, and the one door for what the
+chat says by itself. The last part is about the spotter, which draws boxes round people and animals and which nothing uses
+yet. The table after them is the place to look things up.
 
 *Decided in:* [decision record 0021](../adr/0021-speech-is-made-on-the-main-computer.md) and
 [the framework's ADR 0027](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0027-engine-identities-and-packs.md).
@@ -1168,11 +1169,40 @@ sensor that joins a movement keeps to that movement, and so does the photo that 
 the log. The next ask of the Eye waits until `tell` returns, so it must be quick, and the bench's chat only puts the news
 in a queue there.
 
+### 19. Boxes round people and animals
+
+Nothing uses this yet. No program makes a spotter, no setting turns one on and no model is run. What is here is the shape
+it keeps, with a pretend one behind it.
+
+A spotter looks at one photo and draws a box round each person and each animal it finds. In the code that is `ISpotter`,
+with one method, `LookAsync`. You hand it a `PhotoToSpot`: your own number for the photo, the photo, and when the Eye says
+it took it, if it said. A part of a photo is refused, since a box is told in shares of the whole view.
+
+The answer carries your number back, so a late one can't land on another photo. It is `Spotted`, with its boxes, or
+`NotSpotted`, with why it couldn't look. They are two types on purpose: whoever asks has to tell them apart, so a failure
+can't pass for an empty photo. Even `Spotted` with no box only says that none was found. It never says nobody is there.
+
+A model gives a box as its four edges, and `SpottedBox.FromEdges` makes one of them. What reaches over the view is cut off.
+A side thinner than a hundredth of the view is widened to that and never dropped, since a thin box is somebody far away.
+An edge that isn't a number, edges in the wrong order, a box with no part in the view or a score outside 0 to 1 are
+refused.
+
+A spotter can be slow or hang, so `BoundedSpotter` goes round one. It lets one look run at a time. A second photo hears
+`Busy` at once, so nothing queues up. Each look gets a time, which whoever makes it gives. When that is up the answer is
+`TooSlow` and the look is told to stop. Some code can't be stopped halfway, so the place stays taken until the look really
+ends. Once it has run ten times its time the answer is `Stuck`, which a caller can tell from a busy moment. A look that
+throws is `Failed`, and the answer keeps what was thrown. A caller who leaves hears a cancel, which is no failure. Letting
+the wrapper go takes no new look and waits at most 2 seconds for the one that runs. It leaves the spotter inside to
+whoever made it.
+
+The pretend one, `PretendSpotter`, finds the boxes a test gives it, none at first. A test can make it slow, make it throw,
+or make it deaf to being stopped. It keeps the numbers of the latest 100 photos, and never a picture.
+
 ## Structure
 
 What asks the Eye is in `Connection/`, `Health/` and `Photos/`, and what asks a model about a picture is in
 `Reading/`. What listens for a movement is in `Noticing/`, what opens a photo for one is in `Movements/`, and what
-decides what the chat says by itself is in `Telling/`. The voices
+decides what the chat says by itself is in `Telling/`. The spotter is in `Spotting/`. The voices
 are in `Speaking/`, but for the words a person reads, in `Messages/`, and the guides are in `skills/`.
 
 | File | What it is |
@@ -1300,6 +1330,11 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Speaking/Voices/Piper/PiperModelFiles.cs` | Where a voice's file belongs, `PathOf(options, voice)`, and what the file beside it says, `Find(options, voice)` |
 | `Speaking/Voices/Piper/PiperReaper.cs` | Ends a Piper and sees it gone, or keeps it: `EndAsync(child)` and `HoldsAChild` |
 | `Speaking/Voices/Pretend/PretendVoice.cs` | The pretend voice: a tone, what a test can set, and `Asked`, the latest 100, `MostKept`, each an `AskedVoice` |
+| `Spotting/ISpotter.cs`, `PhotoToSpot.cs` | What a spotter is, `LookAsync`, and the one whole photo it is handed |
+| `Spotting/BoundedSpotter.cs` | One look at a time, each within its time, round any spotter |
+| `Spotting/Answers/` | `Spotted`, with its boxes, or `NotSpotted`, with a `SpotterFailure`: `Busy`, `TooSlow`, `Stuck` or `Failed` |
+| `Spotting/Boxes/` | `SpottedBox`, what it is round (`SpottedKind`), where and how sure, and `FromEdges` |
+| `Spotting/Pretend/PretendSpotter.cs` | The pretend spotter: its `Boxes`, what a test can set, and `Asked`, the latest 100 numbers |
 | `Messages/PhotoTool/PhotoToolMessage.cs` | What the agent reads once it asked for a photo, ten answers, with the holes of three in `Holes/` |
 | `Messages/ViewTool/ViewToolMessage.cs` | What the agent reads once it asked what the camera sees, with the holes in `Holes/` |
 | `Messages/HealthTool/` | What the agent reads once it asked how the Eye is: the sentences, the parts' names and the reasons, with their holes in `Holes/` |
@@ -1313,7 +1348,8 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Messages/VoiceLog/VoiceLogMessage.cs` | The four lines in the log: made, failed, failed with a status, and a Piper that won't go, with the holes of the first three in `Holes/` |
 
 `Health/` and `Photos/` each use `Connection/`, never the other way round, and never each other. `Health/`'s tool uses its read
-alone. `Photos/` uses `Reading/`, which knows of none of them, and both use `Outside/`. `People/` uses `Reading/` too, and
+alone. `Spotting/` uses `Reading/` for the photo and takes the contract's `ViewArea`, and nothing in the pack uses it.
+`Photos/` uses `Reading/`, which knows of none of them, and both use `Outside/`. `People/` uses `Reading/` too, and
 `Reading/` never uses `People/`: it is handed a list and knows no names. `Marks/` uses neither: it is handed each
 person's name as words, and takes `Outside/` and the contract's `ViewArea`. None of these knows of the voices,
 and the voices know of none of them.
@@ -1651,6 +1687,11 @@ like Piper beside a copy of the voice, and Piper still speaks. Those three run o
 skip themselves where Piper isn't installed, so GitHub's check never proves that part. Run them after each update of
 Piper, with
 `dotnet test tests/Nagwag.Devices.Service.IntegrationTests --filter "FullyQualifiedName~RealPiper"`.
+
+The spotter's tests are in `Spotting/`, on a clock the test moves. `BoundedSpotterTests` holds that a look which fails is
+never an empty list, each of the four reasons, that a caller who leaves hears a cancel, and the 2 seconds of letting go.
+`SpottedBoxTests` holds how edges become a box and which ones are refused. `SpotterContract` holds what every spotter does,
+and `PretendSpotterTests` runs it over the pretend one.
 
 ## Limits and plans
 

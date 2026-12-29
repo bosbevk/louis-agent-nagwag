@@ -1,0 +1,46 @@
+using Nagwag.Devices.Contract.Camera.Pictures;
+
+namespace Nagwag.Packs.Watch.Spotting.Boxes;
+
+/// <summary>One box the spotter drew: what it is round, where in the view, and how sure it is from 0 to 1.</summary>
+public sealed record SpottedBox(SpottedKind Kind, ViewArea Area, double Score)
+{
+    /// <summary>
+    /// Makes a box of the four edges a model gives, in shares of the view: cut back to the view, and widened when a
+    /// side is thinner than a view's area may be. Edges that say no box in the view are refused.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// A number isn't finite, the edges are in the wrong order, the box has no part in the view, or the score isn't
+    /// from 0 to 1.
+    /// </exception>
+    public static SpottedBox FromEdges(SpottedKind kind, double left, double top, double right, double bottom,
+        double score)
+    {
+        var across = SideInView(Finite(left, nameof(left)), Finite(right, nameof(right)), nameof(right));
+        var down = SideInView(Finite(top, nameof(top)), Finite(bottom, nameof(bottom)), nameof(bottom));
+        if (score is not (>= 0 and <= 1))
+            throw new ArgumentOutOfRangeException(nameof(score));
+
+        return new SpottedBox(kind, new ViewArea(across.Start, down.Start, across.Length, down.Length), score);
+    }
+
+    /// <summary>An edge that is a number we can reckon with, or a refusal by its name.</summary>
+    private static double Finite(double edge, string name) =>
+        double.IsFinite(edge) ? edge : throw new ArgumentOutOfRangeException(name);
+
+    /// <summary>One side of the box as far as it is in the view: where it starts and how long it is.</summary>
+    private static (double Start, double Length) SideInView(double near, double far, string farName)
+    {
+        if (far < near || far < 0 || near > 1)
+            throw new ArgumentOutOfRangeException(farName);
+
+        var start = Math.Clamp(near, 0, 1);
+        var length = Math.Clamp(far, 0, 1) - start;
+        if (length >= ViewArea.ShortestSide)
+            return (start, length);
+
+        // A thin box is somebody far away, so it grows round its middle and then moves inside the view.
+        var grown = start + (length / 2) - (ViewArea.ShortestSide / 2);
+        return (Math.Clamp(grown, 0, 1 - ViewArea.ShortestSide), ViewArea.ShortestSide);
+    }
+}
