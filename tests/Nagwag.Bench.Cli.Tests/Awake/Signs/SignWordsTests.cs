@@ -50,6 +50,11 @@ public sealed class SignWordsTests
         var alike = man with { Person = man.Person with { IsUnsure = true } };
         yield return new(Sign(SignKind.SensorsQuiet, PeopleSeen.One, alike),
             "18:00  The sensors are quiet now. Somebody who looks like man 1 was still there at 17:59.");
+        var nameless = man with { Person = man.Person with { Number = null } };
+        yield return new(Sign(SignKind.StillLooking, PeopleSeen.One, nameless),
+            "18:00  Still looking. A man I can't place yet is there, nothing new.");
+        yield return new(Sign(SignKind.SensorsQuiet, PeopleSeen.One, nameless),
+            "18:00  The sensors are quiet now. A man I can't place yet was still there at 17:59.");
         yield return new(Sign(SignKind.SensorsQuiet, PeopleSeen.None),
             "18:00  The sensors are quiet now. I saw nobody in the last photo, at 17:59.");
     }

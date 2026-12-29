@@ -940,9 +940,10 @@ Looks that find nothing new would leave the screen still, which looks broken. So
 says now and then that he is still looking, such as "09:04  Still looking. Man 1 on the left and woman 2 on the right,
 nothing new.", at most once in `Awake:StillLookingEvery` after any line of his. When every sensor goes quiet after a
 look, one line says whom the last photo showed, as "09:06  The sensors are quiet now. Man 1 was still there at 09:05.";
-it never says the place is empty, and a sensor that can't be heard is no quiet. The program writes both from the look's
-own reading. They offer no photo, so `yes` still opens the one offered before, the next one takes the place of one you
-haven't seen yet, the agent you talk to doesn't hear of them, and the log gets their kind and time alone.
+it never says the place is empty, and a sensor that can't be heard is no quiet. Whoever has no number yet is "a man I
+can't place yet" in both. The program writes both from the look's own reading. They offer no photo, so `yes` still opens
+the one offered before, the next one takes the place of one you haven't seen yet, the agent you talk to doesn't hear of
+them, and the log gets their kind and time alone.
 
 While the Eye is away no line reaches the agent, and then the program opens the photo itself. A bare `show me` or
 `wys my` opens the one it told you of last, and the chat says "Here is that photo.", with "I couldn't point at them on
