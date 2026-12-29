@@ -137,7 +137,7 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
         if (TellCredit(movementAt, refused)) return;
         if (end.Reading is { } reading) visit.NoteSeen(reading.People);
         if (end is { Finding: null, Trouble: null, Seen: not null, Reading.People: var counted } &&
-            (IsAnybody(counted) || visit.ShowsMore(end.MostPeople) || end.HasUnsure))
+            (IsAnybody(counted) || visit.ShowsMore(end.MostPeople) || end.HasNewsOfSomebody))
         {
             // The person hears of no failure here. What the AI said last stays its note, since it said nothing now.
             LastFailed = false;
@@ -197,8 +197,8 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
 
     /// <summary>
     /// The AI has no word for the person: it found nothing worth telling, or never ended its turn. Nothing is told only
-    /// when the photo shows the people the person was told of, and nobody in it has an unsure number. The reader's form
-    /// says so, never the AI's word. Anybody else is told of here.
+    /// when the photo shows the people the person was told of, nobody in it has an unsure number, and nobody came whom
+    /// they weren't told of. The reader's form says so, never the AI's word. Anybody else is told of here.
     /// </summary>
     /// <remarks>
     /// The list of people and their numbers can only have more told. All that keeps something from the person goes by
@@ -209,13 +209,14 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
     {
         var (photo, form) = (end.Seen!, end.Reading!);
         var showsMore = visit.ShowsMore(end.MostPeople);
-        // Whoever only may be one of before may as well be somebody new, so no count keeps them quiet.
-        var isUnsure = end.HasUnsure;
+        // Whoever only may be one of before may as well be somebody new, and somebody else may have taken the place of
+        // one who went, so no count keeps either quiet.
+        var isNews = end.HasNewsOfSomebody;
         visit.NoteTold(form.People);
         // No words of the AI's point at anything here, so only people are marked.
         var offered = new OfferedPhoto(photo, end.Marks?.KeepTold(""), end.MostPeople, end.Names?.Count ?? 0);
-        var hasPhoto = (showsMore || isUnsure) && parts.Offered.TryKeep(offered);
-        if (hasPhoto || isUnsure)
+        var hasPhoto = (showsMore || isNews) && parts.Offered.TryKeep(offered);
+        if (hasPhoto || isNews)
         {
             if (hasPhoto && IsAnybody(form.People)) parts.Lines.DropSeen(moved);
             else ShowLine(end, moved);
@@ -225,6 +226,7 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
             // The line shown just now may have been kept for later, and these words told the person of it.
             parts.Lines.Withdraw(moved);
             if (news.TellsNames) NoteTold(news.Names!);
+            else parts.People.NoteCounted(end.Names ?? []);
             return AwakeLogMessage.ToldByTheProgram;
         }
 

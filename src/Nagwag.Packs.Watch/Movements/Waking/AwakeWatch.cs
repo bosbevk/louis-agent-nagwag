@@ -207,7 +207,7 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
     {
         var quietChanges = Volatile.Read(ref _quietChanges);
         var isNew = _visit.IsNew;
-        _parts.Lines.BeginTurn();
+        _parts.BeginTurn(isNew);
         var call = new WakeCall(_visit.BeginTurn(), _visit.Lost, isNew, _parts.CanLook, _teller.Before,
             _teller.LastFailed);
         using var over = new CancellationTokenSource(_limits.TurnTime, _clock);

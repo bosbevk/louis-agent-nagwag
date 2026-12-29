@@ -54,11 +54,35 @@ public sealed record PersonLooks(ClothingKind Clothing, ClothingColour Colour, H
     /// <param name="isNearAllowed">Whether near choices are no difference either. They are never the same.</param>
     public bool SpeakFor(PersonLooks before, bool isNearAllowed)
     {
+        var (same, different) = Compare(before, isNearAllowed);
+        return same >= 1 && different <= same;
+    }
+
+    /// <summary>
+    /// Whether these are clearly otherwise than those of before: more differ than are the same, near choices left out.
+    /// Looks that say nothing never speak against anybody.
+    /// </summary>
+    public bool SpeakAgainst(PersonLooks before)
+    {
+        var (same, different) = Compare(before, isNearAllowed: true);
+        return different > same;
+    }
+
+    /// <summary>How many more of these looks are the same as those of before than differ from them.</summary>
+    public int CountCloseness(PersonLooks before)
+    {
+        var (same, different) = Compare(before, isNearAllowed: true);
+        return same - different;
+    }
+
+    /// <summary>How many looks somebody can be known by are the same, and how many differ.</summary>
+    private (int Same, int Different) Compare(PersonLooks before, bool isNearAllowed)
+    {
         var both = All.Zip(before.All, (now, then) => (Now: now.Choice, Then: then.Choice)).ToList();
         var same = both.Count(look => look.Now == look.Then && !TellNothing.Contains(look.Now));
         var different = both.Count(look => look.Now != look.Then && IsSeen(look.Now) && IsSeen(look.Then) &&
                                            !(isNearAllowed && AreNear(look.Now, look.Then)));
-        return same >= 1 && different <= same;
+        return (same, different);
 
         static bool IsSeen(string choice) => choice != Unknown && !Absent.Contains(choice);
 

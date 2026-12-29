@@ -29,8 +29,11 @@ internal sealed record TurnEnd(Finding? Finding = null, string Answer = "", NoLo
     /// </summary>
     public LabelledMarks? Marks { get; init; }
 
-    /// <summary>Whether its photo shows somebody with an unsure number, which the person has to hear.</summary>
-    public bool HasUnsure => Names?.Any(person => person.IsUnsure) is true;
+    /// <summary>
+    /// Whether its photo shows somebody with an unsure number, or who came while others were known. Of both the person
+    /// has to hear, however many people they were told of.
+    /// </summary>
+    public bool HasNewsOfSomebody => Names?.Any(person => person.IsUnsure || person.CameUnheard) is true;
 
     /// <summary>The fault of the first closer look whose cut failed, by its name alone; none when none did.</summary>
     public string? CutFault { get; init; }

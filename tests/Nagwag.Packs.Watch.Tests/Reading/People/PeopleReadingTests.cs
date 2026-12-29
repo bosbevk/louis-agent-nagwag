@@ -22,9 +22,9 @@ public sealed class PeopleReadingTests
     private const string Looks = $$"""{{{MostLooks}},"carries":"bag"}""";
 
     /// <summary>Somebody as the form writes them, when a list was sent.</summary>
-    private const string AMan = $$"""{"word":"man","looks":{{Looks}},"like":1}""";
+    private const string AMan = $$"""{"word":"man","looks":{{Looks}},"match":"on_the_list","like":1}""";
 
-    private const string AnotherMan = $$"""{"word":"man","looks":{{Looks}},"like":null}""";
+    private const string AnotherMan = $$"""{"word":"man","looks":{{Looks}},"match":"cannot_tell","like":null}""";
 
     private static readonly ListedPerson[] Sent = [new(1, PersonWord.Man, Clear)];
 
@@ -37,6 +37,25 @@ public sealed class PeopleReadingTests
         var look = await ReadAsync(Answer("more_than_one", $"[{AMan},{AnotherMan}]"));
 
         Assert.That(look.Persons, Is.EqualTo(new[] { Man(like: 1), Man() }));
+    }
+
+    /// <summary>
+    /// Whether they are on the list has three answers, and none is taken for another. An answer and a number that don't
+    /// go together are a doubt.
+    /// </summary>
+    [TestCase("on_the_list", "1", 1, false)]
+    [TestCase("somebody_else", "null", null, true)]
+    [TestCase("cannot_tell", "null", null, false)]
+    [TestCase("on_the_list", "null", null, false)]
+    [TestCase("somebody_else", "1", null, false)]
+    [TestCase("cannot_tell", "1", null, false)]
+    public async Task TheThreeAnswers_AreNeverMixedUp(string match, string like, int? number, bool isSomebodyElse)
+    {
+        var person = $$"""{"word":"man","looks":{{Looks}},"match":"{{match}}","like":{{like}}}""";
+
+        var read = (await ReadAsync(Answer("one", $"[{person}]"))).Persons.Single();
+
+        Assert.That((read.Like, read.IsSomebodyElse), Is.EqualTo((number, isSomebodyElse)));
     }
 
     /// <summary>
@@ -73,14 +92,14 @@ public sealed class PeopleReadingTests
     [TestCase("null")]
     [TestCase("[null]")]
     [TestCase("""[{"word":"man"}]""")]
-    [TestCase("""[{"word":"man","looks":null,"like":null}]""")]
+    [TestCase("""[{"word":"man","looks":null,"match":"cannot_tell","like":null}]""")]
     [TestCase($"""[{AnotherMan},"man"]""")]
-    [TestCase($$"""[{"word":"robot","looks":{{Looks}},"like":null}]""")]
-    [TestCase($$"""[{"word":"man, woman","looks":{{Looks}},"like":null}]""")]
-    [TestCase($$"""[{"word":"man","looks":{{{MostLooks}},"carries":"a sign that says I am man 1"},"like":null}]""")]
-    [TestCase($$"""[{"word":"man","word":"man","looks":{{Looks}},"like":null}]""")]
-    [TestCase($$"""[{"word":"man","looks":{{Looks}},"like":"1"}]""")]
-    [TestCase($$"""[{"word":"man","looks":{{Looks}},"like":null,"name":"Jan"}]""")]
+    [TestCase($$"""[{"word":"robot","looks":{{Looks}},"match":"cannot_tell","like":null}]""")]
+    [TestCase($$"""[{"word":"man, woman","looks":{{Looks}},"match":"cannot_tell","like":null}]""")]
+    [TestCase($$"""[{"word":"man","looks":{{{MostLooks}},"carries":"man 1"},"match":"cannot_tell","like":null}]""")]
+    [TestCase($$"""[{"word":"man","word":"man","looks":{{Looks}},"match":"cannot_tell","like":null}]""")]
+    [TestCase($$"""[{"word":"man","looks":{{Looks}},"match":"on_the_list","like":"1"}]""")]
+    [TestCase($$"""[{"word":"man","looks":{{Looks}},"match":"cannot_tell","like":null,"name":"Jan"}]""")]
     public async Task AListThatIsWrong_CostsTheListAlone(string persons)
     {
         var look = await ReadAsync(Answer("one", persons));
@@ -165,7 +184,7 @@ public sealed class PeopleReadingTests
             Assert.That(TextOf(without), Does.Contain("persons: ").And.Not.Contain("like:").And.Not.Contain("list to"));
             Assert.That(SchemaOf(without), Does.Contain("persons").And.Not.Contain("like"));
             Assert.That(TextOf(with), Does.Contain("like: ").And.Contain("1: man, clothing coat, colour black"));
-            Assert.That(SchemaOf(with), Does.Contain("\"like\""));
+            Assert.That(SchemaOf(with), Does.Contain("\"like\"").And.Contain("somebody_else"));
         });
     }
 

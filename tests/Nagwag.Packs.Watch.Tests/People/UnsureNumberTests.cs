@@ -138,8 +138,8 @@ public sealed class UnsureNumberTests
     /// <summary>
     /// Two people of one picture never share a number, when both fit the easier rules or only one of them does.
     /// </summary>
-    [TestCase(PersonWord.Person, "person 2, person 3")]
-    [TestCase(PersonWord.Man, "man 2, person 3")]
+    [TestCase(PersonWord.Person, "man 1 unsure, person 2")]
+    [TestCase(PersonWord.Man, "man 1 unsure, person 2")]
     public void TwoInOnePicture_NeverShareANumber(PersonWord first, string named)
     {
         var people = Remember(PersonWord.Man, Clear);
@@ -149,12 +149,12 @@ public sealed class UnsureNumberTests
     }
 
     /// <summary>
-    /// Once the person was told that he may be man 1, one who looks just so is no news, and is still only said to look
-    /// like him. Anything the sure rules count against him makes him unsure again.
+    /// Once the person was told that he may be man 1, one who looks near enough so is no news while he stays, and is
+    /// still only said to look like him. Looks that are clearly others make him unsure again.
     /// </summary>
     [TestCase(PersonWord.Man, "coat black cap boots nothing", "man 1")]
     [TestCase(PersonWord.Man, "coat black cannot_tell cannot_tell nothing", "man 1")]
-    [TestCase(PersonWord.Person, "coat black cap boots nothing", "man 1 unsure")]
+    [TestCase(PersonWord.Person, "coat black cap boots nothing", "man 1")]
     [TestCase(PersonWord.Man, "coat red beanie sandals nothing", "man 1 unsure")]
     public void AfterTheDoubtWasTold_TheSameLooksAreNoNews(PersonWord now, string looks, string named)
     {
@@ -189,11 +189,14 @@ public sealed class UnsureNumberTests
         Assert.That(See(people, PersonWord.Person, Clear), Is.EqualTo("man 1 unsure"));
     }
 
-    /// <summary>A chat in which man 1, or whoever this word says, was seen once like this.</summary>
+    /// <summary>
+    /// A chat in which man 1, or whoever this word says, was seen once like this, in a visit that is over.
+    /// </summary>
     private static PeopleInThisChat Remember(PersonWord word, PersonLooks looks)
     {
         var people = new PeopleInThisChat(PeopleLimits.Default);
         See(people, word, looks, like: null);
+        people.BeginVisit();
         return people;
     }
 

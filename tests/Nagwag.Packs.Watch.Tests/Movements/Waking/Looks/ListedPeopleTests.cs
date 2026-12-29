@@ -14,8 +14,10 @@ public sealed class ListedPeopleTests
         """{"clothing":"coat","colour":"black","hat":"cap","shoes":"boots","carries":"nothing"}""";
 
     private const string AMan = $$"""{"word":"man","looks":{{ACoat}}}""";
-    private const string LikeMan1 = $$"""{"word":"man","looks":{{ACoat}},"like":1}""";
-    private const string LikeNobody = $$"""{"word":"man","looks":{{ACoat}},"like":null}""";
+    private const string LikeMan1 = $$"""{"word":"man","looks":{{ACoat}},"match":"on_the_list","like":1}""";
+
+    private const string LikeNobody =
+        $$"""{"word":"man","looks":{{ACoat}},"match":"somebody_else","like":null}""";
 
     /// <summary>
     /// The person was told of man 1, and the next photo's reader counts nobody for sure. Whatever it lists, the line of

@@ -15,14 +15,24 @@ namespace Nagwag.Packs.Watch.People;
 /// Whether they only look like somebody the person read of by this name, which is never certain.
 /// </param>
 /// <param name="IsUnsure">
-/// Whether they keep the number only by the easier rules, so it may as well be somebody else who looks alike, and the
-/// person wasn't told so yet of somebody who looks like this.
+/// Whether they keep the number only since nothing in the picture says otherwise, so it may as well be somebody else,
+/// and the person wasn't told of that doubt yet.
 /// </param>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md">the framework's ADR 0040: records for values, classes for things</seealso>
 public sealed record SeenPerson(int Number, PersonWord Word, PersonLooks Looks, bool IsAgain, bool IsUnsure = false)
 {
     /// <summary>What they were read as in this picture, which may be another word than their name has.</summary>
     public PersonWord ReadAs { get; init; } = Word;
+
+    /// <summary>
+    /// Whether they came, new or back again, while others of the visit were known, and the person wasn't told of them.
+    /// </summary>
+    public bool CameUnheard { get; init; }
+
+    /// <summary>
+    /// Whether the person read their name since they came and there is no new doubt, so no doubt is said again.
+    /// </summary>
+    public bool IsStillHere { get; init; }
 
     /// <summary>Whether the person is only ever told that they look like that one, and never that it is them.</summary>
     public bool OnlyLooksAlike => IsAgain || IsUnsure;
