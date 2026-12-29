@@ -1154,10 +1154,11 @@ same command when the key is missing.
 | `Awake:WordsWithin` | none | How long the AI has to find its words before the program itself tells you who came or left, up to 30 seconds; with none the program tells you at once, and the AI only what adds to it |
 | `Awake:FullLookEvery` | one minute | How long its looks may be read at a profile's `LookSide` before one is at full size, 10 seconds to 5 minutes |
 | `Awake:SameStepAgainAfter` | none | How long after a step the very same one of the same person wakes the AI again, at most 10 minutes; with none it does each time |
+| `Awake:PhotoEvery` | none | How often the Eye takes a photo while the sensors notice something, also while a model reads one or answers, at most a minute apart; with none each look takes its own |
 | `Awake:Thinking` | `off` | How hard a model thinks for a look that begins by itself and for the woken AI's turn: `off`, `low`, `medium` or `high`. A model that takes no request without thinking is asked with `low`. Your own chat goes by its profile's `Thinking` |
 | `Awake:ToolCalls`, `:TurnDollars`, `:AnswerLetters` | `10`, `0.02`, `600` | What one turn may call and cost with the program's own look in it, and the letters of its answer you are shown, 240 to 600; only the calls can be set higher, to 14, though past `Limits:Turns:ToolRounds`, 10 as shipped, only calls made in one reply fit |
 | `Awake:Looks` | blank | How many looks one turn has at its photo, 1 to 7; blank, it has as many as `:ToolCalls`, `:TurnTime` and `:TurnDollars` leave room for, up to 4. A number of your own that doesn't fit them stops the start |
-| `Awake:PhotosKept`, `:PhotoBytes` | `50`, 128 MiB written in bytes | How many offered photos stay in memory, 1 to 200, and how large together, 16 to 512 MiB |
+| `Awake:PhotosKept`, `:PhotoBytes` | `50`, 128 MiB written in bytes | How many offered photos stay in memory, 1 to 200, and how large together, 16 to 512 MiB; as many of the visit that goes on stay beside them |
 | `RememberedPeople:Most` | `20` | How many people the AI can know again by their number while the chat runs, 5 to 50; past it, the one not seen for longest is forgotten |
 | `EyePhotos:Time` | 30 seconds | How long one try at a photo may take once it has the camera's turn, 15 to 60 seconds |
 | `EyePhotos:TurnWait` | 20 seconds | How long you wait for the camera's turn before you hear that it is busy, 20 to 60 seconds |

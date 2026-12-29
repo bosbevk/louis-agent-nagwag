@@ -51,6 +51,7 @@ internal sealed class AwakeWords(TimeProvider clock)
         if (news.Said is not { } said) return null;
 
         var told = AddDoubts(said, news.Doubts);
+        if (news.IsOlder) told = MessageText.Format(AwakeUserText.Earlier, new SawMoreHoles(told));
         if (news.InFull is null) return told;
 
         var part = new SawMoreHoles(EndWhole(told));

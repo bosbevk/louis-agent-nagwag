@@ -71,6 +71,12 @@ internal sealed class OfferedPhotos(WakeLimits limits, IPhotoScreen screen, Phot
         }
     }
 
+    /// <summary>Whether this very photo is kept.</summary>
+    public bool Has(EyePhoto photo)
+    {
+        lock (_gate) return _photos.Exists(kept => ReferenceEquals(kept.Photo, photo));
+    }
+
     /// <summary>The kept one with this id; none once it was let go.</summary>
     public OfferedPhoto? Find(Guid id)
     {

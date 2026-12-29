@@ -56,6 +56,9 @@ public sealed record AwakeOptions
     /// <summary>How long after a step the same one of the same person wakes the AI again.</summary>
     public TimeSpan SameStepAgainAfter { get; init; } = WakeLimits.Default.SameStepAgainAfter;
 
+    /// <summary>How often the Eye takes a photo while the sensors notice something; none for one at a time.</summary>
+    public TimeSpan PhotoEvery { get; init; } = WakeLimits.Default.PhotoEvery;
+
     /// <summary>How hard a model thinks for its looks and for the AI's turn, whatever its profile says.</summary>
     public ThinkingEffort Thinking { get; init; } = ThinkingEffort.Off;
 
@@ -103,6 +106,7 @@ public sealed record AwakeOptions
             WakeLimits.FullLookEveryRange),
         SettingRule<AwakeOptions>.For(nameof(SameStepAgainAfter), options => options.SameStepAgainAfter,
             WakeLimits.SameStepAgainAfterRange),
+        SettingRule<AwakeOptions>.For(nameof(PhotoEvery), options => options.PhotoEvery, WakeLimits.PhotoEveryRange),
         SettingRule<AwakeOptions>.ForChoice<ThinkingEffort>(nameof(Thinking)),
         SettingRule<AwakeOptions>.For(nameof(ToolCalls), options => options.ToolCalls, WakeLimits.ToolCallsRange),
         SettingRule<AwakeOptions>.ForOptional(nameof(Looks), options => options.Looks, WakeLimits.LooksInATurnRange),
@@ -161,6 +165,7 @@ public sealed record AwakeOptions
         StillTryingEvery = StillTryingEvery,
         FullLookEvery = FullLookEvery,
         SameStepAgainAfter = SameStepAgainAfter,
+        PhotoEvery = PhotoEvery,
         VisitOverAfter = VisitOverAfter,
         WaitForPerson = WaitForPerson,
         TurnTime = TurnTime,

@@ -21,7 +21,7 @@ public sealed class AwakeOptionsTests
             ("WaitForPerson", "00:04:00"), ("TurnTime", "00:00:50"), ("ToolCalls", "5"), ("TurnDollars", "0.01"),
             ("AnswerLetters", "300"), ("PhotosKept", "40"), ("PhotoBytes", "67108864"), ("Looks", "3"),
             ("StillTryingEvery", "00:00:30"), ("WordsWithin", "00:00:07"), ("FullLookEvery", "00:00:20"),
-            ("SameStepAgainAfter", "00:02:00"), ("Thinking", "Low"))).Waking;
+            ("SameStepAgainAfter", "00:02:00"), ("PhotoEvery", "00:00:03"), ("Thinking", "Low"))).Waking;
 
         var expected = new WakeLimits(TimeSpan.FromMinutes(9), TimeSpan.FromMinutes(4), TimeSpan.FromSeconds(50), 5,
             0.01m, 300, 40, 67108864)
@@ -34,6 +34,7 @@ public sealed class AwakeOptionsTests
             WordsWithin = TimeSpan.FromSeconds(7),
             FullLookEvery = TimeSpan.FromSeconds(20),
             SameStepAgainAfter = TimeSpan.FromMinutes(2),
+            PhotoEvery = TimeSpan.FromSeconds(3),
             Thinking = ReasoningEffort.Low
         };
         Assert.Multiple(() =>

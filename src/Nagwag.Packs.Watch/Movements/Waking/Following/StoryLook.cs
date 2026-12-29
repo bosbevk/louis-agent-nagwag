@@ -1,6 +1,8 @@
 using Nagwag.Packs.Watch.Marks;
+using Nagwag.Packs.Watch.Movements.Holding;
 using Nagwag.Packs.Watch.Movements.Story;
 using Nagwag.Packs.Watch.Movements.Story.Room;
+using Nagwag.Packs.Watch.Movements.Waking.Taking;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Turns.Looks;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
@@ -25,8 +27,11 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Following;
 /// <param name="limits">How long a photo by itself may take, and how hard the reader may think.</param>
 /// <param name="people">Numbers the people, and remembers them for the next photo.</param>
 /// <param name="clock">The time, and the person's own time of day.</param>
+/// <param name="isTold">
+/// Whether the person was told of this photo and can still open it, so it stays; left out, that goes for none.
+/// </param>
 internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, PictureReader reader,
-    WakeLimits limits, PeopleInThisChat people, TimeProvider clock)
+    WakeLimits limits, PeopleInThisChat people, TimeProvider clock, Func<EyePhoto, bool>? isTold = null)
 {
     /// <summary>How a time is written for a model, which has to tell looks a few seconds apart.</summary>
     private const string ToTheSecond = "HH:mm:ss";
@@ -40,6 +45,12 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
     /// <summary>All that is known of the visit.</summary>
     public VisitRoom Room { get; private set; } = new(people, RoomFor(limits));
 
+    /// <summary>The photos of the visit, those that no model read too.</summary>
+    public VisitPhotos Photos { get; } = new(limits.PhotosKept, limits.PhotoBytes, isTold ?? (_ => false), clock);
+
+    /// <summary>What has the Eye take them, beside all that goes on here.</summary>
+    public PhotoPace Pace => field ??= new PhotoPace(photographer, Photos, limits, clock);
+
     /// <summary>
     /// The story as the newest look left it; none before the first. It stays that of the visit before until a new one
     /// has a look of its own, so the person can still ask about it.
@@ -52,11 +63,14 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
     /// </summary>
     public bool WantsAnother => Room.MissesSomebody || (reader.HasSmallerLooks && _sizes.IsInDoubt);
 
-    /// <summary>A new visit begins, of which nothing is known.</summary>
-    public void BeginVisit()
+    /// <summary>
+    /// A new visit begins, of which nothing is known. Gives how many photos of the one before no model ever read.
+    /// </summary>
+    public int BeginVisit()
     {
         Room = new VisitRoom(people, RoomFor(limits));
         _sizes.BeginVisit();
+        return Photos.BeginVisit();
     }
 
     /// <summary>The story of the visit so far, with the person's own times.</summary>
@@ -78,9 +92,16 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
         try
         {
             // The first word about a visit may have taken it already, and then this is that same photo.
-            var photo = await attempt.TakeOnceAsync(
-                () => photographer.TakeByItselfAsync(limits.Photo.UntilAsked, limits.Photo.Try, attempt, stop));
-            if (photo is not null) return await ReadAsync(photo, thinksNow, isQuiet, stop);
+            var photo = await attempt.TakeOnceAsync(() => Pace.TakeForALookAsync(attempt, stop));
+            if (photo is not null)
+            {
+                Pace.NoteTaken(photo);
+                var look = Take(await ReadAsync(photo, thinksNow, stop), isQuiet());
+                turn.NoteNames(look.InRoom.People, stop);
+                turn.NoteMarks(look.Seen.Marks, stop);
+                turn.NoteSeen(photo, look.Seen.Reading!, stop);
+                return look;
+            }
 
             turn.NoteTrouble(attempt.Hold is { } hold ? Troubles.NoLookFor(hold) : NoLook.EyeAway, null, stop);
         }
@@ -98,10 +119,19 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
         return null;
     }
 
-    /// <summary>Has the photo read, and holds what it shows against the visit.</summary>
-    private async Task<FollowedLook> ReadAsync(EyePhoto photo, Action thinksNow, Func<bool> isQuiet,
-        CancellationToken stop)
+    /// <summary>A look came to nothing, which says how large the next photo goes out.</summary>
+    public void NoteFailed() => _sizes.NoteFailed();
+
+    /// <summary>
+    /// Has a model read a photo. It changes nothing of what is known, so it may run beside a turn, whose AI's questions
+    /// stay about the turn's own photo.
+    /// </summary>
+    /// <param name="photo">The photo.</param>
+    /// <param name="thinksNow">Is told once, when the model turns out to take no request without thinking.</param>
+    /// <param name="stop">What ends it.</param>
+    public async Task<AskedPhoto> ReadAsync(EyePhoto photo, Action thinksNow, CancellationToken stop)
     {
+        var skipped = Photos.NoteReading(photo);
         var at = photo.TakenAt ?? clock.GetUtcNow();
         var (listed, others) = (people.List(), Room.ListOthers());
         var picture = new StoryPicture(photo.ToPictureToRead(), TellTime(at));
@@ -113,18 +143,24 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
             hard => reader.ReadStoryAsync(question with { Effort = hard }, StoryLimits.Default, stop), thinksNow);
         // One that was left behind may come after the next look, or in another visit.
         stop.ThrowIfCancellationRequested();
+        return new AskedPhoto(photo, at, listed, others, reading, skipped);
+    }
 
-        var look = Room.Take(reading, at, listed, others, isQuiet());
+    /// <summary>Holds what a model read in a photo against all that is known of the visit.</summary>
+    /// <param name="asked">The photo and the answer.</param>
+    /// <param name="isQuiet">Whether every sensor notices nothing, so somebody it misses has gone.</param>
+    public FollowedLook Take(AskedPhoto asked, bool isQuiet)
+    {
+        var (photo, at, listed, others, reading, skipped) = asked;
+        var look = Room.Take(reading, at, listed, others, isQuiet);
         _sizes.NoteRead(reading, Room.MissesSomebody);
         _newest = Tuple.Create(Room, at);
         var marks = reading.Marks is { } places
             ? LabelledMarks.Of(places, [.. look.People.Select(person => person.TellName())])
             : null;
+        Photos.NoteRead(photo, marks, look.People.Count > 0);
         var seen = new TurnEnd(Seen: photo, Reading: reading.ToLook().Reading, Names: look.People) { Marks = marks };
-        turn.NoteNames(look.People, stop);
-        turn.NoteMarks(marks, stop);
-        turn.NoteSeen(photo, seen.Reading!, stop);
-        return new FollowedLook(look, seen);
+        return new FollowedLook(look, seen) { Skipped = skipped };
     }
 
     /// <summary>How much of a visit is remembered, with what a person set for a step made again.</summary>

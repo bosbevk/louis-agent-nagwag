@@ -123,6 +123,7 @@ public sealed class SettingsPageTests
         ["Awake:WordsWithin"] = ReadFrom(WakeLimits.WordsWithinRange),
         ["Awake:FullLookEvery"] = ReadFrom(WakeLimits.FullLookEveryRange),
         ["Awake:SameStepAgainAfter"] = ReadFrom(WakeLimits.SameStepAgainAfterRange),
+        ["Awake:PhotoEvery"] = ReadFrom(WakeLimits.PhotoEveryRange),
         ["Awake:ToolCalls"] = ReadFrom(WakeLimits.ToolCallsRange),
         ["Awake:Looks"] = ReadFrom(WakeLimits.LooksInATurnRange),
         ["Awake:TurnDollars"] = ReadFrom(WakeLimits.TurnDollarsRange),

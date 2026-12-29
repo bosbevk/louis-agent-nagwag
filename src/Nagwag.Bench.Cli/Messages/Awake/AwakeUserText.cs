@@ -43,6 +43,10 @@ public enum AwakeUserText
     [Holes(typeof(SawMoreHoles))]
     OthersLookLike,
 
+    [Description("A moment earlier: {Said}")]
+    [Holes(typeof(SawMoreHoles))]
+    Earlier,
+
     [Description("{Said} I saw more than this. Ask me.")]
     [Holes(typeof(SawMoreHoles))]
     SawMore,

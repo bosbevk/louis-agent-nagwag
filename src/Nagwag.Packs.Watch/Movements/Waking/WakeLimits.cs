@@ -118,6 +118,15 @@ public sealed record WakeLimits(TimeSpan VisitOverAfter, TimeSpan WaitForPerson,
         new(TimeSpan.FromSeconds(10), TimeSpan.FromMinutes(5));
 
     /// <summary>
+    /// How often the Eye takes a photo while the sensors notice something, also while a model reads one or answers.
+    /// None: each look takes its own once the one before has ended, and nobody looks while the AI answers.
+    /// </summary>
+    public TimeSpan PhotoEvery { get; init; } = TimeSpan.Zero;
+
+    /// <summary>What that may be set to. How often its camera may take one, the Eye itself decides.</summary>
+    public static AllowedRange<TimeSpan> PhotoEveryRange { get; } = new(TimeSpan.Zero, TimeSpan.FromMinutes(1));
+
+    /// <summary>
     /// How long after a step the very same one of the same person wakes the AI again. None: it does so each time, so
     /// whoever walks up and down is told of each time.
     /// </summary>

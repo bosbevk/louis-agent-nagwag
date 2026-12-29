@@ -1,5 +1,7 @@
 using Nagwag.Packs.Watch.Messages.AwakeLog;
+using Nagwag.Packs.Watch.Movements.Looking;
 using Nagwag.Packs.Watch.Movements.Story;
+using Nagwag.Packs.Watch.Movements.Waking.Following.Beside;
 using Nagwag.Packs.Watch.Movements.Waking.Lines;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
@@ -17,9 +19,18 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Following;
 /// <param name="visit">The visit that goes on.</param>
 /// <param name="limits">How long the program waits for the AI's words.</param>
 /// <param name="clock">The time.</param>
+/// <param name="brake">The day's brake, which stops the photos too.</param>
+/// <param name="quiet">Whether the person asked for quiet.</param>
+/// <param name="ending">The end of the chat.</param>
 internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitBook visit, WakeLimits limits,
-    TimeProvider clock)
+    TimeProvider clock, DayBrake brake, Quietness quiet, CancellationToken ending)
 {
+    /// <summary>What looks on while the AI answers.</summary>
+    private readonly LooksBeside _beside = new(parts, teller, visit, brake, limits, clock, quiet, ending);
+
+    /// <summary>The turn as the looks beside it have it; none before it had a look of its own.</summary>
+    private TurnBeside? _turn;
+
     /// <summary>What tells of the turn's look; none while that saw nothing.</summary>
     private StepTeller? _steps;
 
@@ -38,12 +49,14 @@ internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitB
     /// <param name="movementAt">When the movement began.</param>
     /// <param name="call">What the AI would be told, but for the look.</param>
     /// <param name="word">The room for the first word about the visit.</param>
+    /// <param name="cost">What the turn costs so far.</param>
     /// <param name="stop">
     /// The stop of the turn, which also comes with quiet. A model that takes no notice of it is left behind.
     /// </param>
-    public async Task FollowAsync(DateTimeOffset movementAt, WakeCall call, FirstWord word, CancellationToken stop)
+    public async Task FollowAsync(DateTimeOffset movementAt, WakeCall call, FirstWord word, ITurnCost cost,
+        CancellationToken stop)
     {
-        (_steps, Running) = (null, Task.CompletedTask);
+        (_steps, _turn, Running) = (null, null, Task.CompletedTask);
         if (parts.Story is not { } story)
         {
             Running = parts.Host.WakeAsync(call, stop);
@@ -51,14 +64,18 @@ internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitB
             return;
         }
 
-        if (call.IsNewVisit) story.BeginVisit();
+        if (call.IsNewVisit) parts.Log.WriteLetGo(story.BeginVisit());
+        _beside.Begin(story, call.IsNewVisit);
         var looking = story.LookAsync(() => parts.Log.Write(movementAt, AwakeLogMessage.FirstThinks),
             () => teller.Signs.Sensors is SensorsNow.Nothing, stop);
         Running = looking;
         if (await looking.WaitAsync(stop) is not { } look) return;
 
-        var steps = _steps = new StepTeller(parts, teller, visit, limits, clock, story.Room, look, word);
-        if (!look.NeedsWords)
+        parts.Log.WriteLook(movementAt, look);
+        _turn = new TurnBeside(story, movementAt, call.Moved, cost,
+            one => new StepTeller(parts, teller, visit, limits, clock, story.Room, one, word));
+        var steps = _steps = _turn.TellerOf(look);
+        if (!_beside.TakeOwedWords() && !look.NeedsWords)
         {
             parts.Turn.TryConclude(Finding.NothingNew, "", stop);
             return;
@@ -76,12 +93,16 @@ internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitB
             if (!words.IsCompleted && !stop.IsCancellationRequested) steps.TellDue(movementAt, call.Moved);
         }
 
+        await _beside.LookWhileAsync(_turn, words, stop);
         await words.WaitAsync(stop);
     }
 
+    /// <summary>The turn's end was told, and a look beside it that still ran is told of now.</summary>
+    public Task FinishAsync() => _turn is { } turn ? _beside.FinishAsync(turn) : Task.CompletedTask;
+
     /// <summary>
-    /// Whether another look has to follow at once, since the last one left somebody missed or in doubt. When no sensor
-    /// notices anything that is one look for whoever is missed, and never one after the other.
+    /// Whether another look has to follow at once, since the last one left somebody missed or in doubt, or the AI has
+    /// yet to hear of something. When no sensor notices anything that is one look, and never one after the other.
     /// </summary>
     /// <param name="looked">Whether there was a look just now.</param>
     /// <param name="sensorsNotice">Whether a sensor notices something, so looks go on anyhow.</param>
@@ -89,16 +110,20 @@ internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitB
     {
         var wasExtra = _isExtra;
         _isExtra = false;
-        if (!looked || _steps is null || parts.Story is not { } story) return false;
-        if (sensorsNotice) return story.WantsAnother;
+        if (parts.Story is not { } story) return false;
 
-        return _isExtra = !wasExtra && story.Room.MissesSomebody;
+        // With nothing to read them, the Eye takes no photos either.
+        if (brake.IsReached || teller.Money.IsOutOfCredit) story.Pace.Rest();
+        if (!looked || _steps is null) return false;
+        if (sensorsNotice) return story.WantsAnother || _beside.OwesWords;
+
+        return _isExtra = !wasExtra && (story.Room.MissesSomebody || _beside.OwesWords);
     }
 
     /// <summary>Tells how the turn ended. A turn that saw nothing is told as any other.</summary>
     public void TellEnd(DateTimeOffset movementAt, TurnEnd end, IReadOnlyList<Moved> moved, ModelRefusal? refused)
     {
-        if (_steps is { } steps) steps.TellEnd(movementAt, end, moved, refused);
+        if (_steps is { } steps) steps.TellEnd(movementAt, end with { IsOlder = _beside.HasNews }, moved, refused);
         else teller.TellEnd(movementAt, end, moved, refused);
     }
 

@@ -1,0 +1,17 @@
+using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Reading.People;
+using Nagwag.Packs.Watch.Reading.Story;
+using Nagwag.Packs.Watch.Reading.Story.Asking;
+
+namespace Nagwag.Packs.Watch.Movements.Waking.Taking;
+
+/// <summary>A photo of the visit with a model's answer about it, not yet held against what is known.</summary>
+/// <param name="Photo">The photo.</param>
+/// <param name="At">When it was taken, in UTC.</param>
+/// <param name="People">The people the model was given to tell them by, which its answer counts on.</param>
+/// <param name="Others">The same for animals and things.</param>
+/// <param name="Reading">The answer.</param>
+/// <param name="Skipped">How many photos came since the one read before it, and were read by nobody.</param>
+/// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md">the framework's ADR 0040: records for values, classes for things</seealso>
+internal sealed record AskedPhoto(EyePhoto Photo, DateTimeOffset At, IReadOnlyList<ListedPerson> People,
+    IReadOnlyList<ListedOther> Others, StoryReading Reading, int Skipped);

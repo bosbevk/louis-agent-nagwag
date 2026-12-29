@@ -49,6 +49,9 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
     /// <summary>Whether something moved that no turn took yet, beside a look that is due by itself.</summary>
     public bool HasMoved => _moved.Count > 0;
 
+    /// <summary>When the newest of those moved; none when nothing did.</summary>
+    public DateTimeOffset? NewestAt => _moved.Count > 0 ? _moved[^1].At : null;
+
     /// <summary>Whether the person was told in this visit that the day's most is used up.</summary>
     public bool SaidDayFull => _saidDayFull;
 

@@ -732,7 +732,8 @@ AI you talk to goes on thinking as its own model's settings say.
 Nor can the AI keep that from you. When it finds nothing new, says nothing or fails, the program tells every step that
 `MustBeTold`, and when its words don't name a person with a number who came or left, a line of the program's own does.
 An animal or a vehicle that its words leave out isn't added. What needn't be told and the AI let pass isn't asked about
-again. What happened while you had asked for quiet is told after it. The next look waits until the AI's turn has ended.
+again. What happened while you had asked for quiet is told after it. The next look waits until the AI's turn has ended,
+unless photos come [at a pace of their own](#a-photo-every-few-seconds).
 
 With no reader for the photos there is no such look, and the AI is woken for each movement as it always was.
 
@@ -827,7 +828,40 @@ No line is held longer than five minutes, whatever the settings say. So somebody
 other.
 
 A photo that was told of is kept by `OfferedPhotos`, in memory alone, until the chat ends: the newest 50, and no more
-bytes together than its bound. Any other is let go at once.
+bytes together than its bound. The other photos of the visit that goes on stay as well, as told below.
+
+#### A photo every few seconds
+
+One look takes some seconds, since a model has to read its photo, and while the AI answers nobody looks at all. So much of
+what happens in a room is on no photo. `WakeLimits.PhotoEvery` changes that. With three seconds the Eye takes a photo
+every three seconds while a sensor notices something, also while one is read or the AI answers. The program comes with
+none, and then each look takes its own photo as it always did.
+
+`PhotoPace`, in `Movements/Waking/Taking/`, does the asking. It begins once a look got a photo straight from the camera,
+and asks for the next only when the one before is there, so a slow camera never has two asks waiting. When one doesn't
+come it stops. The next look then has that same failure and doesn't ask again, so you hear why and it rests ten seconds,
+as after any look that failed. A warm Eye's own limits stand, and nothing here goes round its no. It also stops when the
+sensors notice nothing, when the day's money or your credit is used up, when you ask for quiet, when another Eye answers
+and when the chat ends.
+
+A look always reads the newest photo that no model read yet. For something that just moved it takes only a photo that was
+asked for after that. While the AI answers about its own photo, `LooksBeside` has the newest ones read, one after the
+other. What has to be told of them the program tells at once, and the AI hears of the rest in a next turn that comes
+right away. Its questions stay about its own photo. When its words come after something newer was seen, their line has
+their photo's time and begins with "A moment earlier:". Each of those looks has a cost of its own that counts for
+the day, and none begins when the turn that runs could use up what is left. With a `WordsWithin` they begin only after
+that wait. One that is still being read when the AI is done is waited for and told, so nobody in it is lost.
+
+`VisitPhotos` keeps the photos of the visit, read or not, in memory alone, and a new visit begins with none. It has the
+same bounds as the photos you were offered, so together they may take twice `PhotoBytes`. When there are too many, the
+oldest that nobody read goes first, then the oldest that was read. One you were told of stays as long as you can open it,
+and so does the last photo with somebody in it, `LastWithSomebody`. `ListLast` gives the newest few in order, each with
+its number, its time and the places a reading gave. The log says before which photo some were skipped, and at the next
+visit how many of the one before no model ever read.
+
+For each look the log also has a line for each person: their number, the part of the picture, how they stand and which
+kind of news the visit counts it as, such as `Moved` or `Posture again`. Those are all fixed choices. What somebody does,
+wears or holds never gets in.
 
 #### What was told
 
@@ -1438,6 +1472,8 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Movements/Waking/Lines/AwakeTeller.cs`, `IHeldLines.cs` | Tells the person how a turn ended or why nobody could look; and what the waking says of the held lines |
 | `Movements/Waking/Lines/MoneyTeller.cs` | Tells of the day's brake and a used-up credit, and says how long the next look rests |
 | `Telling/Sources/MovementLines.cs` | Holds the sensors' lines of movement while the AI looks after them |
+| `Movements/Waking/Taking/` | `PhotoPace`, which has the Eye take a photo every so often; `VisitPhotos`, the visit's photos, each a `VisitPhoto`; and `AskedPhoto`, one with a model's answer |
+| `Movements/Waking/Following/Beside/` | `LooksBeside`, which looks on while the AI answers, and the `TurnBeside` it belongs to |
 | `Movements/Waking/Following/` | `VisitFollower`, one look of the program's and the AI's turn when it needs one; `StoryLook`, the photo read in the short form and held against the visit, with `FollowedLook`; `LookWords`, what the AI reads of it; `StepTeller`, who tells you what; and `FirstWas`, what of it the first word told already. Its texts are in `Messages/Following/` |
 | `Movements/Story/FirstLook.cs`, `LeastThinking.cs` | The first word about a visit: the turn's photo, taken at once, and who its small copy shows; and how a model is asked with the thinking the settings say, or the least it takes |
 | `Movements/Story/LookSizes.cs` | Which looks of a visit are read from a smaller copy, and which at full size |
@@ -1723,6 +1759,9 @@ each time, or less often once a time is set. `MissedOnceTests` there holds that 
 one look without them, that it is no failed look, and that the look after it counts against the day. `ListedAnimalTests`,
 beside `GonePeopleTests`, holds that an animal put among the people gets no number. `LookSizeTests`, beside
 `WalkingTests`, holds which looks are small and which are at full size, and the one more look for whoever is missed.
+`LooksBesideTests`, in `Movements/Waking/Taking/`, holds that photos go on coming while a model reads or answers, that
+whoever comes meanwhile is told of at once, and that the Eye's no, quiet, another Eye, the day's money and the end of the
+chat stop it. `VisitPhotosTests` there holds which photo is read next and which is let go first.
 `StoryPictureSizeTests`, in `Reading/Story/`, holds that a place said of a small copy lands on the same spot of the whole
 photo.
 
