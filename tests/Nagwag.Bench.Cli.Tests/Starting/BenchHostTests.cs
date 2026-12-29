@@ -220,6 +220,18 @@ public sealed class BenchHostTests
             "Mend it, or take it away, wherever you set it."));
     }
 
+    /// <summary>So does what the spotter doesn't take, in either of its two sections.</summary>
+    [TestCase("\"BoxScore\": 0.3", "\"BoxScore\": 0.2", "ModelSpotting:spotter:BoxScore")]
+    [TestCase("\"On\": false", "\"On\": \"nee\"", "Spotter:On")]
+    public void AWrongValueOfTheSpotters_StopsTheStart(string was, string planted, string named)
+    {
+        WriteTheCommittedSettings(was, planted);
+
+        var stopped = Assert.Throws<DamagedSettingsException>(() => CreateBuilder())!;
+
+        Assert.That(stopped.Message, Does.StartWith(named));
+    }
+
     /// <summary>
     /// A file that turns wrong once the builder was made ends nothing: the program goes on with what it read, so no
     /// later reading of it stops on a value and prints it.

@@ -245,6 +245,10 @@ It reads them once, as it starts. They never go in the Eye's `eye.env`.
 | `Awake:PhotosKept` | How many offered photos stay in memory while the chat runs, the newest ones | `50` | `1` to `200` |
 | `Awake:PhotoBytes` | How large those may be together, in bytes | `134217728`, which is 128 MiB | `16777216` to `536870912`, which is 16 to 512 MiB |
 | `RememberedPeople:Most` | How many people the AI can know again by their number, such as man 1, while the chat runs. Past it, the one not seen for longest is forgotten | `20` | `5` to `50` |
+| `Llm:Profiles:spotter:Timeout` | How long [the spotter](#a-second-pair-of-eyes) may take over one photo | `00:00:02`, two seconds | `00:00:01` to `00:00:10` |
+| `ModelSpotting:spotter:Threads` | How many of your processor's threads it may use. It never takes more than half of your computer's, whatever stands here | `4` | `1` to `32` |
+| `ModelSpotting:spotter:BoxScore` | How sure it has to be that something is a person or an animal. Higher misses more, lower takes more shadows for people | `0.3` | `0.3` to `0.9` |
+| `ModelSpotting:spotter:FaintScore` | How sure it has to be to have the AI look at something it is too unsure of itself. It has to be lower than `BoxScore` | `0.15` | `0.05` to `0.9` |
 | `EyeLine:EyePort` | The port the Eye's service listens on, on the Eye itself | `5100` | `1` to `65535` |
 | `EyeLine:Patience` | How long the chat waits for the line to the Eye at its start | `00:00:20`, 20 seconds | `00:00:05` to `00:01:00` |
 | `EyeLine:ConnectTime` | How long ssh may take to connect | `00:00:10`, ten seconds | `00:00:03` to `00:00:30` |
@@ -296,6 +300,25 @@ used. When you don't know how an AI counts, leave `none`: with the wrong word a 
 
 For photos without marks, and a look that costs a little less, set `Places` to `none`. The chat then says at its start
 "This model can't point at things on a photo."
+
+## A second pair of eyes
+
+The spotter is a small model that finds people and animals in a photo. It is to run inside the chat's own program on
+your computer, so it costs nothing and sends no photo anywhere. **Its model isn't in this version yet.** If you switch it
+on today, the chat says so at its start and goes on without it.
+
+| Setting | What it says | Default | Allowed |
+|---|---|---|---|
+| `Spotter:On` | Whether it checks the photos the AI looks at by itself | `false` | `true` or `false` |
+| `Spotter:Profile` | Which profile in `Llm:Profiles` it runs on | `spotter` | One whose `Provider` is `rf-detr` |
+| `ModelSpotting:spotter:Folder` | The folder its model is in. Left blank it is the program's own | blank | A folder on your computer |
+| `ModelSpotting:spotter:Pieces` | How closely it looks. `always_all` goes through every piece of every photo. `by_pace` does too, unless photos come faster than one a second, and then takes the pieces in turn | `by_pace` | `by_pace` or `always_all` |
+
+Its numbers stand among the chat's numbers above. With `Pictures:GoToTheAi` or `Pictures:LookByThemselves` at `false` no
+photo goes to it, whatever stands here.
+
+It can't talk, so it can't be your chat's model. If you set `Llm:Profile` to it, the chat stops and tells you so. Its
+profile takes no `Endpoint` either, since nothing goes to an address.
 
 ## Where your photos go
 

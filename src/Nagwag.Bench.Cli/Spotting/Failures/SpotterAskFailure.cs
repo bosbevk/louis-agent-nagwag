@@ -16,6 +16,9 @@ public enum SpotterAskFailure
     /// <summary>Another photo is still at hand, and there is room for one.</summary>
     HandFull,
 
+    /// <summary>A recorded run is going on, which could play back what was found on another photo.</summary>
+    InsideATrial,
+
     /// <summary>The spotter itself said that it couldn't look, or answered for another photo.</summary>
     NotSpotted
 }

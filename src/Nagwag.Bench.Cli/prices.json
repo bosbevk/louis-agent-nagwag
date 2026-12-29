@@ -39,6 +39,14 @@
       "cache_write_5m": 0,
       "cache_write_1h": 0
     },
+    // What finds people and animals in a photo runs inside the program itself, so it is free on purpose too.
+    "rfdetr-nano": {
+      "input": 0,
+      "output": 0,
+      "cache_read": 0,
+      "cache_write_5m": 0,
+      "cache_write_1h": 0
+    },
     "claude-sonnet-5-6": {
       "input": 2.00,
       "output": 10.00,

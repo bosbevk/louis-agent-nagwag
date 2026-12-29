@@ -7,6 +7,7 @@ using LouisAgent.Core.Config;
 using LouisAgent.Core.Config.Settings;
 using LouisAgent.Core.Hosting;
 using LouisAgent.Core.Hosting.Builder;
+using LouisAgent.Core.Llm.Providers;
 using LouisAgent.Core.Mcp;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
@@ -20,9 +21,11 @@ using Nagwag.Bench.Cli.Messages;
 using Nagwag.Bench.Cli.Messages.Holes;
 using Nagwag.Bench.Cli.Messages.Holes.Models;
 using Nagwag.Bench.Cli.Messages.Holes.Sections;
+using Nagwag.Bench.Cli.Messages.Spotter;
 using Nagwag.Bench.Cli.Opening;
 using Nagwag.Bench.Cli.Photos;
 using Nagwag.Bench.Cli.Photos.Viewing;
+using Nagwag.Bench.Cli.Spotting;
 using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Cli.Starting.Models;
 using Nagwag.Bench.Cli.Starting.Parts;
@@ -79,8 +82,7 @@ public static class BenchComposition
     {
         if (!HasModel(settings)) return MessageText.Format(SettingUserText.NoModelChosen);
 
-        var models = CoreSettingsBinding.From(settings).Llm;
-        var model = models.HostProfile();
+        var model = CoreSettingsBinding.From(settings).Llm.HostProfile();
         if (ChatProvider.Of(model.Provider) is null)
         {
             var unknown = new UnknownProviderHoles(model.Provider, ChatProvider.Names);
@@ -88,12 +90,21 @@ public static class BenchComposition
         }
 
         // Before the key, so nobody is asked for one that couldn't go to this address.
-        if (FindWrongAddress(settings) is { } wrong) return wrong;
+        if ((FindWhyItCantTalk(settings) ?? FindWrongAddress(settings)) is { } wrong) return wrong;
         if (FindMissingKey(settings) is not { } setting) return null;
 
         var noKey = new NoModelKeyHoles(model.Model, setting);
         return MessageText.Format(SettingUserText.NoModelKey, noKey);
     }
+
+    /// <summary>
+    /// Why nobody can talk to the chosen model and no AI can look or judge with it, when it is one that finds people in
+    /// photos and says no word; none for any other.
+    /// </summary>
+    public static string? FindWhyItCantTalk(IConfiguration settings) =>
+        ChatProvider.Of(CoreSettingsBinding.From(settings).Llm.HostProfile().Provider) is { CanChat: false }
+            ? MessageText.Format(SpotterUserText.CantTalk)
+            : null;
 
     /// <summary>
     /// Why the chosen model can't be asked at the address its profile gives, in words that name the setting and never
@@ -109,7 +120,7 @@ public static class BenchComposition
     }
 
     /// <summary>What a setting of this profile is called.</summary>
-    private static string NameOfSetting(string profile, string setting) =>
+    internal static string NameOfSetting(string profile, string setting) =>
         ConfigurationPath.Combine(CoreSettingsBinding.LlmSection, nameof(LlmSettings.Profiles), profile, setting);
 
     /// <summary>
@@ -147,6 +158,9 @@ public static class BenchComposition
     /// <param name="canNotice">
     /// Whether the Eye has a sensor that can notice anybody, so the AI never says it watches where none can.
     /// </param>
+    /// <param name="spotter">
+    /// What puts boxes on each photo, as an agent of its own. Left out there is none, and nothing of it is made.
+    /// </param>
     /// <returns>
     /// The agent's tools for its Eye. A photo that opens by itself is taken through the same ones, since the Eye takes
     /// one at a time.
@@ -154,7 +168,7 @@ public static class BenchComposition
     public static WatchPack AddTo(IHostApplicationBuilder builder, PhotoFolder photos, IPhotoViewer viewer,
         Func<TextWriter> notes, bool picturesGoToTheAi, ChatLimits limits,
         Action<LouisAgentBuilder>? besides = null, bool hasNoMotors = false, bool wakes = false,
-        bool canNotice = true)
+        bool canNotice = true, SpotterSetup? spotter = null)
     {
         EyeTools.LayOver(builder.Configuration, hasNoMotors);
 
@@ -179,6 +193,7 @@ public static class BenchComposition
             Compose(agent, pack);
             // After the bench's own, since the first one named is whom the person talks to.
             if (wakes) agent.AddIdentity<AwakeIdentity>();
+            spotter?.AddTo(agent);
             besides?.Invoke(agent);
         });
 
@@ -189,20 +204,22 @@ public static class BenchComposition
             counted = models.Instance;
             return services.GetRequiredService<AgentCatalog>();
         }, services.GetRequiredService<HostServices>(),
-            WithTheChosenAlone(services.GetRequiredService<CoreSettings>()))));
+            WithTheChosenAlone(services.GetRequiredService<CoreSettings>(), spotter?.Profile))));
         return pack;
     }
 
     /// <summary>
-    /// These settings with the chosen model's profile alone. The framework makes a client for every profile it is
-    /// given, so a profile nobody chose would stop the start for a key nobody needs.
+    /// These settings with the profiles that were chosen alone: the chat's, and the spotter's when it is on. The
+    /// framework makes a client for every profile it is given, so one nobody chose would stop the start for a key
+    /// nobody needs.
     /// </summary>
-    private static CoreSettings WithTheChosenAlone(CoreSettings settings)
+    private static CoreSettings WithTheChosenAlone(CoreSettings settings, string? spotter)
     {
         var models = settings.Llm;
         if (!models.Profiles.TryGetValue(models.Profile, out var chosen)) return settings;
 
         var alone = new LlmSettings { Profile = models.Profile, Profiles = new() { [models.Profile] = chosen } };
+        if (spotter is not null && models.Profiles.TryGetValue(spotter, out var spots)) alone.Profiles[spotter] = spots;
         return settings with { Llm = alone };
     }
 
@@ -241,8 +258,8 @@ public static class BenchComposition
     /// </summary>
     private static void Compose(LouisAgentBuilder agent, WatchPack pack)
     {
-        foreach (var provider in ChatProvider.All)
-            agent.Provider(new UnshownThinkingProvider(provider.Provider));
+        foreach (var talks in ChatProvider.All.Select(one => one.Talks).OfType<ILlmProvider>())
+            agent.Provider(new UnshownThinkingProvider(talks));
         agent
             .Console()
             .ChatLines()

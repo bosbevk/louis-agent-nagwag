@@ -28,6 +28,7 @@ using Nagwag.Bench.Cli.Starting.Accepting;
 using Nagwag.Bench.Cli.Starting.Models;
 using Nagwag.Bench.Cli.Starting.Parts;
 using Nagwag.Bench.Cli.Starting.Sections.Reaching;
+using Nagwag.Bench.Cli.Starting.Spotting;
 using Nagwag.Bench.Cli.Starting.Switches;
 using Nagwag.Bench.Cli.Telling;
 using Nagwag.Bench.Cli.Typing;
@@ -146,10 +147,13 @@ try
     var prices = looksByItself ? await ChosenModel.FindPricesAsync(core.Agent, core.Limits.Host) : null;
     var model = ChosenModel.From(builder.Configuration, prices);
     var wakes = looksByItself && model.HasPrice;
+    // Made before anything watches, and let go after the watching has ended. This version has no model for it yet.
+    await using var spotting = await SpotterStart.MakeAsync(builder.Configuration, wakes && picturesGoToTheAi,
+        make: null);
     // The console's error stream is looked up at each note, since the chat may have put its own in place by then.
     var pack = BenchComposition.AddTo(builder, photos, new WindowsPhotoViewer(), () => Console.Error,
         picturesGoToTheAi, limits, hasNoMotors: opening.HasNoMotors, wakes: wakes,
-        canNotice: WorkingSensors.Of(opening, parts).CanNotice);
+        canNotice: WorkingSensors.Of(opening, parts).CanNotice, spotter: spotting.Setup);
 
     // Where a line of the program's own goes while the chat is open, above what the person is typing.
     var host = builder.Build();
@@ -192,6 +196,7 @@ try
     Console.SetIn(lines);
     var said = ChatOpening.Describe(opening, picturesGoToTheAi, eventPhotos, parts, model, looksByItself,
         ConsoleWindow.IsPlain());
+    if (spotting.Said is { } ofTheSpotter) said = $"{said}\n{ofTheSpotter}";
     var look = ChatLook.Of(opening) with { Version = VersionLine.Of(stamp, TimeProvider.System) };
     await BenchComposition.RunChatAsync(host, args, said, look);
     if (!lines.HasEnded) return 0;

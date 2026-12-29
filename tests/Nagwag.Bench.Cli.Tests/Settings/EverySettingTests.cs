@@ -8,6 +8,7 @@ using Nagwag.Bench.Cli.Photos.Viewing;
 using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Cli.Starting.Models;
 using Nagwag.Bench.Cli.Starting.Sections.Reaching;
+using Nagwag.Bench.Cli.Starting.Spotting;
 using Nagwag.Bench.Cli.Starting.Switches;
 using Nagwag.Testing;
 
@@ -56,6 +57,7 @@ public sealed class EverySettingTests
         "Llm:Profiles:anthropic:Thinking",
         "Llm:Profiles:sonnet",
         "Llm:Profiles:ollama",
+        "Llm:Profiles:spotter",
         "ModelPictures",
         "Pictures:GoToTheAi",
         "Pictures:OpenByThemselves",
@@ -135,6 +137,7 @@ public sealed class EverySettingTests
             "Llm:Profiles:anthropic:ApiKey",
             "Llm:Profiles:ollama:ApiKey",
             "Llm:Profiles:sonnet:ApiKey",
+            "Llm:Profiles:spotter:ApiKey",
             "McpServers:Servers:eye:CarriesToken",
             "McpServers:Servers:eye:Hash",
             "EyeWithoutMotors:Hash"
@@ -245,6 +248,8 @@ public sealed class EverySettingTests
         EyeLineOptions.ReadFrom(builder.Configuration);
         var picturesGoToTheAi = PictureConsent.IsGiven(builder.Configuration);
         ModelPictures.RequireReadable(builder.Configuration);
+        ModelSpottingOptions.RequireReadable(builder.Configuration);
+        SpotterOptions.ReadFrom(builder.Configuration);
         EventPhotoSwitch.ReadFrom(builder.Configuration);
         LookSwitch.IsOn(builder.Configuration);
         // With no place for them no folder is made or cleared.

@@ -36,8 +36,8 @@ the bytes. After that it tells how a sentence is asked for, how a voice says it 
 voice is chosen, how the settings that choose it are checked, who speaks when, how Azure's voice is asked, and how Piper's
 is. Then come three parts for the tools: one puts a photo in front of a person, one has it read as well, and one says
 how warm the Eye is. Then come how a movement is noticed, the photo it can open by itself, and the one door for what the
-chat says by itself. The last part is about the spotter, which draws boxes round people and animals and which nothing uses
-yet. The table after them is the place to look things up.
+chat says by itself. The last part is about the spotter, which draws boxes round people and animals and has no
+model yet. The table after them is the place to look things up.
 
 *Decided in:* [decision record 0021](../adr/0021-speech-is-made-on-the-main-computer.md) and
 [the framework's ADR 0027](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0027-engine-identities-and-packs.md).
@@ -1334,8 +1334,9 @@ in a queue there.
 
 ### 19. Boxes round people and animals
 
-Nothing uses this yet. No program makes a spotter, no setting turns one on and no model is run. What is here is the shape
-it keeps, with a pretend one behind it.
+No model is run yet. What is here is the shape a spotter keeps, with a pretend one behind it. The bench's command line has
+[an agent and a switch for it](Nagwag.Bench.Cli.md#15-the-spotter-a-third-agent), and says there is no model when you
+switch it on.
 
 A spotter looks at one photo and draws a box round each person and each animal it finds. In the code that is `ISpotter`,
 with one method, `LookAsync`. You hand it a `PhotoToSpot`: your own number for the photo, the photo, and when the Eye says

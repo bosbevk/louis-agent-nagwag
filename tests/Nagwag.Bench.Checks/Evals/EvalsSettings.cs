@@ -105,6 +105,7 @@ public static class EvalsSettings
     {
         using var settings = CreateBuilder().Configuration;
         if (!BenchComposition.HasModel(settings)) return MessageText.Format(SettingUserText.NoModelChosen);
+        if (BenchComposition.FindWhyItCantTalk(settings) is { } silent) return silent;
         if (BenchComposition.FindWrongAddress(settings) is { } wrong) return wrong;
         if (BenchComposition.FindMissingKey(settings) is not { } setting) return null;
 

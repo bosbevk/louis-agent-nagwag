@@ -2,6 +2,7 @@ using LouisAgent.Abstractions.Messages;
 using Nagwag.Bench.Cli.Messages;
 using Nagwag.Bench.Cli.Messages.Holes;
 using Nagwag.Bench.Cli.Messages.Holes.Sections;
+using Nagwag.Bench.Cli.Messages.Spotter;
 
 namespace Nagwag.Bench.Cli.Starting;
 
@@ -40,6 +41,11 @@ public sealed class DamagedSettingsException : Exception
 
     /// <summary>A key no setting takes, or a section that holds no settings, by its name alone.</summary>
     public DamagedSettingsException(SettingUserText why, SettingKeyHoles key) : base(MessageText.Format(why, key))
+    {
+    }
+
+    /// <summary>A setting of the spotter, by its name alone, says what a spotter doesn't take.</summary>
+    public DamagedSettingsException(SpotterUserText why, SettingKeyHoles key) : base(MessageText.Format(why, key))
     {
     }
 

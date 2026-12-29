@@ -774,9 +774,10 @@ that the model gives no places, one more line follows: "This model can't point a
 ### Another model
 
 The program runs its own loop on louis-agent, so the model may be any company's. `Llm:Profile` picks a profile, and only
-that one reaches the framework, so another profile's missing key stops nothing. The file holds three: `anthropic`,
-`sonnet` and `ollama`, a small model on your own computer. A profile of your own says its `Provider`, `anthropic`,
-`ollama` or `openai-compatible`, its `Model`, its `Alias` and its `Endpoint`, which the last of the three needs.
+that one reaches the framework, so another profile's missing key stops nothing. The file holds three you can choose:
+`anthropic`, `sonnet` and `ollama`, a small model on your own computer. The fourth, `spotter`, is section 15's. A
+profile of your own says its `Provider`, `anthropic`, `ollama` or `openai-compatible`, its `Model`, its `Alias` and its
+`Endpoint`, which the last of the three needs.
 
 An address is a whole one, starting with `https://` or `http://`, with no user name or password in it. A key goes over
 https, or to this computer. Any other address stops the start, in words that name the profile's `Endpoint` and never
@@ -1012,12 +1013,24 @@ look. Have a look yourself.", once a visit. A real camera
 is asked just like a pretend one, and the Eye itself says no, or makes it wait, when that camera is too warm. And it can't
 see that you are half-way through typing a line: its own line then comes above yours, which stays whole.
 
-### 15. The spotter, asked as a model
+### 15. The spotter, a third agent
 
-A [spotter](Nagwag.Packs.Watch.md) is a small model that draws boxes round the people and animals on a photo. The program
-will ask it through the framework, as it asks every other model. The first half of that is here, in `Spotting/`: the
-spotter as a model's provider, `rf-detr`. **Nothing in the program uses it yet**, so there is no agent, no setting and no
-model file, and no photo goes to it.
+A [spotter](Nagwag.Packs.Watch.md) is a small model that draws boxes round the people and animals on a photo. To the
+framework it is a model like any other, so the program asks it, logs it and counts it as it does the rest: it has a
+provider, `rf-detr`, a profile, a price of nothing, and an agent of its own in `Spotting/`. **It is off, and the real
+model isn't here yet.** Switched on, the program says so once at its start and goes on without it. No photo goes to it.
+
+`SpotterAgent` is that agent. It has no tool and nothing to say about itself: what looks at a photo reads no words, so
+`agents/spotter/voice.md` is a header with nothing below it. Each photo is one turn in a conversation of its own, which
+ends with it. A look that fails isn't asked again, since the next photo says more. Its turns are nobody's and its cost is
+its own, never part of the turn of the AI that is woken. Going through the framework adds about half a millisecond to a
+look. Inside a recorded run it refuses, since a recording knows a photo only by its number and could give back the boxes
+of another one.
+
+`SpotterStart` opens it with the chat and ends it. With the spotter off, or when no photo may go to the AI or it doesn't
+look by itself, no file is opened, nothing is loaded and nothing is said. `BoundedSpotter` stands round the agent, so a
+photo that comes while another is looked at costs no turn, and a look has the `Timeout` of its profile and no more. At
+the end no new look starts, the one that runs is given two seconds, and then the model is let go.
 
 A turn of the framework takes only text, and a photo isn't text. So the turn says a number, as in `photo 17`, and the
 photo itself waits in `PhotosAtHand`, in memory alone. There is room for one. `SpotterChatClient`, which the framework
@@ -1034,13 +1047,18 @@ through. When that text can't be read, or the spotter couldn't look, whoever ask
 photo with nobody on it. The client also says that it used no tokens, since the framework takes the cost of a request
 that says nothing for unknown, and this one is free.
 
+Nobody can talk to it. `ChatProvider` knows which providers can, so a chat or an eval whose `Llm:Profile` is the
+spotter's stops at the start and says why. The other way round, `Spotter:Profile` must name a profile whose provider is
+`rf-detr`, with no `Endpoint` and a `Timeout` of 1 to 10 seconds. That is checked once it is switched on.
+
 ## Structure
 
 | File | What it is |
 |---|---|
 | `Program.cs` | The start: it looks for what is wrong, asks which Eye this is, builds the host for that kind of Eye, runs the chat with the Eye's tools, and gives the exit code |
 | `BenchComposition.cs` | The agent's parts, the four sets of tools it is given, the model that may read a photo, the Eye's address when it is one that may be asked, whether a model is chosen, why the chosen one can't be asked, and the setting of a key that is missing; `RunChatAsync`, which runs the chat under its own name |
-| `Starting/Models/` | `ChatProvider`, the ways of talking to a model; `ChosenModel`, its name, where it runs, what it sees and whether its price is known; `ModelAddress`, which address it may be asked at; `ModelPictures`, the word for what each profile sees |
+| `Starting/Spotting/` | `SpotterStart`, the spotter made with the chat and let go after it; `SpotterOptions` and `ModelSpottingOptions`, with `SpotterPieces`, its settings; `SpotterRanges`, what each number may be |
+| `Starting/Models/` | `ChatProvider`, the providers a profile may name and whether each can talk; `ChosenModel`, its name, where it runs, what it sees and whether its price is known; `ModelAddress`, which address it may be asked at; `ModelPictures`, the word for what each profile sees |
 | `Launching/ProgramFolder.cs` | Which folder holds the program's settings and prices, however it was started, where a published one's logs go, and the environment a double-click gets |
 | `Launching/ConsoleWindow.cs` | The window's title, and the wait for a key when a window of the program's own would vanish with its last words |
 | `Launching/QuietConsole.cs` | No log line on a published program's screen |
@@ -1072,6 +1090,8 @@ that says nothing for unknown, and this one is free.
 | `Awake/Costs/CountedTurnCost.cs` | What such a turn costs, by the framework's own count of its requests, also after it ended |
 | `Awake/AwakeIdentity.cs`, `agents/awake/voice.md` | Who it is, and its instructions |
 | `Awake/AwakePrompt.cs`, `AwakeWords.cs`, `AwakeHost.cs` | What it reads each time, the line you read, and what joins both to the open chat, with their texts in `Messages/Awake/` |
+| `Spotting/SpotterAgent.cs`, `SpotterSetup.cs` | The spotter as an agent, one turn for each photo; and what the framework is given of it, with `MakeAgent` |
+| `Spotting/SpotterIdentity.cs`, `agents/spotter/voice.md` | Who it is, and its voice, a header with no words below it |
 | `Spotting/SpotterProvider.cs`, `SpotterChatClient.cs` | The spotter as a model of the framework, and what answers one request, for its own agent alone |
 | `Spotting/PhotosAtHand.cs` | The one photo a turn of the spotter is about: `Hold(photo)` until the turn ends, and `Take(number)`, once |
 | `Spotting/Wire/` | `SpotterAsk`, the words that ask for a photo, with their text in `Messages/Spotter/`; and `SpotterReply`, the JSON that comes back |
@@ -1162,6 +1182,11 @@ same command when the key is missing.
 | `Agent:ReplayDirectory` | empty | Where recordings are kept for a replay; empty keeps none |
 | `Llm:Profiles:anthropic` | `claude-haiku-5-5`, `medium` | The model and how hard it thinks, at Anthropic's own address |
 | `Llm:Profiles:sonnet`, `:ollama` | `claude-sonnet-5-6`, `low`; `qwen3:4b-instruct-2507-q4_K_M` | Two more models to choose with `Llm:Profile`, the second on your own computer |
+| `Llm:Profiles:spotter` | `rf-detr`, `rfdetr-nano`, 2 seconds | The spotter's model, which nobody can talk to, and how long one look may take, 1 to 10 seconds |
+| `Spotter:On`, `:Profile` | `false`, `spotter` | Whether a small model on this computer checks each photo for people and animals, and which profile it runs on |
+| `ModelSpotting:spotter:Folder`, `:Threads` | empty, `4` | The folder its model is in, the program's own when empty, and the threads it may use, 1 to 32 and never more than half the computer's |
+| `ModelSpotting:spotter:BoxScore`, `:FaintScore` | `0.3`, `0.15` | How sure it has to be for a box, 0.3 to 0.9, and to call for a look, from 0.05 and always lower than the first |
+| `ModelSpotting:spotter:Pieces` | `by_pace` | How much of each photo it goes through: `by_pace` or `always_all` |
 | `ModelPictures:<profile>:CanSee` | `yes`, `yes`, `no` | Whether that model can see a picture: `yes`, `no` or `untried` |
 | `ModelPictures:<profile>:Places` | `pixels`, `none`, `none` | How that model says where in a picture something is: `pixels`, `thousandths` or `none` |
 | `ModelPictures:<profile>:LongestSide` | `2576`, not there, not there | The longest side, in pixels, at which it sees a picture |
@@ -1340,7 +1365,11 @@ holds that who is there at first sight is read before the AI's words, and never 
 `Spotting/` holds section 15, on the pretend spotter. `SpotterProviderTests` holds that a photo goes by its number and
 its boxes come back whole, and that another agent's turn, a number in other words, a longer conversation and another
 number each pull no photo. `PhotosAtHandTests` holds that a photo is gone once its turn ended, and `SpotterReplyTests`
-that a reply which can't be read is a failure and never an empty photo.
+that a reply which can't be read is a failure and never an empty photo. `SpotterAgentTests` runs whole turns through the
+framework's real engine, on the committed settings and prices: one request a photo, a cost of nothing under its own name,
+no tool, none of the chat's words, and no photo asked inside a recorded run. `SpotterRig` puts that program together
+without the Eye. In `Starting/Spotting/`, `SpotterStartTests` holds that nothing of it is made while it is off and that it
+ends with the chat, and `SpotterSettingsTests` holds what each setting refuses.
 
 `PhotoFolderTests` and `PhotoNameTests`, in `Photos/`, hold what section 11 tells, in a temporary folder in place of
 yours: a second chat clears a leftover and never the first one's photo, a chat takes its own photos along and no other's,

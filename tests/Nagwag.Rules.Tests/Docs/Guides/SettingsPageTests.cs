@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Reflection;
 using Microsoft.Extensions.Configuration;
 using Nagwag.Bench.Cli.Starting.Sections.Reaching;
+using Nagwag.Bench.Cli.Starting.Spotting;
 using Nagwag.Devices.Contract.Ranges;
 using Nagwag.Devices.Service.Control;
 using Nagwag.Devices.Service.Frames;
@@ -128,6 +129,10 @@ public sealed class SettingsPageTests
         ["Awake:PhotosKept"] = ReadFrom(WakeLimits.PhotosKeptRange),
         ["Awake:PhotoBytes"] = ReadFrom(WakeLimits.PhotoBytesRange),
         ["RememberedPeople:Most"] = ReadFrom(PeopleLimits.MostRange),
+        ["Llm:Profiles:spotter:Timeout"] = ReadFrom(SpotterRanges.LookTime),
+        ["ModelSpotting:spotter:Threads"] = ReadFrom(SpotterRanges.Threads),
+        ["ModelSpotting:spotter:BoxScore"] = ReadFrom(SpotterRanges.BoxScore),
+        ["ModelSpotting:spotter:FaintScore"] = ReadFrom(SpotterRanges.FaintScore),
         ["EyeLine:EyePort"] = ReadFrom(EyeLineRanges.EyePort),
         ["EyeLine:Patience"] = ReadFrom(EyeLineRanges.Patience),
         ["EyeLine:ConnectTime"] = ReadFrom(EyeLineRanges.ConnectTime),
