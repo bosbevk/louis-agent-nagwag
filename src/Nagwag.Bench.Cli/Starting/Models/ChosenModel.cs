@@ -24,6 +24,9 @@ public sealed record ChosenModel(string Name, string Where, PictureSight Sight, 
 {
     private const string AnthropicsHost = "api.anthropic.com";
 
+    /// <summary>Whether it can say where on a photo something is, which the marks need.</summary>
+    public bool GivesPlaces { get; init; } = true;
+
     /// <summary>
     /// The model these settings choose, with what these prices say of it. Where nobody looked for them, it is taken to
     /// have a price.
@@ -33,7 +36,10 @@ public sealed record ChosenModel(string Name, string Where, PictureSight Sight, 
         var models = CoreSettingsBinding.From(settings).Llm;
         var model = models.HostProfile();
         return new ChosenModel(model.Model, FindPlace(model), ModelPictures.SightOf(settings, models.Profile),
-            prices is null || prices.Find(model.Model) is not null);
+            prices is null || prices.Find(model.Model) is not null)
+        {
+            GivesPlaces = ModelPictures.PlacesOf(settings, models.Profile) is not null
+        };
     }
 
     /// <summary>

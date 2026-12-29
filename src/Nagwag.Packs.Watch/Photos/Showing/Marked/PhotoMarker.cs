@@ -4,7 +4,7 @@ using Nagwag.Pictures.Cutting;
 using Nagwag.Pictures.Marking;
 using Nagwag.Pictures.Opening;
 
-namespace Nagwag.Packs.Watch.Movements.Waking.Offering;
+namespace Nagwag.Packs.Watch.Photos.Showing.Marked;
 
 /// <summary>
 /// Draws a photo's marks on a copy of it, for the person's eyes alone. That copy never goes to any AI, which would take

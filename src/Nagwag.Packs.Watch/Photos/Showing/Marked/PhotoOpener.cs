@@ -1,6 +1,4 @@
-using Nagwag.Packs.Watch.Photos.Showing;
-
-namespace Nagwag.Packs.Watch.Movements.Waking.Offering;
+namespace Nagwag.Packs.Watch.Photos.Showing.Marked;
 
 /// <summary>
 /// Opens a photo on the person's screen, with its marks when it has any. One that opened before its marks were known
@@ -29,7 +27,7 @@ internal sealed class PhotoOpener(IPhotoScreen screen, Func<OfferedPhoto, byte[]
     /// are either on it already or find that it opened without them.
     /// </param>
     /// <param name="cancellationToken">A person's stop.</param>
-    public async Task<ShownPhoto> OpenAsync(Guid id, Func<OfferedPhoto> findNow, CancellationToken cancellationToken)
+    public async Task<OpenedPhoto> OpenAsync(Guid id, Func<OfferedPhoto> findNow, CancellationToken cancellationToken)
     {
         var opening = new Opening(id);
         // Nothing opens over the photo they ask for now.
@@ -40,8 +38,9 @@ internal sealed class PhotoOpener(IPhotoScreen screen, Func<OfferedPhoto, byte[]
             var photo = findNow();
             if (await TryShowMarkedAsync(photo, cancellationToken)) return photo.TellShown(isMarked: true);
 
-            isBare = await screen.ShowAsync(photo.Photo, cancellationToken) is null;
-            return isBare ? photo.TellShown(isMarked: false) : ShownPhoto.NotShown;
+            var whyNot = await screen.ShowAsync(photo.Photo, cancellationToken);
+            isBare = whyNot is null;
+            return isBare ? photo.TellShown(isMarked: false) : new OpenedPhoto(ShownPhoto.NotShown, WhyNot: whyNot);
         }
         finally
         {
@@ -51,9 +50,10 @@ internal sealed class PhotoOpener(IPhotoScreen screen, Func<OfferedPhoto, byte[]
 
     /// <summary>
     /// Opens the copy with these marks, when this photo is the last one the person opened and it opened without them.
-    /// It says how the copy opened, and nothing when none did.
+    /// It says how the copy opened. When none did, it says what has no mark, and nothing when the person was told of
+    /// nobody and nothing.
     /// </summary>
-    public async Task<ShownPhoto?> FollowAsync(OfferedPhoto marked, CancellationToken stop)
+    public async Task<OpenedPhoto?> FollowAsync(OfferedPhoto marked, CancellationToken stop)
     {
         if (Volatile.Read(ref _last) is not { } opening || opening.Id != marked.Id) return null;
         if (!await opening.IsBare.WaitAsync(stop) || !opening.TryTakeFollowing()) return null;
@@ -61,7 +61,9 @@ internal sealed class PhotoOpener(IPhotoScreen screen, Func<OfferedPhoto, byte[]
         using var either = CancellationTokenSource.CreateLinkedTokenSource(stop, opening.Passed);
         try
         {
-            return await TryShowMarkedAsync(marked, either.Token) ? marked.TellShown(isMarked: true) : null;
+            either.Token.ThrowIfCancellationRequested();
+            var opened = marked.TellShown(await TryShowMarkedAsync(marked, either.Token));
+            return opened is { IsMarked: false, How: ShownPhoto.Shown } ? null : opened;
         }
         catch (Exception) when (either.IsCancellationRequested)
         {

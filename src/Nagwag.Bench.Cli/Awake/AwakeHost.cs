@@ -1,10 +1,9 @@
-using LouisAgent.Abstractions.Messages;
-using Nagwag.Bench.Cli.Messages.Eye;
+using Nagwag.Bench.Cli.Photos.Viewing;
 using Nagwag.Bench.Cli.Typing;
 using Nagwag.Packs.Watch.Movements.Waking;
-using Nagwag.Packs.Watch.Movements.Waking.Offering;
 using Nagwag.Packs.Watch.Movements.Waking.Told;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
+using Nagwag.Packs.Watch.Photos.Showing.Marked;
 
 namespace Nagwag.Bench.Cli.Awake;
 
@@ -43,14 +42,8 @@ internal sealed class AwakeHost(AwakeAgent agent, ChatPause pause, Action<string
     }
 
     /// <inheritdoc />
-    public void TellMarked(ShownPhoto shown)
+    public void TellMarked(OpenedPhoto opened)
     {
-        TypedUserText[] texts = shown switch
-        {
-            ShownPhoto.WithNobodyMarked => [TypedUserText.PhotoMarked, TypedUserText.NobodyMarked],
-            ShownPhoto.WithSomethingUnmarked => [TypedUserText.PhotoMarked, TypedUserText.SomethingUnmarked],
-            _ => [TypedUserText.PhotoMarked]
-        };
-        sayBeside(string.Join(' ', texts.Select(text => MessageText.Format(text))));
+        if (OpenedWords.TellFollowed(opened) is { } line) sayBeside(line);
     }
 }

@@ -1,6 +1,6 @@
 using System.ComponentModel;
 using LouisAgent.Abstractions.Tools;
-using Nagwag.Packs.Watch.Movements.Waking.Offering;
+using Nagwag.Packs.Watch.Photos.Showing.Marked;
 
 namespace Nagwag.Packs.Watch.Movements.Waking.Told;
 
@@ -47,7 +47,7 @@ public sealed class ToldPhotoTools(WatchNotes notes, Func<string?> findMessage)
             _message = message;
             if (_opened.Contains(number)) return ToldPhotoWords.OpenAlready(note);
 
-            var shown = await notes.TryShowAsync(number, cancellationToken);
+            var shown = (await notes.TryShowAsync(number, cancellationToken)).How;
             // One that didn't open may be asked for again.
             if (shown is not ShownPhoto.NotShown) _opened.Add(number);
             return ToldPhotoWords.Answer(note, shown);

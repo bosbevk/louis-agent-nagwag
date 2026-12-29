@@ -45,9 +45,9 @@ public sealed record ReadingLimits(TimeSpan OnePicture, TimeSpan SeveralPictures
 
     /// <summary>
     /// The tokens it may have on top of that when it gives places: four numbers for each of the most people that are
-    /// read, and the five other things it is told it may mark.
+    /// read, and the ten other things it is told it may mark.
     /// </summary>
-    private const int TokensForPlaces = 1000;
+    private const int TokensForPlaces = 1500;
 
     /// <summary>The tokens of an answer that gives places too, held to the same most.</summary>
     public int AnswerTokensWithPlaces =>

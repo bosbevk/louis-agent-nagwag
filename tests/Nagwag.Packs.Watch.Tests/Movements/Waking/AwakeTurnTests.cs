@@ -5,6 +5,7 @@ using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Failures;
+using Nagwag.Packs.Watch.Photos.Showing.Marked;
 
 namespace Nagwag.Packs.Watch.Tests.Movements.Waking;
 
@@ -239,7 +240,7 @@ public sealed class AwakeTurnTests
         await rig.UntilToldAsync(1);
         rig.Clock.Advance(TimeSpan.FromHours(8));
         var opened = rig.Screen.Handed.Count;
-        var shown = await rig.Offered.TryShowLastAsync(CancellationToken.None);
+        var shown = (await rig.Offered.TryShowLastAsync(CancellationToken.None)).How;
 
         Assert.That((rig.Told[0].HasPhoto, opened, shown, rig.Screen.Handed.Single()),
             Is.EqualTo((true, 0, ShownPhoto.Shown, EventPhotosRig.APhoto)));

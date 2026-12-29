@@ -3,6 +3,7 @@ using Nagwag.Packs.Watch.Marks;
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Movements.Waking.Offering;
 using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Photos.Showing.Marked;
 using Nagwag.Packs.Watch.Reading.Form;
 
 namespace Nagwag.Packs.Watch.Tests.Movements.Waking.Offering;
@@ -34,7 +35,7 @@ public sealed class FollowedPhotoTests
         var marked = offered.TryMark(_older.Id, Somebody, PeopleSeen.One, 1);
         var followed = await offered.FollowAsync(marked!, CancellationToken.None);
 
-        Assert.That((followed, _screen.Marked.Count), Is.EqualTo(((ShownPhoto?)null, 0)));
+        Assert.That((followed, _screen.Marked.Count), Is.EqualTo(((OpenedPhoto?)null, 0)));
         Assert.That((offered.Find(_older.Id)?.Marks, offered.LastOffer?.Marks),
             Is.EqualTo((Somebody, (LabelledMarks?)null)));
         await offered.TryShowAsync(_older, CancellationToken.None);
@@ -61,7 +62,7 @@ public sealed class FollowedPhotoTests
         await offered.TryShowAsync(_newer, CancellationToken.None);
         go.Set();
 
-        Assert.That((await following, _screen.Marked.Count), Is.EqualTo(((ShownPhoto?)null, 0)));
+        Assert.That((await following, _screen.Marked.Count), Is.EqualTo(((OpenedPhoto?)null, 0)));
     }
 
     /// <summary>A photo that was let go of takes no marks.</summary>

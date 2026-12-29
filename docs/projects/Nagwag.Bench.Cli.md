@@ -742,7 +742,8 @@ The setting is `Pictures:GoToTheAi`. With `false` there no picture is taken for 
 so the agent can tell you why it can't say what the camera sees. Anything that is neither `true` nor `false`, a blank
 too, stops the start in one line, since it may be a no you misspelt. `PictureConsent` reads it once, at the start, and no
 tool can change it. While it is on, the start says where your photos go, such as
-"Photos go to claude-haiku-5-5 at Anthropic." A model on your own computer is "on this computer".
+"Photos go to claude-haiku-5-5 at Anthropic." A model on your own computer is "on this computer". When the settings say
+that the model gives no places, one more line follows: "This model can't point at things on a photo."
 
 ### Another model
 
@@ -921,9 +922,9 @@ words, such as "14:02 I can't look again until 14:40. The sensors still notice."
 
 While the Eye is away no line reaches the agent, and then the program opens the photo itself. A bare `show me` or
 `wys my` opens the one it told you of last, and the chat says "Here is that photo.", with "I couldn't point at them on
-the photo." when it shows people and none has a box, or "I couldn't point at everything on the photo." when only some of
-what it told you of has one. A bare `yes` or `ja` does the same, but only while the offer is the last thing the chat
-said, and never at a yes-or-no question. Capitals and a full stop don't matter.
+the photo." when it shows people and none has a box, "I couldn't point at the cat." for a thing it named, or "I couldn't
+point at everything on the photo." for the rest. A bare `yes` or `ja` does the same, but only while the offer is the last
+thing the chat said, and never at a yes-or-no question. Capitals and a full stop don't matter.
 
 Code holds it back, not the model. While the sensors notice something it looks again as soon as the last look has ended,
 one turn at a time, and stops for the day once looking has cost 25 US dollars in 24 hours. It takes one photo a turn
@@ -1008,7 +1009,8 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Photos/PhotoFolder.cs` | Keeps photos in a folder closed to others, clears what earlier chats left, and deletes a chat's own when it ends |
 | `Photos/PhotoName.cs` | The name a photo gets, and whether a file's name is one of ours |
 | `Photos/Failures/` | A photo that couldn't be kept, and the three reasons: no place for it, a folder that isn't private, a file that couldn't be written |
-| `Photos/Viewing/ViewerPhotoScreen.cs` | The bench's screen for the two photo tools: whether a photo can be shown here, then keeping it and handing it to the viewer, the line for a photo that has no strip, and the line that says nobody could tell whether anybody is in it |
+| `Photos/Viewing/ViewerPhotoScreen.cs` | The bench's screen for the two photo tools: whether a photo can be shown here, then keeping it and handing it to the viewer, the line for a photo that has no strip, once a photo, and the line that says nobody could tell whether anybody is in it |
+| `Photos/Viewing/OpenedWords.cs` | What the person reads beside a photo that opened: what has no mark on it, and the line for marks that came later |
 | `Photos/Viewing/IPhotoViewer.cs` | What opens a picture: `CanOpen` and `TryOpen(photo)`, so a test can stand in for it |
 | `Photos/Viewing/WindowsPhotoViewer.cs` | The program Windows opens a picture with; on any other system it opens nothing |
 | `Messages/BenchToolMessage.cs` | What the AI reads when this computer can't show a photo |

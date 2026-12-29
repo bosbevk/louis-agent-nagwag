@@ -11,6 +11,10 @@ internal static partial class LabelsSaid
     public static IReadOnlyList<string> Find(string words) =>
         [.. Labels().Matches(words).SelectMany(LettersOf)];
 
+    /// <summary>Whether these words hold this name, as words of their own.</summary>
+    public static bool Names(string words, string name) => Regex.IsMatch(words,
+        $@"(?<!\w){Regex.Escape(name)}(?!\w)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
     /// <summary>
     /// These words with the letters that were given, and without any other. Brackets that hold none any more go too.
     /// </summary>

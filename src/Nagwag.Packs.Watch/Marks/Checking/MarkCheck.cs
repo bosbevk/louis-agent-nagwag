@@ -19,27 +19,41 @@ public static class MarkCheck
     /// <summary>The signs a model's words may hold beside letters and digits.</summary>
     private const string SimpleSigns = " .,'-()/&";
 
-    /// <summary>The share of what two places cover together that makes them one, when both cover it.</summary>
-    private const double SamePlace = 0.8;
-
     /// <summary>
     /// The marks that pass, people first and otherwise in the model's order. Of two that nearly cover each other the
-    /// first stays. Every other one is left out and counted.
+    /// first stays, and somebody listed has no second box among the things. Every other one is left out and counted.
     /// </summary>
     /// <param name="said">What the model gave, the most important first.</param>
     /// <param name="seen">How it counted places in the picture it saw.</param>
-    public static PhotoMarks Check(IReadOnlyList<SaidMark> said, PlaceScale seen)
+    /// <param name="notListed">How many more people it counted than it listed, who may be among the things.</param>
+    public static PhotoMarks Check(IReadOnlyList<SaidMark> said, PlaceScale seen, int notListed = 0)
     {
         var read = said.Select(mark => ReadMark(mark, seen)).ToList();
-        var leftOut = read.Count(mark => mark is null);
+        var marks = read.OfType<PhotoMark>().ToList();
+        var others = FindOthers(marks, notListed);
+        var passed = marks.Where(mark => others.Contains(mark) || !IsListedAlready(mark, marks)).ToList();
+        var leftOut = said.Count - passed.Count;
         var kept = new List<PhotoMark>();
-        foreach (var mark in read.OfType<PhotoMark>().OrderBy(mark => mark.PersonAt is null))
+        // A person put among the things is no thing, and what the model calls them is never said.
+        var unplaced = said
+            .Where((mark, at) => mark.PersonAt is null && read[at] is null && FindKind(mark) is { } kind &&
+                                 !kind.IsPerson())
+            .Select(FindName).OfType<string>().Where(name => !MarkKinds.IsPersonsName(name)).ToList();
+        foreach (var mark in passed.OrderBy(mark => mark.PersonAt is not null ? 0 : others.Contains(mark) ? 1 : 2))
         {
-            if (kept.Count < PhotoMarks.Most && !kept.Any(other => AreOne(other.Area, mark.Area))) kept.Add(mark);
-            else leftOut++;
+            // One that nearly covers another shares its box, so only one with no room left goes without.
+            var isShared = kept.Any(other => Overlap.AreOne(other.Area, mark.Area));
+            if (!isShared && kept.Count < PhotoMarks.Most)
+            {
+                kept.Add(mark);
+                continue;
+            }
+
+            leftOut++;
+            if (!isShared && mark.PersonAt is null) unplaced.Add(mark.Name);
         }
 
-        return new PhotoMarks(kept, leftOut);
+        return new PhotoMarks(kept, leftOut) { Unplaced = [.. unplaced.Distinct()] };
     }
 
     /// <summary>The mark in what was said; none when its place, its kind or its words won't do.</summary>
@@ -47,49 +61,63 @@ public static class MarkCheck
     {
         var (left, top, right, bottom) = said.Place;
         if (seen.FindPlace(left, top, right, bottom) is not { } area || FindKind(said) is not { } kind) return null;
-        if (said.PersonAt is null) return ReadThing(said, area, kind);
+        if (said.PersonAt is null && !kind.IsPerson()) return ReadThing(said, area, kind);
 
-        return new PhotoMark(area, kind, "", MessageText.Format(MarkMessage.PersonWhy), said.PersonAt);
+        // Somebody the list left out is called by their kind, never by the model's own words.
+        var name = said.PersonAt is null ? kind.Wire() : "";
+        return new PhotoMark(area, kind, name, MessageText.Format(MarkMessage.PersonWhy), said.PersonAt);
     }
 
-    /// <summary>The kind that was said, if it goes with whether this is a listed person.</summary>
+    /// <summary>The kind that was said; none when it is unknown, or a thing where a listed person belongs.</summary>
     private static MarkKind? FindKind(SaidMark said) => Enum.GetValues<MarkKind>()
         .Cast<MarkKind?>()
-        .FirstOrDefault(kind => kind!.Value.Wire() == said.Kind && IsPerson(kind.Value) == said.PersonAt is not null);
-
-    /// <summary>Whether this kind is somebody.</summary>
-    private static bool IsPerson(MarkKind kind) =>
-        kind is MarkKind.Person or MarkKind.Man or MarkKind.Woman or MarkKind.Child;
+        .FirstOrDefault(kind => kind!.Value.Wire() == said.Kind && (said.PersonAt is null || kind.Value.IsPerson()));
 
     /// <summary>A thing's mark; none without a name, or with words that are too long.</summary>
     private static PhotoMark? ReadThing(SaidMark said, ViewArea area, MarkKind kind)
     {
-        var name = said.Name?.Trim() ?? "";
         var why = said.Why?.Trim() ?? "";
-        if (name.Length == 0 || OutsideWords.CountLetters(name) > LongestName ||
-            OutsideWords.CountLetters(why) > LongestWhy)
-            return null;
+        if (FindName(said) is not { } shownName || OutsideWords.CountLetters(why) > LongestWhy) return null;
 
-        var shownName = IsPlain(name) ? name : MessageText.Format(MarkMessage.AThing);
         var shownWhy = why.Length > 0 && IsPlain(why) ? why : MessageText.Format(
             kind is MarkKind.Writing ? MarkMessage.HasWriting : MarkMessage.Unclear);
         return new PhotoMark(area, kind, shownName, shownWhy, null);
+    }
+
+    /// <summary>
+    /// What a thing is called, in our own words when the model's won't do; none when it has no name to go by.
+    /// </summary>
+    private static string? FindName(SaidMark said)
+    {
+        var name = said.Name?.Trim() ?? "";
+        if (name.Length == 0 || OutsideWords.CountLetters(name) > LongestName) return null;
+
+        return IsPlain(name) ? name : MessageText.Format(MarkMessage.AThing);
     }
 
     /// <summary>Whether these words hold letters, digits and simple signs alone.</summary>
     private static bool IsPlain(string words) =>
         words.All(letter => char.IsLetterOrDigit(letter) || SimpleSigns.Contains(letter));
 
-    /// <summary>Whether two places nearly cover each other.</summary>
-    private static bool AreOne(ViewArea one, ViewArea other)
-    {
-        var across = Math.Min(one.Left + one.Width, other.Left + other.Width) - Math.Max(one.Left, other.Left);
-        var down = Math.Min(one.Top + one.Height, other.Top + other.Height) - Math.Max(one.Top, other.Top);
-        if (across <= 0 || down <= 0) return false;
+    /// <summary>
+    /// Those among the things that are somebody the list left out: as many as the reading counts more, and first those
+    /// who stand apart from everybody listed.
+    /// </summary>
+    private static IReadOnlyList<PhotoMark> FindOthers(IReadOnlyList<PhotoMark> marks, int notListed) =>
+        [.. marks.Where(IsUnlistedPerson).OrderBy(mark => IsOverSomebody(mark, marks)).Take(notListed)];
 
-        var shared = across * down;
-        var together = one.Width * one.Height + other.Width * other.Height - shared;
-        // Shares of pixels don't come out exact, so a hair under still counts.
-        return shared / together >= SamePlace - 1e-9;
-    }
+    /// <summary>
+    /// Whether this is somebody among the things who has no box there: a kind that belongs on the list, or a thing
+    /// called a person that lies over the box of one who is on it.
+    /// </summary>
+    private static bool IsListedAlready(PhotoMark mark, IReadOnlyList<PhotoMark> marks) =>
+        IsUnlistedPerson(mark) && (mark.Kind.IsPerson() || IsOverSomebody(mark, marks));
+
+    /// <summary>Whether this mark among the things is somebody, by its kind or by its name.</summary>
+    private static bool IsUnlistedPerson(PhotoMark mark) =>
+        mark.PersonAt is null && (mark.Kind.IsPerson() || MarkKinds.IsPersonsName(mark.Name));
+
+    /// <summary>Whether this mark lies for the most part over the box of somebody listed.</summary>
+    private static bool IsOverSomebody(PhotoMark mark, IReadOnlyList<PhotoMark> marks) =>
+        marks.Any(other => other.PersonAt is not null && Overlap.IsMostlyOver(mark.Area, other.Area));
 }

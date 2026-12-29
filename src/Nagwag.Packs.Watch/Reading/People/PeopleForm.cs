@@ -56,11 +56,19 @@ internal static class PeopleForm
             ? ReadList<DescribedPerson>(list)
             : [.. ReadList<NewPerson>(list).Select(person => new DescribedPerson(person.Word, person.Looks, null))];
         persons = [.. persons.Take(MostRead)];
-        return new LookReading(ReadingForm.Read(rest, pictures: 1, limits), persons)
+        var reading = ReadingForm.Read(rest, pictures: 1, limits);
+        var counted = reading.People switch
+        {
+            PeopleSeen.MoreThanOne => 2,
+            PeopleSeen.One => 1,
+            _ => 0
+        };
+        return new LookReading(reading, persons)
         {
             Marks = seen is null
                 ? null
-                : MarkCheck.Check([.. persons.Select(MarkOf), .. PlacedForm.ReadMarks(marks)], seen)
+                : MarkCheck.Check([.. persons.Select(MarkOf), .. PlacedForm.ReadMarks(marks)], seen,
+                    notListed: Math.Max(0, counted - persons.Count))
         };
 
         SaidMark MarkOf(DescribedPerson person, int at) => new(person.Word.Wire(), places[at], PersonAt: at);
