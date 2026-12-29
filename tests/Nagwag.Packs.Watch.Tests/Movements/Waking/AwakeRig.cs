@@ -5,8 +5,10 @@ using Nagwag.Devices.Contract.Health;
 using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Movements;
 using Nagwag.Packs.Watch.Movements.Holding;
+using Nagwag.Packs.Watch.Movements.Looking;
 using Nagwag.Packs.Watch.Movements.Story;
 using Nagwag.Packs.Watch.Movements.Waking;
+using Nagwag.Packs.Watch.Movements.Waking.Following;
 using Nagwag.Packs.Watch.Movements.Waking.Offering;
 using Nagwag.Packs.Watch.Movements.Waking.Signs;
 using Nagwag.Packs.Watch.Movements.Waking.Told;
@@ -20,6 +22,7 @@ using Nagwag.Packs.Watch.Reading.Form;
 using Nagwag.Packs.Watch.Telling;
 using Nagwag.Packs.Watch.Telling.Kinds;
 using Nagwag.Packs.Watch.Telling.Sources;
+using Nagwag.Packs.Watch.Tests.Movements.Looking;
 using Nagwag.Packs.Watch.Tests.Speaking.Voices;
 using Nagwag.Testing.Clocks;
 
@@ -38,6 +41,7 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(20);
 
     private readonly ConcurrentQueue<WakeCall> _calls = new();
+    private readonly ConcurrentQueue<KeptCost> _costs = new();
     private readonly ConcurrentQueue<AwakeNews> _told = new();
     private readonly ConcurrentQueue<News> _shown = new();
     private readonly ConcurrentQueue<OpenedPhoto> _followed = new();
@@ -51,9 +55,11 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
     /// Whether the sensors have noticed something all along, so the visit's first line is behind them and each movement
     /// here is a later one of it.
     /// </param>
-    /// <param name="first">What gives the first word about a new visit; none until a test brings one.</param>
+    /// <param name="first">Makes what gives the first word about a new visit; left out, nothing does.</param>
+    /// <param name="story">Makes what looks without the AI, before the first; left out, the AI looks by itself.</param>
     public AwakeRig(WakeLimits? limits = null, NoticingSensors fitted = Both, bool canLook = true,
-        HealthRead? opening = null, bool visitIsTold = true, FirstLook? first = null)
+        HealthRead? opening = null, bool visitIsTold = true, Func<AwakeRig, FirstLook>? first = null,
+        Func<AwakeRig, StoryLook>? story = null)
     {
         Limits = limits ?? WakeLimits.Default;
         Health = opening ?? EventPhotosRig.Pretend;
@@ -67,8 +73,9 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
             _shown.Clear();
         }
 
+        var looks = story?.Invoke(this);
         var parts = new AwakeParts(this, Turn, Hold, Offered, canLook, new AwakeLog(Log), Lines,
-            People, first, RefusalOf);
+            People, first?.Invoke(this), RefusalOf, looks);
         Watch = new AwakeWatch(parts, Limits, fitted, Clock);
         Model = SeeAsync;
     }
@@ -159,14 +166,25 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
     {
         HttpRequestException { StatusCode: HttpStatusCode.PaymentRequired } => ModelRefusal.CreditUsedUp,
         HttpRequestException { StatusCode: HttpStatusCode.BadRequest } => ModelRefusal.BadRequest,
+        OperationCanceledException => ModelRefusal.NotRefused,
         _ => ModelRefusal.Other
     };
 
     /// <summary>What each turn costs, in US dollars; nothing until a test says otherwise, none for no price.</summary>
     public decimal? TurnCost { get; set; } = 0m;
 
+    /// <summary>What each turn cost so far, which a test may say anew while it runs or after.</summary>
+    public IReadOnlyList<KeptCost> Costs => [.. _costs];
+
     /// <inheritdoc />
-    public decimal? LastTurnCost() => TurnCost;
+    public ITurnCost BeginTurn()
+    {
+        var cost = new KeptCost(TurnCost is { } dollars
+            ? new TurnSpent(dollars)
+            : new TurnSpent(0, HasPrice: false));
+        _costs.Enqueue(cost);
+        return cost;
+    }
 
     /// <summary>Has these sensors notice something now, for which the Eye opens an event of its own.</summary>
     public DateTimeOffset Move(NoticingSensors by = Both)
@@ -233,7 +251,16 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
 
     /// <summary>Waits until the model was woken this many times and each turn's end is in the log.</summary>
     public Task UntilWokenAsync(int times) =>
-        UntilAsync(() => _calls.Count >= times && Log.Lines.Count >= times, $"Turn {times}");
+        UntilAsync(() => _calls.Count >= times && Log.Lines.Count(line => IsAnEnd(line.Text)) >= times,
+            $"Turn {times}");
+
+    /// <summary>
+    /// Whether a line says how a turn ended. A turn writes others before its end, as why somebody has their number.
+    /// </summary>
+    private static bool IsAnEnd(string line) =>
+        line.StartsWith("Nobody looked at", StringComparison.Ordinal) ||
+        (line.StartsWith("The AI was woken for", StringComparison.Ordinal) &&
+         !line.Contains("the first look was turned down", StringComparison.Ordinal));
 
     /// <summary>Waits until the person was told this many things.</summary>
     public Task UntilToldAsync(int times) => UntilAsync(() => _told.Count >= times, $"Line {times}");

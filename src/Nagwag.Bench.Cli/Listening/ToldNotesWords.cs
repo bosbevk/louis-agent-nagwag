@@ -7,39 +7,51 @@ using Nagwag.Packs.Watch.Movements.Waking.Told;
 
 namespace Nagwag.Bench.Cli.Listening;
 
-/// <summary>A person's line as the chat's AI gets it: after what the watchman told them since their last one.</summary>
+/// <summary>
+/// A person's line as the chat's AI gets it: after what the watchman told them since their last one, and what he knows
+/// of the visit.
+/// </summary>
 internal static class ToldNotesWords
 {
     /// <summary>Whose words these are, as the frame names them.</summary>
     private const string Teller = "watchman";
 
     /// <summary>
-    /// The message for this line. What was told stands in the frame for outside words, since it comes from a model that
-    /// read a picture. With nothing told it is the line itself.
+    /// The message for this line. What was told and the visit so far each stand in the frame for outside words, since
+    /// they come from a model that read a picture. With neither it is the line itself.
     /// </summary>
     public static string PutBefore(NewNotes told, string line)
     {
-        string?[] ours = [TellNotes(told), TellOpened(told.Opened)];
-        var before = string.Join('\n', ours.OfType<string>());
+        // The photo they have open stands last, right before their line, since that line may well be about it.
+        string?[] ours = [TellNotes(told), TellVisit(told.Story), TellOpened(told.Opened)];
+        string[] before = [.. ours.OfType<string>()];
         if (before.Length == 0) return line;
 
         var theirs = MessageText.Format(ToldNoteText.TheirLine, new TheirLineHoles(line));
-        return $"{before}\n\n{theirs}";
+        return string.Join("\n\n", [.. before, theirs]);
     }
 
-    /// <summary>What was told, under our own words about it; none when nothing was.</summary>
+    /// <summary>The visit so far, under our own words about it; none when no look was made since.</summary>
+    private static string? TellVisit(string story) =>
+        story.Length == 0 ? null : $"{MessageText.Format(ToldNoteText.Visit)}\n{Frame(story)}";
+
+    /// <summary>
+    /// All that was told, the oldest first, under our own words about it, with how many older ones are left out; none
+    /// when nothing was.
+    /// </summary>
     private static string? TellNotes(NewNotes told)
     {
         if (told.Notes.Count == 0) return null;
 
-        var within = string.Join('\n', told.Notes.Select(Written));
-        var framed = new OutsideText(new OutsideSource(OutsideSourceKind.AgentAnswer, Teller), within).Framed();
         var yours = MessageText.Format(ToldNoteText.Yours);
         if (told.LeftOut > 0)
             yours += "\n" + MessageText.Format(ToldNoteText.LeftOut, new LeftOutHoles(told.LeftOut));
 
-        return $"{yours}\n{framed}";
+        return $"{yours}\n{Frame(string.Join('\n', told.Notes.Select(Written)))}";
     }
+
+    private static string Frame(string words) =>
+        new OutsideText(new OutsideSource(OutsideSourceKind.AgentAnswer, Teller), words).Framed();
 
     /// <summary>Which photo the program opened for them, in our own words; none when it opened none.</summary>
     private static string? TellOpened(ToldNote? opened) => opened is null

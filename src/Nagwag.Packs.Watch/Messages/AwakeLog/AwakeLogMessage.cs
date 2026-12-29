@@ -62,6 +62,9 @@ public enum AwakeLogMessage
     [Description("it never ended its turn, so the program went by the people in the photo")]
     NeverEnded,
 
+    [Description("the program told what happened, in its own words")]
+    ToldSteps,
+
     [Description("quiet was asked for meanwhile, so nothing was told")]
     Quiet,
 
@@ -72,7 +75,14 @@ public enum AwakeLogMessage
     [Holes(typeof(AwakeHoles))]
     Sign,
 
+    [Description("A visit ended. The longest the person saw no line while a sensor noticed something was " +
+                 "{Milliseconds} ms.")]
+    [Holes(typeof(SilenceHoles))]
+    LongestSilence,
+
     [Description("still looking")] StillLooking,
+
+    [Description("still can't see")] StillCannotSee,
 
     [Description("the sensors are quiet")] SensorsQuiet
 }

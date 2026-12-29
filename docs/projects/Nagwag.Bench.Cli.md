@@ -857,7 +857,8 @@ hands what happened to the watch pack's one door, which decides what is worth a 
 the chat. Section 18 of [the watch pack's page](Nagwag.Packs.Watch.md) tells how that door chooses.
 
 Walk past the motion sensor and the chat says "14:02:10 The motion sensor noticed something.", in the time of your own
-computer. It names the radar in the same way, or both, and never says somebody, since a sensor can't tell. When the Eye is
+computer. It names the radar in the same way, or both, and never says somebody, since a sensor can't tell. When the other
+sensor notices the same movement just after, one short line says so, "14:02:10 The radar notices it too.", once. When the Eye is
 gone for five seconds it says "I can't hear the Eye since 14:02:10, so I may miss something.", and later "I hear the Eye
 again." One sensor that falls silent has a line of its own, which also says that it still hears the other. If the photos
 that open by themselves are on, a line says what became of each one the camera was asked for, and with them off a movement
@@ -897,10 +898,14 @@ of it comes later.
 
 ### 14. The AI that is woken
 
-Unless `Pictures:LookByThemselves` is `false`, the program wakes a second agent when your sensors notice something. It
-runs on the same model as your chat and has a goal of its own, in `agents/awake/voice.md`: to find out what moved and tell you what a
-watchman would. At the start of a visit you first read one short sentence of who is there, such as "14:02  I see a man on
-the left. Want to see it?", from a small copy of the photo, while the watchman still looks at it; the setting
+Unless `Pictures:LookByThemselves` is `false`, the program looks by itself when your sensors notice something. It takes a
+photo and has a model read it in a short form, and code holds that against what it remembers of the visit. Only when
+something happened does it wake a second agent. That one runs on the same model as your chat and has a goal of its own,
+in `agents/awake/voice.md`: to find out what moved and tell you what a watchman would. The program itself tells you who
+came or left as soon as the photo is read, and that agent's words follow when they say more. `Awake:WordsWithin` gives it
+the first word instead, for as long as you set there. It thinks as hard as `Awake:Thinking` says, not at all as shipped,
+whatever your chat's model does: `TurnThinkingClient` says so in each request of its turn. At the start of a visit you
+first read one short sentence of who is there, such as "14:02  I see a man on the left. Want to see it?", from a small copy of the photo, while the watchman still looks at it; the setting
 `PictureReading:FirstSide` says how small. While it looks after a movement, the sensors' own line goes to the log alone, so you read one thing, for
 example, "14:02  Man 1 sits at the desk, hands behind his head. Nothing that needs you. Want to see it?" People get a word
 and a number as they are first seen. Somebody who seems to be back is told of as "Looks like man 1 again", since that is
@@ -913,8 +918,8 @@ is told to say "Get up and look now." first, and then what it is.
 An answer longer than `Awake:AnswerLetters`, 600 letters, ends at its last whole sentence that fits. Then the program
 says "I saw more than this. Ask me." and your chat's agent has all of it, so you can.
 
-It has four tools and no others: `LookNow`, which takes one new photo, has it read and then answers its questions about
-that same photo, `LookCloser`, which cuts one marked place from that photo and has a question about it answered,
+It has four tools and no others: `LookNow`, which answers its questions about the photo the program took, and takes one
+when there is none yet, `LookCloser`, which cuts one marked place from that photo and has a question about it answered,
 `Conclude`, which ends its turn, and the framework's clock. So when a man holds something and the reading doesn't say
 what, it asks or looks closer, and tells you "Man 1 stands at the gate with a crowbar in his hand." It can't turn the
 Eye, speak, light a lamp or ask you for a yes. It never gets the photo or a cut of it, only the reader's words. Its
@@ -930,6 +935,10 @@ no command such as `/usage`, none of the program's own words and no answer to a 
 your next line. A turn that fails or that you stop keeps it, since the message is in the conversation before the model
 is asked.
 
+When the watchman looked since your last line, the visit so far goes along as well, in a frame of its own: who and what
+is there, since when, what each did and who went, at most 1,600 letters. So "who is here?" and "since when?" have an
+answer though he told you nothing of it.
+
 So you can ask "who is woman 2?" and hear what you were told of her, or type "who is woman 2? show me" and get that
 photo. No photo of it opens by itself. The agent opens one with `ShowToldPhoto`, by the number of what was told, with
 nothing asked of the Eye, also hours later, and each photo once for one message of yours. A clear yes, such as `yes` or
@@ -941,16 +950,28 @@ the gate (B)." When you ask before the marks are ready, the photo opens without 
 "Here it is with the marks." An offer that came meanwhile still stands after that line, so your `yes` means it. Those
 photos stay in memory alone, the newest 50, until the chat ends, and one that is gone is said to be gone, never taken
 again. When nobody could look the chat says so in the program's own
-words, such as "14:02 I can't look again until 14:40. The sensors still notice." The exact cause goes to the log.
+words, such as "14:02  I looked, but my answer didn't come through. I'm trying again." He says the same reason once,
+again after `Awake:NoLookToldAgainAfter` while it goes on, at once when the reason changes, and "I can see again." once a
+look works. The exact cause goes to the log.
 
 Looks that find nothing new would leave the screen still, which looks broken. So while the sensors notice something he
-says now and then that he is still looking, such as "09:04  Still looking. Man 1 on the left and woman 2 on the right,
-nothing new.", at most once in `Awake:StillLookingEvery` after any line of his. When every sensor goes quiet after a
+says what he saw, such as "09:04:12  I looked: man 1, on the left; woman 2, on the right.", or "I looked: I see
+nobody.", at most once in `Awake:StillLookingEvery` after any line of his. When every sensor goes quiet after a
 look, one line says whom the last photo showed, as "09:06  The sensors are quiet now. Man 1 was still there at 09:05.";
 it never says the place is empty, and a sensor that can't be heard is no quiet. Whoever has no number yet is "a man I
 can't place yet" in both. The program writes both from the look's own reading. They offer no photo, so `yes` still opens
 the one offered before, the next one takes the place of one you haven't seen yet, the agent you talk to doesn't hear of
-them, and the log gets their kind and time alone.
+them, and the log gets their kind and time alone. Each is a new line, since the framework's chat can't change a line
+that is on the screen already.
+
+While the sensors notice something and look after look fails, he says why once, as above, and then "10:25:46  I still
+can't see. I'm trying again." at most once in `Awake:StillTryingEvery` after any line of his. You never read it once he
+has stopped, at the day's most or with the credit used up, in quiet, or after a look that worked.
+
+So that a long silence can be found afterwards, the log also gets, with each line the chat takes, the milliseconds
+since the one before, and for each of the watchman's visits the longest that none of his lines came while a sensor
+noticed something. A visit's figure is written once nothing was noticed for `Awake:VisitOverAfter`, or as the chat
+ends. A screen with no colour may hold a line until you press Enter, which neither figure can see.
 
 While the Eye is away no line reaches the agent, and then a bare `show me` or `wys my` opens the newest offered photo
 even when other lines came after it. The program's line is "Here it is, from 09:03.", with "I couldn't point at them on
@@ -966,11 +987,11 @@ Code holds it back, not the model. While the sensors notice something it looks a
 one turn at a time, and stops for the day once looking has cost 25 US dollars in 24 hours. It takes one photo a turn
 and has four looks at it, questions and closer looks counted together, and never starts while you wait for an answer or
 have a question open. A turn that calls too
-many tools, takes too long or costs too much is broken off, and you are told. If its photo showed somebody you weren't
-told of, you read "I see man 1. Want to see it?" instead, and "I see somebody." of one without a name.
+many tools, takes too long or costs too much is broken off. You still read who came or left,
+as "Man 1 is there: on the left, sitting, types. Want to see it?"
 
-Sometimes it is unsure whether somebody is man 1 of before. When the AI has nothing to say of the photo, you then read "I
-see somebody who looks like man 1.", or "I see more than one person." when the names don't fit. When its own words leave
+Sometimes it is unsure whether somebody is man 1 of before. When the AI has nothing to say of the photo, you then read
+"Man 1 is back, I think", or "I count 2 people." when not all of them could be told apart. When its own words leave
 him out, the program adds "I also see somebody who looks like man 1." after them. Once you read that he looks like man 1,
 you hear it again only when he clearly looks different, or when he left and somebody like him came. When one photo alone
 says he is somebody else, you read "There's a man, I can't tell yet if it's man 1.", and the next clear one decides. If it
@@ -981,7 +1002,8 @@ crowd the program names three, and says "Some others only look like people of be
 `quiet` stops it with the rest. The
 [watch pack's page](Nagwag.Packs.Watch.md#how-long-it-looks) tells how a visit is followed.
 
-Three things to know. With `Pictures:GoToTheAi` at `false` it is woken and can only say that it can't look. A real camera
+Three things to know. With `Pictures:GoToTheAi` at `false` it is woken and can't look, which the program says, "I can't
+look. Have a look yourself.", once a visit. A real camera
 is asked just like a pretend one, and the Eye itself says no, or makes it wait, when that camera is too warm. And it can't
 see that you are half-way through typing a line: its own line then comes above yours, which stays whole.
 
@@ -1000,7 +1022,7 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Reaching/SshCommand.cs`, `SshChild.cs` | Which `ssh` is started and with what, and the one child the program started |
 | `Reaching/SshWords.cs`, `LoopbackPort.cs` | What `ssh` wrote, cleaned, for the log, and what it says went wrong; and whether something answers on this computer |
 | `Starting/Sections/Reaching/EyeLineOptions.cs`, `EyeLineRanges.cs` | Whom the line reaches and its times, from `EyeLine`, and what each may be |
-| `Thinking/` | `UnshownThinkingProvider`, the model's provider with the thinking's text left out, with the client and the resumed chat's way it wraps; `UnshownKeyClient`, which hides the key in what a failure says; `ModelRefusals`, which tells the watch pack why the provider turned a request down, and a used-up credit from any other |
+| `Thinking/` | `UnshownThinkingProvider`, the model's provider with the thinking's text left out, with the client and the resumed chat's way it wraps; `TurnThinkingClient`, which lets the woken AI's turn think as its own setting says; `UnshownKeyClient`, which hides the key in what a failure says; `ModelRefusals`, which tells the watch pack why the provider turned a request down, and a used-up credit from any other |
 | `Starting/BenchHost.cs` | Makes the host builder, which reads the settings files once, for this program and for the evals' one |
 | `Starting/ChatLimits.cs` | The chat's limits in one record, for reading a picture, taking a photo, asking how the Eye is, a photo that opens by itself and the lines it says first: `ReadFrom(settings)` |
 | `Starting/Sections/SettingsSection.cs` | Reads one section of our own settings strictly, and refuses what it doesn't take by name |
@@ -1019,7 +1041,8 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Starting/Switches/PictureSwitches.cs` | Refuses a name in the `Pictures` section that is none of its three switches |
 | `Starting/Sections/Waking/AwakeOptions.cs` | How often the AI is woken and what one of its turns may use, from `Awake`: `ReadFrom(settings)` and `ToLimits(photo)` |
 | `Starting/Sections/Waking/RememberedPeopleOptions.cs` | How many people can be known again by their number, from `RememberedPeople`: `ReadFrom(settings)` and `ToLimits()` |
-| `Awake/AwakeAgent.cs`, `TurnBudget.cs` | The AI that is woken, with its own conversation, and the most one of its turns may cost |
+| `Awake/AwakeAgent.cs`, `TurnBudget.cs` | The AI that is woken, with its own conversation, and the most one of its turns may cost, the first look at its photo counted too |
+| `Awake/Costs/CountedTurnCost.cs` | What such a turn costs, by the framework's own count of its requests, also after it ended |
 | `Awake/AwakeIdentity.cs`, `agents/awake/voice.md` | Who it is, and its instructions |
 | `Awake/AwakePrompt.cs`, `AwakeWords.cs`, `AwakeHost.cs` | What it reads each time, the line you read, and what joins both to the open chat, with their texts in `Messages/Awake/` |
 | `Starting/Accepting/AcceptedEyes.cs`, `ShippedYes.cs` | The hashes the release ships with, read from `accepted-eyes.json`, and which hash the framework holds the Eye to: your own or a shipped one |
@@ -1116,11 +1139,15 @@ same command when the key is missing.
 | `Pictures:OpenByThemselves` | `false` | Whether one photo opens by itself for each event of the Eye that both of its sensors noticed; only `true` turns it on, and today only a pretend camera is asked |
 | `Pictures:LookByThemselves` | `true` | Whether the AI is woken when the sensors notice something, looks and tells you; no photo then opens by itself, and a word that is neither `true` nor `false` stops the start |
 | `Awake:DayDollars`, `:DayLooks` | `25`, `12000` | What looking by itself may cost in 24 hours, 1 to 100 US dollars, and how often it may look with a model that has no price, 100 to 20000 |
-| `Awake:StillLookingEvery` | one minute | The least time from a line of his to one that only says he is still looking, 10 seconds to 10 minutes |
+| `Awake:NoLookToldAgainAfter` | ten minutes | How long until the same reason for not looking is said once more, 1 minute to 1 hour |
+| `Awake:StillLookingEvery` | 15 seconds | The least time from a line of his to one that only says what a look that found nothing new saw, 10 seconds to 10 minutes |
+| `Awake:StillTryingEvery` | one minute | The least time from a line of his to one that only says he still can't see, while look after look fails, 10 seconds to 10 minutes |
 | `Awake:NextLookAfter` | none | How long after a look the next may begin while the sensors notice something, at most 10 minutes; whatever moves anew is looked at at once |
-| `Awake:VisitOverAfter` | 10 minutes | How long nothing moves before the next is a new visit |
+| `Awake:VisitOverAfter` | 10 minutes | How long nothing moves before the next is a new visit; at least a minute longer than an `:NextLookAfter` you set, or the start stops |
 | `Awake:WaitForPerson`, `:TurnTime` | 5 minutes, 1 minute | The longest a turn waits while you are busy in the chat, and the longest it takes, 30 seconds to 3 minutes; one with no room for `PictureReading:OnePicture` stops the start |
-| `Awake:ToolCalls`, `:TurnDollars`, `:AnswerLetters` | `10`, `0.02`, `600` | What one turn may call and cost, and the letters of its answer you are shown, 240 to 600; only the calls can be set higher, to 14, though past `Limits:Turns:ToolRounds`, 10 as shipped, only calls made in one reply fit |
+| `Awake:WordsWithin` | none | How long the AI has to find its words before the program itself tells you who came or left, up to 30 seconds; with none the program tells you at once, and the AI only what adds to it |
+| `Awake:Thinking` | `off` | How hard a model thinks for a look that begins by itself and for the woken AI's turn: `off`, `low`, `medium` or `high`. A model that takes no request without thinking is asked with `low`. Your own chat goes by its profile's `Thinking` |
+| `Awake:ToolCalls`, `:TurnDollars`, `:AnswerLetters` | `10`, `0.02`, `600` | What one turn may call and cost with the program's own look in it, and the letters of its answer you are shown, 240 to 600; only the calls can be set higher, to 14, though past `Limits:Turns:ToolRounds`, 10 as shipped, only calls made in one reply fit |
 | `Awake:Looks` | blank | How many looks one turn has at its photo, 1 to 7; blank, it has as many as `:ToolCalls`, `:TurnTime` and `:TurnDollars` leave room for, up to 4. A number of your own that doesn't fit them stops the start |
 | `Awake:PhotosKept`, `:PhotoBytes` | `50`, 128 MiB written in bytes | How many offered photos stay in memory, 1 to 200, and how large together, 16 to 512 MiB |
 | `RememberedPeople:Most` | `20` | How many people the AI can know again by their number while the chat runs, 5 to 50; past it, the one not seen for longest is forgotten |
@@ -1197,6 +1224,9 @@ none, that it is looked for in the profile the settings choose, that the health 
 calls the Eye's tools at, never at an address with a user or a password in it or over plain `http` on another machine,
 and that the agent's host is registered once. `ModelAddressTests`, in `Starting/Models/`, holds which address a model may
 be asked at, and `ModelAnswerTests`, in `Thinking/`, that no thought in text and no key comes back from one.
+`TurnThinkingTests` holds beside it that the woken AI thinks as `Awake:Thinking` says and your chat as its profile does.
+`AwakeAgentTests`, in `Awake/`, holds what a turn of the AI that is woken costs, on a scripted model: a request that is
+cut off hides nothing that is known, and the first look at the photo counts too.
 `LoopbackBypassProxyTests`, in `Launching/`, holds that this computer is asked straight. `ModelProvidersTests` and
 `ModelPricesTests`, in the integration tests' `BenchCli/Models/`, hold the same of the real program and of the prices at
 an address, on stand-ins on this computer.
@@ -1271,7 +1301,8 @@ with no picture asked of the Eye.
 `WokenAgentTests`, in `tests/Nagwag.Devices.Service.IntegrationTests`, plays whole turns with a pretend Eye and a
 scripted model: the exact tools, that no picture reaches it, that a sign's words stay in their frame, and that a turn
 past its bounds is broken off. `ListedSomebodyTests` beside it holds the name the person reads, the marks on the photo
-they open, and that somebody keeps their name on a photo the person then asks for.
+they open, and that somebody keeps their name on a photo the person then asks for. `FirstSightTests`, in `Story/` there,
+holds that who is there at first sight is read before the AI's words, and never after them.
 
 `PhotoFolderTests` and `PhotoNameTests`, in `Photos/`, hold what section 11 tells, in a temporary folder in place of
 yours: a second chat clears a leftover and never the first one's photo, a chat takes its own photos along and no other's,

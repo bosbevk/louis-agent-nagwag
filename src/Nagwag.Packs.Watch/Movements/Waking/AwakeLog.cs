@@ -29,9 +29,21 @@ internal sealed class AwakeLog(ILogger log)
     /// <summary>Writes that the person got a short line that the watching goes on, by its kind and time.</summary>
     public void Write(DateTimeOffset at, SignKind kind)
     {
-        var message = kind is SignKind.StillLooking ? AwakeLogMessage.StillLooking : AwakeLogMessage.SensorsQuiet;
+        var message = kind switch
+        {
+            SignKind.StillLooking => AwakeLogMessage.StillLooking,
+            SignKind.StillCannotSee => AwakeLogMessage.StillCannotSee,
+            _ => AwakeLogMessage.SensorsQuiet
+        };
         var sign = new AwakeHoles(UtcLogTime.Write(at), MessageText.Template(message));
         Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.Sign, sign));
+    }
+
+    /// <summary>Writes the longest a visit had no line for the person while a sensor noticed something.</summary>
+    public void WriteSilence(TimeSpan longest)
+    {
+        var silence = new SilenceHoles((long)longest.TotalMilliseconds);
+        Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.LongestSilence, silence));
     }
 
     /// <summary>Writes why nobody could say what moved.</summary>

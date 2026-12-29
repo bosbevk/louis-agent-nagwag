@@ -23,5 +23,8 @@ public enum ReadingFailure
     ModelFailed,
 
     /// <summary>The model's provider doesn't take a request made this way.</summary>
-    BadRequest
+    BadRequest,
+
+    /// <summary>The balance is used up, or a spending limit is reached, so it takes no request for now.</summary>
+    NoCredit
 }

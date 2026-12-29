@@ -8,6 +8,7 @@ using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Reading.Failures;
+using Nagwag.Packs.Watch.Reading.First;
 using Nagwag.Packs.Watch.Reading.Form;
 
 namespace Nagwag.Packs.Watch.Movements.Waking.Turns;
@@ -36,21 +37,24 @@ internal sealed class AwakeTurn
 
     private Action<TurnEnd>? _hearRead;
 
-    private bool _wasFirstTold;
+    private FirstSight? _firstTold;
 
-    /// <summary>Whether the person already read who the turn's photo shows at first sight.</summary>
-    public bool WasFirstTold
+    /// <summary>What the person already read of the turn's photo at first sight; none when nothing.</summary>
+    public FirstSight? FirstTold
     {
         get
         {
-            lock (_gate) return _wasFirstTold;
+            lock (_gate) return _firstTold;
         }
     }
 
+    /// <summary>Whether they read any of it.</summary>
+    public bool WasFirstTold => FirstTold is not null;
+
     /// <summary>The person read who the turn's photo shows, so the AI need not say it.</summary>
-    public void NoteFirstTold()
+    public void NoteFirstTold(FirstSight sight)
     {
-        lock (_gate) _wasFirstTold = true;
+        lock (_gate) _firstTold = sight;
     }
 
     /// <summary>Whether the person asked for quiet since the turn's photo was asked for.</summary>
@@ -70,7 +74,7 @@ internal sealed class AwakeTurn
     {
         lock (_gate)
         {
-            (_now, _photo, _taken, _asking, _wasFirstTold) = (new TurnEnd(), photo, null, asking, false);
+            (_now, _photo, _taken, _asking, _firstTold) = (new TurnEnd(), photo, null, asking, null);
             _hearRead = hearRead;
         }
     }

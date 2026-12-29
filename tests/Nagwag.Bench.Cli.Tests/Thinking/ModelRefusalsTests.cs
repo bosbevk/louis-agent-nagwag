@@ -1,4 +1,5 @@
 using System.Net;
+using LouisAgent.Core.Agent.Turns.Ending;
 using Nagwag.Bench.Cli.Thinking;
 using Nagwag.Packs.Watch.Reading.Failures;
 
@@ -17,4 +18,15 @@ public sealed class ModelRefusalsTests
     [TestCase(HttpStatusCode.InternalServerError, "no", ModelRefusal.Other)]
     public void EachRefusal_IsTold(HttpStatusCode status, string words, ModelRefusal refusal) =>
         Assert.That(ModelRefusals.Of(new HttpRequestException(words, inner: null, status)), Is.EqualTo(refusal));
+
+    /// <summary>
+    /// A turn that ran out of its time or that the AI never ended was refused by nobody, and a line that broke is still
+    /// a failure of the provider's.
+    /// </summary>
+    [Test]
+    public void ATurnsOwnEnd_IsNoRefusal() => Assert.That(new Exception[]
+        {
+            new OperationCanceledException(), new OwedToolMissingException("Conclude", 2), new HttpRequestException()
+        }.Select(ModelRefusals.Of),
+        Is.EqualTo(new[] { ModelRefusal.NotRefused, ModelRefusal.NotRefused, ModelRefusal.Other }));
 }

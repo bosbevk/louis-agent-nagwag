@@ -1,3 +1,4 @@
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Nagwag.Bench.Cli.Starting;
 using Nagwag.Packs.Watch.Movements.Waking;
@@ -18,7 +19,8 @@ public sealed class AwakeOptionsTests
         var limits = ChatLimits.ReadFrom(Set(("DayDollars", "10"), ("DayLooks", "200"),
             ("NextLookAfter", "00:00:30"), ("VisitOverAfter", "00:09:00"),
             ("WaitForPerson", "00:04:00"), ("TurnTime", "00:00:50"), ("ToolCalls", "5"), ("TurnDollars", "0.01"),
-            ("AnswerLetters", "300"), ("PhotosKept", "40"), ("PhotoBytes", "67108864"), ("Looks", "3"))).Waking;
+            ("AnswerLetters", "300"), ("PhotosKept", "40"), ("PhotoBytes", "67108864"), ("Looks", "3"),
+            ("StillTryingEvery", "00:00:30"), ("WordsWithin", "00:00:07"), ("Thinking", "Low"))).Waking;
 
         var expected = new WakeLimits(TimeSpan.FromMinutes(9), TimeSpan.FromMinutes(4), TimeSpan.FromSeconds(50), 5,
             0.01m, 300, 40, 67108864)
@@ -26,7 +28,10 @@ public sealed class AwakeOptionsTests
             LooksInATurn = 3,
             DayDollars = 10,
             DayLooks = 200,
-            NextLookAfter = TimeSpan.FromSeconds(30)
+            NextLookAfter = TimeSpan.FromSeconds(30),
+            StillTryingEvery = TimeSpan.FromSeconds(30),
+            WordsWithin = TimeSpan.FromSeconds(7),
+            Thinking = ReasoningEffort.Low
         };
         Assert.Multiple(() =>
         {
@@ -62,6 +67,8 @@ public sealed class AwakeOptionsTests
     [TestCase("PhotosKept", "201")]
     [TestCase("PhotoBytes", "536870913")]
     [TestCase("TurnTime", "01:00:00")]
+    [TestCase("StillTryingEvery", "00:00:09")]
+    [TestCase("StillTryingEvery", "00:10:01")]
     public void PastItsRange_ItStopsTheStart_ByName(string name, string value) =>
         Assert.That(Assert.Throws<DamagedSettingsException>(() => ChatLimits.ReadFrom(Set((name, value))))!.Message,
             Does.StartWith($"Awake:{name} is outside its range"));
@@ -103,6 +110,31 @@ public sealed class AwakeOptionsTests
         }
     }
 
+    /// <summary>
+    /// A visit has to last a minute longer than the wait for its next look, or it would be over before that look came.
+    /// </summary>
+    [TestCase("00:02:00", "00:02:00", "00:03:00")]
+    [TestCase("00:10:00", "00:10:00", "00:11:00")]
+    [TestCase("00:01:00", "00:02:00", null)]
+    public void AVisitThatEndsBeforeItsNextLook_StopsTheStart(string next, string over, string? least)
+    {
+        string? refused = null;
+        try
+        {
+            ChatLimits.ReadFrom(Set(("NextLookAfter", next), ("VisitOverAfter", over)));
+        }
+        catch (DamagedSettingsException stopped)
+        {
+            refused = stopped.Message.ReplaceLineEndings(" ");
+        }
+
+        Assert.That(refused, Is.EqualTo(least is null
+            ? null
+            : "Awake:VisitOverAfter leaves no room for what Awake:NextLookAfter asks: with that it has to be at " +
+              $"least {least}. Make Awake:VisitOverAfter larger or Awake:NextLookAfter smaller, wherever you " +
+              "set them."));
+    }
+
     /// <summary>The fewest and the most looks each fit a turn that has just enough, the end of it counted in.</summary>
     [TestCase("1", "2", "00:00:30", "0.005")]
     [TestCase("7", "8", "00:01:00", "0.014")]
@@ -141,6 +173,17 @@ public sealed class AwakeOptionsTests
             Assert.That(ReadLooks(Set((name, value), ("Looks", ""))), Is.EqualTo(looks), "a blank is none of theirs");
             Assert.That(ReadLooks(shipped), Is.EqualTo(withPlaces), "the shipped file has none of theirs either");
         });
+    }
+
+    /// <summary>A word for the thinking that is none of the four stops the start by its name alone.</summary>
+    [TestCase("secret")]
+    [TestCase("")]
+    public void AThinkingNobodyKnows_StopsTheStart_ByName(string word)
+    {
+        var refused = Assert.Throws<DamagedSettingsException>(() => ChatLimits.ReadFrom(Set(("Thinking", word))));
+
+        Assert.That(refused!.Message, Does.StartWith("Awake:Thinking can't be read").And.Contain("off")
+            .And.Contain("high").And.Not.Contain("secret"));
     }
 
     /// <summary>Looks that are no number stop the start by their name, and what stands there isn't repeated.</summary>

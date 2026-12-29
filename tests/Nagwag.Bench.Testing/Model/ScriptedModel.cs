@@ -23,6 +23,9 @@ public sealed class ScriptedModel : IChatClient
     /// </summary>
     public string FirstSight { get; set; } = """{"count":0,"who":"person","where":"middle","sure":true}""";
 
+    /// <summary>What its answer about a first sight waits for; nothing until a test holds it back.</summary>
+    public Func<CancellationToken, Task> BeforeFirstSight { get; init; } = _ => Task.CompletedTask;
+
     /// <summary>Every request for a first sight.</summary>
     public KeptRequests FirstSightRequests { get; } = new();
 
@@ -56,6 +59,17 @@ public sealed class ScriptedModel : IChatClient
     /// </summary>
     public void AddReply(params IEnumerable<FunctionCallContent> calls) => Add(Reply(
         [.. calls.Select(call => new FunctionCallContent($"call_{++_calls}", call.Name, call.Arguments))]));
+
+    /// <summary>Adds one call as a late reply: it comes once the test gives this sign, and never before.</summary>
+    public void AddReply(FunctionCallContent call, Task sign)
+    {
+        var reply = Reply([new FunctionCallContent($"call_{++_calls}", call.Name, call.Arguments)]);
+        _replies.Enqueue(async stop =>
+        {
+            await sign.WaitAsync(stop);
+            return reply;
+        });
+    }
 
     /// <summary>
     /// Adds a reply to its script that makes no call, and says it is done. It may give a reason why it ended there,
@@ -94,6 +108,7 @@ public sealed class ScriptedModel : IChatClient
         if (options?.ResponseFormat is ChatResponseFormatJson { SchemaName: nameof(FirstSight) })
         {
             FirstSightRequests.Keep(sent, options);
+            await BeforeFirstSight(cancellationToken);
             var seen = Reply([new TextContent(FirstSight)]);
             (seen.ModelId, seen.Usage) = (Name, Usage);
             return seen;

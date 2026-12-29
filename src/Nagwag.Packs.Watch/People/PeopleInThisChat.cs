@@ -200,7 +200,7 @@ public sealed class PeopleInThisChat(PeopleLimits limits)
     /// Whether a picture clearly shows everybody who is there, so whoever isn't in it has gone: its reader's count and
     /// its list agree, and nobody in it was seen poorly or may be an animal.
     /// </summary>
-    private static bool ShowsEverybody(LookReading look) =>
+    internal static bool ShowsEverybody(LookReading look) =>
         !look.Reading.WritingToYou && !look.Persons.Any(person => person.IsUnclear || KnownPerson.IsPoor(person)) &&
         (look.Reading.People, look.Persons.Count) is
         (PeopleSeen.None, 0) or (PeopleSeen.One, 1) or (PeopleSeen.MoreThanOne, > 1);
@@ -217,6 +217,7 @@ public sealed class PeopleInThisChat(PeopleLimits limits)
             IsStillHere = person.WasToldHere && !placing.IsUnsure,
             HasWaited = waited is not null,
             IsNot = waited?.TellMayBe(),
+            Stranger = placing.Stranger,
             Why = placing.Why
         };
     }

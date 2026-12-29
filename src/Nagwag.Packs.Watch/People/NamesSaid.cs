@@ -10,7 +10,10 @@ internal sealed class NamesSaid(string words)
     private const string End = @"(?!\w|[.,:]\d)";
 
     /// <summary>Whether they name this person. Nobody without a number has a name: any man may be "a man".</summary>
-    public bool Has(SeenPerson person) => person.Number is not null && Finds($@"\b{person.TellName()}{End}");
+    public bool Has(SeenPerson person) => person.Number is not null && HasName(person.TellName());
+
+    /// <summary>Whether this name stands in them, such as "man 1".</summary>
+    public bool HasName(string name) => Finds($@"\b{name}{End}");
 
     /// <summary>Whether they say somewhere that somebody only looks like this person.</summary>
     public bool SaysLooksLike(SeenPerson person) =>
