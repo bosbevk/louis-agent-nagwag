@@ -87,7 +87,7 @@ internal static class PlacedForm
         FindWords(mark, nameof(SaidMark.Name)), FindWords(mark, nameof(SaidMark.Why)));
 
     /// <summary>The four numbers beside a person or a thing, each missing when it is no whole number.</summary>
-    private static SaidPlace PlaceOf(JsonElement placed)
+    public static SaidPlace PlaceOf(JsonElement placed)
     {
         var edges = Edges.Select(edge => FindNumber(placed, edge)).ToArray();
         return new SaidPlace(edges[0], edges[1], edges[2], edges[3]);

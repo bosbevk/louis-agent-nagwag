@@ -1117,7 +1117,7 @@ same command when the key is missing.
 | `Awake:StillLookingEvery` | one minute | The least time from a line of his to one that only says he is still looking, 10 seconds to 10 minutes |
 | `Awake:NextLookAfter` | none | How long after a look the next may begin while the sensors notice something, at most 10 minutes; whatever moves anew is looked at at once |
 | `Awake:VisitOverAfter` | 10 minutes | How long nothing moves before the next is a new visit |
-| `Awake:WaitForPerson`, `:TurnTime` | 5 minutes, 1 minute | The longest a turn waits while you are busy in the chat, and the longest it takes |
+| `Awake:WaitForPerson`, `:TurnTime` | 5 minutes, 1 minute | The longest a turn waits while you are busy in the chat, and the longest it takes, 30 seconds to 3 minutes; one with no room for `PictureReading:OnePicture` stops the start |
 | `Awake:ToolCalls`, `:TurnDollars`, `:AnswerLetters` | `10`, `0.02`, `600` | What one turn may call and cost, and the letters of its answer you are shown, 240 to 600; only the calls can be set higher, to 14, though past `Limits:Turns:ToolRounds`, 10 as shipped, only calls made in one reply fit |
 | `Awake:Looks` | blank | How many looks one turn has at its photo, 1 to 7; blank, it has as many as `:ToolCalls`, `:TurnTime` and `:TurnDollars` leave room for, up to 4. A number of your own that doesn't fit them stops the start |
 | `Awake:PhotosKept`, `:PhotoBytes` | `50`, 128 MiB written in bytes | How many offered photos stay in memory, 1 to 200, and how large together, 16 to 512 MiB |
@@ -1131,11 +1131,11 @@ same command when the key is missing.
 | `EventPhotos:LookEvery`, `:LookFor` | 1 and 3 seconds | How long the chat waits before it looks again for the Eye's event, half a second to 2 seconds, and how long after a movement it goes on looking, 2 to 10 seconds |
 | `ChatLines:InHand`, `:LineGap` | `12`, 10 seconds | The most lines each sensor may have in hand, 1 to 30, and the least time between two lines of one sensor, 5 seconds to a minute |
 | `ChatLines:GatherAfter`, `:SameAgainAfter` | 10 minutes, 1 hour | How long the oldest thing that was only counted waits for the message that tells it, 1 to 10 minutes; and how long the same thing goes on before it is told only that often, 10 minutes to an hour |
-| `PictureReading:OnePicture`, `:SeveralPictures` | 20 and 30 seconds | How long Claude may take over one picture, 10 to 30 seconds, and over several, 30 to 120 |
+| `PictureReading:OnePicture`, `:SeveralPictures` | 20 and 30 seconds | How long the model may take over one picture, 10 to 90 seconds, and over several, 30 to 120 |
 | `PictureReading:PictureBytes`, `:TogetherBytes` | 7 and 20 MiB, written in bytes | The biggest picture that is sent, 3 to 7 MiB, and all of them together, 7 to 20 MiB |
 | `PictureReading:AnswerTokens` | `4000` | The longest answer you pay for, 1000 to 8000 tokens; the AI that is woken may have 1,000 more, for its list of people, and 1,000 more for places, up to 8,000 in all |
 | `PictureReading:ToldLines`, `:ToldLetters` | `12`, `200` | The room Claude is told each list and line has, 4 to 18 and 100 to 300 |
-| `PictureReading:HeldLines`, `:HeldLetters` | `18`, `300` | Past this an answer is refused, 18 to 36 and 300 to 600 |
+| `PictureReading:HeldLines`, `:HeldLetters` | `18`, `300` | The lines of a list that are read and the letters of a line, 18 to 36 and 300 to 600; what comes after is left out |
 | `McpServers:Servers:eye` | `http://127.0.0.1:5100/mcp` | Where the Eye is, the four tools every Eye has, and that its word on what only reads is trusted, which reaches the audit record and never decides what asks you |
 | `EyeWithMotors:Tools` | `camera_set_pan`, `camera_set_tilt` | The tools only an Eye with motors has, which join the four on such an Eye |
 
@@ -1800,6 +1800,23 @@ and plays it back on another Eye: the same chat, with nothing asked, no picture,
 `ReplayRunTests` holds what stops a replay and what is marked. In one of its tests the real provider talks to a server
 of the test's own, the key is then taken out of the settings, and the replay still passes. The same test searches every
 file for that key. `AskedReplayTests` holds which run is found, and `ChecksStartTests` starts the real program with no key.
+
+### The two looks at a photo, side by side
+
+The watchman looks at a new visit's photo twice: quickly at a small copy, for the first line, and then in full. With a
+model that says where things are, both give boxes, and only your own eyes can tell which are better. So put a few photos
+in a folder outside the repository, which is public, and choose the model as you do for the chat:
+
+```
+dotnet run --project tests/Nagwag.Bench.Checks -- looks C:\some\photos
+```
+
+It starts no Eye. `LooksTry` has that model look twice at each `.jpg`, through the same `PictureReader` as the chat, and
+writes two copies beside each other in the folder `marked`, such as `gate.quick.jpg` and `gate.full.jpg`. A line for each
+look says how many boxes it gave, how many seconds it took and how many tokens went in and out. A strip under a photo is
+read as part of it here, so take photos without one. It judges nothing, so exit code 0 only says that it came to the end.
+A paid model costs money, and the run stops by itself once it has spent $0.05. A model with no line in `prices.json` is
+stopped after its first answer, since nobody knows then what it costs.
 
 ### The lines typed into the real program
 

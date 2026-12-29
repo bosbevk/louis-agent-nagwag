@@ -87,7 +87,8 @@ internal sealed class OfferedPhotos(WakeLimits limits, IPhotoScreen screen, Phot
 
     /// <summary>
     /// Puts what a later reading found onto the kept photo with this id, so it opens with those marks from now on. It
-    /// gives that photo as it is then, and none once it was let go.
+    /// gives that photo as it is then, and none once it was let go. A reading that places nobody takes no box away that
+    /// the first look put there.
     /// </summary>
     /// <param name="id">What the photo is found by.</param>
     /// <param name="marks">What is drawn on its copy.</param>
@@ -100,7 +101,8 @@ internal sealed class OfferedPhotos(WakeLimits limits, IPhotoScreen screen, Phot
             var at = _photos.FindIndex(kept => kept.Id == id);
             if (at < 0) return null;
 
-            var marked = _photos[at] with { Marks = marks, People = people, Listed = listed };
+            var shown = marks.All.Count == 0 && _photos[at].Marks is { } first ? first : marks;
+            var marked = _photos[at] with { Marks = shown, People = people, Listed = listed };
             _photos[at] = marked;
             if (LastOffer?.Id == id) LastOffer = marked;
             return marked;

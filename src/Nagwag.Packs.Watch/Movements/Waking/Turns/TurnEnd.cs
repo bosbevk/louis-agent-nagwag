@@ -2,6 +2,7 @@ using Nagwag.Packs.Watch.Marks;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Packs.Watch.Reading.Form;
 using Nagwag.Packs.Watch.Reading.People;
 
@@ -37,6 +38,12 @@ internal sealed record TurnEnd(Finding? Finding = null, string Answer = "", NoLo
 
     /// <summary>The fault of the first closer look whose cut failed, by its name alone; none when none did.</summary>
     public string? CutFault { get; init; }
+
+    /// <summary>What was wrong with the form when its photo couldn't be read; none when that isn't why.</summary>
+    public FormFault? Refused { get; init; }
+
+    /// <summary>What was wrong with the form of its photo, for the log, whether it could be used or not.</summary>
+    public IReadOnlyList<FormFault> FormFaults => Refused is { } fault ? [fault] : Reading?.Faults ?? [];
 
     /// <summary>
     /// The people its photo shows, by the reader's count, its list or an answer about it, whichever says most.

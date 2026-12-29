@@ -13,8 +13,8 @@ using Nagwag.Packs.Watch.Reading.People.Places;
 namespace Nagwag.Packs.Watch.Reading.People;
 
 /// <summary>
-/// A reading's form with each person of the picture beside it. The reading is held to all its own rules and to none
-/// more, so whatever is wrong with the list costs the list alone.
+/// A reading's form with each person of the picture beside it. The reading keeps to its own rules, so whatever is wrong
+/// with the list costs the list alone, and whoever is on it lives on when little else can be used.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0041-json-through-records-by-hand-only-for-bytes.md">the framework's ADR 0041: JSON through records</seealso>
 internal static class PeopleForm
@@ -57,7 +57,7 @@ internal static class PeopleForm
             ? [.. ReadList<ComparedPerson>(list).Select(person => person.Describe())]
             : [.. ReadList<NewPerson>(list).Select(person => new DescribedPerson(person.Word, person.Looks, null))];
         persons = [.. persons.Take(MostRead)];
-        var reading = ReadingForm.Read(rest, pictures: 1, limits);
+        var reading = ReadingForm.Read(rest, pictures: 1, limits, listsSomebody: persons.Count > 0);
         var counted = reading.People switch
         {
             PeopleSeen.MoreThanOne => 2,
@@ -81,37 +81,12 @@ internal static class PeopleForm
     /// </summary>
     public static LookReading ReadCut(string answer, bool compares, ReadingLimits limits, PlaceScale? seen = null)
     {
-        if (seen is not null && FindBefore(PlacedForm.MarksName, answer) is { } beforeMarks)
+        if (seen is not null && FormWire.FindBefore(PlacedForm.MarksName, answer) is { } beforeMarks)
             return Read(beforeMarks, compares, limits, seen);
 
-        var reading = FindBefore(ListName, answer) ?? throw new ReadingFailedException(ReadingFailure.CutShort);
+        var reading = FormWire.FindBefore(ListName, answer) ??
+                      throw new ReadingFailedException(ReadingFailure.CutShort) { Fault = FormFault.CutOff };
         return Read(reading, compares, limits, seen);
-    }
-
-    /// <summary>All that stands before this list, closed as a form of its own; none when it was never begun.</summary>
-    private static string? FindBefore(string list, string answer)
-    {
-        var bytes = Encoding.UTF8.GetBytes(answer);
-        // It is told that more may come, so it reads up to where the answer broke off.
-        var reader = new Utf8JsonReader(bytes, isFinalBlock: false, state: default);
-        try
-        {
-            while (reader.Read())
-            {
-                if (reader is not { TokenType: JsonTokenType.PropertyName, CurrentDepth: 1 } ||
-                    !reader.ValueTextEquals(list))
-                    continue;
-
-                var before = Encoding.UTF8.GetString(bytes.AsSpan(0, (int)reader.TokenStartIndex));
-                return $"{before.TrimEnd().TrimEnd(',')}}}";
-            }
-        }
-        catch (JsonException)
-        {
-            // It is no form before any list either.
-        }
-
-        return null;
     }
 
     /// <summary>
@@ -139,9 +114,9 @@ internal static class PeopleForm
         }
         catch (JsonException)
         {
-            return hasMarks && FindBefore(PlacedForm.MarksName, answer) is { } beforeMarks
+            return hasMarks && FormWire.FindBefore(PlacedForm.MarksName, answer) is { } beforeMarks
                 ? Split(beforeMarks, hasMarks: false)
-                : (FindBefore(ListName, answer) ?? answer, null, null);
+                : (FormWire.FindBefore(ListName, answer) ?? answer, null, null);
         }
         // For one that is no object, and for words that can't be written as bytes.
         catch (Exception failure) when (failure is InvalidOperationException or ArgumentException)

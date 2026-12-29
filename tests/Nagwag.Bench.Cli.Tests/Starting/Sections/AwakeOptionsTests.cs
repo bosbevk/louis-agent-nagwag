@@ -81,6 +81,28 @@ public sealed class AwakeOptionsTests
         Assert.That(refused!.Message, Does.StartWith($"Awake:{name} leaves no room").And.Contain($"at least {least}."));
     }
 
+    /// <summary>
+    /// A slow model may have more time for a picture and for a turn. A turn that is too short for its picture stops the
+    /// start, with the least it has to be, since the reading would then never come to an end.
+    /// </summary>
+    [TestCase("00:01:30", "00:03:00", 4)]
+    [TestCase("00:01:30", "00:01:40", 1)]
+    [TestCase("00:01:30", "00:01:39", 0)]
+    [TestCase("00:00:20", "00:03:00", 4)]
+    public void ASlowModelsTime_FitsTheTurn_OrStopsTheStart(string picture, string turn, int looks)
+    {
+        var settings = Set(("TurnTime", turn));
+        settings["PictureReading:OnePicture"] = picture;
+
+        if (looks > 0) Assert.That(ReadLooks(settings), Is.EqualTo(looks));
+        else
+        {
+            Assert.That(Assert.Throws<DamagedSettingsException>(() => ReadLooks(settings))!.Message,
+                Does.StartWith("Awake:TurnTime leaves no room for what PictureReading:OnePicture asks")
+                    .And.Contain("at least 00:01:40."));
+        }
+    }
+
     /// <summary>The fewest and the most looks each fit a turn that has just enough, the end of it counted in.</summary>
     [TestCase("1", "2", "00:00:30", "0.005")]
     [TestCase("7", "8", "00:01:00", "0.014")]

@@ -103,8 +103,9 @@ internal sealed class LookTools(AwakeTurn turn, EyePhotographer photographer, Pi
         {
             return Fail(Troubles.NoLookFor(failure.Why, attempt.WasAsked), failure.Said, stop);
         }
-        catch (ReadingFailedException)
+        catch (ReadingFailedException failure)
         {
+            turn.NoteRefused(failure.Fault, stop);
             return Fail(NoLook.NotRead, null, stop);
         }
     }

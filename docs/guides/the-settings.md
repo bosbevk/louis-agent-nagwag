@@ -205,15 +205,15 @@ It reads them once, as it starts. They never go in the Eye's `eye.env`.
 
 | Setting | What it says | Default | Allowed |
 |---|---|---|---|
-| `PictureReading:OnePicture` | How long the AI may take to read one picture. The watchman's first look of a turn gets 5 seconds more, for its list of people, and 5 more when the AI says where things are | `00:00:20`, twenty seconds | `00:00:10` to `00:00:30` |
+| `PictureReading:OnePicture` | How long the AI may take to read one picture. The watchman's first look of a turn gets 5 seconds more, for its list of people, and 5 more when the AI says where things are. A slow AI on your own computer needs more | `00:00:20`, twenty seconds | `00:00:10` to `00:01:30` |
 | `PictureReading:SeveralPictures` | How long the AI may take over several pictures at once. The chat sends one at a time today | `00:00:30`, thirty seconds | `00:00:30` to `00:02:00` |
 | `PictureReading:PictureBytes` | The biggest picture that is sent to the AI, in bytes | `7340032`, which is 7 MiB | `3145728` to `7340032`, which is 3 to 7 MiB |
 | `PictureReading:TogetherBytes` | The most all the pictures of one question may take together, in bytes. It does nothing while one is sent | `20971520`, which is 20 MiB | `7340032` to `20971520`, which is 7 to 20 MiB |
 | `PictureReading:AnswerTokens` | The longest answer you pay for, in tokens. With too few, a busy picture's answer breaks off and isn't used. The watchman's first look gets 1000 more for its list of people, and 1500 more when the AI says where things are, never above 8000 in all. A photo you ask for gets both when the AI says where things are | `4000` | `1000` to `8000` |
 | `PictureReading:ToldLines` | The short lines the AI is told each of its two lists may have | `12` | `4` to `18` |
 | `PictureReading:ToldLetters` | The letters the AI is told one line may have | `200` | `100` to `300` |
-| `PictureReading:HeldLines` | An answer with more lines than this in a list is thrown away | `18` | `18` to `36` |
-| `PictureReading:HeldLetters` | An answer with more letters than this in a line is thrown away | `300` | `300` to `600` |
+| `PictureReading:HeldLines` | How many lines of each list are read. Lines after them are left out, and the reading says that a part was lost | `18` | `18` to `36` |
+| `PictureReading:HeldLetters` | How many letters of a line are read. A longer one loses its end, and the reading says that a part was lost | `300` | `300` to `600` |
 | `PictureReading:FirstSide` | The longest side, in pixels, of the small copy the watchman reads at once when somebody comes, so you hear who is there before he has looked properly. A smaller one is read sooner and costs less, and may miss somebody far off | `1152` | `512` to `2576` |
 | `EyePhotos:Time` | How long one try at a photo may take once it is its turn at the camera, from reaching the Eye to having the whole picture | `00:00:30`, thirty seconds | `00:00:15` to `00:01:00` |
 | `EyePhotos:TurnWait` | How long your photo waits for its turn at the camera before you hear that the camera is busy | `00:00:20`, twenty seconds | `00:00:20` to `00:01:00` |
@@ -234,7 +234,7 @@ It reads them once, as it starts. They never go in the Eye's `eye.env`.
 | `Awake:StillLookingEvery` | The least time from one of his lines to one that only says he is still looking and saw nothing new | `00:01:00`, one minute | `00:00:10` to `00:10:00` |
 | `Awake:VisitOverAfter` | How long nothing is noticed before whoever comes next is a new visit | `00:10:00`, ten minutes | `00:02:00` to `00:30:00` |
 | `Awake:WaitForPerson` | The longest the AI waits while you are busy in the chat | `00:05:00`, five minutes | `00:00:10` to `00:10:00` |
-| `Awake:TurnTime` | The longest one turn may take. It has to be 30 seconds, and five more for each look after the first | `00:01:00`, one minute | `00:00:30` to `00:01:00` |
+| `Awake:TurnTime` | The longest one turn may take. It has to be 30 seconds, as much more as `PictureReading:OnePicture` is past 20 seconds, and five more for each look after the first. A longer one costs you time: the next look begins only when this one has ended. The first line about somebody new never waits for it | `00:01:00`, one minute | `00:00:30` to `00:03:00` |
 | `Awake:ToolCalls` | The most tools one turn may call, a refused call among them. It has to be one more than its looks. Past `Limits:Turns:ToolRounds`, only calls made in one reply fit | `10` | `2` to `14` |
 | `Awake:Looks` | How many looks one turn has at its one photo, to ask about what isn't clear. Left blank, it has as many as its time, calls and cost have room for, up to four. A number of your own that doesn't fit stops the start | blank, as many as fit, up to four | `1` to `7` |
 | `Awake:TurnDollars` | What one turn may cost, in US dollars. It has to be 0.005, and 0.0015 more for each look after the first | `0.02` | `0.005` to `0.02` |

@@ -37,6 +37,13 @@ public enum MarkMessage
     Places,
 
     [Description("""
+        boxes: one for each person, the clearest first, at most {MostBoxes}: left, top, right and bottom, the four edges
+        of a box close round all of them that can be seen. {Counting}
+        """)]
+    [Holes(typeof(FirstBoxesHoles))]
+    FirstBoxes,
+
+    [Description("""
         Give each place in whole pixels of this picture, which is {Width} wide and {Height} high, counted from its
         top left corner.
         """)]

@@ -79,8 +79,8 @@ public sealed record WakeLimits(TimeSpan VisitOverAfter, TimeSpan WaitForPerson,
         new(TimeSpan.FromSeconds(10), TimeSpan.FromMinutes(10));
 
     /// <summary>
-    /// The limits a program runs with. A person may make a turn's time and cost smaller, never larger. It has more
-    /// calls than its looks and its end need, since a call that is refused costs no look.
+    /// The limits a program runs with. A person may make a turn's cost smaller, never larger, and its time longer for a
+    /// slow model. It has more calls than its looks and its end need, since a call that is refused costs no look.
     /// </summary>
     public static WakeLimits Default { get; } = new(
         VisitOverAfter: TimeSpan.FromMinutes(10),
@@ -100,9 +100,12 @@ public sealed record WakeLimits(TimeSpan VisitOverAfter, TimeSpan WaitForPerson,
     public static AllowedRange<TimeSpan> WaitForPersonRange { get; } =
         new(TimeSpan.FromSeconds(10), TimeSpan.FromMinutes(10));
 
-    /// <summary>Shorter, and a photo that is read in the usual time comes too late.</summary>
+    /// <summary>
+    /// Shorter, and a photo that is read in the usual time comes too late. The most is for a slow model on a person's
+    /// own computer; what looking costs is held by the day's brake.
+    /// </summary>
     public static AllowedRange<TimeSpan> TurnTimeRange { get; } =
-        new(TimeSpan.FromSeconds(30), TimeSpan.FromMinutes(1));
+        new(TimeSpan.FromSeconds(30), TimeSpan.FromMinutes(3));
 
     /// <summary>
     /// With fewer than two it can't look and end its turn. The most leaves room for refused calls beside every look.
@@ -122,8 +125,17 @@ public sealed record WakeLimits(TimeSpan VisitOverAfter, TimeSpan WaitForPerson,
     /// <summary>The fewest calls a turn with this many looks has to have: each of them, and its end.</summary>
     public static int LeastCallsFor(int looks) => ToolCallsRange.Least + looks - 1;
 
-    /// <summary>The shortest a turn with this many looks may be.</summary>
-    public static TimeSpan LeastTimeFor(int looks) => TurnTimeRange.Least + (looks - 1) * LaterLook.Time;
+    /// <summary>
+    /// The shortest a turn with this many looks may be. The least of all is the usual time for its picture and
+    /// <see cref="KeptForTheEnd"/>, so a longer time for the picture makes it as much longer.
+    /// </summary>
+    /// <param name="looks">How many looks it has.</param>
+    /// <param name="onePicture">How long the reader may take over its picture.</param>
+    public static TimeSpan LeastTimeFor(int looks, TimeSpan onePicture)
+    {
+        var longer = onePicture - ReadingLimits.Default.OnePicture;
+        return TurnTimeRange.Least + (longer > TimeSpan.Zero ? longer : TimeSpan.Zero) + (looks - 1) * LaterLook.Time;
+    }
 
     /// <summary>The least a turn with this many looks has to be allowed to cost.</summary>
     public static decimal LeastDollarsFor(int looks) => TurnDollarsRange.Least + (looks - 1) * LaterLook.Dollars;
@@ -139,14 +151,14 @@ public sealed record WakeLimits(TimeSpan VisitOverAfter, TimeSpan WaitForPerson,
     /// and the places count here alone, so they take a look away before they stop a start that a person's own looks
     /// fitted.
     /// </summary>
-    public static int MostLooksFor(int calls, TimeSpan time, decimal dollars, bool givesPlaces)
+    public static int MostLooksFor(int calls, TimeSpan time, decimal dollars, bool givesPlaces, TimeSpan onePicture)
     {
         var added = givesPlaces
             ? (Time: PeopleList.Time + PlacesInIt.Time, Dollars: PeopleList.Dollars + PlacesInIt.Dollars)
             : PeopleList;
         var looks = Default.LooksInATurn;
         while (looks > LooksInATurnRange.Least &&
-               (LeastCallsFor(looks) > calls || LeastTimeFor(looks) + added.Time > time ||
+               (LeastCallsFor(looks) > calls || LeastTimeFor(looks, onePicture) + added.Time > time ||
                 LeastDollarsFor(looks) + added.Dollars > dollars))
             looks--;
         return looks;
