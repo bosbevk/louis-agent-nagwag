@@ -8,8 +8,9 @@ namespace Nagwag.Pictures.Collages.Drawing;
 internal static class CollageWindow
 {
     /// <summary>
-    /// A square round all these boxes with room on every side, wholly inside the photo, or none when no square of the
-    /// photo holds that. A cell then shows its photo whole.
+    /// A square round all these boxes with room on every side, wholly inside the photo. When that is larger than the
+    /// photo is high, the room is what goes, and the square is as large as the photo allows. None when even that square
+    /// can't hold the boxes, or the photo is lower than the smallest square; a cell then shows its photo whole.
     /// </summary>
     /// <param name="photo">The size of a photo without its strip.</param>
     /// <param name="boxes">Where people and animals are, on all the photos together.</param>
@@ -21,11 +22,13 @@ internal static class CollageWindow
         var places = boxes.Select(box => PictureBox.Of(box, photo, stripHeight: 0)).ToList();
         int left = places.Min(place => place.Left), right = places.Max(place => place.Right);
         int top = places.Min(place => place.Top), bottom = places.Max(place => place.Bottom);
-        var grown = (1 + (2 * CollageSizes.Room)) * Math.Max(right - left, bottom - top);
-        var side = (int)Math.Ceiling(Math.Max(CollageSizes.SmallestSquare, grown));
-        if (side > Math.Min(photo.Width, photo.Height))
+        var held = Math.Max(right - left, bottom - top);
+        var largest = Math.Min(photo.Width, photo.Height);
+        if (held > largest || largest < CollageSizes.SmallestSquare)
             return null;
 
+        var wanted = Math.Max(CollageSizes.SmallestSquare, (1 + (2 * CollageSizes.Room)) * held);
+        var side = Math.Min((int)Math.Ceiling(wanted), largest);
         var across = Start(left, right, side, photo.Width);
         var down = Start(top, bottom, side, photo.Height);
         return new PictureBox(across, down, across + side, down + side);

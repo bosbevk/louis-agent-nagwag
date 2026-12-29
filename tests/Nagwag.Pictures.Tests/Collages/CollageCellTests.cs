@@ -50,6 +50,25 @@ public sealed class CollageCellTests
         Assert.That(Count(picture, Cell(0, 2), colour => IsNear(colour, SKColors.Lime)), Is.GreaterThan(200));
     }
 
+    /// <summary>Somebody near the camera fills their cell from top to bottom, instead of going in whole.</summary>
+    [Test]
+    public void SomebodyNear_FillsTheirCell()
+    {
+        var room = Drawn.Draw(2304, 1296, canvas =>
+        {
+            canvas.Clear(SKColors.Blue);
+            Drawn.Patch(canvas, 1000, 65, 400, 1166, SKColors.Red);
+        });
+        var box = new ViewArea(1000.0 / 2304, 65.0 / 1296, 400.0 / 2304, 1166.0 / 1296);
+
+        var collage = CollageMaker.Make([Photo(1, room, box), Photo(2, room, box)], Words);
+
+        Assert.That(collage.Whole, Is.Empty);
+        using var picture = Drawn.Open(collage.Jpeg);
+        var column = SKRectI.Create(Cell(0, 2).MidX, Cell(0, 2).Top, 1, Side);
+        Assert.That(Count(picture, column, IsStillRed), Is.EqualTo(Side * 9 / 10).Within(4));
+    }
+
     /// <summary>One photo with no box goes in whole, plain grey above and below it, and the others stay cut.</summary>
     [Test]
     public void APhotoWithNoBox_GoesInWhole()

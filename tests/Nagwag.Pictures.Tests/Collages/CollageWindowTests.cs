@@ -57,10 +57,28 @@ public sealed class CollageWindowTests
     public void BoxesFarApart_GetNoSquare() =>
         Assert.That(Window(Box(100, 500, 300, 900), Box(1900, 500, 2100, 900)), Is.Null);
 
-    /// <summary>A person near the camera leaves no square with room round them, so there is none.</summary>
+    /// <summary>
+    /// Somebody near the camera leaves no room round them, so the room is what goes: the square is the photo's full
+    /// height, round their middle.
+    /// </summary>
     [Test]
-    public void ABoxNearlyAsHighAsThePhoto_GetsNoSquare() =>
-        Assert.That(Window(Box(1000, 100, 1300, 1100)), Is.Null);
+    public void APersonNearlyAsHighAsThePhoto_GetsASquareOfItsFullHeight() =>
+        Assert.That(Window(Box(1000, 65, 1400, 1231)), Is.EqualTo(new PictureBox(552, 0, 1848, 1296)));
+
+    /// <summary>A hand at the edge of the photo stays in the square, which slides to the edge with it.</summary>
+    [TestCase(0, 900, 0)]
+    [TestCase(2244, 1300, 1008)]
+    public void AHandAtTheEdge_NeverFallsOut(int hand, int person, int squareLeft)
+    {
+        var window = Window(Box(hand, 600, hand + 60, 660), Box(person, 200, person + 200, 1000));
+
+        Assert.That(window, Is.EqualTo(new PictureBox(squareLeft, 0, squareLeft + 1296, 1296)));
+    }
+
+    /// <summary>A pair wider than the photo is high fits no square, however little room is left round them.</summary>
+    [Test]
+    public void APairWiderThanThePhotoIsHigh_GetsNoSquare() =>
+        Assert.That(Window(Box(400, 100, 700, 1200), Box(1500, 100, 1800, 1200)), Is.Null);
 
     /// <summary>Nothing to look at, no square.</summary>
     [Test]

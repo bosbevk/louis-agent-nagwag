@@ -71,9 +71,13 @@ everybody on all the photos, with a quarter of their size to spare on every side
 them is in it. It is 220 pixels at least, so a cell is never enlarged more than twice. It slides back inside the photo
 at an edge and is never squashed.
 
-When that can't be done, you see the whole photo. A photo with no box goes in whole by itself, and its bar says so. All
-of them go whole when more than half have no box, when somebody crossed the room, or when they differ in size. A photo
-that can't be read is left out, its number is given back, and with fewer than two left there is no collage.
+Somebody standing near the camera can leave no space for that spare room. Then the room is what goes: the square is as
+high as the photo, set round their middle, and it still holds everybody.
+
+When even that square can't hold them, you see the whole photo. A photo with no box goes in whole by itself, and its bar
+says so. All of them go whole when more than half have no box, when two people are far apart or somebody crossed the
+room, or when the photos differ in size. A photo that can't be read is left out, its number is given back, and with
+fewer than two left there is no collage.
 
 The words in the bars come from the caller, as the marks' do. On a computer with no typeface the bars stay blank, so
 whoever sends a collage to a model says the numbers and times in words too.
