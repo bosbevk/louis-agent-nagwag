@@ -20,6 +20,9 @@ Quiet now: until you type listen, no lines and no photos by themselves. I'll sti
 
     [Description("Here is that photo.")] PhotoShown,
 
+    [Description("Here it is with the marks.")]
+    PhotoMarked,
+
     [Description("I couldn't point at them on the photo.")]
     NobodyMarked,
 

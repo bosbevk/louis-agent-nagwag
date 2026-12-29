@@ -33,6 +33,8 @@ internal sealed class AwakeTurn
     /// <summary>What the turn leaves for looks at its photo.</summary>
     private AskingRoom _asking = new(0, CancellationToken.None);
 
+    private Action<TurnEnd>? _hearRead;
+
     private bool _wasFirstTold;
 
     /// <summary>Whether the person already read who the turn's photo shows at first sight.</summary>
@@ -62,9 +64,14 @@ internal sealed class AwakeTurn
     /// <summary>A turn begins.</summary>
     /// <param name="photo">What says before each ask of the camera whether it may be asked.</param>
     /// <param name="asking">How many looks it has, and until when.</param>
-    public void Begin(PhotoAttempt photo, AskingRoom asking)
+    /// <param name="hearRead">Hears at once what the turn knows when its photo was read; left out, nobody does.</param>
+    public void Begin(PhotoAttempt photo, AskingRoom asking, Action<TurnEnd>? hearRead = null)
     {
-        lock (_gate) (_now, _photo, _taken, _asking, _wasFirstTold) = (new TurnEnd(), photo, null, asking, false);
+        lock (_gate)
+        {
+            (_now, _photo, _taken, _asking, _wasFirstTold) = (new TurnEnd(), photo, null, asking, false);
+            _hearRead = hearRead;
+        }
     }
 
     /// <summary>The turn is over, and this is how it ended. A tool that still runs changes nothing any more.</summary>
@@ -165,8 +172,21 @@ internal sealed class AwakeTurn
     };
 
     /// <summary>This photo was read, and this is what the reader made of it.</summary>
-    public void NoteSeen(EyePhoto photo, PictureReading reading, CancellationToken stop) =>
-        Change(turn => turn with { Seen = photo, Reading = reading }, stop);
+    public void NoteSeen(EyePhoto photo, PictureReading reading, CancellationToken stop)
+    {
+        Action<TurnEnd>? hearRead;
+        TurnEnd read;
+        lock (_gate)
+        {
+            if (stop.IsCancellationRequested || _now is not { } turn) return;
+
+            _now = read = turn with { Seen = photo, Reading = reading };
+            hearRead = _hearRead;
+        }
+
+        // Outside the lock, since whoever hears it may ask the turn something.
+        hearRead?.Invoke(read);
+    }
 
     /// <summary>The people in this turn's photo have these names. Told before the photo is said to be seen.</summary>
     public void NoteNames(IReadOnlyList<SeenPerson> names, CancellationToken stop) =>

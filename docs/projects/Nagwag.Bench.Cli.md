@@ -929,8 +929,10 @@ photo. No photo of it opens by itself. The agent opens one with `ShowToldPhoto`,
 nothing asked of the Eye, also hours later, and each photo once for one message of yours. `show me`, `wys my`,
 `yes` and `ja` go to the agent like any line, and it picks which photo you mean. The photo opens with the AI's marks:
 a box with their name round each person, and one with a letter round each thing it told you of, as in "Something lies by
-the gate (B)." Those photos stay in memory alone, the newest 50, until the chat ends, and one that is
-gone is said to be gone, never taken again. When nobody could look the chat says so in the program's own
+the gate (B)." When you ask before the marks are ready, the photo opens without them, and the copy with them follows with
+"Here it is with the marks." An offer that came meanwhile still stands after that line, so your `yes` means it. Those
+photos stay in memory alone, the newest 50, until the chat ends, and one that is gone is said to be gone, never taken
+again. When nobody could look the chat says so in the program's own
 words, such as "14:02 I can't look again until 14:40. The sensors still notice." The exact cause goes to the log.
 
 While the Eye is away no line reaches the agent, and then the program opens the photo itself. A bare `show me` or

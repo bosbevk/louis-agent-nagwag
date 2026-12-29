@@ -252,6 +252,10 @@ by the gate (B)." The boxes are the AI's pointers, not proof: one can be off or 
 photo." means it saw people but boxed none of them, never that nobody is there. "I couldn't point at everything on the
 photo." means only some of what it told you of has a box.
 
+The first line about somebody comes before the boxes are ready. Say `yes` that quickly and the photo opens at once
+without them. A second window with the boxes follows after some seconds, with "Here it is with the marks." It doesn't
+come when you type `quiet` or open another photo first.
+
 The boxes go on a copy, named like the photo with `-marked` before `.jpg`. The photo as the Eye took it is kept beside it
 under its own name, and no AI ever gets the copy. Only a model whose settings say it gives places (`Places` at `pixels`
 or `thousandths`, in [the settings](the-settings.md#whether-the-ai-marks-your-photos)) does this. With any other, the
