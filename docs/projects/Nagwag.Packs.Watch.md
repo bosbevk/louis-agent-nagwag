@@ -773,7 +773,7 @@ back from who is new. It is one count for everybody, over the whole chat, and no
 
 On a photo you asked for yourself, people keep that number. `MarkedReading` sends the same list along as the watch does,
 only our words about people of this chat and never an earlier photo, and `PeopleInThisChat` names them by the same rules.
-So somebody who may be man 1 or not is `man ?` there too and uses up no number. The next clear photo decides, whether it
+So somebody who may be man 1 or not is only `man` there too and uses up no number. The next clear photo decides, whether it
 is the watch's or yours. The chat's AI hears the names in the words the woken AI hears, from `PeopleWords`. Only for
 somebody without a number do they differ: on your own photo the program tells you nothing of them itself, so that AI is
 told to say "a man I can't place yet".
@@ -826,7 +826,7 @@ photo of them decides. When the reader says somebody else again they are new, an
 now." When it names man 1, or can't tell, you read that they look like man 1. A poor photo in between changes nothing, and
 once a clear photo doesn't show them they count as gone, with no number given. A woman waits too where only man 1 is
 missing, since a reader gets that word wrong as well. But then you read "There's a woman, I can't tell yet if I've seen
-them before.", and maybe later "I haven't seen them before. She's woman 3 now." On a photo they are "man ?", and the AI
+them before.", and maybe later "I haven't seen them before. She's woman 3 now." On a photo they are only "man", and the AI
 hears whom they may be and that it should give them no number.
 
 The log has one line for each person in the photo, with its time, their number and one of eight fixed reasons, such as
@@ -936,8 +936,8 @@ when its name is one and it lies for more than half over a listed person's box. 
 than it lists does such a mark stay, as somebody the list left out: a child beside a grown-up, say. They get a letter and
 are called by their kind.
 
-`LabelledMark.LabelAll` then gives each person the name the chat gave, with a question mark for somebody who only looks
-like one of before, such as "man 1?". Everything else gets a letter, from A on each photo. `LabelledMarks` holds them for
+`LabelledMark.LabelAll` then gives each person the name the chat gave, such as "man 1", also when they only look like that
+one: a doubt is told in words, never on the photo. Everything else gets a letter, from A on each photo. `LabelledMarks` holds them for
 that turn, and `FindPlace(label)` gives the place a label points at, or none for a label nobody was given.
 
 The watchman hears of each thing with its letter, in the same frame as the reader's other words: "B: small dark shape, it

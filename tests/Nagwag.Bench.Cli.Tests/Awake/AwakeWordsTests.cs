@@ -102,7 +102,7 @@ public sealed class AwakeWordsTests
         var news = new AwakeNews(At, said, Why: null, Sees: PeopleSeen.MoreThanOne, Names: names, Doubts: doubts);
 
         Assert.That(new AwakeWords(Clock).Write(news), Is.EqualTo($"22:00  {line}"));
-        Assert.That((waits.TellLabel(), waits.TellName()), Is.EqualTo(("man ?", "man")));
+        Assert.That(waits.TellName(), Is.EqualTo("man"));
     }
 
     /// <summary>With nobody to name, as for a woman where only man 1 is missing, the sentences name nobody.</summary>

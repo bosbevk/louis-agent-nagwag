@@ -1,5 +1,6 @@
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
+using Nagwag.Packs.Watch.Tests.People;
 
 namespace Nagwag.Packs.Watch.Tests.Movements.Waking.Looks.Visits;
 
@@ -203,5 +204,5 @@ public sealed class HeldVisitTests
 
     /// <summary>What the person was told: the AI's words, or the names the program gave them.</summary>
     private static string NamesIn(AwakeNews news) =>
-        news.Said ?? string.Join(", ", news.Names?.Select(person => person.TellLabel()) ?? []);
+        news.Said ?? string.Join(", ", news.Names?.Select(Descriptions.TellDoubt) ?? []);
 }

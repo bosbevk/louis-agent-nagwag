@@ -36,17 +36,14 @@ public sealed record LabelledMarks(IReadOnlyList<LabelledMark> All)
     /// <summary>The letters that were given.</summary>
     private IReadOnlyList<string> Letters => [.. All.Where(HasLetter).Select(mark => mark.Label)];
 
-    /// <summary>
-    /// Where in the photo this label points; none for one that nothing there was given. Somebody who only looks like
-    /// one of before is found by the plain name too.
-    /// </summary>
+    /// <summary>Where in the photo this label points; none for one that nothing there was given.</summary>
     public ViewArea? FindPlace(string label) => FindMark(label)?.Mark.Area;
 
     /// <summary>The mark this label stands beside, found as its place is.</summary>
     public LabelledMark? FindMark(string label)
     {
-        var asked = Plain(label);
-        return All.FirstOrDefault(mark => Plain(mark.Label).Equals(asked, StringComparison.OrdinalIgnoreCase));
+        var asked = label.Trim();
+        return All.FirstOrDefault(mark => mark.Label.Equals(asked, StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>Every label in one line, people first.</summary>
@@ -97,11 +94,6 @@ public sealed record LabelledMarks(IReadOnlyList<LabelledMark> All)
         var thing = new ThingHoles(mark.Label, mark.Mark.Name, mark.Mark.Why);
         return MessageText.Format(MarkMessage.Thing, thing);
     }
-
-    /// <summary>
-    /// A label without the question mark of somebody who only looks like one of before or has no number yet.
-    /// </summary>
-    private static string Plain(string label) => label.Trim().TrimEnd('?', ' ');
 
     /// <summary>Whether this mark has a letter: a thing, or somebody the reader's list left out.</summary>
     private static bool HasLetter(LabelledMark mark) => mark.Mark.PersonAt is null;
