@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The spotter on the real runtime and the real model. A person runs them by hand on a computer that has both in the
+       "louis-agent Eye\spotter" folder; anywhere else they skip themselves. They carry the Integration category, so the
+       unit run leaves them out. -->
+  <PropertyGroup>
+    <RootNamespace>Nagwag.Spotter.RfDetr.IntegrationTests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="NUnit" />
+    <PackageReference Include="NUnit.Analyzers" />
+    <PackageReference Include="NUnit3TestAdapter" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Nagwag.Spotter.RfDetr\Nagwag.Spotter.RfDetr.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="NUnit.Framework" />
+  </ItemGroup>
+
+</Project>

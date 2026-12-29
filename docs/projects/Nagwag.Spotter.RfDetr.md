@@ -3,11 +3,12 @@
 > **Explanation.** How the start of the RF-DETR spotter works, and where to look in it. **Elsewhere:** what a spotter is,
 > with its limits and the pretend one, is in [the watch pack's page](Nagwag.Packs.Watch.md#19-boxes-round-people-and-animals).
 
-![Nagwag.Spotter.RfDetr at a glance: a library that no program uses yet, with PinnedFiles, which names the model's file and the five files that run it in code, PinnedFileReader, which reads a file and hands it out only when it is that one, HeldFiles, which checks a folder of files and holds them open, RuntimeLibraries, which loads the five checked files in their order, and PinnedFileException, which says why it couldn't](diagrams/Nagwag.Spotter.RfDetr.svg)
+![Nagwag.Spotter.RfDetr at a glance: a library that no program uses yet, with PinnedFiles, which names the model's file and the five files that run it in code, PinnedFileReader, which reads a file and hands it out only when it is that one, HeldFiles, which checks a folder of files and holds them open, RuntimeLibraries, which loads the five checked files in their order, LoadedModel, which runs the model, and PinnedFileException, which says why a file couldn't be had](diagrams/Nagwag.Spotter.RfDetr.svg)
 
 A spotter draws boxes round the people and animals on a photo. This project is where one that does it with the model
-RF-DETR will live. It's a library. It takes no package and none of Nagwag's projects, and no program uses it yet. No
-model is run here today. What is here checks the files and loads the ones that will run the model.
+RF-DETR will live. It's a library. It takes no package and none of Nagwag's projects, and no program uses it yet. What is
+here checks the files, loads the ones that run the model, and runs the model on numbers it is handed. It doesn't yet
+press a photo into numbers or read boxes out of them.
 
 ## Purpose
 
@@ -62,7 +63,23 @@ computer.
 A loaded library is never unloaded, since it has threads of its own, and the files stay held until the program ends.
 `WindowsRuntimeLoader` is the one place that asks the system to load anything.
 
-### 5. When it can't
+### 5. Calling Intel's library
+
+`OpenVinoCalls` holds the nineteen calls we make to Intel's C interface, and nothing else in the project imports
+anything. None of them adds an extension, which is the one way to have the library load another one by its path.
+`NativeOpenVino` turns C#'s texts and arrays into what those calls take, and behind `IOpenVinoCalls` a test stands in for
+the whole of it.
+
+`LoadedModel.Load` reads the model from the bytes you checked, compiles it for the processor on the threads you give,
+and makes the one request and input tensor it runs with. It asks to answer soon rather than often. `Run` takes the
+numbers of a square of 384 pixels, red for every pixel, then green, then blue, and gives back the two outputs, `dets`
+and `labels`, copied into your own memory. An output is read only after its kind and its size are found possible.
+
+One thread at a time may run it. Letting it go frees what it made, newest first, and keeps the model until the compiled
+one is gone, since nobody has tried freeing it sooner. A call that fails is an `OpenVinoException` with Intel's own
+words. Those may hold a path, so they are for the log and never for the chat.
+
+### 6. When it can't
 
 You get a `PinnedFileException` with one of five faults, and the file's name where one file is at fault. `Missing` is no
 file, or no folder. `Unreadable` is something there that can't be read or loaded, and a folder standing where the file
@@ -74,7 +91,7 @@ path.
 
 A matching fingerprint proves that it is the same file, not that it is a good one. That rests on where the file came from.
 
-### 6. Where the five come from
+### 7. Where the five come from
 
 They come out of Intel's own wheel on PyPI, `openvino-2026.5.1-23908-cp313-cp313-win_amd64.whl`. A wheel is a zip file.
 You fetch it yourself, and then run one command from the repository's root:
@@ -104,6 +121,11 @@ The licences that go along with these files are not in the repository yet.
 | `Loading/HeldRuntime.cs` | The system check, then the five held |
 | `Loading/IRuntimeLoader.cs` | What loading asks of the system, which a test stands in for |
 | `Loading/WindowsRuntimeLoader.cs` | The real loader |
+| `Native/OpenVinoCalls.cs` | The nineteen imports, as Intel's headers declare them |
+| `Native/IOpenVinoCalls.cs`, `NativeOpenVino.cs` | What we ask of the library, and that asked of the library itself |
+| `Native/Handles/`, `Native/Layouts/` | A handle for each thing that is ours to free, and Intel's two small structs |
+| `Running/LoadedModel.cs` | `Load`, `Run` and the order of letting go |
+| `Running/OpenVinoCheck.cs`, `TensorReader.cs` | A failed call thrown with its words, and an output read with care |
 
 ## Configuration
 
@@ -127,10 +149,22 @@ file is one byte off, the five go in their order, and no other name is answered.
 `RuntimeCommandTests` hold the command, with small wheels the tests make. All of these use stand-in files in a temporary
 folder, and none reads a model or loads a library.
 
+`OpenVinoCallsTests` holds that the project's imports are exactly the nineteen. `OpenVinoHandleTests` and
+`LoadedModelTests` run over an interface with no runtime behind it: the order of the calls, a failed one with its text,
+and what is freed when.
+
+`Nagwag.Spotter.RfDetr.IntegrationTests` runs the real library on the real model, by hand, on a computer that has both:
+
+```
+dotnet test tests/Nagwag.Spotter.RfDetr.IntegrationTests
+```
+
+Elsewhere it skips itself and says so.
+
 ## Limits and plans
 
-Nothing here reads a photo or runs a model, and no program loads anything with it yet. The real loader and the real wheel
-have not been run by a test, so nobody has seen these five load or timed the checks on them.
+Nothing here reads a photo, and no program uses any of it yet. The real loader, the calls on Intel's library and the real
+wheel have not been run, so nobody has seen these five load or the model run through our code.
 
 ## Related docs
 

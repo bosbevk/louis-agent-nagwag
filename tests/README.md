@@ -1742,7 +1742,11 @@ that a file is taken only when its name, length and SHA-256 are the ones the cod
 the files that run the model are held only as a whole, with nothing beside them. `RuntimeLibrariesTests` holds their
 loading, with a loader that only notes what it is asked. The project also holds the command of `Nagwag.Bench.Checks` that
 puts those files out of their wheel, since that program has no test project of its own. All use small files of their own
-in a temporary folder. No model is read or run, and no library is loaded.
+in a temporary folder, or an interface with no runtime behind it. No model is read or run, and no library is loaded.
+
+`Nagwag.Spotter.RfDetr.IntegrationTests` is where the real library runs the real model: its calls, a spoilt model, the
+memory over a thousand runs and which files are loaded. They carry the `Integration` category, you run them by hand, and
+on a computer without the files they skip themselves.
 
 Last is `Nagwag.Rules.Tests`, whose tests read the repository itself. They walk it through `RepositoryFiles`, from the
 folder that holds `Nagwag.slnx` down. The walk leaves out `bin` and `obj`, a link, and any folder below the root that

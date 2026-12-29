@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "Nagwag.Spotter.RfDetr at a glance",
-  "caption": "A library that makes sure the model's file and the files that run it are the ones the code names, and loads the latter. No program uses it yet, and no model is run.",
+  "caption": "A library that makes sure the model's file and the files that run it are the ones the code names, loads the latter and runs the model on numbers. No program uses it yet.",
   "cards": {
     "rows": [
       {
@@ -42,6 +42,12 @@
             "text": "Loads the five checked files by their full paths, in their order."
           },
           {
+            "id": "run",
+            "icon": "box",
+            "title": "LoadedModel",
+            "text": "Runs the model on numbers, through nineteen calls to Intel's library and no other."
+          },
+          {
             "id": "refuse",
             "icon": "shield",
             "title": "PinnedFileException",
@@ -55,6 +61,7 @@
       { "from": "top", "to": "read" },
       { "from": "top", "to": "hold" },
       { "from": "top", "to": "load" },
+      { "from": "top", "to": "run" },
       { "from": "top", "to": "refuse" }
     ]
   }
