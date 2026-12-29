@@ -6,7 +6,7 @@ using Nagwag.Packs.Watch.Messages.Marks;
 using Nagwag.Packs.Watch.Movements.Story.Room;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling;
 using Nagwag.Packs.Watch.Movements.Waking.Turns.Closer;
-using Nagwag.Packs.Watch.Movements.Waking.Turns.Looks;
+using Nagwag.Packs.Watch.People.Telling;
 
 namespace Nagwag.Packs.Watch.Movements.Waking.Following;
 
@@ -22,7 +22,9 @@ internal static class LookWords
     /// <summary>The words for this look.</summary>
     /// <param name="look">The look.</param>
     /// <param name="story">The visit so far.</param>
-    /// <param name="wasFirstTold">Whether the person already read who the photo shows at first sight.</param>
+    /// <param name="wasFirstTold">
+    /// Whether the person already read at first sight who came, so that is untold only as far as it says more.
+    /// </param>
     /// <param name="told">What the program told of this look just now, in its words; empty when nothing.</param>
     /// <param name="untold">What the person wasn't told of.</param>
     public static string Tell(FollowedLook look, string story, bool wasFirstTold, string told,
@@ -47,7 +49,7 @@ internal static class LookWords
         }
 
         lines.AddRange(CloserWords.TellPlaces(marks));
-        if (wasFirstTold && isAllUntold) lines.Add(MessageText.Format(AwakeToolMessage.AlreadyTold));
+        if (wasFirstTold) lines.Add(MessageText.Format(AwakeToolMessage.AlreadyTold));
         return string.Join('\n', lines);
     }
 

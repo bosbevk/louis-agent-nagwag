@@ -32,10 +32,11 @@ internal sealed class FollowRig : IAsyncDisposable
     /// <param name="firstWord">
     /// What the small copy of a visit's first photo is read as; left out, nothing gives such a first word.
     /// </param>
-    public FollowRig(int wordsWithin = 0, Func<Task<ChatResponse>>? firstWord = null)
+    /// <param name="most">What the looking may use; left out, what the program comes with.</param>
+    public FollowRig(int wordsWithin = 0, Func<Task<ChatResponse>>? firstWord = null, WakeLimits? most = null)
     {
         Reader = new PretendModel(_ => _answer());
-        var limits = WakeLimits.Default with { WordsWithin = TimeSpan.FromSeconds(wordsWithin) };
+        var limits = (most ?? WakeLimits.Default) with { WordsWithin = TimeSpan.FromSeconds(wordsWithin) };
         Func<AwakeRig, FirstLook>? first = firstWord is null
             ? null
             : rig => new FirstLook(new EyePhotographer(Camera.OpenAsync, PhotoLimits.Default, rig.Clock),

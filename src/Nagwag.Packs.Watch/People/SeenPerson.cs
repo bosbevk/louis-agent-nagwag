@@ -74,29 +74,18 @@ public sealed record SeenPerson(int? Number, PersonWord Word, PersonLooks Looks,
     /// <summary>Whether the person has yet to read that sentence.</summary>
     public bool HasUntoldSentence => HasWaited || (Number is null && CameUnheard);
 
-    /// <summary>What everybody calls them, such as "man 1", or only "man" while they have no number.</summary>
-    public string TellName() => Number is { } number ? TellWith(PeopleMessage.Name, number) : Word.Wire();
-
     /// <summary>
-    /// The words beside their mark on a photo: their name, with a question mark when they only look like one of before
-    /// or have no number yet.
+    /// What everybody calls them, on a photo too, such as "man 1", or only "man" while they have no number. A doubt
+    /// about it isn't in it: that is told in words.
     /// </summary>
-    public string TellLabel()
+    public string TellName()
     {
-        if (Number is { } number)
-            return TellWith(OnlyLooksAlike ? PeopleMessage.NameAlike : PeopleMessage.Name, number);
+        if (Number is not { } number) return Word.Wire();
 
-        var nameless = new NoNumberHoles(Word.Wire());
-        return MessageText.Format(PeopleMessage.NoNumber, nameless);
+        var name = new NameHoles(Word.Wire(), number);
+        return MessageText.Format(PeopleMessage.Name, name);
     }
 
     /// <summary>That it is somebody, for a log say, and nothing of them.</summary>
     public override string ToString() => nameof(SeenPerson);
-
-    /// <summary>Their word and number in this form.</summary>
-    private string TellWith(PeopleMessage form, int number)
-    {
-        var name = new NameHoles(Word.Wire(), number);
-        return MessageText.Format(form, name);
-    }
 }

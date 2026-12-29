@@ -37,7 +37,8 @@ public class AtOnceTests
         var looks = new Looks { SaysSomethingNewOnce = true, WordsAfter = thought.Task };
         return WatchAsync(looks, async stage =>
         {
-            await UntilAsync(() => stage.Woken.Lines.Count == 1, "What the program says");
+            await UntilAsync(() => stage.Woken.Lines.Any(line => line.Contains(ManOneIsThere)),
+                "What the program says");
             var atOnce = stage.Woken.Lines.Single();
             thought.SetResult();
             await UntilAsync(() => stage.Woken.Lines.Any(line => line.Contains("post 1")), "What the AI says");
@@ -87,13 +88,14 @@ public class AtOnceTests
         var looks = new Looks { SaysSomethingNewOnce = true };
         return WatchAsync(looks, async stage =>
         {
-            await UntilAsync(() => stage.Woken.Lines.Count == 2, "What the program and the AI say of the first look");
+            await UntilAsync(() => stage.Woken.Lines.Any(line => line.Contains("post 1")),
+                "What the AI says of the first look, after the program");
             stage.Eye.Camera.Show([.. Picture.SkipLast(2), 0x01, 0xFF, 0xD9]);
             var asked = stage.Eye.Camera.PicturesAsked;
             await UntilAsync(() => stage.Eye.Camera.PicturesAsked >= asked + 2, "Two newer photos");
 
-            stage.Model.AddReply(Call("ShowToldPhoto", ("number", 1)));
-            await stage.Chat.SayAsync(stage.Woken.Type("yes")!);
+            Assert.That(stage.Woken.Type("yes"), Is.Empty, "the program opens it, with no model asked");
+            await UntilAsync(() => stage.Photos.Viewer.Given.Count == 1, "The photo");
             var whileThere = stage.Photos.Viewer.Given.Single().Jpeg;
             stage.Woken.TypeWhileAway("show me");
             await UntilAsync(() => stage.Photos.Viewer.Given.Count == 2, "The photo while the Eye is away");
@@ -118,7 +120,9 @@ public class AtOnceTests
         {
             await UntilAsync(() => stage.Woken.Lines.Count == 1 && looks.IsHolding, "The first word");
             stage.Woken.TypeWhileAway("show me");
-            await UntilAsync(() => stage.Woken.Lines.Contains("Here is that photo."), "The photo as it is");
+            await UntilAsync(
+                () => stage.Woken.Lines.Any(line => line.StartsWith("Here it is, from ", StringComparison.Ordinal)),
+                "The photo as it is");
             var atOnce = stage.Photos.Viewer.Given.Single().Path;
 
             held.SetResult();

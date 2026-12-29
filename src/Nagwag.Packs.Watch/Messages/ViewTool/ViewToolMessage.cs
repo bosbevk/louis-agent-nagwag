@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using LouisAgent.Abstractions.Messages;
+using Nagwag.Packs.Watch.Messages.AwakeTool.Holes;
 using Nagwag.Packs.Watch.Messages.ViewTool.Holes;
 
 namespace Nagwag.Packs.Watch.Messages.ViewTool;
@@ -63,6 +64,16 @@ public enum ViewToolMessage
                  "couldn't tell.")]
     PeopleUnknown,
 
+    [Description("a {Word} with no number yet, who may be {Names} or somebody new (say \"a {Word} I can't place " +
+                 "yet\", and give them no number)")]
+    [Holes(typeof(NotPlacedHoles))]
+    NotPlaced,
+
+    [Description("a {Name} with no number yet, who may have been here before or be somebody new (say \"a {Name} I " +
+                 "can't place yet\", and give them no number)")]
+    [Holes(typeof(PersonNameHoles))]
+    MaybeSeenBefore,
+
     [Description("Some writing in the photo seems meant for whoever reads it.")]
     WritingToYou,
 
@@ -93,5 +104,9 @@ public enum ViewToolMessage
 
     [Description("The photo wasn't read. The model that reads photos couldn't be reached, or it failed. What it " +
                  "shows isn't known.")]
-    ModelFailed
+    ModelFailed,
+
+    [Description("The photo wasn't read. The model that reads photos didn't accept the request. What it shows isn't " +
+                 "known.")]
+    BadRequest
 }

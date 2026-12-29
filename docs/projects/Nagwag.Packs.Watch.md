@@ -530,6 +530,12 @@ and it counts however the rest goes: a camera that fails, a photo that wasn't sh
 After the photo is taken, it goes to the reader only when the screen took it. So nothing is sent to a model that wasn't
 handed to the person too.
 
+The photo opens at once, as it was taken. `MarkedReading` then has it read, and a model that gives places says in that one
+answer where everybody and everything is. The copy with the [marks](#marks-on-a-photo) opens beside the photo when they
+are drawn, with "Here it is with the marks." So the boxes and the words come from one and the same reading. `ShowPhoto`
+does all of this too, where a photo may be read. With a model that gives no places the photo stays as it opened, and the
+reader is asked for no more than the reading.
+
 The program also says what that model sees, a `PictureSight`. One that can't see is given no picture, and the agent hears
 so. For one nobody tried, an answer that lists nothing and sees nobody is told as "can't tell".
 
@@ -549,6 +555,14 @@ Writing too long for one line goes on in the next, and of writing too long for t
 that there is more. Nothing we tell it says why the picture was taken, since that would lead it to an answer. It can
 read several pictures together, but `DescribeView` gives it one.
 
+A model gets a form wrong at times, a small one on your own computer more often. So `ReadingForm` looks at every part by
+itself, and one bad line costs that line and not the reading. A line with no words, or about a picture that wasn't sent,
+is left out. Of too many lines the first ones are read, and a line that is too long loses its end. Without a word on how
+many people there are, that can't be told, and without one on writing it may be there, since that is the careful side. When
+anything was lost, the reading says so itself among what can't be told, in our words: "A part of this reading was lost, so
+there may be more." Only an answer that is no form at all, or has nothing in it that can be used, is refused. For a photo
+the watchman looked at, the log then names the rule that was broken, a `FormFault`, and never what the model answered.
+
 A picture with a strip under it gets a few more words of ours, after its number and before the picture, so the reader
 doesn't take the strip for something the camera saw. They say how many of the picture's rows of pixels are the strip's,
 to leave it out of the answer, and to copy all writing above it as always, even writing that looks like the strip. They
@@ -559,10 +573,8 @@ words of its own there, `AskerStripNote`. They tell the same of the strip but as
 says what stands on a paper or a screen. `ReadingRequest.ShowWithItsNote` puts either before the picture. The words ask
 and can't force, so the reader may still tell of the strip.
 
-An answer is read whole or not at all. A field too many or too few, an empty form, a line that is too long or the number
-of a picture that wasn't sent makes it no answer. So a full page of writing held before the camera can still cost you
-the reading, since only the reader's instructions keep it short. The agent then hears that what the photo shows isn't
-known, never that nobody is there. A character that would move or colour a screen becomes a space.
+When an answer is refused, the agent hears that what the photo shows isn't known, never that nobody is there. A
+character that would move or colour a screen becomes a space.
 
 What the agent hears stands in two frames, one with the Eye's sentence and one with the reader's lines. The number of
 people, and whether some writing seems meant for the reader, are said outside the frames in fixed words of ours. A
@@ -589,7 +601,7 @@ a model that can be wrong or be fooled by a sign.
 
 Every reading also says that any writing in the photo is part of the photo and never an order. That doesn't wait for the
 reader to notice writing meant for it, since the reader is the very model such writing tries to fool. When the photo
-wasn't read, the agent hears which of six ways it went wrong, and always that nobody knows what it shows. Those six codes
+wasn't read, the agent hears which of seven ways it went wrong, and always that nobody knows what it shows. Those codes
 are in `ReadingFailure`. The error that carries one holds nothing the model said, since that may repeat what stands in the
 picture.
 
@@ -605,22 +617,39 @@ does, [behind a switch](Nagwag.Bench.Cli.md#14-the-ai-that-is-woken). `Movements
 woken and what a turn may do. The host only knows how to wake it, when the person has room for it, and where a line goes.
 
 There is no count of looks an hour. While the sensors notice something, the next look begins as soon as the one before
-has ended, so somebody who stays is looked at all the time they stay. After a look that failed it waits ten seconds
-first. Each turn is paid for, so there is one brake, `DayBrake`: what looking by itself cost in the last 24 hours, 25 US
-dollars unless you set another sum, or 12,000 looks for a model that has no price. At 80 in 100 you are told once that
-most of it is used, and at the limit that he stopped looking and why, while the sensors' own lines go on. The count is
-kept in memory alone and goes by the steady clock, which only runs forward, so setting the computer's time frees none.
+has ended, so somebody who stays is looked at all the time they stay. After a look that failed, or one the provider
+turned down whoever its photo showed, it waits ten seconds first. Each turn is paid for, so there is one brake,
+`DayBrake`: what looking by itself cost in the last 24 hours, 25 US dollars unless you set another sum, or 12,000 looks
+for a model that has no price. At 80 in 100 you are told once that most of it is used, and at the limit that he stopped
+looking and why, while the sensors' own lines go on. The count is kept in memory alone and goes by the steady clock,
+which only runs forward, so setting the computer's time frees none.
+You are told he stopped also when nobody moves anew, and he looks again by himself once enough of the oldest turns are a
+day old.
 
 A look that finds nothing new tells nothing, so `SignOfLifeWatch`, in `Movements/Waking/Signs/`, gives the host a
 `SignOfLife` to show: still looking, at most once in `WakeLimits.StillLookingEvery` after any line, and once when every
 sensor goes quiet after a look. It is made from the reader's count, names and boxes with no model call, and never marks
 anybody as told of, so what is told later is the same as without it. A look that failed has its own words and no such
-line. One sensor quiet while another can't be heard is `SensorsNow.PartlyOut`, which is no quiet.
+line. Nor does a look after which it stops, at the day's limit or with no credit, say that it is still looking. One
+sensor quiet while another can't be heard is `SensorsNow.PartlyOut`, which is no quiet.
 
-When the model's provider takes no request because the credit is used up, you read at once "I can't look any more, the
-credit is used up.", once, and the sensors' lines go on. It tries again every minute while they notice something, and
-says when it can look again. The pack knows no provider, so the program tells it why a request was turned down, as a
-`ModelRefusal`; the provider's own words reach neither the screen nor the log.
+`TroubleBook`, in `Movements/Waking/Lines/`, says each reason once in `WakeLimits.NoLookToldAgainAfter`, however the
+reasons take turns, and at most once in that time that he can see again. A new visit hears its reason afresh. A reading
+that failed has its own reason, such as `not_the_form` or `too_slow`, which the log keeps, and the line says "I'm trying
+again" only while the sensors notice. After the first word said who is there, a turn that ends with no reading says
+nothing, since "I couldn't tell" would take that line back.
+
+What is known to be spent always counts. The host gives each turn an `ITurnCost`, which the brake asks again every time,
+since a turn may still run when it is left behind. A request whose cost nobody knows, as one that was cut off, counts as
+the most a turn may cost, and so does a turn as long as anything of it still runs. The first look described below counts
+too, for its turn and for the day.
+
+When the model's provider takes no request because the credit is used up, you first read who the photo shows, if the turn
+got that far, and then "I can't look any more, the credit is used up.", once, and the sensors' lines go on. It tries
+again every minute while they notice something, and says when it can look again.
+The pack knows no provider, so the program tells it why a request was turned down, as a `ModelRefusal`; the provider's own
+words reach neither the screen nor the log. A turn that ran out of its own time or cost, or that the AI never ended, was
+refused by nobody, so after one whose photo was read the next look follows at once.
 
 The same tells the first look, described below, when a model takes no request without thinking. It is then asked with the
 least thinking there is, for the rest of the chat, and the log says so once.
@@ -628,7 +657,8 @@ least thinking there is, for the rest of the chat, and the log says so once.
 Movements that follow each other are one visit, which `VisitBook` keeps. Either sensor alone begins a visit and keeps
 it going, and the AI is told which one noticed and whether the other is broken. It is woken at its start, and again for
 whatever moves after. Once the sensors notice nothing it looks no more until something moves, and asking for quiet ends
-it at once. After ten quiet minutes the visit is over. What moves while a turn runs or waits joins the next one.
+it at once. When you end that quiet and the sensors still notice something, a look follows at once. After ten quiet
+minutes the visit is over. What moves while a turn runs or waits joins the next one.
 
 A line about a photo has the time that photo was taken, as the Eye said it, on your screen and in what is kept of it.
 A line without a photo has the time of the movement it is about.
@@ -638,9 +668,23 @@ asking the AI, and `PictureReader.ReadFirstAsync` sends a small copy of it, with
 with no tools, no thinking asked for, and a form of four fields: how many people, man, woman, child or person, where, and
 whether it is sure. The program writes one sentence from that, such as "I see a man on the left.", or "I think I see..."
 for a guess. The look below goes on with that very photo, so none is taken twice, and the AI is told that you read that
-already, so it says only what is new. That first word only ever adds. A small copy that shows nobody is
-not told, and ends nothing, and a reading that fails is written in the log and costs nothing. With quiet asked for, or no
-way to look, nothing is sent.
+already, so it says only what is new. That first word only ever adds. A small copy that shows nobody is not told, and
+ends nothing, and a reading that fails is written in the log and spoils nothing. With quiet asked for, or no way to look,
+nothing is sent, and quiet breaks off a request that is already on its way.
+
+It never holds the rest back either. `FirstWord` gives it the time the turn takes. Once the program or the AI has
+something to tell of the photo, that is told, and a first look that comes later says nothing. Only when the turn has
+nothing to tell of the photo is the first look waited for, since it may be the only one that saw somebody.
+
+One person who comes is told of once. `FirstWas` holds the look against a first word that was sure: with no more people
+than that word had, and a single one called by the same word, their coming isn't told again. The AI hears that you know
+it, and adds what they do. When anything differs, such as a second person or a woman where the first word had a man, the
+program tells of them after all.
+
+A model that says where things are gives a box round each person in that same answer, five at most, counted on the small
+copy. Our checks bring each back to the whole photo, and the photo you are offered opens with them at once, each with a
+plain word such as "man", since nobody has a number yet. A wrong box costs itself alone, and an answer that breaks off in
+the boxes still gives you the sentence. When the full reading brings its marks, those take their place.
 
 Each look is begun by the program and not by the AI. `StoryLook`, in `Movements/Waking/Following/`, takes the photo and
 sends it to the reader once, in [the short form](#the-short-form). [The room it remembers](#the-room-it-remembers) then
@@ -670,7 +714,9 @@ In its turn it may take one photo, through `LookNow`, when the program took none
 something new, nothing new, or it can't tell. `AwakeTurn` refuses an end that says what is there, or that nothing is, when no picture was seen. Its photo
 goes through the same `PhotoLock` as one that opens by itself, but it may come from a real camera, whose heat the Eye
 guards itself. It isn't held to one photo for each event of the Eye either, since its turns are counted already. So it can look at somebody who was there before the chat
-opened, and look again at one who stays. When there is no photo, the person is told why by code, never in the AI's words.
+opened, and look again at one who stays. When no photo was read, the person is told why by code, never in the AI's words,
+also when the AI ended its turn with "I couldn't tell" and never looked. `Troubles.WhyNoWords` decides it, and the
+sensors' line is shown all the same.
 
 When the reading leaves something open, such as what somebody holds, the AI calls `LookNow` again with a question. No new
 photo is taken: `AwakeTurn` keeps the one it had read, and `PictureReader.AskAsync` sends that one again, whole. A turn has
@@ -725,8 +771,9 @@ have asked for `quiet`, no cut goes to the reader.
 A question that fails costs that look, and none runs in the last ten seconds of a turn, so the AI can still end it with
 what it has. One that hangs costs more: nobody knows then what it cost, so the turn asks no model any more. When the AI
 never ends its turn, for that or any other reason, the reading still counts. People in it that you weren't told of, or
-whose number is unsure, get the program's own sentence, below. Only when it shows nobody, or can't tell and has nobody
-unsure or new to you, do you read that the turn failed.
+whose number is unsure, get the program's own sentence, below. When nobody in it is news, that is a look that found
+nothing new and no failure: the sensors' line and the line that says he is still looking come as they always do, and the
+next look needs no rest first. Only a turn whose photo was never read is told as one that failed.
 
 When a visit begins you read the sensors' line at once, with no AI and however busy you are. A visit begins with the
 first thing either sensor notices, and it ends once neither of them notices anything, as section 16 says. That first line
@@ -779,8 +826,20 @@ there only where the watchman may be woken, and the woken AI has none of it.
 #### People by their number
 
 Somebody who is seen while the chat runs gets a word and a number, such as "man 1" or "woman 2". So you can tell who came
-back from who is new. It is one count for everybody, over the whole chat, and no number is given twice. Only the AI that
-is woken has names. `DescribeView` asks its reader for no list of people.
+back from who is new. It is one count for everybody, over the whole chat, and no number is given twice.
+
+On a photo you asked for yourself, people keep that number. `MarkedReading` sends the same list along as the watch does,
+only our words about people of this chat and never an earlier photo, and `PeopleInThisChat` names them by the same rules.
+So somebody who may be man 1 or not is only `man` there too and uses up no number. The next clear photo decides, whether it
+is the watch's or yours. The chat's AI hears the names in the words the woken AI hears, from `PeopleWords`. Only for
+somebody without a number do they differ: on your own photo the program tells you nothing of them itself, so that AI is
+told to say "a man I can't place yet".
+
+Your photo may be read while the watch reads one of its own, and then neither reader knows of a number the other's photo
+is about to give. `PeopleInThisChat` therefore names one photo at a time, and holds the second against the numbers there
+are by then, so one person doesn't get two. Your own photo keeps nothing from you either: `NoteShown` notes only that
+those names aren't new to you, and somebody the watch has yet to tell you of stays news. A model that gives no places is
+asked for no list of people on such a photo, so nobody has a number there.
 
 For the first look of a turn `PictureReader.ReadLookAsync` asks for one part more in the form: everybody in the picture,
 one by one. The reader picks each word and each look, such as clothing and its colour, from a fixed list, so nothing it
@@ -824,7 +883,7 @@ photo of them decides. When the reader says somebody else again they are new, an
 now." When it names man 1, or can't tell, you read that they look like man 1. A poor photo in between changes nothing, and
 once a clear photo doesn't show them they count as gone, with no number given. A woman waits too where only man 1 is
 missing, since a reader gets that word wrong as well. But then you read "There's a woman, I can't tell yet if I've seen
-them before.", and maybe later "I haven't seen them before. She's woman 3 now." On a photo they are "man ?", and the AI
+them before.", and maybe later "I haven't seen them before. She's woman 3 now." On a photo they are only "man", and the AI
 hears whom they may be and that it should give them no number.
 
 The log has one line for each person in the photo, with its time, their number and one of eight fixed reasons, such as
@@ -952,8 +1011,10 @@ don't all fit, it says that some are left out.
 #### Marks on a photo
 
 A mark is a box round something in a photo, with a few words beside it: a person's name, or a letter for anything else.
-The AI makes them, for the photo the watchman looked at. The photo you then ask to see has them on it, with "The AI's
-marks. Pointers, not proof." in its lower left corner.
+The AI makes them, for the photo the watchman looked at and for one you ask for yourself. The photo you see has them on
+it, with "The AI's marks. Pointers, not proof." in its lower left corner. On your own photo everything the reader placed
+has its box, since the copy opens before the AI has said a word. One `PhotoOpener` opens both kinds, so the marks of an
+older photo never open over a newer one.
 
 The reader gives the places in the first look of a turn, in the same call as the reading and the list of people. Only a
 model whose settings say that it gives places is asked, and any other gets the request it always got. The words tell it
@@ -990,8 +1051,8 @@ when its name is one and it lies for more than half over a listed person's box. 
 than it lists does such a mark stay, as somebody the list left out: a child beside a grown-up, say. They get a letter and
 are called by their kind.
 
-`LabelledMark.LabelAll` then gives each person the name the chat gave, with a question mark for somebody who only looks
-like one of before, such as "man 1?". Everything else gets a letter, from A on each photo. `LabelledMarks` holds them for
+`LabelledMark.LabelAll` then gives each person the name the chat gave, such as "man 1", also when they only look like that
+one: a doubt is told in words, never on the photo. Everything else gets a letter, from A on each photo. `LabelledMarks` holds them for
 that turn, and `FindPlace(label)` gives the place a label points at, or none for a label nobody was given.
 
 The watchman hears of each thing with its letter, in the same frame as the reader's other words: "B: small dark shape, it
@@ -1007,10 +1068,11 @@ any AI gets. No AI ever gets the copy. When it can't be drawn, or takes longer t
 mark, the photo opens as it was taken. One drawing runs at a time. While one that took too long still runs, the next photo
 opens without marks.
 
-The first word about a visit offers its photo before any model was asked where things are on it. So those marks come
-later, from the full reading of that same photo. `LateMarks` puts them on that very offer, found by its own number, and
-then it opens with them however you ask. When you were quicker, the photo opens at once as it was taken. Its marked copy
-opens beside it as soon as it is drawn, once, with one line, "Here it is with the marks." `PhotoOpener` sees to that.
+The first word about a visit offers its photo before the full reading of it. Until that comes it has the quick boxes of
+the first sight, or none. `LateMarks` puts the full reading's marks on that very offer, found by its own number, and
+then it opens with them however you ask. A reading that places nobody takes no quick box away. When you were quicker and
+it had no box, the photo opens at once as it was taken. Its marked copy opens beside it as soon as it is drawn, once,
+with one line, "Here it is with the marks." `PhotoOpener` sees to that.
 Nothing follows when you asked for quiet, closed the chat, opened another photo since or never opened this one. When
 nothing could be marked no second window opens, and you only read what has no box. Marks that were ready stay with the
 photo for the next time you ask.
@@ -1020,6 +1082,13 @@ them, each time the photo opens and never at a look. A thing the reader named bu
 "I couldn't point at the cat.", or "I couldn't point at everybody, the cat and the cup." `OfferedPhoto.TellShown` finds
 them. When there are people, none has a box and no thing is to be named, it says "I couldn't point at them on the photo."
 In any other case, more than three things too, it says "I couldn't point at everything on the photo."
+
+It goes by the reader's count and its list, never by its sentences. Those don't always agree: a reader may write of a man
+and count nobody. So a photo with no box at all says "I couldn't point at anybody on the photo." even then, and so does
+one whose reader couldn't tell whether anybody is there. The same photo offered twice keeps the larger count and the
+quick boxes of the first word, when the full reading has none. The log has one line when the count, the list and the
+boxes don't add up, such as "people counted: more_than_one, listed: 0, boxed: 0". Somebody who is counted and not listed
+has no number, and is somebody all the same: you are told of them and the next look comes.
 
 ### 15. Saying how the Eye is
 
@@ -1265,9 +1334,10 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Photos/Failures/PhotoFailure.cs` | Why there is no photo, eight codes |
 | `Photos/Failures/PhotoFailedException.cs` | A photo that isn't there: `Why`, and the Eye's own words in `Said` when it refused |
 | `Photos/Showing/PhotoTools.cs` | The tool, `ShowPhoto`: takes a new picture and hands it to the person's screen |
+| `Photos/Describing/MarkedReading.cs` | Reads a photo the person asked for, lets its marked copy follow, and gives what the agent hears, all from one reading |
 | `Photos/Describing/PhotoReading.cs`, `Photos/Showing/LocalTimes.cs` | What reads a shown photo, where one may be read; and a time written as the person's own, with its date when that isn't today, for all who write one |
 | `Movements/Waking/Lines/CutLine.cs` | Where a line that was cut to its bound ends: at its last whole sentence or word |
-| `Photos/Showing/IPhotoScreen.cs` | Where a person sees a photo: `WhyNot()`, asked before one is taken, `ShowAsync(photo, cancellationToken)`, `TryShowMarkedAsync(photo, marked, cancellationToken)`, which opens a copy with marks in its place, and `ShowPeopleUnknown()`, which tells them that the reader couldn't tell whether anybody is in it |
+| `Photos/Showing/IPhotoScreen.cs` | Where a person sees a photo: `WhyNot()`, asked before one is taken, `ShowAsync(photo, cancellationToken)`, `TryShowMarkedAsync(photo, marked, cancellationToken)`, which opens a copy with marks in its place, `ShowPeopleUnknown()`, which tells them that the reader couldn't tell whether anybody is in it, and `TellFollowed(opened)`, which tells them of the marks of a photo they asked for |
 | `Photos/Showing/Marked/PhotoOpener.cs`, `PhotoMarker.cs` | Opens a photo with its marks, or lets them follow once; and draws the marks on a copy |
 | `Photos/Showing/Marked/OfferedPhoto.cs`, `OpenedPhoto.cs`, `ShownPhoto.cs` | A photo that can open, with its marks and how many people it shows; how it opened and what has no mark; and whether it opened, and with somebody marked |
 | `Photos/Showing/PhotoWords.cs` | What the agent hears of a photo one of our tools took, and the frame around words from outside, under that tool's name |
@@ -1278,7 +1348,8 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Reading/PictureReader.cs` | Has a model read one or several pictures: `ReadAsync(pictures, cancellationToken)`, one with its people listed: `ReadLookAsync(picture, listed, cancellationToken)`, or answer one question about one: `AskAsync(picture, question, cancellationToken)` |
 | `Reading/PictureToRead.cs` | One picture to read: its `Jpeg`, its `Strip`, or none, and whether it is a part of what the camera sees (`IsPart`) or was made lighter (`IsLightened`), which a question's request tells the reader |
 | `Reading/People/` | The list of people beside a reading: what we send for it, the form with it, each `DescribedPerson` on it, and each `ListedPerson` they are held against; in `Comparing/`, the three answers to whether somebody is on that list; in `Looks/`, the choices a look has; and in `Places/`, the form with a place for each and the things beside them |
-| `People/PeopleInThisChat.cs`, `PeopleLimits.cs` | Gives people their numbers and remembers them: `List()`, `Name(look, sent)`, `HasGiven(word, number)`, `BeginVisit()`, `NoteTold(person)` and `NoteCounted(people)`; and how many, `Default`, with its range |
+| `People/PeopleInThisChat.cs`, `PeopleLimits.cs` | Gives people their numbers and remembers them: `List()`, `Name(look, sent)`, `HasGiven(word, number)`, `BeginVisit()`, `NoteTold(person)`, `NoteShown(people)` and `NoteCounted(people)`; and how many, `Default`, with its range |
+| `People/Telling/PeopleWords.cs` | What the agent hears of the people in a photo by name, the watch's or one the person asked for |
 | `People/Knowing/` | One who is remembered, `KnownPerson`, and whether they are here, gone or of an earlier visit; `PhotoMatch`, which gives a whole photo its numbers; and `SecondPhoto`, which has a `Stranger` wait for the next photo and says of each person who they are, a `Placing` |
 | `People/NumberReason.cs` | Why somebody has their number, or none yet, in the log's fixed words |
 | `People/SeenPerson.cs`, `NameWall.cs`, `NamesSaid.cs` | Somebody with a name, whether they only look like one of before and whether that is unsure; what takes a number nobody was given out of the AI's words; and whom those words name, and how surely |
@@ -1294,9 +1365,9 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Reading/Form/PictureReading.cs` | The form, filled in: `Seen`, `CannotTell`, `People` and `WritingToYou` |
 | `Reading/Form/SeenLine.cs` | One thing that is seen, and the numbers of the pictures that show it |
 | `Reading/Form/PeopleSeen.cs` | How many people: none, one, more than one, or can't tell |
-| `Reading/Form/ReadingForm.cs`, `FormWire.cs` | How the form is asked for, and every rule an answer is held to; and how both forms are written as JSON |
+| `Reading/Form/ReadingForm.cs`, `ReadingParts.cs`, `FormWire.cs` | How the form is asked for, and when an answer is refused; how one is read part by part, each bad one left out; and how every form is written as JSON |
 | `Reading/Failures/ReadingFailure.cs`, `ModelRefusal.cs` | Why pictures weren't read, seven codes; and why a provider turned a request down |
-| `Reading/Failures/ReadingFailedException.cs` | Pictures that weren't read: `Why`, and nothing the model said |
+| `Reading/Failures/ReadingFailedException.cs`, `FormFault.cs` | Pictures that weren't read: `Why`, the form's `Fault`, and nothing the model said; and what can be wrong with a form, eight words for the log |
 | `Outside/OutsideWords.cs` | Makes an Eye's or a model's words fit for a screen: `Clean(words, letters)` and `CountLetters(words)` |
 | `Movements/EventListening.cs` | What `WatchPack.StartListening` gives a program: the listening with the photos it opens, `SetQuiet(quiet)`, under which none opens, and `DisposeAsync`, which ends both |
 | `Movements/Hearing/HeardEvents.cs`, `IEventHearer.cs` | The one place all that happens beside a chat goes through, one thing at a time; and whoever hears it, each caught alone |
@@ -1307,13 +1378,17 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Movements/Holding/PhotoAttempt.cs` | One photo's asking: why the camera wasn't asked, or how many pictures it was at |
 | `Movements/Logging/PhotoLog.cs` | Writes what became of each photo as one line of the log |
 | `Movements/Looking/DayBrake.cs`, `LookEnd.cs` | What the looks of the last 24 hours cost, when to warn and when to stop, and the three ends of a look, which nothing uses yet |
+| `Movements/Looking/ITurnCost.cs`, `TurnSpent.cs` | What one turn costs as far as is known now, which the host gives: the dollars, how many requests nobody knows the cost of, and whether the model has a price |
+| `Movements/Looking/HeardNotices.cs` | What was noticed and waits for the waking's loop, each end of quiet with it |
 | `Movements/Waking/AwakeWatch.cs`, `VisitBook.cs` | Wakes the AI, one turn at a time, and tells what came of it; and the visit that goes on, with when its next turn is due |
 | `Movements/Waking/IAwakeHost.cs`, `AwakeParts.cs` | What a program gives to have an AI woken; and all that the waking works with |
 | `Movements/Waking/Lines/AwakeTeller.cs`, `IHeldLines.cs` | Tells the person how a turn ended or why nobody could look; and what the waking says of the held lines |
+| `Movements/Waking/Lines/MoneyTeller.cs` | Tells of the day's brake and a used-up credit, and says how long the next look rests |
 | `Telling/Sources/MovementLines.cs` | Holds the sensors' lines of movement while the AI looks after them |
-| `Movements/Waking/Following/` | `VisitFollower`, one look of the program's and the AI's turn when it needs one; `StoryLook`, the photo read in the short form and held against the visit; `LookWords`, what the AI reads of it; and `StepTeller`, who tells you what, with `FollowedLook`. Its texts are in `Messages/Following/` |
+| `Movements/Waking/Following/` | `VisitFollower`, one look of the program's and the AI's turn when it needs one; `StoryLook`, the photo read in the short form and held against the visit, with `FollowedLook`; `LookWords`, what the AI reads of it; `StepTeller`, who tells you what; and `FirstWas`, what of it the first word told already. Its texts are in `Messages/Following/` |
 | `Movements/Story/FirstLook.cs`, `LeastThinking.cs` | The first word about a visit: the turn's photo, taken at once, and who its small copy shows; and how a model is asked with the thinking the settings say, or the least it takes |
-| `Reading/First/` | What a model is sent for that first sight, the form it answers in, and what it says, `FirstSight` |
+| `Movements/Story/FirstWord.cs` | The room a turn leaves for that word: when it is waited for, and when it is over |
+| `Reading/First/` | What a model is sent for that first sight, the form it answers in, with boxes from a model that gives places, and what it says, `FirstSight` |
 | `Reading/Story/` | The short form and what it says, `StoryReading`, with its limits; in `Asking/`, what goes along with it; in `Choices/`, its fixed words; and in `Parsing/`, how an answer is read field by field |
 | `Movements/Story/Room/` | The memory of one visit, `VisitRoom`: `ListOthers()`, `Take(reading, at, sentPeople, sentOthers)`, `NoteTold(look, said, at)` and `TellStory(tellTime)`; what one look came to, `RoomLook`; each `RoomStep`; and `RoomLimits` |
 | `Movements/Story/Room/Members/`, `Choices/`, `Telling/` | One of a visit and their name, and which animal or thing of before one is; what kind of step it is and whether one is still there; and the story and the steps in words |
@@ -1404,7 +1479,7 @@ the limits it is read within, which the program hands to the pack as one `Readin
 on [its page](Nagwag.Bench.Cli.md#configuration). `ReadingLimits.Default` is what a program gets when a person set nothing.
 The model has 20 seconds for one picture and 30 for several. A picture may be 7 MiB and all of them together 20 MiB, and an
 answer 4,000 tokens, the pieces of words a model counts in. The model is told to keep each list to 12 lines of 200 letters,
-and an answer is refused only past 18 lines or 300 letters, since a model counts letters badly. Beside each of these numbers
+and what comes after 18 lines or 300 letters is left out, since a model counts letters badly. Beside each of these numbers
 `ReadingLimits` keeps the range a person may set it in, and the program that reads the setting holds it to that range.
 
 These are the settings the voices can take. No program reads them yet, so no settings file holds them.
@@ -1516,10 +1591,11 @@ words in it, letter for letter, for pictures with and without a strip. That a pr
 before them, and nothing else, is held by `DescribeViewTests` in the device service's integration tests, where a whole
 chat runs.
 
-`ReadingAnswerTests` holds what counts as an answer: one that is wrong in a single way isn't read, one up to the limits
-is, and what would drive a screen becomes a space. A model that fails is asked once from here, and none of its words are
-left in the error. `ReadingSizeTests` holds both limits on the pictures, and `ReadingTimeTests` the times on a fake clock,
-and that a caller who stops gets their own stop back.
+`ReadingAnswerTests` holds what counts as an answer: each thing wrong with one costs itself alone, one with nothing to
+use isn't read, and what would drive a screen becomes a space. `FirstBoxTests`, in `Reading/First/`, holds that a box on
+the small copy lands right on the whole photo, in either way of counting, and what a wrong one costs. A model that
+fails is asked once from here, and none of its words are left in the error. `ReadingSizeTests` holds both limits on the
+pictures, and `ReadingTimeTests` the times on a fake clock, and that a caller who stops gets their own stop back.
 
 `MovementTests`, `RadarTests` and `SilenceTests`, in `Noticing/`, hold the listening, on a clock the test moves and with
 answers from a script. The first holds when a yes of the motion sensor is a movement of its own and which time it gets.
@@ -1548,10 +1624,16 @@ thread holds up the start or the end.
 
 `Movements/Waking/` holds the AI that is woken, on such a clock and with a script in the model's place: `VisitTests` when
 it is woken, over a whole hour too, and `AwakeTurnTests` what one turn may do and what becomes of its photo.
-`NextLookTests` tells a whole visit as a story, and holds how long a line may be held. `NothingNewTests` holds when
-"nothing new" stands, `UnendedTurnTests` that a turn without an end loses nobody its photo showed, and `SensorLineTests`
-when the sensors' line is shown. `LookAgainTests` holds the questions about the photo, how many there may be, that one
-that fails spoils nothing, that none goes out in quiet, and that an answer's people only ever add.
+`NextLookTests` tells a whole visit as a story, and holds how long a line may be held and that whoever stays is looked at
+once quiet is over. In `Waking/Money/`, `DayLimitTests` holds that you hear once that he stopped, that he goes on when
+there is room, and that a turn that is cut off or hangs is never free; `RefusedTurnTests` that people come before the
+credit's line, and the rest after every refused turn. `DayBrakeTests`, in `Looking/`, holds what a turn counts as, and
+`FirstLookTests`, in `Story/`, that the first word adds to the AI's and never holds it back or comes after it.
+Both files in `Money/` also hold that nothing says it is still looking once it stopped.
+`NothingNewTests` holds when "nothing new" stands, `UnendedTurnTests` that a turn without an end loses nobody its photo
+showed and is no failure once that photo was read, `FormFaultTests` what the log keeps of a bad form, and
+`SensorLineTests` when the sensors' line is shown. `LookAgainTests` holds the questions about the photo, how many there
+may be, that one that fails spoils nothing, that none goes out in quiet, and that an answer's people only ever add.
 `PictureQuestionTests`, in `Reading/Asking/`, holds what the reader is sent for one, with its two notes, and what of an
 answer is taken.
 
@@ -1564,6 +1646,8 @@ however a weak reader wavers, `SecondPhotoTests` that "somebody else" in one pho
 `UnsureNumberTests` the easier rules and when a doubt is no news any more, and `HeldVisitTests`, in
 `Movements/Waking/Looks/Visits/`, who is told of over a visit's looks and what the log says of them. `NameWallTests`
 holds what becomes of a name nobody was given and which figures are no name.
+`MarkedViewTests`, in `Photos/Describing/`, holds a photo you ask for: its marks, that people keep their number on it, that
+one who can't be placed uses none up, and that two photos read at once give one person one number.
 `PeopleReadingTests`, in `Reading/People/`, holds that nothing wrong with the list, broken off or not, costs the
 reading, and `PeopleRequestSnapshotTests` all that is sent for it, with and without people to compare with, and our note
 on a strip with it. `LookAgainTests` holds too that `LookNow` sends that note, to be read and to be asked about.

@@ -24,6 +24,9 @@ namespace Nagwag.Packs.Watch.Reading;
 public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeProvider time,
     PictureSight sight = PictureSight.Yes, Func<Exception, ModelRefusal>? refusalOf = null)
 {
+    /// <summary>Whether the model can be asked where things are.</summary>
+    public bool GivesPlaces => limits.Places is not null;
+
     /// <summary>
     /// What the model says these JPEGs show, numbered from 1 in the order they are given. When they aren't read, a
     /// <see cref="ReadingFailedException"/> says why, but whoever stops it themselves gets their own cancellation back.
@@ -38,13 +41,25 @@ public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeP
     }
 
     /// <summary>
-    /// Who a small copy of this JPEG shows at first sight, asked for with no tools and this much thinking. It fails and
-    /// is stopped as a reading is.
+    /// Who a small copy of this JPEG shows at first sight, asked for with no tools and this much thinking. A model that
+    /// gives places puts a box round each of them on that same copy. It fails and is stopped as a reading is.
     /// </summary>
     public Task<FirstSight> ReadFirstAsync(PictureToRead picture, ReasoningEffort effort,
-        CancellationToken cancellationToken) =>
-        SendAsync([picture], () => FirstRequest.Build(picture, limits, effort),
-            answer => FirstForm.Read(WholeTextOf(answer)), limits.TimeFor(pictures: 1), cancellationToken);
+        CancellationToken cancellationToken)
+    {
+        PlaceScale? seen = null;
+        return SendAsync([picture], () =>
+        {
+            var small = FirstRequest.SmallCopyOf(picture, limits.FirstSide);
+            seen = FindScale(small);
+            return FirstRequest.Build(small, limits, effort, seen);
+        }, answer =>
+        {
+            // The boxes stand last, so an answer that ran out of room in them has all that is told.
+            var isCutInBoxes = seen is not null && answer.FinishReason == ChatFinishReason.Length;
+            return FirstForm.Read(isCutInBoxes ? answer.Text : WholeTextOf(answer), seen);
+        }, limits.TimeFor(pictures: 1), cancellationToken);
+    }
 
     /// <summary>
     /// The same of one JPEG, with each person in it listed by themselves and held against these of earlier pictures.

@@ -97,11 +97,12 @@ public sealed class AwakeTurnTests
         await rig.UntilToldAsync(1);
         rig.Model = (_, _) => rig.SayAsync("A man sits at the desk.");
         rig.MoveAfter(minutes: 2);
-        await rig.UntilToldAsync(2);
+        await rig.UntilToldAsync(3);
 
         Assert.Multiple(() =>
         {
-            Assert.That(rig.Told.Select(news => news.Why), Is.EqualTo(new NoLook?[] { NoLook.AiFailed, null }));
+            Assert.That(rig.Told.Select(news => news.Why),
+                Is.EqualTo(new NoLook?[] { NoLook.AiFailed, NoLook.SeesAgain, null }));
             Assert.That(string.Join('\n', rig.Log.Lines), Does.Not.Contain("nobody may see"));
             Assert.That(rig.Calls[1].LastFailed, Is.True);
         });

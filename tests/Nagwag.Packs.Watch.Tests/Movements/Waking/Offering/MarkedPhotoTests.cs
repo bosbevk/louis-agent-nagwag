@@ -50,15 +50,17 @@ public sealed class MarkedPhotoTests
     }
 
     /// <summary>
-    /// People who were counted and stand in no box are said, and never when nobody was asked for places or nobody was
-    /// counted.
+    /// People who were counted and stand in no box are said, and never when nobody was asked for places. With nobody
+    /// counted a photo with no box at all is said to have none, and one with a box round a thing only when the reader
+    /// couldn't tell.
     /// </summary>
-    [TestCase(true, PeopleSeen.One, ShownPhoto.WithNobodyMarked)]
-    [TestCase(true, PeopleSeen.MoreThanOne, ShownPhoto.WithNobodyMarked)]
-    [TestCase(true, PeopleSeen.None, ShownPhoto.Shown)]
-    [TestCase(true, PeopleSeen.CannotTell, ShownPhoto.Shown)]
-    [TestCase(false, PeopleSeen.One, ShownPhoto.Shown)]
-    public async Task PeopleInNoBox_AreSaid(bool asked, PeopleSeen people, ShownPhoto expected)
+    [TestCase(true, PeopleSeen.One, ShownPhoto.WithNobodyMarked, ShownPhoto.WithNobodyMarked)]
+    [TestCase(true, PeopleSeen.MoreThanOne, ShownPhoto.WithNobodyMarked, ShownPhoto.WithNobodyMarked)]
+    [TestCase(true, PeopleSeen.None, ShownPhoto.WithNoBox, ShownPhoto.Shown)]
+    [TestCase(true, PeopleSeen.CannotTell, ShownPhoto.WithNoBox, ShownPhoto.WithNoBox)]
+    [TestCase(false, PeopleSeen.One, ShownPhoto.Shown, ShownPhoto.Shown)]
+    public async Task PeopleInNoBox_AreSaid(bool asked, PeopleSeen people, ShownPhoto saidAlone,
+        ShownPhoto saidBeside)
     {
         var screen = new KeptScreen { TakesMarks = true };
         var alone = new OfferedPhoto(_photo, asked ? new LabelledMarks([]) : null, people);
@@ -66,7 +68,7 @@ public sealed class MarkedPhotoTests
             asked ? new LabelledMarks([new LabelledMark(AShape, "A")]) : null, people);
 
         Assert.That((await ShowAsync(screen, alone), await ShowAsync(screen, beside)),
-            Is.EqualTo((expected, expected)));
+            Is.EqualTo((saidAlone, saidBeside)));
         Assert.That((screen.Handed.Count, screen.Marked.Count), Is.EqualTo(asked ? (1, 1) : (2, 0)));
     }
 
@@ -119,12 +121,13 @@ public sealed class MarkedPhotoTests
     {
         using var never = new ManualResetEventSlim();
         var drawings = 0;
-        var offered = new OfferedPhotos(WakeLimits.Default, new KeptScreen { TakesMarks = true }, _ =>
+        var screen = new KeptScreen { TakesMarks = true };
+        var offered = new OfferedPhotos(WakeLimits.Default, screen, new PhotoOpener(screen, _ =>
         {
             Interlocked.Increment(ref drawings);
             never.Wait(TimeSpan.FromSeconds(30));
             return [];
-        });
+        }));
         offered.TryKeep(new OfferedPhoto(_photo, Somebody, PeopleSeen.One));
         await offered.TryShowLastAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(20));
 
@@ -153,11 +156,11 @@ public sealed class MarkedPhotoTests
     {
         using var never = new ManualResetEventSlim();
         var screen = new KeptScreen { TakesMarks = true };
-        var offered = new OfferedPhotos(WakeLimits.Default, screen, _ =>
+        var offered = new OfferedPhotos(WakeLimits.Default, screen, new PhotoOpener(screen, _ =>
         {
             never.Wait(TimeSpan.FromSeconds(30));
             return [];
-        });
+        }));
         offered.TryKeep(new OfferedPhoto(_photo, Somebody, PeopleSeen.One));
 
         var shown = await offered.TryShowLastAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(20));

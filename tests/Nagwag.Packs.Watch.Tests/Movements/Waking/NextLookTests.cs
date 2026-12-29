@@ -1,5 +1,6 @@
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
+using Nagwag.Packs.Watch.Noticing.State;
 using Nagwag.Packs.Watch.Reading.Form;
 using Nagwag.Packs.Watch.Telling;
 using Nagwag.Packs.Watch.Telling.Kinds;
@@ -12,6 +13,27 @@ namespace Nagwag.Packs.Watch.Tests.Movements.Waking;
 /// </summary>
 public sealed class NextLookTests
 {
+    /// <summary>
+    /// Whoever came in quiet and stays is looked at once quiet is over, also when the next look by itself would wait.
+    /// With nothing noticed any more, nobody is woken.
+    /// </summary>
+    [TestCase(true, 1)]
+    [TestCase(false, 0)]
+    public async Task WhoeverCameInQuietAndStays_IsLookedAtOnceItIsOver(bool stays, int looks)
+    {
+        await using var rig = new AwakeRig(WakeLimits.Default with { NextLookAfter = TimeSpan.FromMinutes(5) });
+        rig.Watch.SetQuiet(true);
+        rig.Watch.Hear(stays ? SensorsNow.Notices : SensorsNow.Nothing);
+        rig.Move();
+        await Task.Delay(TimeSpan.FromMilliseconds(100));
+        var inQuiet = rig.Calls.Count;
+        rig.Watch.SetQuiet(false);
+        if (looks > 0) await rig.UntilWokenAsync(looks);
+        else await Task.Delay(TimeSpan.FromMilliseconds(100));
+
+        Assert.That((inQuiet, rig.Calls.Count), Is.EqualTo((0, looks)));
+    }
+
     /// <summary>
     /// The whole of a visit: a man comes and sits, and is told of once; he leaves; another passes ten seconds after the
     /// look that showed him gone, and is told of.

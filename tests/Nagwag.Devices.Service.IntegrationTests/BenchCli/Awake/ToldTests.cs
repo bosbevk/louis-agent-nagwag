@@ -30,10 +30,9 @@ public class ToldTests
 
     /// <summary>
     /// Told of woman 2, then asked about her: the line reaches the AI with what was told before it, the AI opens that
-    /// very photo, and the Eye is asked for no picture. A yes to the offer goes the same way.
+    /// very photo, and the Eye is asked for no picture.
     /// </summary>
     [TestCase("who is woman 2? show me")]
-    [TestCase("yes")]
     public async Task WhatWasTold_GoesWithTheirLine_AndItsPhotoOpens(string typed)
     {
         await using var eye = await StartInAnAlertAsync();
@@ -63,6 +62,40 @@ public class ToldTests
                 Assert.That(chat.Offered, Does.Contain("ShowToldPhoto"));
                 Assert.That(woken.Lines, Has.Count.EqualTo(1), "nothing of it is shown to them again");
                 Assert.That(woken.Type("and now?"), Is.EqualTo("and now?"), "each note once");
+            });
+        });
+    }
+
+    /// <summary>
+    /// A yes right after the offer has the program open that photo, with no model asked, and the AI hears which one it
+    /// was with their next line.
+    /// </summary>
+    [TestCase("yes")]
+    [TestCase("yeah")]
+    public async Task AYesToTheOffer_IsOpenedByTheProgram_WithNoModelAsked(string typed)
+    {
+        await using var eye = await StartInAnAlertAsync();
+        using var photos = new PretendPhotos();
+        var model = Told();
+
+        await BenchChat.RunAsync(model, Switches(), photos, async chat =>
+        {
+            await using var woken = await WokenChat.StartAsync(chat, eye);
+            await MoveAsync(eye);
+            await UntilAsync(() => woken.Lines.Count == 1, "What it says");
+            var at = woken.Lines[0][..5];
+            var asked = model.Requests.All.Count;
+            var passed = woken.Type(typed);
+            await UntilAsync(() => woken.Lines.Count == 2, "The program's line");
+            var next = woken.Type("what is she doing?");
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(passed, Is.Empty);
+                Assert.That(model.Requests.All, Has.Count.EqualTo(asked));
+                Assert.That(photos.Viewer.Given.Single().Jpeg, Is.EqualTo(Picture));
+                Assert.That(woken.Lines[1], Does.StartWith($"Here it is, from {at}."));
+                Assert.That(next, Does.Contain($"The program opened the photo of note 1, {at}"));
             });
         });
     }

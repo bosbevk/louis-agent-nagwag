@@ -79,7 +79,8 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
         }
         catch (ReadingFailedException failure) when (failure.Why is not ReadingFailure.NoCredit)
         {
-            turn.NoteTrouble(NoLook.NotRead, null, stop);
+            turn.NoteRefused(failure.Fault, stop);
+            turn.NoteTrouble(Troubles.NoReadingFor(failure.Why), null, stop);
         }
 
         return null;
@@ -94,11 +95,13 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
         var question = new StoryQuestion([picture], listed, others, TellStory());
         var reading = await _thinking.ReadAsync(
             hard => reader.ReadStoryAsync(question with { Effort = hard }, StoryLimits.Default, stop), thinksNow);
+        // One that was left behind may come after the next look, or in another visit.
+        stop.ThrowIfCancellationRequested();
 
         var look = Room.Take(reading, at, listed, others);
         _newest = Tuple.Create(Room, at);
         var marks = reading.Marks is { } places
-            ? LabelledMarks.Of(places, [.. look.People.Select(person => person.TellLabel())])
+            ? LabelledMarks.Of(places, [.. look.People.Select(person => person.TellName())])
             : null;
         var seen = new TurnEnd(Seen: photo, Reading: reading.ToLook().Reading, Names: look.People) { Marks = marks };
         turn.NoteNames(look.People, stop);

@@ -50,6 +50,11 @@ public sealed class SignWordsTests
         var alike = man with { Person = man.Person with { IsUnsure = true } };
         yield return new(Sign(SignKind.SensorsQuiet, PeopleSeen.One, alike),
             "18:00  The sensors are quiet now. Somebody who looks like man 1 was still there at 17:59.");
+        var nameless = man with { Person = man.Person with { Number = null } };
+        yield return new(Sign(SignKind.StillLooking, PeopleSeen.One, nameless),
+            "18:00  Still looking. A man I can't place yet is there, nothing new.");
+        yield return new(Sign(SignKind.SensorsQuiet, PeopleSeen.One, nameless),
+            "18:00  The sensors are quiet now. A man I can't place yet was still there at 17:59.");
         yield return new(Sign(SignKind.SensorsQuiet, PeopleSeen.None),
             "18:00  The sensors are quiet now. I saw nobody in the last photo, at 17:59.");
     }
@@ -61,7 +66,7 @@ public sealed class SignWordsTests
     public async Task ASign_KeepsTheOffer_AndReplacesAnUnshownOne()
     {
         await using var rig = new ToldLinesRig();
-        rig.Told.Say(Offer, offersPhoto: true);
+        rig.Told.Say(Offer, new ShownOffer(Guid.NewGuid(), ToldLinesRig.Began));
         await rig.UntilSaidAsync(Offer);
         rig.Screen.Hold();
 

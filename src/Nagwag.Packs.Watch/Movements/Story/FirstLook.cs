@@ -24,13 +24,14 @@ internal sealed class FirstLook(EyePhotographer photographer, PictureReader read
     /// </summary>
     /// <param name="attempt">The turn's one photo.</param>
     /// <param name="thinksNow">Is told once, when the model turns out to take no request without thinking.</param>
-    /// <param name="stop">The stop of the whole watch.</param>
+    /// <param name="stop">Cancelled once nobody waits for it any more.</param>
     public async Task<(EyePhoto Photo, FirstSight Sight)?> LookAsync(PhotoAttempt attempt, Action thinksNow,
         CancellationToken stop)
     {
         var photo = await attempt.TakeOnceAsync(
             () => photographer.TakeByItselfAsync(photos.UntilAsked, photos.Try, attempt, stop));
-        if (photo is null) return null;
+        // Quiet may have come while the photo was taken, and then it goes to no model.
+        if (photo is null || attempt.IsHushed) return null;
 
         var picture = photo.ToPictureToRead();
         var sight = await _thinking.ReadAsync(hard => reader.ReadFirstAsync(picture, hard, stop), thinksNow);

@@ -48,11 +48,13 @@ internal sealed class SignOfLifeWatch(IAwakeHost host, AwakeLog log, WakeLimits 
     }
 
     /// <summary>Runs one look, and then says what is due.</summary>
-    public async Task LookAsync(Func<Task> look)
+    /// <param name="look">The look.</param>
+    /// <param name="goesOn">Whether another look may follow it now, asked once it has ended.</param>
+    public async Task LookAsync(Func<Task> look, Func<bool> goesOn)
     {
         BeginLook();
         await look();
-        EndLook();
+        EndLook(goesOn());
     }
 
     /// <summary>Takes in what the sensors say now.</summary>
@@ -91,7 +93,7 @@ internal sealed class SignOfLifeWatch(IAwakeHost host, AwakeLog log, WakeLimits 
     /// <summary>Nobody could say what moved, and the words for that stand alone.</summary>
     public void NoteFailed()
     {
-        lock (_gate) (_clear, _owesQuiet) = (null, false);
+        lock (_gate) (_clear, _owesQuiet, _sawInThisLook) = (null, false, false);
     }
 
     /// <summary>A look begins, which has seen and said nothing yet.</summary>
@@ -100,13 +102,14 @@ internal sealed class SignOfLifeWatch(IAwakeHost host, AwakeLog log, WakeLimits 
         lock (_gate) (_isLooking, _sawInThisLook, _saidInThisLook) = (true, false, false);
     }
 
-    /// <summary>Says what a look that has ended leaves due.</summary>
-    private void EndLook()
+    /// <summary>Says what a look that has ended leaves due, and never that it goes on when it doesn't.</summary>
+    private void EndLook(bool goesOn)
     {
         lock (_gate)
         {
             _isLooking = false;
             TellQuiet();
+            if (!goesOn) return;
             if (_sensors is not SensorsNow.Notices || !_sawInThisLook || _saidInThisLook || isQuiet()) return;
             if (_saidAt is { } said && clock.GetElapsedTime(said) < limits.StillLookingEvery) return;
 

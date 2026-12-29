@@ -15,10 +15,10 @@ rigs.
 
 Two more programs are started by hand. `Nagwag.Bench.AlertEye` is a pretend Eye with an alert on, so it takes a picture, a
 turn and a sentence from the chat, until you press Ctrl+C. `Nagwag.Bench.Checks` plays an eval with the real model, types
-lines into the real command line, has a second model judge what the agent said, or plays a kept run back for nothing. The
-last is `Nagwag.Rules.Tests`, the rules that read the whole repository. The other six projects in `src/` are empty today,
-and each is filled by the part of the plan that the table names. Their names are a proposal, settled when each part is
-planned.
+lines into the real command line, has a second model judge what the agent said, has the chat's model look twice at a
+folder's photos, or plays a kept run back for nothing. The last is `Nagwag.Rules.Tests`, the rules that read the whole
+repository. The other six projects in `src/` are empty today, and each is filled by the part of the plan that the table
+names. Their names are a proposal, settled when each part is planned.
 
 | Project | What it is | Runs on | Part |
 | --- | --- | --- | --- |

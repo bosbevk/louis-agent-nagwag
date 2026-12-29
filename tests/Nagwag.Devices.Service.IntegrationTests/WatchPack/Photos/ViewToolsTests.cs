@@ -1,7 +1,9 @@
+using System.Net;
 using LouisAgent.Abstractions.Guardrails.Frames;
 using Microsoft.Extensions.AI;
 using Nagwag.Bench.Testing.Model;
 using Nagwag.Devices.Contract.Camera.Strip;
+using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Describing;
 using Nagwag.Packs.Watch.Photos.Showing;
@@ -168,6 +170,7 @@ public class ViewToolsTests
     [TestCase(ReadingFailure.CutShort, "The model that reads photos broke off before the end of its answer.")]
     [TestCase(ReadingFailure.NotTheForm, "The model that reads photos gave an answer that can't be used.")]
     [TestCase(ReadingFailure.ModelFailed, "The model that reads photos couldn't be reached, or it failed.")]
+    [TestCase(ReadingFailure.BadRequest, "The model that reads photos didn't accept the request.")]
     public async Task APhotoThatWasntRead_IsSaidToBeUnread(ReadingFailure why, string because)
     {
         var limits = why == ReadingFailure.TooBig
@@ -285,8 +288,8 @@ public class ViewToolsTests
         await using var eye = await StagedEye.StartAsync(Picture);
         var taken = 0;
 
-        await new ViewTools(new EyePhotographer(eye.Address, PhotoLimits.Default), new KeptScreen(), reader: null, Take)
-            .DescribeView(CancellationToken.None);
+        await new ViewTools(new EyePhotographer(eye.Address, PhotoLimits.Default), new KeptScreen(), reader: null, Take,
+            new PeopleInThisChat(PeopleLimits.Default)).DescribeView(CancellationToken.None);
         await ToolsOf(eye, new KeptScreen { Reason = "There is no screen here." }, new ScriptedModel(),
             tryTakeReading: Take).DescribeView(CancellationToken.None);
 
@@ -346,7 +349,12 @@ public class ViewToolsTests
     {
         var model = new ScriptedModel
         {
-            Failure = () => why == ReadingFailure.TimedOut ? new TaskCanceledException() : new HttpRequestException()
+            Failure = () => why switch
+            {
+                ReadingFailure.TimedOut => new TaskCanceledException(),
+                ReadingFailure.BadRequest => new HttpRequestException(null, null, HttpStatusCode.BadRequest),
+                _ => new HttpRequestException()
+            }
         };
         if (why == ReadingFailure.Refused) model.AddDone(ChatFinishReason.ContentFilter);
         if (why == ReadingFailure.CutShort) model.AddDone(ChatFinishReason.Length);
@@ -375,9 +383,12 @@ public class ViewToolsTests
     private static ViewTools ToolsOf(StagedEye eye, KeptScreen screen, ScriptedModel model,
         ReadingLimits? limits = null, Func<bool>? tryTakeReading = null)
     {
-        var reader = new PictureReader(model, limits ?? ReadingLimits.Default, TimeProvider.System);
+        var reader = new PictureReader(model, limits ?? ReadingLimits.Default, TimeProvider.System,
+            refusalOf: failure => failure is HttpRequestException { StatusCode: HttpStatusCode.BadRequest }
+                ? ModelRefusal.BadRequest
+                : ModelRefusal.Other);
         return new ViewTools(new EyePhotographer(eye.Address, PhotoLimits.Default), screen, reader,
-            tryTakeReading ?? (() => true));
+            tryTakeReading ?? (() => true), new PeopleInThisChat(PeopleLimits.Default));
     }
 
     /// <summary>What stands in the Eye's frame and in the reader's; it fails without two whole ones.</summary>

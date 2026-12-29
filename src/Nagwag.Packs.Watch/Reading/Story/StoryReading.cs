@@ -54,7 +54,7 @@ public sealed record StoryReading(int? Count, bool WritingToYou, IReadOnlyList<S
     {
         IReadOnlyList<SeenLine> seen = Changed.Length == 0 ? [] : [new SeenLine(Changed, [1])];
         IReadOnlyList<string> cannotTell = CannotSee.Length == 0 ? [] : [CannotSee];
-        var reading = new PictureReading(seen, cannotTell, CountForALook(), WritingToYou);
+        var reading = new PictureReading(seen, cannotTell, CountForALook(), WritingToYou) { Faults = Faults };
         return new LookReading(reading, [.. Persons.Select(person => person.Seen)]) { Marks = Marks };
     }
 

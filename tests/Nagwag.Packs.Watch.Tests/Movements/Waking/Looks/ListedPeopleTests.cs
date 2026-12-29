@@ -41,19 +41,20 @@ public sealed class ListedPeopleTests
     }
 
     /// <summary>
-    /// A turn that never ended, whose photo has nobody for sure and lists only whom the person was told of, is still a
-    /// turn that failed, and they hear that.
+    /// A turn that never ended, whose photo has nobody for sure and lists only whom the person was told of, has nothing
+    /// new. They hear of no failure, and the sensors' line stays.
     /// </summary>
     [Test]
-    public async Task ATurnWithNoEnd_AndNobodyCounted_StillFailed()
+    public async Task ATurnWithNoEnd_AndNobodyCounted_HasNothingNew()
     {
         await using var rig = new AwakeRig();
         var watchman = await TellOfMan1Async(rig);
         watchman.Expect(Read("cannot_tell", LikeMan1), "", null);
         rig.MoveAfter(minutes: 2);
-        await rig.UntilToldAsync(2);
+        await rig.UntilAsync(() => rig.Shown.Count > 0, "The sensors' line");
+        await rig.UntilAsync(() => rig.Log.Lines.Any(line => line.Text.Contains("never ended its turn")), "The end");
 
-        Assert.That((rig.Told[1].Why, rig.Shown.Count), Is.EqualTo((NoLook.AiFailed, 1)));
+        Assert.That((rig.Told.Count, rig.Shown.Count), Is.EqualTo((1, 1)));
     }
 
     /// <summary>Somebody the list alone has is told of, and the sensors' line stays beside that.</summary>

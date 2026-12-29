@@ -22,7 +22,13 @@ public sealed record LabelledMarks(IReadOnlyList<LabelledMark> All)
         new(LabelledMark.LabelAll(marks, people)) { Unplaced = marks.Unplaced };
 
     /// <summary>How many of them are people.</summary>
-    public int People => All.Count(IsSomebody);
+    public int People => Somebody.Count;
+
+    /// <summary>Those of them that are people.</summary>
+    public IReadOnlyList<LabelledMark> Somebody => [.. All.Where(IsSomebody)];
+
+    /// <summary>These marks with the boxes of these people before them.</summary>
+    public LabelledMarks Add(IReadOnlyList<LabelledMark> people) => this with { All = [.. people, .. All] };
 
     /// <summary>Whether anything here was given a letter.</summary>
     public bool HasLetters => All.Any(HasLetter);
@@ -30,24 +36,23 @@ public sealed record LabelledMarks(IReadOnlyList<LabelledMark> All)
     /// <summary>The letters that were given.</summary>
     private IReadOnlyList<string> Letters => [.. All.Where(HasLetter).Select(mark => mark.Label)];
 
-    /// <summary>
-    /// Where in the photo this label points; none for one that nothing there was given. Somebody who only looks like
-    /// one of before is found by the plain name too.
-    /// </summary>
+    /// <summary>Where in the photo this label points; none for one that nothing there was given.</summary>
     public ViewArea? FindPlace(string label) => FindMark(label)?.Mark.Area;
 
     /// <summary>The mark this label stands beside, found as its place is.</summary>
     public LabelledMark? FindMark(string label)
     {
-        var asked = Plain(label);
-        return All.FirstOrDefault(mark => Plain(mark.Label).Equals(asked, StringComparison.OrdinalIgnoreCase));
+        var asked = label.Trim();
+        return All.FirstOrDefault(mark => mark.Label.Equals(asked, StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>Every label in one line, people first.</summary>
     public string TellLabels() => string.Join(", ", All.Select(mark => mark.Label));
 
     /// <summary>One line for each with a letter, with that letter, what it is and why it is worth a look.</summary>
-    public IReadOnlyList<string> TellThings() => [.. All.Where(HasLetter).Select(TellThing)];
+    /// <param name="byLetter">Whether they stand on the photo. When they don't, their lines have no letter.</param>
+    public IReadOnlyList<string> TellThings(bool byLetter = true) =>
+        [.. All.Where(HasLetter).Select(mark => TellThing(mark, byLetter))];
 
     /// <summary>
     /// These words with only those letters in brackets that a thing here was given. When nothing was given one, such a
@@ -78,16 +83,17 @@ public sealed record LabelledMarks(IReadOnlyList<LabelledMark> All)
     }
 
     /// <summary>The line for one thing.</summary>
-    private static string TellThing(LabelledMark mark)
+    private static string TellThing(LabelledMark mark, bool byLetter)
     {
+        if (!byLetter)
+        {
+            var unmarked = new UnmarkedThingHoles(mark.Mark.Name, mark.Mark.Why);
+            return MessageText.Format(MarkMessage.UnmarkedThing, unmarked);
+        }
+
         var thing = new ThingHoles(mark.Label, mark.Mark.Name, mark.Mark.Why);
         return MessageText.Format(MarkMessage.Thing, thing);
     }
-
-    /// <summary>
-    /// A label without the question mark of somebody who only looks like one of before or has no number yet.
-    /// </summary>
-    private static string Plain(string label) => label.Trim().TrimEnd('?', ' ');
 
     /// <summary>Whether this mark has a letter: a thing, or somebody the reader's list left out.</summary>
     private static bool HasLetter(LabelledMark mark) => mark.Mark.PersonAt is null;

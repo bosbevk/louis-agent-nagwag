@@ -108,27 +108,63 @@ public sealed class FollowedVisitTests
     }
 
     /// <summary>
-    /// A first word that comes after the whole look has nothing to add. One that comes before it is told, as ever.
+    /// One person who comes is told of once, by whichever is there first. Only when the look says something that a
+    /// first word didn't, or that was a guess, is there a second line. A later look doesn't tell of it again.
     /// </summary>
-    [TestCase(true)]
-    [TestCase(false)]
-    public async Task AFirstWord_IsToldOnlyBeforeTheLook(bool isLate)
+    [TestCase("man", 1, true, false, false, TestName = "AFirstWordThatIsLate_IsNotTold")]
+    [TestCase("man", 1, true, true, false, TestName = "WhomTheFirstWordTold_IsNotToldAgain")]
+    [TestCase("person", 2, true, true, false, TestName = "OneOfTwoAtFirstSight_IsNotToldAgain")]
+    [TestCase("man", 1, false, true, true, TestName = "AGuessAtFirstSight_IsToldForSureAfterIt")]
+    [TestCase("woman", 1, true, true, true, TestName = "SomebodyElseThanAtFirstSight_IsTold")]
+    public async Task WhoeverComes_IsToldOnce(string who, int count, bool isSure, bool isFirst, bool isToldAgain)
     {
         var (seen, read) = (new TaskCompletionSource(), new TaskCompletionSource());
         await using var visit = new FollowRig(firstWord: async () =>
         {
             await seen.Task;
-            return await LookRig.Reply("""{"count":1,"who":"man","where":"left","sure":true}""");
+            var sure = isSure ? "true" : "false";
+            return await LookRig.Reply(
+                $$"""{"count":{{count}},"who":"{{who}}","where":"left","sure":{{sure}}}""");
         });
         visit.ShowAfter(read.Task, FollowRig.AMan());
         visit.Rig.Move();
-        (isLate ? read : seen).SetResult();
+        (isFirst ? seen : read).SetResult();
         await visit.Rig.UntilToldAsync(1);
-        (isLate ? seen : read).SetResult();
+        (isFirst ? read : seen).SetResult();
         await visit.UntilEndedAsync("nothing new", 1);
+        visit.Show(FollowRig.AMan(like: 1));
+        await visit.LookAsync();
 
+        (bool, string?)[] told = [(true, null), (false, ManOneCame)];
         Assert.That(visit.Rig.Told.Select(news => (news.First is not null, news.Steps)),
-            Is.EqualTo(isLate ? [(false, ManOneCame)] : ((bool, string?)[])[(true, null), (false, ManOneCame)]));
+            Is.EqualTo((isFirst, isToldAgain) switch
+            {
+                (false, _) => told[1..],
+                (_, true) => told,
+                _ => told[..1]
+            }));
+    }
+
+    /// <summary>
+    /// The AI hears that the person knows who came, and what they don't know of it: how that one is and what he does.
+    /// </summary>
+    [Test]
+    public async Task AfterAFirstWord_TheAiAddsWhatHeDoes()
+    {
+        const string words = "Man 1 sits on the left, typing.";
+        var read = new TaskCompletionSource();
+        await using var visit = new FollowRig(firstWord: () =>
+            LookRig.Reply("""{"count":1,"who":"man","where":"left","sure":true}"""));
+        visit.ShowAfter(read.Task, FollowRig.AMan());
+        visit.End(Finding.SomethingNew, words);
+        visit.Rig.Move();
+        await visit.Rig.UntilToldAsync(1);
+        read.SetResult();
+        await visit.UntilEndedAsync("it told the person", 1);
+
+        Assert.That(visit.Rig.Calls.Single().Looked,
+            Does.Contain(ManOneCame).And.Contain("already told how many people there are"));
+        Assert.That(visit.Rig.Told.Select(news => news.Said), Is.EqualTo((string?[])[null, words]));
     }
 
     /// <summary>

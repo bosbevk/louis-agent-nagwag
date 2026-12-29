@@ -43,6 +43,52 @@ public class ListedSomebodyTests
     }
 
     /// <summary>
+    /// Whom the watch told of as man 1 is man 1 too on a photo the person then asks for. The reader of that one is sent
+    /// the words about him, and no photo but the new one.
+    /// </summary>
+    [Test]
+    public async Task OnAPhotoTheyAskFor_HeIsStillMan1()
+    {
+        const string him =
+            """
+            "looks":{"clothing":"coat","colour":"black","hat":"none","shoes":"cannot_tell","carries":"nothing"},
+            "left":100,"top":100,"right":300,"bottom":600}],"marks":[]}
+            """;
+        const string start =
+            """
+            {"seen":[{"what":"A man.","pictures":[1]}],"cannot_tell":[],"people":"one","writing_to_you":false,
+            "persons":[{"word":"man",
+            """;
+        var night = await File.ReadAllBytesAsync(
+            RepositoryFolder.PathOf("src/Nagwag.Devices.Emulators/Camera/Pictures/night-001.jpg"));
+        await using var eye = await StartInAnAlertAsync(picture: night);
+        using var photos = new PretendPhotos();
+        var model = new ScriptedModel { Usage = Small };
+        model.AddReply(Call("LookNow"));
+        model.AddWords(start + him);
+        model.AddReply(End("SomethingNew", "Man 1 is at the gate."));
+
+        await BenchChat.RunAsync(model, Switches(), photos, async chat =>
+        {
+            await using var woken = await WokenChat.StartAsync(chat, eye);
+            await MoveAsync(eye);
+            await UntilAsync(() => woken.Lines.Count == 1, "What it says");
+            var asked = model.Requests.All.Count;
+
+            var told = await chat.DescribeViewAsync($"""{start}"match":"on_the_list","like":1,{him}""");
+
+            var toTheReader = string.Join('\n', model.Requests.All[asked + 1].Parts.Values);
+            Assert.Multiple(() =>
+            {
+                Assert.That(told.Read, Does.Contain("man 1, who looks like man 1 of before, "));
+                Assert.That(told.Read, Does.Not.Contain("man 2"));
+                Assert.That(toTheReader, Does.Contain("People of earlier pictures").And.Contain("1: man"));
+                Assert.That(toTheReader.Split("base64,"), Has.Length.EqualTo(2), "one photo, the new one");
+            });
+        });
+    }
+
+    /// <summary>
     /// The photo opens with a mark round the person the model pointed at. When it gave no place, the photo opens as it
     /// was taken, and the person reads that nobody could be pointed at. They also read it when more people were counted
     /// than have a box.
@@ -66,9 +112,10 @@ public class ListedSomebodyTests
             await MoveAsync(eye);
             await UntilAsync(() => woken.Lines.Count == 1, "What it says");
             woken.TypeWhileAway("show me");
-            await UntilAsync(() => woken.Lines.Count == (unmarked is null ? 2 : 3), "The photo");
+            await UntilAsync(() => woken.Lines.Count == 2, "The photo");
 
-            string[] lines = unmarked is null ? ["Here is that photo."] : ["Here is that photo.", unmarked];
+            var here = $"Here it is, from {woken.Lines[0][..5]}.";
+            string[] lines = [unmarked is null ? here : $"{here} {unmarked}"];
             Assert.Multiple(() =>
             {
                 Assert.That(woken.Lines.Skip(1), Is.EqualTo(lines));

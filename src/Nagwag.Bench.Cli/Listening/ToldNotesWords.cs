@@ -22,18 +22,27 @@ internal static class ToldNotesWords
     /// </summary>
     public static string PutBefore(NewNotes told, string line)
     {
-        List<string> parts = [];
-        if (told.Notes.Count > 0) parts.Add(TellNotes(told));
-        if (told.Story.Length > 0) parts.Add($"{MessageText.Format(ToldNoteText.Visit)}\n{Frame(told.Story)}");
-        if (parts.Count == 0) return line;
+        // The photo they have open stands last, right before their line, since that line may well be about it.
+        string?[] ours = [TellNotes(told), TellVisit(told.Story), TellOpened(told.Opened)];
+        string[] before = [.. ours.OfType<string>()];
+        if (before.Length == 0) return line;
 
-        parts.Add(MessageText.Format(ToldNoteText.TheirLine, new TheirLineHoles(line)));
-        return string.Join("\n\n", parts);
+        var theirs = MessageText.Format(ToldNoteText.TheirLine, new TheirLineHoles(line));
+        return string.Join("\n\n", [.. before, theirs]);
     }
 
-    /// <summary>All that was told, the oldest first, with how many older ones are left out.</summary>
-    private static string TellNotes(NewNotes told)
+    /// <summary>The visit so far, under our own words about it; none when no look was made since.</summary>
+    private static string? TellVisit(string story) =>
+        story.Length == 0 ? null : $"{MessageText.Format(ToldNoteText.Visit)}\n{Frame(story)}";
+
+    /// <summary>
+    /// All that was told, the oldest first, under our own words about it, with how many older ones are left out; none
+    /// when nothing was.
+    /// </summary>
+    private static string? TellNotes(NewNotes told)
     {
+        if (told.Notes.Count == 0) return null;
+
         var yours = MessageText.Format(ToldNoteText.Yours);
         if (told.LeftOut > 0)
             yours += "\n" + MessageText.Format(ToldNoteText.LeftOut, new LeftOutHoles(told.LeftOut));
@@ -43,6 +52,11 @@ internal static class ToldNotesWords
 
     private static string Frame(string words) =>
         new OutsideText(new OutsideSource(OutsideSourceKind.AgentAnswer, Teller), words).Framed();
+
+    /// <summary>Which photo the program opened for them, in our own words; none when it opened none.</summary>
+    private static string? TellOpened(ToldNote? opened) => opened is null
+        ? null
+        : MessageText.Format(ToldNoteText.Opened, new OpenedHoles(opened.Number, opened.At));
 
     /// <summary>One thing told, with what stands about it.</summary>
     private static string Written(ToldNote note)

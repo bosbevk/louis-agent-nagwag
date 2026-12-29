@@ -1,17 +1,20 @@
 using System.Runtime.CompilerServices;
 using LouisAgent.Abstractions.Messages;
+using LouisAgent.Core.Usage.Records;
 using Nagwag.Bench.Cli.Messages;
+using Nagwag.Bench.Cli.Messages.Eye;
 using Nagwag.Bench.Cli.Photos.Failures;
 using Nagwag.Devices.Contract.Camera.Strip;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Showing;
+using Nagwag.Packs.Watch.Photos.Showing.Marked;
 
 namespace Nagwag.Bench.Cli.Photos.Viewing;
 
 /// <summary>
 /// Shows a photo to the person at the terminal: it is kept in the photo folder, and their own picture viewer opens it.
-/// It writes them one line when the photo has no strip, and one when whoever read it couldn't tell whether anybody is
-/// in it.
+/// It writes them one line when a photo the AI's answer opened is on their screen, or couldn't be, one when the photo
+/// has no strip, and one when whoever read it couldn't tell whether anybody is in it.
 /// </summary>
 /// <remarks>
 /// Adapter (Gang of Four): the tool in the watch pack knows only that there is a screen, so a web page can show the
@@ -35,8 +38,16 @@ internal sealed class ViewerPhotoScreen(PhotoFolder photos, IPhotoViewer viewer,
     };
 
     /// <inheritdoc />
-    public Task<string?> ShowAsync(EyePhoto photo, CancellationToken cancellationToken) =>
-        Task.FromResult(Show(photo, () => photos.Keep(photo), cancellationToken));
+    public Task<string?> ShowAsync(EyePhoto photo, CancellationToken cancellationToken)
+    {
+        var whyNot = Show(photo, () => photos.Keep(photo), cancellationToken);
+        if (!IsInAnAnswer) return Task.FromResult(whyNot);
+
+        // Said of the photo alone. Its copy with the marks has a line of its own.
+        if (whyNot is null) Tell(BenchUserText.PhotoOnScreen);
+        else Tell(TypedUserText.PhotoNotShown);
+        return Task.FromResult(whyNot);
+    }
 
     /// <inheritdoc />
     public Task<bool> TryShowMarkedAsync(EyePhoto photo, ReadOnlyMemory<byte> marked,
@@ -45,6 +56,12 @@ internal sealed class ViewerPhotoScreen(PhotoFolder photos, IPhotoViewer viewer,
 
     /// <inheritdoc />
     public void ShowPeopleUnknown() => Tell(BenchUserText.PeopleUnknown);
+
+    /// <inheritdoc />
+    public void TellFollowed(OpenedPhoto opened)
+    {
+        if (OpenedWords.TellFollowed(opened) is { } line) Write(line);
+    }
 
     /// <summary>
     /// The line for a photo with no strip, by what the Eye told of it. Rows we can't believe explain nothing.
@@ -55,11 +72,18 @@ internal sealed class ViewerPhotoScreen(PhotoFolder photos, IPhotoViewer viewer,
         _ => BenchUserText.StripNotExplained
     };
 
+    /// <summary>
+    /// Whether an answer of the AI's is being made, which the framework opens a scope for. The program says of a photo
+    /// such an answer opens; one it opens by itself has a line of its own.
+    /// </summary>
+    private static bool IsInAnAnswer => UsageScope.Current is not null;
+
     /// <summary>Writes the person one line of ours beside the chat.</summary>
-    private void Tell(BenchUserText words)
+    private void Tell<TWords>(TWords words) where TWords : struct, Enum => Write(MessageText.Format(words));
+
+    /// <summary>Writes this line. It was put together before, so a fault in our own words isn't hidden here.</summary>
+    private void Write(string line)
     {
-        // Put together first, so a fault in our own words isn't hidden below.
-        var line = MessageText.Format(words);
         try
         {
             notes().WriteLine(line);

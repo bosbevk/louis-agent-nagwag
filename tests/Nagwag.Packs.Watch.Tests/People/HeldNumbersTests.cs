@@ -88,7 +88,7 @@ public sealed class HeldNumbersTests
         var after = Look(people, $"man {First} 1", $"man {Second} ?");
 
         Assert.That((alone, Tell(back), Tell(after)), Is.EqualTo(("man 1", "man 1, man 2", "man 1, man 2")));
-        Assert.That((back[1].IsUnsure, back[1].TellLabel(), after[1].IsUnsure),
+        Assert.That((back[1].IsUnsure, Descriptions.TellDoubt(back[1]), after[1].IsUnsure),
             Is.EqualTo((isUnsure, "man 2?", false)));
     }
 

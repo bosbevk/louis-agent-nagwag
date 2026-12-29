@@ -4,6 +4,7 @@ using Nagwag.Bench.Cli.Messages.Awake;
 using Nagwag.Bench.Cli.Messages.Awake.Holes;
 using Nagwag.Bench.Cli.Messages.Awake.Holes.First;
 using Nagwag.Bench.Cli.Messages.Awake.Holes.Naming;
+using Nagwag.Bench.Cli.Messages.Awake.Holes.Placing;
 using Nagwag.Bench.Cli.Telling;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.People;
@@ -130,9 +131,17 @@ internal sealed class AwakeWords(TimeProvider clock)
         return MessageText.Format(AwakeUserText.AndLast, people);
     }
 
-    /// <summary>One person's name. Nobody is ever said to be the one of before.</summary>
+    /// <summary>
+    /// One person's name, or that they can't be placed yet. Nobody is ever said to be the one of before.
+    /// </summary>
     internal static string NameOf(SeenPerson person)
     {
+        if (person.Number is null)
+        {
+            var nameless = new UnplacedHoles(person.TellName());
+            return MessageText.Format(PlacingText.Unplaced, nameless);
+        }
+
         if (!person.OnlyLooksAlike) return person.TellName();
 
         var like = new LooksLikeHoles(person.TellName());
@@ -146,7 +155,14 @@ internal sealed class AwakeWords(TimeProvider clock)
     private string ReasonFor(AwakeNews news)
     {
         var why = news.Why ?? NoLook.AiFailed;
-        return MessageText.Format(ReasonOf(why));
+        var reason = ReasonOf(why);
+        var said = MessageText.Format(reason);
+        var isOfTheReading = reason is AwakeUserText.NotRead or AwakeUserText.AiFailed or AwakeUserText.AnswerLost
+            or AwakeUserText.TooSlow;
+        if (!isOfTheReading) return said;
+
+        var next = news.TriesAgain ? AwakeUserText.TriesAgain : AwakeUserText.LookYourself;
+        return $"{said} {MessageText.Format(next)}";
     }
 
     /// <summary>Why nobody could look, as the person reads it.</summary>
@@ -161,7 +177,11 @@ internal sealed class AwakeWords(TimeProvider clock)
         NoLook.CameraBusy => AwakeUserText.CameraBusy,
         NoLook.Refused => AwakeUserText.Refused,
         NoLook.NoPhoto => AwakeUserText.NoPhoto,
+        NoLook.CannotLook => AwakeUserText.CannotLook,
         NoLook.NotRead => AwakeUserText.NotRead,
+        NoLook.AnswerNotTheForm or NoLook.AnswerCutShort or NoLook.AnswerRefused => AwakeUserText.AnswerLost,
+        NoLook.ReaderTooSlow => AwakeUserText.TooSlow,
+        NoLook.SeesAgain => AwakeUserText.SeesAgain,
         _ => AwakeUserText.AiFailed
     };
 }

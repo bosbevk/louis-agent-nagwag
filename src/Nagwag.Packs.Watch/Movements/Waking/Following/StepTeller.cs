@@ -1,4 +1,5 @@
 using Nagwag.Packs.Watch.Messages.AwakeLog;
+using Nagwag.Packs.Watch.Movements.Story;
 using Nagwag.Packs.Watch.Movements.Story.Room;
 using Nagwag.Packs.Watch.Movements.Story.Room.Members;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling;
@@ -22,8 +23,9 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Following;
 /// <param name="clock">The time.</param>
 /// <param name="room">All that is known of the visit.</param>
 /// <param name="look">The look.</param>
+/// <param name="word">The room for the first word about the visit, which ends once more is told than that has.</param>
 internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook visit, WakeLimits limits,
-    TimeProvider clock, VisitRoom room, FollowedLook look)
+    TimeProvider clock, VisitRoom room, FollowedLook look, FirstWord word)
 {
     /// <summary>What the person was told of already, by whomever.</summary>
     private readonly HashSet<RoomStep> _told = [];
@@ -31,16 +33,29 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
     /// <summary>What the program told them of this look; empty while it said nothing.</summary>
     private string _said = "";
 
+    /// <summary>Whether there is something that has to be told and wasn't yet.</summary>
+    public bool HasDue => ListDue().Count > 0;
+
     /// <summary>What the AI reads of the look, with what the program told of it until now.</summary>
-    public string TellTheAi(string story) => LookWords.Tell(look, story, parts.Turn.WasFirstTold, _said.Trim(),
-        [.. look.InRoom.Untold.Where(step => !_told.Contains(step))]);
+    public string TellTheAi(string story)
+    {
+        var knowsWhoCame = _said.Length == 0 ? parts.Turn.WasFirstTold : FirstWas.FindTold(look, parts.Turn).Count > 0;
+        return LookWords.Tell(look, story, knowsWhoCame, _said.Trim(),
+            [.. look.InRoom.Untold.Where(step => !_told.Contains(step))]);
+    }
 
     /// <summary>
-    /// Tells in the program's own words all that has to be told and wasn't yet, in as many lines as that takes.
+    /// Tells in the program's own words all that has to be told and wasn't yet, in as many lines as that takes. Nobody
+    /// is told of whom the first word named already.
     /// </summary>
     public void TellDue(DateTimeOffset movementAt, IReadOnlyList<Moved> moved)
     {
-        List<RoomStep> due = [.. look.InRoom.Untold.Where(step => step.MustBeTold && !_told.Contains(step))];
+        if (!HasDue) return;
+
+        // A first word that is being told comes before this, and may leave less to tell.
+        word.Close();
+        var due = ListDue();
+        if (due.Count > 0) teller.TellSeesAgain(movementAt);
         while (due.Count > 0)
         {
             var fits = Math.Max(1, Enumerable.Range(1, due.Count)
@@ -67,13 +82,38 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
             // The same words told again are a note of their own, so it goes by the note and not by its words.
             if (teller.Before is { } words && !ReferenceEquals(words, before)) NoteTold(words);
             TellDue(movementAt, moved);
+            NoteFirstTold();
             return;
         }
 
         TellDue(movementAt, moved);
+        NoteFirstTold();
         // The program has told what there is, so to the rest of the waking this look found nothing more.
         var nothingMore = end with { Finding = Finding.NothingNew, Answer = "", IsFollowed = true };
         teller.TellEnd(movementAt, nothingMore, moved, refused);
+    }
+
+    /// <summary>All that has to be told and wasn't yet, the oldest first.</summary>
+    private List<RoomStep> ListDue()
+    {
+        var first = FirstWas.FindTold(look, parts.Turn);
+        return
+        [
+            .. look.InRoom.Untold.Where(step => step.MustBeTold && !_told.Contains(step) && !first.Contains(step))
+        ];
+    }
+
+    /// <summary>
+    /// Whoever came is known to the person by the first word alone, so no later look tells of their coming again. The
+    /// visit has it in our own words, with no number, since the person read none.
+    /// </summary>
+    private void NoteFirstTold()
+    {
+        List<RoomStep> first = [.. FirstWas.FindTold(look, parts.Turn).Except(_told)];
+        if (first.Count == 0) return;
+
+        _told.UnionWith(first);
+        room.NoteTold(look.InRoom with { Untold = first }, CountWords.Tell(first.Count), clock.GetUtcNow());
     }
 
     /// <summary>Whether these words hold anything that the program didn't tell.</summary>

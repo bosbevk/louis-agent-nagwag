@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using LouisAgent.Abstractions.Messages;
+using Nagwag.Bench.Cli.Messages.Eye.Holes.Lines;
 using Nagwag.Bench.Cli.Messages.Eye.Holes.Photos;
 
 namespace Nagwag.Bench.Cli.Messages.Eye;
@@ -20,13 +21,21 @@ Quiet now: until you type listen, no lines and no photos by themselves. I'll sti
     [Description("I can't hear the Eye right now, so what you typed didn't run, and a waiting question counts as no.")]
     EyeAway,
 
-    [Description("Here is that photo.")] PhotoShown,
+    [Description("Here it is, from {At}.")]
+    [Holes(typeof(AtHoles))]
+    PhotoShownFrom,
+
+    [Description("I don't keep that photo any more, so I can't open it.")]
+    PhotoLetGo,
 
     [Description("Here it is with the marks.")]
     PhotoMarked,
 
     [Description("I couldn't point at them on the photo.")]
     NobodyMarked,
+
+    [Description("I couldn't point at anybody on the photo.")]
+    NoBox,
 
     [Description("I couldn't point at everything on the photo.")]
     SomethingUnmarked,

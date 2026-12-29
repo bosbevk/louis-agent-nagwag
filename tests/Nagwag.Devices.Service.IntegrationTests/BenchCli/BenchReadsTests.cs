@@ -7,6 +7,7 @@ using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Service.Messages.Camera.Holes;
 using Nagwag.Devices.Service.Settings;
+using Nagwag.Packs.Watch.Photos.Showing;
 
 namespace Nagwag.Devices.Service.IntegrationTests.BenchCli;
 
@@ -109,8 +110,9 @@ public class BenchReadsTests
                 Assert.That(picture.Asked, Is.Empty);
             });
             var taken = FrameTakenHoles.Of(eye.Camera.Taken[0], eye.Camera.Aim);
-            Assert.That(picture.Read,
-                Does.Contain($"Taken at {taken.TakenAtUtc}, facing pan 12 and tilt -7 degrees."));
+            var here = LocalTimes.Ready(taken.TakenAtUtc, TimeProvider.System);
+            Assert.That(picture.Read, Does.Contain($"Taken at {here}, facing pan 12 and tilt -7 degrees.")
+                .And.Contain("Nothing was opened on the person's screen."));
         });
     }
 

@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Packs.Watch.Messages.Marks.Holes;
+using Nagwag.Packs.Watch.Messages.Marks.Holes.Asking;
 
 namespace Nagwag.Packs.Watch.Messages.Marks;
 
@@ -37,6 +38,13 @@ public enum MarkMessage
     Places,
 
     [Description("""
+        boxes: one for each person, the clearest first, at most {MostBoxes}: left, top, right and bottom, the four edges
+        of a box close round all of them that can be seen. {Counting}
+        """)]
+    [Holes(typeof(FirstBoxesHoles))]
+    FirstBoxes,
+
+    [Description("""
         Give each place in whole pixels of this picture, which is {Width} wide and {Height} high, counted from its
         top left corner.
         """)]
@@ -64,6 +72,10 @@ public enum MarkMessage
     [Description("{Label}: {Name}, {Why}")]
     [Holes(typeof(ThingHoles))]
     Thing,
+
+    [Description("{Name}, {Why}")]
+    [Holes(typeof(UnmarkedThingHoles))]
+    UnmarkedThing,
 
     [Description("""
         The person's picture can show a box with its letter round each thing listed above. When you tell of one, always

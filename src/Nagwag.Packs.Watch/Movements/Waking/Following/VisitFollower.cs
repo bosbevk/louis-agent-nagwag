@@ -1,4 +1,5 @@
 using Nagwag.Packs.Watch.Messages.AwakeLog;
+using Nagwag.Packs.Watch.Movements.Story;
 using Nagwag.Packs.Watch.Movements.Waking.Lines;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
@@ -21,26 +22,37 @@ internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitB
     /// <summary>What tells of the turn's look; none while that saw nothing.</summary>
     private StepTeller? _steps;
 
+    /// <summary>
+    /// What a model was asked last. Once the turn is over it is done, or it is what was left behind and may still cost.
+    /// </summary>
+    public Task Running { get; private set; } = Task.CompletedTask;
+
+    /// <summary>Whether the turn's look showed something that has to be told and wasn't yet.</summary>
+    public bool HasDue => _steps is { HasDue: true };
+
     /// <summary>One turn: a look, and the AI's own turn when that is needed.</summary>
     /// <param name="movementAt">When the movement began.</param>
     /// <param name="call">What the AI would be told, but for the look.</param>
+    /// <param name="word">The room for the first word about the visit.</param>
     /// <param name="stop">
     /// The stop of the turn, which also comes with quiet. A model that takes no notice of it is left behind.
     /// </param>
-    public async Task FollowAsync(DateTimeOffset movementAt, WakeCall call, CancellationToken stop)
+    public async Task FollowAsync(DateTimeOffset movementAt, WakeCall call, FirstWord word, CancellationToken stop)
     {
-        _steps = null;
+        (_steps, Running) = (null, Task.CompletedTask);
         if (parts.Story is not { } story)
         {
-            await parts.Host.WakeAsync(call, stop).WaitAsync(stop);
+            Running = parts.Host.WakeAsync(call, stop);
+            await Running.WaitAsync(stop);
             return;
         }
 
         if (call.IsNewVisit) story.BeginVisit();
-        var look = await story.LookAsync(() => parts.Log.Write(movementAt, AwakeLogMessage.FirstThinks), stop);
-        if (look is null) return;
+        var looking = story.LookAsync(() => parts.Log.Write(movementAt, AwakeLogMessage.FirstThinks), stop);
+        Running = looking;
+        if (await looking.WaitAsync(stop) is not { } look) return;
 
-        var steps = _steps = new StepTeller(parts, teller, visit, limits, clock, story.Room, look);
+        var steps = _steps = new StepTeller(parts, teller, visit, limits, clock, story.Room, look, word);
         if (!look.NeedsWords)
         {
             parts.Turn.TryConclude(Finding.NothingNew, "", stop);
@@ -52,6 +64,7 @@ internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitB
         var waitsForWords = limits.WordsWithin > TimeSpan.Zero;
         if (!waitsForWords) steps.TellDue(movementAt, call.Moved);
         var words = parts.Host.WakeAsync(call with { Looked = steps.TellTheAi(story.TellStory()) }, stop);
+        Running = words;
         if (waitsForWords)
         {
             await WaitAwhileAsync(words, stop);

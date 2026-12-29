@@ -1,7 +1,7 @@
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
-using Nagwag.Packs.Watch.Movements.Waking.Turns.Looks;
 using Nagwag.Packs.Watch.People;
+using Nagwag.Packs.Watch.People.Telling;
 using Nagwag.Packs.Watch.Reading.Form;
 using Nagwag.Packs.Watch.Reading.People;
 using Nagwag.Packs.Watch.Tests.People;
@@ -186,7 +186,7 @@ public sealed class NamedPeopleTests
         var name = told.Names!.Single();
         Assert.That((told.Said, told.HasPhoto, told.Sees, rig.Shown.Count),
             Is.EqualTo(((string?)null, true, (PeopleSeen?)PeopleSeen.One, 0)));
-        Assert.That((name.TellName(), name.IsUnsure, name.TellLabel()), Is.EqualTo(("man 1", true, "man 1?")));
+        Assert.That((name.TellName(), name.IsUnsure), Is.EqualTo(("man 1", true)));
         Assert.That(watchman.Heard[1], Does.Contain("may be man 1, or somebody else who looks like him, clothing"));
     }
 

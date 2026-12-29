@@ -13,10 +13,13 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Offering;
 /// </summary>
 /// <param name="limits">How many are kept and how large they may be together. The oldest goes first.</param>
 /// <param name="screen">Where the person sees one.</param>
-/// <param name="draw">What draws the marks on a copy, which a test may break or slow down.</param>
-internal sealed class OfferedPhotos(WakeLimits limits, IPhotoScreen screen, Func<OfferedPhoto, byte[]>? draw = null)
+/// <param name="opener">
+/// What opens one, the same one as for the photos they ask for themselves, so no marks follow over one of those; left
+/// out, one of its own.
+/// </param>
+internal sealed class OfferedPhotos(WakeLimits limits, IPhotoScreen screen, PhotoOpener? opener = null)
 {
-    private readonly PhotoOpener _opener = new(screen, draw ?? PhotoMarker.Draw);
+    private readonly PhotoOpener _opener = opener ?? new PhotoOpener(screen);
     private readonly Lock _gate = new();
 
     /// <summary>They, the oldest first.</summary>
@@ -41,7 +44,8 @@ internal sealed class OfferedPhotos(WakeLimits limits, IPhotoScreen screen, Func
 
     /// <summary>
     /// Keeps this photo as the newest, and lets go of the oldest that no longer fit beside it. It says no to one that
-    /// can't be offered: no photo opens on this computer, or it is larger than all of them may be together.
+    /// can't be offered: no photo opens on this computer, or it is larger than all of them may be together. The same
+    /// photo offered again keeps the boxes and the count it had, where the new offer has fewer.
     /// </summary>
     public bool TryKeep(OfferedPhoto offered)
     {
@@ -50,8 +54,12 @@ internal sealed class OfferedPhotos(WakeLimits limits, IPhotoScreen screen, Func
 
         lock (_gate)
         {
-            _photos.Add(offered);
-            LastOffer = offered;
+            // The first word may have offered this very photo, with boxes that a later reading of it lacks.
+            var kept = _photos.FindLast(earlier => ReferenceEquals(earlier.Photo, photo)) is { } first
+                ? offered.KeepFrom(first)
+                : offered;
+            _photos.Add(kept);
+            LastOffer = kept;
             _bytes += photo.Jpeg.Length;
             while (_photos.Count > limits.PhotosKept || _bytes > limits.PhotoBytes)
             {
@@ -84,7 +92,8 @@ internal sealed class OfferedPhotos(WakeLimits limits, IPhotoScreen screen, Func
 
     /// <summary>
     /// Puts what a later reading found onto the kept photo with this id, so it opens with those marks from now on. It
-    /// gives that photo as it is then, and none once it was let go.
+    /// gives that photo as it is then, and none once it was let go. A reading that places nobody takes no box away that
+    /// the first look put there.
     /// </summary>
     /// <param name="id">What the photo is found by.</param>
     /// <param name="marks">What is drawn on its copy.</param>
@@ -97,7 +106,7 @@ internal sealed class OfferedPhotos(WakeLimits limits, IPhotoScreen screen, Func
             var at = _photos.FindIndex(kept => kept.Id == id);
             if (at < 0) return null;
 
-            var marked = _photos[at] with { Marks = marks, People = people, Listed = listed };
+            var marked = (_photos[at] with { Marks = marks, People = people, Listed = listed }).KeepFrom(_photos[at]);
             _photos[at] = marked;
             if (LastOffer?.Id == id) LastOffer = marked;
             return marked;

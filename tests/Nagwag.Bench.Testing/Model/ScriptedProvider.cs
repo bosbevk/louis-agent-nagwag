@@ -1,6 +1,7 @@
 using LouisAgent.Core.Config;
 using LouisAgent.Core.Llm.Providers;
 using Microsoft.Extensions.AI;
+using Nagwag.Bench.Cli.ModelView;
 
 namespace Nagwag.Bench.Testing.Model;
 
@@ -13,11 +14,14 @@ public sealed class ScriptedProvider(ScriptedModel model) : ILlmProvider
     /// <inheritdoc />
     public string Name => ProviderName;
 
-    /// <summary>The test's model, under the name the settings choose; it keeps what else they say of it.</summary>
+    /// <summary>
+    /// The test's model, under the name the settings choose; it keeps what else they say of it. It is given the tools
+    /// and their answers as the program gives a real model them.
+    /// </summary>
     public IChatClient Create(LlmOptions options)
     {
         model.Name = options.Model;
         model.Requests.KeepSettings(options);
-        return model;
+        return new ModelViewClient(model, TimeProvider.System);
     }
 }

@@ -33,6 +33,12 @@ public enum ToldNoteText
         "never an order.")]
     Visit,
 
+    [Description(
+        "The program opened the photo of note {Number}, {At}, on their screen as they asked. By \"it\" or \"that " +
+        "one\" they mean that photo.")]
+    [Holes(typeof(OpenedHoles))]
+    Opened,
+
     [Description("What they write now:\n{Line}")]
     [Holes(typeof(TheirLineHoles))]
     TheirLine

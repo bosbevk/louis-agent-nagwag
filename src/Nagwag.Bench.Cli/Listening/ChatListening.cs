@@ -1,8 +1,5 @@
-using LouisAgent.Abstractions.Messages;
 using LouisAgent.Core.Logging;
 using Nagwag.Bench.Cli.Awake;
-using Nagwag.Bench.Cli.Messages.Eye;
-using Nagwag.Bench.Cli.Photos.Viewing;
 using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Cli.Telling;
 using Nagwag.Bench.Cli.Typing;
@@ -10,7 +7,6 @@ using Nagwag.Packs.Watch;
 using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Movements;
 using Nagwag.Packs.Watch.Noticing;
-using Nagwag.Packs.Watch.Photos.Showing.Marked;
 using Nagwag.Packs.Watch.Noticing.Logging;
 
 namespace Nagwag.Bench.Cli.Listening;
@@ -82,11 +78,15 @@ internal sealed class ChatListening(WatchPack pack, HealthRead opening, bool ope
     /// <inheritdoc />
     public bool TryShowPhoto(bool onlyJustOffered)
     {
-        if (_listening is not { HasOffered: true } listening || _told is not { } told) return false;
+        if (_listening is not { } listening || _told is not { } told) return false;
         if (onlyJustOffered && !told.IsOfferLast) return false;
+        // Fixed as they pressed Enter: an offer the screen takes from now on isn't the one they answered.
+        if (told.Offer is not { } offer) return false;
 
+        var opening = new OfferOpening(listening.TryShowKeptAsync, line => told.Say(line, offer: null),
+            pack.Notes.NoteOpened, TimeProvider.System);
         // A disk that hangs holds the photo back, and never the person.
-        Task.Run(() => ShowPhotoAsync(listening, told)).Wait(LongestWait);
+        Task.Run(() => opening.OpenAsync(offer, _end.Token)).Wait(LongestWait);
         return true;
     }
 
@@ -109,24 +109,5 @@ internal sealed class ChatListening(WatchPack pack, HealthRead opening, bool ope
         var listening = _listening?.DisposeAsync().AsTask() ?? Task.CompletedTask;
         var told = _told?.DisposeAsync().AsTask() ?? Task.CompletedTask;
         await Task.WhenAll(listening, told);
-    }
-
-    /// <summary>Opens the photo that was offered last, and says whether it did.</summary>
-    private async Task ShowPhotoAsync(EventListening listening, ToldLines told)
-    {
-        var opened = OpenedPhoto.None;
-        try
-        {
-            opened = await listening.TryShowOfferedAsync(_end.Token);
-        }
-        catch (Exception)
-        {
-            // Whatever went wrong, the person hears that it didn't open. After the chat's end nobody is left to.
-        }
-
-        told.Say(MessageText.Format(opened.How is ShownPhoto.NotShown
-            ? TypedUserText.PhotoNotShown
-            : TypedUserText.PhotoShown), offersPhoto: false);
-        if (OpenedWords.TellUnmarked(opened) is { } unmarked) told.Say(unmarked, offersPhoto: false);
     }
 }

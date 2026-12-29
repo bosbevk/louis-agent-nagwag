@@ -7,13 +7,15 @@ using LouisAgent.Core.Llm.ToolChoice;
 using LouisAgent.Core.Llm.ToolSearch;
 using LouisAgent.Core.Llm.UsageMapping;
 using Microsoft.Extensions.AI;
+using Nagwag.Bench.Cli.ModelView;
 
 namespace Nagwag.Bench.Cli.Thinking;
 
 /// <summary>
 /// A model provider whose thinking a person doesn't see: it asks for none of its text and passes none on, so the chat
-/// shows the answer alone. A woken AI's turn thinks as its own setting says, and no failure says the key. In all else
-/// it is the provider it holds.
+/// shows the answer alone. No failure says the key, a woken AI's turn thinks as its own setting says, and the model is
+/// given the tools and their answers as <see cref="ModelViewClient"/> has them. In all else it is the provider it
+/// holds.
 /// </summary>
 /// <remarks>
 /// Decorator (Gang of Four) over the framework's strategy. The framework has no setting that hides a thought it asks
@@ -27,8 +29,11 @@ public sealed class UnshownThinkingProvider(ILlmProvider inner) : ILlmProvider
     public string Name => inner.Name;
 
     /// <inheritdoc />
-    public IChatClient Create(LlmOptions options) =>
-        new UnshownThinkingClient(new TurnThinkingClient(new UnshownKeyClient(inner.Create(options), options.ApiKey)));
+    public IChatClient Create(LlmOptions options)
+    {
+        var client = new ModelViewClient(inner.Create(options), TimeProvider.System);
+        return new UnshownThinkingClient(new TurnThinkingClient(new UnshownKeyClient(client, options.ApiKey)));
+    }
 
     /// <inheritdoc />
     public IUsageMapper CreateUsageMapper() => inner.CreateUsageMapper();
