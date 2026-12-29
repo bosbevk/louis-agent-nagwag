@@ -23,11 +23,8 @@ public sealed class PeopleInThisChat(PeopleLimits limits)
     /// <summary>Those who are remembered, the one not seen for longest in front.</summary>
     private readonly List<KnownPerson> _known = [];
 
-    /// <summary>
-    /// What each number was given with, the first being 1. Those who are forgotten are in it too, and none stands for
-    /// one that was given for a single photo.
-    /// </summary>
-    private readonly List<PersonWord?> _given = [];
+    /// <summary>What each number was given with, the first being 1. Those who are forgotten are in it too.</summary>
+    private readonly List<PersonWord> _given = [];
 
     /// <summary>The numbers the person read.</summary>
     private readonly HashSet<int> _told = [];
@@ -84,6 +81,15 @@ public sealed class PeopleInThisChat(PeopleLimits limits)
     }
 
     /// <summary>
+    /// The person got these names with a photo they asked for, so nobody of them is new on the next one. For the watch
+    /// that tells nobody: whoever it has yet to tell them of stays news, or an answer could keep an arrival quiet.
+    /// </summary>
+    public void NoteShown(IReadOnlyList<SeenPerson> people)
+    {
+        lock (_gate) _told.UnionWith(people.Select(person => person.Number).OfType<int>());
+    }
+
+    /// <summary>
     /// The program told the person how many a picture shows, and named nobody. It would only say the same at every
     /// look, so nobody in it is news any more while they stay.
     /// </summary>
@@ -102,7 +108,10 @@ public sealed class PeopleInThisChat(PeopleLimits limits)
         }
     }
 
-    /// <summary>Gives everybody this picture lists their number, from left to right.</summary>
+    /// <summary>
+    /// Gives everybody this picture lists their number, from left to right. Two pictures that are read at once are
+    /// named one after the other, the last against the numbers the first one gave, so nobody in both gets two.
+    /// </summary>
     /// <param name="look">What its reader said.</param>
     /// <param name="sent">The list that went along with that very picture.</param>
     public IReadOnlyList<SeenPerson> Name(LookReading look, IReadOnlyList<ListedPerson> sent)
@@ -144,25 +153,6 @@ public sealed class PeopleInThisChat(PeopleLimits limits)
 
             Remember(inPicture);
             return seen;
-        }
-    }
-
-    /// <summary>
-    /// Gives everybody this picture lists a new number, from left to right, for a photo that was read without the
-    /// list. Nobody is held against them later, and their names are for that photo alone.
-    /// </summary>
-    public IReadOnlyList<SeenPerson> NameAlone(LookReading look)
-    {
-        lock (_gate)
-        {
-            return
-            [
-                .. look.Persons.Select(person =>
-                {
-                    _given.Add(null);
-                    return new SeenPerson(_given.Count, person.Word, person.Looks, IsAgain: false);
-                })
-            ];
         }
     }
 

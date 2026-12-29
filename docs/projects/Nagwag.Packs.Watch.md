@@ -759,9 +759,18 @@ there only where the watchman may be woken, and the woken AI has none of it.
 Somebody who is seen while the chat runs gets a word and a number, such as "man 1" or "woman 2". So you can tell who came
 back from who is new. It is one count for everybody, over the whole chat, and no number is given twice.
 
-On a photo you asked for yourself, people get a new number from the same count, for that photo alone: `NameAlone`. Nothing
-of earlier people is sent with it, so nobody can say who of them it is, and the chat's AI is told to say so. A model that
-gives no places is asked for no list of people there.
+On a photo you asked for yourself, people keep that number. `MarkedReading` sends the same list along as the watch does,
+only our words about people of this chat and never an earlier photo, and `PeopleInThisChat` names them by the same rules.
+So somebody who may be man 1 or not is `man ?` there too and uses up no number. The next clear photo decides, whether it
+is the watch's or yours. The chat's AI hears the names in the words the woken AI hears, from `PeopleWords`. Only for
+somebody without a number do they differ: on your own photo the program tells you nothing of them itself, so that AI is
+told to say "a man I can't place yet".
+
+Your photo may be read while the watch reads one of its own, and then neither reader knows of a number the other's photo
+is about to give. `PeopleInThisChat` therefore names one photo at a time, and holds the second against the numbers there
+are by then, so one person doesn't get two. Your own photo keeps nothing from you either: `NoteShown` notes only that
+those names aren't new to you, and somebody the watch has yet to tell you of stays news. A model that gives no places is
+asked for no list of people on such a photo, so nobody has a number there.
 
 For the first look of a turn `PictureReader.ReadLookAsync` asks for one part more in the form: everybody in the picture,
 one by one. The reader picks each word and each look, such as clothing and its colour, from a fixed list, so nothing it
@@ -1204,7 +1213,8 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Reading/PictureReader.cs` | Has a model read one or several pictures: `ReadAsync(pictures, cancellationToken)`, one with its people listed: `ReadLookAsync(picture, listed, cancellationToken)`, or answer one question about one: `AskAsync(picture, question, cancellationToken)` |
 | `Reading/PictureToRead.cs` | One picture to read: its `Jpeg`, its `Strip`, or none, and whether it is a part of what the camera sees (`IsPart`) or was made lighter (`IsLightened`), which a question's request tells the reader |
 | `Reading/People/` | The list of people beside a reading: what we send for it, the form with it, each `DescribedPerson` on it, and each `ListedPerson` they are held against; in `Comparing/`, the three answers to whether somebody is on that list; in `Looks/`, the choices a look has; and in `Places/`, the form with a place for each and the things beside them |
-| `People/PeopleInThisChat.cs`, `PeopleLimits.cs` | Gives people their numbers and remembers them: `List()`, `Name(look, sent)`, `HasGiven(word, number)`, `BeginVisit()`, `NoteTold(person)` and `NoteCounted(people)`; and how many, `Default`, with its range |
+| `People/PeopleInThisChat.cs`, `PeopleLimits.cs` | Gives people their numbers and remembers them: `List()`, `Name(look, sent)`, `HasGiven(word, number)`, `BeginVisit()`, `NoteTold(person)`, `NoteShown(people)` and `NoteCounted(people)`; and how many, `Default`, with its range |
+| `People/Telling/PeopleWords.cs` | What the agent hears of the people in a photo by name, the watch's or one the person asked for |
 | `People/Knowing/` | One who is remembered, `KnownPerson`, and whether they are here, gone or of an earlier visit; `PhotoMatch`, which gives a whole photo its numbers; and `SecondPhoto`, which has a `Stranger` wait for the next photo and says of each person who they are, a `Placing` |
 | `People/NumberReason.cs` | Why somebody has their number, or none yet, in the log's fixed words |
 | `People/SeenPerson.cs`, `NameWall.cs`, `NamesSaid.cs` | Somebody with a name, whether they only look like one of before and whether that is unsure; what takes a number nobody was given out of the AI's words; and whom those words name, and how surely |
@@ -1484,6 +1494,8 @@ however a weak reader wavers, `SecondPhotoTests` that "somebody else" in one pho
 `UnsureNumberTests` the easier rules and when a doubt is no news any more, and `HeldVisitTests`, in
 `Movements/Waking/Looks/Visits/`, who is told of over a visit's looks and what the log says of them. `NameWallTests`
 holds what becomes of a name nobody was given and which figures are no name.
+`MarkedViewTests`, in `Photos/Describing/`, holds a photo you ask for: its marks, that people keep their number on it, that
+one who can't be placed uses none up, and that two photos read at once give one person one number.
 `PeopleReadingTests`, in `Reading/People/`, holds that nothing wrong with the list, broken off or not, costs the
 reading, and `PeopleRequestSnapshotTests` all that is sent for it, with and without people to compare with, and our note
 on a strip with it. `LookAgainTests` holds too that `LookNow` sends that note, to be read and to be asked about.

@@ -2,6 +2,7 @@ using LouisAgent.Abstractions.Messages;
 using Nagwag.Packs.Watch.Marks;
 using Nagwag.Packs.Watch.Messages.Marks;
 using Nagwag.Packs.Watch.People;
+using Nagwag.Packs.Watch.People.Telling;
 using Nagwag.Packs.Watch.Photos.Showing;
 using Nagwag.Packs.Watch.Photos.Showing.Marked;
 using Nagwag.Packs.Watch.Reading;
@@ -49,12 +50,15 @@ internal sealed class MarkedReading(PictureReader reader, IPhotoScreen screen, P
     private async Task<string> ReadPlacesAsync(OfferedPhoto photo, PhotoOpener opener, PhotoWords words,
         CancellationToken stop)
     {
-        // No list of earlier people goes along, so nothing of them is sent for a photo somebody asked for.
-        var look = await reader.ReadLookAsync(photo.Photo.ToPictureToRead(), listed: [], stop);
+        // As for the watch's own photo, only our words about the people of this chat go along, and no photo of them.
+        var listed = people.List();
+        var look = await reader.ReadLookAsync(photo.Photo.ToPictureToRead(), listed, stop);
         var reading = look.Reading with { People = look.MostPeople };
         TellPeopleUnknown(reading);
 
-        var names = people.NameAlone(look);
+        // The watch may have named somebody since that list was made, so it goes along for whom the reader knew of.
+        var names = people.Name(look, listed);
+        people.NoteShown(names);
         var marks = look.Marks is { } places
             ? LabelledMarks.Of(places, [.. names.Select(person => person.TellLabel())])
             : null;
@@ -66,7 +70,7 @@ internal sealed class MarkedReading(PictureReader reader, IPhotoScreen screen, P
             ? [MessageText.Format(MarkMessage.HowToPoint)]
             : [];
         var told = ReadingWords.Tell(reading, words, marks?.TellThings(byLetter: isMarked) ?? []);
-        return string.Join('\n', [told, .. pointing, .. ReadingWords.TellNames(names)]);
+        return string.Join('\n', [told, .. pointing, .. PeopleWords.Tell(names, wasAskedFor: true)]);
     }
 
     /// <summary>Lets the marked copy follow, tells the person how that went, and says whether it opened.</summary>

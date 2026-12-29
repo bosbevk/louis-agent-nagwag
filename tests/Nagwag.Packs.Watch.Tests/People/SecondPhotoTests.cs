@@ -1,5 +1,5 @@
-using Nagwag.Packs.Watch.Movements.Waking.Turns.Looks;
 using Nagwag.Packs.Watch.People;
+using Nagwag.Packs.Watch.People.Telling;
 
 namespace Nagwag.Packs.Watch.Tests.People;
 

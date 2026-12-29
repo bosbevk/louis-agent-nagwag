@@ -9,6 +9,7 @@ namespace Nagwag.Packs.Watch.Photos.Showing.Marked;
 public sealed class PhotoOpener(IPhotoScreen screen, Func<OfferedPhoto, byte[]>? draw = null)
 {
     private readonly Func<OfferedPhoto, byte[]> _draw = draw ?? PhotoMarker.Draw;
+
     /// <summary>The longest the person waits for the marks. After that the photo opens without them.</summary>
     private static readonly TimeSpan LongestDrawing = TimeSpan.FromSeconds(2);
 
