@@ -1640,6 +1640,26 @@ strictly as the eval's. It also refuses a criterion the eval file doesn't ask of
 one in the eval file that no weak answer tries, and a trial with no good answer at all, since a judge that always says
 no would pass that.
 
+The same program can try which model sees best, on photos you give it. Put them in a folder of your own, outside the
+repository, with a `cases.json` that says what is true of each, then count first and run after:
+
+```
+dotnet run --project tests/Nagwag.Bench.Checks -- looks <folder> --count
+dotnet run --project tests/Nagwag.Bench.Checks -- looks <folder>
+```
+
+The count asks nothing and needs no key. It says how many calls there would be and the most they can cost. The run asks
+Haiku, then Sonnet, then Opus, each case with its story and without it, three times, one call at a time and with no
+retry. Before every call it adds the most that call could cost to what it has spent, and it stops before that could pass
+10 US dollars. It also stops when the credit is used up and after three failed calls in a row, and a failed call is never
+counted as wrong. Every answer goes into `results.json` in your folder as it comes, so a run that stops loses nothing,
+and it won't start over a `results.json` that is there. At the end it shows a table and lists the wrong ones by case and
+photo, so you can look at them. The prices are in `looks-prices.json`, beside the program.
+
+A case is `same` (the first photo is the known man 1, and each later one is asked about on its own), `count` (how many
+people) or `doing` (who does what, in order). `LookCase` and `CaseStep` hold the fields, and the marks are worked out in
+`Marker`.
+
 What the tools gave back in that file are the pretend Eye's own replies, whole. `TrialRepliesTests` plays the same calls
 on a pretend Eye and compares them, so the file can't drift from what the judge will really read. In a picture's reply
 the time and the picture's name differ each time, and those two alone are left out of the comparison. Of a photo that was

@@ -14,6 +14,11 @@
     <IsTestProject>false</IsTestProject>
   </PropertyGroup>
 
+  <!-- The prices of the models "looks" asks, read from beside the program. -->
+  <ItemGroup>
+    <None Update="looks-prices.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <!-- The framework's judge, a second model that says whether a sentence is true of what the agent answered. -->
   <ItemGroup>
     <PackageReference Include="LouisAgent.Evals" />

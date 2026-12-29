@@ -34,6 +34,8 @@ public enum ChecksUserText
           dotnet run --project tests/Nagwag.Bench.Checks -- replay <id>
             plays the recording of that conversation's newest kept run back to the agent as it is now
             no model is asked, so it costs nothing and needs no key
+          dotnet run --project tests/Nagwag.Bench.Checks -- looks <folder>
+            tries which model sees best, on the cases in that folder; add --count to see the most it can cost first
 
         All but replay ask the real model, so each run of those costs a little. The conversations are:
           {Conversations}

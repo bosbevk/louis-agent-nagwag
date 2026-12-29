@@ -14,5 +14,8 @@ public enum ChecksCommand
     Judge,
 
     /// <summary>Plays a kept run back, with no model asked.</summary>
-    Replay
+    Replay,
+
+    /// <summary>Tries which model sees best, on a folder of photos, or counts what that would cost.</summary>
+    Looks
 }
