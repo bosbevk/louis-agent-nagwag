@@ -32,6 +32,7 @@ using Nagwag.Bench.Cli.Starting.Sections.Reaching;
 using Nagwag.Bench.Cli.Starting.Switches;
 using Nagwag.Bench.Cli.Telling;
 using Nagwag.Bench.Cli.Typing;
+using Nagwag.Bench.Cli.Versioning;
 using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Noticing;
 using Nagwag.Packs.Watch.Photos;
@@ -156,6 +157,9 @@ try
     // What ssh wrote goes to the log as soon as there is one, so a start that stops still has it.
     var logs = host.Services.GetRequiredService<ILoggerFactory>();
     log = logs.CreateLogger<AcceptedEyes>();
+    // Which version runs, so two windows can be told apart: in the log now, and on the card the chat opens with.
+    var stamp = BuildStampReader.ReadOwn();
+    VersionLine.WriteTo(logs.CreateLogger(typeof(VersionLine)), stamp, TimeProvider.System);
     line.Report(logs.CreateLogger<EyeLine>());
     pack.Report(logs.CreateLogger<EyePhotographer>());
     var shown = host.Services.GetRequiredService<ChatLines>();
@@ -188,7 +192,8 @@ try
         };
     Console.SetIn(lines);
     var said = ChatOpening.Describe(opening, picturesGoToTheAi, eventPhotos, parts, model, looksByItself);
-    await host.RunCliAsync(args, BenchComposition.Toolsets, said, ChatLook.Of(opening));
+    var look = ChatLook.Of(opening) with { Version = VersionLine.Of(stamp, TimeProvider.System) };
+    await host.RunCliAsync(args, BenchComposition.Toolsets, said, look);
     if (!lines.HasEnded) return 0;
 
     // An Eye that could be read at the opening had its last line in the chat already.
