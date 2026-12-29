@@ -7,5 +7,6 @@ public enum PictureFault
     TooLarge,
     Turned,
     BoxOutside,
-    DrawingLibraryMissing
+    DrawingLibraryMissing,
+    TooFewPhotos
 }

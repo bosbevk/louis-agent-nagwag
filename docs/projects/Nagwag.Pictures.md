@@ -1,10 +1,11 @@
 # Nagwag.Pictures
 
-> **Explanation.** How to get a closer look at one place in a photo, and how to mark places on a copy of it.
+> **Explanation.** How to get a closer look at one place in a photo, how to mark places on a copy of it, and how to make
+> one picture of several photos.
 
-Nagwag.Pictures is a library that cuts a rectangle from a full-size JPEG and draws boxes with labels on a copy of
-one. [The watch pack](Nagwag.Packs.Watch.md#marks-on-a-photo) draws its marks with it and reads a photo's size with it.
-Only its tests call the cutter so far.
+Nagwag.Pictures is a library that cuts a rectangle from a full-size JPEG, draws boxes with labels on a copy of one, and
+lays a few photos side by side in one picture. [The watch pack](Nagwag.Packs.Watch.md#marks-on-a-photo) draws its marks
+with it and reads a photo's size with it. Only its tests call the cutter and the collage so far.
 
 ## Purpose
 
@@ -56,6 +57,27 @@ strip.
 Line and letters grow with the photo: at 2304 pixels wide the line is 3 and the letters are 32. On a computer with no
 typeface the plate is still drawn, sized by the number of letters, and nothing can be read on it.
 
+### 5. Put photos side by side
+
+One photo shows how somebody stands. A few in a row show what they do. `CollageMaker.Make` takes up to six photos of one
+visit, each with its number, its time in the words the reader sees, the height of its strip and the places where people
+and animals are on it. It gives back one picture and says which photos it shows whole and which it had to leave out.
+
+The photos stand oldest first, row by row, two across for up to four of them and three across for five or six. Each has
+a white bar above it with its number and time, and nothing is ever drawn on a photo. A cell with no photo is plain grey.
+
+Every cell shows the same square of its photo, so the room stands still and the person moves. That square goes round
+everybody on all the photos, with a quarter of their size to spare on every side, so a door handle or a cup just beside
+them is in it. It is 220 pixels at least, so a cell is never enlarged more than twice. It slides back inside the photo
+at an edge and is never squashed.
+
+When that can't be done, you see the whole photo. A photo with no box goes in whole by itself, and its bar says so. All
+of them go whole when more than half have no box, when somebody crossed the room, or when they differ in size. A photo
+that can't be read is left out, its number is given back, and with fewer than two left there is no collage.
+
+The words in the bars come from the caller, as the marks' do. On a computer with no typeface the bars stay blank, so
+whoever sends a collage to a model says the numbers and times in words too.
+
 ## Structure
 
 | File | What to look for |
@@ -74,10 +96,17 @@ typeface the plate is still drawn, sized by the number of letters, and nothing c
 | `Marking/PictureMarker.cs` | The marked copy |
 | `Marking/MarkPen.cs` | The line, the plate, their colours and sizes |
 | `Marking/PlateSpot.cs` | Where a label's plate goes |
+| `Collages/CollageMaker.cs` | One picture of several photos |
+| `Collages/CollagePhoto.cs`, `CollageWords.cs` | A photo as it goes in, and the words for the bars |
+| `Collages/Collage.cs` | The result |
+| `Collages/Drawing/CollageWindow.cs` | The one square that every cell shows |
+| `Collages/Drawing/CollageGrid.cs` | Where the cells stand |
+| `Collages/Drawing/CellPen.cs`, `CollageSizes.cs` | Drawing a photo and its bar, and every size |
 
 ## Configuration
 
-There are no settings. The caller gives the strip height with each photo, and the order or the boxes and words.
+There are no settings. The caller gives the strip height with each photo, and the order or the boxes and words. How
+many photos a collage holds is how many the caller hands in.
 
 ## Extending it
 
@@ -90,6 +119,10 @@ projects it takes the devices' contract alone, for `ViewArea`.
 looks at lines and plates, never at the shapes of letters. It also draws the baked letters of the Eye's strip, since
 only it may draw: `BakedLettersTests` compares the sheets in the device service with what the two fonts beside it draw,
 on Windows. `DrawingLibraryTests` in `Nagwag.Rules.Tests` checks which project takes SkiaSharp.
+
+The tests in `Collages/` use photos of plain colours. `CollageWindowTests` holds the square, `CollageLayoutTests` the
+order, the size and that no photo is drawn on, `CollageCellTests` what a cell shows, and `CollageLeftOutTests` a broken
+photo, too few, too many, and that twenty collages keep no picture in memory.
 
 ## Limits and plans
 
