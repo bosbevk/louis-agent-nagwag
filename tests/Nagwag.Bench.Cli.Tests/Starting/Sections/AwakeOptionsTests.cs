@@ -18,7 +18,8 @@ public sealed class AwakeOptionsTests
         var limits = ChatLimits.ReadFrom(Set(("DayDollars", "10"), ("DayLooks", "200"),
             ("NextLookAfter", "00:00:30"), ("VisitOverAfter", "00:09:00"),
             ("WaitForPerson", "00:04:00"), ("TurnTime", "00:00:50"), ("ToolCalls", "5"), ("TurnDollars", "0.01"),
-            ("AnswerLetters", "300"), ("PhotosKept", "40"), ("PhotoBytes", "67108864"), ("Looks", "3"))).Waking;
+            ("AnswerLetters", "300"), ("PhotosKept", "40"), ("PhotoBytes", "67108864"), ("Looks", "3"),
+            ("StillTryingEvery", "00:00:30"))).Waking;
 
         var expected = new WakeLimits(TimeSpan.FromMinutes(9), TimeSpan.FromMinutes(4), TimeSpan.FromSeconds(50), 5,
             0.01m, 300, 40, 67108864)
@@ -26,7 +27,8 @@ public sealed class AwakeOptionsTests
             LooksInATurn = 3,
             DayDollars = 10,
             DayLooks = 200,
-            NextLookAfter = TimeSpan.FromSeconds(30)
+            NextLookAfter = TimeSpan.FromSeconds(30),
+            StillTryingEvery = TimeSpan.FromSeconds(30)
         };
         Assert.Multiple(() =>
         {
@@ -62,6 +64,8 @@ public sealed class AwakeOptionsTests
     [TestCase("PhotosKept", "201")]
     [TestCase("PhotoBytes", "536870913")]
     [TestCase("TurnTime", "01:00:00")]
+    [TestCase("StillTryingEvery", "00:00:09")]
+    [TestCase("StillTryingEvery", "00:10:01")]
     public void PastItsRange_ItStopsTheStart_ByName(string name, string value) =>
         Assert.That(Assert.Throws<DamagedSettingsException>(() => ChatLimits.ReadFrom(Set((name, value))))!.Message,
             Does.StartWith($"Awake:{name} is outside its range"));

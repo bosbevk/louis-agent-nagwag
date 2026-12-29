@@ -29,7 +29,12 @@ internal sealed class AwakeLog(ILogger log)
     /// <summary>Writes that the person got a short line that the watching goes on, by its kind and time.</summary>
     public void Write(DateTimeOffset at, SignKind kind)
     {
-        var message = kind is SignKind.StillLooking ? AwakeLogMessage.StillLooking : AwakeLogMessage.SensorsQuiet;
+        var message = kind switch
+        {
+            SignKind.StillLooking => AwakeLogMessage.StillLooking,
+            SignKind.StillCannotSee => AwakeLogMessage.StillCannotSee,
+            _ => AwakeLogMessage.SensorsQuiet
+        };
         var sign = new AwakeHoles(UtcLogTime.Write(at), MessageText.Template(message));
         Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.Sign, sign));
     }

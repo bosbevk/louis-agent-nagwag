@@ -36,6 +36,7 @@ internal sealed class SignOfLifeWatch(IAwakeHost host, AwakeLog log, WakeLimits 
 
     private bool _isLooking;
     private bool _sawInThisLook;
+    private bool _failedInThisLook;
     private bool _saidInThisLook;
     private bool _owesQuiet;
 
@@ -89,7 +90,7 @@ internal sealed class SignOfLifeWatch(IAwakeHost host, AwakeLog log, WakeLimits 
         var seen = new Sight(photoAt, clock.GetTimestamp(), end.MostPeople, Place(end));
         lock (_gate)
         {
-            (_latest, _sawInThisLook, _owesQuiet) = (seen, true, true);
+            (_latest, _sawInThisLook, _owesQuiet, _failedInThisLook) = (seen, true, true, false);
             // An unclear photo keeps an earlier somebody, and never an earlier nobody: they may have come since.
             if (seen.People is not PeopleSeen.CannotTell) _clear = seen;
             else if (_clear is { People: PeopleSeen.None }) _clear = null;
@@ -97,15 +98,18 @@ internal sealed class SignOfLifeWatch(IAwakeHost host, AwakeLog log, WakeLimits 
     }
 
     /// <summary>Nobody could say what moved, and the words for that stand alone.</summary>
-    public void NoteFailed()
+    /// <param name="why">Why, which says whether it goes on trying.</param>
+    public void NoteFailed(NoLook why)
     {
-        lock (_gate) (_clear, _owesQuiet, _sawInThisLook) = (null, false, false);
+        lock (_gate)
+            (_clear, _owesQuiet, _sawInThisLook, _failedInThisLook) =
+                (null, false, false, Troubles.IsTriedAgain(why));
     }
 
     /// <summary>A look begins, which has seen and said nothing yet.</summary>
     private void BeginLook()
     {
-        lock (_gate) (_isLooking, _sawInThisLook, _saidInThisLook) = (true, false, false);
+        lock (_gate) (_isLooking, _sawInThisLook, _failedInThisLook, _saidInThisLook) = (true, false, false, false);
     }
 
     /// <summary>Says what a look that has ended leaves due, and never that it goes on when it doesn't.</summary>
@@ -116,11 +120,22 @@ internal sealed class SignOfLifeWatch(IAwakeHost host, AwakeLog log, WakeLimits 
             _isLooking = false;
             TellQuiet();
             if (!goesOn) return;
-            if (_sensors is not SensorsNow.Notices || !_sawInThisLook || _saidInThisLook || isQuiet()) return;
-            if (_saidAt is { } said && clock.GetElapsedTime(said) < limits.StillLookingEvery) return;
+            if (_sensors is not SensorsNow.Notices || _saidInThisLook || isQuiet()) return;
 
-            Tell(SignKind.StillLooking, _latest!, _latest!.PhotoAt);
+            if (_sawInThisLook && IsDue(limits.StillLookingEvery))
+                Tell(SignKind.StillLooking, _latest!, _latest!.PhotoAt);
+            if (_failedInThisLook && IsDue(limits.StillTryingEvery)) TellCannotSee();
         }
+    }
+
+    /// <summary>Whether the last line of the watchman's is at least this old.</summary>
+    private bool IsDue(TimeSpan every) => _saidAt is not { } said || clock.GetElapsedTime(said) >= every;
+
+    /// <summary>A look that failed has no photo to go by.</summary>
+    private void TellCannotSee()
+    {
+        var now = clock.GetUtcNow();
+        Tell(SignKind.StillCannotSee, new Sight(now, clock.GetTimestamp(), PeopleSeen.CannotTell, []), now);
     }
 
     /// <summary>Says once after a look that every sensor went quiet; in quiet it is dropped for good.</summary>

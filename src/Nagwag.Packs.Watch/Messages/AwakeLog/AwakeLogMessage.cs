@@ -79,5 +79,7 @@ public enum AwakeLogMessage
 
     [Description("still looking")] StillLooking,
 
+    [Description("still can't see")] StillCannotSee,
+
     [Description("the sensors are quiet")] SensorsQuiet
 }

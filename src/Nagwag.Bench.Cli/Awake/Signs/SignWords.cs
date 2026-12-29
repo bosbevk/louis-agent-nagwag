@@ -21,8 +21,13 @@ internal sealed class SignWords(TimeProvider clock)
     {
         var now = clock.GetLocalNow();
         // A look's line comes often, so it says its second too.
-        if (sign.Kind is SignKind.StillLooking)
-            return MessageText.Format(AwakeUserText.Told, new ToldHoles(_times.Time(sign.At, now), Looked(sign)));
+        if (sign.Kind is SignKind.StillLooking or SignKind.StillCannotSee)
+        {
+            var sentence = sign.Kind is SignKind.StillLooking
+                ? Looked(sign)
+                : MessageText.Format(SignUserText.CannotSee);
+            return MessageText.Format(AwakeUserText.Told, new ToldHoles(_times.Time(sign.At, now), sentence));
+        }
 
         var said = Quiet(sign, _times.Minute(sign.PhotoAt, now));
         return MessageText.Format(AwakeUserText.Told, new ToldHoles(_times.Minute(sign.At, now), said));

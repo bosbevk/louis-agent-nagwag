@@ -80,6 +80,16 @@ public sealed record WakeLimits(TimeSpan VisitOverAfter, TimeSpan WaitForPerson,
     public static AllowedRange<TimeSpan> NoLookToldAgainAfterRange { get; } =
         new(TimeSpan.FromMinutes(1), TimeSpan.FromHours(1));
 
+    /// <summary>
+    /// The least time from a line of the watchman's to one that only says it still can't see, while look after look
+    /// fails.
+    /// </summary>
+    public TimeSpan StillTryingEvery { get; init; } = TimeSpan.FromMinutes(1);
+
+    /// <summary>What that may be set to.</summary>
+    public static AllowedRange<TimeSpan> StillTryingEveryRange { get; } =
+        new(TimeSpan.FromSeconds(10), TimeSpan.FromMinutes(10));
+
     /// <summary>The least time from a line of the watchman's to one that only says it is still looking.</summary>
     public TimeSpan StillLookingEvery { get; init; } = TimeSpan.FromSeconds(15);
 

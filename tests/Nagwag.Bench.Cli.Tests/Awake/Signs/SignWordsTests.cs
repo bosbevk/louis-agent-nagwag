@@ -49,6 +49,8 @@ public sealed class SignWordsTests
             "18:00:00  I looked: I see nobody.");
         yield return new(Sign(SignKind.StillLooking, PeopleSeen.CannotTell),
             "18:00:00  I looked: I can't tell from the photo whether anybody is there.");
+        yield return new(Sign(SignKind.StillCannotSee, PeopleSeen.CannotTell),
+            "18:00:00  I still can't see. I'm trying again.");
         yield return new(Sign(SignKind.SensorsQuiet, PeopleSeen.One, man),
             "18:00  The sensors are quiet now. Man 1 was still there at 17:59.");
         var alike = man with { Person = man.Person with { IsUnsure = true } };
