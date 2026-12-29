@@ -12,6 +12,12 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Nagwag.Packs.Watch\Nagwag.Packs.Watch.csproj" />
+    <ProjectReference Include="..\Nagwag.Pictures\Nagwag.Pictures.csproj" />
+  </ItemGroup>
+
+  <!-- The licences of the runtime and of the model go wherever a program with this library is published. -->
+  <ItemGroup>
+    <None Update="Licences\**\*" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

@@ -16,6 +16,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Nagwag.Spotter.RfDetr\Nagwag.Spotter.RfDetr.csproj" />
+    <ProjectReference Include="..\Nagwag.Packs.Watch.Testing\Nagwag.Packs.Watch.Testing.csproj" />
+    <ProjectReference Include="..\Nagwag.Testing\Nagwag.Testing.csproj" />
   </ItemGroup>
 
   <ItemGroup>

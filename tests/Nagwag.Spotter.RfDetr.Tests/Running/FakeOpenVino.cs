@@ -30,6 +30,9 @@ internal sealed class FakeOpenVino : IOpenVinoCalls, IDisposable
         ["labels"] = (OpenVinoElement.F32, [1, 2, 1], [9, 10])
     };
 
+    /// <summary>What a test does while the model runs, or nothing.</summary>
+    public Action? OnInfer { get; set; }
+
     /// <summary>What the input tensor held when the model last ran.</summary>
     public float[] RanOn { get; private set; } = [];
 
@@ -85,6 +88,7 @@ internal sealed class FakeOpenVino : IOpenVinoCalls, IDisposable
             Marshal.Copy(tensor.Data, RanOn, 0, RanOn.Length);
         }
 
+        OnInfer?.Invoke();
         return StatusOf(nameof(Infer));
     }
 
@@ -142,6 +146,7 @@ internal sealed class FakeOpenVino : IOpenVinoCalls, IDisposable
     {
         foreach (var memory in _memory)
             Marshal.FreeHGlobal(memory);
+        _memory.Clear();
     }
 
     /// <summary>Notes a call that makes something, and gives it a pointer of its own unless it fails.</summary>

@@ -1,9 +1,10 @@
 # The tests
 
 One test project for each project in `src/`, named for it with `.Tests` at the end, or `.IntegrationTests` for a test
-that starts a process or binds a real socket. Beside them are ten more: `Nagwag.Rules.Tests`, which holds the rules
-that read the whole repository and runs whole on every step, four shared test libraries, `Nagwag.Storage.Testing`,
-`Nagwag.Testing`, `Nagwag.Bench.Testing` and `Nagwag.Devices.Contract.Testing`, and five programs of the tests' own:
+that starts a process or binds a real socket. Beside them are eleven more: `Nagwag.Rules.Tests`, which holds the rules
+that read the whole repository and runs whole on every step, five shared test libraries, `Nagwag.Storage.Testing`,
+`Nagwag.Testing`, `Nagwag.Bench.Testing`, `Nagwag.Devices.Contract.Testing` and `Nagwag.Packs.Watch.Testing`, which holds
+what every spotter keeps, and five programs of the tests' own:
 `Nagwag.Bench.ScriptedSsh`, which stands in for `ssh` so the chat's line to the Eye is tried with no network,
 `Nagwag.Devices.Service.FailingHost`, `Nagwag.Devices.Drivers.ScriptedRpicamStill`, which plays the camera's still
 utility and stands in for Piper, `Nagwag.Bench.AlertEye`, which you start by hand to have a pretend Eye with an alert on
@@ -1743,10 +1744,12 @@ the files that run the model are held only as a whole, with nothing beside them.
 loading, with a loader that only notes what it is asked. The project also holds the command of `Nagwag.Bench.Checks` that
 puts those files out of their wheel, since that program has no test project of its own. All use small files of their own
 in a temporary folder, or an interface with no runtime behind it. No model is read or run, and no library is loaded.
+It also holds the numbers in and out of the model, who is one box and who is two, what only asks for a look, and the
+spotter itself: the places a look runs, a stop, a failure and the letting go.
 
 `Nagwag.Spotter.RfDetr.IntegrationTests` is where the real library runs the real model: its calls, a spoilt model, the
-memory over a thousand runs and which files are loaded. They carry the `Integration` category, you run them by hand, and
-on a computer without the files they skip themselves.
+memory over a thousand runs, which files are loaded, the spotter's contract and how long a look takes. They carry the
+`Integration` category, you run them by hand, and on a computer without the files they skip themselves.
 
 Last is `Nagwag.Rules.Tests`, whose tests read the repository itself. They walk it through `RepositoryFiles`, from the
 folder that holds `Nagwag.slnx` down. The walk leaves out `bin` and `obj`, a link, and any folder below the root that

@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using Nagwag.Spotter.RfDetr.Files;
-using Nagwag.Spotter.RfDetr.Loading;
 using Nagwag.Spotter.RfDetr.Native;
 using Nagwag.Spotter.RfDetr.Running;
 
@@ -16,24 +15,16 @@ public sealed class LoadedModelOnTheRuntimeTests
 {
     private const int Numbers = 3 * LoadedModel.Side * LoadedModel.Side;
 
-    private static readonly string Folder = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "louis-agent Eye", "spotter");
-
-    private static readonly string Runtime = Path.Combine(Folder, "runtime");
-
-    private NativeOpenVino _calls = null!;
+    private IOpenVinoCalls _calls = null!;
     private byte[] _model = [];
 
     /// <summary>Loads the runtime once, or skips all of this when the files aren't here.</summary>
     [OneTimeSetUp]
     public async Task LoadTheRuntime()
     {
-        if (!Directory.Exists(Runtime) || !File.Exists(Path.Combine(Folder, PinnedFiles.Model.Name)))
-            Assert.Ignore("The spotter's files aren't on this computer, so nothing was loaded.");
-
-        _model = await PinnedFileReader.ReadAsync(Folder, PinnedFiles.Model, CancellationToken.None);
-        _calls = new NativeOpenVino(await RuntimeLibraries.LoadAsync(
-            Runtime, PinnedFiles.Runtime, new WindowsRuntimeLoader(), CancellationToken.None));
+        SpotterFiles.SkipWithoutThem();
+        _model = await PinnedFileReader.ReadAsync(SpotterFiles.Folder, PinnedFiles.Model, CancellationToken.None);
+        _calls = await RfDetrSpotterMaker.Real.LoadAsync(SpotterFiles.Runtime, CancellationToken.None);
     }
 
     /// <summary>The model is read from the array, and gives 300 boxes and their scores.</summary>
@@ -98,7 +89,7 @@ public sealed class LoadedModelOnTheRuntimeTests
             Path.GetFileName(file).StartsWith("tbb", StringComparison.OrdinalIgnoreCase));
 
         Assert.That(
-            theirs, Is.EquivalentTo(PinnedFiles.Runtime.Select(pin => Path.Combine(Runtime, pin.Name)))
+            theirs, Is.EquivalentTo(PinnedFiles.Runtime.Select(pin => Path.Combine(SpotterFiles.Runtime, pin.Name)))
                 .IgnoreCase);
     }
 

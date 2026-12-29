@@ -1700,8 +1700,8 @@ Piper, with
 
 The spotter's tests are in `Spotting/`, on a clock the test moves. `BoundedSpotterTests` holds that a look which fails is
 never an empty list, each of the four reasons, that a caller who leaves hears a cancel, and the 2 seconds of letting go.
-`SpottedBoxTests` holds how edges become a box and which ones are refused. `SpotterContract` holds what every spotter does,
-and `PretendSpotterTests` runs it over the pretend one.
+`SpottedBoxTests` holds how edges become a box and which ones are refused. `SpotterContract`, in
+`Nagwag.Packs.Watch.Testing`, holds what every spotter does, and `PretendSpotterTests` runs it over the pretend one.
 
 ## Limits and plans
 

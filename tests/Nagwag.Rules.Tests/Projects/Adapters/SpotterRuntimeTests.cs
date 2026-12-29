@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Xml.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Nagwag.Rules.Tests.Layout;
@@ -16,11 +17,6 @@ public sealed class SpotterRuntimeTests
     private const string Runtime = "openvino";
 
     private const string Project = "src/Nagwag.Spotter.RfDetr/";
-
-    /// <summary>The line that sends every licence text along to where a program is published.</summary>
-    private const string PublishLine =
-        @"<None Include=""Licences\**\*"" Link=""licences\%(RecursiveDir)%(Filename)%(Extension)"" " +
-        @"CopyToPublishDirectory=""PreserveNewest"" />";
 
     /// <summary>
     /// Each licence text as its maker ships it, with its SHA-256: four from Intel's wheel of the runtime, one from
@@ -77,9 +73,16 @@ public sealed class SpotterRuntimeTests
         {
             Assert.That(wrong, Is.Empty, "Each of these is missing or another text.");
             Assert.That(
-                File.ReadAllText(Path.Combine(project, "Nagwag.Spotter.RfDetr.csproj")), Does.Contain(PublishLine));
+                IsSentAlong(Path.Combine(project, "Nagwag.Spotter.RfDetr.csproj")), Is.True,
+                "The project file doesn't send the licences along when a program is published.");
         });
     }
+
+    /// <summary>Whether a project file puts its <c>Licences</c> folder beside a published program.</summary>
+    private static bool IsSentAlong(string projectFile) =>
+        XDocument.Load(projectFile).Descendants("None").Any(item =>
+            (string?)item.Attribute("Update") == @"Licences\**\*" &&
+            (string?)item.Attribute("CopyToPublishDirectory") == "PreserveNewest");
 
     /// <summary>The fingerprint of a file's bytes, or nothing when there is no file.</summary>
     private static string Sha256Of(string path) =>

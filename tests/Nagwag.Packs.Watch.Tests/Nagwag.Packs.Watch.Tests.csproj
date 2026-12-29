@@ -24,6 +24,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Nagwag.Packs.Watch\Nagwag.Packs.Watch.csproj" />
     <ProjectReference Include="..\Nagwag.Testing\Nagwag.Testing.csproj" />
+    <ProjectReference Include="..\Nagwag.Packs.Watch.Testing\Nagwag.Packs.Watch.Testing.csproj" />
   </ItemGroup>
 
   <ItemGroup>
