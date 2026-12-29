@@ -6,6 +6,7 @@ using Nagwag.Packs.Watch.Marks.Checking;
 using Nagwag.Packs.Watch.Marks.Scales;
 using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Packs.Watch.Reading.Form;
+using Nagwag.Packs.Watch.Reading.People.Comparing;
 using Nagwag.Packs.Watch.Reading.People.Looks;
 using Nagwag.Packs.Watch.Reading.People.Places;
 
@@ -29,7 +30,7 @@ internal static class PeopleForm
         FormWire.Options);
 
     /// <summary>The form of one whose people are held against a list.</summary>
-    private static readonly ChatResponseFormat Later = ChatResponseFormat.ForJsonSchema<Form<DescribedPerson>>(
+    private static readonly ChatResponseFormat Later = ChatResponseFormat.ForJsonSchema<Form<ComparedPerson>>(
         FormWire.Options);
 
     /// <summary>What the list is called on the wire.</summary>
@@ -53,7 +54,7 @@ internal static class PeopleForm
         if (seen is not null) (list, places) = PlacedForm.TakeOutPlaces(list);
 
         IReadOnlyList<DescribedPerson> persons = compares
-            ? ReadList<DescribedPerson>(list)
+            ? [.. ReadList<ComparedPerson>(list).Select(person => person.Describe())]
             : [.. ReadList<NewPerson>(list).Select(person => new DescribedPerson(person.Word, person.Looks, null))];
         persons = [.. persons.Take(MostRead)];
         var reading = ReadingForm.Read(rest, pictures: 1, limits);

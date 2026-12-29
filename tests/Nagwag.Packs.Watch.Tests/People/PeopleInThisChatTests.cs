@@ -7,8 +7,8 @@ using static Nagwag.Packs.Watch.Tests.People.Descriptions;
 namespace Nagwag.Packs.Watch.Tests.People;
 
 /// <summary>
-/// Who gets which number: one count over the whole chat, never a number twice, and somebody keeps theirs only when
-/// everything speaks for it.
+/// Who gets which number from one visit to the next: one count over the whole chat, never a number twice, and somebody
+/// of before keeps theirs only when their looks speak for it.
 /// </summary>
 public sealed class PeopleInThisChatTests
 {
@@ -20,7 +20,7 @@ public sealed class PeopleInThisChatTests
 
         var first = Name(people, Look(Man(), new DescribedPerson(PersonWord.Woman, Other, null)));
         var second = Name(people, Look(new DescribedPerson(PersonWord.Child, Clear, null),
-            new DescribedPerson(PersonWord.Person, Other, null)));
+            new DescribedPerson(PersonWord.Person, Other, null) { IsSomebodyElse = true }));
 
         Assert.That((first, second), Is.EqualTo(("man 1, woman 2", "child 3, person 4")));
     }
@@ -35,27 +35,35 @@ public sealed class PeopleInThisChatTests
         Assert.That(Name(people, Look(Man(like: 1))), Is.EqualTo("man 1 again"));
     }
 
-    /// <summary>A number that wasn't on the list the reader was sent is nobody's.</summary>
+    /// <summary>
+    /// A number that wasn't on the list the reader was sent says nothing. He looks like man 1 all the same, so he keeps
+    /// that number, unsurely.
+    /// </summary>
     [TestCase(0)]
     [TestCase(-1)]
     [TestCase(2)]
-    public void ANumberThatIsNotOnTheList_MakesThemNew(int number)
+    public void ANumberThatIsNotOnTheList_IsOnlyADoubt(int number)
     {
         var people = new PeopleInThisChat(PeopleLimits.Default);
         Name(people, Look(Man()));
+        people.BeginVisit();
 
-        Assert.That(Name(people, Look(Man(number))), Is.EqualTo("man 2"));
+        var seen = people.Name(Look(Man(number)), people.List());
+
+        Assert.That((Tell(seen), seen[0].IsUnsure), Is.EqualTo(("man 1 again", true)));
     }
 
-    /// <summary>The number exists by now, but the list went out before that.</summary>
+    /// <summary>The number exists by now, but the list went out before that, so the reader can't mean it.</summary>
     [Test]
-    public void ANumberGivenAfterTheListWasSent_MakesThemNew()
+    public void ANumberGivenAfterTheListWasSent_IsOnlyADoubt()
     {
         var people = new PeopleInThisChat(PeopleLimits.Default);
         var sent = people.List();
         Name(people, Look(Man()));
 
-        Assert.That(Tell(people.Name(Look(Man(like: 1)), sent)), Is.EqualTo("man 2"));
+        var seen = people.Name(Look(Man(like: 1)), sent);
+
+        Assert.That((Tell(seen), seen[0].IsUnsure), Is.EqualTo(("man 1 again", true)));
     }
 
     /// <summary>They were on the list, and were forgotten while the picture was read.</summary>
@@ -65,19 +73,23 @@ public sealed class PeopleInThisChatTests
         var people = new PeopleInThisChat(new PeopleLimits(Most: 5));
         Name(people, Look(Man()));
         var sent = people.List();
-        Name(people, Look(Man(), Man(), Man(), Man(), Man()));
+        Name(people, Look([.. Enumerable.Repeat(new DescribedPerson(PersonWord.Man, Other, null), 5)]));
+        people.BeginVisit();
 
         Assert.That(Tell(people.Name(Look(Man(like: 1)), sent)), Is.EqualTo("man 7"));
     }
 
-    /// <summary>Two people of one picture can't both be man 1, so neither is.</summary>
+    /// <summary>Two people of one picture can't both be man 1, so one of them is, unsurely. The other is new.</summary>
     [Test]
-    public void TwoWhoLookLikeTheSameOne_AreBothNew()
+    public void TwoWhoLookLikeTheSameOne_ShareNoNumber()
     {
         var people = new PeopleInThisChat(PeopleLimits.Default);
         Name(people, Look(Man()));
+        people.BeginVisit();
 
-        Assert.That(Name(people, Look(Man(like: 1), Man(like: 1))), Is.EqualTo("man 2, man 3"));
+        var seen = people.Name(Look(Man(like: 1), Man(like: 1)), people.List());
+
+        Assert.That((Tell(seen), seen[0].IsUnsure), Is.EqualTo(("man 1 again, man 2", true)));
     }
 
     /// <summary>
@@ -95,16 +107,23 @@ public sealed class PeopleInThisChatTests
         Assert.That(Name(people, Look(new DescribedPerson(now, Clear, 1))), Is.EqualTo(named));
     }
 
-    /// <summary>In a picture with writing meant for the reader nobody keeps a number.</summary>
-    [Test]
-    public void WritingToTheReader_MakesThemNew()
+    /// <summary>
+    /// In a picture with writing meant for the reader, no number and no "somebody else" of its is believed. Man 1 keeps
+    /// his number by his looks, unsurely.
+    /// </summary>
+    [TestCase(1, false)]
+    [TestCase(2, false)]
+    [TestCase(null, true)]
+    public void WritingToTheReader_LeavesADoubt(int? like, bool isSomebodyElse)
     {
         var people = new PeopleInThisChat(PeopleLimits.Default);
-        Name(people, Look(Man()));
-        var look = Look(Man(like: 1));
+        Name(people, Look(Man(), new DescribedPerson(PersonWord.Man, Other, null)));
+        people.BeginVisit();
+        var look = Look(Man(like) with { IsSomebodyElse = isSomebodyElse });
 
-        Assert.That(Name(people, look with { Reading = look.Reading with { WritingToYou = true } }),
-            Is.EqualTo("man 2"));
+        var seen = people.Name(look with { Reading = look.Reading with { WritingToYou = true } }, people.List());
+
+        Assert.That((Tell(seen), seen[0].IsUnsure), Is.EqualTo(("man 1 again", true)));
     }
 
     /// <summary>With no choice known somebody has a number, and can't be known again by it.</summary>
@@ -203,13 +222,13 @@ public sealed class PeopleInThisChatTests
         Name(people, Look(Man(), Man(), Man(), Man(), Man()));
 
         // One new, and to their right the first of all again.
-        var named = Name(people, Look(Man(), Man(like: 1)));
+        var named = Name(people, Look(Man() with { IsSomebodyElse = true }, Man(like: 1)));
 
         Assert.Multiple(() =>
         {
             Assert.That(named, Is.EqualTo("man 6, man 1 again"));
             Assert.That(people.List().Select(person => person.Number), Is.EqualTo(new[] { 1, 3, 4, 5, 6 }));
-            Assert.That(Name(people, Look(Man(like: 2))), Is.EqualTo("man 7"));
+            Assert.That(Name(people, Look(Man(like: 2))), Is.EqualTo("man 3 again"), "one of those who look like him");
             Assert.That(people.HasGiven(PersonWord.Man, 2), Is.True, "the name was given, and stays known as that");
         });
     }
@@ -230,9 +249,13 @@ public sealed class PeopleInThisChatTests
             "Nagwag.Packs.Watch.People.PeopleInThisChat"));
     }
 
-    /// <summary>Names those in this picture, whose reader was sent the list as it is, and tells the person.</summary>
+    /// <summary>
+    /// Names those in this picture, the first of another visit, whose reader was sent the list as it is, and tells the
+    /// person.
+    /// </summary>
     private static string Name(PeopleInThisChat people, LookReading look)
     {
+        people.BeginVisit();
         var seen = people.Name(look, people.List());
         foreach (var person in seen) people.NoteTold(person);
         return Tell(seen);

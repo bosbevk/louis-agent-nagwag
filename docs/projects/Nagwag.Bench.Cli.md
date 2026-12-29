@@ -44,6 +44,22 @@ it. The switch puts `libSkiaSharp.dll`, which draws the marks on a photo, inside
 beside the program and has to stay there. At a start the program unpacks it into your temporary folder. As the last step
 delete `libSkiaSharp.pdb` there. It is 101 MB, only helps whoever repairs that library, and no setting leaves it out.
 The program is 38.7 MB. It still needs .NET 11 on the computer.
+
+So that two windows can be told apart at once, the program says which version it is, on the card the chat opens with:
+`Version 0.1.1635, built 29 December 08:08`. The number is how many commits it was built from, and the publish command
+passes it in, with `-p:InformationalVersion=0.1.1635` added to the line above. A script is meant to run that line, so
+nobody counts or types anything. Built with files that aren't committed, the script passes `0.1.1635-changes`, and the
+line says `with changes`, since two different programs would otherwise carry one number. Where it can't count them all,
+as in a shallow clone, it passes nothing, and so does a plain `dotnet publish` or `dotnet run`: then the line says
+`Version unknown`. Any other odd value reads as unknown too, and never stops the start.
+
+Nothing is stamped into the code for this, so an ordinary build stays as quick as before. The time is when the program's
+own file was last written, in your own time, with the date left out on the day it was built. A copy made by Windows keeps
+it, while a tool that doesn't, such as Git Bash's plain `cp`, gives the copy the time of the copying. Run from source,
+it is the time of the small starter file .NET builds, which can be older than the code beside it. The log gets the same
+line with the commit, which the .NET SDK puts into the program by itself. `BuildStampReader` reads all this once, and
+`VersionLine` words it.
+
 The window is titled "louis-agent Eye", and when the program ends with a message in a window of its own, it waits for a key, so you can read it. A published program's screen is the chat's alone: no log line shows on
 it, not even a warning, and every one is in its log. The framework can only quieten its console down to warnings, so
 `QuietConsole` reaches for the framework's own console level.
@@ -379,8 +395,8 @@ names and a hash the framework worked out itself.
 
 ### 6. Which Eye this is
 
-The chat opens with a card. It gives the name people know the product by, louis-agent Eye, what it is for, and the
-version of louis-agent it runs on. Nagwag is only the project's name, so the card doesn't use it. In a terminal with
+The chat opens with a card. It gives the name people know the product by, louis-agent Eye, with the program's own
+version and build time beside it (section 1), what it is for, and the version of louis-agent it runs on. Nagwag is only the project's name, so the card doesn't use it. In a terminal with
 colours the card is a box with louis-agent's mark beside it. Send the output to a file and you get the same words as
 plain lines. Under the card stands one row about the Eye's camera:
 
@@ -924,6 +940,15 @@ photos stay in memory alone, the newest 50, until the chat ends, and one that is
 again. When nobody could look the chat says so in the program's own
 words, such as "14:02 I can't look again until 14:40. The sensors still notice." The exact cause goes to the log.
 
+Looks that find nothing new would leave the screen still, which looks broken. So while the sensors notice something he
+says now and then that he is still looking, such as "09:04  Still looking. Man 1 on the left and woman 2 on the right,
+nothing new.", at most once in `Awake:StillLookingEvery` after any line of his. When every sensor goes quiet after a
+look, one line says whom the last photo showed, as "09:06  The sensors are quiet now. Man 1 was still there at 09:05.";
+it never says the place is empty, and a sensor that can't be heard is no quiet. Whoever has no number yet is "a man I
+can't place yet" in both. The program writes both from the look's own reading. They offer no photo, so `yes` still opens
+the one offered before, the next one takes the place of one you haven't seen yet, the agent you talk to doesn't hear of
+them, and the log gets their kind and time alone.
+
 While the Eye is away no line reaches the agent, and then the program opens the photo itself. A bare `show me` or
 `wys my` opens the one it told you of last, and the chat says "Here is that photo.", with "I couldn't point at them on
 the photo." when it shows people and none has a box, "I couldn't point at the cat." for a thing it named, or "I couldn't
@@ -940,8 +965,10 @@ told of, you read "I see man 1. Want to see it?" instead, and "I see somebody." 
 Sometimes it is unsure whether somebody is man 1 of before. When the AI has nothing to say of the photo, you then read "I
 see somebody who looks like man 1.", or "I see more than one person." when the names don't fit. When its own words leave
 him out, the program adds "I also see somebody who looks like man 1." after them. Once you read that he looks like man 1,
-you hear it again only when he looks different. Of a crowd the program names three, and says "The others only look like
-people of before." of the rest.
+you hear it again only when he clearly looks different, or when he left and somebody like him came. When one photo alone
+says he is somebody else, you read "There's a man, I can't tell yet if it's man 1.", and the next clear one decides. If it
+says so too, you read "It isn't man 1. He's man 3 now." `PlacingWords` writes both, also after the AI's words. Of a
+crowd the program names three, and says "Some others only look like people of before." of the rest.
 
 `quiet` stops it with the rest. The
 [watch pack's page](Nagwag.Packs.Watch.md#how-long-it-looks) tells how a visit is followed.
@@ -1010,6 +1037,9 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Telling/WaitingText.cs`, `ShowLine.cs` | The last text the door gave, which may still wait and can then be replaced; and how a line is shown |
 | `Telling/NewsWords.cs`, `CountedWords.cs` | The words and local times of a line, `Line(news, eyeHeard)`, or of a whole message, `Message(gathered)`; and one sentence of a message |
 | `Telling/LineWords.cs` | Asks for those words, so that one which can't be made is lost alone and the log gets the kind of the fault |
+| `Versioning/BuildStampReader.cs`, `BuildStamp.cs` | What the program knows of its own build: the number the publish command passed, the commit, and when its file was written |
+| `Versioning/VersionLine.cs` | The line that says which version runs, for the card and for the log |
+| `Messages/VersionUserText.cs` | The words of that line, with their holes in `Holes/Versioning/` |
 | `Photos/PhotoFolder.cs` | Keeps photos in a folder closed to others, clears what earlier chats left, and deletes a chat's own when it ends |
 | `Photos/PhotoName.cs` | The name a photo gets, and whether a file's name is one of ours |
 | `Photos/Failures/` | A photo that couldn't be kept, and the three reasons: no place for it, a folder that isn't private, a file that couldn't be written |
@@ -1023,7 +1053,7 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Messages/Eye/MovementUserText.cs`, `LinkUserText.cs` | The sentences the chat says by itself, on movements and photos, and on what it can and can't hear, with their holes in `Holes/` |
 | `Messages/Eye/PartUserText.cs` | What you read a part of the Eye called, where `BenchUserText` has no name for it |
 | `Messages/LinesLog/LinesLogMessage.cs` | The lines in the log on a line that was lost and on the end of the loop that says them, on a line of the watchman's as it reaches the screen (its kind, the movement's time and the photo's, never its words), and on what `ssh` wrote and the line to the Eye dropping and coming back, with their holes in `Holes/` |
-| `Messages/LinesLog/OpeningLogMessage.cs` | The line in the log on the Eye at the chat's start |
+| `Messages/LinesLog/OpeningLogMessage.cs` | The lines in the log on the Eye at the chat's start and on the program's own version |
 | `Messages/Holes/` | What fills the texts of a stop: the framework's reason with the setting this kind of Eye's hash goes in, the folder that holds no settings, the setting a key is missing from, which settings file can't be read and why, and which settings hold something they don't take |
 | `Messages/Holes/Sections/` | What fills the line that refuses one of our own settings: its name, and the two ends it may take |
 | `Messages/Holes/Opening/` | What fills the opening lines: the pretend parts with the state, the state alone, the parts something is wrong with, the parts that aren't here yet, and the kind of failure |
@@ -1078,6 +1108,7 @@ same command when the key is missing.
 | `Pictures:OpenByThemselves` | `false` | Whether one photo opens by itself for each event of the Eye that both of its sensors noticed; only `true` turns it on, and today only a pretend camera is asked |
 | `Pictures:LookByThemselves` | `true` | Whether the AI is woken when the sensors notice something, looks and tells you; no photo then opens by itself, and a word that is neither `true` nor `false` stops the start |
 | `Awake:DayDollars`, `:DayLooks` | `25`, `12000` | What looking by itself may cost in 24 hours, 1 to 100 US dollars, and how often it may look with a model that has no price, 100 to 20000 |
+| `Awake:StillLookingEvery` | one minute | The least time from a line of his to one that only says he is still looking, 10 seconds to 10 minutes |
 | `Awake:NextLookAfter` | none | How long after a look the next may begin while the sensors notice something, at most 10 minutes; whatever moves anew is looked at at once |
 | `Awake:VisitOverAfter` | 10 minutes | How long nothing moves before the next is a new visit |
 | `Awake:WaitForPerson`, `:TurnTime` | 5 minutes, 1 minute | The longest a turn waits while you are busy in the chat, and the longest it takes |
@@ -1202,7 +1233,9 @@ never a pretend part as wrong, each part in everyday words, once what isn't here
 can't turn, the photo switch only when it is on, and a read that failed. What an answer of the Eye's is read as is held in
 [the watch pack's own tests](Nagwag.Packs.Watch.md#tests). `ChatLookTests` holds the card's words and the camera's row:
 one for each health it can have, a pretend camera called pretend, one that isn't fitted or watched never called real,
-and no row for a camera nobody knows about. `ChatOpeningTests` holds the first line for each way it does or doesn't
+and no row for a camera nobody knows about. `BuildStampReaderTests` and `VersionLineTests`, in `Versioning/`, hold what
+is read of a build and the words for it: a number passed in, none, an odd one, a file's time and a copy's, and the commit
+in the log and not on the card. `ChatOpeningTests` holds the first line for each way it does or doesn't
 watch, a real camera's too, that where photos go is said when they may go and not at all when they may not, and the line
 on the setting's old name.
 

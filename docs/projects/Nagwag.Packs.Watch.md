@@ -617,6 +617,12 @@ dollars unless you set another sum, or 12,000 looks for a model that has no pric
 most of it is used, and at the limit that he stopped looking and why, while the sensors' own lines go on. The count is
 kept in memory alone and goes by the steady clock, which only runs forward, so setting the computer's time frees none.
 
+A look that finds nothing new tells nothing, so `SignOfLifeWatch`, in `Movements/Waking/Signs/`, gives the host a
+`SignOfLife` to show: still looking, at most once in `WakeLimits.StillLookingEvery` after any line, and once when every
+sensor goes quiet after a look. It is made from the reader's count, names and boxes with no model call, and never marks
+anybody as told of, so what is told later is the same as without it. A look that failed has its own words and no such
+line. One sensor quiet while another can't be heard is `SensorsNow.PartlyOut`, which is no quiet.
+
 When the model's provider takes no request because the credit is used up, you read at once "I can't look any more, the
 credit is used up.", once, and the sensors' lines go on. It tries again every minute while they notice something, and
 says when it can look again. The pack knows no provider, so the program tells it why a request was turned down, as a
@@ -702,7 +708,7 @@ A question that fails costs that look, and none runs in the last ten seconds of 
 what it has. One that hangs costs more: nobody knows then what it cost, so the turn asks no model any more. When the AI
 never ends its turn, for that or any other reason, the reading still counts. People in it that you weren't told of, or
 whose number is unsure, get the program's own sentence, below. Only when it shows nobody, or can't tell and has nobody
-unsure, do you read that the turn failed.
+unsure or new to you, do you read that the turn failed.
 
 When a visit begins you read the sensors' line at once, with no AI and however busy you are. A visit begins with the
 first thing either sensor notices, and it ends once neither of them notices anything, as section 16 says. That first line
@@ -719,9 +725,9 @@ still waits there.
 
 The AI may also say that there is nothing new, and code doesn't take its word for that. It stands only when the reader saw
 people, no more of them than you were told of, and no writing meant for it, and when nobody among them has an unsure
-number, as told further down. Neither its list of them nor an answer may have seen more than that. So whoever sits
-there, and whom the reader counts, is told of once. Somebody only the list or an answer counted may be told of again at
-a later look, since what counts as told goes by the reader's own count of the photo. People you weren't told of get the
+number or came without you hearing of it, as told further down. Neither its list of them nor an answer may have seen more
+than that. So whoever sits there, and whom the reader counts, is told of once. Somebody only the list or an answer
+counted may be told of again at a later look, since what counts as told goes by the reader's own count of the photo. People you weren't told of get the
 program's own sentence, such as "I see man 1. Want to see it?", or "I see somebody." when they have no name. In every
 other case the held line is shown: one line with the time of the movement, or with the times of the first and the last
 and how many there were if there were more.
@@ -760,9 +766,11 @@ gives no places is asked for no list of people there.
 For the first look of a turn `PictureReader.ReadLookAsync` asks for one part more in the form: everybody in the picture,
 one by one. The reader picks each word and each look, such as clothing and its colour, from a fixed list, so nothing it
 writes in its own words is ever kept of a person. When somebody is remembered already, those people go along as a list,
-in our words made from those same choices, and the reader may say whom somebody looks like. A list that breaks the form,
-or that the answer breaks off in, costs the names alone, and the reading before it counts as ever. The list has 1,000
-tokens and 5 seconds of its own, on top of the limits a reading has, though an answer never gets more than 8,000 tokens.
+in our words made from those same choices. The reader then says one of three things of each person: that they are on the
+list, with the number, that they are clearly somebody else, or that it can't tell. The last two are never taken for each
+other, and an answer and a number that don't go together count as can't tell. A list that breaks the form, or that the
+answer breaks off in, costs the names alone, and the reading before it counts as ever. The list has 1,000 tokens
+and 5 seconds of its own, on top of the limits a reading has, though an answer never gets more than 8,000 tokens.
 A reader that uses up all of that time gives no reading, as one without a list does.
 
 The list can only have you told of more. When it has more people than the reader counted, the larger number decides
@@ -770,24 +778,59 @@ whether you hear of somebody. All that keeps something from you goes by the read
 nothing new, when it waits before the next look, when the sensors' line is left out and what you count as told of. So
 with a list of one and a count of nobody, you get both the sentence and the sensors' line.
 
-The reader never gives a number. `PeopleInThisChat` does, in code, and somebody keeps one of before only when their looks
-speak for it. In the new picture at least two of those have to say something, at least one of them has to be the same as
-before, and no more may differ than are the same. No hat, nothing in the hands and "other" say nothing, since they fit
-almost anybody, and a hat that is gone isn't a difference. That person also has to be on the list that was sent and be
-remembered still, and nobody else in the picture may have the same number. In a picture with writing meant for the reader
-nobody keeps one. Anybody else is new.
+The reader never gives a number. `PeopleInThisChat` does, in code, and its rule is that a doubt keeps the number. While a
+visit goes on, one man before and one man now are the same man, unless the photo gives a reason why not. A weak reader
+calls the same jacket black, then blue, and often can't tell who somebody is. Were each of those doubts a new number, one
+man at one desk would soon be man 8.
 
-A kept number is sure when the word is the same as before, or they were only a person and turn out a man, a woman or a
-child, who is still called "person 1", and the picture of before said two things or more, and the looks speak for it with
-every difference counted. Three easier rules let somebody keep a number unsurely, since a reading wavers. A hoodie, a
+So it knows who is here now: everybody the visit's last photos showed and nobody saw leave. Somebody has gone once a clear
+photo shows fewer people, one in which the reader's count and its list agree and nobody was seen poorly. They stay known
+and come back under their number. `PhotoMatch` gives out the numbers of a whole photo at once, in this order, and no two
+people share one:
+
+1. The number the reader gave, when neither the word nor the looks speak against it. When it gave one number twice, the
+   one who fits best has it, unsurely.
+2. Whoever is left over gets the number left over of those here, the closest two first: by their looks, then their word
+   and the reader's own number, and between two who look the same by where in the photo they were. That is a doubt.
+3. Then the number of somebody who has gone, when nothing speaks against it, and at last of somebody of an earlier visit,
+   when their looks fit.
+4. Anybody else is new. That takes a reason: the reader clearly saw somebody else in two photos in a row, there are more
+   people than numbers to keep, or both their word and their looks are clearly another's. One of those two alone may be
+   read wrong, so a man read as a woman once stays man 1.
+
+A reader also calls man 1 somebody else now and then, so once isn't enough. While somebody of the visit isn't in the photo
+and may be the one it means, `SecondPhoto` lets that person wait without a number. You hear of them at once: "There's a
+man on the left, I can't tell yet if it's man 1." Where they are is only in it when the reader gave a place. The next clear
+photo of them decides. When the reader says somebody else again they are new, and you read "It isn't man 1. He's man 3
+now." When it names man 1, or can't tell, you read that they look like man 1. A poor photo in between changes nothing, and
+once a clear photo doesn't show them they count as gone, with no number given. A woman waits too where only man 1 is
+missing, since a reader gets that word wrong as well. But then you read "There's a woman, I can't tell yet if I've seen
+them before.", and maybe later "I haven't seen them before. She's woman 3 now." On a photo they are "man ?", and the AI
+hears whom they may be and that it should give them no number.
+
+The log has one line for each person in the photo, with its time, their number and one of eight fixed reasons, such as
+"number 1: kept, in doubt" or "no number: waits for a second photo". It has nothing of how they look and nothing the
+reader wrote.
+
+From a poor view, one with fewer than two looks that say something, "somebody else" isn't believed. In a photo with writing
+meant for the reader neither that nor a number is, since the writing may have told it. Both leave the number, unsurely.
+
+For somebody of an earlier visit the looks have to speak for it. In the new picture at least two of those have to say
+something, at least one of them has to be the same as before, and no more may differ than are the same. No hat, nothing in
+the hands and "other" say nothing, since they fit almost anybody, and a hat that is gone isn't a difference.
+
+A kept number is sure when the reader gave it and the word is the same as before, or they were only a person and turn out
+a man, a woman or a child, who is still called "person 1". The picture of before also has to have said two things or
+more, and the looks have to speak for it with every difference counted. Three easier rules let somebody keep a number
+unsurely, since a reading wavers. A hoodie, a
 shirt, a jacket and a coat are near each other, and so are black, grey, blue and brown, where a dark one is read as
 another and the form has no shade. Near is no difference, and it is never the same. A man, a woman or a child of before
 who is now only a person may keep the number, while a man never turns into a woman. And one look that says something is
-enough to be remembered by, though knowing somebody again still takes two. With none you get a number and aren't
-remembered.
+enough to be remembered by, though knowing somebody again in another visit still takes two. With none you get a number,
+which holds while you stay, and you aren't on the list.
 
-What somebody is remembered by is their first look, and stays that. Past 20 people the one who wasn't seen for longest is
-forgotten. All of it is in memory alone, never in a log, and gone when the chat ends.
+What somebody is remembered by is their first look that said something, and stays that. Past 20 people the one who wasn't
+seen for longest is forgotten. Those looks are in memory alone, never in a log, and gone when the chat ends.
 
 The AI hears the names with its first look, and that somebody "looks like" one of before, never that it is them. Of an
 unsure one it hears that it "may be man 1, or somebody else who looks like him", or her, or them. When its sentence names
@@ -804,13 +847,19 @@ were told of, the program says "I see somebody who looks like man 1." and offers
 sensors' line where no photo can be opened. With more than three people, or names that don't fit the count, that is "I
 see more than one person."
 
-You aren't told the same doubt again and again, though. Once you read that somebody looks like man 1, `PeopleInThisChat`
-keeps how they looked, the newest time only. Somebody who matches that by the rules of a sure number isn't unsure any
-more, and is still only said to look like man 1. When the looks change again, you are told again. What you never read, as
-in `quiet`, doesn't count.
+The same goes for whoever comes while others of the visit are known: somebody new, or one who had gone and is back. You
+hear of them at once, also when there are no more people than you were told of. The first time you hear of one who is
+back, they only look like man 1, even when the reader is sure.
 
-One risk stays. Another person who looks much like one of before, and comes while nobody saw the first one leave, can be
-taken for them and not be told of.
+You aren't told the same doubt again and again, though. Once you read that somebody looks like man 1, that holds while they
+stay, however the reading wavers. It is told again when their looks are clearly others than those you were told of, or
+once they had gone. Nor does the program add "Looks like man 1 again." at every look to words that name whoever stays. In
+a later visit only looks that match by the rules of a sure number are no news. What you never read, as in `quiet`, doesn't
+count.
+
+One risk stays. Another person who takes somebody's place while nobody saw the first one leave can be taken for them. When
+the reader can't tell, you read once that they look like man 1. When it wrongly names them man 1 and their looks are
+near, you aren't told.
 
 Its answer also goes past `NameWall`. A name the chat never gave out loses its number there, so "man 7" reaches you as
 "man", and the rest is told as it was said, at once. Only figures one space after the word are a name, and only when
@@ -1154,8 +1203,10 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Health/HealthWords.cs` | What the agent hears of that read, broken parts first, or that nobody can say |
 | `Reading/PictureReader.cs` | Has a model read one or several pictures: `ReadAsync(pictures, cancellationToken)`, one with its people listed: `ReadLookAsync(picture, listed, cancellationToken)`, or answer one question about one: `AskAsync(picture, question, cancellationToken)` |
 | `Reading/PictureToRead.cs` | One picture to read: its `Jpeg`, its `Strip`, or none, and whether it is a part of what the camera sees (`IsPart`) or was made lighter (`IsLightened`), which a question's request tells the reader |
-| `Reading/People/` | The list of people beside a reading: what we send for it, the form with it, each `DescribedPerson` on it, and each `ListedPerson` they are held against; in `Looks/`, the choices a look has; and in `Places/`, the form with a place for each and the things beside them |
-| `People/PeopleInThisChat.cs`, `PeopleLimits.cs` | Gives people their numbers and remembers them: `List()`, `Name(look, sent)`, `HasGiven(word, number)` and `NoteTold(person)`; and how many, `Default`, with its range |
+| `Reading/People/` | The list of people beside a reading: what we send for it, the form with it, each `DescribedPerson` on it, and each `ListedPerson` they are held against; in `Comparing/`, the three answers to whether somebody is on that list; in `Looks/`, the choices a look has; and in `Places/`, the form with a place for each and the things beside them |
+| `People/PeopleInThisChat.cs`, `PeopleLimits.cs` | Gives people their numbers and remembers them: `List()`, `Name(look, sent)`, `HasGiven(word, number)`, `BeginVisit()`, `NoteTold(person)` and `NoteCounted(people)`; and how many, `Default`, with its range |
+| `People/Knowing/` | One who is remembered, `KnownPerson`, and whether they are here, gone or of an earlier visit; `PhotoMatch`, which gives a whole photo its numbers; and `SecondPhoto`, which has a `Stranger` wait for the next photo and says of each person who they are, a `Placing` |
+| `People/NumberReason.cs` | Why somebody has their number, or none yet, in the log's fixed words |
 | `People/SeenPerson.cs`, `NameWall.cs`, `NamesSaid.cs` | Somebody with a name, whether they only look like one of before and whether that is unsure; what takes a number nobody was given out of the AI's words; and whom those words name, and how surely |
 | `Marks/PhotoMark.cs`, `PhotoMarks.cs`, `MarkKind.cs`, `LabelledMark.cs` | A checked mark; a photo's marks, at most ten, how many were left out and the names of things without one; what a mark is round; and a mark with its label, `LabelAll(marks, people)` |
 | `Marks/LabelledMarks.cs`, `Marks/Telling/LabelsSaid.cs` | One photo's marks by their labels: `FindPlace(label)`, `TellThings()`, `TakeOutUnknown(words)` and `KeepTold(words)`; and the letters in brackets in an AI's words |
@@ -1428,8 +1479,11 @@ answer is taken.
 and a woman after him, that a kept sure number changes nothing about who is told of, and that an unsure one is told of
 once for the same looks, also when the AI's words leave them out. `ListedPeopleTests`, beside it, holds that the list
 only has more told and keeps nothing back, and who is said to look like one of before. `PeopleInThisChatTests`, in
-`People/`, holds each reason for a new number alone, `UnsureNumberTests` beside it the easier rules and when a doubt is
-no news any more, and `NameWallTests` what becomes of a name nobody was given and which figures are no name.
+`People/`, holds who keeps a number from one visit to the next, `HeldNumbersTests` that the numbers hold within one,
+however a weak reader wavers, `SecondPhotoTests` that "somebody else" in one photo alone makes nobody new,
+`UnsureNumberTests` the easier rules and when a doubt is no news any more, and `HeldVisitTests`, in
+`Movements/Waking/Looks/Visits/`, who is told of over a visit's looks and what the log says of them. `NameWallTests`
+holds what becomes of a name nobody was given and which figures are no name.
 `PeopleReadingTests`, in `Reading/People/`, holds that nothing wrong with the list, broken off or not, costs the
 reading, and `PeopleRequestSnapshotTests` all that is sent for it, with and without people to compare with, and our note
 on a strip with it. `LookAgainTests` holds too that `LookNow` sends that note, to be read and to be asked about.

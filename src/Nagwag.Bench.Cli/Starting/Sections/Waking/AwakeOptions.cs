@@ -26,6 +26,9 @@ public sealed record AwakeOptions
     /// <summary>How long after a look the next may begin, while the sensors notice something.</summary>
     public TimeSpan NextLookAfter { get; init; } = WakeLimits.Default.NextLookAfter;
 
+    /// <summary>The least time from a line of the watchman's to one that only says it is still looking.</summary>
+    public TimeSpan StillLookingEvery { get; init; } = WakeLimits.Default.StillLookingEvery;
+
     /// <summary>How long nothing is noticed before whoever comes next is a new visit.</summary>
     public TimeSpan VisitOverAfter { get; init; } = WakeLimits.Default.VisitOverAfter;
 
@@ -62,6 +65,8 @@ public sealed record AwakeOptions
         SettingRule<AwakeOptions>.For(nameof(DayLooks), options => options.DayLooks, WakeLimits.DayLooksRange),
         SettingRule<AwakeOptions>.For(nameof(NextLookAfter), options => options.NextLookAfter,
             WakeLimits.NextLookAfterRange),
+        SettingRule<AwakeOptions>.For(nameof(StillLookingEvery), options => options.StillLookingEvery,
+            WakeLimits.StillLookingEveryRange),
         SettingRule<AwakeOptions>.For(nameof(VisitOverAfter), options => options.VisitOverAfter,
             WakeLimits.VisitOverAfterRange),
         SettingRule<AwakeOptions>.For(nameof(WaitForPerson), options => options.WaitForPerson,
@@ -110,6 +115,7 @@ public sealed record AwakeOptions
         DayDollars = DayDollars,
         DayLooks = DayLooks,
         NextLookAfter = NextLookAfter,
+        StillLookingEvery = StillLookingEvery,
         VisitOverAfter = VisitOverAfter,
         WaitForPerson = WaitForPerson,
         TurnTime = TurnTime,

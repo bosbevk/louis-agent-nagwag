@@ -23,6 +23,13 @@ internal sealed record AwakeParts(IAwakeHost Host, AwakeTurn Turn, PhotoLock Hol
     bool CanLook, AwakeLog Log, IHeldLines Lines, PeopleInThisChat People, FirstLook? First = null,
     Func<Exception, ModelRefusal>? RefusalOf = null)
 {
+    /// <summary>A turn begins, and with a visit's first one nobody is known to be here any more.</summary>
+    public void BeginTurn(bool isNewVisit)
+    {
+        Lines.BeginTurn();
+        if (isNewVisit) People.BeginVisit();
+    }
+
     /// <summary>
     /// Waits for room in the chat. The sensors' line doesn't wait: a person who is busy has it at once.
     /// </summary>

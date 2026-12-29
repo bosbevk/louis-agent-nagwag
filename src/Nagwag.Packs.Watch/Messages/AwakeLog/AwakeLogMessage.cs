@@ -27,6 +27,14 @@ public enum AwakeLogMessage
     [Holes(typeof(AwakeFaultHoles))]
     CutFailed,
 
+    [Description("In the photo of {PhotoAtUtc}, number {Number}: {Why}.")]
+    [Holes(typeof(NumberHoles))]
+    Number,
+
+    [Description("In the photo of {PhotoAtUtc}, no number: {Why}.")]
+    [Holes(typeof(WaitingHoles))]
+    NoNumber,
+
     [Description("""
         Another Eye answers now, so the listening stopped. This chat notices nothing more, so open it again.
         """)]
@@ -49,5 +57,13 @@ public enum AwakeLogMessage
     Quiet,
 
     [Description("the first look was turned down with no thinking, so it gets the least there is from now on")]
-    FirstThinks
+    FirstThinks,
+
+    [Description("The person got a short line at {MovementAtUtc}: {Outcome}.")]
+    [Holes(typeof(AwakeHoles))]
+    Sign,
+
+    [Description("still looking")] StillLooking,
+
+    [Description("the sensors are quiet")] SensorsQuiet
 }

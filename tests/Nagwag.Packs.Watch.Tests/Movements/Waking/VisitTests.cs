@@ -55,7 +55,8 @@ public sealed class VisitTests
         if (quiet) rig.Watch.SetQuiet(true);
         else rig.Watch.Hear(SensorsNow.Nothing);
         room.Release();
-        await rig.UntilAsync(() => rig.Log.Lines.Count == 21, "The last turn's end");
+        // Sensors that went quiet have a short line of their own, which the log keeps after the turn's end.
+        await rig.UntilAsync(() => rig.Log.Lines.Count >= 21, "The last turn's end");
         rig.Clock.Advance(TimeSpan.FromMinutes(1));
 
         Assert.That(rig.Calls, Has.Count.EqualTo(21));

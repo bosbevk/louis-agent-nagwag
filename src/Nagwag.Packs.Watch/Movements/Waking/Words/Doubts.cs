@@ -13,12 +13,18 @@ public sealed record Doubts(IReadOnlyList<SeenPerson> OnlyLooksLike, IReadOnlyLi
     /// <summary>The most people of each kind who are named, or the line is too long to read.</summary>
     private const int MostNamed = 3;
 
-    /// <summary>Everybody the person reads of by name in what is added.</summary>
-    internal IEnumerable<SeenPerson> Named => OnlyLooksLike.Concat(AlsoSees);
+    /// <summary>
+    /// Those with a sentence of their own, whatever the words say: that they may be one of before, or that they
+    /// turned out to be somebody new.
+    /// </summary>
+    public IReadOnlyList<SeenPerson> WithOwnSentence { get; init; } = [];
+
+    /// <summary>Everybody the person reads of in what is added.</summary>
+    internal IEnumerable<SeenPerson> Named => [.. OnlyLooksLike, .. AlsoSees, .. WithOwnSentence];
 
     /// <summary>
     /// The doubts to add; none when the words need none. Whom the person didn't read of is looked for in all the
-    /// words, since the AI they ask may tell of them.
+    /// words, since the AI they ask may tell of them. Of whoever stayed since the person read their name there is none.
     /// </summary>
     /// <param name="people">The people in the photo.</param>
     /// <param name="said">The words the person reads.</param>
@@ -26,15 +32,19 @@ public sealed record Doubts(IReadOnlyList<SeenPerson> OnlyLooksLike, IReadOnlyLi
     internal static Doubts? Find(IReadOnlyList<SeenPerson> people, string said, string? inFull)
     {
         var (read, all) = (new NamesSaid(said), new NamesSaid(inFull ?? said));
-        var tooSure = people.Where(person => person.OnlyLooksAlike).Where(person =>
+        var tooSure = people.Where(person => person is { OnlyLooksAlike: true, IsStillHere: false }).Where(person =>
         {
             var words = read.Has(person) ? read : all;
             return words.Has(person) && !words.SaysLooksLike(person);
         }).ToList();
         var leftOut = people.Where(person => person.IsUnsure && !read.Has(person)).Except(tooSure).ToList();
-        if (tooSure.Count + leftOut.Count == 0) return null;
+        var own = people.Where(person => person.HasUntoldSentence).ToList();
+        if (tooSure.Count + leftOut.Count + own.Count == 0) return null;
 
         return new Doubts([.. tooSure.Take(MostNamed)], [.. leftOut.Take(MostNamed)],
-            tooSure.Count > MostNamed || leftOut.Count > MostNamed);
+            tooSure.Count > MostNamed || leftOut.Count > MostNamed)
+        {
+            WithOwnSentence = own
+        };
     }
 }

@@ -38,8 +38,7 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
 
     private readonly Quietness _quiet = new();
 
-    /// <summary>What the sensors said last, and whether the last look due was one.</summary>
-    private volatile SensorsNow _sensors;
+    /// <summary>Whether the last look due was one.</summary>
     private bool _looked;
 
     /// <summary>One that waits for movements already.</summary>
@@ -117,7 +116,7 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
                 if (_visit.UntilDue() is { } wait && wait <= TimeSpan.Zero)
                 {
                     _looked = false;
-                    await TryLookAsync(stop);
+                    await _teller.Signs.LookAsync(() => TryLookAsync(stop));
                     LookOn();
                 }
                 else if (!await WaitForMoreAsync(_visit.UntilDue(), stop))
@@ -205,7 +204,7 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
     private async Task WakeAsync(DateTimeOffset movementAt, CancellationToken stop)
     {
         var (quietChanges, isNew) = (_quiet.Changes, _visit.IsNew);
-        _parts.Lines.BeginTurn();
+        _parts.BeginTurn(isNew);
         var call = new WakeCall(_visit.BeginTurn(), _visit.Lost, isNew, _parts.CanLook, _teller.Before,
             _teller.LastFailed);
         using var over = new CancellationTokenSource(_limits.TurnTime, _clock);
@@ -241,7 +240,7 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
 
         // Before the turn's end is told, so the two lines never come the other way round.
         await first;
-        _parts.Log.WriteCutFault(movementAt, end.CutFault);
+        _parts.Log.WritePhoto(movementAt, end);
         if (quietChanges == _quiet.Changes)
         {
             _teller.TellEnd(movementAt, end, call.Moved, refused);
@@ -252,13 +251,13 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
     }
 
     /// <summary>Takes in what the sensors say now, which decides whether a look follows the one before.</summary>
-    public void Hear(SensorsNow now) => _sensors = now;
+    public void Hear(SensorsNow now) => _teller.Signs.Hear(now);
 
     /// <summary>While the sensors notice something, the next look begins as soon as this one has ended.</summary>
     private void LookOn()
     {
         // In quiet what is noted here is dropped again at once, so nothing is looked at.
-        if (!_parts.CanLook || _brake.IsReached || _sensors != SensorsNow.Notices) return;
+        if (!_parts.CanLook || _brake.IsReached || _teller.Signs.Sensors != SensorsNow.Notices) return;
 
         var failed = !_looked || _teller.LastFailed;
         _visit.StillNoticed(_clock.GetUtcNow(), failed ? _teller.RestAfterAFailure : null);

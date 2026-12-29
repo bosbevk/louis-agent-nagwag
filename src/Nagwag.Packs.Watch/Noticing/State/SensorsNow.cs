@@ -9,7 +9,10 @@ internal enum SensorsNow
     /// <summary>No sensor can be heard, so nobody knows whether anybody is there.</summary>
     Out,
 
-    /// <summary>Every sensor that can be heard has noticed nothing for as long as it holds.</summary>
+    /// <summary>A sensor notices nothing while another can't be heard, so it isn't quiet.</summary>
+    PartlyOut,
+
+    /// <summary>Every sensor has noticed nothing for as long as it holds, and each is heard.</summary>
     Nothing,
 
     /// <summary>A sensor notices something, or did so a moment ago.</summary>

@@ -29,6 +29,18 @@ public class AtOnceTests
         Assert.That(stage.Woken.Lines.Distinct().Count(), Is.EqualTo(stage.Woken.Lines.Count), "none twice");
     });
 
+    /// <summary>Looks that find nothing new still show now and then that the watching goes on.</summary>
+    [Test]
+    public Task SomebodyWhoStaysAsTheyWere_IsSaidToBeStillThere() =>
+        WatchAsync(new Looks { SaysSomethingNewOnce = true }, async stage =>
+        {
+            await UntilAsync(() => stage.Woken.Lines.Any(IsStillLooking), "That he is still looking");
+
+            Assert.That(stage.Woken.Lines.Count(IsStillLooking), Is.EqualTo(1));
+        }, stillLookingEvery: "00:00:10");
+
+    private static bool IsStillLooking(string line) => line.Contains("Still looking.", StringComparison.Ordinal);
+
     /// <summary>A question typed while a look runs is answered then, and not after the looks.</summary>
     [Test]
     public Task AQuestionInTheMiddle_IsAnsweredAtOnce()
@@ -147,7 +159,8 @@ public class AtOnceTests
     /// A chat beside an Eye before which somebody stays, on the settings the program comes with. With a first sight its
     /// camera takes a real picture.
     /// </summary>
-    private static async Task WatchAsync(Looks looks, Func<Stage, Task> check, string? firstSight = null)
+    private static async Task WatchAsync(Looks looks, Func<Stage, Task> check, string? firstSight = null,
+        string? stillLookingEvery = null)
     {
         await using var eye = await StartInAnAlertAsync(picture: firstSight is null ? null : Night);
         using var photos = new PretendPhotos();
@@ -155,6 +168,7 @@ public class AtOnceTests
         if (firstSight is not null) model.FirstSight = firstSight;
         var settings = Switches();
         settings.Remove("Awake:NextLookAfter");
+        if (stillLookingEvery is not null) settings["Awake:StillLookingEvery"] = stillLookingEvery;
 
         await BenchChat.RunAsync(model, settings, photos, async chat =>
         {
