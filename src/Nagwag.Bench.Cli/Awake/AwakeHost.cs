@@ -35,6 +35,9 @@ internal sealed class AwakeHost(AwakeAgent agent, ChatPause pause, Action<string
         agent.TakeTurnAsync(_prompt.Write(call), cancellationToken);
 
     /// <inheritdoc />
+    public Task CountAsync(Func<Task> turn) => agent.CountAsync(turn);
+
+    /// <inheritdoc />
     public decimal? LastTurnCost() => agent.LastTurnCost;
 
     /// <inheritdoc />

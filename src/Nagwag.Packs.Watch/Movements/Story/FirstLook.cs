@@ -1,6 +1,4 @@
-using Microsoft.Extensions.AI;
 using Nagwag.Packs.Watch.Movements.Holding;
-using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Reading;
 using Nagwag.Packs.Watch.Reading.First;
@@ -16,8 +14,7 @@ namespace Nagwag.Packs.Watch.Movements.Story;
 /// <param name="photos">How long a photo by itself may take.</param>
 internal sealed class FirstLook(EyePhotographer photographer, PictureReader reader, EventPhotoLimits photos)
 {
-    /// <summary>How little thinking the model was found to take, for as long as the chat runs.</summary>
-    private ReasoningEffort _effort = ReasoningEffort.None;
+    private readonly LeastThinking _thinking = new();
 
     /// <summary>
     /// The turn's photo and who is in it; none when no photo came or it shows nobody, since that is never told.
@@ -32,26 +29,8 @@ internal sealed class FirstLook(EyePhotographer photographer, PictureReader read
             () => photographer.TakeByItselfAsync(photos.UntilAsked, photos.Try, attempt, stop));
         if (photo is null) return null;
 
-        var sight = await ReadAsync(photo.ToPictureToRead(), thinksNow, stop);
+        var picture = photo.ToPictureToRead();
+        var sight = await _thinking.AskAsync(effort => reader.ReadFirstAsync(picture, effort, stop), thinksNow);
         return sight.Count > 0 ? (photo, sight) : null;
-    }
-
-    /// <summary>
-    /// Reads the photo with no thinking. A model that always thinks may turn that down as a bad request, and is then
-    /// asked with the least there is, now and from here on.
-    /// </summary>
-    private async Task<FirstSight> ReadAsync(PictureToRead picture, Action thinksNow, CancellationToken stop)
-    {
-        try
-        {
-            return await reader.ReadFirstAsync(picture, _effort, stop);
-        }
-        catch (ReadingFailedException failed)
-            when (failed.Why is ReadingFailure.BadRequest && _effort is ReasoningEffort.None)
-        {
-            _effort = ReasoningEffort.Low;
-            thinksNow();
-            return await reader.ReadFirstAsync(picture, _effort, stop);
-        }
     }
 }

@@ -38,6 +38,9 @@ public sealed record AwakeOptions
     /// <summary>The longest one turn may take.</summary>
     public TimeSpan TurnTime { get; init; } = WakeLimits.Default.TurnTime;
 
+    /// <summary>How long the AI's words may take before the program tells by itself what has to be told.</summary>
+    public TimeSpan WordsWithin { get; init; } = WakeLimits.Default.WordsWithin;
+
     /// <summary>The most tools one turn may call.</summary>
     public int ToolCalls { get; init; } = WakeLimits.Default.ToolCalls;
 
@@ -72,7 +75,9 @@ public sealed record AwakeOptions
         SettingRule<AwakeOptions>.For(nameof(WaitForPerson), options => options.WaitForPerson,
             WakeLimits.WaitForPersonRange),
         SettingRule<AwakeOptions>.For(nameof(TurnTime), options => options.TurnTime, WakeLimits.TurnTimeRange),
-        SettingRule<AwakeOptions>.For(nameof(ToolCalls), options => options.ToolCalls, WakeLimits.ToolCallsRange),
+        SettingRule<AwakeOptions>.For(nameof(WordsWithin), options => options.WordsWithin,
+            WakeLimits.WordsWithinRange),
+        SettingRule<AwakeOptions>.For(nameof(ToolCalls),options => options.ToolCalls, WakeLimits.ToolCallsRange),
         SettingRule<AwakeOptions>.ForOptional(nameof(Looks), options => options.Looks, WakeLimits.LooksInATurnRange),
         SettingRule<AwakeOptions>.For(nameof(TurnDollars), options => options.TurnDollars,
             WakeLimits.TurnDollarsRange),
@@ -119,6 +124,7 @@ public sealed record AwakeOptions
         VisitOverAfter = VisitOverAfter,
         WaitForPerson = WaitForPerson,
         TurnTime = TurnTime,
+        WordsWithin = WordsWithin,
         ToolCalls = ToolCalls,
         LooksInATurn = Looks ?? WakeLimits.MostLooksFor(ToolCalls, TurnTime, TurnDollars, givesPlaces),
         TurnDollars = TurnDollars,

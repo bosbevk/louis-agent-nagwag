@@ -21,6 +21,12 @@ public interface IAwakeHost
     decimal? LastTurnCost() => null;
 
     /// <summary>
+    /// Runs one turn that the program begins with a look of its own. Whatever any model is asked in it, the AI's own
+    /// turn too, is one turn to <see cref="LastTurnCost"/>.
+    /// </summary>
+    Task CountAsync(Func<Task> turn) => turn();
+
+    /// <summary>
     /// Waits until the person isn't busy in the chat, for at most this long, and gives whether they aren't.
     /// </summary>
     Task<bool> WaitForPersonAsync(TimeSpan longest, CancellationToken cancellationToken);

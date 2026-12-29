@@ -78,6 +78,13 @@ public sealed record WakeLimits(TimeSpan VisitOverAfter, TimeSpan WaitForPerson,
     public static AllowedRange<TimeSpan> StillLookingEveryRange { get; } =
         new(TimeSpan.FromSeconds(10), TimeSpan.FromMinutes(10));
 
+    /// <summary>How long the AI's words may take before the program tells by itself what has to be told.</summary>
+    public TimeSpan WordsWithin { get; init; } = TimeSpan.FromSeconds(6);
+
+    /// <summary>Shorter, and the AI is never in time; longer, and somebody who came is old news.</summary>
+    public static AllowedRange<TimeSpan> WordsWithinRange { get; } =
+        new(TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(30));
+
     /// <summary>
     /// The limits a program runs with. A person may make a turn's time and cost smaller, never larger. It has more
     /// calls than its looks and its end need, since a call that is refused costs no look.

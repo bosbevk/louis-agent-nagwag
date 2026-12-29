@@ -172,7 +172,11 @@ public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeP
     private ReadingFailure WhyOf(Exception failure) => failure switch
     {
         OperationCanceledException => ReadingFailure.TimedOut,
-        _ when refusalOf?.Invoke(failure) is ModelRefusal.BadRequest => ReadingFailure.BadRequest,
-        _ => ReadingFailure.ModelFailed
+        _ => refusalOf?.Invoke(failure) switch
+        {
+            ModelRefusal.BadRequest => ReadingFailure.BadRequest,
+            ModelRefusal.CreditUsedUp => ReadingFailure.NoCredit,
+            _ => ReadingFailure.ModelFailed
+        }
     };
 }

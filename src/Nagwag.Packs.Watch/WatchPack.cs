@@ -10,6 +10,7 @@ using Nagwag.Packs.Watch.Movements.Hearing;
 using Nagwag.Packs.Watch.Movements.Holding;
 using Nagwag.Packs.Watch.Movements.Logging;
 using Nagwag.Packs.Watch.Movements.Waking;
+using Nagwag.Packs.Watch.Movements.Waking.Following;
 using Nagwag.Packs.Watch.Movements.Waking.Offering;
 using Nagwag.Packs.Watch.Movements.Waking.Told;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
@@ -94,8 +95,8 @@ public sealed class WatchPack : IAgentPack
     /// <summary>Everybody who was given a number since the chat opened.</summary>
     private readonly PeopleInThisChat _people;
 
-    /// <summary>Makes what gives the first word about a visit; none while no photo may go to a model.</summary>
-    private readonly Func<FirstLook>? _makeFirst;
+    /// <summary>Makes what reads the photos the program takes by itself; none while none may go to a model.</summary>
+    private readonly Func<PictureReader?> _makeReader;
     private readonly Func<Exception, ModelRefusal>? _refusalOf;
 
     /// <summary>What looks after a movement, asked from a tool's own thread; none until the listening began.</summary>
@@ -144,10 +145,7 @@ public sealed class WatchPack : IAgentPack
         _waking = waking;
         _people = new PeopleInThisChat(waking.People);
         AwakeToolsets = !wakes ? [] : readingModel is null ? [Ending] : [Ending, Looking];
-        _makeFirst = readingModel is null
-            ? null
-            : () => new FirstLook(photographer, ReaderWith(readingModel, readingLimits, sight, refusalOf)!,
-                waking.Photo);
+        _makeReader = () => ReaderWith(readingModel, readingLimits, sight, refusalOf);
         PackToolset[] all =
         [
             new PackToolset(Photos, "Takes a photo with the Eye and shows it to the person",
@@ -302,9 +300,13 @@ public sealed class WatchPack : IAgentPack
         var hold = LockFor(opening, opensByItself: false);
         var offered = new OfferedPhotos(_waking, _screen);
         Notes.Photos = offered;
+        var reader = _makeReader();
         var parts = new AwakeParts(host, _turn, hold, offered,
-            CanLook: AwakeToolsets.Contains(Looking), new AwakeLog(log), lines, _people, _makeFirst?.Invoke(),
-            _refusalOf);
+            CanLook: AwakeToolsets.Contains(Looking), new AwakeLog(log), lines, _people,
+            reader is null ? null : new FirstLook(_photographer, reader, _waking.Photo), _refusalOf,
+            reader is null
+                ? null
+                : new StoryLook(_turn, _photographer, reader, _waking.Photo, _people, TimeProvider.System));
         return _watch = new AwakeWatch(parts, _waking, fitted, TimeProvider.System);
     }
 

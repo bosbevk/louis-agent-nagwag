@@ -7,6 +7,7 @@ using Nagwag.Packs.Watch.Movements;
 using Nagwag.Packs.Watch.Movements.Holding;
 using Nagwag.Packs.Watch.Movements.Story;
 using Nagwag.Packs.Watch.Movements.Waking;
+using Nagwag.Packs.Watch.Movements.Waking.Following;
 using Nagwag.Packs.Watch.Movements.Waking.Offering;
 using Nagwag.Packs.Watch.Movements.Waking.Signs;
 using Nagwag.Packs.Watch.Movements.Waking.Told;
@@ -52,8 +53,10 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
     /// here is a later one of it.
     /// </param>
     /// <param name="first">What gives the first word about a new visit; none until a test brings one.</param>
+    /// <param name="story">Makes what looks without the AI; left out, the AI looks by itself.</param>
     public AwakeRig(WakeLimits? limits = null, NoticingSensors fitted = Both, bool canLook = true,
-        HealthRead? opening = null, bool visitIsTold = true, FirstLook? first = null)
+        HealthRead? opening = null, bool visitIsTold = true, FirstLook? first = null,
+        Func<AwakeRig, StoryLook>? story = null)
     {
         Limits = limits ?? WakeLimits.Default;
         Health = opening ?? EventPhotosRig.Pretend;
@@ -68,7 +71,10 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
         }
 
         var parts = new AwakeParts(this, Turn, Hold, Offered, canLook, new AwakeLog(Log), Lines,
-            People, first, RefusalOf);
+            People, first, RefusalOf)
+        {
+            Story = story?.Invoke(this)
+        };
         Watch = new AwakeWatch(parts, Limits, fitted, Clock);
         Model = SeeAsync;
     }

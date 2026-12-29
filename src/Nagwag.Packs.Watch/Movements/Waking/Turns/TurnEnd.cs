@@ -35,6 +35,11 @@ internal sealed record TurnEnd(Finding? Finding = null, string Answer = "", NoLo
     /// </summary>
     public bool HasNewsOfSomebody => Names?.Any(person => person.IsUnsure || person.CameUnheard) is true;
 
+    /// <summary>
+    /// Whether the visit is followed step by step, so whoever is new was told of by that and by no count of people.
+    /// </summary>
+    public bool IsFollowed { get; init; }
+
     /// <summary>The fault of the first closer look whose cut failed, by its name alone; none when none did.</summary>
     public string? CutFault { get; init; }
 

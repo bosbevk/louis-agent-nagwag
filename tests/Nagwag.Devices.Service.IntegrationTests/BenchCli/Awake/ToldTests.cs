@@ -18,12 +18,12 @@ public class ToldTests
 {
     private const string Reading =
         """
-        {"seen":[{"what":"A man and a woman walk to a gate.","pictures":[1]}],"cannot_tell":[],
-        "people":"more_than_one","writing_to_you":false,"persons":[
-        {"word":"man","looks":{"clothing":"coat","colour":"black","hat":"none","shoes":"cannot_tell",
-        "carries":"nothing"}},
-        {"word":"woman","looks":{"clothing":"coat","colour":"red","hat":"none","shoes":"cannot_tell",
-        "carries":"bag"}}]}
+        {"people":2,"writing_to_you":false,"persons":[
+        {"kind":"man","spot":"left","box":[],"posture":"walking","does":"walks to a gate","holds":"",
+        "clothing":"coat","colour":"black","hat":"none","shoes":"cannot_tell"},
+        {"kind":"woman","spot":"right","box":[],"posture":"walking","does":"walks to a gate","holds":"a bag",
+        "clothing":"coat","colour":"red","hat":"none","shoes":"cannot_tell"}],
+        "others":[],"changed":"","cannot_see":""}
         """;
 
     private const string Said = "Woman 2 walks to the gate behind man 1.";
@@ -182,11 +182,10 @@ public class ToldTests
         });
     }
 
-    /// <summary>A model that looks once, has the picture read, and tells of the woman or says this.</summary>
+    /// <summary>A model that reads the photo, and as the woken AI then tells of the woman or says this.</summary>
     private static ScriptedModel Told(Func<Exception>? failure = null, string said = Said)
     {
         var model = new ScriptedModel { Usage = Small, Failure = failure };
-        model.AddReply(Call("LookNow"));
         model.AddWords(Reading);
         model.AddReply(End("SomethingNew", said));
         return model;

@@ -892,9 +892,11 @@ of it comes later.
 
 ### 14. The AI that is woken
 
-Unless `Pictures:LookByThemselves` is `false`, the program wakes a second agent when your sensors notice something. It
-runs on the same model as your chat and has a goal of its own, in `agents/awake/voice.md`: to find out what moved and tell you what a
-watchman would. At the start of a visit you first read one short sentence of who is there, such as "14:02  I see a man on
+Unless `Pictures:LookByThemselves` is `false`, the program looks by itself when your sensors notice something. It takes a
+photo and has a model read it in a short form, and code holds that against what it remembers of the visit. Only when
+something happened does it wake a second agent. That one runs on the same model as your chat and has a goal of its own,
+in `agents/awake/voice.md`: to find out what moved and tell you what a watchman would. When it needs longer than
+`Awake:WordsWithin`, six seconds, or has no word for it, the program tells you itself who came or left. At the start of a visit you first read one short sentence of who is there, such as "14:02  I see a man on
 the left. Want to see it?", from a small copy of the photo, while the watchman still looks at it; the setting
 `PictureReading:FirstSide` says how small. While it looks after a movement, the sensors' own line goes to the log alone, so you read one thing, for
 example, "14:02  Man 1 sits at the desk, hands behind his head. Nothing that needs you. Want to see it?" People get a word
@@ -908,8 +910,8 @@ is told to say "Get up and look now." first, and then what it is.
 An answer longer than `Awake:AnswerLetters`, 600 letters, ends at its last whole sentence that fits. Then the program
 says "I saw more than this. Ask me." and your chat's agent has all of it, so you can.
 
-It has four tools and no others: `LookNow`, which takes one new photo, has it read and then answers its questions about
-that same photo, `LookCloser`, which cuts one marked place from that photo and has a question about it answered,
+It has four tools and no others: `LookNow`, which answers its questions about the photo the program took, and takes one
+when there is none yet, `LookCloser`, which cuts one marked place from that photo and has a question about it answered,
 `Conclude`, which ends its turn, and the framework's clock. So when a man holds something and the reading doesn't say
 what, it asks or looks closer, and tells you "Man 1 stands at the gate with a crowbar in his hand." It can't turn the
 Eye, speak, light a lamp or ask you for a yes. It never gets the photo or a cut of it, only the reader's words. Its
@@ -954,11 +956,11 @@ Code holds it back, not the model. While the sensors notice something it looks a
 one turn at a time, and stops for the day once looking has cost 25 US dollars in 24 hours. It takes one photo a turn
 and has four looks at it, questions and closer looks counted together, and never starts while you wait for an answer or
 have a question open. A turn that calls too
-many tools, takes too long or costs too much is broken off, and you are told. If its photo showed somebody you weren't
-told of, you read "I see man 1. Want to see it?" instead, and "I see somebody." of one without a name.
+many tools, takes too long or costs too much is broken off. You still read who came or left,
+as "Man 1 is there: on the left, sitting, types. Want to see it?"
 
-Sometimes it is unsure whether somebody is man 1 of before. When the AI has nothing to say of the photo, you then read "I
-see somebody who looks like man 1.", or "I see more than one person." when the names don't fit. When its own words leave
+Sometimes it is unsure whether somebody is man 1 of before. When the AI has nothing to say of the photo, you then read
+"Man 1 is back, I think", or "I count 2 people." when not all of them could be told apart. When its own words leave
 him out, the program adds "I also see somebody who looks like man 1." after them. Once you read that he looks like man 1,
 you hear it again only when he clearly looks different, or when he left and somebody like him came. When one photo alone
 says he is somebody else, you read "There's a man, I can't tell yet if it's man 1.", and the next clear one decides. If it
@@ -1107,7 +1109,8 @@ same command when the key is missing.
 | `Awake:NextLookAfter` | none | How long after a look the next may begin while the sensors notice something, at most 10 minutes; whatever moves anew is looked at at once |
 | `Awake:VisitOverAfter` | 10 minutes | How long nothing moves before the next is a new visit |
 | `Awake:WaitForPerson`, `:TurnTime` | 5 minutes, 1 minute | The longest a turn waits while you are busy in the chat, and the longest it takes |
-| `Awake:ToolCalls`, `:TurnDollars`, `:AnswerLetters` | `10`, `0.02`, `600` | What one turn may call and cost, and the letters of its answer you are shown, 240 to 600; only the calls can be set higher, to 14, though past `Limits:Turns:ToolRounds`, 10 as shipped, only calls made in one reply fit |
+| `Awake:WordsWithin` | 6 seconds | How long the AI has to find its words before the program itself tells you who came or left, 1 to 30 seconds |
+| `Awake:ToolCalls`, `:TurnDollars`, `:AnswerLetters` | `10`, `0.02`, `600` | What one turn may call and cost with the program's own look in it, and the letters of its answer you are shown, 240 to 600; only the calls can be set higher, to 14, though past `Limits:Turns:ToolRounds`, 10 as shipped, only calls made in one reply fit |
 | `Awake:Looks` | blank | How many looks one turn has at its photo, 1 to 7; blank, it has as many as `:ToolCalls`, `:TurnTime` and `:TurnDollars` leave room for, up to 4. A number of your own that doesn't fit them stops the start |
 | `Awake:PhotosKept`, `:PhotoBytes` | `50`, 128 MiB written in bytes | How many offered photos stay in memory, 1 to 200, and how large together, 16 to 512 MiB |
 | `RememberedPeople:Most` | `20` | How many people the AI can know again by their number while the chat runs, 5 to 50; past it, the one not seen for longest is forgotten |

@@ -1,0 +1,177 @@
+using System.Net;
+using Nagwag.Packs.Watch.Movements.Waking.Turns;
+using Nagwag.Packs.Watch.Movements.Waking.Words;
+
+namespace Nagwag.Packs.Watch.Tests.Movements.Waking.Following;
+
+/// <summary>
+/// A visit followed look by look: one short request for each, the AI woken only for something that happened, and
+/// nothing that has to be told lost with it.
+/// </summary>
+public sealed class FollowedVisitTests
+{
+    private const string ManOneCame = "Man 1 is there: on the left, sitting, types.";
+
+    /// <summary>
+    /// A look at somebody who goes on as before asks one model one thing, and wakes nobody. What it knows goes along.
+    /// </summary>
+    [Test]
+    public async Task ALookWithNothingNew_IsOneRequest_AndWakesNobody()
+    {
+        await using var visit = new FollowRig();
+        visit.Show(FollowRig.AMan());
+        visit.End(Finding.SomethingNew, "Man 1 sits on the left and types.");
+        await visit.LookAsync("it told the person");
+        visit.Show(FollowRig.AMan(like: 1));
+        await visit.LookAsync();
+
+        var second = visit.Reader.Asks[1].Words();
+        Assert.Multiple(() =>
+        {
+            Assert.That((visit.Reader.Asks.Count, visit.Camera.Stills.Count, visit.Rig.Calls.Count),
+                Is.EqualTo((2, 2, 1)));
+            Assert.That(visit.Rig.Told.Select(news => news.Said),
+                Is.EqualTo((string[])["Man 1 sits on the left and types."]));
+            Assert.That(visit.Rig.Told[0].HasPhoto, Is.True);
+            Assert.That(second, Does.Contain("man 1").And.Contain("Man 1 sits on the left and types."));
+        });
+    }
+
+    /// <summary>The AI that is woken reads the visit so far and what is new, and that the look was made.</summary>
+    [Test]
+    public async Task TheAi_IsWokenWithTheStoryAndTheSteps()
+    {
+        await using var visit = new FollowRig();
+        visit.Show(FollowRig.AMan());
+        await visit.LookAsync();
+
+        var looked = visit.Rig.Calls.Single().Looked;
+        Assert.That(looked, Does.Contain(ManOneCame).And.Contain("man 1: here since").And.Contain("man 1, new")
+            .And.Contain("don't call LookNow without a question"));
+    }
+
+    /// <summary>
+    /// Whatever the AI makes of its turn, the person hears that somebody came: in the program's words when it has none
+    /// or leaves them out, once each, and with the photo.
+    /// </summary>
+    [TestCase(Finding.NothingNew, "", null)]
+    [TestCase(null, "", null)]
+    [TestCase(Finding.SomethingNew, "The gate stands open.", "The gate stands open.")]
+    [TestCase(Finding.CannotTell, "It is too dark to see much.", "It is too dark to see much.")]
+    public async Task WhoeverCame_IsToldOf_WhateverTheAiSays(Finding? finding, string words, string? said)
+    {
+        await using var visit = new FollowRig();
+        visit.Show(FollowRig.AMan());
+        if (finding is { } how) visit.End(how, words);
+        else visit.Rig.Model = (_, _) => Task.FromException(new InvalidOperationException());
+
+        await visit.LookAsync(ToldByTheProgram);
+        visit.Show(FollowRig.AMan(like: 1));
+        await visit.LookAsync();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(visit.Rig.Told.Select(news => news.Said ?? news.Steps),
+                Is.EqualTo((string[])[.. said is null ? [] : (string[])[said], ManOneCame]));
+            Assert.That(visit.Rig.Told, Has.All.Property(nameof(AwakeNews.HasPhoto)).True);
+        });
+    }
+
+    /// <summary>
+    /// The program doesn't wait for a slow AI: after six seconds it tells who came. The AI's words then come too, but
+    /// only when they say more.
+    /// </summary>
+    [TestCase("Man 1 sits on the left, typing.", false)]
+    [TestCase("Get up and look now. Man 1 is at your gate.", true)]
+    public async Task ASlowAi_IsNotWaitedFor(string words, bool saysMore)
+    {
+        await using var visit = new FollowRig();
+        visit.Show(FollowRig.AMan());
+        var thought = new TaskCompletionSource();
+        visit.Rig.Model = async (_, stop) =>
+        {
+            await thought.Task.WaitAsync(stop);
+            visit.Rig.Turn.TryConclude(Finding.SomethingNew, words, stop);
+        };
+        visit.Rig.Move();
+        await visit.PassTheWaitAsync();
+        await visit.Rig.UntilToldAsync(1);
+        var atOnce = visit.Steps;
+        thought.SetResult();
+        await visit.UntilEndedAsync(saysMore ? "it told the person" : "nothing new", 1);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(atOnce, Is.EqualTo((string[])[ManOneCame]));
+            Assert.That(visit.Rig.Told.Skip(1).Select(news => news.Said),
+                Is.EqualTo(saysMore ? (string[])[words] : []));
+        });
+    }
+
+    /// <summary>Somebody who goes is told of too, and it is no news to the AI again afterwards.</summary>
+    [Test]
+    public async Task SomebodyWhoIsGone_IsToldOfOnce()
+    {
+        await using var visit = new FollowRig();
+        visit.Show(FollowRig.AMan());
+        await visit.LookAsync();
+        visit.Show(FollowRig.Nobody);
+        await visit.LookAsync();
+        await visit.LookAsync();
+
+        Assert.That(visit.Steps, Is.EqualTo((string[])
+            [ManOneCame, "Man 1 is no longer seen, and wasn't seen leaving."]));
+        Assert.That(visit.Rig.Calls, Has.Count.EqualTo(2));
+    }
+
+    /// <summary>What only the AI may judge is asked once, and not again at each look after.</summary>
+    [Test]
+    public async Task WhatTheAiFoundNotWorthTelling_IsNotAskedAgain()
+    {
+        await using var visit = new FollowRig();
+        visit.Show(FollowRig.AMan());
+        await visit.LookAsync();
+        visit.Show(FollowRig.AMan(posture: "standing", like: 1));
+        await visit.LookAsync();
+        await visit.LookAsync();
+
+        Assert.That((visit.Rig.Calls.Count, visit.Rig.Told.Count), Is.EqualTo((2, 1)));
+    }
+
+    /// <summary>Quiet ends a turn in which somebody came, and nothing is said. After it, they are told of.</summary>
+    [Test]
+    public async Task WhoeverCameInQuiet_IsToldOfAfterIt()
+    {
+        await using var visit = new FollowRig();
+        visit.Show(FollowRig.AMan());
+        visit.Rig.Model = (_, stop) => Task.Delay(Timeout.InfiniteTimeSpan, stop);
+        visit.Rig.Move();
+        await visit.Rig.UntilAsync(() => visit.Rig.Calls.Count == 1, "The AI's turn");
+        visit.Rig.Watch.SetQuiet(true);
+        await visit.UntilEndedAsync("quiet was asked for", 1);
+        var inQuiet = visit.Rig.Told.Count;
+        visit.Rig.Watch.SetQuiet(false);
+        visit.End(Finding.NothingNew, "");
+        visit.Show(FollowRig.AMan(like: 1));
+        await visit.LookAsync();
+
+        Assert.That(inQuiet, Is.Zero);
+        Assert.That(visit.Steps, Is.EqualTo((string[])[ManOneCame]));
+    }
+
+    /// <summary>A look that can't be read wakes nobody, and the person hears why, also that the credit is up.</summary>
+    [TestCase(HttpStatusCode.PaymentRequired, NoLook.NoCredit)]
+    [TestCase(HttpStatusCode.InternalServerError, NoLook.NotRead)]
+    public async Task ALookThatFails_IsSaid_AndWakesNobody(HttpStatusCode status, NoLook why)
+    {
+        await using var visit = new FollowRig();
+        visit.Fail(new HttpRequestException(null, null, status));
+        visit.Rig.Move();
+        await visit.Rig.UntilToldAsync(1);
+
+        Assert.That((visit.Rig.Told.Single().Why, visit.Rig.Calls.Count), Is.EqualTo((why, 0)));
+    }
+
+    /// <summary>What the log says of a line of the program's own.</summary>
+    private const string ToldByTheProgram = "the program told what happened";
+}

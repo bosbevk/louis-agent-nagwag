@@ -1,0 +1,115 @@
+using Nagwag.Packs.Watch.Messages.AwakeLog;
+using Nagwag.Packs.Watch.Movements.Story.Room;
+using Nagwag.Packs.Watch.Movements.Story.Room.Members;
+using Nagwag.Packs.Watch.Movements.Story.Room.Telling;
+using Nagwag.Packs.Watch.Movements.Waking.Lines;
+using Nagwag.Packs.Watch.Movements.Waking.Turns;
+using Nagwag.Packs.Watch.Movements.Waking.Words;
+using Nagwag.Packs.Watch.People;
+using Nagwag.Packs.Watch.Photos.Showing.Marked;
+using Nagwag.Packs.Watch.Reading.Failures;
+
+namespace Nagwag.Packs.Watch.Movements.Waking.Following;
+
+/// <summary>
+/// Tells the person what is new in one look: in the AI's words when they come, and in the program's own for all that
+/// has to be told and that the AI left out or was too late for.
+/// </summary>
+/// <param name="parts">What the waking works with.</param>
+/// <param name="teller">What tells the AI's own words.</param>
+/// <param name="visit">The visit that goes on, which knows how many people the person was told of.</param>
+/// <param name="limits">How long one line may be.</param>
+/// <param name="clock">The time.</param>
+/// <param name="room">All that is known of the visit.</param>
+/// <param name="look">The look.</param>
+internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook visit, WakeLimits limits,
+    TimeProvider clock, VisitRoom room, FollowedLook look)
+{
+    /// <summary>What the person was told of already, by whomever.</summary>
+    private readonly HashSet<RoomStep> _told = [];
+
+    /// <summary>What the program told them of this look; empty while it said nothing.</summary>
+    private string _said = "";
+
+    /// <summary>
+    /// Tells in the program's own words all that has to be told and wasn't yet, in as many lines as that takes.
+    /// </summary>
+    public void TellDue(DateTimeOffset movementAt, IReadOnlyList<Moved> moved)
+    {
+        List<RoomStep> due = [.. look.InRoom.Untold.Where(step => step.MustBeTold && !_told.Contains(step))];
+        while (due.Count > 0)
+        {
+            var fits = Math.Max(1, Enumerable.Range(1, due.Count)
+                .TakeWhile(count => StepWords.Tell(due[..count]).Length <= limits.AnswerLetters).LastOrDefault());
+            TellInOneLine(movementAt, moved, due[..fits]);
+            due.RemoveRange(0, fits);
+        }
+    }
+
+    /// <summary>
+    /// Tells how the turn ended. The AI's words are told unless the program was first and they add nothing to that;
+    /// whoever they don't name is then told of by the program.
+    /// </summary>
+    /// <param name="movementAt">When the movement began.</param>
+    /// <param name="end">What the turn's tools left.</param>
+    /// <param name="moved">What moved that it was for.</param>
+    /// <param name="refused">Why the model gave the turn no answer; none when it did.</param>
+    public void TellEnd(DateTimeOffset movementAt, TurnEnd end, IReadOnlyList<Moved> moved, ModelRefusal? refused)
+    {
+        if (end.Finding is Finding.SomethingNew or Finding.CannotTell && AddsTo(end.Answer))
+        {
+            var before = teller.Before;
+            teller.TellEnd(movementAt, end, moved, refused);
+            // The same words told again are a note of their own, so it goes by the note and not by its words.
+            if (teller.Before is { } words && !ReferenceEquals(words, before)) NoteTold(words);
+            TellDue(movementAt, moved);
+            return;
+        }
+
+        TellDue(movementAt, moved);
+        // The program has told what there is, so to the rest of the waking this look found nothing more.
+        var nothingMore = end with { Finding = Finding.NothingNew, Answer = "", IsFollowed = true };
+        teller.TellEnd(movementAt, nothingMore, moved, refused);
+    }
+
+    /// <summary>Whether these words hold anything that the program didn't tell.</summary>
+    private bool AddsTo(string words) => _said.Length == 0 || ComparedWords.SayMore(words, _said);
+
+    /// <summary>One line of the program's own, which offers the photo.</summary>
+    private void TellInOneLine(DateTimeOffset movementAt, IReadOnlyList<Moved> moved, List<RoomStep> steps)
+    {
+        var (seen, words) = (look.Seen, StepWords.Tell(steps));
+        // The program's words point at nothing by a letter, so only people get a box.
+        var offered = new OfferedPhoto(seen.Seen!, seen.Marks?.KeepTold(""), seen.MostPeople, seen.Names!.Count);
+        var hasPhoto = parts.Offered.TryKeep(offered);
+        parts.Lines.DropSeen(moved);
+        visit.NoteTold(seen.MostPeople);
+        var news = new AwakeNews(movementAt, Said: null, Why: null, HasPhoto: hasPhoto, PhotoAt: seen.Seen!.TakenAt)
+        {
+            Steps = words
+        };
+        teller.Tell(news, hasPhoto ? offered : null);
+        _told.UnionWith(steps);
+        _said = $"{_said} {words}";
+        room.NoteTold(look.InRoom with { Untold = steps }, words, clock.GetUtcNow());
+        parts.Log.Write(movementAt, AwakeLogMessage.ToldSteps);
+    }
+
+    /// <summary>
+    /// The person read these words of the AI's. They count as told of every step, but for one that has to be told of a
+    /// person with a number whom they don't name.
+    /// </summary>
+    private void NoteTold(ToldBefore words)
+    {
+        var names = new NamesSaid(words.Said);
+        var added = words.Doubts?.Named.Select(person => person.TellName()).ToHashSet() ?? [];
+        List<RoomStep> read =
+        [
+            .. look.InRoom.Untold.Where(step => !step.MustBeTold || !step.IsOfAPerson ||
+                                                !step.Who.Any(char.IsDigit) || names.HasName(step.Who) ||
+                                                added.Contains(step.Who))
+        ];
+        _told.UnionWith(read);
+        room.NoteTold(look.InRoom with { Untold = read }, words.Said, clock.GetUtcNow());
+    }
+}

@@ -4,6 +4,7 @@ using Nagwag.Packs.Watch.Messages.AwakeLog;
 using Nagwag.Packs.Watch.Movements.Hearing;
 using Nagwag.Packs.Watch.Movements.Holding;
 using Nagwag.Packs.Watch.Movements.Looking;
+using Nagwag.Packs.Watch.Movements.Waking.Following;
 using Nagwag.Packs.Watch.Movements.Waking.Lines;
 using Nagwag.Packs.Watch.Movements.Waking.Offering;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
@@ -35,6 +36,7 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
     private readonly TaskCompletionSource _anotherEye = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly Task _watching;
     private readonly AwakeTeller _teller;
+    private readonly VisitFollower _follower;
 
     private readonly Quietness _quiet = new();
 
@@ -50,6 +52,7 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
         _visit = new VisitBook(limits, fitted, clock, parts.Lines.ShowHeld);
         _brake = new DayBrake(limits.DayDollars, limits.DayLooks, clock);
         _teller = new AwakeTeller(parts, _visit, limits, clock, () => _quiet.IsNow);
+        _follower = new VisitFollower(parts, _teller, _visit, limits, clock);
         if (parts.CanLook) parts.Lines.LookAfter();
         // On a thread of its own, so nothing a model or a tool does keeps the listening waiting.
         _watching = Task.Run(() => WatchAsync(_stop.Token), CancellationToken.None);
@@ -219,15 +222,14 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
         ModelRefusal? refused = null;
         try
         {
-            // A model that takes no notice of the stop is left behind.
-            await _parts.Host.WakeAsync(call, either.Token).WaitAsync(either.Token);
+            await _parts.Host.CountAsync(() => _follower.FollowAsync(movementAt, call, either.Token));
         }
         catch (Exception fault)
         {
             stop.ThrowIfCancellationRequested();
             // A turn that quiet broke off is no fault of anybody's.
             if (quietChanges == _quiet.Changes) _parts.Log.WriteFault(movementAt, fault);
-            refused = _parts.RefusalOf?.Invoke(fault) ?? ModelRefusal.Other;
+            refused = _parts.FindRefusal(fault);
         }
         finally
         {
@@ -241,13 +243,8 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
         // Before the turn's end is told, so the two lines never come the other way round.
         await first;
         _parts.Log.WritePhoto(movementAt, end);
-        if (quietChanges == _quiet.Changes)
-        {
-            _teller.TellEnd(movementAt, end, call.Moved, refused);
-            return;
-        }
-
-        _parts.Log.Write(movementAt, AwakeLogMessage.Quiet);
+        if (quietChanges == _quiet.Changes) _follower.TellEnd(movementAt, end, call.Moved, refused);
+        else _parts.Log.Write(movementAt, AwakeLogMessage.Quiet);
     }
 
     /// <summary>Takes in what the sensors say now, which decides whether a look follows the one before.</summary>

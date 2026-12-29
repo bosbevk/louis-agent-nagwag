@@ -637,13 +637,31 @@ At the start of a visit you hear who is there before the AI is done. `FirstLook`
 asking the AI, and `PictureReader.ReadFirstAsync` sends a small copy of it, without its strip, to the model you chose,
 with no tools, no thinking asked for, and a form of four fields: how many people, man, woman, child or person, where, and
 whether it is sure. The program writes one sentence from that, such as "I see a man on the left.", or "I think I see..."
-for a guess. The AI's turn goes on with that very photo, so none is taken twice, and its `LookNow` answer then tells it
-you read that already, so it says only what is new. That first word only ever adds. A small copy that shows nobody is
+for a guess. The look below goes on with that very photo, so none is taken twice, and the AI is told that you read that
+already, so it says only what is new. That first word only ever adds. A small copy that shows nobody is
 not told, and ends nothing, and a reading that fails is written in the log and costs nothing. With quiet asked for, or no
 way to look, nothing is sent.
 
-In its turn it may take one photo, through `LookNow`, and has to end with `Conclude`: something new, nothing new, or it
-can't tell. `AwakeTurn` refuses an end that says what is there, or that nothing is, when no picture was seen. Its photo
+Each look is begun by the program and not by the AI. `StoryLook`, in `Movements/Waking/Following/`, takes the photo and
+sends it to the reader once, in [the short form](#the-short-form). [The room it remembers](#the-room-it-remembers) then
+says in code what is new. When nothing is, that one request was the whole look, and no AI is woken. So a look at
+somebody who sits there as before is over as soon as the reader has answered.
+
+When something did happen, `VisitFollower` wakes the AI for that same photo. It reads the visit so far, what is new, who
+is there and what it can point at, all that a model may have said in a frame. It ends its turn in your words, and may
+ask about the photo first. You never wait long for it, though. After `WakeLimits.WordsWithin`, six seconds unless set
+otherwise, `StepTeller` tells you itself who came or left, such as "Man 1 is there: on the left, sitting, types.", and
+offers the photo with its boxes. The AI's own words follow only when they say more.
+
+Nor can the AI keep that from you. When it finds nothing new, says nothing or fails, the program tells every step that
+`MustBeTold`, and when its words don't name a person with a number who came or left, a line of the program's own does.
+An animal or a vehicle that its words leave out isn't added. What needn't be told and the AI let pass isn't asked about
+again. What happened while you had asked for quiet is told after it. The next look waits until the AI's turn has ended.
+
+With no reader for the photos there is no such look, and the AI is woken for each movement as it always was.
+
+In its turn it may take one photo, through `LookNow`, when the program took none, and has to end with `Conclude`:
+something new, nothing new, or it can't tell. `AwakeTurn` refuses an end that says what is there, or that nothing is, when no picture was seen. Its photo
 goes through the same `PhotoLock` as one that opens by itself, but it may come from a real camera, whose heat the Eye
 guards itself. It isn't held to one photo for each event of the Eye either, since its turns are counted already. So it can look at somebody who was there before the chat
 opened, and look again at one who stays. When there is no photo, the person is told why by code, never in the AI's words.
@@ -834,9 +852,8 @@ A sure number you never read, say because it was given while you had asked for q
 do. An unsure one is "looks like man 1" to you either way.
 
 An unsure number is never passed over either. When the AI finds nothing new over such a photo, however many people you
-were told of, the program says "I see somebody who looks like man 1." and offers the photo, or says it beside the
-sensors' line where no photo can be opened. With more than three people, or names that don't fit the count, that is "I
-see more than one person."
+were told of, the program says so in the words of [the room](#the-room-it-remembers), such as "This may be man 1, or
+somebody else.", and offers the photo, or says it beside the sensors' line where no photo can be opened.
 
 The same goes for whoever comes while others of the visit are known: somebody new, or one who had gone and is back. You
 hear of them at once, also when there are no more people than you were told of. The first time you hear of one who is
@@ -865,8 +882,8 @@ said to look like them.
 
 #### The short form
 
-The long form takes a model many seconds, and every look starts from nothing. The short form is meant to end that. It is
-built and tested, but no look uses it yet: the watching still goes as the parts above tell.
+The long form takes a model many seconds, and with it every look starts from nothing. The short form ends that. Every
+look the program begins by itself is read in it, whatever the model, while `DescribeView` keeps the long form.
 
 `PictureReader.ReadStoryAsync` asks for it. It takes one picture or several in order, each with its time, and the answer
 is about the newest. First comes how many people there are. Then each person has a place, a
@@ -885,7 +902,7 @@ with nothing in it, is refused. `FormFault` then says which, in a fixed word tha
 
 #### The room it remembers
 
-`VisitRoom` is the memory of one visit. It too is built and tested, and nothing uses it yet. Each reading in the short
+`VisitRoom` is the memory of one visit, and a new visit begins with an empty one. Each reading in the short
 form goes in with the time its picture was taken. People get their number from `PeopleInThisChat`, as everywhere, so
 there is one place that knows who somebody is. Animals and things are matched here by the same idea: a doubt keeps the
 one it was. So a cat that one look calls a dog is still the cat, and you hear once that it may be another one. Of a
@@ -1284,7 +1301,8 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Movements/Waking/IAwakeHost.cs`, `AwakeParts.cs` | What a program gives to have an AI woken; and all that the waking works with |
 | `Movements/Waking/Lines/AwakeTeller.cs`, `IHeldLines.cs` | Tells the person how a turn ended or why nobody could look; and what the waking says of the held lines |
 | `Telling/Sources/MovementLines.cs` | Holds the sensors' lines of movement while the AI looks after them |
-| `Movements/Story/FirstLook.cs` | The first word about a visit: the turn's photo, taken at once, and who its small copy shows |
+| `Movements/Waking/Following/` | `VisitFollower`, one look of the program's and the AI's turn when it needs one; `StoryLook`, the photo read in the short form and held against the visit; `LookWords`, what the AI reads of it; and `StepTeller`, who tells you what, with `FollowedLook`. Its texts are in `Messages/Following/` |
+| `Movements/Story/FirstLook.cs`, `LeastThinking.cs` | The first word about a visit: the turn's photo, taken at once, and who its small copy shows; and how a model that takes no request without thinking is asked |
 | `Reading/First/` | What a model is sent for that first sight, the form it answers in, and what it says, `FirstSight` |
 | `Reading/Story/` | The short form and what it says, `StoryReading`, with its limits; in `Asking/`, what goes along with it; in `Choices/`, its fixed words; and in `Parsing/`, how an answer is read field by field |
 | `Movements/Story/Room/` | The memory of one visit, `VisitRoom`: `ListOthers()`, `Take(reading, at, sentPeople, sentOthers)`, `NoteTold(look, said, at)` and `TellStory(tellTime)`; what one look came to, `RoomLook`; each `RoomStep`; and `RoomLimits` |
@@ -1547,7 +1565,8 @@ told, in order: one man who sits down, turns away in other light and picks up a 
 another who comes after the first left unseen. It holds too what the story says of them, that nothing untold is lost, that
 no poor answer takes anybody away, and that 5,000 looks grow it no larger than its limits. `WaitingPeopleTests`, beside
 it, holds that somebody without a number is told of at once, and that their story goes on with whoever they turn out to
-be.
+be. `FollowedVisitTests`, in `Movements/Waking/Following/`, holds that a look with nothing new is one request and wakes
+nobody, and that whoever came is told of whatever the AI says, however slow it is, and after quiet too.
 
 `Movements/Waking/Closer/` holds the closer look. `CloserPictureTests` holds which part of the photo reaches the reader
 and what the AI is told of its answer. `CloserRefusalTests` holds the refusals that cost no look, the one count and that

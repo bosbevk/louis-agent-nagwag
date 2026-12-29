@@ -1,0 +1,71 @@
+using Nagwag.Packs.Watch.Messages.AwakeLog;
+using Nagwag.Packs.Watch.Movements.Waking.Lines;
+using Nagwag.Packs.Watch.Movements.Waking.Turns;
+using Nagwag.Packs.Watch.Movements.Waking.Words;
+using Nagwag.Packs.Watch.Reading.Failures;
+
+namespace Nagwag.Packs.Watch.Movements.Waking.Following;
+
+/// <summary>
+/// Follows a visit look by look. The program looks by itself, code says what is new, and the AI is woken only when
+/// there is something it may have to tell. What has to be told never waits for it for long, and is never lost with it.
+/// </summary>
+/// <param name="parts">What the waking works with. With no story in it the AI is woken each time.</param>
+/// <param name="teller">What tells the AI's own words.</param>
+/// <param name="visit">The visit that goes on.</param>
+/// <param name="limits">How long the program waits for the AI's words.</param>
+/// <param name="clock">The time.</param>
+internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitBook visit, WakeLimits limits,
+    TimeProvider clock)
+{
+    /// <summary>What tells of the turn's look; none while that saw nothing.</summary>
+    private StepTeller? _steps;
+
+    /// <summary>One turn: a look, and the AI's own turn when that is needed.</summary>
+    /// <param name="movementAt">When the movement began.</param>
+    /// <param name="call">What the AI would be told, but for the look.</param>
+    /// <param name="stop">
+    /// The stop of the turn, which also comes with quiet. A model that takes no notice of it is left behind.
+    /// </param>
+    public async Task FollowAsync(DateTimeOffset movementAt, WakeCall call, CancellationToken stop)
+    {
+        _steps = null;
+        if (parts.Story is not { } story)
+        {
+            await parts.Host.WakeAsync(call, stop).WaitAsync(stop);
+            return;
+        }
+
+        if (call.IsNewVisit) story.BeginVisit();
+        var look = await story.LookAsync(() => parts.Log.Write(movementAt, AwakeLogMessage.FirstThinks), stop);
+        if (look is null) return;
+
+        var steps = _steps = new StepTeller(parts, teller, visit, limits, clock, story.Room, look);
+        if (!look.NeedsWords)
+        {
+            parts.Turn.TryConclude(Finding.NothingNew, "", stop);
+            return;
+        }
+
+        var looked = LookWords.Tell(look, story.TellStory(), parts.Turn.WasFirstTold);
+        var words = parts.Host.WakeAsync(call with { Looked = looked }, stop);
+        await WaitAwhileAsync(words, stop);
+        if (!words.IsCompleted && !stop.IsCancellationRequested) steps.TellDue(movementAt, call.Moved);
+        await words.WaitAsync(stop);
+    }
+
+    /// <summary>Tells how the turn ended. A turn that saw nothing is told as any other.</summary>
+    public void TellEnd(DateTimeOffset movementAt, TurnEnd end, IReadOnlyList<Moved> moved, ModelRefusal? refused)
+    {
+        if (_steps is { } steps) steps.TellEnd(movementAt, end, moved, refused);
+        else teller.TellEnd(movementAt, end, moved, refused);
+    }
+
+    /// <summary>Waits until the AI has ended its turn, or until the program tells by itself.</summary>
+    private async Task WaitAwhileAsync(Task words, CancellationToken stop)
+    {
+        using var either = CancellationTokenSource.CreateLinkedTokenSource(stop);
+        await Task.WhenAny(words, Task.Delay(limits.WordsWithin, clock, either.Token));
+        await either.CancelAsync();
+    }
+}

@@ -218,10 +218,10 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
     private AwakeLogMessage TellOfPeople(DateTimeOffset movementAt, TurnEnd end, IReadOnlyList<Moved> moved)
     {
         var (photo, form) = (end.Seen!, end.Reading!);
-        var showsMore = visit.ShowsMore(end.MostPeople);
+        var showsMore = !end.IsFollowed && visit.ShowsMore(end.MostPeople);
         // Whoever only may be one of before may as well be somebody new, and somebody else may have taken the place of
         // one who went, so no count keeps either quiet.
-        var isNews = end.HasNewsOfSomebody;
+        var isNews = !end.IsFollowed && end.HasNewsOfSomebody;
         visit.NoteTold(form.People);
         // No words of the AI's point at anything here, so only people are marked.
         var offered = new OfferedPhoto(photo, end.Marks?.KeepTold(""), end.MostPeople, end.Names?.Count ?? 0);
@@ -262,7 +262,7 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
     }
 
     /// <summary>Tells the person this, and with it which sensors and which kept photo it is about.</summary>
-    private void Tell(AwakeNews news, OfferedPhoto? photo)
+    public void Tell(AwakeNews news, OfferedPhoto? photo)
     {
         Signs.NoteLine();
         parts.Host.Tell(news, new NewsOrigin(visit.WokenBy, photo?.Id));

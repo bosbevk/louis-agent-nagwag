@@ -32,6 +32,9 @@ internal sealed class AwakeAgent(Func<AgentEngineFactory> engines, IReadOnlyList
     private Conversation? _conversation;
     private int _turns;
 
+    /// <summary>What counts a turn the program began, while one runs; none otherwise.</summary>
+    private UsageScope? _whole;
+
     /// <summary>What the turn that ended last cost, in US dollars; none when nobody knows.</summary>
     public decimal? LastTurnCost { get; private set; }
 
@@ -49,7 +52,8 @@ internal sealed class AwakeAgent(Func<AgentEngineFactory> engines, IReadOnlyList
 
         using var principal = TurnPrincipal.Use(null);
         using var identity = TurnIdentity.Use(TurnIdentity.Of(_identity));
-        var budget = new TurnBudget(limits.TurnDollars);
+        // What the program's own look is known to have cost counts for the turn's limit too.
+        var budget = BudgetAfter(limits.TurnDollars, _whole?.Total().Cost ?? 0);
         using var usage = UsageScope.Begin(host: AwakeIdentity.IdentityName, session: _session, turn: _turns,
             check: budget);
         budget.Turn = usage;
@@ -66,10 +70,36 @@ internal sealed class AwakeAgent(Func<AgentEngineFactory> engines, IReadOnlyList
         }
         finally
         {
-            var spent = usage.Total();
-            LastTurnCost = spent.Unpriced == 0 ? spent.Cost ?? 0 : null;
+            LastTurnCost = CostOf(usage);
         }
 
         _conversation = conversation;
+    }
+
+    /// <summary>
+    /// Runs a turn the program begins with a look of its own, and counts all that any model is asked in it as one turn.
+    /// </summary>
+    public async Task CountAsync(Func<Task> turn)
+    {
+        using var usage = UsageScope.Begin(host: AwakeIdentity.IdentityName, session: _session, turn: _turns + 1);
+        _whole = usage;
+        try
+        {
+            await turn();
+        }
+        finally
+        {
+            _whole = null;
+            LastTurnCost = CostOf(usage);
+        }
+    }
+
+    /// <summary>What is left of a turn's limit once its look was paid for.</summary>
+    internal static TurnBudget BudgetAfter(decimal limit, decimal look) => new(limit - look);
+
+    private static decimal? CostOf(UsageScope usage)
+    {
+        var spent = usage.Total();
+        return spent.Unpriced == 0 ? spent.Cost ?? 0 : null;
     }
 }

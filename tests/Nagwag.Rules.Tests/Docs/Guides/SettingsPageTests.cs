@@ -118,6 +118,7 @@ public sealed class SettingsPageTests
         ["Awake:VisitOverAfter"] = ReadFrom(WakeLimits.VisitOverAfterRange),
         ["Awake:WaitForPerson"] = ReadFrom(WakeLimits.WaitForPersonRange),
         ["Awake:TurnTime"] = ReadFrom(WakeLimits.TurnTimeRange),
+        ["Awake:WordsWithin"] = ReadFrom(WakeLimits.WordsWithinRange),
         ["Awake:ToolCalls"] = ReadFrom(WakeLimits.ToolCallsRange),
         ["Awake:Looks"] = ReadFrom(WakeLimits.LooksInATurnRange),
         ["Awake:TurnDollars"] = ReadFrom(WakeLimits.TurnDollarsRange),

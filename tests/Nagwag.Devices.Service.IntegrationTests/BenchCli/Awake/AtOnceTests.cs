@@ -96,7 +96,7 @@ public class AtOnceTests
     public Task AQuickYes_OpensThePhoto_AndItsMarksFollow()
     {
         var held = new TaskCompletionSource();
-        var looks = new Looks { SaysSomethingNewOnce = true, Seen = Placed, Held = (1, held.Task) };
+        var looks = new Looks { SaysSomethingNewOnce = true, Box = "100,100,300,600", Held = (1, held.Task) };
         return WatchAsync(looks, async stage =>
         {
             await UntilAsync(() => stage.Woken.Lines.Count == 1 && looks.IsHolding, "The first word");
@@ -120,14 +120,6 @@ public class AtOnceTests
 
     /// <summary>The line that comes with the marks.</summary>
     private const string WithMarks = "Here it is with the marks.";
-
-    /// <summary>A reading that says where the man is.</summary>
-    private const string Placed =
-        """
-        {"seen":[{"what":"A man walks about.","pictures":[1]}],"cannot_tell":[],"people":"one",
-        "writing_to_you":false,"persons":[{"word":"man","looks":{"clothing":"coat","colour":"black","hat":"none",
-        "shoes":"cannot_tell","carries":"nothing"},"left":100,"top":100,"right":300,"bottom":600}],"marks":[]}
-        """;
 
     /// <summary>A real picture, since a first word is said of a smaller copy.</summary>
     private static readonly byte[] Night = File.ReadAllBytes(
@@ -186,16 +178,16 @@ public class AtOnceTests
         WokenChat Woken);
 
     /// <summary>
-    /// Answers any number of looks, each the same way: it looks, the reader sees one person, and it says where.
+    /// Answers any number of looks, each the same way: the reader sees one man, and the woken AI says where he is.
     /// </summary>
     private sealed class Looks
     {
-        /// <summary>What the reader answers.</summary>
-        public string Seen { get; init; } =
-            """
-            {"seen":[{"what":"A man walks about.","pictures":[1]}],"cannot_tell":[],"people":"one",
-            "writing_to_you":false}
-            """;
+        /// <summary>What he does in one look after the other, so each has something new.</summary>
+        private static readonly string[] Doings =
+            ["types", "opens a drawer", "reads a book", "drinks coffee", "folds a shirt", "waves", "sweeps", "phones"];
+
+        /// <summary>Where the reader says he is; empty when it gives no place.</summary>
+        public string Box { get; init; } = "";
 
         private int _reads;
         private int _ends;
@@ -205,7 +197,7 @@ public class AtOnceTests
         /// <summary>Which look the reader doesn't answer until then, counted from 1; none by default.</summary>
         public (int Look, Task Until)? Held { get; init; }
 
-        /// <summary>Whether only its first look finds something new.</summary>
+        /// <summary>Whether he goes on with the same, so only its first look finds something new.</summary>
         public bool SaysSomethingNewOnce { get; init; }
 
         /// <summary>Whether the held look waits.</summary>
@@ -219,25 +211,18 @@ public class AtOnceTests
         {
             var tools = options?.Tools ?? [];
             if (tools.Count == 0) return ReadAsync(stop);
-            if (tools.All(tool => tool.Name != "Conclude")) return null;
-
-            var hasLooked = sent[^1].Contents.OfType<FunctionResultContent>().Any();
-            return Task.FromResult<AIContent>(hasLooked ? Finish() : Call("LookNow"));
+            return tools.All(tool => tool.Name != "Conclude") ? null : Task.FromResult<AIContent>(Finish());
         }
 
-        /// <summary>How the next look ends.</summary>
-        private FunctionCallContent Finish()
-        {
-            var look = Interlocked.Increment(ref _ends);
-            return SaysSomethingNewOnce && look > 1
-                ? End("NothingNew", "")
-                : End("SomethingNew", $"He is at post {look}.");
-        }
+        /// <summary>How the AI ends its next turn.</summary>
+        private FunctionCallContent Finish() =>
+            End("SomethingNew", $"Man 1 is at post {Interlocked.Increment(ref _ends)}.");
 
         /// <summary>The reader's answer, held back for the look the test holds.</summary>
         private async Task<AIContent> ReadAsync(CancellationToken stop)
         {
-            if (Held is var (look, until) && Interlocked.Increment(ref _reads) == look)
+            var read = Interlocked.Increment(ref _reads);
+            if (Held is var (look, until) && read == look)
             {
                 _isHolding = true;
                 try
@@ -255,7 +240,9 @@ public class AtOnceTests
                 }
             }
 
-            return new TextContent(Seen);
+            var does = SaysSomethingNewOnce ? Doings[0] : Doings[(read - 1) % Doings.Length];
+            // Only from the second look on is there a list with him on it.
+            return new TextContent(OneMan(does, Box, like: read > 1 ? 1 : null));
         }
     }
 }
