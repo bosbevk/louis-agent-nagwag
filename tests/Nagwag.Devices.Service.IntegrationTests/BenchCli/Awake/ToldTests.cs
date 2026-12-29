@@ -215,6 +215,37 @@ public class ToldTests
         });
     }
 
+    /// <summary>
+    /// Asked what the picture of what was told shows, the AI has that kept photo read again with the question, and the
+    /// Eye is asked for no new one.
+    /// </summary>
+    [Test]
+    public async Task AQuestionAboutThePicture_HasTheKeptPhotoReadAgain()
+    {
+        await using var eye = await StartInAnAlertAsync();
+        using var photos = new PretendPhotos();
+        var model = Told();
+
+        await BenchChat.RunAsync(model, Switches(), photos, async chat =>
+        {
+            await using var woken = await WokenChat.StartAsync(chat, eye);
+            await MoveAsync(eye);
+            await UntilAsync(() => woken.Lines.Count == 1, "What it says");
+            var sent = woken.Type("so what is on that picture?");
+            model.AddReply(Call("AskToldPhoto", ("question", "What is in the picture?"), ("number", 1)));
+            model.AddWords("""{"answer":"A gate.","can_tell":true,"sure":"sure"}""");
+            var outcome = await chat.SayAsync(sent!);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(outcome.Asked, Is.Empty);
+                Assert.That(outcome.Read, Does.Contain("The kept photo was read again").And.Contain("A gate."));
+                Assert.That(eye.Camera.PicturesAsked, Is.EqualTo(1));
+                Assert.That(chat.Offered, Does.Contain("AskToldPhoto"));
+            });
+        });
+    }
+
     /// <summary>A model that looks once, has the picture read, and tells of the woman or says this.</summary>
     private static ScriptedModel Told(Func<Exception>? failure = null, string said = Said)
     {

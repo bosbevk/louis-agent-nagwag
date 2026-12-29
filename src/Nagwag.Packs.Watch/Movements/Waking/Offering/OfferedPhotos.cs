@@ -27,6 +27,9 @@ internal sealed class OfferedPhotos(WakeLimits limits, IPhotoScreen screen, Func
     /// <summary>The one offered last, with its marks; none when none was.</summary>
     public OfferedPhoto? LastOffer { get; private set; }
 
+    /// <summary>What the photo they opened last is found by, also once it was let go; none until one was.</summary>
+    public Guid? LastOpenedId => _opener.LastId;
+
     /// <summary>That photo as it was taken.</summary>
     public EyePhoto? Last => LastOffer?.Photo;
 

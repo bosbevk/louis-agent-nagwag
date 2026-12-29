@@ -290,8 +290,9 @@ The Eye offers eight tools, and the settings name the six this agent may have. T
 `thermal_get_hotspots` and `camera_capture_frame`. Three act: `camera_set_pan`, `camera_set_tilt` and `audio_speak`.
 The model sees each with `eye_` in front, the name the settings give the server. Beside them it gets three from Nagwag's
 own pack: `ShowPhoto`, which takes a picture and opens it for you, `DescribeView`, which has that picture read as well,
-and `ReadEyeHealth`, which says how the Eye is. Where the watchman may be woken it gets a fourth, `ShowToldPhoto`, which
-opens the photo of something you were told, as section 14 tells. One more is the framework's own, a clock
+and `ReadEyeHealth`, which says how the Eye is. Where the watchman may be woken it gets two more, `ShowToldPhoto`, which
+opens the photo of something you were told, as section 14 tells, and `AskToldPhoto`, which has that photo read again for
+what you ask about the picture. One more is the framework's own, a clock
 called `GetToday`. The Eye's other two, `camera_capture_adjusted` and the one that switches the infrared lights, never
 reach it, and asking for either by name anyway comes back as a tool that isn't found. The parts your Eye hasn't got yet
 take their tools out too, as told below.
@@ -525,8 +526,8 @@ isn't noticed.
 ![One question to the bench's agent: you ask, the model picks a tool, the framework calls the Eye over MCP, the Eye's gate lets the read in or refuses it, and the model answers from what came back](diagrams/Nagwag.Bench.Cli-question.svg)
 
 You ask whether it notices anything. The model picks `eye_motion_get_presence`, and the framework calls the Eye with
-it. That tool is one of the seven on the program's own list, `AskBeforeActing`: the three reads, the two photo tools, how
-warm the Eye is and the framework's clock run without stopping to ask you. The answer goes back to the model, which tells
+it. That tool is one of the nine on the program's own list, `AskBeforeActing`: the three reads, the two photo tools, how
+warm the Eye is, the framework's clock and the two tools for a photo you were told of run without stopping to ask you. The answer goes back to the model, which tells
 you what each sensor noticed.
 
 Ask how the Eye is, or how warm, and the model calls `ReadEyeHealth`. That one reads the Eye's health anew each time, so
@@ -932,7 +933,9 @@ photo. No photo of it opens by itself. The agent opens one with `ShowToldPhoto`,
 nothing asked of the Eye, also hours later, and each photo once for one message of yours. A clear yes, such as `yes` or
 `ja`, or a bare `show me` or `wys my`, typed while the offer is the last thing the chat said, never reaches the agent:
 the program opens the photo of that offer itself and says one line, "Here it is, from 09:03.", and your next line tells
-the agent which photo it opened. A yes after the agent's own question goes to the agent. The photo opens with the AI's marks:
+the agent which photo it opened. A yes after the agent's own question goes to the agent. Ask what is on such a picture
+and the agent has `AskToldPhoto` read that kept photo again, without a new one, and says it is about that photo and its
+time. The photo opens with the AI's marks:
 a box with their name round each person, and one with a letter round each thing it told you of, as in "Something lies by
 the gate (B)." When you ask before the marks are ready, the photo opens without them, and the copy with them follows with
 "Here it is with the marks." An offer that came meanwhile still stands after that line, so your `yes` means it. Those
@@ -1024,7 +1027,7 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Starting/EyeTools.cs` | Which of the Eye's tools the agent may have, for an Eye with motors and for one without, and which setting holds your yes to each: `FindNames` joins the lists and leaves out those of missing parts, and `LayOver` lays them and the yes over what the framework reads |
 | `Starting/Parts/EyeParts.cs`, `EyePart.cs` | What your Eye has, from the `EyeParts` section: `ReadFrom(settings)`, which tools and health parts it lacks, and which sensors there are to listen to |
 | `Starting/Parts/WholeList.cs` | A source of settings that lays a list over the ones under it whole, so the list of tools can get shorter |
-| `Approvals/AskBeforeActing.cs` | What waits for your yes: every tool but the three reads, the two photo tools, how warm the Eye is and the clock |
+| `Approvals/AskBeforeActing.cs` | What waits for your yes: every tool but the three reads, the two photo tools, the two for a told photo, how warm the Eye is and the clock |
 | `Approvals/OneReadingAMessage.cs`, `PersonsMessage.cs` | One picture read for each message you type: `TryTake()`, asked before each; and which message is being answered, `FindNow()` |
 | `Opening/ChatOpening.cs` | All that is said before your first question: whether it watches, what is wrong or pretend, which model photos go to and where, and the old name of that setting |
 | `Opening/WorkingSensors.cs` | Whether a real camera has a sensor that could notice anybody, and which one is pretend |
@@ -1245,7 +1248,8 @@ in the log and not on the card. `ChatOpeningTests` holds the first line for each
 watch, a real camera's too, that where photos go is said when they may go and not at all when they may not, and the line
 on the setting's old name.
 
-`AskBeforeActingTests` holds that the three reads, the two photo tools, how warm the Eye is and the clock run. Anything
+`AskBeforeActingTests` holds that the three reads, the two photo tools, the two for a told photo, how warm the Eye is and
+the clock run. Anything
 else asks every time, whatever the Eye says of it, a name that only ends as one of those does among them.
 `OneReadingAMessageTests`, beside it, holds that a message has one reading, that the next one has its own, that of many
 calls at once one gets it, and that a message nobody numbered has none.
