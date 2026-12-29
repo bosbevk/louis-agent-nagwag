@@ -305,8 +305,7 @@ public sealed class WatchPack : IAgentPack
             reader is null ? null : new FirstLook(_photographer, reader, _waking.Photo, _waking.Thinking), _refusalOf,
             reader is null
                 ? null
-                : new StoryLook(_turn, _photographer, reader, _waking.Photo, _people, TimeProvider.System,
-                    _waking.Thinking));
+                : new StoryLook(_turn, _photographer, reader, _waking, _people, TimeProvider.System));
         (Notes.Photos, Notes.Story) = (offered, () => parts.Story?.Newest);
         return _watch = new AwakeWatch(parts, _waking, fitted, TimeProvider.System);
     }

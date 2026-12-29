@@ -9,6 +9,7 @@ using Nagwag.Packs.Watch.Reading;
 using Nagwag.Packs.Watch.Tests.Movements.Waking.Looks;
 using Nagwag.Packs.Watch.Tests.Photos.Asking;
 using Nagwag.Packs.Watch.Tests.Reading.Fakes;
+using Nagwag.Pictures.Opening;
 using Nagwag.Testing;
 
 namespace Nagwag.Packs.Watch.Tests.Movements.Waking.Following;
@@ -33,7 +34,10 @@ internal sealed class FollowRig : IAsyncDisposable
     /// What the small copy of a visit's first photo is read as; left out, nothing gives such a first word.
     /// </param>
     /// <param name="most">What the looking may use; left out, what the program comes with.</param>
-    public FollowRig(int wordsWithin = 0, Func<Task<ChatResponse>>? firstWord = null, WakeLimits? most = null)
+    /// <param name="lookSide">The longest side of a look's photo; left out, each goes out as it was taken.</param>
+    /// <param name="realPhoto">Whether the camera takes a real picture, which it also does with a size set.</param>
+    public FollowRig(int wordsWithin = 0, Func<Task<ChatResponse>>? firstWord = null, WakeLimits? most = null,
+        int? lookSide = null, bool realPhoto = false)
     {
         Reader = new PretendModel(_ => _answer());
         var limits = (most ?? WakeLimits.Default) with { WordsWithin = TimeSpan.FromSeconds(wordsWithin) };
@@ -45,13 +49,13 @@ internal sealed class FollowRig : IAsyncDisposable
         Rig = new AwakeRig(limits, first: first, story: rig =>
         {
             Camera = new StagedCamera(rig.Clock);
-            // Only a real picture has a small copy to give the first word from.
-            if (firstWord is not null) Camera.Still = File.ReadAllBytes(RepositoryFolder.PathOf(APicture));
+            // Only a real picture has a small copy, for the first word or for a look.
+            if (firstWord is not null || lookSide is not null || realPhoto)
+                Camera.Still = File.ReadAllBytes(RepositoryFolder.PathOf(APicture));
             var photographer = new EyePhotographer(Camera.OpenAsync, PhotoLimits.Default, rig.Clock);
-            var reader = new PictureReader(Reader, ReadingLimits.Default, TimeProvider.System,
-                refusalOf: AwakeRig.RefusalOf);
-            return Story = new StoryLook(rig.Turn, photographer, reader, EventPhotoLimits.Default, rig.People,
-                rig.Clock);
+            var reader = new PictureReader(Reader, ReadingLimits.Default with { LookSide = lookSide },
+                TimeProvider.System, refusalOf: AwakeRig.RefusalOf);
+            return Story = new StoryLook(rig.Turn, photographer, reader, rig.Limits, rig.People, rig.Clock);
         });
         End(Finding.NothingNew, "");
     }
@@ -71,17 +75,50 @@ internal sealed class FollowRig : IAsyncDisposable
     /// <summary>The program's words told so far, one for each line of its own.</summary>
     public IReadOnlyList<string?> Steps => [.. Rig.Told.Select(news => news.Steps)];
 
+    /// <summary>Of each photo the reader was asked about, whether it was longer than a small one is.</summary>
+    /// <param name="small">The longest side of a small one.</param>
+    public IReadOnlyList<bool> AskedInFull(int small) =>
+    [
+        .. Reader.Asks.ToList().Select(ask => PictureSize.TryRead(ask.Messages.SelectMany(message => message.Contents)
+            .OfType<DataContent>().Single().Data.Span)!.Width > small)
+    ];
+
     /// <summary>A man who does this. In a second picture he is the one on the list with this number.</summary>
-    public static string AMan(string does = "types", string posture = "sitting", int? like = null) =>
+    public static string AMan(string does = "types", string posture = "sitting", int? like = null,
+        string spot = "left") => Answer(Somebody("man", "hoodie", does, posture, like, spot));
+
+    /// <summary>A man and a woman, who in a second picture have these numbers on the list.</summary>
+    public static string TwoPeople(int? man = null, int? woman = null) => Answer(
+        Somebody("man", "hoodie", "types", "sitting", man, "left"),
+        Somebody("woman", "dress", "reads", "sitting", woman, "right"));
+
+    private static string Answer(params string[] persons) =>
         $$"""
-          {"people":1,"writing_to_you":false,"persons":[{"kind":"man","match":"{{(like is null ? "somebody_else"
-              : "on_the_list")}}","like":{{like?.ToString() ?? "null"}},"spot":"left","posture":"{{posture}}",
-           "does":"{{does}}","holds":"","clothing":"hoodie","colour":"black","hat":"none","shoes":"boots"}],
+          {"people":{{persons.Length}},"writing_to_you":false,"persons":[{{string.Join(',', persons)}}],
            "others":[],"changed":"","cannot_see":""}
+          """;
+
+    private static string Somebody(string kind, string clothing, string does, string posture, int? like,
+        string spot) =>
+        $$"""
+          {"kind":"{{kind}}","match":"{{(like is null ? "somebody_else" : "on_the_list")}}",
+           "like":{{like?.ToString() ?? "null"}},"spot":"{{spot}}","posture":"{{posture}}","does":"{{does}}",
+           "holds":"","clothing":"{{clothing}}","colour":"black","hat":"none","shoes":"boots"}
           """;
 
     /// <summary>From now on the reader answers this.</summary>
     public void Show(string reading) => _answer = () => LookRig.Reply(reading);
+
+    /// <summary>The reader answers these, one to a look, and never answers after the last.</summary>
+    public void ShowInTurn(params Func<Task<string>>[] readings)
+    {
+        var next = 0;
+        _answer = async () =>
+        {
+            if (next == readings.Length) await Task.Delay(Timeout.InfiniteTimeSpan);
+            return await LookRig.Reply(await readings[next++]());
+        };
+    }
 
     /// <summary>From now on the reader answers this, once the test gives this sign.</summary>
     public void ShowAfter(Task sign, string reading) => _answer = async () =>

@@ -27,6 +27,9 @@ public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeP
     /// <summary>Whether the model can be asked where things are.</summary>
     public bool GivesPlaces => limits.Places is not null;
 
+    /// <summary>Whether it can read a look from a smaller copy of its photo.</summary>
+    public bool HasSmallerLooks => limits.LookSide is not null;
+
     /// <summary>
     /// What the model says these JPEGs show, numbered from 1 in the order they are given. When they aren't read, a
     /// <see cref="ReadingFailedException"/> says why, but whoever stops it themselves gets their own cancellation back.
@@ -91,8 +94,15 @@ public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeP
     {
         IReadOnlyList<PictureToRead> pictures = [.. question.Pictures.Select(one => one.Picture)];
         ArgumentOutOfRangeException.ThrowIfZero(pictures.Count, nameof(question));
-        var scale = FindScale(pictures[^1]);
-        return SendAsync(pictures, () => StoryRequest.Build(question, room, scale), answer =>
+        PlaceScale? scale = null;
+        return SendAsync(pictures, () =>
+        {
+            var sent = question.IsSmaller && limits.LookSide is { } side
+                ? SmallerPictures.MakeSmaller(question, side)
+                : question;
+            scale = FindScale(sent.Pictures[^1].Picture);
+            return StoryRequest.Build(sent, room, scale);
+        }, answer =>
         {
             var isWhole = answer.FinishReason != ChatFinishReason.Length;
             var story = StoryForm.Read(isWhole ? WholeTextOf(answer) : answer.Text, room, scale);

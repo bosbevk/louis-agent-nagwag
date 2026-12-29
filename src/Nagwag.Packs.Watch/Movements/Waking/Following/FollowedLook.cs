@@ -10,7 +10,9 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Following;
 internal sealed record FollowedLook(RoomLook InRoom, TurnEnd Seen)
 {
     /// <summary>
-    /// Whether there is something an AI may have to tell. What it once found not worth telling isn't asked again.
+    /// Whether there is something an AI may have to tell. What it once found not worth telling isn't asked again, and
+    /// neither is what somebody does over and over.
     /// </summary>
-    public bool NeedsWords => InRoom.Untold.Any(step => step.MustBeTold || step.At == InRoom.At);
+    public bool NeedsWords =>
+        InRoom.Untold.Any(step => step.MustBeTold || (step.At == InRoom.At && !step.IsRepeat));
 }

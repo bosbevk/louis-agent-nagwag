@@ -12,4 +12,7 @@ public sealed record RoomLimits(int Members, int Steps, int Untold, int Told, in
     /// <summary>The limits a program runs with.</summary>
     public static RoomLimits Default { get; } =
         new(Members: 30, Steps: 12, Untold: 40, Told: 5, StoryLetters: 1600);
+
+    /// <summary>How long after a step was news the very same one of the same person is news again.</summary>
+    public TimeSpan SameStepAfter { get; init; } = TimeSpan.FromMinutes(1);
 }

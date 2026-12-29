@@ -104,6 +104,39 @@ public sealed class ChosenModelTests
     }
 
     /// <summary>
+    /// The committed model on this computer is slow over a large photo, so its looks are read smaller. Every other's
+    /// go out as they were taken, also when nothing is said of it or a blank is written there.
+    /// </summary>
+    [TestCase("anthropic", null)]
+    [TestCase("sonnet", null)]
+    [TestCase("ollama", 1152)]
+    [TestCase("mine", null)]
+    [TestCase("yours", 900)]
+    public void TheSizeOfALook_IsTheProfilesOwn(string profile, int? side)
+    {
+        var settings = Settings(("Llm:Profile", profile), ("ModelPictures:mine:LookSide", " "),
+            ("ModelPictures:yours:LookSide", "900"));
+        ModelPictures.RequireReadable(settings);
+
+        Assert.That(ChatLimits.ReadFrom(settings).Reading.LookSide, Is.EqualTo(side));
+    }
+
+    /// <summary>
+    /// A size so small that hardly anybody would be seen in it stops the start, and so does one that is no number.
+    /// </summary>
+    [TestCase("511", "is outside its range")]
+    [TestCase("2577", "is outside its range")]
+    [TestCase("small", "can't be read")]
+    public void ALookSideThatIsNone_StopsTheStart(string value, string why)
+    {
+        var refused = Assert.Throws<DamagedSettingsException>(() =>
+            ModelPictures.RequireReadable(Settings(("ModelPictures:ollama:LookSide", value))));
+
+        Assert.That(refused!.Message, Does.StartWith($"ModelPictures:ollama:LookSide {why}")
+            .And.Contain("from 512 to 2576"));
+    }
+
+    /// <summary>
     /// A model that says places in thousandths needs no sizes, and any left there from another do no harm.
     /// </summary>
     [TestCase(null)]

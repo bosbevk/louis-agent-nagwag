@@ -47,6 +47,9 @@ public sealed record AwakeOptions
     /// <summary>How long the AI's words may take before the program tells by itself what has to be told.</summary>
     public TimeSpan WordsWithin { get; init; } = WakeLimits.Default.WordsWithin;
 
+    /// <summary>How long its looks may be at a smaller size before one is at full size.</summary>
+    public TimeSpan FullLookEvery { get; init; } = WakeLimits.Default.FullLookEvery;
+
     /// <summary>How hard a model thinks for its looks and for the AI's turn, whatever its profile says.</summary>
     public ThinkingEffort Thinking { get; init; } = ThinkingEffort.Off;
 
@@ -88,6 +91,8 @@ public sealed record AwakeOptions
         SettingRule<AwakeOptions>.For(nameof(TurnTime), options => options.TurnTime, WakeLimits.TurnTimeRange),
         SettingRule<AwakeOptions>.For(nameof(WordsWithin), options => options.WordsWithin,
             WakeLimits.WordsWithinRange),
+        SettingRule<AwakeOptions>.For(nameof(FullLookEvery), options => options.FullLookEvery,
+            WakeLimits.FullLookEveryRange),
         SettingRule<AwakeOptions>.ForChoice<ThinkingEffort>(nameof(Thinking)),
         SettingRule<AwakeOptions>.For(nameof(ToolCalls), options => options.ToolCalls, WakeLimits.ToolCallsRange),
         SettingRule<AwakeOptions>.ForOptional(nameof(Looks), options => options.Looks, WakeLimits.LooksInATurnRange),
@@ -143,6 +148,7 @@ public sealed record AwakeOptions
         NextLookAfter = NextLookAfter,
         NoLookToldAgainAfter = NoLookToldAgainAfter,
         StillLookingEvery = StillLookingEvery,
+        FullLookEvery = FullLookEvery,
         VisitOverAfter = VisitOverAfter,
         WaitForPerson = WaitForPerson,
         TurnTime = TurnTime,

@@ -3,6 +3,7 @@ using Nagwag.Packs.Watch.Movements.Story;
 using Nagwag.Packs.Watch.Movements.Waking.Lines;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
+using Nagwag.Packs.Watch.Noticing.State;
 using Nagwag.Packs.Watch.Reading.Failures;
 
 namespace Nagwag.Packs.Watch.Movements.Waking.Following;
@@ -21,6 +22,9 @@ internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitB
 {
     /// <summary>What tells of the turn's look; none while that saw nothing.</summary>
     private StepTeller? _steps;
+
+    /// <summary>Whether a look follows that no sensor asked for.</summary>
+    private bool _isExtra;
 
     /// <summary>
     /// What a model was asked last. Once the turn is over it is done, or it is what was left behind and may still cost.
@@ -48,7 +52,8 @@ internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitB
         }
 
         if (call.IsNewVisit) story.BeginVisit();
-        var looking = story.LookAsync(() => parts.Log.Write(movementAt, AwakeLogMessage.FirstThinks), stop);
+        var looking = story.LookAsync(() => parts.Log.Write(movementAt, AwakeLogMessage.FirstThinks),
+            () => teller.Signs.Sensors is SensorsNow.Nothing, stop);
         Running = looking;
         if (await looking.WaitAsync(stop) is not { } look) return;
 
@@ -72,6 +77,22 @@ internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitB
         }
 
         await words.WaitAsync(stop);
+    }
+
+    /// <summary>
+    /// Whether another look has to follow at once, since the last one left somebody missed or in doubt. When no sensor
+    /// notices anything that is one look for whoever is missed, and never one after the other.
+    /// </summary>
+    /// <param name="looked">Whether there was a look just now.</param>
+    /// <param name="sensorsNotice">Whether a sensor notices something, so looks go on anyhow.</param>
+    public bool TakeAnotherLook(bool looked, bool sensorsNotice)
+    {
+        var wasExtra = _isExtra;
+        _isExtra = false;
+        if (!looked || _steps is null || parts.Story is not { } story) return false;
+        if (sensorsNotice) return story.WantsAnother;
+
+        return _isExtra = !wasExtra && story.Room.MissesSomebody;
     }
 
     /// <summary>Tells how the turn ended. A turn that saw nothing is told as any other.</summary>

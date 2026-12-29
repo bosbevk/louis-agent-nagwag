@@ -691,6 +691,20 @@ sends it to the reader once, in [the short form](#the-short-form). [The room it 
 says in code what is new. When nothing is, that one request was the whole look, and no AI is woken. So a look at
 somebody who sits there as before is over as soon as the reader has answered.
 
+On a slow model most of a look is spent on reading the photo, so a smaller copy is much sooner read.
+`ReadingLimits.LookSide` says how long such a copy may be, and with none every photo goes out as it was taken. But
+somebody small or far may be lost in a small copy, so `LookSizes` has some looks at full size all the same: the first of
+a visit, the one after a look that shows fewer people than before, shows nobody or can't tell, and one every minute, or
+every `WakeLimits.FullLookEvery`. While nobody is seen it stays at full size. After a look at full size that came to
+nothing the next is small, so a model with no time for the large photo still sees something. Whoever joins others
+without being seen in the small copy, because they are far or half hidden, may be found only by the next full one.
+Places are said in the copy that was sent, and the checks bring them back to the whole photo. What
+the AI asks about the photo is read from the photo itself, as before.
+
+A look that misses somebody is followed by another at once, however long `WakeLimits.NextLookAfter` is, and so is a
+small one that shows less while a sensor notices something. With no sensor noticing anything, that is one look and never
+two in a row.
+
 When something did happen, `StepTeller` tells you at once who came or left, such as "Man 1 is there: on the left,
 sitting, types.", and offers the photo with its boxes. That takes no model: the photo and its one reading are all you
 wait for. Then `VisitFollower` wakes the AI for that same photo. It reads the visit so far, what the program told you
@@ -960,7 +974,8 @@ posture from a fixed list, what they do in a few words, what they hold and what 
 each thing that matters has a shorter entry of its own. Two short lines at the end say what stands open or changed and
 what can't be seen. When somebody or something is known already, both lists go along, and the reader says of each whether
 it is on them, as it does in the long form. The story so far goes along too. The story and the lists each stand in a
-frame, there are no tools, and the model isn't asked to think. An answer gets 1,200 tokens, and as long as any
+frame, there are no tools, and the model isn't asked to think. It is asked to write the form on one line, since each space
+and line break it adds takes time too. An answer gets 1,200 tokens, and as long as any
 reading of so many pictures.
 
 A small model fills in a form badly, so this one is read field by field. An odd word costs that field, and a broken entry
@@ -986,8 +1001,15 @@ rather than not. Each step waits in `RoomLook.Untold` until `NoteTold` says that
 loses nothing. `MustBeTold` marks the steps that no AI may keep from you: a person, an animal or a vehicle that is new,
 gone or unsure, more people, and writing meant for the reader.
 
-A person is gone once a clear picture shows everybody and not them, and an animal or a thing once two clear looks in a
-row leave it out, since a reader forgets those easily. The memory says "has left" only when the last picture of them
+Whoever walks up and down makes the same few steps over and over. A step that the same one made less than a minute ago,
+by `RoomLimits.SameStepAfter`, is marked `IsRepeat`: it stays in the story, but no AI is woken for it alone. So getting
+up, crossing the room and sitting down each wake it once, and again a minute later if it still goes on.
+
+One reading alone never says that somebody is gone, since a reader misses somebody half hidden at any size of photo. Two
+clear pictures in a row that show everybody and not them do, or a single one while every sensor notices nothing. A
+picture between the two that can't be read counts neither way. Until then they are still here, `MissesSomebody` says that
+one is missed, and nothing is told when they are seen again. An animal or a thing is always gone after two clear looks,
+whatever the sensors say. The memory says "has left" only when the last picture of them
 showed them on their way out. Otherwise it says that nobody saw them leave. An answer that broke off or can't tell how
 many people there are takes nobody away. One that counts two people and lists one takes no person away.
 
@@ -1387,10 +1409,11 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Telling/Sources/MovementLines.cs` | Holds the sensors' lines of movement while the AI looks after them |
 | `Movements/Waking/Following/` | `VisitFollower`, one look of the program's and the AI's turn when it needs one; `StoryLook`, the photo read in the short form and held against the visit, with `FollowedLook`; `LookWords`, what the AI reads of it; `StepTeller`, who tells you what; and `FirstWas`, what of it the first word told already. Its texts are in `Messages/Following/` |
 | `Movements/Story/FirstLook.cs`, `LeastThinking.cs` | The first word about a visit: the turn's photo, taken at once, and who its small copy shows; and how a model is asked with the thinking the settings say, or the least it takes |
+| `Movements/Story/LookSizes.cs` | Which looks of a visit are read from a smaller copy, and which at full size |
 | `Movements/Story/FirstWord.cs` | The room a turn leaves for that word: when it is waited for, and when it is over |
 | `Reading/First/` | What a model is sent for that first sight, the form it answers in, with boxes from a model that gives places, and what it says, `FirstSight` |
 | `Reading/Story/` | The short form and what it says, `StoryReading`, with its limits; in `Asking/`, what goes along with it; in `Choices/`, its fixed words; and in `Parsing/`, how an answer is read field by field |
-| `Movements/Story/Room/` | The memory of one visit, `VisitRoom`: `ListOthers()`, `Take(reading, at, sentPeople, sentOthers)`, `NoteTold(look, said, at)` and `TellStory(tellTime)`; what one look came to, `RoomLook`; each `RoomStep`; and `RoomLimits` |
+| `Movements/Story/Room/` | The memory of one visit, `VisitRoom`: `ListOthers()`, `Take(reading, at, sentPeople, sentOthers, isQuiet)`, `NoteTold(look, said, at)`, `MissesSomebody` and `TellStory(tellTime)`; who wasn't in the last clear picture, `MissedPeople`; what one look came to, `RoomLook`; each `RoomStep`; and `RoomLimits` |
 | `Movements/Story/Room/Members/`, `Choices/`, `Telling/` | One of a visit and their name, and which animal or thing of before one is; what kind of step it is and whether one is still there; and the story and the steps in words |
 | `Movements/Waking/WakeLimits.cs`, `AwakeLog.cs` | How often, how long and how much, `Default`, each with its range; and its lines in the log |
 | `Movements/Waking/Turns/` | The one turn that runs and how it ended, the tools `LookNow` and `Conclude`, and which failure is told as what; in `Looks/`, what one call of a look may do and how an answer is told; in `Closer/`, the tool `LookCloser` and how its answer is told |
@@ -1661,6 +1684,13 @@ no poor answer takes anybody away, and that 5,000 looks grow it no larger than i
 it, holds that somebody without a number is told of at once, and that their story goes on with whoever they turn out to
 be. `FollowedVisitTests`, in `Movements/Waking/Following/`, holds that a look with nothing new is one request and wakes
 nobody, and that whoever came is told of whatever the AI says, however slow it is, and after quiet too.
+
+`GonePeopleTests`, beside `VisitRoomTests`, holds when somebody is told of as gone: never on one reading alone while a
+sensor notices something, and nothing is said of whoever is missed once. `WalkingTests`, beside `FollowedVisitTests`,
+holds which steps come of somebody who gets up, crosses the room and sits down, and that pacing up and down doesn't wake
+the AI over and over. `LookSizeTests` there holds which looks are small and which are at full size, and the one more look
+for whoever is missed. `StoryPictureSizeTests`, in `Reading/Story/`, holds that a place said of a small copy lands on the
+same spot of the whole photo.
 
 `Movements/Waking/Closer/` holds the closer look. `CloserPictureTests` holds which part of the photo reaches the reader
 and what the AI is told of its answer. `CloserRefusalTests` holds the refusals that cost no look, the one count and that

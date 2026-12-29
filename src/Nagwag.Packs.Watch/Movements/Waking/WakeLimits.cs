@@ -98,6 +98,16 @@ public sealed record WakeLimits(TimeSpan VisitOverAfter, TimeSpan WaitForPerson,
     public static AllowedRange<TimeSpan> WordsWithinRange { get; } = new(TimeSpan.Zero, TimeSpan.FromSeconds(30));
 
     /// <summary>
+    /// How long the photos of its looks may go to the reader at a smaller size before one goes out as it was taken,
+    /// since somebody small or far may be missed in the others.
+    /// </summary>
+    public TimeSpan FullLookEvery { get; init; } = TimeSpan.FromMinutes(1);
+
+    /// <summary>What that may be set to.</summary>
+    public static AllowedRange<TimeSpan> FullLookEveryRange { get; } =
+        new(TimeSpan.FromSeconds(10), TimeSpan.FromMinutes(5));
+
+    /// <summary>
     /// How hard a model thinks for a look the program begins and for the turn of the AI it wakes. Nobody waits for the
     /// thinking of a watchman, so that is not at all unless a person sets it.
     /// </summary>
