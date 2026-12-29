@@ -51,7 +51,10 @@ internal sealed class NoticeWatch
             var now = Now();
             var motion = IsListened(NoticingSensors.MotionSensor) ? _motionSensor.SaysNow(now) : SensorsNow.Out;
             var radar = IsListened(NoticingSensors.Radar) ? _radar.SaysNow(now) : SensorsNow.Out;
-            return motion > radar ? motion : radar;
+            var both = motion > radar ? motion : radar;
+            var allHeard = (!IsListened(NoticingSensors.MotionSensor) || _motionSensor.IsHeard(now)) &&
+                           (!IsListened(NoticingSensors.Radar) || _radar.IsHeard(now));
+            return both is SensorsNow.Nothing && !allHeard ? SensorsNow.PartlyOut : both;
         }
     }
 

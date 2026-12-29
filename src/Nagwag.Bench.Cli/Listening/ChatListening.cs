@@ -2,14 +2,15 @@ using LouisAgent.Abstractions.Messages;
 using LouisAgent.Core.Logging;
 using Nagwag.Bench.Cli.Awake;
 using Nagwag.Bench.Cli.Messages.Eye;
+using Nagwag.Bench.Cli.Photos.Viewing;
 using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Cli.Telling;
 using Nagwag.Bench.Cli.Typing;
 using Nagwag.Packs.Watch;
 using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Movements;
-using Nagwag.Packs.Watch.Movements.Waking.Offering;
 using Nagwag.Packs.Watch.Noticing;
+using Nagwag.Packs.Watch.Photos.Showing.Marked;
 using Nagwag.Packs.Watch.Noticing.Logging;
 
 namespace Nagwag.Bench.Cli.Listening;
@@ -56,7 +57,8 @@ internal sealed class ChatListening(WatchPack pack, HealthRead opening, bool ope
 
         var awake = Awake is null
             ? null
-            : new AwakeHost(Awake, Pause, _told.Say, TimeProvider.System, pack.Notes);
+            : new AwakeHost(Awake, Pause, _told.Say, _told.SayBeside, _told.SayPassing, TimeProvider.System,
+                pack.Notes);
         // The lines are there before the first ask, so nothing the Eye notices comes too early for them.
         _listening = pack.StartListening(opening, opensPhotos, limits.EventPhotos,
             AgentLogging.For<LoggedListening>(), _told.Tell, sensors, awake, _told.Withdraw);
@@ -112,23 +114,19 @@ internal sealed class ChatListening(WatchPack pack, HealthRead opening, bool ope
     /// <summary>Opens the photo that was offered last, and says whether it did.</summary>
     private async Task ShowPhotoAsync(EventListening listening, ToldLines told)
     {
-        var shown = ShownPhoto.NotShown;
+        var opened = OpenedPhoto.None;
         try
         {
-            shown = await listening.TryShowOfferedAsync(_end.Token);
+            opened = await listening.TryShowOfferedAsync(_end.Token);
         }
         catch (Exception)
         {
             // Whatever went wrong, the person hears that it didn't open. After the chat's end nobody is left to.
         }
 
-        TypedUserText[] lines = shown switch
-        {
-            ShownPhoto.Shown => [TypedUserText.PhotoShown],
-            ShownPhoto.WithNobodyMarked => [TypedUserText.PhotoShown, TypedUserText.NobodyMarked],
-            ShownPhoto.WithSomethingUnmarked => [TypedUserText.PhotoShown, TypedUserText.SomethingUnmarked],
-            _ => [TypedUserText.PhotoNotShown]
-        };
-        foreach (var line in lines) told.Say(MessageText.Format(line), offersPhoto: false);
+        told.Say(MessageText.Format(opened.How is ShownPhoto.NotShown
+            ? TypedUserText.PhotoNotShown
+            : TypedUserText.PhotoShown), offersPhoto: false);
+        if (OpenedWords.TellUnmarked(opened) is { } unmarked) told.Say(unmarked, offersPhoto: false);
     }
 }

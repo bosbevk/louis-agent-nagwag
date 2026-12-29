@@ -5,6 +5,7 @@ using Nagwag.Bench.Testing.Chat;
 using Nagwag.Bench.Testing.Eye;
 using Nagwag.Bench.Testing.Model;
 using Nagwag.Bench.Testing.Photos;
+using Nagwag.Testing;
 using static Nagwag.Devices.Service.IntegrationTests.BenchCli.Awake.AwakeStage;
 using static Nagwag.Devices.Service.IntegrationTests.BenchCli.Showing.MovementStage;
 
@@ -27,6 +28,18 @@ public class AtOnceTests
         Assert.That(stage.Woken.Lines, Has.All.EndsWith(Offer));
         Assert.That(stage.Woken.Lines.Distinct().Count(), Is.EqualTo(stage.Woken.Lines.Count), "none twice");
     });
+
+    /// <summary>Looks that find nothing new still show now and then that the watching goes on.</summary>
+    [Test]
+    public Task SomebodyWhoStaysAsTheyWere_IsSaidToBeStillThere() =>
+        WatchAsync(new Looks { SaysSomethingNewOnce = true }, async stage =>
+        {
+            await UntilAsync(() => stage.Woken.Lines.Any(IsStillLooking), "That he is still looking");
+
+            Assert.That(stage.Woken.Lines.Count(IsStillLooking), Is.EqualTo(1));
+        }, stillLookingEvery: "00:00:10");
+
+    private static bool IsStillLooking(string line) => line.Contains("Still looking.", StringComparison.Ordinal);
 
     /// <summary>A question typed while a look runs is answered then, and not after the looks.</summary>
     [Test]
@@ -75,6 +88,51 @@ public class AtOnceTests
         });
     }
 
+    /// <summary>
+    /// The first word offers its photo while the full reading still runs. Asked for then, it opens at once as it was
+    /// taken, and its copy with the marks follows with one line of its own.
+    /// </summary>
+    [Test]
+    public Task AQuickYes_OpensThePhoto_AndItsMarksFollow()
+    {
+        var held = new TaskCompletionSource();
+        var looks = new Looks { SaysSomethingNewOnce = true, Seen = Placed, Held = (1, held.Task) };
+        return WatchAsync(looks, async stage =>
+        {
+            await UntilAsync(() => stage.Woken.Lines.Count == 1 && looks.IsHolding, "The first word");
+            stage.Woken.TypeWhileAway("show me");
+            await UntilAsync(() => stage.Woken.Lines.Contains("Here is that photo."), "The photo as it is");
+            var atOnce = stage.Photos.Viewer.Given.Single().Path;
+
+            held.SetResult();
+            await UntilAsync(() => stage.Woken.Lines.Contains(WithMarks), "The marks");
+            await UntilAsync(() => stage.Woken.Lines.Any(line => line.Contains("post 1")), "What the look says");
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(atOnce, Does.Not.EndWith("-marked.jpg"));
+                Assert.That(stage.Photos.Viewer.Given, Has.Count.EqualTo(2));
+                Assert.That(stage.Photos.Viewer.Given.Last().Path, Does.EndWith("-marked.jpg"));
+                Assert.That(stage.Woken.Lines.Count(line => line == WithMarks), Is.EqualTo(1));
+            });
+        }, """{"count":1,"who":"man","where":"left","sure":true}""");
+    }
+
+    /// <summary>The line that comes with the marks.</summary>
+    private const string WithMarks = "Here it is with the marks.";
+
+    /// <summary>A reading that says where the man is.</summary>
+    private const string Placed =
+        """
+        {"seen":[{"what":"A man walks about.","pictures":[1]}],"cannot_tell":[],"people":"one",
+        "writing_to_you":false,"persons":[{"word":"man","looks":{"clothing":"coat","colour":"black","hat":"none",
+        "shoes":"cannot_tell","carries":"nothing"},"left":100,"top":100,"right":300,"bottom":600}],"marks":[]}
+        """;
+
+    /// <summary>A real picture, since a first word is said of a smaller copy.</summary>
+    private static readonly byte[] Night = File.ReadAllBytes(
+        RepositoryFolder.PathOf("src/Nagwag.Devices.Emulators/Camera/Pictures/night-001.jpg"));
+
     /// <summary>Quiet ends the look that runs, and no other follows.</summary>
     [Test]
     public Task Quiet_EndsTheLookThatRuns_AndNoOtherFollows()
@@ -97,14 +155,20 @@ public class AtOnceTests
         });
     }
 
-    /// <summary>A chat beside an Eye before which somebody stays, on the settings the program comes with.</summary>
-    private static async Task WatchAsync(Looks looks, Func<Stage, Task> check)
+    /// <summary>
+    /// A chat beside an Eye before which somebody stays, on the settings the program comes with. With a first sight its
+    /// camera takes a real picture.
+    /// </summary>
+    private static async Task WatchAsync(Looks looks, Func<Stage, Task> check, string? firstSight = null,
+        string? stillLookingEvery = null)
     {
-        await using var eye = await StartInAnAlertAsync();
+        await using var eye = await StartInAnAlertAsync(picture: firstSight is null ? null : Night);
         using var photos = new PretendPhotos();
         var model = new ScriptedModel { Usage = Small, Standing = looks.Answer };
+        if (firstSight is not null) model.FirstSight = firstSight;
         var settings = Switches();
         settings.Remove("Awake:NextLookAfter");
+        if (stillLookingEvery is not null) settings["Awake:StillLookingEvery"] = stillLookingEvery;
 
         await BenchChat.RunAsync(model, settings, photos, async chat =>
         {
@@ -126,7 +190,8 @@ public class AtOnceTests
     /// </summary>
     private sealed class Looks
     {
-        private const string Seen =
+        /// <summary>What the reader answers.</summary>
+        public string Seen { get; init; } =
             """
             {"seen":[{"what":"A man walks about.","pictures":[1]}],"cannot_tell":[],"people":"one",
             "writing_to_you":false}

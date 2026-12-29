@@ -70,7 +70,7 @@ internal sealed class KnownPerson(ListedPerson first)
     {
         if (!person.OnlyLooksAlike || person.IsStillHere) return;
 
-        _toldLike = new ListedPerson(person.Number, person.ReadAs, person.Looks);
+        _toldLike = new ListedPerson(First.Number, person.ReadAs, person.Looks);
         _wasDoubtToldHere = true;
     }
 
@@ -107,7 +107,7 @@ internal sealed class KnownPerson(ListedPerson first)
     /// Whether they may be called this now. A person may turn out a man, and a man may be read too poorly for more
     /// than a person. A man never turns out a woman.
     /// </summary>
-    private bool MayBeCalled(PersonWord now) =>
+    public bool MayBeCalled(PersonWord now) =>
         First.Word == now || First.Word is PersonWord.Person || now is PersonWord.Person;
 
     /// <summary>Whether they look like this without any of the easier rules.</summary>

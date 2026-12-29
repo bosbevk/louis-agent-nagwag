@@ -34,6 +34,7 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
     private readonly LineDoor _door;
     private readonly LineWords _words;
     private readonly WaitingText _last;
+    private readonly WaitingText _passing;
     private readonly ShowLine _show;
     private readonly NoticingSensors _sensors;
     private readonly TimeProvider _clock;
@@ -61,6 +62,8 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
             return show(text);
         };
         _last = new WaitingText(_show);
+        // Past the wrapper above, since a line that only passes by takes no offer's place.
+        _passing = new WaitingText(show);
         _sensors = sensors;
         _clock = clock;
         _telling = Task.Run(TellAsync);
@@ -68,6 +71,15 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
 
     /// <summary>Hands in news. What comes of it is said when its turn comes.</summary>
     public void Tell(News news) => _turns.Writer.TryWrite(() => Take(news));
+
+    /// <summary>
+    /// Shows a short line that only says the watching goes on. It takes the place of an earlier one that can't be seen
+    /// yet, and leaves the last offer of a photo as it was.
+    /// </summary>
+    public void SayPassing(string text) => _turns.Writer.TryWrite(() =>
+    {
+        if (!_passing.TryReplace(text)) _passing.Show(text);
+    });
 
     /// <summary>
     /// The person has read of the movements of this stretch, so no line of theirs that still waits is said.
@@ -94,6 +106,17 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
         if (news is not null) _words.WriteShown(news);
     });
 
+    /// <summary>
+    /// Says something of the program's own beside whatever was offered, so a yes typed after it still means that offer.
+    /// </summary>
+    public void SayBeside(string text) => _turns.Writer.TryWrite(() =>
+    {
+        var isOffered = _isOfferLast;
+        _last.LetGo();
+        _show(text);
+        _isOfferLast = isOffered;
+    });
+
     /// <summary>Whoever keeps the photos opens one, and these lines have none.</summary>
     public bool TryShowPhoto(bool onlyJustOffered) => false;
 
@@ -112,10 +135,13 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
         string answer = AnswerOr(TypedUserText.Quiet);
         if (!held || !_last.TryReplace(answer))
         {
-            _show(answer);
+            // A line that only passes by and can't be seen yet gives its place to the answer.
+            if (_passing.TryReplace(answer)) _isOfferLast = false;
+            else _show(answer);
             if (held) message = _door.Rest();
         }
 
+        _passing.LetGo();
         _last.LetGo();
         if (_words.For(message) is { } still) _last.Show(still);
     });

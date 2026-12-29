@@ -26,6 +26,9 @@ internal sealed class SensorWatch(NoticingSensors sensor, ListeningLimits limits
         return _lastYes is { } yes && now.TimeSince(yes) < holds ? SensorsNow.Notices : SensorsNow.Nothing;
     }
 
+    /// <summary>Whether it gave a reading so lately that nothing is missing since.</summary>
+    public bool IsHeard(Moment now) => _wasRead && now.TimeSince(_read) <= limits.Gap;
+
     /// <summary>A refusal: the Eye is there, but nothing is known of its sensor.</summary>
     public void HearTheEye(Moment now) => _heard = now;
 

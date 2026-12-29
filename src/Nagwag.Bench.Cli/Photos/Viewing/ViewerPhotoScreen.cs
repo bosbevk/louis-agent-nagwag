@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Bench.Cli.Messages;
 using Nagwag.Bench.Cli.Photos.Failures;
@@ -21,6 +22,9 @@ namespace Nagwag.Bench.Cli.Photos.Viewing;
 /// <param name="notes">Where the person reads a line beside the chat, asked each time there is one to write.</param>
 internal sealed class ViewerPhotoScreen(PhotoFolder photos, IPhotoViewer viewer, Func<TextWriter> notes) : IPhotoScreen
 {
+    /// <summary>The photos whose missing strip the person heard of. It keeps none of them in memory.</summary>
+    private readonly ConditionalWeakTable<EyePhoto, object> _toldOfNoStrip = [];
+
     /// <inheritdoc />
     public string? WhyNot() => (viewer.CanOpen, photos.Fault) switch
     {
@@ -76,7 +80,9 @@ internal sealed class ViewerPhotoScreen(PhotoFolder photos, IPhotoViewer viewer,
     {
         var whyNot = Open(keep, stop);
         // Only a photo that really opened is in front of them.
-        if (whyNot is null && photo.Strip?.IsUnderThePhoto() is not true) Tell(MissingLineFor(photo.Strip?.Outcome));
+        // Its copy with the marks may open after it, and once is enough.
+        if (whyNot is null && photo.Strip?.IsUnderThePhoto() is not true && _toldOfNoStrip.TryAdd(photo, this))
+            Tell(MissingLineFor(photo.Strip?.Outcome));
         return whyNot;
     }
 

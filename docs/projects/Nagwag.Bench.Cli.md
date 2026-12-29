@@ -758,7 +758,8 @@ The setting is `Pictures:GoToTheAi`. With `false` there no picture is taken for 
 so the agent can tell you why it can't say what the camera sees. Anything that is neither `true` nor `false`, a blank
 too, stops the start in one line, since it may be a no you misspelt. `PictureConsent` reads it once, at the start, and no
 tool can change it. While it is on, the start says where your photos go, such as
-"Photos go to claude-haiku-5-5 at Anthropic." A model on your own computer is "on this computer".
+"Photos go to claude-haiku-5-5 at Anthropic." A model on your own computer is "on this computer". When the settings say
+that the model gives no places, one more line follows: "This model can't point at things on a photo."
 
 ### Another model
 
@@ -929,15 +930,25 @@ photo. No photo of it opens by itself. The agent opens one with `ShowToldPhoto`,
 nothing asked of the Eye, also hours later, and each photo once for one message of yours. `show me`, `wys my`,
 `yes` and `ja` go to the agent like any line, and it picks which photo you mean. The photo opens with the AI's marks:
 a box with their name round each person, and one with a letter round each thing it told you of, as in "Something lies by
-the gate (B)." Those photos stay in memory alone, the newest 50, until the chat ends, and one that is
-gone is said to be gone, never taken again. When nobody could look the chat says so in the program's own
+the gate (B)." When you ask before the marks are ready, the photo opens without them, and the copy with them follows with
+"Here it is with the marks." An offer that came meanwhile still stands after that line, so your `yes` means it. Those
+photos stay in memory alone, the newest 50, until the chat ends, and one that is gone is said to be gone, never taken
+again. When nobody could look the chat says so in the program's own
 words, such as "14:02 I can't look again until 14:40. The sensors still notice." The exact cause goes to the log.
+
+Looks that find nothing new would leave the screen still, which looks broken. So while the sensors notice something he
+says now and then that he is still looking, such as "09:04  Still looking. Man 1 on the left and woman 2 on the right,
+nothing new.", at most once in `Awake:StillLookingEvery` after any line of his. When every sensor goes quiet after a
+look, one line says whom the last photo showed, as "09:06  The sensors are quiet now. Man 1 was still there at 09:05.";
+it never says the place is empty, and a sensor that can't be heard is no quiet. The program writes both from the look's
+own reading. They offer no photo, so `yes` still opens the one offered before, the next one takes the place of one you
+haven't seen yet, the agent you talk to doesn't hear of them, and the log gets their kind and time alone.
 
 While the Eye is away no line reaches the agent, and then the program opens the photo itself. A bare `show me` or
 `wys my` opens the one it told you of last, and the chat says "Here is that photo.", with "I couldn't point at them on
-the photo." when it shows people and none has a box, or "I couldn't point at everything on the photo." when only some of
-what it told you of has one. A bare `yes` or `ja` does the same, but only while the offer is the last thing the chat
-said, and never at a yes-or-no question. Capitals and a full stop don't matter.
+the photo." when it shows people and none has a box, "I couldn't point at the cat." for a thing it named, or "I couldn't
+point at everything on the photo." for the rest. A bare `yes` or `ja` does the same, but only while the offer is the last
+thing the chat said, and never at a yes-or-no question. Capitals and a full stop don't matter.
 
 Code holds it back, not the model. While the sensors notice something it looks again as soon as the last look has ended,
 one turn at a time, and stops for the day once looking has cost 25 US dollars in 24 hours. It takes one photo a turn
@@ -949,8 +960,10 @@ told of, you read "I see man 1. Want to see it?" instead, and "I see somebody." 
 Sometimes it is unsure whether somebody is man 1 of before. When the AI has nothing to say of the photo, you then read "I
 see somebody who looks like man 1.", or "I see more than one person." when the names don't fit. When its own words leave
 him out, the program adds "I also see somebody who looks like man 1." after them. Once you read that he looks like man 1,
-you hear it again only when he clearly looks different, or when he left and somebody like him came. Of a crowd the program names three, and says "The others only look like
-people of before." of the rest.
+you hear it again only when he clearly looks different, or when he left and somebody like him came. When one photo alone
+says he is somebody else, you read "There's a man, I can't tell yet if it's man 1.", and the next clear one decides. If it
+says so too, you read "It isn't man 1. He's man 3 now." `PlacingWords` writes both, also after the AI's words. Of a
+crowd the program names three, and says "Some others only look like people of before." of the rest.
 
 `quiet` stops it with the rest. The
 [watch pack's page](Nagwag.Packs.Watch.md#how-long-it-looks) tells how a visit is followed.
@@ -1025,7 +1038,8 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Photos/PhotoFolder.cs` | Keeps photos in a folder closed to others, clears what earlier chats left, and deletes a chat's own when it ends |
 | `Photos/PhotoName.cs` | The name a photo gets, and whether a file's name is one of ours |
 | `Photos/Failures/` | A photo that couldn't be kept, and the three reasons: no place for it, a folder that isn't private, a file that couldn't be written |
-| `Photos/Viewing/ViewerPhotoScreen.cs` | The bench's screen for the two photo tools: whether a photo can be shown here, then keeping it and handing it to the viewer, the line for a photo that has no strip, and the line that says nobody could tell whether anybody is in it |
+| `Photos/Viewing/ViewerPhotoScreen.cs` | The bench's screen for the two photo tools: whether a photo can be shown here, then keeping it and handing it to the viewer, the line for a photo that has no strip, once a photo, and the line that says nobody could tell whether anybody is in it |
+| `Photos/Viewing/OpenedWords.cs` | What the person reads beside a photo that opened: what has no mark on it, and the line for marks that came later |
 | `Photos/Viewing/IPhotoViewer.cs` | What opens a picture: `CanOpen` and `TryOpen(photo)`, so a test can stand in for it |
 | `Photos/Viewing/WindowsPhotoViewer.cs` | The program Windows opens a picture with; on any other system it opens nothing |
 | `Messages/BenchToolMessage.cs` | What the AI reads when this computer can't show a photo |
@@ -1089,6 +1103,7 @@ same command when the key is missing.
 | `Pictures:OpenByThemselves` | `false` | Whether one photo opens by itself for each event of the Eye that both of its sensors noticed; only `true` turns it on, and today only a pretend camera is asked |
 | `Pictures:LookByThemselves` | `true` | Whether the AI is woken when the sensors notice something, looks and tells you; no photo then opens by itself, and a word that is neither `true` nor `false` stops the start |
 | `Awake:DayDollars`, `:DayLooks` | `25`, `12000` | What looking by itself may cost in 24 hours, 1 to 100 US dollars, and how often it may look with a model that has no price, 100 to 20000 |
+| `Awake:StillLookingEvery` | one minute | The least time from a line of his to one that only says he is still looking, 10 seconds to 10 minutes |
 | `Awake:NextLookAfter` | none | How long after a look the next may begin while the sensors notice something, at most 10 minutes; whatever moves anew is looked at at once |
 | `Awake:VisitOverAfter` | 10 minutes | How long nothing moves before the next is a new visit |
 | `Awake:WaitForPerson`, `:TurnTime` | 5 minutes, 1 minute | The longest a turn waits while you are busy in the chat, and the longest it takes |

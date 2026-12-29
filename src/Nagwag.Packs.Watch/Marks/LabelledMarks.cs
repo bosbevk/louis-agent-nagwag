@@ -11,14 +11,24 @@ namespace Nagwag.Packs.Watch.Marks;
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0123-ask-the-type.md">the framework's ADR 0123: ask the type</seealso>
 public sealed record LabelledMarks(IReadOnlyList<LabelledMark> All)
 {
+    /// <summary>What each thing is called that the reader named and that has no mark.</summary>
+    public IReadOnlyList<string> Unplaced { get; init; } = [];
+
+    /// <summary>What each marked thing is called, everybody left out.</summary>
+    public IReadOnlyList<string> Things => [.. All.Where(mark => !IsSomebody(mark)).Select(mark => mark.Mark.Name)];
+
+    /// <summary>These marks with the labels of these people, in the order of the reading's list.</summary>
+    public static LabelledMarks Of(PhotoMarks marks, IReadOnlyList<string> people) =>
+        new(LabelledMark.LabelAll(marks, people)) { Unplaced = marks.Unplaced };
+
     /// <summary>How many of them are people.</summary>
     public int People => All.Count(IsSomebody);
 
     /// <summary>Whether anything here was given a letter.</summary>
-    public bool HasLetters => People < All.Count;
+    public bool HasLetters => All.Any(HasLetter);
 
-    /// <summary>The letters that stand for a thing.</summary>
-    private IReadOnlyList<string> Letters => [.. All.Where(mark => !IsSomebody(mark)).Select(mark => mark.Label)];
+    /// <summary>The letters that were given.</summary>
+    private IReadOnlyList<string> Letters => [.. All.Where(HasLetter).Select(mark => mark.Label)];
 
     /// <summary>
     /// Where in the photo this label points; none for one that nothing there was given. Somebody who only looks like
@@ -36,9 +46,8 @@ public sealed record LabelledMarks(IReadOnlyList<LabelledMark> All)
     /// <summary>Every label in one line, people first.</summary>
     public string TellLabels() => string.Join(", ", All.Select(mark => mark.Label));
 
-    /// <summary>One line for each thing, with its letter, what it is and why it is worth a look.</summary>
-    public IReadOnlyList<string> TellThings() =>
-        [.. All.Where(mark => !IsSomebody(mark)).Select(TellThing)];
+    /// <summary>One line for each with a letter, with that letter, what it is and why it is worth a look.</summary>
+    public IReadOnlyList<string> TellThings() => [.. All.Where(HasLetter).Select(TellThing)];
 
     /// <summary>
     /// These words with only those letters in brackets that a thing here was given. When nothing was given one, such a
@@ -52,11 +61,20 @@ public sealed record LabelledMarks(IReadOnlyList<LabelledMark> All)
     /// <summary>These words, which were cut short, without a pointer that lost its end.</summary>
     public string TakeOutHalf(string words) => HasLetters ? LabelsSaid.TakeOutHalf(words) : words;
 
-    /// <summary>Those the person sees on the photo: everybody, and each thing these words point at.</summary>
+    /// <summary>
+    /// Those the person sees on the photo: everybody, and each thing these words point at or name. A thing they name
+    /// that has no mark stays among those without one.
+    /// </summary>
     public LabelledMarks KeepTold(string words)
     {
         var said = LabelsSaid.Find(words);
-        return new LabelledMarks([.. All.Where(mark => IsSomebody(mark) || said.Contains(mark.Label))]);
+        return new LabelledMarks([
+            .. All.Where(mark => IsSomebody(mark) || said.Contains(mark.Label) ||
+                                 LabelsSaid.Names(words, mark.Mark.Name))
+        ])
+        {
+            Unplaced = [.. Unplaced.Where(name => LabelsSaid.Names(words, name))]
+        };
     }
 
     /// <summary>The line for one thing.</summary>
@@ -66,9 +84,14 @@ public sealed record LabelledMarks(IReadOnlyList<LabelledMark> All)
         return MessageText.Format(MarkMessage.Thing, thing);
     }
 
-    /// <summary>A label without the question mark of somebody who only looks like one of before.</summary>
-    private static string Plain(string label) => label.Trim().TrimEnd('?');
+    /// <summary>
+    /// A label without the question mark of somebody who only looks like one of before or has no number yet.
+    /// </summary>
+    private static string Plain(string label) => label.Trim().TrimEnd('?', ' ');
 
-    /// <summary>Whether this mark is round a person.</summary>
-    private static bool IsSomebody(LabelledMark mark) => mark.Mark.PersonAt is not null;
+    /// <summary>Whether this mark has a letter: a thing, or somebody the reader's list left out.</summary>
+    private static bool HasLetter(LabelledMark mark) => mark.Mark.PersonAt is null;
+
+    /// <summary>Whether this mark is round a person, listed or not.</summary>
+    private static bool IsSomebody(LabelledMark mark) => mark.Mark.Kind.IsPerson();
 }

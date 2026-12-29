@@ -106,9 +106,12 @@ public static class ChatOpening
         }
 
         var goes = MessageText.Format(BenchUserText.PhotosGoTo, new WakingHoles(model.Name, model.Where));
-        return model.Sight == PictureSight.Untried
-            ? [goes, MessageText.Format(ModelUserText.SightUntried)]
-            : [goes];
+        return
+        [
+            goes,
+            .. model.Sight == PictureSight.Untried ? [MessageText.Format(ModelUserText.SightUntried)] : (string[])[],
+            .. model.GivesPlaces ? (string[])[] : [MessageText.Format(ModelUserText.CantPoint)]
+        ];
     }
 
     /// <summary>All the screen leaves out or says in short, on one line, for the log.</summary>

@@ -1,0 +1,152 @@
+using Microsoft.Extensions.AI;
+using Nagwag.Packs.Watch.Marks.Checking;
+using Nagwag.Packs.Watch.Movements;
+using Nagwag.Packs.Watch.Movements.Story;
+using Nagwag.Packs.Watch.Movements.Waking.Turns;
+using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Photos.Showing.Marked;
+using Nagwag.Packs.Watch.Reading;
+using Nagwag.Packs.Watch.Tests.Movements.Waking.Looks;
+using Nagwag.Packs.Watch.Tests.Photos.Asking;
+using Nagwag.Packs.Watch.Tests.Reading.Fakes;
+using Nagwag.Testing;
+
+namespace Nagwag.Packs.Watch.Tests.Movements.Waking.Offering;
+
+/// <summary>
+/// The first word offers a photo before anybody read where things are on it. The marks of the full reading land on that
+/// same offer, and follow the photo when the person opened it already.
+/// </summary>
+public sealed class LateMarksTests
+{
+    private const string AFirstWord = """{"count":1,"who":"man","where":"left","sure":true}""";
+
+    private const string AMan =
+        """
+        {"seen":[{"what":"A yard.","pictures":[1]}],"cannot_tell":[],"people":"one","writing_to_you":false,
+        "persons":[{"word":"man","looks":{"clothing":"coat","colour":"black","hat":"cap","shoes":"boots",
+        "carries":"nothing"},"left":125,"top":200,"right":375,"bottom":600}],"marks":[]}
+        """;
+
+    private const string NobodyPlaced =
+        """
+        {"seen":[{"what":"A yard.","pictures":[1]}],"cannot_tell":[],"people":"one","writing_to_you":false,
+        "persons":[],"marks":[]}
+        """;
+
+    /// <summary>The marks were there before the yes, so the photo opens with them, and no line follows.</summary>
+    [Test]
+    public async Task MarksBeforeTheYes_OpenWithThePhoto()
+    {
+        var full = new TaskCompletionSource<ChatResponse>();
+        await using var rig = await OfferAsync(full);
+        full.SetResult(await LookRig.Reply(AMan));
+        await rig.UntilAsync(() => rig.Offered.LastOffer?.Marks is not null, "The marks");
+
+        var shown = await rig.Offered.TryShowLastAsync(CancellationToken.None);
+
+        Assert.That((shown.How, rig.Screen.Handed.Count, rig.Screen.Marked.Count, rig.Followed.Count),
+            Is.EqualTo((ShownPhoto.Shown, 0, 1, 0)));
+    }
+
+    /// <summary>
+    /// The yes came first, so the photo opens at once as it is. Its marked copy follows with one line, once, and asked
+    /// for again it opens with the marks.
+    /// </summary>
+    [Test]
+    public async Task TheYesBeforeTheMarks_OpensTwice_WithOneLine()
+    {
+        var full = new TaskCompletionSource<ChatResponse>();
+        await using var rig = await OfferAsync(full);
+        await rig.Offered.TryShowLastAsync(CancellationToken.None);
+        Assert.That((rig.Screen.Handed.Count, rig.Screen.Marked.Count), Is.EqualTo((1, 0)));
+
+        full.SetResult(await LookRig.Reply(AMan));
+        await rig.UntilAsync(() => rig.Followed.Count > 0, "The marked copy");
+        await rig.UntilWokenAsync(1);
+        await rig.Offered.TryShowLastAsync(CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(rig.Followed, Is.EqualTo(new[] { new OpenedPhoto(ShownPhoto.Shown, IsMarked: true) }));
+            Assert.That((rig.Screen.Handed.Count, rig.Screen.Marked.Count), Is.EqualTo((1, 2)));
+            Assert.That(rig.Screen.Marked[0].Photo, Is.SameAs(rig.Screen.Handed[0]));
+            Assert.That(rig.Told, Has.Count.EqualTo(1), "nothing was offered again");
+        });
+    }
+
+    /// <summary>When nobody could be placed no second window opens, and that nobody is marked is told.</summary>
+    [Test]
+    public async Task NobodyPlaced_OpensNothingMore_AndIsSaid()
+    {
+        var full = new TaskCompletionSource<ChatResponse>();
+        await using var rig = await OfferAsync(full);
+        await rig.Offered.TryShowLastAsync(CancellationToken.None);
+
+        full.SetResult(await LookRig.Reply(NobodyPlaced));
+        await rig.UntilAsync(() => rig.Followed.Count > 0, "What has no mark");
+
+        Assert.That(rig.Followed, Is.EqualTo(new[] { new OpenedPhoto(ShownPhoto.WithNobodyMarked) }));
+        Assert.That((rig.Screen.Handed.Count, rig.Screen.Marked.Count), Is.EqualTo((1, 0)));
+    }
+
+    /// <summary>What keeps the marked copy away: nothing opens and nothing is said.</summary>
+    public enum Hindrance
+    {
+        /// <summary>The person never asked to see the photo.</summary>
+        NotOpened,
+
+        /// <summary>They asked for quiet.</summary>
+        Quiet,
+
+        /// <summary>The chat ended.</summary>
+        ChatEnded,
+
+        /// <summary>The reading failed.</summary>
+        ReadingFailed
+    }
+
+    /// <summary>In each of these nothing opens by itself.</summary>
+    [Test]
+    public async Task WhenItMayNot_NothingFollows([Values] Hindrance hindrance)
+    {
+        var full = new TaskCompletionSource<ChatResponse>();
+        await using var rig = await OfferAsync(full);
+        if (hindrance != Hindrance.NotOpened) await rig.Offered.TryShowLastAsync(CancellationToken.None);
+        if (hindrance == Hindrance.Quiet) rig.Watch.SetQuiet(true);
+        if (hindrance == Hindrance.ChatEnded) await rig.Watch.DisposeAsync();
+
+        if (hindrance == Hindrance.ReadingFailed) full.SetException(new InvalidOperationException("no"));
+        else full.SetResult(await LookRig.Reply(AMan));
+        if (hindrance != Hindrance.ChatEnded) await rig.UntilWokenAsync(1);
+        await Task.Delay(TimeSpan.FromMilliseconds(100));
+
+        Assert.That((rig.Screen.Marked.Count, rig.Followed.Count), Is.EqualTo((0, 0)));
+    }
+
+    /// <summary>A waking whose first word offered its photo, while the full reading of it waits for the test.</summary>
+    private static async Task<AwakeRig> OfferAsync(TaskCompletionSource<ChatResponse> full)
+    {
+        var camera = new StagedCamera
+        {
+            Still = File.ReadAllBytes(RepositoryFolder.PathOf(
+                "src/Nagwag.Devices.Emulators/Camera/Pictures/night-001.jpg"))
+        };
+        var photographer = new EyePhotographer(camera.OpenAsync, PhotoLimits.Default, camera.Clock);
+        var first = new PictureReader(PretendModel.Saying(AFirstWord), ReadingLimits.Default, TimeProvider.System);
+        var rig = new AwakeRig(visitIsTold: false, first: new FirstLook(photographer, first, EventPhotoLimits.Default));
+        rig.Screen.TakesMarks = true;
+        var second = new PictureReader(new PretendModel(stop => full.Task.WaitAsync(stop)),
+            ReadingLimits.Default with { Places = new SeenLimits(2576, 4784) }, TimeProvider.System);
+        var tools = new LookTools(rig.Turn, photographer, second, EventPhotoLimits.Default, rig.People);
+        rig.Model = async (_, stop) =>
+        {
+            await tools.LookNow("", stop);
+            rig.Turn.TryConclude(Finding.NothingNew, "", stop);
+        };
+
+        rig.Move();
+        await rig.UntilToldAsync(1);
+        return rig;
+    }
+}

@@ -8,8 +8,9 @@ namespace Nagwag.Packs.Watch.People.Knowing;
 /// belongs to the one beside them, and no two of them share one.
 /// </summary>
 /// <remarks>
-/// A doubt keeps the number. Only a reason makes somebody new: the reader clearly saw somebody who isn't on its list,
-/// there are more people than there are numbers to keep, or both their word and their looks speak against it.
+/// A doubt keeps the number. Only a reason takes it away: the reader clearly saw somebody who isn't on its list, there
+/// are more people than there are numbers to keep, or both their word and their looks speak against it. The first of
+/// these needs a second picture before anybody is new, which <see cref="SecondPhoto" /> sees to.
 /// </remarks>
 /// <param name="look">What the reader said of the picture.</param>
 /// <param name="known">Everybody who is remembered, those seen last at the end.</param>
@@ -20,7 +21,8 @@ internal sealed class PhotoMatch(LookReading look, IReadOnlyList<KnownPerson> kn
     private readonly bool[] _isNamed = new bool[look.Persons.Count];
 
     /// <summary>
-    /// Whom each person is, from left to right: none for somebody new, and whether it is news that it may be them.
+    /// Whom each person is, from left to right: none for somebody who keeps no number, and whether it is news that it
+    /// may be them.
     /// </summary>
     public IReadOnlyList<(KnownPerson? Known, bool IsUnsure)> Match()
     {
@@ -31,6 +33,17 @@ internal sealed class PhotoMatch(LookReading look, IReadOnlyList<KnownPerson> kn
         KeepBest(Whereabouts.Earlier, (person, before) => before.Fits(person));
         return [.. look.Persons.Select((person, at) => (_kept[at], IsUnsure(person, at)))];
     }
+
+    /// <summary>Whether this person has the number the reader gave them, once the numbers are given.</summary>
+    public bool IsNamed(int at) => _isNamed[at];
+
+    /// <summary>
+    /// Whether the picture shows enough of this person to go by, with no writing in it that is meant for the reader.
+    /// </summary>
+    public bool IsClear(int at) => !look.Reading.WritingToYou && !KnownPerson.IsPoor(look.Persons[at]);
+
+    /// <summary>Whether the reader clearly saw that this person is nobody on its list.</summary>
+    public bool IsSomebodyElse(int at) => look.Persons[at].IsSomebodyElse && IsClear(at);
 
     /// <summary>Where this person is in the picture; none when the reader gave no place that can be used.</summary>
     public static ViewArea? AreaOf(LookReading look, int at) =>
@@ -81,14 +94,13 @@ internal sealed class PhotoMatch(LookReading look, IReadOnlyList<KnownPerson> kn
     /// its list, from a poor view, or in a picture with writing meant for it.
     /// </summary>
     private bool IsSomebodyElse(int at, KnownPerson before) =>
-        look.Persons[at].IsSomebodyElse && !look.Reading.WritingToYou && !KnownPerson.IsPoor(look.Persons[at]) &&
-        sent.Contains(before.First.Number);
+        IsSomebodyElse(at) && sent.Contains(before.First.Number);
 
     /// <summary>
     /// How well somebody fits one of before. Their looks count most, then their word and the reader's own number, and
     /// where they were decides between two who look the same.
     /// </summary>
-    private double ClosenessOf(int at, KnownPerson before)
+    public double ClosenessOf(int at, KnownPerson before)
     {
         var person = look.Persons[at];
         var looks = 2 * person.Looks.CountCloseness(before.First.Looks);

@@ -1,4 +1,5 @@
 using LouisAgent.Abstractions.Messages;
+using Nagwag.Bench.Cli.Awake.Placing;
 using Nagwag.Bench.Cli.Messages.Awake;
 using Nagwag.Bench.Cli.Messages.Awake.Holes;
 using Nagwag.Bench.Cli.Messages.Awake.Holes.First;
@@ -71,7 +72,8 @@ internal sealed class AwakeWords(TimeProvider clock)
             told = MessageText.Format(AwakeUserText.AlsoSees, also);
         }
 
-        return doubts.HasOthers ? MessageText.Format(AwakeUserText.OthersLookLike, new SawMoreHoles(told)) : told;
+        if (doubts.HasOthers) told = MessageText.Format(AwakeUserText.OthersLookLike, new SawMoreHoles(told));
+        return PlacingWords.AddTo(EndWhole(told), doubts.WithOwnSentence);
     }
 
     /// <summary>These words with a full stop when they have none, since another sentence follows them.</summary>
@@ -89,13 +91,7 @@ internal sealed class AwakeWords(TimeProvider clock)
         };
         var many = new ManyHoles(first.Count);
         var who = first.Count > 1 ? MessageText.Format(FirstSightText.Many, many) : MessageText.Format(one);
-        var where = first.Where switch
-        {
-            FirstPlace.Left => FirstSightText.Left,
-            FirstPlace.Right => FirstSightText.Right,
-            _ => FirstSightText.Middle
-        };
-        var holes = new FirstSightHoles(who, MessageText.Format(where));
+        var holes = new FirstSightHoles(who, PlacingWords.WhereIs(first.Where));
         return MessageText.Format(first.Sure ? FirstSightText.Sees : FirstSightText.Thinks, holes);
     }
 
@@ -104,30 +100,35 @@ internal sealed class AwakeWords(TimeProvider clock)
     {
         _ when news.First is { } first => TellFirst(first),
         _ when news.TellsNames => TellNames(news.Names!),
-        PeopleSeen.One => MessageText.Format(AwakeUserText.SeesSomebody),
-        PeopleSeen.MoreThanOne => MessageText.Format(AwakeUserText.SeesMore),
+        PeopleSeen.One => PlacingWords.AddTo(MessageText.Format(AwakeUserText.SeesSomebody), news.NamesRead),
+        PeopleSeen.MoreThanOne => PlacingWords.AddTo(MessageText.Format(AwakeUserText.SeesMore), news.NamesRead),
         _ => null
     };
 
-    /// <summary>The sentence with everybody's name.</summary>
+    /// <summary>The sentence with everybody's name, and one more for each with a sentence of their own.</summary>
     private static string TellNames(IReadOnlyList<SeenPerson> names)
     {
-        var named = new NamedHoles(NameAll(names));
-        return MessageText.Format(AwakeUserText.SeesNamed, named);
+        var others = names.Where(person => !person.HasOwnSentence).ToList();
+        var named = others.Count == 0
+            ? null
+            : MessageText.Format(AwakeUserText.SeesNamed, new NamedHoles(NameAll(others)));
+        return PlacingWords.AddTo(named, names.Where(person => person.HasOwnSentence));
     }
 
     /// <summary>All of them in a row, each as what they are.</summary>
-    private static string NameAll(IReadOnlyList<SeenPerson> names)
+    private static string NameAll(IReadOnlyList<SeenPerson> names) => Join([.. names.Select(NameOf)]);
+
+    /// <summary>These names in a row, with "and" before the last.</summary>
+    internal static string Join(IReadOnlyList<string> all)
     {
-        var all = names.Select(NameOf).ToList();
         if (all is [var only]) return only;
 
-        var people = new LastOfHoles(string.Join(", ", all[..^1]), all[^1]);
+        var people = new LastOfHoles(string.Join(", ", all.SkipLast(1)), all[^1]);
         return MessageText.Format(AwakeUserText.AndLast, people);
     }
 
     /// <summary>One person's name. Nobody is ever said to be the one of before.</summary>
-    private static string NameOf(SeenPerson person)
+    internal static string NameOf(SeenPerson person)
     {
         if (!person.OnlyLooksAlike) return person.TellName();
 

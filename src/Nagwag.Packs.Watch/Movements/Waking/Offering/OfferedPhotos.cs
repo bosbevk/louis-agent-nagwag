@@ -1,5 +1,8 @@
+using Nagwag.Packs.Watch.Marks;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Showing;
+using Nagwag.Packs.Watch.Photos.Showing.Marked;
+using Nagwag.Packs.Watch.Reading.Form;
 
 namespace Nagwag.Packs.Watch.Movements.Waking.Offering;
 
@@ -13,14 +16,13 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Offering;
 /// <param name="draw">What draws the marks on a copy, which a test may break or slow down.</param>
 internal sealed class OfferedPhotos(WakeLimits limits, IPhotoScreen screen, Func<OfferedPhoto, byte[]>? draw = null)
 {
-    /// <summary>The longest the person waits for the marks. After that the photo opens without them.</summary>
-    private static readonly TimeSpan LongestDrawing = TimeSpan.FromSeconds(2);
-
-    private readonly Func<OfferedPhoto, byte[]> _draw = draw ?? PhotoMarker.Draw;
+    private readonly PhotoOpener _opener = new(screen, draw ?? PhotoMarker.Draw);
     private readonly Lock _gate = new();
-    private readonly Queue<OfferedPhoto> _photos = [];
+
+    /// <summary>They, the oldest first.</summary>
+    private readonly List<OfferedPhoto> _photos = [];
+
     private long _bytes;
-    private Task<byte[]>? _drawing;
 
     /// <summary>The one offered last, with its marks; none when none was.</summary>
     public OfferedPhoto? LastOffer { get; private set; }
@@ -48,11 +50,15 @@ internal sealed class OfferedPhotos(WakeLimits limits, IPhotoScreen screen, Func
 
         lock (_gate)
         {
-            _photos.Enqueue(offered);
+            _photos.Add(offered);
             LastOffer = offered;
             _bytes += photo.Jpeg.Length;
             while (_photos.Count > limits.PhotosKept || _bytes > limits.PhotoBytes)
-                _bytes -= _photos.Dequeue().Photo.Jpeg.Length;
+            {
+                _bytes -= _photos[0].Photo.Jpeg.Length;
+                _photos.RemoveAt(0);
+            }
+
             return true;
         }
     }
@@ -64,48 +70,44 @@ internal sealed class OfferedPhotos(WakeLimits limits, IPhotoScreen screen, Func
     }
 
     /// <summary>Opens the last one on the person's screen, and says when it can't be.</summary>
-    public Task<ShownPhoto> TryShowLastAsync(CancellationToken cancellationToken) =>
+    public Task<OpenedPhoto> TryShowLastAsync(CancellationToken cancellationToken) =>
         LastOffer is { } offered
             ? TryShowAsync(offered, cancellationToken)
-            : Task.FromResult(ShownPhoto.NotShown);
+            : Task.FromResult(OpenedPhoto.None);
 
     /// <summary>
     /// Opens this one on the person's screen, and says when it can't be. It opens with its marks when it has any, and
     /// whatever goes wrong with those, the photo opens without them.
     /// </summary>
-    public async Task<ShownPhoto> TryShowAsync(OfferedPhoto offered, CancellationToken cancellationToken)
-    {
-        if (await TryShowMarkedAsync(offered, cancellationToken)) return offered.TellShown(isMarked: true);
+    public Task<OpenedPhoto> TryShowAsync(OfferedPhoto offered, CancellationToken cancellationToken) =>
+        _opener.OpenAsync(offered.Id, () => Find(offered.Id) ?? offered, cancellationToken);
 
-        return await screen.ShowAsync(offered.Photo, cancellationToken) is null
-            ? offered.TellShown(isMarked: false)
-            : ShownPhoto.NotShown;
-    }
-
-    /// <summary>Starts a drawing; none while one that took too long still runs, so they never pile up.</summary>
-    private Task<byte[]>? TryDraw(OfferedPhoto offered)
+    /// <summary>
+    /// Puts what a later reading found onto the kept photo with this id, so it opens with those marks from now on. It
+    /// gives that photo as it is then, and none once it was let go.
+    /// </summary>
+    /// <param name="id">What the photo is found by.</param>
+    /// <param name="marks">What is drawn on its copy.</param>
+    /// <param name="people">How many people that reading saw.</param>
+    /// <param name="listed">How many of them it listed.</param>
+    public OfferedPhoto? TryMark(Guid id, LabelledMarks marks, PeopleSeen people, int listed)
     {
         lock (_gate)
         {
-            if (_drawing is { IsCompleted: false }) return null;
-            return _drawing = Task.Run(() => _draw(offered));
+            var at = _photos.FindIndex(kept => kept.Id == id);
+            if (at < 0) return null;
+
+            var marked = _photos[at] with { Marks = marks, People = people, Listed = listed };
+            _photos[at] = marked;
+            if (LastOffer?.Id == id) LastOffer = marked;
+            return marked;
         }
     }
 
-    /// <summary>Opens a copy with the marks, and says no when there is nothing to mark or it can't be.</summary>
-    private async Task<bool> TryShowMarkedAsync(OfferedPhoto offered, CancellationToken stop)
-    {
-        if (offered.Marks is not { All.Count: > 0 } || TryDraw(offered) is not { } drawing) return false;
-
-        try
-        {
-            var marked = await drawing.WaitAsync(LongestDrawing, stop);
-            return await screen.TryShowMarkedAsync(offered.Photo, marked, stop);
-        }
-        catch (Exception) when (!stop.IsCancellationRequested)
-        {
-            // Whatever went wrong, the photo itself is still there to open.
-            return false;
-        }
-    }
+    /// <summary>
+    /// Opens this photo's marked copy beside it, when the person opened it before its marks were there and opened no
+    /// other since. It says how that went, and nothing when there is nothing to say.
+    /// </summary>
+    public Task<OpenedPhoto?> FollowAsync(OfferedPhoto marked, CancellationToken stop) =>
+        _opener.FollowAsync(marked, stop);
 }

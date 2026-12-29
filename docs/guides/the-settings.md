@@ -209,7 +209,7 @@ It reads them once, as it starts. They never go in the Eye's `eye.env`.
 | `PictureReading:SeveralPictures` | How long the AI may take over several pictures at once. The chat sends one at a time today | `00:00:30`, thirty seconds | `00:00:30` to `00:02:00` |
 | `PictureReading:PictureBytes` | The biggest picture that is sent to the AI, in bytes | `7340032`, which is 7 MiB | `3145728` to `7340032`, which is 3 to 7 MiB |
 | `PictureReading:TogetherBytes` | The most all the pictures of one question may take together, in bytes. It does nothing while one is sent | `20971520`, which is 20 MiB | `7340032` to `20971520`, which is 7 to 20 MiB |
-| `PictureReading:AnswerTokens` | The longest answer you pay for, in tokens. With too few, a busy picture's answer breaks off and isn't used. The watchman's first look gets 1000 more for its list of people, and 1000 more when the AI says where things are, never above 8000 in all | `4000` | `1000` to `8000` |
+| `PictureReading:AnswerTokens` | The longest answer you pay for, in tokens. With too few, a busy picture's answer breaks off and isn't used. The watchman's first look gets 1000 more for its list of people, and 1500 more when the AI says where things are, never above 8000 in all | `4000` | `1000` to `8000` |
 | `PictureReading:ToldLines` | The short lines the AI is told each of its two lists may have | `12` | `4` to `18` |
 | `PictureReading:ToldLetters` | The letters the AI is told one line may have | `200` | `100` to `300` |
 | `PictureReading:HeldLines` | An answer with more lines than this in a list is thrown away | `18` | `18` to `36` |
@@ -231,6 +231,7 @@ It reads them once, as it starts. They never go in the Eye's `eye.env`.
 | `Awake:DayDollars` | What looking by itself may cost in 24 hours, in US dollars. You hear once when most of it is used, and then that he stopped | `25` | `1` to `100` |
 | `Awake:DayLooks` | How often he may look in 24 hours with a model that has no price | `12000` | `100` to `20000` |
 | `Awake:NextLookAfter` | How long after a look the next may begin, while the sensors notice something. None means at once | `00:00:00` | `00:00:00` to `00:10:00` |
+| `Awake:StillLookingEvery` | The least time from one of his lines to one that only says he is still looking and saw nothing new | `00:01:00`, one minute | `00:00:10` to `00:10:00` |
 | `Awake:VisitOverAfter` | How long nothing is noticed before whoever comes next is a new visit | `00:10:00`, ten minutes | `00:02:00` to `00:30:00` |
 | `Awake:WaitForPerson` | The longest the AI waits while you are busy in the chat | `00:05:00`, five minutes | `00:00:10` to `00:10:00` |
 | `Awake:TurnTime` | The longest one turn may take. It has to be 30 seconds, and five more for each look after the first | `00:01:00`, one minute | `00:00:30` to `00:01:00` |
@@ -290,7 +291,8 @@ Some AIs count in thousandths of the photo's width and height instead, whatever 
 the few photos we tried. For such an AI set `Places` to `thousandths`. It needs neither size, and any left there are not
 used. When you don't know how an AI counts, leave `none`: with the wrong word a box can stand in the wrong place.
 
-For photos without marks, and a look that costs a little less, set `Places` to `none`.
+For photos without marks, and a look that costs a little less, set `Places` to `none`. The chat then says at its start
+"This model can't point at things on a photo."
 
 ## Where your photos go
 

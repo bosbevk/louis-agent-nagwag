@@ -55,7 +55,11 @@ public sealed class LabelledMarksTests
         Assert.That((marks.TakeOutUnknown(said), marks.TakeOutAll(said)), Is.EqualTo((said, said)));
     }
 
-    /// <summary>Everybody is on the photo the person sees, and a thing only when the words point at it.</summary>
+    /// <summary>
+    /// Everybody is on the photo the person sees, and a thing only when the words point at it or call it by its name.
+    /// </summary>
+    [TestCase("A White van stands there.", "man 1?,B")]
+    [TestCase("White vans stand there.", "man 1?")]
     [TestCase("Something lies by the gate (A).", "man 1?,A")]
     [TestCase("Both (A, B) are new.", "man 1?,A,B")]
     [TestCase("Both (A/B) are new.", "man 1?,A,B")]
@@ -65,4 +69,11 @@ public sealed class LabelledMarksTests
     [TestCase("", "man 1?")]
     public void AThing_IsShownOnlyWhenToldOf(string said, string shown) =>
         Assert.That(string.Join(",", Marks.KeepTold(said).All.Select(mark => mark.Label)), Is.EqualTo(shown));
+
+    /// <summary>A thing with no mark goes along only when the words name it.</summary>
+    [TestCase("A cat sits there.", "cat")]
+    [TestCase("Nothing is new.", "")]
+    public void AThingWithNoMark_IsKeptWhenNamed(string said, string kept) =>
+        Assert.That(string.Join(",", (Marks with { Unplaced = ["cat", "cup"] }).KeepTold(said).Unplaced),
+            Is.EqualTo(kept));
 }

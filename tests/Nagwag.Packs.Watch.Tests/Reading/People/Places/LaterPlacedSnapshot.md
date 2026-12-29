@@ -64,15 +64,17 @@ left, top, right, bottom: where each person is, as the four edges of a box close
 seen. Give each place in whole pixels of this picture, which is 2304 wide and 1357 high, counted from its
 top left corner. When you see something but can't say where it is, leave its four numbers null.
 
-marks: what else is worth a closer look, the most important first, at most 5. That is an animal, a
-vehicle, and anything small, dark or unclear that somebody should look at again. People never go here, since
-they stand in persons. Leave out what is ordinary for the place. It is empty when there is nothing. For each:
+marks: where everything else is that you wrote of, the most important first, at most 10. That is every
+animal, every vehicle, what somebody holds or carries, each other thing you named in seen, and anything small,
+dark or unclear that somebody should look at again. People never go here, since they stand in persons. Leave
+out the place's own furniture, such as a wall, a table or a bed, unless something is odd about it. It is empty
+when there is nothing. For each:
 
 kind: animal, vehicle, writing, or thing for anything else.
 
 name: what it is, in at most 25 letters, such as "dog" or "small dark shape". Don't guess what it is.
 
-why: why it is worth a closer look, in at most 60 letters, such as "it lies by the gate".
+why: what to know of it, in at most 60 letters, such as "it lies by the gate" or "man on the left holds it".
 
 A name and a why are plain words without quotes. They never hold writing from the picture, who somebody is, or
 that anything is safe or dangerous.

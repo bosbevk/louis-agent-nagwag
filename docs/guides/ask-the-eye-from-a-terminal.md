@@ -104,7 +104,8 @@ the camera, such as `Camera   ok   pretend`, and a few lines:
 - `I'm watching. Your Eye is on.`, or why it isn't watching.
 - What is wrong, what is in fault and what is pretend, such as `This is a pretend Eye.`, only when there is something
   to say.
-- `Photos go to …`, with the model and where it runs, while a photo may go to the AI.
+- `Photos go to …`, with the model and where it runs, while a photo may go to the AI. After it comes
+  `This model can't point at things on a photo.` when that model gives no places.
 
 The rest, such as the Eye's state, which parts are pretend and the parts it hasn't got, is in the log. Before you order
 anything, ask `how is the Eye?`, which names the pretend parts.
@@ -235,9 +236,11 @@ sure, the program adds "Looks like man 1 again." When you read "I saw more than 
 to show, so ask it "what more?"
 
 It goes by clothes, their colour, hat, shoes and what somebody carries, never by a face, and it's never certain. When it
-can't tell, somebody who stays keeps their number. Somebody who comes back later in another coat may get a new one, and
-two people dressed alike may be taken for one. So a number is no reason to stay in bed. It knows no real name, and everything is forgotten when the chat closes. To know people again, a few fixed
-words about those seen earlier go along with the next photo to the model you chose. No older photo does.
+can't tell, somebody who stays keeps their number. You may also read "There's a man, I can't tell yet if it's man 1.", and
+the next clear photo then decides; until then he is "man ?" on the photo. Somebody who comes back later in another
+coat may get a new number, and two people dressed alike may be taken for one. So a number is no reason to stay in bed. It
+knows no real name, and everything is forgotten when the chat closes. To know people again, a few fixed words about those
+seen earlier go along with the next photo to the model you chose. No older photo does.
 
 To you it is one watchman. It knows what it told you in this chat, so you can ask about that, and all of it is
 forgotten when the chat ends. Times are your own.
@@ -248,14 +251,20 @@ That makes four looks at one photo in all: the first reading, and up to three qu
 
 When you say `yes` or type `show me`, the photo opens with a purple box round each person, named "man 1", or "man 1?"
 when they only look like one of before. A thing the watchman told you of has a box with its letter, as in "Something lies
-by the gate (B)." The boxes are the AI's pointers, not proof: one can be off or missing. "I couldn't point at them on the
-photo." means it saw people but boxed none of them, never that nobody is there. "I couldn't point at everything on the
-photo." means only some of what it told you of has a box.
+by the gate (B)." So has an animal, or what somebody holds. The place's own furniture has none. The boxes are the AI's
+pointers, not proof: one can be off or missing. When it told you of something that has no box, it says so: "I couldn't
+point at the cat." "I couldn't point at them on the photo." means it saw people but boxed none of them, never that nobody
+is there. "I couldn't point at everything on the photo." means only some of what it told you of has a box.
+
+The first line about somebody comes before the boxes are ready. Say `yes` that quickly and the photo opens at once
+without them. A second window with the boxes follows after some seconds, with "Here it is with the marks." It doesn't
+come when you type `quiet` or open another photo first.
 
 The boxes go on a copy, named like the photo with `-marked` before `.jpg`. The photo as the Eye took it is kept beside it
 under its own name, and no AI ever gets the copy. Only a model whose settings say it gives places (`Places` at `pixels`
 or `thousandths`, in [the settings](the-settings.md#whether-the-ai-marks-your-photos)) does this. With any other, the
-plain photo opens. Of the models that come with the program only `anthropic` does this; `sonnet` ships without.
+plain photo opens, and the chat's start says "This model can't point at things on a photo." Of the models that come with
+the program only `anthropic` does this; `sonnet` ships without.
 
 While somebody stays and the sensors keep noticing, it looks again after about 2 minutes, and then about every 5. When
 nothing is new, it says nothing. When its photo shows nobody and it has nothing else to tell you, you get the sensors'
