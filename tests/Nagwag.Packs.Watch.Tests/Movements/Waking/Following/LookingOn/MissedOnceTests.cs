@@ -4,7 +4,7 @@ using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Noticing.State;
 using Nagwag.Packs.Watch.Reading.Form;
 
-namespace Nagwag.Packs.Watch.Tests.Movements.Waking.Following;
+namespace Nagwag.Packs.Watch.Tests.Movements.Waking.Following.LookingOn;
 
 /// <summary>
 /// A look that misses somebody for the first time, beside the rest of the watching: no line takes them for gone, it is

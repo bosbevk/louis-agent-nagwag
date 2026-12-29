@@ -3,7 +3,7 @@ using Nagwag.Packs.Watch.Movements.Story.Room.Choices;
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Tests.Movements.Story.Room;
 
-namespace Nagwag.Packs.Watch.Tests.Movements.Waking.Following;
+namespace Nagwag.Packs.Watch.Tests.Movements.Waking.Following.LookingOn;
 
 /// <summary>
 /// Somebody who walks about: getting up, crossing and sitting down are each a step the AI is woken for, and so are the

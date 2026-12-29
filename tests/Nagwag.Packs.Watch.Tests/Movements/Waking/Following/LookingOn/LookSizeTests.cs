@@ -2,7 +2,7 @@ using System.Net;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Noticing.State;
 
-namespace Nagwag.Packs.Watch.Tests.Movements.Waking.Following;
+namespace Nagwag.Packs.Watch.Tests.Movements.Waking.Following.LookingOn;
 
 /// <summary>
 /// Which looks go to the reader at a smaller size, when one is set: never the one that begins a visit, nor one after a

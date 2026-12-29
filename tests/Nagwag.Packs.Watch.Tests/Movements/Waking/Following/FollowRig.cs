@@ -112,7 +112,8 @@ internal sealed class FollowRig : IAsyncDisposable
         $$"""
           {"kind":"{{kind}}","match":"{{(like is null ? "somebody_else" : "on_the_list")}}",
            "like":{{like?.ToString() ?? "null"}},"spot":"{{spot}}","posture":"{{posture}}",
-           "box":[100,300,300,900],"does":"{{does}}","holds":"","clothing":"{{clothing}}","colour":"black","hat":"none","shoes":"boots"}
+           "box":[100,300,300,900],"does":"{{does}}","holds":"","clothing":"{{clothing}}","colour":"black",
+           "hat":"none","shoes":"boots"}
           """;
 
     /// <summary>From now on the reader answers this.</summary>
