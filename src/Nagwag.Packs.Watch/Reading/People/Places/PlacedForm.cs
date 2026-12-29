@@ -1,10 +1,15 @@
-using System.Text;
 using System.Text.Json;
+using LouisAgent.Abstractions.Messages;
+using LouisAgent.Choices;
 using Microsoft.Extensions.AI;
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Packs.Watch.Marks;
 using Nagwag.Packs.Watch.Marks.Checking;
+using Nagwag.Packs.Watch.Marks.Scales;
+using Nagwag.Packs.Watch.Messages.Marks;
 using Nagwag.Packs.Watch.Reading.Form;
 using Nagwag.Packs.Watch.Reading.People.Comparing;
+using Nagwag.Packs.Watch.Reading.People.Kinds;
 using Nagwag.Packs.Watch.Reading.People.Looks;
 
 namespace Nagwag.Packs.Watch.Reading.People.Places;
@@ -54,15 +59,8 @@ internal static class PlacedForm
 
         try
         {
-            using var rest = new MemoryStream();
-            using (var writer = new Utf8JsonWriter(rest))
-            {
-                writer.WriteStartArray();
-                foreach (var person in list.RootElement.EnumerateArray()) WriteWithoutPlace(person, writer);
-                writer.WriteEndArray();
-            }
-
-            return (Encoding.UTF8.GetString(rest.ToArray()), [.. list.RootElement.EnumerateArray().Select(PlaceOf)]);
+            return (ListParts.Write(list.RootElement.EnumerateArray(), Edges),
+                [.. list.RootElement.EnumerateArray().Select(PlaceOf)]);
         }
         // For words that can't be written as bytes.
         catch (Exception failure) when (failure is InvalidOperationException or ArgumentException)
@@ -71,8 +69,29 @@ internal static class PlacedForm
         }
     }
 
+    /// <summary>
+    /// The other things on this list, and after them the animals that stood among the people, but for one that is on it
+    /// already.
+    /// </summary>
+    public static IReadOnlyList<SaidMark> ReadMarks(string? marks,
+        IReadOnlyList<(string Name, JsonElement Said)> animals, PlaceScale seen)
+    {
+        var things = ReadThings(marks);
+        var known = things.Where(thing => thing.Kind == MarkKind.Animal.Wire()).ToList();
+        var more = animals.Select(animal => new SaidMark(MarkKind.Animal.Wire(), PlaceOf(animal.Said), animal.Name,
+            MessageText.Format(MarkMessage.NotAPerson)));
+        return [.. things, .. more.Where(animal => !known.Any(thing => AreOne(thing, animal)))];
+
+        // One without a place of its own is taken for the one there is.
+        bool AreOne(SaidMark thing, SaidMark animal) => AreaOf(animal) is not { } area ||
+                                                        (AreaOf(thing) is { } other && Overlap.AreAlike(area, other));
+
+        ViewArea? AreaOf(SaidMark said) =>
+            seen.FindPlace(said.Place.Left, said.Place.Top, said.Place.Right, said.Place.Bottom);
+    }
+
     /// <summary>The other things on this list, each as far as it can be read; none when it is no list.</summary>
-    public static IReadOnlyList<SaidMark> ReadMarks(string? marks)
+    private static IReadOnlyList<SaidMark> ReadThings(string? marks)
     {
         if (marks is null) return [];
 
@@ -87,24 +106,10 @@ internal static class PlacedForm
         FindWords(mark, nameof(SaidMark.Name)), FindWords(mark, nameof(SaidMark.Why)));
 
     /// <summary>The four numbers beside a person or a thing, each missing when it is no whole number.</summary>
-    private static SaidPlace PlaceOf(JsonElement placed)
+    public static SaidPlace PlaceOf(JsonElement placed)
     {
         var edges = Edges.Select(edge => FindNumber(placed, edge)).ToArray();
         return new SaidPlace(edges[0], edges[1], edges[2], edges[3]);
-    }
-
-    /// <summary>A person without the four numbers, and anything else as it is.</summary>
-    private static void WriteWithoutPlace(JsonElement person, Utf8JsonWriter writer)
-    {
-        if (person.ValueKind is not JsonValueKind.Object)
-        {
-            person.WriteTo(writer);
-            return;
-        }
-
-        writer.WriteStartObject();
-        foreach (var part in person.EnumerateObject().Where(part => !Edges.Contains(part.Name))) part.WriteTo(writer);
-        writer.WriteEndObject();
     }
 
     /// <summary>The words by this name; none when there are none that can be read.</summary>
@@ -139,12 +144,13 @@ internal static class PlacedForm
     private sealed record Form<TPerson>(IReadOnlyList<SeenLine> Seen, IReadOnlyList<string> CannotTell,
         PeopleSeen People, bool WritingToYou, IReadOnlyList<TPerson> Persons, IReadOnlyList<Thing> Marks);
 
-    /// <summary>Somebody in a picture that is held against no list, and where they are.</summary>
-    private sealed record NewPerson(PersonWord Word, PersonLooks Looks, int? Left, int? Top, int? Right, int? Bottom);
+    /// <summary>Somebody in a picture that is held against no list: first what they are, and last where.</summary>
+    private sealed record NewPerson(ListedKind Kind, PersonWord Word, PersonLooks Looks, int? Left, int? Top,
+        int? Right, int? Bottom);
 
     /// <summary>Somebody in one that is.</summary>
-    private sealed record PlacedPerson(PersonWord Word, PersonLooks Looks, ListMatch Match, int? Like, int? Left,
-        int? Top, int? Right, int? Bottom);
+    private sealed record PlacedPerson(ListedKind Kind, PersonWord Word, PersonLooks Looks, ListMatch Match,
+        int? Like, int? Left, int? Top, int? Right, int? Bottom);
 
     /// <summary>Anything else worth a closer look, and where it is.</summary>
     private sealed record Thing(MarkKind Kind, string Name, string Why, int? Left, int? Top, int? Right, int? Bottom);

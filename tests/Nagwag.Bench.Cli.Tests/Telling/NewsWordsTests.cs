@@ -161,6 +161,12 @@ public sealed class NewsWordsTests
                 Assert.That(text, Does.Not.Contain(word).IgnoreCase);
     }
 
+    /// <summary>The other sensor of a movement already told of is said to notice it too.</summary>
+    [TestCase(RadarNoticed, "14:02:06 The radar notices it too.")]
+    [TestCase(MotionNoticed, "14:02:06 The motion sensor notices it too.")]
+    public void TheOtherSensor_IsSaidToNoticeItToo(EyeNews kind, string line) =>
+        Assert.That(new NewsWords(Clock(Now)).Line(new News(kind, When) { IsAlso = true }), Is.EqualTo(line));
+
     /// <summary>A line that stands for several movements says how many, and since when.</summary>
     [TestCase(RadarNoticed, "14:02:10 The radar noticed something 3 times since 14:02:06.")]
     [TestCase(BothNoticed,

@@ -49,6 +49,7 @@ internal static class ReadingWords
         ReadingFailure.Refused => ViewToolMessage.Refused,
         ReadingFailure.CutShort => ViewToolMessage.CutShort,
         ReadingFailure.NotTheForm => ViewToolMessage.NotTheForm,
+        ReadingFailure.BadRequest => ViewToolMessage.BadRequest,
         _ => ViewToolMessage.ModelFailed
     });
 

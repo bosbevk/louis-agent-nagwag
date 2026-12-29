@@ -34,6 +34,9 @@ Quiet now: until you type listen, no lines and no photos by themselves. I'll sti
     [Description("I couldn't point at them on the photo.")]
     NobodyMarked,
 
+    [Description("I couldn't point at anybody on the photo.")]
+    NoBox,
+
     [Description("I couldn't point at everything on the photo.")]
     SomethingUnmarked,
 

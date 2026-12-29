@@ -7,14 +7,15 @@ using Nagwag.Packs.Watch.Marks.Scales;
 using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Packs.Watch.Reading.Form;
 using Nagwag.Packs.Watch.Reading.People.Comparing;
+using Nagwag.Packs.Watch.Reading.People.Kinds;
 using Nagwag.Packs.Watch.Reading.People.Looks;
 using Nagwag.Packs.Watch.Reading.People.Places;
 
 namespace Nagwag.Packs.Watch.Reading.People;
 
 /// <summary>
-/// A reading's form with each person of the picture beside it. The reading is held to all its own rules and to none
-/// more, so whatever is wrong with the list costs the list alone.
+/// A reading's form with each person of the picture beside it. The reading keeps to its own rules, so whatever is wrong
+/// with the list costs the list alone, and whoever is on it lives on when little else can be used.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0041-json-through-records-by-hand-only-for-bytes.md">the framework's ADR 0041: JSON through records</seealso>
 internal static class PeopleForm
@@ -26,11 +27,11 @@ internal static class PeopleForm
     private const int MostRead = 20;
 
     /// <summary>The form of a picture whose people are held against nobody.</summary>
-    private static readonly ChatResponseFormat First = ChatResponseFormat.ForJsonSchema<Form<NewPerson>>(
+    private static readonly ChatResponseFormat First = ChatResponseFormat.ForJsonSchema<Form<AskedPerson>>(
         FormWire.Options);
 
     /// <summary>The form of one whose people are held against a list.</summary>
-    private static readonly ChatResponseFormat Later = ChatResponseFormat.ForJsonSchema<Form<ComparedPerson>>(
+    private static readonly ChatResponseFormat Later = ChatResponseFormat.ForJsonSchema<Form<AskedAgainstList>>(
         FormWire.Options);
 
     /// <summary>What the list is called on the wire.</summary>
@@ -48,16 +49,33 @@ internal static class PeopleForm
     /// <param name="seen">How the model counted places in it, when it was asked for them; none when it wasn't.</param>
     public static LookReading Read(string answer, bool compares, ReadingLimits limits, PlaceScale? seen = null)
     {
+        var look = Read(answer, compares, limits, seen, trustsAnimals: true);
+        // Writing meant for the reader may have told it that somebody is an animal.
+        return look.Reading.WritingToYou ? Read(answer, compares, limits, seen, trustsAnimals: false) : look;
+    }
+
+    /// <summary>The same, with whether an animal on the list is believed to be one.</summary>
+    private static LookReading Read(string answer, bool compares, ReadingLimits limits, PlaceScale? seen,
+        bool trustsAnimals)
+    {
         var (rest, list, marks) = Split(answer, seen is not null);
+        // The animals go first, and then the places, so neither ever costs a person their entry.
+        var sorted = KindForm.Sort(list, trustsAnimals);
+        list = sorted.People;
         IReadOnlyList<SaidPlace> places = [];
-        // Taken out first, so a wrong place never costs the person who stands there.
         if (seen is not null) (list, places) = PlacedForm.TakeOutPlaces(list);
 
         IReadOnlyList<DescribedPerson> persons = compares
             ? [.. ReadList<ComparedPerson>(list).Select(person => person.Describe())]
             : [.. ReadList<NewPerson>(list).Select(person => new DescribedPerson(person.Word, person.Looks, null))];
-        persons = [.. persons.Take(MostRead)];
-        var reading = ReadingForm.Read(rest, pictures: 1, limits);
+        persons =
+        [
+            .. persons.Take(MostRead).Select((person, at) => sorted.AreUnclear.ElementAtOrDefault(at)
+                ? person with { Word = PersonWord.Person, IsUnclear = true }
+                : person)
+        ];
+        var reading = ReadingForm.Read(rest, pictures: 1, limits,
+            listsSomebody: persons.Count + sorted.Animals.Count > 0);
         var counted = reading.People switch
         {
             PeopleSeen.MoreThanOne => 2,
@@ -68,7 +86,8 @@ internal static class PeopleForm
         {
             Marks = seen is null
                 ? null
-                : MarkCheck.Check([.. persons.Select(MarkOf), .. PlacedForm.ReadMarks(marks)], seen,
+                : MarkCheck.Check(
+                    [.. persons.Select(MarkOf), .. PlacedForm.ReadMarks(marks, sorted.Animals, seen)], seen,
                     notListed: Math.Max(0, counted - persons.Count))
         };
 
@@ -81,37 +100,12 @@ internal static class PeopleForm
     /// </summary>
     public static LookReading ReadCut(string answer, bool compares, ReadingLimits limits, PlaceScale? seen = null)
     {
-        if (seen is not null && FindBefore(PlacedForm.MarksName, answer) is { } beforeMarks)
+        if (seen is not null && FormWire.FindBefore(PlacedForm.MarksName, answer) is { } beforeMarks)
             return Read(beforeMarks, compares, limits, seen);
 
-        var reading = FindBefore(ListName, answer) ?? throw new ReadingFailedException(ReadingFailure.CutShort);
+        var reading = FormWire.FindBefore(ListName, answer) ??
+                      throw new ReadingFailedException(ReadingFailure.CutShort) { Fault = FormFault.CutOff };
         return Read(reading, compares, limits, seen);
-    }
-
-    /// <summary>All that stands before this list, closed as a form of its own; none when it was never begun.</summary>
-    private static string? FindBefore(string list, string answer)
-    {
-        var bytes = Encoding.UTF8.GetBytes(answer);
-        // It is told that more may come, so it reads up to where the answer broke off.
-        var reader = new Utf8JsonReader(bytes, isFinalBlock: false, state: default);
-        try
-        {
-            while (reader.Read())
-            {
-                if (reader is not { TokenType: JsonTokenType.PropertyName, CurrentDepth: 1 } ||
-                    !reader.ValueTextEquals(list))
-                    continue;
-
-                var before = Encoding.UTF8.GetString(bytes.AsSpan(0, (int)reader.TokenStartIndex));
-                return $"{before.TrimEnd().TrimEnd(',')}}}";
-            }
-        }
-        catch (JsonException)
-        {
-            // It is no form before any list either.
-        }
-
-        return null;
     }
 
     /// <summary>
@@ -139,9 +133,9 @@ internal static class PeopleForm
         }
         catch (JsonException)
         {
-            return hasMarks && FindBefore(PlacedForm.MarksName, answer) is { } beforeMarks
+            return hasMarks && FormWire.FindBefore(PlacedForm.MarksName, answer) is { } beforeMarks
                 ? Split(beforeMarks, hasMarks: false)
-                : (FindBefore(ListName, answer) ?? answer, null, null);
+                : (FormWire.FindBefore(ListName, answer) ?? answer, null, null);
         }
         // For one that is no object, and for words that can't be written as bytes.
         catch (Exception failure) when (failure is InvalidOperationException or ArgumentException)
@@ -182,6 +176,13 @@ internal static class PeopleForm
     private sealed record Form<TPerson>(IReadOnlyList<SeenLine> Seen, IReadOnlyList<string> CannotTell,
         PeopleSeen People, bool WritingToYou, IReadOnlyList<TPerson> Persons);
 
-    /// <summary>Somebody in a picture that is held against no list, so nobody is asked whom they look like.</summary>
+    /// <summary>What is asked of somebody in a picture that is held against no list: first what they are.</summary>
+    private sealed record AskedPerson(ListedKind Kind, PersonWord Word, PersonLooks Looks);
+
+    /// <summary>What is asked of somebody in one that is.</summary>
+    private sealed record AskedAgainstList(ListedKind Kind, PersonWord Word, PersonLooks Looks, ListMatch Match,
+        int? Like);
+
+    /// <summary>Somebody held against no list, as they are read once their kind is taken out.</summary>
     private sealed record NewPerson(PersonWord Word, PersonLooks Looks);
 }

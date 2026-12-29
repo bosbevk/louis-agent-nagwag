@@ -14,15 +14,28 @@ public sealed record LabelledMarks(IReadOnlyList<LabelledMark> All)
     /// <summary>What each thing is called that the reader named and that has no mark.</summary>
     public IReadOnlyList<string> Unplaced { get; init; } = [];
 
+    /// <summary>Where the reader saw an animal, whether or not the person was told of it.</summary>
+    public IReadOnlyList<ViewArea> Animals { get; init; } = [];
+
     /// <summary>What each marked thing is called, everybody left out.</summary>
     public IReadOnlyList<string> Things => [.. All.Where(mark => !IsSomebody(mark)).Select(mark => mark.Mark.Name)];
 
     /// <summary>These marks with the labels of these people, in the order of the reading's list.</summary>
     public static LabelledMarks Of(PhotoMarks marks, IReadOnlyList<string> people) =>
-        new(LabelledMark.LabelAll(marks, people)) { Unplaced = marks.Unplaced };
+        new(LabelledMark.LabelAll(marks, people))
+        {
+            Unplaced = marks.Unplaced,
+            Animals = [.. marks.Marks.Where(mark => mark.Kind is MarkKind.Animal).Select(mark => mark.Area)]
+        };
 
     /// <summary>How many of them are people.</summary>
-    public int People => All.Count(IsSomebody);
+    public int People => Somebody.Count;
+
+    /// <summary>Those of them that are people.</summary>
+    public IReadOnlyList<LabelledMark> Somebody => [.. All.Where(IsSomebody)];
+
+    /// <summary>These marks with the boxes of these people before them.</summary>
+    public LabelledMarks Add(IReadOnlyList<LabelledMark> people) => this with { All = [.. people, .. All] };
 
     /// <summary>Whether anything here was given a letter.</summary>
     public bool HasLetters => All.Any(HasLetter);
@@ -30,17 +43,14 @@ public sealed record LabelledMarks(IReadOnlyList<LabelledMark> All)
     /// <summary>The letters that were given.</summary>
     private IReadOnlyList<string> Letters => [.. All.Where(HasLetter).Select(mark => mark.Label)];
 
-    /// <summary>
-    /// Where in the photo this label points; none for one that nothing there was given. Somebody who only looks like
-    /// one of before is found by the plain name too.
-    /// </summary>
+    /// <summary>Where in the photo this label points; none for one that nothing there was given.</summary>
     public ViewArea? FindPlace(string label) => FindMark(label)?.Mark.Area;
 
     /// <summary>The mark this label stands beside, found as its place is.</summary>
     public LabelledMark? FindMark(string label)
     {
-        var asked = Plain(label);
-        return All.FirstOrDefault(mark => Plain(mark.Label).Equals(asked, StringComparison.OrdinalIgnoreCase));
+        var asked = label.Trim();
+        return All.FirstOrDefault(mark => mark.Label.Equals(asked, StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>Every label in one line, people first.</summary>
@@ -75,7 +85,8 @@ public sealed record LabelledMarks(IReadOnlyList<LabelledMark> All)
                                  LabelsSaid.Names(words, mark.Mark.Name))
         ])
         {
-            Unplaced = [.. Unplaced.Where(name => LabelsSaid.Names(words, name))]
+            Unplaced = [.. Unplaced.Where(name => LabelsSaid.Names(words, name))],
+            Animals = Animals
         };
     }
 
@@ -91,11 +102,6 @@ public sealed record LabelledMarks(IReadOnlyList<LabelledMark> All)
         var thing = new ThingHoles(mark.Label, mark.Mark.Name, mark.Mark.Why);
         return MessageText.Format(MarkMessage.Thing, thing);
     }
-
-    /// <summary>
-    /// A label without the question mark of somebody who only looks like one of before or has no number yet.
-    /// </summary>
-    private static string Plain(string label) => label.Trim().TrimEnd('?', ' ');
 
     /// <summary>Whether this mark has a letter: a thing, or somebody the reader's list left out.</summary>
     private static bool HasLetter(LabelledMark mark) => mark.Mark.PersonAt is null;

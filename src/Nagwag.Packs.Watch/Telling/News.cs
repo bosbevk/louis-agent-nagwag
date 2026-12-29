@@ -26,6 +26,11 @@ public sealed record News(EyeNews Kind, DateTimeOffset When, News.Walk? Movement
     /// <summary>Whether this is the first movement of a visit, which has a line at once, whatever was said.</summary>
     public bool OpensVisit { get; init; }
 
+    /// <summary>
+    /// Whether this is the other sensor of a movement whose line named only one, so it is said to notice it too.
+    /// </summary>
+    public bool IsAlso { get; init; }
+
     /// <summary>Whether the caller shows the waiting message before this line.</summary>
     public bool ComesLast => Kind is EyeNews.ListeningEnded or EyeNews.AnotherEye;
 

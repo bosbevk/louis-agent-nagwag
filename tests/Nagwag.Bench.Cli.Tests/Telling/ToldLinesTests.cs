@@ -108,6 +108,24 @@ public sealed class ToldLinesTests
         ]));
     }
 
+    /// <summary>
+    /// The log says how long after the line before each line came, one that only passes by included, so a long silence
+    /// can be found afterwards.
+    /// </summary>
+    [Test]
+    public async Task EachLine_IsLoggedWithTheTimeSinceTheOneBefore()
+    {
+        await using var rig = new ToldLinesRig();
+        rig.Told.Say("first", offer: null);
+        await rig.UntilSaidAsync("first");
+        rig.Pass(40);
+        rig.Told.SayPassing("second");
+
+        await rig.UntilSaidAsync("first", "second");
+        await rig.UntilLoggedAsync(1);
+        Assert.That(rig.Log.Single(), Is.EqualTo("Information: A line for the person, 40000 ms after the one before."));
+    }
+
     /// <summary>A screen that breaks once costs that line, and its own words stay out of the log.</summary>
     [Test]
     public async Task AScreenThatBreaks_CostsThatLineAlone()

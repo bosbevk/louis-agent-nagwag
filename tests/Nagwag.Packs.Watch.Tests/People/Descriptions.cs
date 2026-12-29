@@ -35,6 +35,17 @@ internal static class Descriptions
     public static IReadOnlyList<SeenPerson> Show(PeopleInThisChat people, params string[] readings) =>
         people.Name(Look([.. readings.Select(Read)]), people.List());
 
+    /// <summary>
+    /// Somebody's name for a test, with a question mark behind it when there is a doubt or no number yet. Nobody else
+    /// ever reads it so.
+    /// </summary>
+    public static string TellDoubt(SeenPerson person) => person switch
+    {
+        { Number: null } => $"{person.TellName()} ?",
+        { OnlyLooksAlike: true } => $"{person.TellName()}?",
+        _ => person.TellName()
+    };
+
     private static DescribedPerson Read(string reading)
     {
         var words = reading.Split(' ');

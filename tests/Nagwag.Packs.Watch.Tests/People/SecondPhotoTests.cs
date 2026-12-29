@@ -48,7 +48,7 @@ public sealed class SecondPhotoTests
         const string other = "man overall green beanie shoes bag";
 
         var labels = new[] { "else", "?" }
-            .Select(match => Descriptions.Show(people, $"{other} {match}", $"{Her} 2")[0].TellLabel());
+            .Select(match => Descriptions.TellDoubt(Descriptions.Show(people, $"{other} {match}", $"{Her} 2")[0]));
 
         Assert.That(labels, Is.EqualTo(new[] { "man ?", "man 1?" }));
     }
@@ -66,7 +66,7 @@ public sealed class SecondPhotoTests
 
         var seen = Descriptions.Show(people, $"{Him.Replace("man", word)} else", $"{Her} 2");
 
-        Assert.That((seen[0].TellLabel(), seen[0].MayBe), Is.EqualTo(($"{word} ?", mayBe)));
+        Assert.That((seen[0].Number, seen[0].TellName(), seen[0].MayBe), Is.EqualTo(((int?)null, word, mayBe)));
         Assert.That(PeopleWords.Tell(seen).Single(), Does.Contain(heard));
     }
 
@@ -79,7 +79,7 @@ public sealed class SecondPhotoTests
 
         var three = Descriptions.Show(people, $"{Him} else", "man coat green cap shoes bag else", $"{Her} 2");
 
-        Assert.That(three.Select(person => person.TellLabel()), Is.EqualTo(new[] { "man ?", "man 3", "woman 2" }));
+        Assert.That(three.Select(Descriptions.TellDoubt), Is.EqualTo(new[] { "man ?", "man 3", "woman 2" }));
     }
 
     /// <summary>What he is called in a picture that shows him so, beside woman 2; nothing when it doesn't.</summary>
@@ -87,6 +87,6 @@ public sealed class SecondPhotoTests
     {
         string[] his = reading switch { "-" => [], "poor" => [Poor], _ => [$"{Him} {reading}"] };
         var seen = Descriptions.Show(people, [.. his, $"{Her} 2"]);
-        return seen.Count > 1 ? seen[0].TellLabel() : "";
+        return seen.Count > 1 ? Descriptions.TellDoubt(seen[0]) : "";
     }
 }

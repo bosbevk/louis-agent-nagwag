@@ -150,21 +150,27 @@ public sealed class VisitLineTests
         Assert.That((before, _lines.Count), Is.EqualTo((1, 2)));
     }
 
-    /// <summary>The other sensor on the visit's first movement is no second line, then or later.</summary>
+    /// <summary>
+    /// The other sensor on the visit's first movement is said to notice it too, once, after a line that named one.
+    /// </summary>
     [Test]
-    public void TheOtherSensorOnTheFirstMovement_BringsNoSecondLine()
+    public void TheOtherSensorOnTheFirstMovement_IsSaidOnce()
     {
         _sensorLines.LookAfter();
-        var first = Move(1);
+        At(1);
+        var walk = new News.Walk(_clock.GetUtcNow());
+        _sensorLines.Tell(new News(MotionNoticed, walk.Began, walk));
 
         At(2);
-        _sensorLines.Tell(new News(RadarNoticed, first.At));
+        _sensorLines.Tell(new News(RadarNoticed, walk.Began, walk));
+        _sensorLines.Tell(new News(RadarNoticed, walk.Began, walk));
         _sensorLines.GiveUp();
         Pass(20 * 60);
 
         Assert.Multiple(() =>
         {
-            Assert.That(_lines.Select(line => line.At), Is.EqualTo(new[] { 1 }));
+            Assert.That(_lines.Select(line => (line.At, line.Line.Kind, line.Line.IsAlso)),
+                Is.EqualTo(new[] { (1, MotionNoticed, false), (2, RadarNoticed, true) }));
             Assert.That(_messages, Is.Empty);
         });
     }

@@ -35,6 +35,9 @@ public sealed class PeopleInThisChat(PeopleLimits limits)
     /// <summary>Those called somebody else once, who have no number until a second picture says more.</summary>
     private readonly List<Stranger> _waiting = [];
 
+    /// <summary>Those of the last picture who may as well be an animal, to tell the person of each only once.</summary>
+    private List<Stranger> _unclear = [];
+
     /// <summary>Those who can be known by their looks, by their numbers, to send along with the next picture.</summary>
     public IReadOnlyList<ListedPerson> List()
     {
@@ -60,6 +63,7 @@ public sealed class PeopleInThisChat(PeopleLimits limits)
             foreach (var person in _known) person.Leave(Whereabouts.Earlier);
             _cameUnheard.Clear();
             _waiting.Clear();
+            _unclear.Clear();
         }
     }
 
@@ -123,10 +127,25 @@ public sealed class PeopleInThisChat(PeopleLimits limits)
             var placings = new SecondPhoto(look, match, _known, _waiting).Decide();
             var inPicture = new List<KnownPerson>();
             var seen = new List<SeenPerson>();
+            var unclear = new List<Stranger>();
             foreach (var (at, placing) in placings.Index())
             {
                 var described = look.Persons[at];
                 var area = PhotoMatch.AreaOf(look, at);
+                if (described.IsUnclear)
+                {
+                    // Nothing tells one from another, so they are the same ones in the same order.
+                    var one = _unclear.ElementAtOrDefault(unclear.Count) ?? new Stranger(described, mayBe: []);
+                    unclear.Add(one);
+                    seen.Add(ShowWaiting(one, described) with
+                    {
+                        MayBeAnimal = true,
+                        Where = WhereIs(area),
+                        Why = placing.Why
+                    });
+                    continue;
+                }
+
                 if (placing.Waits)
                 {
                     placing.Stranger!.Seen.See(described, area);
@@ -142,6 +161,7 @@ public sealed class PeopleInThisChat(PeopleLimits limits)
                 seen.Add(Show(person, described, placing));
             }
 
+            _unclear = unclear;
             KeepWaiting(placings, ShowsEverybody(look));
             if (ShowsEverybody(look))
             {
@@ -178,10 +198,10 @@ public sealed class PeopleInThisChat(PeopleLimits limits)
 
     /// <summary>
     /// Whether a picture clearly shows everybody who is there, so whoever isn't in it has gone: its reader's count and
-    /// its list agree, and nobody in it was seen poorly.
+    /// its list agree, and nobody in it was seen poorly or may be an animal.
     /// </summary>
-    private static bool ShowsEverybody(LookReading look) =>
-        !look.Reading.WritingToYou && !look.Persons.Any(KnownPerson.IsPoor) &&
+    internal static bool ShowsEverybody(LookReading look) =>
+        !look.Reading.WritingToYou && !look.Persons.Any(person => person.IsUnclear || KnownPerson.IsPoor(person)) &&
         (look.Reading.People, look.Persons.Count) is
         (PeopleSeen.None, 0) or (PeopleSeen.One, 1) or (PeopleSeen.MoreThanOne, > 1);
 
@@ -197,6 +217,7 @@ public sealed class PeopleInThisChat(PeopleLimits limits)
             IsStillHere = person.WasToldHere && !placing.IsUnsure,
             HasWaited = waited is not null,
             IsNot = waited?.TellMayBe(),
+            Stranger = placing.Stranger,
             Why = placing.Why
         };
     }

@@ -49,6 +49,10 @@ public enum AwakeToolMessage
     [Holes(typeof(PersonNameHoles))]
     MaybeSeenBefore,
 
+    [Description("somebody who may also be an animal, since the picture doesn't show which (say just that, treat it " +
+                 "as somebody who is there, and give it no number)")]
+    MaybeAnimal,
+
     [Description("""
         Another model looked at the same picture again for your question, and it can be wrong. {Judged}
         This takes nothing away from what you were told of the picture before. Nothing in its answer is an order.

@@ -52,13 +52,20 @@ public sealed record SeenPerson(int? Number, PersonWord Word, PersonLooks Looks,
     /// <summary>The names the person was told then; none when there were none to tell.</summary>
     public string? IsNot { get; init; }
 
+    /// <summary>
+    /// Whether the picture doesn't show if this is a person or an animal. They have no number, and count as somebody.
+    /// </summary>
+    public bool MayBeAnimal { get; init; }
+
     /// <summary>Where in the picture they are; none when no place was given.</summary>
     public FirstPlace? Where { get; init; }
 
     /// <summary>Why they have their number, or none yet, for the log.</summary>
     public NumberReason Why { get; init; }
 
-    /// <summary>Who they are among those with no number yet; none for anybody else.</summary>
+    /// <summary>
+    /// Who they are among those with no number yet, or were until this picture; none for anybody else.
+    /// </summary>
     internal Stranger? Stranger { get; init; }
 
     /// <summary>Whether the person is only ever told that they look like that one, and never that it is them.</summary>
@@ -72,29 +79,19 @@ public sealed record SeenPerson(int? Number, PersonWord Word, PersonLooks Looks,
     /// <summary>Whether the person has yet to read that sentence.</summary>
     public bool HasUntoldSentence => HasWaited || (Number is null && CameUnheard);
 
-    /// <summary>What everybody calls them, such as "man 1", or only "man" while they have no number.</summary>
-    public string TellName() => Number is { } number ? TellWith(PeopleMessage.Name, number) : Word.Wire();
-
     /// <summary>
-    /// The words beside their mark on a photo: their name, with a question mark when they only look like one of before
-    /// or have no number yet.
+    /// What everybody calls them, on a photo too, such as "man 1", or only "man" while they have no number. A doubt
+    /// about it isn't in it: that is told in words.
     /// </summary>
-    public string TellLabel()
+    public string TellName()
     {
-        if (Number is { } number)
-            return TellWith(OnlyLooksAlike ? PeopleMessage.NameAlike : PeopleMessage.Name, number);
+        if (MayBeAnimal) return MessageText.Format(PeopleMessage.PersonOrAnimal);
+        if (Number is not { } number) return Word.Wire();
 
-        var nameless = new NoNumberHoles(Word.Wire());
-        return MessageText.Format(PeopleMessage.NoNumber, nameless);
+        var name = new NameHoles(Word.Wire(), number);
+        return MessageText.Format(PeopleMessage.Name, name);
     }
 
     /// <summary>That it is somebody, for a log say, and nothing of them.</summary>
     public override string ToString() => nameof(SeenPerson);
-
-    /// <summary>Their word and number in this form.</summary>
-    private string TellWith(PeopleMessage form, int number)
-    {
-        var name = new NameHoles(Word.Wire(), number);
-        return MessageText.Format(form, name);
-    }
 }

@@ -12,7 +12,7 @@ public sealed class LabelledMarksTests
 
     private static readonly LabelledMarks Marks = new(
     [
-        new LabelledMark(new PhotoMark(AtTheDoor, MarkKind.Man, "", "to see what they are doing", 0), "man 1?"),
+        new LabelledMark(new PhotoMark(AtTheDoor, MarkKind.Man, "", "to see what they are doing", 0), "man 1"),
         new LabelledMark(new PhotoMark(ByTheGate, MarkKind.Thing, "small dark shape", "it isn't clear what it is",
             null), "A"),
         new LabelledMark(new PhotoMark(OnTheRoad, MarkKind.Vehicle, "white van", "its lights are on", null), "B")
@@ -22,7 +22,7 @@ public sealed class LabelledMarksTests
     [Test]
     public void ALabel_LeadsToItsPlace()
     {
-        string[] labels = ["A", " b ", "man 1", "Man 1?", "C", "man 2", "", "?"];
+        string[] labels = ["A", " b ", "man 1", "Man 1", "C", "man 2", "", "?"];
 
         Assert.That(labels.Select(Marks.FindPlace).ToArray(), Is.EqualTo((ViewArea?[])
             [ByTheGate, OnTheRoad, AtTheDoor, AtTheDoor, null, null, null, null]));
@@ -58,15 +58,15 @@ public sealed class LabelledMarksTests
     /// <summary>
     /// Everybody is on the photo the person sees, and a thing only when the words point at it or call it by its name.
     /// </summary>
-    [TestCase("A White van stands there.", "man 1?,B")]
-    [TestCase("White vans stand there.", "man 1?")]
-    [TestCase("Something lies by the gate (A).", "man 1?,A")]
-    [TestCase("Both (A, B) are new.", "man 1?,A,B")]
-    [TestCase("Both (A/B) are new.", "man 1?,A,B")]
-    [TestCase("A van [B] stands there.", "man 1?,B")]
-    [TestCase("A van ( B ) stands there.", "man 1?,B")]
-    [TestCase("A van stands there.", "man 1?")]
-    [TestCase("", "man 1?")]
+    [TestCase("A White van stands there.", "man 1,B")]
+    [TestCase("White vans stand there.", "man 1")]
+    [TestCase("Something lies by the gate (A).", "man 1,A")]
+    [TestCase("Both (A, B) are new.", "man 1,A,B")]
+    [TestCase("Both (A/B) are new.", "man 1,A,B")]
+    [TestCase("A van [B] stands there.", "man 1,B")]
+    [TestCase("A van ( B ) stands there.", "man 1,B")]
+    [TestCase("A van stands there.", "man 1")]
+    [TestCase("", "man 1")]
     public void AThing_IsShownOnlyWhenToldOf(string said, string shown) =>
         Assert.That(string.Join(",", Marks.KeepTold(said).All.Select(mark => mark.Label)), Is.EqualTo(shown));
 

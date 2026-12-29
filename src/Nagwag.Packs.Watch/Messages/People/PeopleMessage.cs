@@ -17,6 +17,10 @@ public enum PeopleMessage
         persons: everybody you can see, one by one, from left to right, at most {MostPeople}. It is empty when you see
         nobody. It holds none of your own words, only the form's choices. For each person:
 
+        kind: decide this first, before who it is. Say person, or cat, dog or other_animal when it turns out to be an
+        animal, also one that somebody holds upright or carries. Say an animal only when the picture clearly shows one:
+        somebody bent over, crawling or half hidden is a person. Say cannot_tell when it may be either.
+
         word: man, woman or child when the picture shows it clearly, otherwise person.
 
         looks: what they wear, its colour, what they have on their head and their feet, and what they carry. Say
@@ -56,13 +60,7 @@ public enum PeopleMessage
     [Holes(typeof(NameHoles))]
     Name,
 
-    [Description("{Word} {Number}?")]
-    [Holes(typeof(NameHoles))]
-    NameAlike,
-
-    [Description("{Word} ?")]
-    [Holes(typeof(NoNumberHoles))]
-    NoNumber,
+    [Description("person or animal")] PersonOrAnimal,
 
     [Description("{Before} or {Last}")]
     [Holes(typeof(OrLastHoles))]
