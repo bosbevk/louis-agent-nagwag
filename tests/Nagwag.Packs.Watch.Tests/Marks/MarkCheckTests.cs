@@ -5,11 +5,14 @@ namespace Nagwag.Packs.Watch.Tests.Marks;
 
 /// <summary>
 /// Which of a model's marks can be drawn: a bad one is left out and counted, the good ones stay, people stand first and
-/// there are at most five.
+/// there are at most ten.
 /// </summary>
 public sealed class MarkCheckTests
 {
     private static readonly SeenSize Photo = new(1000, 1000, 1000);
+
+    /// <summary>Somebody who is on the list.</summary>
+    private static readonly SaidMark AGrownUp = new("man", new SaidPlace(520, 312, 758, 884), PersonAt: 0);
 
     /// <summary>A person's name and reason are never the model's.</summary>
     [Test]
@@ -55,24 +58,75 @@ public sealed class MarkCheckTests
         Assert.That((mark.Name, mark.Why), Is.EqualTo(("a thing", ours)));
     }
 
-    /// <summary>People come before things, each in the model's order, and a sixth is left out.</summary>
+    /// <summary>
+    /// People come before things, each in the model's order, so of nine things and two people the last thing alone has
+    /// no mark, and its name is kept.
+    /// </summary>
     [Test]
-    public void PeopleStandFirst_AndASixthIsLeftOut()
+    public void PeopleStandFirst_AndAnEleventhIsLeftOut()
+    {
+        var things = Enumerable.Range(0, 9).Select(at => Dog() with { Name = $"thing {at}", Place = At(at * 50) });
+        SaidMark[] said =
+            [.. things, new SaidMark("man", At(700), PersonAt: 0), new SaidMark("woman", At(800), PersonAt: 1)];
+
+        var marks = MarkCheck.Check(said, Photo);
+
+        Assert.That(marks.Marks.Select(mark => mark.PersonAt).Take(3), Is.EqualTo(new int?[] { 0, 1, null }));
+        Assert.That((marks.Marks.Count, marks.LeftOut, marks.Unplaced.Single()), Is.EqualTo((10, 1, "thing 8")));
+    }
+
+    /// <summary>A thing with a name and no place that will do is kept by its name, and a person never is.</summary>
+    [Test]
+    public void AThingWithNoPlace_IsKeptByItsName()
+    {
+        var nowhere = new SaidPlace(null, null, null, null);
+        SaidMark[] said =
+        [
+            Dog() with { Name = "cat", Place = nowhere }, new("man", nowhere, PersonAt: 0),
+            new("man", nowhere, Name: "Piet"), Dog()
+        ];
+
+        Assert.That(MarkCheck.Check(said, Photo).Unplaced, Is.EqualTo(new[] { "cat" }));
+    }
+
+    /// <summary>
+    /// Somebody who stands on the list and once more among the things has their own box alone, and nothing is said to
+    /// lack one. What they hold keeps its own.
+    /// </summary>
+    [TestCase("child", "man")]
+    [TestCase("thing", "man")]
+    [TestCase("thing", "a small child")]
+    public void OnePerson_HasOneBox(string kind, string name)
     {
         SaidMark[] said =
         [
-            Dog() with { Place = At(0) },
-            Dog() with { Place = At(100) },
-            new("man", At(200), PersonAt: 0),
-            new("woman", At(300), PersonAt: 1),
-            Dog() with { Place = At(400) },
-            Dog() with { Place = At(500) }
+            AGrownUp, new(kind, new SaidPlace(650, 390, 850, 780), name, "he stands there"),
+            new("thing", new SaidPlace(600, 500, 700, 600), "bag of the man", "he holds it")
         ];
 
         var marks = MarkCheck.Check(said, Photo);
 
-        Assert.That(marks.Marks.Select(mark => mark.Area.Left), Is.EqualTo(new[] { 0.2, 0.3, 0.0, 0.1, 0.4 }));
-        Assert.That(marks.LeftOut, Is.EqualTo(1));
+        Assert.That(marks.Marks.Select(mark => mark.Name), Is.EqualTo(new[] { "", "bag of the man" }));
+        Assert.That((marks.LeftOut, marks.Unplaced.Count), Is.EqualTo((1, 0)));
+    }
+
+    /// <summary>
+    /// A child beside a grown-up keeps their box when the reading counts one more than it lists, and the grown-up's
+    /// second one still goes. They are called by their kind.
+    /// </summary>
+    [Test]
+    public void AChildTheListLeftOut_KeepsTheirBox()
+    {
+        SaidMark[] said =
+        [
+            AGrownUp, new("man", new SaidPlace(650, 390, 850, 780), "man", ""),
+            new("child", new SaidPlace(700, 600, 900, 884), "Piet", "")
+        ];
+
+        var marks = MarkCheck.Check(said, Photo, notListed: 1);
+
+        Assert.That(marks.Marks.Select(mark => (mark.Kind, mark.Name)),
+            Is.EqualTo(new[] { (MarkKind.Man, ""), (MarkKind.Child, "child") }));
     }
 
     /// <summary>Two places that share four fifths of what they cover together are one, and the first stays.</summary>

@@ -1,6 +1,6 @@
-namespace Nagwag.Packs.Watch.Movements.Waking.Offering;
+namespace Nagwag.Packs.Watch.Photos.Showing.Marked;
 
-/// <summary>What became of an offered photo the person asked to see.</summary>
+/// <summary>What became of a photo on its way to the person's screen, and of its marks.</summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0024-choices-are-enums.md">the framework's ADR 0024: choices are enums</seealso>
 public enum ShownPhoto
 {

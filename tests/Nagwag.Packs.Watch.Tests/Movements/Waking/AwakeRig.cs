@@ -15,6 +15,7 @@ using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Noticing;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Photos.Showing.Marked;
 using Nagwag.Packs.Watch.Reading.Form;
 using Nagwag.Packs.Watch.Telling;
 using Nagwag.Packs.Watch.Telling.Kinds;
@@ -39,7 +40,7 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
     private readonly ConcurrentQueue<WakeCall> _calls = new();
     private readonly ConcurrentQueue<AwakeNews> _told = new();
     private readonly ConcurrentQueue<News> _shown = new();
-    private readonly ConcurrentQueue<ShownPhoto> _followed = new();
+    private readonly ConcurrentQueue<OpenedPhoto> _followed = new();
     private readonly ConcurrentQueue<SignOfLife> _signs = new();
     private readonly IReadOnlyList<DevicePart> _pretend;
 
@@ -141,11 +142,11 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
     /// <inheritdoc />
     public void Tell(AwakeNews news, NewsOrigin origin) => _told.Enqueue(news);
 
-    /// <summary>Each time they were told that an open photo is there with its marks now.</summary>
-    public IReadOnlyList<ShownPhoto> Followed => [.. _followed];
+    /// <summary>Each time they were told of the marks of a photo that was open already.</summary>
+    public IReadOnlyList<OpenedPhoto> Followed => [.. _followed];
 
     /// <inheritdoc />
-    public void TellMarked(ShownPhoto shown) => _followed.Enqueue(shown);
+    public void TellMarked(OpenedPhoto opened) => _followed.Enqueue(opened);
 
     /// <summary>The short lines that said the watching goes on, in order.</summary>
     public IReadOnlyList<SignOfLife> Signs => [.. _signs];

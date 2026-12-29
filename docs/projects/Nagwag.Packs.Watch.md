@@ -857,10 +857,11 @@ marks. Pointers, not proof." in its lower left corner.
 
 The reader gives the places in the first look of a turn, in the same call as the reading and the list of people. Only a
 model whose settings say that it gives places is asked, and any other gets the request it always got. The words tell it
-how to count them. In its answer the reading comes first, then the people and then up to five other things,
-small, dark or unclear ones too. So an answer that breaks off loses the things first and the names next, and never the
-reading. A wrong mark costs that mark alone. The places have 1,000 tokens and 5 seconds of their own, on top of the list
-of people's.
+how to count them. In its answer the reading comes first, then the people and then up to ten other things: each animal
+and vehicle, what somebody holds or carries, whatever else the reading named, and small, dark or unclear ones too. The
+place's own furniture gets none, unless something is odd about it. So an answer that breaks off loses the things first
+and the names next, and never the reading. A wrong mark costs that mark alone. The places have 1,500 tokens and 5 seconds
+of their own, on top of the list of people's.
 
 Models count places in two ways, and the settings say which: an `IPlaceWay`, which gives the `PlaceScale` of one picture.
 Both run over the whole picture that was sent, a strip below the photo with it. In both, `FindPlace` turns the numbers
@@ -881,7 +882,13 @@ counted in something else, so its place is none.
 `MarkCheck.Check` does that for every mark a model gave. A mark is also left out when its kind is unknown, when a
 thing's name is empty or over 30 letters, or when its reason is over 70. Words that hold more than letters, digits and
 simple signs give way to words of ours. A person's mark never takes the model's words. Of two marks that nearly cover
-each other the first stays, people stand before things, and a photo gets at most five. What is left out is counted.
+each other the first stays, people stand before things, and a photo gets at most ten. What is left out is counted, and
+a thing that got no mark though it has a name is kept by that name, in `Unplaced`.
+
+A model may list somebody and put them among the things once more. That second mark goes when its kind is a person's, or
+when its name is one and it lies for more than half over a listed person's box. Only when the reading counts more people
+than it lists does such a mark stay, as somebody the list left out: a child beside a grown-up, say. They get a letter and
+are called by their kind.
 
 `LabelledMark.LabelAll` then gives each person the name the chat gave, with a question mark for somebody who only looks
 like one of before, such as "man 1?". Everything else gets a letter, from A on each photo. `LabelledMarks` holds them for
@@ -890,10 +897,10 @@ that turn, and `FindPlace(label)` gives the place a label points at, or none for
 The watchman hears of each thing with its letter, in the same frame as the reader's other words: "B: small dark shape, it
 isn't clear what it is". Only then does the look's answer also say how to use a letter. When it tells you of a thing, it
 puts the letter in its sentence, such as "Something lies by the gate (B)." Everybody in the photo is marked, and a thing
-only when the watchman told you of it. A letter in brackets that nothing there has is taken out of the sentence, and so
-is every one when no photo can open. The watchman's own notes keep none, since the next photo has others. On a photo
-where nothing got a letter the sentence stays as it was said, so "at door (D)" keeps its D. With letters there, code
-can't tell that D from a pointer, and it goes.
+only when the watchman told you of it, by its letter or by its name. A letter in brackets that nothing there has is taken
+out of the sentence, and so is every one when no photo can open. The watchman's own notes keep none, since the next photo
+has others. On a photo where nothing got a letter the sentence stays as it was said, so "at door (D)" keeps its D. With
+letters there, code can't tell that D from a pointer, and it goes.
 
 The marks are drawn only once you ask, by `PhotoMarker`, on a copy. The photo itself stays as it was taken, and is what
 any AI gets. No AI ever gets the copy. When it can't be drawn, or takes longer than two seconds, or there is nothing to
@@ -904,12 +911,15 @@ The first word about a visit offers its photo before any model was asked where t
 later, from the full reading of that same photo. `LateMarks` puts them on that very offer, found by its own number, and
 then it opens with them however you ask. When you were quicker, the photo opens at once as it was taken. Its marked copy
 opens beside it as soon as it is drawn, once, with one line, "Here it is with the marks." `PhotoOpener` sees to that.
-Nothing follows when you asked for quiet, closed the chat, opened another photo since or never opened this one, or when
-nobody could be marked. Marks that were ready stay with the photo for the next time you ask.
+Nothing follows when you asked for quiet, closed the chat, opened another photo since or never opened this one. When
+nothing could be marked no second window opens, and you only read what has no box. Marks that were ready stay with the
+photo for the next time you ask.
 
-The chat says when somebody or something it told you of has no mark on the photo that opened. When there are people and
-none has a box, it says "I couldn't point at them on the photo." When only some have one, or a thing told by its letter
-isn't marked, it says "I couldn't point at everything on the photo." More people than the five boxes counts too.
+The chat says when somebody or something it told you of has no mark on the photo that opened, in one sentence for all of
+them, each time the photo opens and never at a look. A thing the reader named but couldn't place is called by its name:
+"I couldn't point at the cat.", or "I couldn't point at everybody, the cat and the cup." `OfferedPhoto.TellShown` finds
+them. When there are people, none has a box and no thing is to be named, it says "I couldn't point at them on the photo."
+In any other case, more than three things too, it says "I couldn't point at everything on the photo."
 
 ### 15. Saying how the Eye is
 
@@ -1158,6 +1168,8 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Photos/Describing/PhotoReading.cs`, `Photos/Showing/LocalTimes.cs` | What reads a shown photo, where one may be read; and a time written as the person's own, with its date when that isn't today, for all who write one |
 | `Movements/Waking/Lines/CutLine.cs` | Where a line that was cut to its bound ends: at its last whole sentence or word |
 | `Photos/Showing/IPhotoScreen.cs` | Where a person sees a photo: `WhyNot()`, asked before one is taken, `ShowAsync(photo, cancellationToken)`, `TryShowMarkedAsync(photo, marked, cancellationToken)`, which opens a copy with marks in its place, and `ShowPeopleUnknown()`, which tells them that the reader couldn't tell whether anybody is in it |
+| `Photos/Showing/Marked/PhotoOpener.cs`, `PhotoMarker.cs` | Opens a photo with its marks, or lets them follow once; and draws the marks on a copy |
+| `Photos/Showing/Marked/OfferedPhoto.cs`, `OpenedPhoto.cs`, `ShownPhoto.cs` | A photo that can open, with its marks and how many people it shows; how it opened and what has no mark; and whether it opened, and with somebody marked |
 | `Photos/Showing/PhotoWords.cs` | What the agent hears of a photo one of our tools took, and the frame around words from outside, under that tool's name |
 | `Photos/Describing/ViewTools.cs` | The tool, `DescribeView`: takes a new picture, hands it to the person's screen, has it read, and has the screen say so when the reader couldn't tell whether anybody is in it |
 | `Photos/Describing/ReadingWords.cs` | What the agent hears of a photo that was read, or of one that wasn't, and `LeavesPeopleUnknown(reading)`, which the screen's line hangs on |
@@ -1169,7 +1181,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `People/PeopleInThisChat.cs`, `PeopleLimits.cs` | Gives people their numbers and remembers them: `List()`, `Name(look, sent)`, `HasGiven(word, number)`, `BeginVisit()`, `NoteTold(person)` and `NoteCounted(people)`; and how many, `Default`, with its range |
 | `People/Knowing/` | One who is remembered, `KnownPerson`, and whether they are here, gone or of an earlier visit; and `PhotoMatch`, which gives a whole photo its numbers |
 | `People/SeenPerson.cs`, `NameWall.cs`, `NamesSaid.cs` | Somebody with a name, whether they only look like one of before and whether that is unsure; what takes a number nobody was given out of the AI's words; and whom those words name, and how surely |
-| `Marks/PhotoMark.cs`, `PhotoMarks.cs`, `MarkKind.cs`, `LabelledMark.cs` | A checked mark; a photo's marks, at most five, and how many were left out; what a mark is round; and a mark with its label, `LabelAll(marks, people)` |
+| `Marks/PhotoMark.cs`, `PhotoMarks.cs`, `MarkKind.cs`, `LabelledMark.cs` | A checked mark; a photo's marks, at most ten, how many were left out and the names of things without one; what a mark is round; and a mark with its label, `LabelAll(marks, people)` |
 | `Marks/LabelledMarks.cs`, `Marks/Telling/LabelsSaid.cs` | One photo's marks by their labels: `FindPlace(label)`, `TellThings()`, `TakeOutUnknown(words)` and `KeepTold(words)`; and the letters in brackets in an AI's words |
 | `Marks/Checking/` | A place and a mark as a model says them, `SaidPlace` and `SaidMark`; the size a model sees and how many of its rows are the photo, `SeenSize`, with its `SeenLimits`; and `MarkCheck.Check(said, seen)` |
 | `Marks/Scales/` | How a model says places: `IPlaceWay`, whose `ScaleFor(width, height, photoRows)` gives the `PlaceScale` of one picture, which tells the model how to count and whose `FindPlace(left, top, right, bottom)` makes a place a `ViewArea`; and the way that counts in thousandths, `Thousandths` with its `ThousandthsScale` |
@@ -1202,12 +1214,10 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Reading/First/` | What a model is sent for that first sight, the form it answers in, and what it says, `FirstSight` |
 | `Movements/Waking/WakeLimits.cs`, `AwakeLog.cs` | How often, how long and how much, `Default`, each with its range; and its lines in the log |
 | `Movements/Waking/Turns/` | The one turn that runs and how it ended, the tools `LookNow` and `Conclude`, and which failure is told as what; in `Looks/`, what one call of a look may do and how an answer is told; in `Closer/`, the tool `LookCloser` and how its answer is told |
-| `Movements/Waking/Offering/OfferedPhotos.cs`, `OfferedPhoto.cs` | The photos the person was told of, in memory alone; and one of them with its marks and how many people it shows |
+| `Movements/Waking/Offering/OfferedPhotos.cs`, `LateMarks.cs` | The photos the person was told of, in memory alone; and what puts the marks of the full reading on the photo the first word offered |
 | `Movements/Waking/Told/WatchNotes.cs`, `ToldNote.cs`, `NewNotes.cs`, `NewsOrigin.cs` | What the watchman told, kept while the chat runs; one such thing, what is new of it, and where one came from |
 | `Movements/Waking/Told/ToldPhotoTools.cs`, `ToldPhotoWords.cs`, `Messages/ToldTool/` | `ShowToldPhoto` and what the AI reads of it |
 | `skills/told-photos/SKILL.md`, `skills/told-photos-no-watch/SKILL.md` | What the chat's AI is told of the watchman it is, where he looks by himself and where he can't |
-| `Movements/Waking/Offering/PhotoMarker.cs`, `ShownPhoto.cs` | Draws the marks on a copy; and whether the photo opened, and with somebody marked |
-| `Movements/Waking/Offering/PhotoOpener.cs`, `LateMarks.cs` | Opens a photo with its marks, or lets them follow once; and puts the marks of the full reading on the photo the first word offered |
 | `Movements/Waking/Words/` | What the AI is told when it is woken, what the person is told afterwards, and why nobody could look |
 | `Noticing/Logging/LoggedListening.cs` | The listening: `Start(eye, log)`, and `DisposeAsync`, which ends it within about a second |
 | `Noticing/Logging/NoticeLog.cs` | Writes each notice as one line of the log, and the end by a fault |

@@ -1,6 +1,7 @@
 using Nagwag.Packs.Watch.Movements.Waking.Offering;
 using Nagwag.Packs.Watch.Noticing;
 using Nagwag.Packs.Watch.Photos.Showing;
+using Nagwag.Packs.Watch.Photos.Showing.Marked;
 
 namespace Nagwag.Packs.Watch.Movements.Waking.Told;
 
@@ -62,14 +63,14 @@ public sealed class WatchNotes(TimeProvider clock)
     }
 
     /// <summary>Opens the photo this number's note speaks of, if it is still kept.</summary>
-    internal Task<ShownPhoto> TryShowAsync(int number, CancellationToken cancellationToken)
+    internal Task<OpenedPhoto> TryShowAsync(int number, CancellationToken cancellationToken)
     {
         Guid? id;
         lock (_gate) id = number > 0 && number <= _kept.Count ? _kept[number - 1].Photo : null;
 
         return id is { } photo && Photos?.Find(photo) is { } offered
             ? Photos.TryShowAsync(offered, cancellationToken)
-            : Task.FromResult(ShownPhoto.NotShown);
+            : Task.FromResult(OpenedPhoto.None);
     }
 
     /// <summary>The note at this place, with whether its photo is still kept. Its number is its place from 1.</summary>

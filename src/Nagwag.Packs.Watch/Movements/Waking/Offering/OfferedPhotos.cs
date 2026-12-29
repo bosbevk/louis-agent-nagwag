@@ -1,6 +1,7 @@
 using Nagwag.Packs.Watch.Marks;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Showing;
+using Nagwag.Packs.Watch.Photos.Showing.Marked;
 using Nagwag.Packs.Watch.Reading.Form;
 
 namespace Nagwag.Packs.Watch.Movements.Waking.Offering;
@@ -69,16 +70,16 @@ internal sealed class OfferedPhotos(WakeLimits limits, IPhotoScreen screen, Func
     }
 
     /// <summary>Opens the last one on the person's screen, and says when it can't be.</summary>
-    public Task<ShownPhoto> TryShowLastAsync(CancellationToken cancellationToken) =>
+    public Task<OpenedPhoto> TryShowLastAsync(CancellationToken cancellationToken) =>
         LastOffer is { } offered
             ? TryShowAsync(offered, cancellationToken)
-            : Task.FromResult(ShownPhoto.NotShown);
+            : Task.FromResult(OpenedPhoto.None);
 
     /// <summary>
     /// Opens this one on the person's screen, and says when it can't be. It opens with its marks when it has any, and
     /// whatever goes wrong with those, the photo opens without them.
     /// </summary>
-    public Task<ShownPhoto> TryShowAsync(OfferedPhoto offered, CancellationToken cancellationToken) =>
+    public Task<OpenedPhoto> TryShowAsync(OfferedPhoto offered, CancellationToken cancellationToken) =>
         _opener.OpenAsync(offered.Id, () => Find(offered.Id) ?? offered, cancellationToken);
 
     /// <summary>
@@ -105,8 +106,8 @@ internal sealed class OfferedPhotos(WakeLimits limits, IPhotoScreen screen, Func
 
     /// <summary>
     /// Opens this photo's marked copy beside it, when the person opened it before its marks were there and opened no
-    /// other since. It says how the copy opened, and nothing when none did.
+    /// other since. It says how that went, and nothing when there is nothing to say.
     /// </summary>
-    public Task<ShownPhoto?> FollowAsync(OfferedPhoto marked, CancellationToken stop) =>
+    public Task<OpenedPhoto?> FollowAsync(OfferedPhoto marked, CancellationToken stop) =>
         _opener.FollowAsync(marked, stop);
 }

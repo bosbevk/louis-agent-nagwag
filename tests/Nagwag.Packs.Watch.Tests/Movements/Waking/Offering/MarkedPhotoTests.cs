@@ -4,6 +4,7 @@ using Nagwag.Packs.Watch.Marks;
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Movements.Waking.Offering;
 using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Photos.Showing.Marked;
 using Nagwag.Packs.Watch.Reading.Form;
 using Nagwag.Packs.Watch.Tests.Reading.Fakes;
 using Nagwag.Pictures.Cutting;
@@ -91,6 +92,27 @@ public sealed class MarkedPhotoTests
         Assert.That(await ShowAsync(new KeptScreen { TakesMarks = takesMarks }, offered), Is.EqualTo(expected));
     }
 
+    /// <summary>
+    /// What was told of and has no mark is named in one line, everybody first. Past three things it is left at that
+    /// not everything has one.
+    /// </summary>
+    [TestCase("cat", 0, "the cat")]
+    [TestCase("a thing", 0, "a thing")]
+    [TestCase("cat,cup", 0, "the cat and the cup")]
+    [TestCase("cat,cup", 1, "everybody, the cat and the cup")]
+    [TestCase("cat,cup,bag,box", 0, "")]
+    [TestCase("", 1, "")]
+    public void WhatHasNoMark_IsNamed(string unplaced, int listed, string named)
+    {
+        var marks = new LabelledMarks([])
+        {
+            Unplaced = unplaced.Split(',', StringSplitOptions.RemoveEmptyEntries)
+        };
+
+        Assert.That(new OfferedPhoto(_photo, marks, PeopleSeen.None, listed).TellShown(isMarked: false).Unmarked,
+            Is.EqualTo(named));
+    }
+
     /// <summary>One drawing runs at a time: asked again while one hangs, the photo opens and no other starts.</summary>
     [Test]
     public async Task WhileADrawingHangs_NoOtherStarts()
@@ -141,7 +163,7 @@ public sealed class MarkedPhotoTests
         var shown = await offered.TryShowLastAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(20));
         never.Set();
 
-        Assert.That((shown, screen.Handed.Count, screen.Marked.Count),
+        Assert.That((shown.How, screen.Handed.Count, screen.Marked.Count),
             Is.EqualTo((ShownPhoto.WithNobodyMarked, 1, 0)));
     }
 
@@ -165,7 +187,7 @@ public sealed class MarkedPhotoTests
     {
         var offered = new OfferedPhotos(WakeLimits.Default, screen);
         Assert.That(offered.TryKeep(photo), Is.True);
-        return await offered.TryShowLastAsync(CancellationToken.None);
+        return (await offered.TryShowLastAsync(CancellationToken.None)).How;
     }
 
     /// <summary>A real picture of a night.</summary>

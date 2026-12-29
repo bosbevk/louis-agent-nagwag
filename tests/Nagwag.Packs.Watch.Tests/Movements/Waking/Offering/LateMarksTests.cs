@@ -2,9 +2,9 @@ using Microsoft.Extensions.AI;
 using Nagwag.Packs.Watch.Marks.Checking;
 using Nagwag.Packs.Watch.Movements;
 using Nagwag.Packs.Watch.Movements.Story;
-using Nagwag.Packs.Watch.Movements.Waking.Offering;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Photos.Showing.Marked;
 using Nagwag.Packs.Watch.Reading;
 using Nagwag.Packs.Watch.Tests.Movements.Waking.Looks;
 using Nagwag.Packs.Watch.Tests.Photos.Asking;
@@ -45,7 +45,7 @@ public sealed class LateMarksTests
 
         var shown = await rig.Offered.TryShowLastAsync(CancellationToken.None);
 
-        Assert.That((shown, rig.Screen.Handed.Count, rig.Screen.Marked.Count, rig.Followed.Count),
+        Assert.That((shown.How, rig.Screen.Handed.Count, rig.Screen.Marked.Count, rig.Followed.Count),
             Is.EqualTo((ShownPhoto.Shown, 0, 1, 0)));
     }
 
@@ -68,11 +68,26 @@ public sealed class LateMarksTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(rig.Followed, Is.EqualTo(new[] { ShownPhoto.Shown }));
+            Assert.That(rig.Followed, Is.EqualTo(new[] { new OpenedPhoto(ShownPhoto.Shown, IsMarked: true) }));
             Assert.That((rig.Screen.Handed.Count, rig.Screen.Marked.Count), Is.EqualTo((1, 2)));
             Assert.That(rig.Screen.Marked[0].Photo, Is.SameAs(rig.Screen.Handed[0]));
             Assert.That(rig.Told, Has.Count.EqualTo(1), "nothing was offered again");
         });
+    }
+
+    /// <summary>When nobody could be placed no second window opens, and that nobody is marked is told.</summary>
+    [Test]
+    public async Task NobodyPlaced_OpensNothingMore_AndIsSaid()
+    {
+        var full = new TaskCompletionSource<ChatResponse>();
+        await using var rig = await OfferAsync(full);
+        await rig.Offered.TryShowLastAsync(CancellationToken.None);
+
+        full.SetResult(await LookRig.Reply(NobodyPlaced));
+        await rig.UntilAsync(() => rig.Followed.Count > 0, "What has no mark");
+
+        Assert.That(rig.Followed, Is.EqualTo(new[] { new OpenedPhoto(ShownPhoto.WithNobodyMarked) }));
+        Assert.That((rig.Screen.Handed.Count, rig.Screen.Marked.Count), Is.EqualTo((1, 0)));
     }
 
     /// <summary>What keeps the marked copy away: nothing opens and nothing is said.</summary>
@@ -86,9 +101,6 @@ public sealed class LateMarksTests
 
         /// <summary>The chat ended.</summary>
         ChatEnded,
-
-        /// <summary>The reading could place nobody.</summary>
-        NothingMarked,
 
         /// <summary>The reading failed.</summary>
         ReadingFailed
@@ -105,7 +117,7 @@ public sealed class LateMarksTests
         if (hindrance == Hindrance.ChatEnded) await rig.Watch.DisposeAsync();
 
         if (hindrance == Hindrance.ReadingFailed) full.SetException(new InvalidOperationException("no"));
-        else full.SetResult(await LookRig.Reply(hindrance == Hindrance.NothingMarked ? NobodyPlaced : AMan));
+        else full.SetResult(await LookRig.Reply(AMan));
         if (hindrance != Hindrance.ChatEnded) await rig.UntilWokenAsync(1);
         await Task.Delay(TimeSpan.FromMilliseconds(100));
 

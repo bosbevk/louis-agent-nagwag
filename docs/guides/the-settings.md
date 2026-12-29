@@ -209,7 +209,7 @@ It reads them once, as it starts. They never go in the Eye's `eye.env`.
 | `PictureReading:SeveralPictures` | How long the AI may take over several pictures at once. The chat sends one at a time today | `00:00:30`, thirty seconds | `00:00:30` to `00:02:00` |
 | `PictureReading:PictureBytes` | The biggest picture that is sent to the AI, in bytes | `7340032`, which is 7 MiB | `3145728` to `7340032`, which is 3 to 7 MiB |
 | `PictureReading:TogetherBytes` | The most all the pictures of one question may take together, in bytes. It does nothing while one is sent | `20971520`, which is 20 MiB | `7340032` to `20971520`, which is 7 to 20 MiB |
-| `PictureReading:AnswerTokens` | The longest answer you pay for, in tokens. With too few, a busy picture's answer breaks off and isn't used. The watchman's first look gets 1000 more for its list of people, and 1000 more when the AI says where things are, never above 8000 in all | `4000` | `1000` to `8000` |
+| `PictureReading:AnswerTokens` | The longest answer you pay for, in tokens. With too few, a busy picture's answer breaks off and isn't used. The watchman's first look gets 1000 more for its list of people, and 1500 more when the AI says where things are, never above 8000 in all | `4000` | `1000` to `8000` |
 | `PictureReading:ToldLines` | The short lines the AI is told each of its two lists may have | `12` | `4` to `18` |
 | `PictureReading:ToldLetters` | The letters the AI is told one line may have | `200` | `100` to `300` |
 | `PictureReading:HeldLines` | An answer with more lines than this in a list is thrown away | `18` | `18` to `36` |
@@ -291,7 +291,8 @@ Some AIs count in thousandths of the photo's width and height instead, whatever 
 the few photos we tried. For such an AI set `Places` to `thousandths`. It needs neither size, and any left there are not
 used. When you don't know how an AI counts, leave `none`: with the wrong word a box can stand in the wrong place.
 
-For photos without marks, and a look that costs a little less, set `Places` to `none`.
+For photos without marks, and a look that costs a little less, set `Places` to `none`. The chat then says at its start
+"This model can't point at things on a photo."
 
 ## Where your photos go
 

@@ -182,7 +182,7 @@ public sealed class PlacedReadingTests
     /// <summary>
     /// The marks have tokens and time of their own on top of the list's, and never ask for more than a person may set.
     /// </summary>
-    [TestCase(4000, 6000)]
+    [TestCase(4000, 6500)]
     [TestCase(6500, 8000)]
     public async Task TheMarks_HaveRoomAndTimeOfTheirOwn(int set, int asked)
     {
