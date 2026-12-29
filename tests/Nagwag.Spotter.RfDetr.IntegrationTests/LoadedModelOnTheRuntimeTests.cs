@@ -14,6 +14,14 @@ namespace Nagwag.Spotter.RfDetr.IntegrationTests;
 public sealed class LoadedModelOnTheRuntimeTests
 {
     private const int Numbers = 3 * LoadedModel.Side * LoadedModel.Side;
+    private const int AllRuns = 3000;
+    private const int Step = 250;
+
+    /// <summary>10 KB a run over the last 1,500, under a tenth of the 109 KB a run that was seen.</summary>
+    private const int MostMegabytesLate = 15;
+
+    /// <summary>Room for a thread or two that comes late, and none for one handle every run.</summary>
+    private const int MostHandlesLate = 50;
 
     private IOpenVinoCalls _calls = null!;
     private byte[] _model = [];
@@ -73,6 +81,34 @@ public sealed class LoadedModelOnTheRuntimeTests
         Assert.That(after - before, Is.LessThan(100));
     }
 
+    /// <summary>
+    /// Three thousand runs, measured every 250 after a full collection, so our own garbage isn't counted. A store that
+    /// fills up and stops passes; memory that grows run after run doesn't.
+    /// </summary>
+    [Test]
+    public void ThreeThousandRuns_StopGrowing()
+    {
+        using var model = LoadedModel.Load(_calls, _model, threads: 4);
+        var input = new float[Numbers];
+        RunMany(model, input, Step);
+
+        var measured = new Dictionary<int, Held> { [0] = Measure(0) };
+        for (var runs = Step; runs <= AllRuns; runs += Step)
+        {
+            RunMany(model, input, Step);
+            measured[runs] = Measure(runs);
+        }
+
+        var megabytes = measured[AllRuns].Megabytes - measured[AllRuns / 2].Megabytes;
+        var handles = measured[AllRuns].Handles - measured[AllRuns / 2].Handles;
+        TestContext.Out.WriteLine($"In the last {AllRuns / 2} runs: {megabytes} MB and {handles} handles came.");
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(megabytes, Is.LessThan(MostMegabytesLate), "private memory grows with the runs");
+            Assert.That(handles, Is.LessThan(MostHandlesLate), "handles grow with the runs");
+        }
+    }
+
     /// <summary>Of the runtime only our five files are in the program, from our folder.</summary>
     [Test]
     public void OfTheRuntime_OnlyOurFiveFiles_AreLoaded()
@@ -100,6 +136,29 @@ public sealed class LoadedModelOnTheRuntimeTests
         return process.PrivateMemorySize64 / (1024 * 1024);
     }
 
+    /// <summary>Runs the model so many times.</summary>
+    private static void RunMany(LoadedModel model, float[] input, int runs)
+    {
+        for (var run = 0; run < runs; run++)
+            model.Run(input);
+    }
+
+    /// <summary>Collects all our garbage, then writes and gives what the program holds.</summary>
+    private static Held Measure(int runs)
+    {
+        GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+        GC.WaitForPendingFinalizers();
+        GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+
+        using var process = Process.GetCurrentProcess();
+        var held = new Held(process.PrivateMemorySize64 / (1024 * 1024), process.HandleCount);
+        TestContext.Out.WriteLine(
+            $"{runs} runs after the warm-up: {held.Megabytes} MB private, " +
+            $"{process.WorkingSet64 / (1024 * 1024)} MB working set, " +
+            $"{GC.GetTotalMemory(forceFullCollection: false) / (1024 * 1024)} MB .NET heap, {held.Handles} handles.");
+        return held;
+    }
+
     /// <summary>Compiles the model with this many threads, told as text, and frees what was made.</summary>
     private OpenVinoStatus Compile(string threads)
     {
@@ -114,4 +173,7 @@ public sealed class LoadedModelOnTheRuntimeTests
         _calls.FreeCore(core);
         return status;
     }
+
+    /// <summary>What the program holds at one measure.</summary>
+    private sealed record Held(long Megabytes, int Handles);
 }

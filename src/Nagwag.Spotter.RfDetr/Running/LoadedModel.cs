@@ -23,6 +23,8 @@ internal sealed class LoadedModel : IDisposable
     private readonly Stack<OpenVinoHandle> _made = new();
     private RequestHandle? _request;
     private nint _numbers;
+    private float[] _dets = [];
+    private float[] _labels = [];
 
     private LoadedModel(IOpenVinoCalls calls) => _calls = calls;
 
@@ -48,6 +50,7 @@ internal sealed class LoadedModel : IDisposable
 
     /// <summary>
     /// Runs the model on the input's numbers, red for every pixel, then green, then blue, and gives its two outputs.
+    /// Their numbers are in two arrays the model keeps, so they hold only until the next run.
     /// </summary>
     /// <exception cref="ArgumentException">There are more or fewer numbers than the square has.</exception>
     /// <exception cref="InvalidDataException">An output isn't numbers with a point, or no possible size.</exception>
@@ -60,7 +63,10 @@ internal sealed class LoadedModel : IDisposable
 
         Marshal.Copy(input, 0, _numbers, input.Length);
         OpenVinoCheck.Call(_calls, () => _calls.Infer(_request.Pointer));
-        return (TensorReader.Read(_calls, _request, "dets"), TensorReader.Read(_calls, _request, "labels"));
+        var dets = TensorReader.Read(_calls, _request, "dets", _dets);
+        var labels = TensorReader.Read(_calls, _request, "labels", _labels);
+        (_dets, _labels) = (dets.Numbers, labels.Numbers);
+        return (dets, labels);
     }
 
     /// <summary>Frees what was made, newest first.</summary>
