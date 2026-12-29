@@ -253,12 +253,15 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
 
     /// <summary>
     /// While the sensors notice something, the next look begins as soon as this one has ended, or once the day has
-    /// room for it.
+    /// room for it. One more also follows by itself when somebody wasn't in the last one.
     /// </summary>
     private void LookOn()
     {
+        var stays = SeesSomebodyStay;
+        var atOnce = _follower.TakeAnotherLook(_looked, stays);
         // In quiet what is noted here is dropped again at once, so nothing is looked at.
-        if (SeesSomebodyStay) _teller.Money.LookOn(_clock.GetUtcNow(), _brake, !_looked || _teller.LastFailed);
+        if (stays || atOnce)
+            _teller.Money.LookOn(_clock.GetUtcNow(), _brake, !_looked || _teller.LastFailed, atOnce);
     }
 
     /// <summary>Another Eye's movements aren't this chat's.</summary>

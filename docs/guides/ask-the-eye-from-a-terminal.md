@@ -274,6 +274,9 @@ While somebody stays and the sensors keep noticing, it looks again after about 2
 nothing is new, it says nothing. When its photo shows nobody and it has nothing else to tell you, you get the sensors'
 own line with its time, so you can see that they've gone. The next movement after that is looked at right away.
 
+With a model on your own computer, most of these looks go by a smaller photo, which is read sooner. Somebody small or half
+hidden who joins while the number of people stays the same can then be missed for up to a minute.
+
 It holds the sensors' lines back while it looks, never for more than five minutes. When it can't look, you get those
 lines and one that says why. It looks only in a chat, at most twelve times an hour, and each look costs a little. A real
 camera is asked just like a pretend one. An Eye that is too warm says no or makes it wait.

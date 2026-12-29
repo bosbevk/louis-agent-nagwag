@@ -83,7 +83,8 @@ internal sealed class StoryTeller(Func<DateTimeOffset, string> tellTime, int mos
         string[] known =
         [
             MessageText.Format(RoomMessage.Member, line), StateWords.Tell(member.Last),
-            member.IsUnsure ? MessageText.Format(RoomMessage.MayBeAnother) : ""
+            member.IsUnsure ? MessageText.Format(RoomMessage.MayBeAnother) : "",
+            member.Missed > 0 ? MessageText.Format(RoomMessage.MissedForNow) : ""
         ];
         yield return string.Join(", ", known.Where(words => words.Length > 0));
 

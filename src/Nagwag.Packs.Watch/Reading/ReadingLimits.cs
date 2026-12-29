@@ -23,8 +23,14 @@ public sealed record ReadingLimits(TimeSpan OnePicture, TimeSpan SeveralPictures
     /// <summary>The longest side, in pixels, of the small copy that is read at first sight.</summary>
     public int FirstSide { get; init; } = 1152;
 
-    /// <summary>The bounds of that side.</summary>
+    /// <summary>The bounds of that side, and of <see cref="LookSide"/> when there is one.</summary>
     public static AllowedRange<int> FirstSideRange { get; } = new(512, 2576);
+
+    /// <summary>
+    /// The longest side, in pixels, of the copy that is read for a look the program begins; none has every photo go
+    /// out as it was taken. A smaller one is read sooner, and somebody small or far may be missed in it.
+    /// </summary>
+    public int? LookSide { get; init; }
 
     /// <summary>How the model says places in a picture, or none when it gives none.</summary>
     public IPlaceWay? Places { get; init; }

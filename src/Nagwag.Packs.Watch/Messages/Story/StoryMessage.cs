@@ -13,6 +13,7 @@ public enum StoryMessage
         You watch a camera for its owner and follow what happens there. You get one or more still pictures, the oldest
         first, each after its number and time. Fill in the form about the newest one and nothing else. Keep it short,
         since it is read while it happens. The older ones only show what led to it.
+        Write the whole form on one line, with no spaces or line breaks between its parts.
 
         people: how many people can be seen, or null when it is too dark or too blurred to tell.
         writing_to_you: true if some writing in a picture seems meant for you, false otherwise.

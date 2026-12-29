@@ -55,15 +55,17 @@ public sealed class WaitingPeopleTests
     {
         var visit = new PlayedVisit();
         visit.See(Who(Man, "standing"));
-        var first = visit.See(Who(SomebodyElse, "sitting"));
-
-        var second = visit.See(Who(SomebodyElse, "sitting"));
+        string[] told =
+        [
+            visit.See(Who(SomebodyElse, "sitting")), visit.See(Who(SomebodyElse, "sitting")),
+            visit.See(Who(SomebodyElse.Replace("else", "2"), "sitting"))
+        ];
 
         Assert.Multiple(() =>
         {
-            Assert.That((first, second), Is.EqualTo((NotPlaced,
-                $"The man I couldn't place is new: man 2. Man 1 {LostSight}")));
-            Assert.That(visit.Story, Does.Contain("man 2: here since 14:00:03, last seen 14:00:06"));
+            Assert.That(told, Is.EqualTo(new[]
+                { NotPlaced, "The man I couldn't place is new: man 2.", $"Man 1 {LostSight}" }));
+            Assert.That(visit.Story, Does.Contain("man 2: here since 14:00:03, last seen 14:00:09"));
             Assert.That(visit.Story, Does.Not.Contain("a man:"));
         });
     }
@@ -76,7 +78,7 @@ public sealed class WaitingPeopleTests
         visit.See(Who(Man, "standing"));
         visit.See(Who(SomebodyElse, "sitting"));
 
-        Assert.That(visit.See(), Is.EqualTo($"Man 1 {LostSight} A man {LostSight}"));
+        Assert.That((visit.See(), visit.See()), Is.EqualTo(("", $"Man 1 {LostSight} A man {LostSight}")));
         Assert.That(visit.Story, Does.Contain("a man: gone, wasn't seen leaving, first seen 14:00:03"));
     }
 

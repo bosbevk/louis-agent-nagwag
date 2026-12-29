@@ -61,11 +61,12 @@ internal sealed class MoneyTeller(AwakeParts parts, VisitBook visit, Func<bool> 
     /// <param name="now">The time now.</param>
     /// <param name="brake">The day's brake.</param>
     /// <param name="failed">Whether the last look came to nothing.</param>
-    public void LookOn(DateTimeOffset now, DayBrake brake, bool failed)
+    /// <param name="atOnce">Whether it doesn't wait as long as the settings say.</param>
+    public void LookOn(DateTimeOffset now, DayBrake brake, bool failed, bool atOnce)
     {
         if (!brake.IsReached)
         {
-            visit.StillNoticed(now, RestAfter(failed));
+            visit.StillNoticed(now, RestAfter(failed) ?? (atOnce ? TimeSpan.Zero : null));
             return;
         }
 

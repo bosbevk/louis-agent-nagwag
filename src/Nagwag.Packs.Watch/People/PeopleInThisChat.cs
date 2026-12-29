@@ -118,7 +118,10 @@ public sealed class PeopleInThisChat(PeopleLimits limits)
     /// </summary>
     /// <param name="look">What its reader said.</param>
     /// <param name="sent">The list that went along with that very picture.</param>
-    public IReadOnlyList<SeenPerson> Name(LookReading look, IReadOnlyList<ListedPerson> sent)
+    /// <param name="keepsMissed">
+    /// Whether whoever a clear picture misses stays here all the same, until <see cref="NoteGone"/> says otherwise.
+    /// </param>
+    public IReadOnlyList<SeenPerson> Name(LookReading look, IReadOnlyList<ListedPerson> sent, bool keepsMissed = false)
     {
         lock (_gate)
         {
@@ -162,8 +165,9 @@ public sealed class PeopleInThisChat(PeopleLimits limits)
             }
 
             _unclear = unclear;
-            KeepWaiting(placings, ShowsEverybody(look));
-            if (ShowsEverybody(look))
+            var missedAreGone = !keepsMissed && ShowsEverybody(look);
+            KeepWaiting(placings, missedAreGone);
+            if (missedAreGone)
             {
                 // Whoever may be the one who waits may still be here.
                 foreach (var gone in _known.Except(inPicture).Except(_waiting.SelectMany(one => one.MayBe))
@@ -176,14 +180,24 @@ public sealed class PeopleInThisChat(PeopleLimits limits)
         }
     }
 
+    /// <summary>Whoever has this number has gone, or whoever waits for one and is this one.</summary>
+    internal void NoteGone(int? number, Stranger? stranger)
+    {
+        lock (_gate)
+        {
+            _known.Find(one => one.First.Number == number)?.Leave(Whereabouts.Gone);
+            if (stranger is not null) _waiting.Remove(stranger);
+        }
+    }
+
     /// <summary>
-    /// Keeps those who wait after this picture. One it should have shown has left, and one who has a number now waits
-    /// no more.
+    /// Keeps those who wait after this picture. One it should have shown has left when whoever it misses has, and one
+    /// who has a number now waits no more.
     /// </summary>
-    private void KeepWaiting(IReadOnlyList<Placing> placings, bool showedEverybody)
+    private void KeepWaiting(IReadOnlyList<Placing> placings, bool missedAreGone)
     {
         var inPicture = placings.Select(placing => placing.Stranger).OfType<Stranger>().ToList();
-        _waiting.RemoveAll(one => showedEverybody || inPicture.Contains(one));
+        _waiting.RemoveAll(one => missedAreGone || inPicture.Contains(one));
         _waiting.AddRange(placings.Where(placing => placing.Waits).Select(placing => placing.Stranger!));
     }
 

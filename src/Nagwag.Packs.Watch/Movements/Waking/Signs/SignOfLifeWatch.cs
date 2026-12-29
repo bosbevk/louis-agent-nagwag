@@ -87,10 +87,14 @@ internal sealed class SignOfLifeWatch(IAwakeHost host, AwakeLog log, WakeLimits 
 
         // A photo that doesn't say when it was taken is as old as its look.
         var photoAt = photo.TakenAt ?? clock.GetUtcNow();
-        var seen = new Sight(photoAt, clock.GetTimestamp(), end.MostPeople, Place(end));
+        var seen = new Sight(photoAt, clock.GetTimestamp(), CountIn(end), end.MissesSomebody ? [] : Place(end));
         lock (_gate)
         {
             (_latest, _sawInThisLook, _owesQuiet, _failedInThisLook) = (seen, true, true, false);
+            // Somebody missed for now is in the clear photo before, when that shows more people than this one.
+            if (end.MissesSomebody && seen.People is PeopleSeen.One && _clear is { People: PeopleSeen.MoreThanOne })
+                return;
+
             // An unclear photo keeps an earlier somebody, and never an earlier nobody: they may have come since.
             if (seen.People is not PeopleSeen.CannotTell) _clear = seen;
             else if (_clear is { People: PeopleSeen.None }) _clear = null;
@@ -158,6 +162,12 @@ internal sealed class SignOfLifeWatch(IAwakeHost host, AwakeLog log, WakeLimits 
         host.TellSign(new SignOfLife(kind, at, seen.PhotoAt, seen.People, seen.Who));
         log.Write(at, kind);
     }
+
+    /// <summary>
+    /// The people in the photo. One that shows nobody, while somebody still counts as there, can't tell.
+    /// </summary>
+    private static PeopleSeen CountIn(TurnEnd end) =>
+        end is { MissesSomebody: true, MostPeople: PeopleSeen.None } ? PeopleSeen.CannotTell : end.MostPeople;
 
     /// <summary>
     /// Everybody in the photo with the part of it they are in, only when all of them have a number, or the line would

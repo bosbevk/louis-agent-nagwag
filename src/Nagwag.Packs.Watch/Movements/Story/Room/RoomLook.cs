@@ -15,6 +15,9 @@ namespace Nagwag.Packs.Watch.Movements.Story.Room;
 public sealed record RoomLook(DateTimeOffset At, StoryReading Reading, IReadOnlyList<SeenPerson> People,
     IReadOnlyList<RoomStep> Untold)
 {
+    /// <summary>Whether somebody who was there isn't in it, and isn't told of as gone yet.</summary>
+    public bool MissesSomebody { get; init; }
+
     /// <summary>How much is untold, for a log say, and nothing a model said.</summary>
     public override string ToString() => $"{nameof(RoomLook)}, {Untold.Count} untold";
 }
