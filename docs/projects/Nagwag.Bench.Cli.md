@@ -940,6 +940,11 @@ When the watchman looked since your last line, the visit so far goes along as we
 is there, since when, what each did and who went, at most 1,600 letters. So "who is here?" and "since when?" have an
 answer though he told you nothing of it.
 
+Once he has looked, every line of yours also goes with the time of his newest look and the time now, in our own words.
+So "is he still there?" is answered by how old that look is, and not as if he saw it this very moment. His guide also
+tells him that asked why, he says only what a look really saw or what woke him, and never guesses a reason. Whether a
+model keeps to that only a run with one shows.
+
 So you can ask "who is woman 2?" and hear what you were told of her, or type "who is woman 2? show me" and get that
 photo. No photo of it opens by itself. The agent opens one with `ShowToldPhoto`, by the number of what was told, with
 nothing asked of the Eye, also hours later, and each photo once for one message of yours. A clear yes, such as `yes` or

@@ -93,6 +93,21 @@ public sealed class ToldNotesWordsTests
             $"\"that one\" they mean that photo.\n\nWhat they write now:\n{Typed}"));
     }
 
+    /// <summary>
+    /// Once a look was made, its time and the time now stand before every line, outside the frame since both are ours.
+    /// </summary>
+    [Test]
+    public void TheNewestLooksTime_StandsBesideTheTimeNow()
+    {
+        var told = new NewNotes([], LeftOut: 0) { LookedAt = "19:00", Now = "19:04" };
+
+        var message = ToldNotesWords.PutBefore(told, Typed);
+
+        Assert.That(message, Is.EqualTo(
+            "Your newest look was at 19:00, and it is 19:04 now. What it saw was so then.\n\n" +
+            $"What they write now:\n{Typed}"));
+    }
+
     /// <summary>With nothing told the line goes on byte for byte.</summary>
     [Test]
     public void WithNothingTold_TheLineIsUnchanged() =>

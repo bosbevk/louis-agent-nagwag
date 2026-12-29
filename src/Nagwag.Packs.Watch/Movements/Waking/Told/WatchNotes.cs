@@ -51,8 +51,8 @@ public sealed class WatchNotes(TimeProvider clock)
     }
 
     /// <summary>
-    /// What was told since this was last asked, each once, the oldest first, and the visit so far when a look was made
-    /// since.
+    /// What was told since this was last asked, each once, the oldest first, the visit so far when a look was made
+    /// since, and the newest look's time beside the time now.
     /// </summary>
     public NewNotes TakeNew()
     {
@@ -69,7 +69,9 @@ public sealed class WatchNotes(TimeProvider clock)
             _storyTaken = story?.LookedAt ?? _storyTaken;
             return new NewNotes([.. Enumerable.Range(from, _kept.Count - from).Select(NoteAt)], leftOut, opened)
             {
-                Story = isNew ? story!.Words : ""
+                Story = isNew ? story!.Words : "",
+                LookedAt = story is null ? "" : LocalTimes.Write(story.LookedAt, clock),
+                Now = story is null ? "" : LocalTimes.Write(clock.GetUtcNow(), clock)
             };
         }
     }
