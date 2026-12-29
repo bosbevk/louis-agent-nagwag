@@ -933,6 +933,14 @@ the gate (B)." Those photos stay in memory alone, the newest 50, until the chat 
 gone is said to be gone, never taken again. When nobody could look the chat says so in the program's own
 words, such as "14:02 I can't look again until 14:40. The sensors still notice." The exact cause goes to the log.
 
+Looks that find nothing new would leave the screen still, which looks broken. So while the sensors notice something he
+says now and then that he is still looking, such as "09:04  Still looking. Man 1 on the left and woman 2 on the right,
+nothing new.", at most once in `Awake:StillLookingEvery` after any line of his. When every sensor goes quiet after a
+look, one line says whom the last photo showed, as "09:06  The sensors are quiet now. Man 1 was still there at 09:05.";
+it never says the place is empty, and a sensor that can't be heard is no quiet. The program writes both from the look's
+own reading. They offer no photo, so `yes` still opens the one offered before, the next one takes the place of one you
+haven't seen yet, the agent you talk to doesn't hear of them, and the log gets their kind and time alone.
+
 While the Eye is away no line reaches the agent, and then the program opens the photo itself. A bare `show me` or
 `wys my` opens the one it told you of last, and the chat says "Here is that photo.", with "I couldn't point at them on
 the photo." when it shows people and none has a box, or "I couldn't point at everything on the photo." when only some of
@@ -1089,6 +1097,7 @@ same command when the key is missing.
 | `Pictures:OpenByThemselves` | `false` | Whether one photo opens by itself for each event of the Eye that both of its sensors noticed; only `true` turns it on, and today only a pretend camera is asked |
 | `Pictures:LookByThemselves` | `true` | Whether the AI is woken when the sensors notice something, looks and tells you; no photo then opens by itself, and a word that is neither `true` nor `false` stops the start |
 | `Awake:DayDollars`, `:DayLooks` | `25`, `12000` | What looking by itself may cost in 24 hours, 1 to 100 US dollars, and how often it may look with a model that has no price, 100 to 20000 |
+| `Awake:StillLookingEvery` | one minute | The least time from a line of his to one that only says he is still looking, 10 seconds to 10 minutes |
 | `Awake:NextLookAfter` | none | How long after a look the next may begin while the sensors notice something, at most 10 minutes; whatever moves anew is looked at at once |
 | `Awake:VisitOverAfter` | 10 minutes | How long nothing moves before the next is a new visit |
 | `Awake:WaitForPerson`, `:TurnTime` | 5 minutes, 1 minute | The longest a turn waits while you are busy in the chat, and the longest it takes |

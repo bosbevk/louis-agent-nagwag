@@ -117,17 +117,19 @@ internal sealed class AwakeWords(TimeProvider clock)
     }
 
     /// <summary>All of them in a row, each as what they are.</summary>
-    private static string NameAll(IReadOnlyList<SeenPerson> names)
+    private static string NameAll(IReadOnlyList<SeenPerson> names) => Join([.. names.Select(NameOf)]);
+
+    /// <summary>These names in a row, with "and" before the last.</summary>
+    internal static string Join(IReadOnlyList<string> all)
     {
-        var all = names.Select(NameOf).ToList();
         if (all is [var only]) return only;
 
-        var people = new LastOfHoles(string.Join(", ", all[..^1]), all[^1]);
+        var people = new LastOfHoles(string.Join(", ", all.SkipLast(1)), all[^1]);
         return MessageText.Format(AwakeUserText.AndLast, people);
     }
 
     /// <summary>One person's name. Nobody is ever said to be the one of before.</summary>
-    private static string NameOf(SeenPerson person)
+    internal static string NameOf(SeenPerson person)
     {
         if (!person.OnlyLooksAlike) return person.TellName();
 

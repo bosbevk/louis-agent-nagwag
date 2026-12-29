@@ -1,3 +1,4 @@
+using Nagwag.Packs.Watch.Movements.Waking.Signs;
 using Nagwag.Packs.Watch.Movements.Waking.Told;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 
@@ -27,4 +28,12 @@ public interface IAwakeHost
     /// <param name="news">What they are told.</param>
     /// <param name="origin">Which sensors noticed what it is about, and which kept photo it speaks of.</param>
     void Tell(AwakeNews news, NewsOrigin origin);
+
+    /// <summary>
+    /// Shows a short line that the watching goes on. It never waits, offers nothing and is no news for the AI the
+    /// person talks to.
+    /// </summary>
+    void TellSign(SignOfLife sign)
+    {
+    }
 }

@@ -49,5 +49,13 @@ public enum AwakeLogMessage
     Quiet,
 
     [Description("the first look was turned down with no thinking, so it gets the least there is from now on")]
-    FirstThinks
+    FirstThinks,
+
+    [Description("The person got a short line at {MovementAtUtc}: {Outcome}.")]
+    [Holes(typeof(AwakeHoles))]
+    Sign,
+
+    [Description("still looking")] StillLooking,
+
+    [Description("the sensors are quiet")] SensorsQuiet
 }
