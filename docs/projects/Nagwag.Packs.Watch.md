@@ -633,6 +633,12 @@ anybody as told of, so what is told later is the same as without it. A look that
 line. Nor does a look after which it stops, at the day's limit or with no credit, say that it is still looking. One
 sensor quiet while another can't be heard is `SensorsNow.PartlyOut`, which is no quiet.
 
+`TroubleBook`, in `Movements/Waking/Lines/`, says each reason once in `WakeLimits.NoLookToldAgainAfter`, however the
+reasons take turns, and at most once in that time that he can see again. A new visit hears its reason afresh. A reading
+that failed has its own reason, such as `not_the_form` or `too_slow`, which the log keeps, and the line says "I'm trying
+again" only while the sensors notice. After the first word said who is there, a turn that ends with no reading says
+nothing, since "I couldn't tell" would take that line back.
+
 What is known to be spent always counts. The host gives each turn an `ITurnCost`, which the brake asks again every time,
 since a turn may still run when it is left behind. A request whose cost nobody knows, as one that was cut off, counts as
 the most a turn may cost, and so does a turn as long as anything of it still runs. The first look described below counts
@@ -679,7 +685,9 @@ In its turn it may take one photo, through `LookNow`, and has to end with `Concl
 can't tell. `AwakeTurn` refuses an end that says what is there, or that nothing is, when no picture was seen. Its photo
 goes through the same `PhotoLock` as one that opens by itself, but it may come from a real camera, whose heat the Eye
 guards itself. It isn't held to one photo for each event of the Eye either, since its turns are counted already. So it can look at somebody who was there before the chat
-opened, and look again at one who stays. When there is no photo, the person is told why by code, never in the AI's words.
+opened, and look again at one who stays. When no photo was read, the person is told why by code, never in the AI's words,
+also when the AI ended its turn with "I couldn't tell" and never looked. `Troubles.WhyNoWords` decides it, and the
+sensors' line is shown all the same.
 
 When the reading leaves something open, such as what somebody holds, the AI calls `LookNow` again with a question. No new
 photo is taken: `AwakeTurn` keeps the one it had read, and `PictureReader.AskAsync` sends that one again, whole. A turn has

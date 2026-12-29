@@ -208,7 +208,13 @@ public sealed class AwakeWordsTests
                 "22:00  The camera was busy, so I didn't see it. Have a look yourself.",
                 "22:00  I couldn't take a photo just now.",
                 "22:00  No photo came. Check the camera.",
+                "22:00  I can't look. Have a look yourself.",
                 "22:00  I couldn't make out the photo. Have a look yourself.",
+                "22:00  I looked, but my answer didn't come through. Have a look yourself.",
+                "22:00  I looked, but my answer didn't come through. Have a look yourself.",
+                "22:00  I looked, but my answer didn't come through. Have a look yourself.",
+                "22:00  I'm too slow with this photo. Have a look yourself.",
+                "22:00  I can see again.",
                 "22:00  I couldn't tell what it was. Have a look yourself.",
                 "22:00  I can't look any more, the credit is used up.",
                 "22:00  I can look again: there is credit."
@@ -219,6 +225,15 @@ public sealed class AwakeWordsTests
                 "22:00  I couldn't take a photo just now."));
         });
     }
+
+    /// <summary>A look that failed is said to be tried again only when another one follows.</summary>
+    [TestCase(NoLook.AnswerNotTheForm, "22:00  I looked, but my answer didn't come through. I'm trying again.")]
+    [TestCase(NoLook.ReaderTooSlow, "22:00  I'm too slow with this photo. I'm trying again.")]
+    [TestCase(NoLook.NotRead, "22:00  I couldn't make out the photo. I'm trying again.")]
+    [TestCase(NoLook.NoPhoto, "22:00  No photo came. Check the camera.")]
+    public void ALookThatIsTriedAgain_SaysSo(NoLook why, string line) =>
+        Assert.That(new AwakeWords(Clock).Write(new AwakeNews(At, null, why) { TriesAgain = true }),
+            Is.EqualTo(line));
 
     /// <summary>
     /// It is told each movement with who noticed it, which sensor can't be heard, and what it said before in a place

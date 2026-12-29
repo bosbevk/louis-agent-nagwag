@@ -152,7 +152,14 @@ internal sealed class AwakeWords(TimeProvider clock)
     private string ReasonFor(AwakeNews news)
     {
         var why = news.Why ?? NoLook.AiFailed;
-        return MessageText.Format(ReasonOf(why));
+        var reason = ReasonOf(why);
+        var said = MessageText.Format(reason);
+        var isOfTheReading = reason is AwakeUserText.NotRead or AwakeUserText.AiFailed or AwakeUserText.AnswerLost
+            or AwakeUserText.TooSlow;
+        if (!isOfTheReading) return said;
+
+        var next = news.TriesAgain ? AwakeUserText.TriesAgain : AwakeUserText.LookYourself;
+        return $"{said} {MessageText.Format(next)}";
     }
 
     /// <summary>Why nobody could look, as the person reads it.</summary>
@@ -167,7 +174,11 @@ internal sealed class AwakeWords(TimeProvider clock)
         NoLook.CameraBusy => AwakeUserText.CameraBusy,
         NoLook.Refused => AwakeUserText.Refused,
         NoLook.NoPhoto => AwakeUserText.NoPhoto,
+        NoLook.CannotLook => AwakeUserText.CannotLook,
         NoLook.NotRead => AwakeUserText.NotRead,
+        NoLook.AnswerNotTheForm or NoLook.AnswerCutShort or NoLook.AnswerRefused => AwakeUserText.AnswerLost,
+        NoLook.ReaderTooSlow => AwakeUserText.TooSlow,
+        NoLook.SeesAgain => AwakeUserText.SeesAgain,
         _ => AwakeUserText.AiFailed
     };
 }

@@ -359,7 +359,9 @@ public class WokenAgentTests
 
             Assert.Multiple(() =>
             {
-                Assert.That(woken.Lines[0], Does.EndWith("  Something moved, and I couldn't look."));
+                // It never looked, so none of its words reach the screen.
+                Assert.That(woken.Lines[0],
+                    Does.Match(@"  I couldn't tell what it was\. (I'm trying again|Have a look yourself)\.$"));
                 Assert.That(eye.Calls.Names.Distinct(),
                     Is.SubsetOf(new[] { "motion_get_presence", "camera_capture_frame" }));
                 Assert.That(eye.Camera.PicturesAsked, Is.EqualTo(1));
@@ -387,8 +389,32 @@ public class WokenAgentTests
             await MoveAsync(eye);
             await UntilAsync(() => woken.Lines.Count == 1, "That it failed");
 
-            Assert.That(woken.Lines[0], Does.EndWith("  I couldn't tell what it was. Have a look yourself."));
+            // Whether another look follows hangs on whether the sensors still notice by then.
+            Assert.That(woken.Lines[0],
+                Does.Match(@"  I couldn't tell what it was\. (I'm trying again|Have a look yourself)\.$"));
             Assert.That(model.Requests.All, Has.Count.EqualTo(isPriced ? 7 : 1));
+        });
+    }
+
+    /// <summary>An answer about the picture that isn't the form is said to be one that didn't come through.</summary>
+    [Test]
+    public async Task AnAnswerNotInTheForm_IsSaidNotToHaveComeThrough()
+    {
+        await using var eye = await StartInAnAlertAsync();
+        using var photos = new PretendPhotos();
+        var model = new ScriptedModel { Usage = Small };
+        model.AddReply(Call("LookNow"));
+        model.AddWords("No form here.");
+        model.AddReply(End("NothingNew", ""));
+
+        await BenchChat.RunAsync(model, Switches(), photos, async chat =>
+        {
+            await using var woken = await WokenChat.StartAsync(chat, eye);
+            await MoveAsync(eye);
+            await UntilAsync(() => woken.Lines.Count == 1, "That it didn't come through");
+
+            Assert.That(woken.Lines[0], Does.Match(
+                @"  I looked, but my answer didn't come through\. (I'm trying again|Have a look yourself)\.$"));
         });
     }
 
@@ -420,7 +446,7 @@ public class WokenAgentTests
             Assert.Multiple(() =>
             {
                 Assert.That(model.Requests.All, Has.Count.EqualTo(2), "its own two, and none of a reader");
-                Assert.That(woken.Lines[0], Does.EndWith("  Something moved, and I can't look."));
+                Assert.That(woken.Lines[0], Does.EndWith("  I can't look. Have a look yourself."));
                 Assert.That(ToolsOf(request), Is.EquivalentTo(EveryTool.Except(["LookNow", "LookCloser"])));
                 Assert.That(string.Join('\n', request.Parts.Values), Does.Contain("You can't look"));
                 // Both words go to the chat, the first with what was told before it.
