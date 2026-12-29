@@ -80,7 +80,7 @@ public class HeldFilesTests
         if (isAFolder) Directory.CreateDirectory(PathOf("extra.dll"));
         else File.WriteAllBytes(PathOf("extra.dll"), First);
 
-        AssertRefused(_folder, PinnedFileFault.OtherFile, "extra.dll");
+        AssertRefused(_folder, PinnedFileFault.ExtraFile, "extra.dll");
     }
 
     /// <summary>A folder told from where the program happens to stand is refused.</summary>
@@ -90,19 +90,19 @@ public class HeldFilesTests
             async () => await HeldFiles.HoldAsync("runtime", Pins, CancellationToken.None),
             Throws.ArgumentException.With.Property(nameof(ArgumentException.ParamName)).EqualTo("folder"));
 
-    /// <summary>The runtime is these five files and no other.</summary>
+    /// <summary>The runtime is these five files of Intel's wheel and no other, in the order they are loaded.</summary>
     [Test]
-    public void TheRuntimesPins_AreTheFiveFiles()
+    public void ThePins_AreTheWheelsFiveFiles()
     {
         PinnedFile[] expected =
         [
+            new("tbb12.dll", 337_160, "daf69a8b64d378cc75a60ee55dbcbaa48eadb4cd6d6b470030218222fe7d1179"),
             new("openvino.dll", 17_079_560, "4f16002a72f790cc7be6044b4768947c21b48e58caaf1b311c6917e2ebbfe51e"),
             new("openvino_c.dll", 234_256, "9cae5dfeaa3e62cf18b724a7761ce34ee8b11c0f2f67f6bfdba01806686cda71"),
-            new("openvino_intel_cpu_plugin.dll", 48_327_432,
-                "e7d705ccdbb48d2acabeb3f264eb0efb70dd73aac63a05dd14fd66c00fcd1e01"),
             new("openvino_onnx_frontend.dll", 5_503_760,
                 "7cd8fdb02fdb38fc2a91b559b56805cd5ac443f03ce7f173213eb675eb7391de"),
-            new("tbb12.dll", 337_160, "daf69a8b64d378cc75a60ee55dbcbaa48eadb4cd6d6b470030218222fe7d1179")
+            new("openvino_intel_cpu_plugin.dll", 48_327_432,
+                "e7d705ccdbb48d2acabeb3f264eb0efb70dd73aac63a05dd14fd66c00fcd1e01")
         ];
 
         Assert.That(PinnedFiles.Runtime, Is.EqualTo(expected));

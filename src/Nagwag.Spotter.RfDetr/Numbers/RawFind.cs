@@ -1,0 +1,12 @@
+using Nagwag.Packs.Watch.Spotting.Boxes;
+
+namespace Nagwag.Spotter.RfDetr.Numbers;
+
+/// <summary>
+/// A person or an animal in one row of one run's outputs, before any is joined or left out. Only some become boxes.
+/// </summary>
+/// <param name="Box">Its kind, its place in the whole view and its score.</param>
+/// <param name="Run">Which place of the photo the run looked at, so two finds of one run are told apart.</param>
+/// <param name="IsCut">Whether it touches an edge where that place cuts the photo.</param>
+/// <param name="LeadsItsRow">Whether nothing else scores higher in its row, as a box needs.</param>
+internal sealed record RawFind(SpottedBox Box, int Run, bool IsCut, bool LeadsItsRow);

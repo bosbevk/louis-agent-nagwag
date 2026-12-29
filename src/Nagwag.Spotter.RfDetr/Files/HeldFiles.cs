@@ -61,7 +61,7 @@ public sealed class HeldFiles : IDisposable
             .Select(Path.GetFileName)
             .FirstOrDefault(name => !known.Contains(name!));
         if (other is not null)
-            throw new PinnedFileException(PinnedFileFault.OtherFile, other);
+            throw new PinnedFileException(PinnedFileFault.ExtraFile, other);
     }
 
     /// <summary>Holds one file, then checks it through the handle that holds it.</summary>

@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "Nagwag.Spotter.RfDetr at a glance",
-  "caption": "A library that today only makes sure the model's file and the files that run it are the ones the code names. Nothing uses it yet, and no model is run.",
+  "caption": "A library that finds people and animals on a photo with the model RF-DETR, after making sure its files are the ones the code names. No program uses it yet.",
   "cards": {
     "rows": [
       {
@@ -11,7 +11,7 @@
             "icon": "box",
             "title": "Nagwag.Spotter.RfDetr",
             "look": "highlight",
-            "text": "A library, the start of the spotter with the model RF-DETR."
+            "text": "A library, the spotter with the model RF-DETR."
           }
         ]
       },
@@ -36,6 +36,30 @@
             "text": "Checks a folder of files and holds them open, with nothing else beside them."
           },
           {
+            "id": "load",
+            "icon": "box",
+            "title": "RuntimeLibraries",
+            "text": "Loads the five checked files by their full paths, in their order."
+          },
+          {
+            "id": "run",
+            "icon": "box",
+            "title": "LoadedModel",
+            "text": "Runs the model on numbers, through nineteen calls to Intel's library and no other."
+          },
+          {
+            "id": "boxes",
+            "icon": "checks",
+            "title": "FoundSplit",
+            "text": "Joins what the runs found into boxes, and says whether something faint is worth a look."
+          },
+          {
+            "id": "spotter",
+            "icon": "box",
+            "title": "RfDetrSpotter",
+            "text": "One look: presses the places out of a photo, runs each and answers with all of them or nothing."
+          },
+          {
             "id": "refuse",
             "icon": "shield",
             "title": "PinnedFileException",
@@ -48,6 +72,10 @@
       { "from": "top", "to": "pins" },
       { "from": "top", "to": "read" },
       { "from": "top", "to": "hold" },
+      { "from": "top", "to": "load" },
+      { "from": "top", "to": "run" },
+      { "from": "top", "to": "boxes" },
+      { "from": "top", "to": "spotter" },
       { "from": "top", "to": "refuse" }
     ]
   }

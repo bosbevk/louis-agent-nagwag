@@ -9,12 +9,13 @@ using Nagwag.Bench.Checks.Judging.Trial;
 using Nagwag.Bench.Checks.Looks;
 using Nagwag.Bench.Checks.Typed;
 using Nagwag.Bench.Checks.Typed.Steps;
+using Nagwag.Bench.Checks.Unpacking;
 using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Testing.Stops;
 
 // Usage: dotnet run --project tests/Nagwag.Bench.Checks -- evals <id>, -- evals all, -- typed, -- judge trial,
-// -- judge trial <id>, -- judge <id>, -- looks <folder>, or -- replay <id>, from the repository's root. Each but the
-// last asks a real model, so it costs money, and nothing is asked until all of that is typed.
+// -- judge trial <id>, -- judge <id>, -- looks <folder>, -- replay <id>, or -- runtime <wheel>, from the repository's
+// root. Each but the last two asks a real model, so it costs money, and nothing is asked until all of that is typed.
 SettingChoice.TryParse(args.FirstOrDefault(), out ChecksCommand? command);
 string[] words = [.. args.Skip(1)];
 try
@@ -26,6 +27,7 @@ try
         ChecksCommand.Judge => JudgeAsync(words),
         ChecksCommand.Looks when words is [var folder] => LookAsync(folder),
         ChecksCommand.Replay => ReplayAsync(words),
+        ChecksCommand.Runtime => UnpackAsync(words),
         // No conversation is asked for, so this says how to run it.
         _ => PlayAsync([])
     });
@@ -89,6 +91,14 @@ static async Task<int> ReplayAsync(string[] words)
 
     using var stop = new PersonsStop();
     return (int)(await new ReplayRun(Console.Out).RunAsync(plays, stop.Token)).Verdict;
+}
+
+// It asks no model either. The folder it fills is the person's own, on this computer.
+static async Task<int> UnpackAsync(string[] words)
+{
+    using var stop = new PersonsStop();
+    var localData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+    return await RuntimeCommand.RunAsync(words, localData, Console.Out, stop.Token);
 }
 
 // Tells the person why nothing was done, and gives the exit code of a run that proved nothing.

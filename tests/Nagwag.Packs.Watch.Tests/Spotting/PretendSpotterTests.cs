@@ -1,17 +1,22 @@
 using Microsoft.Extensions.Time.Testing;
 using Nagwag.Devices.Contract.Camera.Pictures;
+using Nagwag.Packs.Watch.Reading;
 using Nagwag.Packs.Watch.Spotting;
 using Nagwag.Packs.Watch.Spotting.Answers;
 using Nagwag.Packs.Watch.Spotting.Boxes;
 using Nagwag.Packs.Watch.Spotting.Pretend;
+using Nagwag.Packs.Watch.Testing.Spotting;
+using static Nagwag.Packs.Watch.Testing.Spotting.SpotterPhotos;
 
 namespace Nagwag.Packs.Watch.Tests.Spotting;
 
 /// <summary>The pretend spotter keeps the contract, finds what a test gave it and keeps what it was asked.</summary>
-public class PretendSpotterTests : SpotterContract
+public class PretendSpotterTests
 {
-    /// <inheritdoc />
-    protected override ISpotter MakeSpotter() => new PretendSpotter(new FakeTimeProvider());
+    /// <summary>What every spotter does, the pretend one too.</summary>
+    [TestCaseSource(typeof(SpotterContract), nameof(SpotterContract.Cases))]
+    public Task ItKeepsTheContract(Func<ISpotter, PictureToRead, Task> check) =>
+        check(new PretendSpotter(new FakeTimeProvider()), Unread);
 
     /// <summary>It finds nothing until a test gives it boxes, and then exactly those.</summary>
     [Test]

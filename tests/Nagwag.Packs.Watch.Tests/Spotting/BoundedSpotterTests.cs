@@ -2,6 +2,7 @@ using Microsoft.Extensions.Time.Testing;
 using Nagwag.Packs.Watch.Spotting;
 using Nagwag.Packs.Watch.Spotting.Answers;
 using Nagwag.Packs.Watch.Spotting.Pretend;
+using Nagwag.Packs.Watch.Testing.Spotting;
 
 namespace Nagwag.Packs.Watch.Tests.Spotting;
 
@@ -30,9 +31,9 @@ public class BoundedSpotterTests
         var failure = new InvalidOperationException();
         var spotter = new BoundedSpotter(new PretendSpotter(clock) { Failure = failure }, Longest, clock);
 
-        var answer = await Look(spotter, 7).WaitAsync(SpotterContract.Patience);
+        var answer = await Look(spotter, 7).WaitAsync(SpotterPhotos.Patience);
 
-        var expected = new NotSpotted(7, SpotterContract.Taken, SpotterFailure.Failed, failure);
+        var expected = new NotSpotted(7, SpotterPhotos.Taken, SpotterFailure.Failed, failure);
         Assert.That(answer, Is.EqualTo(expected));
     }
 
@@ -44,16 +45,16 @@ public class BoundedSpotterTests
         var seen = new SeenSpotter(new PretendSpotter(clock) { TakesToLook = Slow });
         var spotter = new BoundedSpotter(seen, Longest, clock);
         var answer = Look(spotter, 1);
-        var look = await seen.FirstLook.WaitAsync(SpotterContract.Patience);
+        var look = await seen.FirstLook.WaitAsync(SpotterPhotos.Patience);
 
         clock.Advance(Longest - Instant);
         Assert.That(answer.IsCompleted, Is.False, "given up on before its time");
         clock.Advance(Instant);
 
-        var expected = new NotSpotted(1, SpotterContract.Taken, SpotterFailure.TooSlow, null);
-        Assert.That(await answer.WaitAsync(SpotterContract.Patience), Is.EqualTo(expected));
+        var expected = new NotSpotted(1, SpotterPhotos.Taken, SpotterFailure.TooSlow, null);
+        Assert.That(await answer.WaitAsync(SpotterPhotos.Patience), Is.EqualTo(expected));
         Assert.That(
-            async () => await look.WaitAsync(SpotterContract.Patience),
+            async () => await look.WaitAsync(SpotterPhotos.Patience),
             Throws.InstanceOf<OperationCanceledException>(), "the look was never told to stop");
     }
 
@@ -66,7 +67,7 @@ public class BoundedSpotterTests
         var seen = new SeenSpotter(pretend);
         var spotter = new BoundedSpotter(seen, Longest, clock);
         _ = Look(spotter, 1);
-        await seen.FirstLook.WaitAsync(SpotterContract.Patience);
+        await seen.FirstLook.WaitAsync(SpotterPhotos.Patience);
 
         var second = Look(spotter, 2);
 
@@ -84,13 +85,13 @@ public class BoundedSpotterTests
         var seen = new SeenSpotter(pretend);
         var spotter = new BoundedSpotter(seen, Longest, clock);
         var first = Look(spotter, 1);
-        var look = await seen.FirstLook.WaitAsync(SpotterContract.Patience);
+        var look = await seen.FirstLook.WaitAsync(SpotterPhotos.Patience);
         clock.Advance(Longest);
-        Assert.That(WhyNot(await first.WaitAsync(SpotterContract.Patience)), Is.EqualTo(SpotterFailure.TooSlow));
+        Assert.That(WhyNot(await first.WaitAsync(SpotterPhotos.Patience)), Is.EqualTo(SpotterFailure.TooSlow));
 
-        var whileItRuns = await Look(spotter, 2).WaitAsync(SpotterContract.Patience);
+        var whileItRuns = await Look(spotter, 2).WaitAsync(SpotterPhotos.Patience);
         clock.Advance(Slow - Longest);
-        await look.WaitAsync(SpotterContract.Patience);
+        await look.WaitAsync(SpotterPhotos.Patience);
         pretend.TakesToLook = TimeSpan.Zero;
         var afterIt = await LookOnceFree(spotter, 3);
 
@@ -107,12 +108,12 @@ public class BoundedSpotterTests
         var spotter = new BoundedSpotter(pretend, Longest, clock);
         var first = Look(spotter, 1);
         clock.Advance(Longest);
-        Assert.That(WhyNot(await first.WaitAsync(SpotterContract.Patience)), Is.EqualTo(SpotterFailure.TooSlow));
+        Assert.That(WhyNot(await first.WaitAsync(SpotterPhotos.Patience)), Is.EqualTo(SpotterFailure.TooSlow));
 
         clock.Advance((Longest * BoundedSpotter.StuckAfterTimes) - Longest - Instant);
-        var justBefore = await Look(spotter, 2).WaitAsync(SpotterContract.Patience);
+        var justBefore = await Look(spotter, 2).WaitAsync(SpotterPhotos.Patience);
         clock.Advance(Instant);
-        var atTenTimes = await Look(spotter, 3).WaitAsync(SpotterContract.Patience);
+        var atTenTimes = await Look(spotter, 3).WaitAsync(SpotterPhotos.Patience);
 
         Assert.That(WhyNot(justBefore), Is.EqualTo(SpotterFailure.Busy));
         Assert.That(WhyNot(atTenTimes), Is.EqualTo(SpotterFailure.Stuck));
@@ -129,19 +130,19 @@ public class BoundedSpotterTests
         var seen = new SeenSpotter(pretend);
         var spotter = new BoundedSpotter(seen, Longest, clock);
         using var leaving = new CancellationTokenSource();
-        var answer = spotter.LookAsync(SpotterContract.Photo(1), leaving.Token);
-        var look = await seen.FirstLook.WaitAsync(SpotterContract.Patience);
+        var answer = spotter.LookAsync(SpotterPhotos.Photo(1), leaving.Token);
+        var look = await seen.FirstLook.WaitAsync(SpotterPhotos.Patience);
 
         await leaving.CancelAsync();
 
         Assert.That(
-            async () => await answer.WaitAsync(SpotterContract.Patience),
+            async () => await answer.WaitAsync(SpotterPhotos.Patience),
             Throws.InstanceOf<OperationCanceledException>());
         Assert.That(
-            async () => await look.WaitAsync(SpotterContract.Patience),
+            async () => await look.WaitAsync(SpotterPhotos.Patience),
             Throws.InstanceOf<OperationCanceledException>(), "the look was never told to stop");
         Assert.That(
-            async () => await spotter.LookAsync(SpotterContract.Photo(2), leaving.Token),
+            async () => await spotter.LookAsync(SpotterPhotos.Photo(2), leaving.Token),
             Throws.InstanceOf<OperationCanceledException>());
         Assert.That(pretend.Asked, Is.EqualTo(new long[] { 1 }));
     }
@@ -155,7 +156,7 @@ public class BoundedSpotterTests
         var failure = (Exception)Activator.CreateInstance(thrown)!;
         var spotter = new BoundedSpotter(new PretendSpotter(clock) { Failure = failure }, Longest, clock);
 
-        var answer = await Look(spotter, 1).WaitAsync(SpotterContract.Patience);
+        var answer = await Look(spotter, 1).WaitAsync(SpotterPhotos.Patience);
 
         Assert.That(WhyNot(answer), Is.EqualTo(SpotterFailure.Failed));
         Assert.That(((NotSpotted)answer).Cause, Is.InstanceOf(thrown));
@@ -170,20 +171,20 @@ public class BoundedSpotterTests
         var spotter = new BoundedSpotter(pretend, Longest, clock);
         var first = Look(spotter, 1);
         clock.Advance(Longest);
-        await first.WaitAsync(SpotterContract.Patience);
+        await first.WaitAsync(SpotterPhotos.Patience);
 
         var lettingGo = spotter.DisposeAsync().AsTask();
         clock.Advance(TimeSpan.FromSeconds(2) - Instant);
         Assert.That(lettingGo.IsCompleted, Is.False, "let go while a look ran, before its two seconds");
         clock.Advance(Instant);
 
-        await lettingGo.WaitAsync(SpotterContract.Patience);
+        await lettingGo.WaitAsync(SpotterPhotos.Patience);
         Assert.That(async () => await Look(spotter, 2), Throws.InstanceOf<ObjectDisposedException>());
     }
 
     /// <summary>Asks for a look at the photo with this number, by a caller who stays.</summary>
     private static Task<SpotterAnswer> Look(ISpotter spotter, long number) =>
-        spotter.LookAsync(SpotterContract.Photo(number), CancellationToken.None);
+        spotter.LookAsync(SpotterPhotos.Photo(number), CancellationToken.None);
 
     /// <summary>Why the answer says it couldn't look, or none when it looked.</summary>
     private static SpotterFailure? WhyNot(SpotterAnswer answer) => (answer as NotSpotted)?.Why;
@@ -193,7 +194,7 @@ public class BoundedSpotterTests
     /// </summary>
     private static async Task<SpotterAnswer> LookOnceFree(ISpotter spotter, long number)
     {
-        using var giveUp = new CancellationTokenSource(SpotterContract.Patience);
+        using var giveUp = new CancellationTokenSource(SpotterPhotos.Patience);
         var answer = await Look(spotter, number).WaitAsync(giveUp.Token);
         while (WhyNot(answer) is SpotterFailure.Busy or SpotterFailure.Stuck)
         {
