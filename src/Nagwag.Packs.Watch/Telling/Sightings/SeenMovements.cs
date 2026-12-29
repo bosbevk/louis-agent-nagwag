@@ -56,7 +56,8 @@ internal sealed class SeenMovements(LineLimits limits, IReadOnlyDictionary<Subje
         walk.First = news;
         walk.Began = now;
         walk.Count = subjects[news.Rule.About!.Value];
-        if (!counts && Spend(news.Kind, now))
+        // A visit's first line is owed even when the sensor has none left, so it never waits to be gathered.
+        if (!counts && (Spend(news.Kind, now) || news.OpensVisit))
         {
             walk.Finished = true;
             walk.Count.Give(news, now);
@@ -111,7 +112,7 @@ internal sealed class SeenMovements(LineLimits limits, IReadOnlyDictionary<Subje
 
     /// <summary>A movement already in a message can still have a line but can never join a second count.</summary>
     private static bool Withdraw(News news, Sighting walk) =>
-        walk.Count is null ? walk.First is null : walk.Count.Remove(news.Movement!);
+        walk.Count is null ? walk.First is null : walk.Count.Remove(one => one.Movement == news.Movement);
 
     /// <summary>The motion sensor pays first when both are named, and both then wait before another line.</summary>
     private bool Spend(EyeNews kind, TimeSpan now)

@@ -33,6 +33,23 @@ internal sealed class AwakeTurn
     /// <summary>What the turn leaves for looks at its photo.</summary>
     private AskingRoom _asking = new(0, CancellationToken.None);
 
+    private bool _wasFirstTold;
+
+    /// <summary>Whether the person already read who the turn's photo shows at first sight.</summary>
+    public bool WasFirstTold
+    {
+        get
+        {
+            lock (_gate) return _wasFirstTold;
+        }
+    }
+
+    /// <summary>The person read who the turn's photo shows, so the AI need not say it.</summary>
+    public void NoteFirstTold()
+    {
+        lock (_gate) _wasFirstTold = true;
+    }
+
     /// <summary>Whether the person asked for quiet since the turn's photo was asked for.</summary>
     public bool IsHushed
     {
@@ -47,7 +64,7 @@ internal sealed class AwakeTurn
     /// <param name="asking">How many looks it has, and until when.</param>
     public void Begin(PhotoAttempt photo, AskingRoom asking)
     {
-        lock (_gate) (_now, _photo, _taken, _asking) = (new TurnEnd(), photo, null, asking);
+        lock (_gate) (_now, _photo, _taken, _asking, _wasFirstTold) = (new TurnEnd(), photo, null, asking, false);
     }
 
     /// <summary>The turn is over, and this is how it ended. A tool that still runs changes nothing any more.</summary>

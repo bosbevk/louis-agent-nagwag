@@ -1,8 +1,12 @@
 using System.Collections.Concurrent;
+using System.Net;
+using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Movements;
 using Nagwag.Packs.Watch.Movements.Holding;
+using Nagwag.Packs.Watch.Movements.Looking;
+using Nagwag.Packs.Watch.Movements.Story;
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Movements.Waking.Offering;
 using Nagwag.Packs.Watch.Movements.Waking.Told;
@@ -15,6 +19,7 @@ using Nagwag.Packs.Watch.Reading.Form;
 using Nagwag.Packs.Watch.Telling;
 using Nagwag.Packs.Watch.Telling.Kinds;
 using Nagwag.Packs.Watch.Telling.Sources;
+using Nagwag.Packs.Watch.Tests.Movements.Looking;
 using Nagwag.Packs.Watch.Tests.Speaking.Voices;
 using Nagwag.Testing.Clocks;
 
@@ -33,22 +38,36 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(20);
 
     private readonly ConcurrentQueue<WakeCall> _calls = new();
+    private readonly ConcurrentQueue<KeptCost> _costs = new();
     private readonly ConcurrentQueue<AwakeNews> _told = new();
     private readonly ConcurrentQueue<News> _shown = new();
     private readonly IReadOnlyList<DevicePart> _pretend;
 
+    private readonly ConcurrentQueue<(DateTimeOffset From, DateTimeOffset Until)> _withdrawn = new();
+
     /// <summary>One that waits for movements already.</summary>
+    /// <param name="visitIsTold">
+    /// Whether the sensors have noticed something all along, so the visit's first line is behind them and each movement
+    /// here is a later one of it.
+    /// </param>
+    /// <param name="first">What gives the first word about a new visit; none until a test brings one.</param>
     public AwakeRig(WakeLimits? limits = null, NoticingSensors fitted = Both, bool canLook = true,
-        HealthRead? opening = null)
+        HealthRead? opening = null, bool visitIsTold = true, FirstLook? first = null)
     {
         Limits = limits ?? WakeLimits.Default;
         Health = opening ?? EventPhotosRig.Pretend;
         _pretend = Health.Health?.PretendParts ?? [];
         Offered = new OfferedPhotos(Limits, Screen);
         Hold = new PhotoLock(Health, () => Task.FromResult(Health), opensByItself: false);
-        Lines = new MovementLines(_shown.Enqueue, Clock);
+        Lines = new MovementLines(_shown.Enqueue, Clock, (from, until) => _withdrawn.Enqueue((from, until)));
+        if (visitIsTold)
+        {
+            Lines.Tell(new News(EyeNews.MotionNoticed, Clock.GetUtcNow() - TimeSpan.FromMinutes(1)));
+            _shown.Clear();
+        }
+
         var parts = new AwakeParts(this, Turn, Hold, Offered, canLook, new AwakeLog(Log), Lines,
-            People);
+            People, first, RefusalOf);
         Watch = new AwakeWatch(parts, Limits, fitted, Clock);
         Model = SeeAsync;
     }
@@ -58,6 +77,9 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
 
     /// <summary>The news of the sensors the person was shown.</summary>
     public IReadOnlyList<News> Shown => [.. _shown];
+
+    /// <summary>The stretches of time whose waiting lines were taken back, since the person read of them.</summary>
+    public IReadOnlyList<(DateTimeOffset From, DateTimeOffset Until)> Withdrawn => [.. _withdrawn];
 
     /// <summary>What looks at the Eye before each photo.</summary>
     public PhotoLock Hold { get; }
@@ -118,6 +140,30 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
 
     /// <inheritdoc />
     public void Tell(AwakeNews news, NewsOrigin origin) => _told.Enqueue(news);
+
+    /// <summary>Tells a provider's refusal by the status alone, as a test scripts it.</summary>
+    public static ModelRefusal RefusalOf(Exception failure) => failure switch
+    {
+        HttpRequestException { StatusCode: HttpStatusCode.PaymentRequired } => ModelRefusal.CreditUsedUp,
+        HttpRequestException { StatusCode: HttpStatusCode.BadRequest } => ModelRefusal.BadRequest,
+        _ => ModelRefusal.Other
+    };
+
+    /// <summary>What each turn costs, in US dollars; nothing until a test says otherwise, none for no price.</summary>
+    public decimal? TurnCost { get; set; } = 0m;
+
+    /// <summary>What each turn cost so far, which a test may say anew while it runs or after.</summary>
+    public IReadOnlyList<KeptCost> Costs => [.. _costs];
+
+    /// <inheritdoc />
+    public ITurnCost BeginTurn()
+    {
+        var cost = new KeptCost(TurnCost is { } dollars
+            ? new TurnSpent(dollars)
+            : new TurnSpent(0, HasPrice: false));
+        _costs.Enqueue(cost);
+        return cost;
+    }
 
     /// <summary>Has these sensors notice something now, for which the Eye opens an event of its own.</summary>
     public DateTimeOffset Move(NoticingSensors by = Both)

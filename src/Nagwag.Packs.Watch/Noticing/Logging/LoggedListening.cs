@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Nagwag.Packs.Watch.Noticing.Asking;
+using Nagwag.Packs.Watch.Noticing.State;
 
 namespace Nagwag.Packs.Watch.Noticing.Logging;
 
@@ -37,12 +38,13 @@ public sealed class LoggedListening : IAsyncDisposable
     /// <param name="hear">Gets each notice, one at a time. The next ask waits for it, so it must be quick.</param>
     /// <param name="listened">The sensors the Eye has, which alone are listened to.</param>
     /// <param name="hearEnd">Is told when a fault of its own ends the listening, before the log is.</param>
+    /// <param name="hearNow">Gets what the sensors say together after each answer.</param>
     internal static LoggedListening Start(Uri? eye, ILogger log, Action<Notice> hear, NoticingSensors listened,
-        Action? hearEnd = null)
+        Action? hearEnd = null, Action<SensorsNow>? hearNow = null)
     {
         var limits = ListeningLimits.Default;
         var sensors = new EyeSensorReader(eye, limits.Patience);
-        return Start(sensors.ReadAsync, sensors.DisposeAsync, log, limits, hear, listened, hearEnd);
+        return Start(sensors.ReadAsync, sensors.DisposeAsync, log, limits, hear, listened, hearEnd, hearNow);
     }
 
     /// <summary>Starts listening to whatever this asks, by these limits.</summary>
@@ -61,16 +63,18 @@ public sealed class LoggedListening : IAsyncDisposable
     /// <param name="hear">Gets each notice, one at a time. The next ask waits for it, so it must be quick.</param>
     /// <param name="listened">The sensors the Eye has, which alone are listened to.</param>
     /// <param name="hearEnd">Is told when a fault of its own ends the listening, before the log is.</param>
+    /// <param name="hearNow">Gets what the sensors say together after each answer.</param>
     internal static LoggedListening Start(Func<CancellationToken, Task<PresenceAnswer>> ask, Func<ValueTask> close,
         ILogger log, ListeningLimits limits, Action<Notice> hear,
-        NoticingSensors listened = NoticingSensors.MotionSensor | NoticingSensors.Radar, Action? hearEnd = null)
+        NoticingSensors listened = NoticingSensors.MotionSensor | NoticingSensors.Radar, Action? hearEnd = null,
+        Action<SensorsNow>? hearNow = null)
     {
         var notices = new NoticeLog(log);
         // Each ask begins on a thread of its own, so one that blocks its thread is given up like any other, and
         // whoever starts the listening never waits for one.
         var listener = MovementListener.Start(
             givenUp => Task.Run(() => ask(givenUp), CancellationToken.None),
-            HearAndWrite, HearAndWriteEnd, limits, TimeProvider.System, listened);
+            HearAndWrite, HearAndWriteEnd, limits, TimeProvider.System, listened, hearNow);
         return new LoggedListening(listener, close);
 
         void HearAndWriteEnd(Exception fault)

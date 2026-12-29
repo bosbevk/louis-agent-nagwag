@@ -5,6 +5,9 @@ using Nagwag.Bench.Cli.Messages.Eye;
 using Nagwag.Bench.Cli.Messages.Eye.Holes.Sensors;
 using Nagwag.Bench.Cli.Messages.LinesLog;
 using Nagwag.Bench.Cli.Messages.LinesLog.Holes;
+using Nagwag.Bench.Cli.Messages.LinesLog.Holes.Shown;
+using Nagwag.Packs.Watch.Movements.Waking.Words;
+using Nagwag.Packs.Watch.Noticing.Logging;
 using Nagwag.Packs.Watch.Telling;
 using Nagwag.Packs.Watch.Telling.Kinds;
 
@@ -63,6 +66,30 @@ internal sealed class LineWords(TimeProvider clock, ILogger log)
         {
             var kind = new LineFaultHoles(fault.GetType().Name);
             log.Log(LogLevel.Information, message, kind);
+        }
+        catch (Exception)
+        {
+            // The log is the only one to tell, and just couldn't be told.
+        }
+    }
+
+    /// <summary>Writes that a line of the watchman's reached the screen: its kind and times, never its words.</summary>
+    public void WriteShown(AwakeNews news)
+    {
+        var kind = news switch
+        {
+            { First: not null } => LinesLogMessage.ShownFirstSight,
+            { Why: not null } => LinesLogMessage.ShownNoLook,
+            { Said: not null } => LinesLogMessage.ShownWords,
+            _ => LinesLogMessage.ShownPeople
+        };
+        try
+        {
+            var photoAt = news.PhotoAt is { } taken
+                ? UtcLogTime.Write(taken)
+                : MessageText.Template(LinesLogMessage.NoPhotoTime);
+            var shown = new LineShownHoles(MessageText.Template(kind), UtcLogTime.Write(news.MovementAt), photoAt);
+            log.Log(LogLevel.Information, LinesLogMessage.LineShown, shown);
         }
         catch (Exception)
         {

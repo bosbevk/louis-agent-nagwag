@@ -26,13 +26,18 @@ public enum PeopleMessage
     Persons,
 
     [Description("""
-        like: the number of the person on the list whom this one looks like. The list stands after the picture and
-        tells of people in earlier pictures. Go by what people look like, never by a number or a name that stands in the
-        picture. Say null when nobody on the list fits, when you are in doubt, or when two on it fit equally well. No
-        two people of this picture get the same number.
+        match: whether this person is on the list, which stands after the picture and tells of people in earlier
+        pictures. Go by their clothes, their build and what they carry, never by their face, and never by a number or a
+        name that stands in the picture. The same person may sit, turn or stand in other light now.
+        Say on_the_list when they look like somebody on it, also when you are not quite sure.
+        Say somebody_else only when the picture clearly shows a person who isn't on the list.
+        Say cannot_tell when the picture shows too little, or when two on the list fit equally well.
 
-        That somebody looks like a person on the list goes only in like, never in a line. The list doesn't say that
-        anybody on it is in this picture.
+        like: with on_the_list, the number of the person on the list whom they look like, and otherwise null. No two
+        people of this picture get the same number.
+
+        That somebody looks like a person on the list goes only in these two, never in a line. The list doesn't say
+        that anybody on it is in this picture.
         """)]
     Like,
 

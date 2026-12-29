@@ -40,6 +40,9 @@ public sealed record PictureReadingOptions
     /// <summary>The letters past which an answer is refused.</summary>
     public int HeldLetters { get; init; } = ReadingLimits.Default.Held.Letters;
 
+    /// <summary>The longest side of the small copy read at first sight, in pixels.</summary>
+    public int FirstSide { get; init; } = ReadingLimits.Default.FirstSide;
+
     /// <summary>Each setting and its range.</summary>
     private static IReadOnlyList<SettingRule<PictureReadingOptions>> Rules =>
     [
@@ -60,7 +63,9 @@ public sealed record PictureReadingOptions
         SettingRule<PictureReadingOptions>.For(nameof(HeldLines), options => options.HeldLines,
             ReadingLimits.HeldLinesRange),
         SettingRule<PictureReadingOptions>.For(nameof(HeldLetters), options => options.HeldLetters,
-            ReadingLimits.HeldLettersRange)
+            ReadingLimits.HeldLettersRange),
+        SettingRule<PictureReadingOptions>.For(nameof(FirstSide), options => options.FirstSide,
+            ReadingLimits.FirstSideRange)
     ];
 
     /// <summary>The settings, at their defaults where nobody set one.</summary>
@@ -76,6 +81,7 @@ public sealed record PictureReadingOptions
         PictureBytes = PictureBytes,
         TogetherBytes = TogetherBytes,
         AnswerTokens = AnswerTokens,
+        FirstSide = FirstSide,
         Told = new FormRoom(ToldLines, ToldLetters),
         Held = new FormRoom(HeldLines, HeldLetters)
     };

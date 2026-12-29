@@ -1,6 +1,7 @@
 using Microsoft.Extensions.AI;
 using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Cli.Starting.Switches;
+using Nagwag.Bench.Testing.Awake;
 using Nagwag.Bench.Testing.Eye;
 using static Nagwag.Devices.Service.IntegrationTests.BenchCli.Showing.MovementStage;
 
@@ -19,7 +20,11 @@ internal static class AwakeStage
     public static Dictionary<string, string?> Switches(bool goToTheAi = true) => new()
     {
         [LookSwitch.Setting] = "true",
-        [PictureConsent.Setting] = goToTheAi ? "true" : "false"
+        [PictureConsent.Setting] = goToTheAi ? "true" : "false",
+        // These tests script one look for each movement, and the radar's yes holds for some seconds after it. So no
+        // look follows by itself here; that it does has its own tests in the pack.
+        // Nine minutes, since a visit of ten has to last a minute longer than that.
+        ["Awake:NextLookAfter"] = "00:09:00"
     };
 
     /// <summary>Has both sensors notice somebody who came just now.</summary>
@@ -31,6 +36,18 @@ internal static class AwakeStage
         eye.Presence.Sense(Reading(someone: true));
         await PassAsksAsync(eye, 2);
         eye.Presence.Sense(Reading(someone: false));
+    }
+
+    /// <summary>
+    /// Waits until the person has read this many lines, and holds that there is none more. A failure says which lines
+    /// there are, since the one that is missing may not be the one that was waited for.
+    /// </summary>
+    public static async Task UntilLinesAsync(WokenChat woken, int count, string what)
+    {
+        await UntilAsync(() => woken.Lines.Count >= count, what, TellLines);
+        Assert.That(woken.Lines, Has.Count.EqualTo(count), $"{what}. {TellLines()}");
+
+        string TellLines() => $"The lines there are: {string.Join(" | ", woken.Lines)}";
     }
 
     /// <summary>A call as a model writes it. It has no id: the scripted model gives it one.</summary>

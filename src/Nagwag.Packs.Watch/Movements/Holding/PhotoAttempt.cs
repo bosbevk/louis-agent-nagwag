@@ -12,6 +12,17 @@ namespace Nagwag.Packs.Watch.Movements.Holding;
 internal sealed class PhotoAttempt(PhotoLock hold, Func<bool> wasHushed) : IAskGuard
 {
     private DeviceEventId? _newest;
+    private Lazy<Task<EyePhoto?>>? _taking;
+
+    /// <summary>
+    /// The movement's one photo: the first caller's take runs, and whoever asks after it has the same photo, or the
+    /// same failure.
+    /// </summary>
+    public Task<EyePhoto?> TakeOnceAsync(Func<Task<EyePhoto?>> take)
+    {
+        var mine = new Lazy<Task<EyePhoto?>>(take);
+        return (Interlocked.CompareExchange(ref _taking, mine, null) ?? mine).Value;
+    }
 
     /// <summary>What the last look said against asking; none when it said nothing against it.</summary>
     public PhotoHold? Hold { get; private set; }

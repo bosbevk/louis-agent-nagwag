@@ -119,6 +119,20 @@ public sealed class LineDoor
         }
     }
 
+    /// <summary>
+    /// Takes every movement that began in this stretch out of what waits, since the person has read of it meanwhile.
+    /// </summary>
+    public void Withdraw(DateTimeOffset from, DateTimeOffset until)
+    {
+        lock (_gate)
+        {
+            // A failed photo waits under a movement's time too, and the person has not heard of that.
+            foreach (var subject in _subjects.Values)
+                subject.Remove(news => news.Kind is MotionNoticed or RadarNoticed or BothNoticed &&
+                                       news.When >= from && (news.LastAt ?? news.When) <= until);
+        }
+    }
+
     /// <summary>Stops ordinary lines and drops what was waiting for them.</summary>
     /// <param name="held">Whether the last text still waits for the screen, which is then dropped as well.</param>
     public (IReadOnlyList<News> Lines, GatheredNews? Message) Quiet(bool held = false) => SetQuiet(true, held);

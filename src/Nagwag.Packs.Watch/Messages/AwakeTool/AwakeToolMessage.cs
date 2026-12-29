@@ -69,6 +69,10 @@ public enum AwakeToolMessage
                  "that.")]
     NotAnswered,
 
+    [Description("The person was already told how many people there are, what they are and where. Don't tell that " +
+                 "again: say only what is new to them, such as what they do.")]
+    AlreadyTold,
+
     [Description("You can ask about this same picture again. Looks left: {Looks}.")]
     [Holes(typeof(LooksLeftHoles))]
     LooksLeft,

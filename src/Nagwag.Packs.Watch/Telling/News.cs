@@ -23,6 +23,9 @@ public sealed record News(EyeNews Kind, DateTimeOffset When, News.Walk? Movement
     /// <summary>When the last of those movements began; none for one that was never put together with others.</summary>
     public DateTimeOffset? LastAt { get; init; }
 
+    /// <summary>Whether this is the first movement of a visit, which has a line at once, whatever was said.</summary>
+    public bool OpensVisit { get; init; }
+
     /// <summary>Whether the caller shows the waiting message before this line.</summary>
     public bool ComesLast => Kind is EyeNews.ListeningEnded or EyeNews.AnotherEye;
 

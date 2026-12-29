@@ -234,9 +234,9 @@ is new. When it has nothing of its own to say, you may read "I see somebody who 
 sure, the program adds "Looks like man 1 again." When you read "I saw more than this. Ask me.", its answer was too long
 to show, so ask it "what more?"
 
-It goes by clothes, their colour, hat, shoes and what somebody carries, never by a face, and it's never certain. Somebody
-who changes a coat may get a new number, and two people dressed alike may be taken for one. So a number is no reason to
-stay in bed. It knows no real name, and everything is forgotten when the chat closes. To know people again, a few fixed
+It goes by clothes, their colour, hat, shoes and what somebody carries, never by a face, and it's never certain. When it
+can't tell, somebody who stays keeps their number. Somebody who comes back later in another coat may get a new one, and
+two people dressed alike may be taken for one. So a number is no reason to stay in bed. It knows no real name, and everything is forgotten when the chat closes. To know people again, a few fixed
 words about those seen earlier go along with the next photo to the model you chose. No older photo does.
 
 To you it is one watchman. It knows what it told you in this chat, so you can ask about that, and all of it is
@@ -253,9 +253,9 @@ photo." means it saw people but boxed none of them, never that nobody is there. 
 photo." means only some of what it told you of has a box.
 
 The boxes go on a copy, named like the photo with `-marked` before `.jpg`. The photo as the Eye took it is kept beside it
-under its own name, and no AI ever gets the copy. Only a model whose settings say it gives places (`Places` at `pixels`,
-in [the settings](the-settings.md#whether-the-ai-marks-your-photos)) does this. With any other, the plain photo opens.
-Of the models that come with the program only `anthropic` does this; `sonnet` ships without.
+under its own name, and no AI ever gets the copy. Only a model whose settings say it gives places (`Places` at `pixels`
+or `thousandths`, in [the settings](the-settings.md#whether-the-ai-marks-your-photos)) does this. With any other, the
+plain photo opens. Of the models that come with the program only `anthropic` does this; `sonnet` ships without.
 
 While somebody stays and the sensors keep noticing, it looks again after about 2 minutes, and then about every 5. When
 nothing is new, it says nothing. When its photo shows nobody and it has nothing else to tell you, you get the sensors'

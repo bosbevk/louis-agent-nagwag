@@ -2,12 +2,13 @@ using System.ComponentModel;
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Bench.Cli.Messages.Holes.Opening;
 using Nagwag.Bench.Cli.Messages.LinesLog.Holes;
+using Nagwag.Bench.Cli.Messages.LinesLog.Holes.Shown;
 
 namespace Nagwag.Bench.Cli.Messages.LinesLog;
 
 /// <summary>
-/// What the log keeps of the chat's lines: of a line it couldn't say, never its words, and of the line to the Eye,
-/// what ssh wrote.
+/// What the log keeps of the chat's lines: of a line it couldn't say, or one of the watchman's that reached the screen,
+/// never its words, and of the line to the Eye, what ssh wrote.
 /// </summary>
 public enum LinesLogMessage
 {
@@ -18,6 +19,21 @@ public enum LinesLogMessage
     [Description("The chat's own lines stopped for a fault of ours ({Fault}). Open the chat again to have them back.")]
     [Holes(typeof(LineFaultHoles))]
     LinesEnded,
+
+    [Description("A line of the watchman's reached the screen: {Kind}, of the movement of {MovementAtUtc}. Its " +
+                 "photo: {PhotoAtUtc}.")]
+    [Holes(typeof(LineShownHoles))]
+    LineShown,
+
+    [Description("who is there at first sight")] ShownFirstSight,
+
+    [Description("what the AI said")] ShownWords,
+
+    [Description("the people in the photo")] ShownPeople,
+
+    [Description("why nobody can say what moved")] ShownNoLook,
+
+    [Description("none")] NoPhotoTime,
 
     [Description("ssh, on the line to the Eye, wrote: {Said}")]
     [Holes(typeof(SshSaidHoles))]

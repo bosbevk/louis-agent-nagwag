@@ -1,20 +1,27 @@
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Movements.Waking.Lines;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
+using Nagwag.Packs.Watch.Noticing;
+using Nagwag.Packs.Watch.Noticing.State;
 using Nagwag.Packs.Watch.Telling.Kinds;
 using static Nagwag.Packs.Watch.Telling.Kinds.EyeNews;
 
 namespace Nagwag.Packs.Watch.Telling.Sources;
 
 /// <summary>
-/// Stands between the sensors' own news and the person. While the AI looks after what moved, a movement's line is held:
-/// dropped once the person was told of it, and shown as soon as nobody can look or its time is over. What is shown
-/// together is one line. All else is shown as it comes.
+/// Stands between the sensors' own news and the person. A visit's first movement is shown at once, and a visit ends
+/// once no sensor notices anything. While the AI looks after what moved, each later movement's line is held: dropped
+/// once the person was told of it, and shown as soon as nobody can look or its time is over. What is shown together is
+/// one line. All else is shown as it comes.
 /// </summary>
 /// <remarks>Somebody noticed always reaches the person, by this line or by the AI's, never by neither.</remarks>
 /// <param name="show">Where a line goes. It never waits.</param>
 /// <param name="clock">The time, by its steady clock.</param>
-internal sealed class MovementLines(Action<News> show, TimeProvider clock) : IHeldLines
+/// <param name="withdraw">
+/// Takes the movements of a stretch of time out of what still waits where the lines go; none where nothing waits there.
+/// </param>
+internal sealed class MovementLines(Action<News> show, TimeProvider clock,
+    Action<DateTimeOffset, DateTimeOffset>? withdraw = null) : IHeldLines
 {
     private readonly Lock _gate = new();
 
@@ -33,13 +40,29 @@ internal sealed class MovementLines(Action<News> show, TimeProvider clock) : IHe
     private bool _looksAfter;
     private bool _quiet;
 
-    /// <summary>Hands on this news, or holds it.</summary>
+    /// <summary>The visit's first movement, once it was told; none while the next one opens a visit.</summary>
+    private DateTimeOffset? _openedAt;
+
+    /// <summary>The same once the visit is over, whose other sensor may still join it.</summary>
+    private DateTimeOffset? _openedBefore;
+
+    /// <summary>Hands on this news, or holds it. The first movement of a visit is never held.</summary>
     public void Tell(News news)
     {
         lock (_gate)
         {
             var isMovement = news.Kind is MotionNoticed or RadarNoticed or BothNoticed;
-            if (isMovement && !_quiet && _told.Contains(news.When)) return;
+            if (isMovement && !_quiet)
+            {
+                if (_told.Contains(news.When) || news.When == _openedAt || news.When == _openedBefore) return;
+                if (_openedAt is null)
+                {
+                    _openedAt = news.When;
+                    show(news with { OpensVisit = true });
+                    return;
+                }
+            }
+
             // In quiet the chat's own door drops it, and nothing of it may come back later.
             if (!isMovement || !_looksAfter || _quiet)
             {
@@ -50,6 +73,23 @@ internal sealed class MovementLines(Action<News> show, TimeProvider clock) : IHe
             _held.Add((news, clock.GetTimestamp()));
             if (_held.Count == 1) WaitForOldest();
         }
+    }
+
+    /// <summary>Takes what the sensors say now, which ends a visit once none of them notices.</summary>
+    public void Hear(SensorsNow sensors)
+    {
+        // Out ends it too: nobody knows what happened meanwhile, and a line too many costs less than a late one.
+        lock (_gate)
+        {
+            if (sensors is not SensorsNow.Notices) EndVisit();
+        }
+    }
+
+    /// <summary>The next movement opens a visit.</summary>
+    private void EndVisit()
+    {
+        _openedBefore = _openedAt ?? _openedBefore;
+        _openedAt = null;
     }
 
     /// <inheritdoc />
@@ -72,6 +112,8 @@ internal sealed class MovementLines(Action<News> show, TimeProvider clock) : IHe
             _told = [.. moved.Select(one => one.At), .. Take(_inTurn).Select(news => news.When)];
             _looksAfter = true;
         }
+
+        Withdraw(moved);
     }
 
     /// <inheritdoc />
@@ -83,6 +125,14 @@ internal sealed class MovementLines(Action<News> show, TimeProvider clock) : IHe
             _told.UnionWith(moved.Select(one => one.At));
             _looksAfter = true;
         }
+    }
+
+    /// <inheritdoc />
+    public void Withdraw(IReadOnlyList<Moved> moved)
+    {
+        if (moved.Count == 0) return;
+        // The whole stretch: a long turn is told of its first movement and its newest ones, and saw those between.
+        withdraw?.Invoke(moved.Min(one => one.At), moved.Max(one => one.At));
     }
 
     /// <inheritdoc />
@@ -107,7 +157,10 @@ internal sealed class MovementLines(Action<News> show, TimeProvider clock) : IHe
         lock (_gate)
         {
             _quiet = quiet;
-            if (quiet) Take(_held.Count);
+            if (!quiet) return;
+
+            Take(_held.Count);
+            EndVisit();
         }
     }
 

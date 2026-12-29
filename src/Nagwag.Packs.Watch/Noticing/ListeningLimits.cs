@@ -16,6 +16,12 @@ internal sealed record ListeningLimits(
     TimeSpan Together)
 {
     /// <summary>
+    /// How old the motion sensor's last yes must be before it counts as noticing nothing, past the holes measured in
+    /// it while somebody moves. The radar's is <see cref="RadarQuiet"/>.
+    /// </summary>
+    public TimeSpan MotionQuiet { get; init; } = TimeSpan.FromSeconds(5);
+
+    /// <summary>
     /// The limits a program runs with. The motion sensor says yes for about 2.4 seconds to one movement, so an ask each
     /// second meets it at least twice. The radar can say no for some seconds in the middle of one.
     /// </summary>

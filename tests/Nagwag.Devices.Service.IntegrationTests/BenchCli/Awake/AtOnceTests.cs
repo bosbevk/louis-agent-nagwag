@@ -1,0 +1,198 @@
+using System.Diagnostics;
+using Microsoft.Extensions.AI;
+using Nagwag.Bench.Testing.Awake;
+using Nagwag.Bench.Testing.Chat;
+using Nagwag.Bench.Testing.Eye;
+using Nagwag.Bench.Testing.Model;
+using Nagwag.Bench.Testing.Photos;
+using static Nagwag.Devices.Service.IntegrationTests.BenchCli.Awake.AwakeStage;
+using static Nagwag.Devices.Service.IntegrationTests.BenchCli.Showing.MovementStage;
+
+namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Awake;
+
+/// <summary>
+/// The watch as the program runs it: somebody stays, and one look follows the other at once, beside the person who
+/// reads and types.
+/// </summary>
+[Category("Integration")]
+[NonParallelizable]
+public class AtOnceTests
+{
+    /// <summary>Somebody who goes on moving is told of look after look.</summary>
+    [Test]
+    public Task SomebodyWhoStays_IsFollowedOverSeveralLooks() => WatchAsync(new Looks(), async stage =>
+    {
+        await UntilAsync(() => stage.Woken.Lines.Count >= 3, "What three looks say");
+
+        // Read once, since the looks go on and each adds a line.
+        var lines = stage.Woken.Lines;
+        Assert.That(lines, Has.All.EndsWith(Offer));
+        Assert.That(lines, Is.Unique);
+    });
+
+    /// <summary>A question typed while a look runs is answered then, and not after the looks.</summary>
+    [Test]
+    public Task AQuestionInTheMiddle_IsAnsweredAtOnce()
+    {
+        var held = new TaskCompletionSource();
+        var looks = new Looks { Held = (2, held.Task) };
+        return WatchAsync(looks, async stage =>
+        {
+            await UntilAsync(() => looks.IsHolding, "The second look");
+            stage.Model.AddWords("He is at the gate.");
+
+            var sent = stage.Woken.Type("who is it?");
+            await stage.Chat.SayAsync(sent!).WaitAsync(TimeSpan.FromSeconds(10));
+            var answeredWhileItLooked = looks.IsHolding && !held.Task.IsCompleted;
+            held.SetResult();
+
+            Assert.That(answeredWhileItLooked, Is.True);
+        });
+    }
+
+    /// <summary>
+    /// Yes opens the photo that was offered on the screen, though the camera took newer ones since that nobody read of.
+    /// </summary>
+    [Test]
+    public Task Yes_OpensThePhotoThatWasOffered_NotANewerOne()
+    {
+        var looks = new Looks { SaysSomethingNewOnce = true };
+        return WatchAsync(looks, async stage =>
+        {
+            await UntilLinesAsync(stage.Woken, 1, "What the first look says");
+            stage.Eye.Camera.Show([.. Picture.SkipLast(2), 0x01, 0xFF, 0xD9]);
+            var asked = stage.Eye.Camera.PicturesAsked;
+            await UntilAsync(() => stage.Eye.Camera.PicturesAsked >= asked + 2, "Two newer photos");
+
+            stage.Model.AddReply(Call("ShowToldPhoto", ("number", 1)));
+            await stage.Chat.SayAsync(stage.Woken.Type("yes")!);
+            var whileThere = stage.Photos.Viewer.Given.Single().Jpeg;
+            stage.Woken.TypeWhileAway("show me");
+            await UntilAsync(() => stage.Photos.Viewer.Given.Count == 2, "The photo while the Eye is away");
+
+            Assert.That(whileThere, Is.EqualTo(Picture));
+            Assert.That(stage.Photos.Viewer.Given.Last().Jpeg, Is.EqualTo(Picture));
+            Assert.That(stage.Woken.Lines.Count(line => line.EndsWith(Offer, StringComparison.Ordinal)),
+                Is.EqualTo(1), "nothing newer was told");
+        });
+    }
+
+    /// <summary>Quiet ends the look that runs, and no other follows.</summary>
+    [Test]
+    public Task Quiet_EndsTheLookThatRuns_AndNoOtherFollows()
+    {
+        var looks = new Looks { Held = (2, new TaskCompletionSource().Task) };
+        return WatchAsync(looks, async stage =>
+        {
+            await UntilAsync(() => looks.IsHolding, "The second look");
+
+            stage.Woken.Type("quiet");
+            var since = Stopwatch.StartNew();
+            await UntilAsync(() => looks.WasBrokenOff, "The end of the look that ran");
+            // Long before the turn's own time would have ended it.
+            Assert.That(since.Elapsed, Is.LessThan(TimeSpan.FromSeconds(3)));
+            var (asked, lines) = (stage.Eye.Camera.PicturesAsked, stage.Woken.Lines.Count);
+            await PassAsksAsync(stage.Eye, 3);
+
+            Assert.That(stage.Eye.Camera.PicturesAsked, Is.EqualTo(asked));
+            Assert.That(stage.Woken.Lines, Has.Count.EqualTo(lines));
+        });
+    }
+
+    /// <summary>A chat beside an Eye before which somebody stays, on the settings the program comes with.</summary>
+    private static async Task WatchAsync(Looks looks, Func<Stage, Task> check)
+    {
+        await using var eye = await StartInAnAlertAsync();
+        using var photos = new PretendPhotos();
+        var model = new ScriptedModel { Usage = Small, Standing = looks.Answer };
+        var settings = Switches();
+        settings.Remove("Awake:NextLookAfter");
+
+        await BenchChat.RunAsync(model, settings, photos, async chat =>
+        {
+            await using var woken = await WokenChat.StartAsync(chat, eye);
+            eye.Presence.Sense(Reading(someone: false));
+            await PassAsksAsync(eye, 2);
+            eye.Presence.Sense(Reading(someone: true));
+
+            await check(new Stage(eye, photos, model, chat, woken));
+        });
+    }
+
+    /// <summary>All a test goes by while somebody stays.</summary>
+    private sealed record Stage(PretendEye Eye, PretendPhotos Photos, ScriptedModel Model, BenchChat Chat,
+        WokenChat Woken);
+
+    /// <summary>
+    /// Answers any number of looks, each the same way: it looks, the reader sees one person, and it says where.
+    /// </summary>
+    private sealed class Looks
+    {
+        private const string Seen =
+            """
+            {"seen":[{"what":"A man walks about.","pictures":[1]}],"cannot_tell":[],"people":"one",
+            "writing_to_you":false}
+            """;
+
+        private int _reads;
+        private int _ends;
+        private volatile bool _isHolding;
+        private volatile bool _wasBrokenOff;
+
+        /// <summary>Which look the reader doesn't answer until then, counted from 1; none by default.</summary>
+        public (int Look, Task Until)? Held { get; init; }
+
+        /// <summary>Whether only its first look finds something new.</summary>
+        public bool SaysSomethingNewOnce { get; init; }
+
+        /// <summary>Whether the held look waits.</summary>
+        public bool IsHolding => _isHolding;
+
+        /// <summary>Whether the held look was broken off.</summary>
+        public bool WasBrokenOff => _wasBrokenOff;
+
+        /// <summary>A reader's request and the woken AI's are its own; the chat's aren't.</summary>
+        public Task<AIContent>? Answer(IReadOnlyList<ChatMessage> sent, ChatOptions? options, CancellationToken stop)
+        {
+            var tools = options?.Tools ?? [];
+            if (tools.Count == 0) return ReadAsync(stop);
+            if (tools.All(tool => tool.Name != "Conclude")) return null;
+
+            var hasLooked = sent[^1].Contents.OfType<FunctionResultContent>().Any();
+            return Task.FromResult<AIContent>(hasLooked ? Finish() : Call("LookNow"));
+        }
+
+        /// <summary>How the next look ends.</summary>
+        private FunctionCallContent Finish()
+        {
+            var look = Interlocked.Increment(ref _ends);
+            return SaysSomethingNewOnce && look > 1
+                ? End("NothingNew", "")
+                : End("SomethingNew", $"He is at post {look}.");
+        }
+
+        /// <summary>The reader's answer, held back for the look the test holds.</summary>
+        private async Task<AIContent> ReadAsync(CancellationToken stop)
+        {
+            if (Held is var (look, until) && Interlocked.Increment(ref _reads) == look)
+            {
+                _isHolding = true;
+                try
+                {
+                    await until.WaitAsync(stop);
+                }
+                catch (OperationCanceledException)
+                {
+                    _wasBrokenOff = true;
+                    throw;
+                }
+                finally
+                {
+                    _isHolding = false;
+                }
+            }
+
+            return new TextContent(Seen);
+        }
+    }
+}

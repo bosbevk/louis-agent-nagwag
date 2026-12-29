@@ -16,8 +16,7 @@ public enum MarkMessage
         The form also has places, and one last part, marks. They take nothing away from the others either.
 
         left, top, right, bottom: where each person is, as the four edges of a box close round all of them that can be
-        seen. Give each place in whole pixels of this picture, which is {Width} wide and {Height} high, counted from its
-        top left corner. When you see something but can't say where it is, leave its four numbers null.
+        seen. {Counting} When you see something but can't say where it is, leave its four numbers null.
 
         marks: what else is worth a closer look, the most important first, at most {MostThings}. That is an animal, a
         vehicle, and anything small, dark or unclear that somebody should look at again. People never go here, since
@@ -34,6 +33,19 @@ public enum MarkMessage
         """)]
     [Holes(typeof(PlacesHoles))]
     Places,
+
+    [Description("""
+        Give each place in whole pixels of this picture, which is {Width} wide and {Height} high, counted from its
+        top left corner.
+        """)]
+    [Holes(typeof(SizeHoles))]
+    InPixels,
+
+    [Description("""
+        Give each place in thousandths of the whole picture, as whole numbers: left and right run from 0 at its left
+        edge to 1000 at its right edge, and top and bottom from 0 at its top edge to 1000 at its bottom edge.
+        """)]
+    InThousandths,
 
     [Description("to see what they are doing")]
     PersonWhy,

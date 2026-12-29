@@ -1,10 +1,12 @@
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Bench.Cli.Messages.Awake;
 using Nagwag.Bench.Cli.Messages.Awake.Holes;
+using Nagwag.Bench.Cli.Messages.Awake.Holes.First;
 using Nagwag.Bench.Cli.Messages.Awake.Holes.Naming;
 using Nagwag.Bench.Cli.Telling;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.People;
+using Nagwag.Packs.Watch.Reading.First;
 using Nagwag.Packs.Watch.Reading.Form;
 
 namespace Nagwag.Bench.Cli.Awake;
@@ -26,7 +28,7 @@ internal sealed class AwakeWords(TimeProvider clock)
     /// </summary>
     public (string Sentence, string? InFull, string Line) Read(AwakeNews news)
     {
-        var at = _times.Minute(news.MovementAt, clock.GetLocalNow());
+        var at = _times.Minute(news.At, clock.GetLocalNow());
         if ((TellSaid(news) ?? TellOf(news)) is { } said)
         {
             var offer = news.HasPhoto ? AwakeUserText.ToldWithPhoto : AwakeUserText.Told;
@@ -75,9 +77,32 @@ internal sealed class AwakeWords(TimeProvider clock)
     /// <summary>These words with a full stop when they have none, since another sentence follows them.</summary>
     private static string EndWhole(string said) => said[^1] is '.' or '!' or '?' or '"' ? said : $"{said}.";
 
+    /// <summary>The sentence for who a small copy of the photo shows at first sight.</summary>
+    private static string TellFirst(FirstSight first)
+    {
+        var one = first.Who switch
+        {
+            FirstWho.Man => FirstSightText.Man,
+            FirstWho.Woman => FirstSightText.Woman,
+            FirstWho.Child => FirstSightText.Child,
+            _ => FirstSightText.Person
+        };
+        var many = new ManyHoles(first.Count);
+        var who = first.Count > 1 ? MessageText.Format(FirstSightText.Many, many) : MessageText.Format(one);
+        var where = first.Where switch
+        {
+            FirstPlace.Left => FirstSightText.Left,
+            FirstPlace.Right => FirstSightText.Right,
+            _ => FirstSightText.Middle
+        };
+        var holes = new FirstSightHoles(who, MessageText.Format(where));
+        return MessageText.Format(first.Sure ? FirstSightText.Sees : FirstSightText.Thinks, holes);
+    }
+
     /// <summary>The program's own sentence for people the AI had no word for; none when it isn't about any.</summary>
     private static string? TellOf(AwakeNews news) => news.Sees switch
     {
+        _ when news.First is { } first => TellFirst(first),
         _ when news.TellsNames => TellNames(news.Names!),
         PeopleSeen.One => MessageText.Format(AwakeUserText.SeesSomebody),
         PeopleSeen.MoreThanOne => MessageText.Format(AwakeUserText.SeesMore),
@@ -117,19 +142,16 @@ internal sealed class AwakeWords(TimeProvider clock)
     private string ReasonFor(AwakeNews news)
     {
         var why = news.Why ?? NoLook.AiFailed;
-        if (why is NoLook.HourFull)
-        {
-            var again = news.LooksAgainAt ?? throw new InvalidOperationException();
-            var until = new UntilHoles(_times.Minute(again, clock.GetLocalNow()));
-            return MessageText.Format(AwakeUserText.HourFull, until);
-        }
-
         return MessageText.Format(ReasonOf(why));
     }
 
     /// <summary>Why nobody could look, as the person reads it.</summary>
     private static AwakeUserText ReasonOf(NoLook why) => why switch
     {
+        NoLook.DayFull => AwakeUserText.DayFull,
+        NoLook.DayNearlyFull => AwakeUserText.DayNearlyFull,
+        NoLook.NoCredit => AwakeUserText.NoCredit,
+        NoLook.CreditBack => AwakeUserText.CreditBack,
         NoLook.PersonBusy => AwakeUserText.PersonBusy,
         NoLook.EyeAway => AwakeUserText.EyeAway,
         NoLook.CameraBusy => AwakeUserText.CameraBusy,

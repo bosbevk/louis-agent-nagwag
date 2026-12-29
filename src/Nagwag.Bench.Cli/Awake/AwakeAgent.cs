@@ -3,6 +3,8 @@ using LouisAgent.Core.Agent;
 using LouisAgent.Core.Hosting;
 using LouisAgent.Core.Usage.Records;
 using Microsoft.Extensions.AI;
+using Nagwag.Bench.Cli.Awake.Costs;
+using Nagwag.Packs.Watch.Movements.Looking;
 using Nagwag.Packs.Watch.Movements.Waking;
 
 namespace Nagwag.Bench.Cli.Awake;
@@ -33,6 +35,13 @@ internal sealed class AwakeAgent(Func<AgentEngineFactory> engines, IReadOnlyList
     private int _turns;
 
     /// <summary>
+    /// A turn begins, and this is what it costs. Whatever the caller has a model asked from here on counts for it.
+    /// </summary>
+    // The scope isn't let go here, since the caller's own method ends it: .NET forgets it as that method returns.
+    public ITurnCost BeginTurn() =>
+        new CountedTurnCost(UsageScope.Begin(host: AwakeIdentity.IdentityName, session: _session, turn: _turns + 1));
+
+    /// <summary>
     /// Has it take one turn on this. What it writes beside its tools' arguments goes nowhere. It ends in an error when
     /// the turn goes over what it may use.
     /// </summary>
@@ -46,7 +55,8 @@ internal sealed class AwakeAgent(Func<AgentEngineFactory> engines, IReadOnlyList
 
         using var principal = TurnPrincipal.Use(null);
         using var identity = TurnIdentity.Use(TurnIdentity.Of(_identity));
-        var budget = new TurnBudget(limits.TurnDollars);
+        // Inside the scope of the turn that began, which hears of every request of this one too.
+        var budget = new TurnBudget(limits.TurnDollars, UsageScope.Current);
         using var usage = UsageScope.Begin(host: AwakeIdentity.IdentityName, session: _session, turn: _turns,
             check: budget);
         budget.Turn = usage;

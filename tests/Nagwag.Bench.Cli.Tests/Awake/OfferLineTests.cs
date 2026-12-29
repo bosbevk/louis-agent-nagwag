@@ -1,4 +1,5 @@
 using Nagwag.Bench.Cli.Tests.Telling;
+using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Telling.Kinds;
 
 namespace Nagwag.Bench.Cli.Tests.Awake;
@@ -35,5 +36,27 @@ public sealed class OfferLineTests
         Assert.That(rig.Told.IsOfferLast, Is.False);
         Assert.That(rig.Screen.Texts.Take(2),
             Is.EqualTo((string[])["18:00:00 The radar noticed something.", Offer]));
+    }
+
+    /// <summary>
+    /// A line of the watchman's is written in the log once the screen has taken it, by its kind and times alone.
+    /// </summary>
+    [Test]
+    public async Task ALineThatReachesTheScreen_IsLoggedThen_WithoutItsWords()
+    {
+        await using var rig = new ToldLinesRig();
+        var news = new AwakeNews(ToldLinesRig.Began, "A man sits at the desk.", Why: null,
+            PhotoAt: ToldLinesRig.Began.AddSeconds(150));
+        rig.Screen.Block();
+
+        rig.Told.Say(Offer, offersPhoto: true, news);
+        await Task.Delay(TimeSpan.FromMilliseconds(100));
+        Assert.That(rig.Log, Is.Empty, "nothing reached the screen yet");
+        rig.Screen.Unblock();
+        await rig.UntilLoggedAsync(1);
+
+        Assert.That(rig.Log.Single(), Is.EqualTo(
+            "Information: A line of the watchman's reached the screen: what the AI said, of the movement of " +
+            "2027-01-10T18:00:00.000Z. Its photo: 2027-01-10T18:02:30.000Z."));
     }
 }

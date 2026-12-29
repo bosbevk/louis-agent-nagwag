@@ -1,14 +1,10 @@
 using Nagwag.Devices.Contract.Ranges;
-using Nagwag.Packs.Watch.Movements.Looking;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Reading;
 
 namespace Nagwag.Packs.Watch.Movements.Waking;
 
 /// <summary>When the AI is woken for what the sensors notice, and what one of its turns may use.</summary>
-/// <param name="Looks">How many turns an hour holds.</param>
-/// <param name="LookAgainAfter">How long after a visit's first turn the second may come.</param>
-/// <param name="ThenEvery">How long after each later turn the next may come.</param>
 /// <param name="VisitOverAfter">How long nothing is noticed before whoever comes next is a new visit.</param>
 /// <param name="WaitForPerson">The longest a turn waits for a person who is busy in the chat.</param>
 /// <param name="TurnTime">The longest one turn may take in all.</param>
@@ -18,10 +14,27 @@ namespace Nagwag.Packs.Watch.Movements.Waking;
 /// <param name="PhotosKept">How many offered photos stay in memory while the chat runs, the newest ones.</param>
 /// <param name="PhotoBytes">How large those may be together.</param>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md">the framework's ADR 0040: records for values, classes for things</seealso>
-public sealed record WakeLimits(LookLimits Looks, TimeSpan LookAgainAfter, TimeSpan ThenEvery,
-    TimeSpan VisitOverAfter, TimeSpan WaitForPerson, TimeSpan TurnTime, int ToolCalls, decimal TurnDollars,
-    int AnswerLetters, int PhotosKept, int PhotoBytes)
+public sealed record WakeLimits(TimeSpan VisitOverAfter, TimeSpan WaitForPerson, TimeSpan TurnTime, int ToolCalls,
+    decimal TurnDollars, int AnswerLetters, int PhotosKept, int PhotoBytes)
 {
+    /// <summary>What the turns of 24 hours may cost, in US dollars, before it stops looking by itself.</summary>
+    public decimal DayDollars { get; init; } = 25m;
+
+    /// <summary>How many turns 24 hours hold of a model that has no price.</summary>
+    public int DayLooks { get; init; } = 12_000;
+
+    /// <summary>The bounds of what a day may cost.</summary>
+    public static AllowedRange<decimal> DayDollarsRange { get; } = new(1m, 100m);
+
+    /// <summary>The bounds of the day's looks without a price.</summary>
+    public static AllowedRange<int> DayLooksRange { get; } = new(100, 20_000);
+
+    /// <summary>
+    /// How long it waits before it looks again after a look that came to nothing, so a fault is not tried without a
+    /// rest. It is no setting, since it only protects.
+    /// </summary>
+    public static TimeSpan AfterAFailure { get; } = TimeSpan.FromSeconds(10);
+
     /// <summary>
     /// How long one photo may take. No person asked for it, so it keeps to what a photo that opens by itself does, but
     /// it waits for no event of the Eye.
@@ -46,13 +59,23 @@ public sealed record WakeLimits(LookLimits Looks, TimeSpan LookAgainAfter, TimeS
     /// </summary>
     public static TimeSpan MostHeld { get; } = TimeSpan.FromMinutes(5);
 
+    /// <summary>How long it waits before it tries again while the credit is used up.</summary>
+    public static TimeSpan AfterNoCredit { get; } = TimeSpan.FromMinutes(1);
+
+    /// <summary>
+    /// How long after a look the next one may begin, while the sensors notice something and nothing new moved. None:
+    /// it begins as soon as the one before has ended.
+    /// </summary>
+    public TimeSpan NextLookAfter { get; init; } = TimeSpan.Zero;
+
+    /// <summary>What it may be set to.</summary>
+    public static AllowedRange<TimeSpan> NextLookAfterRange { get; } = new(TimeSpan.Zero, TimeSpan.FromMinutes(10));
+
     /// <summary>
     /// The limits a program runs with. A person may make a turn's time and cost smaller, never larger. It has more
     /// calls than its looks and its end need, since a call that is refused costs no look.
     /// </summary>
-    public static WakeLimits Default { get; } = new(LookLimits.Default,
-        LookAgainAfter: TimeSpan.FromMinutes(2),
-        ThenEvery: TimeSpan.FromMinutes(5),
+    public static WakeLimits Default { get; } = new(
         VisitOverAfter: TimeSpan.FromMinutes(10),
         WaitForPerson: TimeSpan.FromMinutes(5),
         TurnTime: TimeSpan.FromMinutes(1),
@@ -62,17 +85,16 @@ public sealed record WakeLimits(LookLimits Looks, TimeSpan LookAgainAfter, TimeS
         PhotosKept: 50,
         PhotoBytes: 128 * 1024 * 1024);
 
-    /// <summary>The bounds of the wait before a visit's second turn.</summary>
-    public static AllowedRange<TimeSpan> LookAgainAfterRange { get; } =
-        new(TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(10));
-
-    /// <summary>The bounds of the wait before each later one.</summary>
-    public static AllowedRange<TimeSpan> ThenEveryRange { get; } =
-        new(TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(30));
-
     /// <summary>Shorter, and who sits still is many visits; longer, and the next person is no new one.</summary>
     public static AllowedRange<TimeSpan> VisitOverAfterRange { get; } =
         new(TimeSpan.FromMinutes(2), TimeSpan.FromMinutes(30));
+
+    /// <summary>
+    /// The shortest a visit may last with this long until its next look: a minute longer, since a visit that is over
+    /// first never has that look.
+    /// </summary>
+    public static TimeSpan LeastVisitFor(TimeSpan nextLookAfter) =>
+        nextLookAfter > TimeSpan.Zero ? nextLookAfter + TimeSpan.FromMinutes(1) : VisitOverAfterRange.Least;
 
     /// <summary>The bounds of the wait for a person who is busy.</summary>
     public static AllowedRange<TimeSpan> WaitForPersonRange { get; } =

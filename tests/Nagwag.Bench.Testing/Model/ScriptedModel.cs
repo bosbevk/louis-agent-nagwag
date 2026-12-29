@@ -17,6 +17,24 @@ public sealed class ScriptedModel : IChatClient
     /// <summary>What it says when it has nothing to call.</summary>
     private static TextContent Done => new("Done.");
 
+    /// <summary>
+    /// What it answers a request for a first sight, which is kept out of its script, since that request runs beside
+    /// the AI's own turn. Nobody until a test says otherwise, which is never told.
+    /// </summary>
+    public string FirstSight { get; set; } = """{"count":0,"who":"person","where":"middle","sure":true}""";
+
+    /// <summary>What its answer about a first sight waits for; nothing until a test holds it back.</summary>
+    public Func<CancellationToken, Task> BeforeFirstSight { get; init; } = _ => Task.CompletedTask;
+
+    /// <summary>Every request for a first sight.</summary>
+    public KeptRequests FirstSightRequests { get; } = new();
+
+    /// <summary>
+    /// Answers requests without a script, any number of them, as looks that go on and on need. What its task gives is
+    /// the reply. Where it gives no task the request isn't its own, and the script answers it.
+    /// </summary>
+    public Func<IReadOnlyList<ChatMessage>, ChatOptions?, CancellationToken, Task<AIContent>?>? Standing { get; init; }
+
     /// <summary>The names of the tools the last request offered it.</summary>
     public IReadOnlyList<string> Offered { get; private set; } = [];
 
@@ -41,6 +59,17 @@ public sealed class ScriptedModel : IChatClient
     /// </summary>
     public void AddReply(params IEnumerable<FunctionCallContent> calls) => Add(Reply(
         [.. calls.Select(call => new FunctionCallContent($"call_{++_calls}", call.Name, call.Arguments))]));
+
+    /// <summary>Adds one call as a late reply: it comes once the test gives this sign, and never before.</summary>
+    public void AddReply(FunctionCallContent call, Task sign)
+    {
+        var reply = Reply([new FunctionCallContent($"call_{++_calls}", call.Name, call.Arguments)]);
+        _replies.Enqueue(async stop =>
+        {
+            await sign.WaitAsync(stop);
+            return reply;
+        });
+    }
 
     /// <summary>
     /// Adds a reply to its script that makes no call, and says it is done. It may give a reason why it ended there,
@@ -76,6 +105,18 @@ public sealed class ScriptedModel : IChatClient
         CancellationToken cancellationToken = default)
     {
         List<ChatMessage> sent = [.. messages];
+        if (options?.ResponseFormat is ChatResponseFormatJson { SchemaName: nameof(FirstSight) })
+        {
+            FirstSightRequests.Keep(sent, options);
+            await BeforeFirstSight(cancellationToken);
+            var seen = Reply([new TextContent(FirstSight)]);
+            (seen.ModelId, seen.Usage) = (Name, Usage);
+            return seen;
+        }
+
+        if (Standing?.Invoke(sent, options, cancellationToken) is { } standing)
+            return await AnswerAsStandingAsync(standing);
+
         Requests.Keep(sent, options);
         Offered = [.. (options?.Tools ?? []).Select(tool => tool.Name)];
 
@@ -106,6 +147,18 @@ public sealed class ScriptedModel : IChatClient
     /// <summary>It holds nothing to let go.</summary>
     public void Dispose()
     {
+    }
+
+    /// <summary>The reply of a request answered without the script, whose call gets the next id.</summary>
+    private async Task<ChatResponse> AnswerAsStandingAsync(Task<AIContent> standing)
+    {
+        var content = await standing;
+        if (content is FunctionCallContent call)
+            content = new FunctionCallContent($"call_{Interlocked.Increment(ref _calls)}", call.Name, call.Arguments);
+
+        var reply = Reply([content]);
+        (reply.ModelId, reply.Usage) = (Name, Usage);
+        return reply;
     }
 
     /// <summary>Adds a reply that comes at once.</summary>

@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using Nagwag.Bench.Cli.Messages.Eye;
 using Nagwag.Bench.Cli.Messages.LinesLog;
 using Nagwag.Bench.Cli.Typing;
+using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Noticing;
 using Nagwag.Packs.Watch.Telling;
 using Nagwag.Packs.Watch.Telling.Kinds;
@@ -69,17 +70,28 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
     public void Tell(News news) => _turns.Writer.TryWrite(() => Take(news));
 
     /// <summary>
+    /// The person has read of the movements of this stretch, so no line of theirs that still waits is said.
+    /// </summary>
+    public void Withdraw(DateTimeOffset from, DateTimeOffset until) =>
+        _turns.Writer.TryWrite(() => _door.Withdraw(from, until));
+
+    /// <summary>
     /// Whether the last thing said here offers the person a photo, with no line of theirs gone to the AI since.
     /// </summary>
     public bool IsOfferLast => _isOfferLast;
 
     /// <summary>Says something that is no news of the sensors, under all that was said before it.</summary>
-    public void Say(string text, bool offersPhoto) => _turns.Writer.TryWrite(() =>
+    /// <param name="text">The line.</param>
+    /// <param name="offersPhoto">Whether it offers a photo.</param>
+    /// <param name="news">What the watchman's line is about, for the log; none for a line of the program's.</param>
+    public void Say(string text, bool offersPhoto, AwakeNews? news = null) => _turns.Writer.TryWrite(() =>
     {
         // What stands above it is never put in other words from now on, or it would tell something newer than this.
         _last.LetGo();
         _show(text);
         _isOfferLast = offersPhoto;
+        // Only now, since a screen that blocks may have kept it from the person for a while.
+        if (news is not null) _words.WriteShown(news);
     });
 
     /// <summary>Whoever keeps the photos opens one, and these lines have none.</summary>

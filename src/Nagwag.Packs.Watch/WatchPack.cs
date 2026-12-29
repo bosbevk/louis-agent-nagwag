@@ -1,6 +1,7 @@
 using LouisAgent.Abstractions.Packs;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.FileProviders;
+using Nagwag.Packs.Watch.Movements.Story;
 using Microsoft.Extensions.Logging;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Packs.Watch.Health;
@@ -20,6 +21,7 @@ using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Describing;
 using Nagwag.Packs.Watch.Photos.Showing;
 using Nagwag.Packs.Watch.Reading;
+using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Packs.Watch.Telling;
 using Nagwag.Packs.Watch.Telling.Sources;
 
@@ -92,6 +94,10 @@ public sealed class WatchPack : IAgentPack
     /// <summary>Everybody who was given a number since the chat opened.</summary>
     private readonly PeopleInThisChat _people;
 
+    /// <summary>Makes what gives the first word about a visit; none while no photo may go to a model.</summary>
+    private readonly Func<FirstLook>? _makeFirst;
+    private readonly Func<Exception, ModelRefusal>? _refusalOf;
+
     /// <summary>What looks after a movement, asked from a tool's own thread; none until the listening began.</summary>
     private volatile AwakeWatch? _watch;
 
@@ -120,11 +126,16 @@ public sealed class WatchPack : IAgentPack
     /// <param name="findMessage">
     /// Which message of the person's is being answered, so one message opens each photo once; none when nobody says.
     /// </param>
+    /// <param name="refusalOf">
+    /// What tells why the model's provider turned a request down; left out, nothing does.
+    /// </param>
     public WatchPack(Uri? eye, PhotoLimits limits, IPhotoScreen screen, Func<IChatClient>? readingModel,
         ReadingLimits readingLimits, EyeHealthLimits healthLimits, Func<bool> tryTakeReading, bool hasNoMotors,
         WakeLimits waking, bool wakes = false, Func<DevicePart, bool>? isMissing = null,
-        bool watches = false, PictureSight sight = PictureSight.Yes, Func<string?>? findMessage = null)
+        bool watches = false, PictureSight sight = PictureSight.Yes, Func<string?>? findMessage = null,
+        Func<Exception, ModelRefusal>? refusalOf = null)
     {
+        _refusalOf = refusalOf;
         var photographer = new EyePhotographer(eye, limits);
         _eye = eye;
         _photographer = photographer;
@@ -133,6 +144,10 @@ public sealed class WatchPack : IAgentPack
         _waking = waking;
         _people = new PeopleInThisChat(waking.People);
         AwakeToolsets = !wakes ? [] : readingModel is null ? [Ending] : [Ending, Looking];
+        _makeFirst = readingModel is null
+            ? null
+            : () => new FirstLook(photographer, ReaderWith(readingModel, readingLimits, sight, refusalOf)!,
+                waking.Photo);
         PackToolset[] all =
         [
             new PackToolset(Photos, "Takes a photo with the Eye and shows it to the person",
@@ -228,12 +243,16 @@ public sealed class WatchPack : IAgentPack
     /// Whom the AI is woken through, where the pack was made with limits for that; none when it isn't. Then no photo
     /// opens by itself, since the AI looks at the same movements.
     /// </param>
+    /// <param name="withdraw">
+    /// Takes the movements of a stretch of time out of what of <paramref name="tell"/>'s news still waits to be said,
+    /// once the person has read of them; none where nothing waits.
+    /// </param>
     public EventListening StartListening(HealthRead opening, bool opensPhotos, EventPhotoLimits photos, ILogger log,
         Action<News> tell, NoticingSensors listened = NoticingSensors.MotionSensor | NoticingSensors.Radar,
-        IAwakeHost? awake = null)
+        IAwakeHost? awake = null, Action<DateTimeOffset, DateTimeOffset>? withdraw = null)
     {
         // With the AI woken, a movement's line waits for what that comes to.
-        var lines = new MovementLines(tell, TimeProvider.System);
+        var lines = new MovementLines(tell, TimeProvider.System, withdraw);
         return StartListening(opening, opensPhotos, photos, log, listened,
             sensors => [new NewsHearer(new NewsSource(sensors, TimeProvider.System), lines.Tell)], awake, lines);
     }
@@ -264,8 +283,13 @@ public sealed class WatchPack : IAgentPack
         {
             heard.Hear(notice);
             byItself?.Hear(notice);
-        }, listened, heard.HearTheEnd);
-        return new EventListening(listening, byItself, heard.HearAnotherEye, waking);
+        }, listened, heard.HearTheEnd, now =>
+        {
+            lines?.Hear(now);
+            waking?.Hear(now);
+        });
+        return new EventListening(listening, byItself, heard.HearAnotherEye, waking,
+            waking is null ? lines : null);
     }
 
     /// <summary>Starts waiting for movements the AI is woken for.</summary>
@@ -279,7 +303,8 @@ public sealed class WatchPack : IAgentPack
         var offered = new OfferedPhotos(_waking, _screen);
         Notes.Photos = offered;
         var parts = new AwakeParts(host, _turn, hold, offered,
-            CanLook: AwakeToolsets.Contains(Looking), new AwakeLog(log), lines, _people);
+            CanLook: AwakeToolsets.Contains(Looking), new AwakeLog(log), lines, _people, _makeFirst?.Invoke(),
+            _refusalOf);
         return _watch = new AwakeWatch(parts, _waking, fitted, TimeProvider.System);
     }
 
@@ -302,13 +327,14 @@ public sealed class WatchPack : IAgentPack
     }
 
     /// <summary>What reads a photo with this model, or nothing when there is none.</summary>
-    private static PictureReader? ReaderWith(Func<IChatClient>? model, ReadingLimits limits, PictureSight sight)
+    private static PictureReader? ReaderWith(Func<IChatClient>? model, ReadingLimits limits, PictureSight sight,
+        Func<Exception, ModelRefusal>? refusalOf = null)
     {
         if (model is null) return null;
 
         var reading = model();
         // Told as the tools are made, or a photo would be taken and shown before anybody heard of it.
         ArgumentNullException.ThrowIfNull(reading);
-        return new PictureReader(reading, limits, TimeProvider.System, sight);
+        return new PictureReader(reading, limits, TimeProvider.System, sight, refusalOf);
     }
 }

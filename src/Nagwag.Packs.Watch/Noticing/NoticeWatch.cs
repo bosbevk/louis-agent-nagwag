@@ -1,4 +1,5 @@
 using Nagwag.Packs.Watch.Noticing.Asking;
+using Nagwag.Packs.Watch.Noticing.State;
 
 namespace Nagwag.Packs.Watch.Noticing;
 
@@ -38,6 +39,20 @@ internal sealed class NoticeWatch
         _answered = now;
         _motionSensor = new SensorWatch(NoticingSensors.MotionSensor, limits, now);
         _radar = new SensorWatch(NoticingSensors.Radar, limits, now);
+    }
+
+    /// <summary>What the sensors say together now; out while the Eye or each of them can't be heard.</summary>
+    public SensorsNow SensorsNow
+    {
+        get
+        {
+            if (_toldEyeSilent) return SensorsNow.Out;
+
+            var now = Now();
+            var motion = IsListened(NoticingSensors.MotionSensor) ? _motionSensor.SaysNow(now) : SensorsNow.Out;
+            var radar = IsListened(NoticingSensors.Radar) ? _radar.SaysNow(now) : SensorsNow.Out;
+            return motion > radar ? motion : radar;
+        }
     }
 
     /// <summary>What this answer, which came just now, is worth telling; often nothing.</summary>

@@ -17,6 +17,9 @@ internal sealed record TakenPicture(string Address, long Size, string Said)
     /// <summary>What the Eye told of the strip under it, or none when it told nothing that can be read.</summary>
     public StripReply? Strip { get; init; }
 
+    /// <summary>When the Eye says it took it; none when it didn't say in a way that can be read.</summary>
+    public DateTimeOffset? TakenAt { get; init; }
+
     /// <summary>The bytes a JPEG starts with: its start marker, and the first byte of the marker after it.</summary>
     private static ReadOnlySpan<byte> JpegStart => [0xFF, 0xD8, 0xFF];
 
@@ -32,12 +35,14 @@ internal sealed record TakenPicture(string Address, long Size, string Said)
         if (answer.IsError is true) throw FailureOf(answer, limits);
 
         ResourceLinkBlock[] links = [.. answer.Content.OfType<ResourceLinkBlock>()];
-        return links is [{ Size: { } size } link]
-            ? new TakenPicture(link.Uri, size, SaidIn(answer, limits.SaidLetters))
-            {
-                Strip = FrameReply.FindIn(link.Meta)?.Strip
-            }
-            : throw new PhotoFailedException(PhotoFailure.NotAPhoto);
+        if (links is not [{ Size: { } size } link]) throw new PhotoFailedException(PhotoFailure.NotAPhoto);
+
+        var told = FrameReply.FindIn(link.Meta);
+        return new TakenPicture(link.Uri, size, SaidIn(answer, limits.SaidLetters))
+        {
+            Strip = told?.Strip,
+            TakenAt = told?.TakenAtUtc
+        };
     }
 
     /// <summary>
@@ -68,7 +73,7 @@ internal sealed record TakenPicture(string Address, long Size, string Said)
 
         var jpeg = Decode(picture);
         return jpeg.Length == Size && jpeg.Span.StartsWith(JpegStart) && jpeg.Span.EndsWith(JpegEnd)
-            ? new EyePhoto(jpeg, Said) { Strip = BelieveStrip(jpeg.Span) }
+            ? new EyePhoto(jpeg, Said) { Strip = BelieveStrip(jpeg.Span), TakenAt = TakenAt }
             : throw new PhotoFailedException(PhotoFailure.NotAPhoto);
     }
 

@@ -157,7 +157,7 @@ public sealed class AwakeTurnTests
         rig.Health = HealthRead.Unread(new TimeoutException());
         rig.MoveWithNoNewEvent();
         await rig.UntilAsync(() => rig.Log.Lines.Count == 1, "The first refusal");
-        rig.Clock.Advance(rig.Limits.LookAgainAfter);
+        rig.Clock.Advance(TimeSpan.FromMinutes(2));
         rig.MoveWithNoNewEvent();
         await rig.UntilAsync(() => rig.Log.Lines.Count == 2, "The second refusal");
 
@@ -166,31 +166,36 @@ public sealed class AwakeTurnTests
         Assert.That(rig.Log.Lines.Select(line => line.Text), Is.All.Contains("eye_away"));
     }
 
-    /// <summary>In quiet nobody is woken, and a turn that runs then tells nothing.</summary>
+    /// <summary>
+    /// In quiet nobody is woken, and a turn that runs then is broken off: it ends without its model, which gets no
+    /// photo any more and tells nothing.
+    /// </summary>
     [Test]
-    public async Task Quiet_StopsNewTurns_AndSilencesTheOneThatRuns()
+    public async Task Quiet_StopsNewTurns_AndBreaksOffTheOneThatRuns()
     {
         await using var rig = new AwakeRig();
         var goOn = new TaskCompletionSource();
-        bool? askedInQuiet = null;
+        bool? gotPhotoInQuiet = null;
         rig.Model = async (_, stop) =>
         {
+            // It takes no notice of the stop, as a model may.
             await goOn.Task;
             if (rig.Calls.Count > 1) await rig.SayAsync("A man sits at the desk.");
-            else askedInQuiet = await rig.Turn.TakePhoto(stop)!.MayAskAsync(CancellationToken.None);
+            else gotPhotoInQuiet = rig.Turn.TakePhoto(stop) is not null;
         };
         rig.Move();
         await rig.UntilAsync(() => rig.Calls.Count == 1, "The turn");
         rig.Watch.SetQuiet(true);
-        goOn.SetResult();
         await rig.UntilWokenAsync(1);
+        goOn.SetResult();
+        await rig.UntilAsync(() => gotPhotoInQuiet is not null, "The model that was left behind");
         rig.MoveAfter(minutes: 2);
         rig.MoveAfter(minutes: 5);
         rig.Watch.SetQuiet(false);
         var after = rig.MoveAfter(minutes: 5);
         await rig.UntilToldAsync(1);
 
-        Assert.That((rig.Calls.Count, askedInQuiet, rig.Told.Single().MovementAt),
+        Assert.That((rig.Calls.Count, gotPhotoInQuiet, rig.Told.Single().MovementAt),
             Is.EqualTo((2, (bool?)false, after)));
     }
 

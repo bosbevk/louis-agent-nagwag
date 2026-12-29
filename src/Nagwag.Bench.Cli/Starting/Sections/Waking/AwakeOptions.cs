@@ -17,17 +17,14 @@ public sealed record AwakeOptions
     /// <summary>Where the settings sit in the program's configuration.</summary>
     public const string Section = "Awake";
 
-    /// <summary>How many times an hour it may be woken.</summary>
-    public int TurnsAnHour { get; init; } = LookLimits.Default.MostAnHour;
+    /// <summary>What looking may cost in 24 hours, in US dollars.</summary>
+    public decimal DayDollars { get; init; } = WakeLimits.Default.DayDollars;
 
-    /// <summary>How many of those only a new visit may use.</summary>
-    public int KeptForNewVisits { get; init; } = LookLimits.Default.KeptForNewVisits;
+    /// <summary>How many looks 24 hours hold of a model that has no price.</summary>
+    public int DayLooks { get; init; } = WakeLimits.Default.DayLooks;
 
-    /// <summary>How long after a visit's first turn the second may come.</summary>
-    public TimeSpan LookAgainAfter { get; init; } = WakeLimits.Default.LookAgainAfter;
-
-    /// <summary>How long after each later turn the next may come.</summary>
-    public TimeSpan ThenEvery { get; init; } = WakeLimits.Default.ThenEvery;
+    /// <summary>How long after a look the next may begin, while the sensors notice something.</summary>
+    public TimeSpan NextLookAfter { get; init; } = WakeLimits.Default.NextLookAfter;
 
     /// <summary>How long nothing is noticed before whoever comes next is a new visit.</summary>
     public TimeSpan VisitOverAfter { get; init; } = WakeLimits.Default.VisitOverAfter;
@@ -61,13 +58,10 @@ public sealed record AwakeOptions
     /// <summary>Each setting and its range.</summary>
     private static IReadOnlyList<SettingRule<AwakeOptions>> Rules =>
     [
-        SettingRule<AwakeOptions>.For(nameof(TurnsAnHour), options => options.TurnsAnHour,
-            LookLimits.MostAnHourRange),
-        SettingRule<AwakeOptions>.For(nameof(KeptForNewVisits), options => options.KeptForNewVisits,
-            LookLimits.KeptForNewVisitsRange),
-        SettingRule<AwakeOptions>.For(nameof(LookAgainAfter), options => options.LookAgainAfter,
-            WakeLimits.LookAgainAfterRange),
-        SettingRule<AwakeOptions>.For(nameof(ThenEvery), options => options.ThenEvery, WakeLimits.ThenEveryRange),
+        SettingRule<AwakeOptions>.For(nameof(DayDollars), options => options.DayDollars, WakeLimits.DayDollarsRange),
+        SettingRule<AwakeOptions>.For(nameof(DayLooks), options => options.DayLooks, WakeLimits.DayLooksRange),
+        SettingRule<AwakeOptions>.For(nameof(NextLookAfter), options => options.NextLookAfter,
+            WakeLimits.NextLookAfterRange),
         SettingRule<AwakeOptions>.For(nameof(VisitOverAfter), options => options.VisitOverAfter,
             WakeLimits.VisitOverAfterRange),
         SettingRule<AwakeOptions>.For(nameof(WaitForPerson), options => options.WaitForPerson,
@@ -88,22 +82,24 @@ public sealed record AwakeOptions
     public static AwakeOptions ReadFrom(IConfiguration settings)
     {
         var options = SettingsSection.Read(settings, Section, Rules);
+        RequireRoom(nameof(VisitOverAfter), options.VisitOverAfter, WakeLimits.LeastVisitFor(options.NextLookAfter),
+            nameof(NextLookAfter));
         // Only looks the person wrote can be too many. Without them another number of theirs never stops the start.
         if (options.Looks is not { } looks) return options;
 
-        RequireRoom(nameof(ToolCalls), options.ToolCalls, WakeLimits.LeastCallsFor(looks));
-        RequireRoom(nameof(TurnTime), options.TurnTime, WakeLimits.LeastTimeFor(looks));
-        RequireRoom(nameof(TurnDollars), options.TurnDollars, WakeLimits.LeastDollarsFor(looks));
+        RequireRoom(nameof(ToolCalls), options.ToolCalls, WakeLimits.LeastCallsFor(looks), nameof(Looks));
+        RequireRoom(nameof(TurnTime), options.TurnTime, WakeLimits.LeastTimeFor(looks), nameof(Looks));
+        RequireRoom(nameof(TurnDollars), options.TurnDollars, WakeLimits.LeastDollarsFor(looks), nameof(Looks));
         return options;
     }
 
-    /// <summary>Refuses a setting that is too small for the looks of one turn.</summary>
-    private static void RequireRoom<T>(string name, T held, T least)
+    /// <summary>Refuses a setting that is too small for what another one asks.</summary>
+    private static void RequireRoom<T>(string name, T held, T least, string other)
         where T : IComparable<T>
     {
         if (held.CompareTo(least) >= 0) return;
 
-        var room = new SettingRoomHoles($"{Section}:{name}", $"{Section}:{nameof(Looks)}",
+        var room = new SettingRoomHoles($"{Section}:{name}", $"{Section}:{other}",
             string.Create(CultureInfo.InvariantCulture, $"{least}"));
         throw new DamagedSettingsException(room);
     }
@@ -113,9 +109,9 @@ public sealed record AwakeOptions
     /// <param name="givesPlaces">Whether the model says where in the photo it sees things, which takes a while.</param>
     public WakeLimits ToLimits(EventPhotoLimits photo, bool givesPlaces) => WakeLimits.Default with
     {
-        Looks = LookLimits.Default with { MostAnHour = TurnsAnHour, KeptForNewVisits = KeptForNewVisits },
-        LookAgainAfter = LookAgainAfter,
-        ThenEvery = ThenEvery,
+        DayDollars = DayDollars,
+        DayLooks = DayLooks,
+        NextLookAfter = NextLookAfter,
         VisitOverAfter = VisitOverAfter,
         WaitForPerson = WaitForPerson,
         TurnTime = TurnTime,

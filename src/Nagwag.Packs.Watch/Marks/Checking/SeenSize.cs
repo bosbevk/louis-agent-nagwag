@@ -1,4 +1,7 @@
-using Nagwag.Devices.Contract.Camera.Pictures;
+using LouisAgent.Abstractions.Messages;
+using Nagwag.Packs.Watch.Marks.Scales;
+using Nagwag.Packs.Watch.Messages.Marks;
+using Nagwag.Packs.Watch.Messages.Marks.Holes;
 
 namespace Nagwag.Packs.Watch.Marks.Checking;
 
@@ -12,19 +15,34 @@ namespace Nagwag.Packs.Watch.Marks.Checking;
 /// How many of those rows, from the top, are the photo itself; not a whole number when the picture was made smaller.
 /// </param>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0123-ask-the-type.md">the framework's ADR 0123: ask the type</seealso>
-public sealed record SeenSize(int Width, int Height, double PhotoRows)
+public sealed record SeenSize(int Width, int Height, double PhotoRows) : PlaceScale
 {
     /// <summary>The side of the square of pixels that costs a model one picture token.</summary>
     private const int Patch = 28;
 
-    /// <summary>The fewest pixels a side of a place may have.</summary>
-    private const int ShortestPlace = 28;
-
     /// <summary>How many pixels past the photo's own edge a place may say and still mean that edge.</summary>
     private const int FurthestPast = 28;
 
-    /// <summary>The most of the photo a place may cover, in percent.</summary>
-    private const int MostCovered = 80;
+    /// <inheritdoc />
+    protected override double PhotoAcross => Width;
+
+    /// <inheritdoc />
+    protected override double PhotoDown => PhotoRows;
+
+    /// <inheritdoc />
+    protected override double ShortestPlace => 28;
+
+    /// <inheritdoc />
+    protected override double Lowest => -FurthestPast;
+
+    /// <inheritdoc />
+    protected override double FurthestAcross => Width + FurthestPast;
+
+    /// <inheritdoc />
+    protected override double FurthestDown => PhotoRows + FurthestPast;
+
+    /// <inheritdoc />
+    public override string TellCounting() => MessageText.Format(MarkMessage.InPixels, new SizeHoles(Width, Height));
 
     /// <summary>What a model with these limits sees of a picture sent to it.</summary>
     /// <param name="width">The width of the picture as sent.</param>
@@ -59,35 +77,6 @@ public sealed record SeenSize(int Width, int Height, double PhotoRows)
 
         return (fits, FindShorter(fits, shape));
     }
-
-    /// <summary>
-    /// The place a model said, in shares of the photo without its strip. An edge a little past the photo's own ends
-    /// there. There is no place when a number is missing, an edge is further out, the edges are out of order, or the
-    /// place is too small or too large to be trusted.
-    /// </summary>
-    public ViewArea? FindPlace(SaidPlace said)
-    {
-        if (FindEdge(said.Left, Width) is not { } left || FindEdge(said.Right, Width) is not { } right ||
-            FindEdge(said.Top, PhotoRows) is not { } top || FindEdge(said.Bottom, PhotoRows) is not { } bottom)
-            return null;
-
-        var across = right - left;
-        var down = bottom - top;
-        if (across < ShortestPlace || down < ShortestPlace) return null;
-        if (100 * across * down > MostCovered * Width * PhotoRows) return null;
-
-        var x = left / Width;
-        var y = top / PhotoRows;
-        // A share and what is left beside it may add up to a hair over 1.
-        var wide = Math.Min(across / Width, 1 - x);
-        var high = Math.Min(down / PhotoRows, 1 - y);
-        return wide < ViewArea.ShortestSide || high < ViewArea.ShortestSide ? null : new ViewArea(x, y, wide, high);
-    }
-
-    /// <summary>This edge on a photo this long, or the photo's own when it is a little past that; none further out.
-    /// </summary>
-    private static double? FindEdge(int? said, double length) =>
-        said < -FurthestPast || said > length + FurthestPast ? null : said is { } at ? Math.Clamp(at, 0, length) : null;
 
     /// <summary>Whether a model sees a picture of this size whole.</summary>
     private static bool Fits(int width, int height, SeenLimits limits)

@@ -1,4 +1,5 @@
 using Nagwag.Packs.Watch.Movements.Waking;
+using Nagwag.Packs.Watch.Movements.Waking.Lines;
 using Nagwag.Packs.Watch.Movements.Waking.Offering;
 using Nagwag.Packs.Watch.Noticing.Logging;
 
@@ -14,6 +15,7 @@ public sealed class EventListening : IAsyncDisposable
     private readonly LoggedListening _listening;
     private readonly EventPhotos? _photos;
     private readonly AwakeWatch? _awake;
+    private readonly IHeldLines? _lines;
 
     /// <summary>The end of the listening, which must happen only once whoever asks for it first.</summary>
     private readonly Lazy<Task> _listeningEnd;
@@ -23,12 +25,16 @@ public sealed class EventListening : IAsyncDisposable
     /// <param name="photos">The photos its movements bring; none when no photo opens by itself.</param>
     /// <param name="hearAnotherEye">Is told when another Eye answers, before the listening ends.</param>
     /// <param name="awake">What wakes the AI for its movements; none when nothing does.</param>
+    /// <param name="lines">
+    /// The sensors' lines, to tell of quiet here when nothing wakes the AI and so tells them; none otherwise.
+    /// </param>
     internal EventListening(LoggedListening listening, EventPhotos? photos, Action hearAnotherEye,
-        AwakeWatch? awake = null)
+        AwakeWatch? awake = null, IHeldLines? lines = null)
     {
         _listening = listening;
         _photos = photos;
         _awake = awake;
+        _lines = lines;
         _listeningEnd = new Lazy<Task>(() => _listening.DisposeAsync().AsTask());
         if (photos is not null) _ = EndWithAnotherEyeAsync(photos.AnotherEye, hearAnotherEye);
         if (awake is not null) _ = EndWithAnotherEyeAsync(awake.AnotherEye, hearAnotherEye);
@@ -42,6 +48,7 @@ public sealed class EventListening : IAsyncDisposable
     {
         _photos?.SetQuiet(quiet);
         _awake?.SetQuiet(quiet);
+        _lines?.SetQuiet(quiet);
     }
 
     /// <summary>Whether the person was offered a photo that they can still see.</summary>

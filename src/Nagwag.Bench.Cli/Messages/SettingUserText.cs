@@ -135,7 +135,7 @@ public enum SettingUserText
     SightUnread,
 
     [Description("""
-        {Key} can't be read. It is pixels or none. Mend it, or take it away, wherever you set it.
+        {Key} can't be read. It is pixels, thousandths or none. Mend it, or take it away, wherever you set it.
         """)]
     [Holes(typeof(SettingKeyHoles))]
     PlacesUnread,

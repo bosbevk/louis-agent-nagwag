@@ -1,3 +1,5 @@
+using Nagwag.Packs.Watch.Noticing.State;
+
 namespace Nagwag.Packs.Watch.Noticing;
 
 /// <summary>One sensor's last reading and last yes, whatever the other one says, and its silence.</summary>
@@ -10,9 +12,19 @@ internal sealed class SensorWatch(NoticingSensors sensor, ListeningLimits limits
     private bool _saysYes;
     private bool _toldSilence;
     private bool _isArmed = true;
+    private bool _wasRead;
 
     /// <summary>When this sensor last gave a reading, or the start if it has given none.</summary>
     public Moment LastRead => _read;
+
+    /// <summary>What this sensor says at this moment: out while it gives no reading to go by.</summary>
+    public SensorsNow SaysNow(Moment now)
+    {
+        if (!_wasRead || now.TimeSince(_read) >= limits.Silence) return SensorsNow.Out;
+
+        var holds = sensor is NoticingSensors.Radar ? limits.RadarQuiet : limits.MotionQuiet;
+        return _lastYes is { } yes && now.TimeSince(yes) < holds ? SensorsNow.Notices : SensorsNow.Nothing;
+    }
 
     /// <summary>A refusal: the Eye is there, but nothing is known of its sensor.</summary>
     public void HearTheEye(Moment now) => _heard = now;
@@ -35,6 +47,7 @@ internal sealed class SensorWatch(NoticingSensors sensor, ListeningLimits limits
         if (saysYes) _lastYes = now;
         _toldSilence = false;
         _isArmed = true;
+        _wasRead = true;
         return new Reading(gap, heardAgain, isNew ? sensor : NoticingSensors.None);
     }
 

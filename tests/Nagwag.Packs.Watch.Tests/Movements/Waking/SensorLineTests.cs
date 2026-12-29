@@ -1,7 +1,6 @@
 using Microsoft.Extensions.Time.Testing;
 using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Noticing;
-using Nagwag.Packs.Watch.Movements.Looking;
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Telling;
@@ -35,7 +34,6 @@ public sealed class SensorLineTests
         await rig.UntilWokenAsync(1);
         rig.Clock.Advance(TimeSpan.FromSeconds(30));
         rig.Move();
-        rig.Clock.Advance(rig.Limits.LookAgainAfter);
         await rig.UntilWokenAsync(2);
 
         Assert.That(rig.Shown, Is.Empty);
@@ -107,12 +105,12 @@ public sealed class SensorLineTests
         room.SetResult(true);
     }
 
-    /// <summary>A full hour is said once in a visit, so each later movement needs the sensors' line.</summary>
+    /// <summary>A full day is said once in a visit, so each later movement needs the sensors' line.</summary>
     [Test]
-    public async Task AFullHour_ShowsTheSensorsLine_EachTime()
+    public async Task AFullDay_ShowsTheSensorsLine_EachTime()
     {
-        var looks = LookLimits.Default with { MostAnHour = 1, KeptForNewVisits = 0 };
-        await using var rig = new AwakeRig(WakeLimits.Default with { Looks = looks });
+        await using var rig = new AwakeRig(WakeLimits.Default with { DayDollars = 1 });
+        rig.TurnCost = 1;
         rig.Move();
         await rig.UntilWokenAsync(1);
         var second = rig.MoveAfter(minutes: 3);

@@ -139,15 +139,20 @@ internal static class MovementStage
     }
 
     /// <summary>Waits until this holds, and fails naming it when it never does.</summary>
-    public static Task UntilAsync(Func<bool> holds, string what) => UntilAsync(() => Task.FromResult(holds()), what);
+    /// <param name="holds">What is waited for.</param>
+    /// <param name="what">Its name in the failure.</param>
+    /// <param name="tellWhatIs">Says what there is instead, for the failure; none when the name says enough.</param>
+    public static Task UntilAsync(Func<bool> holds, string what, Func<string>? tellWhatIs = null) =>
+        UntilAsync(() => Task.FromResult(holds()), what, tellWhatIs);
 
     /// <summary>The same, for what has to be asked for.</summary>
-    public static async Task UntilAsync(Func<Task<bool>> holds, string what)
+    public static async Task UntilAsync(Func<Task<bool>> holds, string what, Func<string>? tellWhatIs = null)
     {
         using var over = new CancellationTokenSource(Patience);
         while (!await holds())
         {
-            if (over.IsCancellationRequested) Assert.Fail($"{what} never came in {Patience}.");
+            if (over.IsCancellationRequested)
+                Assert.Fail($"{what} never came in {Patience}. {tellWhatIs?.Invoke()}".TrimEnd());
             await Task.Delay(TimeSpan.FromMilliseconds(10), CancellationToken.None);
         }
     }

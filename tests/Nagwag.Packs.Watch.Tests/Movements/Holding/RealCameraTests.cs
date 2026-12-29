@@ -1,7 +1,6 @@
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Movements.Holding;
-using Nagwag.Packs.Watch.Movements.Looking;
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Tests.Movements.Waking;
@@ -24,7 +23,7 @@ public sealed class RealCameraTests
         await using var rig = new AwakeRig(opening: Real);
         rig.MoveWithNoNewEvent();
         await rig.UntilToldAsync(1);
-        rig.Clock.Advance(rig.Limits.LookAgainAfter);
+        rig.Clock.Advance(TimeSpan.FromMinutes(2));
         rig.MoveWithNoNewEvent();
         await rig.UntilToldAsync(2);
 
@@ -57,17 +56,17 @@ public sealed class RealCameraTests
         Assert.That((mayAsk, attempt.Hold?.ToString()), Is.EqualTo((hold is null, hold)));
     }
 
-    /// <summary>The hour's limit counts there as well: past it no model is asked, and the person hears why.</summary>
+    /// <summary>The day's brake counts there as well: past it no model is asked, and the person hears why.</summary>
     [Test]
-    public async Task TheHoursLimit_StillHolds()
+    public async Task TheDaysBrake_StillHolds()
     {
-        var limits = WakeLimits.Default with { Looks = new LookLimits(MostAnHour: 1, KeptForNewVisits: 0) };
-        await using var rig = new AwakeRig(limits, opening: Real);
+        await using var rig = new AwakeRig(WakeLimits.Default with { DayDollars = 1 }, opening: Real);
+        rig.TurnCost = 1;
         rig.Move();
         await rig.UntilWokenAsync(1);
         rig.MoveAfter(minutes: 2);
         await rig.UntilToldAsync(2);
 
-        Assert.That((rig.Calls.Count, rig.Told[1].Why), Is.EqualTo((1, (NoLook?)NoLook.HourFull)));
+        Assert.That((rig.Calls.Count, rig.Told[1].Why), Is.EqualTo((1, (NoLook?)NoLook.DayFull)));
     }
 }

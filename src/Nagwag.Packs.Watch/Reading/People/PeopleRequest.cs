@@ -2,7 +2,7 @@ using LouisAgent.Abstractions.Guardrails.Frames;
 using LouisAgent.Abstractions.Messages;
 using Microsoft.Extensions.AI;
 using Nagwag.Packs.Watch.Marks;
-using Nagwag.Packs.Watch.Marks.Checking;
+using Nagwag.Packs.Watch.Marks.Scales;
 using Nagwag.Packs.Watch.Messages.Marks;
 using Nagwag.Packs.Watch.Messages.Marks.Holes;
 using Nagwag.Packs.Watch.Messages.People;
@@ -25,9 +25,9 @@ internal static class PeopleRequest
     /// <param name="picture">The picture, with what is known of a strip under it.</param>
     /// <param name="listed">Those to hold its people against; with none, nothing is said or asked of them.</param>
     /// <param name="limits">How much may be answered.</param>
-    /// <param name="seen">The picture as the model sees it, when it is asked for places; none asks for none.</param>
+    /// <param name="seen">How the model counts places in it, when it is asked for them; none asks for none.</param>
     public static ReadingRequest Build(PictureToRead picture, IReadOnlyList<ListedPerson> listed,
-        ReadingLimits limits, SeenSize? seen = null)
+        ReadingLimits limits, PlaceScale? seen = null)
     {
         var plain = ReadingRequest.Build([picture], limits);
         var (system, user) = (plain.Messages[0], plain.Messages[1]);
@@ -38,8 +38,8 @@ internal static class PeopleRequest
         if (compares) instructions.Add(MessageText.Format(PeopleMessage.Like));
         if (seen is not null)
         {
-            var size = new PlacesHoles(seen.Width, seen.Height, PhotoMarks.Most);
-            instructions.Add(MessageText.Format(MarkMessage.Places, size));
+            var places = new PlacesHoles(seen.TellCounting(), PhotoMarks.Most);
+            instructions.Add(MessageText.Format(MarkMessage.Places, places));
         }
 
         // The list stands after the picture and before the question.

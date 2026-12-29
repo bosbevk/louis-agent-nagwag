@@ -62,7 +62,7 @@ public sealed class PictureReadingOptionsTests
     {
         var settings = Set(("OnePicture", "00:00:11"), ("SeveralPictures", "00:00:31"), ("PictureBytes", "4000000"),
             ("TogetherBytes", "8000000"), ("AnswerTokens", "1001"), ("ToldLines", "5"), ("ToldLetters", "101"),
-            ("HeldLines", "19"), ("HeldLetters", "301"));
+            ("HeldLines", "19"), ("HeldLetters", "301"), ("FirstSide", "513"));
 
         var limits = PictureReadingOptions.ReadFrom(settings).ToLimits();
 
@@ -74,7 +74,8 @@ public sealed class PictureReadingOptionsTests
             TogetherBytes = 8_000_000,
             AnswerTokens = 1001,
             Told = new FormRoom(Lines: 5, Letters: 101),
-            Held = new FormRoom(Lines: 19, Letters: 301)
+            Held = new FormRoom(Lines: 19, Letters: 301),
+            FirstSide = 513
         };
         Assert.That(limits, Is.EqualTo(expected));
     }
@@ -89,6 +90,7 @@ public sealed class PictureReadingOptionsTests
     [TestCase("ToldLetters", "100", "300", "99", "301")]
     [TestCase("HeldLines", "18", "36", "17", "37")]
     [TestCase("HeldLetters", "300", "600", "299", "601")]
+    [TestCase("FirstSide", "512", "2576", "511", "2577")]
     public void ARange_TakesItsEnds_AndNothingPastThem(string name, string least, string most, string under,
         string over)
     {

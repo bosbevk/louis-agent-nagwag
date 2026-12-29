@@ -36,6 +36,15 @@ public sealed class AwakeWordsTests
         ]));
     }
 
+    /// <summary>A line about a photo has the photo's time, not the time of the movement it was taken for.</summary>
+    [Test]
+    public void ALineAboutAPhoto_HasThePhotosTime()
+    {
+        var news = new AwakeNews(At, "A man sits at the desk.", Why: null, PhotoAt: At.AddSeconds(150));
+
+        Assert.That(new AwakeWords(Clock).Write(news), Is.EqualTo("22:02  A man sits at the desk."));
+    }
+
     /// <summary>People the AI had no word for are told of in the program's own sentence, with the photo.</summary>
     [TestCase(PeopleSeen.One, "22:00  I see somebody. Want to see it?")]
     [TestCase(PeopleSeen.MoreThanOne, "22:00  I see more than one person. Want to see it?")]
@@ -141,20 +150,23 @@ public sealed class AwakeWordsTests
     {
         var words = new AwakeWords(Clock);
         var told = Enum.GetValues<NoLook>()
-            .Select(why => words.Write(new AwakeNews(At, Said: null, why, LooksAgainAt: At.AddMinutes(80)))).ToList();
+            .Select(why => words.Write(new AwakeNews(At, Said: null, why))).ToList();
 
         Assert.Multiple(() =>
         {
             Assert.That(told, Is.EqualTo((string[])
             [
-                "22:00  I can't look again until 23:20. The sensors still notice.",
+                "22:00  I've stopped looking: I've looked as much as I may in 24 hours. The sensors still notice.",
+                "22:00  I've used most of the looking I may do in 24 hours.",
                 "22:00  We were busy here, so I didn't look. Have a look yourself.",
                 "22:00  I can't reach the Eye. Check that it's on.",
                 "22:00  The camera was busy, so I didn't see it. Have a look yourself.",
                 "22:00  I couldn't take a photo just now.",
                 "22:00  No photo came. Check the camera.",
                 "22:00  I couldn't make out the photo. Have a look yourself.",
-                "22:00  I couldn't tell what it was. Have a look yourself."
+                "22:00  I couldn't tell what it was. Have a look yourself.",
+                "22:00  I can't look any more, the credit is used up.",
+                "22:00  I can look again: there is credit."
             ]));
             // What the Eye said names a tool and a state, so the person never reads it.
             const string eyeSaid = "camera_capture_frame isn't allowed while the camera is in Watching";

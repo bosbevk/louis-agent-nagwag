@@ -3,8 +3,10 @@ using System.Text.Json;
 using LouisAgent.Choices;
 using Microsoft.Extensions.AI;
 using Nagwag.Packs.Watch.Marks.Checking;
+using Nagwag.Packs.Watch.Marks.Scales;
 using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Packs.Watch.Reading.Form;
+using Nagwag.Packs.Watch.Reading.People.Comparing;
 using Nagwag.Packs.Watch.Reading.People.Looks;
 using Nagwag.Packs.Watch.Reading.People.Places;
 
@@ -28,7 +30,7 @@ internal static class PeopleForm
         FormWire.Options);
 
     /// <summary>The form of one whose people are held against a list.</summary>
-    private static readonly ChatResponseFormat Later = ChatResponseFormat.ForJsonSchema<Form<DescribedPerson>>(
+    private static readonly ChatResponseFormat Later = ChatResponseFormat.ForJsonSchema<Form<ComparedPerson>>(
         FormWire.Options);
 
     /// <summary>What the list is called on the wire.</summary>
@@ -43,8 +45,8 @@ internal static class PeopleForm
     /// <param name="answer">What the model said.</param>
     /// <param name="compares">Whether a list went along.</param>
     /// <param name="limits">What the reading is held to.</param>
-    /// <param name="seen">The picture as the model saw it, when it was asked for places; none when it wasn't.</param>
-    public static LookReading Read(string answer, bool compares, ReadingLimits limits, SeenSize? seen = null)
+    /// <param name="seen">How the model counted places in it, when it was asked for them; none when it wasn't.</param>
+    public static LookReading Read(string answer, bool compares, ReadingLimits limits, PlaceScale? seen = null)
     {
         var (rest, list, marks) = Split(answer, seen is not null);
         IReadOnlyList<SaidPlace> places = [];
@@ -52,7 +54,7 @@ internal static class PeopleForm
         if (seen is not null) (list, places) = PlacedForm.TakeOutPlaces(list);
 
         IReadOnlyList<DescribedPerson> persons = compares
-            ? ReadList<DescribedPerson>(list)
+            ? [.. ReadList<ComparedPerson>(list).Select(person => person.Describe())]
             : [.. ReadList<NewPerson>(list).Select(person => new DescribedPerson(person.Word, person.Looks, null))];
         persons = [.. persons.Take(MostRead)];
         return new LookReading(ReadingForm.Read(rest, pictures: 1, limits), persons)
@@ -69,7 +71,7 @@ internal static class PeopleForm
     /// What an answer that ran out of room says. One that got as far as its marks has everybody listed, and one that
     /// got as far as its people has the whole reading and nobody listed; any other is a failure.
     /// </summary>
-    public static LookReading ReadCut(string answer, bool compares, ReadingLimits limits, SeenSize? seen = null)
+    public static LookReading ReadCut(string answer, bool compares, ReadingLimits limits, PlaceScale? seen = null)
     {
         if (seen is not null && FindBefore(PlacedForm.MarksName, answer) is { } beforeMarks)
             return Read(beforeMarks, compares, limits, seen);

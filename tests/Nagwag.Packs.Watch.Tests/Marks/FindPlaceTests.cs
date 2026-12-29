@@ -14,7 +14,7 @@ public sealed class FindPlaceTests
     /// <summary>Down to the photo's last row a place is kept, and its shares are of the photo alone.</summary>
     [Test]
     public void APlaceDownToTheStrip_IsGivenInSharesOfThePhoto() =>
-        Assert.That(Stripped.FindPlace(new SaidPlace(0, 648, 1152, 1296)),
+        Assert.That(Stripped.FindPlace(0, 648, 1152, 1296),
             Is.EqualTo(new ViewArea(0, 0.5, 0.5, 0.5)));
 
     /// <summary>
@@ -25,7 +25,7 @@ public sealed class FindPlaceTests
     [TestCase(1324, true)]
     [TestCase(1325, false)]
     public void APlaceThatReachesIntoTheStrip_EndsAtThePhoto(int bottom, bool isKept) =>
-        Assert.That(Stripped.FindPlace(new SaidPlace(0, 648, 1152, bottom)),
+        Assert.That(Stripped.FindPlace(0, 648, 1152, bottom),
             Is.EqualTo(isKept ? new ViewArea(0, 0.5, 0.5, 0.5) : null));
 
     /// <summary>Up to 28 pixels past any edge of the photo, that edge is taken.</summary>
@@ -34,13 +34,13 @@ public sealed class FindPlaceTests
     [TestCase(500, 500, 1028, 1028, 0.5, 0.5, 0.5, 0.5)]
     public void APlaceJustPastAnEdge_EndsThere(int left, int top, int right, int bottom, double x, double y,
         double wide, double high) =>
-        Assert.That(Photo.FindPlace(new SaidPlace(left, top, right, bottom)),
+        Assert.That(Photo.FindPlace(left, top, right, bottom),
             Is.EqualTo(new ViewArea(x, y, wide, high)));
 
     /// <summary>A good place is the same place, in shares.</summary>
     [Test]
     public void AGoodPlace_IsGivenInShares() =>
-        Assert.That(Photo.FindPlace(new SaidPlace(100, 200, 350, 700)),
+        Assert.That(Photo.FindPlace(100, 200, 350, 700),
             Is.EqualTo(new ViewArea(0.1, 0.2, 0.25, 0.5)));
 
     /// <summary>A place right against the photo's far edges is inside it, wherever it starts.</summary>
@@ -50,7 +50,7 @@ public sealed class FindPlaceTests
         var photo = new SeenSize(2304, 1296, 1296);
 
         var lost = Enumerable.Range(250, 1000)
-            .Where(start => photo.FindPlace(new SaidPlace(start, start, 2304, 1296)) is null);
+            .Where(start => photo.FindPlace(start, start, 2304, 1296) is null);
 
         Assert.That(lost, Is.Empty);
     }
@@ -76,7 +76,7 @@ public sealed class FindPlaceTests
     [TestCase(100, 100, 200, 127)]
     [TestCase(0, 0, 1000, 801)]
     public void ABadPlace_IsNone(int? left, int? top, int? right, int? bottom) =>
-        Assert.That(Photo.FindPlace(new SaidPlace(left, top, right, bottom)), Is.Null);
+        Assert.That(Photo.FindPlace(left, top, right, bottom), Is.Null);
 
     /// <summary>Just inside each bound a place is still one.</summary>
     [TestCase(100, 100, 128, 200)]
@@ -84,14 +84,14 @@ public sealed class FindPlaceTests
     [TestCase(0, 0, 1000, 800)]
     [TestCase(900, 900, 1000, 1000)]
     public void APlaceJustInsideTheBounds_IsKept(int left, int top, int right, int bottom) =>
-        Assert.That(Photo.FindPlace(new SaidPlace(left, top, right, bottom)), Is.Not.Null);
+        Assert.That(Photo.FindPlace(left, top, right, bottom), Is.Not.Null);
 
     /// <summary>In a very large picture 28 pixels can be a sliver of the view, which is none.</summary>
     [TestCase(39, false)]
     [TestCase(40, true)]
     public void ASliverOfTheView_IsNone(int across, bool isKept)
     {
-        var place = new SeenSize(4000, 3000, 3000).FindPlace(new SaidPlace(100, 100, 100 + across, 200));
+        var place = new SeenSize(4000, 3000, 3000).FindPlace(100, 100, 100 + across, 200);
 
         Assert.That(place is not null, Is.EqualTo(isKept));
     }

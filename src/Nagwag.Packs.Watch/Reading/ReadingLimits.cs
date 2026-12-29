@@ -1,5 +1,5 @@
 using Nagwag.Devices.Contract.Ranges;
-using Nagwag.Packs.Watch.Marks.Checking;
+using Nagwag.Packs.Watch.Marks.Scales;
 
 namespace Nagwag.Packs.Watch.Reading;
 
@@ -20,8 +20,14 @@ public sealed record ReadingLimits(TimeSpan OnePicture, TimeSpan SeveralPictures
         SeveralPictures: TimeSpan.FromSeconds(30), PictureBytes: 7 * 1024 * 1024, TogetherBytes: 20 * 1024 * 1024,
         AnswerTokens: 4000, Told: new FormRoom(Lines: 12, Letters: 200), Held: new FormRoom(Lines: 18, Letters: 300));
 
-    /// <summary>How large a picture the model sees whole, or none when it gives no places in one.</summary>
-    public SeenLimits? Places { get; init; }
+    /// <summary>The longest side, in pixels, of the small copy that is read at first sight.</summary>
+    public int FirstSide { get; init; } = 1152;
+
+    /// <summary>The bounds of that side.</summary>
+    public static AllowedRange<int> FirstSideRange { get; } = new(512, 2576);
+
+    /// <summary>How the model says places in a picture, or none when it gives none.</summary>
+    public IPlaceWay? Places { get; init; }
 
     /// <summary>
     /// The tokens an answer may have besides, when it lists people one by one: as many as the most that are read take.

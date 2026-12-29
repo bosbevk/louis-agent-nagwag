@@ -20,5 +20,8 @@ public enum ReadingFailure
     NotTheForm,
 
     /// <summary>The model couldn't be reached, or broke off.</summary>
-    ModelFailed
+    ModelFailed,
+
+    /// <summary>The model's provider doesn't take a request made this way.</summary>
+    BadRequest
 }

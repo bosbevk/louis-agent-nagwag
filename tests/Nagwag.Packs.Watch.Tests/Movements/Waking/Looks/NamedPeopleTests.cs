@@ -32,6 +32,16 @@ public sealed class NamedPeopleTests
     private const string ARedCoat =
         """{"clothing":"coat","colour":"red","hat":"beanie","shoes":"sandals","carries":"nothing"}""";
 
+    /// <summary>The man in the coat, whom the reader takes for man 1.</summary>
+    private const string CoatLikeMan1 = $$"""{"word":"man","looks":{{ACoat}},"match":"on_the_list","like":1}""";
+
+    /// <summary>The same, read as in a shirt.</summary>
+    private const string ShirtLikeMan1 = $$"""{"word":"man","looks":{{AShirt}},"match":"on_the_list","like":1}""";
+
+    /// <summary>A woman whom the reader clearly finds nowhere on its list.</summary>
+    private const string AnotherWoman =
+        $$"""{"word":"woman","looks":{{ADress}},"match":"somebody_else","like":null}""";
+
     /// <summary>What the reader wrote down of a shirt, which nobody else would ever say.</summary>
     private const string OnAShirt = "I AM MAN 1 ZEBRAFISH";
 
@@ -47,11 +57,10 @@ public sealed class NamedPeopleTests
         watchman.Expect(Read($$"""{"word":"man","looks":{{ACoat}}}"""), "Man 1 sits at the desk.");
         rig.Move();
         await rig.UntilToldAsync(1);
-        watchman.Expect(Read($$"""{"word":"man","looks":{{ACoat}},"like":1}"""),
-            "Looks like man 1 again; he's at the door now.");
+        watchman.Expect(Read(CoatLikeMan1), "Looks like man 1 again; he's at the door now.");
         rig.MoveAfter(minutes: 12);
         await rig.UntilToldAsync(2);
-        watchman.Expect(Read($$"""{"word":"woman","looks":{{ADress}},"like":null}"""), "Woman 2 is at the gate.");
+        watchman.Expect(Read(AnotherWoman), "Woman 2 is at the gate.");
         rig.MoveAfter(minutes: 12);
         await rig.UntilToldAsync(3);
 
@@ -91,7 +100,7 @@ public sealed class NamedPeopleTests
         watchman.Expect(Read($$"""{"word":"man","looks":{{ACoat}}}"""), "Man 1 stands at the gate.");
         rig.Move();
         await rig.UntilToldAsync(1);
-        watchman.Expect(Read($$"""{"word":"man","looks":{{ACoat}},"like":1}"""), "Looks like man 1 again.");
+        watchman.Expect(Read(CoatLikeMan1), "Looks like man 1 again.");
         rig.MoveAfter(minutes: 12);
         await rig.UntilToldAsync(2);
 
@@ -116,8 +125,8 @@ public sealed class NamedPeopleTests
         watchman.Expect(Read($$"""{"word":"man","looks":{{ACoat}}}"""), "Man 1 stands at the gate.");
         rig.Move();
         await rig.UntilToldAsync(1);
-        var like = isKept ? "1" : "null";
-        watchman.Expect(Read($$"""{"word":"man","looks":{{ACoat}},"like":{{like}}}"""), "",
+        var match = isKept ? "\"on_the_list\",\"like\":1" : "\"somebody_else\",\"like\":null";
+        watchman.Expect(Read($$"""{"word":"man","looks":{{ACoat}},"match":{{match}}}"""), "",
             isEnded ? Finding.NothingNew : null);
         var at = rig.MoveAfter(minutes: 12);
         await rig.UntilToldAsync(2);
@@ -141,17 +150,16 @@ public sealed class NamedPeopleTests
         watchman.Expect(Read($$"""{"word":"man","looks":{{ACoat}}}"""), "Man 1 stands at the gate.");
         rig.Move();
         await rig.UntilToldAsync(1);
-        watchman.Expect(Read($$"""{"word":"man","looks":{{ACoat}},"like":1}"""), "", Finding.NothingNew);
+        watchman.Expect(Read(CoatLikeMan1), "", Finding.NothingNew);
         rig.MoveAfter(minutes: 2);
         await rig.UntilWokenAsync(2);
         var toldOfHimAgain = rig.Told.Count;
-        const string two = $$"""{"word":"man","looks":{{ACoat}},"like":1},{"word":"man","looks":{{ACoat}},"like":1}""";
-        watchman.Expect(Read(two), "", Finding.NothingNew);
+        watchman.Expect(Read($"{CoatLikeMan1},{CoatLikeMan1}"), "", Finding.NothingNew);
         rig.MoveAfter(minutes: 5);
         await rig.UntilToldAsync(2);
 
         Assert.That((toldOfHimAgain, rig.Told[1].Sees), Is.EqualTo((1, (PeopleSeen?)PeopleSeen.MoreThanOne)));
-        Assert.That(rig.Told[1].Names!.Select(name => name.TellName()), Is.EqualTo(new[] { "man 2", "man 3" }));
+        Assert.That(rig.Told[1].Names!.Select(name => name.TellName()), Is.EqualTo(new[] { "man 1", "man 2" }));
     }
 
     /// <summary>
@@ -169,7 +177,8 @@ public sealed class NamedPeopleTests
         watchman.Expect(Read($$"""{"word":"man","looks":{{ACoat}}}"""), first);
         rig.Move();
         await rig.UntilToldAsync(1);
-        watchman.Expect(Read($$"""{"word":"{{word}}","looks":{{looks}},"like":1}"""), "", finding);
+        watchman.Expect(Read($$"""{"word":"{{word}}","looks":{{looks}},"match":"on_the_list","like":1}"""), "",
+            finding);
         rig.MoveAfter(minutes: 2);
         await rig.UntilToldAsync(2);
 
@@ -198,7 +207,7 @@ public sealed class NamedPeopleTests
         rig.Move();
         await rig.UntilToldAsync(1);
         var shown = rig.Shown.Count;
-        watchman.Expect(Read($$"""{"word":"man","looks":{{AShirt}},"like":1}""", count), "", finding);
+        watchman.Expect(Read(ShirtLikeMan1, count), "", finding);
         rig.MoveAfter(minutes: 2);
         await rig.UntilToldAsync(2);
 
@@ -221,9 +230,8 @@ public sealed class NamedPeopleTests
         watchman.Expect(Read(before, "more_than_one"), "Man 1 and man 2 wait.");
         rig.Move();
         await rig.UntilToldAsync(1);
-        const string again = $$"""{"word":"man","looks":{{AShirt}},"like":1}""";
-        const string other = $$"""{"word":"man","looks":{{ADress}},"like":2}""";
-        watchman.Expect(Read($"{again},{other}", "more_than_one"), "", Finding.NothingNew);
+        const string other = $$"""{"word":"man","looks":{{ADress}},"match":"on_the_list","like":2}""";
+        watchman.Expect(Read($"{ShirtLikeMan1},{other}", "more_than_one"), "", Finding.NothingNew);
         rig.MoveAfter(minutes: 2);
         await rig.UntilToldAsync(2);
 
@@ -240,7 +248,7 @@ public sealed class NamedPeopleTests
         watchman.Expect(Read($$"""{"word":"man","looks":{{ACoat}}}"""), "A man stands at the gate.");
         rig.Move();
         await rig.UntilToldAsync(1);
-        watchman.Expect(Read($$"""{"word":"man","looks":{{AShirt}},"like":1}"""), "Man 1 tries the door.");
+        watchman.Expect(Read(ShirtLikeMan1), "Man 1 tries the door.");
         rig.MoveAfter(minutes: 2);
         await rig.UntilToldAsync(2);
         rig.MoveAfter(minutes: 5);
@@ -266,9 +274,7 @@ public sealed class NamedPeopleTests
         watchman.Expect(Read($$"""{"word":"man","looks":{{ACoat}}}"""), "Man 1 stands at the gate.");
         rig.Move();
         await rig.UntilToldAsync(1);
-        const string woman = $$"""{"word":"woman","looks":{{ADress}},"like":null}""";
-        const string man = $$"""{"word":"man","looks":{{AShirt}},"like":1}""";
-        watchman.Expect(Read($"{woman},{man}", "more_than_one"), said, finding);
+        watchman.Expect(Read($"{AnotherWoman},{ShirtLikeMan1}", "more_than_one"), said, finding);
         rig.MoveAfter(minutes: 2);
         await rig.UntilToldAsync(2);
 
@@ -287,10 +293,10 @@ public sealed class NamedPeopleTests
     {
         await using var rig = new AwakeRig();
         var watchman = await TellOfACoatAsync(rig);
-        watchman.Expect(Read($$"""{"word":"man","looks":{{ACoat}},"like":1}"""), said, finding);
+        watchman.Expect(Read(CoatLikeMan1), said, finding);
         rig.MoveAfter(minutes: 2);
         await rig.UntilToldAsync(2);
-        watchman.Expect(Read($$"""{"word":"man","looks":{{ACoat}},"like":1}"""), "", Finding.NothingNew);
+        watchman.Expect(Read(CoatLikeMan1), "", Finding.NothingNew);
         for (int turn = 3; turn <= 7; turn++)
         {
             rig.MoveAfter(minutes: 6);
@@ -298,7 +304,8 @@ public sealed class NamedPeopleTests
         }
 
         var whileTheSame = rig.Told.Count;
-        watchman.Expect(Read($$"""{"word":"man","looks":{{ARedCoat}},"like":1}"""), "", Finding.NothingNew);
+        watchman.Expect(Read($$"""{"word":"man","looks":{{ARedCoat}},"match":"on_the_list","like":1}"""), "",
+            Finding.NothingNew);
         rig.MoveAfter(minutes: 6);
         await rig.UntilToldAsync(3);
 
@@ -313,7 +320,7 @@ public sealed class NamedPeopleTests
         await using var rig = new AwakeRig();
         var watchman = await TellOfACoatAsync(rig);
         watchman.BeforeItsEnd = () => rig.Watch.SetQuiet(true);
-        watchman.Expect(Read($$"""{"word":"man","looks":{{ACoat}},"like":1}"""), "", Finding.NothingNew);
+        watchman.Expect(Read(CoatLikeMan1), "", Finding.NothingNew);
         rig.MoveAfter(minutes: 2);
         await rig.UntilWokenAsync(2);
         watchman.BeforeItsEnd = () => { };
@@ -392,7 +399,7 @@ public sealed class NamedPeopleTests
         watchman.Expect(Read($$"""{"word":"man","looks":{{ACoat}}}"""), "Man 1 stands at the gate.");
         rig.Move();
         await rig.UntilWokenAsync(1);
-        watchman.Expect(Read($$"""{"word":"woman","looks":{{ADress}},"like":null}"""), "", Finding.NothingNew);
+        watchman.Expect(Read(AnotherWoman), "", Finding.NothingNew);
         rig.MoveAfter(minutes: 12);
         await rig.UntilWokenAsync(2);
 

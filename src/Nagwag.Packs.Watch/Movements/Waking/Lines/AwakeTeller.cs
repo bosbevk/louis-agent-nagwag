@@ -1,19 +1,23 @@
 using System.Text;
 using Nagwag.Packs.Watch.Marks;
 using Nagwag.Packs.Watch.Messages.AwakeLog;
+using Nagwag.Packs.Watch.Movements.Holding;
+using Nagwag.Packs.Watch.Movements.Story;
 using Nagwag.Packs.Watch.Movements.Waking.Offering;
 using Nagwag.Packs.Watch.Movements.Waking.Told;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Outside;
 using Nagwag.Packs.Watch.People;
+using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Packs.Watch.Reading.Form;
 
 namespace Nagwag.Packs.Watch.Movements.Waking.Lines;
 
 /// <summary>
 /// Tells the person what came of a movement: the AI's words, or why nobody could look, and with it whether the sensors'
-/// own line is still needed. One loop alone uses it.
+/// own line is still needed. One loop alone uses it, but for the first word of a visit, which runs beside that loop's
+/// turn and tells nothing any more once the turn's own end is told.
 /// </summary>
 /// <param name="parts">What the waking works with.</param>
 /// <param name="visit">The visit that goes on, which knows what was said of it already.</param>
@@ -31,18 +35,86 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
     /// <summary>Whether the last turn came to nothing, which the person knows by then.</summary>
     public bool LastFailed { get; private set; }
 
+    /// <summary>What tells of the day's brake and of a used-up credit.</summary>
+    public MoneyTeller Money =>
+        field ??= new MoneyTeller(parts, visit, isQuiet, news => Tell(news, photo: null), TellSkipped);
+
+    /// <summary>
+    /// Tells who the first small copy of a new visit's photo shows, while the AI still looks at that photo. It only
+    /// ever adds: when nothing comes of it, or it comes after the AI's own word, nothing is said and the turn goes on
+    /// as it would.
+    /// </summary>
+    /// <param name="movementAt">When the movement began.</param>
+    /// <param name="isNew">Whether this turn is the visit's first, the only one this is for.</param>
+    /// <param name="photo">What takes the turn's one photo, and says when the person asked for quiet since.</param>
+    /// <param name="word">The room the turn leaves for it.</param>
+    public async Task TellFirstAsync(DateTimeOffset movementAt, bool isNew, PhotoAttempt photo, FirstWord word)
+    {
+        if (!isNew || !parts.CanLook || parts.First is not { } first) return;
+
+        try
+        {
+            var looked = await first.LookAsync(photo,
+                () => parts.Log.Write(movementAt, AwakeLogMessage.FirstThinks), word.Stop);
+            if (looked is not var (taken, sight) || photo.IsHushed) return;
+
+            word.Tell(() =>
+            {
+                var offered = new OfferedPhoto(taken, Marks: null, Counted(sight.Count));
+                var hasPhoto = parts.Offered.TryKeep(offered);
+                visit.NoteTold(offered.People);
+                Tell(new AwakeNews(movementAt, Said: null, Why: null, HasPhoto: hasPhoto, First: sight,
+                    PhotoAt: taken.TakenAt), hasPhoto ? offered : null);
+                parts.Turn.NoteFirstTold();
+            });
+        }
+        catch (Exception fault)
+        {
+            // One that nobody waits for any more was broken off, which is no fault.
+            if (!word.IsOver) parts.Log.WriteFault(movementAt, fault);
+        }
+    }
+
+    /// <summary>What moved gets no turn, and the person hears why.</summary>
+    public void TellSkipped(DateTimeOffset movementAt, NoLook why)
+    {
+        visit.Skip();
+        TellNoLook(movementAt, why);
+    }
+
+    /// <summary>So many people, as a count the visit goes by.</summary>
+    private static PeopleSeen Counted(int people) => people > 1 ? PeopleSeen.MoreThanOne : PeopleSeen.One;
+
     /// <summary>
     /// Tells how a turn ended, in the AI's words only when it ended the turn and its photo came. A turn it never ended
     /// loses nobody its photo shows: the program tells of them.
     /// </summary>
-    public void TellEnd(DateTimeOffset movementAt, TurnEnd end, IReadOnlyList<Moved> moved)
+    /// <param name="movementAt">When the movement began.</param>
+    /// <param name="end">What the turn's tools left.</param>
+    /// <param name="moved">What moved that it was for.</param>
+    /// <param name="refused">Why the model gave the turn no answer; none when it did.</param>
+    public void TellEnd(DateTimeOffset movementAt, TurnEnd end, IReadOnlyList<Moved> moved, ModelRefusal? refused)
+    {
+        Money.TellCreditBack(movementAt, refused);
+        var isOutOfCredit = refused is ModelRefusal.CreditUsedUp;
+        // Whoever its photo shows comes first, since they were there before the credit ran out.
+        TellTurn(movementAt, end, moved, isOutOfCredit);
+        if (!isOutOfCredit) return;
+
+        LastFailed = true;
+        Money.TellNoCredit(movementAt);
+    }
+
+    /// <summary>The same of the turn alone, with no word of a failure that the credit explains.</summary>
+    private void TellTurn(DateTimeOffset movementAt, TurnEnd end, IReadOnlyList<Moved> moved, bool isOutOfCredit)
     {
         if (end.Reading is { } reading) visit.NoteSeen(reading.People);
         if (end is { Finding: null, Trouble: null, Seen: not null, Reading.People: var counted } &&
-            (IsAnybody(counted) || visit.ShowsMore(end.MostPeople) || end.HasUnsure))
+            (IsAnybody(counted) || visit.ShowsMore(end.MostPeople) || end.HasNewsOfSomebody))
         {
             // The person hears of no failure here. What the AI said last stays its note, since it said nothing now.
             LastFailed = false;
+            visit.NoteLooked();
             TellOfPeople(movementAt, end, moved);
             parts.Log.Write(movementAt, AwakeLogMessage.NeverEnded);
             return;
@@ -58,9 +130,11 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
         LastFailed = why is not null;
         if (why is { } trouble)
         {
-            TellNoLook(movementAt, trouble, end.EyeSaid);
+            if (!isOutOfCredit) TellNoLook(movementAt, trouble, end.EyeSaid);
             return;
         }
+
+        visit.NoteLooked();
 
         if (end is { Finding: Finding.NothingNew, Seen: not null, Reading: not null })
         {
@@ -87,16 +161,17 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
         var names = end.Names ?? [];
         var doubts = Doubts.Find(names, said, inFull);
         Before = new ToldBefore(clock.GetUtcNow(), plain, doubts);
-        Tell(new AwakeNews(movementAt, said, Why: null, HasPhoto: hasPhoto, Doubts: doubts, InFull: inFull),
-            hasPhoto ? offered : null);
+        Tell(new AwakeNews(movementAt, said, Why: null, HasPhoto: hasPhoto, Doubts: doubts, InFull: inFull,
+            PhotoAt: end.Seen?.TakenAt), hasPhoto ? offered : null);
+        parts.Lines.Withdraw(moved);
         NoteTold([.. names.Where(new NamesSaid(said).Has).Union(doubts?.Named ?? [])]);
         parts.Log.Write(movementAt, AwakeLogMessage.Told);
     }
 
     /// <summary>
     /// The AI has no word for the person: it found nothing worth telling, or never ended its turn. Nothing is told only
-    /// when the photo shows the people the person was told of, and nobody in it has an unsure number. The reader's form
-    /// says so, never the AI's word. Anybody else is told of here.
+    /// when the photo shows the people the person was told of, nobody in it has an unsure number, and nobody came whom
+    /// they weren't told of. The reader's form says so, never the AI's word. Anybody else is told of here.
     /// </summary>
     /// <remarks>
     /// The list of people and their numbers can only have more told. All that keeps something from the person goes by
@@ -107,20 +182,24 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
     {
         var (photo, form) = (end.Seen!, end.Reading!);
         var showsMore = visit.ShowsMore(end.MostPeople);
-        // Whoever only may be one of before may as well be somebody new, so no count keeps them quiet.
-        var isUnsure = end.HasUnsure;
+        // Whoever only may be one of before may as well be somebody new, and somebody else may have taken the place of
+        // one who went, so no count keeps either quiet.
+        var isNews = end.HasNewsOfSomebody;
         visit.NoteTold(form.People);
         // No words of the AI's point at anything here, so only people are marked.
         var offered = new OfferedPhoto(photo, end.Marks?.KeepTold(""), end.MostPeople, end.Names?.Count ?? 0);
-        var hasPhoto = (showsMore || isUnsure) && parts.Offered.TryKeep(offered);
-        if (hasPhoto || isUnsure)
+        var hasPhoto = (showsMore || isNews) && parts.Offered.TryKeep(offered);
+        if (hasPhoto || isNews)
         {
             if (hasPhoto && IsAnybody(form.People)) parts.Lines.DropSeen(moved);
             else ShowLine(end, moved);
             var news = new AwakeNews(movementAt, Said: null, Why: null, HasPhoto: hasPhoto, Sees: end.MostPeople,
-                Names: end.Names);
+                Names: end.Names, PhotoAt: photo.TakenAt);
             Tell(news, hasPhoto ? offered : null);
+            // The line shown just now may have been kept for later, and these words told the person of it.
+            parts.Lines.Withdraw(moved);
             if (news.TellsNames) NoteTold(news.Names!);
+            else parts.People.NoteCounted(end.Names ?? []);
             return AwakeLogMessage.ToldByTheProgram;
         }
 
@@ -180,13 +259,12 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
     }
 
     /// <summary>Tells why nobody could look, unless this visit had that already. The log always has it.</summary>
-    public void TellNoLook(DateTimeOffset movementAt, NoLook why, string? eyeSaid = null,
-        DateTimeOffset? looksAgainAt = null)
+    public void TellNoLook(DateTimeOffset movementAt, NoLook why, string? eyeSaid = null)
     {
         // The sensors' line first, as it would have been had nobody been there to look.
         parts.Lines.GiveUp();
-        if (visit.TryTell(why) && !isQuiet())
-            Tell(new AwakeNews(movementAt, Said: null, why, eyeSaid, LooksAgainAt: looksAgainAt), photo: null);
+        if (!isQuiet() && visit.TryTell(why))
+            Tell(new AwakeNews(movementAt, Said: null, why, eyeSaid), photo: null);
         parts.Log.Write(movementAt, why);
     }
 }
