@@ -64,15 +64,14 @@ public class ListedSomebodyTests
         await using var eye = await StartInAnAlertAsync(picture: night);
         using var photos = new PretendPhotos();
         var model = new ScriptedModel { Usage = Small };
-        model.AddReply(Call("LookNow"));
-        model.AddWords(start + him);
+        model.AddWords(OneMan());
         model.AddReply(End("SomethingNew", "Man 1 is at the gate."));
 
         await BenchChat.RunAsync(model, Switches(), photos, async chat =>
         {
             await using var woken = await WokenChat.StartAsync(chat, eye);
             await MoveAsync(eye);
-            await UntilAsync(() => woken.Lines.Count == 1, "What it says");
+            await UntilAsync(() => woken.Lines.Any(line => line.Contains("at the gate")), "What the AI says");
             var asked = model.Requests.All.Count;
 
             var told = await chat.DescribeViewAsync($"""{start}"match":"on_the_list","like":1,{him}""");
