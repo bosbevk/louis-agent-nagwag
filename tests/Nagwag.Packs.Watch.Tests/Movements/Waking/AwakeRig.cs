@@ -8,6 +8,7 @@ using Nagwag.Packs.Watch.Movements.Holding;
 using Nagwag.Packs.Watch.Movements.Story;
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Movements.Waking.Offering;
+using Nagwag.Packs.Watch.Movements.Waking.Signs;
 using Nagwag.Packs.Watch.Movements.Waking.Told;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
@@ -39,6 +40,7 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
     private readonly ConcurrentQueue<AwakeNews> _told = new();
     private readonly ConcurrentQueue<News> _shown = new();
     private readonly ConcurrentQueue<ShownPhoto> _followed = new();
+    private readonly ConcurrentQueue<SignOfLife> _signs = new();
     private readonly IReadOnlyList<DevicePart> _pretend;
 
     private readonly ConcurrentQueue<(DateTimeOffset From, DateTimeOffset Until)> _withdrawn = new();
@@ -144,6 +146,12 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
 
     /// <inheritdoc />
     public void TellMarked(ShownPhoto shown) => _followed.Enqueue(shown);
+
+    /// <summary>The short lines that said the watching goes on, in order.</summary>
+    public IReadOnlyList<SignOfLife> Signs => [.. _signs];
+
+    /// <inheritdoc />
+    public void TellSign(SignOfLife sign) => _signs.Enqueue(sign);
 
     /// <summary>Tells a provider's refusal by the status alone, as a test scripts it.</summary>
     public static ModelRefusal RefusalOf(Exception failure) => failure switch

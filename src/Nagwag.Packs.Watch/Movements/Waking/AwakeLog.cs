@@ -4,6 +4,7 @@ using LouisAgent.Choices;
 using Microsoft.Extensions.Logging;
 using Nagwag.Packs.Watch.Messages.AwakeLog;
 using Nagwag.Packs.Watch.Messages.AwakeLog.Holes;
+using Nagwag.Packs.Watch.Movements.Waking.Signs;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Noticing.Logging;
 
@@ -20,6 +21,14 @@ internal sealed class AwakeLog(ILogger log)
     {
         var woken = new AwakeHoles(UtcLogTime.Write(movementAt), MessageText.Template(outcome));
         Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.Woken, woken));
+    }
+
+    /// <summary>Writes that the person got a short line that the watching goes on, by its kind and time.</summary>
+    public void Write(DateTimeOffset at, SignKind kind)
+    {
+        var message = kind is SignKind.StillLooking ? AwakeLogMessage.StillLooking : AwakeLogMessage.SensorsQuiet;
+        var sign = new AwakeHoles(UtcLogTime.Write(at), MessageText.Template(message));
+        Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.Sign, sign));
     }
 
     /// <summary>Writes why nobody could say what moved.</summary>

@@ -611,6 +611,12 @@ dollars unless you set another sum, or 12,000 looks for a model that has no pric
 most of it is used, and at the limit that he stopped looking and why, while the sensors' own lines go on. The count is
 kept in memory alone and goes by the steady clock, which only runs forward, so setting the computer's time frees none.
 
+A look that finds nothing new tells nothing, so `SignOfLifeWatch`, in `Movements/Waking/Signs/`, gives the host a
+`SignOfLife` to show: still looking, at most once in `WakeLimits.StillLookingEvery` after any line, and once when every
+sensor goes quiet after a look. It is made from the reader's count, names and boxes with no model call, and never marks
+anybody as told of, so what is told later is the same as without it. A look that failed has its own words and no such
+line. One sensor quiet while another can't be heard is `SensorsNow.PartlyOut`, which is no quiet.
+
 When the model's provider takes no request because the credit is used up, you read at once "I can't look any more, the
 credit is used up.", once, and the sensors' lines go on. It tries again every minute while they notice something, and
 says when it can look again. The pack knows no provider, so the program tells it why a request was turned down, as a

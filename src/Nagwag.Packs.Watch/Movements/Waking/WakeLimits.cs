@@ -71,6 +71,13 @@ public sealed record WakeLimits(TimeSpan VisitOverAfter, TimeSpan WaitForPerson,
     /// <summary>What it may be set to.</summary>
     public static AllowedRange<TimeSpan> NextLookAfterRange { get; } = new(TimeSpan.Zero, TimeSpan.FromMinutes(10));
 
+    /// <summary>The least time from a line of the watchman's to one that only says it is still looking.</summary>
+    public TimeSpan StillLookingEvery { get; init; } = TimeSpan.FromMinutes(1);
+
+    /// <summary>What that may be set to.</summary>
+    public static AllowedRange<TimeSpan> StillLookingEveryRange { get; } =
+        new(TimeSpan.FromSeconds(10), TimeSpan.FromMinutes(10));
+
     /// <summary>
     /// The limits a program runs with. A person may make a turn's time and cost smaller, never larger. It has more
     /// calls than its looks and its end need, since a call that is refused costs no look.

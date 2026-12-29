@@ -1,4 +1,5 @@
 using Nagwag.Packs.Watch.Movements.Waking.Offering;
+using Nagwag.Packs.Watch.Movements.Waking.Signs;
 using Nagwag.Packs.Watch.Movements.Waking.Told;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 
@@ -35,4 +36,12 @@ public interface IAwakeHost
     /// </summary>
     /// <param name="shown">How that copy opened, with what has no mark on it.</param>
     void TellMarked(ShownPhoto shown);
+
+    /// <summary>
+    /// Shows a short line that the watching goes on. It never waits, offers nothing and is no news for the AI the
+    /// person talks to.
+    /// </summary>
+    void TellSign(SignOfLife sign)
+    {
+    }
 }
