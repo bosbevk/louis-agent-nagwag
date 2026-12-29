@@ -1,0 +1,54 @@
+{
+  "kind": "cards",
+  "title": "Nagwag.Spotter.RfDetr at a glance",
+  "caption": "A library that today only makes sure the model's file and the files that run it are the ones the code names. Nothing uses it yet, and no model is run.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "box",
+            "title": "Nagwag.Spotter.RfDetr",
+            "look": "highlight",
+            "text": "A library, the start of the spotter with the model RF-DETR."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "pins",
+            "icon": "file",
+            "title": "PinnedFiles",
+            "text": "Each file's name, length and SHA-256, in code: the model and the five that run it."
+          },
+          {
+            "id": "read",
+            "icon": "checks",
+            "title": "PinnedFileReader",
+            "text": "Reads the model once and hands out those bytes only when they match."
+          },
+          {
+            "id": "hold",
+            "icon": "checks",
+            "title": "HeldFiles",
+            "text": "Checks a folder of files and holds them open, with nothing else beside them."
+          },
+          {
+            "id": "refuse",
+            "icon": "shield",
+            "title": "PinnedFileException",
+            "text": "Missing, unreadable or another file, without the folder."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "pins" },
+      { "from": "top", "to": "read" },
+      { "from": "top", "to": "hold" },
+      { "from": "top", "to": "refuse" }
+    ]
+  }
+}

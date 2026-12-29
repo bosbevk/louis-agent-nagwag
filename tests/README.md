@@ -1737,6 +1737,11 @@ that the key and the words go to Azure and nowhere else, and that a key with a l
 left running unseen, over a pretend program. Its `PiperModelFilesTests` and `PiperInstalledTests` hold when a voice is on
 this computer, in a folder of their own. Run them with `dotnet test tests/Nagwag.Packs.Watch.Tests`.
 
+`Nagwag.Spotter.RfDetr.Tests` is the small one for the spotter with the model RF-DETR. Its `PinnedFileReaderTests` hold
+that a file is taken only when its name, length and SHA-256 are the ones the code names, and its `HeldFilesTests` that
+the files that run the model are held only as a whole, with nothing beside them. Both use small files of their own in a
+temporary folder. No model is read or run, and no library is loaded.
+
 Last is `Nagwag.Rules.Tests`, whose tests read the repository itself. They walk it through `RepositoryFiles`, from the
 folder that holds `Nagwag.slnx` down. The walk leaves out `bin` and `obj`, a link, and any folder below the root that
 holds a `.git`, since that is another checkout. Which test holds which rule is said beside each rule in `.claude/rules/`.

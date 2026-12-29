@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Where people and animals will be found on a photo with the model RF-DETR, on the main computer. Today it only
+       makes sure that the model's file, and the files that run it, are the very ones the code names, before anything
+       may be made of them. It takes no package and none of our projects. -->
+  <PropertyGroup>
+    <RootNamespace>Nagwag.Spotter.RfDetr</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Nagwag.Spotter.RfDetr.Tests" />
+  </ItemGroup>
+
+</Project>
