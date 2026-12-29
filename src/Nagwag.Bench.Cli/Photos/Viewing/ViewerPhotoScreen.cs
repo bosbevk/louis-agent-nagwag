@@ -7,6 +7,7 @@ using Nagwag.Bench.Cli.Photos.Failures;
 using Nagwag.Devices.Contract.Camera.Strip;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Showing;
+using Nagwag.Packs.Watch.Photos.Showing.Marked;
 
 namespace Nagwag.Bench.Cli.Photos.Viewing;
 
@@ -40,7 +41,11 @@ internal sealed class ViewerPhotoScreen(PhotoFolder photos, IPhotoViewer viewer,
     public Task<string?> ShowAsync(EyePhoto photo, CancellationToken cancellationToken)
     {
         var whyNot = Show(photo, () => photos.Keep(photo), cancellationToken);
-        if (whyNot is not null && IsInAnAnswer) Tell(TypedUserText.PhotoNotShown);
+        if (!IsInAnAnswer) return Task.FromResult(whyNot);
+
+        // Said of the photo alone. Its copy with the marks has a line of its own.
+        if (whyNot is null) Tell(BenchUserText.PhotoOnScreen);
+        else Tell(TypedUserText.PhotoNotShown);
         return Task.FromResult(whyNot);
     }
 
@@ -51,6 +56,12 @@ internal sealed class ViewerPhotoScreen(PhotoFolder photos, IPhotoViewer viewer,
 
     /// <inheritdoc />
     public void ShowPeopleUnknown() => Tell(BenchUserText.PeopleUnknown);
+
+    /// <inheritdoc />
+    public void TellFollowed(OpenedPhoto opened)
+    {
+        if (OpenedWords.TellFollowed(opened) is { } line) Write(line);
+    }
 
     /// <summary>
     /// The line for a photo with no strip, by what the Eye told of it. Rows we can't believe explain nothing.
@@ -68,10 +79,11 @@ internal sealed class ViewerPhotoScreen(PhotoFolder photos, IPhotoViewer viewer,
     private static bool IsInAnAnswer => UsageScope.Current is not null;
 
     /// <summary>Writes the person one line of ours beside the chat.</summary>
-    private void Tell<TWords>(TWords words) where TWords : struct, Enum
+    private void Tell<TWords>(TWords words) where TWords : struct, Enum => Write(MessageText.Format(words));
+
+    /// <summary>Writes this line. It was put together before, so a fault in our own words isn't hidden here.</summary>
+    private void Write(string line)
     {
-        // Put together first, so a fault in our own words isn't hidden below.
-        var line = MessageText.Format(words);
         try
         {
             notes().WriteLine(line);
@@ -91,7 +103,6 @@ internal sealed class ViewerPhotoScreen(PhotoFolder photos, IPhotoViewer viewer,
     private string? Show(EyePhoto photo, Func<string> keep, CancellationToken stop)
     {
         var whyNot = Open(keep, stop);
-        if (whyNot is null && IsInAnAnswer) Tell(BenchUserText.PhotoOnScreen);
         // Only a photo that really opened is in front of them.
         // Its copy with the marks may open after it, and once is enough.
         if (whyNot is null && photo.Strip?.IsUnderThePhoto() is not true && _toldOfNoStrip.TryAdd(photo, this))

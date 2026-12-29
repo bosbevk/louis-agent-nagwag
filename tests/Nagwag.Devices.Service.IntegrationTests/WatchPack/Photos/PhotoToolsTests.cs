@@ -4,6 +4,7 @@ using ModelContextProtocol.Protocol;
 using Nagwag.Devices.Contract.Camera.Strip;
 using Nagwag.Bench.Testing.Model;
 using Nagwag.Devices.Service.IntegrationTests.BenchCli.Line;
+using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Describing;
 using Nagwag.Packs.Watch.Photos.Failures;
@@ -230,7 +231,7 @@ public class PhotoToolsTests
         var screen = new NotedScreen();
         var reader = reads ? new PictureReader(model, ReadingLimits.Default, TimeProvider.System) : null;
         var tools = new PhotoTools(new EyePhotographer(eye.Address, Short), screen,
-            new PhotoReading(reader, screen, () => allowed, sight));
+            new PhotoReading(reader, screen, () => allowed, new PeopleInThisChat(PeopleLimits.Default), sight));
 
         var read = await tools.ShowPhoto(CancellationToken.None);
 

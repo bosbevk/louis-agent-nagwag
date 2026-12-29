@@ -1,7 +1,7 @@
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
-using Nagwag.Packs.Watch.Movements.Waking.Turns.Looks;
 using Nagwag.Packs.Watch.People;
+using Nagwag.Packs.Watch.People.Telling;
 using Nagwag.Packs.Watch.Reading.Form;
 using Nagwag.Packs.Watch.Reading.People;
 using Nagwag.Packs.Watch.Tests.People;

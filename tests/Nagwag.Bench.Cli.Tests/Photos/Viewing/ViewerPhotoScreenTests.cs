@@ -62,7 +62,11 @@ public sealed class ViewerPhotoScreenTests
         var shown = Photo with { Strip = null };
 
         using (isInAnAnswer ? UsageScope.Begin(session: "chat", turn: 1) : null)
+        {
             await screen.ShowAsync(shown, CancellationToken.None);
+            // Its copy with the marks has a line of its own, so nothing more is said here.
+            await screen.TryShowMarkedAsync(shown, shown.Jpeg, CancellationToken.None);
+        }
 
         var lines = notes.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries)
             .Where(said => !said.Contains("has no strip"));

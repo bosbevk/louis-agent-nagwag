@@ -81,6 +81,15 @@ public sealed class PeopleInThisChat(PeopleLimits limits)
     }
 
     /// <summary>
+    /// The person got these names with a photo they asked for, so nobody of them is new on the next one. For the watch
+    /// that tells nobody: whoever it has yet to tell them of stays news, or an answer could keep an arrival quiet.
+    /// </summary>
+    public void NoteShown(IReadOnlyList<SeenPerson> people)
+    {
+        lock (_gate) _told.UnionWith(people.Select(person => person.Number).OfType<int>());
+    }
+
+    /// <summary>
     /// The program told the person how many a picture shows, and named nobody. It would only say the same at every
     /// look, so nobody in it is news any more while they stay.
     /// </summary>
@@ -99,7 +108,10 @@ public sealed class PeopleInThisChat(PeopleLimits limits)
         }
     }
 
-    /// <summary>Gives everybody this picture lists their number, from left to right.</summary>
+    /// <summary>
+    /// Gives everybody this picture lists their number, from left to right. Two pictures that are read at once are
+    /// named one after the other, the last against the numbers the first one gave, so nobody in both gets two.
+    /// </summary>
     /// <param name="look">What its reader said.</param>
     /// <param name="sent">The list that went along with that very picture.</param>
     public IReadOnlyList<SeenPerson> Name(LookReading look, IReadOnlyList<ListedPerson> sent)

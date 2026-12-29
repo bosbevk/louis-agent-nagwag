@@ -15,6 +15,7 @@ using Nagwag.Packs.Watch.Messages.Reader;
 using Nagwag.Packs.Watch.Messages.Reader.Holes;
 using Nagwag.Packs.Watch.Photos.Describing;
 using Nagwag.Packs.Watch.Reading;
+using Nagwag.Testing;
 
 namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Showing;
 
@@ -151,6 +152,41 @@ public class DescribeViewTests
     }
 
     /// <summary>
+    /// With a model that gives places the photo opens as it was taken, and its copy with the marks after it. Both the
+    /// marks and what the chat's AI hears come from the one request with the picture.
+    /// </summary>
+    [Test]
+    public async Task TheMarks_FollowThePhoto_FromTheSameReading()
+    {
+        const string placed =
+            """
+            {"seen":[{"what":"A man holds a cup.","pictures":[1]}],"cannot_tell":[],"people":"one",
+            "writing_to_you":false,"persons":[{"word":"man","looks":{"clothing":"coat","colour":"black","hat":"none",
+            "shoes":"cannot_tell","carries":"nothing"},"left":100,"top":100,"right":300,"bottom":600}],
+            "marks":[{"kind":"thing","name":"cup","why":"he holds it","left":310,"top":300,"right":380,"bottom":370}]}
+            """;
+        var night = await File.ReadAllBytesAsync(
+            RepositoryFolder.PathOf("src/Nagwag.Devices.Emulators/Camera/Pictures/night-001.jpg"));
+        await using var eye = await PretendEye.StartAsync(EyeScene.SomeoneNoticed);
+        eye.Camera.Show(night);
+        using var photos = new PretendPhotos();
+        var model = new ScriptedModel();
+
+        await BenchChat.RunAsync(model, SwitchOn(), photos, async chat =>
+        {
+            var told = await chat.DescribeViewAsync(placed);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(photos.Viewer.Given.Select(photo => photo.Path.EndsWith("-marked.jpg",
+                    StringComparison.Ordinal)), Is.EqualTo(new[] { false, true }));
+                Assert.That(told.Read, Does.Contain("A: cup, he holds it").And.Contain("man 1, "));
+                Assert.That(model.Requests.All, Has.Count.EqualTo(3), "the chat's own two, and one to read it");
+            });
+        });
+    }
+
+    /// <summary>
     /// The framework puts its principles before our instructions in the reader's request, as in the chat's own, and
     /// nothing else stands there. One message follows, with the one picture. What our own words are is held in the
     /// pack's golden file.
@@ -163,7 +199,11 @@ public class DescribeViewTests
         using var photos = new PretendPhotos();
         var model = new ScriptedModel();
 
-        await BenchChat.RunAsync(model, SwitchOn(), photos, chat => chat.DescribeViewAsync(Answer));
+        // A model that gives places is told of those as well, which the pack's golden files hold.
+        var settings = SwitchOn();
+        settings["ModelPictures:anthropic:Places"] = "none";
+
+        await BenchChat.RunAsync(model, settings, photos, chat => chat.DescribeViewAsync(Answer));
 
         var principles = model.Requests.All[0].Parts["system prompt"]
             .Split("\n\n# The night watchman of the louis-agent Eye")[0];
@@ -195,6 +235,7 @@ public class DescribeViewTests
         settings["PictureReading:ToldLines"] = "5";
         settings["PictureReading:ToldLetters"] = "101";
         settings["PictureReading:AnswerTokens"] = "1000";
+        settings["ModelPictures:anthropic:Places"] = "none";
 
         await BenchChat.RunAsync(model, settings, photos, chat => chat.DescribeViewAsync(Answer));
 

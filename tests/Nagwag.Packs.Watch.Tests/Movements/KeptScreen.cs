@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Showing;
+using Nagwag.Packs.Watch.Photos.Showing.Marked;
 
 namespace Nagwag.Packs.Watch.Tests.Movements;
 
@@ -9,6 +10,7 @@ internal sealed class KeptScreen : IPhotoScreen
 {
     private readonly ConcurrentQueue<EyePhoto> _handed = new();
     private readonly ConcurrentQueue<(EyePhoto Photo, ReadOnlyMemory<byte> Copy)> _marked = new();
+    private readonly ConcurrentQueue<OpenedPhoto> _followed = new();
 
     /// <summary>Every photo it was handed, in order, whether or not it took it.</summary>
     public IReadOnlyList<EyePhoto> Handed => [.. _handed];
@@ -42,6 +44,12 @@ internal sealed class KeptScreen : IPhotoScreen
         if (TakesMarks) _marked.Enqueue((photo, marked));
         return Task.FromResult(TakesMarks);
     }
+
+    /// <summary>What the person was told of the marks of a photo they asked for and had open.</summary>
+    public IReadOnlyList<OpenedPhoto> Followed => [.. _followed];
+
+    /// <inheritdoc />
+    public void TellFollowed(OpenedPhoto opened) => _followed.Enqueue(opened);
 
     /// <summary>Nobody reads a photo that opened by itself, so nobody can fail to see people in it.</summary>
     public void ShowPeopleUnknown() => Assert.Fail("A photo by itself is read by nobody.");

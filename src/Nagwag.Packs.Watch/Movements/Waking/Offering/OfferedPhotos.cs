@@ -13,10 +13,13 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Offering;
 /// </summary>
 /// <param name="limits">How many are kept and how large they may be together. The oldest goes first.</param>
 /// <param name="screen">Where the person sees one.</param>
-/// <param name="draw">What draws the marks on a copy, which a test may break or slow down.</param>
-internal sealed class OfferedPhotos(WakeLimits limits, IPhotoScreen screen, Func<OfferedPhoto, byte[]>? draw = null)
+/// <param name="opener">
+/// What opens one, the same one as for the photos they ask for themselves, so no marks follow over one of those; left
+/// out, one of its own.
+/// </param>
+internal sealed class OfferedPhotos(WakeLimits limits, IPhotoScreen screen, PhotoOpener? opener = null)
 {
-    private readonly PhotoOpener _opener = new(screen, draw ?? PhotoMarker.Draw);
+    private readonly PhotoOpener _opener = opener ?? new PhotoOpener(screen);
     private readonly Lock _gate = new();
 
     /// <summary>They, the oldest first.</summary>

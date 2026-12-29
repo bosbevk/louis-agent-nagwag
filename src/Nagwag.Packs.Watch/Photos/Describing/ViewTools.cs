@@ -2,8 +2,10 @@ using System.ComponentModel;
 using LouisAgent.Abstractions.Messages;
 using LouisAgent.Abstractions.Tools;
 using Nagwag.Packs.Watch.Messages.ViewTool;
+using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Photos.Failures;
 using Nagwag.Packs.Watch.Photos.Showing;
+using Nagwag.Packs.Watch.Photos.Showing.Marked;
 using Nagwag.Packs.Watch.Reading;
 
 namespace Nagwag.Packs.Watch.Photos.Describing;
@@ -20,13 +22,18 @@ namespace Nagwag.Packs.Watch.Photos.Describing;
 /// <param name="tryTakeReading">
 /// Asked right before each picture whether one may be read now, which uses up what it allows; the program's own rule.
 /// </param>
+/// <param name="people">Numbers the people it lists, the same one that numbers the watchman's.</param>
 /// <param name="sight">Whether that model sees pictures, which says why there is no reader.</param>
+/// <param name="opener">What opens it, the same one as for the watchman's photos; left out, one of its own.</param>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0016-camera-captures-are-returned-by-reference.md">decision record 0016: camera captures are returned by reference</seealso>
 public sealed class ViewTools(EyePhotographer photographer, IPhotoScreen screen, PictureReader? reader,
-    Func<bool> tryTakeReading, PictureSight sight = PictureSight.Yes)
+    Func<bool> tryTakeReading, PeopleInThisChat people, PictureSight sight = PictureSight.Yes,
+    PhotoOpener? opener = null)
 {
     /// <summary>How the AI is told of a photo of this tool's.</summary>
     private static readonly PhotoWords Words = new(nameof(DescribeView));
+
+    private readonly PhotoOpener _opener = opener ?? new PhotoOpener(screen);
 
     // The method's name is the tool's, and the AI knows it by that, so it has no Async at its end.
 
@@ -54,13 +61,15 @@ public sealed class ViewTools(EyePhotographer photographer, IPhotoScreen screen,
 
         try
         {
-            var photo = await photographer.TakeAsync(cancellationToken);
-            var whyNotShown = await screen.ShowAsync(photo, cancellationToken);
+            // It opens at once and without marks. Those follow when the reading gives any.
+            var photo = new OfferedPhoto(await photographer.TakeAsync(cancellationToken));
+            var opened = await _opener.OpenAsync(photo.Id, () => photo, cancellationToken);
             // Only a picture the person was given goes to a model.
-            var read = whyNotShown is null
-                ? await PhotoReading.ReadAsync(reader, photo, Words, screen, cancellationToken)
+            var read = opened.WhyNot is null
+                ? await new MarkedReading(reader, screen, people)
+                    .ReadAsync(photo, _opener, Words, cancellationToken)
                 : MessageText.Format(ViewToolMessage.NotSent);
-            return $"{Words.TellShown(photo, whyNotShown)}\n{read}";
+            return $"{Words.TellShown(photo.Photo, opened.WhyNot)}\n{read}";
         }
         catch (PhotoFailedException failure)
         {

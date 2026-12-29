@@ -275,8 +275,11 @@ lines and one that says why. It looks only in a chat, at most twelve times an ho
 camera is asked just like a pretend one. An Eye that is too warm says no or makes it wait.
 
 When you ask `what do you see?`, the program takes a new photo and opens it on your screen. That one photo goes to the
-model in a call of its own with no tools, and the chat's AI gets only the words. Each message you type gets one reading
-at most. When the model can't tell whether anybody is there, the program prints `Couldn't tell whether anybody is in
+model in a call of its own with no tools, and the chat's AI gets only the words. After some seconds a second window shows
+the same photo with the boxes, and the chat says "Here it is with the marks." `take a picture` does that too. People
+keep their number from the watchman's photos, so "man 1" there looks like the "man 1" of before, and "man ?" is somebody
+the program can't place yet. For that, a few words about people seen earlier go along. Each message you type gets one
+reading at most. When the model can't tell whether anybody is there, the program prints `Couldn't tell whether anybody is in
 this photo.` **No such line is never proof that nobody is there.** The model can be wrong, or be fooled by writing in
 the picture. It is told never to say who somebody is, and the watchman's numbers don't say it either.
 

@@ -119,12 +119,13 @@ public sealed class MarkedPhotoTests
     {
         using var never = new ManualResetEventSlim();
         var drawings = 0;
-        var offered = new OfferedPhotos(WakeLimits.Default, new KeptScreen { TakesMarks = true }, _ =>
+        var screen = new KeptScreen { TakesMarks = true };
+        var offered = new OfferedPhotos(WakeLimits.Default, screen, new PhotoOpener(screen, _ =>
         {
             Interlocked.Increment(ref drawings);
             never.Wait(TimeSpan.FromSeconds(30));
             return [];
-        });
+        }));
         offered.TryKeep(new OfferedPhoto(_photo, Somebody, PeopleSeen.One));
         await offered.TryShowLastAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(20));
 
@@ -153,11 +154,11 @@ public sealed class MarkedPhotoTests
     {
         using var never = new ManualResetEventSlim();
         var screen = new KeptScreen { TakesMarks = true };
-        var offered = new OfferedPhotos(WakeLimits.Default, screen, _ =>
+        var offered = new OfferedPhotos(WakeLimits.Default, screen, new PhotoOpener(screen, _ =>
         {
             never.Wait(TimeSpan.FromSeconds(30));
             return [];
-        });
+        }));
         offered.TryKeep(new OfferedPhoto(_photo, Somebody, PeopleSeen.One));
 
         var shown = await offered.TryShowLastAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(20));

@@ -730,6 +730,10 @@ as in section 10. Then that one picture goes to the AI, which fills in a small f
 the form's words. How that works, and what it does with an answer it can't use, is in
 [the watch pack](Nagwag.Packs.Watch.md#14-having-a-photo-read).
 
+The same answer says where everybody and everything is, when the model gives places. A copy with the marks then opens
+beside the photo, and the program prints "Here it is with the marks.", followed by what it couldn't point at. A photo from
+"take a picture" gets its marks the same way, where it may be read.
+
 Sometimes Claude can't tell whether anybody is in the photo, because it is too dark for example. Then the program itself
 prints one line, always the same and always in English:
 
@@ -1264,8 +1268,8 @@ agent gets. `ToldTests`, in the integration project, plays a chat that was told 
 with no picture asked of the Eye.
 `WokenAgentTests`, in `tests/Nagwag.Devices.Service.IntegrationTests`, plays whole turns with a pretend Eye and a
 scripted model: the exact tools, that no picture reaches it, that a sign's words stay in their frame, and that a turn
-past its bounds is broken off. `ListedSomebodyTests` beside it holds the name the person reads and the marks on the photo
-they open.
+past its bounds is broken off. `ListedSomebodyTests` beside it holds the name the person reads, the marks on the photo
+they open, and that somebody keeps their name on a photo the person then asks for.
 
 `PhotoFolderTests` and `PhotoNameTests`, in `Photos/`, hold what section 11 tells, in a temporary folder in place of
 yours: a second chat clears a leftover and never the first one's photo, a chat takes its own photos along and no other's,
