@@ -1,3 +1,4 @@
+using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Describing;
 using Nagwag.Packs.Watch.Reading;
@@ -43,7 +44,8 @@ public sealed class PictureSightTests
     {
         var taken = false;
         var photographer = new EyePhotographer(null, PhotoLimits.Default);
-        var tools = new ViewTools(photographer, screen: null!, reader: null, () => taken = true, PictureSight.No);
+        var tools = new ViewTools(photographer, screen: null!, reader: null, () => taken = true,
+            new PeopleInThisChat(PeopleLimits.Default), PictureSight.No);
 
         var told = await tools.DescribeView(CancellationToken.None);
 

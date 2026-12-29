@@ -1,9 +1,11 @@
+using System.Runtime.CompilerServices;
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Bench.Cli.Messages;
 using Nagwag.Bench.Cli.Photos.Failures;
 using Nagwag.Devices.Contract.Camera.Strip;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Showing;
+using Nagwag.Packs.Watch.Photos.Showing.Marked;
 
 namespace Nagwag.Bench.Cli.Photos.Viewing;
 
@@ -21,6 +23,9 @@ namespace Nagwag.Bench.Cli.Photos.Viewing;
 /// <param name="notes">Where the person reads a line beside the chat, asked each time there is one to write.</param>
 internal sealed class ViewerPhotoScreen(PhotoFolder photos, IPhotoViewer viewer, Func<TextWriter> notes) : IPhotoScreen
 {
+    /// <summary>The photos whose missing strip the person heard of. It keeps none of them in memory.</summary>
+    private readonly ConditionalWeakTable<EyePhoto, object> _toldOfNoStrip = [];
+
     /// <inheritdoc />
     public string? WhyNot() => (viewer.CanOpen, photos.Fault) switch
     {
@@ -42,6 +47,12 @@ internal sealed class ViewerPhotoScreen(PhotoFolder photos, IPhotoViewer viewer,
     /// <inheritdoc />
     public void ShowPeopleUnknown() => Tell(BenchUserText.PeopleUnknown);
 
+    /// <inheritdoc />
+    public void TellFollowed(OpenedPhoto opened)
+    {
+        if (OpenedWords.TellFollowed(opened) is { } line) Write(line);
+    }
+
     /// <summary>
     /// The line for a photo with no strip, by what the Eye told of it. Rows we can't believe explain nothing.
     /// </summary>
@@ -52,10 +63,11 @@ internal sealed class ViewerPhotoScreen(PhotoFolder photos, IPhotoViewer viewer,
     };
 
     /// <summary>Writes the person one line of ours beside the chat.</summary>
-    private void Tell(BenchUserText words)
+    private void Tell(BenchUserText words) => Write(MessageText.Format(words));
+
+    /// <summary>Writes this line. It was put together before, so a fault in our own words isn't hidden here.</summary>
+    private void Write(string line)
     {
-        // Put together first, so a fault in our own words isn't hidden below.
-        var line = MessageText.Format(words);
         try
         {
             notes().WriteLine(line);
@@ -76,7 +88,9 @@ internal sealed class ViewerPhotoScreen(PhotoFolder photos, IPhotoViewer viewer,
     {
         var whyNot = Open(keep, stop);
         // Only a photo that really opened is in front of them.
-        if (whyNot is null && photo.Strip?.IsUnderThePhoto() is not true) Tell(MissingLineFor(photo.Strip?.Outcome));
+        // Its copy with the marks may open after it, and once is enough.
+        if (whyNot is null && photo.Strip?.IsUnderThePhoto() is not true && _toldOfNoStrip.TryAdd(photo, this))
+            Tell(MissingLineFor(photo.Strip?.Outcome));
         return whyNot;
     }
 

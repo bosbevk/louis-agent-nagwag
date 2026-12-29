@@ -1,3 +1,5 @@
+using Nagwag.Packs.Watch.Photos.Showing.Marked;
+
 namespace Nagwag.Packs.Watch.Photos.Showing;
 
 /// <summary>
@@ -29,4 +31,13 @@ public interface IPhotoScreen
     /// the reading would be lost with it.
     /// </summary>
     void ShowPeopleUnknown();
+
+    /// <summary>
+    /// Tells the person of the marks of a photo they asked for and have open: that the copy with them is there now,
+    /// and what has none. The AI never gets those words. A screen that knows no marks says nothing, and one that can't
+    /// say them throws nothing.
+    /// </summary>
+    void TellFollowed(OpenedPhoto opened)
+    {
+    }
 }

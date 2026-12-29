@@ -21,8 +21,11 @@ public sealed class PeopleInThisChat(PeopleLimits limits)
     /// <summary>Those who are remembered, the one not seen for longest in front.</summary>
     private readonly List<KnownPerson> _known = [];
 
-    /// <summary>What each number was given with, the first being 1. Those who are forgotten are in it too.</summary>
-    private readonly List<PersonWord> _given = [];
+    /// <summary>
+    /// What each number was given with, the first being 1. Those who are forgotten are in it too, and none stands for
+    /// one that was given for a single photo.
+    /// </summary>
+    private readonly List<PersonWord?> _given = [];
 
     /// <summary>The numbers the person read.</summary>
     private readonly HashSet<int> _told = [];
@@ -117,6 +120,25 @@ public sealed class PeopleInThisChat(PeopleLimits limits)
 
             Remember(inPicture);
             return seen;
+        }
+    }
+
+    /// <summary>
+    /// Gives everybody this picture lists a new number, from left to right, for a photo that was read without the
+    /// list. Nobody is held against them later, and their names are for that photo alone.
+    /// </summary>
+    public IReadOnlyList<SeenPerson> NameAlone(LookReading look)
+    {
+        lock (_gate)
+        {
+            return
+            [
+                .. look.Persons.Select(person =>
+                {
+                    _given.Add(null);
+                    return new SeenPerson(_given.Count, person.Word, person.Looks, IsAgain: false);
+                })
+            ];
         }
     }
 

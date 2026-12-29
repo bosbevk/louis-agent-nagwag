@@ -1,8 +1,10 @@
+using Nagwag.Bench.Cli.Photos.Viewing;
 using Nagwag.Bench.Cli.Typing;
 using Nagwag.Packs.Watch.Movements.Looking;
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Movements.Waking.Told;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
+using Nagwag.Packs.Watch.Photos.Showing.Marked;
 
 namespace Nagwag.Bench.Cli.Awake;
 
@@ -11,10 +13,11 @@ namespace Nagwag.Bench.Cli.Awake;
 /// <param name="agent">The AI that is woken.</param>
 /// <param name="pause">Whether the chat waits for a line.</param>
 /// <param name="say">Where a line goes, whether it offers a photo and what it is about. It never waits.</param>
+/// <param name="sayBeside">Where a line goes that leaves an offer as it is. It never waits either.</param>
 /// <param name="clock">The time, and the person's own time of day.</param>
 /// <param name="notes">Where what they are told is kept, for the AI they talk to.</param>
 internal sealed class AwakeHost(AwakeAgent agent, ChatPause pause, Action<string, bool, AwakeNews> say,
-    TimeProvider clock, WatchNotes notes) : IAwakeHost
+    Action<string> sayBeside, TimeProvider clock, WatchNotes notes) : IAwakeHost
 {
     private readonly AwakePrompt _prompt = new(clock);
     private readonly AwakeWords _words = new(clock);
@@ -37,5 +40,11 @@ internal sealed class AwakeHost(AwakeAgent agent, ChatPause pause, Action<string
         // Kept before it is said, so whoever answers the line finds it here.
         notes.Add(origin, news.At, sentence, inFull);
         say(line, news.HasPhoto, news);
+    }
+
+    /// <inheritdoc />
+    public void TellMarked(OpenedPhoto opened)
+    {
+        if (OpenedWords.TellFollowed(opened) is { } line) sayBeside(line);
     }
 }

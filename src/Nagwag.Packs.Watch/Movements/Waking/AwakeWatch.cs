@@ -197,8 +197,7 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
     /// <summary>Has the AI take its turn within its time, and tells what came of it.</summary>
     private async Task WakeAsync(DateTimeOffset movementAt, CancellationToken stop)
     {
-        var quietChanges = _quiet.Changes;
-        var isNew = _visit.IsNew;
+        var (quietChanges, isNew) = (_quiet.Changes, _visit.IsNew);
         _parts.BeginTurn(isNew);
         var call = new WakeCall(_visit.BeginTurn(), _visit.Lost, isNew, _parts.CanLook, _teller.Before,
             _teller.LastFailed);
@@ -208,11 +207,12 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
         using var hush = _quiet.Hushed.Register(() => { asked.Cancel(); either.Cancel(); });
         TurnEnd end;
         var photo = new PhotoAttempt(_parts.Hold, () => quietChanges != _quiet.Changes);
-        _parts.Turn.Begin(photo, new AskingRoom(_limits.LooksInATurn, asked.Token));
+        var marks = new LateMarks(_parts, movementAt, _quiet.Hushed, stop);
+        _parts.Turn.Begin(photo, new AskingRoom(_limits.LooksInATurn, asked.Token), marks.NoteRead);
         using var word = new FirstWord(_quiet.Hushed, stop);
         // Before the first word, whose request counts for the turn as well.
         var cost = _parts.Host.BeginTurn();
-        var first = _teller.TellFirstAsync(movementAt, isNew, photo, word);
+        var first = _teller.TellFirstAsync(movementAt, isNew, photo, marks, word);
         var taking = Task.CompletedTask;
         ModelRefusal? refused = null;
         try
