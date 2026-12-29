@@ -177,11 +177,14 @@ public sealed class MarkedPhotoTests
         var strip = new StripReply(StripOutcome.PutOn, 61, 1296);
         var photo = new EyePhoto(ReadingTry.Sized(2304, 1357), "Taken just now.") { Strip = strip };
         var whole = new PhotoMark(new ViewArea(0, 0, 1, 1), MarkKind.Thing, "small dark shape", "it isn't clear", null);
-        var marks = new LabelledMarks([new LabelledMark(AMan, "man 1"), new LabelledMark(whole, "A")]);
+        var marks = new LabelledMarks([
+            new LabelledMark(AMan, "man 1") { Words = "blue shirt" }, new LabelledMark(whole, "A")
+        ]);
 
         Assert.That(PhotoMarker.FindBoxes(new OfferedPhoto(photo, marks)), Is.EqualTo((LabelledBox[])
         [
-            new(new PictureBox(576, 324, 1152, 972), "man 1"), new(new PictureBox(0, 0, 2304, 1296), "A")
+            new(new PictureBox(576, 324, 1152, 972), "man 1") { Words = "blue shirt", IsPerson = true },
+            new(new PictureBox(0, 0, 2304, 1296), "thing A")
         ]));
     }
 

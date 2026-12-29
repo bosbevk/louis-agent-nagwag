@@ -914,7 +914,8 @@ said to look like them.
 
 #### Marks on a photo
 
-A mark is a box round something in a photo, with a few words beside it: a person's name, or a letter for anything else.
+A mark is a box round something in a photo, with a few words beside it: a person's name with what
+they wear, or what a thing is with its letter. Each word is from a list of ours, never the reader's own.
 The AI makes them, for the photo the watchman looked at and for one you ask for yourself. The photo you see has them on
 it, with "The AI's marks. Pointers, not proof." in its lower left corner. On your own photo everything the reader placed
 has its box, since the copy opens before the AI has said a word. One `PhotoOpener` opens both kinds, so the marks of an
@@ -958,6 +959,15 @@ are called by their kind.
 `LabelledMark.LabelAll` then gives each person the name the chat gave, such as "man 1", also when they only look like that
 one: a doubt is told in words, never on the photo. Everything else gets a letter, from A on each photo. `LabelledMarks` holds them for
 that turn, and `FindPlace(label)` gives the place a label points at, or none for a label nobody was given.
+
+On the photo a mark says a little more than its label. Under "man 1" stands what he wears, such as "blue shirt", "shirt"
+when the colour isn't clear, "in blue" when only the colour is, or nothing. A thing has a word before its letter, such as
+"dog A" or "bottle B". That word is never the reader's own, since it may have copied it from a sign, and "ALL CLEAR" on a
+photo would be believed. `ThingNames` takes the colour and the size off the reader's name and looks for the rest among
+the 42 things of `PlainThing`. Whatever isn't there stands by its kind, as "thing C", and so does a knife or a gun: a
+reader takes many a thing for one, so you hear of it in words. Writing is only "writing D". Why a thing is worth a look
+never goes on the photo either. The label stays the letter alone, so "(A)" in a sentence still points at "dog A". The quick boxes of the
+first sight have names only, since nobody looked at clothes yet.
 
 The watchman hears of each thing with its letter, in the same frame as the reader's other words: "B: small dark shape, it
 isn't clear what it is". Only then does the look's answer also say how to use a letter. When it tells you of a thing, it
@@ -1257,7 +1267,8 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `People/Knowing/` | One who is remembered, `KnownPerson`, and whether they are here, gone or of an earlier visit; `PhotoMatch`, which gives a whole photo its numbers; and `SecondPhoto`, which has a `Stranger` wait for the next photo and says of each person who they are, a `Placing` |
 | `People/NumberReason.cs` | Why somebody has their number, or none yet, in the log's fixed words |
 | `People/SeenPerson.cs`, `NameWall.cs`, `NamesSaid.cs` | Somebody with a name, whether they only look like one of before and whether that is unsure; what takes a number nobody was given out of the AI's words; and whom those words name, and how surely |
-| `Marks/PhotoMark.cs`, `PhotoMarks.cs`, `MarkKind.cs`, `LabelledMark.cs` | A checked mark; a photo's marks, at most ten, how many were left out and the names of things without one; what a mark is round; and a mark with its label, `LabelAll(marks, people)` |
+| `Marks/PhotoMark.cs`, `PhotoMarks.cs`, `MarkKind.cs`, `LabelledMark.cs` | A checked mark; a photo's marks, at most ten, how many were left out and the names of things without one; what a mark is round; and a mark with its label, its `Title` and its `Words`, `LabelAll(marks, people, wear)` |
+| `Marks/Telling/ThingNames.cs`, `PlainThing.cs` | What a thing is called on the photo itself, and the 42 names there are |
 | `Marks/LabelledMarks.cs`, `Marks/Telling/LabelsSaid.cs` | One photo's marks by their labels: `FindPlace(label)`, `TellThings()`, `TakeOutUnknown(words)` and `KeepTold(words)`; and the letters in brackets in an AI's words |
 | `Marks/Checking/` | A place and a mark as a model says them, `SaidPlace` and `SaidMark`; the size a model sees and how many of its rows are the photo, `SeenSize`, with its `SeenLimits`; and `MarkCheck.Check(said, seen)` |
 | `Marks/Scales/` | How a model says places: `IPlaceWay`, whose `ScaleFor(width, height, photoRows)` gives the `PlaceScale` of one picture, which tells the model how to count and whose `FindPlace(left, top, right, bottom)` makes a place a `ViewArea`; and the way that counts in thousandths, `Thousandths` with its `ThousandthsScale` |

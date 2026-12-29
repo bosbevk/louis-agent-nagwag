@@ -3,6 +3,7 @@ using LouisAgent.Abstractions.Messages;
 using LouisAgent.Choices;
 using Nagwag.Packs.Watch.Messages.People;
 using Nagwag.Packs.Watch.Messages.People.Holes;
+using Nagwag.Packs.Watch.Messages.People.Holes.Clothes;
 
 namespace Nagwag.Packs.Watch.Reading.People.Looks;
 
@@ -92,6 +93,20 @@ public sealed record PersonLooks(ClothingKind Clothing, ClothingColour Colour, H
     /// <summary>What is known of it: a few words for each choice that says something.</summary>
     public IReadOnlyList<string> TellKnown() =>
         [.. All.Where(look => look.Choice != Unknown).Select(look => TellOne(look.Part, look.Choice))];
+
+    /// <summary>
+    /// What they wear in a word or two, such as "blue shirt", "shirt" or "in blue"; empty when neither is known.
+    /// </summary>
+    public string TellClothing()
+    {
+        var clothing = Clothing is ClothingKind.Other or ClothingKind.CannotTell ? "" : Clothing.Wire();
+        // Mixed says that no colour stands out.
+        if (Colour is ClothingColour.Mixed or ClothingColour.CannotTell) return clothing;
+        if (clothing.Length == 0) return MessageText.Format(PeopleMessage.InColour, new ColourHoles(Colour.Wire()));
+
+        var both = new ClothingHoles(Colour.Wire(), clothing);
+        return MessageText.Format(PeopleMessage.Clothing, both);
+    }
 
     /// <summary>That it is somebody's looks, for a log say, and none of them.</summary>
     public override string ToString() => nameof(PersonLooks);

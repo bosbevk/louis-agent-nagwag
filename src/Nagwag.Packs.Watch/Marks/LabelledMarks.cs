@@ -20,9 +20,12 @@ public sealed record LabelledMarks(IReadOnlyList<LabelledMark> All)
     /// <summary>What each marked thing is called, everybody left out.</summary>
     public IReadOnlyList<string> Things => [.. All.Where(mark => !IsSomebody(mark)).Select(mark => mark.Mark.Name)];
 
-    /// <summary>These marks with the labels of these people, in the order of the reading's list.</summary>
-    public static LabelledMarks Of(PhotoMarks marks, IReadOnlyList<string> people) =>
-        new(LabelledMark.LabelAll(marks, people))
+    /// <summary>
+    /// These marks with the labels of these people and what each wears, in the order of the reading's list.
+    /// </summary>
+    public static LabelledMarks Of(PhotoMarks marks, IReadOnlyList<string> people,
+        IReadOnlyList<string>? wear = null) =>
+        new(LabelledMark.LabelAll(marks, people, wear))
         {
             Unplaced = marks.Unplaced,
             Animals = [.. marks.Marks.Where(mark => mark.Kind is MarkKind.Animal).Select(mark => mark.Area)]

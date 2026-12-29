@@ -101,6 +101,10 @@ public enum MarkMessage
     [Holes(typeof(BothHoles))]
     Both,
 
+    [Description("{Name} {Label}")]
+    [Holes(typeof(TitleHoles))]
+    Title,
+
     [Description("The AI's marks. Pointers, not proof.")]
     Note
 }

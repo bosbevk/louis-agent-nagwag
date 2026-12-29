@@ -52,6 +52,7 @@ public sealed class LateMarksTests
 
         Assert.That((shown.How, rig.Screen.Handed.Count, rig.Screen.Marked.Count, rig.Followed.Count),
             Is.EqualTo((ShownPhoto.Shown, 0, 1, 0)));
+        Assert.That(rig.Offered.LastOffer!.Marks!.All.Single().Words, Is.EqualTo("black coat"));
     }
 
     /// <summary>

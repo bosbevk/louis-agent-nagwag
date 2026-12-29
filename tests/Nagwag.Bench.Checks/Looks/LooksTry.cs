@@ -73,7 +73,8 @@ public sealed class LooksTry(LiveReader reader, ReadingLimits limits, TextWriter
         {
             var look = await pictures.ReadLookAsync(picture, listed: [], stopping);
             return look.Marks is { } marks
-                ? LabelledMarks.Of(marks, [.. look.Persons.Select(person => person.Word.Wire())])
+                ? LabelledMarks.Of(marks, [.. look.Persons.Select(person => person.Word.Wire())],
+                    [.. look.Persons.Select(person => person.Looks.TellClothing())])
                 : null;
         });
 
@@ -132,7 +133,7 @@ public sealed class LooksTry(LiveReader reader, ReadingLimits limits, TextWriter
         LabelledBox[] boxes =
         [
             .. (marks?.All ?? []).Select(mark =>
-                new LabelledBox(PictureBox.Of(mark.Mark.Area, size, stripHeight: 0), mark.Label))
+                mark.DrawnAt(PictureBox.Of(mark.Mark.Area, size, stripHeight: 0)))
         ];
         return PictureMarker.Mark(jpeg, stripHeight: 0, boxes, note: "");
     }

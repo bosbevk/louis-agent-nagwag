@@ -49,9 +49,18 @@ the cutter does, and a box that reaches outside the photo or onto the strip. All
 
 Every box is a thin broken line in purple, `#6b4dff`, with a light edge on both sides, so it shows on a dark photo and
 on a bright one. It lies wholly inside its box. A label stands in white on a purple plate, above its box when there
-is room. Otherwise it goes below or inside, and never past the photo's edge. It doesn't lie over another plate while
-there is a free place anywhere. The note stands at the lower left, just above the strip. Nothing is drawn over the
-strip.
+is room. Otherwise it goes below or inside, or to the nearest free place, and never past the photo's edge. It doesn't lie
+over another plate while there is a free place anywhere. The note stands at the lower left, just above the strip. Nothing
+is drawn over the strip.
+
+No plate lies over a head. The caller says which boxes hold a person, and `PlateLayout` keeps every plate, the note's
+too, off the upper third of those. Of a box that is wider than high it keeps off the whole, since somebody who lies down
+may have their head at either end. Only when that leaves no place at all may a plate lie on the lower part of such a box,
+and at the very last anywhere, since a name is never left out.
+
+A box may have more words, which stand on a second line under its label. All the labels get their places first. Then the
+larger plate is tried right beside its own box: above it, at a side or below it. It has to be off every other plate and off
+everybody, from head to feet. Where there is no such place the label stands alone.
 
 Line and letters grow with the photo: at 2304 pixels wide the line is 3 and the letters are 32. On a computer with no
 typeface the plate is still drawn, sized by the number of letters, and nothing can be read on it.
@@ -70,10 +79,11 @@ typeface the plate is still drawn, sized by the number of letters, and nothing c
 | `Cutting/PictureCutter.cs` | Cutting, sizing and writing the JPEG |
 | `Cutting/Brightener.cs` | Measuring the light and lifting the tones |
 | `Cutting/PictureCut.cs` | The result |
-| `Marking/LabelledBox.cs` | A box and the words beside it |
+| `Marking/LabelledBox.cs` | A box, its label, more words for it and whether somebody is in it |
 | `Marking/PictureMarker.cs` | The marked copy |
 | `Marking/MarkPen.cs` | The line, the plate, their colours and sizes |
-| `Marking/PlateSpot.cs` | Where a label's plate goes |
+| `Marking/PlateLayout.cs`, `Plate.cs` | Every plate of one photo together, off the heads, and one plate with its lines |
+| `Marking/PlateSpot.cs` | Where one plate goes |
 
 ## Configuration
 

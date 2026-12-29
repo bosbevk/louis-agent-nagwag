@@ -237,9 +237,9 @@ to show, so ask it "what more?"
 
 It goes by clothes, their colour, hat, shoes and what somebody carries, never by a face, and it's never certain. When it
 can't tell, somebody who stays keeps their number. You may also read "There's a man, I can't tell yet if it's man 1.", and
-the next clear photo then decides; until then he is only "man" on the photo. An animal gets no number, only a box with a
-letter. When the AI can't tell whether it is one, you read "Somebody or an animal is there, I can't tell which.", and the
-box says "person or animal". Look yourself then, since it may be a person. Somebody who comes back later in another
+the next clear photo then decides; until then he is only "man" on the photo. An animal gets no number, only a box
+such as "dog A". When the AI can't tell whether it is one, you read "Somebody or an animal is there, I can't tell
+which.", and the box says "person or animal". Look yourself then, since it may be a person. Somebody who comes back later in another
 coat may get a new number, and two people dressed alike may be taken for one. So a number is no reason to stay in bed. It
 knows no real name, and everything is forgotten when the chat closes. To know people again, a few fixed words about those
 seen earlier go along with the next photo to the model you chose. No older photo does.
@@ -252,10 +252,12 @@ The watchman may also look closer at one marked place: a larger cut of that same
 That makes four looks at one photo in all: the first reading, and up to three questions or closer looks.
 
 When you say `yes` or type `show me`, the photo opens with a purple box round each person, named "man 1".
-The name is the same when they only look like man 1: the watchman tells you of that doubt in words, not on the photo. A
-thing the watchman told you of has a box with its letter, as in "Something lies by the gate (B)." So has an animal, or what somebody holds. The place's own furniture has none. The boxes are the AI's
-pointers, not proof: one can be off or missing. When it told you of something that has no box, it says so: "I couldn't
-point at the cat." "I couldn't point at them on the photo." means it saw people but boxed none of them, never that nobody
+Under the name stands what he wears, such as "blue shirt", when that is clear and there is room beside him. The name is
+the same when they only look like man 1: the watchman tells you of that doubt in words, not on the photo. A thing the
+watchman told you of has a box with a word and its letter, such as "bottle B", as in "Something lies by the gate (B)." When
+it has no plain word for it you read "thing B", so ask what it is. An animal has a box too, and so has what somebody
+holds. The place's own furniture has none. The boxes are the AI's pointers, not proof: one can be off or missing. When
+it told you of something that has no box, it says so: "I couldn't point at the cat." "I couldn't point at them on the photo." means it saw people but boxed none of them, never that nobody
 is there. "I couldn't point at everything on the photo." means only some of what it told you of has a box. "I couldn't
 point at anybody on the photo." means that it counted nobody, or couldn't tell, though its words may have told of
 somebody. Look for yourself then.
