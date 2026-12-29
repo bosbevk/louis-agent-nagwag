@@ -95,7 +95,7 @@ it has given this work up for now. At `6` the rests between tries add up to abou
 the tries themselves. Each failed try is still in the log at once, and the Eye notices no less.
 
 **If you change `Connection:Port`, change what reaches for it.** In
-[the tunnel's command](ask-the-eye-from-a-terminal.md#the-eye-on-the-bench), the second number is the Eye's port. The
+[the tunnel's command](ask-the-eye-from-a-terminal.md#the-line-to-the-eye), the second number is the Eye's port. The
 first number and the chat's `McpServers:Servers:eye:Address` must match each other. They change only if the near end
 moves too, or if there is no tunnel. The Eye answers its own computer alone, whatever the port. A port something else
 uses stops the start.

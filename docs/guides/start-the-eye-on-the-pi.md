@@ -202,7 +202,7 @@ An answer looks like this example:
 A sensor that isn't working reads `null`, and `leftOut` names it and says why. That never means nobody is there. If
 nothing is printed, leave out the `grep` line and read the whole answer: with both sensors down, the call is refused.
 
-To ask from the PC, you need a tunnel. [The Eye on the bench](ask-the-eye-from-a-terminal.md#the-eye-on-the-bench) has it.
+To ask from the PC, you need a tunnel. [The Eye on the bench](ask-the-eye-from-a-terminal.md#the-line-to-the-eye) has it.
 
 ## When the camera is warm or stopped
 

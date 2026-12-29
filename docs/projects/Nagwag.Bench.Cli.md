@@ -628,7 +628,7 @@ A call to a device should carry a short-lived token, and this program's carry no
 among them. Two exceptions allow that for now, and which one holds depends on the Eye you talk to. The pretend Eye falls
 under the one for a developer's machine and the tests, while the Eye runs over no real hardware and reaches no siren's
 board. The real Eye on the Pi bench falls under the other, for a program on Louis's laptop that reaches it through an SSH
-tunnel he opens bound to localhost.
+tunnel bound to localhost, which he or the chat opens.
 
 Both hold on loopback only, the machine talking to itself, and the settings' address is `127.0.0.1`. Both end when the
 tokens arrive, in part N2.4.
