@@ -1,8 +1,8 @@
 namespace Nagwag.Packs.Watch.Marks.Checking;
 
 /// <summary>
-/// A place as a model says it: whole pixels of the whole picture as it sees it, from the top left corner. Any of them
-/// may be missing. The left and top edges are in the place, and the right and bottom ones are just past it.
+/// A place as a model says it: whole numbers in its own scale over the whole picture, from the top left corner. Any of
+/// them may be missing. The left and top edges are in the place, and the right and bottom ones are just past it.
 /// </summary>
 /// <param name="Left">Where it starts across.</param>
 /// <param name="Top">Where it starts down.</param>

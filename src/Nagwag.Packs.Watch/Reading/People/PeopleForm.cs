@@ -3,6 +3,7 @@ using System.Text.Json;
 using LouisAgent.Choices;
 using Microsoft.Extensions.AI;
 using Nagwag.Packs.Watch.Marks.Checking;
+using Nagwag.Packs.Watch.Marks.Scales;
 using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Packs.Watch.Reading.Form;
 using Nagwag.Packs.Watch.Reading.People.Comparing;
@@ -44,8 +45,8 @@ internal static class PeopleForm
     /// <param name="answer">What the model said.</param>
     /// <param name="compares">Whether a list went along.</param>
     /// <param name="limits">What the reading is held to.</param>
-    /// <param name="seen">The picture as the model saw it, when it was asked for places; none when it wasn't.</param>
-    public static LookReading Read(string answer, bool compares, ReadingLimits limits, SeenSize? seen = null)
+    /// <param name="seen">How the model counted places in it, when it was asked for them; none when it wasn't.</param>
+    public static LookReading Read(string answer, bool compares, ReadingLimits limits, PlaceScale? seen = null)
     {
         var (rest, list, marks) = Split(answer, seen is not null);
         IReadOnlyList<SaidPlace> places = [];
@@ -70,7 +71,7 @@ internal static class PeopleForm
     /// What an answer that ran out of room says. One that got as far as its marks has everybody listed, and one that
     /// got as far as its people has the whole reading and nobody listed; any other is a failure.
     /// </summary>
-    public static LookReading ReadCut(string answer, bool compares, ReadingLimits limits, SeenSize? seen = null)
+    public static LookReading ReadCut(string answer, bool compares, ReadingLimits limits, PlaceScale? seen = null)
     {
         if (seen is not null && FindBefore(PlacedForm.MarksName, answer) is { } beforeMarks)
             return Read(beforeMarks, compares, limits, seen);

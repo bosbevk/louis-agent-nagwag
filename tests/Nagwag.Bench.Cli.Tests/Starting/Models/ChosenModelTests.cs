@@ -6,6 +6,7 @@ using Microsoft.Extensions.Configuration;
 using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Cli.Starting.Models;
 using Nagwag.Packs.Watch.Marks.Checking;
+using Nagwag.Packs.Watch.Marks.Scales;
 using Nagwag.Packs.Watch.Reading;
 using Nagwag.Testing;
 
@@ -100,6 +101,20 @@ public sealed class ChosenModelTests
         ModelPictures.RequireReadable(settings);
 
         Assert.That(ModelPictures.PlacesOf(settings, profile), Is.EqualTo(gives ? new SeenLimits(2576, 4784) : null));
+    }
+
+    /// <summary>
+    /// A model that says places in thousandths needs no sizes, and any left there from another do no harm.
+    /// </summary>
+    [TestCase(null)]
+    [TestCase("0")]
+    public void Thousandths_NeedNoSizes(string? left)
+    {
+        var settings = Settings(("ModelPictures:ollama:Places", " Thousandths "),
+            ("ModelPictures:ollama:LongestSide", left), ("ModelPictures:ollama:MostTokens", left));
+        ModelPictures.RequireReadable(settings);
+
+        Assert.That(ModelPictures.PlacesOf(settings, "ollama"), Is.EqualTo(new Thousandths()));
     }
 
     /// <summary>

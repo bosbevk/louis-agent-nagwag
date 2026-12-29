@@ -4,6 +4,7 @@ using Nagwag.Bench.Cli.Messages;
 using Nagwag.Bench.Cli.Messages.Holes.Sections;
 using Nagwag.Bench.Cli.Starting.Sections;
 using Nagwag.Packs.Watch.Marks.Checking;
+using Nagwag.Packs.Watch.Marks.Scales;
 using Nagwag.Packs.Watch.Reading;
 
 namespace Nagwag.Bench.Cli.Starting.Models;
@@ -28,11 +29,11 @@ internal static class ModelPictures
         Read(settings, ConfigurationPath.Combine(Section, profile, CanSee));
 
     /// <summary>
-    /// How large a picture this profile's model sees whole, when it gives places in one; none when it gives none, or
-    /// nothing is known of it.
+    /// How this profile's model says places in a picture; none when it gives none, or nothing is known of it. The two
+    /// sizes are for one that counts in pixels. Left there from such a model, they do no harm to another.
     /// </summary>
     /// <exception cref="DamagedSettingsException">Something written there isn't taken.</exception>
-    public static SeenLimits? PlacesOf(IConfiguration settings, string profile)
+    public static IPlaceWay? PlacesOf(IConfiguration settings, string profile)
     {
         var places = ConfigurationPath.Combine(Section, profile, Places);
         return settings[places]?.Trim().ToLowerInvariant() switch
@@ -40,6 +41,7 @@ internal static class ModelPictures
             null or "" or "none" => null,
             "pixels" => SeenLimits.Of(ReadSize(settings, ConfigurationPath.Combine(Section, profile, LongestSide)),
                 ReadSize(settings, ConfigurationPath.Combine(Section, profile, MostTokens))),
+            "thousandths" => new Thousandths(),
             _ => throw new DamagedSettingsException(SettingUserText.PlacesUnread, new SettingKeyHoles(places))
         };
     }
