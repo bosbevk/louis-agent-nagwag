@@ -253,9 +253,9 @@ photo." means it saw people but boxed none of them, never that nobody is there. 
 photo." means only some of what it told you of has a box.
 
 The boxes go on a copy, named like the photo with `-marked` before `.jpg`. The photo as the Eye took it is kept beside it
-under its own name, and no AI ever gets the copy. Only a model whose settings say it gives places (`Places` at `pixels`,
-in [the settings](the-settings.md#whether-the-ai-marks-your-photos)) does this. With any other, the plain photo opens.
-Of the models that come with the program only `anthropic` does this; `sonnet` ships without.
+under its own name, and no AI ever gets the copy. Only a model whose settings say it gives places (`Places` at `pixels`
+or `thousandths`, in [the settings](the-settings.md#whether-the-ai-marks-your-photos)) does this. With any other, the
+plain photo opens. Of the models that come with the program only `anthropic` does this; `sonnet` ships without.
 
 While somebody stays and the sensors keep noticing, it looks again after about 2 minutes, and then about every 5. When
 nothing is new, it says nothing. When its photo shows nobody and it has nothing else to tell you, you get the sensors'

@@ -771,9 +771,9 @@ never woken, since a turn's limit is in dollars, and the start says so. The pric
 you set it and it answers within `Limits:Host:PricesUrlTimeout`, and those in `prices.json` when it doesn't, as the
 framework reads them for its costs.
 
-`Places` beside it says whether the model can point at things in a picture: `pixels`, or `none`, which a missing one is
-too. With `pixels` the program must know how large the model sees a picture, so `LongestSide` and `MostTokens` have to be
-there. The watchman's photos then get [marks](Nagwag.Packs.Watch.md#marks-on-a-photo). With `none` nothing is asked and
+`Places` beside it says how the model points at things in a picture: in `pixels`, in `thousandths`, or not at all with
+`none`, which a missing one is too. With `pixels` the program must know how large the model sees a picture, so
+`LongestSide` and `MostTokens` have to be there. With `thousandths` it needs neither, and doesn't read them. The watchman's photos then get [marks](Nagwag.Packs.Watch.md#marks-on-a-photo). With `none` nothing is asked and
 the photos open without any. `sonnet` can point at things too, but it ships with `none`: its words cost more, so each look
 would, and how much hasn't been measured yet. To try it, set `pixels` with `2576` and `4784`, as for `anthropic`.
 
@@ -1063,7 +1063,7 @@ same command when the key is missing.
 | `Llm:Profiles:anthropic` | `claude-haiku-5-5`, `medium` | The model and how hard it thinks, at Anthropic's own address |
 | `Llm:Profiles:sonnet`, `:ollama` | `claude-sonnet-5-6`, `low`; `qwen3:4b-instruct-2507-q4_K_M` | Two more models to choose with `Llm:Profile`, the second on your own computer |
 | `ModelPictures:<profile>:CanSee` | `yes`, `yes`, `no` | Whether that model can see a picture: `yes`, `no` or `untried` |
-| `ModelPictures:<profile>:Places` | `pixels`, `none`, `none` | Whether that model says where in a picture something is: `pixels` or `none` |
+| `ModelPictures:<profile>:Places` | `pixels`, `none`, `none` | How that model says where in a picture something is: `pixels`, `thousandths` or `none` |
 | `ModelPictures:<profile>:LongestSide` | `2576`, not there, not there | The longest side, in pixels, at which it sees a picture |
 | `ModelPictures:<profile>:MostTokens` | `4784`, not there, not there | The most tokens a picture may be for it |
 | `Pictures:GoToTheAi` | `true` | Whether a picture goes to the AI, when you ask what the camera sees and when it looks by itself; a word that is neither `true` nor `false` stops the start |

@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.Extensions.AI;
 using Nagwag.Devices.Contract.Camera.Strip;
 using Nagwag.Packs.Watch.Marks.Checking;
+using Nagwag.Packs.Watch.Marks.Scales;
 using Nagwag.Packs.Watch.Reading;
 using Nagwag.Packs.Watch.Reading.People;
 using Nagwag.Packs.Watch.Tests.Reading.Fakes;
@@ -46,8 +47,20 @@ public sealed class PlacedRequestSnapshotTests
         Assert.That(ask.Words(), Does.Contain("2576 wide and 1449 high"));
     }
 
+    /// <summary>A model that says places in thousandths is told of those, and of no size.</summary>
+    [Test]
+    public async Task InThousandths_NoSizeIsTold()
+    {
+        var ask = await SendAsync(isLater: false, way: new Thousandths());
+
+        Assert.That(ask.Words(), Does.Contain("thousandths of the whole picture")
+            .And.Contain("from 0 at its top edge to 1000 at its bottom edge")
+            .And.Not.Contain("pixel").And.Not.Contain("2304").And.Not.Contain("1296"));
+    }
+
     /// <summary>The request for a picture of this size.</summary>
-    private static async Task<KeptAsk> SendAsync(bool isLater, int width = 2304, int height = 1296)
+    private static async Task<KeptAsk> SendAsync(bool isLater, int width = 2304, int height = 1296,
+        IPlaceWay? way = null)
     {
         var strip = isLater ? new StripReply(StripOutcome.PutOn, 61, height) : null;
         ListedPerson[] listed = isLater ? [new(1, PersonWord.Man, Clear)] : [];
@@ -56,7 +69,7 @@ public sealed class PlacedRequestSnapshotTests
             {"seen":[],"cannot_tell":["everything"],"people":"none","writing_to_you":false,"persons":[],"marks":[]}
             """);
 
-        var limits = ReadingLimits.Default with { Places = new SeenLimits(2576, 4784) };
+        var limits = ReadingLimits.Default with { Places = way ?? new SeenLimits(2576, 4784) };
         await new PictureReader(model, limits, TimeProvider.System)
             .ReadLookAsync(new PictureToRead(ReadingTry.Sized(width, height + (strip?.StripRows ?? 0)), strip), listed,
                 CancellationToken.None);

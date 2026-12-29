@@ -278,13 +278,17 @@ as the chat's numbers.
 
 | Setting | What it says | Default |
 |---|---|---|
-| `ModelPictures:anthropic:Places` | `pixels` when that AI says where things are, and `none` when it doesn't. Left out it is `none` | `pixels`, and `none` for `sonnet` and `ollama` |
+| `ModelPictures:anthropic:Places` | How that AI says where things are: `pixels`, `thousandths`, or `none` when it doesn't. Left out it is `none` | `pixels`, and `none` for `sonnet` and `ollama` |
 | `ModelPictures:anthropic:LongestSide` | The longest side, in pixels, at which that AI sees a picture, a number above 0. It has to be there with `pixels` | `2576` |
 | `ModelPictures:anthropic:MostTokens` | The most tokens a picture may be for that AI, a number above 0. It has to be there with `pixels` | `4784` |
 
 The two sizes belong to one AI. When you change the model of a profile, give it that model's own two sizes, or set
 `Places` to `none`. `sonnet` can mark photos too, but it costs more a look, and how much isn't measured yet. So its
 `Places` is `none` until you set it to `pixels` with both sizes, which are the same as above.
+
+Some AIs count in thousandths of the photo's width and height instead, whatever size it has. A Qwen 3.5 model did so on
+the few photos we tried. For such an AI set `Places` to `thousandths`. It needs neither size, and any left there are not
+used. When you don't know how an AI counts, leave `none`: with the wrong word a box can stand in the wrong place.
 
 For photos without marks, and a look that costs a little less, set `Places` to `none`.
 

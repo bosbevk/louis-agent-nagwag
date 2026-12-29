@@ -822,19 +822,26 @@ marks. Pointers, not proof." in its lower left corner.
 
 The reader gives the places in the first look of a turn, in the same call as the reading and the list of people. Only a
 model whose settings say that it gives places is asked, and any other gets the request it always got. The words tell it
-how large it sees the picture. In its answer the reading comes first, then the people and then up to five other things,
+how to count them. In its answer the reading comes first, then the people and then up to five other things,
 small, dark or unclear ones too. So an answer that breaks off loses the things first and the names next, and never the
 reading. A wrong mark costs that mark alone. The places have 1,000 tokens and 5 seconds of their own, on top of the list
 of people's.
 
-A model says a place in whole pixels of the whole picture as it sees it. A picture over its limits is made smaller by
-the model before it looks, so `SeenSize.Of` works out that size first, the way Anthropic's page on
-[coordinates](https://platform.claude.com/docs/en/build-with-claude/vision-coordinates) does. It is also told how many
-rows are the photo itself, since a picture may carry a strip below it.
-`FindPlace` then turns the pixels into shares of the photo without the strip, the contract's `ViewArea`. An edge up to 28
-pixels past the photo's own, into the strip too, is taken as the photo's edge. So somebody whose feet the photo cuts off
-still gets a box. There is no place when a number is missing, an edge is further out, the edges are out of order, a side
-is under 28 pixels, the place covers more than 80% of the photo, or it is a sliver of the view.
+Models count places in two ways, and the settings say which: an `IPlaceWay`, which gives the `PlaceScale` of one picture.
+Both run over the whole picture that was sent, a strip below the photo with it. In both, `FindPlace` turns the numbers
+into shares of the photo without the strip, the contract's `ViewArea`, and that is the one place where this is done. There
+is no place when a number is missing, an edge is too far out, the edges are out of order, a side is too short, the place
+covers more than 80% of the photo, or it is a sliver of the view.
+
+The first way is whole pixels of the picture as the model sees it. A picture over its limits is made smaller by the model
+before it looks, so `SeenSize.Of` works out that size first, the way Anthropic's page on
+[coordinates](https://platform.claude.com/docs/en/build-with-claude/vision-coordinates) does, and the model is told it.
+An edge up to 28 pixels past the photo's own, into the strip too, is taken as the photo's edge. So somebody whose feet the
+photo cuts off still gets a box. A side has to be 28 pixels or more.
+
+The second way is thousandths of each side, 0 to 1000, whatever the picture's size, so the model is told no size. An edge
+up to 20 of them into the strip ends at the photo, and a side has to be 12 or more. A number under 0 or over 1000 was
+counted in something else, so its place is none.
 
 `MarkCheck.Check` does that for every mark a model gave. A mark is also left out when its kind is unknown, when a
 thing's name is empty or over 30 letters, or when its reason is over 70. Words that hold more than letters, digits and
@@ -1121,7 +1128,8 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `People/SeenPerson.cs`, `NameWall.cs`, `NamesSaid.cs` | Somebody with a name, whether they only look like one of before and whether that is unsure; what takes a number nobody was given out of the AI's words; and whom those words name, and how surely |
 | `Marks/PhotoMark.cs`, `PhotoMarks.cs`, `MarkKind.cs`, `LabelledMark.cs` | A checked mark; a photo's marks, at most five, and how many were left out; what a mark is round; and a mark with its label, `LabelAll(marks, people)` |
 | `Marks/LabelledMarks.cs`, `Marks/Telling/LabelsSaid.cs` | One photo's marks by their labels: `FindPlace(label)`, `TellThings()`, `TakeOutUnknown(words)` and `KeepTold(words)`; and the letters in brackets in an AI's words |
-| `Marks/Checking/` | A place and a mark as a model says them, `SaidPlace` and `SaidMark`; the size a model sees and how many of its rows are the photo, `SeenSize`, with its `SeenLimits`, which turns a place into a `ViewArea`; and `MarkCheck.Check(said, seen)` |
+| `Marks/Checking/` | A place and a mark as a model says them, `SaidPlace` and `SaidMark`; the size a model sees and how many of its rows are the photo, `SeenSize`, with its `SeenLimits`; and `MarkCheck.Check(said, seen)` |
+| `Marks/Scales/` | How a model says places: `IPlaceWay`, whose `ScaleFor(width, height, photoRows)` gives the `PlaceScale` of one picture, which tells the model how to count and whose `FindPlace(left, top, right, bottom)` makes a place a `ViewArea`; and the way that counts in thousandths, `Thousandths` with its `ThousandthsScale` |
 | `Reading/Asking/` | The question, cleaned and framed; what we send with it; and the answer's form, with how sure the model is |
 | `Reading/PictureSight.cs` | Whether the model sees pictures: `Yes`, `No` or `Untried` |
 | `Reading/ReadingLimits.cs` | How long the model may take, how big the pictures may be, and how much it may answer: `Default`, and the range each may be set in |
@@ -1306,8 +1314,8 @@ answer are each unread, and so is a stage of the camera's heat whose reason or l
 `HealthReadTests` holds what a read may hold, that only a head that isn't fitted means an Eye without
 motors, and when two reads may be of the same Eye.
 
-The tests in `Marks/` hold the size a model sees, the checks on a place and on a mark, each reason for leaving one out
-and both sides of each bound, the labels, and which letters stay in a sentence. `PlacedReadingTests` and
+The tests in `Marks/` hold the size a model sees, the checks on a place in either way and on a mark, each reason for
+leaving one out and both sides of each bound, the labels, and which letters stay in a sentence. `PlacedReadingTests` and
 `PlacedRequestSnapshotTests` hold what is asked about places and what an answer is read as. `PointingTests` and
 `MarkedPhotoTests` hold the way from the reading to the photo that opens, and that no model gets the marked copy.
 

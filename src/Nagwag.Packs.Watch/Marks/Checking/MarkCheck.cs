@@ -1,6 +1,7 @@
 using LouisAgent.Abstractions.Messages;
 using LouisAgent.Choices;
 using Nagwag.Devices.Contract.Camera.Pictures;
+using Nagwag.Packs.Watch.Marks.Scales;
 using Nagwag.Packs.Watch.Messages.Marks;
 using Nagwag.Packs.Watch.Outside;
 
@@ -26,8 +27,8 @@ public static class MarkCheck
     /// first stays. Every other one is left out and counted.
     /// </summary>
     /// <param name="said">What the model gave, the most important first.</param>
-    /// <param name="seen">The size of the picture it saw.</param>
-    public static PhotoMarks Check(IReadOnlyList<SaidMark> said, SeenSize seen)
+    /// <param name="seen">How it counted places in the picture it saw.</param>
+    public static PhotoMarks Check(IReadOnlyList<SaidMark> said, PlaceScale seen)
     {
         var read = said.Select(mark => ReadMark(mark, seen)).ToList();
         var leftOut = read.Count(mark => mark is null);
@@ -42,9 +43,10 @@ public static class MarkCheck
     }
 
     /// <summary>The mark in what was said; none when its place, its kind or its words won't do.</summary>
-    private static PhotoMark? ReadMark(SaidMark said, SeenSize seen)
+    private static PhotoMark? ReadMark(SaidMark said, PlaceScale seen)
     {
-        if (seen.FindPlace(said.Place) is not { } area || FindKind(said) is not { } kind) return null;
+        var (left, top, right, bottom) = said.Place;
+        if (seen.FindPlace(left, top, right, bottom) is not { } area || FindKind(said) is not { } kind) return null;
         if (said.PersonAt is null) return ReadThing(said, area, kind);
 
         return new PhotoMark(area, kind, "", MessageText.Format(MarkMessage.PersonWhy), said.PersonAt);

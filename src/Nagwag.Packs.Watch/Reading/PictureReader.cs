@@ -1,5 +1,5 @@
 using Microsoft.Extensions.AI;
-using Nagwag.Packs.Watch.Marks.Checking;
+using Nagwag.Packs.Watch.Marks.Scales;
 using Nagwag.Packs.Watch.Reading.Asking;
 using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Packs.Watch.Reading.First;
@@ -52,7 +52,7 @@ public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeP
     public Task<LookReading> ReadLookAsync(PictureToRead picture, IReadOnlyList<ListedPerson> listed,
         CancellationToken cancellationToken)
     {
-        var seen = FindSeen(picture);
+        var seen = FindScale(picture);
         var compares = listed.Count > 0;
         var longest = limits.TimeFor(pictures: 1) + ReadingLimits.TimeForPeople;
         return SendAsync([picture], () => PeopleRequest.Build(picture, listed, limits, seen), answer =>
@@ -66,13 +66,13 @@ public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeP
     }
 
     /// <summary>
-    /// What the model sees of this picture, when it can be asked for places in it; none when it gives none, or when
+    /// How the model counts places in this picture, when it can be asked for them; none when it gives none, or when
     /// the picture's size can't be read. It is then looked at without them.
     /// </summary>
-    private SeenSize? FindSeen(PictureToRead picture) =>
+    private PlaceScale? FindScale(PictureToRead picture) =>
         limits.Places is { } places && PictureSize.TryRead(picture.Jpeg.Span) is { } size &&
         size.Height > picture.StripRows
-            ? SeenSize.Of(size.Width, size.Height, size.Height - picture.StripRows, places)
+            ? places.ScaleFor(size.Width, size.Height, size.Height - picture.StripRows)
             : null;
 
     /// <summary>
