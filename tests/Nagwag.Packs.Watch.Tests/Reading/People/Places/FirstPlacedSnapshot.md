@@ -51,8 +51,8 @@ cannot_tell whenever the picture doesn't show it clearly.
 
 The form also has a posture, places, and one last part, marks. They take nothing away from the others either.
 
-posture: how each person holds themselves. Say leaving only when they are on their way out of the picture, and
-cannot_tell when the picture doesn't show it.
+posture: how each person holds themselves. Say bent_down for bending, crouching or kneeling, leaving only when
+they are on their way out of the picture, and cannot_tell whenever the picture doesn't show it clearly.
 
 left, top, right, bottom: where each person is, as the four edges of a box close round all of them that can be
 seen. Give each place in whole pixels of this picture, which is 2304 wide and 1296 high, counted from its

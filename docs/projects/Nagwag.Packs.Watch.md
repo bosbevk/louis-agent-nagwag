@@ -1122,7 +1122,8 @@ that turn, and `FindPlace(label)` gives the place a label points at, or none for
 
 On the photo a mark says a little more than its label. Under "man 1" stands what he wears, such as "blue shirt", "shirt"
 when the colour isn't clear, "in blue" when only the colour is, or nothing. After it comes how he holds himself, as in
-"blue shirt, sitting": standing, sitting, lying down, bent down or walking. `PostureWords` has those words. That somebody
+"blue shirt, sitting": standing, sitting, lying down, bent down or walking. The reader is told to say bent down of
+anybody who bends, crouches or kneels. `PostureWords` has the words that you read. That somebody
 climbs or leaves is only ever told. Where the line has no room the posture goes first and then the clothing, and the name
 always stays. The posture is the one this very photo was read with. The visit remembers that somebody sat when a later
 look can't tell, but a photo never shows that. The short form asks for a posture in any case, and the long one only of a
@@ -1132,9 +1133,10 @@ never drawn.
 A thing has a word before its letter, such as "dog A" or "bottle B". That word is never the reader's own, since it may
 have copied it from a sign, and "ALL CLEAR" on a photo would be believed. `ThingNames` takes the colour and the size off
 the reader's name and looks for the rest among the 42 things of `PlainThing`. Whatever isn't there stands by its kind, as
-"thing C", and so does a knife or a gun: a reader takes many a thing for one, so you hear of it in words. Writing is only "writing D". Why a thing is worth a look
-never goes on the photo either. The label stays the letter alone, so "(A)" in a sentence still points at "dog A". The quick boxes of the
-first sight have names only, since nobody looked at clothes or postures yet.
+"thing C", and so does a knife or a gun: a reader takes many a thing for one, so you hear of it in words. Writing is only
+"writing D". Why a thing is worth a look never goes on the photo either. The label stays the letter alone, so "(A)" in a
+sentence still points at "dog A". The quick boxes of the first sight have names only, since nobody looked at clothes or
+postures yet.
 
 The watchman hears of each thing with its letter, in the same frame as the reader's other words: "B: small dark shape, it
 isn't clear what it is". Only then does the look's answer also say how to use a letter. When it tells you of a thing, it
