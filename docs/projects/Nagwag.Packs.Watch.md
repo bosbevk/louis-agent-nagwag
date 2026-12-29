@@ -863,6 +863,39 @@ counts as far as it came through whole, with `MayBeMore` to say that something m
 first, it is nearly always there. A cat that was put among the people is still a cat. Only an answer with no form, or
 with nothing in it, is refused. `FormFault` then says which, in a fixed word that never holds what the model said.
 
+#### The room it remembers
+
+`VisitRoom` is the memory of one visit. It too is built and tested, and nothing uses it yet. Each reading in the short
+form goes in with the time its picture was taken. People get their number from `PeopleInThisChat`, as everywhere, so
+there is one place that knows who somebody is. Animals and things are matched here by the same idea: a doubt keeps the
+one it was. So a cat that one look calls a dog is still the cat, and you hear once that it may be another one. Of a
+kind, the first is "the cat" and the next "cat 2". A thing is known by what it is called, so a cup never turns into a
+book.
+
+Code alone says what changed, by holding each look against the memory. It can be somebody who came, is back, has left or
+may be another. It can be another posture or place, something held or no longer held, or something done that wasn't told
+yet. It can also be more people than were listed, something that stands open, or writing meant for the reader. The same
+thing in other words is no change: "is drinking" is what somebody who drinks does. In doubt it is one, so you hear of it
+rather than not. Each step waits in `RoomLook.Untold` until `NoteTold` says that you read it, so a telling that fails
+loses nothing. `MustBeTold` marks the steps that no AI may keep from you: a person, an animal or a vehicle that is new,
+gone or unsure, more people, and writing meant for the reader.
+
+A person is gone once a clear picture shows everybody and not them, and an animal or a thing once two clear looks in a
+row leave it out, since a reader forgets those easily. The memory says "has left" only when the last picture of them
+showed them on their way out. Otherwise it says that nobody saw them leave. An answer that broke off or can't tell how
+many people there are takes nobody away. One that counts two people and lists one takes no person away.
+
+`TellStory` puts it in words for an AI: who is there and since when, what each did with the times, who went, and what you
+were told. `StepWords.Tell` puts single steps in the program's own sentences, such as "Man 1 is sitting now." Both hold
+words of the reader's, so the story goes to an AI only in a frame. Of a picture with writing meant for the reader the
+memory keeps no word of the reader's and no mere thing, since the writing may have given it those, and they would go
+along with every later look.
+
+All of it is in memory alone and is gone with the chat. `RoomLimits` keep it from growing: 30 people, animals and things,
+12 steps of each, 40 steps that wait to be told, the last 5 things you were told, and a story of 1,600 letters. When the
+story is too long, the steps of those who went are left out first. Whoever is there now goes in first, and when even they
+don't all fit, it says that some are left out.
+
 #### Marks on a photo
 
 A mark is a box round something in a photo, with a few words beside it: a person's name, or a letter for anything else.
@@ -1208,6 +1241,8 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Movements/Story/FirstLook.cs` | The first word about a visit: the turn's photo, taken at once, and who its small copy shows |
 | `Reading/First/` | What a model is sent for that first sight, the form it answers in, and what it says, `FirstSight` |
 | `Reading/Story/` | The short form and what it says, `StoryReading`, with its limits; in `Asking/`, what goes along with it; in `Choices/`, its fixed words; and in `Parsing/`, how an answer is read field by field |
+| `Movements/Story/Room/` | The memory of one visit, `VisitRoom`: `ListOthers()`, `Take(reading, at, sentPeople, sentOthers)`, `NoteTold(look, said, at)` and `TellStory(tellTime)`; what one look came to, `RoomLook`; each `RoomStep`; and `RoomLimits` |
+| `Movements/Story/Room/Members/`, `Choices/`, `Telling/` | One of a visit and their name, and which animal or thing of before one is; what kind of step it is and whether one is still there; and the story and the steps in words |
 | `Movements/Waking/WakeLimits.cs`, `AwakeLog.cs` | How often, how long and how much, `Default`, each with its range; and its lines in the log |
 | `Movements/Waking/Turns/` | The one turn that runs and how it ended, the tools `LookNow` and `Conclude`, and which failure is told as what; in `Looks/`, what one call of a look may do and how an answer is told; in `Closer/`, the tool `LookCloser` and how its answer is told |
 | `Movements/Waking/Offering/OfferedPhotos.cs`, `OfferedPhoto.cs` | The photos the person was told of, in memory alone; and one of them with its marks and how many people it shows |
@@ -1266,6 +1301,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Messages/Reader/ReaderMessage.cs`, `AskerMessage.cs` | All that we tell the reading model, for a reading and for a question, with the holes in `Holes/` |
 | `Messages/People/PeopleMessage.cs` | What we tell the reading model of the list of people, and how a person and a name are written, with the holes in `Holes/` |
 | `Messages/Story/StoryMessage.cs` | What we tell a model for the short form, with its holes in `Holes/` |
+| `Messages/Room/RoomMessage.cs` | How the story of a visit and its steps are said, with its holes in `Holes/` |
 | `Messages/Marks/MarkMessage.cs` | What we ask a model about places, the line for each thing, the note on the copy, and our own words for a mark where the model's aren't taken |
 | `Messages/NoticeLog/NoticeLogMessage.cs` | The seven lines the listening writes in the log and the names of the sensors in them, with the holes of six in `Holes/` |
 | `Messages/HearingLog/HearingLogMessage.cs` | The line in the log on something a hearer lost to a fault of ours, with its hole in `Holes/` |
@@ -1459,7 +1495,10 @@ on a strip with it. `LookAgainTests` holds too that `LookNow` sends that note, t
 
 `StoryFormTests`, in `Reading/Story/`, holds the short form: a sloppy answer, a broken entry, and one cut off at each
 letter, where the count and whatever came through whole always live on. `StoryRequestSnapshotTests` holds all that is sent
-for it.
+for it. `VisitRoomTests`, in `Movements/Story/Room/`, plays whole visits through a pretend weak reader and holds what is
+told, in order: one man who sits down, turns away in other light and picks up a cup, a second who comes and leaves, and
+another who comes after the first left unseen. It holds too what the story says of them, that nothing untold is lost, that
+no poor answer takes anybody away, and that 5,000 looks grow it no larger than its limits.
 
 `Movements/Waking/Closer/` holds the closer look. `CloserPictureTests` holds which part of the photo reaches the reader
 and what the AI is told of its answer. `CloserRefusalTests` holds the refusals that cost no look, the one count and that

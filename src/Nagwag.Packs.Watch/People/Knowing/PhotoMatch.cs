@@ -106,7 +106,7 @@ internal sealed class PhotoMatch(LookReading look, IReadOnlyList<KnownPerson> kn
         (person.IsSomebodyElse || !before.IsNoNews(person, _isNamed[at]));
 
     /// <summary>How much two places share, from 0 for nothing to 1 for the same place.</summary>
-    private static double CountOverlap(ViewArea one, ViewArea other)
+    public static double CountOverlap(ViewArea one, ViewArea other)
     {
         var width = Math.Min(one.Left + one.Width, other.Left + other.Width) - Math.Max(one.Left, other.Left);
         var height = Math.Min(one.Top + one.Height, other.Top + other.Height) - Math.Max(one.Top, other.Top);
