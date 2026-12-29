@@ -1,7 +1,8 @@
-using LouisAgent.Choices;
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Packs.Watch.Marks;
+using Nagwag.Packs.Watch.Marks.Telling;
 using Nagwag.Packs.Watch.Reading.People.Looks;
+using Nagwag.Packs.Watch.Reading.People.Postures;
 
 namespace Nagwag.Packs.Watch.Tests.Marks.Telling;
 
@@ -60,15 +61,21 @@ public sealed class PlateWordsTests
     public void Clothing_IsToldAsFarAsItIsKnown(ClothingKind clothing, ClothingColour colour, string words) =>
         Assert.That(LooksIn(clothing, colour).TellClothing(), Is.EqualTo(words));
 
-    /// <summary>Every garment in every colour is short enough to stand beside a box.</summary>
+    /// <summary>
+    /// Every garment in every colour with every posture is short enough to stand beside a box, and none of it is in
+    /// the form's own spelling.
+    /// </summary>
     [Test]
-    public void EveryClothing_IsShort()
+    public void EveryLine_IsShort()
     {
-        var all = from clothing in Enum.GetValues<ClothingKind>()
-                  from colour in Enum.GetValues<ClothingColour>()
-                  select LooksIn(clothing, colour).TellClothing();
+        var all = (from clothing in Enum.GetValues<ClothingKind>()
+                   from colour in Enum.GetValues<ClothingColour>()
+                   from posture in Enum.GetValues<PersonPosture>()
+                   select new PlateWords(LooksIn(clothing, colour).TellClothing(), posture.TellOnPhoto()).TellAll())
+            .ToList();
 
-        Assert.That(all, Has.All.Length.LessThanOrEqualTo(26).And.All.Not.Contain(ClothingKind.CannotTell.Wire()));
+        Assert.That(all, Has.All.Length.LessThanOrEqualTo(26).And.All.Not.Contain("_"));
+        Assert.That(all, Has.Some.EqualTo("blue shirt, sitting").And.Some.EqualTo("sitting").And.Some.EqualTo(""));
     }
 
     /// <summary>Each person has their own words, whatever order the marks are in, and a thing has none.</summary>
@@ -77,10 +84,13 @@ public sealed class PlateWordsTests
     {
         PhotoMark[] marks = [APerson(1), APerson(0), AThing(MarkKind.Animal, "dog")];
 
-        var labelled = LabelledMarks.Of(new PhotoMarks(marks, 0), ["man 1", "woman 2"], ["blue shirt", ""]);
+        var labelled = LabelledMarks.Of(new PhotoMarks(marks, 0), ["man 1", "woman 2"],
+            [new PlateWords("blue shirt", "sitting"), new PlateWords(Posture: "standing")]);
 
-        Assert.That(labelled.All.Select(mark => (mark.Title, mark.Words)),
-            Is.EqualTo(new[] { ("woman 2", ""), ("man 1", "blue shirt"), ("dog A", "") }));
+        Assert.That(labelled.All.Select(mark => (mark.Title, mark.Words, mark.FewerWords)), Is.EqualTo(new[]
+        {
+            ("woman 2", "standing", ""), ("man 1", "blue shirt, sitting", "blue shirt"), ("dog A", "", "")
+        }));
     }
 
     /// <summary>What stands first on the plate of a thing that the reader called so.</summary>

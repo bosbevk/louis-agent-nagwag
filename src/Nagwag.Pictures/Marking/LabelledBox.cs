@@ -10,6 +10,9 @@ public sealed record LabelledBox(PictureBox Box, string Label)
     /// <summary>More words, on a line under the label where there is room for it; blank for none.</summary>
     public string Words { get; init; } = "";
 
+    /// <summary>What stands there instead where those have no room; blank for none.</summary>
+    public string FewerWords { get; init; } = "";
+
     /// <summary>Whether somebody is in the box, so that no plate is put over their head.</summary>
     public bool IsPerson { get; init; }
 }

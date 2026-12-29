@@ -72,6 +72,45 @@ public sealed class PlateLayoutTests
     }
 
     /// <summary>
+    /// Where the words are too wide for the room beside somebody, the fewer ones stand there, and the name alone where
+    /// those are too wide as well.
+    /// </summary>
+    [TestCase(190, "man 1 / blue shirt, sitting")]
+    [TestCase(180, "man 1 / blue shirt")]
+    [TestCase(100, "man 1 / blue shirt")]
+    [TestCase(90, "man 1")]
+    public void WithLittleRoom_FewerWordsStand(int room, string lines)
+    {
+        var somebody = Person($"0,0,{1000 - room},600") with
+        {
+            Words = "blue shirt, sitting",
+            FewerWords = "blue shirt"
+        };
+
+        var plate = Arrange("", somebody).Single();
+
+        Assert.That(string.Join(" / ", plate.Lines), Is.EqualTo(lines));
+    }
+
+    /// <summary>Between two people with little room, both have their fewer words, and neither has more.</summary>
+    [Test]
+    public void TheWordsOfOne_NeverCostAnotherTheirFewerOnes()
+    {
+        LabelledBox[] people =
+        [
+            .. new[] { "0,0,400,600", "600,0,1000,600" }.Select(box => Person(box) with
+            {
+                Words = "blue shirt, sitting",
+                FewerWords = "blue shirt"
+            })
+        ];
+
+        var plates = Arrange("", people);
+
+        Assert.That(plates.Select(plate => string.Join(" / ", plate.Lines)), Has.All.EqualTo("man 1 / blue shirt"));
+    }
+
+    /// <summary>
     /// Where there is no room beside somebody that is off everybody, the name stands alone. Every name is there, also
     /// when the words of the first would have taken the only place for the second.
     /// </summary>

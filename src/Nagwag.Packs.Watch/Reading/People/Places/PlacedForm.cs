@@ -11,12 +11,14 @@ using Nagwag.Packs.Watch.Reading.Form;
 using Nagwag.Packs.Watch.Reading.People.Comparing;
 using Nagwag.Packs.Watch.Reading.People.Kinds;
 using Nagwag.Packs.Watch.Reading.People.Looks;
+using Nagwag.Packs.Watch.Reading.People.Postures;
 
 namespace Nagwag.Packs.Watch.Reading.People.Places;
 
 /// <summary>
-/// What a model that gives places adds to the form: where each person is, and the other things worth a closer look,
-/// last. All of it is read one by one and as far as it goes, so what is wrong costs itself alone.
+/// What a model that gives places adds to the form: how each person holds themselves and where they are, and the other
+/// things worth a closer look, last. All of it is read one by one and as far as it goes, so what is wrong costs itself
+/// alone.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0041-json-through-records-by-hand-only-for-bytes.md">the framework's ADR 0041: JSON through records</seealso>
 internal static class PlacedForm
@@ -42,15 +44,19 @@ internal static class PlacedForm
         WireNameOf(nameof(SaidPlace.Bottom))
     ];
 
+    /// <summary>The parts of an entry that are read one by one here.</summary>
+    private static readonly string[] ReadHere = [WireNameOf(nameof(NewPerson.Posture)), .. Edges];
+
     /// <summary>The form as a model is asked for it.</summary>
     /// <param name="compares">Whether a list goes along to hold the people against.</param>
     public static ChatResponseFormat FormatFor(bool compares) => compares ? Later : First;
 
     /// <summary>
-    /// The list of people as it is without places, and the place of each of them. One that is no such list is left as
-    /// it is, for its own reader to refuse.
+    /// The list of people as it is without places and postures, and the place and the posture of each of them. One that
+    /// is no such list is left as it is, for its own reader to refuse.
     /// </summary>
-    public static (string? Persons, IReadOnlyList<SaidPlace> Places) TakeOutPlaces(string? persons)
+    public static (string? Persons, IReadOnlyList<(SaidPlace Place, PersonPosture Posture)> Placed) TakeOutPlaces(
+        string? persons)
     {
         if (persons is null) return (null, []);
 
@@ -59,8 +65,8 @@ internal static class PlacedForm
 
         try
         {
-            return (ListParts.Write(list.RootElement.EnumerateArray(), Edges),
-                [.. list.RootElement.EnumerateArray().Select(PlaceOf)]);
+            return (ListParts.Write(list.RootElement.EnumerateArray(), ReadHere),
+                [.. list.RootElement.EnumerateArray().Select(person => (PlaceOf(person), PostureOf(person)))]);
         }
         // For words that can't be written as bytes.
         catch (Exception failure) when (failure is InvalidOperationException or ArgumentException)
@@ -112,6 +118,14 @@ internal static class PlacedForm
         return new SaidPlace(edges[0], edges[1], edges[2], edges[3]);
     }
 
+    /// <summary>How somebody holds themselves; that it can't tell for anything but one of the form's choices.</summary>
+    private static PersonPosture PostureOf(JsonElement person)
+    {
+        var said = FindWords(person, nameof(NewPerson.Posture));
+        return Enum.GetValues<PersonPosture>().Where(posture => posture.Wire() == said)
+            .DefaultIfEmpty(PersonPosture.CannotTell).First();
+    }
+
     /// <summary>The words by this name; none when there are none that can be read.</summary>
     private static string? FindWords(JsonElement thing, string name)
     {
@@ -145,12 +159,12 @@ internal static class PlacedForm
         PeopleSeen People, bool WritingToYou, IReadOnlyList<TPerson> Persons, IReadOnlyList<Thing> Marks);
 
     /// <summary>Somebody in a picture that is held against no list: first what they are, and last where.</summary>
-    private sealed record NewPerson(ListedKind Kind, PersonWord Word, PersonLooks Looks, int? Left, int? Top,
-        int? Right, int? Bottom);
+    private sealed record NewPerson(ListedKind Kind, PersonWord Word, PersonLooks Looks, PersonPosture Posture,
+        int? Left, int? Top, int? Right, int? Bottom);
 
     /// <summary>Somebody in one that is.</summary>
     private sealed record PlacedPerson(ListedKind Kind, PersonWord Word, PersonLooks Looks, ListMatch Match,
-        int? Like, int? Left, int? Top, int? Right, int? Bottom);
+        int? Like, PersonPosture Posture, int? Left, int? Top, int? Right, int? Bottom);
 
     /// <summary>Anything else worth a closer look, and where it is.</summary>
     private sealed record Thing(MarkKind Kind, string Name, string Why, int? Left, int? Top, int? Right, int? Bottom);

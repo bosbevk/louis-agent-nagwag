@@ -56,6 +56,31 @@ public sealed class LateMarksTests
     }
 
     /// <summary>
+    /// How somebody holds themselves stands after what they wear, in a word of ours. What the photo needs no word for
+    /// is left out, and an answer that is none of the form's choices costs itself alone.
+    /// </summary>
+    [TestCase("\"standing\"", "black coat, standing")]
+    [TestCase("\"sitting\"", "black coat, sitting")]
+    [TestCase("\"lying\"", "black coat, lying down")]
+    [TestCase("\"bent_down\"", "black coat, bent down")]
+    [TestCase("\"walking\"", "black coat, walking")]
+    [TestCase("\"climbing\"", "black coat")]
+    [TestCase("\"leaving\"", "black coat")]
+    [TestCase("\"cannot_tell\"", "black coat")]
+    [TestCase("\"a thief\"", "black coat")]
+    [TestCase("7", "black coat")]
+    public async Task APosture_StandsAfterTheClothing(string posture, string words)
+    {
+        var full = new TaskCompletionSource<ChatResponse>();
+        await using var rig = await OfferAsync(full);
+        full.SetResult(await LookRig.Reply(AMan.Replace("\"left\"", $"\"posture\":{posture},\"left\"")));
+        await rig.UntilAsync(() => rig.Offered.LastOffer?.Marks is not null, "The marks");
+
+        Assert.That(rig.Offered.LastOffer!.Marks!.All.Select(mark => (mark.Title, mark.Words)),
+            Is.EqualTo(new[] { ("man 1", words) }));
+    }
+
+    /// <summary>
     /// A first look that gives a box opens the photo with it at once, while the full reading still runs. That reading's
     /// marks then take its place, and one that places nobody takes nothing away.
     /// </summary>

@@ -28,17 +28,23 @@ internal static class PlateLayout
         foreach (var marked in boxes.Where(marked => !string.IsNullOrWhiteSpace(marked.Label)))
             Add(ToRect(marked), marked.Label, marked);
 
-        for (var at = 0; at < plates.Count; at++)
-        {
-            if (owners[at] is not { } marked || string.IsNullOrWhiteSpace(marked.Words)) continue;
-
-            string[] lines = [marked.Label, marked.Words];
-            SKRectI[] taken = [.. plates.Where((_, other) => other != at).Select(plate => plate.Spot), .. people];
-            if (PlateSpot.FindBeside(ToRect(marked), measure(lines), room, taken) is { } spot)
-                plates[at] = new Plate(spot, lines);
-        }
-
+        // Everybody's fewer words come first, so nobody loses those to the longer line of somebody else.
+        AddWords(marked => marked.FewerWords);
+        AddWords(marked => marked.Words);
         return plates;
+
+        void AddWords(Func<LabelledBox, string> wordsOf)
+        {
+            for (var at = 0; at < plates.Count; at++)
+            {
+                if (owners[at] is not { } marked || string.IsNullOrWhiteSpace(wordsOf(marked))) continue;
+
+                string[] lines = [marked.Label, wordsOf(marked)];
+                SKRectI[] taken = [.. plates.Where((_, other) => other != at).Select(plate => plate.Spot), .. people];
+                if (PlateSpot.FindBeside(ToRect(marked), measure(lines), room, taken) is { } spot)
+                    plates[at] = new Plate(spot, lines);
+            }
+        }
 
         void Add(SKRectI box, string words, LabelledBox? owner)
         {

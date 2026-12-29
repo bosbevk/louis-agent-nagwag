@@ -1039,7 +1039,8 @@ don't all fit, it says that some are left out.
 #### Marks on a photo
 
 A mark is a box round something in a photo, with a few words beside it: a person's name with what
-they wear, or what a thing is with its letter. Each word is from a list of ours, never the reader's own.
+they wear and how they hold themselves, or what a thing is with its letter. Each word is from a list of ours, never the
+reader's own.
 The AI makes them, for the photo the watchman looked at and for one you ask for yourself. The photo you see has them on
 it, with "The AI's marks. Pointers, not proof." in its lower left corner. On your own photo everything the reader placed
 has its box, since the copy opens before the AI has said a word. One `PhotoOpener` opens both kinds, so the marks of an
@@ -1085,13 +1086,20 @@ one: a doubt is told in words, never on the photo. Everything else gets a letter
 that turn, and `FindPlace(label)` gives the place a label points at, or none for a label nobody was given.
 
 On the photo a mark says a little more than its label. Under "man 1" stands what he wears, such as "blue shirt", "shirt"
-when the colour isn't clear, "in blue" when only the colour is, or nothing. A thing has a word before its letter, such as
-"dog A" or "bottle B". That word is never the reader's own, since it may have copied it from a sign, and "ALL CLEAR" on a
-photo would be believed. `ThingNames` takes the colour and the size off the reader's name and looks for the rest among
-the 42 things of `PlainThing`. Whatever isn't there stands by its kind, as "thing C", and so does a knife or a gun: a
-reader takes many a thing for one, so you hear of it in words. Writing is only "writing D". Why a thing is worth a look
+when the colour isn't clear, "in blue" when only the colour is, or nothing. After it comes how he holds himself, as in
+"blue shirt, sitting": standing, sitting, lying down, bent down or walking. `PostureWords` has those words. That somebody
+climbs or leaves is only ever told. Where the line has no room the posture goes first and then the clothing, and the name
+always stays. The posture is the one this very photo was read with. The visit remembers that somebody sat when a later
+look can't tell, but a photo never shows that. The short form asks for a posture in any case, and the long one only of a
+model that gives places. What the short form says in the reader's own words, such as what somebody does or holds, is
+never drawn.
+
+A thing has a word before its letter, such as "dog A" or "bottle B". That word is never the reader's own, since it may
+have copied it from a sign, and "ALL CLEAR" on a photo would be believed. `ThingNames` takes the colour and the size off
+the reader's name and looks for the rest among the 42 things of `PlainThing`. Whatever isn't there stands by its kind, as
+"thing C", and so does a knife or a gun: a reader takes many a thing for one, so you hear of it in words. Writing is only "writing D". Why a thing is worth a look
 never goes on the photo either. The label stays the letter alone, so "(A)" in a sentence still points at "dog A". The quick boxes of the
-first sight have names only, since nobody looked at clothes yet.
+first sight have names only, since nobody looked at clothes or postures yet.
 
 The watchman hears of each thing with its letter, in the same frame as the reader's other words: "B: small dark shape, it
 isn't clear what it is". Only then does the look's answer also say how to use a letter. When it tells you of a thing, it
@@ -1385,14 +1393,14 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Health/HealthWords.cs` | What the agent hears of that read, broken parts first, or that nobody can say |
 | `Reading/PictureReader.cs` | Has a model read one or several pictures: `ReadAsync(pictures, cancellationToken)`, one with its people listed: `ReadLookAsync(picture, listed, cancellationToken)`, or answer one question about one: `AskAsync(picture, question, cancellationToken)` |
 | `Reading/PictureToRead.cs` | One picture to read: its `Jpeg`, its `Strip`, or none, and whether it is a part of what the camera sees (`IsPart`) or was made lighter (`IsLightened`), which a question's request tells the reader |
-| `Reading/People/` | The list of people beside a reading: what we send for it, the form with it, each `DescribedPerson` on it, and each `ListedPerson` they are held against; in `Comparing/`, the three answers to whether somebody is on that list; in `Kinds/`, whether each is a person or an animal, asked first, and the animals taken off; in `Looks/`, the choices a look has; and in `Places/`, the form with a place for each and the things beside them |
+| `Reading/People/` | The list of people beside a reading: what we send for it, the form with it, each `DescribedPerson` on it, and each `ListedPerson` they are held against; in `Comparing/`, the three answers to whether somebody is on that list; in `Kinds/`, whether each is a person or an animal, asked first, and the animals taken off; in `Looks/`, the choices a look has; in `Postures/`, how somebody holds themselves, `PersonPosture`, with our words for it; and in `Places/`, the form with a posture and a place for each and the things beside them |
 | `People/PeopleInThisChat.cs`, `PeopleLimits.cs` | Gives people their numbers and remembers them: `List()`, `Name(look, sent)`, `HasGiven(word, number)`, `BeginVisit()`, `NoteTold(person)`, `NoteShown(people)` and `NoteCounted(people)`; and how many, `Default`, with its range |
 | `People/Telling/PeopleWords.cs` | What the agent hears of the people in a photo by name, the watch's or one the person asked for |
 | `People/Knowing/` | One who is remembered, `KnownPerson`, and whether they are here, gone or of an earlier visit; `PhotoMatch`, which gives a whole photo its numbers; and `SecondPhoto`, which has a `Stranger` wait for the next photo and says of each person who they are, a `Placing` |
 | `People/NumberReason.cs` | Why somebody has their number, or none yet, in the log's fixed words |
 | `People/SeenPerson.cs`, `NameWall.cs`, `NamesSaid.cs` | Somebody with a name, whether they only look like one of before and whether that is unsure; what takes a number nobody was given out of the AI's words; and whom those words name, and how surely |
-| `Marks/PhotoMark.cs`, `PhotoMarks.cs`, `MarkKind.cs`, `LabelledMark.cs` | A checked mark; a photo's marks, at most ten, how many were left out and the names of things without one; what a mark is round; and a mark with its label, its `Title` and its `Words`, `LabelAll(marks, people, wear)` |
-| `Marks/Telling/ThingNames.cs`, `PlainThing.cs` | What a thing is called on the photo itself, and the 42 names there are |
+| `Marks/PhotoMark.cs`, `PhotoMarks.cs`, `MarkKind.cs`, `LabelledMark.cs` | A checked mark; a photo's marks, at most ten, how many were left out and the names of things without one; what a mark is round; and a mark with its label, its `Title`, its `Words` and its `FewerWords`, `LabelAll(marks, people, plates)` |
+| `Marks/Telling/ThingNames.cs`, `PlainThing.cs`, `PlateWords.cs` | What a thing is called on the photo itself, and the 42 names there are; and what stands under somebody's name |
 | `Marks/LabelledMarks.cs`, `Marks/Telling/LabelsSaid.cs` | One photo's marks by their labels: `FindPlace(label)`, `TellThings()`, `TakeOutUnknown(words)` and `KeepTold(words)`; and the letters in brackets in an AI's words |
 | `Marks/Checking/` | A place and a mark as a model says them, `SaidPlace` and `SaidMark`; the size a model sees and how many of its rows are the photo, `SeenSize`, with its `SeenLimits`; and `MarkCheck.Check(said, seen)` |
 | `Marks/Scales/` | How a model says places: `IPlaceWay`, whose `ScaleFor(width, height, photoRows)` gives the `PlaceScale` of one picture, which tells the model how to count and whose `FindPlace(left, top, right, bottom)` makes a place a `ViewArea`; and the way that counts in thousandths, `Thousandths` with its `ThousandthsScale` |
@@ -1700,6 +1708,7 @@ no poor answer takes anybody away, and that 5,000 looks grow it no larger than i
 it, holds that somebody without a number is told of at once, and that their story goes on with whoever they turn out to
 be. `FollowedVisitTests`, in `Movements/Waking/Following/`, holds that a look with nothing new is one request and wakes
 nobody, and that whoever came is told of whatever the AI says, however slow it is, and after quiet too.
+`FollowedMarksTests`, beside it, holds that such a photo shows only the form's own choices, and never a posture of before.
 
 `Movements/Waking/Closer/` holds the closer look. `CloserPictureTests` holds which part of the photo reaches the reader
 and what the AI is told of its answer. `CloserRefusalTests` holds the refusals that cost no look, the one count and that

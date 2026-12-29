@@ -60,7 +60,9 @@ and at the very last anywhere, since a name is never left out.
 
 A box may have more words, which stand on a second line under its label. All the labels get their places first. Then the
 larger plate is tried right beside its own box: above it, at a side or below it. It has to be off every other plate and off
-everybody, from head to feet. Where there is no such place the label stands alone.
+everybody, from head to feet. A box may also have fewer words, for where the whole line is too wide. Every box gets its
+fewer words first, and only then the whole line where there is still room, so one person's long line never takes another's
+short one. Where there is no place for either the label stands alone.
 
 Line and letters grow with the photo: at 2304 pixels wide the line is 3 and the letters are 32. On a computer with no
 typeface the plate is still drawn, sized by the number of letters, and nothing can be read on it.
@@ -79,7 +81,7 @@ typeface the plate is still drawn, sized by the number of letters, and nothing c
 | `Cutting/PictureCutter.cs` | Cutting, sizing and writing the JPEG |
 | `Cutting/Brightener.cs` | Measuring the light and lifting the tones |
 | `Cutting/PictureCut.cs` | The result |
-| `Marking/LabelledBox.cs` | A box, its label, more words for it and whether somebody is in it |
+| `Marking/LabelledBox.cs` | A box, its label, more words for it, fewer ones for little room, and whether somebody is in it |
 | `Marking/PictureMarker.cs` | The marked copy |
 | `Marking/MarkPen.cs` | The line, the plate, their colours and sizes |
 | `Marking/PlateLayout.cs`, `Plate.cs` | Every plate of one photo together, off the heads, and one plate with its lines |

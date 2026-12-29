@@ -10,6 +10,7 @@ using Nagwag.Packs.Watch.Reading.People.Comparing;
 using Nagwag.Packs.Watch.Reading.People.Kinds;
 using Nagwag.Packs.Watch.Reading.People.Looks;
 using Nagwag.Packs.Watch.Reading.People.Places;
+using Nagwag.Packs.Watch.Reading.People.Postures;
 
 namespace Nagwag.Packs.Watch.Reading.People;
 
@@ -62,8 +63,8 @@ internal static class PeopleForm
         // The animals go first, and then the places, so neither ever costs a person their entry.
         var sorted = KindForm.Sort(list, trustsAnimals);
         list = sorted.People;
-        IReadOnlyList<SaidPlace> places = [];
-        if (seen is not null) (list, places) = PlacedForm.TakeOutPlaces(list);
+        IReadOnlyList<(SaidPlace Place, PersonPosture Posture)> placed = [];
+        if (seen is not null) (list, placed) = PlacedForm.TakeOutPlaces(list);
 
         IReadOnlyList<DescribedPerson> persons = compares
             ? [.. ReadList<ComparedPerson>(list).Select(person => person.Describe())]
@@ -74,6 +75,8 @@ internal static class PeopleForm
                 ? person with { Word = PersonWord.Person, IsUnclear = true }
                 : person)
         ];
+        if (seen is not null)
+            persons = [.. persons.Select((person, at) => person with { Posture = placed[at].Posture })];
         var reading = ReadingForm.Read(rest, pictures: 1, limits,
             listsSomebody: persons.Count + sorted.Animals.Count > 0);
         var counted = reading.People switch
@@ -91,7 +94,7 @@ internal static class PeopleForm
                     notListed: Math.Max(0, counted - persons.Count))
         };
 
-        SaidMark MarkOf(DescribedPerson person, int at) => new(person.Word.Wire(), places[at], PersonAt: at);
+        SaidMark MarkOf(DescribedPerson person, int at) => new(person.Word.Wire(), placed[at].Place, PersonAt: at);
     }
 
     /// <summary>

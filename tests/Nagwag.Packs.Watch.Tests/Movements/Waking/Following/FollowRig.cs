@@ -1,4 +1,5 @@
 using Microsoft.Extensions.AI;
+using Nagwag.Packs.Watch.Marks.Scales;
 using Nagwag.Packs.Watch.Movements;
 using Nagwag.Packs.Watch.Movements.Story;
 using Nagwag.Packs.Watch.Movements.Waking;
@@ -33,7 +34,9 @@ internal sealed class FollowRig : IAsyncDisposable
     /// What the small copy of a visit's first photo is read as; left out, nothing gives such a first word.
     /// </param>
     /// <param name="most">What the looking may use; left out, what the program comes with.</param>
-    public FollowRig(int wordsWithin = 0, Func<Task<ChatResponse>>? firstWord = null, WakeLimits? most = null)
+    /// <param name="givesPlaces">Whether the reader says where everybody is, in thousandths.</param>
+    public FollowRig(int wordsWithin = 0, Func<Task<ChatResponse>>? firstWord = null, WakeLimits? most = null,
+        bool givesPlaces = false)
     {
         Reader = new PretendModel(_ => _answer());
         var limits = (most ?? WakeLimits.Default) with { WordsWithin = TimeSpan.FromSeconds(wordsWithin) };
@@ -45,11 +48,12 @@ internal sealed class FollowRig : IAsyncDisposable
         Rig = new AwakeRig(limits, first: first, story: rig =>
         {
             Camera = new StagedCamera(rig.Clock);
-            // Only a real picture has a small copy to give the first word from.
-            if (firstWord is not null) Camera.Still = File.ReadAllBytes(RepositoryFolder.PathOf(APicture));
+            // Only a real picture has a small copy to give the first word from, and a size to give places on.
+            if (firstWord is not null || givesPlaces)
+                Camera.Still = File.ReadAllBytes(RepositoryFolder.PathOf(APicture));
             var photographer = new EyePhotographer(Camera.OpenAsync, PhotoLimits.Default, rig.Clock);
-            var reader = new PictureReader(Reader, ReadingLimits.Default, TimeProvider.System,
-                refusalOf: AwakeRig.RefusalOf);
+            var reading = ReadingLimits.Default with { Places = givesPlaces ? new Thousandths() : null };
+            var reader = new PictureReader(Reader, reading, TimeProvider.System, refusalOf: AwakeRig.RefusalOf);
             return Story = new StoryLook(rig.Turn, photographer, reader, EventPhotoLimits.Default, rig.People,
                 rig.Clock);
         });
@@ -76,8 +80,8 @@ internal sealed class FollowRig : IAsyncDisposable
         $$"""
           {"people":1,"writing_to_you":false,"persons":[{"kind":"man","match":"{{(like is null ? "somebody_else"
               : "on_the_list")}}","like":{{like?.ToString() ?? "null"}},"spot":"left","posture":"{{posture}}",
-           "does":"{{does}}","holds":"","clothing":"hoodie","colour":"black","hat":"none","shoes":"boots"}],
-           "others":[],"changed":"","cannot_see":""}
+           "box":[100,300,300,900],"does":"{{does}}","holds":"","clothing":"hoodie","colour":"black","hat":"none",
+           "shoes":"boots"}],"others":[],"changed":"","cannot_see":""}
           """;
 
     /// <summary>From now on the reader answers this.</summary>

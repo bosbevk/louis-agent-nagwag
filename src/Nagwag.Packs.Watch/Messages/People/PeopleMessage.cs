@@ -71,6 +71,10 @@ public enum PeopleMessage
     [Holes(typeof(ColourHoles))]
     InColour,
 
+    [Description("lying down")] LyingDown,
+
+    [Description("bent down")] BentDown,
+
     [Description("{Before} or {Last}")]
     [Holes(typeof(OrLastHoles))]
     OrLast

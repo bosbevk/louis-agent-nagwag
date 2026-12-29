@@ -252,7 +252,8 @@ The watchman may also look closer at one marked place: a larger cut of that same
 That makes four looks at one photo in all: the first reading, and up to three questions or closer looks.
 
 When you say `yes` or type `show me`, the photo opens with a purple box round each person, named "man 1".
-Under the name stands what he wears, such as "blue shirt", when that is clear and there is room beside him. The name is
+Under the name stands what he wears and whether he stands, sits, walks, lies down or is bent down, such as "blue shirt,
+sitting", as far as that is clear and there is room beside him. The name is
 the same when they only look like man 1: the watchman tells you of that doubt in words, not on the photo. A thing the
 watchman told you of has a box with a word and its letter, such as "bottle B", as in "Something lies by the gate (B)." When
 it has no plain word for it you read "thing B", so ask what it is. An animal has a box too, and so has what somebody

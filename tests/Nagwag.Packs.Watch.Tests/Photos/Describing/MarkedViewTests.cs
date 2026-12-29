@@ -1,6 +1,7 @@
 using Microsoft.Extensions.AI;
 using Nagwag.Packs.Watch.Marks;
 using Nagwag.Packs.Watch.Marks.Checking;
+using Nagwag.Packs.Watch.Marks.Telling;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Describing;
@@ -68,11 +69,13 @@ public sealed class MarkedViewTests
         });
     }
 
-    /// <summary>What he wears stands on the copy under his name, as on the watch's own photo.</summary>
+    /// <summary>
+    /// What he wears and how he stands is on the copy under his name, as on the watch's own photo.
+    /// </summary>
     [Test]
-    public async Task WhatSomebodyWears_StandsOnTheCopy()
+    public async Task HowSomebodyIs_StandsOnTheCopy()
     {
-        var model = PretendModel.Saying(Read(AMan));
+        var model = PretendModel.Saying(Read(AMan.Replace("\"left\"", "\"posture\":\"standing\",\"left\"")));
 
         await AskAsync(model, isDescribed: true);
 
@@ -80,7 +83,9 @@ public sealed class MarkedViewTests
         var limits = ReadingLimits.Default with { Places = new SeenLimits(2576, 4784) };
         var look = await new PictureReader(model, limits, _camera.Clock)
             .ReadLookAsync(photo.ToPictureToRead(), [], CancellationToken.None);
-        var marks = LabelledMarks.Of(look.Marks!, ["man 1"], ["black coat"]);
+        var marks = LabelledMarks.Of(look.Marks!, ["man 1"], [new PlateWords("black coat", "standing")]);
+        // Without him both copies would be the same whatever stands under his name.
+        Assert.That(marks.People, Is.EqualTo(1));
         Assert.That(copy.Span.SequenceEqual(PhotoMarker.Draw(new OfferedPhoto(photo, marks))), Is.True);
     }
 

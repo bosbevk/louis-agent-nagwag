@@ -10,9 +10,11 @@ using Nagwag.Bench.Checks.Evals.Stops;
 using Nagwag.Bench.Checks.Messages.Holes.Looks;
 using Nagwag.Bench.Checks.Messages.Looks;
 using Nagwag.Packs.Watch.Marks;
+using Nagwag.Packs.Watch.Marks.Telling;
 using Nagwag.Packs.Watch.Reading;
 using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Packs.Watch.Reading.First;
+using Nagwag.Packs.Watch.Reading.People.Postures;
 using Nagwag.Pictures.Cutting;
 using Nagwag.Pictures.Marking;
 using Nagwag.Pictures.Opening;
@@ -74,7 +76,10 @@ public sealed class LooksTry(LiveReader reader, ReadingLimits limits, TextWriter
             var look = await pictures.ReadLookAsync(picture, listed: [], stopping);
             return look.Marks is { } marks
                 ? LabelledMarks.Of(marks, [.. look.Persons.Select(person => person.Word.Wire())],
-                    [.. look.Persons.Select(person => person.Looks.TellClothing())])
+                    [
+                        .. look.Persons.Select(person =>
+                            new PlateWords(person.Looks.TellClothing(), person.Posture.TellOnPhoto()))
+                    ])
                 : null;
         });
 
