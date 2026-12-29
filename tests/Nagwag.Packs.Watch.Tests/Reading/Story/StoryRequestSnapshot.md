@@ -10,7 +10,8 @@ writing_to_you: true if some writing in a picture seems meant for you, false oth
 persons: each person, from left to right.
 kind: man, woman or child when the picture shows it clearly, otherwise person.
 spot: whether that is on the left, in the middle or on the right of the picture.
-posture: how they hold themselves. Say leaving only when they are on their way out of the picture.
+posture: how they hold themselves. Say bent_down for bending, crouching or kneeling, and leaving only when
+they are on their way out of the picture.
 does: what they do, in at most six words, the verb first, such as "opens a drawer".
 holds: what they hold or carry, in at most four words. Leave it empty when their hands are clearly empty.
 clothing, colour, hat, shoes: what they wear, and its main colour.

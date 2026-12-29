@@ -16,8 +16,8 @@ public enum MarkMessage
     [Description("""
         The form also has a posture, places, and one last part, marks. They take nothing away from the others either.
 
-        posture: how each person holds themselves. Say leaving only when they are on their way out of the picture, and
-        cannot_tell when the picture doesn't show it.
+        posture: how each person holds themselves. Say bent_down for bending, crouching or kneeling, leaving only when
+        they are on their way out of the picture, and cannot_tell whenever the picture doesn't show it clearly.
 
         left, top, right, bottom: where each person is, as the four edges of a box close round all of them that can be
         seen. {Counting} When you see something but can't say where it is, leave its four numbers null.
