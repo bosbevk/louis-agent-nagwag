@@ -114,4 +114,69 @@ public sealed class MovementTests
 
         Assert.That(rig.Asked, Is.EqualTo(new double[] { 0, 1, 1, 2, 3, 4 }));
     }
+
+    /// <summary>The motion sensor's yes holds for five seconds, and only then is there nothing.</summary>
+    [Test]
+    public async Task TheMotionSensorsYes_HoldsForFiveSeconds()
+    {
+        await using var rig = new ListeningRig(now => now is 1 ? Reply.Yes : Reply.No);
+
+        rig.Pass(8);
+
+        Assert.That(Changes(rig), Is.EqualTo(new[]
+        {
+            (0d, SensorsNow.Nothing), (1d, SensorsNow.Notices), (6d, SensorsNow.Nothing)
+        }));
+    }
+
+    /// <summary>The radar says no in the middle of a walk, so its yes holds for ten.</summary>
+    [Test]
+    public async Task TheRadarsYes_HoldsForTenSeconds()
+    {
+        await using var rig = new ListeningRig(now => now is 1 ? Reply.RadarYes : Reply.No);
+
+        rig.Pass(13);
+
+        Assert.That(Changes(rig), Is.EqualTo(new[]
+        {
+            (0d, SensorsNow.Nothing), (1d, SensorsNow.Notices), (11d, SensorsNow.Nothing)
+        }));
+    }
+
+    /// <summary>A sensor that can't be heard never counts as nothing: the other one decides.</summary>
+    [Test]
+    public async Task ASilentSensor_LeavesTheOtherToDecide()
+    {
+        await using var rig = new ListeningRig(_ => Reply.Read(motionSensor: null, radar: true));
+
+        rig.Pass(20);
+
+        Assert.That(rig.Nows.Select(one => one.Now).Distinct(), Is.EqualTo(new[] { SensorsNow.Notices }));
+    }
+
+    /// <summary>With neither heard, nobody knows, and that is never told as nothing.</summary>
+    [Test]
+    public async Task WithBothSensorsSilent_ItIsOut()
+    {
+        await using var rig = new ListeningRig(now => now < 3 ? Reply.No : Reply.Unread);
+
+        rig.Pass(20);
+
+        Assert.That(rig.Nows.Last().Now, Is.EqualTo(SensorsNow.Out));
+    }
+
+    /// <summary>An Eye that stops answering leaves nobody who knows.</summary>
+    [Test]
+    public async Task WithTheEyeSilent_ItIsOut()
+    {
+        await using var rig = new ListeningRig(now => now < 3 ? Reply.BothYes : Reply.Held);
+
+        rig.Pass(30);
+
+        Assert.That(rig.Nows.Last().Now, Is.EqualTo(SensorsNow.Out));
+    }
+
+    /// <summary>What the sensors were said to say, each time it became something else.</summary>
+    private static IReadOnlyList<(double, SensorsNow)> Changes(ListeningRig rig) =>
+        [.. rig.Nows.Where((one, index) => index == 0 || rig.Nows[index - 1].Now != one.Now)];
 }

@@ -677,10 +677,18 @@ never ends its turn, for that or any other reason, the reading still counts. Peo
 whose number is unsure, get the program's own sentence, below. Only when it shows nobody, or can't tell and has nobody
 unsure, do you read that the turn failed.
 
-While the AI looks after what moved, `MovementLines` holds the sensors' own line of it. A movement the AI told you of
-keeps that line in the log alone. When nobody can look, since the hour is full, the Eye refuses, you are busy, the turn
-fails or the listening ends, what is held is shown, and so is each movement after it until a look works again. Lines about
-a sensor or an Eye that can't be heard are never held.
+When a visit begins you read the sensors' line at once, with no AI and however busy you are. A visit begins with the
+first thing either sensor notices, and it ends once neither of them notices anything, as section 16 says. That first line
+never waits for a later message either, though the sensor has no line left in its stock.
+
+While the AI looks after what moved, `MovementLines` holds the line of each later movement of the visit. A movement the
+AI told you of keeps that line in the log alone. When nobody can look, since the hour is full, the Eye refuses, you are
+busy, the turn fails or the listening ends, what is held is shown, and so is each movement after it until a look works
+again. Lines about a sensor or an Eye that can't be heard are never held.
+
+Once you have read of a movement, no line of it follows, also not one that was only counted for a later message. So when
+the AI or the program has told you of what moved, `MovementLines` has the chat's door take those movements out of what
+still waits there.
 
 The AI may also say that there is nothing new, and code doesn't take its word for that. It stands only when the reader saw
 people, no more of them than you were told of, and no writing meant for it, and when nobody among them has an unsure
@@ -902,6 +910,11 @@ old one has ended, so the two never run side by side. An ask that won't end gets
 behind. Whatever goes wrong with an ask, the asking goes on. No reading is neither yes nor no, so a sensor's last answer
 still counts, but only until five seconds have passed since its last reading. After that nobody knows what happened in
 between, so its last yes is forgotten too, and its next yes is a new movement.
+
+After each answer the listening also says what the two sensors say together now, as `SensorsNow`: they notice something,
+they notice nothing, or neither can be heard. The motion sensor counts as noticing for five seconds after its last yes
+and the radar for ten, which covers the holes measured in each while somebody is there. One sensor that notices is
+enough, and one that can't be heard never counts as nothing, so the other one decides.
 
 An Eye also refuses. In some states it lets nobody read its sensors, and it drops an ask that meets a change of its state.
 A movement is too short to lose a second over the second kind, so the first refusal is asked again at once. After that the

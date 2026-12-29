@@ -39,8 +39,11 @@ public sealed class WokenChat : IAsyncDisposable
         _listening.Start();
     }
 
-    /// <summary>What stands on the person's screen, in order.</summary>
+    /// <summary>What stands on the person's screen under the visit's first line, in order.</summary>
     public IReadOnlyList<string> Lines => [.. _lines];
+
+    /// <summary>The visit's first line, once it stood on the screen before anything else; none otherwise.</summary>
+    public string? VisitLine { get; private set; }
 
     /// <summary>Starts it beside this chat, whose settings have the switch on, with this Eye.</summary>
     public static async Task<WokenChat> StartAsync(BenchChat chat, PretendEye eye)
@@ -77,7 +80,10 @@ public sealed class WokenChat : IAsyncDisposable
     /// <summary>The chat's place for a line.</summary>
     private Func<string, bool>? Show(string text)
     {
-        _lines.Enqueue(text);
+        var isVisitLine = VisitLine is null && _lines.IsEmpty &&
+                          text.EndsWith("noticed something.", StringComparison.Ordinal);
+        if (isVisitLine) VisitLine = text;
+        else _lines.Enqueue(text);
         return null;
     }
 }

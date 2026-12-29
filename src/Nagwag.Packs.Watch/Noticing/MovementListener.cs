@@ -10,6 +10,7 @@ internal sealed class MovementListener : IAsyncDisposable
     private readonly Func<CancellationToken, Task<PresenceAnswer>> _ask;
     private readonly Action<Notice> _tell;
     private readonly Action<Exception> _tellEnd;
+    private readonly Action<SensorsNow>? _tellNow;
     private readonly ListeningLimits _limits;
     private readonly TimeProvider _clock;
     private readonly NoticeWatch _watch;
@@ -19,11 +20,13 @@ internal sealed class MovementListener : IAsyncDisposable
 
     /// <summary>A listener whose asking is under way, on a thread of its own.</summary>
     private MovementListener(Func<CancellationToken, Task<PresenceAnswer>> ask, Action<Notice> tell,
-        Action<Exception> tellEnd, ListeningLimits limits, TimeProvider clock, NoticingSensors listened)
+        Action<Exception> tellEnd, ListeningLimits limits, TimeProvider clock, NoticingSensors listened,
+        Action<SensorsNow>? tellNow)
     {
         _ask = ask;
         _tell = tell;
         _tellEnd = tellEnd;
+        _tellNow = tellNow;
         _limits = limits;
         _clock = clock;
         _watch = new NoticeWatch(limits, clock, listened);
@@ -50,10 +53,14 @@ internal sealed class MovementListener : IAsyncDisposable
     /// <param name="limits">How often to ask, and how long to wait.</param>
     /// <param name="clock">The time, for the asks and for the notices.</param>
     /// <param name="listened">The sensors the Eye has, which alone are heard and can be told as lost.</param>
+    /// <param name="tellNow">
+    /// Gets what the sensors say together after each answer, after its notices. It must be quick too.
+    /// </param>
     public static MovementListener Start(Func<CancellationToken, Task<PresenceAnswer>> ask, Action<Notice> tell,
         Action<Exception> tellEnd, ListeningLimits limits, TimeProvider clock,
-        NoticingSensors listened = NoticingSensors.MotionSensor | NoticingSensors.Radar) =>
-        new(ask, tell, tellEnd, limits, clock, listened);
+        NoticingSensors listened = NoticingSensors.MotionSensor | NoticingSensors.Radar,
+        Action<SensorsNow>? tellNow = null) =>
+        new(ask, tell, tellEnd, limits, clock, listened, tellNow);
 
     /// <summary>Stops asking, and comes back when nothing more will be told.</summary>
     public async ValueTask DisposeAsync()
@@ -162,10 +169,11 @@ internal sealed class MovementListener : IAsyncDisposable
         await Task.WhenAny(ends);
     }
 
-    /// <summary>Hands on each notice, in its order.</summary>
+    /// <summary>Hands on each notice, in its order, and then what the sensors say now.</summary>
     private void Tell(IReadOnlyList<Notice> notices)
     {
         foreach (var notice in notices) Guard(() => _tell(notice));
+        Guard(() => _tellNow?.Invoke(_watch.SensorsNow));
     }
 
     /// <summary>Tells something. One that can't be told is lost alone, and everything after it goes on.</summary>

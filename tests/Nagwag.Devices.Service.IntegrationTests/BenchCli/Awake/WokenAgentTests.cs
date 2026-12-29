@@ -40,8 +40,8 @@ public class WokenAgentTests
     private static readonly string[] EveryTool = ["Conclude", "GetToday", "LookCloser", "LookNow"];
 
     /// <summary>
-    /// One movement: what it saw and the offer, and no line of the sensors' own. The photo opens on no screen until
-    /// the person asks, and then that very one, with nothing more asked of the Eye.
+    /// One movement: the visit's first line, then what it saw and the offer, and no other line of the sensors. The
+    /// photo opens on no screen until the person asks, and then that very one, with nothing more asked of the Eye.
     /// </summary>
     [Test]
     public async Task AMovement_IsToldInItsWords_AndItsPhotoOpensOnlyWhenAsked()
@@ -66,6 +66,8 @@ public class WokenAgentTests
             Assert.Multiple(() =>
             {
                 Assert.That(woken.Lines[0], Does.Match(@"^\d\d:\d\d  A man ").And.EndsWith($"{Said} {Offer}"));
+                Assert.That(woken.VisitLine,
+                    Does.Match(@"^\d\d:\d\d:\d\d The motion sensor and the radar noticed something\.$"));
                 Assert.That(woken.Lines[1], Is.EqualTo("Here is that photo."));
                 Assert.That((openedByItself, passed), Is.EqualTo((0, "")));
                 Assert.That(photos.Viewer.Given.Single().Jpeg, Is.EqualTo(Picture));
@@ -310,11 +312,11 @@ public class WokenAgentTests
         {
             await using var woken = await WokenChat.StartAsync(chat, eye);
             await MoveAsync(eye);
-            await UntilAsync(() => woken.Lines.Count == 2, "What it says");
+            await UntilAsync(() => woken.Lines.Count == 1, "What it says");
 
             Assert.Multiple(() =>
             {
-                Assert.That(woken.Lines[1], Does.EndWith("  Something moved, and I couldn't look."));
+                Assert.That(woken.Lines[0], Does.EndWith("  Something moved, and I couldn't look."));
                 Assert.That(eye.Calls.Names.Distinct().Where(name => name != "motion_get_presence"), Is.Empty);
                 Assert.That(eye.Camera.PicturesAsked, Is.Zero);
                 Assert.That(photos.Viewer.Given, Is.Empty);
@@ -339,9 +341,9 @@ public class WokenAgentTests
         {
             await using var woken = await WokenChat.StartAsync(chat, eye);
             await MoveAsync(eye);
-            await UntilAsync(() => woken.Lines.Count == 2, "That it failed");
+            await UntilAsync(() => woken.Lines.Count == 1, "That it failed");
 
-            Assert.That(woken.Lines[1], Does.EndWith("  I couldn't tell what it was. Have a look yourself."));
+            Assert.That(woken.Lines[0], Does.EndWith("  I couldn't tell what it was. Have a look yourself."));
             Assert.That(model.Requests.All, Has.Count.EqualTo(isPriced ? 7 : 1));
         });
     }
@@ -367,14 +369,14 @@ public class WokenAgentTests
         {
             await using var woken = await WokenChat.StartAsync(chat, eye);
             await MoveAsync(eye);
-            await UntilAsync(() => woken.Lines.Count == 2, "What it says");
+            await UntilAsync(() => woken.Lines.Count == 1, "What it says");
             var passed = (woken.Type("yes"), woken.Type("show me"));
 
             var request = model.Requests.All[0];
             Assert.Multiple(() =>
             {
                 Assert.That(model.Requests.All, Has.Count.EqualTo(2), "its own two, and none of a reader");
-                Assert.That(woken.Lines[1], Does.EndWith("  Something moved, and I can't look."));
+                Assert.That(woken.Lines[0], Does.EndWith("  Something moved, and I can't look."));
                 Assert.That(ToolsOf(request), Is.EquivalentTo(EveryTool.Except(["LookNow", "LookCloser"])));
                 Assert.That(string.Join('\n', request.Parts.Values), Does.Contain("You can't look"));
                 // Both words go to the chat, the first with what was told before it.

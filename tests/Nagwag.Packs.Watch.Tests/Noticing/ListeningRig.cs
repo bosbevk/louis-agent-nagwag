@@ -30,7 +30,8 @@ internal sealed class ListeningRig : IAsyncDisposable
     {
         _script = script;
         _start = Clock.GetTimestamp();
-        _listener = MovementListener.Start(AskAsync, Hear, End, ListeningLimits.Default, Clock, listened);
+        _listener = MovementListener.Start(AskAsync, Hear, End, ListeningLimits.Default, Clock, listened,
+            now => Nows.Add((Clock.GetElapsedTime(_start).TotalSeconds, now)));
         // The first round runs on a thread of its own, and until it waits the clock has no timer of its to fire.
         if (!_listener.FirstWait.Wait(Longest)) throw new TimeoutException("The listener never came to wait.");
     }
@@ -40,6 +41,9 @@ internal sealed class ListeningRig : IAsyncDisposable
 
     /// <summary>Everything that was told, in its order.</summary>
     public List<Notice> Told { get; } = [];
+
+    /// <summary>What the sensors said together after each answer, with the second it came.</summary>
+    public List<(double At, SensorsNow Now)> Nows { get; } = [];
 
     /// <summary>The faults it was told that the listening ended by.</summary>
     public List<Exception> Ended { get; } = [];

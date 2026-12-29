@@ -228,12 +228,16 @@ public sealed class WatchPack : IAgentPack
     /// Whom the AI is woken through, where the pack was made with limits for that; none when it isn't. Then no photo
     /// opens by itself, since the AI looks at the same movements.
     /// </param>
+    /// <param name="withdraw">
+    /// Takes the movements of a stretch of time out of what of <paramref name="tell"/>'s news still waits to be said,
+    /// once the person has read of them; none where nothing waits.
+    /// </param>
     public EventListening StartListening(HealthRead opening, bool opensPhotos, EventPhotoLimits photos, ILogger log,
         Action<News> tell, NoticingSensors listened = NoticingSensors.MotionSensor | NoticingSensors.Radar,
-        IAwakeHost? awake = null)
+        IAwakeHost? awake = null, Action<DateTimeOffset, DateTimeOffset>? withdraw = null)
     {
         // With the AI woken, a movement's line waits for what that comes to.
-        var lines = new MovementLines(tell, TimeProvider.System);
+        var lines = new MovementLines(tell, TimeProvider.System, withdraw);
         return StartListening(opening, opensPhotos, photos, log, listened,
             sensors => [new NewsHearer(new NewsSource(sensors, TimeProvider.System), lines.Tell)], awake, lines);
     }
@@ -264,8 +268,9 @@ public sealed class WatchPack : IAgentPack
         {
             heard.Hear(notice);
             byItself?.Hear(notice);
-        }, listened, heard.HearTheEnd);
-        return new EventListening(listening, byItself, heard.HearAnotherEye, waking);
+        }, listened, heard.HearTheEnd, lines is null ? null : lines.Hear);
+        return new EventListening(listening, byItself, heard.HearAnotherEye, waking,
+            waking is null ? lines : null);
     }
 
     /// <summary>Starts waiting for movements the AI is woken for.</summary>

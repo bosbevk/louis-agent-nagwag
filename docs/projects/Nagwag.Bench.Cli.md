@@ -869,6 +869,10 @@ between two of them, and gets one back for every ten minutes in which it noticed
 is told together, ten minutes after the oldest of it. All but the ten minutes for a line back are settings, in the table
 under *Configuration*.
 
+One line is never counted: the first one of a visit, which is what the sensors notice after they noticed nothing. It
+comes at once, also when no line is in hand. And once you have read of a movement, from that line or from the AI, no line
+of it comes later.
+
 ### 14. The AI that is woken
 
 Unless `Pictures:LookByThemselves` is `false`, the program wakes a second agent when your sensors notice something. It

@@ -20,6 +20,9 @@ internal interface IHeldLines
     /// <summary>The turn saw a photo that says nothing of who was noticed, so its lines are shown, as one.</summary>
     void ShowSeen(IReadOnlyList<Moved> moved);
 
+    /// <summary>The person has read of these movements, so no line of them may follow, wherever it waits.</summary>
+    void Withdraw(IReadOnlyList<Moved> moved);
+
     /// <summary>Nobody can look: what is held is shown, and each movement from now on as it comes.</summary>
     void GiveUp();
 

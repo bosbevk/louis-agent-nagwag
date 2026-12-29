@@ -69,6 +69,12 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
     public void Tell(News news) => _turns.Writer.TryWrite(() => Take(news));
 
     /// <summary>
+    /// The person has read of the movements of this stretch, so no line of theirs that still waits is said.
+    /// </summary>
+    public void Withdraw(DateTimeOffset from, DateTimeOffset until) =>
+        _turns.Writer.TryWrite(() => _door.Withdraw(from, until));
+
+    /// <summary>
     /// Whether the last thing said here offers the person a photo, with no line of theirs gone to the AI since.
     /// </summary>
     public bool IsOfferLast => _isOfferLast;

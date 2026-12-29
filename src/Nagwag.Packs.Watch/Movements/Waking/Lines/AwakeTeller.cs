@@ -89,6 +89,7 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
         Before = new ToldBefore(clock.GetUtcNow(), plain, doubts);
         Tell(new AwakeNews(movementAt, said, Why: null, HasPhoto: hasPhoto, Doubts: doubts, InFull: inFull),
             hasPhoto ? offered : null);
+        parts.Lines.Withdraw(moved);
         NoteTold([.. names.Where(new NamesSaid(said).Has).Union(doubts?.Named ?? [])]);
         parts.Log.Write(movementAt, AwakeLogMessage.Told);
     }
@@ -120,6 +121,8 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
             var news = new AwakeNews(movementAt, Said: null, Why: null, HasPhoto: hasPhoto, Sees: end.MostPeople,
                 Names: end.Names);
             Tell(news, hasPhoto ? offered : null);
+            // The line shown just now may have been kept for later, and these words told the person of it.
+            parts.Lines.Withdraw(moved);
             if (news.TellsNames) NoteTold(news.Names!);
             return AwakeLogMessage.ToldByTheProgram;
         }

@@ -37,16 +37,28 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
     private readonly ConcurrentQueue<News> _shown = new();
     private readonly IReadOnlyList<DevicePart> _pretend;
 
+    private readonly ConcurrentQueue<(DateTimeOffset From, DateTimeOffset Until)> _withdrawn = new();
+
     /// <summary>One that waits for movements already.</summary>
+    /// <param name="visitIsTold">
+    /// Whether the sensors have noticed something all along, so the visit's first line is behind them and each movement
+    /// here is a later one of it.
+    /// </param>
     public AwakeRig(WakeLimits? limits = null, NoticingSensors fitted = Both, bool canLook = true,
-        HealthRead? opening = null)
+        HealthRead? opening = null, bool visitIsTold = true)
     {
         Limits = limits ?? WakeLimits.Default;
         Health = opening ?? EventPhotosRig.Pretend;
         _pretend = Health.Health?.PretendParts ?? [];
         Offered = new OfferedPhotos(Limits, Screen);
         Hold = new PhotoLock(Health, () => Task.FromResult(Health), opensByItself: false);
-        Lines = new MovementLines(_shown.Enqueue, Clock);
+        Lines = new MovementLines(_shown.Enqueue, Clock, (from, until) => _withdrawn.Enqueue((from, until)));
+        if (visitIsTold)
+        {
+            Lines.Tell(new News(EyeNews.MotionNoticed, Clock.GetUtcNow() - TimeSpan.FromMinutes(1)));
+            _shown.Clear();
+        }
+
         var parts = new AwakeParts(this, Turn, Hold, Offered, canLook, new AwakeLog(Log), Lines,
             People);
         Watch = new AwakeWatch(parts, Limits, fitted, Clock);
@@ -58,6 +70,9 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
 
     /// <summary>The news of the sensors the person was shown.</summary>
     public IReadOnlyList<News> Shown => [.. _shown];
+
+    /// <summary>The stretches of time whose waiting lines were taken back, since the person read of them.</summary>
+    public IReadOnlyList<(DateTimeOffset From, DateTimeOffset Until)> Withdrawn => [.. _withdrawn];
 
     /// <summary>What looks at the Eye before each photo.</summary>
     public PhotoLock Hold { get; }

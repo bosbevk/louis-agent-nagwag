@@ -191,10 +191,10 @@ public sealed record GatheredNews(IReadOnlyList<GatheredNews.Entry> Entries)
             if (!_countDue.HasValue || item.Due < _countDue) _countDue = item.Due;
         }
 
-        /// <summary>Withdraws just this movement, unless the person has already heard its count.</summary>
-        public bool Remove(News.Walk movement)
+        /// <summary>Withdraws what fits, unless the person has already heard its count.</summary>
+        public bool Remove(Predicate<News> which)
         {
-            if (_items.RemoveAll(item => item.News.Movement == movement) == 0) return false;
+            if (_items.RemoveAll(item => which(item.News)) == 0) return false;
             _countDue = _items.MinBy(item => item.Due)?.Due;
             return true;
         }
