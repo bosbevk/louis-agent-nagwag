@@ -110,7 +110,7 @@ public class WokenAgentTests
                 Assert.That(woken.Lines[0], Does.Match(@"^\d\d:\d\d  A man ").And.EndsWith($"{Said} {Offer}"));
                 Assert.That(woken.VisitLine,
                     Does.Match(@"^\d\d:\d\d:\d\d The motion sensor and the radar noticed something\.$"));
-                Assert.That(woken.Lines[1], Is.EqualTo("Here is that photo."));
+                Assert.That(woken.Lines[1], Does.StartWith("Here it is, from "));
                 Assert.That((openedByItself, passed), Is.EqualTo((0, "")));
                 Assert.That(photos.Viewer.Given.Single().Jpeg, Is.EqualTo(Picture));
                 Assert.That(eye.Camera.PicturesAsked, Is.EqualTo(1));

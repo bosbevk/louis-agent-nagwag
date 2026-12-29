@@ -19,7 +19,18 @@ internal static class ToldNotesWords
     /// </summary>
     public static string PutBefore(NewNotes told, string line)
     {
-        if (told.Notes.Count == 0) return line;
+        string?[] ours = [TellNotes(told), TellOpened(told.Opened)];
+        var before = string.Join('\n', ours.OfType<string>());
+        if (before.Length == 0) return line;
+
+        var theirs = MessageText.Format(ToldNoteText.TheirLine, new TheirLineHoles(line));
+        return $"{before}\n\n{theirs}";
+    }
+
+    /// <summary>What was told, under our own words about it; none when nothing was.</summary>
+    private static string? TellNotes(NewNotes told)
+    {
+        if (told.Notes.Count == 0) return null;
 
         var within = string.Join('\n', told.Notes.Select(Written));
         var framed = new OutsideText(new OutsideSource(OutsideSourceKind.AgentAnswer, Teller), within).Framed();
@@ -27,9 +38,13 @@ internal static class ToldNotesWords
         if (told.LeftOut > 0)
             yours += "\n" + MessageText.Format(ToldNoteText.LeftOut, new LeftOutHoles(told.LeftOut));
 
-        var theirs = MessageText.Format(ToldNoteText.TheirLine, new TheirLineHoles(line));
-        return $"{yours}\n{framed}\n\n{theirs}";
+        return $"{yours}\n{framed}";
     }
+
+    /// <summary>Which photo the program opened for them, in our own words; none when it opened none.</summary>
+    private static string? TellOpened(ToldNote? opened) => opened is null
+        ? null
+        : MessageText.Format(ToldNoteText.Opened, new OpenedHoles(opened.Number, opened.At));
 
     /// <summary>One thing told, with what stands about it.</summary>
     private static string Written(ToldNote note)

@@ -59,7 +59,7 @@ public class CloserLookTests
                 await MoveAsync(eye);
                 await UntilAsync(() => woken.Lines.Count == 1, "What it says");
                 requests = [.. model.Requests.All];
-                await chat.SayAsync(woken.Type("show me")!, Call("ShowToldPhoto", ("number", 1)));
+                woken.Type("show me");
                 await UntilAsync(() => photos.Viewer.Given.Count == 1, "The photo");
                 lines = string.Join('\n', woken.Lines);
             });

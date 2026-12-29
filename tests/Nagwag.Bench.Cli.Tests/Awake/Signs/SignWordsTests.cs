@@ -61,7 +61,7 @@ public sealed class SignWordsTests
     public async Task ASign_KeepsTheOffer_AndReplacesAnUnshownOne()
     {
         await using var rig = new ToldLinesRig();
-        rig.Told.Say(Offer, offersPhoto: true);
+        rig.Told.Say(Offer, new ShownOffer(Guid.NewGuid(), ToldLinesRig.Began));
         await rig.UntilSaidAsync(Offer);
         rig.Screen.Hold();
 

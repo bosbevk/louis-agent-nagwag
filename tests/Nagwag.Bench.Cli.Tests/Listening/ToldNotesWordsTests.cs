@@ -64,6 +64,19 @@ public sealed class ToldNotesWordsTests
         Assert.That(message, Does.StartWith($"{Ours}\nOlder ones left out: 3.\n<outside-text "));
     }
 
+    /// <summary>A photo the program opened for them is named before their line, so the AI knows what "it" is.</summary>
+    [Test]
+    public void APhotoTheProgramOpened_IsNamed()
+    {
+        ToldNote opened = new(2, "18:20", Both, "I see man 1.", HasPhoto: true);
+
+        var message = ToldNotesWords.PutBefore(new NewNotes([], LeftOut: 0, opened), Typed);
+
+        Assert.That(message, Is.EqualTo(
+            "The program opened the photo of note 2, 18:20, on their screen as they asked. By \"it\" or " +
+            $"\"that one\" they mean that photo.\n\nWhat they write now:\n{Typed}"));
+    }
+
     /// <summary>With nothing told the line goes on byte for byte.</summary>
     [Test]
     public void WithNothingTold_TheLineIsUnchanged() =>

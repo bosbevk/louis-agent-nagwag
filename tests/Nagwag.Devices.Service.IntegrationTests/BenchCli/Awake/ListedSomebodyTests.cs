@@ -82,9 +82,10 @@ public class ListedSomebodyTests
             await MoveAsync(eye);
             await UntilAsync(() => woken.Lines.Count == 1, "What it says");
             woken.TypeWhileAway("show me");
-            await UntilAsync(() => woken.Lines.Count == (unmarked is null ? 2 : 3), "The photo");
+            await UntilAsync(() => woken.Lines.Count == 2, "The photo");
 
-            string[] lines = unmarked is null ? ["Here is that photo."] : ["Here is that photo.", unmarked];
+            var here = $"Here it is, from {woken.Lines[0][..5]}.";
+            string[] lines = [unmarked is null ? here : $"{here} {unmarked}"];
             Assert.Multiple(() =>
             {
                 Assert.That(woken.Lines.Skip(1), Is.EqualTo(lines));

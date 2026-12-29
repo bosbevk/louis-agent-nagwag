@@ -13,8 +13,8 @@ internal interface ITypedAnswers
     void Listen();
 
     /// <summary>
-    /// Opens the photo the person was offered last, for a word that can't reach the AI while the Eye is away. It says
-    /// no when there is none.
+    /// Opens the photo the person was offered last, for a word that answers the offer, with no AI asked. It says no
+    /// when there is none.
     /// </summary>
     /// <param name="onlyJustOffered">Whether that offer has to be the last thing the program said.</param>
     bool TryShowPhoto(bool onlyJustOffered);

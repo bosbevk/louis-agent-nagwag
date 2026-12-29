@@ -21,6 +21,9 @@ public sealed class WatchNotes(TimeProvider clock)
     /// <summary>How many of them were handed over already.</summary>
     private int _taken;
 
+    /// <summary>The place of the one whose photo the program opened since the last handing over, if any.</summary>
+    private int? _opened;
+
     /// <summary>Where the photos they speak of are kept; none until the waking has begun.</summary>
     internal OfferedPhotos? Photos { get; set; }
 
@@ -34,6 +37,12 @@ public sealed class WatchNotes(TimeProvider clock)
         lock (_gate) _kept.Add(new Kept(at, origin.WokenBy, sentence, inFull, origin.Photo));
     }
 
+    /// <summary>The program opened this kept photo for the person, which the AI hears with their next line.</summary>
+    public void NoteOpened(Guid photo)
+    {
+        lock (_gate) _opened = _kept.FindLastIndex(kept => kept.Photo == photo) is var at and >= 0 ? at : _opened;
+    }
+
     /// <summary>What was told since this was last asked, each once, the oldest first.</summary>
     public NewNotes TakeNew()
     {
@@ -42,7 +51,9 @@ public sealed class WatchNotes(TimeProvider clock)
             var from = Math.Max(_taken, _kept.Count - MostAtOnce);
             var leftOut = from - _taken;
             _taken = _kept.Count;
-            return new NewNotes([.. Enumerable.Range(from, _kept.Count - from).Select(NoteAt)], leftOut);
+            var opened = _opened is { } at ? NoteAt(at) : null;
+            _opened = null;
+            return new NewNotes([.. Enumerable.Range(from, _kept.Count - from).Select(NoteAt)], leftOut, opened);
         }
     }
 

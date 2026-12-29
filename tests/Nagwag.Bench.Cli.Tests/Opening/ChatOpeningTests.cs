@@ -185,6 +185,17 @@ public sealed class ChatOpeningTests
         Assert.That(ChatOpening.FindWhyNoStart(null, unread), Is.Null);
     }
 
+    /// <summary>A screen that keeps a line until the person presses Enter is said in one line, the last.</summary>
+    [Test]
+    public void APlainScreen_IsSaidToHoldTheLines([Values] bool isPlain)
+    {
+        var said = ChatOpening.Describe(Eye([DevicePart.Speaker]), true, Off, EyeParts.Everything, Model, wakes: true,
+            isPlain);
+
+        var held = "\nThis screen has no colour, so what I notice by myself shows only once you press Enter.";
+        Assert.That(said, Is.EqualTo($"{Watching}\n{Goes}{(isPlain ? held : "")}"));
+    }
+
     /// <summary>The start's lines for this Eye.</summary>
     private static string Describe(HealthRead eye, bool goToTheAi = true, EventPhotoSwitch? photos = null,
         bool wakes = true, ChosenModel? model = null) =>

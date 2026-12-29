@@ -26,35 +26,57 @@ public sealed class OfferedPhotoTests
     private readonly KeptAnswers _answers = new() { Told = "told: " };
 
     /// <summary>
-    /// The word goes to the AI, which picks what it means, with what was told before it. The program opens nothing.
+    /// Right after an offer a clear yes, or a bare "show me", opens the photo by the program itself. No line reaches
+    /// the AI, and the Eye isn't even asked how it is.
     /// </summary>
-    [TestCase("show me")]
-    [TestCase(" Show Me. ")]
-    [TestCase("Wys my.")]
     [TestCase("yes")]
     [TestCase("Ja.")]
     [TestCase("yeah")]
+    [TestCase("yebo")]
     [TestCase("Yes please.")]
-    [TestCase("who is woman 2? show me")]
-    public void WithTheEyeThere_TheWordGoesToTheAi_AfterWhatWasTold(string typed)
+    [TestCase("show me")]
+    [TestCase(" Show Me. ")]
+    [TestCase("Wys my.")]
+    public void RightAfterAnOffer_TheProgramOpensThePhoto_AndAsksNoAi(string typed)
     {
-        _answers.HasPhoto = true;
-        using var lines = Lines(typed, () => Watching);
+        _answers.IsOfferLast = true;
+        var reads = 0;
+        using var lines = Lines(typed, () =>
+        {
+            reads++;
+            return Watching;
+        });
 
-        Assert.That((lines.ReadLine(), string.Join(",", _answers.Given)), Is.EqualTo(($"told: {typed}", "")));
+        var passed = lines.ReadLine();
+
+        Assert.That((passed, string.Join(",", _answers.Given), _answers.Sent.Count, reads),
+            Is.EqualTo(("", "just offered", 0, 0)));
     }
 
     /// <summary>
-    /// While the Eye is away no line reaches the AI, and the bare word still opens the last photo. With none the person
-    /// hears that the Eye is away. Nothing is handed over, so it waits for the next line.
+    /// With something else said last, the word goes to the AI with what was told before it, and nothing opens. So does
+    /// a line that only holds the word, even right after an offer.
     /// </summary>
-    [TestCase("show me", true, "show me")]
-    [TestCase(" Show Me. ", true, "show me")]
-    [TestCase("Wys my.", true, "show me")]
-    [TestCase("yes", true, "yes")]
-    [TestCase("Ja.", true, "yes")]
-    [TestCase("yeah", true, "yes")]
-    [TestCase("show me", false, "show me,SayEyeIsAway")]
+    [TestCase("yes", false, "just offered")]
+    [TestCase("show me", false, "just offered")]
+    [TestCase("who is woman 2? show me", true, "")]
+    [TestCase("no", true, "")]
+    public void OtherwiseTheWordGoesToTheAi_AfterWhatWasTold(string typed, bool isOfferLast, string asked)
+    {
+        (_answers.HasPhoto, _answers.IsOfferLast) = (true, isOfferLast);
+        using var lines = Lines(typed, () => Watching);
+
+        Assert.That((lines.ReadLine(), string.Join(",", _answers.Given)), Is.EqualTo(($"told: {typed}", asked)));
+    }
+
+    /// <summary>
+    /// While the Eye is away no line reaches the AI, and a bare "show me" still opens the last photo. A yes opens one
+    /// only right after its offer. With nothing to open the person hears that the Eye is away.
+    /// </summary>
+    [TestCase("show me", true, "just offered,any offered")]
+    [TestCase("Wys my.", true, "just offered,any offered")]
+    [TestCase("show me", false, "just offered,any offered,SayEyeIsAway")]
+    [TestCase("yes", true, "just offered,SayEyeIsAway")]
     [TestCase("who is woman 2? show me", true, "SayEyeIsAway")]
     public void WithTheEyeAway_TheBareWordOpensThePhoto(string typed, bool hasPhoto, string asked)
     {
@@ -114,7 +136,8 @@ public sealed class OfferedPhotoTests
         lines.ReadLine();
         lines.ReadLine();
 
-        Assert.That(_answers.Given, Is.EqualTo((string[])["Listen", "ForgetOffer", "yes", "SayEyeIsAway"]));
+        Assert.That(_answers.Given,
+            Is.EqualTo((string[])["Listen", "ForgetOffer", "just offered", "SayEyeIsAway"]));
     }
 
     /// <summary>
