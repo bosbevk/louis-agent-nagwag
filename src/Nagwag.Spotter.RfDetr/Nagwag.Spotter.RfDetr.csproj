@@ -1,10 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Where people and animals will be found on a photo with the model RF-DETR, on the main computer. Today it only
-       makes sure that the model's file, and the files that run it, are the very ones the code names, before anything
-       may be made of them. It takes no package and none of our projects. -->
+  <!-- Where people and animals will be found on a photo with the model RF-DETR, on the main computer. Today it makes
+       sure that the model's file, and the files that run it, are the very ones the code names, before anything may be
+       made of them, and loads the latter. It takes no package and none of our projects. -->
   <PropertyGroup>
     <RootNamespace>Nagwag.Spotter.RfDetr</RootNamespace>
+    <!-- For the imports of Intel's C interface, which the compiler writes. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <ItemGroup>

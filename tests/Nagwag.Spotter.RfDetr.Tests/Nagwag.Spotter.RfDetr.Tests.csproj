@@ -14,6 +14,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Nagwag.Spotter.RfDetr\Nagwag.Spotter.RfDetr.csproj" />
+    <!-- The command that puts the runtime's files out of their wheel, which has no test project of its own. -->
+    <ProjectReference Include="..\Nagwag.Bench.Checks\Nagwag.Bench.Checks.csproj" />
   </ItemGroup>
 
   <ItemGroup>

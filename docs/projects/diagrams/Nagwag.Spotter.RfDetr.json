@@ -1,7 +1,7 @@
 {
   "kind": "cards",
   "title": "Nagwag.Spotter.RfDetr at a glance",
-  "caption": "A library that today only makes sure the model's file and the files that run it are the ones the code names. Nothing uses it yet, and no model is run.",
+  "caption": "A library that makes sure the model's file and the files that run it are the ones the code names, and loads the latter. No program uses it yet, and no model is run.",
   "cards": {
     "rows": [
       {
@@ -36,6 +36,12 @@
             "text": "Checks a folder of files and holds them open, with nothing else beside them."
           },
           {
+            "id": "load",
+            "icon": "box",
+            "title": "RuntimeLibraries",
+            "text": "Loads the five checked files by their full paths, in their order."
+          },
+          {
             "id": "refuse",
             "icon": "shield",
             "title": "PinnedFileException",
@@ -48,6 +54,7 @@
       { "from": "top", "to": "pins" },
       { "from": "top", "to": "read" },
       { "from": "top", "to": "hold" },
+      { "from": "top", "to": "load" },
       { "from": "top", "to": "refuse" }
     ]
   }

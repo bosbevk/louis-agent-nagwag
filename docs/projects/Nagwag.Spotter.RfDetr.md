@@ -3,11 +3,11 @@
 > **Explanation.** How the start of the RF-DETR spotter works, and where to look in it. **Elsewhere:** what a spotter is,
 > with its limits and the pretend one, is in [the watch pack's page](Nagwag.Packs.Watch.md#19-boxes-round-people-and-animals).
 
-![Nagwag.Spotter.RfDetr at a glance: a library that nothing uses yet, with PinnedFiles, which names the model's file and the five files that run it in code, PinnedFileReader, which reads a file and hands it out only when it is that one, HeldFiles, which checks a folder of files and holds them open, and PinnedFileException, which says why it couldn't](diagrams/Nagwag.Spotter.RfDetr.svg)
+![Nagwag.Spotter.RfDetr at a glance: a library that no program uses yet, with PinnedFiles, which names the model's file and the five files that run it in code, PinnedFileReader, which reads a file and hands it out only when it is that one, HeldFiles, which checks a folder of files and holds them open, RuntimeLibraries, which loads the five checked files in their order, and PinnedFileException, which says why it couldn't](diagrams/Nagwag.Spotter.RfDetr.svg)
 
 A spotter draws boxes round the people and animals on a photo. This project is where one that does it with the model
-RF-DETR will live. It's a library. It takes no package and none of Nagwag's projects, and nothing uses it yet. No model is
-run here today.
+RF-DETR will live. It's a library. It takes no package and none of Nagwag's projects, and no program uses it yet. No
+model is run here today. What is here checks the files and loads the ones that will run the model.
 
 ## Purpose
 
@@ -22,9 +22,11 @@ first thing here is the check that each file is the very one we know, before any
 The code names each file by three things: its name, its length and its SHA-256, a fingerprint of the bytes that changes
 when any one of them does. None of them is a setting, since a setting could be changed to let another file through.
 
-The model is `rfdetr-nano.onnx`, 116,622,229 bytes, and in the code `PinnedFiles.Model`. What runs it is five files of
-Intel's OpenVINO 2026.5.1 for 64-bit Windows, in `PinnedFiles.Runtime`: `openvino.dll`, `openvino_c.dll`,
-`openvino_intel_cpu_plugin.dll`, `openvino_onnx_frontend.dll` and `tbb12.dll`. There is no such list for another system.
+The model is `rfdetr-nano.onnx`, 116,622,229 bytes, and in the code `PinnedFiles.Model`. It is the Nano size, and Atto,
+Femto, Pico, XL and 2XL have another licence, so none of them may take its place. What runs it is five files of Intel's
+OpenVINO 2026.5.1 for 64-bit Windows, in `PinnedFiles.Runtime`, in the order they are loaded: `tbb12.dll`,
+`openvino.dll`, `openvino_c.dll`, `openvino_onnx_frontend.dll` and `openvino_intel_cpu_plugin.dll`. There is no such list
+for another system.
 
 ### 2. Reading the model
 
@@ -46,15 +48,47 @@ The folder has to hold those files and nothing else, not even a folder of its ow
 loaded along. That is looked at last, when none of the listed files can change any more. Windows does let a new file be
 added beside them afterwards, which this check can't see. If anything is wrong, nothing stays held.
 
-### 4. When it can't
+### 4. Loading the five
 
-You get a `PinnedFileException` with the file's name and one of three faults. `Missing` is no file, or no folder.
-`Unreadable` is something there that can't be read, and a folder standing where the file should be is one way to that.
-`OtherFile` is another length or another fingerprint, or something that lies beside the listed files, and then the name
-is that stranger's. The exception never holds the folder, so what is said of it can't
-give away where a person keeps things. It holds nothing of the system's own error either, since that names the path.
+`RuntimeLibraries.LoadAsync` takes the folder, the list and a loader. On anything but Windows on x64 it stops before it
+opens a file. Otherwise it holds the five as above, and only when every one is right does it load the first. It loads all
+five itself, each by its full path and in the list's order, and lets a library find its neighbours only in its own folder
+or in Windows' own. After each load it asks which file the library came from, and refuses any but ours.
+
+Then it sets what answers our own code's imports. The name `openvino_c` gets the library we loaded, and any other name is
+thrown at. Passing a name on would let the system search for it, and it might find another copy somewhere on the
+computer.
+
+A loaded library is never unloaded, since it has threads of its own, and the files stay held until the program ends.
+`WindowsRuntimeLoader` is the one place that asks the system to load anything.
+
+### 5. When it can't
+
+You get a `PinnedFileException` with one of five faults, and the file's name where one file is at fault. `Missing` is no
+file, or no folder. `Unreadable` is something there that can't be read or loaded, and a folder standing where the file
+should be is one way to that. `OtherFile` is another length or another fingerprint, or a library that came from another
+place. `ExtraFile` is something that lies beside the listed files, and then the name is that stranger's. `OtherSystem` is
+a computer the files aren't made for, and names no file. The exception never holds the folder, so what is said of it
+can't give away where a person keeps things. It holds nothing of the system's own error either, since that names the
+path.
 
 A matching fingerprint proves that it is the same file, not that it is a good one. That rests on where the file came from.
+
+### 6. Where the five come from
+
+They come out of Intel's own wheel on PyPI, `openvino-2026.5.1-23908-cp313-cp313-win_amd64.whl`. A wheel is a zip file.
+You fetch it yourself, and then run one command from the repository's root:
+
+```
+dotnet run --project tests/Nagwag.Bench.Checks -- runtime <wheel>
+```
+
+It checks the wheel's SHA-256 before it opens it, and takes the five files by our own names for them. It writes them into
+`runtime.new` in your `louis-agent Eye\spotter` folder, checks them there, and only then names that folder `runtime`. A
+`runtime` folder that is already there is never written over: move it away by hand first. The command asks no model,
+downloads nothing and runs nothing out of the wheel.
+
+The licences that go along with these files are not in the repository yet.
 
 ## Structure
 
@@ -64,8 +98,12 @@ A matching fingerprint proves that it is the same file, not that it is a good on
 | `Files/PinnedFiles.cs` | `Model`, the model's file, and `Runtime`, the five that run it |
 | `Files/PinnedFileReader.cs` | `ReadAsync(folder, file, cancellationToken)`, the check and the bytes |
 | `Files/HeldFiles.cs` | `HoldAsync(folder, files, cancellationToken)`, the check of a whole folder; its `Paths`, and `Dispose` to let go |
-| `Files/PinnedFileFault.cs` | `Missing`, `Unreadable` or `OtherFile` |
+| `Files/PinnedFileFault.cs` | `Missing`, `Unreadable`, `OtherFile`, `ExtraFile` or `OtherSystem` |
 | `Files/PinnedFileException.cs` | The `Fault` and the `FileName` |
+| `Loading/RuntimeLibraries.cs` | `LoadAsync`, the order, the check of where each came from, and what answers our imports |
+| `Loading/HeldRuntime.cs` | The system check, then the five held |
+| `Loading/IRuntimeLoader.cs` | What loading asks of the system, which a test stands in for |
+| `Loading/WindowsRuntimeLoader.cs` | The real loader |
 
 ## Configuration
 
@@ -82,13 +120,17 @@ memory goes through `PinnedFileReader`, and one the system loads from a path goe
 missing one, a folder in its place and a folder that isn't a full path are refused. It also holds that no word of a
 refusal has the folder in it. `HeldFilesTests` holds that the right files are held by their full paths, that one other
 file, a missing one or a stranger beside them refuses them all, and, on Windows, that a held file can't be changed or
-deleted. Both use small files of their own in a temporary folder, and both write out the real pins. No model and no
-library is loaded.
+deleted. It writes out the real pins too.
+
+`RuntimeLibrariesTests` holds the loading with a loader that only notes what it is asked: nothing is loaded when the last
+file is one byte off, the five go in their order, and no other name is answered. `RuntimeUnpackerTests` and
+`RuntimeCommandTests` hold the command, with small wheels the tests make. All of these use stand-in files in a temporary
+folder, and none reads a model or loads a library.
 
 ## Limits and plans
 
-Nothing here reads a photo, loads a library or runs a model, and nothing calls either check. So nobody has timed them on
-the real files.
+Nothing here reads a photo or runs a model, and no program loads anything with it yet. The real loader and the real wheel
+have not been run by a test, so nobody has seen these five load or timed the checks on them.
 
 ## Related docs
 

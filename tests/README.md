@@ -1739,8 +1739,10 @@ this computer, in a folder of their own. Run them with `dotnet test tests/Nagwag
 
 `Nagwag.Spotter.RfDetr.Tests` is the small one for the spotter with the model RF-DETR. Its `PinnedFileReaderTests` hold
 that a file is taken only when its name, length and SHA-256 are the ones the code names, and its `HeldFilesTests` that
-the files that run the model are held only as a whole, with nothing beside them. Both use small files of their own in a
-temporary folder. No model is read or run, and no library is loaded.
+the files that run the model are held only as a whole, with nothing beside them. `RuntimeLibrariesTests` holds their
+loading, with a loader that only notes what it is asked. The project also holds the command of `Nagwag.Bench.Checks` that
+puts those files out of their wheel, since that program has no test project of its own. All use small files of their own
+in a temporary folder. No model is read or run, and no library is loaded.
 
 Last is `Nagwag.Rules.Tests`, whose tests read the repository itself. They walk it through `RepositoryFiles`, from the
 folder that holds `Nagwag.slnx` down. The walk leaves out `bin` and `obj`, a link, and any folder below the root that

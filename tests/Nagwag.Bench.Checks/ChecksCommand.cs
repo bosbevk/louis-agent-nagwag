@@ -14,5 +14,8 @@ public enum ChecksCommand
     Judge,
 
     /// <summary>Plays a kept run back, with no model asked.</summary>
-    Replay
+    Replay,
+
+    /// <summary>Puts the spotter's runtime files out of their wheel, with no model asked.</summary>
+    Runtime
 }
