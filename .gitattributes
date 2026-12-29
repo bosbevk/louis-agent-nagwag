@@ -38,3 +38,6 @@ hardware/*/history/** -text
 hardware/*/history/**/*.md text eol=lf
 hardware/*/history/**/*.json text eol=lf
 hardware/*/history/**/*.svg text eol=lf
+
+# The licence texts of what the spotter ships are kept byte for byte, since their lengths and hashes are checked.
+src/Nagwag.Spotter.RfDetr/Licences/** -text
