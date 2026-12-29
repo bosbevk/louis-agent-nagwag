@@ -32,6 +32,9 @@ internal sealed class AwakeAgent(Func<AgentEngineFactory> engines, IReadOnlyList
     private Conversation? _conversation;
     private int _turns;
 
+    /// <summary>What the turn that ended last cost, in US dollars; none when nobody knows.</summary>
+    public decimal? LastTurnCost { get; private set; }
+
     /// <summary>
     /// Has it take one turn on this. What it writes beside its tools' arguments goes nowhere. It ends in an error when
     /// the turn goes over what it may use.
@@ -52,11 +55,19 @@ internal sealed class AwakeAgent(Func<AgentEngineFactory> engines, IReadOnlyList
         budget.Turn = usage;
 
         var calls = 0;
-        await foreach (var update in _engine.StreamPromptAsync(conversation, message, cancellationToken))
+        try
         {
-            calls += update.Contents.OfType<FunctionCallContent>().Count();
-            // The framework runs a reply's calls only once this loop asks for more, so none past the limit runs.
-            if (calls > limits.ToolCalls) throw new InvalidOperationException();
+            await foreach (var update in _engine.StreamPromptAsync(conversation, message, cancellationToken))
+            {
+                calls += update.Contents.OfType<FunctionCallContent>().Count();
+                // The framework runs a reply's calls only once this loop asks for more, so none past the limit runs.
+                if (calls > limits.ToolCalls) throw new InvalidOperationException();
+            }
+        }
+        finally
+        {
+            var spent = usage.Total();
+            LastTurnCost = spent.Unpriced == 0 ? spent.Cost ?? 0 : null;
         }
 
         _conversation = conversation;

@@ -142,19 +142,14 @@ internal sealed class AwakeWords(TimeProvider clock)
     private string ReasonFor(AwakeNews news)
     {
         var why = news.Why ?? NoLook.AiFailed;
-        if (why is NoLook.HourFull)
-        {
-            var again = news.LooksAgainAt ?? throw new InvalidOperationException();
-            var until = new UntilHoles(_times.Minute(again, clock.GetLocalNow()));
-            return MessageText.Format(AwakeUserText.HourFull, until);
-        }
-
         return MessageText.Format(ReasonOf(why));
     }
 
     /// <summary>Why nobody could look, as the person reads it.</summary>
     private static AwakeUserText ReasonOf(NoLook why) => why switch
     {
+        NoLook.DayFull => AwakeUserText.DayFull,
+        NoLook.DayNearlyFull => AwakeUserText.DayNearlyFull,
         NoLook.PersonBusy => AwakeUserText.PersonBusy,
         NoLook.EyeAway => AwakeUserText.EyeAway,
         NoLook.CameraBusy => AwakeUserText.CameraBusy,

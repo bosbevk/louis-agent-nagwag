@@ -18,4 +18,16 @@ namespace Nagwag.Packs.Watch.Movements.Waking;
 /// <param name="People">The names that were given in this chat, the only ones the AI's words may hold.</param>
 /// <param name="First">What gives the first word about a new visit; none where nothing can look.</param>
 internal sealed record AwakeParts(IAwakeHost Host, AwakeTurn Turn, PhotoLock Hold, OfferedPhotos Offered,
-    bool CanLook, AwakeLog Log, IHeldLines Lines, PeopleInThisChat People, FirstLook? First = null);
+    bool CanLook, AwakeLog Log, IHeldLines Lines, PeopleInThisChat People, FirstLook? First = null)
+{
+    /// <summary>
+    /// Waits for room in the chat. The sensors' line doesn't wait: a person who is busy has it at once.
+    /// </summary>
+    public async Task<bool> WaitForRoomAsync(TimeSpan longest, CancellationToken stop)
+    {
+        if (await Host.WaitForPersonAsync(TimeSpan.Zero, stop)) return true;
+
+        Lines.GiveUp();
+        return await Host.WaitForPersonAsync(longest, stop);
+    }
+}

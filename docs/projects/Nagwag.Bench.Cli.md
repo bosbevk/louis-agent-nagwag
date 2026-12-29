@@ -884,7 +884,7 @@ example, "14:02  Man 1 sits at the desk, hands behind his head. Nothing that nee
 and a number as they are first seen. Somebody who seems to be back is told of as "Looks like man 1 again", since that is
 never certain, and the program adds that when the AI's own sentence leaves it out. [The pack](Nagwag.Packs.Watch.md#people-by-their-number) gives the numbers in code, and forgets them when
 the chat ends. Whenever it can't look or fails, you get the sensors' line as ever. Somebody you were told of who just sits there is told of once, and
-only the log knows it looked again. [The pack](Nagwag.Packs.Watch.md#how-many-looks-an-hour) decides that in code. When somebody tries a
+only the log knows it looked again. [The pack](Nagwag.Packs.Watch.md#how-long-it-looks) decides that in code. When somebody tries a
 door, a window, a gate or a vehicle, climbs in, hides or carries something off, lies hurt, or there is fire or smoke, it
 is told to say "Get up and look now." first, and then what it is.
 
@@ -923,7 +923,8 @@ the photo." when it shows people and none has a box, or "I couldn't point at eve
 what it told you of has one. A bare `yes` or `ja` does the same, but only while the offer is the last thing the chat
 said, and never at a yes-or-no question. Capitals and a full stop don't matter.
 
-Code holds it back, not the model. It is woken at most twelve times an hour, one turn at a time, takes one photo a turn
+Code holds it back, not the model. While the sensors notice something it looks again as soon as the last look has ended,
+one turn at a time, and stops for the day once looking has cost 25 US dollars in 24 hours. It takes one photo a turn
 and has four looks at it, questions and closer looks counted together, and never starts while you wait for an answer or
 have a question open. A turn that calls too
 many tools, takes too long or costs too much is broken off, and you are told. If its photo showed somebody you weren't
@@ -936,7 +937,7 @@ you hear it again only when he looks different. Of a crowd the program names thr
 people of before." of the rest.
 
 `quiet` stops it with the rest. The
-[watch pack's page](Nagwag.Packs.Watch.md#how-many-looks-an-hour) tells how a visit is followed.
+[watch pack's page](Nagwag.Packs.Watch.md#how-long-it-looks) tells how a visit is followed.
 
 Three things to know. With `Pictures:GoToTheAi` at `false` it is woken and can only say that it can't look. A real camera
 is asked just like a pretend one, and the Eye itself says no, or makes it wait, when that camera is too warm. And it can't
@@ -1068,8 +1069,8 @@ same command when the key is missing.
 | `Pictures:GoToTheAi` | `true` | Whether a picture goes to the AI, when you ask what the camera sees and when it looks by itself; a word that is neither `true` nor `false` stops the start |
 | `Pictures:OpenByThemselves` | `false` | Whether one photo opens by itself for each event of the Eye that both of its sensors noticed; only `true` turns it on, and today only a pretend camera is asked |
 | `Pictures:LookByThemselves` | `true` | Whether the AI is woken when the sensors notice something, looks and tells you; no photo then opens by itself, and a word that is neither `true` nor `false` stops the start |
-| `Awake:TurnsAnHour`, `:KeptForNewVisits` | `12`, `3` | How often an hour it may be woken, 1 to 12, and how many of those only a new visit may use, 0 to 12 |
-| `Awake:LookAgainAfter`, `:ThenEvery`, `:VisitOverAfter` | 2, 5 and 10 minutes | When it looks again in one visit, then how often, and how long nothing moves before the next is a new visit |
+| `Awake:DayDollars`, `:DayLooks` | `25`, `12000` | What looking by itself may cost in 24 hours, 1 to 100 US dollars, and how often it may look with a model that has no price, 100 to 20000 |
+| `Awake:VisitOverAfter` | 10 minutes | How long nothing moves before the next is a new visit |
 | `Awake:WaitForPerson`, `:TurnTime` | 5 minutes, 1 minute | The longest a turn waits while you are busy in the chat, and the longest it takes |
 | `Awake:ToolCalls`, `:TurnDollars`, `:AnswerLetters` | `10`, `0.02`, `600` | What one turn may call and cost, and the letters of its answer you are shown, 240 to 600; only the calls can be set higher, to 14, though past `Limits:Turns:ToolRounds`, 10 as shipped, only calls made in one reply fit |
 | `Awake:Looks` | blank | How many looks one turn has at its photo, 1 to 7; blank, it has as many as `:ToolCalls`, `:TurnTime` and `:TurnDollars` leave room for, up to 4. A number of your own that doesn't fit them stops the start |

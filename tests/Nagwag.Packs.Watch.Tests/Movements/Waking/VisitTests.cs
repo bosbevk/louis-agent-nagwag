@@ -8,72 +8,99 @@ namespace Nagwag.Packs.Watch.Tests.Movements.Waking;
 /// <summary>When the AI is woken while somebody comes, stays and goes. Each turn is paid for.</summary>
 public sealed class VisitTests
 {
-    /// <summary>
-    /// One long visit is looked at after 0, 2, 7 and so on to 37 minutes. Then its nine turns are used, which the
-    /// person hears once, and somebody new within the same hour still gets a turn.
-    /// </summary>
+    /// <summary>Somebody moves for an hour, and it looks all that time, with no count of an hour.</summary>
     [Test]
-    public async Task ALongVisit_GetsNineTurns_AndANewOneStillGetsItsOwn()
+    public async Task SomebodyWhoMovesForAnHour_IsLookedAtAllThatTime()
     {
         await using var rig = new AwakeRig();
-        rig.Move();
-        await rig.UntilWokenAsync(1);
-        rig.MoveAfter(minutes: 2);
-        await rig.UntilWokenAsync(2);
-        for (var turn = 3; turn <= 9; turn++)
+        for (var turn = 1; turn <= 60; turn++)
         {
-            rig.MoveAfter(minutes: 5);
+            rig.MoveAfter(minutes: 1);
             await rig.UntilWokenAsync(turn);
         }
 
-        rig.MoveAfter(minutes: 5);
-        await rig.UntilAsync(() => rig.Told.Any(news => news.Why == NoLook.HourFull), "The full hour");
-        rig.MoveAfter(minutes: 10);
-        await rig.UntilWokenAsync(10);
-
-        var starts = rig.Calls.Select(call => (call.Moved[0].At - EventPhotosRig.Began).TotalMinutes);
-        Assert.Multiple(() =>
-        {
-            Assert.That(starts, Is.EqualTo(new[] { 0, 2, 7, 12, 17, 22, 27, 32, 37, 52 }));
-            Assert.That(rig.Calls.Select(call => call.IsNewVisit), Is.EqualTo(
-                new[] { true, false, false, false, false, false, false, false, false, true }));
-            // Once, with when there is room again: an hour after the first turn.
-            Assert.That(rig.Told.Where(news => news.Why == NoLook.HourFull).Select(news => news.LooksAgainAt),
-                Is.EqualTo(new DateTimeOffset?[] { EventPhotosRig.Began.AddHours(1) }));
-        });
+        Assert.That(rig.Told.Where(news => news.Why is not null), Is.Empty);
     }
 
-    /// <summary>Whatever visits come, the hour's thirteenth turn never does.</summary>
-    [Test]
-    public async Task TheThirteenthTurnOfAnHour_NeverComes()
+    /// <summary>
+    /// While the sensors notice something, the next look begins as soon as the one before has ended, with nothing
+    /// more heard of them, and it stops when they notice nothing or the person asks for quiet.
+    /// </summary>
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task WhileTheSensorsNotice_TheNextLookBeginsAsTheLastEnds(bool quiet)
     {
-        var limits = WakeLimits.Default with { VisitOverAfter = TimeSpan.FromMinutes(2) };
-        await using var rig = new AwakeRig(limits);
-        for (var visit = 1; visit <= 12; visit++)
+        await using var rig = new AwakeRig();
+        var room = new SemaphoreSlim(0);
+        var hushed = false;
+        rig.Model = async (_, stop) =>
         {
-            rig.MoveAfter(minutes: 3);
-            await rig.UntilWokenAsync(visit);
+            await room.WaitAsync(stop);
+            if (!Volatile.Read(ref hushed)) await rig.SayAsync("A man sits at the desk.");
+        };
+        rig.Watch.Hear(SensorsNow.Notices);
+        rig.Move();
+        for (var turn = 1; turn <= 20; turn++)
+        {
+            await rig.UntilAsync(() => rig.Calls.Count == turn, $"Turn {turn}");
+            rig.Clock.Advance(TimeSpan.FromSeconds(10));
+            room.Release();
         }
 
-        rig.MoveAfter(minutes: 3);
-        await rig.UntilAsync(() => rig.Told.Any(news => news.Why == NoLook.HourFull), "The full hour");
+        await rig.UntilAsync(() => rig.Calls.Count == 21, "The turn after");
+        Volatile.Write(ref hushed, quiet);
+        if (quiet) rig.Watch.SetQuiet(true);
+        else rig.Watch.Hear(SensorsNow.Nothing);
+        room.Release();
+        await rig.UntilAsync(() => rig.Log.Lines.Count == 21, "The last turn's end");
+        rig.Clock.Advance(TimeSpan.FromMinutes(1));
 
-        Assert.That(rig.Calls, Has.Count.EqualTo(12));
+        Assert.That(rig.Calls, Has.Count.EqualTo(21));
     }
 
-    /// <summary>What moves before the next turn is due waits, and that turn is told of all of it.</summary>
+    /// <summary>
+    /// The day has one brake. It warns once when most of it is used, says once that it stopped, and looks again once
+    /// the 24 hours have room.
+    /// </summary>
+    [Test]
+    public async Task AtTheDaysLimit_ItWarnsOnce_AndSaysOnceThatItStopped()
+    {
+        await using var rig = new AwakeRig(WakeLimits.Default with { DayDollars = 1 });
+        rig.TurnCost = 0.3m;
+        for (var turn = 1; turn <= 4; turn++)
+        {
+            rig.MoveAfter(minutes: 1);
+            await rig.UntilWokenAsync(turn);
+        }
+
+        rig.MoveAfter(minutes: 1);
+        await rig.UntilAsync(() => rig.Shown.Count == 1, "The sensors' line");
+        rig.MoveAfter(minutes: 1);
+        await rig.UntilAsync(() => rig.Shown.Count == 2, "The next one");
+        var stopped = (rig.Calls.Count, string.Join(",", rig.Told.Select(news => news.Why).OfType<NoLook>()));
+        rig.Clock.Advance(TimeSpan.FromHours(24));
+        rig.Move();
+        await rig.UntilAsync(() => rig.Calls.Count == 5, "A look the next day");
+
+        Assert.That(stopped, Is.EqualTo((4, $"{NoLook.DayNearlyFull},{NoLook.DayFull}")));
+    }
+
+    /// <summary>What moves while a turn runs waits, and the next turn is told of all of it.</summary>
     [Test]
     public async Task MovementsBeforeTheNextTurn_AreToldInOne()
     {
         await using var rig = new AwakeRig();
+        var room = new SemaphoreSlim(0);
+        rig.Model = async (_, stop) =>
+        {
+            await room.WaitAsync(stop);
+            await rig.SayAsync("A man sits at the desk.");
+        };
         rig.Move();
-        await rig.UntilWokenAsync(1);
-
-        var early = rig.MoveAfter(minutes: 1);
-        rig.Clock.Advance(TimeSpan.FromSeconds(30));
-        var later = rig.Move();
-        // Only now is the turn due, so both were there before it however the threads fall.
-        rig.Clock.Advance(TimeSpan.FromSeconds(30));
+        await rig.UntilAsync(() => rig.Calls.Count == 1, "The first turn");
+        var early = rig.MoveAfterSeconds(5);
+        var later = rig.MoveAfterSeconds(5);
+        room.Release(2);
         await rig.UntilWokenAsync(2);
 
         Assert.That(rig.Calls[1].Moved.Select(moved => moved.At), Is.EqualTo(new[] { early, later }));
@@ -113,28 +140,6 @@ public sealed class VisitTests
     }
 
     /// <summary>
-    /// Somebody who sits there and moves right after a look is looked at again so early that the turn is over before
-    /// the line has to be shown.
-    /// </summary>
-    [Test]
-    public async Task WhoMovesRightAfterALook_IsLookedAtBeforeTheLineIsDue()
-    {
-        await using var rig = new AwakeRig();
-        rig.Move();
-        await rig.UntilWokenAsync(1);
-        rig.FindNothingNew(PeopleSeen.One);
-        rig.MoveAfter(minutes: 2);
-        await rig.UntilWokenAsync(2);
-        rig.MoveAfterSeconds(10);
-        await rig.UntilAsync(() => rig.Clock.CountSet(TimeSpan.FromMinutes(4)) > 0, "The wait for the next look");
-        rig.Clock.Advance(TimeSpan.FromMinutes(4));
-        await rig.UntilWokenAsync(3);
-        rig.Clock.Advance(TimeSpan.FromMinutes(2));
-
-        Assert.That((rig.Told.Count, rig.Shown.Count), Is.EqualTo((1, 0)));
-    }
-
-    /// <summary>
     /// Somebody who was there before the chat opened is looked at once they move, in the event the Eye has had since
     /// then, or in none at all.
     /// </summary>
@@ -151,14 +156,14 @@ public sealed class VisitTests
         Assert.That((rig.Told[0].Said, rig.Told[0].Why), Is.EqualTo(("A man sits at the desk.", (NoLook?)null)));
     }
 
-    /// <summary>Somebody who stays is looked at again after two minutes, with a new photo in the same event.</summary>
+    /// <summary>Somebody who stays is looked at again, with a new photo in the same event.</summary>
     [Test]
     public async Task WhoStays_GetsANewPhoto_InTheSameEvent()
     {
         await using var rig = new AwakeRig();
         rig.Move();
         await rig.UntilToldAsync(1);
-        rig.Clock.Advance(rig.Limits.LookAgainAfter);
+        rig.Clock.Advance(TimeSpan.FromMinutes(2));
         rig.MoveWithNoNewEvent();
         await rig.UntilToldAsync(2);
 
@@ -188,10 +193,10 @@ public sealed class VisitTests
         await using var rig = new AwakeRig();
         rig.Move(heard);
         await rig.UntilWokenAsync(1);
-        rig.Clock.Advance(rig.Limits.LookAgainAfter);
+        rig.Clock.Advance(TimeSpan.FromMinutes(2));
         rig.Move(heard);
         await rig.UntilWokenAsync(2);
-        rig.Clock.Advance(rig.Limits.ThenEvery);
+        rig.Clock.Advance(TimeSpan.FromMinutes(5));
         rig.Move(heard);
         await rig.UntilWokenAsync(3);
 
@@ -211,7 +216,7 @@ public sealed class VisitTests
         var began = rig.Move(NoticingSensors.Radar);
         await rig.UntilWokenAsync(1);
         rig.Watch.Hear(new Notice.Joined(began, NoticingSensors.MotionSensor));
-        rig.Clock.Advance(rig.Limits.LookAgainAfter);
+        rig.Clock.Advance(TimeSpan.FromMinutes(2));
         var later = rig.Move(NoticingSensors.Radar);
         await rig.UntilWokenAsync(2);
 

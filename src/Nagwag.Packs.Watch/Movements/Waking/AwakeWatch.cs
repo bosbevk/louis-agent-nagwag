@@ -27,7 +27,7 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
     private readonly WakeLimits _limits;
     private readonly TimeProvider _clock;
     private readonly VisitBook _visit;
-    private readonly LooksInAnHour _looks;
+    private readonly DayBrake _brake;
     private readonly Channel<Notice> _notices = Channel.CreateUnbounded<Notice>(new() { SingleReader = true });
     private readonly CancellationTokenSource _stop = new();
     private readonly TaskCompletionSource _anotherEye = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -37,6 +37,10 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
     /// <summary>How often quiet was asked for or lifted. Odd while it is quiet.</summary>
     private int _quietChanges;
 
+    /// <summary>What the sensors said last, and whether the last look due was one.</summary>
+    private volatile SensorsNow _sensors;
+    private bool _looked;
+
     /// <summary>One that waits for movements already.</summary>
     public AwakeWatch(AwakeParts parts, WakeLimits limits, NoticingSensors fitted, TimeProvider clock)
     {
@@ -44,7 +48,7 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
         _limits = limits;
         _clock = clock;
         _visit = new VisitBook(limits, fitted, clock, parts.Lines.ShowHeld);
-        _looks = new LooksInAnHour(limits.Looks, clock);
+        _brake = new DayBrake(limits.DayDollars, limits.DayLooks, clock);
         _teller = new AwakeTeller(parts, _visit, limits, clock, () => IsQuiet(Volatile.Read(ref _quietChanges)));
         if (parts.CanLook) parts.Lines.LookAfter();
         // On a thread of its own, so nothing a model or a tool does keeps the listening waiting.
@@ -111,7 +115,11 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
             {
                 TakeInNotices();
                 if (_visit.UntilDue() is { } wait && wait <= TimeSpan.Zero)
+                {
+                    _looked = false;
                     await TryLookAsync(stop);
+                    LookOn();
+                }
                 else if (!await WaitForMoreAsync(_visit.UntilDue(), stop))
                     return;
             }
@@ -174,7 +182,7 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
             return;
         }
 
-        if (!await WaitForPersonAsync(stop))
+        if (!await _parts.WaitForRoomAsync(_limits.WaitForPerson, stop))
         {
             _teller.TellSkipped(movementAt, NoLook.PersonBusy);
             return;
@@ -190,26 +198,7 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
             return;
         }
 
-        if (!_looks.TryTake(_visit.IsNew))
-        {
-            var wait = _looks.UntilFree(_visit.IsNew);
-            _visit.WaitForRoom(wait);
-            _teller.TellNoLook(movementAt, NoLook.HourFull, looksAgainAt: _clock.GetUtcNow() + wait);
-            return;
-        }
-
-        await WakeAsync(movementAt, stop);
-    }
-
-    /// <summary>
-    /// Waits for room in the chat. The sensors' line doesn't wait: a person who is busy has it at once.
-    /// </summary>
-    private async Task<bool> WaitForPersonAsync(CancellationToken stop)
-    {
-        if (await _parts.Host.WaitForPersonAsync(TimeSpan.Zero, stop)) return true;
-
-        _parts.Lines.GiveUp();
-        return await _parts.Host.WaitForPersonAsync(_limits.WaitForPerson, stop);
+        if (_teller.MayAfford(movementAt, _brake)) await WakeAsync(movementAt, stop);
     }
 
     /// <summary>Has the AI take its turn within its time, and tells what came of it.</summary>
@@ -242,6 +231,8 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
             // Before the end, so nothing of this turn that still runs can write in the next one.
             await either.CancelAsync().ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
             end = _parts.Turn.End();
+            _brake.Note(_parts.Host.LastTurnCost());
+            _looked = true;
         }
 
         // Before the turn's end is told, so the two lines never come the other way round.
@@ -253,8 +244,20 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
             return;
         }
 
-        _visit.NoteUntold();
         _parts.Log.Write(movementAt, AwakeLogMessage.Quiet);
+    }
+
+    /// <summary>Takes in what the sensors say now, which decides whether a look follows the one before.</summary>
+    public void Hear(SensorsNow now) => _sensors = now;
+
+    /// <summary>While the sensors notice something, the next look begins as soon as this one has ended.</summary>
+    private void LookOn()
+    {
+        if (!_parts.CanLook || _brake.IsReached) return;
+        if (_sensors != SensorsNow.Notices || IsQuiet(Volatile.Read(ref _quietChanges))) return;
+
+        var rest = _looked && !_teller.LastFailed ? TimeSpan.Zero : WakeLimits.AfterAFailure;
+        _visit.StillNoticed(_clock.GetUtcNow(), rest);
     }
 
     /// <summary>Another Eye's movements aren't this chat's.</summary>

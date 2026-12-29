@@ -13,6 +13,12 @@ public interface IAwakeHost
     Task WakeAsync(WakeCall call, CancellationToken cancellationToken);
 
     /// <summary>
+    /// What the turn that ended last cost, in US dollars; none when nobody knows, which the day's brake counts by
+    /// looks instead.
+    /// </summary>
+    decimal? LastTurnCost() => null;
+
+    /// <summary>
     /// Waits until the person isn't busy in the chat, for at most this long, and gives whether they aren't.
     /// </summary>
     Task<bool> WaitForPersonAsync(TimeSpan longest, CancellationToken cancellationToken);

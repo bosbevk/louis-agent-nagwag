@@ -157,7 +157,7 @@ public sealed class AwakeTurnTests
         rig.Health = HealthRead.Unread(new TimeoutException());
         rig.MoveWithNoNewEvent();
         await rig.UntilAsync(() => rig.Log.Lines.Count == 1, "The first refusal");
-        rig.Clock.Advance(rig.Limits.LookAgainAfter);
+        rig.Clock.Advance(TimeSpan.FromMinutes(2));
         rig.MoveWithNoNewEvent();
         await rig.UntilAsync(() => rig.Log.Lines.Count == 2, "The second refusal");
 

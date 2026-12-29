@@ -598,22 +598,23 @@ picture.
 *Decided in:* [decision record 0016](../adr/0016-camera-captures-are-returned-by-reference.md) and
 [the framework's ADR 0004](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0004-arguments-as-data.md).
 
-#### How many looks an hour
+#### How long it looks
 
 A program may have an AI woken for what the sensors notice, by handing `StartListening` an `IAwakeHost`. The bench's chat
 does, [behind a switch](Nagwag.Bench.Cli.md#14-the-ai-that-is-woken). `Movements/Waking/` decides in code when it is
 woken and what a turn may do. The host only knows how to wake it, when the person has room for it, and where a line goes.
 
-Each turn is paid for, so `LooksInAnHour` allows twelve in any 60 minutes, and keeps three of them for new visits. There
-is no giving one back, however it ends. The count goes by the steady clock, which only runs forward, so setting the
-computer's time frees none. `LookEnd` names the three ways a look can end: read, not read, or the hour was full.
+There is no count of looks an hour. While the sensors notice something, the next look begins as soon as the one before
+has ended, so somebody who stays is looked at all the time they stay. After a look that failed it waits ten seconds
+first. Each turn is paid for, so there is one brake, `DayBrake`: what looking by itself cost in the last 24 hours, 25 US
+dollars unless you set another sum, or 12,000 looks for a model that has no price. At 80 in 100 you are told once that
+most of it is used, and at the limit that he stopped looking and why, while the sensors' own lines go on. The count is
+kept in memory alone and goes by the steady clock, which only runs forward, so setting the computer's time frees none.
 
 Movements that follow each other are one visit, which `VisitBook` keeps. Either sensor alone begins a visit and keeps
-it going, and the AI is told which one noticed and whether the other is broken. It is woken at its start. What comes next
-hangs on what the last photo showed, by the form its reader filled in. If it showed nobody, or the reader couldn't tell,
-the next movement is somebody new for all we know, and is looked at at once. If it showed people it is probably still
-them, so the next look waits two minutes, and then five, and comes only if something moved since. After ten quiet minutes
-the visit is over. What moves while a turn runs or waits joins the next one.
+it going, and the AI is told which one noticed and whether the other is broken. It is woken at its start, and again for
+whatever moves after. Once the sensors notice nothing it looks no more until something moves, and asking for quiet ends
+it at once. After ten quiet minutes the visit is over. What moves while a turn runs or waits joins the next one.
 
 At the start of a visit you hear who is there before the AI is done. `FirstLook` takes the turn's photo at once, without
 asking the AI, and `PictureReader.ReadFirstAsync` sends a small copy of it, without its strip, to the model you chose,
@@ -691,7 +692,7 @@ first thing either sensor notices, and it ends once neither of them notices anyt
 never waits for a later message either, though the sensor has no line left in its stock.
 
 While the AI looks after what moved, `MovementLines` holds the line of each later movement of the visit. A movement the
-AI told you of keeps that line in the log alone. When nobody can look, since the hour is full, the Eye refuses, you are
+AI told you of keeps that line in the log alone. When nobody can look, since the day's brake holds, the Eye refuses, you are
 busy, the turn fails or the listening ends, what is held is shown, and so is each movement after it until a look works
 again. Lines about a sensor or an Eye that can't be heard are never held.
 
@@ -708,9 +709,8 @@ program's own sentence, such as "I see man 1. Want to see it?", or "I see somebo
 other case the held line is shown: one line with the time of the movement, or with the times of the first and the last
 and how many there were if there were more.
 
-No line is held longer than five minutes, whatever the settings say. A look that would still be running by then comes up
-to a minute early instead, so somebody who moves right after a look isn't told of twice. So somebody noticed reaches you
-by one line or the other.
+No line is held longer than five minutes, whatever the settings say. So somebody noticed reaches you by one line or the
+other.
 
 A photo that was told of is kept by `OfferedPhotos`, in memory alone, until the chat ends: the newest 50, and no more
 bytes together than its bound. Any other is let go at once.
@@ -1131,7 +1131,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Movements/Holding/PhotoLock.cs`, `PhotoHold.cs` | The look at the Eye right before each ask, `LookAsync(ending)`, with the event that was used last, `Use(asked)`; and the ten reasons why a movement brought no photo though nothing broke |
 | `Movements/Holding/PhotoAttempt.cs` | One photo's asking: why the camera wasn't asked, or how many pictures it was at |
 | `Movements/Logging/PhotoLog.cs` | Writes what became of each photo as one line of the log |
-| `Movements/Looking/LooksInAnHour.cs`, `LookLimits.cs`, `LookEnd.cs` | The count of the last hour's turns, `TryTake(newVisit)` and `UntilFree(newVisit)`, how many an hour, `Default`, and the three ends of a look, which nothing uses yet |
+| `Movements/Looking/DayBrake.cs`, `LookEnd.cs` | What the looks of the last 24 hours cost, when to warn and when to stop, and the three ends of a look, which nothing uses yet |
 | `Movements/Waking/AwakeWatch.cs`, `VisitBook.cs` | Wakes the AI, one turn at a time, and tells what came of it; and the visit that goes on, with when its next turn is due |
 | `Movements/Waking/IAwakeHost.cs`, `AwakeParts.cs` | What a program gives to have an AI woken; and all that the waking works with |
 | `Movements/Waking/Lines/AwakeTeller.cs`, `IHeldLines.cs` | Tells the person how a turn ended or why nobody could look; and what the waking says of the held lines |

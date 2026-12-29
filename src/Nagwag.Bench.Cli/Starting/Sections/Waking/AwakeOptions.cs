@@ -17,17 +17,11 @@ public sealed record AwakeOptions
     /// <summary>Where the settings sit in the program's configuration.</summary>
     public const string Section = "Awake";
 
-    /// <summary>How many times an hour it may be woken.</summary>
-    public int TurnsAnHour { get; init; } = LookLimits.Default.MostAnHour;
+    /// <summary>What looking may cost in 24 hours, in US dollars.</summary>
+    public decimal DayDollars { get; init; } = WakeLimits.Default.DayDollars;
 
-    /// <summary>How many of those only a new visit may use.</summary>
-    public int KeptForNewVisits { get; init; } = LookLimits.Default.KeptForNewVisits;
-
-    /// <summary>How long after a visit's first turn the second may come.</summary>
-    public TimeSpan LookAgainAfter { get; init; } = WakeLimits.Default.LookAgainAfter;
-
-    /// <summary>How long after each later turn the next may come.</summary>
-    public TimeSpan ThenEvery { get; init; } = WakeLimits.Default.ThenEvery;
+    /// <summary>How many looks 24 hours hold of a model that has no price.</summary>
+    public int DayLooks { get; init; } = WakeLimits.Default.DayLooks;
 
     /// <summary>How long nothing is noticed before whoever comes next is a new visit.</summary>
     public TimeSpan VisitOverAfter { get; init; } = WakeLimits.Default.VisitOverAfter;
@@ -61,13 +55,8 @@ public sealed record AwakeOptions
     /// <summary>Each setting and its range.</summary>
     private static IReadOnlyList<SettingRule<AwakeOptions>> Rules =>
     [
-        SettingRule<AwakeOptions>.For(nameof(TurnsAnHour), options => options.TurnsAnHour,
-            LookLimits.MostAnHourRange),
-        SettingRule<AwakeOptions>.For(nameof(KeptForNewVisits), options => options.KeptForNewVisits,
-            LookLimits.KeptForNewVisitsRange),
-        SettingRule<AwakeOptions>.For(nameof(LookAgainAfter), options => options.LookAgainAfter,
-            WakeLimits.LookAgainAfterRange),
-        SettingRule<AwakeOptions>.For(nameof(ThenEvery), options => options.ThenEvery, WakeLimits.ThenEveryRange),
+        SettingRule<AwakeOptions>.For(nameof(DayDollars), options => options.DayDollars, WakeLimits.DayDollarsRange),
+        SettingRule<AwakeOptions>.For(nameof(DayLooks), options => options.DayLooks, WakeLimits.DayLooksRange),
         SettingRule<AwakeOptions>.For(nameof(VisitOverAfter), options => options.VisitOverAfter,
             WakeLimits.VisitOverAfterRange),
         SettingRule<AwakeOptions>.For(nameof(WaitForPerson), options => options.WaitForPerson,
@@ -113,9 +102,8 @@ public sealed record AwakeOptions
     /// <param name="givesPlaces">Whether the model says where in the photo it sees things, which takes a while.</param>
     public WakeLimits ToLimits(EventPhotoLimits photo, bool givesPlaces) => WakeLimits.Default with
     {
-        Looks = LookLimits.Default with { MostAnHour = TurnsAnHour, KeptForNewVisits = KeptForNewVisits },
-        LookAgainAfter = LookAgainAfter,
-        ThenEvery = ThenEvery,
+        DayDollars = DayDollars,
+        DayLooks = DayLooks,
         VisitOverAfter = VisitOverAfter,
         WaitForPerson = WaitForPerson,
         TurnTime = TurnTime,

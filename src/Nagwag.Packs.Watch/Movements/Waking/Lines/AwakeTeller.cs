@@ -2,6 +2,7 @@ using System.Text;
 using Nagwag.Packs.Watch.Marks;
 using Nagwag.Packs.Watch.Messages.AwakeLog;
 using Nagwag.Packs.Watch.Movements.Holding;
+using Nagwag.Packs.Watch.Movements.Looking;
 using Nagwag.Packs.Watch.Movements.Waking.Offering;
 using Nagwag.Packs.Watch.Movements.Waking.Told;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
@@ -61,6 +62,23 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
         {
             parts.Log.WriteFault(movementAt, fault);
         }
+    }
+
+    /// <summary>
+    /// Whether the day's brake lets a look begin. Past it the person hears that it stopped, and near it they are warned
+    /// once while the look goes on.
+    /// </summary>
+    public bool MayAfford(DateTimeOffset movementAt, DayBrake brake)
+    {
+        if (brake.IsReached)
+        {
+            TellSkipped(movementAt, NoLook.DayFull);
+            return false;
+        }
+
+        if (brake.TakeWarning() && !isQuiet())
+            Tell(new AwakeNews(movementAt, Said: null, NoLook.DayNearlyFull), photo: null);
+        return true;
     }
 
     /// <summary>What moved gets no turn, and the person hears why.</summary>
@@ -225,13 +243,12 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
     }
 
     /// <summary>Tells why nobody could look, unless this visit had that already. The log always has it.</summary>
-    public void TellNoLook(DateTimeOffset movementAt, NoLook why, string? eyeSaid = null,
-        DateTimeOffset? looksAgainAt = null)
+    public void TellNoLook(DateTimeOffset movementAt, NoLook why, string? eyeSaid = null)
     {
         // The sensors' line first, as it would have been had nobody been there to look.
         parts.Lines.GiveUp();
         if (visit.TryTell(why) && !isQuiet())
-            Tell(new AwakeNews(movementAt, Said: null, why, eyeSaid, LooksAgainAt: looksAgainAt), photo: null);
+            Tell(new AwakeNews(movementAt, Said: null, why, eyeSaid), photo: null);
         parts.Log.Write(movementAt, why);
     }
 }

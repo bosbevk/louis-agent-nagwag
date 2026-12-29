@@ -1,6 +1,5 @@
 using Microsoft.Extensions.Configuration;
 using Nagwag.Bench.Cli.Starting;
-using Nagwag.Packs.Watch.Movements.Looking;
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Testing;
 
@@ -16,15 +15,17 @@ public sealed class AwakeOptionsTests
     [Test]
     public void EachSetting_FillsItsOwnLimit()
     {
-        var limits = ChatLimits.ReadFrom(Set(("TurnsAnHour", "10"), ("KeptForNewVisits", "2"),
-            ("LookAgainAfter", "00:03:00"), ("ThenEvery", "00:06:00"), ("VisitOverAfter", "00:09:00"),
+        var limits = ChatLimits.ReadFrom(Set(("DayDollars", "10"), ("DayLooks", "200"),
+            ("VisitOverAfter", "00:09:00"),
             ("WaitForPerson", "00:04:00"), ("TurnTime", "00:00:50"), ("ToolCalls", "5"), ("TurnDollars", "0.01"),
             ("AnswerLetters", "300"), ("PhotosKept", "40"), ("PhotoBytes", "67108864"), ("Looks", "3"))).Waking;
 
-        var expected = new WakeLimits(new LookLimits(10, 2), TimeSpan.FromMinutes(3), TimeSpan.FromMinutes(6),
-            TimeSpan.FromMinutes(9), TimeSpan.FromMinutes(4), TimeSpan.FromSeconds(50), 5, 0.01m, 300, 40, 67108864)
+        var expected = new WakeLimits(TimeSpan.FromMinutes(9), TimeSpan.FromMinutes(4), TimeSpan.FromSeconds(50), 5,
+            0.01m, 300, 40, 67108864)
         {
-            LooksInATurn = 3
+            LooksInATurn = 3,
+            DayDollars = 10,
+            DayLooks = 200
         };
         Assert.Multiple(() =>
         {
@@ -49,7 +50,8 @@ public sealed class AwakeOptionsTests
     /// No setting lets it be woken, call, spend, say or keep more than the limits in code, nor say too little to tell
     /// what it saw.
     /// </summary>
-    [TestCase("TurnsAnHour", "13")]
+    [TestCase("DayDollars", "101")]
+    [TestCase("DayLooks", "99")]
     [TestCase("ToolCalls", "15")]
     [TestCase("Looks", "0")]
     [TestCase("Looks", "8")]
@@ -58,7 +60,6 @@ public sealed class AwakeOptionsTests
     [TestCase("AnswerLetters", "239")]
     [TestCase("PhotosKept", "201")]
     [TestCase("PhotoBytes", "536870913")]
-    [TestCase("KeptForNewVisits", "-1")]
     [TestCase("TurnTime", "01:00:00")]
     public void PastItsRange_ItStopsTheStart_ByName(string name, string value) =>
         Assert.That(Assert.Throws<DamagedSettingsException>(() => ChatLimits.ReadFrom(Set((name, value))))!.Message,

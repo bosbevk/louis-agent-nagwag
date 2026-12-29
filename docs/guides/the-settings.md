@@ -228,10 +228,8 @@ It reads them once, as it starts. They never go in the Eye's `eye.env`.
 | `ChatLines:LineGap` | The least time before the same sensor may have another line | `00:00:10`, ten seconds | `00:00:05` to `00:01:00` |
 | `ChatLines:GatherAfter` | How long the oldest thing that was only counted waits for the message that tells it | `00:10:00`, ten minutes | `00:01:00` to `00:10:00` |
 | `ChatLines:SameAgainAfter` | How long makes a run of the same thing, and how often the chat then tells it | `01:00:00`, one hour | `00:10:00` to `01:00:00` |
-| `Awake:TurnsAnHour` | How often the AI is woken in an hour, at most | `12` | `1` to `12` |
-| `Awake:KeptForNewVisits` | How many of those are kept for a new visit | `3` | `0` to `12` |
-| `Awake:LookAgainAfter` | How long after a visit's first look the second may come | `00:02:00`, two minutes | `00:01:00` to `00:10:00` |
-| `Awake:ThenEvery` | How long after each later look the next may come | `00:05:00`, five minutes | `00:01:00` to `00:30:00` |
+| `Awake:DayDollars` | What looking by itself may cost in 24 hours, in US dollars. You hear once when most of it is used, and then that he stopped | `25` | `1` to `100` |
+| `Awake:DayLooks` | How often he may look in 24 hours with a model that has no price | `12000` | `100` to `20000` |
 | `Awake:VisitOverAfter` | How long nothing is noticed before whoever comes next is a new visit | `00:10:00`, ten minutes | `00:02:00` to `00:30:00` |
 | `Awake:WaitForPerson` | The longest the AI waits while you are busy in the chat | `00:05:00`, five minutes | `00:00:10` to `00:10:00` |
 | `Awake:TurnTime` | The longest one turn may take. It has to be 30 seconds, and five more for each look after the first | `00:01:00`, one minute | `00:00:30` to `00:01:00` |

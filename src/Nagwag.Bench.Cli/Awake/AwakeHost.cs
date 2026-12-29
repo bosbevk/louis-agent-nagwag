@@ -23,6 +23,9 @@ internal sealed class AwakeHost(AwakeAgent agent, ChatPause pause, Action<string
         agent.TakeTurnAsync(_prompt.Write(call), cancellationToken);
 
     /// <inheritdoc />
+    public decimal? LastTurnCost() => agent.LastTurnCost;
+
+    /// <inheritdoc />
     public Task<bool> WaitForPersonAsync(TimeSpan longest, CancellationToken cancellationToken) =>
         pause.WaitAsync(longest, clock, cancellationToken);
 

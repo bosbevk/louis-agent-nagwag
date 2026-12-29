@@ -136,6 +136,12 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
     /// <inheritdoc />
     public void Tell(AwakeNews news, NewsOrigin origin) => _told.Enqueue(news);
 
+    /// <summary>What each turn costs, in US dollars; nothing until a test says otherwise, none for no price.</summary>
+    public decimal? TurnCost { get; set; } = 0m;
+
+    /// <inheritdoc />
+    public decimal? LastTurnCost() => TurnCost;
+
     /// <summary>Has these sensors notice something now, for which the Eye opens an event of its own.</summary>
     public DateTimeOffset Move(NoticingSensors by = Both)
     {

@@ -55,9 +55,11 @@ public enum AwakeUserText
     [Holes(typeof(NoLookHoles))]
     CantTell,
 
-    [Description("I can't look again until {Until}. The sensors still notice.")]
-    [Holes(typeof(UntilHoles))]
-    HourFull,
+    [Description("I've stopped looking: I've looked as much as I may in 24 hours. The sensors still notice.")]
+    DayFull,
+
+    [Description("I've used most of the looking I may do in 24 hours.")]
+    DayNearlyFull,
 
     [Description("We were busy here, so I didn't look. Have a look yourself.")]
     PersonBusy,

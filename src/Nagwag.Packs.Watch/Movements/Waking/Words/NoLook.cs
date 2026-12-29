@@ -8,8 +8,11 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Words;
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0024-choices-are-enums.md">the framework's ADR 0024: choices are enums</seealso>
 public enum NoLook
 {
-    /// <summary>The hour's turns are used, so the next one waits until one is free again.</summary>
-    [WireName("hour_full")] HourFull,
+    /// <summary>The day's brake holds: what looking may cost in 24 hours, or its most looks, is used up.</summary>
+    [WireName("day_full")] DayFull,
+
+    /// <summary>Most of the day's brake is used. A look still runs, and this is only the warning.</summary>
+    [WireName("day_nearly_full")] DayNearlyFull,
 
     /// <summary>The person was busy in the chat for as long as a turn may wait.</summary>
     [WireName("person_busy")] PersonBusy,

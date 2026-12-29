@@ -98,14 +98,16 @@ public sealed class NothingNewTests
     public async Task SeveralHeldMovements_AreOneLine()
     {
         await using var rig = new AwakeRig();
+        DateTimeOffset first = default, last = default;
+        rig.Model = async (_, _) =>
+        {
+            first = rig.MoveAfterSeconds(5, NoticingSensors.Radar);
+            rig.MoveAfterSeconds(10, NoticingSensors.MotionSensor);
+            last = rig.MoveAfterSeconds(10, NoticingSensors.Radar);
+            rig.FindNothingNew(PeopleSeen.None);
+            await rig.SayAsync("A man sits at the desk.");
+        };
         rig.Move();
-        await rig.UntilWokenAsync(1);
-        rig.FindNothingNew(PeopleSeen.None);
-        var first = rig.MoveAfterSeconds(10, NoticingSensors.Radar);
-        rig.MoveAfterSeconds(20, NoticingSensors.MotionSensor);
-        var last = rig.MoveAfterSeconds(80, NoticingSensors.Radar);
-        await rig.UntilLookIsSetAsync(seconds: 10);
-        rig.Clock.Advance(TimeSpan.FromSeconds(10));
         await rig.UntilWokenAsync(2);
         rig.Lines.Tell(new News(EyeNews.MotionNoticed, last));
 

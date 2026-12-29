@@ -275,7 +275,11 @@ public sealed class WatchPack : IAgentPack
         {
             heard.Hear(notice);
             byItself?.Hear(notice);
-        }, listened, heard.HearTheEnd, lines is null ? null : lines.Hear);
+        }, listened, heard.HearTheEnd, now =>
+        {
+            lines?.Hear(now);
+            waking?.Hear(now);
+        });
         return new EventListening(listening, byItself, heard.HearAnotherEye, waking,
             waking is null ? lines : null);
     }

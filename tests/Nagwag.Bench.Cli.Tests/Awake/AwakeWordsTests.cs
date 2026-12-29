@@ -141,13 +141,14 @@ public sealed class AwakeWordsTests
     {
         var words = new AwakeWords(Clock);
         var told = Enum.GetValues<NoLook>()
-            .Select(why => words.Write(new AwakeNews(At, Said: null, why, LooksAgainAt: At.AddMinutes(80)))).ToList();
+            .Select(why => words.Write(new AwakeNews(At, Said: null, why))).ToList();
 
         Assert.Multiple(() =>
         {
             Assert.That(told, Is.EqualTo((string[])
             [
-                "22:00  I can't look again until 23:20. The sensors still notice.",
+                "22:00  I've stopped looking: I've looked as much as I may in 24 hours. The sensors still notice.",
+                "22:00  I've used most of the looking I may do in 24 hours.",
                 "22:00  We were busy here, so I didn't look. Have a look yourself.",
                 "22:00  I can't reach the Eye. Check that it's on.",
                 "22:00  The camera was busy, so I didn't see it. Have a look yourself.",
