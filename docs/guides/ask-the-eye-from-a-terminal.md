@@ -384,10 +384,13 @@ dotnet run --no-build --project tests/Nagwag.Bench.Checks -- evals
 dotnet run --no-build --project tests/Nagwag.Bench.Checks -- judge trial
 dotnet run --no-build --project tests/Nagwag.Bench.Checks -- replay move-9-degrees-left
 dotnet run --no-build --project tests/Nagwag.Bench.Checks -- typed
+dotnet run --no-build --project tests/Nagwag.Bench.Checks -- looks C:\some\photos
 ```
 
-`evals` alone plays and pays nothing: it lists the commands, what each may spend and every id. `typed` types lines into
-the real program and opens a window on your screen. What each one marks and what its answers mean is in
+`looks` needs no Eye: it has your chosen model look at each photo of a folder twice, and draws the boxes of both looks.
+Keep that folder outside the repository. `evals` alone plays and pays nothing: it lists the commands, what each may spend
+and every id. `typed` types lines into the real program and opens a window on your screen. What each one marks and what
+its answers mean is in
 [the eval](../projects/Nagwag.Bench.Cli.md#the-eval-that-asks-the-real-model) and the parts after it.
 
 ---

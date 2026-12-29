@@ -27,6 +27,10 @@ public enum AwakeLogMessage
     [Holes(typeof(AwakeFaultHoles))]
     CutFailed,
 
+    [Description("Not all of the reading for the movement of {MovementAtUtc} could be used ({Fault}).")]
+    [Holes(typeof(AwakeFaultHoles))]
+    FormWrong,
+
     [Description("In the photo of {PhotoAtUtc}, number {Number}: {Why}.")]
     [Holes(typeof(NumberHoles))]
     Number,

@@ -13,6 +13,9 @@ public enum ChecksCommand
     /// <summary>Has the judge asked, about the answers of its trial or about a kept run.</summary>
     Judge,
 
+    /// <summary>Has the model look at a folder's photos twice each, and draws the boxes of both looks.</summary>
+    Looks,
+
     /// <summary>Plays a kept run back, with no model asked.</summary>
     Replay
 }

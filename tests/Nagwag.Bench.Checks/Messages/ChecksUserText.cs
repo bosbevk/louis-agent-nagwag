@@ -31,6 +31,9 @@ public enum ChecksUserText
           dotnet run --project tests/Nagwag.Bench.Checks -- judge <id>
             has the judge mark that conversation's first plays in its newest kept run, and plays nothing itself
             it stops by itself once it has spent {ForJudgingOne}
+          dotnet run --project tests/Nagwag.Bench.Checks -- looks <folder>
+            has the model look twice at each photo (*.jpg) of a folder outside the repository, quickly and in full
+            and draws the boxes of each look on a copy of its own; it stops by itself once it has spent {ForLooks}
           dotnet run --project tests/Nagwag.Bench.Checks -- replay <id>
             plays the recording of that conversation's newest kept run back to the agent as it is now
             no model is asked, so it costs nothing and needs no key

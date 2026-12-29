@@ -7,6 +7,7 @@ using Nagwag.Packs.Watch.Movements.Waking.Turns.Looks;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Packs.Watch.Reading.Form;
 
 namespace Nagwag.Packs.Watch.Movements.Waking.Turns;
@@ -208,6 +209,10 @@ internal sealed class AwakeTurn
     /// </summary>
     public void NoteCutFault(string fault, CancellationToken stop) =>
         Change(turn => turn with { CutFault = turn.CutFault ?? fault }, stop);
+
+    /// <summary>The form about its photo couldn't be used, with what was wrong with it, for the log alone.</summary>
+    public void NoteRefused(FormFault? fault, CancellationToken stop) =>
+        Change(turn => turn with { Refused = fault }, stop);
 
     /// <summary>The look showed nothing, for this reason.</summary>
     public void NoteTrouble(NoLook why, string? eyeSaid, CancellationToken stop) =>

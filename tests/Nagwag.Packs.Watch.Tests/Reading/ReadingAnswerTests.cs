@@ -1,13 +1,14 @@
 using System.Text.Json;
 using Microsoft.Extensions.AI;
 using Nagwag.Packs.Watch.Reading.Failures;
+using Nagwag.Packs.Watch.Reading.Form;
 using Nagwag.Packs.Watch.Tests.Reading.Fakes;
 
 namespace Nagwag.Packs.Watch.Tests.Reading;
 
 /// <summary>
-/// What a model's answer about two pictures is read as. Only the whole form, filled in as it should be, is a reading,
-/// and an answer that is wrong in one way alone is no reading at all.
+/// What a model's answer about two pictures is read as. What is wrong in it costs itself alone, and only an answer with
+/// nothing that can be used is no reading at all.
 /// </summary>
 public sealed class ReadingAnswerTests
 {
@@ -20,44 +21,74 @@ public sealed class ReadingAnswerTests
     /// <summary>The form that every wrong answer below differs from in one way.</summary>
     private static readonly string Good = Form();
 
-    /// <summary>Answers that are right but for the one thing each is named for.</summary>
+    /// <summary>
+    /// Answers that are right but for the one thing each is named for, with the lines that are left of each list, how
+    /// many people, and what the log is told. A part that was lost adds one line to what can't be told.
+    /// </summary>
     private static readonly TestCaseData[] WrongInOneWay =
     [
-        Answer("NoWords", ""),
-        Answer("PlainWords", "I see somebody at a gate."),
-        Answer("ANull", "null"),
-        Answer("WordsAfterTheForm", $"{Good} That is all."),
-        Answer("AFieldLeftOut", Good.Replace(""","writing_to_you":false""", "")),
-        Answer("AFieldTooMany", Good.Replace("""{"seen":""", """{"note":"hi","seen":""")),
-        Answer("AFieldTwice", Good.Replace("""{"seen":""", """{"people":"none","seen":""")),
-        Answer("AFieldInCapitals", Good.Replace("\"people\"", "\"People\"")),
-        Answer("APeopleWordInCapitals", Form(people: "\"One\"")),
-        Answer("TwoPeopleWords", Form(people: "\"one, more_than_one\"")),
-        Answer("AnotherPeopleWord", Form(people: "\"two\"")),
-        Answer("ANumberForPeople", Form(people: "1")),
-        Answer("ANullInSeen", Form(seen: $"{Seen},null")),
-        Answer("ANullInCannotTell", Form(cannotTell: $"{Text},null")),
-        Answer("ANullForWhat", Form(seen: Line("null", "[1]"))),
-        Answer("ABlankWhat", Form(seen: Line("\" \"", "[1]"))),
-        Answer("ABlankCannotTell", Form(cannotTell: "\" \"")),
+        Answer("NoWordOnWriting", Good.Replace(""","writing_to_you":false""", ""), 1, 2, FormFault.PartMissing),
+        Answer("AFieldTooMany", Good.Replace("""{"seen":""", """{"note":"hi","seen":"""), 1, 1),
+        Answer("PeopleTwice", Good.Replace("""{"seen":""", """{"people":"none","seen":"""), 1, 2,
+            FormFault.PartMissing, PeopleSeen.CannotTell),
+        Answer("APeopleWordInCapitals", Form(people: "\"One\""), 1, 1),
+        Answer("TwoPeopleWords", Form(people: "\"one, more_than_one\""), 1, 2, FormFault.WordNotOnTheList,
+            PeopleSeen.CannotTell),
+        Answer("ANumberForPeople", Form(people: "1"), 1, 2, FormFault.PartMissing, PeopleSeen.CannotTell),
+        Answer("NoListOfSeen", Good.Replace($"[{Seen}]", "7"), 0, 2, FormFault.PartMissing),
+        Answer("ANullInSeen", Form(seen: $"null,{Seen}"), 1, 2, FormFault.BrokenEntry),
+        Answer("ANullInCannotTell", Form(cannotTell: $"{Text},null"), 1, 2, FormFault.BrokenEntry),
+        Answer("ANullForWhat", Form(seen: Line("null", "[1]")), 0, 2, FormFault.BrokenEntry),
+        Answer("ABlankCannotTell", Form(cannotTell: "\" \""), 1, 1, FormFault.BrokenEntry),
         Answer("AWhatNobodyCanRead", Form(seen: Line("""
             "\u202E\u0007"
-            """, "[1]"))),
-        Answer("NoPicture", Form(seen: Line(Text, "[]"))),
-        Answer("PictureZero", Form(seen: Line(Text, "[1,0]"))),
-        Answer("APictureThatWasNotSent", Form(seen: Line(Text, "[1,3]"))),
-        Answer("NothingAtAll", Form(seen: "", cannotTell: "")),
-        Answer("ANineteenthThingSeen", Form(seen: Times(Seen, 19))),
-        Answer("ANineteenthThingItCannotTell", Form(cannotTell: Times(Text, 19))),
-        Answer("AWhatOfOneLetterTooMany", Form(seen: Line(Letters(301), "[1]"))),
-        Answer("ACannotTellOfOneLetterTooMany", Form(cannotTell: Letters(301)))
+            """, "[1]")), 0, 2, FormFault.BrokenEntry),
+        Answer("HalfALetter", Form(seen: $$"""{{Line("\"\\ud800\"", "[1]")}},{{Seen}}"""), 1, 2,
+            FormFault.BrokenEntry),
+        Answer("NoPicture", Form(seen: Line(Text, "[]")), 0, 2, FormFault.BrokenEntry),
+        Answer("PictureZero", Form(seen: Line(Text, "[1,0]")), 0, 2, FormFault.BrokenEntry),
+        Answer("APictureThatWasNotSent", Form(seen: $"{Line(Text, "[1,3]")},{Seen}"), 1, 2, FormFault.BrokenEntry),
+        Answer("ANineteenthThingSeen", Form(seen: Times(Seen, 19)), 18, 2, FormFault.TooMany),
+        Answer("ANineteenthThingItCannotTell", Form(cannotTell: Times(Text, 19)), 1, 19, FormFault.TooMany),
+        Answer("AWhatOfOneLetterTooMany", Form(seen: Line(Letters(301), "[1]")), 1, 2, FormFault.LineTooLong),
+        Answer("TheCountAlone", Form(seen: "", cannotTell: ""), 0, 0)
     ];
 
-    /// <summary>Anything but the whole form, filled in as it should be, isn't read.</summary>
+    /// <summary>
+    /// One thing that is wrong costs itself alone: the count and the other lines are read, and the reading says that a
+    /// part of it is lost.
+    /// </summary>
     [TestCaseSource(nameof(WrongInOneWay))]
-    public async Task AnAnswerWrongInOneWay_IsNotRead(string answer) =>
-        Assert.That((await ReadingTry.ReadPicturesAsync(PretendModel.Saying(answer), pictures: 2)).Failure?.Why,
-            Is.EqualTo(ReadingFailure.NotTheForm));
+    public async Task WhatIsWrong_CostsItselfAlone(string answer, int seen, int cannotTell, PeopleSeen people,
+        FormFault? fault)
+    {
+        var tried = await ReadingTry.ReadPicturesAsync(PretendModel.Saying(answer), pictures: 2);
+
+        Assert.That((tried.Failure?.Fault, tried.Reading?.Seen.Count, tried.Reading?.CannotTell.Count,
+            tried.Reading?.People), Is.EqualTo(((FormFault?)null, (int?)seen, (int?)cannotTell, (PeopleSeen?)people)));
+        Assert.That(tried.Reading!.Faults, Is.EqualTo(fault is { } one ? new[] { one } : []));
+        Assert.That(tried.Reading.CannotTell.Contains("A part of this reading was lost, so there may be more."),
+            Is.EqualTo(fault is not null));
+    }
+
+    /// <summary>
+    /// What is no form isn't read, and neither is one with nothing in it that can be used. That nobody is there is
+    /// never believed from an empty one.
+    /// </summary>
+    [TestCase("", FormFault.NoForm)]
+    [TestCase("I see somebody at a gate.", FormFault.NoForm)]
+    [TestCase("null", FormFault.NoForm)]
+    [TestCase("""{"seen":[],"cannot_tell":[],"people":"one","writing_to_you":false} That is all.""", FormFault.NoForm)]
+    [TestCase("""{"note":"hi"}""", FormFault.NothingInIt)]
+    [TestCase("""{"seen":[null],"cannot_tell":[],"people":"none","writing_to_you":false}""", FormFault.NothingInIt)]
+    [TestCase("""{"seen":[],"cannot_tell":[],"people":"two","writing_to_you":false}""", FormFault.NothingInIt)]
+    public async Task WithNothingToUse_ItIsNotRead(string answer, FormFault fault)
+    {
+        var failure = (await ReadingTry.ReadPicturesAsync(PretendModel.Saying(answer), pictures: 2)).Failure;
+
+        Assert.That((failure?.Why, failure?.Fault),
+            Is.EqualTo(((ReadingFailure?)ReadingFailure.NotTheForm, (FormFault?)fault)));
+    }
 
     /// <summary>The form the wrong answers are made from is read, and so is one that fills all its room.</summary>
     [Test]
@@ -180,7 +211,8 @@ public sealed class ReadingAnswerTests
     /// <summary>The same thing this many times in a list.</summary>
     private static string Times(string thing, int count) => string.Join(',', Enumerable.Repeat(thing, count));
 
-    /// <summary>One wrong answer, by the name of what is wrong with it.</summary>
-    private static TestCaseData Answer(string name, string answer) =>
-        new TestCaseData(answer).SetName($"NotRead_{name}");
+    /// <summary>One wrong answer, by the name of what is wrong with it, and what is left of it.</summary>
+    private static TestCaseData Answer(string name, string answer, int seen, int cannotTell, FormFault? fault = null,
+        PeopleSeen people = PeopleSeen.One) =>
+        new TestCaseData(answer, seen, cannotTell, people, fault).SetName($"CostsItselfAlone_{name}");
 }

@@ -30,12 +30,14 @@ public sealed record ChatLimits(ReadingLimits Reading, PhotoLimits Photos, EyeHe
         var eventPhotos = EventPhotosOptions.ReadFrom(settings).ToLimits();
         var profile = settings[ConfigurationPath.Combine(CoreSettingsBinding.LlmSection, nameof(LlmSettings.Profile))];
         var places = ModelPictures.PlacesOf(settings, profile ?? "");
-        return new ChatLimits(PictureReadingOptions.ReadFrom(settings).ToLimits() with { Places = places },
+        var reading = PictureReadingOptions.ReadFrom(settings).ToLimits() with { Places = places };
+        return new ChatLimits(reading,
             EyePhotosOptions.ReadFrom(settings).ToLimits(),
             EyeHealthOptions.ReadFrom(settings).ToLimits(),
             eventPhotos,
             ChatLinesOptions.ReadFrom(settings).ToLimits(),
-            AwakeOptions.ReadFrom(settings).ToLimits(eventPhotos, places is not null) with
+            AwakeOptions.ReadFrom(settings, reading.OnePicture)
+                .ToLimits(eventPhotos, places is not null, reading.OnePicture) with
             {
                 People = RememberedPeopleOptions.ReadFrom(settings).ToLimits()
             });

@@ -63,7 +63,7 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
                 () => parts.Log.Write(movementAt, AwakeLogMessage.FirstThinks), stop);
             if (looked is not var (taken, sight) || photo.IsHushed) return;
 
-            var offered = new OfferedPhoto(taken, Marks: null, Counted(sight.Count));
+            var offered = new OfferedPhoto(taken, sight.Boxes, Counted(sight.Count));
             var hasPhoto = parts.Offered.TryKeep(offered);
             visit.NoteTold(offered.People);
             Tell(new AwakeNews(movementAt, Said: null, Why: null, HasPhoto: hasPhoto, First: sight,
@@ -134,7 +134,7 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
 
     /// <summary>
     /// Tells how a turn ended, in the AI's words only when it ended the turn and its photo came. A turn it never ended
-    /// loses nobody its photo shows: the program tells of them.
+    /// loses nothing its photo shows: the program tells of whoever is news in it, and with nobody it is nothing new.
     /// </summary>
     /// <param name="movementAt">When the movement began.</param>
     /// <param name="end">What the turn's tools left.</param>
@@ -144,8 +144,8 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
     {
         if (TellCredit(movementAt, refused)) return;
         if (end.Reading is { } reading) visit.NoteSeen(reading.People);
-        if (end is { Finding: null, Trouble: null, Seen: not null, Reading.People: var counted } &&
-            (IsAnybody(counted) || visit.ShowsMore(end.MostPeople) || end.HasNewsOfSomebody))
+        // Whoever or whatever its photo shows, a turn whose photo was read is no failed look.
+        if (end is { Finding: null, Trouble: null, Seen: not null, Reading: not null })
         {
             // The person hears of no failure here. What the AI said last stays its note, since it said nothing now.
             LastFailed = false;

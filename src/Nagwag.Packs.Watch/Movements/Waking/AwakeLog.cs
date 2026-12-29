@@ -8,6 +8,7 @@ using Nagwag.Packs.Watch.Movements.Waking.Signs;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Noticing.Logging;
+using Nagwag.Packs.Watch.Reading.Failures;
 
 namespace Nagwag.Packs.Watch.Movements.Waking;
 
@@ -46,11 +47,25 @@ internal sealed class AwakeLog(ILogger log)
         Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.Fault, lost));
     }
 
-    /// <summary>Writes that a cut of a turn's photo failed, and why its people have their numbers.</summary>
+    /// <summary>
+    /// Writes what was wrong with the form about a turn's photo, that a cut of it failed, and why its people have their
+    /// numbers.
+    /// </summary>
     public void WritePhoto(DateTimeOffset movementAt, TurnEnd end)
     {
+        WriteFormFaults(movementAt, end.FormFaults);
         WriteCutFault(movementAt, end.CutFault);
         WriteNumbers(movementAt, end);
+    }
+
+    /// <summary>Writes which of the form's rules an answer broke, in fixed words; nothing when it broke none.</summary>
+    private void WriteFormFaults(DateTimeOffset movementAt, IReadOnlyList<FormFault> faults)
+    {
+        if (faults.Count == 0) return;
+
+        var words = string.Join(", ", faults.Select(fault => fault.Wire()));
+        var wrong = new AwakeFaultHoles(UtcLogTime.Write(movementAt), words);
+        Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.FormWrong, wrong));
     }
 
     /// <summary>Writes that a closer look's cut failed, by the fault's name alone; nothing when none did.</summary>
