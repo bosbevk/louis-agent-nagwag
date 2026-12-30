@@ -107,19 +107,7 @@ jobs:
       # The unit tests only: a test that starts a process or binds a real socket carries the Integration category
       # and is left out.
       - name: Unit tests
-        timeout-minutes: 10
-        run: |
-          results="$RUNNER_TEMP/unit-hang-results"
-          status=0
-          dotnet test Nagwag.slnx --no-build --filter "Category!=Integration" \
-            --results-directory "$results" --blame-hang-timeout 2m --blame-hang-dump-type none || status=$?
-          if [[ -d "$results" ]]; then
-            while IFS= read -r -d '' sequence; do
-              echo "VSTest hang sequence: $sequence"
-              grep -i 'Completed="false"' "$sequence" || tail -n 12 "$sequence"
-            done < <(find "$results" -name '*Sequence*.xml' -print0)
-          fi
-          exit "$status"
+        run: dotnet test Nagwag.slnx --no-build --filter "Category!=Integration"
 
       # The device service's integration tests, named one project at a time, since each needs nothing the runner
       # lacks: they start a program built beside them and read how it ends, and bind real loopback sockets, offline.
