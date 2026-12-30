@@ -1,0 +1,152 @@
+using Nagwag.Packs.Watch.Messages.AwakeLog;
+using Nagwag.Packs.Watch.Movements.Looking;
+using Nagwag.Packs.Watch.Movements.Waking.Lines;
+using Nagwag.Packs.Watch.Movements.Waking.Taking;
+using Nagwag.Packs.Watch.Noticing.State;
+using Nagwag.Packs.Watch.Photos;
+
+namespace Nagwag.Packs.Watch.Movements.Waking.Following.Beside;
+
+/// <summary>
+/// Looks on while the AI answers about an older photo: the newest photo is read, and what has to be told of it is told
+/// at once in the program's own words. The AI hears of the rest in its next turn.
+/// </summary>
+/// <remarks>
+/// The waking's one loop runs all of it but the reading itself, so nothing here is held against the visit while the
+/// turn's end is told. Paid side reads count in the enclosing turn until they settle.
+/// </remarks>
+/// <param name="parts">What the waking works with.</param>
+/// <param name="teller">What tells the person, and knows what the sensors say.</param>
+/// <param name="visit">The visit that goes on.</param>
+/// <param name="brake">The day's brake.</param>
+/// <param name="limits">How long one reading may take.</param>
+/// <param name="clock">The time.</param>
+/// <param name="quiet">Whether the person asked for quiet.</param>
+/// <param name="ending">The end of the chat.</param>
+internal sealed class LooksBeside(AwakeParts parts, AwakeTeller teller, VisitBook visit, DayBrake brake,
+    WakeLimits limits, TimeProvider clock, Quietness quiet, CancellationToken ending)
+{
+    /// <summary>The reading that was still on its way when the AI had ended.</summary>
+    private Task<AskedPhoto>? _reading;
+
+    private FollowedLook? _newest;
+    private int _quietChanges;
+    private bool _owesWords;
+
+    /// <summary>Whether a look beside this turn showed anything new, so the AI's words are about before.</summary>
+    public bool HasNews { get; private set; }
+
+    /// <summary>Whether the AI has yet to hear of something that a look beside its last turn showed.</summary>
+    public bool OwesWords => _owesWords;
+
+    /// <summary>The read that can still cost the enclosing turn after its narration ends.</summary>
+    public Task Running { get; private set; } = Task.CompletedTask;
+
+    /// <summary>A turn begins, and photos follow its own for as long as a sensor notices something.</summary>
+    public void Begin(StoryLook story, bool isNewVisit)
+    {
+        (_reading, _newest, HasNews) = (null, null, false);
+        Running = Task.CompletedTask;
+        if (isNewVisit) _owesWords = false;
+        _quietChanges = quiet.Changes;
+        var changes = _quietChanges;
+        story.Pace.Begin(() => new(parts.Hold, () => changes != quiet.Changes), () => SensorsNotice, quiet.Hushed,
+            ending);
+    }
+
+    /// <summary>The AI is woken now, and hears of everything until here. Whether it had to be.</summary>
+    public bool TakeOwedWords()
+    {
+        var owes = _owesWords;
+        _owesWords = false;
+        return owes;
+    }
+
+    /// <summary>Looks at one photo after the other until the AI has ended, or nobody may look any more.</summary>
+    /// <param name="turn">The turn the AI is in.</param>
+    /// <param name="words">The AI's own work.</param>
+    /// <param name="stop">The stop of the turn. A reading that runs by then isn't lost with it.</param>
+    public async Task LookWhileAsync(TurnBeside turn, Task words, CancellationToken stop)
+    {
+        while (!words.IsCompleted && turn.Story.Pace.IsOn && SensorsNotice && !brake.IsReachedWith(turn.Cost))
+        {
+            using var over = CancellationTokenSource.CreateLinkedTokenSource(stop);
+            var coming = turn.Story.Pace.WaitForNextAsync(over.Token);
+            await Task.WhenAny(words, coming).WaitAsync(stop);
+            // One that comes later is there for the next look.
+            var photo = coming.IsCompletedSuccessfully ? await coming : null;
+            await over.CancelAsync();
+            if (photo is null || words.IsCompleted) return;
+
+            _reading = ReadAsync(turn, photo);
+            await Task.WhenAny(words, _reading).WaitAsync(stop);
+            if (!_reading.IsCompleted || !await TellAsync(turn)) return;
+        }
+    }
+
+    /// <summary>
+    /// The turn's end was told. A reading that still ran is waited for, since it is paid for and may show somebody new,
+    /// and from here on the newest photo is the one to go by.
+    /// </summary>
+    public async Task FinishAsync(TurnBeside turn)
+    {
+        await TellAsync(turn);
+        if (_newest is { } newest && quiet.Changes == _quietChanges) NoteSeen(newest);
+    }
+
+    private bool SensorsNotice => teller.Signs.Sensors is SensorsNow.Notices;
+
+    /// <summary>Has a model read the photo while the enclosing turn can still account for the request.</summary>
+    private async Task<AskedPhoto> ReadAsync(TurnBeside turn, EyePhoto photo)
+    {
+        using var over = new CancellationTokenSource(limits.TurnTime, clock);
+        using var either = CancellationTokenSource.CreateLinkedTokenSource(over.Token, quiet.Hushed, ending);
+        var unpriced = turn.Cost.Read().HasPrice ? null : parts.Host.BeginTurn();
+        var reading = turn.Story.ReadAsync(photo,
+            () => parts.Log.Write(turn.MovementAt, AwakeLogMessage.FirstThinks), either.Token);
+        if (unpriced is not null) brake.Note(unpriced, reading);
+        Running = reading;
+        return await reading.WaitAsync(either.Token);
+    }
+
+    /// <summary>
+    /// Holds what was read against the visit, and tells what has to be told. False when there was nothing, or it came
+    /// to nothing: the next turn has a look of its own, and that one says what is wrong.
+    /// </summary>
+    private async Task<bool> TellAsync(TurnBeside turn)
+    {
+        if (_reading is not { } reading) return false;
+
+        _reading = null;
+        try
+        {
+            var asked = await reading;
+            if (quiet.Changes != _quietChanges) return false;
+
+            var look = turn.Story.Take(asked, teller.Signs.Sensors is SensorsNow.Nothing);
+            _newest = look;
+            parts.Log.WriteLook(turn.MovementAt, look);
+            parts.Log.WritePhoto(turn.MovementAt, look.Seen);
+            if (look.HasNews) (HasNews, _owesWords) = (true, true);
+            turn.TellerOf(look).TellDue(turn.MovementAt, turn.Moved);
+            NoteSeen(look);
+            return true;
+        }
+        catch (Exception fault)
+        {
+            ending.ThrowIfCancellationRequested();
+            if (quiet.Changes != _quietChanges) return false;
+
+            turn.Story.NoteFailed();
+            parts.Log.WriteFault(turn.MovementAt, fault);
+            return false;
+        }
+    }
+
+    /// <summary>What this photo shows is how it is now, for the short lines and for who comes next.</summary>
+    private void NoteSeen(FollowedLook look)
+    {
+        visit.NoteSeen(look.Seen.Reading!.People);
+        teller.Signs.NoteLooked(look.Seen with { MissesSomebody = look.InRoom.MissesSomebody });
+    }
+}

@@ -3,6 +3,7 @@ using Nagwag.Packs.Watch.Marks;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Packs.Watch.Reading.Form;
 using Nagwag.Packs.Watch.Reading.People;
 
@@ -30,11 +31,27 @@ internal sealed record TurnEnd(Finding? Finding = null, string Answer = "", NoLo
     /// </summary>
     public LabelledMarks? Marks { get; init; }
 
+    /// <summary>Room landmarks from this photo, in the same order as the people it lists.</summary>
+    public IReadOnlyList<string?> Landmarks { get; init; } = [];
+
     /// <summary>
     /// Whether its photo shows somebody with an unsure number, or who came while others were known. Of both the person
     /// has to hear, however many people they were told of.
     /// </summary>
     public bool HasNewsOfSomebody => Names?.Any(person => person.IsUnsure || person.CameUnheard) is true;
+
+    /// <summary>
+    /// Whether the visit is followed step by step, so whoever is new was told of by that and by no count of people.
+    /// </summary>
+    public bool IsFollowed { get; init; }
+
+    /// <summary>
+    /// Whether the person was told of a newer photo while the AI answered, so its words are about a moment before that.
+    /// </summary>
+    public bool IsOlder { get; init; }
+
+    /// <summary>Whether somebody who counts as there wasn't in its photo, so that doesn't show everybody.</summary>
+    public bool MissesSomebody { get; init; }
 
     /// <summary>
     /// Whether the person hears something of its photo by this end alone: the AI's own word, or that the photo shows
@@ -49,6 +66,12 @@ internal sealed record TurnEnd(Finding? Finding = null, string Answer = "", NoLo
 
     /// <summary>The fault of the first closer look whose cut failed, by its name alone; none when none did.</summary>
     public string? CutFault { get; init; }
+
+    /// <summary>What was wrong with the form when its photo couldn't be read; none when that isn't why.</summary>
+    public FormFault? Refused { get; init; }
+
+    /// <summary>What was wrong with the form of its photo, for the log, whether it could be used or not.</summary>
+    public IReadOnlyList<FormFault> FormFaults => Refused is { } fault ? [fault] : Reading?.Faults ?? [];
 
     /// <summary>
     /// The people its photo shows, by the reader's count, its list or an answer about it, whichever says most.

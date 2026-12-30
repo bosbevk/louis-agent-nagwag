@@ -78,12 +78,16 @@ internal sealed class ModelStandIn : IDisposable
         _asked.Enqueue(path);
         var headers = context.Request.Headers;
         _keys.Enqueue(headers["x-api-key"] ?? headers["Authorization"] ?? "");
+        string asked;
         using (var sent = new StreamReader(context.Request.InputStream, Encoding.UTF8))
-            _bodies.Enqueue(sent.ReadToEnd());
+            asked = sent.ReadToEnd();
+        _bodies.Enqueue(asked);
 
         var (type, body) = path switch
         {
             _ when Refusal.Length > 0 => ("application/json", $$$"""{"error":{"message":"{{{Refusal}}}"}}"""),
+            // Ollama loads the model for a request with no message, and says nothing.
+            "/api/chat" when HasNoMessage(asked) => ("application/json", OllamaLoaded),
             "/v1/messages" => ("text/event-stream", Anthropic),
             "/api/chat" => ("application/x-ndjson", Ollama),
             "/v1/chat/completions" => ("text/event-stream", OpenAi),
@@ -128,6 +132,16 @@ internal sealed class ModelStandIn : IDisposable
         {"model":"a-model","created_at":"2026-01-01T00:00:00Z","done":true,"done_reason":"stop",
         "message":{"role":"assistant","content":""},"prompt_eval_count":1,"eval_count":2}
         """), "\n");
+
+    /// <summary>What Ollama answers once it has loaded a model and was asked nothing.</summary>
+    private static string OllamaLoaded => OnOneLine("""
+        {"model":"a-model","created_at":"2026-01-01T00:00:00Z","done":true,"done_reason":"load",
+        "message":{"role":"assistant","content":""} }
+        """);
+
+    /// <summary>Whether this request holds an empty list of messages.</summary>
+    private static bool HasNoMessage(string request) =>
+        OnOneLine(request).Contains("\"messages\":[]", StringComparison.Ordinal);
 
     /// <summary>A reply as OpenAI's chat API streams one.</summary>
     private string OpenAi => string.Concat(Data($$"""

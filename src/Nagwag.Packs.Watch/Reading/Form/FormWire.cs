@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
@@ -38,6 +39,34 @@ internal static class FormWire
         {
             return null;
         }
+    }
+
+    /// <summary>
+    /// All that an answer says before this list, closed as a form of its own; none when the list was never begun.
+    /// </summary>
+    public static string? FindBefore(string list, string answer)
+    {
+        var bytes = Encoding.UTF8.GetBytes(answer);
+        // It is told that more may come, so it reads up to where the answer broke off.
+        var reader = new Utf8JsonReader(bytes, isFinalBlock: false, state: default);
+        try
+        {
+            while (reader.Read())
+            {
+                if (reader is not { TokenType: JsonTokenType.PropertyName, CurrentDepth: 1 } ||
+                    !reader.ValueTextEquals(list))
+                    continue;
+
+                var before = Encoding.UTF8.GetString(bytes.AsSpan(0, (int)reader.TokenStartIndex));
+                return $"{before.TrimEnd().TrimEnd(',')}}}";
+            }
+        }
+        catch (JsonException)
+        {
+            // It is no form before any list either.
+        }
+
+        return null;
     }
 
     /// <summary>

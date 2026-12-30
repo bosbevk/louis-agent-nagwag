@@ -45,9 +45,31 @@ public sealed class RefusedTurnTests
         await using var rig = new AwakeRig();
         rig.Model = (_, _) => throw Refuse(rig, HttpStatusCode.PaymentRequired, PeopleSeen.None);
         rig.Move();
-        await rig.UntilAsync(() => rig.Log.Lines.Count == 2, "The fault and the credit in the log");
+        await rig.UntilAsync(() => rig.Log.Lines.Count == 3, "The fault, the turn and the credit in the log");
 
         Assert.That(rig.Told.Select(news => news.Why), Is.EqualTo(new NoLook?[] { NoLook.NoCredit }));
+    }
+
+    /// <summary>
+    /// While the credit is used up nothing says that it is still looking or what it saw last, also in the later tries,
+    /// of which the person hears nothing.
+    /// </summary>
+    [Test]
+    public async Task WithNoCredit_NothingSaysItIsStillLooking()
+    {
+        await using var rig = new AwakeRig();
+        rig.Model = (_, _) => throw Refuse(rig, HttpStatusCode.PaymentRequired, PeopleSeen.None);
+        rig.Watch.Hear(SensorsNow.Notices);
+        rig.Move();
+        for (var turn = 1; turn <= 2; turn++)
+        {
+            await rig.UntilAsync(() => rig.Clock.CountSet(WakeLimits.AfterNoCredit) >= 2 * turn, $"Rest {turn}");
+            if (turn == 1) rig.Clock.Advance(WakeLimits.AfterNoCredit);
+        }
+
+        rig.Watch.Hear(SensorsNow.Nothing);
+
+        Assert.That((rig.Calls.Count, rig.Signs.Count), Is.EqualTo((2, 0)));
     }
 
     /// <summary>It rests after every refused turn, whoever its photo shows.</summary>

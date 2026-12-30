@@ -1,9 +1,13 @@
 using Nagwag.Packs.Watch.Movements.Holding;
+using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Story;
+using Nagwag.Packs.Watch.Movements.Waking.Following;
 using Nagwag.Packs.Watch.Movements.Waking.Lines;
 using Nagwag.Packs.Watch.Movements.Waking.Offering;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.People;
+using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Reading;
 using Nagwag.Packs.Watch.Reading.Failures;
 
 namespace Nagwag.Packs.Watch.Movements.Waking;
@@ -19,10 +23,36 @@ namespace Nagwag.Packs.Watch.Movements.Waking;
 /// <param name="People">The names that were given in this chat, the only ones the AI's words may hold.</param>
 /// <param name="First">What gives the first word about a new visit; none where nothing can look.</param>
 /// <param name="RefusalOf">What tells why the model's provider turned a turn down; left out, nothing does.</param>
+/// <param name="Story">What looks without the AI and remembers the visit; none, and the AI looks by itself.</param>
 internal sealed record AwakeParts(IAwakeHost Host, AwakeTurn Turn, PhotoLock Hold, OfferedPhotos Offered,
     bool CanLook, AwakeLog Log, IHeldLines Lines, PeopleInThisChat People, FirstLook? First = null,
-    Func<Exception, ModelRefusal>? RefusalOf = null)
+    Func<Exception, ModelRefusal>? RefusalOf = null, StoryLook? Story = null)
 {
+    /// <summary>Fits the watch's readers and, when the person requested one, the sink for test readings.</summary>
+    public AwakeParts WithReaders(PictureReader? reader, EyePhotographer photographer, WakeLimits limits,
+        Action<WatchPhotoRead>? record)
+    {
+        if (reader is null) return this;
+
+        return this with
+        {
+            First = new FirstLook(photographer, reader, limits.Photo, limits.Thinking) { RecordTestRead = record },
+            Story = new StoryLook(Turn, photographer, reader, limits, People, TimeProvider.System, Offered.Has)
+            {
+                RecordTestRead = record
+            }
+        };
+    }
+
+    /// <summary>Why the model's provider turned a turn down, which a reading that failed says itself.</summary>
+    public ModelRefusal FindRefusal(Exception fault)
+    {
+        if (fault is ReadingFailedException { Why: ReadingFailure.NoCredit }) return ModelRefusal.CreditUsedUp;
+
+        var refusal = RefusalOf?.Invoke(fault) ?? ModelRefusal.Other;
+        return refusal is ModelRefusal.BudgetReached ? ModelRefusal.NotRefused : refusal;
+    }
+
     /// <summary>A turn begins, and with a visit's first one nobody is known to be here any more.</summary>
     public void BeginTurn(bool isNewVisit)
     {

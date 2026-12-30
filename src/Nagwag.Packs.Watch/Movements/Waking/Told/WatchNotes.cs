@@ -1,3 +1,4 @@
+using Nagwag.Packs.Watch.Movements.Story.Room;
 using Nagwag.Packs.Watch.Movements.Waking.Offering;
 using Nagwag.Packs.Watch.Noticing;
 using Nagwag.Packs.Watch.Photos.Showing;
@@ -21,8 +22,22 @@ public sealed class WatchNotes(TimeProvider clock)
     /// <summary>How many of them were handed over already.</summary>
     private int _taken;
 
+    /// <summary>The look whose story was handed over last; none before the first.</summary>
+    private DateTimeOffset? _storyTaken;
+
+    /// <summary>The place of the one whose photo the program opened since the last handing over, if any.</summary>
+    private int? _opened;
+
     /// <summary>Where the photos they speak of are kept; none until the waking has begun.</summary>
     internal OfferedPhotos? Photos { get; set; }
+
+    /// <summary>When an on-demand still was taken, on the same local clock as the notes.</summary>
+    internal string TimeOfStill(DateTimeOffset? takenAt) => takenAt is { } at
+        ? LocalTimes.Write(at, clock, "HH:mm:ss")
+        : "an unknown time";
+
+    /// <summary>What gives the visit's story as the newest look left it; none where no look is read for one.</summary>
+    internal Func<ToldStory?>? Story { get; set; }
 
     /// <summary>Keeps one thing told, as the person reads it.</summary>
     /// <param name="origin">Which sensors noticed it, and which kept photo it speaks of.</param>
@@ -34,15 +49,35 @@ public sealed class WatchNotes(TimeProvider clock)
         lock (_gate) _kept.Add(new Kept(at, origin.WokenBy, sentence, inFull, origin.Photo));
     }
 
-    /// <summary>What was told since this was last asked, each once, the oldest first.</summary>
+    /// <summary>The program opened this kept photo for the person, which the AI hears with their next line.</summary>
+    public void NoteOpened(Guid photo)
+    {
+        lock (_gate) _opened = _kept.FindLastIndex(kept => kept.Photo == photo) is var at and >= 0 ? at : _opened;
+    }
+
+    /// <summary>
+    /// What was told since this was last asked, each once, the oldest first, the visit so far when a look was made
+    /// since, and the newest look's time beside the time now.
+    /// </summary>
     public NewNotes TakeNew()
     {
+        var story = Story?.Invoke();
         lock (_gate)
         {
             var from = Math.Max(_taken, _kept.Count - MostAtOnce);
             var leftOut = from - _taken;
             _taken = _kept.Count;
-            return new NewNotes([.. Enumerable.Range(from, _kept.Count - from).Select(NoteAt)], leftOut);
+            var opened = _opened is { } at ? NoteAt(at) : null;
+            _opened = null;
+            // By the look and not by the words, since those change with each thing told, which goes along anyway.
+            var isNew = story is not null && story.LookedAt != _storyTaken;
+            _storyTaken = story?.LookedAt ?? _storyTaken;
+            return new NewNotes([.. Enumerable.Range(from, _kept.Count - from).Select(NoteAt)], leftOut, opened)
+            {
+                Story = isNew ? story!.Words : "",
+                LookedAt = story is null ? "" : LocalTimes.Write(story.LookedAt, clock),
+                Now = story is null ? "" : LocalTimes.Write(clock.GetUtcNow(), clock)
+            };
         }
     }
 
@@ -62,16 +97,26 @@ public sealed class WatchNotes(TimeProvider clock)
         lock (_gate) return number > 0 && number <= _kept.Count ? NoteAt(number - 1) : null;
     }
 
-    /// <summary>Opens the photo this number's note speaks of, if it is still kept.</summary>
-    internal Task<OpenedPhoto> TryShowAsync(int number, CancellationToken cancellationToken)
+    /// <summary>The newest one that speaks of this photo, if any does.</summary>
+    internal ToldNote? FindBy(Guid photo)
+    {
+        lock (_gate) return _kept.FindLastIndex(kept => kept.Photo == photo) is var at and >= 0 ? NoteAt(at) : null;
+    }
+
+    /// <summary>The photo this number's note speaks of, while it is still kept.</summary>
+    internal OfferedPhoto? FindPhoto(int number)
     {
         Guid? id;
         lock (_gate) id = number > 0 && number <= _kept.Count ? _kept[number - 1].Photo : null;
 
-        return id is { } photo && Photos?.Find(photo) is { } offered
-            ? Photos.TryShowAsync(offered, cancellationToken)
-            : Task.FromResult(OpenedPhoto.None);
+        return id is { } photo ? Photos?.Find(photo) : null;
     }
+
+    /// <summary>Opens the photo this number's note speaks of, if it is still kept.</summary>
+    internal Task<OpenedPhoto> TryShowAsync(int number, CancellationToken cancellationToken) =>
+        FindPhoto(number) is { } offered
+            ? Photos!.TryShowAsync(offered, cancellationToken)
+            : Task.FromResult(OpenedPhoto.None);
 
     /// <summary>The note at this place, with whether its photo is still kept. Its number is its place from 1.</summary>
     private ToldNote NoteAt(int at)

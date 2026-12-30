@@ -34,6 +34,7 @@ internal static class ToldPhotoWords
         ToldToolMessage? unmarked = shown switch
         {
             ShownPhoto.WithNobodyMarked => ToldToolMessage.NobodyMarked,
+            ShownPhoto.WithNoBox => ToldToolMessage.NoBox,
             ShownPhoto.WithSomethingUnmarked => ToldToolMessage.SomethingUnmarked,
             _ => null
         };

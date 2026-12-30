@@ -1,5 +1,6 @@
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
+using Nagwag.Packs.Watch.Tests.People;
 
 namespace Nagwag.Packs.Watch.Tests.Movements.Waking.Looks.Visits;
 
@@ -43,7 +44,8 @@ public sealed class HeldVisitTests
     }
 
     /// <summary>
-    /// Whoever comes is told of at once, though the AI finds nothing new and there are no more people than before.
+    /// Whoever comes is told of at once, though the AI finds nothing new and there are no more people than before. They
+    /// are told of again once a second photo gave them a number, and a poor one between the two is no news.
     /// </summary>
     [Test]
     public async Task SomebodyElseInHisPlace_IsToldAtOnce()
@@ -51,10 +53,39 @@ public sealed class HeldVisitTests
         await using var rig = new AwakeRig();
         var watchman = await BeginAsync(rig, "Man 1 sits down.", Person(Hoodie));
         await LookAsync(rig, watchman, 2, "", Person(Hoodie, "somebody_else"));
-        await LookAsync(rig, watchman, 3, "", Person(Hoodie, "on_the_list", 2));
+        await LookAsync(rig, watchman, 3, "", Person(Weak[1]));
+        await LookAsync(rig, watchman, 4, "", Person(Hoodie, "somebody_else"));
+        await LookAsync(rig, watchman, 5, "", Person(Hoodie, "on_the_list", 2));
 
-        Assert.That(rig.Told.Select(NamesIn), Is.EqualTo(new[] { "Man 1 sits down.", "man 2" }));
-        Assert.That(rig.Told[1].HasPhoto, Is.True);
+        Assert.That(rig.Told.Select(NamesIn), Is.EqualTo(new[] { "Man 1 sits down.", "man ?", "man 2" }));
+        Assert.That(rig.Told.Skip(1).Select(news => news.HasPhoto), Is.All.True);
+    }
+
+    /// <summary>
+    /// Man 1 is out of one photo, and in the next the reader takes him for somebody else beside woman 2. He never
+    /// becomes man 3, and the log says why each of them has the number they have.
+    /// </summary>
+    [Test]
+    public async Task HeWhoWasOutOfOnePhoto_IsNeverANewMan()
+    {
+        await using var rig = new AwakeRig();
+        var her = Person(Shirt, "on_the_list", 2, "woman");
+        var watchman = await BeginAsync(rig, "Man 1 and woman 2 talk.", Person(Hoodie), Person(Shirt, word: "woman"));
+        await LookAsync(rig, watchman, 2, "", her);
+        await LookAsync(rig, watchman, 3, "", Person(Hoodie, "somebody_else"), her);
+        await LookAsync(rig, watchman, 4, "", Person(Hoodie, "on_the_list", 1), her);
+
+        Assert.That(rig.Told.Select(NamesIn),
+            Is.EqualTo(new[] { "Man 1 and woman 2 talk.", "man ?, woman 2?", "man 1?, woman 2?" }));
+        var why = rig.Log.Lines.Select(line => line.Text).Where(line => line.StartsWith("In the photo of"));
+        Assert.That(why.Select(line => line[42..]),
+            Is.EqualTo(new[]
+            {
+                "number 1: new, nobody to be.", "number 2: new, nobody to be.",
+                "number 2: kept, by the reader's number.",
+                "no number: waits for a second photo.", "number 2: kept, by the reader's number.",
+                "number 1: kept, by the reader's number.", "number 2: kept, by the reader's number."
+            }));
     }
 
     /// <summary>A third beside two is told of at once too, though two and three are both more than one.</summary>
@@ -173,5 +204,5 @@ public sealed class HeldVisitTests
 
     /// <summary>What the person was told: the AI's words, or the names the program gave them.</summary>
     private static string NamesIn(AwakeNews news) =>
-        news.Said ?? string.Join(", ", news.Names?.Select(person => person.TellLabel()) ?? []);
+        news.Said ?? string.Join(", ", news.Names?.Select(Descriptions.TellDoubt) ?? []);
 }

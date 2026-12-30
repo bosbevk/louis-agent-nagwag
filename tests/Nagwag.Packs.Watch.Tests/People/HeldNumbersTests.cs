@@ -1,10 +1,7 @@
-using LouisAgent.Choices;
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Packs.Watch.Marks;
 using Nagwag.Packs.Watch.People;
-using Nagwag.Packs.Watch.Reading.Form;
 using Nagwag.Packs.Watch.Reading.People;
-using Nagwag.Packs.Watch.Reading.People.Looks;
 using static Nagwag.Packs.Watch.Tests.People.Descriptions;
 
 namespace Nagwag.Packs.Watch.Tests.People;
@@ -91,16 +88,19 @@ public sealed class HeldNumbersTests
         var after = Look(people, $"man {First} 1", $"man {Second} ?");
 
         Assert.That((alone, Tell(back), Tell(after)), Is.EqualTo(("man 1", "man 1, man 2", "man 1, man 2")));
-        Assert.That((back[1].IsUnsure, back[1].TellLabel(), after[1].IsUnsure),
+        Assert.That((back[1].IsUnsure, Descriptions.TellDoubt(back[1]), after[1].IsUnsure),
             Is.EqualTo((isUnsure, "man 2?", false)));
     }
 
-    /// <summary>Somebody else in the place of the first is new, however near their looks are.</summary>
+    /// <summary>
+    /// Somebody else in the place of the first is new once two pictures say so, however near their looks are.
+    /// </summary>
     [Test]
     public void SomebodyElseInHisPlace_IsNew()
     {
         var people = new PeopleInThisChat(PeopleLimits.Default);
         See(people, $"man {First} ?");
+        See(people, $"man {First} else");
 
         Assert.That(See(people, $"man {First} else"), Is.EqualTo("man 2"));
     }
@@ -175,24 +175,8 @@ public sealed class HeldNumbersTests
         return Tell(seen);
     }
 
-    /// <summary>
-    /// What the chat makes of a picture with these people: each their word, five looks, and the number the reader
-    /// says, "else" for somebody else or "?" when it can't tell.
-    /// </summary>
     private static IReadOnlyList<SeenPerson> Look(PeopleInThisChat people, params string[] readings) =>
-        people.Name(Descriptions.Look([.. readings.Select(Read)]), people.List());
-
-    private static DescribedPerson Read(string reading)
-    {
-        var words = reading.Split(' ');
-        var looks = new PersonLooks(Of<ClothingKind>(words[1]), Of<ClothingColour>(words[2]), Of<HatKind>(words[3]),
-            Of<ShoeKind>(words[4]), Of<CarriedThing>(words[5]));
-        int? like = int.TryParse(words[6], out var number) ? number : null;
-        return new DescribedPerson(Of<PersonWord>(words[0]), looks, like) { IsSomebodyElse = words[6] == "else" };
-
-        static T Of<T>(string word)
-            where T : struct, Enum => Enum.GetValues<T>().Single(choice => choice.Wire() == word);
-    }
+        Show(people, readings);
 
     /// <summary>Two men who look the same, in these places.</summary>
     private static LookReading Placed(params ViewArea[] areas) => Descriptions.Look(Man(), Man()) with

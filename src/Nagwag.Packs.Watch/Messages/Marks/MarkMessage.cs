@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Packs.Watch.Messages.Marks.Holes;
+using Nagwag.Packs.Watch.Messages.Marks.Holes.Asking;
 
 namespace Nagwag.Packs.Watch.Messages.Marks;
 
@@ -13,7 +14,10 @@ public enum MarkMessage
 {
     // It is told of fewer letters than a name and a reason may have, since a model counts them badly.
     [Description("""
-        The form also has places, and one last part, marks. They take nothing away from the others either.
+        The form also has a posture, places, and one last part, marks. They take nothing away from the others either.
+
+        posture: how each person holds themselves. Say bent_down for bending, crouching or kneeling, leaving only when
+        they are on their way out of the picture, and cannot_tell whenever the picture doesn't show it clearly.
 
         left, top, right, bottom: where each person is, as the four edges of a box close round all of them that can be
         seen. {Counting} When you see something but can't say where it is, leave its four numbers null.
@@ -37,6 +41,14 @@ public enum MarkMessage
     Places,
 
     [Description("""
+        boxes: one for each person, the clearest first, at most {MostBoxes}. kind first: person, cat, dog, other_animal,
+        or cannot_tell when it may be either. Then left, top, right and bottom, the four edges of a box close round all
+        of them that can be seen. {Counting}
+        """)]
+    [Holes(typeof(FirstBoxesHoles))]
+    FirstBoxes,
+
+    [Description("""
         Give each place in whole pixels of this picture, which is {Width} wide and {Height} high, counted from its
         top left corner.
         """)]
@@ -54,6 +66,12 @@ public enum MarkMessage
 
     [Description("a thing")]
     AThing,
+
+    [Description("animal")]
+    AnAnimal,
+
+    [Description("it is an animal, not a person")]
+    NotAPerson,
 
     [Description("it has writing")]
     HasWriting,
@@ -85,6 +103,14 @@ public enum MarkMessage
     [Description("{Others} and {Last}")]
     [Holes(typeof(BothHoles))]
     Both,
+
+    [Description("{Name} {Label}")]
+    [Holes(typeof(TitleHoles))]
+    Title,
+
+    [Description("{Clothing}, {Posture}")]
+    [Holes(typeof(ClothingAndPostureHoles))]
+    ClothingAndPosture,
 
     [Description("The AI's marks. Pointers, not proof.")]
     Note

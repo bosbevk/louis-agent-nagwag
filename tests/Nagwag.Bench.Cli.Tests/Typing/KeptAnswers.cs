@@ -17,11 +17,14 @@ internal sealed class KeptAnswers : ITypedAnswers
     /// <summary>Whether there is an offered photo to open; none until a test says so.</summary>
     public bool HasPhoto { get; set; }
 
+    /// <summary>Whether the offer of one still stands.</summary>
+    public bool IsOfferStanding { get; set; }
+
     /// <inheritdoc />
-    public bool TryShowPhoto(bool onlyJustOffered)
+    public bool TryShowPhoto(bool onlyStanding)
     {
-        Given.Add(onlyJustOffered ? "yes" : "show me");
-        return HasPhoto;
+        Given.Add(onlyStanding ? "standing" : "any offered");
+        return onlyStanding ? IsOfferStanding : HasPhoto;
     }
 
     /// <summary>What stands before the next line that goes to the AI; nothing until a test says so.</summary>

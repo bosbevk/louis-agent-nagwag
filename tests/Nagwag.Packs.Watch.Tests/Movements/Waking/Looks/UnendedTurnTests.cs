@@ -1,4 +1,6 @@
+using Nagwag.Packs.Watch.Movements.Waking.Signs;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
+using Nagwag.Packs.Watch.Noticing.State;
 using Nagwag.Packs.Watch.Reading.Form;
 
 namespace Nagwag.Packs.Watch.Tests.Movements.Waking.Looks;
@@ -28,7 +30,7 @@ public sealed class UnendedTurnTests
         Assert.Multiple(() =>
         {
             Assert.That(rig.Told[0], Is.EqualTo(
-                new AwakeNews(at, Said: null, Why: null, HasPhoto: true, Sees: people)));
+                new AwakeNews(at, Said: null, Why: null, HasPhoto: true, Sees: people) { Asks = true }));
             Assert.That((rig.Told[1].Said, rig.Shown.Count), Is.EqualTo(("A man stands at the gate.", 0)));
             Assert.That((rig.Calls[1].LastFailed, rig.Calls[1].Before), Is.EqualTo((false, (ToldBefore?)null)));
             Assert.That(rig.Log.Lines.Select(line => line.Text),
@@ -60,18 +62,34 @@ public sealed class UnendedTurnTests
             Is.EqualTo(("A man sits at the desk.", false, 0)));
     }
 
-    /// <summary>A photo that shows nobody, or that nobody can tell of, leaves it a turn that failed.</summary>
+    /// <summary>
+    /// A turn cut off once its photo was read is no failed look, also when that shows nobody for sure: the person has
+    /// the sensors' line and the sign of life, and the row of looks goes on without a rest.
+    /// </summary>
     [TestCase(PeopleSeen.None)]
     [TestCase(PeopleSeen.CannotTell)]
-    public async Task NobodySeenForSure_IsAFailedTurn(PeopleSeen people)
+    public async Task CutAfterTheReading_WithNobodyForSure_IsNoFailedLook(PeopleSeen people)
     {
         await using var rig = new AwakeRig();
-        rig.Model = (_, stop) => See(rig, people, breaks: true, stop);
+        rig.Watch.Hear(SensorsNow.Notices);
+        var read = new TaskCompletionSource();
+        rig.Model = async (_, stop) =>
+        {
+            await See(rig, people, breaks: false, stop);
+            read.TrySetResult();
+            await Task.Delay(Timeout.Infinite, stop);
+        };
         rig.Move();
-        await rig.UntilToldAsync(1);
+        await rig.UntilAsync(() => read.Task.IsCompleted && rig.Clock.CountSet(rig.Limits.TurnTime) > 0, "The turn");
+        rig.Clock.Advance(rig.Limits.TurnTime);
+        await rig.UntilAsync(() => rig.Calls.Count == 2, "The next look");
 
-        Assert.That((rig.Told.Single().Why, rig.Told.Single().HasPhoto, rig.Shown.Count),
-            Is.EqualTo(((NoLook?)NoLook.AiFailed, false, 1)));
+        Assert.Multiple(() =>
+        {
+            Assert.That((rig.Told.Count, rig.Shown.Count, rig.Calls[1].LastFailed), Is.EqualTo((0, 1, false)));
+            Assert.That(rig.Signs.Select(sign => (sign.Kind, sign.People)),
+                Is.EqualTo(new[] { (SignKind.StillLooking, people) }));
+        });
     }
 
     /// <summary>A turn that has its photo read and comes to no end, by a fault or without one.</summary>

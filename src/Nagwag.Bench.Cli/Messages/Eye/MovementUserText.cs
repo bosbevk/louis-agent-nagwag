@@ -17,6 +17,10 @@ public enum MovementUserText
     [Holes(typeof(AtHoles))]
     BothNoticed,
 
+    [Description("{At} The {Sensor} notices it too.")]
+    [Holes(typeof(SensorAtHoles))]
+    AlsoNoticed,
+
     [Description("{OpenedAt} Used for {At}: the camera, 1 photo, opened.")]
     [Holes(typeof(PhotoOpenedHoles))]
     PhotoOpened,

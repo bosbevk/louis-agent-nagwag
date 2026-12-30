@@ -31,6 +31,27 @@ public sealed record AwakeNews(DateTimeOffset MovementAt, string? Said, NoLook? 
     /// <summary>The most people one sentence names. More are easier read as that there are more.</summary>
     private const int MostNamed = 3;
 
+    /// <summary>
+    /// The program's own sentences for what happened in the visit, when the AI had no word for it; none otherwise.
+    /// </summary>
+    public string? Steps { get; init; }
+
+    /// <summary>
+    /// Whether another look follows by itself after this one, so the line about a failed one may say so.
+    /// </summary>
+    public bool TriesAgain { get; init; }
+
+    /// <summary>
+    /// Whether this line asks the person if they want to see its photo. Every line with a photo offers it, asked or
+    /// not.
+    /// </summary>
+    public bool Asks { get; init; }
+
+    /// <summary>
+    /// Whether the person was told of a newer photo already, so the line has to say that it is about one before that.
+    /// </summary>
+    public bool IsOlder { get; init; }
+
     /// <summary>The time the person reads with it: its photo's, and without one the movement's.</summary>
     public DateTimeOffset At => PhotoAt ?? MovementAt;
 
@@ -40,4 +61,11 @@ public sealed record AwakeNews(DateTimeOffset MovementAt, string? Said, NoLook? 
     /// </summary>
     public bool TellsNames => (Sees, Names?.Count) is
         (PeopleSeen.One, 1) or (PeopleSeen.MoreThanOne, >= 2 and <= MostNamed);
+
+    /// <summary>
+    /// Those the program's own words are about one by one: everybody it names, and beside a mere count whoever still
+    /// has a sentence of their own to come.
+    /// </summary>
+    public IReadOnlyList<SeenPerson> NamesRead =>
+        TellsNames ? Names! : [.. (Names ?? []).Where(person => person.HasUntoldSentence)];
 }

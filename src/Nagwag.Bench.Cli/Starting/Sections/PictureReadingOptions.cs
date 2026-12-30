@@ -34,10 +34,10 @@ public sealed record PictureReadingOptions
     /// <summary>The letters the AI is told each line has room for.</summary>
     public int ToldLetters { get; init; } = ReadingLimits.Default.Told.Letters;
 
-    /// <summary>The lines past which an answer is refused.</summary>
+    /// <summary>The lines of a list that are read; what comes after them is left out.</summary>
     public int HeldLines { get; init; } = ReadingLimits.Default.Held.Lines;
 
-    /// <summary>The letters past which an answer is refused.</summary>
+    /// <summary>The letters of a line that are read; what comes after them is cut off.</summary>
     public int HeldLetters { get; init; } = ReadingLimits.Default.Held.Letters;
 
     /// <summary>The longest side of the small copy read at first sight, in pixels.</summary>

@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Packs.Watch.Messages.AwakeLog.Holes;
+using Nagwag.Packs.Watch.Messages.AwakeLog.Holes.Looks;
 
 namespace Nagwag.Packs.Watch.Messages.AwakeLog;
 
@@ -27,6 +28,47 @@ public enum AwakeLogMessage
     [Holes(typeof(AwakeFaultHoles))]
     CutFailed,
 
+    [Description("Not all of the reading for the movement of {MovementAtUtc} could be used ({Fault}).")]
+    [Holes(typeof(AwakeFaultHoles))]
+    FormWrong,
+
+    [Description("In the photo of {PhotoAtUtc}, number {Number}: {Why}.")]
+    [Holes(typeof(NumberHoles))]
+    Number,
+
+    [Description("In the photo of {PhotoAtUtc}, no number: {Why}.")]
+    [Holes(typeof(WaitingHoles))]
+    NoNumber,
+
+    [Description("In the photo of {PhotoAtUtc}, person {Number}: {Spot}, {Posture}. New: {News}.")]
+    [Holes(typeof(PersonSeenHoles))]
+    PersonSeen,
+
+    [Description("In the photo of {PhotoAtUtc}, new beside whoever is in it: {News}.")]
+    [Holes(typeof(BesideThemHoles))]
+    BesideThem,
+
+    [Description("Before the photo of {PhotoAtUtc} the Eye took {Skipped} that no model read.")]
+    [Holes(typeof(SkippedHoles))]
+    Skipped,
+
+    [Description("The photos of the visit before this one were let go, {Unread} of them read by no model.")]
+    [Holes(typeof(UnreadHoles))]
+    LetGoUnread,
+
+    [Description("nothing")] NoNews,
+
+    [Description("no number")] Unnumbered,
+
+    [Description("{News} again")]
+    [Holes(typeof(AgainHoles))]
+    Again,
+
+    [Description("In the photo of {PhotoAtUtc} not everybody is listed with a place (people counted: {Counted}, " +
+                 "listed: {Listed}, boxed: {Boxed}).")]
+    [Holes(typeof(PeopleCountedHoles))]
+    PeopleShort,
+
     [Description("""
         Another Eye answers now, so the listening stopped. This chat notices nothing more, so open it again.
         """)]
@@ -45,9 +87,27 @@ public enum AwakeLogMessage
     [Description("it never ended its turn, so the program went by the people in the photo")]
     NeverEnded,
 
+    [Description("the program told what happened, in its own words")]
+    ToldSteps,
+
     [Description("quiet was asked for meanwhile, so nothing was told")]
     Quiet,
 
     [Description("the first look was turned down with no thinking, so it gets the least there is from now on")]
-    FirstThinks
+    FirstThinks,
+
+    [Description("The person got a short line at {MovementAtUtc}: {Outcome}.")]
+    [Holes(typeof(AwakeHoles))]
+    Sign,
+
+    [Description("A visit ended. The longest the person saw no line while a sensor noticed something was " +
+                 "{Milliseconds} ms.")]
+    [Holes(typeof(SilenceHoles))]
+    LongestSilence,
+
+    [Description("still looking")] StillLooking,
+
+    [Description("still can't see")] StillCannotSee,
+
+    [Description("the sensors are quiet")] SensorsQuiet
 }

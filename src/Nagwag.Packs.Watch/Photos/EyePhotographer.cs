@@ -21,6 +21,7 @@ public sealed class EyePhotographer
     private readonly PhotoLimits _limits;
     private readonly TimeProvider _clock;
     private readonly CameraTurn _turn;
+    private long _captureSequence;
 
     /// <summary>One for the Eye at this address, or for none.</summary>
     public EyePhotographer(Uri? address, PhotoLimits limits)
@@ -130,6 +131,8 @@ public sealed class EyePhotographer
             // A call that is already over never reaches the Eye, so it may not count as an ask.
             ending.Token.ThrowIfCancellationRequested();
             guard?.NoteAsked();
+            // The next ask can start before this JPEG is fetched or read.
+            var sequence = ++_captureSequence;
             asking = turn.AskAsync(line.AskAsync);
             var answer = await asking.WaitAsync(ending.Token);
 
@@ -137,7 +140,8 @@ public sealed class EyePhotographer
             if (again.WaitAfter(answer) is { } wait) return new Asked(null, answer, wait);
 
             var taken = TakenPicture.Of(answer, _limits);
-            return new Asked(taken.ReadPhoto(await line.FetchAsync(taken.Address, ending.Token)), answer, Wait: null);
+            var photo = taken.ReadPhoto(await line.FetchAsync(taken.Address, ending.Token));
+            return new Asked(photo with { CaptureSequence = sequence }, answer, Wait: null);
         }
         finally
         {

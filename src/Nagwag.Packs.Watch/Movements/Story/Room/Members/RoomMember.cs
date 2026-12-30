@@ -1,0 +1,199 @@
+using Nagwag.Packs.Watch.Movements.Story.Room.Choices;
+using Nagwag.Packs.Watch.People.Knowing;
+using Nagwag.Packs.Watch.Reading.People.Looks;
+using Nagwag.Packs.Watch.Reading.People.Postures;
+using Nagwag.Packs.Watch.Reading.Story;
+using Nagwag.Packs.Watch.Reading.Story.Choices;
+
+namespace Nagwag.Packs.Watch.Movements.Story.Room.Members;
+
+/// <summary>Somebody, an animal or a thing of a visit, and what is known of them.</summary>
+/// <param name="number">
+/// Their number: the chat's for a person, none while they wait for one, and the list's for anything else.
+/// </param>
+/// <param name="name">What they are called.</param>
+/// <param name="other">What an animal or a thing was read as; none for a person.</param>
+/// <param name="first">How they were first seen.</param>
+/// <param name="since">When that was, in UTC.</param>
+internal sealed class RoomMember(int? number, MemberName name, StoryOther? other, Sighting first, DateTimeOffset since)
+{
+    /// <summary>The most things done that are remembered as told, so they aren't told again.</summary>
+    private const int MostDone = 20;
+
+    private readonly List<string> _done = [ComparedWords.FirstOf(first.Does)];
+    private readonly List<RoomStep> _steps = [];
+
+    /// <summary>When each of their steps of late was news.</summary>
+    private readonly Dictionary<(StepKind, string), DateTimeOffset> _news = [];
+
+    /// <summary>
+    /// How they last clearly looked, part by part; none for an animal or a thing. A look that misses them changes
+    /// nothing of it.
+    /// </summary>
+    private PersonLooks? _clearLooks = first.Looks;
+
+    /// <summary>Whether it waits to be said that too little can be seen to tell if it is still them.</summary>
+    public bool IsDoubtWaiting { get; private set; }
+
+    /// <summary>Their number; none for a person who waits for one.</summary>
+    public int? Number { get; private set; } = number;
+
+    /// <summary>What they are called.</summary>
+    public MemberName Name { get; set; } = name;
+
+    /// <summary>Who they are among those with no number yet; none for anybody else.</summary>
+    public Stranger? Stranger { get; init; }
+
+    /// <summary>What an animal or a thing is known as; none for a person.</summary>
+    public StoryOther? Other { get; private set; } = other;
+
+    /// <summary>When they were first seen.</summary>
+    public DateTimeOffset Since { get; } = since;
+
+    /// <summary>When they were last seen.</summary>
+    public DateTimeOffset LastSeenAt { get; private set; } = since;
+
+    /// <summary>Whether they are there.</summary>
+    public Presence Presence { get; private set; }
+
+    /// <summary>How they were when they were last seen, as far as anything is known of it.</summary>
+    public Sighting Last { get; private set; } = first;
+
+    /// <summary>Whether they may be somebody or something else.</summary>
+    public bool IsUnsure { get; set; }
+
+    /// <summary>Whether that was noted since they came.</summary>
+    public bool WasDoubted { get; set; }
+
+    /// <summary>How many clear looks in a row didn't list them.</summary>
+    public int Missed { get; private set; }
+
+    /// <summary>What they did, the oldest first.</summary>
+    public IReadOnlyList<RoomStep> Steps => _steps;
+
+    /// <summary>Whether the person has to hear that they came, went or may be another: not of a mere thing.</summary>
+    public bool Matters => Other is null or not { Kind: OtherKind.Thing };
+
+    /// <summary>They are in this look too: what happened since the last one, in order.</summary>
+    public IReadOnlyList<(StepKind Kind, string Words)> See(Sighting now, DateTimeOffset at)
+    {
+        var steps = Presence is Presence.Here ? Compare(now) : [(StepKind.CameBack, StateWords.Tell(now))];
+        NoteDone(now.Does);
+        Last = Presence is Presence.Here ? now.FillFrom(Last) : now;
+        (LastSeenAt, Presence, Missed) = (at, Presence.Here, 0);
+        return steps;
+    }
+
+    /// <summary>
+    /// Weighs whether to say now that they may be somebody or something else. It gives what clearly differs from how
+    /// they last clearly looked, or nothing but empty words when too little can be seen, and none when there is
+    /// nothing to say yet: with nothing to go by it waits for their next line, or for the next look that still can't
+    /// tell.
+    /// </summary>
+    /// <param name="now">How they are in this look.</param>
+    /// <param name="isDoubt">Whether there is a doubt that isn't said yet.</param>
+    /// <param name="hasOtherNews">Whether this look has more to say of them, which it can go with.</param>
+    public string? Doubt(Sighting now, bool isDoubt, bool hasOtherNews)
+    {
+        var otherwise = now.Looks is { } looks && _clearLooks is { } before ? looks.TellOtherwise(before) : "";
+        if (now.Looks is { } seen) _clearLooks = seen.FillFrom(_clearLooks ?? seen);
+        IsDoubtWaiting = isDoubt && otherwise.Length == 0 && !hasOtherNews && !IsDoubtWaiting;
+        return isDoubt && !IsDoubtWaiting ? otherwise : null;
+    }
+
+    /// <summary>Whoever waited for a number is nobody of before, and gets this one.</summary>
+    public void Become(int given, MemberName called) => (Number, Name) = (given, called);
+
+    /// <summary>
+    /// The one who waited for a number is this one, so all they did since is this one's too, and they are as they were
+    /// last seen without it.
+    /// </summary>
+    public void TakeOver(RoomMember waited, int most)
+    {
+        foreach (var step in waited._steps) Note(step, most);
+        _done.Clear();
+        _done.AddRange(waited._done);
+        (Last, LastSeenAt, Presence, Missed) = (waited.Last, waited.LastSeenAt, Presence.Here, 0);
+    }
+
+    /// <summary>
+    /// An animal or a thing was read once more: what wasn't known of it before is now. Whether it was made out only
+    /// now, so it gets another name.
+    /// </summary>
+    public bool Learn(StoryOther now)
+    {
+        if (Other is not { } known) return false;
+
+        Other = known with
+        {
+            Kind = known.Kind is OtherKind.OtherAnimal ? now.Kind : known.Kind,
+            Colour = known.Colour is ClothingColour.CannotTell ? now.Colour : known.Colour,
+            Size = known.Size is OtherSize.CannotTell ? now.Size : known.Size
+        };
+        return Other.Kind != known.Kind;
+    }
+
+    /// <summary>A clear look didn't list them.</summary>
+    public void Miss() => Missed++;
+
+    /// <summary>They aren't there any more. Gives which way.</summary>
+    public StepKind Leave()
+    {
+        Presence = Last.Posture is PersonPosture.Leaving ? Presence.SeenLeaving : Presence.NotSeenLeaving;
+        (WasDoubted, Missed) = (false, 0);
+        _done.Clear();
+        _news.Clear();
+        return Presence is Presence.SeenLeaving ? StepKind.Left : StepKind.LostSight;
+    }
+
+    /// <summary>
+    /// Whether a step of theirs is news: that very one wasn't within this long. One that isn't does not put off when
+    /// it is news again.
+    /// </summary>
+    public bool TakeAsNews(StepKind kind, string words, DateTimeOffset at, TimeSpan sameAfter)
+    {
+        // Without a time it is news by itself, also when the Eye's clock was set back.
+        if (sameAfter <= TimeSpan.Zero) return true;
+
+        foreach (var (old, _) in _news.Where(one => at - one.Value >= sameAfter).ToList()) _news.Remove(old);
+        return _news.TryAdd((kind, kind is StepKind.Does ? ComparedWords.FirstOf(words) : words), at);
+    }
+
+    /// <summary>Keeps a step of theirs: the first of all, and then the newest.</summary>
+    public void Note(RoomStep step, int most)
+    {
+        _steps.Add(step);
+        if (_steps.Count > most) _steps.RemoveAt(1);
+    }
+
+    /// <summary>
+    /// What is otherwise than before. What this look can't tell is no change, and neither is the same thing done or
+    /// held in other words.
+    /// </summary>
+    private List<(StepKind, string)> Compare(Sighting now)
+    {
+        List<(StepKind, string)> steps = [];
+        var isPostureNew = now.Posture is not PersonPosture.CannotTell && now.Posture != Last.Posture;
+        var isElsewhere = now.IsElsewhere(Last);
+        if (isPostureNew) steps.Add((StepKind.Posture, now.Posture.Tell()));
+        if (isElsewhere) steps.Add((StepKind.Moved, StateWords.TellSpot(now.Spot)));
+
+        // Whoever sits down again or goes elsewhere may do the same thing anew there.
+        if (isPostureNew || isElsewhere) _done.Clear();
+
+        if (now.Holds is { Length: 0 } && Last.Holds is { Length: > 0 } held) steps.Add((StepKind.PutDown, held));
+        if (now.Holds is { Length: > 0 } holds && !ComparedWords.ShareOne(holds, Last.Holds ?? ""))
+            steps.Add((StepKind.PickedUp, holds));
+
+        if (now.Does.Length > 0 && !_done.Contains(ComparedWords.FirstOf(now.Does)))
+            steps.Add((StepKind.Does, now.Does));
+        return steps;
+    }
+
+    private void NoteDone(string does)
+    {
+        var done = ComparedWords.FirstOf(does);
+        if (!_done.Contains(done)) _done.Add(done);
+        if (_done.Count > MostDone) _done.RemoveAt(0);
+    }
+}

@@ -1,4 +1,5 @@
 using Nagwag.Packs.Watch.Reading.People.Looks;
+using Nagwag.Packs.Watch.Reading.People.Postures;
 
 namespace Nagwag.Packs.Watch.Reading.People;
 
@@ -14,6 +15,15 @@ public sealed record DescribedPerson(PersonWord Word, PersonLooks Looks, int? Li
 {
     /// <summary>Whether the picture clearly shows somebody who isn't on the list. In doubt it never does.</summary>
     public bool IsSomebodyElse { get; init; }
+
+    /// <summary>
+    /// Whether the picture doesn't show if this is a person or an animal. They count as somebody, and are never held
+    /// against anybody of before.
+    /// </summary>
+    public bool IsUnclear { get; init; }
+
+    /// <summary>How they hold themselves in this one picture; that it can't tell where nobody asked.</summary>
+    public PersonPosture Posture { get; init; } = PersonPosture.CannotTell;
 
     /// <summary>That it is somebody, for a log say, and nothing of them.</summary>
     public override string ToString() => nameof(DescribedPerson);

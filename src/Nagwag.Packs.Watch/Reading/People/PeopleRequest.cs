@@ -4,7 +4,7 @@ using Microsoft.Extensions.AI;
 using Nagwag.Packs.Watch.Marks;
 using Nagwag.Packs.Watch.Marks.Scales;
 using Nagwag.Packs.Watch.Messages.Marks;
-using Nagwag.Packs.Watch.Messages.Marks.Holes;
+using Nagwag.Packs.Watch.Messages.Marks.Holes.Asking;
 using Nagwag.Packs.Watch.Messages.People;
 using Nagwag.Packs.Watch.Messages.People.Holes;
 using Nagwag.Packs.Watch.Reading.People.Places;

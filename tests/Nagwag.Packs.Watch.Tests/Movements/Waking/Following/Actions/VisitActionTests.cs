@@ -1,0 +1,310 @@
+using Microsoft.Extensions.AI;
+using Nagwag.Devices.Contract.Camera.Strip;
+using Nagwag.Packs.Watch.Movements.Looking;
+using Nagwag.Packs.Watch.Movements.Recording;
+using Nagwag.Packs.Watch.Movements.Waking;
+using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Reading;
+using Nagwag.Packs.Watch.Reading.Failures;
+using Nagwag.Pictures.Opening;
+using Nagwag.Testing;
+using Nagwag.Testing.Clocks;
+
+namespace Nagwag.Packs.Watch.Tests.Movements.Waking.Following.Actions;
+
+/// <summary>The watch can use its previous photos for action while the current photo gives its own reading.</summary>
+public sealed class VisitActionTests
+{
+    private const string Action = "raises the orange handle";
+    private const string Answer = """{"steps":[],"now":"raises the orange handle (A)","seen":"clear"}""";
+
+    /// <summary>The six earlier captures go into one JPEG, and the current capture follows in full.</summary>
+    [Test]
+    public async Task OptIn_SendsPreviousFramesAndTheCurrentOneWhole()
+    {
+        await using var visit = await VisitAsync(WakeLimits.Default with { ReadVisitActions = true });
+        var current = visit.Camera.Still;
+        visit.ShowInTurn(() => Task.FromResult(FollowRig.TwoPeople(man: 1)), () => Task.FromResult(Answer));
+        await visit.LookAsync();
+
+        Assert.That(visit.Reader.Asks.Count, Is.EqualTo(3), "two single-photo reads followed by one action read");
+        var ask = visit.Reader.Asks[2];
+        var photos = ask.Messages.SelectMany(message => message.Contents).OfType<DataContent>().ToArray();
+        var lines = ask.Messages.SelectMany(message => message.Contents).OfType<TextContent>()
+            .SelectMany(text => text.Text.Split('\n')).Where(line => line.StartsWith("Photo ")).ToArray();
+        Assert.Multiple(() =>
+        {
+            Assert.That(lines.Select(line => line.Split(',')[0]), Is.EqualTo(
+                new[] { "Photo 4", "Photo 5", "Photo 6", "Photo 7", "Photo 8", "Photo 9" }));
+            var selected = visit.Story.Photos.ListLast(7).Take(6).ToArray();
+            Assert.That(lines.Zip(selected).All(one => one.First.Contains($"{one.Second.At.UtcDateTime:HH:mm:ss.fff}")),
+                Is.True, "the labels use the capture times, with no invented intervals");
+            Assert.That(lines, Has.All.EndsWith("the whole photo"));
+            Assert.That(PictureSize.TryRead(photos[0].Data.Span), Is.EqualTo(new PictureSize(1344, 960)));
+            Assert.That(photos[1].Data.ToArray(), Is.EqualTo(current));
+            Assert.That(ask.Options?.Tools, Is.Null.Or.Empty);
+            Assert.That(visit.Rig.Calls.Last().Looked, Does.Contain(Action));
+            Assert.That(visit.Rig.Calls.Last().Looked, Does.Not.Contain("(A)"));
+            Assert.That(visit.Rig.People.List(), Has.Count.EqualTo(2));
+            Assert.That(visit.Rig.Costs, Has.Count.EqualTo(2), "one ledger cost per paid turn");
+        });
+    }
+
+    /// <summary>Local midnight does not reorder the action frames or hide their offset and milliseconds.</summary>
+    [Test]
+    public async Task ActionFrameTimes_FollowTheChatZoneAcrossMidnight()
+    {
+        var limits = WakeLimits.Default with { ReadVisitActions = true };
+        await using var visit = await VisitAsync(limits, setClock: clock =>
+        {
+            var zone = TimeZoneInfo.CreateCustomTimeZone("Johannesburg", TimeSpan.FromHours(2), null, null);
+            clock.SetLocalTimeZone(zone);
+            clock.SetUtcNow(new DateTimeOffset(2027, 1, 10, 21, 59, 44, 500, TimeSpan.Zero));
+        });
+        visit.ShowInTurn(() => Task.FromResult(FollowRig.TwoPeople(man: 1)), () => Task.FromResult(Answer));
+        await visit.LookAsync();
+
+        var lines = visit.Reader.Asks.Last().Messages.SelectMany(message => message.Contents).OfType<TextContent>()
+            .SelectMany(text => text.Text.Split('\n')).Where(line => line.StartsWith("Photo ")).ToArray();
+        Assert.That(lines, Is.EqualTo(new[]
+        {
+            "Photo 4, 10 January 23:59:56.500 +02:00, the whole photo",
+            "Photo 5, 10 January 23:59:59.500 +02:00, the whole photo",
+            "Photo 6, 00:00:02.500 +02:00, the whole photo",
+            "Photo 7, 00:00:05.500 +02:00, the whole photo",
+            "Photo 8, 00:00:08.500 +02:00, the whole photo",
+            "Photo 9, 00:00:11.500 +02:00, the whole photo"
+        }));
+    }
+
+    /// <summary>The export follows the actual action request, including unread stills the collage used.</summary>
+    [TestCase(true, Answer, null)]
+    [TestCase(true, "not the form", ReadingFailure.NotTheForm)]
+    [TestCase(false, Answer, null)]
+    public async Task ExportPairsTheActualCollageAndIncludedStills(bool enabled, string answer, ReadingFailure? failure)
+    {
+        var exported = new List<WatchPhotoRead>();
+        var limits = WakeLimits.Default with { ReadVisitActions = enabled };
+        await using var visit = await VisitAsync(limits, record: exported.Add, unreadable: 6);
+        visit.ShowInTurn(() => Task.FromResult(FollowRig.TwoPeople(man: 1)), () => Task.FromResult(answer));
+        await visit.LookAsync();
+
+        var actions = exported.Where(read => read.Stage is WatchPhotoStage.Action).ToArray();
+        Assert.That(actions, Has.Length.EqualTo(enabled ? 1 : 0));
+        if (!enabled) return;
+
+        var action = actions.Single();
+        var evidence = action.Action!;
+        var images = visit.Reader.Asks.Last().Messages.SelectMany(message => message.Contents)
+            .OfType<DataContent>().ToArray();
+        Assert.Multiple(() =>
+        {
+            Assert.That(evidence.Prior.Select(frame => frame.TileNumber), Is.EqualTo(new long[] { 4, 5, 7, 8, 9 }));
+            Assert.That(evidence.Prior.Any(frame => exported.Any(read => ReferenceEquals(read.Photo, frame.Photo))),
+                Is.False, "the prior frames were never read alone");
+            Assert.That(evidence.Collage.ToArray(), Is.EqualTo(images[0].Data.ToArray()));
+            Assert.That(action.Photo.Jpeg.ToArray(), Is.EqualTo(images[1].Data.ToArray()));
+            Assert.That(evidence.Failure, Is.EqualTo(failure));
+            Assert.That(action.Explanation, Is.EqualTo(failure is null ? Action : null));
+        });
+    }
+
+    /// <summary>An action can justify narration without adding anybody to the count of the current photo.</summary>
+    [Test]
+    public async Task ClearAction_CanWakeTheNarratorWithoutNewSinglePhotoNews()
+    {
+        await using var visit = await VisitAsync(WakeLimits.Default with { ReadVisitActions = true });
+        visit.ShowInTurn(() => Task.FromResult(FollowRig.AMan(like: 1)), () => Task.FromResult(Answer));
+        await visit.LookAsync();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(visit.Rig.Calls, Has.Count.EqualTo(2));
+            Assert.That(visit.Rig.Calls.Last().Looked, Does.Contain(Action));
+            Assert.That(visit.Rig.People.List(), Has.Count.EqualTo(1));
+        });
+    }
+
+    /// <summary>The ordinary reading is kept if the action read is disabled or is outside the budget.</summary>
+    [TestCase(false, false)]
+    [TestCase(true, true)]
+    public async Task DisabledOrWithoutRoom_UsesOnlyTheOrdinaryReads(bool enabled, bool knownBudgetSpent)
+    {
+        var limits = WakeLimits.Default with { ReadVisitActions = enabled, DayLooks = 2 };
+        await using var visit = await VisitAsync(limits, noPrice: knownBudgetSpent);
+        visit.ShowInTurn(() => Task.FromResult(FollowRig.TwoPeople(man: 1)), () => Task.FromResult(Answer));
+        await visit.LookAsync();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(visit.Reader.Asks, Has.Count.EqualTo(2));
+            Assert.That(visit.Rig.Costs, Has.Count.EqualTo(2));
+            Assert.That(visit.Rig.Calls.Last().Looked, Does.Not.Contain(Action));
+        });
+    }
+
+    /// <summary>Unknown spending on the current priced turn leaves no room for an optional request.</summary>
+    [Test]
+    public async Task UnknownSpending_UsesOnlyTheOrdinaryReads()
+    {
+        await using var visit = await VisitAsync(WakeLimits.Default with { ReadVisitActions = true });
+        visit.ShowInTurn(() =>
+        {
+            visit.Rig.Costs.Last().Spent = new TurnSpent(0m, Unknown: 1);
+            return Task.FromResult(FollowRig.TwoPeople(man: 1));
+        }, () => Task.FromResult(Answer));
+        await visit.LookAsync();
+
+        Assert.That(visit.Reader.Asks, Has.Count.EqualTo(2));
+    }
+
+    /// <summary>The optional read must fit the current turn even when most of the day's money is left.</summary>
+    [Test]
+    public async Task AnExhaustedTurnWithDayHeadroom_SkipsTheActionRequest()
+    {
+        var limits = WakeLimits.Default with { ReadVisitActions = true };
+        await using var visit = await VisitAsync(limits);
+        visit.ShowInTurn(() =>
+        {
+            visit.Rig.Costs.Last().Spent = new TurnSpent(limits.TurnDollars);
+            return Task.FromResult(FollowRig.TwoPeople(man: 1));
+        }, () => Task.FromResult(Answer));
+        await visit.LookAsync();
+
+        Assert.That(visit.Reader.Asks, Has.Count.EqualTo(2));
+    }
+
+    /// <summary>A local budget refusal after preflight has no dispatched collage to export.</summary>
+    [Test]
+    public async Task TheLocalBudgetRefusesDispatch_NoActionEvidenceIsExported()
+    {
+        var exported = new List<WatchPhotoRead>();
+        var limits = WakeLimits.Default with { ReadVisitActions = true };
+        await using var visit = await VisitAsync(limits, record: exported.Add);
+        visit.ShowInTurn(() => Task.FromResult(FollowRig.TwoPeople(man: 1)),
+            () => Task.FromException<string>(new ReadingFailedException(ReadingFailure.BudgetReached)));
+        await visit.LookAsync();
+
+        Assert.That(exported.Select(read => read.Stage), Does.Not.Contain(WatchPhotoStage.Action));
+    }
+
+    /// <summary>The ordinary look still works with too few actual capture times, or with an untried model.</summary>
+    [TestCase(1, PictureSight.Yes)]
+    [TestCase(8, PictureSight.Untried)]
+    public async Task NotEnoughTimedFramesOrUnsupportedModel_UsesOnlyTheOrdinaryReads(int timed, PictureSight sight)
+    {
+        await using var visit = await VisitAsync(WakeLimits.Default with { ReadVisitActions = true },
+            timed: timed, sight: sight);
+        visit.ShowInTurn(() => Task.FromResult(FollowRig.TwoPeople(man: 1)), () => Task.FromResult(Answer));
+        await visit.LookAsync();
+
+        Assert.That(visit.Reader.Asks, Has.Count.EqualTo(2));
+    }
+
+    /// <summary>A failed or inconclusive action leaves the ordinary reading and narrator in place.</summary>
+    [TestCase("not the form")]
+    [TestCase("""{"steps":[],"now":"unclear","seen":"cannot_tell"}""")]
+    public async Task AReadingThatCannotBeUsed_LeavesTheOrdinaryReadingInPlace(string answer)
+    {
+        await using var visit = await VisitAsync(WakeLimits.Default with { ReadVisitActions = true });
+        visit.ShowInTurn(() => Task.FromResult(FollowRig.TwoPeople(man: 1)), () => Task.FromResult(answer));
+        await visit.LookAsync();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(visit.Reader.Asks, Has.Count.EqualTo(3));
+            Assert.That(visit.Rig.Calls.Last().Looked, Does.Not.Contain("Another reading suggests"));
+            Assert.That(visit.Rig.People.List(), Has.Count.EqualTo(2));
+        });
+    }
+
+    /// <summary>An action reader that times out cannot prevent ordinary narration.</summary>
+    [Test]
+    public async Task ASlowActionRead_IsStoppedAndOrdinaryNarrationFollows()
+    {
+        await using var visit = await VisitAsync(WakeLimits.Default with { ReadVisitActions = true }, wordsWithin: 1);
+        var reply = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        visit.ShowInTurn(() => Task.FromResult(FollowRig.TwoPeople(man: 1)), () => reply.Task);
+        visit.Rig.MoveAfterSeconds(3);
+        try
+        {
+            await visit.Rig.UntilAsync(() => visit.Reader.Asks.Count == 3, "The waiting action request");
+            visit.Rig.Clock.Advance(TimeSpan.FromSeconds(1));
+            await visit.Rig.UntilAsync(() => visit.Rig.Calls.Count == 2, "Ordinary narration after the deadline");
+            Assert.Multiple(() =>
+            {
+                Assert.That(visit.Reader.Asks, Has.Count.EqualTo(3));
+                Assert.That(visit.Reader.Asks[2].Stop.IsCancellationRequested, Is.True);
+                Assert.That(visit.Rig.Calls.Last().Looked, Does.Not.Contain("Another reading suggests"));
+            });
+        }
+        finally
+        {
+            reply.TrySetResult(Answer);
+        }
+    }
+
+    /// <summary>Quiet cancels the action request and the narrator cannot announce a late reply.</summary>
+    [Test]
+    public async Task QuietDuringAction_StopsTheRequestBeforeNarration()
+    {
+        var exported = new List<WatchPhotoRead>();
+        await using var visit = await VisitAsync(WakeLimits.Default with { ReadVisitActions = true },
+            record: exported.Add);
+        var reply = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        visit.ShowInTurn(() => Task.FromResult(FollowRig.TwoPeople(man: 1)), () => reply.Task);
+        visit.Rig.MoveAfterSeconds(3);
+        try
+        {
+            await visit.Rig.UntilAsync(() => visit.Reader.Asks.Count == 3, "The action request");
+            visit.Rig.Watch.SetQuiet(true);
+            await visit.Rig.UntilAsync(() => visit.Reader.Asks[2].Stop.IsCancellationRequested, "The request's stop");
+        }
+        finally
+        {
+            reply.TrySetResult(Answer);
+        }
+
+        await visit.Rig.UntilAsync(() => visit.Rig.Log.Lines.Any(line =>
+            line.Text.Contains("quiet was asked for meanwhile", StringComparison.Ordinal)), "The quiet turn ended");
+        Assert.Multiple(() =>
+        {
+            Assert.That(visit.Rig.Calls, Has.Count.EqualTo(1));
+            Assert.That(exported.Select(read => read.Stage), Does.Not.Contain(WatchPhotoStage.Action));
+        });
+    }
+
+    /// <summary>Starts a visit, then keeps eight earlier frames at their actual three-second capture times.</summary>
+    private static async Task<FollowRig> VisitAsync(WakeLimits limits, bool noPrice = false, int timed = 8,
+        PictureSight sight = PictureSight.Yes, int wordsWithin = 0, Action<WatchPhotoRead>? record = null,
+        int unreadable = 0, Action<DeadlineClock>? setClock = null)
+    {
+        var visit = new FollowRig(most: limits, realPhoto: true, sight: sight, wordsWithin: wordsWithin,
+            useReaderClock: true, recordTestRead: record);
+        try
+        {
+            setClock?.Invoke(visit.Rig.Clock);
+            visit.Rig.TurnCost = noPrice ? null : 0m;
+            visit.Show(FollowRig.AMan());
+            await visit.LookAsync();
+            visit.Camera.Strip = StripReply.WithoutStrip(StripOutcome.NotPutOn);
+            var now = visit.Rig.Clock.GetUtcNow();
+            for (var i = 1; i <= 8; i++)
+            {
+                var at = now.AddSeconds(i * 3);
+                var jpeg = i + 1 == unreadable ? new byte[] { 1, 2, 3 } : visit.Camera.Still;
+                var photo = new EyePhoto(jpeg, "Earlier capture") { TakenAt = i <= timed ? at : null };
+                visit.Story.Photos.Add(photo, at);
+            }
+            visit.Camera.Still = File.ReadAllBytes(RepositoryFolder.PathOf(
+                "src/Nagwag.Devices.Emulators/Camera/Pictures/night-002.jpg"));
+            visit.Rig.Clock.Advance(TimeSpan.FromSeconds(30));
+            return visit;
+        }
+        catch
+        {
+            await visit.DisposeAsync();
+            throw;
+        }
+    }
+}

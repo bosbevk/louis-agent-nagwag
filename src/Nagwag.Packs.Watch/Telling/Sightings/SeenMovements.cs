@@ -21,7 +21,7 @@ internal sealed class SeenMovements(LineLimits limits, IReadOnlyDictionary<Subje
     /// <summary>What was seen before quiet gets no second line after it.</summary>
     public void Hush()
     {
-        foreach (var walk in _walks) walk.Value.Finished = true;
+        foreach (var walk in _walks) (walk.Value.Finished, walk.Value.Named) = (true, null);
     }
 
     /// <summary>A sighting tells one movement once, even when a second sensor joins it later.</summary>
@@ -50,7 +50,7 @@ internal sealed class SeenMovements(LineLimits limits, IReadOnlyDictionary<Subje
             walk.Finished = true;
         }
 
-        if (walk.Finished) return null;
+        if (walk.Finished) return quiet ? null : Also(news, walk);
         if (walk.First is { } first) return Join(first, news, walk, now, counts);
 
         walk.First = news;
@@ -61,6 +61,7 @@ internal sealed class SeenMovements(LineLimits limits, IReadOnlyDictionary<Subje
         {
             walk.Finished = true;
             walk.Count.Give(news, now);
+            walk.Named = news.Kind == BothNoticed ? null : news.Kind;
             return news;
         }
 
@@ -110,6 +111,18 @@ internal sealed class SeenMovements(LineLimits limits, IReadOnlyDictionary<Subje
         return null;
     }
 
+    /// <summary>
+    /// The line that was given names one sensor, so the other is said once after it, at no cost of a sensor's lines.
+    /// </summary>
+    private static News? Also(News news, Sighting walk)
+    {
+        var isTheOther = walk.Named is { } named && news.Kind != named && news.Kind != BothNoticed;
+        if (!isTheOther) return null;
+
+        walk.Named = null;
+        return news with { IsAlso = true };
+    }
+
     /// <summary>A movement already in a message can still have a line but can never join a second count.</summary>
     private static bool Withdraw(News news, Sighting walk) =>
         walk.Count is null ? walk.First is null : walk.Count.Remove(one => one.Movement == news.Movement);
@@ -133,5 +146,8 @@ internal sealed class SeenMovements(LineLimits limits, IReadOnlyDictionary<Subje
         public GatheredNews.Waiting? Count { get; set; }
         public bool HadPhoto { get; set; }
         public bool Finished { get; set; }
+
+        /// <summary>The one sensor its given line names, while the other hasn't been said.</summary>
+        public EyeNews? Named { get; set; }
     }
 }

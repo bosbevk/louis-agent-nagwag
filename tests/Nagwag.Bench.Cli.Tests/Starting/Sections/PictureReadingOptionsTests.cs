@@ -81,7 +81,7 @@ public sealed class PictureReadingOptionsTests
     }
 
     /// <summary>Both ends of a range start the chat, and one step past either stops it, by name and range.</summary>
-    [TestCase("OnePicture", "00:00:10", "00:00:30", "00:00:09", "00:00:31")]
+    [TestCase("OnePicture", "00:00:10", "00:01:30", "00:00:09", "00:01:31")]
     [TestCase("SeveralPictures", "00:00:30", "00:02:00", "00:00:29", "00:02:01")]
     [TestCase("PictureBytes", "3145728", "7340032", "3145727", "7340033")]
     [TestCase("TogetherBytes", "7340032", "20971520", "7340031", "20971521")]

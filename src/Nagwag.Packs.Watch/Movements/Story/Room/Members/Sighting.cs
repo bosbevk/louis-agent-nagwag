@@ -1,0 +1,51 @@
+using Nagwag.Devices.Contract.Camera.Pictures;
+using Nagwag.Packs.Watch.Marks.Checking;
+using Nagwag.Packs.Watch.Reading.People.Looks;
+using Nagwag.Packs.Watch.Reading.People.Postures;
+using Nagwag.Packs.Watch.Reading.Story;
+using Nagwag.Packs.Watch.Reading.Story.Choices;
+
+namespace Nagwag.Packs.Watch.Movements.Story.Room.Members;
+
+/// <summary>How one of a visit was in one look. The words are a model's.</summary>
+/// <param name="Spot">Where across the picture.</param>
+/// <param name="Area">The place itself; none when none was given.</param>
+/// <param name="Posture">How they hold themselves; that it can't tell for whatever has no posture.</param>
+/// <param name="Does">What they do; empty for nothing.</param>
+/// <param name="Holds">What they hold; empty for nothing, and none when nobody can tell.</param>
+/// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md">the framework's ADR 0040: records for values, classes for things</seealso>
+internal sealed record Sighting(StorySpot Spot, ViewArea? Area, PersonPosture Posture, string Does, string? Holds)
+{
+    /// <summary>How much two places may share and still be two. Two boxes round one who sits share more.</summary>
+    private const double MostSharedOfTwo = 0.3;
+
+    /// <summary>What a person looks like, in fixed choices; none for an animal or a thing.</summary>
+    public PersonLooks? Looks { get; init; }
+
+    /// <summary>How a person was.</summary>
+    public static Sighting SightingOf(StoryPerson person) =>
+        new(person.Spot, person.Area, person.Posture, person.Does, person.Holds) { Looks = person.Seen.Looks };
+
+    /// <summary>How an animal or a thing was.</summary>
+    public static Sighting SightingOf(StoryOther other) =>
+        new(other.Spot, other.Area, PersonPosture.CannotTell, other.Does, Holds: null);
+
+    /// <summary>
+    /// Whether this is another place than before. One at the border of two spots is read as either, so where both
+    /// looks gave a place, the places decide.
+    /// </summary>
+    public bool IsElsewhere(Sighting before) =>
+        Spot is not StorySpot.CannotTell && before.Spot is not StorySpot.CannotTell && Spot != before.Spot &&
+        !(Area is { } now && before.Area is { } then && Overlap.CountShare(now, then) > MostSharedOfTwo);
+
+    /// <summary>
+    /// This one, with what it can't tell as it was before. What somebody did then is no word of what they do now.
+    /// </summary>
+    public Sighting FillFrom(Sighting before) => this with
+    {
+        Spot = Spot is StorySpot.CannotTell ? before.Spot : Spot,
+        Area = Area ?? before.Area,
+        Posture = Posture is PersonPosture.CannotTell ? before.Posture : Posture,
+        Holds = Holds ?? before.Holds
+    };
+}

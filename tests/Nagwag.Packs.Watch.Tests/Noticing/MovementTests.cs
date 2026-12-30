@@ -155,6 +155,17 @@ public sealed class MovementTests
         Assert.That(rig.Nows.Select(one => one.Now).Distinct(), Is.EqualTo(new[] { SensorsNow.Notices }));
     }
 
+    /// <summary>One sensor that notices nothing while the other can't be heard is no quiet.</summary>
+    [Test]
+    public async Task WithOneSensorSilentAndTheOtherQuiet_ItIsNoQuiet()
+    {
+        await using var rig = new ListeningRig(_ => Reply.Read(motionSensor: null, radar: false));
+
+        rig.Pass(20);
+
+        Assert.That(rig.Nows.Last().Now, Is.EqualTo(SensorsNow.PartlyOut));
+    }
+
     /// <summary>With neither heard, nobody knows, and that is never told as nothing.</summary>
     [Test]
     public async Task WithBothSensorsSilent_ItIsOut()

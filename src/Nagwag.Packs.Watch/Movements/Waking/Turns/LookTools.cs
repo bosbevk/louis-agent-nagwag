@@ -4,10 +4,12 @@ using LouisAgent.Abstractions.Tools;
 using Nagwag.Packs.Watch.Marks;
 using Nagwag.Packs.Watch.Messages.AwakeTool;
 using Nagwag.Packs.Watch.Messages.Marks;
+using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Waking.Turns.Closer;
 using Nagwag.Packs.Watch.Movements.Waking.Turns.Looks;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.People;
+using Nagwag.Packs.Watch.People.Telling;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Describing;
 using Nagwag.Packs.Watch.Photos.Failures;
@@ -32,9 +34,10 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Turns;
 /// <param name="reader">What reads it and answers questions about it.</param>
 /// <param name="photos">How long a photo by itself may take.</param>
 /// <param name="people">Numbers the people the reader lists, and remembers them for the next photo.</param>
+/// <param name="recordTestRead">Where to record a reading during a person's test.</param>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0016-camera-captures-are-returned-by-reference.md">decision record 0016: camera captures are returned by reference</seealso>
 internal sealed class LookTools(AwakeTurn turn, EyePhotographer photographer, PictureReader reader,
-    EventPhotoLimits photos, PeopleInThisChat people)
+    EventPhotoLimits photos, PeopleInThisChat people, Action<WatchPhotoRead>? recordTestRead = null)
 {
     /// <summary>What frames the reader's own words, under this tool's name.</summary>
     private static readonly PhotoWords Words = new(nameof(LookNow));
@@ -82,17 +85,19 @@ internal sealed class LookTools(AwakeTurn turn, EyePhotographer photographer, Pi
             var names = people.Name(read, listed);
             turn.NoteNames(names, stop);
             var marks = read.Marks is { } places
-                ? LabelledMarks.Of(places, [.. names.Select(person => person.TellLabel())])
+                ? LabelledMarks.Of(places, [.. names.Select(person => person.TellName())],
+                    [.. names.Select(person => person.TellPlate())])
                 : null;
             turn.NoteMarks(marks, stop);
             turn.NoteSeen(photo, read.Reading, stop);
+            // The AI hears the larger count, or it could read of nobody and of man 1 in one answer.
+            var told = read.Reading with { People = read.MostPeople };
+            var reading = ReadingWords.Tell(told, Words, marks?.TellThings() ?? []);
+            recordTestRead?.Invoke(new WatchPhotoRead(photo, WatchPhotoStage.Look, marks, reading));
             // The question sends the photo once more, so it takes a look of its own, as one that comes later does.
             var after = asked is null
                 ? AnswerWords.TellLeft(look.Asking)
                 : await LookAgainAsync(turn.TakeLook(asks: true, stop), asked, stop);
-            // The AI hears the larger count, or it could read of nobody and of man 1 in one answer.
-            var told = read.Reading with { People = read.MostPeople };
-            var reading = ReadingWords.Tell(told, Words, marks?.TellThings() ?? []);
             string[] pointing = marks is { HasLetters: true } ? [MessageText.Format(MarkMessage.HowToPoint)] : [];
             string[] known = turn.WasFirstTold ? [MessageText.Format(AwakeToolMessage.AlreadyTold)] : [];
             return string.Join('\n',
@@ -102,9 +107,10 @@ internal sealed class LookTools(AwakeTurn turn, EyePhotographer photographer, Pi
         {
             return Fail(Troubles.NoLookFor(failure.Why, attempt.WasAsked), failure.Said, stop);
         }
-        catch (ReadingFailedException)
+        catch (ReadingFailedException failure)
         {
-            return Fail(NoLook.NotRead, null, stop);
+            turn.NoteRefused(failure.Fault, stop);
+            return Fail(Troubles.NoReadingFor(failure.Why), null, stop);
         }
     }
 
@@ -133,7 +139,9 @@ internal sealed class LookTools(AwakeTurn turn, EyePhotographer photographer, Pi
         {
             var answer = await reader.AskAsync(photo.ToPictureToRead(), question, either.Token);
             turn.NoteMorePeople(answer.People, stop);
-            return AnswerWords.Tell(answer, Words);
+            var told = AnswerWords.Tell(answer, Words);
+            recordTestRead?.Invoke(new WatchPhotoRead(photo, WatchPhotoStage.Question, null, told));
+            return told;
         }
         catch (Exception failure) when (failure is ReadingFailedException or OperationCanceledException &&
                                         !stop.IsCancellationRequested)

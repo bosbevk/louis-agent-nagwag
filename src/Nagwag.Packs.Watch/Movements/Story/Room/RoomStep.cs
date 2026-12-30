@@ -1,0 +1,41 @@
+using Nagwag.Packs.Watch.Movements.Story.Room.Choices;
+
+namespace Nagwag.Packs.Watch.Movements.Story.Room;
+
+/// <summary>One thing that happened in a visit.</summary>
+/// <param name="At">When the picture was taken that shows it, in UTC.</param>
+/// <param name="Kind">What happened.</param>
+/// <param name="Who">Whom or what it is about, as the person reads them; empty when it is about nobody.</param>
+/// <param name="Words">What goes with it, such as what somebody holds. They may be a model's.</param>
+/// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md">the framework's ADR 0040: records for values, classes for things</seealso>
+public sealed record RoomStep(DateTimeOffset At, StepKind Kind, string Who, string Words)
+{
+    /// <summary>Whether it is about a person, and not about an animal or a thing.</summary>
+    public bool IsOfAPerson { get; init; }
+
+    /// <summary>Whether it may be about another one than it names.</summary>
+    public bool IsUnsure { get; init; }
+
+    /// <summary>
+    /// Whether the person has to hear of it whatever an AI makes of it: a person, an animal or a vehicle new, gone or
+    /// unsure, more people, and writing meant for the reader.
+    /// </summary>
+    public bool MustBeTold { get; init; }
+
+    /// <summary>
+    /// Whether the same one did just this a moment ago, as whoever walks up and down does. It stays in the story, and
+    /// by itself it is no news.
+    /// </summary>
+    public bool IsRepeat { get; init; }
+
+    /// <summary>
+    /// Whether it matters enough to ask the person once more if they want to see: a person came, or more people are
+    /// counted.
+    /// </summary>
+    public bool AsksAgain =>
+        // A listed thing seen or seen again, and a "get up", belong here too once the program knows them.
+        Kind is StepKind.MorePeople || (IsOfAPerson && Kind is StepKind.Came or StepKind.TurnedOutNew);
+
+    /// <summary>What kind of step it is, for a log say, and nothing a model said.</summary>
+    public override string ToString() => $"{nameof(RoomStep)} {Enum.GetName(Kind)}";
+}

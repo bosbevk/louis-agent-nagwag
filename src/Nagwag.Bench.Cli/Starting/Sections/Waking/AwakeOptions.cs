@@ -1,4 +1,7 @@
 using System.Globalization;
+using LouisAgent.Core.Config;
+using LouisAgent.Core.Config.Choices;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Nagwag.Bench.Cli.Messages.Holes.Sections;
 using Nagwag.Packs.Watch.Movements;
@@ -26,6 +29,15 @@ public sealed record AwakeOptions
     /// <summary>How long after a look the next may begin, while the sensors notice something.</summary>
     public TimeSpan NextLookAfter { get; init; } = WakeLimits.Default.NextLookAfter;
 
+    /// <summary>How long until the person is told the same reason once more for why nobody could look.</summary>
+    public TimeSpan NoLookToldAgainAfter { get; init; } = WakeLimits.Default.NoLookToldAgainAfter;
+
+    /// <summary>The least time from a line of the watchman's to one that only says it is still looking.</summary>
+    public TimeSpan StillLookingEvery { get; init; } = WakeLimits.Default.StillLookingEvery;
+
+    /// <summary>The same to one that only says it still can't see, while look after look fails.</summary>
+    public TimeSpan StillTryingEvery { get; init; } = WakeLimits.Default.StillTryingEvery;
+
     /// <summary>How long nothing is noticed before whoever comes next is a new visit.</summary>
     public TimeSpan VisitOverAfter { get; init; } = WakeLimits.Default.VisitOverAfter;
 
@@ -34,6 +46,24 @@ public sealed record AwakeOptions
 
     /// <summary>The longest one turn may take.</summary>
     public TimeSpan TurnTime { get; init; } = WakeLimits.Default.TurnTime;
+
+    /// <summary>How long the AI's words may take before the program tells by itself what has to be told.</summary>
+    public TimeSpan WordsWithin { get; init; } = WakeLimits.Default.WordsWithin;
+
+    /// <summary>How long its looks may be at a smaller size before one is at full size.</summary>
+    public TimeSpan FullLookEvery { get; init; } = WakeLimits.Default.FullLookEvery;
+
+    /// <summary>How long after a step the same one of the same person wakes the AI again.</summary>
+    public TimeSpan SameStepAgainAfter { get; init; } = WakeLimits.Default.SameStepAgainAfter;
+
+    /// <summary>How often the Eye takes a photo while the sensors notice something; none for one at a time.</summary>
+    public TimeSpan PhotoEvery { get; init; } = WakeLimits.Default.PhotoEvery;
+
+    /// <summary>Whether the watch may ask what somebody is doing across previously taken photos.</summary>
+    public bool ReadVisitActions { get; init; } = WakeLimits.Default.ReadVisitActions;
+
+    /// <summary>How hard a model thinks for its looks and for the AI's turn, whatever its profile says.</summary>
+    public ThinkingEffort Thinking { get; init; } = ThinkingEffort.Off;
 
     /// <summary>The most tools one turn may call.</summary>
     public int ToolCalls { get; init; } = WakeLimits.Default.ToolCalls;
@@ -62,11 +92,26 @@ public sealed record AwakeOptions
         SettingRule<AwakeOptions>.For(nameof(DayLooks), options => options.DayLooks, WakeLimits.DayLooksRange),
         SettingRule<AwakeOptions>.For(nameof(NextLookAfter), options => options.NextLookAfter,
             WakeLimits.NextLookAfterRange),
+        SettingRule<AwakeOptions>.For(nameof(NoLookToldAgainAfter), options => options.NoLookToldAgainAfter,
+            WakeLimits.NoLookToldAgainAfterRange),
+        SettingRule<AwakeOptions>.For(nameof(StillLookingEvery), options => options.StillLookingEvery,
+            WakeLimits.StillLookingEveryRange),
+        SettingRule<AwakeOptions>.For(nameof(StillTryingEvery), options => options.StillTryingEvery,
+            WakeLimits.StillTryingEveryRange),
         SettingRule<AwakeOptions>.For(nameof(VisitOverAfter), options => options.VisitOverAfter,
             WakeLimits.VisitOverAfterRange),
         SettingRule<AwakeOptions>.For(nameof(WaitForPerson), options => options.WaitForPerson,
             WakeLimits.WaitForPersonRange),
         SettingRule<AwakeOptions>.For(nameof(TurnTime), options => options.TurnTime, WakeLimits.TurnTimeRange),
+        SettingRule<AwakeOptions>.For(nameof(WordsWithin), options => options.WordsWithin,
+            WakeLimits.WordsWithinRange),
+        SettingRule<AwakeOptions>.For(nameof(FullLookEvery), options => options.FullLookEvery,
+            WakeLimits.FullLookEveryRange),
+        SettingRule<AwakeOptions>.For(nameof(SameStepAgainAfter), options => options.SameStepAgainAfter,
+            WakeLimits.SameStepAgainAfterRange),
+        SettingRule<AwakeOptions>.For(nameof(PhotoEvery), options => options.PhotoEvery, WakeLimits.PhotoEveryRange),
+        SettingRule<AwakeOptions>.ForSwitch(nameof(ReadVisitActions)),
+        SettingRule<AwakeOptions>.ForChoice<ThinkingEffort>(nameof(Thinking)),
         SettingRule<AwakeOptions>.For(nameof(ToolCalls), options => options.ToolCalls, WakeLimits.ToolCallsRange),
         SettingRule<AwakeOptions>.ForOptional(nameof(Looks), options => options.Looks, WakeLimits.LooksInATurnRange),
         SettingRule<AwakeOptions>.For(nameof(TurnDollars), options => options.TurnDollars,
@@ -78,28 +123,34 @@ public sealed record AwakeOptions
     ];
 
     /// <summary>The settings, at their defaults where nobody set one.</summary>
+    /// <param name="settings">The program's settings.</param>
+    /// <param name="onePicture">How long the reader may take over a turn's picture, by those same settings.</param>
     /// <exception cref="DamagedSettingsException">Something written there isn't taken.</exception>
-    public static AwakeOptions ReadFrom(IConfiguration settings)
+    public static AwakeOptions ReadFrom(IConfiguration settings, TimeSpan onePicture)
     {
         var options = SettingsSection.Read(settings, Section, Rules);
         RequireRoom(nameof(VisitOverAfter), options.VisitOverAfter, WakeLimits.LeastVisitFor(options.NextLookAfter),
-            nameof(NextLookAfter));
-        // Only looks the person wrote can be too many. Without them another number of theirs never stops the start.
+            $"{Section}:{nameof(NextLookAfter)}");
+        // In a turn shorter than this a slow reading would never come to its end, and nothing would be told of it.
+        RequireRoom(nameof(TurnTime), options.TurnTime, WakeLimits.LeastTimeFor(looks: 1, onePicture),
+            $"{PictureReadingOptions.Section}:{nameof(PictureReadingOptions.OnePicture)}");
+        // Only looks the person wrote can be too many. Without them the turn has as many as fit.
         if (options.Looks is not { } looks) return options;
 
-        RequireRoom(nameof(ToolCalls), options.ToolCalls, WakeLimits.LeastCallsFor(looks), nameof(Looks));
-        RequireRoom(nameof(TurnTime), options.TurnTime, WakeLimits.LeastTimeFor(looks), nameof(Looks));
-        RequireRoom(nameof(TurnDollars), options.TurnDollars, WakeLimits.LeastDollarsFor(looks), nameof(Looks));
+        const string besides = $"{Section}:{nameof(Looks)}";
+        RequireRoom(nameof(ToolCalls), options.ToolCalls, WakeLimits.LeastCallsFor(looks), besides);
+        RequireRoom(nameof(TurnTime), options.TurnTime, WakeLimits.LeastTimeFor(looks, onePicture), besides);
+        RequireRoom(nameof(TurnDollars), options.TurnDollars, WakeLimits.LeastDollarsFor(looks), besides);
         return options;
     }
 
-    /// <summary>Refuses a setting that is too small for what another one asks.</summary>
+    /// <summary>Refuses a setting that is too small for what another one, by its whole name, asks.</summary>
     private static void RequireRoom<T>(string name, T held, T least, string other)
         where T : IComparable<T>
     {
         if (held.CompareTo(least) >= 0) return;
 
-        var room = new SettingRoomHoles($"{Section}:{name}", $"{Section}:{other}",
+        var room = new SettingRoomHoles($"{Section}:{name}", other,
             string.Create(CultureInfo.InvariantCulture, $"{least}"));
         throw new DamagedSettingsException(room);
     }
@@ -107,16 +158,26 @@ public sealed record AwakeOptions
     /// <summary>The limits the waking keeps to.</summary>
     /// <param name="photo">Those for a photo that nobody asked for.</param>
     /// <param name="givesPlaces">Whether the model says where in the photo it sees things, which takes a while.</param>
-    public WakeLimits ToLimits(EventPhotoLimits photo, bool givesPlaces) => WakeLimits.Default with
+    /// <param name="onePicture">How long the reader may take over a turn's picture.</param>
+    public WakeLimits ToLimits(EventPhotoLimits photo, bool givesPlaces, TimeSpan onePicture) => WakeLimits.Default with
     {
         DayDollars = DayDollars,
         DayLooks = DayLooks,
         NextLookAfter = NextLookAfter,
+        NoLookToldAgainAfter = NoLookToldAgainAfter,
+        StillLookingEvery = StillLookingEvery,
+        StillTryingEvery = StillTryingEvery,
+        FullLookEvery = FullLookEvery,
+        SameStepAgainAfter = SameStepAgainAfter,
+        PhotoEvery = PhotoEvery,
+        ReadVisitActions = ReadVisitActions,
         VisitOverAfter = VisitOverAfter,
         WaitForPerson = WaitForPerson,
         TurnTime = TurnTime,
+        WordsWithin = WordsWithin,
+        Thinking = new LlmOptions { Thinking = Thinking }.ResolveThinking() ?? ReasoningEffort.None,
         ToolCalls = ToolCalls,
-        LooksInATurn = Looks ?? WakeLimits.MostLooksFor(ToolCalls, TurnTime, TurnDollars, givesPlaces),
+        LooksInATurn = Looks ?? WakeLimits.MostLooksFor(ToolCalls, TurnTime, TurnDollars, givesPlaces, onePicture),
         TurnDollars = TurnDollars,
         AnswerLetters = AnswerLetters,
         PhotosKept = PhotosKept,

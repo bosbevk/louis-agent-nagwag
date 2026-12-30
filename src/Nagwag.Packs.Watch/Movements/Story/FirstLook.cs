@@ -1,6 +1,6 @@
 using Microsoft.Extensions.AI;
 using Nagwag.Packs.Watch.Movements.Holding;
-using Nagwag.Packs.Watch.Reading.Failures;
+using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Reading;
 using Nagwag.Packs.Watch.Reading.First;
@@ -14,10 +14,14 @@ namespace Nagwag.Packs.Watch.Movements.Story;
 /// <param name="photographer">What takes the photo.</param>
 /// <param name="reader">What reads the small copy of it.</param>
 /// <param name="photos">How long a photo by itself may take.</param>
-internal sealed class FirstLook(EyePhotographer photographer, PictureReader reader, EventPhotoLimits photos)
+/// <param name="effort">How hard the reader may think.</param>
+internal sealed class FirstLook(EyePhotographer photographer, PictureReader reader, EventPhotoLimits photos,
+    ReasoningEffort effort = ReasoningEffort.None)
 {
-    /// <summary>How little thinking the model was found to take, for as long as the chat runs.</summary>
-    private ReasoningEffort _effort = ReasoningEffort.None;
+    private readonly LeastThinking _thinking = new(effort);
+
+    /// <summary>Where a person asked to keep the evidence of this test.</summary>
+    public Action<WatchPhotoRead>? RecordTestRead { get; init; }
 
     /// <summary>
     /// The turn's photo and who is in it; none when no photo came or it shows nobody, since that is never told.
@@ -33,26 +37,9 @@ internal sealed class FirstLook(EyePhotographer photographer, PictureReader read
         // Quiet may have come while the photo was taken, and then it goes to no model.
         if (photo is null || attempt.IsHushed) return null;
 
-        var sight = await ReadAsync(photo.ToPictureToRead(), thinksNow, stop);
+        var picture = photo.ToPictureToRead();
+        var sight = await _thinking.ReadAsync(hard => reader.ReadFirstAsync(picture, hard, stop), thinksNow);
+        RecordTestRead?.Invoke(new WatchPhotoRead(photo, WatchPhotoStage.First, sight.Boxes, null, sight.Count));
         return sight.Count > 0 ? (photo, sight) : null;
-    }
-
-    /// <summary>
-    /// Reads the photo with no thinking. A model that always thinks may turn that down as a bad request, and is then
-    /// asked with the least there is, now and from here on.
-    /// </summary>
-    private async Task<FirstSight> ReadAsync(PictureToRead picture, Action thinksNow, CancellationToken stop)
-    {
-        try
-        {
-            return await reader.ReadFirstAsync(picture, _effort, stop);
-        }
-        catch (ReadingFailedException failed)
-            when (failed.Why is ReadingFailure.BadRequest && _effort is ReasoningEffort.None)
-        {
-            _effort = ReasoningEffort.Low;
-            thinksNow();
-            return await reader.ReadFirstAsync(picture, _effort, stop);
-        }
     }
 }

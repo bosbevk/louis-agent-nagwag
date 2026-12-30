@@ -107,9 +107,9 @@ internal sealed class TypedLines(TextReader typed, HealthRead opening, Func<Task
             case ChatWord.Listen:
                 answers.Listen();
                 return Nothing;
-            // The AI picks what the word means. The program answers it only while no line reaches the AI.
+            // While an offer stands the program opens its photo itself. Else the AI picks what the word means.
             case var answer when IsShowMe(answer) || IsYes(answer):
-                return PassOn(line, answer);
+                return TryOpenPhoto(onlyStanding: true) ? Nothing : PassOn(line, answer);
             default:
                 return line;
         }
@@ -131,7 +131,9 @@ internal sealed class TypedLines(TextReader typed, HealthRead opening, Func<Task
         // One that was read at the opening and can't be now is only away. It may be back in a moment.
         if (opening.Health is not null && now.Health is null)
         {
-            if (!TryOpenPhoto(answer)) answers.SayEyeIsAway();
+            // A yes with no offer standing means nothing by itself; "show me" still means the newest one.
+            var opens = answer is { } word && IsShowMe(word) && TryOpenPhoto(onlyStanding: false);
+            if (!opens) answers.SayEyeIsAway();
             return Nothing;
         }
 
@@ -147,9 +149,8 @@ internal sealed class TypedLines(TextReader typed, HealthRead opening, Func<Task
     private static bool IsForTheAi(string line) => IsAtThePrompt && !line.TrimStart().StartsWith('/');
 
     /// <summary>
-    /// Opens the last photo for a word that answers an offer, with nothing asked of the AI. A yes to one of the chat's
-    /// own questions is never one to an offer.
+    /// Opens the newest photo offered, with nothing asked of the AI: with <paramref name="onlyStanding"/> only while
+    /// its offer stands. A word typed at one of the chat's own questions never answers an offer.
     /// </summary>
-    private bool TryOpenPhoto(ChatWord? answer) => answer is { } word && IsAtThePrompt
-        && answers.TryShowPhoto(onlyJustOffered: IsYes(word));
+    private bool TryOpenPhoto(bool onlyStanding) => IsAtThePrompt && answers.TryShowPhoto(onlyStanding);
 }

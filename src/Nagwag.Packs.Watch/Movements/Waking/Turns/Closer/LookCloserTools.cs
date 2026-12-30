@@ -3,6 +3,7 @@ using LouisAgent.Abstractions.Messages;
 using LouisAgent.Abstractions.Tools;
 using Nagwag.Packs.Watch.Messages.AwakeTool;
 using Nagwag.Packs.Watch.Messages.CloserTool;
+using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Waking.Turns.Looks;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Cutting;
@@ -26,9 +27,10 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Turns.Closer;
 /// <param name="turn">The turn that runs, which holds its photo, its marks and its looks.</param>
 /// <param name="reader">What answers questions about a picture.</param>
 /// <param name="cut">What cuts the place from the photo, which a test may hand in.</param>
+/// <param name="recordTestRead">Where to record a reading during a person's test.</param>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0016-camera-captures-are-returned-by-reference.md">decision record 0016: camera captures are returned by reference</seealso>
 internal sealed class LookCloserTools(AwakeTurn turn, PictureReader reader,
-    Func<byte[], int, CutOrder, PictureCut>? cut = null)
+    Func<byte[], int, CutOrder, PictureCut>? cut = null, Action<WatchPhotoRead>? recordTestRead = null)
 {
     /// <summary>The longest a cut may take before the AI goes on without it.</summary>
     private static readonly TimeSpan LongestCut = TimeSpan.FromSeconds(2);
@@ -92,7 +94,9 @@ internal sealed class LookCloserTools(AwakeTurn turn, PictureReader reader,
             var picture = new PictureToRead(part.Jpeg, Strip: null, IsPart: true, IsLightened: part.Brighter);
             var answer = await reader.AskAsync(picture, question, either.Token);
             turn.NoteMorePeople(answer.People, stop);
-            return TellWithLeft(CloserWords.Tell(look.Mark.Label, part.Brighter, answer, Words), look.Asking);
+            var told = CloserWords.Tell(look.Mark.Label, part.Brighter, answer, Words);
+            recordTestRead?.Invoke(new WatchPhotoRead(look.Photo, WatchPhotoStage.Closer, null, told));
+            return TellWithLeft(told, look.Asking);
         }
         catch (Exception failure) when (failure is ReadingFailedException or OperationCanceledException &&
                                         !stop.IsCancellationRequested)

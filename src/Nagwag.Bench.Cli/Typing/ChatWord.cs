@@ -15,15 +15,15 @@ internal enum ChatWord
     [WireName("listen")] Listen,
 
     /// <summary>
-    /// A line for the AI, which picks the photo to open. While the Eye is away no line reaches it, and the program
-    /// opens the photo offered last itself.
+    /// Right after an offer the program opens its photo. Any other time it is a line for the AI, and while the Eye is
+    /// away, when no line reaches it, the program opens the photo offered last.
     /// </summary>
     [WireName("show me")] ShowMe,
 
     /// <summary>Show me, in Afrikaans.</summary>
     [WireName("wys my")] WysMy,
 
-    /// <summary>The same, but while the Eye is away it opens a photo only right after the offer.</summary>
+    /// <summary>The same, but it opens a photo only right after the offer.</summary>
     [WireName("yes")] Yes,
 
     /// <summary>Yes, in Afrikaans.</summary>
