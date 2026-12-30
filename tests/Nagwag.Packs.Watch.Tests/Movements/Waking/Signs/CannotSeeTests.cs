@@ -86,22 +86,32 @@ public sealed class CannotSeeTests
     public async Task OnceTheDaysMostIsUsedUp_ItNeverSaysItTries(int dayLooks, int lines)
     {
         // Only the turns of a model with no price are counted against the day's looks.
-        await using var rig = await FailingAsync(Limits with { DayLooks = dayLooks }, turnCost: null);
-        await LookUntilAsync(rig, 6);
+        const int turns = 7;
+        var dayIsFull = dayLooks == turns;
+        // Give the daily rest a distinct length from the other timers in this rig.
+        var limits = Limits with { DayLooks = dayLooks, VisitOverAfter = TimeSpan.FromMinutes(12) };
+        await using var rig = await FailingAsync(limits, turnCost: null);
+        await LookUntilAsync(rig, turns - 1);
         rig.Clock.Advance(Rest);
-        await rig.UntilWokenAsync(7);
-        await rig.UntilAsync(
-            () => rig.Clock.CountSet(Rest) >= 7 || rig.Told.Any(news => news.Why is NoLook.DayFull), "Look 7's end");
+        await rig.UntilWokenAsync(turns);
+        var nextWait = dayIsFull ? limits.VisitOverAfter / 2 : Rest;
+        await UntilSetAsync(rig, nextWait, dayIsFull ? 1 : turns);
+        var waits = rig.Clock.CountSet(nextWait);
 
-        // An Eye that can't be read is found before the day's most is, and is a look that fails too.
-        rig.Clock.Advance(TimeSpan.FromMinutes(2));
+        // The pending retry can run as the clock advances, so publish its health first.
         rig.Health = HealthRead.Unread(new TimeoutException());
-        var logged = rig.Log.Lines.Count;
-        rig.MoveWithNoNewEvent();
-        await rig.UntilAsync(() => rig.Log.Lines.Count > logged, "The refusal");
+        rig.Clock.Advance(TimeSpan.FromMinutes(2));
+        if (dayIsFull) rig.MoveWithNoNewEvent();
+        await rig.UntilAsync(() => rig.Told.Any(news => news.Why is NoLook.EyeAway), "Unread Eye health");
+        await UntilSetAsync(rig, nextWait, waits + 1);
 
-        // With more of the day left, the next failure a minute on is told of too.
-        Assert.That(CannotSee(rig), lines == 0 ? Is.Zero : Is.GreaterThanOrEqualTo(lines));
+        Assert.Multiple(() =>
+        {
+            Assert.That(rig.Calls, Has.Count.EqualTo(turns));
+            Assert.That(rig.Costs, Has.Count.EqualTo(turns));
+            Assert.That(rig.Told.Count(news => news.Why is NoLook.DayFull), Is.EqualTo(dayIsFull ? 1 : 0));
+            Assert.That(CannotSee(rig), Is.EqualTo(lines));
+        });
     }
 
     /// <summary>While the credit is used up it has stopped, though the Eye fails too meanwhile.</summary>
