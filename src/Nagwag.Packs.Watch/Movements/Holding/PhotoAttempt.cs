@@ -24,6 +24,12 @@ internal sealed class PhotoAttempt(PhotoLock hold, Func<bool> wasHushed) : IAskG
         return (Interlocked.CompareExchange(ref _taking, mine, null) ?? mine).Value;
     }
 
+    /// <summary>
+    /// When the newest thing moved that the photo has to show, so none asked for before that will do; none when any
+    /// will.
+    /// </summary>
+    public DateTimeOffset? MovedAt { get; init; }
+
     /// <summary>What the last look said against asking; none when it said nothing against it.</summary>
     public PhotoHold? Hold { get; private set; }
 

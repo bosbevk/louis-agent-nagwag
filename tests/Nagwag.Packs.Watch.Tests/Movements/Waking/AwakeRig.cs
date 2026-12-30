@@ -8,7 +8,9 @@ using Nagwag.Packs.Watch.Movements.Holding;
 using Nagwag.Packs.Watch.Movements.Looking;
 using Nagwag.Packs.Watch.Movements.Story;
 using Nagwag.Packs.Watch.Movements.Waking;
+using Nagwag.Packs.Watch.Movements.Waking.Following;
 using Nagwag.Packs.Watch.Movements.Waking.Offering;
+using Nagwag.Packs.Watch.Movements.Waking.Signs;
 using Nagwag.Packs.Watch.Movements.Waking.Told;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
@@ -41,8 +43,10 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
     private readonly ConcurrentQueue<WakeCall> _calls = new();
     private readonly ConcurrentQueue<KeptCost> _costs = new();
     private readonly ConcurrentQueue<AwakeNews> _told = new();
+    private readonly ConcurrentQueue<NewsOrigin> _origins = new();
     private readonly ConcurrentQueue<News> _shown = new();
     private readonly ConcurrentQueue<OpenedPhoto> _followed = new();
+    private readonly ConcurrentQueue<SignOfLife> _signs = new();
     private readonly IReadOnlyList<DevicePart> _pretend;
 
     private readonly ConcurrentQueue<(DateTimeOffset From, DateTimeOffset Until)> _withdrawn = new();
@@ -52,9 +56,11 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
     /// Whether the sensors have noticed something all along, so the visit's first line is behind them and each movement
     /// here is a later one of it.
     /// </param>
-    /// <param name="first">What gives the first word about a new visit; none until a test brings one.</param>
+    /// <param name="first">Makes what gives the first word about a new visit; left out, nothing does.</param>
+    /// <param name="story">Makes what looks without the AI, before the first; left out, the AI looks by itself.</param>
     public AwakeRig(WakeLimits? limits = null, NoticingSensors fitted = Both, bool canLook = true,
-        HealthRead? opening = null, bool visitIsTold = true, FirstLook? first = null)
+        HealthRead? opening = null, bool visitIsTold = true, Func<AwakeRig, FirstLook>? first = null,
+        Func<AwakeRig, StoryLook>? story = null)
     {
         Limits = limits ?? WakeLimits.Default;
         Health = opening ?? EventPhotosRig.Pretend;
@@ -68,8 +74,9 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
             _shown.Clear();
         }
 
+        var looks = story?.Invoke(this);
         var parts = new AwakeParts(this, Turn, Hold, Offered, canLook, new AwakeLog(Log), Lines,
-            People, first, RefusalOf);
+            People, first?.Invoke(this), RefusalOf, looks);
         Watch = new AwakeWatch(parts, Limits, fitted, Clock);
         Model = SeeAsync;
     }
@@ -141,7 +148,14 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
     }
 
     /// <inheritdoc />
-    public void Tell(AwakeNews news, NewsOrigin origin) => _told.Enqueue(news);
+    public void Tell(AwakeNews news, NewsOrigin origin)
+    {
+        _origins.Enqueue(origin);
+        _told.Enqueue(news);
+    }
+
+    /// <summary>What each of those was about, in order.</summary>
+    public IReadOnlyList<NewsOrigin> Origins => [.. _origins];
 
     /// <summary>Each time they were told of the marks of a photo that was open already.</summary>
     public IReadOnlyList<OpenedPhoto> Followed => [.. _followed];
@@ -149,11 +163,18 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
     /// <inheritdoc />
     public void TellMarked(OpenedPhoto opened) => _followed.Enqueue(opened);
 
+    /// <summary>The short lines that said the watching goes on, in order.</summary>
+    public IReadOnlyList<SignOfLife> Signs => [.. _signs];
+
+    /// <inheritdoc />
+    public void TellSign(SignOfLife sign) => _signs.Enqueue(sign);
+
     /// <summary>Tells a provider's refusal by the status alone, as a test scripts it.</summary>
     public static ModelRefusal RefusalOf(Exception failure) => failure switch
     {
         HttpRequestException { StatusCode: HttpStatusCode.PaymentRequired } => ModelRefusal.CreditUsedUp,
         HttpRequestException { StatusCode: HttpStatusCode.BadRequest } => ModelRefusal.BadRequest,
+        OperationCanceledException => ModelRefusal.NotRefused,
         _ => ModelRefusal.Other
     };
 
@@ -238,7 +259,16 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
 
     /// <summary>Waits until the model was woken this many times and each turn's end is in the log.</summary>
     public Task UntilWokenAsync(int times) =>
-        UntilAsync(() => _calls.Count >= times && Log.Lines.Count >= times, $"Turn {times}");
+        UntilAsync(() => _calls.Count >= times && Log.Lines.Count(line => IsAnEnd(line.Text)) >= times,
+            $"Turn {times}");
+
+    /// <summary>
+    /// Whether a line says how a turn ended. A turn writes others before its end, as why somebody has their number.
+    /// </summary>
+    private static bool IsAnEnd(string line) =>
+        line.StartsWith("Nobody looked at", StringComparison.Ordinal) ||
+        (line.StartsWith("The AI was woken for", StringComparison.Ordinal) &&
+         !line.Contains("the first look was turned down", StringComparison.Ordinal));
 
     /// <summary>Waits until the person was told this many things.</summary>
     public Task UntilToldAsync(int times) => UntilAsync(() => _told.Count >= times, $"Line {times}");

@@ -9,6 +9,7 @@ namespace Nagwag.Packs.Watch.Photos.Showing.Marked;
 public sealed class PhotoOpener(IPhotoScreen screen, Func<OfferedPhoto, byte[]>? draw = null)
 {
     private readonly Func<OfferedPhoto, byte[]> _draw = draw ?? PhotoMarker.Draw;
+
     /// <summary>The longest the person waits for the marks. After that the photo opens without them.</summary>
     private static readonly TimeSpan LongestDrawing = TimeSpan.FromSeconds(2);
 
@@ -17,6 +18,16 @@ public sealed class PhotoOpener(IPhotoScreen screen, Func<OfferedPhoto, byte[]>?
 
     /// <summary>The photo the person opened last; none until they opened one.</summary>
     private Opening? _last;
+
+    /// <summary>What the photo the person opened last is found by; none until they opened one.</summary>
+    public Guid? LastId => Volatile.Read(ref _last)?.Id;
+
+    /// <summary>The last opening and its original when the person's own still may be read again.</summary>
+    internal (Guid? Id, EyePhoto? Original) LastOpened()
+    {
+        var opening = Volatile.Read(ref _last);
+        return (opening?.Id, opening?.Original);
+    }
 
     /// <summary>
     /// Opens this one, and says when it can't be. It opens with its marks when it has any, and whatever goes wrong
@@ -28,7 +39,12 @@ public sealed class PhotoOpener(IPhotoScreen screen, Func<OfferedPhoto, byte[]>?
     /// are either on it already or find that it opened without them.
     /// </param>
     /// <param name="cancellationToken">A person's stop.</param>
-    public async Task<OpenedPhoto> OpenAsync(Guid id, Func<OfferedPhoto> findNow, CancellationToken cancellationToken)
+    public Task<OpenedPhoto> OpenAsync(Guid id, Func<OfferedPhoto> findNow, CancellationToken cancellationToken) =>
+        OpenAsync(id, findNow, cancellationToken, keepForQuestion: false);
+
+    /// <summary>Also keeps the original of a successfully opened on-demand still until the next opening.</summary>
+    internal async Task<OpenedPhoto> OpenAsync(Guid id, Func<OfferedPhoto> findNow, CancellationToken cancellationToken,
+        bool keepForQuestion)
     {
         var opening = new Opening(id);
         // Nothing opens over the photo they ask for now.
@@ -37,11 +53,13 @@ public sealed class PhotoOpener(IPhotoScreen screen, Func<OfferedPhoto, byte[]>?
         try
         {
             var photo = findNow();
-            if (await TryShowMarkedAsync(photo, cancellationToken)) return photo.TellShown(isMarked: true);
+            var marked = await TryShowMarkedAsync(photo, cancellationToken);
+            var whyNot = marked ? null : await screen.ShowAsync(photo.Photo, cancellationToken);
+            if (whyNot is not null) return new OpenedPhoto(ShownPhoto.NotShown, WhyNot: whyNot);
 
-            var whyNot = await screen.ShowAsync(photo.Photo, cancellationToken);
-            isBare = whyNot is null;
-            return isBare ? photo.TellShown(isMarked: false) : new OpenedPhoto(ShownPhoto.NotShown, WhyNot: whyNot);
+            isBare = !marked;
+            if (keepForQuestion && !cancellationToken.IsCancellationRequested) opening.Original = photo.Photo;
+            return photo.TellShown(isMarked: marked);
         }
         finally
         {
@@ -64,7 +82,8 @@ public sealed class PhotoOpener(IPhotoScreen screen, Func<OfferedPhoto, byte[]>?
         {
             either.Token.ThrowIfCancellationRequested();
             var opened = marked.TellShown(await TryShowMarkedAsync(marked, either.Token));
-            return opened is { IsMarked: false, How: ShownPhoto.Shown } ? null : opened;
+            // With nobody counted and no box there is nothing to follow, and nothing new to say.
+            return opened is { IsMarked: false, How: ShownPhoto.Shown or ShownPhoto.WithNoBox } ? null : opened;
         }
         catch (Exception) when (either.IsCancellationRequested)
         {
@@ -107,10 +126,18 @@ public sealed class PhotoOpener(IPhotoScreen screen, Func<OfferedPhoto, byte[]>?
     {
         private readonly CancellationTokenSource _passed = new();
         private readonly TaskCompletionSource<bool> _ended = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private volatile EyePhoto? _original;
         private int _isFollowed;
 
         /// <summary>What that photo is found by.</summary>
         public Guid Id => id;
+
+        /// <summary>The original, held only by this opening and never taken from its marked copy.</summary>
+        public EyePhoto? Original
+        {
+            get => _original;
+            set => _original = value;
+        }
 
         /// <summary>Done once it came to its end, with whether the photo opened without marks.</summary>
         public Task<bool> IsBare => _ended.Task;

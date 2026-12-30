@@ -65,6 +65,16 @@ public sealed class AwakeAgentTests
         Assert.That(spent, Is.EqualTo(new TurnSpent(1)));
     }
 
+    /// <summary>The action is counted once in the enclosing turn and leaves narration on that same turn.</summary>
+    [Test]
+    public async Task ACompletedActionRead_CountsOnceAlongsideNarration()
+    {
+        var alone = await TakeTurnAsync();
+        var withAction = await TakeTurnAsync(action: 0.0001m);
+
+        Assert.That(withAction, Is.EqualTo(new TurnSpent(alone.Dollars + 0.0001m)));
+    }
+
     /// <summary>Requests that say what they took and still have no cost are those of a model with no price.</summary>
     [Test]
     public async Task AModelWithNoPrice_IsSaidToHaveNone()
@@ -82,8 +92,9 @@ public sealed class AwakeAgentTests
     /// </param>
     /// <param name="name">What the model is called, when not by the name it has a price under.</param>
     /// <param name="beside">What is known of the first word's requests, and how many of them nobody knows.</param>
+    /// <param name="action">The action request's charge, when one was made.</param>
     private static async Task<TurnSpent> TakeTurnAsync(Action<ScriptedModel>? script = null, string? name = null,
-        (decimal Known, int Unknown)? beside = null)
+        (decimal Known, int Unknown)? beside = null, decimal? action = null)
     {
         using var photos = new PretendPhotos();
         var folder = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
@@ -95,6 +106,12 @@ public sealed class AwakeAgentTests
             using var host = Compose(model, name, photos, folder, out var agent);
             var cost = agent.BeginTurn();
             if (beside is var (known, unknown)) Spend(known, unknown);
+            if (action is { } dollars)
+            {
+                var enclosing = UsageScope.Current;
+                await SpendActionAsync(agent, dollars);
+                Assert.That(UsageScope.Current, Is.SameAs(enclosing));
+            }
             try
             {
                 await agent.TakeTurnAsync("Somebody moved.", CancellationToken.None);
@@ -113,6 +130,14 @@ public sealed class AwakeAgentTests
             AgentLogging.Configure(null);
             Directory.Delete(folder, recursive: true);
         }
+    }
+
+    /// <summary>Books the action in an async scope like the watch uses.</summary>
+    private static async Task SpendActionAsync(AwakeAgent agent, decimal dollars)
+    {
+        agent.BeginActionRead();
+        await Task.Yield();
+        Spend(dollars, 0);
     }
 
     /// <summary>Has the requests beside the turn counted where the framework counts one, as the turn runs.</summary>

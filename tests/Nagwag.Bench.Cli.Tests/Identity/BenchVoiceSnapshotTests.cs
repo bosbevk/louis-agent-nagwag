@@ -33,6 +33,14 @@ public sealed class BenchVoiceSnapshotTests
     public void TheVoice_NamesNoTerminal() =>
         Assert.That(ReadVoiceFile().Text, Does.Not.Contain("terminal").IgnoreCase);
 
+    /// <summary>
+    /// The voice is the same for an Eye that can't turn, which has no raw picture tool, so it never names that one.
+    /// Nor does it have the AI say that a photo was sent: the program says when one opened.
+    /// </summary>
+    [Test]
+    public void TheVoice_NamesNoRawPictureTool_AndClaimsNoPhoto() => Assert.That(ReadVoiceFile().Text,
+        Does.Not.Contain("eye_camera_capture_frame").And.Not.Contain("say that the photo was sent"));
+
     /// <summary>The identity's default voice, built into the program, with its header and where it was found.</summary>
     private static (string Path, string Text) ReadVoiceFile()
     {

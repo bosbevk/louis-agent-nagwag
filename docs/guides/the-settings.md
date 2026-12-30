@@ -205,15 +205,15 @@ It reads them once, as it starts. They never go in the Eye's `eye.env`.
 
 | Setting | What it says | Default | Allowed |
 |---|---|---|---|
-| `PictureReading:OnePicture` | How long the AI may take to read one picture. The watchman's first look of a turn gets 5 seconds more, for its list of people, and 5 more when the AI says where things are | `00:00:20`, twenty seconds | `00:00:10` to `00:00:30` |
+| `PictureReading:OnePicture` | How long the AI may take to read one picture. The watchman's first look of a turn gets 5 seconds more, for its list of people, and 5 more when the AI says where things are. A slow AI on your own computer needs more | `00:00:20`, twenty seconds | `00:00:10` to `00:01:30` |
 | `PictureReading:SeveralPictures` | How long the AI may take over several pictures at once. The chat sends one at a time today | `00:00:30`, thirty seconds | `00:00:30` to `00:02:00` |
 | `PictureReading:PictureBytes` | The biggest picture that is sent to the AI, in bytes | `7340032`, which is 7 MiB | `3145728` to `7340032`, which is 3 to 7 MiB |
 | `PictureReading:TogetherBytes` | The most all the pictures of one question may take together, in bytes. It does nothing while one is sent | `20971520`, which is 20 MiB | `7340032` to `20971520`, which is 7 to 20 MiB |
 | `PictureReading:AnswerTokens` | The longest answer you pay for, in tokens. With too few, a busy picture's answer breaks off and isn't used. The watchman's first look gets 1000 more for its list of people, and 1500 more when the AI says where things are, never above 8000 in all. A photo you ask for gets both when the AI says where things are | `4000` | `1000` to `8000` |
 | `PictureReading:ToldLines` | The short lines the AI is told each of its two lists may have | `12` | `4` to `18` |
 | `PictureReading:ToldLetters` | The letters the AI is told one line may have | `200` | `100` to `300` |
-| `PictureReading:HeldLines` | An answer with more lines than this in a list is thrown away | `18` | `18` to `36` |
-| `PictureReading:HeldLetters` | An answer with more letters than this in a line is thrown away | `300` | `300` to `600` |
+| `PictureReading:HeldLines` | How many lines of each list are read. Lines after them are left out, and the reading says that a part was lost | `18` | `18` to `36` |
+| `PictureReading:HeldLetters` | How many letters of a line are read. A longer one loses its end, and the reading says that a part was lost | `300` | `300` to `600` |
 | `PictureReading:FirstSide` | The longest side, in pixels, of the small copy the watchman reads at once when somebody comes, so you hear who is there before he has looked properly. A smaller one is read sooner and costs less, and may miss somebody far off | `1152` | `512` to `2576` |
 | `EyePhotos:Time` | How long one try at a photo may take once it is its turn at the camera, from reaching the Eye to having the whole picture | `00:00:30`, thirty seconds | `00:00:15` to `00:01:00` |
 | `EyePhotos:TurnWait` | How long your photo waits for its turn at the camera before you hear that the camera is busy | `00:00:20`, twenty seconds | `00:00:20` to `00:01:00` |
@@ -231,15 +231,22 @@ It reads them once, as it starts. They never go in the Eye's `eye.env`.
 | `Awake:DayDollars` | What looking by itself may cost in 24 hours, in US dollars. You hear once when most of it is used, and then that he stopped | `25` | `1` to `100` |
 | `Awake:DayLooks` | How often he may look in 24 hours with a model that has no price | `12000` | `100` to `20000` |
 | `Awake:NextLookAfter` | How long after a look the next may begin, while the sensors notice something. None means at once | `00:00:00` | `00:00:00` to `00:10:00` |
+| `Awake:NoLookToldAgainAfter` | How long until he says the same reason once more for why he couldn't look, while it goes on. Another reason he says at once | `00:10:00`, ten minutes | `00:01:00` to `01:00:00` |
+| `Awake:StillLookingEvery` | The least time from one of his lines to one that only says what he saw when nothing was new | `00:00:15`, 15 seconds | `00:00:10` to `00:10:00` |
+| `Awake:StillTryingEvery` | The least time from one of his lines to one that only says he still can't see and is trying again, while look after look fails | `00:01:00`, one minute | `00:00:10` to `00:10:00` |
 | `Awake:VisitOverAfter` | How long nothing is noticed before whoever comes next is a new visit. With an `Awake:NextLookAfter` it has to be at least a minute longer than that, or the program doesn't start | `00:10:00`, ten minutes | `00:02:00` to `00:30:00` |
 | `Awake:WaitForPerson` | The longest the AI waits while you are busy in the chat | `00:05:00`, five minutes | `00:00:10` to `00:10:00` |
-| `Awake:TurnTime` | The longest one turn may take. It has to be 30 seconds, and five more for each look after the first | `00:01:00`, one minute | `00:00:30` to `00:01:00` |
+| `Awake:TurnTime` | The longest one turn may take. It has to be 30 seconds, as much more as `PictureReading:OnePicture` is past 20 seconds, and five more for each look after the first. A longer one costs you time: the next look begins only when this one has ended. The first line about somebody new never waits for it | `00:01:00`, one minute | `00:00:30` to `00:03:00` |
+| `Awake:WordsWithin` | How long the AI has to find its words before the program itself tells you who came or left. None means the program tells you at once, and the AI adds only what says more | `00:00:00` | `00:00:00` to `00:00:30` |
+| `Awake:FullLookEvery` | How long the AI's looks may be read from a smaller photo before one is at full size. It counts only for an AI with a `LookSide` | `00:01:00`, one minute | `00:00:10` to `00:05:00` |
+| `Awake:SameStepAgainAfter` | How long after somebody did a thing the very same thing of theirs wakes the AI again. None means each time, so whoever walks up and down is looked at anew each time | `00:00:00` | `00:00:00` to `00:10:00` |
+| `Awake:PhotoEvery` | How often the Eye takes a photo while the sensors notice something, also while the AI reads one or answers. Three seconds, `00:00:03`, shows far more of what happens, and keeps the camera warmer. None means one photo at a time: the next comes once the AI is done with the last. A warm Eye takes fewer whatever this says | `00:00:00` | `00:00:00` to `00:01:00` |
 | `Awake:ToolCalls` | The most tools one turn may call, a refused call among them. It has to be one more than its looks. Past `Limits:Turns:ToolRounds`, only calls made in one reply fit | `10` | `2` to `14` |
 | `Awake:Looks` | How many looks one turn has at its one photo, to ask about what isn't clear. Left blank, it has as many as its time, calls and cost have room for, up to four. A number of your own that doesn't fit stops the start | blank, as many as fit, up to four | `1` to `7` |
 | `Awake:TurnDollars` | What one turn may cost, in US dollars. It has to be 0.005, and 0.0015 more for each look after the first | `0.02` | `0.005` to `0.02` |
 | `Awake:AnswerLetters` | The most letters of its answer you see. A longer one ends at a whole sentence and says "I saw more than this. Ask me." | `600` | `240` to `600` |
-| `Awake:PhotosKept` | How many offered photos stay in memory while the chat runs, the newest ones | `50` | `1` to `200` |
-| `Awake:PhotoBytes` | How large those may be together, in bytes | `134217728`, which is 128 MiB | `16777216` to `536870912`, which is 16 to 512 MiB |
+| `Awake:PhotosKept` | How many offered photos stay in memory while the chat runs, the newest ones. As many more of the visit that goes on stay beside them | `50` | `1` to `200` |
+| `Awake:PhotoBytes` | How large each of those two sets may be together, in bytes | `134217728`, which is 128 MiB | `16777216` to `536870912`, which is 16 to 512 MiB |
 | `RememberedPeople:Most` | How many people the AI can know again by their number, such as man 1, while the chat runs. Past it, the one not seen for longest is forgotten | `20` | `5` to `50` |
 | `EyeLine:EyePort` | The port the Eye's service listens on, on the Eye itself | `5100` | `1` to `65535` |
 | `EyeLine:Patience` | How long the chat waits for the line to the Eye at its start | `00:00:20`, 20 seconds | `00:00:05` to `00:01:00` |
@@ -249,6 +256,10 @@ It reads them once, as it starts. They never go in the Eye's `eye.env`.
 | `EyeLine:RetryAfter` | How long the chat waits before it opens a lost line again, the first time | `00:00:02`, two seconds | `00:00:01` to `00:00:30` |
 | `EyeLine:RetryAtMost` | The longest that wait grows to | `00:01:00`, one minute | `00:00:30` to `00:10:00` |
 | `EyeLine:StartRetryAtMost` | The longest wait between two tries while the chat waits at its start for an Eye that isn't on; the first is `RetryAfter` | `00:00:30`, 30 seconds | `00:00:05` to `00:05:00` |
+
+`Awake:ReadVisitActions` is `false` by default. Set it to `true` to let the desktop watch ask what somebody is doing
+using up to six earlier captures from the same visit and the current photo. It uses photos already taken and the
+same permission to send them to the model and the same day's budget.
 
 Keep your own number in the chat's user secrets, from the program's folder:
 
@@ -281,6 +292,7 @@ as the chat's numbers.
 | `ModelPictures:anthropic:Places` | How that AI says where things are: `pixels`, `thousandths`, or `none` when it doesn't. Left out it is `none` | `pixels`, and `none` for `sonnet` and `ollama` |
 | `ModelPictures:anthropic:LongestSide` | The longest side, in pixels, at which that AI sees a picture, a number above 0. It has to be there with `pixels` | `2576` |
 | `ModelPictures:anthropic:MostTokens` | The most tokens a picture may be for that AI, a number above 0. It has to be there with `pixels` | `4784` |
+| `ModelPictures:anthropic:LookSide` | The longest side, in pixels, of the photo that AI reads for a look that begins by itself, 512 to 2576. A smaller photo is read sooner, but somebody small or far may be missed in it, so some looks are at full size all the same. Blank is the photo as it was taken | blank, and `1152` for `ollama` |
 
 The two sizes belong to one AI. When you change the model of a profile, give it that model's own two sizes, or set
 `Places` to `none`. `sonnet` can mark photos too, but it costs more a look, and how much isn't measured yet. So its
@@ -293,6 +305,28 @@ used. When you don't know how an AI counts, leave `none`: with the wrong word a 
 For photos without marks, and a look that costs a little less, set `Places` to `none`. The chat then says at its start
 "This model can't point at things on a photo."
 
+## A model that is ready before anybody comes
+
+A model on your own computer has to be loaded before it can look, and that made the first look take far longer than the
+later ones. Ollama unloads a model five minutes after its last use. So the chat asks such a model something tiny as it
+opens, and again from time to time while it is open. You see nothing of it. Each profile says so for its own model, so
+`ollama` stands below for the profile you use. You set them the same way as the chat's numbers.
+
+| Setting | What it says | Default | Allowed |
+|---|---|---|---|
+| `ModelWarmth:ollama:Warm` | Whether the model is kept loaded while the chat is open. Left out it is `false` | `true` for `ollama`, `false` for `anthropic` and `sonnet` | `true` or `false` |
+| `ModelWarmth:ollama:AskEvery` | How long the chat waits from one such ask to the next | `00:04:00` | `00:00:30` to `01:00:00` |
+| `ModelWarmth:ollama:StayLoaded` | How long Ollama is told to keep the model after an ask. It has to be longer than `AskEvery` | `00:05:00` | `00:01:00` to `02:00:00` |
+
+After you close the last chat the model stays loaded a little longer and then goes by itself, at most `StayLoaded` after
+the last thing any chat asked it: with the numbers above, within five minutes. Nothing unloads it sooner, so closing one
+window never takes it from another. If two chats use two different models on your computer and your graphics card can't
+hold both, Ollama swaps them each time one is asked. Set `Warm` to `false` for one of them then.
+
+A profile of your own is only kept ready when you say so, since the chat can't tell by itself that its model is on your
+computer. Turning `Warm` on for a model that costs money makes it cost money while nobody is there: each ask is a small
+request, counted and priced like any other. A model with no price is never asked.
+
 ## Where your photos go
 
 The chat's `Pictures` settings are yes or no too, and you keep your own the same way as above. The chat says at its start
@@ -302,6 +336,7 @@ which model your photos go to and where that model runs.
 |---|---|---|---|
 | `Pictures:GoToTheAi` | Whether a photo may go to the AI, when you ask what the camera sees, ask for a photo, or it looks by itself | `true` | `true` or `false` |
 | `Pictures:LookByThemselves` | Whether the AI looks by itself when your sensors notice something, and tells you what it is. Each look costs a little | `true` | `true` or `false` |
+| `Awake:Thinking` | How hard a model thinks for a look that begins by itself, and for the AI that look wakes. More thinking makes his lines later. The chat you type in goes by its model's own `Thinking` | `off` | `off`, `low`, `medium` or `high` |
 | `Pictures:OpenByThemselves` | Whether a photo opens on your screen by itself. It does so only with `Pictures:LookByThemselves` at `false` and a pretend camera | `false` | `true` or `false` |
 
 To keep every photo from the AI, from the program's folder:

@@ -8,8 +8,7 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Offering;
 
 /// <summary>
 /// The photos the person was offered, for as long as the chat runs: they may sleep, and ask in the morning. They are
-/// in this program's memory and nowhere else, and one becomes a file only once the person asks to see it. Its marks are
-/// drawn only then, on a copy.
+/// in memory, and the usual chat writes a photo only once the person asks to see it. Its marks go on a copy.
 /// </summary>
 /// <param name="limits">How many are kept and how large they may be together. The oldest goes first.</param>
 /// <param name="screen">Where the person sees one.</param>
@@ -30,6 +29,9 @@ internal sealed class OfferedPhotos(WakeLimits limits, IPhotoScreen screen, Phot
     /// <summary>The one offered last, with its marks; none when none was.</summary>
     public OfferedPhoto? LastOffer { get; private set; }
 
+    /// <summary>What the photo they opened last is found by, also once it was let go; none until one was.</summary>
+    public Guid? LastOpenedId => _opener.LastId;
+
     /// <summary>That photo as it was taken.</summary>
     public EyePhoto? Last => LastOffer?.Photo;
 
@@ -44,7 +46,8 @@ internal sealed class OfferedPhotos(WakeLimits limits, IPhotoScreen screen, Phot
 
     /// <summary>
     /// Keeps this photo as the newest, and lets go of the oldest that no longer fit beside it. It says no to one that
-    /// can't be offered: no photo opens on this computer, or it is larger than all of them may be together.
+    /// can't be offered: no photo opens on this computer, or it is larger than all of them may be together. The same
+    /// photo offered again keeps the boxes and the count it had, where the new offer has fewer.
     /// </summary>
     public bool TryKeep(OfferedPhoto offered)
     {
@@ -53,8 +56,12 @@ internal sealed class OfferedPhotos(WakeLimits limits, IPhotoScreen screen, Phot
 
         lock (_gate)
         {
-            _photos.Add(offered);
-            LastOffer = offered;
+            // The first word may have offered this very photo, with boxes that a later reading of it lacks.
+            var kept = _photos.FindLast(earlier => ReferenceEquals(earlier.Photo, photo)) is { } first
+                ? offered.KeepFrom(first)
+                : offered;
+            _photos.Add(kept);
+            LastOffer = kept;
             _bytes += photo.Jpeg.Length;
             while (_photos.Count > limits.PhotosKept || _bytes > limits.PhotoBytes)
             {
@@ -64,6 +71,12 @@ internal sealed class OfferedPhotos(WakeLimits limits, IPhotoScreen screen, Phot
 
             return true;
         }
+    }
+
+    /// <summary>Whether this very photo is kept.</summary>
+    public bool Has(EyePhoto photo)
+    {
+        lock (_gate) return _photos.Exists(kept => ReferenceEquals(kept.Photo, photo));
     }
 
     /// <summary>The kept one with this id; none once it was let go.</summary>
@@ -87,7 +100,8 @@ internal sealed class OfferedPhotos(WakeLimits limits, IPhotoScreen screen, Phot
 
     /// <summary>
     /// Puts what a later reading found onto the kept photo with this id, so it opens with those marks from now on. It
-    /// gives that photo as it is then, and none once it was let go.
+    /// gives that photo as it is then, and none once it was let go. A reading that places nobody takes no box away that
+    /// the first look put there.
     /// </summary>
     /// <param name="id">What the photo is found by.</param>
     /// <param name="marks">What is drawn on its copy.</param>
@@ -100,7 +114,7 @@ internal sealed class OfferedPhotos(WakeLimits limits, IPhotoScreen screen, Phot
             var at = _photos.FindIndex(kept => kept.Id == id);
             if (at < 0) return null;
 
-            var marked = _photos[at] with { Marks = marks, People = people, Listed = listed };
+            var marked = (_photos[at] with { Marks = marks, People = people, Listed = listed }).KeepFrom(_photos[at]);
             _photos[at] = marked;
             if (LastOffer?.Id == id) LastOffer = marked;
             return marked;

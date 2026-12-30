@@ -27,6 +27,9 @@ public sealed class PhotoTools(EyePhotographer photographer, IPhotoScreen screen
 
     private readonly PhotoOpener _opener = opener ?? new PhotoOpener(screen);
 
+    /// <summary>Whether this chat allows a question about the on-demand still once it is opened.</summary>
+    internal bool KeepForQuestion { get; init; }
+
     // The method's name is the tool's, and the AI knows it by that, so it has no Async at its end.
 
     /// <summary>Takes one new picture and hands it to the person's screen, or says why there is none.</summary>
@@ -47,7 +50,7 @@ public sealed class PhotoTools(EyePhotographer photographer, IPhotoScreen screen
         {
             // It opens at once and without marks. Those follow when the reading gives any.
             var photo = new OfferedPhoto(await photographer.TakeAsync(cancellationToken));
-            var opened = await _opener.OpenAsync(photo.Id, () => photo, cancellationToken);
+            var opened = await _opener.OpenAsync(photo.Id, () => photo, cancellationToken, KeepForQuestion);
             var shown = Words.TellShown(photo.Photo, opened.WhyNot);
             if (reading is null) return shown;
 

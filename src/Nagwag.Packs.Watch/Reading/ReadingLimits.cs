@@ -15,7 +15,7 @@ public sealed record ReadingLimits(TimeSpan OnePicture, TimeSpan SeveralPictures
     /// The limits a program runs with. Claude takes a picture of 10 MB once it is written as text, which makes it a
     /// third larger, so 7 MiB is the most that fits.
     /// </summary>
-    // A model counts letters badly, so it is told of less room than an answer may take before it is refused.
+    // A model counts letters badly, so it is told of less room than a line may take before its end is cut off.
     public static ReadingLimits Default { get; } = new(OnePicture: TimeSpan.FromSeconds(20),
         SeveralPictures: TimeSpan.FromSeconds(30), PictureBytes: 7 * 1024 * 1024, TogetherBytes: 20 * 1024 * 1024,
         AnswerTokens: 4000, Told: new FormRoom(Lines: 12, Letters: 200), Held: new FormRoom(Lines: 18, Letters: 300));
@@ -23,8 +23,14 @@ public sealed record ReadingLimits(TimeSpan OnePicture, TimeSpan SeveralPictures
     /// <summary>The longest side, in pixels, of the small copy that is read at first sight.</summary>
     public int FirstSide { get; init; } = 1152;
 
-    /// <summary>The bounds of that side.</summary>
+    /// <summary>The bounds of that side, and of <see cref="LookSide"/> when there is one.</summary>
     public static AllowedRange<int> FirstSideRange { get; } = new(512, 2576);
+
+    /// <summary>
+    /// The longest side, in pixels, of the copy that is read for a look the program begins; none has every photo go
+    /// out as it was taken. A smaller one is read sooner, and somebody small or far may be missed in it.
+    /// </summary>
+    public int? LookSide { get; init; }
 
     /// <summary>How the model says places in a picture, or none when it gives none.</summary>
     public IPlaceWay? Places { get; init; }
@@ -56,9 +62,11 @@ public sealed record ReadingLimits(TimeSpan OnePicture, TimeSpan SeveralPictures
     /// <summary>The time it may take on top of that for them.</summary>
     public static TimeSpan TimeForPlaces { get; } = TimeSpan.FromSeconds(5);
 
-    /// <summary>How short or long a person may make the time for one picture.</summary>
+    /// <summary>
+    /// How short or long a person may make the time for one picture. The most is for a slow model on their computer.
+    /// </summary>
     public static AllowedRange<TimeSpan> OnePictureRange { get; } =
-        new(TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(30));
+        new(TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(90));
 
     /// <summary>How short or long a person may make the time for several pictures.</summary>
     public static AllowedRange<TimeSpan> SeveralPicturesRange { get; } =

@@ -1,5 +1,6 @@
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Packs.Watch.Marks;
+using Nagwag.Packs.Watch.Marks.Checking;
 using Nagwag.Packs.Watch.Messages.Marks;
 using Nagwag.Packs.Watch.Messages.Marks.Holes;
 using Nagwag.Packs.Watch.Reading.Form;
@@ -30,8 +31,31 @@ public sealed record OfferedPhoto(EyePhoto Photo, LabelledMarks? Marks = null,
     });
 
     /// <summary>
+    /// This one with what an earlier offer of the same photo had and it lacks: the boxes round people when it has
+    /// none, and the larger count, since the person was told of them. A box where this one has an animal goes, and is
+    /// counted no more.
+    /// </summary>
+    public OfferedPhoto KeepFrom(OfferedPhoto earlier)
+    {
+        var somebody = earlier.Marks?.Somebody ?? [];
+        IReadOnlyList<LabelledMark> people = [.. somebody.Where(box => !IsAnimal(box))];
+        var boxes = Marks is { People: > 0 } ? [] : people;
+        var counted = earlier.FewestPeople - (somebody.Count - people.Count);
+        return this with
+        {
+            Marks = boxes.Count == 0 ? Marks ?? earlier.Marks : (Marks ?? new LabelledMarks([])).Add(boxes),
+            People = counted <= FewestPeople ? People : counted > 1 ? PeopleSeen.MoreThanOne : PeopleSeen.One,
+            Listed = Math.Max(Listed, earlier.Listed)
+        };
+
+        bool IsAnimal(LabelledMark box) =>
+            Marks is { Animals: var animals } && animals.Any(animal => Overlap.AreAlike(animal, box.Mark.Area));
+    }
+
+    /// <summary>
     /// How it was opened. Whoever and whatever the person was told of and has no box is said, so that no box never
-    /// looks like nobody.
+    /// looks like nobody. It goes by the count and the list, so a photo with no box at all is said to have none also
+    /// when they have nobody: the words may still have told of somebody.
     /// </summary>
     /// <param name="isMarked">Whether the copy with the marks was the one that opened.</param>
     public OpenedPhoto TellShown(bool isMarked)
@@ -44,6 +68,7 @@ public sealed record OfferedPhoto(EyePhoto Photo, LabelledMarks? Marks = null,
         var how = (lacksPeople, boxed, things.Count) switch
         {
             (true, 0, _) => ShownPhoto.WithNobodyMarked,
+            (false, 0, 0) when !isMarked || People is PeopleSeen.CannotTell => ShownPhoto.WithNoBox,
             (false, _, 0) => ShownPhoto.Shown,
             _ => ShownPhoto.WithSomethingUnmarked
         };

@@ -1,4 +1,5 @@
 using Nagwag.Packs.Watch.Movements.Looking;
+using Nagwag.Packs.Watch.Movements.Waking.Signs;
 using Nagwag.Packs.Watch.Movements.Waking.Told;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Photos.Showing.Marked;
@@ -10,9 +11,12 @@ public interface IAwakeHost
 {
     /// <summary>
     /// A turn begins now. It gives what that turn costs, by every request to a model that whoever asked for it makes
-    /// from here on: the first word about its photo, and the AI's own.
+    /// from here on: the first word about its photo, the program's own look at it, and the AI's.
     /// </summary>
     ITurnCost BeginTurn();
+
+    /// <summary>Counts a supplemental read under the budget of the turn that is already running.</summary>
+    void BeginActionRead() { }
 
     /// <summary>
     /// Has the AI take the turn that began on this, in its own conversation and never the person's, and comes back
@@ -30,10 +34,23 @@ public interface IAwakeHost
     /// <param name="origin">Which sensors noticed what it is about, and which kept photo it speaks of.</param>
     void Tell(AwakeNews news, NewsOrigin origin);
 
+    /// <summary>Lets a host record the words and marks associated with a still it offered.</summary>
+    void RecordTestLine(AwakeNews news, Func<OfferedPhoto> findPhoto)
+    {
+    }
+
     /// <summary>
     /// Tells the person that the photo they opened before its marks were known is there with them now, or what in it
     /// nobody could point at. It offers nothing, takes back no offer, and never waits.
     /// </summary>
     /// <param name="opened">Whether that copy opened, and what has no mark.</param>
     void TellMarked(OpenedPhoto opened);
+
+    /// <summary>
+    /// Shows a short line that the watching goes on. It never waits, offers nothing and is no news for the AI the
+    /// person talks to.
+    /// </summary>
+    void TellSign(SignOfLife sign)
+    {
+    }
 }

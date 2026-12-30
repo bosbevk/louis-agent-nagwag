@@ -48,30 +48,35 @@ internal sealed class MarkPen : IDisposable
     }
 
     /// <summary>
-    /// The size of the plate these words need. A computer with no typeface measures nothing, so the letters are then
+    /// The size of the plate these lines need. A computer with no typeface measures nothing, so the letters are then
     /// counted.
     /// </summary>
-    public SKSizeI Measure(string words)
+    public SKSizeI Measure(IReadOnlyList<string> lines)
     {
-        var measured = _font.MeasureText(words);
-        var across = measured > 0 ? measured : 0.6f * _letters * words.EnumerateRunes().Count();
         var high = (int)Math.Ceiling(1.4f * _letters);
-        return new SKSizeI(Math.Max(high, (int)Math.Ceiling(across + 0.7f * _letters)), high);
+        return new SKSizeI(Math.Max(high, (int)Math.Ceiling(lines.Max(MeasureAcross) + 0.7f * _letters)),
+            high * lines.Count);
     }
 
-    /// <summary>A purple plate with a light edge, and the words on it in white, never past its sides.</summary>
-    public void DrawPlate(SKRectI plate, string words)
+    /// <summary>A purple plate with a light edge, and its lines on it in white, never past its sides.</summary>
+    public void DrawPlate(Plate plate)
     {
-        _canvas.DrawRect(plate, _fill);
-        var rim = SKRect.Create(plate.Left, plate.Top, plate.Width, plate.Height);
+        var spot = plate.Spot;
+        _canvas.DrawRect(spot, _fill);
+        var rim = SKRect.Create(spot.Left, spot.Top, spot.Width, spot.Height);
         rim.Inflate(-_edge / 2, -_edge / 2);
         using var light = new SKPaint { Color = SKColors.White, Style = SKPaintStyle.Stroke, StrokeWidth = _edge };
         _canvas.DrawRect(rim, light);
 
         _canvas.Save();
-        _canvas.ClipRect(plate);
-        var baseline = plate.MidY + 0.35f * _letters;
-        _canvas.DrawText(words, plate.Left + 0.35f * _letters, baseline, SKTextAlign.Left, _font, _ink);
+        _canvas.ClipRect(spot);
+        var high = (float)spot.Height / plate.Lines.Count;
+        foreach (var (at, line) in plate.Lines.Index())
+        {
+            var baseline = spot.Top + (at + 0.5f) * high + 0.35f * _letters;
+            _canvas.DrawText(line, spot.Left + 0.35f * _letters, baseline, SKTextAlign.Left, _font, _ink);
+        }
+
         _canvas.Restore();
     }
 
@@ -84,6 +89,13 @@ internal sealed class MarkPen : IDisposable
         _fill.Dispose();
         _ink.Dispose();
         _font.Dispose();
+    }
+
+    /// <summary>How long one line is.</summary>
+    private float MeasureAcross(string line)
+    {
+        var measured = _font.MeasureText(line);
+        return measured > 0 ? measured : 0.6f * _letters * line.EnumerateRunes().Count();
     }
 
     /// <summary>A broken stroke of this colour and width.</summary>

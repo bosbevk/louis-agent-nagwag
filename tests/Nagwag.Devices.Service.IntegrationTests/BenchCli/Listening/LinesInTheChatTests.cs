@@ -143,6 +143,30 @@ public class LinesInTheChatTests
         });
     }
 
+    /// <summary>The other sensor of a movement already on the screen is said to notice it too, once.</summary>
+    [Test]
+    public async Task TheSecondSensorOfAMovement_IsSaidToNoticeItToo()
+    {
+        await using var eye = await PretendEye.StartAsync();
+
+        var written = await RunToItsEndAsync(await PrepareAsync(), exitCode: 0, async input =>
+        {
+            await PassAsksAsync(eye, 2);
+            eye.Presence.Sense(Seen(motion: true, radar: false));
+            await LogAsync("by the motion sensor.");
+            // The first line has to be on the screen, and the radar has three seconds to join the movement.
+            await Task.Delay(OnItsWay);
+            await input.WriteLineAsync();
+            await input.FlushAsync();
+            eye.Presence.Sense(Seen(motion: true, radar: true));
+            await LogAsync("by the radar too.");
+            await ShowAsync(input);
+            await input.WriteLineAsync("exit");
+        });
+
+        Assert.That(written.Split("The radar notices it too."), Has.Length.EqualTo(2), written);
+    }
+
     /// <summary>The program for the Eye that runs, with its tools accepted and the stand-in for its AI.</summary>
     private async Task<ProcessStartInfo> PrepareAsync() =>
         _chat.PrepareForTheEye((EyeTools.MovingHashSetting, await HashOfAsync(hasNoMotors: false)),

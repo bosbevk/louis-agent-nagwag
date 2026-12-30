@@ -1,6 +1,8 @@
 using System.Net;
 using LouisAgent.Abstractions.Guardrails.Frames;
+using LouisAgent.Core.Usage.Budgets;
 using Microsoft.Extensions.AI;
+using Nagwag.Bench.Cli.Thinking;
 using Nagwag.Bench.Testing.Model;
 using Nagwag.Devices.Contract.Camera.Strip;
 using Nagwag.Packs.Watch.People;
@@ -160,7 +162,7 @@ public class ViewToolsTests
     }
 
     /// <summary>
-    /// Each way in which a photo isn't read has its own sentence, after that the photo was shown, and ends in that
+    /// Each way in which a photo isn't read is explained after the photo was shown, and ends in that
     /// nobody knows what it shows. The reader is asked no second time, and the person's screen says nothing of people,
     /// since no reader said it couldn't tell.
     /// </summary>
@@ -171,6 +173,8 @@ public class ViewToolsTests
     [TestCase(ReadingFailure.NotTheForm, "The model that reads photos gave an answer that can't be used.")]
     [TestCase(ReadingFailure.ModelFailed, "The model that reads photos couldn't be reached, or it failed.")]
     [TestCase(ReadingFailure.BadRequest, "The model that reads photos didn't accept the request.")]
+    [TestCase(ReadingFailure.NoCredit, "The model that reads photos couldn't be reached, or it failed.")]
+    [TestCase(ReadingFailure.BudgetReached, "The model that reads photos couldn't be reached, or it failed.")]
     public async Task APhotoThatWasntRead_IsSaidToBeUnread(ReadingFailure why, string because)
     {
         var limits = why == ReadingFailure.TooBig
@@ -353,6 +357,8 @@ public class ViewToolsTests
             {
                 ReadingFailure.TimedOut => new TaskCanceledException(),
                 ReadingFailure.BadRequest => new HttpRequestException(null, null, HttpStatusCode.BadRequest),
+                ReadingFailure.NoCredit => new HttpRequestException(null, null, HttpStatusCode.PaymentRequired),
+                ReadingFailure.BudgetReached => new BudgetReachedException(new BudgetReached("awake-turn", 1, 1, null)),
                 _ => new HttpRequestException()
             }
         };
@@ -384,9 +390,7 @@ public class ViewToolsTests
         ReadingLimits? limits = null, Func<bool>? tryTakeReading = null)
     {
         var reader = new PictureReader(model, limits ?? ReadingLimits.Default, TimeProvider.System,
-            refusalOf: failure => failure is HttpRequestException { StatusCode: HttpStatusCode.BadRequest }
-                ? ModelRefusal.BadRequest
-                : ModelRefusal.Other);
+            refusalOf: ModelRefusals.Of);
         return new ViewTools(new EyePhotographer(eye.Address, PhotoLimits.Default), screen, reader,
             tryTakeReading ?? (() => true), new PeopleInThisChat(PeopleLimits.Default));
     }

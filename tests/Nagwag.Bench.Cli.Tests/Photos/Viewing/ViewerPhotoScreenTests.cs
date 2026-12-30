@@ -1,3 +1,4 @@
+using LouisAgent.Core.Usage.Records;
 using Nagwag.Bench.Cli.Photos;
 using Nagwag.Bench.Cli.Photos.Failures;
 using Nagwag.Bench.Cli.Photos.Viewing;
@@ -44,6 +45,32 @@ public sealed class ViewerPhotoScreenTests
             Assert.That(viewer.Given, Is.EqualTo(Directory.GetFiles(_data, "*", SearchOption.AllDirectories)));
             Assert.That(viewer.Given, Has.Count.EqualTo(1));
         });
+    }
+
+    /// <summary>
+    /// A photo the AI's own answer opens is said by the program to be on the screen, or not to have opened. One the
+    /// program opens by itself has a line of its own, so the screen adds none.
+    /// </summary>
+    [TestCase(true, true, "The photo is on your screen.")]
+    [TestCase(true, false, "I couldn't open that photo here.")]
+    [TestCase(false, true, null)]
+    public async Task APhotoTheAiOpened_IsSaidByTheProgram(bool isInAnAnswer, bool opens, string? line)
+    {
+        using var photos = PhotoFolder.Open(_data, leavesItsPhotos: false, TimeProvider.System);
+        var notes = new StringWriter();
+        var screen = new ViewerPhotoScreen(photos, new NotedViewer { Takes = opens }, () => notes);
+        var shown = Photo with { Strip = null };
+
+        using (isInAnAnswer ? UsageScope.Begin(session: "chat", turn: 1) : null)
+        {
+            await screen.ShowAsync(shown, CancellationToken.None);
+            // Its copy with the marks has a line of its own, so nothing more is said here.
+            await screen.TryShowMarkedAsync(shown, shown.Jpeg, CancellationToken.None);
+        }
+
+        var lines = notes.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries)
+            .Where(said => !said.Contains("has no strip"));
+        Assert.That(lines, Is.EqualTo(line is null ? [] : (string[])[line]));
     }
 
     /// <summary>What stands in the way is told, and that this isn't Windows comes first.</summary>

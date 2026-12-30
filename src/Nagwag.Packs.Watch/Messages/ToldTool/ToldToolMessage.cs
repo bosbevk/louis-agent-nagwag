@@ -20,6 +20,10 @@ public enum ToldToolMessage
     [Description("Nobody on it has a box, so say that you couldn't point at them on the photo.")]
     NobodyMarked,
 
+    [Description("It has no box round anybody, so say that you couldn't point at anybody on the photo. That never " +
+                 "means that nobody is there.")]
+    NoBox,
+
     [Description(
         "Not everything you told of has a box on it, so say that you couldn't point at everything on the photo.")]
     SomethingUnmarked,

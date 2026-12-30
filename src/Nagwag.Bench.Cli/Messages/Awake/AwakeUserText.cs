@@ -43,6 +43,10 @@ public enum AwakeUserText
     [Holes(typeof(SawMoreHoles))]
     OthersLookLike,
 
+    [Description("A moment earlier: {Said}")]
+    [Holes(typeof(SawMoreHoles))]
+    Earlier,
+
     [Description("{Said} I saw more than this. Ask me.")]
     [Holes(typeof(SawMoreHoles))]
     SawMore,
@@ -82,9 +86,27 @@ public enum AwakeUserText
     [Description("No photo came. Check the camera.")]
     NoPhoto,
 
-    [Description("I couldn't make out the photo. Have a look yourself.")]
+    [Description("I can't look. Have a look yourself.")]
+    CannotLook,
+
+    [Description("I couldn't make out the photo.")]
     NotRead,
 
-    [Description("I couldn't tell what it was. Have a look yourself.")]
-    AiFailed
+    [Description("I couldn't tell what it was.")]
+    AiFailed,
+
+    [Description("I looked, but my answer didn't come through.")]
+    AnswerLost,
+
+    [Description("I'm too slow with this photo.")]
+    TooSlow,
+
+    [Description("I'm trying again.")]
+    TriesAgain,
+
+    [Description("Have a look yourself.")]
+    LookYourself,
+
+    [Description("I can see again.")]
+    SeesAgain
 }

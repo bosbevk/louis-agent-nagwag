@@ -67,3 +67,4 @@ appsettings.Development.json
 
 # Test runs written with --logger trx
 TestResults/
+eye-test-recording-*/

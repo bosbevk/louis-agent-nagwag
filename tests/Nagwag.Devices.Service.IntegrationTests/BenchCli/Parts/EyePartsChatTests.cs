@@ -31,8 +31,8 @@ public class EyePartsChatTests
             .Where(setting => setting.Value is not null).ToDictionary();
 
     /// <summary>
-    /// With the settings as they are committed, the AI of the Eye without motors is offered the picture and presence
-    /// tools and the chat's own, and no turn, heat camera or speech.
+    /// With the settings as they are committed, the AI of the Eye without motors is offered the presence tool
+    /// and the chat's own, and no raw picture, turn, heat camera or speech.
     /// </summary>
     [Test]
     public async Task WithOnlyCameraMotionSensorAndRadar_TheAiIsOfferedNoTurnNoHeatNoSpeech()
@@ -45,8 +45,7 @@ public class EyePartsChatTests
 
             var offered = new[]
             {
-                "GetToday", "ShowPhoto", "DescribeView", "ReadEyeHealth", "eye_motion_get_presence",
-                "eye_camera_capture_frame"
+                "GetToday", "ShowPhoto", "DescribeView", "ReadEyeHealth", "eye_motion_get_presence"
             };
             Assert.That(chat.Offered, Is.EquivalentTo(offered));
         });

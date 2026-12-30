@@ -17,10 +17,12 @@ using Nagwag.Bench.Cli.Messages.Eye;
 using Nagwag.Bench.Cli.Messages.Holes;
 using Nagwag.Bench.Cli.Messages.Holes.Opening;
 using Nagwag.Bench.Cli.Messages.Holes.Reaching;
+using Nagwag.Bench.Cli.Messages.Holes.Recording;
 using Nagwag.Bench.Cli.Messages.LinesLog;
 using Nagwag.Bench.Cli.Messages.LinesLog.Holes;
 using Nagwag.Bench.Cli.Opening;
 using Nagwag.Bench.Cli.Photos;
+using Nagwag.Bench.Cli.Photos.Recording;
 using Nagwag.Bench.Cli.Photos.Viewing;
 using Nagwag.Bench.Cli.Reaching;
 using Nagwag.Bench.Cli.Reaching.Waiting;
@@ -29,10 +31,12 @@ using Nagwag.Bench.Cli.Starting.Accepting;
 using Nagwag.Bench.Cli.Starting.Models;
 using Nagwag.Bench.Cli.Starting.Parts;
 using Nagwag.Bench.Cli.Starting.Sections.Reaching;
+using Nagwag.Bench.Cli.Starting.Sections.Warming;
 using Nagwag.Bench.Cli.Starting.Switches;
 using Nagwag.Bench.Cli.Telling;
 using Nagwag.Bench.Cli.Typing;
 using Nagwag.Bench.Cli.Versioning;
+using Nagwag.Bench.Cli.Warming;
 using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Noticing;
 using Nagwag.Packs.Watch.Photos;
@@ -41,6 +45,8 @@ using Nagwag.Packs.Watch.Photos;
 ConsoleWindow.Name(MessageText.Format(BenchUserText.ChatName));
 
 // The chat asks its first argument alone, so words without quotes would lose all but one.
+if (!WatchTestArguments.TryTake(args, out var testFolder, out args))
+    return Stop(MessageText.Format(BenchUserText.TestRecordingUsage));
 if (args.Length > 1) return Stop(MessageText.Format(BenchUserText.QuestionNotQuoted));
 
 // From here on a failure nobody else catches is said in one sentence, and logged whole where the logs are by then.
@@ -147,10 +153,22 @@ try
     var prices = looksByItself ? await ChosenModel.FindPricesAsync(core.Agent, core.Limits.Host) : null;
     var model = ChosenModel.From(builder.Configuration, prices);
     var wakes = looksByItself && model.HasPrice;
+    var stamp = BuildStampReader.ReadOwn();
+    await using var test = WatchTestRecording.Start(testFolder, stamp, model.Name);
+    if (test is not null)
+    {
+        var destination = new TestRecordingOnHoles(test.Folder);
+        Console.Error.WriteLine(MessageText.Format(BenchUserText.TestRecordingOn, destination));
+    }
+    else if (testFolder is not null)
+    {
+        Console.Error.WriteLine(MessageText.Format(BenchUserText.TestRecordingUnavailable));
+    }
+
     // The console's error stream is looked up at each note, since the chat may have put its own in place by then.
     var pack = BenchComposition.AddTo(builder, photos, new WindowsPhotoViewer(), () => Console.Error,
         picturesGoToTheAi, limits, hasNoMotors: opening.HasNoMotors, wakes: wakes,
-        canNotice: WorkingSensors.Of(opening, parts).CanNotice);
+        canNotice: WorkingSensors.Of(opening, parts).CanNotice, recordTestRead: test is null ? null : test.Record);
 
     // Where a line of the program's own goes while the chat is open, above what the person is typing.
     var host = builder.Build();
@@ -158,7 +176,6 @@ try
     var logs = host.Services.GetRequiredService<ILoggerFactory>();
     log = logs.CreateLogger<AcceptedEyes>();
     // Which version runs, so two windows can be told apart: in the log now, and on the card the chat opens with.
-    var stamp = BuildStampReader.ReadOwn();
     VersionLine.WriteTo(logs.CreateLogger(typeof(VersionLine)), stamp, TimeProvider.System);
     line.Report(logs.CreateLogger<EyeLine>());
     pack.Report(logs.CreateLogger<EyePhotographer>());
@@ -175,6 +192,10 @@ try
             Awake = wakes ? BenchComposition.MakeAwakeAgent(host.Services, pack, limits) : null,
             Pause = pause
         };
+    // A single question is over before a model loaded ahead of it would be of any use, so it asks for none.
+    await using var warming = new ChosenModelWarming(host.Services,
+        SingleQuestion.IsIn(args) ? new ModelWarmthOptions()
+            : ModelWarmthOptions.ReadFrom(builder.Configuration, core.Llm.Profile));
     using var lines =
         new TypedLines(Console.In, opening, () => EyeHealthReader.ReadAsync(eye, limits.Health), listening)
         {
@@ -187,11 +208,13 @@ try
                 OpeningDetail.Write(opening, rest, AgentLogging.For<ChatListening>());
                 yes?.WriteTo(AgentLogging.For<AcceptedEyes>(), EyeTools.HashSettingFor(opening.HasNoMotors));
                 listening.Start();
+                warming.Start();
                 line.Keep();
             }
         };
     Console.SetIn(lines);
-    var said = ChatOpening.Describe(opening, picturesGoToTheAi, eventPhotos, parts, model, looksByItself);
+    var said = ChatOpening.Describe(opening, picturesGoToTheAi, eventPhotos, parts, model, looksByItself,
+        ConsoleWindow.IsPlain());
     var look = ChatLook.Of(opening) with { Version = VersionLine.Of(stamp, TimeProvider.System) };
     await host.RunCliAsync(args, BenchComposition.Toolsets, said, look);
     if (!lines.HasEnded) return 0;

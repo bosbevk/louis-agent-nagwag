@@ -40,12 +40,19 @@ The form has one more part. It takes nothing away from the others, which say all
 persons: everybody you can see, one by one, from left to right, at most 10. It is empty when you see
 nobody. It holds none of your own words, only the form's choices. For each person:
 
+kind: decide this first, before who it is. Say person, or cat, dog or other_animal when it turns out to be an
+animal, also one that somebody holds upright or carries. Say an animal only when the picture clearly shows one:
+somebody bent over, crawling or half hidden is a person. Say cannot_tell when it may be either.
+
 word: man, woman or child when the picture shows it clearly, otherwise person.
 
 looks: what they wear, its colour, what they have on their head and their feet, and what they carry. Say
 cannot_tell whenever the picture doesn't show it clearly.
 
-The form also has places, and one last part, marks. They take nothing away from the others either.
+The form also has a posture, places, and one last part, marks. They take nothing away from the others either.
+
+posture: how each person holds themselves. Say bent_down for bending, crouching or kneeling, leaving only when
+they are on their way out of the picture, and cannot_tell whenever the picture doesn't show it clearly.
 
 left, top, right, bottom: where each person is, as the four edges of a box close round all of them that can be
 seen. Give each place in whole pixels of this picture, which is 2304 wide and 1296 high, counted from its
@@ -126,6 +133,16 @@ What do these pictures show?
       "items": {
         "type": "object",
         "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "person",
+              "cat",
+              "dog",
+              "other_animal",
+              "cannot_tell"
+            ]
+          },
           "word": {
             "type": "string",
             "enum": [
@@ -215,6 +232,19 @@ What do these pictures show?
             ],
             "additionalProperties": false
           },
+          "posture": {
+            "type": "string",
+            "enum": [
+              "standing",
+              "sitting",
+              "lying",
+              "bent_down",
+              "walking",
+              "climbing",
+              "leaving",
+              "cannot_tell"
+            ]
+          },
           "left": {
             "type": [
               "integer",
@@ -241,8 +271,10 @@ What do these pictures show?
           }
         },
         "required": [
+          "kind",
           "word",
           "looks",
+          "posture",
           "left",
           "top",
           "right",

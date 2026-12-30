@@ -62,7 +62,10 @@ public sealed class NextLookTests
         {
             Assert.That(rig.Told, Is.EqualTo(new[]
             {
-                new AwakeNews(EventPhotosRig.Began, "A man sits at the desk.", Why: null, HasPhoto: true),
+                new AwakeNews(EventPhotosRig.Began, "A man sits at the desk.", Why: null, HasPhoto: true)
+                {
+                    Asks = true
+                },
                 new AwakeNews(passes, Said: null, Why: null, HasPhoto: true, Sees: PeopleSeen.One)
             }));
             Assert.That(rig.Shown.Select(news => news.When), Is.EqualTo(new[] { leaves }));

@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Testing.Eye;
 using Nagwag.Devices.Service.IntegrationTests.BenchCli.Starting;
+using static Nagwag.Devices.Service.IntegrationTests.BenchCli.Showing.MovementStage;
 using static Nagwag.Devices.Service.IntegrationTests.BenchCli.Starting.ChatProgram;
 
 namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Models;
@@ -82,7 +83,8 @@ public class ModelProvidersTests
         "I don't know what a-model-nobody-priced costs, so I don't look by myself. Your Eye is on.")]
     public async Task AMovement_WakesOnlyAModelWithAPrice(string name, bool woken, string first)
     {
-        await using var eye = await PretendEye.StartAsync();
+        // In an alert, since a model is asked only about a photo, and this Eye gives one.
+        await using var eye = await StartInAnAlertAsync();
         using var model = new ModelStandIn();
         var start = await OnAsync("anthropic", "anthropic", model.Address);
         start.Environment[KeyVariable] = StandInKey;
@@ -94,7 +96,7 @@ public class ModelProvidersTests
         {
             // Long enough for the chat to listen and, after the movement, for a turn to reach the model.
             await Task.Delay(TimeSpan.FromSeconds(2));
-            await eye.NoticeSomeoneAsync();
+            eye.Presence.Sense(Reading(someone: true));
             await Task.Delay(TimeSpan.FromSeconds(5));
         });
 

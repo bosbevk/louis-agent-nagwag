@@ -51,15 +51,14 @@ public sealed class EventListening : IAsyncDisposable
         _lines?.SetQuiet(quiet);
     }
 
-    /// <summary>Whether the person was offered a photo that they can still see.</summary>
-    public bool HasOffered => _awake?.Offered.Last is not null;
-
     /// <summary>
-    /// Opens the photo the person was offered last on their screen, with its marks, as they ask. The Eye is asked for
-    /// nothing. It says when that photo can't be opened.
+    /// Opens an offered photo on the person's screen, with its marks, as they ask. The Eye is asked for nothing. It
+    /// says when that photo can't be opened, and gives none once it was let go.
     /// </summary>
-    public Task<OpenedPhoto> TryShowOfferedAsync(CancellationToken cancellationToken) =>
-        _awake?.Offered.TryShowLastAsync(cancellationToken) ?? Task.FromResult(OpenedPhoto.None);
+    public async Task<OpenedPhoto?> TryShowKeptAsync(Guid photo, CancellationToken cancellationToken) =>
+        _awake?.Offered.Find(photo) is { } offered
+            ? await _awake.Offered.TryShowAsync(offered, cancellationToken)
+            : null;
 
     /// <summary>Ends all of it, side by side. It comes back within about a second, whatever still hangs.</summary>
     public async ValueTask DisposeAsync()

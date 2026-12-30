@@ -7,6 +7,8 @@ using Nagwag.Packs.Watch.Movements.Waking.Turns.Looks;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Reading.Failures;
+using Nagwag.Packs.Watch.Reading.First;
 using Nagwag.Packs.Watch.Reading.Form;
 
 namespace Nagwag.Packs.Watch.Movements.Waking.Turns;
@@ -35,21 +37,24 @@ internal sealed class AwakeTurn
 
     private Action<TurnEnd>? _hearRead;
 
-    private bool _wasFirstTold;
+    private FirstSight? _firstTold;
 
-    /// <summary>Whether the person already read who the turn's photo shows at first sight.</summary>
-    public bool WasFirstTold
+    /// <summary>What the person already read of the turn's photo at first sight; none when nothing.</summary>
+    public FirstSight? FirstTold
     {
         get
         {
-            lock (_gate) return _wasFirstTold;
+            lock (_gate) return _firstTold;
         }
     }
 
+    /// <summary>Whether they read any of it.</summary>
+    public bool WasFirstTold => FirstTold is not null;
+
     /// <summary>The person read who the turn's photo shows, so the AI need not say it.</summary>
-    public void NoteFirstTold()
+    public void NoteFirstTold(FirstSight sight)
     {
-        lock (_gate) _wasFirstTold = true;
+        lock (_gate) _firstTold = sight;
     }
 
     /// <summary>Whether the person asked for quiet since the turn's photo was asked for.</summary>
@@ -69,7 +74,7 @@ internal sealed class AwakeTurn
     {
         lock (_gate)
         {
-            (_now, _photo, _taken, _asking, _wasFirstTold) = (new TurnEnd(), photo, null, asking, false);
+            (_now, _photo, _taken, _asking, _firstTold) = (new TurnEnd(), photo, null, asking, null);
             _hearRead = hearRead;
         }
     }
@@ -172,7 +177,8 @@ internal sealed class AwakeTurn
     };
 
     /// <summary>This photo was read, and this is what the reader made of it.</summary>
-    public void NoteSeen(EyePhoto photo, PictureReading reading, CancellationToken stop)
+    public void NoteSeen(EyePhoto photo, PictureReading reading, CancellationToken stop,
+        IReadOnlyList<string?>? landmarks = null)
     {
         Action<TurnEnd>? hearRead;
         TurnEnd read;
@@ -180,7 +186,7 @@ internal sealed class AwakeTurn
         {
             if (stop.IsCancellationRequested || _now is not { } turn) return;
 
-            _now = read = turn with { Seen = photo, Reading = reading };
+            _now = read = turn with { Seen = photo, Reading = reading, Landmarks = landmarks ?? [] };
             hearRead = _hearRead;
         }
 
@@ -208,6 +214,10 @@ internal sealed class AwakeTurn
     /// </summary>
     public void NoteCutFault(string fault, CancellationToken stop) =>
         Change(turn => turn with { CutFault = turn.CutFault ?? fault }, stop);
+
+    /// <summary>The form about its photo couldn't be used, with what was wrong with it, for the log alone.</summary>
+    public void NoteRefused(FormFault? fault, CancellationToken stop) =>
+        Change(turn => turn with { Refused = fault }, stop);
 
     /// <summary>The look showed nothing, for this reason.</summary>
     public void NoteTrouble(NoLook why, string? eyeSaid, CancellationToken stop) =>

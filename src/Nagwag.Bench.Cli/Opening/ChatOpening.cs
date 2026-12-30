@@ -60,8 +60,9 @@ public static class ChatOpening
     /// <param name="wakes">
     /// Whether the settings have the AI woken for what the sensors notice. One whose price isn't known isn't woken.
     /// </param>
+    /// <param name="isPlain">Whether the screen has no colour, on which a line of its own waits for Enter.</param>
     public static string Describe(HealthRead opening, bool picturesGoToTheAi, EventPhotoSwitch eventPhotos,
-        EyeParts parts, ChosenModel model, bool wakes)
+        EyeParts parts, ChosenModel model, bool wakes, bool isPlain = false)
     {
         var sensors = WorkingSensors.Of(opening, parts);
         var first = FindFirstLine(picturesGoToTheAi, wakes, sensors.CanNotice, model);
@@ -78,6 +79,9 @@ public static class ChatOpening
             lines.Add(FindWhyNoneOpens(eventPhotos, parts));
         // The first line may have said already that the model can't see.
         if (picturesGoToTheAi && first != BenchUserText.CantSee) lines.AddRange(DescribePictures(model));
+        // Lines of its own come only from sensors.
+        if (isPlain && parts.Sensors is not NoticingSensors.None)
+            lines.Add(MessageText.Format(BenchUserText.LinesWaitForEnter));
 
         return string.Join('\n', lines.OfType<string>());
     }

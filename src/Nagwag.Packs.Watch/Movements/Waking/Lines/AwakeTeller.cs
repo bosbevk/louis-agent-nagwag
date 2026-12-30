@@ -4,9 +4,11 @@ using Nagwag.Packs.Watch.Messages.AwakeLog;
 using Nagwag.Packs.Watch.Movements.Holding;
 using Nagwag.Packs.Watch.Movements.Story;
 using Nagwag.Packs.Watch.Movements.Waking.Offering;
+using Nagwag.Packs.Watch.Movements.Waking.Signs;
 using Nagwag.Packs.Watch.Movements.Waking.Told;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
+using Nagwag.Packs.Watch.Noticing.State;
 using Nagwag.Packs.Watch.Outside;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Photos.Showing.Marked;
@@ -29,6 +31,9 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
     Func<bool> isQuiet)
 {
     private readonly NameWall _names = new(parts.People);
+
+    /// <summary>The short lines that say the watching goes on, which every line told here puts off.</summary>
+    public SignOfLifeWatch Signs { get; } = new(parts.Host, parts.Log, limits, clock, isQuiet);
 
     /// <summary>What the person was told last; none when nothing was yet.</summary>
     public ToldBefore? Before { get; private set; }
@@ -63,12 +68,12 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
 
             word.Tell(() =>
             {
-                var offered = new OfferedPhoto(taken, Marks: null, Counted(sight.Count));
+                var offered = new OfferedPhoto(taken, sight.Boxes, Counted(sight.Count));
                 var hasPhoto = parts.Offered.TryKeep(offered);
                 visit.NoteTold(offered.People);
                 Tell(new AwakeNews(movementAt, Said: null, Why: null, HasPhoto: hasPhoto, First: sight,
                     PhotoAt: taken.TakenAt), hasPhoto ? offered : null);
-                parts.Turn.NoteFirstTold();
+                parts.Turn.NoteFirstTold(sight);
                 if (hasPhoto) marks.NoteOffered(offered.Id);
             });
         }
@@ -91,7 +96,7 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
 
     /// <summary>
     /// Tells how a turn ended, in the AI's words only when it ended the turn and its photo came. A turn it never ended
-    /// loses nobody its photo shows: the program tells of them.
+    /// loses nothing its photo shows: the program tells of whoever is news in it, and with nobody it is nothing new.
     /// </summary>
     /// <param name="movementAt">When the movement began.</param>
     /// <param name="end">What the turn's tools left.</param>
@@ -106,6 +111,7 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
         if (!isOutOfCredit) return;
 
         LastFailed = true;
+        Signs.NoteFailed(NoLook.NoCredit);
         Money.TellNoCredit(movementAt);
     }
 
@@ -113,12 +119,12 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
     private void TellTurn(DateTimeOffset movementAt, TurnEnd end, IReadOnlyList<Moved> moved, bool isOutOfCredit)
     {
         if (end.Reading is { } reading) visit.NoteSeen(reading.People);
-        if (end is { Finding: null, Trouble: null, Seen: not null, Reading.People: var counted } &&
-            (IsAnybody(counted) || visit.ShowsMore(end.MostPeople) || end.HasNewsOfSomebody))
+        // Whoever or whatever its photo shows, a turn whose photo was read is no failed look.
+        if (end is { Finding: null, Trouble: null, Seen: not null, Reading: not null })
         {
             // The person hears of no failure here. What the AI said last stays its note, since it said nothing now.
             LastFailed = false;
-            visit.NoteLooked();
+            NoteLooked(movementAt, end);
             TellOfPeople(movementAt, end, moved);
             parts.Log.Write(movementAt, AwakeLogMessage.NeverEnded);
             return;
@@ -130,29 +136,28 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
         var isAnEnd = end.Finding is Finding.NothingNew ||
                       (end.Finding is not null &&
                        marks.TakeOutAll(said).EnumerateRunes().Any(Rune.IsLetterOrDigit));
-        NoLook? why = isAnEnd ? end.Trouble : end.Trouble ?? NoLook.AiFailed;
+        var why = Troubles.WhyNoWords(end, isAnEnd, parts.CanLook);
         LastFailed = why is not null;
         if (why is { } trouble)
         {
-            if (!isOutOfCredit) TellNoLook(movementAt, trouble, end.EyeSaid);
+            // After the first word said who is there, that it couldn't tell would take that back.
+            if (!isOutOfCredit)
+                TellNoLook(movementAt, trouble, end.EyeSaid, isWhoSaid: parts.Turn.WasFirstTold);
             return;
         }
 
-        visit.NoteLooked();
+        NoteLooked(movementAt, end);
 
-        if (end is { Finding: Finding.NothingNew, Seen: not null, Reading: not null })
+        // From here on the turn's photo was read.
+        if (end.Finding is Finding.NothingNew)
         {
             parts.Log.Write(movementAt, TellOfPeople(movementAt, end, moved));
             return;
         }
 
         // Only a photo that was seen stands in for the sensors' line.
-        if (end.Reading is { } told)
-        {
-            parts.Lines.DropSeen(moved);
-            visit.NoteTold(told.People);
-        }
-        else parts.Lines.GiveUp();
+        parts.Lines.DropSeen(moved);
+        visit.NoteTold(end.Reading!.People);
 
         // The next photo has letters of its own, so the AI's note of what it told has none.
         var plain = marks.TakeOutAll(said).Trim();
@@ -166,7 +171,7 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
         var doubts = Doubts.Find(names, said, inFull);
         Before = new ToldBefore(clock.GetUtcNow(), plain, doubts);
         Tell(new AwakeNews(movementAt, said, Why: null, HasPhoto: hasPhoto, Doubts: doubts, InFull: inFull,
-            PhotoAt: end.Seen?.TakenAt), hasPhoto ? offered : null);
+            PhotoAt: end.Seen?.TakenAt) { IsOlder = end.IsOlder }, hasPhoto ? offered : null);
         parts.Lines.Withdraw(moved);
         NoteTold([.. names.Where(new NamesSaid(said).Has).Union(doubts?.Named ?? [])]);
         parts.Log.Write(movementAt, AwakeLogMessage.Told);
@@ -185,10 +190,10 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
     private AwakeLogMessage TellOfPeople(DateTimeOffset movementAt, TurnEnd end, IReadOnlyList<Moved> moved)
     {
         var (photo, form) = (end.Seen!, end.Reading!);
-        var showsMore = visit.ShowsMore(end.MostPeople);
+        var showsMore = !end.IsFollowed && visit.ShowsMore(end.MostPeople);
         // Whoever only may be one of before may as well be somebody new, and somebody else may have taken the place of
         // one who went, so no count keeps either quiet.
-        var isNews = end.HasNewsOfSomebody;
+        var isNews = !end.IsFollowed && end.HasNewsOfSomebody;
         visit.NoteTold(form.People);
         // No words of the AI's point at anything here, so only people are marked.
         var offered = new OfferedPhoto(photo, end.Marks?.KeepTold(""), end.MostPeople, end.Names?.Count ?? 0);
@@ -202,8 +207,8 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
             Tell(news, hasPhoto ? offered : null);
             // The line shown just now may have been kept for later, and these words told the person of it.
             parts.Lines.Withdraw(moved);
-            if (news.TellsNames) NoteTold(news.Names!);
-            else parts.People.NoteCounted(end.Names ?? []);
+            NoteTold(news.NamesRead);
+            if (!news.TellsNames) parts.People.NoteCounted(end.Names ?? []);
             return AwakeLogMessage.ToldByTheProgram;
         }
 
@@ -229,8 +234,13 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
     }
 
     /// <summary>Tells the person this, and with it which sensors and which kept photo it is about.</summary>
-    private void Tell(AwakeNews news, OfferedPhoto? photo) =>
+    public void Tell(AwakeNews news, OfferedPhoto? photo)
+    {
+        Signs.NoteLine();
+        if (news.HasPhoto) news = news with { Asks = visit.TryAsk() };
         parts.Host.Tell(news, new NewsOrigin(visit.WokenBy, photo?.Id));
+        if (photo is not null) parts.Host.RecordTestLine(news, () => parts.Offered.Find(photo.Id) ?? photo);
+    }
 
     /// <summary>The person reads these names now, so from here on they are somebody of before.</summary>
     private void NoteTold(IReadOnlyList<SeenPerson> named)
@@ -262,13 +272,38 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
         }
     }
 
-    /// <summary>Tells why nobody could look, unless this visit had that already. The log always has it.</summary>
-    public void TellNoLook(DateTimeOffset movementAt, NoLook why, string? eyeSaid = null)
+    /// <summary>
+    /// Tells why nobody could look, unless this visit had that already or <paramref name="isWhoSaid"/>: they read who
+    /// is there. The log always has it.
+    /// </summary>
+    public void TellNoLook(DateTimeOffset movementAt, NoLook why, string? eyeSaid = null, bool isWhoSaid = false)
     {
         // The sensors' line first, as it would have been had nobody been there to look.
         parts.Lines.GiveUp();
-        if (!isQuiet() && visit.TryTell(why))
-            Tell(new AwakeNews(movementAt, Said: null, why, eyeSaid), photo: null);
+        Signs.NoteFailed(Money.IsOutOfCredit ? NoLook.NoCredit : why);
+        // Quiet first, so a reason nobody heard isn't counted as told.
+        if (!isWhoSaid && !isQuiet() && visit.TryTell(why))
+        {
+            var tries = Signs.Sensors is SensorsNow.Notices;
+            Tell(new AwakeNews(movementAt, Said: null, why, eyeSaid) { TriesAgain = tries }, photo: null);
+        }
+
         parts.Log.Write(movementAt, why);
+    }
+
+    /// <summary>A look came to something.</summary>
+    private void NoteLooked(DateTimeOffset movementAt, TurnEnd end)
+    {
+        if (end.Seen is not null) TellSeesAgain(movementAt);
+        Signs.NoteLooked(end);
+    }
+
+    /// <summary>
+    /// A photo was seen. After a failure the person heard of, they hear once that it sees again, before anything else.
+    /// </summary>
+    public void TellSeesAgain(DateTimeOffset movementAt)
+    {
+        if (visit.NoteLooked(saw: true) && !isQuiet())
+            Tell(new AwakeNews(movementAt, Said: null, NoLook.SeesAgain), photo: null);
     }
 }

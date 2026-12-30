@@ -22,6 +22,9 @@ internal sealed class MoneyTeller(AwakeParts parts, VisitBook visit, Func<bool> 
     /// <summary>Whether the model took a request of the last turn down, or gave it no answer.</summary>
     private bool _wasRefused;
 
+    /// <summary>Whether it has stopped with the credit used up.</summary>
+    public bool IsOutOfCredit => _outOfCredit;
+
     /// <summary>
     /// Whether the day's brake lets a look begin. Past it the person hears that it stopped, and near it they are warned
     /// once while the look goes on.
@@ -58,11 +61,12 @@ internal sealed class MoneyTeller(AwakeParts parts, VisitBook visit, Func<bool> 
     /// <param name="now">The time now.</param>
     /// <param name="brake">The day's brake.</param>
     /// <param name="failed">Whether the last look came to nothing.</param>
-    public void LookOn(DateTimeOffset now, DayBrake brake, bool failed)
+    /// <param name="atOnce">Whether it doesn't wait as long as the settings say.</param>
+    public void LookOn(DateTimeOffset now, DayBrake brake, bool failed, bool atOnce)
     {
         if (!brake.IsReached)
         {
-            visit.StillNoticed(now, RestAfter(failed));
+            visit.StillNoticed(now, RestAfter(failed) ?? (atOnce ? TimeSpan.Zero : null));
             return;
         }
 
@@ -81,11 +85,14 @@ internal sealed class MoneyTeller(AwakeParts parts, VisitBook visit, Func<bool> 
         return _outOfCredit ? WakeLimits.AfterNoCredit : WakeLimits.AfterAFailure;
     }
 
-    /// <summary>Takes in whether a turn was refused, and says once that there is credit again.</summary>
+    /// <summary>
+    /// Takes in whether a turn was refused, and says once that there is credit again. Only a turn that came to its end
+    /// shows that there is.
+    /// </summary>
     public void TellCreditBack(DateTimeOffset movementAt, ModelRefusal? refused)
     {
-        _wasRefused = refused is not null;
-        if (!_outOfCredit || _wasRefused) return;
+        _wasRefused = refused is not (null or ModelRefusal.NotRefused);
+        if (!_outOfCredit || refused is not null) return;
 
         _outOfCredit = false;
         tell(new AwakeNews(movementAt, Said: null, NoLook.CreditBack));

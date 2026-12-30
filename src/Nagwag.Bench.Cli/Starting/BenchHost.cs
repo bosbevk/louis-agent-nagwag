@@ -8,6 +8,7 @@ using Nagwag.Bench.Cli.Messages.Holes;
 using Nagwag.Bench.Cli.Starting.Models;
 using Nagwag.Bench.Cli.Starting.Parts;
 using Nagwag.Bench.Cli.Starting.Sections.Reaching;
+using Nagwag.Bench.Cli.Starting.Sections.Warming;
 using Nagwag.Bench.Cli.Starting.Switches;
 
 namespace Nagwag.Bench.Cli.Starting;
@@ -59,6 +60,7 @@ public static class BenchHost
         // Each read for its refusal alone: whoever needs one reads it again from these settings.
         PictureConsent.IsGiven(builder.Configuration);
         ModelPictures.RequireReadable(builder.Configuration);
+        ModelWarmthOptions.RequireReadable(builder.Configuration);
         LookSwitch.IsOn(builder.Configuration);
         EyeParts.ReadFrom(builder.Configuration);
         EyeLineOptions.ReadFrom(builder.Configuration);

@@ -1,8 +1,10 @@
 using LouisAgent.Abstractions.Messages;
+using Nagwag.Bench.Cli.Awake.Placing;
 using Nagwag.Bench.Cli.Messages.Awake;
 using Nagwag.Bench.Cli.Messages.Awake.Holes;
 using Nagwag.Bench.Cli.Messages.Awake.Holes.First;
 using Nagwag.Bench.Cli.Messages.Awake.Holes.Naming;
+using Nagwag.Bench.Cli.Messages.Awake.Holes.Placing;
 using Nagwag.Bench.Cli.Telling;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.People;
@@ -31,7 +33,7 @@ internal sealed class AwakeWords(TimeProvider clock)
         var at = _times.Minute(news.At, clock.GetLocalNow());
         if ((TellSaid(news) ?? TellOf(news)) is { } said)
         {
-            var offer = news.HasPhoto ? AwakeUserText.ToldWithPhoto : AwakeUserText.Told;
+            var offer = news is { HasPhoto: true, Asks: true } ? AwakeUserText.ToldWithPhoto : AwakeUserText.Told;
             var inFull = news.InFull is { } all ? AddDoubts(all, news.Doubts) : null;
             return (said, inFull, MessageText.Format(offer, new ToldHoles(at, said)));
         }
@@ -49,6 +51,7 @@ internal sealed class AwakeWords(TimeProvider clock)
         if (news.Said is not { } said) return null;
 
         var told = AddDoubts(said, news.Doubts);
+        if (news.IsOlder) told = MessageText.Format(AwakeUserText.Earlier, new SawMoreHoles(told));
         if (news.InFull is null) return told;
 
         var part = new SawMoreHoles(EndWhole(told));
@@ -71,7 +74,8 @@ internal sealed class AwakeWords(TimeProvider clock)
             told = MessageText.Format(AwakeUserText.AlsoSees, also);
         }
 
-        return doubts.HasOthers ? MessageText.Format(AwakeUserText.OthersLookLike, new SawMoreHoles(told)) : told;
+        if (doubts.HasOthers) told = MessageText.Format(AwakeUserText.OthersLookLike, new SawMoreHoles(told));
+        return PlacingWords.AddTo(EndWhole(told), doubts.WithOwnSentence);
     }
 
     /// <summary>These words with a full stop when they have none, since another sentence follows them.</summary>
@@ -89,46 +93,56 @@ internal sealed class AwakeWords(TimeProvider clock)
         };
         var many = new ManyHoles(first.Count);
         var who = first.Count > 1 ? MessageText.Format(FirstSightText.Many, many) : MessageText.Format(one);
-        var where = first.Where switch
-        {
-            FirstPlace.Left => FirstSightText.Left,
-            FirstPlace.Right => FirstSightText.Right,
-            _ => FirstSightText.Middle
-        };
-        var holes = new FirstSightHoles(who, MessageText.Format(where));
+        var holes = new FirstSightHoles(who, PlacingWords.WhereIs(first.Where));
         return MessageText.Format(first.Sure ? FirstSightText.Sees : FirstSightText.Thinks, holes);
     }
 
-    /// <summary>The program's own sentence for people the AI had no word for; none when it isn't about any.</summary>
+    /// <summary>
+    /// The program's own words for what happened or for people the AI had no word for; none when there are none.
+    /// </summary>
     private static string? TellOf(AwakeNews news) => news.Sees switch
     {
+        _ when news.Steps is { } steps => steps,
         _ when news.First is { } first => TellFirst(first),
         _ when news.TellsNames => TellNames(news.Names!),
-        PeopleSeen.One => MessageText.Format(AwakeUserText.SeesSomebody),
-        PeopleSeen.MoreThanOne => MessageText.Format(AwakeUserText.SeesMore),
+        PeopleSeen.One => PlacingWords.AddTo(MessageText.Format(AwakeUserText.SeesSomebody), news.NamesRead),
+        PeopleSeen.MoreThanOne => PlacingWords.AddTo(MessageText.Format(AwakeUserText.SeesMore), news.NamesRead),
         _ => null
     };
 
-    /// <summary>The sentence with everybody's name.</summary>
+    /// <summary>The sentence with everybody's name, and one more for each with a sentence of their own.</summary>
     private static string TellNames(IReadOnlyList<SeenPerson> names)
     {
-        var named = new NamedHoles(NameAll(names));
-        return MessageText.Format(AwakeUserText.SeesNamed, named);
+        var others = names.Where(person => !person.HasOwnSentence).ToList();
+        var named = others.Count == 0
+            ? null
+            : MessageText.Format(AwakeUserText.SeesNamed, new NamedHoles(NameAll(others)));
+        return PlacingWords.AddTo(named, names.Where(person => person.HasOwnSentence));
     }
 
     /// <summary>All of them in a row, each as what they are.</summary>
-    private static string NameAll(IReadOnlyList<SeenPerson> names)
+    private static string NameAll(IReadOnlyList<SeenPerson> names) => Join([.. names.Select(NameOf)]);
+
+    /// <summary>These names in a row, with "and" before the last.</summary>
+    internal static string Join(IReadOnlyList<string> all)
     {
-        var all = names.Select(NameOf).ToList();
         if (all is [var only]) return only;
 
-        var people = new LastOfHoles(string.Join(", ", all[..^1]), all[^1]);
+        var people = new LastOfHoles(string.Join(", ", all.SkipLast(1)), all[^1]);
         return MessageText.Format(AwakeUserText.AndLast, people);
     }
 
-    /// <summary>One person's name. Nobody is ever said to be the one of before.</summary>
-    private static string NameOf(SeenPerson person)
+    /// <summary>
+    /// One person's name, or that they can't be placed yet. Nobody is ever said to be the one of before.
+    /// </summary>
+    internal static string NameOf(SeenPerson person)
     {
+        if (person.Number is null)
+        {
+            var nameless = new UnplacedHoles(person.TellName());
+            return MessageText.Format(PlacingText.Unplaced, nameless);
+        }
+
         if (!person.OnlyLooksAlike) return person.TellName();
 
         var like = new LooksLikeHoles(person.TellName());
@@ -142,7 +156,14 @@ internal sealed class AwakeWords(TimeProvider clock)
     private string ReasonFor(AwakeNews news)
     {
         var why = news.Why ?? NoLook.AiFailed;
-        return MessageText.Format(ReasonOf(why));
+        var reason = ReasonOf(why);
+        var said = MessageText.Format(reason);
+        var isOfTheReading = reason is AwakeUserText.NotRead or AwakeUserText.AiFailed or AwakeUserText.AnswerLost
+            or AwakeUserText.TooSlow;
+        if (!isOfTheReading) return said;
+
+        var next = news.TriesAgain ? AwakeUserText.TriesAgain : AwakeUserText.LookYourself;
+        return $"{said} {MessageText.Format(next)}";
     }
 
     /// <summary>Why nobody could look, as the person reads it.</summary>
@@ -157,7 +178,11 @@ internal sealed class AwakeWords(TimeProvider clock)
         NoLook.CameraBusy => AwakeUserText.CameraBusy,
         NoLook.Refused => AwakeUserText.Refused,
         NoLook.NoPhoto => AwakeUserText.NoPhoto,
+        NoLook.CannotLook => AwakeUserText.CannotLook,
         NoLook.NotRead => AwakeUserText.NotRead,
+        NoLook.AnswerNotTheForm or NoLook.AnswerCutShort or NoLook.AnswerRefused => AwakeUserText.AnswerLost,
+        NoLook.ReaderTooSlow => AwakeUserText.TooSlow,
+        NoLook.SeesAgain => AwakeUserText.SeesAgain,
         _ => AwakeUserText.AiFailed
     };
 }

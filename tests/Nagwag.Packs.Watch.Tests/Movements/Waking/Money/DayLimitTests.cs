@@ -2,6 +2,7 @@ using Nagwag.Packs.Watch.Movements.Looking;
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Noticing.State;
+using Nagwag.Packs.Watch.Reading.Form;
 
 namespace Nagwag.Packs.Watch.Tests.Movements.Waking.Money;
 
@@ -35,6 +36,20 @@ public sealed class DayLimitTests
             Assert.That(rig.Told.Count(news => news.Why == NoLook.DayFull), Is.EqualTo(1));
             Assert.That(waited, Is.GreaterThanOrEqualTo(TimeSpan.FromHours(24)));
         });
+    }
+
+    /// <summary>The look that reaches the limit is the last for now, so nothing says it is still looking.</summary>
+    [Test]
+    public async Task TheLookThatReachesTheLimit_NeverSaysItIsStillLooking()
+    {
+        await using var rig = new AwakeRig(WakeLimits.Default with { DayDollars = 1 });
+        rig.TurnCost = 2;
+        rig.FindNothingNew(PeopleSeen.None);
+        rig.Watch.Hear(SensorsNow.Notices);
+        rig.Move();
+        await rig.UntilAsync(() => rig.Told.Any(news => news.Why == NoLook.DayFull), "That it stopped");
+
+        Assert.That(rig.Signs, Is.Empty);
     }
 
     /// <summary>In quiet nothing is said of the limit, and once quiet is over it is.</summary>

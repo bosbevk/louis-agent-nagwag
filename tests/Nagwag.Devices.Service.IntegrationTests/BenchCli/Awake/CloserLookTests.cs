@@ -18,15 +18,10 @@ namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Awake;
 public class CloserLookTests
 {
     private const string Question = "What is in his right hand?";
-    private const string Said = "A man stands there with a crowbar.";
+    private const string Said = "Man 1 stands there with a crowbar.";
 
     /// <summary>What the reader says of the photo: one man, in his place.</summary>
-    private const string Reading =
-        """
-        {"seen":[{"what":"A man stands in a yard.","pictures":[1]}],"cannot_tell":[],"people":"one",
-        "writing_to_you":false,"persons":[{"word":"man","looks":{"clothing":"coat","colour":"black","hat":"none",
-        "shoes":"cannot_tell","carries":"nothing"},"left":320,"top":240,"right":640,"bottom":720}],"marks":[]}
-        """;
+    private static readonly string Reading = OneMan(box: "320,240,640,720");
 
     /// <summary>The AI looks closer at a man by his label, and reads what the other model made of the cut.</summary>
     [Test]
@@ -39,7 +34,6 @@ public class CloserLookTests
         var written = Directory.CreateTempSubdirectory("closer-look-");
         // With no usage a request's cost can't be known, and the turn is broken off.
         var model = new ScriptedModel { Usage = Small };
-        model.AddReply(Call("LookNow"));
         model.AddWords(Reading);
         model.AddReply(Call("LookCloser", ("place", "man 1"), ("question", Question), ("closeness", "Close")));
         model.AddWords("""{"answer":"A crowbar.","can_tell":true,"sure":"sure","people":"one"}""");
@@ -59,22 +53,22 @@ public class CloserLookTests
                 await MoveAsync(eye);
                 await UntilLinesAsync(woken, 1, "What it says");
                 requests = [.. model.Requests.All];
-                await chat.SayAsync(woken.Type("show me")!, Call("ShowToldPhoto", ("number", 1)));
+                woken.Type("show me");
                 await UntilAsync(() => photos.Viewer.Given.Count == 1, "The photo");
                 lines = string.Join('\n', woken.Lines);
             });
 
-            Assert.That(requests, Has.Count.EqualTo(5), "its own three and the reader's two");
-            var toTheReader = string.Join('\n', requests[3].Parts.Values);
+            Assert.That(requests, Has.Count.EqualTo(4), "its own two and the reader's two");
+            var toTheReader = string.Join('\n', requests[2].Parts.Values);
             var cut = CutIn(toTheReader);
-            var back = string.Join('\n', requests[4].Parts.Values);
-            var itsOwn = string.Join('\n', new[] { requests[0], requests[2], requests[4] }
+            var back = string.Join('\n', requests[3].Parts.Values);
+            var itsOwn = string.Join('\n', new[] { requests[1], requests[3] }
                 .SelectMany(request => request.Parts.Values));
             Assert.Multiple(() =>
             {
                 Assert.That(cut, Is.Not.EqualTo(night).And.Not.Empty);
                 Assert.That(toTheReader, Does.Contain(Question));
-                Assert.That(requests[3].Parts["tools"], Is.Empty, "the reader has no tools");
+                Assert.That(requests[2].Parts["tools"], Is.Empty, "the reader has no tools");
                 Assert.That(back, Does.Contain("This is a closer look at man 1").And.Contain("A crowbar."));
                 Assert.That(lines, Does.Contain(Said));
             });
@@ -98,7 +92,6 @@ public class CloserLookTests
         await using var eye = await StartInAnAlertAsync(picture: night);
         using var photos = new PretendPhotos();
         var model = new ScriptedModel { Usage = Small };
-        model.AddReply(Call("LookNow"));
         model.AddWords(Reading);
         foreach (var place in new[] { "the door", "gate" })
             model.AddReply(Call("LookCloser", ("place", place), ("question", Question)));
@@ -117,7 +110,7 @@ public class CloserLookTests
             await UntilLinesAsync(woken, 1, "What it says");
 
             Assert.That(woken.Lines[0], Does.Contain(Said));
-            Assert.That(model.Requests.All, Has.Count.EqualTo(11), "seven of its own and four of the reader");
+            Assert.That(model.Requests.All, Has.Count.EqualTo(10), "six of its own and four of the reader");
         });
     }
 

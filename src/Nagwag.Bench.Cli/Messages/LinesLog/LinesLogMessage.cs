@@ -25,6 +25,10 @@ public enum LinesLogMessage
     [Holes(typeof(LineShownHoles))]
     LineShown,
 
+    [Description("A line for the person, {Milliseconds} ms after the one before.")]
+    [Holes(typeof(LineGapHoles))]
+    LineGap,
+
     [Description("who is there at first sight")] ShownFirstSight,
 
     [Description("what the AI said")] ShownWords,
@@ -32,6 +36,12 @@ public enum LinesLogMessage
     [Description("the people in the photo")] ShownPeople,
 
     [Description("why nobody can say what moved")] ShownNoLook,
+
+    [Description("that he can see again")] ShownSeesAgain,
+
+    [Description("that he can look again")] ShownCreditBack,
+
+    [Description("that the day's most is nearly used up")] ShownDayNearlyFull,
 
     [Description("none")] NoPhotoTime,
 

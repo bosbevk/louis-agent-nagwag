@@ -5,6 +5,7 @@ using Nagwag.Bench.Cli.Messages.Holes;
 using Nagwag.Bench.Cli.Messages.Holes.Models;
 using Nagwag.Bench.Cli.Messages.Holes.Opening;
 using Nagwag.Bench.Cli.Messages.Holes.Reaching;
+using Nagwag.Bench.Cli.Messages.Holes.Recording;
 using Nagwag.Bench.Cli.Messages.Holes.Sections;
 
 namespace Nagwag.Bench.Cli.Messages;
@@ -17,6 +18,16 @@ namespace Nagwag.Bench.Cli.Messages;
 public enum BenchUserText
 {
     [Description("louis-agent Eye")] ChatName,
+
+    [Description("Start a test chat with --record-eye-test followed by an existing absolute local folder path.")]
+    TestRecordingUsage,
+
+    [Description("Eye test recording is on for this chat. Photos and readings will be kept in {Folder}.")]
+    [Holes(typeof(TestRecordingOnHoles))]
+    TestRecordingOn,
+
+    [Description("The Eye couldn't open a folder for this test recording. Watching can continue.")]
+    TestRecordingUnavailable,
 
     [Description("A security camera you can talk to. Still being built.")]
     ChatPurpose,
@@ -180,6 +191,12 @@ public enum BenchUserText
 
     [Description("Couldn't tell whether anybody is in this photo.")]
     PeopleUnknown,
+
+    [Description("The photo is on your screen.")]
+    PhotoOnScreen,
+
+    [Description("This screen has no colour, so what I notice by myself shows only once you press Enter.")]
+    LinesWaitForEnter,
 
     [Description("This photo is from the Eye, but has no strip: the Eye couldn't put it on.")]
     StripNotPutOn,

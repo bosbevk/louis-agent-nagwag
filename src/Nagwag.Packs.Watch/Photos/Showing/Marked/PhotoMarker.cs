@@ -20,7 +20,7 @@ internal static class PhotoMarker
             FindBoxes(offered), note);
     }
 
-    /// <summary>Each mark as a box in the photo's own pixels, above any strip, with its label.</summary>
+    /// <summary>Each mark as a box in the photo's own pixels, above any strip, with its words.</summary>
     public static IReadOnlyList<LabelledBox> FindBoxes(OfferedPhoto offered)
     {
         if (PictureSize.TryRead(offered.Photo.Jpeg.Span) is not { } size) return [];
@@ -29,7 +29,7 @@ internal static class PhotoMarker
         return
         [
             .. (offered.Marks?.All ?? [])
-                .Select(mark => new LabelledBox(PictureBox.Of(mark.Mark.Area, size, strip), mark.Label))
+                .Select(mark => mark.DrawnAt(PictureBox.Of(mark.Mark.Area, size, strip)))
         ];
     }
 }

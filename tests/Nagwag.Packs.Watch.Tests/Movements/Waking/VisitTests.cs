@@ -55,7 +55,8 @@ public sealed class VisitTests
         if (quiet) rig.Watch.SetQuiet(true);
         else rig.Watch.Hear(SensorsNow.Nothing);
         room.Release();
-        await rig.UntilAsync(() => rig.Log.Lines.Count == 21, "The last turn's end");
+        // Sensors that went quiet have a short line of their own, which the log keeps after the turn's end.
+        await rig.UntilAsync(() => rig.Log.Lines.Count >= 21, "The last turn's end");
         rig.Clock.Advance(TimeSpan.FromMinutes(1));
 
         Assert.That(rig.Calls, Has.Count.EqualTo(21));
@@ -123,19 +124,14 @@ public sealed class VisitTests
     }
 
     /// <summary>
-    /// Looks by themselves that fail after their photo was read are said once in the visit, not once a look.
+    /// Looks by themselves that fail are said once in the visit, not once a look.
     /// </summary>
     [Test]
     public async Task LooksThatKeepFailing_AreSaidOnce()
     {
         await using var rig = new AwakeRig();
-        // It looks, its reader sees nobody, and it never ends its turn.
-        rig.Model = (_, _) =>
-        {
-            rig.Turn.NoteSeen(EventPhotosRig.APhoto, new PictureReading([], [], PeopleSeen.None, false),
-                CancellationToken.None);
-            return Task.CompletedTask;
-        };
+        // It never looks and never ends its turn, so there is nothing at all to go by.
+        rig.Model = (_, _) => Task.CompletedTask;
         rig.Watch.Hear(SensorsNow.Notices);
         rig.Move();
         await rig.UntilAsync(() =>
