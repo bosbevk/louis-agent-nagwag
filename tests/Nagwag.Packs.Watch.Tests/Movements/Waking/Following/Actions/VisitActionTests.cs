@@ -157,6 +157,29 @@ public sealed class VisitActionTests
         });
     }
 
+    /// <summary>
+    /// A packet's photos go to the reader, and the AI that is woken hears its words with no picture, link or file
+    /// name. The same search finds each picture in what the reader got.
+    /// </summary>
+    [Test]
+    public async Task APacketsPhotos_NeverReachTheNarrator()
+    {
+        await using var visit = await VisitAsync(WakeLimits.Default with { ReadVisitActions = true });
+        visit.ShowInTurn(() => Task.FromResult(FollowRig.TwoPeople(man: 1)), () => Task.FromResult(Answer));
+        await visit.LookAsync();
+
+        // Every JPEG begins with these letters as base64, the collage of a packet too.
+        string[] signs = ["/9j/", "data:image", "nagwag://", ".jpg"];
+        var pictures = visit.Reader.Asks[^1].Messages.SelectMany(message => message.Contents).OfType<DataContent>();
+        var heard = string.Join('\n', visit.Rig.Calls.Select(call => $"{call} {call.Looked}"));
+        Assert.Multiple(() =>
+        {
+            Assert.That(heard, Does.Contain(Action), "the packet's words are among what is searched");
+            Assert.That(signs.Where(heard.Contains), Is.Empty);
+            Assert.That(pictures.Select(picture => signs.Count(picture.Uri.Contains)), Is.EqualTo(new[] { 2, 2 }));
+        });
+    }
+
     /// <summary>The ordinary reading is kept if the action read is disabled.</summary>
     [Test]
     public async Task Disabled_UsesOnlyTheOrdinaryReads()

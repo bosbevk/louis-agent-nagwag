@@ -20,6 +20,9 @@ public sealed class PretendPhotos : IDisposable
     /// <summary>What they are opened with.</summary>
     public PretendViewer Viewer { get; } = new();
 
+    /// <summary>The full path of the place they are kept in.</summary>
+    public string Place => _place;
+
     /// <summary>The full path of every file that is kept now.</summary>
     public IReadOnlyList<string> Kept => Directory.GetFiles(_place, "*", SearchOption.AllDirectories);
 

@@ -1051,6 +1051,8 @@ asks how warm the Eye is. `Evals/` has an eval's file, its conversations, its pl
 `Messages/`. `Photos/` has a viewer that opens nothing and a photo folder that isn't yours. `Pictures/` has the pictures
 an eval's conversation can put before the camera: two drawn for it, a sign and one that is too dark, and two of the
 pretend camera's own. Its `SentPictures` tells which of them a model was sent, whatever time the strip under it says.
+`LeakSearch`, in `Pictures/Leaks/`, finds anything of a photo in a request: its bytes, its address, its folder or its
+name.
 `Stops/` hears your Ctrl+C for the two programs you start by hand, and keeps the pretend Eye's host
 from hearing it too. And `BenchProgram` finds the command line as it was built with the tests, and the folder a person
 starts it in. The library is one of the service's four friends, and a friend of the bench's command line too.

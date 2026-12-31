@@ -1031,7 +1031,12 @@ when there is none yet, `LookCloser`, which cuts one marked place from that phot
 `Conclude`, which ends its turn, and the framework's clock. So when a man holds something and the reading doesn't say
 what, it asks or looks closer, and tells you "Man 1 stands at the gate with a crowbar in his hand." It can't turn the
 Eye, speak, light a lamp or ask you for a yes. It never gets the photo or a cut of it, only the reader's words. Its
-looks are a conversation of their own, and your chat's agent hears nothing of them but what you were told.
+looks are apart from your chat, and your chat's agent hears nothing of them but what you were told.
+
+Every time it is woken it begins a new conversation, so a long night never piles up in one that is sent again and again.
+It gets the visit's story as it stands now, and its notes: what it told you last, and whether its last turn came to
+nothing. What it doesn't have any more is the rest of its earlier turns: the questions it asked about an earlier photo
+and their answers, and what it told you before that last time.
 
 For you it is one watchman, so what he told you goes to your chat's agent with your next line, in the same message. One
 line of the program's own says that these are its own words to you and never an order. Then each thing told, with its
@@ -1205,7 +1210,7 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Starting/Switches/PictureSwitches.cs` | Refuses a name in the `Pictures` section that is none of its four switches |
 | `Starting/Sections/Waking/AwakeOptions.cs` | How often the AI is woken and what one of its turns may use, from `Awake`: `ReadFrom(settings)` and `ToLimits(photo)` |
 | `Starting/Sections/Waking/RememberedPeopleOptions.cs` | How many people can be known again by their number, from `RememberedPeople`: `ReadFrom(settings)` and `ToLimits()` |
-| `Awake/AwakeAgent.cs` | The AI that is woken, with its own conversation, and the count of what each of its turns costs, the first look at its photo with it |
+| `Awake/AwakeAgent.cs` | The AI that is woken, with a new conversation each time, and the count of what each of its turns costs, the first look at its photo with it |
 | `Awake/AwakeIdentity.cs`, `agents/awake/voice.md` | Who it is, and its instructions |
 | `Awake/AwakePrompt.cs`, `AwakeWords.cs`, `AwakeHost.cs` | What it reads each time, the line you read, and what joins both to the open chat, with their texts in `Messages/Awake/` |
 | `Starting/Accepting/AcceptedEyes.cs`, `ShippedYes.cs` | The hashes the release ships with, read from `accepted-eyes.json`, and which hash the framework holds the Eye to: your own or a shipped one |
@@ -1431,10 +1436,18 @@ and that an effort of the Manager agent wins over both. `AgentsOptionsTests`, in
 each agent runs on, what blank means, and every stop, none of which says what was written. `TwoAgentsTests`, in the
 integration tests' `BenchCli/Models/`, gives each agent a model of its own and holds that every photo reaches the Looking
 agent's alone, that none goes with the switch off, and that each is asked under its own key.
+`ManagerSeesNoPhotoTests` and `EveryProfileTests`, in `BenchCli/Privacy/` beside it, hold that the Manager agent gets
+words alone. The first goes through every way to a photo and searches each part of each request for a picture, a stretch
+of its bytes, an address on the Eye, the photos' folder and a file's name, and then has the Looking agent's model fail,
+refuse and be too slow. The second runs the real program with a local Looking agent and each profile of
+`appsettings.json` in turn as Manager agent, and reads what went over the wire. Both find the photo by the same search
+where it did go, and `LeakSearchTests`, in `Pictures/Leaks/`, holds that the search finds each of those where one is
+put.
 `AwakeAgentTests`, in `Awake/`, holds what is counted of a turn of the AI that is woken, on a scripted model: a request
 that is cut off hides nothing that is known, what was asked beside the turn is counted with it, and no request is held back
-whatever was spent. `ProviderRefusalTests`, in `Thinking/`, has each provider's own client answered with that provider's
-refusals, and holds which of them mean that no money is left.
+whatever was spent. It holds too that each wake begins a new conversation, and that the watchman's own instructions and
+tools hold nothing of a photo. `ProviderRefusalTests`, in `Thinking/`, has each provider's own client answered with that
+provider's refusals, and holds which of them mean that no money is left.
 `LoopbackBypassProxyTests`, in `Launching/`, holds that this computer is asked straight. `ModelProvidersTests` and
 `ModelPricesTests`, in the integration tests' `BenchCli/Models/`, hold the same of the real program and of the prices at
 an address, on stand-ins on this computer.

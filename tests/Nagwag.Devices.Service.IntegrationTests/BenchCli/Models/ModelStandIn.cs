@@ -2,12 +2,13 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
+using System.Text.Json;
 
 namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Models;
 
 /// <summary>
 /// A model's server on this computer, which answers "Hello." in the way of whichever provider asks, and keeps where
-/// it was asked and under which key.
+/// it was asked, under which key and with what.
 /// </summary>
 internal sealed class ModelStandIn : IDisposable
 {
@@ -39,6 +40,9 @@ internal sealed class ModelStandIn : IDisposable
 
     /// <summary>A thought it sends ahead of its answer, in Ollama's way and in OpenAI's; blank, none.</summary>
     public string Thought { get; init; } = "";
+
+    /// <summary>What it answers in OpenAI's way.</summary>
+    public string Words { get; init; } = "Hello.";
 
     /// <summary>What it says as it refuses everybody; blank, it refuses nobody.</summary>
     public string Refusal { get; init; } = "";
@@ -93,6 +97,7 @@ internal sealed class ModelStandIn : IDisposable
             "/api/chat" when HasNoMessage(asked) => ("application/json", OllamaLoaded),
             "/v1/messages" => ("text/event-stream", Anthropic),
             "/api/chat" => ("application/x-ndjson", Ollama),
+            "/v1/chat/completions" when !AsksForAStream(asked) => ("application/json", OpenAiWhole),
             "/v1/chat/completions" => ("text/event-stream", OpenAi),
             "/prices.json" => ("application/json", Prices),
             "/v1/models" when Running.Length > 0 => ("application/json",
@@ -148,13 +153,25 @@ internal sealed class ModelStandIn : IDisposable
     private static bool HasNoMessage(string request) =>
         OnOneLine(request).Contains("\"messages\":[]", StringComparison.Ordinal);
 
+    /// <summary>Whether this request wants its answer piece by piece, which the reader of a photo never does.</summary>
+    private static bool AsksForAStream(string request) =>
+        request.Replace(" ", "").Contains("\"stream\":true", StringComparison.Ordinal);
+
+    /// <summary>A reply as OpenAI's chat API gives one in a single piece.</summary>
+    private string OpenAiWhole => $$"""
+        {"id":"c1","object":"chat.completion","created":1,"model":"a-model","choices":[{"index":0,
+        "message":{"role":"assistant","content":{{JsonSerializer.Serialize(Words)}}},"finish_reason":"stop"}],
+        "usage":{"prompt_tokens":1,"completion_tokens":2,"total_tokens":3} }
+        """;
+
     /// <summary>A reply as OpenAI's chat API streams one.</summary>
     private string OpenAi => string.Concat(Data($$"""
         {"id":"c1","object":"chat.completion.chunk","created":1,"model":"a-model",
         "choices":[{"index":0,"delta":{"role":"assistant","reasoning_content":"{{Thought}}"},"finish_reason":null}]}
-        """), Data("""
+        """), Data($$"""
         {"id":"c1","object":"chat.completion.chunk","created":1,"model":"a-model",
-        "choices":[{"index":0,"delta":{"role":"assistant","content":"Hello."},"finish_reason":null}]}
+        "choices":[{"index":0,"delta":{"role":"assistant","content":{{JsonSerializer.Serialize(Words)}}},
+        "finish_reason":null}]}
         """), Data("""
         {"id":"c1","object":"chat.completion.chunk","created":1,"model":"a-model",
         "choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}
