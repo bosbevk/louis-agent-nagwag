@@ -1,0 +1,313 @@
+# Nagwag.Spotter.RfDetr
+
+> **Explanation.** How the start of the RF-DETR spotter works, and where to look in it. **Elsewhere:** what a spotter is,
+> with its limits and the pretend one, is in [the watch pack's page](Nagwag.Packs.Watch.md#19-boxes-round-people-and-animals).
+
+![Nagwag.Spotter.RfDetr at a glance: a library no program uses yet, with PinnedFiles, which names the model's file and the five files that run it in code, PinnedFileReader, which reads a file and hands it out only when it is that one, HeldFiles, which checks a folder of files and holds them open, RuntimeLibraries, which loads the five checked files in their order, LoadedModel, which runs the model, FoundSplit, which makes boxes of what the runs found, RfDetrSpotter, which looks at one photo, and PinnedFileException, which says why a file couldn't be had](diagrams/Nagwag.Spotter.RfDetr.svg)
+
+A spotter draws boxes round the people and animals on a photo. This project is where one that does it with the model
+RF-DETR lives. It's a library. It takes no package of its own, and of Nagwag's projects the watch pack, for the port it
+answers, and the picture library, to open a photo. No program uses it yet: the chat doesn't make one and no photo goes to
+it. The library checks the files, loads the ones that run the model, and finds people and animals on a photo with it.
+
+## Purpose
+
+A model is a big file that decides what a program sees, and the files that run it are code the program loads into itself.
+If somebody swaps one, or it gets damaged on the way, the program would still load it and believe whatever it says. So the
+first thing here is the check that each file is the very one we know, before anything is made of it.
+
+## How it works
+
+### 1. What we know the files by
+
+The code names each file by three things: its name, its length and its SHA-256, a fingerprint of the bytes that changes
+when any one of them does. None of them is a setting, since a setting could be changed to let another file through.
+
+The model is `rfdetr-nano.onnx`, 116,622,229 bytes, and in the code `PinnedFiles.Model`. It is the Nano size, and Atto,
+Femto, Pico, XL and 2XL have another licence, so none of them may take its place. What runs it is five files of Intel's
+OpenVINO 2026.5.1 for 64-bit Windows, in `PinnedFiles.Runtime`, in the order they are loaded: `tbb12.dll`,
+`openvino.dll`, `openvino_c.dll`, `openvino_onnx_frontend.dll` and `openvino_intel_cpu_plugin.dll`. There is no such list
+for another system.
+
+### 2. Reading the model
+
+You give `PinnedFileReader.ReadAsync` the folder, by its full path, and the file you expect. A folder told from wherever
+the program happens to stand is refused. It opens the file once, sharing it for reading alone, so nobody can write it
+while it is open. It looks at the length before it reads a byte. Then it reads the whole file into one array, makes the
+SHA-256 of that array, and hands you that same array.
+
+Use those bytes and don't open the path again. A second read could find another file there.
+
+### 3. Holding the files that run it
+
+The system loads a library from a path, not from bytes in memory, so those five need another way.
+`HeldFiles.HoldAsync` takes the folder and the list. It opens each file for reading alone, checks its length, makes the
+SHA-256 through the handle it opened, and keeps the file open. On Windows nobody can then write, rename or delete one
+until you let the `HeldFiles` go. Another system only advises against it.
+
+The folder has to hold those files and nothing else, not even a folder of its own, since a planted neighbour could be
+loaded along. That is looked at last, when none of the listed files can change any more. Windows does let a new file be
+added beside them afterwards, which this check can't see. If anything is wrong, nothing stays held.
+
+The folder may not be a link, nor lie under one, and none of the files may be one. A held file can't be swapped, but a
+link on the way to it can be led to another folder after the check, and the system would then load what lies there.
+
+### 4. Loading the five
+
+`RuntimeLibraries.LoadAsync` takes the folder, the list and a loader. On anything but Windows on x64 it stops before it
+opens a file. Otherwise it holds the five as above, and only when every one is right does it load the first. It loads all
+five itself, each by its full path and in the list's order, and lets a library find its neighbours only in its own folder
+or in Windows' own. After each load it asks which file the library came from, and refuses any but ours.
+
+Then it sets what answers our own code's imports. The name `openvino_c` gets the library we loaded, and any other name is
+thrown at. Passing a name on would let the system search for it, and it might find another copy somewhere on the
+computer.
+
+A loaded library is never unloaded, since it has threads of its own, and the files stay held until the program ends.
+`WindowsRuntimeLoader` is the one place that asks the system to load anything.
+
+### 5. Calling Intel's library
+
+`OpenVinoCalls` holds the nineteen calls we make to Intel's C interface, and nothing else in the project imports
+anything. None of them adds an extension, which is the one way to have the library load another one by its path.
+`NativeOpenVino` turns C#'s texts and arrays into what those calls take, and behind `IOpenVinoCalls` a test stands in for
+the whole of it.
+
+`LoadedModel.Load` reads the model from the bytes you checked, compiles it for the processor on the threads you give,
+and makes the one request and input tensor it runs with. It asks to answer soon rather than often. `Run` takes the
+numbers of a square of 384 pixels, red for every pixel, then green, then blue, and gives back the two outputs, `dets`
+and `labels`, copied into your own memory. An output is read only after its kind and its size are found possible.
+
+Those two copies go into two arrays the model keeps, so read what you need before the next run writes over them. The
+scores alone are 109,200 bytes, and .NET keeps an array that large until it next does a full collection, which can be
+thousands of runs away. A new one for every run looked like a leak.
+
+One thread at a time may run it. Letting it go frees what it made, newest first, and keeps the model until the compiled
+one is gone, since nobody has tried freeing it sooner. A call that fails is an `OpenVinoException` with Intel's own
+words. Those may hold a path, so they are for the log and never for the chat.
+
+Nothing is locked while Intel's library works, so a run that hangs keeps no other model from being loaded or run. That is
+what lets another spotter take a hung one's place. It has one small price: Intel keeps one text of the last fault for the
+whole program, so when two models fail in the same moment, one may tell the other's words.
+
+### 6. From numbers to boxes
+
+Before a run, `InputNumbers` turns pressed pixels into what the maker's model takes: each colour as a share of white,
+less the maker's mean for that colour, over the maker's spread.
+
+One look can be up to six runs. `LookPieces` names the places: the whole view, and five pieces a third of its width and
+as high as it is, each half a piece further on. Somebody small is larger in a piece, and so easier to find.
+
+`FoundNumbers` reads a run's two outputs. There are 300 rows, each with a box and a score for each of 91 classes, and we
+use eleven of them: a person, and ten animals. A box in a piece is set back into the whole view at once. An output of
+another shape, or with one number that isn't finite, is a fault, so it can't pass for an empty photo. One box that lies
+wholly outside the view is no reason to lose the whole photo. That row is left out, and the look asks for a closer one.
+
+`FoundSplit` holds the two thresholds. A person whose score reaches the higher one is a box, whatever else scores higher in
+that row. The model scores each class on its own, so a person at 0.6 is just as sure a find beside an animal at 0.7. An
+animal needs both: the score, and nothing above it in its row. So a person can now and then get a box where there is only
+an animal, and that costs a read. The other way round somebody who sits still would call once and then go quiet for ten
+minutes, and that is worse.
+
+What reaches only the lower threshold is not a box. All it does is say yes to "is this worth a closer look?", and its
+place, kind and score go no further, so nobody can take it for a box.
+
+The same person is often found by two runs, and `PieceJoiner` makes them one. Every rule of it follows one more: where a
+find might be a person, doubt keeps it. It looks first at boxes that a piece's side cut in two, and drops one only when a
+box of another run that stays covers more than half of it, and for a person that box has to be a person's. Then two boxes
+of one kind from two runs are one when both cover half of what they cover together, and two from one run only at four
+fifths, since two people can stand behind each other. An animal in a person's place, at four fifths, is that person. The
+box that stays keeps its own place and score. A small box inside a large one stays, so a dog held by a person keeps its
+box. A faint find that a box already stands for asks for nothing.
+
+A cut person who goes that way may still have been somebody else, half behind the one who stays. So the look asks for a
+closer one, unless the cut box is plainly the other person again: the same place, or just the part of them that the piece
+shows. This asking never goes quiet, since it is about somebody the model was sure of. Somebody large who stands across
+the side of a piece can therefore make look after look ask.
+
+Something that never moves, a picture on a shelf, would ask for a look for ever. `StillSpots` remembers where each faint
+find was first seen, and it asks again only when it is new or has moved from there. A spot an animal made keeps no person
+quiet who turns up in its place. It forgets a spot not seen for ten minutes and keeps at most fifty. It never takes a box
+away, and it never hears of a person sure enough for one. For a new watch, or a camera that was turned, call the
+spotter's `Forget`, and everything still there asks once more.
+
+### 7. The spotter itself
+
+`RfDetrSpotterMaker.MakeAsync` takes the folder and the limits. It loads the runtime from the folder's `runtime`
+folder, reads the model, compiles it and runs it once on an empty picture, so that the first photo isn't slow. The runtime
+is loaded once in a program, however many spotters you make, and the folder it first came from is the one that stays.
+
+`RfDetrSpotter` is what you get, and it is an `ISpotter` like the pretend one. One look runs at a time. A look presses
+the places it needs out of the photo, runs the model on each, joins what they found and splits it into boxes and the one
+yes or no. It gives all of that or nothing: a run that fails throws, and a look that is called off says so between two
+runs, before anything is noted as still.
+
+You say how careful to be. With `AllPieces`, the default, a look runs the whole view and all five pieces. With
+`NextPiece`, for photos that come fast, it runs the whole view and one piece, 1, 3, 5, 2 and 4 in turn, so three photos
+cover the whole width once. A look that fails or is called off doesn't use up its piece, so the next one takes it. Another
+order was weighed, one that comes back to the outer pieces every fourth photo instead of every fifth. It would leave
+somebody who stands across two of the outer thirds waiting for eight, so the order stays.
+
+The answer says where it looked. In `Looked` each place that was run has the narrowest box it can be trusted to find: 16
+of the model's 384 pixels across. In the whole view that is about a twenty-fourth of its width, and in a piece a third of
+that. The 16 is a first guess, from four people on the night pictures made smaller and smaller.
+
+Letting it go waits two seconds at most for a look that is running. A look that still hangs keeps the model, and nothing
+is freed under it. When it ends after all, the model is freed then, once.
+
+Put `BoundedSpotter` round it for the time limit and the photo that comes too soon, or `RecoveringSpotter`, which has that
+in it and also makes a new spotter when one hangs. Both are in the watch pack.
+
+### 8. When it can't
+
+You get a `PinnedFileException` with one of six faults, and the file's name where one file is at fault. `Missing` is no
+file, or no folder. `Unreadable` is something there that can't be read or loaded, and a folder standing where the file
+should be is one way to that. `OtherFile` is another length or another fingerprint, or a library that came from another
+place. `ExtraFile` is something that lies beside the listed files, and then the name is that stranger's. `Linked` is a
+link where the folder, one above it or a file should be the thing itself. `OtherSystem` is
+a computer the files aren't made for, and names no file. The exception never holds the folder, so what is said of it
+can't give away where a person keeps things. It holds nothing of the system's own error either, since that names the
+path.
+
+A matching fingerprint proves that it is the same file, not that it is a good one. That rests on where the file came from.
+
+### 9. Where the five come from
+
+They come out of Intel's own wheel on PyPI, `openvino-2026.5.1-23908-cp313-cp313-win_amd64.whl`. A wheel is a zip file.
+You fetch it yourself, and then run one command from the repository's root:
+
+```
+dotnet run --project tests/Nagwag.Bench.Checks -- runtime <wheel>
+```
+
+It checks the wheel's SHA-256 before it opens it, and takes the five files by our own names for them. It writes them into
+`runtime.new` in your `louis-agent Eye\spotter` folder, checks them there, and only then names that folder `runtime`. A
+`runtime` folder that is already there is never written over: move it away by hand first. The command asks no model,
+downloads nothing and runs nothing out of the wheel.
+
+The five also need the Visual C++ runtime for 64-bit Windows, Microsoft's own redistributable, installed on the computer.
+They ask for `MSVCP140.dll`, `VCRUNTIME140.dll` and `VCRUNTIME140_1.dll`, and may find them only in Windows' own folder.
+Nagwag doesn't check that they are there. Without them the first library that asks can't be loaded, and you hear
+`Unreadable`.
+
+The licence texts of those files and of the model are in the project's `Licences` folder, letter for letter as their
+makers ship them. A program that takes this library gets that folder beside it when it is published.
+
+The model's file goes in the `spotter` folder itself, beside `runtime`. Where it came from was never written down, not
+here and not in the repository's history, so this page can't say where to fetch it. The code only knows it by its name,
+its length and its SHA-256.
+
+## Structure
+
+| File | What to look for |
+|---|---|
+| `Files/PinnedFile.cs` | A file we know: name, length and SHA-256 in small letters |
+| `Files/PinnedFiles.cs` | `Model`, the model's file, and `Runtime`, the five that run it |
+| `Files/PinnedFileReader.cs` | `ReadAsync(folder, file, cancellationToken)`, the check and the bytes |
+| `Files/HeldFiles.cs` | `HoldAsync(folder, files, cancellationToken)`, the check of a whole folder; its `Paths`, and `Dispose` to let go |
+| `Files/PinnedFileFault.cs` | `Missing`, `Unreadable`, `OtherFile`, `ExtraFile`, `Linked` or `OtherSystem` |
+| `Files/PinnedFileException.cs` | The `Fault` and the `FileName` |
+| `Loading/RuntimeLibraries.cs` | `LoadAsync`, the order, the check of where each came from, and what answers our imports |
+| `Loading/HeldRuntime.cs` | The system check, then the five held |
+| `Loading/IRuntimeLoader.cs` | What loading asks of the system, which a test stands in for |
+| `Loading/WindowsRuntimeLoader.cs` | The real loader |
+| `Native/OpenVinoCalls.cs` | The nineteen imports, as Intel's headers declare them |
+| `Native/IOpenVinoCalls.cs`, `NativeOpenVino.cs` | What we ask of the library, and that asked of the library itself |
+| `Native/Handles/`, `Native/Layouts/` | A handle for each thing that is ours to free, and Intel's two small structs |
+| `Running/LoadedModel.cs` | `Load`, `Run` and the order of letting go |
+| `Running/OpenVinoCheck.cs`, `TensorReader.cs` | A failed call thrown with its words, and an output read with care |
+| `Numbers/` | The pixels made into numbers, the outputs made into finds, and the classes we use |
+| `Pieces/` | The places one look takes, how small a box each can find, and the joining |
+| `Faint/` | The two thresholds, and the still spots |
+| `Licences/` | The texts that go along with the runtime and the model |
+| `RfDetrSpotterMaker.cs`, `RuntimeOnce.cs` | A spotter made from its folder, the runtime loaded once |
+| `RfDetrSpotter.cs` | One look, and the letting go |
+| `RfDetrLimits.cs`, `RfDetrRanges.cs` | What a person may set, with `JoinLimits` in `Pieces/` and `StillLimits` in `Faint/`, and how far each number may go |
+
+## Configuration
+
+The library reads no settings itself. Whoever calls gives the folder and the numbers in `RfDetrLimits`, each refused
+outside its range. No program fills them yet.
+
+| Limit | Default | Range |
+|---|---|---|
+| `Threads` | 4 | 1 or more |
+| `BoxScore` | 0.3 | 0.3 to 0.9 |
+| `FaintScore` | 0.15 | 0.05 to under `BoxScore` |
+| `Join.CutEdge` | 0.01 | 0 to 0.01 |
+| `Join.CutCovered` | 0.5 | 0.5 to 1 |
+| `Join.SameAcrossRuns` | 0.5 | 0.5 to 1 |
+| `Join.SameInOneRun` | 0.8 | 0.8 to 1 |
+| `Join.SameAsPerson` | 0.8 | 0.8 to 1 |
+| `Still.SameSpot` | 0.8 | 0.8 to 1 |
+| `Still.ForgottenAfter` | 10 minutes | 1 to 10 minutes |
+| `Still.MostSpots` | 50 | 1 to 50 |
+
+The last eight go one way only. A looser number there could make two people one, or keep somebody quiet as a still thing,
+so each default is also the loosest it may be.
+
+## Extending it
+
+A new release of a file is a new length and SHA-256 in `PinnedFiles`, in a commit somebody reviews. A file read into
+memory goes through `PinnedFileReader`, and one the system loads from a path goes into the list `HeldFiles` takes.
+
+## Tests
+
+`PinnedFileReaderTests` holds that the right file comes back byte for byte, and that one byte changed, a longer file, a
+missing one, a folder in its place and a folder that isn't a full path are refused. It also holds that no word of a
+refusal has the folder in it. `HeldFilesTests` holds that the right files are held by their full paths, that one other
+file, a missing one, a stranger beside them or a link on the way refuses them all, and, on Windows, that a held file
+can't be changed or
+deleted. It writes out the real pins too.
+
+`RuntimeLibrariesTests` holds the loading with a loader that only notes what it is asked: nothing is loaded when the last
+file is one byte off, the five go in their order, and no other name is answered. `RuntimeUnpackerTests` and
+`RuntimeCommandTests` hold the command, with small wheels the tests make. All of these use stand-in files in a temporary
+folder, and none reads a model or loads a library.
+
+`OpenVinoCallsTests` holds that the project's imports are exactly the nineteen. `OpenVinoHandleTests` and
+`LoadedModelTests` run over an interface with no runtime behind it: the order of the calls, a failed one with its text,
+and what is freed when.
+
+`InputNumbersTests` and `FoundNumbersTests` hold the numbers in and out, worked out by hand. `PieceJoinerTests` holds who
+is one and who stays two, and `FoundSplitTests` and `StillSpotsTests` what is a box, what only asks for a look and when it
+asks again. The licence texts and their way into a published program are held by a test in `Nagwag.Rules.Tests`.
+
+`RfDetrSpotterTests`, `RfDetrSpotterLettingGoTests` and `RfDetrSpotterMakerTests` hold the spotter over an interface with
+no runtime: which places a look runs and says it ran, what a stop, a failure and forgetting do, and what is freed when.
+They also hold that a new one loads and looks while another hangs. The spotter also keeps the contract every spotter
+keeps, from `Nagwag.Packs.Watch.Testing`.
+
+`Nagwag.Spotter.RfDetr.IntegrationTests` runs the real library on the real model, by hand, on a computer that has both:
+
+```
+dotnet test tests/Nagwag.Spotter.RfDetr.IntegrationTests
+```
+
+Elsewhere it skips itself and says so. `RealPeopleTests` is the one that shows the model finds anybody: the person on the
+second night picture, and four people in the crowd on the third, one of them small and far off, each about where somebody
+reading the picture sees them.
+
+## Limits and plans
+
+No program uses it yet, and no photo of the Eye's has gone through it here.
+
+It is too slow to look at every place of every photo when one comes each half second. On a desktop with a six-core Ryzen 5
+5600XT, a photo of 2304 by 1296 took about 0.8 seconds with all six places on 4 threads, and about 0.6 seconds on 6 or 12.
+The whole view and one piece took about 0.3 seconds on 4 threads, 0.34 at the slowest, which does keep up, and that is
+`NextPiece`. Getting
+it ready took under 3 seconds. The program held about 525 MB once loaded and about 1 GB at its highest while looking.
+Over 3000 runs of the model on one input its own memory didn't grow.
+
+How often it is right, by day or by night, isn't known. The numbers for joining, for still spots and for how small
+somebody may be are first guesses, to be measured on real photos.
+
+A look can go on asking for a closer one when nothing changes. On two of the ten night pictures one large person beside an
+animal makes every careful look ask, since a piece shows a smaller box inside theirs that could be somebody else.
+
+## Related docs
+
+[The watch pack](Nagwag.Packs.Watch.md), which holds the spotter's port.
+
+---
+[Docs index](../README.md) · [Projects](README.md)

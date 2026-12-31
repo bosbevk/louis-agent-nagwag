@@ -322,6 +322,7 @@
     <File Path="docs/projects/Nagwag.DocDiagrams.md" />
     <File Path="docs/projects/Nagwag.Packs.Watch.md" />
     <File Path="docs/projects/Nagwag.Pictures.md" />
+    <File Path="docs/projects/Nagwag.Spotter.RfDetr.md" />
     <File Path="docs/projects/Nagwag.Storage.md" />
     <File Path="docs/projects/README.md" />
     <File Path="docs/projects/the-eyes-parts.md" />
@@ -342,6 +343,7 @@
     <Project Path="src/Nagwag.Relay/Nagwag.Relay.csproj" />
     <Project Path="src/Nagwag.SirenBoard/Nagwag.SirenBoard.csproj" />
     <Project Path="src/Nagwag.Pictures/Nagwag.Pictures.csproj" />
+    <Project Path="src/Nagwag.Spotter.RfDetr/Nagwag.Spotter.RfDetr.csproj" />
     <Project Path="src/Nagwag.Storage/Nagwag.Storage.csproj" />
   </Folder>
   <Folder Name="/tests/">
@@ -364,6 +366,9 @@
     <Project Path="tests/Nagwag.Packs.Watch.Tests/Nagwag.Packs.Watch.Tests.csproj" />
     <Project Path="tests/Nagwag.Rules.Tests/Nagwag.Rules.Tests.csproj" />
     <Project Path="tests/Nagwag.Pictures.Tests/Nagwag.Pictures.Tests.csproj" />
+    <Project Path="tests/Nagwag.Packs.Watch.Testing/Nagwag.Packs.Watch.Testing.csproj" />
+    <Project Path="tests/Nagwag.Spotter.RfDetr.IntegrationTests/Nagwag.Spotter.RfDetr.IntegrationTests.csproj" />
+    <Project Path="tests/Nagwag.Spotter.RfDetr.Tests/Nagwag.Spotter.RfDetr.Tests.csproj" />
     <Project Path="tests/Nagwag.Storage.Testing/Nagwag.Storage.Testing.csproj" />
     <Project Path="tests/Nagwag.Storage.Tests/Nagwag.Storage.Tests.csproj" />
     <Project Path="tests/Nagwag.Testing/Nagwag.Testing.csproj" />

@@ -25,6 +25,7 @@
     <ProjectReference Include="..\..\src\Nagwag.DocDiagrams\Nagwag.DocDiagrams.csproj" />
     <ProjectReference Include="..\..\src\Nagwag.Packs.Watch\Nagwag.Packs.Watch.csproj" />
     <ProjectReference Include="..\..\src\Nagwag.Pictures\Nagwag.Pictures.csproj" />
+    <ProjectReference Include="..\..\src\Nagwag.Spotter.RfDetr\Nagwag.Spotter.RfDetr.csproj" />
     <ProjectReference Include="..\..\src\Nagwag.Storage\Nagwag.Storage.csproj" />
   </ItemGroup>
 
