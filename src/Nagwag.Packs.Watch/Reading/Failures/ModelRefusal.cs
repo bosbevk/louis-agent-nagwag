@@ -15,11 +15,13 @@ public enum ModelRefusal
     /// <summary>The balance is used up, or a spending limit is reached, so it takes no request for now.</summary>
     CreditUsedUp,
 
-    /// <summary>The local turn budget stopped the request before dispatch.</summary>
+    /// <summary>
+    /// A spending limit of the program it runs in, as an eval's, stopped the request before the provider saw it.
+    /// </summary>
     BudgetReached,
 
     /// <summary>
-    /// Nobody turned anything down: a turn ran out of its own time or cost, or the AI never said how it ended.
+    /// Nobody turned anything down: a turn ran out of its own time, or the AI never said how it ended.
     /// </summary>
     NotRefused
 }

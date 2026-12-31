@@ -24,25 +24,26 @@ internal sealed class PhotoLock(HealthRead opening, Func<Task<HealthRead>> readH
     private DeviceEventId? _used = opening.Health?.NewestEvent?.EventId;
 
     /// <summary>What the Eye says now. It gives up when it is told to.</summary>
-    public async Task<Look> LookAsync(CancellationToken ending)
+    public async Task<Look> LookAsync(CancellationToken ending, bool pretendOnly = false)
     {
         // Two unread healths tell nothing of whether it is one Eye, so nothing is asked of whatever answers now.
         if (opening.Health is null) return new Look(PhotoHold.OpeningUnread, Newest: null);
 
         var now = await readHealth().WaitAsync(ending);
-        return new Look(FindHold(now), now.Health?.NewestEvent?.EventId);
+        return new Look(FindHold(now, pretendOnly), now.Health?.NewestEvent?.EventId);
     }
 
     /// <summary>The camera is asked for this event, so no other photo is. None leaves the last one as it is.</summary>
     public void Use(DeviceEventId? asked) => _used = asked ?? _used;
 
     /// <summary>Why the camera may not be asked, by this read of the Eye's health, or none when it may.</summary>
-    private PhotoHold? FindHold(HealthRead now)
+    private PhotoHold? FindHold(HealthRead now, bool pretendOnly)
     {
         if (now.Health is not { } health) return PhotoHold.HealthUnread;
         if (!now.IsSameEyeAs(opening)) return PhotoHold.AnotherEye;
+        if ((opensByItself || pretendOnly) && !health.PretendParts.Contains(DevicePart.CameraModule))
+            return PhotoHold.RealCamera;
         if (!opensByItself) return null;
-        if (!health.PretendParts.Contains(DevicePart.CameraModule)) return PhotoHold.RealCamera;
         if (health.NewestEvent is not { } newest) return PhotoHold.NoEvent;
 
         return newest.EventId == _used ? PhotoHold.UsedEvent : null;

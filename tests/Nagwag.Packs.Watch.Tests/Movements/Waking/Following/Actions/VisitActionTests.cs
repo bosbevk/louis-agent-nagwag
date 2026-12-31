@@ -1,6 +1,5 @@
 using Microsoft.Extensions.AI;
 using Nagwag.Devices.Contract.Camera.Strip;
-using Nagwag.Packs.Watch.Movements.Looking;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Photos;
@@ -46,7 +45,7 @@ public sealed class VisitActionTests
             Assert.That(visit.Rig.Calls.Last().Looked, Does.Contain(Action));
             Assert.That(visit.Rig.Calls.Last().Looked, Does.Not.Contain("(A)"));
             Assert.That(visit.Rig.People.List(), Has.Count.EqualTo(2));
-            Assert.That(visit.Rig.Costs, Has.Count.EqualTo(2), "one ledger cost per paid turn");
+            Assert.That(visit.Rig.TurnsCounted, Is.EqualTo(2), "the action is counted with its turn");
         });
     }
 
@@ -125,58 +124,24 @@ public sealed class VisitActionTests
         });
     }
 
-    /// <summary>The ordinary reading is kept if the action read is disabled or is outside the budget.</summary>
-    [TestCase(false, false)]
-    [TestCase(true, true)]
-    public async Task DisabledOrWithoutRoom_UsesOnlyTheOrdinaryReads(bool enabled, bool knownBudgetSpent)
+    /// <summary>The ordinary reading is kept if the action read is disabled.</summary>
+    [Test]
+    public async Task Disabled_UsesOnlyTheOrdinaryReads()
     {
-        var limits = WakeLimits.Default with { ReadVisitActions = enabled, DayLooks = 2 };
-        await using var visit = await VisitAsync(limits, noPrice: knownBudgetSpent);
+        await using var visit = await VisitAsync(WakeLimits.Default with { ReadVisitActions = false });
         visit.ShowInTurn(() => Task.FromResult(FollowRig.TwoPeople(man: 1)), () => Task.FromResult(Answer));
         await visit.LookAsync();
 
         Assert.Multiple(() =>
         {
             Assert.That(visit.Reader.Asks, Has.Count.EqualTo(2));
-            Assert.That(visit.Rig.Costs, Has.Count.EqualTo(2));
             Assert.That(visit.Rig.Calls.Last().Looked, Does.Not.Contain(Action));
         });
     }
 
-    /// <summary>Unknown spending on the current priced turn leaves no room for an optional request.</summary>
+    /// <summary>A request that an eval's own spending limit stopped sent no collage, so none is exported.</summary>
     [Test]
-    public async Task UnknownSpending_UsesOnlyTheOrdinaryReads()
-    {
-        await using var visit = await VisitAsync(WakeLimits.Default with { ReadVisitActions = true });
-        visit.ShowInTurn(() =>
-        {
-            visit.Rig.Costs.Last().Spent = new TurnSpent(0m, Unknown: 1);
-            return Task.FromResult(FollowRig.TwoPeople(man: 1));
-        }, () => Task.FromResult(Answer));
-        await visit.LookAsync();
-
-        Assert.That(visit.Reader.Asks, Has.Count.EqualTo(2));
-    }
-
-    /// <summary>The optional read must fit the current turn even when most of the day's money is left.</summary>
-    [Test]
-    public async Task AnExhaustedTurnWithDayHeadroom_SkipsTheActionRequest()
-    {
-        var limits = WakeLimits.Default with { ReadVisitActions = true };
-        await using var visit = await VisitAsync(limits);
-        visit.ShowInTurn(() =>
-        {
-            visit.Rig.Costs.Last().Spent = new TurnSpent(limits.TurnDollars);
-            return Task.FromResult(FollowRig.TwoPeople(man: 1));
-        }, () => Task.FromResult(Answer));
-        await visit.LookAsync();
-
-        Assert.That(visit.Reader.Asks, Has.Count.EqualTo(2));
-    }
-
-    /// <summary>A local budget refusal after preflight has no dispatched collage to export.</summary>
-    [Test]
-    public async Task TheLocalBudgetRefusesDispatch_NoActionEvidenceIsExported()
+    public async Task ARequestThatNeverLeft_ExportsNoActionEvidence()
     {
         var exported = new List<WatchPhotoRead>();
         var limits = WakeLimits.Default with { ReadVisitActions = true };
@@ -275,7 +240,7 @@ public sealed class VisitActionTests
     }
 
     /// <summary>Starts a visit, then keeps eight earlier frames at their actual three-second capture times.</summary>
-    private static async Task<FollowRig> VisitAsync(WakeLimits limits, bool noPrice = false, int timed = 8,
+    private static async Task<FollowRig> VisitAsync(WakeLimits limits, int timed = 8,
         PictureSight sight = PictureSight.Yes, int wordsWithin = 0, Action<WatchPhotoRead>? record = null,
         int unreadable = 0, Action<DeadlineClock>? setClock = null)
     {
@@ -284,7 +249,6 @@ public sealed class VisitActionTests
         try
         {
             setClock?.Invoke(visit.Rig.Clock);
-            visit.Rig.TurnCost = noPrice ? null : 0m;
             visit.Show(FollowRig.AMan());
             await visit.LookAsync();
             visit.Camera.Strip = StripReply.WithoutStrip(StripOutcome.NotPutOn);

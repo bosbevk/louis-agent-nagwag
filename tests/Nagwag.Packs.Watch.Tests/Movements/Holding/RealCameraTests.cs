@@ -55,18 +55,4 @@ public sealed class RealCameraTests
 
         Assert.That((mayAsk, attempt.Hold?.ToString()), Is.EqualTo((hold is null, hold)));
     }
-
-    /// <summary>The day's brake counts there as well: past it no model is asked, and the person hears why.</summary>
-    [Test]
-    public async Task TheDaysBrake_StillHolds()
-    {
-        await using var rig = new AwakeRig(WakeLimits.Default with { DayDollars = 1 }, opening: Real);
-        rig.TurnCost = 1;
-        rig.Move();
-        await rig.UntilWokenAsync(1);
-        rig.MoveAfter(minutes: 2);
-        await rig.UntilToldAsync(2);
-
-        Assert.That((rig.Calls.Count, rig.Told[1].Why), Is.EqualTo((1, (NoLook?)NoLook.DayFull)));
-    }
 }

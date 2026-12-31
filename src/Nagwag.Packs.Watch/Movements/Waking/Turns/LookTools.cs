@@ -125,7 +125,7 @@ internal sealed class LookTools(AwakeTurn turn, EyePhotographer photographer, Pi
 
     /// <summary>
     /// What the reader answers about the photo of this turn, and how many looks are left. One that fails or takes too
-    /// long costs that look alone, unless nobody knows what it cost: then the turn asks no model any more.
+    /// long costs that look alone.
     /// </summary>
     private async Task<string> AnswerAsync(EyePhoto photo, PictureQuestion question, AskingRoom asking,
         CancellationToken stop) => $"{await AskAsync(photo, question, asking, stop)}\n{AnswerWords.TellLeft(asking)}";

@@ -1,9 +1,11 @@
+using Microsoft.Extensions.AI;
 using Nagwag.Packs.Watch.Marks;
 using Nagwag.Packs.Watch.Movements.Holding;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Story;
 using Nagwag.Packs.Watch.Movements.Story.Room;
 using Nagwag.Packs.Watch.Movements.Waking.Taking;
+using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Turns.Looks;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
@@ -40,10 +42,17 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
     private const string ToTheSecond = "HH:mm:ss";
 
     private readonly LeastThinking _thinking = new(limits.Thinking);
+
+    /// <summary>An action is asked about with no thinking, whatever a person set for the looks.</summary>
+    private readonly LeastThinking _actionThinking = new(ReasoningEffort.None);
+
     private readonly LookSizes _sizes = new(limits.FullLookEvery, clock);
 
     /// <summary>Where a person asked to keep the evidence of this test.</summary>
     public Action<WatchPhotoRead>? RecordTestRead { get; init; }
+
+    /// <summary>Hears of the look's photo as soon as it is there; none while nobody wants it. It never waits.</summary>
+    public Action<EyePhoto>? PhotoLanded { get; set; }
 
     /// <summary>The visit of the newest look and when that was, set as one since the chat reads it meanwhile.</summary>
     private volatile Tuple<VisitRoom, DateTimeOffset>? _newest;
@@ -74,6 +83,7 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
     /// </summary>
     public int BeginVisit()
     {
+        Pace.Burst?.Stop(PacketEnd.AnotherVisit);
         Room = new VisitRoom(people, RoomFor(limits));
         _sizes.BeginVisit();
         return Photos.BeginVisit();
@@ -82,12 +92,18 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
     /// <summary>The story of the visit so far, with the person's own times.</summary>
     public string TellStory() => Room.TellStory(TellTime);
 
+    /// <summary>Asks the same guarded camera as the ordinary look, once, for a packet still.</summary>
+    public Task<EyePhoto?> TakePacketStillAsync(PhotoAttempt guard, CancellationToken stop) =>
+        photographer.TakeByItselfAsync(limits.Photo.UntilAsked, limits.Photo.Try, guard, stop, mayRetry: false);
+
     /// <summary>Whether the model's settings say it sees pictures.</summary>
     public bool CanReadActions => reader.SeesPictures;
 
-    /// <summary>Asks the same reader what the earlier photos show somebody doing.</summary>
+    /// <summary>
+    /// Asks the same reader what the earlier photos show somebody doing, with no thinking or the least the model takes.
+    /// </summary>
     public Task<DoingReading> ReadActionAsync(DoingQuestion question, DoingLimits room, CancellationToken stop) =>
-        reader.ReadDoingAsync(question, room, stop);
+        _actionThinking.ReadAsync(hard => reader.ReadDoingAsync(question with { Effort = hard }, room, stop));
 
     /// <summary>
     /// Takes the photo and reads it. It gives none when nothing was seen, and why is then in the turn. That the credit
@@ -109,6 +125,8 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
             if (photo is not null)
             {
                 Pace.NoteTaken(photo);
+                // Before the paid read, which may take longer than what a detector sees in it stands.
+                PhotoLanded?.Invoke(photo);
                 var look = Take(await ReadAsync(photo, thinksNow, stop), isQuiet());
                 turn.NoteNames(look.InRoom.People, stop);
                 turn.NoteMarks(look.Seen.Marks, stop);

@@ -10,26 +10,13 @@ namespace Nagwag.Packs.Watch.Movements.Waking;
 /// <param name="WaitForPerson">The longest a turn waits for a person who is busy in the chat.</param>
 /// <param name="TurnTime">The longest one turn may take in all.</param>
 /// <param name="ToolCalls">The most tools one turn may call.</param>
-/// <param name="TurnDollars">What one turn may cost, in the US dollars the model is paid in.</param>
 /// <param name="AnswerLetters">The most letters of its answer that are shown.</param>
 /// <param name="PhotosKept">How many offered photos stay in memory while the chat runs, the newest ones.</param>
 /// <param name="PhotoBytes">How large those may be together.</param>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md">the framework's ADR 0040: records for values, classes for things</seealso>
 public sealed record WakeLimits(TimeSpan VisitOverAfter, TimeSpan WaitForPerson, TimeSpan TurnTime, int ToolCalls,
-    decimal TurnDollars, int AnswerLetters, int PhotosKept, int PhotoBytes)
+    int AnswerLetters, int PhotosKept, int PhotoBytes)
 {
-    /// <summary>What the turns of 24 hours may cost, in US dollars, before it stops looking by itself.</summary>
-    public decimal DayDollars { get; init; } = 25m;
-
-    /// <summary>How many turns 24 hours hold of a model that has no price.</summary>
-    public int DayLooks { get; init; } = 12_000;
-
-    /// <summary>The bounds of what a day may cost.</summary>
-    public static AllowedRange<decimal> DayDollarsRange { get; } = new(1m, 100m);
-
-    /// <summary>The bounds of the day's looks without a price.</summary>
-    public static AllowedRange<int> DayLooksRange { get; } = new(100, 20_000);
-
     /// <summary>
     /// How long it waits before it looks again after a look that came to nothing, so a fault is not tried without a
     /// rest. It is no setting, since it only protects.
@@ -60,8 +47,17 @@ public sealed record WakeLimits(TimeSpan VisitOverAfter, TimeSpan WaitForPerson,
     /// </summary>
     public static TimeSpan MostHeld { get; } = TimeSpan.FromMinutes(5);
 
-    /// <summary>How long it waits before it tries again while the credit is used up.</summary>
+    /// <summary>
+    /// How long it waits before it tries again while the provider has no credit for it or its spending limit is
+    /// reached.
+    /// </summary>
     public static TimeSpan AfterNoCredit { get; } = TimeSpan.FromMinutes(1);
+
+    /// <summary>
+    /// How long after the person heard of that they hear it once more, while the same visit goes on. A new visit says
+    /// it at its first try.
+    /// </summary>
+    public static TimeSpan NoCreditToldAgainAfter { get; } = TimeSpan.FromHours(1);
 
     /// <summary>
     /// How long after a look the next one may begin, while the sensors notice something and nothing new moved. None:
@@ -71,6 +67,15 @@ public sealed record WakeLimits(TimeSpan VisitOverAfter, TimeSpan WaitForPerson,
 
     /// <summary>What it may be set to.</summary>
     public static AllowedRange<TimeSpan> NextLookAfterRange { get; } = new(TimeSpan.Zero, TimeSpan.FromMinutes(10));
+
+    /// <summary>
+    /// The longest pause before a look by itself, once look after look showed nobody and nothing new, as with a sensor
+    /// that is stuck on. None: it never pauses.
+    /// </summary>
+    public TimeSpan LongestPause { get; init; } = TimeSpan.FromSeconds(10);
+
+    /// <summary>What that may be set to. It stays well below the shortest a visit may last.</summary>
+    public static AllowedRange<TimeSpan> LongestPauseRange { get; } = new(TimeSpan.Zero, TimeSpan.FromMinutes(1));
 
     /// <summary>
     /// How long after the person was told why nobody could look they are told the same once more, while it goes on.
@@ -146,15 +151,14 @@ public sealed record WakeLimits(TimeSpan VisitOverAfter, TimeSpan WaitForPerson,
     public ReasoningEffort Thinking { get; init; } = ReasoningEffort.None;
 
     /// <summary>
-    /// The limits a program runs with. A person may make a turn's cost smaller, never larger, and its time longer for a
-    /// slow model. It has more calls than its looks and its end need, since a call that is refused costs no look.
+    /// The limits a program runs with. A person may make a turn's time longer for a slow model. It has more calls than
+    /// its looks and its end need, since a call that is refused costs no look.
     /// </summary>
     public static WakeLimits Default { get; } = new(
         VisitOverAfter: TimeSpan.FromMinutes(10),
         WaitForPerson: TimeSpan.FromMinutes(5),
         TurnTime: TimeSpan.FromMinutes(1),
         ToolCalls: 10,
-        TurnDollars: 0.02m,
         AnswerLetters: 600,
         PhotosKept: 50,
         PhotoBytes: 128 * 1024 * 1024);
@@ -176,7 +180,7 @@ public sealed record WakeLimits(TimeSpan VisitOverAfter, TimeSpan WaitForPerson,
 
     /// <summary>
     /// Shorter, and a photo that is read in the usual time comes too late. The most is for a slow model on a person's
-    /// own computer; what looking costs is held by the day's brake.
+    /// own computer.
     /// </summary>
     public static AllowedRange<TimeSpan> TurnTimeRange { get; } =
         new(TimeSpan.FromSeconds(30), TimeSpan.FromMinutes(3));
@@ -189,12 +193,11 @@ public sealed record WakeLimits(TimeSpan VisitOverAfter, TimeSpan WaitForPerson,
     /// <summary>The bounds of the looks one turn has at its photo.</summary>
     public static AllowedRange<int> LooksInATurnRange { get; } = new(1, 7);
 
-    /// <summary>What each look after the first adds to the least a turn has to have.</summary>
-    /// <remarks>
-    /// The usual time and cost of one, the AI's own request after it counted in, are estimates and weren't measured. A
-    /// question that hangs is held by <see cref="KeptForTheEnd"/>.
-    /// </remarks>
-    private static (TimeSpan Time, decimal Dollars) LaterLook { get; } = (TimeSpan.FromSeconds(5), 0.0015m);
+    /// <summary>
+    /// What each look after the first adds to the least time a turn has to have. It is an estimate that wasn't
+    /// measured, with the AI's own request after the look counted in.
+    /// </summary>
+    private static TimeSpan LaterLook { get; } = TimeSpan.FromSeconds(5);
 
     /// <summary>The fewest calls a turn with this many looks has to have: each of them, and its end.</summary>
     public static int LeastCallsFor(int looks) => ToolCallsRange.Least + looks - 1;
@@ -208,38 +211,23 @@ public sealed record WakeLimits(TimeSpan VisitOverAfter, TimeSpan WaitForPerson,
     public static TimeSpan LeastTimeFor(int looks, TimeSpan onePicture)
     {
         var longer = onePicture - ReadingLimits.Default.OnePicture;
-        return TurnTimeRange.Least + (longer > TimeSpan.Zero ? longer : TimeSpan.Zero) + (looks - 1) * LaterLook.Time;
+        return TurnTimeRange.Least + (longer > TimeSpan.Zero ? longer : TimeSpan.Zero) + (looks - 1) * LaterLook;
     }
 
-    /// <summary>The least a turn with this many looks has to be allowed to cost.</summary>
-    public static decimal LeastDollarsFor(int looks) => TurnDollarsRange.Least + (looks - 1) * LaterLook.Dollars;
-
-    /// <summary>What the list of people adds to the first look at most: its time, and its cost as estimated.</summary>
-    private static (TimeSpan Time, decimal Dollars) PeopleList => (ReadingLimits.TimeForPeople, 0.0005m);
-
-    /// <summary>What the places add on top of it, from a model that gives them.</summary>
-    private static (TimeSpan Time, decimal Dollars) PlacesInIt => (ReadingLimits.TimeForPlaces, 0.0006m);
-
     /// <summary>
-    /// The most looks that fit a turn with these calls, this time and this cost, up to the default. The list of people
-    /// and the places count here alone, so they take a look away before they stop a start that a person's own looks
-    /// fitted.
+    /// The most looks that fit a turn with these calls and this time, up to the default. The time for the list of
+    /// people and the places counts here alone, so it takes a look away before it stops a start that a person's own
+    /// looks fitted.
     /// </summary>
-    public static int MostLooksFor(int calls, TimeSpan time, decimal dollars, bool givesPlaces, TimeSpan onePicture)
+    public static int MostLooksFor(int calls, TimeSpan time, bool givesPlaces, TimeSpan onePicture)
     {
-        var added = givesPlaces
-            ? (Time: PeopleList.Time + PlacesInIt.Time, Dollars: PeopleList.Dollars + PlacesInIt.Dollars)
-            : PeopleList;
+        var added = ReadingLimits.TimeForPeople + (givesPlaces ? ReadingLimits.TimeForPlaces : TimeSpan.Zero);
         var looks = Default.LooksInATurn;
         while (looks > LooksInATurnRange.Least &&
-               (LeastCallsFor(looks) > calls || LeastTimeFor(looks, onePicture) + added.Time > time ||
-                LeastDollarsFor(looks) + added.Dollars > dollars))
+               (LeastCallsFor(looks) > calls || LeastTimeFor(looks, onePicture) + added > time))
             looks--;
         return looks;
     }
-
-    /// <summary>The bounds of what one turn may cost.</summary>
-    public static AllowedRange<decimal> TurnDollarsRange { get; } = new(0.005m, 0.02m);
 
     /// <summary>
     /// The bounds of how much of an answer is shown. With less, who is there and what they do wouldn't fit.

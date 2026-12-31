@@ -1,6 +1,5 @@
 using LouisAgent.Core.Agent.Turns.Ending;
 using LouisAgent.Core.Logging;
-using LouisAgent.Core.Usage.Budgets;
 using LouisAgent.Core.Usage.Records;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
@@ -10,91 +9,70 @@ using Nagwag.Bench.Cli.Awake;
 using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Testing.Model;
 using Nagwag.Bench.Testing.Photos;
-using Nagwag.Packs.Watch.Movements.Looking;
 using Nagwag.Testing;
 
 namespace Nagwag.Bench.Cli.Tests.Awake;
 
 /// <summary>
 /// What a turn of the AI that is woken costs, by the framework's own count, on a scripted model with the committed
-/// prices. No Eye is there, and none is asked.
+/// prices. It is counted and holds nothing back. No Eye is there, and none is asked.
 /// </summary>
 public sealed class AwakeAgentTests
 {
+    /// <summary>How often the framework asks a model that never ends its turn before it gives up on it.</summary>
+    private const int AsksOfOneThatNeverEnds = 3;
+
     /// <summary>What each request says it took.</summary>
     private static UsageDetails Tokens => new() { InputTokenCount = 1000, OutputTokenCount = 100 };
 
-    /// <summary>A second request that is cut off hides nothing of what the first is known to have cost.</summary>
+    /// <summary>A request that is cut off is counted with no cost, beside the known cost of the one before.</summary>
     [Test]
-    public async Task ARequestThatIsCutOff_LeavesTheKnownDollars()
+    public async Task ARequestThatIsCutOff_IsCountedAsUnknown()
     {
-        var whole = await TakeTurnAsync();
-        var cut = await TakeTurnAsync(model =>
+        var requests = await TakeTurnAsync(model =>
         {
             model.AddDone();
             model.AddHanging(Task.CompletedTask);
         });
 
+        Assert.That(requests.Select(request => request.Cost?.Amount > 0), Is.EqualTo((bool[])[true, false]));
+    }
+
+    /// <summary>
+    /// What was asked beside the turn is counted with it, and however much that cost, known or not, the AI's own
+    /// requests all go.
+    /// </summary>
+    [Test]
+    public async Task WhateverWasSpent_NoRequestIsHeldBack()
+    {
+        var requests = await TakeTurnAsync(beside: [100m, null]);
+
         Assert.Multiple(() =>
         {
-            Assert.That(whole.Dollars, Is.GreaterThan(0));
-            // One of the three requests that the whole turn makes before the framework gives up on it.
-            Assert.That(cut, Is.EqualTo(new TurnSpent(whole.Dollars / 3, Unknown: 1)));
+            Assert.That(requests, Has.Count.EqualTo(2 + AsksOfOneThatNeverEnds));
+            Assert.That(requests.Count(request => request.Cost is null), Is.EqualTo(1));
+            Assert.That(requests.Sum(request => request.Cost?.Amount ?? 0), Is.GreaterThan(100));
         });
     }
 
-    /// <summary>
-    /// The first word about the turn's photo counts for the turn, though the AI doesn't ask for it, and one of unknown
-    /// cost holds back none of the AI's own requests.
-    /// </summary>
+    /// <summary>The requests of a model with no price are counted by what they took, and no cost is made up.</summary>
     [Test]
-    public async Task TheFirstWord_CountsForTheTurn()
+    public async Task AModelWithNoPrice_IsCountedWithoutACost()
     {
-        var alone = await TakeTurnAsync();
-        var both = await TakeTurnAsync(beside: (0.0001m, 1));
+        var requests = await TakeTurnAsync(name: "nobody-knows-this-model");
 
-        Assert.That(both, Is.EqualTo(new TurnSpent(alone.Dollars + 0.0001m, Unknown: 1)));
+        Assert.That(requests.Select(request => (request.Tokens.Input, request.Cost)),
+            Is.EqualTo(Enumerable.Repeat(((long?)1000, (UsageCost?)null), AsksOfOneThatNeverEnds)));
     }
 
-    /// <summary>Once the first word used up what the turn may cost, no request of the AI's own goes.</summary>
-    [Test]
-    public async Task TheFirstWord_CountsForTheTurnsLimit()
-    {
-        var spent = await TakeTurnAsync(beside: (1, 0));
-
-        Assert.That(spent, Is.EqualTo(new TurnSpent(1)));
-    }
-
-    /// <summary>The action is counted once in the enclosing turn and leaves narration on that same turn.</summary>
-    [Test]
-    public async Task ACompletedActionRead_CountsOnceAlongsideNarration()
-    {
-        var alone = await TakeTurnAsync();
-        var withAction = await TakeTurnAsync(action: 0.0001m);
-
-        Assert.That(withAction, Is.EqualTo(new TurnSpent(alone.Dollars + 0.0001m)));
-    }
-
-    /// <summary>Requests that say what they took and still have no cost are those of a model with no price.</summary>
-    [Test]
-    public async Task AModelWithNoPrice_IsSaidToHaveNone()
-    {
-        var spent = await TakeTurnAsync(name: "nobody-knows-this-model");
-
-        Assert.That(spent.HasPrice, Is.False);
-    }
-
-    /// <summary>
-    /// Has it take one turn on this script, and gives what that cost. Beside it runs what the first word would cost.
-    /// </summary>
+    /// <summary>Has it take one turn on this script, and gives the requests that were counted for it.</summary>
     /// <param name="script">
     /// What the model replies. Left out it never ends its turn, so the framework asks it twice more and gives up.
     /// </param>
     /// <param name="name">What the model is called, when not by the name it has a price under.</param>
-    /// <param name="beside">What is known of the first word's requests, and how many of them nobody knows.</param>
-    /// <param name="action">The action request's charge, when one was made.</param>
-    private static async Task<TurnSpent> TakeTurnAsync(Action<ScriptedModel>? script = null, string? name = null,
-        (decimal Known, int Unknown)? beside = null, decimal? action = null)
+    /// <param name="beside">What each request beside the turn cost, none for one that nobody knows the cost of.</param>
+    private static async Task<IReadOnlyList<UsageRecord>> TakeTurnAsync(Action<ScriptedModel>? script = null,
+        string? name = null, params IReadOnlyList<decimal?> beside)
     {
         using var photos = new PretendPhotos();
         var folder = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
@@ -104,25 +82,19 @@ public sealed class AwakeAgentTests
             var model = new ScriptedModel { Usage = Tokens };
             script?.Invoke(model);
             using var host = Compose(model, name, photos, folder, out var agent);
-            var cost = agent.BeginTurn();
-            if (beside is var (known, unknown)) Spend(known, unknown);
-            if (action is { } dollars)
-            {
-                var enclosing = UsageScope.Current;
-                await SpendActionAsync(agent, dollars);
-                Assert.That(UsageScope.Current, Is.SameAs(enclosing));
-            }
+            agent.BeginTurn();
+            var turn = UsageScope.Current!;
+            foreach (var cost in beside) Spend(turn, cost);
             try
             {
                 await agent.TakeTurnAsync("Somebody moved.", CancellationToken.None);
             }
-            catch (Exception ended) when (ended is OperationCanceledException or OwedToolMissingException
-                                              or BudgetReachedException)
+            catch (Exception ended) when (ended is OperationCanceledException or OwedToolMissingException)
             {
-                // Each of these ends a turn here, and what it cost is asked after.
+                // Each of these ends a turn here, and what was counted is asked after.
             }
 
-            return cost.Read();
+            return [.. turn.Records];
         }
         finally
         {
@@ -132,23 +104,13 @@ public sealed class AwakeAgentTests
         }
     }
 
-    /// <summary>Books the action in an async scope like the watch uses.</summary>
-    private static async Task SpendActionAsync(AwakeAgent agent, decimal dollars)
+    /// <summary>Has a request beside the turn counted where the framework counts one, as the turn runs.</summary>
+    private static void Spend(UsageScope turn, decimal? cost)
     {
-        agent.BeginActionRead();
-        await Task.Yield();
-        Spend(dollars, 0);
-    }
-
-    /// <summary>Has the requests beside the turn counted where the framework counts one, as the turn runs.</summary>
-    private static void Spend(decimal known, int unknown)
-    {
-        var turn = UsageScope.Current!;
         var asked = new UsageRecord(DateTimeOffset.UnixEpoch, Round: 1, UsagePurpose.Turn, turn.Host, turn.Session,
             turn.Turn, Task: null, Run: null, Service: null, Model: null, new UsageTokens(null, null, null, null, null),
             DurationMs: 0, Stop: null);
-        turn.Add(asked with { Cost = new UsageCost("USD", known, null) });
-        for (var request = 0; request < unknown; request++) turn.Add(asked);
+        turn.Add(cost is { } dollars ? asked with { Cost = new UsageCost("USD", dollars, null) } : asked);
     }
 
     /// <summary>The program's own composition with this model in it, and the AI it would wake.</summary>

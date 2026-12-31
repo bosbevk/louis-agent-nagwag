@@ -1,10 +1,12 @@
 using Microsoft.Extensions.AI;
+using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Marks.Scales;
 using Nagwag.Packs.Watch.Movements;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Story;
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Movements.Waking.Following;
+using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets.Presence;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Reading;
@@ -48,7 +50,8 @@ internal sealed class FollowRig : IAsyncDisposable
     /// <param name="recordTestRead">Where the test recorder receives watch evidence, if enabled.</param>
     public FollowRig(int wordsWithin = 0, Func<Task<ChatResponse>>? firstWord = null, WakeLimits? most = null,
         int? lookSide = null, bool realPhoto = false, bool givesPlaces = false, PictureSight sight = PictureSight.Yes,
-        bool useReaderClock = false, Action<WatchPhotoRead>? recordTestRead = null)
+        bool useReaderClock = false, Action<WatchPhotoRead>? recordTestRead = null,
+        DesktopPacketInput? packetInput = null, HealthRead? opening = null)
     {
         Reader = new PretendModel(_ => _answer());
         var limits = (most ?? WakeLimits.Default) with { WordsWithin = TimeSpan.FromSeconds(wordsWithin) };
@@ -57,7 +60,7 @@ internal sealed class FollowRig : IAsyncDisposable
             : rig => new FirstLook(new EyePhotographer(Camera.OpenAsync, PhotoLimits.Default, rig.Clock),
                 new PictureReader(new PretendModel(_ => firstWord()), ReadingLimits.Default, TimeProvider.System),
                 EventPhotoLimits.Default);
-        Rig = new AwakeRig(limits, first: first, story: rig =>
+        Rig = new AwakeRig(limits, opening: opening, first: first, story: rig =>
         {
             Camera = new StagedCamera(rig.Clock);
             // Only a real picture has a small copy, for the first word or for a look, and a size to give places on.
@@ -75,7 +78,7 @@ internal sealed class FollowRig : IAsyncDisposable
             {
                 RecordTestRead = recordTestRead
             };
-        });
+        }, packetInput: packetInput);
         End(Finding.NothingNew, "");
     }
 

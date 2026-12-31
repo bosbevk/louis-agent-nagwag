@@ -70,7 +70,6 @@ public sealed class TurnThinkingTests
     /// <summary>A model that keeps how hard it was asked to think, and may turn down not to think at all.</summary>
     private ScriptedModel Model(bool takesNone) => new()
     {
-        // With a cost nobody knows, the turn's own limit would let no second request go.
         Usage = new UsageDetails { InputTokenCount = 100, OutputTokenCount = 10 },
         Standing = (_, options, _) =>
         {

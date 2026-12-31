@@ -94,6 +94,21 @@ public sealed class ChatOpeningTests
             "Only the new one counts, so take the old one away."));
     }
 
+    /// <summary>
+    /// An old limit on money that a person still has written is said on the screen, in one line however many there are.
+    /// </summary>
+    [Test]
+    public void OldLimitsOnMoney_AreSaidToLimitNothing()
+    {
+        var said = ChatOpening.Describe(Eye([]), true, Off, EyeParts.Everything, Model, wakes: true, isPlain: false,
+            "Awake:DayDollars", "Awake:TurnDollars");
+
+        Assert.That(said, Is.EqualTo(
+            $"{Watching}\n{Goes}\n" +
+            "No longer a limit: Awake:DayDollars, Awake:TurnDollars. " +
+            "What the AI may cost is limited on your API account."));
+    }
+
     /// <summary>A real part that is broken is named, and a state of fault is said.</summary>
     [Test]
     public void WhatIsWrong_IsSaid()

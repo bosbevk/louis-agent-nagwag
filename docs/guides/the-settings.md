@@ -228,9 +228,8 @@ It reads them once, as it starts. They never go in the Eye's `eye.env`.
 | `ChatLines:LineGap` | The least time before the same sensor may have another line | `00:00:10`, ten seconds | `00:00:05` to `00:01:00` |
 | `ChatLines:GatherAfter` | How long the oldest thing that was only counted waits for the message that tells it | `00:10:00`, ten minutes | `00:01:00` to `00:10:00` |
 | `ChatLines:SameAgainAfter` | How long makes a run of the same thing, and how often the chat then tells it | `01:00:00`, one hour | `00:10:00` to `01:00:00` |
-| `Awake:DayDollars` | What looking by itself may cost in 24 hours, in US dollars. You hear once when most of it is used, and then that he stopped | `25` | `1` to `100` |
-| `Awake:DayLooks` | How often he may look in 24 hours with a model that has no price | `12000` | `100` to `20000` |
 | `Awake:NextLookAfter` | How long after a look the next may begin, while the sensors notice something. None means at once | `00:00:00` | `00:00:00` to `00:10:00` |
+| `Awake:LongestPause` | The longest he waits before he looks again by himself, while photo after photo shows nobody and nothing new. The first pause is 2 seconds, the next 5, and then this long. Whatever moves is looked at at once all the same. None means no pause | `00:00:10`, ten seconds | `00:00:00` to `00:01:00` |
 | `Awake:NoLookToldAgainAfter` | How long until he says the same reason once more for why he couldn't look, while it goes on. Another reason he says at once | `00:10:00`, ten minutes | `00:01:00` to `01:00:00` |
 | `Awake:StillLookingEvery` | The least time from one of his lines to one that only says what he saw when nothing was new | `00:00:15`, 15 seconds | `00:00:10` to `00:10:00` |
 | `Awake:StillTryingEvery` | The least time from one of his lines to one that only says he still can't see and is trying again, while look after look fails | `00:01:00`, one minute | `00:00:10` to `00:10:00` |
@@ -242,8 +241,7 @@ It reads them once, as it starts. They never go in the Eye's `eye.env`.
 | `Awake:SameStepAgainAfter` | How long after somebody did a thing the very same thing of theirs wakes the AI again. None means each time, so whoever walks up and down is looked at anew each time | `00:00:00` | `00:00:00` to `00:10:00` |
 | `Awake:PhotoEvery` | How often the Eye takes a photo while the sensors notice something, also while the AI reads one or answers. Three seconds, `00:00:03`, shows far more of what happens, and keeps the camera warmer. None means one photo at a time: the next comes once the AI is done with the last. A warm Eye takes fewer whatever this says | `00:00:00` | `00:00:00` to `00:01:00` |
 | `Awake:ToolCalls` | The most tools one turn may call, a refused call among them. It has to be one more than its looks. Past `Limits:Turns:ToolRounds`, only calls made in one reply fit | `10` | `2` to `14` |
-| `Awake:Looks` | How many looks one turn has at its one photo, to ask about what isn't clear. Left blank, it has as many as its time, calls and cost have room for, up to four. A number of your own that doesn't fit stops the start | blank, as many as fit, up to four | `1` to `7` |
-| `Awake:TurnDollars` | What one turn may cost, in US dollars. It has to be 0.005, and 0.0015 more for each look after the first | `0.02` | `0.005` to `0.02` |
+| `Awake:Looks` | How many looks one turn has at its one photo, to ask about what isn't clear. Left blank, it has as many as its time and calls have room for, up to four. A number of your own that doesn't fit stops the start | blank, as many as fit, up to four | `1` to `7` |
 | `Awake:AnswerLetters` | The most letters of its answer you see. A longer one ends at a whole sentence and says "I saw more than this. Ask me." | `600` | `240` to `600` |
 | `Awake:PhotosKept` | How many offered photos stay in memory while the chat runs, the newest ones. As many more of the visit that goes on stay beside them | `50` | `1` to `200` |
 | `Awake:PhotoBytes` | How large each of those two sets may be together, in bytes | `134217728`, which is 128 MiB | `16777216` to `536870912`, which is 16 to 512 MiB |
@@ -259,7 +257,23 @@ It reads them once, as it starts. They never go in the Eye's `eye.env`.
 
 `Awake:ReadVisitActions` is `false` by default. Set it to `true` to let the desktop watch ask what somebody is doing
 using up to six earlier captures from the same visit and the current photo. It uses photos already taken and the
-same permission to send them to the model and the same day's budget.
+same permission to send them to the model.
+
+### What looking may cost
+
+No setting here limits money. You set that limit where you pay for the AI, in your account with its provider, and it then
+holds for everything that uses your key. The program counts what each request costs and never stops for it. When the
+provider says that the credit is used up or its limit is reached, the chat says so and the sensors go on. It tries
+again every minute while they notice something, and says when it can look again. Until then each new visit gets one line
+that says since when it can't look, and a visit that goes on gets it again once an hour. Ollama's cloud is the one
+exception we know of: when a plan's own limit is reached there, its answer looks like that of a busy minute, so you read
+that the look failed, and it tries again after ten seconds.
+
+A settings file from before may still hold `Awake:DayDollars`, `Awake:DayLooks` or `Awake:TurnDollars`. The chat starts
+as usual and takes no notice of them, whatever they say. One line at its start names the ones it found and says that they
+are no longer a limit. Take them out and the line goes.
+
+### Keep a number of your own
 
 Keep your own number in the chat's user secrets, from the program's folder:
 

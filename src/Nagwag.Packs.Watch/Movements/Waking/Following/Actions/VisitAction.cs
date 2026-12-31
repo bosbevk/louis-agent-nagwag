@@ -1,9 +1,9 @@
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Packs.Watch.Marks.Telling;
 using Nagwag.Packs.Watch.Messages.Doing;
-using Nagwag.Packs.Watch.Movements.Looking;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Waking.Taking;
+using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Showing;
 using Nagwag.Packs.Watch.Reading;
@@ -17,47 +17,75 @@ using Nagwag.Pictures.Opening;
 namespace Nagwag.Packs.Watch.Movements.Waking.Following.Actions;
 
 /// <summary>Reads an optional action observation from the captures already kept for this visit.</summary>
-internal sealed class VisitAction(AwakeParts parts, DayBrake brake, WakeLimits limits, DoingLimits room,
-    TimeProvider clock)
+internal sealed class VisitAction(AwakeParts parts, WakeLimits limits, DoingLimits room, TimeProvider clock)
 {
     private const int MostEarlier = 6;
     private const int LeastEarlier = 2;
 
-    private bool _unsupported;
+    private volatile bool _unsupported;
 
     /// <summary>What somebody was doing, or none when an optional reading cannot be made or used.</summary>
-    public async Task<DoingReading?> ReadAsync(StoryLook story, EyePhoto current, ITurnCost turn,
-        CancellationToken stop)
+    public async Task<DoingReading?> ReadAsync(StoryLook story, EyePhoto current, CancellationToken stop)
     {
-        if (!limits.ReadVisitActions || _unsupported || !parts.CanLook || !story.CanReadActions ||
-            !brake.CanAddLook(turn)) return null;
+        if (!CanRead(story)) return null;
 
         stop.ThrowIfCancellationRequested();
         var earlier = story.Photos.ListBefore(current, MostEarlier);
-        var question = MakeQuestion(earlier, current, clock);
-        if (question is null || !brake.CanAddLook(turn)) return null;
+        if (MakeQuestion(earlier, current, clock) is not { } question) return null;
 
-        stop.ThrowIfCancellationRequested();
-        var answerRoom = limits.WordsWithin > TimeSpan.Zero && limits.WordsWithin < room.LongestAnswer
-            ? room with { LongestAnswer = limits.WordsWithin }
-            : room;
         try
         {
-            var unpriced = turn.Read().HasPrice ? null : parts.Host.BeginTurn();
-            if (unpriced is null) parts.Host.BeginActionRead();
-            var reading = story.ReadActionAsync(question, answerRoom, stop);
-            if (unpriced is not null) brake.Note(unpriced, reading);
-            var observation = OneObservation(await reading);
+            return await ReadQuestionAsync(story, earlier, current, question, stop);
+        }
+        catch (ReadingFailedException)
+        {
+            // An ordinary look goes ahead without it.
+            return null;
+        }
+    }
+
+    /// <summary>Whether a still's action may be read by this host and its configured reader.</summary>
+    public bool CanRead(StoryLook story) =>
+        limits.ReadVisitActions && !_unsupported && parts.CanLook && story.CanReadActions;
+
+    /// <summary>The longest one read may take.</summary>
+    public TimeSpan LongestRead => AnswerRoom.LongestAnswer;
+
+    /// <summary>What a model is asked about a packet; none when its stills can't make a question.</summary>
+    public DoingQuestion? MakeQuestion(VisitPacket packet) =>
+        MakeQuestion([.. packet.Earlier.OfType<VisitPhoto>()], packet.Current.Photo, clock);
+
+    /// <summary>
+    /// Reads a packet's question. None when the model can't tell; a read that fails goes on as a failure, so whoever
+    /// asked for it knows.
+    /// </summary>
+    public Task<DoingReading?> ReadPacketAsync(StoryLook story, VisitPacket packet, DoingQuestion question,
+        CancellationToken stop) =>
+        ReadQuestionAsync(story, [.. packet.Earlier.OfType<VisitPhoto>()], packet.Current.Photo, question, stop);
+
+    /// <summary>The room for an answer, which is never longer than the person's words may wait.</summary>
+    private DoingLimits AnswerRoom => limits.WordsWithin > TimeSpan.Zero && limits.WordsWithin < room.LongestAnswer
+        ? room with { LongestAnswer = limits.WordsWithin }
+        : room;
+
+    /// <summary>Reads a prepared question and pairs the answer with the exact frames sent.</summary>
+    private async Task<DoingReading?> ReadQuestionAsync(StoryLook story, IReadOnlyList<VisitPhoto> earlier,
+        EyePhoto current, DoingQuestion question, CancellationToken stop)
+    {
+        stop.ThrowIfCancellationRequested();
+        try
+        {
+            var observation = OneObservation(await story.ReadActionAsync(question, AnswerRoom, stop));
             Record(story.RecordTestRead, current, question, earlier, observation, null, stop);
             return observation;
         }
         catch (ReadingFailedException failure)
         {
-            // A provider that rejected this request shape is not asked the same way next time.
-            _unsupported = failure.Why is ReadingFailure.BadRequest;
+            // A provider that rejected this request shape is not asked the same way next time, by anybody here.
+            if (failure.Why is ReadingFailure.BadRequest) _unsupported = true;
             if (failure.Why is not (ReadingFailure.TooBig or ReadingFailure.BudgetReached))
                 Record(story.RecordTestRead, current, question, earlier, null, failure.Why, stop);
-            return null;
+            throw;
         }
     }
 

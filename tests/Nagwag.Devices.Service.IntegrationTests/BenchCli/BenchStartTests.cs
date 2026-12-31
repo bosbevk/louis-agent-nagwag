@@ -295,6 +295,20 @@ public class BenchStartTests
         Assert.That(_chat.ReadLog(), Does.Contain(said));
     }
 
+    /// <summary>An old limit on money stops nothing, and the screen says that it is no longer a limit.</summary>
+    [Test]
+    public async Task AnOldLimitOnMoney_IsSaidOnTheScreen()
+    {
+        await using var eye = await PretendEye.StartAsync();
+        var start = await BenchWithTheEyeAcceptedAsync();
+        start.Environment["Awake__DayDollars"] = "2";
+
+        var written = await RunToItsEndAsync(start, exitCode: 0);
+
+        Assert.That(written, Does.Contain(
+            "No longer a limit: Awake:DayDollars. What the AI may cost is limited on your API account."));
+    }
+
     /// <summary>
     /// The chat opens under the name people know it by, with what it is for, what it runs on, and how the Eye's camera
     /// is. The ordinary lines of the log stay off the screen and in the run's file.

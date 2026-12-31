@@ -434,7 +434,9 @@ is something to say. A real part that is broken, or that the Eye can't see now, 
 the camera is pretend, it says "This is a pretend Eye.", and the list of pretend parts goes to the log. With the
 watchman off, a `Pictures:OpenByThemselves` that can't be read is said too. And when pictures may go to a model, a line
 names that model and where it runs, as
-[record 0016](../adr/0016-camera-captures-are-returned-by-reference.md) asks.
+[record 0016](../adr/0016-camera-captures-are-returned-by-reference.md) asks. If your settings still hold an old limit on
+money, a last line names it, as "No longer a limit: Awake:DayDollars. What the AI may cost is limited on your API
+account."
 
 All else the program knows goes to its log, as `OpeningLine` words it: the reason behind each broken part, the Eye's
 state, the parts you haven't got, the missing motors, the picture switch and why no photo opens by itself. A broken part
@@ -790,7 +792,7 @@ The framework's own log line writes the address whole. When a server's error rep
 `ModelPictures:<profile>:CanSee` is `yes`, `no` or `untried`, and a missing one is `untried`. With `no`, no picture is
 taken for the model and the start says it can't look. With `untried` the picture goes to it, the start says nobody has
 tested how well it sees, and an empty answer about people is told as "can't tell". A model with no price is
-never woken, since a turn's limit is in dollars, and the start says so. The prices are those at `Agent:PricesUrl` when
+never woken, since what it costs couldn't be counted, and the start says so. The prices are those at `Agent:PricesUrl` when
 you set it and it answers within `Limits:Host:PricesUrlTimeout`, and those in `prices.json` when it doesn't, as the
 framework reads them for its costs.
 
@@ -816,8 +818,7 @@ chat, which never waits for it. Ollama is sent no message at all, which loads a 
 load follows. Any other provider you turn it on for is sent the one word "ok" and may answer with one token. Neither
 holds a photo, anything about your home or a tool, and none of it reaches the conversation or your screen.
 
-Each request is counted in the usage ledger under the purpose `warm`, priced like any other. It isn't part of
-`Awake:DayDollars`, which holds what looking by itself costs. A model with no price isn't asked, since its requests
+Each request is counted in the usage ledger under the purpose `warm`, priced like any other. A model with no price isn't asked, since its requests
 couldn't be counted, and the log says so. A request that fails is one line in the log for each run of failures, and the
 next is tried at its time. Nothing unloads the model when a chat ends, so one chat never takes it from under another:
 it goes by itself, at most `StayLoaded` after the last request of the last chat. A single question asks for nothing.
@@ -1023,8 +1024,8 @@ them, and the log gets their kind and time alone. Each is a new line, since the 
 that is on the screen already.
 
 While the sensors notice something and look after look fails, he says why once, as above, and then "10:25:46  I still
-can't see. I'm trying again." at most once in `Awake:StillTryingEvery` after any line of his. You never read it once he
-has stopped, at the day's most or with the credit used up, in quiet, or after a look that worked.
+can't see. I'm trying again." at most once in `Awake:StillTryingEvery` after any line of his. You never read it once the
+provider has said that the credit is used up or its limit reached, in quiet, or after a look that worked.
 
 So that a long silence can be found afterwards, the log also gets, with each line the chat takes, the milliseconds
 since the one before, and for each of the watchman's visits the longest that none of his lines came while a sensor
@@ -1042,11 +1043,21 @@ A screen with no colour, as with `NO_COLOR` set or output to a file, shows what 
 Enter, and the chat's start says so in one line.
 
 Code holds it back, not the model. While the sensors notice something it looks again as soon as the last look has ended,
-one turn at a time, and stops for the day once looking has cost 25 US dollars in 24 hours. It takes one photo a turn
-and has four looks at it, questions and closer looks counted together, and never starts while you wait for an answer or
-have a question open. A turn that calls too
-many tools, takes too long or costs too much is broken off. You still read who came or left,
-as "Man 1 is there: on the left, sitting, types. Want to see it?"
+one turn at a time. Only after three looks by itself in a row that show nobody and nothing new does it pause, for 2
+seconds, then 5, then `Awake:LongestPause`, and whatever moves is looked at at once all the same. It takes
+one photo a turn and has four looks at it, questions and closer looks counted together, and never starts while you wait for an answer or have a question open. A turn that calls too many tools or takes too long is
+broken off. You still read who came or left, as "Man 1 is there: on the left, sitting, types. Want to see it?"
+
+Money is the one thing code doesn't hold back here. Each request is counted and priced under its turn, and none is
+stopped for it. The limit is the one you set with the AI's provider. `ModelRefusals` reads from the provider's refusal
+whether the credit is used up or a spending limit is reached, which it tells as one thing, or whether there were only too
+many requests in a minute. With the first you read "I can't look any more: the AI's credit is used up or its limit is
+reached. The sensors still notice. I try again when something moves.", and it tries again a minute later while they
+notice something. While that lasts, the first failed try of each new visit says "I still can't look, since 23:10: the
+AI's credit is used up or its limit is reached.", with the time it began, and a visit that goes on hears it again at
+most once an hour. In quiet you hear none of it. Claude and whoever speaks OpenAI's way say
+which of the two it is in their answer. Ollama's cloud says a plan's limit with the same status as a busy minute, and its
+client drops the words, so that one is told as a look that failed.
 
 Sometimes it is unsure whether somebody is man 1 of before. When the AI has nothing to say of the photo, you then read
 "Man 1 is back, I think", or "I count 2 people." when not all of them could be told apart. When its own words leave
@@ -1080,7 +1091,7 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Reaching/SshCommand.cs`, `SshChild.cs` | Which `ssh` is started and with what, and the one child the program started |
 | `Reaching/SshWords.cs`, `LoopbackPort.cs` | What `ssh` wrote, cleaned, for the log, and what it says went wrong; and whether something answers on this computer |
 | `Starting/Sections/Reaching/EyeLineOptions.cs`, `EyeLineRanges.cs` | Whom the line reaches and its times, from `EyeLine`, and what each may be |
-| `Thinking/` | `UnshownThinkingProvider`, the model's provider with the thinking's text left out, with the client and the resumed chat's way it wraps; `TurnThinkingClient`, which lets the woken AI's turn think as its own setting says; `UnshownKeyClient`, which hides the key in what a failure says; `ModelRefusals`, which tells the watch pack why the provider turned a request down, and a used-up credit from any other |
+| `Thinking/` | `UnshownThinkingProvider`, the model's provider with the thinking's text left out, with the client and the resumed chat's way it wraps; `TurnThinkingClient`, which lets the woken AI's turn think as its own setting says; `UnshownKeyClient`, which hides the key in what a failure says; `ModelRefusals`, which tells the watch pack why the provider turned a request down, and a used-up credit or a reached spending limit from any other |
 | `Starting/BenchHost.cs` | Makes the host builder, which reads the settings files once, for this program and for the evals' one |
 | `Starting/ChatLimits.cs` | The chat's limits in one record, for reading a picture, taking a photo, asking how the Eye is, a photo that opens by itself and the lines it says first: `ReadFrom(settings)` |
 | `Starting/Sections/SettingsSection.cs` | Reads one section of our own settings strictly, and refuses what it doesn't take by name |
@@ -1099,8 +1110,7 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Starting/Switches/PictureSwitches.cs` | Refuses a name in the `Pictures` section that is none of its three switches |
 | `Starting/Sections/Waking/AwakeOptions.cs` | How often the AI is woken and what one of its turns may use, from `Awake`: `ReadFrom(settings)` and `ToLimits(photo)` |
 | `Starting/Sections/Waking/RememberedPeopleOptions.cs` | How many people can be known again by their number, from `RememberedPeople`: `ReadFrom(settings)` and `ToLimits()` |
-| `Awake/AwakeAgent.cs`, `TurnBudget.cs` | The AI that is woken, with its own conversation, and the most one of its turns may cost, the first look at its photo counted too |
-| `Awake/Costs/CountedTurnCost.cs` | What such a turn costs, by the framework's own count of its requests, also after it ended |
+| `Awake/AwakeAgent.cs` | The AI that is woken, with its own conversation, and the count of what each of its turns costs, the first look at its photo with it |
 | `Awake/AwakeIdentity.cs`, `agents/awake/voice.md` | Who it is, and its instructions |
 | `Awake/AwakePrompt.cs`, `AwakeWords.cs`, `AwakeHost.cs` | What it reads each time, the line you read, and what joins both to the open chat, with their texts in `Messages/Awake/` |
 | `Starting/Accepting/AcceptedEyes.cs`, `ShippedYes.cs` | The hashes the release ships with, read from `accepted-eyes.json`, and which hash the framework holds the Eye to: your own or a shipped one |
@@ -1203,21 +1213,22 @@ same command when the key is missing.
 | `Pictures:GoToTheAi` | `true` | Whether a picture goes to the AI, when you ask what the camera sees and when it looks by itself; a word that is neither `true` nor `false` stops the start |
 | `Pictures:OpenByThemselves` | `false` | Whether one photo opens by itself for each event of the Eye that both of its sensors noticed; only `true` turns it on, and today only a pretend camera is asked |
 | `Pictures:LookByThemselves` | `true` | Whether the AI is woken when the sensors notice something, looks and tells you; no photo then opens by itself, and a word that is neither `true` nor `false` stops the start |
-| `Awake:DayDollars`, `:DayLooks` | `25`, `12000` | What looking by itself may cost in 24 hours, 1 to 100 US dollars, and how often it may look with a model that has no price, 100 to 20000 |
+| `Awake:DayDollars`, `:DayLooks`, `:TurnDollars` | not in the file | Limits on money that a file from before may still hold: they stop no start and set nothing, and one line at the start says so |
 | `Awake:NoLookToldAgainAfter` | ten minutes | How long until the same reason for not looking is said once more, 1 minute to 1 hour |
 | `Awake:StillLookingEvery` | 15 seconds | The least time from a line of his to one that only says what a look that found nothing new saw, 10 seconds to 10 minutes |
 | `Awake:StillTryingEvery` | one minute | The least time from a line of his to one that only says he still can't see, while look after look fails, 10 seconds to 10 minutes |
 | `Awake:NextLookAfter` | none | How long after a look the next may begin while the sensors notice something, at most 10 minutes; whatever moves anew is looked at at once |
+| `Awake:LongestPause` | ten seconds | The longest pause before a look by itself, while look after look shows nobody and nothing new, at most 1 minute; none for no pause |
 | `Awake:VisitOverAfter` | 10 minutes | How long nothing moves before the next is a new visit; at least a minute longer than an `:NextLookAfter` you set, or the start stops |
 | `Awake:WaitForPerson`, `:TurnTime` | 5 minutes, 1 minute | The longest a turn waits while you are busy in the chat, and the longest it takes, 30 seconds to 3 minutes; one with no room for `PictureReading:OnePicture` stops the start |
 | `Awake:WordsWithin` | none | How long the AI has to find its words before the program itself tells you who came or left, up to 30 seconds; with none the program tells you at once, and the AI only what adds to it |
 | `Awake:FullLookEvery` | one minute | How long its looks may be read at a profile's `LookSide` before one is at full size, 10 seconds to 5 minutes |
 | `Awake:SameStepAgainAfter` | none | How long after a step the very same one of the same person wakes the AI again, at most 10 minutes; with none it does each time |
 | `Awake:PhotoEvery` | none | How often the Eye takes a photo while the sensors notice something, also while a model reads one or answers, at most a minute apart; with none each look takes its own |
-| `Awake:ReadVisitActions` | `false` | Lets the desktop watch ask what somebody is doing across pictures it already has, with the same photo permission and day's budget |
+| `Awake:ReadVisitActions` | `false` | Lets the desktop watch ask what somebody is doing across pictures it already has, with the same photo permission |
 | `Awake:Thinking` | `off` | How hard a model thinks for a look that begins by itself and for the woken AI's turn: `off`, `low`, `medium` or `high`. A model that takes no request without thinking is asked with `low`. Your own chat goes by its profile's `Thinking` |
-| `Awake:ToolCalls`, `:TurnDollars`, `:AnswerLetters` | `10`, `0.02`, `600` | What one turn may call and cost with the program's own look in it, and the letters of its answer you are shown, 240 to 600; only the calls can be set higher, to 14, though past `Limits:Turns:ToolRounds`, 10 as shipped, only calls made in one reply fit |
-| `Awake:Looks` | blank | How many looks one turn has at its photo, 1 to 7; blank, it has as many as `:ToolCalls`, `:TurnTime` and `:TurnDollars` leave room for, up to 4. A number of your own that doesn't fit them stops the start |
+| `Awake:ToolCalls`, `:AnswerLetters` | `10`, `600` | What one turn may call with the program's own look in it, and the letters of its answer you are shown, 240 to 600; only the calls can be set higher, to 14, though past `Limits:Turns:ToolRounds`, 10 as shipped, only calls made in one reply fit |
+| `Awake:Looks` | blank | How many looks one turn has at its photo, 1 to 7; blank, it has as many as `:ToolCalls` and `:TurnTime` leave room for, up to 4. A number of your own that doesn't fit them stops the start |
 | `Awake:PhotosKept`, `:PhotoBytes` | `50`, 128 MiB written in bytes | How many offered photos stay in memory, 1 to 200, and how large together, 16 to 512 MiB; as many of the visit that goes on stay beside them |
 | `RememberedPeople:Most` | `20` | How many people the AI can know again by their number while the chat runs, 5 to 50; past it, the one not seen for longest is forgotten |
 | `EyePhotos:Time` | 30 seconds | How long one try at a photo may take once it has the camera's turn, 15 to 60 seconds |
@@ -1298,8 +1309,10 @@ request holds and costs, and that one that doesn't answer disturbs nothing, on a
 `ModelWarmthOptionsTests`, in `Starting/Sections/Warming/`, holds which profiles ship warmed and what is refused, and
 `ModelWarmingTests`, in the integration tests' `BenchCli/Models/`, that the real program has its model loaded as it opens.
 `TurnThinkingTests` holds beside it that the woken AI thinks as `Awake:Thinking` says and your chat as its profile does.
-`AwakeAgentTests`, in `Awake/`, holds what a turn of the AI that is woken costs, on a scripted model: a request that is
-cut off hides nothing that is known, and the first look at the photo counts too.
+`AwakeAgentTests`, in `Awake/`, holds what is counted of a turn of the AI that is woken, on a scripted model: a request
+that is cut off hides nothing that is known, what was asked beside the turn is counted with it, and no request is held back
+whatever was spent. `ProviderRefusalTests`, in `Thinking/`, has each provider's own client answered with that provider's
+refusals, and holds which of them mean that no money is left.
 `LoopbackBypassProxyTests`, in `Launching/`, holds that this computer is asked straight. `ModelProvidersTests` and
 `ModelPricesTests`, in the integration tests' `BenchCli/Models/`, hold the same of the real program and of the prices at
 an address, on stand-ins on this computer.
@@ -1347,8 +1360,8 @@ one for each health it can have, a pretend camera called pretend, one that isn't
 and no row for a camera nobody knows about. `BuildStampReaderTests` and `VersionLineTests`, in `Versioning/`, hold what
 is read of a build and the words for it: a number passed in, none, an odd one, a file's time and a copy's, and the commit
 in the log and not on the card. `ChatOpeningTests` holds the first line for each way it does or doesn't
-watch, a real camera's too, that where photos go is said when they may go and not at all when they may not, and the line
-on the setting's old name.
+watch, a real camera's too, that where photos go is said when they may go and not at all when they may not, the line
+on the setting's old name, and the one on old limits on money, which a `BenchStartTests` holds in the real program too.
 
 `AskBeforeActingTests` holds that the three reads, the two photo tools, the two for a told photo, how warm the Eye is and
 the clock run. Anything

@@ -31,6 +31,7 @@ using Nagwag.Bench.Cli.Starting.Accepting;
 using Nagwag.Bench.Cli.Starting.Models;
 using Nagwag.Bench.Cli.Starting.Parts;
 using Nagwag.Bench.Cli.Starting.Sections.Reaching;
+using Nagwag.Bench.Cli.Starting.Sections.Waking;
 using Nagwag.Bench.Cli.Starting.Sections.Warming;
 using Nagwag.Bench.Cli.Starting.Switches;
 using Nagwag.Bench.Cli.Telling;
@@ -147,8 +148,8 @@ try
     // Only a chat listens, and only to sensors that are there, so nothing else could ever wake the AI.
     var looksByItself = LookSwitch.IsOn(builder.Configuration) && !SingleQuestion.IsIn(args) &&
                         parts.Sensors is not NoticingSensors.None;
-    // Read as the framework will read it. A turn of the woken AI has a limit in money, which holds no model whose
-    // price nobody knows, so that one is never woken. Where none could be woken, no price is looked for.
+    // Read as the framework will read it. A model whose price nobody knows is never woken, since what it costs by
+    // itself couldn't be counted. Where none could be woken, no price is looked for.
     var core = CoreSettingsBinding.From(builder.Configuration);
     var prices = looksByItself ? await ChosenModel.FindPricesAsync(core.Agent, core.Limits.Host) : null;
     var model = ChosenModel.From(builder.Configuration, prices);
@@ -214,7 +215,7 @@ try
         };
     Console.SetIn(lines);
     var said = ChatOpening.Describe(opening, picturesGoToTheAi, eventPhotos, parts, model, looksByItself,
-        ConsoleWindow.IsPlain());
+        ConsoleWindow.IsPlain(), AwakeOptions.FindOldLimits(builder.Configuration));
     var look = ChatLook.Of(opening) with { Version = VersionLine.Of(stamp, TimeProvider.System) };
     await host.RunCliAsync(args, BenchComposition.Toolsets, said, look);
     if (!lines.HasEnded) return 0;

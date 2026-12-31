@@ -63,33 +63,6 @@ public sealed class VisitTests
     }
 
     /// <summary>
-    /// The day has one brake. It warns once when most of it is used, says once that it stopped, and looks again once
-    /// the 24 hours have room.
-    /// </summary>
-    [Test]
-    public async Task AtTheDaysLimit_ItWarnsOnce_AndSaysOnceThatItStopped()
-    {
-        await using var rig = new AwakeRig(WakeLimits.Default with { DayDollars = 1 });
-        rig.TurnCost = 0.3m;
-        for (var turn = 1; turn <= 4; turn++)
-        {
-            rig.MoveAfter(minutes: 1);
-            await rig.UntilWokenAsync(turn);
-        }
-
-        rig.MoveAfter(minutes: 1);
-        await rig.UntilAsync(() => rig.Shown.Count == 1, "The sensors' line");
-        rig.MoveAfter(minutes: 1);
-        await rig.UntilAsync(() => rig.Shown.Count == 2, "The next one");
-        var stopped = (rig.Calls.Count, string.Join(",", rig.Told.Select(news => news.Why).OfType<NoLook>()));
-        rig.Clock.Advance(TimeSpan.FromHours(24));
-        rig.Move();
-        await rig.UntilAsync(() => rig.Calls.Count == 5, "A look the next day");
-
-        Assert.That(stopped, Is.EqualTo((4, $"{NoLook.DayNearlyFull},{NoLook.DayFull}")));
-    }
-
-    /// <summary>
     /// With the credit used up it says so once, tries again now and then by itself, and says when it can look again.
     /// </summary>
     [Test]

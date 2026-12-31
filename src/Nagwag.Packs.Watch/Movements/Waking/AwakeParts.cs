@@ -4,6 +4,7 @@ using Nagwag.Packs.Watch.Movements.Story;
 using Nagwag.Packs.Watch.Movements.Waking.Following;
 using Nagwag.Packs.Watch.Movements.Waking.Lines;
 using Nagwag.Packs.Watch.Movements.Waking.Offering;
+using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets.Presence;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Photos;
@@ -28,6 +29,9 @@ internal sealed record AwakeParts(IAwakeHost Host, AwakeTurn Turn, PhotoLock Hol
     bool CanLook, AwakeLog Log, IHeldLines Lines, PeopleInThisChat People, FirstLook? First = null,
     Func<Exception, ModelRefusal>? RefusalOf = null, StoryLook? Story = null)
 {
+    /// <summary>The local packet input, when the desktop host can supply one for the pretend camera.</summary>
+    public DesktopPacketInput? PacketInput { get; init; }
+
     /// <summary>Fits the watch's readers and, when the person requested one, the sink for test readings.</summary>
     public AwakeParts WithReaders(PictureReader? reader, EyePhotographer photographer, WakeLimits limits,
         Action<WatchPhotoRead>? record)

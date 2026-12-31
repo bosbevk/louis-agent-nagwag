@@ -78,6 +78,10 @@ public enum BenchUserText
         """)]
     OldPictureNameSaysNo,
 
+    [Description("No longer a limit: {Keys}. What the AI may cost is limited on your API account.")]
+    [Holes(typeof(OldLimitsHoles))]
+    OldLimits,
+
     [Description("Your Eye isn't on yet. I'll keep trying.")]
     EyeNotOnYet,
 

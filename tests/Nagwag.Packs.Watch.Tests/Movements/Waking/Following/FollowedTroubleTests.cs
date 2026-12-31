@@ -4,17 +4,14 @@ using Nagwag.Packs.Watch.Movements.Waking.Words;
 
 namespace Nagwag.Packs.Watch.Tests.Movements.Waking.Following;
 
-/// <summary>What goes wrong while a visit is followed: it costs no more than it may, and the person hears it.</summary>
+/// <summary>What goes wrong while a visit is followed: the looking goes on, and the person hears it.</summary>
 public sealed class FollowedTroubleTests
 {
-    /// <summary>
-    /// An AI that takes no notice of its end is never free, also when the program's own look before it was done. Each
-    /// such turn counts as the most one may cost, so the day's most is reached.
-    /// </summary>
+    /// <summary>An AI that takes no notice of its end is left behind at its turn's time, and looks go on.</summary>
     [Test]
-    public async Task AnAiThatNeverEnds_ReachesTheDaysMost()
+    public async Task AnAiThatNeverEnds_KeepsNoLaterLookWaiting()
     {
-        await using var visit = new FollowRig(most: WakeLimits.Default with { DayDollars = 1, TurnDollars = 0.5m });
+        await using var visit = new FollowRig();
         visit.Rig.Model = (_, _) => new TaskCompletionSource().Task;
         for (var turn = 1; turn <= 2; turn++)
         {
@@ -27,10 +24,9 @@ public sealed class FollowedTroubleTests
         }
 
         visit.Rig.MoveAfterSeconds(20);
-        await visit.Rig.UntilAsync(() => visit.Rig.Told.Any(news => news.Why == NoLook.DayFull),
-            "That the day's most is reached");
+        await visit.Rig.UntilAsync(() => visit.Reader.Asks.Count == 3, "The third look");
 
-        Assert.That(visit.Camera.Stills, Has.Count.EqualTo(2), "nothing was looked at after it");
+        Assert.That(visit.Camera.Stills, Has.Count.EqualTo(3));
     }
 
     /// <summary>After a look that failed, that it sees again stands before who came.</summary>

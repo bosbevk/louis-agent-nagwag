@@ -61,8 +61,9 @@ public static class ChatOpening
     /// Whether the settings have the AI woken for what the sensors notice. One whose price isn't known isn't woken.
     /// </param>
     /// <param name="isPlain">Whether the screen has no colour, on which a line of its own waits for Enter.</param>
+    /// <param name="oldLimits">The settings still written that no longer limit what the AI may cost.</param>
     public static string Describe(HealthRead opening, bool picturesGoToTheAi, EventPhotoSwitch eventPhotos,
-        EyeParts parts, ChosenModel model, bool wakes, bool isPlain = false)
+        EyeParts parts, ChosenModel model, bool wakes, bool isPlain = false, params IReadOnlyList<string> oldLimits)
     {
         var sensors = WorkingSensors.Of(opening, parts);
         var first = FindFirstLine(picturesGoToTheAi, wakes, sensors.CanNotice, model);
@@ -79,6 +80,13 @@ public static class ChatOpening
             lines.Add(FindWhyNoneOpens(eventPhotos, parts));
         // The first line may have said already that the model can't see.
         if (picturesGoToTheAi && first != BenchUserText.CantSee) lines.AddRange(DescribePictures(model));
+        // Whoever wrote one counts on it, so this is for the screen and not for the log.
+        if (oldLimits.Count > 0)
+        {
+            var old = new OldLimitsHoles(string.Join(", ", oldLimits));
+            lines.Add(MessageText.Format(BenchUserText.OldLimits, old));
+        }
+
         // Lines of its own come only from sensors.
         if (isPlain && parts.Sensors is not NoticingSensors.None)
             lines.Add(MessageText.Format(BenchUserText.LinesWaitForEnter));

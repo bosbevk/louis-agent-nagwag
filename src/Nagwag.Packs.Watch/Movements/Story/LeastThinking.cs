@@ -5,7 +5,7 @@ namespace Nagwag.Packs.Watch.Movements.Story;
 
 /// <summary>
 /// Asks a model with as much thinking as the settings say. One that always thinks may turn down a request without any
-/// as a bad one, and is then asked with the least there is, now and for as long as the chat runs.
+/// as a bad one, and is then asked with the least there is. Once that worked, it is for as long as the chat runs.
 /// </summary>
 /// <param name="effort">How hard it may think.</param>
 public sealed class LeastThinking(ReasoningEffort effort)
@@ -25,13 +25,15 @@ public sealed class LeastThinking(ReasoningEffort effort)
         }
         catch (Exception failed) when (_effort is ReasoningEffort.None && isTurnedDown(failed))
         {
+            var answer = await ask(ReasoningEffort.Low);
+            // Only now is it known that the thinking was what the model minded, and not the request itself.
             _effort = ReasoningEffort.Low;
             thinksNow?.Invoke();
-            return await ask(_effort);
+            return answer;
         }
     }
 
     /// <summary>The same for a picture's reading, whose failure says why itself.</summary>
-    internal Task<T> ReadAsync<T>(Func<ReasoningEffort, Task<T>> read, Action thinksNow) => AskAsync(read,
+    internal Task<T> ReadAsync<T>(Func<ReasoningEffort, Task<T>> read, Action? thinksNow = null) => AskAsync(read,
         failed => failed is ReadingFailedException { Why: ReadingFailure.BadRequest }, thinksNow);
 }

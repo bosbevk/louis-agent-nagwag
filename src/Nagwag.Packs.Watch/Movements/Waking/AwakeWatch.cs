@@ -5,8 +5,10 @@ using Nagwag.Packs.Watch.Movements.Holding;
 using Nagwag.Packs.Watch.Movements.Looking;
 using Nagwag.Packs.Watch.Movements.Story;
 using Nagwag.Packs.Watch.Movements.Waking.Following;
+using Nagwag.Packs.Watch.Movements.Waking.Following.Due;
 using Nagwag.Packs.Watch.Movements.Waking.Lines;
 using Nagwag.Packs.Watch.Movements.Waking.Offering;
+using Nagwag.Packs.Watch.Movements.Waking.Following.Packets;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Turns.Looks;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
@@ -30,13 +32,14 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
     private readonly WakeLimits _limits;
     private readonly TimeProvider _clock;
     private readonly VisitBook _visit;
-    private readonly DayBrake _brake;
     private readonly HeardNotices _notices;
     private readonly CancellationTokenSource _stop = new();
     private readonly TaskCompletionSource _anotherEye = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly Task _watching;
     private readonly AwakeTeller _teller;
     private readonly VisitFollower _follower;
+    private readonly AwakePackets _packets;
+    private readonly NextLook _next;
 
     private readonly Quietness _quiet = new();
 
@@ -46,14 +49,13 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
     /// <summary>One that waits for movements already.</summary>
     public AwakeWatch(AwakeParts parts, WakeLimits limits, NoticingSensors fitted, TimeProvider clock)
     {
-        _parts = parts;
-        _limits = limits;
-        _clock = clock;
+        (_parts, _limits, _clock) = (parts, limits, clock);
         _notices = new HeardNotices(clock);
         _visit = new VisitBook(limits, fitted, clock, parts.Lines.ShowHeld);
-        _brake = new DayBrake(limits.DayDollars, limits.DayLooks, limits.TurnDollars, clock);
         _teller = new AwakeTeller(parts, _visit, limits, clock, () => _quiet.IsNow);
-        _follower = new VisitFollower(parts, _teller, _visit, limits, clock, _brake, _quiet, _stop.Token);
+        _follower = new VisitFollower(parts, _teller, _visit, limits, clock, _quiet, _stop.Token);
+        _next = new NextLook(parts.CanLook, _teller, _follower, clock);
+        _packets = new AwakePackets(parts, limits, clock, _quiet, _teller, _follower.Action, _stop.Token);
         if (parts.CanLook) parts.Lines.LookAfter();
         // On a thread of its own, so nothing a model or a tool does keeps the listening waiting.
         _watching = Task.Run(() => WatchAsync(_stop.Token), CancellationToken.None);
@@ -77,21 +79,21 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
     public void Hear(Notice notice)
     {
         // Which sensor can't be heard counts in quiet too. A movement then is one the AI is never told of.
-        var isMovement = notice is Notice.Movement or Notice.Joined;
-        if (!isMovement || !_quiet.IsNow) _notices.Add(notice);
+        if (!_quiet.IsNow || notice is not (Notice.Movement or Notice.Joined)) _notices.Add(notice);
     }
 
+    /// <summary>An automatically opened photo belongs to the person. The watch goes by the sensors.</summary>
+    public void Hear(PhotoUse use) { }
+
     /// <inheritdoc />
-    public void Hear(PhotoUse use)
+    public void HearTheEnd()
     {
-        // A photo that opened by itself is the person's news. The AI goes by what the sensors noticed.
+        _notices.Complete();
+        _packets.End();
     }
 
     /// <inheritdoc />
-    public void HearTheEnd() => _notices.Complete();
-
-    /// <inheritdoc />
-    public void HearAnotherEye() => _notices.Complete();
+    public void HearAnotherEye() => HearTheEnd();
 
     /// <summary>
     /// While it is quiet no turn begins. One that runs is broken off, and nothing of it is told any more. Once quiet
@@ -105,11 +107,13 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
         if (ends) _notices.AddQuietOver();
     }
 
-    /// <summary>Ends it, with a turn that runs. One that hangs is left behind once the end had its time.</summary>
+    /// <summary>
+    /// Ends it, with a turn and a burst that run. One that hangs is left behind once the end had its time.
+    /// </summary>
     public async ValueTask DisposeAsync()
     {
         await _stop.CancelAsync();
-        await Task.WhenAny(_watching, Task.Delay(_limits.Photo.End));
+        await Task.WhenAny(Task.WhenAll(_watching, _packets.Ended), Task.Delay(_limits.Photo.End));
         _teller.Signs.EndVisit();
     }
 
@@ -124,8 +128,8 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
                 if (_visit.UntilDue() is { } wait && wait <= TimeSpan.Zero)
                 {
                     _looked = false;
-                    await _teller.Signs.LookAsync(() => TryLookAsync(stop), () => !_brake.IsReached);
-                    LookOn();
+                    await _teller.Signs.LookAsync(() => TryLookAsync(stop));
+                    _next.SetAfter(_looked);
                 }
                 else if (!await _notices.WaitForMoreAsync(_visit.UntilDue(), stop))
                     return;
@@ -138,6 +142,7 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
         finally
         {
             // Whatever ended it, nobody looks from now on.
+            _packets.End();
             _parts.Lines.GiveUp();
         }
     }
@@ -145,15 +150,14 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
     /// <summary>Takes in all that was noticed since. In quiet it is noticed, but the AI isn't woken for it.</summary>
     private void TakeInNotices()
     {
-        _notices.TakeAll(_visit.Hear, () => { if (SeesSomebodyStay) _visit.NoticeAfterQuiet(_clock.GetUtcNow()); });
+        _notices.TakeAll(_visit.Hear,
+            () => { if (_next.SeesSomebodyStay) _visit.NoticeAfterQuiet(_clock.GetUtcNow()); });
         if (_quiet.IsNow) _visit.Hush();
     }
 
     /// <summary>Has a turn for what moved. What goes wrong costs that turn alone, and the person hears it.</summary>
     private async Task TryLookAsync(CancellationToken stop)
     {
-        if (_teller.Money.StillWaitsForRoom(_brake)) return;
-
         var movementAt = _visit.FirstAt;
         try
         {
@@ -194,7 +198,7 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
             return;
         }
 
-        if (_teller.Money.MayAfford(movementAt, _brake)) await WakeAsync(movementAt, stop);
+        await _packets.FollowAsync(movementAt, _visit.HasMoved, () => WakeAsync(movementAt, stop));
     }
 
     /// <summary>Has the AI take its turn within its time, and tells what came of it.</summary>
@@ -214,12 +218,12 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
         _parts.Turn.Begin(photo, new AskingRoom(_limits.LooksInATurn, asked.Token), marks.NoteRead);
         using var word = new FirstWord(_quiet.Hushed, stop);
         // Before the first word, whose request counts for the turn as well.
-        var cost = _parts.Host.BeginTurn();
+        _parts.Host.BeginTurn();
         var first = _teller.TellFirstAsync(movementAt, isNew, photo, marks, word);
         ModelRefusal? refused = null;
         try
         {
-            await _follower.FollowAsync(movementAt, call, word, cost, either.Token);
+            await _follower.FollowAsync(movementAt, call, word, either.Token);
         }
         catch (Exception fault)
         {
@@ -233,7 +237,6 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
             // Before the end, so nothing of this turn that still runs can write in the next one.
             await either.CancelAsync().ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
             end = _parts.Turn.End();
-            _brake.Note(cost, Task.WhenAll(_follower.Running, first));
             _looked = true;
         }
 
@@ -247,23 +250,7 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
     }
 
     /// <summary>Takes in what the sensors say now, which decides whether a look follows the one before.</summary>
-    public void Hear(SensorsNow now) => _teller.Signs.Hear(now);
-
-    /// <summary>Whether the sensors notice something now that it can look at.</summary>
-    private bool SeesSomebodyStay => _parts.CanLook && _teller.Signs.Sensors == SensorsNow.Notices;
-
-    /// <summary>
-    /// While the sensors notice something, the next look begins as soon as this one has ended, or once the day has
-    /// room for it. One more also follows by itself when somebody wasn't in the last one.
-    /// </summary>
-    private void LookOn()
-    {
-        var stays = SeesSomebodyStay;
-        var atOnce = _follower.TakeAnotherLook(_looked, stays);
-        // In quiet what is noted here is dropped again at once, so nothing is looked at.
-        if (stays || atOnce)
-            _teller.Money.LookOn(_clock.GetUtcNow(), _brake, !_looked || _teller.LastFailed, atOnce);
-    }
+    public void Hear(SensorsNow now) => _packets.Hear(now);
 
     /// <summary>Another Eye's movements aren't this chat's.</summary>
     private void EndForAnotherEye()

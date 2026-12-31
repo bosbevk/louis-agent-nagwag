@@ -105,22 +105,6 @@ public sealed class SensorLineTests
         room.SetResult(true);
     }
 
-    /// <summary>A full day is said once in a visit, so each later movement needs the sensors' line.</summary>
-    [Test]
-    public async Task AFullDay_ShowsTheSensorsLine_EachTime()
-    {
-        await using var rig = new AwakeRig(WakeLimits.Default with { DayDollars = 1 });
-        rig.TurnCost = 1;
-        rig.Move();
-        await rig.UntilWokenAsync(1);
-        var second = rig.MoveAfter(minutes: 3);
-        await rig.UntilToldAsync(2);
-        var third = rig.MoveAfter(minutes: 1);
-
-        await rig.UntilAsync(() => rig.Shown.Count == 2, "Both lines");
-        Assert.That(rig.Shown.Select(news => news.When), Is.EqualTo(new[] { second, third }));
-    }
-
     /// <summary>Quiet drops the line, as it drops what waits to be said, and lifting it brings nothing back.</summary>
     [Test]
     public async Task AMovementInQuiet_IsNotShownLater()

@@ -274,6 +274,8 @@ plain photo opens, and the chat's start says "This model can't point at things o
 the program only `anthropic` does this; `sonnet` ships without.
 
 While somebody stays and the sensors keep noticing, it looks again as soon as it's done with the last photo. When
+three photos in a row that it took by itself show nobody and nothing new, it waits a little before the next, at most
+`Awake:LongestPause`, which is ten seconds as it comes. Whatever moves is looked at at once all the same. When
 nothing is new, it says no more than a short line now and then that it's still looking. How often the Eye takes a photo
 meanwhile is [a setting](the-settings.md), `Awake:PhotoEvery`. When you read "A moment earlier:", the watchman speaks
 of an older photo than the one you were just told of. When its photo shows nobody and it has nothing else to tell you,
@@ -284,9 +286,12 @@ With a model on your own computer, most of these looks go by a smaller photo, wh
 hidden who joins while the number of people stays the same can then be missed for up to a minute.
 
 It holds the sensors' lines back while it looks, never for more than five minutes. When it can't look, you get those
-lines and one that says why. It looks only in a chat, and each look costs a little. What a day of looking may cost
-is `Awake:DayDollars`: you hear once when most of it is used, and then that it stopped. A real camera is asked just like
-a pretend one. An Eye that is too warm says no or makes it wait.
+lines and one that says why. It looks only in a chat, and each look costs a little. The program counts that
+cost and sets no limit to it. What it may cost you set with your AI's provider, as
+[the settings page](the-settings.md#what-looking-may-cost) says. Once the provider says no, you hear that he can't
+look any more, the sensors' own lines go on, and he tries again every minute while they notice something. Each new visit
+then gets one line that says since when he can't look, and a long visit gets it once an hour. You hear when he can look
+again. A real camera is asked just like a pretend one. An Eye that is too warm says no or makes it wait.
 
 When you ask `what do you see?`, the program takes a new photo and opens it on your screen. That one photo goes to the
 model in a call of its own with no tools, and the chat's AI gets only the words. After some seconds a second window shows

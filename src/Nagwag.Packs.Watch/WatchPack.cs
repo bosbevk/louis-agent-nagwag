@@ -11,6 +11,7 @@ using Nagwag.Packs.Watch.Movements.Logging;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Movements.Waking.Offering;
+using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets.Presence;
 using Nagwag.Packs.Watch.Movements.Waking.Told;
 using Nagwag.Packs.Watch.Movements.Waking.Told.Asking;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
@@ -297,20 +298,26 @@ public sealed class WatchPack : IAgentPack
             waking is null ? lines : null);
     }
 
+    /// <summary>The local input for opted-in desktop simulations with a pretend camera.</summary>
+    internal DesktopPacketInput? PacketInput { get; init; }
+
     /// <summary>Starts waiting for movements the AI is woken for.</summary>
     private AwakeWatch StartWaking(HealthRead opening, NoticingSensors fitted, ILogger log, IAwakeHost host,
-        MovementLines lines)
+        MovementLines lines) =>
+        _watch = new AwakeWatch(MakeParts(opening, log, host, lines), _waking, fitted, TimeProvider.System);
+
+    /// <summary>What the waking works with in this program.</summary>
+    internal AwakeParts MakeParts(HealthRead opening, ILogger log, IAwakeHost host, MovementLines lines)
     {
         // Without its tools there is nothing to wake.
         if (AwakeToolsets.Count == 0) throw new InvalidOperationException();
-        // Its turns are counted, so it may look again at somebody whose event had a photo.
-        var hold = LockFor(opening, opensByItself: false);
         var offered = new OfferedPhotos(_waking, _screen, _opener);
-        var parts = new AwakeParts(host, _turn, hold, offered,
+        // Its turns are counted, so its lock lets it look again at somebody whose event had a photo.
+        var parts = new AwakeParts(host, _turn, LockFor(opening, opensByItself: false), offered,
             CanLook: AwakeToolsets.Contains(Looking), new AwakeLog(log), lines, _people, RefusalOf: _refusalOf)
             .WithReaders(_makeReader(), _photographer, _waking, RecordTestRead);
         (Notes.Photos, Notes.Story) = (offered, () => parts.Story?.Newest);
-        return _watch = new AwakeWatch(parts, _waking, fitted, TimeProvider.System);
+        return parts with { PacketInput = PacketInput };
     }
 
     /// <summary>What a photo that nobody asked for goes through.</summary>
@@ -320,11 +327,10 @@ public sealed class WatchPack : IAgentPack
     /// <summary>Starts waiting for movements that a photo opens for.</summary>
     private EventPhotos StartPhotos(HealthRead opening, EventPhotoLimits photos, ILogger log, HeardEvents heard)
     {
-        var hold = LockFor(opening, opensByItself: true);
         var written = new PhotoLog(log);
         return EventPhotos.Start(
             (guard, stop) => _photographer.TakeByItselfAsync(photos.UntilAsked, photos.Try, guard, stop),
-            _screen, hold, use =>
+            _screen, LockFor(opening, opensByItself: true), use =>
             {
                 heard.Hear(use);
                 written.Write(use);

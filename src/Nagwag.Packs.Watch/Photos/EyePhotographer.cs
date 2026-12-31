@@ -69,9 +69,11 @@ public sealed class EyePhotographer
     /// <param name="attempt">How long one ask and its fetch may take together.</param>
     /// <param name="guard">Asked right before each ask, while nobody else has the camera.</param>
     /// <param name="cancellationToken">Whoever stops it gets their own cancellation back.</param>
+    /// <param name="mayRetry">Whether a refusal that may pass is asked again after a little.</param>
     internal Task<EyePhoto?> TakeByItselfAsync(TimeSpan untilAsked, TimeSpan attempt, IAskGuard guard,
-        CancellationToken cancellationToken) =>
-        TakeAsync(new PhotoTimes(untilAsked, attempt, BeginsWithTheTurn: false), guard, cancellationToken);
+        CancellationToken cancellationToken, bool mayRetry = true) =>
+        TakeAsync(new PhotoTimes(untilAsked, attempt, BeginsWithTheTurn: false, MayRetry: mayRetry),
+            guard, cancellationToken);
 
     /// <summary>Asks until there is a photo or an answer that stands. While it waits, others have the turn.</summary>
     private async Task<EyePhoto?> TakeAsync(PhotoTimes times, IAskGuard? guard, CancellationToken stop)
@@ -133,15 +135,16 @@ public sealed class EyePhotographer
             guard?.NoteAsked();
             // The next ask can start before this JPEG is fetched or read.
             var sequence = ++_captureSequence;
+            var askedAt = _clock.GetTimestamp();
             asking = turn.AskAsync(line.AskAsync);
             var answer = await asking.WaitAsync(ending.Token);
 
             if (AskingAgain.TookNoStill(answer)) guard?.NoteNoStill();
-            if (again.WaitAfter(answer) is { } wait) return new Asked(null, answer, wait);
+            if (times.MayRetry && again.WaitAfter(answer) is { } wait) return new Asked(null, answer, wait);
 
             var taken = TakenPicture.Of(answer, _limits);
             var photo = taken.ReadPhoto(await line.FetchAsync(taken.Address, ending.Token));
-            return new Asked(photo with { CaptureSequence = sequence }, answer, Wait: null);
+            return new Asked(photo with { CaptureSequence = sequence, AskedAt = askedAt }, answer, Wait: null);
         }
         finally
         {

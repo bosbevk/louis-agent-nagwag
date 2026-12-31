@@ -1,3 +1,4 @@
+using Nagwag.Packs.Watch.Movements.Waking.Following.Due;
 using Nagwag.Packs.Watch.Movements.Waking.Lines;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Noticing;
@@ -24,10 +25,15 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
 
     /// <summary>The look that is due with nothing new noticed: its time, and how long it waits from when.</summary>
     private (DateTimeOffset At, long From, TimeSpan After)? _byItself;
+
+    /// <summary>The looks by themselves that showed nothing, one after the other.</summary>
+    private readonly EmptyLooks _empty = new(limits);
     private int _turns;
     private readonly TroubleBook _troubles = new(limits.NoLookToldAgainAfter, clock);
-    private bool _saidDayFull;
     private bool _hasAsked;
+
+    /// <summary>Whether the last turn was for nothing that moved.</summary>
+    private bool _wasByItself;
 
     /// <summary>The most people the person was told of since a photo last showed nobody.</summary>
     private PeopleSeen _toldOf = PeopleSeen.None;
@@ -44,6 +50,9 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
     /// <summary>The sensors that can't be heard now.</summary>
     public NoticingSensors Lost { get; private set; }
 
+    /// <summary>How many visits were over before this one, which tells one from another.</summary>
+    public int Number { get; private set; }
+
     /// <summary>Whether this visit had no turn yet.</summary>
     public bool IsNew => _turns == 0;
 
@@ -52,9 +61,6 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
 
     /// <summary>When the newest of those moved; none when nothing did.</summary>
     public DateTimeOffset? NewestAt => _moved.Count > 0 ? _moved[^1].At : null;
-
-    /// <summary>Whether the person was told in this visit that the day's most is used up.</summary>
-    public bool SaidDayFull => _saidDayFull;
 
     /// <summary>When the first movement began that nobody was told of; asked only while something is due.</summary>
     public DateTimeOffset FirstAt => _moved.Count > 0 ? _moved[0].At : _byItself!.Value.At;
@@ -104,6 +110,7 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
             ? [new Moved(own.At, _tookBy)]
             : [.. _moved];
         _turns++;
+        _wasByItself = _moved.Count == 0;
         Skip();
         return moved;
     }
@@ -121,24 +128,24 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
     /// on. After a look that failed, that one and whatever moves wait this long; after any other, the look by itself
     /// waits as long as the settings say, and whatever moves is looked at at once.
     /// </summary>
-    public void StillNoticed(DateTimeOffset at, TimeSpan? afterAFailure)
+    /// <param name="at">The time now.</param>
+    /// <param name="afterAFailure">How long everything waits; none after a look that went well.</param>
+    /// <param name="sawNothing">Whether that look showed nobody and nothing new.</param>
+    public void StillNoticed(DateTimeOffset at, TimeSpan? afterAFailure, bool sawNothing = false)
     {
+        if (_wasByItself && sawNothing && afterAFailure is null) _empty.Note();
+        else _empty.Forget();
+
         var now = clock.GetTimestamp();
         _noticedAt = now;
-        _byItself = (at, now, afterAFailure ?? limits.NextLookAfter);
+        // Only the look by itself pauses. Whatever moves goes by the rest alone.
+        var pause = _empty.Pause > limits.NextLookAfter ? _empty.Pause : limits.NextLookAfter;
+        _byItself = (at, now, afterAFailure ?? pause);
         _rest = afterAFailure is { } rest ? (now, rest) : null;
     }
 
-    /// <summary>
-    /// The sensors still notice something, but looking has to wait until there is room in the day. The look by itself
-    /// is due then, or earlier when the visit would be over before it, and whatever moves is taken as it comes.
-    /// </summary>
-    public void WaitForRoom(DateTimeOffset at, TimeSpan untilRoom)
-    {
-        StillNoticed(at, afterAFailure: null);
-        var beforeItsEnd = limits.VisitOverAfter / 2;
-        _byItself = (at, clock.GetTimestamp(), untilRoom < beforeItsEnd ? untilRoom : beforeItsEnd);
-    }
+    /// <summary>Whatever moves next is looked at once this long is over, and nothing is looked at by itself.</summary>
+    public void Rest(TimeSpan rest) => _rest = (clock.GetTimestamp(), rest);
 
     /// <summary>
     /// Quiet is over and the sensors notice something, so a look is due at once, in a new visit when the one before
@@ -180,18 +187,8 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
         if (ShowsMore(people)) _toldOf = people;
     }
 
-    /// <summary>
-    /// Whether the person is told why nobody looked. The day's brake is told once in a visit; something that went wrong
-    /// as <see cref="TroubleBook"/> has it.
-    /// </summary>
-    public bool TryTell(NoLook why)
-    {
-        if (why is not NoLook.DayFull) return _troubles.TryTell(why);
-        if (_saidDayFull) return false;
-
-        _saidDayFull = true;
-        return true;
-    }
+    /// <summary>Whether the person is told why nobody looked, as <see cref="TroubleBook"/> has it.</summary>
+    public bool TryTell(NoLook why) => _troubles.TryTell(why);
 
     /// <summary>
     /// Whether this line, which offers a photo, asks the person if they want to see it: the first of a visit does, and
@@ -238,9 +235,10 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
     private void End()
     {
         if (_moved.Count > 0) missed();
+        Number++;
         _moved.Clear();
         (_noticedAt, _rest, _byItself, _turns, _takenAt) = (null, null, null, 0, null);
         _troubles.Forget();
-        (_saidDayFull, _toldOf, _hasAsked) = (false, PeopleSeen.None, false);
+        (_toldOf, _hasAsked) = (PeopleSeen.None, false);
     }
 }

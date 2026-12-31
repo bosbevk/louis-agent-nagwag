@@ -9,6 +9,7 @@ using Nagwag.Packs.Watch.Messages.AwakeLog.Holes.Looks;
 using Nagwag.Packs.Watch.Movements.Story.Room;
 using Nagwag.Packs.Watch.Movements.Waking.Following;
 using Nagwag.Packs.Watch.Movements.Waking.Signs;
+using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Noticing.Logging;
@@ -184,6 +185,14 @@ internal sealed class AwakeLog(ILogger log)
 
         var photos = new UnreadHoles(unread);
         Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.LetGoUnread, photos));
+    }
+
+    /// <summary>Writes why a burst of stills ended and what it came to, in counts alone.</summary>
+    public void WriteBurst(DateTimeOffset photoAt, PacketEnd why, PacketTally tally)
+    {
+        var burst = new PacketBurstHoles(UtcLogTime.Write(photoAt), why.Wire(), tally.Stills, tally.Read, tally.Failed,
+            tally.DroppedPackets, tally.MissedCheckpoints, tally.NotLooked, tally.DetectorFailures);
+        Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.PacketBurst, burst));
     }
 
     /// <summary>The kinds of these steps, and whether each is one made again. Whom they are about stays out.</summary>

@@ -1,10 +1,14 @@
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.Logging.Abstractions;
 using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Movements.Waking;
+using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets.Presence;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Describing;
 using Nagwag.Packs.Watch.Photos.Showing;
 using Nagwag.Packs.Watch.Reading;
+using Nagwag.Packs.Watch.Telling.Sources;
+using Nagwag.Packs.Watch.Tests.Reading.Fakes;
 
 namespace Nagwag.Packs.Watch.Tests;
 
@@ -23,6 +27,27 @@ public sealed class WatchPackTests
     [Test]
     public void WithNoModelAskedFor_TheToolsAreMade() =>
         Assert.That(MakeViewTools(readingModel: null), Has.Exactly(1).InstanceOf<ViewTools>());
+
+    /// <summary>The watch has the detector a program hands over, and none where it hands none.</summary>
+    [TestCase(true)]
+    [TestCase(false)]
+    public void OnlyADetectorHandedToThePack_ReachesTheWatch(bool isHanded)
+    {
+        var input = isHanded
+            ? new DesktopPacketInput(3, TimeSpan.FromSeconds(1), (_, _) => Task.FromResult(VisitSubject.Uncertain))
+            : null;
+        var model = new PretendModel(_ => throw new InvalidOperationException("Nothing is read here."));
+        var pack = new WatchPack(eye: null, PhotoLimits.Default, new NoScreen(), () => model, ReadingLimits.Default,
+            EyeHealthLimits.Default, () => true, hasNoMotors: false, WakeLimits.Default, wakes: true)
+        {
+            PacketInput = input
+        };
+        var lines = new MovementLines(_ => { }, TimeProvider.System, (_, _) => { });
+
+        var parts = pack.MakeParts(HealthRead.Unread(new TimeoutException()), NullLogger.Instance, host: null!, lines);
+
+        Assert.That((parts.PacketInput, parts.Story is null), Is.EqualTo((input, false)));
+    }
 
     /// <summary>The tools of the pack's view set, with this for its model.</summary>
     private static IEnumerable<object> MakeViewTools(Func<IChatClient>? readingModel)

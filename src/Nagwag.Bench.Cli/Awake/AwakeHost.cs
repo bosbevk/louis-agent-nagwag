@@ -2,7 +2,6 @@ using Nagwag.Bench.Cli.Awake.Signs;
 using Nagwag.Bench.Cli.Photos.Viewing;
 using Nagwag.Bench.Cli.Typing;
 using Nagwag.Packs.Watch.Movements.Recording;
-using Nagwag.Packs.Watch.Movements.Looking;
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Movements.Waking.Signs;
 using Nagwag.Packs.Watch.Movements.Waking.Told;
@@ -36,10 +35,7 @@ internal sealed class AwakeHost(AwakeAgent agent, ChatPause pause, Action<string
     public void TellSign(SignOfLife sign) => pass(_signs.Write(sign));
 
     /// <inheritdoc />
-    public ITurnCost BeginTurn() => agent.BeginTurn();
-
-    /// <inheritdoc />
-    public void BeginActionRead() => agent.BeginActionRead();
+    public void BeginTurn() => agent.BeginTurn();
 
     /// <inheritdoc />
     public Task WakeAsync(WakeCall call, CancellationToken cancellationToken) =>

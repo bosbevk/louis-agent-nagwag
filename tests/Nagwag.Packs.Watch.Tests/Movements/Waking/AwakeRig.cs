@@ -5,12 +5,12 @@ using Nagwag.Devices.Contract.Health;
 using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Movements;
 using Nagwag.Packs.Watch.Movements.Holding;
-using Nagwag.Packs.Watch.Movements.Looking;
 using Nagwag.Packs.Watch.Movements.Story;
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Movements.Waking.Following;
 using Nagwag.Packs.Watch.Movements.Waking.Offering;
 using Nagwag.Packs.Watch.Movements.Waking.Signs;
+using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets.Presence;
 using Nagwag.Packs.Watch.Movements.Waking.Told;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
@@ -22,7 +22,6 @@ using Nagwag.Packs.Watch.Reading.Form;
 using Nagwag.Packs.Watch.Telling;
 using Nagwag.Packs.Watch.Telling.Kinds;
 using Nagwag.Packs.Watch.Telling.Sources;
-using Nagwag.Packs.Watch.Tests.Movements.Looking;
 using Nagwag.Packs.Watch.Tests.Speaking.Voices;
 using Nagwag.Testing.Clocks;
 
@@ -41,7 +40,6 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(20);
 
     private readonly ConcurrentQueue<WakeCall> _calls = new();
-    private readonly ConcurrentQueue<KeptCost> _costs = new();
     private readonly ConcurrentQueue<AwakeNews> _told = new();
     private readonly ConcurrentQueue<NewsOrigin> _origins = new();
     private readonly ConcurrentQueue<News> _shown = new();
@@ -50,6 +48,7 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
     private readonly IReadOnlyList<DevicePart> _pretend;
 
     private readonly ConcurrentQueue<(DateTimeOffset From, DateTimeOffset Until)> _withdrawn = new();
+    private int _turnsCounted;
 
     /// <summary>One that waits for movements already.</summary>
     /// <param name="visitIsTold">
@@ -60,7 +59,7 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
     /// <param name="story">Makes what looks without the AI, before the first; left out, the AI looks by itself.</param>
     public AwakeRig(WakeLimits? limits = null, NoticingSensors fitted = Both, bool canLook = true,
         HealthRead? opening = null, bool visitIsTold = true, Func<AwakeRig, FirstLook>? first = null,
-        Func<AwakeRig, StoryLook>? story = null)
+        Func<AwakeRig, StoryLook>? story = null, DesktopPacketInput? packetInput = null)
     {
         Limits = limits ?? WakeLimits.Default;
         Health = opening ?? EventPhotosRig.Pretend;
@@ -76,7 +75,8 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
 
         var looks = story?.Invoke(this);
         var parts = new AwakeParts(this, Turn, Hold, Offered, canLook, new AwakeLog(Log), Lines,
-            People, first?.Invoke(this), RefusalOf, looks);
+            People, first?.Invoke(this), RefusalOf, looks)
+        { PacketInput = packetInput };
         Watch = new AwakeWatch(parts, Limits, fitted, Clock);
         Model = SeeAsync;
     }
@@ -178,21 +178,11 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
         _ => ModelRefusal.Other
     };
 
-    /// <summary>What each turn costs, in US dollars; nothing until a test says otherwise, none for no price.</summary>
-    public decimal? TurnCost { get; set; } = 0m;
-
-    /// <summary>What each turn cost so far, which a test may say anew while it runs or after.</summary>
-    public IReadOnlyList<KeptCost> Costs => [.. _costs];
+    /// <summary>How many turns the host was told of, each of which it counts the cost of.</summary>
+    public int TurnsCounted => Volatile.Read(ref _turnsCounted);
 
     /// <inheritdoc />
-    public ITurnCost BeginTurn()
-    {
-        var cost = new KeptCost(TurnCost is { } dollars
-            ? new TurnSpent(dollars)
-            : new TurnSpent(0, HasPrice: false));
-        _costs.Enqueue(cost);
-        return cost;
-    }
+    public void BeginTurn() => Interlocked.Increment(ref _turnsCounted);
 
     /// <summary>Has these sensors notice something now, for which the Eye opens an event of its own.</summary>
     public DateTimeOffset Move(NoticingSensors by = Both)

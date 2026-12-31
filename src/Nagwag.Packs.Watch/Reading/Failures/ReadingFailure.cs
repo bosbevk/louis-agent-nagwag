@@ -28,6 +28,8 @@ public enum ReadingFailure
     /// <summary>The balance is used up, or a spending limit is reached, so it takes no request for now.</summary>
     NoCredit,
 
-    /// <summary>The local turn budget stopped the request before dispatch.</summary>
+    /// <summary>
+    /// A spending limit of the program it runs in, as an eval's, stopped the request before the provider saw it.
+    /// </summary>
     BudgetReached
 }

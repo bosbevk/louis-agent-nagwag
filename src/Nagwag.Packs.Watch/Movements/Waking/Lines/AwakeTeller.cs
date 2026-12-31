@@ -41,9 +41,8 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
     /// <summary>Whether the last turn came to nothing, which the person knows by then.</summary>
     public bool LastFailed { get; private set; }
 
-    /// <summary>What tells of the day's brake and of a used-up credit.</summary>
-    public MoneyTeller Money =>
-        field ??= new MoneyTeller(parts, visit, isQuiet, news => Tell(news, photo: null), TellSkipped);
+    /// <summary>Tells that the model's provider has no money left for the looking, and when it has again.</summary>
+    public MoneyTeller Money => field ??= new MoneyTeller(parts, visit, clock, news => Tell(news, photo: null));
 
     /// <summary>
     /// Tells who the first small copy of a new visit's photo shows, while the AI still looks at that photo. It only
@@ -104,12 +103,16 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
     /// <param name="refused">Why the model gave the turn no answer; none when it did.</param>
     public void TellEnd(DateTimeOffset movementAt, TurnEnd end, IReadOnlyList<Moved> moved, ModelRefusal? refused)
     {
-        Money.TellCreditBack(movementAt, refused);
+        Money.TellCreditBack(movementAt, refused, wasAnswered: end.Trouble is null);
         var isOutOfCredit = refused is ModelRefusal.CreditUsedUp;
         // Whoever its photo shows comes first, since they were there before the credit ran out.
         TellTurn(movementAt, end, moved, isOutOfCredit);
-        if (!isOutOfCredit) return;
+        if (isOutOfCredit) TellNoCredit(movementAt);
+    }
 
+    /// <summary>The model's provider has no money left for the looking, which the person hears now and then.</summary>
+    private void TellNoCredit(DateTimeOffset movementAt)
+    {
         LastFailed = true;
         Signs.NoteFailed(NoLook.NoCredit);
         Money.TellNoCredit(movementAt);
@@ -171,7 +174,8 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
         var doubts = Doubts.Find(names, said, inFull);
         Before = new ToldBefore(clock.GetUtcNow(), plain, doubts);
         Tell(new AwakeNews(movementAt, said, Why: null, HasPhoto: hasPhoto, Doubts: doubts, InFull: inFull,
-            PhotoAt: end.Seen?.TakenAt) { IsOlder = end.IsOlder }, hasPhoto ? offered : null);
+            PhotoAt: end.Seen?.TakenAt)
+        { IsOlder = end.IsOlder }, hasPhoto ? offered : null);
         parts.Lines.Withdraw(moved);
         NoteTold([.. names.Where(new NamesSaid(said).Has).Union(doubts?.Named ?? [])]);
         parts.Log.Write(movementAt, AwakeLogMessage.Told);

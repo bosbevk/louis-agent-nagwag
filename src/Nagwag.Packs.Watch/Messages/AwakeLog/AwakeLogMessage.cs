@@ -56,6 +56,12 @@ public enum AwakeLogMessage
     [Holes(typeof(UnreadHoles))]
     LetGoUnread,
 
+    [Description("The burst of stills after the photo of {PhotoAtUtc} ended: {Outcome}. Stills taken: {Stills}. " +
+                 "Of its packets read: {Read}, failed: {Failed}, dropped: {Dropped}, missed: {Missed}. " +
+                 "Stills the detector didn't judge: {NotLooked}, of them by a failure: {DetectorFailures}.")]
+    [Holes(typeof(PacketBurstHoles))]
+    PacketBurst,
+
     [Description("nothing")] NoNews,
 
     [Description("no number")] Unnumbered,
