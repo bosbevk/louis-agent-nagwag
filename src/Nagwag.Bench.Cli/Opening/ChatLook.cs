@@ -2,25 +2,55 @@ using LouisAgent.Abstractions.Messages;
 using LouisAgent.Choices;
 using LouisAgent.Cli.Looks;
 using Nagwag.Bench.Cli.Messages;
+using Nagwag.Bench.Cli.Messages.Holes.Models;
+using Nagwag.Bench.Cli.Starting.Models;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Packs.Watch.Health;
+using Nagwag.Packs.Watch.Reading;
 
 namespace Nagwag.Bench.Cli.Opening;
 
 /// <summary>
-/// What the chat opens with: a card that says whose chat it is, and a row for the Eye's camera when its health is
-/// known.
+/// What the chat opens with: a card that says whose chat it is, a row for the Eye's camera when its health is known,
+/// and one for each of the two agents.
 /// </summary>
 public static class ChatLook
 {
     /// <summary>The look of a chat with the Eye this read is of.</summary>
-    public static CliLook Of(HealthRead opening) => new()
+    /// <param name="opening">The read of the Eye's health.</param>
+    /// <param name="models">The two agents' models.</param>
+    /// <param name="picturesGoToTheAi">Whether a photo may go to a model at all.</param>
+    public static CliLook Of(HealthRead opening, AgentModels models, bool picturesGoToTheAi)
     {
-        Name = MessageText.Format(BenchUserText.ChatName),
-        Purpose = MessageText.Format(BenchUserText.ChatPurpose),
-        Status = opening.Health is { } health && DescribeCamera(health) is { } camera ? [camera] : []
-    };
+        var camera = opening.Health is { } health ? DescribeCamera(health) : null;
+        var looks = picturesGoToTheAi && models.Looking.Sight != PictureSight.No;
+        return new CliLook
+        {
+            Name = MessageText.Format(BenchUserText.ChatName),
+            Purpose = MessageText.Format(BenchUserText.ChatPurpose),
+            Status =
+            [
+                .. camera is null ? (CliStatus[])[] : [camera],
+                DescribeAgent(ModelUserText.LookingAgent, models.Looking,
+                    looks ? DescribeEffort(models.Looking) : MessageText.Format(ModelUserText.GetsNoPhoto)),
+                DescribeAgent(ModelUserText.ManagerAgent, models.Manager, DescribeEffort(models.Manager))
+            ]
+        };
+    }
+
+    /// <summary>One agent, by the name its setting has, and the model it is on.</summary>
+    private static CliStatus DescribeAgent(ModelUserText agent, ChosenModel model, string note) =>
+        new(MessageText.Format(agent), model.Name) { Note = note };
+
+    /// <summary>How hard this agent thinks, or that nobody set it.</summary>
+    private static string DescribeEffort(ChosenModel model)
+    {
+        if (model.Effort is not { } effort) return MessageText.Format(ModelUserText.NoEffort);
+
+        var written = new AgentEffortHoles(effort.Wire());
+        return MessageText.Format(ModelUserText.AgentEffort, written);
+    }
 
     /// <summary>
     /// How the Eye's camera is, and whether it is a real one; nothing when the Eye doesn't say or can't see it now.

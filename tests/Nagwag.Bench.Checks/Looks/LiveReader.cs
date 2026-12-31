@@ -14,6 +14,7 @@ using LouisAgent.Core.Usage.Sinks;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Nagwag.Bench.Checks.Messages;
+using Nagwag.Bench.Cli.Starting.Sections.Agents;
 
 namespace Nagwag.Bench.Checks.Looks;
 
@@ -32,7 +33,12 @@ public sealed record LiveReader(IChatClient Model, string Name, DisplayCurrency 
         if (UsageLedger.Open(agent, limits.Host, prices) is not { } ledger)
             throw new InvalidOperationException(MessageText.Format(JudgeUserText.NoLedger));
 
-        var options = models.HostProfile();
+        var looking = new LlmSettings
+        {
+            Profile = AgentsOptions.ReadFrom(settings).Looking.Profile,
+            Profiles = models.Profiles
+        };
+        var options = looking.HostProfile();
         var clients = new LlmClientFactory([
             AnthropicProvider.Instance, OllamaProvider.Instance, OpenAiCompatibleProvider.Instance
         ]);

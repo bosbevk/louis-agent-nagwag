@@ -3,6 +3,7 @@ using Nagwag.Packs.Watch.Movements.Holding;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Reading;
+using Nagwag.Packs.Watch.Reading.Efforts;
 using Nagwag.Packs.Watch.Reading.First;
 
 namespace Nagwag.Packs.Watch.Movements.Story;
@@ -14,11 +15,11 @@ namespace Nagwag.Packs.Watch.Movements.Story;
 /// <param name="photographer">What takes the photo.</param>
 /// <param name="reader">What reads the small copy of it.</param>
 /// <param name="photos">How long a photo by itself may take.</param>
-/// <param name="effort">How hard the reader may think.</param>
+/// <param name="effort">How hard the reader may think, where it has no effort of its own.</param>
 internal sealed class FirstLook(EyePhotographer photographer, PictureReader reader, EventPhotoLimits photos,
     ReasoningEffort effort = ReasoningEffort.None)
 {
-    private readonly LeastThinking _thinking = new(effort);
+    private readonly LeastThinking _thinking = reader.Thinking ?? new LeastThinking(effort);
 
     /// <summary>Where a person asked to keep the evidence of this test.</summary>
     public Action<WatchPhotoRead>? RecordTestRead { get; init; }

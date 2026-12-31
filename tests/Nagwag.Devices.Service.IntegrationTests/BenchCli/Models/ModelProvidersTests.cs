@@ -76,12 +76,12 @@ public class ModelProvidersTests
     }
 
     /// <summary>
-    /// A movement wakes a model whose price is known. One nobody priced is never asked, and the start says why.
+    /// A movement has a model asked whether or not anybody priced it. Of one nobody did, the start says that its cost
+    /// can't be counted.
     /// </summary>
-    [TestCase("claude-haiku-5-5", true, "I'm watching. Your Eye is on.")]
-    [TestCase("a-model-nobody-priced", false,
-        "I don't know what a-model-nobody-priced costs, so I don't look by myself. Your Eye is on.")]
-    public async Task AMovement_WakesOnlyAModelWithAPrice(string name, bool woken, string first)
+    [TestCase("claude-haiku-5-5", false)]
+    [TestCase("a-model-nobody-priced", true)]
+    public async Task AMovement_IsAskedOfAModelWithoutAPriceToo(string name, bool isSaid)
     {
         // In an alert, since a model is asked only about a photo, and this Eye gives one.
         await using var eye = await StartInAnAlertAsync();
@@ -102,18 +102,18 @@ public class ModelProvidersTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(written, Does.Contain(first));
-            Assert.That(model.Asked, woken ? Is.Not.Empty : Is.Empty, written);
+            Assert.That(written, Does.Contain("I'm watching. Your Eye is on."));
+            Assert.That(written.Contains($"I can't count what {name} costs"), Is.EqualTo(isSaid));
+            Assert.That(model.Asked, Is.Not.Empty, written);
         });
     }
 
     /// <summary>
-    /// Prices from an address say too whether the model may look by itself, and no line on the screen speaks of them.
+    /// Prices from an address say too whether the model's cost can be counted, and no other line speaks of them.
     /// </summary>
-    [TestCase("claude-haiku-5-5", "I'm watching. Your Eye is on.")]
-    [TestCase("another-model",
-        "I don't know what claude-haiku-5-5 costs, so I don't look by myself. Your Eye is on.")]
-    public async Task PricesFromAnAddress_SayWhetherItLooksByItself(string priced, string first)
+    [TestCase("claude-haiku-5-5", false)]
+    [TestCase("another-model", true)]
+    public async Task PricesFromAnAddress_SayWhetherItsCostIsCounted(string priced, bool isSaid)
     {
         await using var eye = await PretendEye.StartAsync();
         using var model = new ModelStandIn { Prices = ModelStandIn.TableOf(priced) };
@@ -127,7 +127,8 @@ public class ModelProvidersTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(written, Does.Contain(first));
+            Assert.That(written, Does.Contain("I'm watching. Your Eye is on."));
+            Assert.That(written.Contains("I can't count what claude-haiku-5-5 costs"), Is.EqualTo(isSaid));
             Assert.That(written, Does.Not.Contain("prices"));
         });
     }

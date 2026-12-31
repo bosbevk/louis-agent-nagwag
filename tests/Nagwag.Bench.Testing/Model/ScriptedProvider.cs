@@ -20,8 +20,9 @@ public sealed class ScriptedProvider(ScriptedModel model) : ILlmProvider
     /// </summary>
     public IChatClient Create(LlmOptions options)
     {
-        model.Name = options.Model;
-        model.Requests.KeepSettings(options);
-        return new ModelViewClient(model, TimeProvider.System);
+        var asked = model.Looking is { } looking && looking.Name == options.Model ? looking : model;
+        asked.Name = options.Model;
+        asked.Requests.KeepSettings(options);
+        return new ModelViewClient(asked, TimeProvider.System);
     }
 }

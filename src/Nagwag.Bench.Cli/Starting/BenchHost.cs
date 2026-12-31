@@ -60,6 +60,7 @@ public static class BenchHost
         // Each read for its refusal alone: whoever needs one reads it again from these settings.
         PictureConsent.IsGiven(builder.Configuration);
         ModelPictures.RequireReadable(builder.Configuration);
+        AgentModels.RequireReadable(builder.Configuration);
         ModelWarmthOptions.RequireReadable(builder.Configuration);
         LookSwitch.IsOn(builder.Configuration);
         EyeParts.ReadFrom(builder.Configuration);

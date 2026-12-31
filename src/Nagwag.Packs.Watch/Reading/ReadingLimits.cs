@@ -1,3 +1,4 @@
+using Microsoft.Extensions.AI;
 using Nagwag.Devices.Contract.Ranges;
 using Nagwag.Packs.Watch.Marks.Scales;
 
@@ -34,6 +35,11 @@ public sealed record ReadingLimits(TimeSpan OnePicture, TimeSpan SeveralPictures
 
     /// <summary>How the model says places in a picture, or none when it gives none.</summary>
     public IPlaceWay? Places { get; init; }
+
+    /// <summary>
+    /// How hard the model thinks about every picture, whoever asks for the reading; none leaves it to each of them.
+    /// </summary>
+    public ReasoningEffort? Effort { get; init; }
 
     /// <summary>
     /// The tokens an answer may have besides, when it lists people one by one: as many as the most that are read take.

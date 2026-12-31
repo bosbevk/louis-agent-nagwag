@@ -113,34 +113,42 @@ public sealed class EmptyLooksTests
     }
 
     /// <summary>
-    /// While an animal or a vehicle stays, or part of the photo can't be seen, no look pauses, though none of it is
-    /// news any more.
+    /// While an animal stays, a car drives on, another part of the photo can't be seen each time, an answer breaks off
+    /// and may have lost somebody, or the reader's words may mean a person, no look pauses.
     /// </summary>
-    [TestCase("a cat")]
-    [TestCase("a car")]
-    [TestCase("a corner nobody can see")]
-    [TestCase("a list that broke off")]
-    public async Task WhatStaysInView_LeavesNoPause(string shows)
+    [TestCase("a cat", "a cat")]
+    [TestCase("a car", "the car further on")]
+    [TestCase("a corner nobody can see", "a door nobody can see")]
+    [TestCase("a list that broke off", "a list that broke off")]
+    [TestCase("a doubt about somebody", "a doubt about somebody")]
+    [TestCase("a person's shape", "a person's shape")]
+    [TestCase("a thing like a man", "a thing like a man")]
+    public async Task WhatMayMatter_LeavesNoPause(string shows, string then)
     {
         await using var visit = await BeginAsync(Limits);
         await visit.Rig.UntilLookIsSetAsync(2);
-        var reading = Reading(shows);
-        var known = reading.Replace("\"another_one\",\"like\":null", "\"on_the_list\",\"like\":1",
-            StringComparison.Ordinal);
-        visit.ShowInTurn([.. Enumerable.Repeat(ShowLater, 12)]);
-        visit.Rig.Clock.Advance(TimeSpan.FromSeconds(2));
+        ShowByTurns(visit, shows, then);
 
         await visit.Rig.UntilAsync(() => visit.Reader.Asks.Count >= 16, "Twelve more looks");
 
         Assert.That((CountOf(visit, 2), CountOf(visit, 5)), Is.EqualTo((1, 0)));
+    }
 
-        /// <summary>The same, a moment on. From the second photo on it is the one on the list.</summary>
-        Task<string> ShowLater()
-        {
-            visit.Rig.Clock.Advance(TimeSpan.FromMilliseconds(1));
-            var isKnown = visit.Reader.Asks.Count > 5;
-            return Task.FromResult(isKnown ? known : reading);
-        }
+    /// <summary>
+    /// A car that stands where it stood, or the same part that can't be seen however the reader puts it, is no news
+    /// after its first look, so the pauses come back.
+    /// </summary>
+    [TestCase("a car", "a car")]
+    [TestCase("a corner nobody can see", "that corner in other words")]
+    public async Task WhatStaysAsItWas_LetsThePausesComeBack(string shows, string then)
+    {
+        await using var visit = await BeginAsync(Limits);
+        await visit.Rig.UntilLookIsSetAsync(2);
+        ShowByTurns(visit, shows, then);
+
+        await visit.Rig.UntilAsync(() => CountOf(visit, 2) == 2, "The next pause");
+
+        Assert.That(visit.Reader.Asks.Count, Is.EqualTo(8), "the first look at it, and three at the same");
     }
 
     /// <summary>
@@ -207,12 +215,33 @@ public sealed class EmptyLooksTests
     /// <summary>A visit in which one movement was noticed, the sensors stay on and each photo shows nobody.</summary>
     private static async Task<FollowRig> BeginAsync(WakeLimits limits, DesktopPacketInput? packets = null)
     {
-        var visit = new FollowRig(most: limits, realPhoto: packets is not null, packetInput: packets);
+        var visit = new FollowRig(most: limits, givesPlaces: true, packetInput: packets);
         visit.Show(FollowRig.Nobody);
         visit.Rig.Watch.Hear(SensorsNow.Notices);
         visit.Rig.Move();
         await visit.Rig.UntilAsync(() => visit.Reader.Asks.Count >= 1, "The first look");
         return visit;
+    }
+
+    /// <summary>
+    /// Ends the pause, and has the looks after it show these two by turns, each a moment on. Whatever the first of them
+    /// showed is the one on the list from then on.
+    /// </summary>
+    private static void ShowByTurns(FollowRig visit, string shows, string then)
+    {
+        visit.ShowInTurn([.. Enumerable.Range(0, 20).Select(at => (Func<Task<string>>)(() => Show(at)))]);
+        visit.Rig.Clock.Advance(TimeSpan.FromSeconds(2));
+
+        /// <summary>What the look shows that comes this many after the pause.</summary>
+        Task<string> Show(int at)
+        {
+            visit.Rig.Clock.Advance(TimeSpan.FromMilliseconds(1));
+            var reading = Reading(at % 2 == 0 ? shows : then);
+            return Task.FromResult(at == 0
+                ? reading
+                : reading.Replace("\"another_one\",\"like\":null", "\"on_the_list\",\"like\":1",
+                    StringComparison.Ordinal));
+        }
     }
 
     /// <summary>How often a wait this many seconds long was set.</summary>
@@ -229,7 +258,14 @@ public sealed class EmptyLooksTests
         "a car" => WithNobody(Other("vehicle")),
         "a box" => WithNobody(Other("thing")),
         "too dark" => FollowRig.TooDark,
+        // In the same third of the photo, so only its box says that it moved.
+        "the car further on" => WithNobody(Other("vehicle", "[150,300,330,500]")),
         "a corner nobody can see" => WithNobody(cannotSee: "the left corner"),
+        "that corner in other words" => WithNobody(cannotSee: "still the corner left"),
+        "a door nobody can see" => WithNobody(cannotSee: "behind the door"),
+        "a doubt about somebody" => WithNobody(cannotSee: "Somebody may be behind the curtain"),
+        "a person's shape" => WithNobody(Other("thing", name: "person shape")),
+        "a thing like a man" => WithNobody(Other("thing", does: "stands like a man")),
         "writing" => WithNobody(writing: "true"),
         _ => """{"people":0,"writing_to_you":false,"persons":[],"others":["""
     };
@@ -242,9 +278,10 @@ public sealed class EmptyLooksTests
           """;
 
     /// <summary>An animal, a vehicle or a thing, as the reader gives one.</summary>
-    private static string Other(string kind) =>
+    private static string Other(string kind, string box = "[0,300,200,500]", string name = "red one",
+        string does = "stands") =>
         $$"""
-          {"kind":"{{kind}}","name":"red {{kind}}","match":"another_one","like":null,"spot":"left","box":[],
-           "colour":"red","size":"large","does":"stands"}
+          {"kind":"{{kind}}","name":"{{name}}","match":"another_one","like":null,"spot":"left","box":{{box}},
+           "colour":"red","size":"large","does":"{{does}}"}
           """;
 }

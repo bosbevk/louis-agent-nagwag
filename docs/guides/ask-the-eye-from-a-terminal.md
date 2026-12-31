@@ -99,7 +99,7 @@ really arrived. Ctrl+C stops it.
 ## The first lines
 
 The program knows the Eyes it ships with, so you copy no hash. It opens with a card named louis-agent Eye, a row about
-the camera, such as `Camera   ok   pretend`, and a few lines:
+the camera, such as `Camera   ok   pretend`, a row for each agent with its model and effort, and a few lines:
 
 - `I'm watching. Your Eye is on.`, or why it isn't watching.
 - What is wrong, what is in fault and what is pretend, such as `This is a pretend Eye.`, only when there is something
@@ -188,6 +188,9 @@ Each profile has its own key, under `Llm:Profiles:<name>:ApiKey`, so `sonnet` wa
 `openai-compatible` can't do without. `ModelPictures:<name>:CanSee` is `yes`, `no` or `untried`. It belongs to the
 profile, so check it when you put another model in one.
 
+`Llm:Profile` is the model for everything. To have one model read the photos and another talk to you, see
+[which model each agent runs on](the-settings.md#which-model-each-agent-runs-on).
+
 For the address, use one you trust, over `https`, or a model on your own computer. Write it whole, with no user name or
 password in it. A key goes only over `https` or to this computer. A model on another computer at home that wants no key
 may use `http`. If an address won't do, the start names the setting to mend.
@@ -204,8 +207,9 @@ dotnet user-secrets set "ModelPictures:home:CanSee" "untried"
 dotnet user-secrets set "Llm:Profile" "home"
 ```
 
-The model also needs a price, or the chat doesn't look by itself. Add this line under `models` in `prices.json`, beside
-the program, or in `src/Nagwag.Bench.Cli/prices.json` before you publish again. It costs nothing on your own computer:
+Without a price the model works all the same, but the chat says it can't count what it costs. To have it counted, add
+this line under `models` in `prices.json`, beside the program, or in `src/Nagwag.Bench.Cli/prices.json` before you
+publish again. It costs nothing on your own computer:
 
 ```json
 "qwen3-vl:4b": { "input": 0, "output": 0, "cache_read": 0, "cache_write_5m": 0, "cache_write_1h": 0 }
@@ -216,7 +220,7 @@ as free. With `Agent:PricesUrl` set, the prices there count instead, and the fil
 
 The start tells you where you stand. A model that can't see gets no picture, and it says it can't look. For an `untried`
 one it says nobody has tested how well it sees, and an answer naming nothing and nobody is told as "can't tell". With no
-price it says it doesn't know the cost, so it doesn't look by itself. While a photo may go to a model, it says which and
+price it says it can't count the cost, and looks all the same. While a photo may go to a model, it says which and
 where, such as "on this computer". For an `http` model on another computer, that line ends "and the way there isn't
 protected".
 

@@ -1,3 +1,6 @@
+using Nagwag.Packs.Watch.Marks;
+using Nagwag.Packs.Watch.Marks.Checking;
+using Nagwag.Packs.Watch.Movements.Story.Room.Members;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Reading.Story;
 
@@ -11,12 +14,34 @@ namespace Nagwag.Packs.Watch.Movements.Story.Room;
 /// All that happened and the person wasn't told of, of earlier looks too, the oldest first. None of it is that nothing
 /// changed.
 /// </param>
+/// <param name="Before">What the reader said of the look before it; none for the first of a visit.</param>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md">the framework's ADR 0040: records for values, classes for things</seealso>
 public sealed record RoomLook(DateTimeOffset At, StoryReading Reading, IReadOnlyList<SeenPerson> People,
-    IReadOnlyList<RoomStep> Untold)
+    IReadOnlyList<RoomStep> Untold, StoryReading? Before)
 {
     /// <summary>Whether somebody who was there isn't in it, and isn't told of as gone yet.</summary>
     public bool MissesSomebody { get; init; }
+
+    /// <summary>
+    /// Whether the animals and things in it are as they were in the look before, and nothing is out of sight that
+    /// wasn't then.
+    /// </summary>
+    public bool IsAsBefore =>
+        !Untold.Any(step => step.At == At) && Reading.Others.All(StandsWhereItStood) &&
+        !ComparedWords.SayMore(Reading.CannotSee, Before?.CannotSee ?? "");
+
+    /// <summary>
+    /// Whether what the reader can't see, or a thing it names, may be a person, however often it said so before.
+    /// </summary>
+    public bool MayHoldAPerson => MarkKinds.MayMeanAPerson(Reading.CannotSee) ||
+        Reading.Others.Any(one => MarkKinds.MayMeanAPerson($"{one.Name} {one.Does}"));
+
+    /// <summary>
+    /// Whether one of its kind was in this place in the look before. With no places nothing says it moved.
+    /// </summary>
+    private bool StandsWhereItStood(StoryOther now) =>
+        Before?.Others.Any(then => then.Kind == now.Kind &&
+            (now.Area is not { } here || then.Area is not { } there || Overlap.AreAlike(here, there))) is true;
 
     /// <summary>How much is untold, for a log say, and nothing a model said.</summary>
     public override string ToString() => $"{nameof(RoomLook)}, {Untold.Count} untold";

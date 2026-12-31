@@ -100,7 +100,7 @@ public sealed class WatchPack : IAgentPack
     /// <summary>Opens every photo the person asks to see, so it knows which of them is the last.</summary>
     private readonly PhotoOpener _opener;
 
-    /// <summary>Makes what reads the photos the program takes by itself; none while none may go to a model.</summary>
+    /// <summary>Makes what reads a photo, for the tools and the watch; none while none may go to a model.</summary>
     private readonly Func<PictureReader?> _makeReader;
     private readonly Func<Exception, ModelRefusal>? _refusalOf;
 
@@ -154,8 +154,7 @@ public sealed class WatchPack : IAgentPack
                 CreateTools: _ =>
                 [
                     new PhotoTools(photographer, screen,
-                        new PhotoReading(ReaderWith(readingModel, readingLimits, sight), screen, tryTakeReading,
-                            _people, sight), _opener)
+                        new PhotoReading(_makeReader(), screen, tryTakeReading, _people, sight), _opener)
                     {
                         KeepForQuestion = wakes && readingModel is not null && sight != PictureSight.No
                     }
@@ -165,8 +164,7 @@ public sealed class WatchPack : IAgentPack
                 Skill: null, MissingSettings: _ => [],
                 CreateTools: _ =>
                 [
-                    new ViewTools(photographer, screen, ReaderWith(readingModel, readingLimits, sight),
-                        tryTakeReading, _people, sight, _opener)
+                    new ViewTools(photographer, screen, _makeReader(), tryTakeReading, _people, sight, _opener)
                 ],
                 ToolTypes: [typeof(ViewTools)]),
             new PackToolset(Health, "Says how the Eye is", Skill: null, MissingSettings: _ => [],
@@ -183,8 +181,8 @@ public sealed class WatchPack : IAgentPack
                     (_, true) => ToldGuide,
                     _ => ToldGuideWithNoWatch
                 }, MissingSettings: _ => [],
-                CreateTools: _ => !wakes ? [] : AskToldPhotoTools.MakeSet(Notes, findMessage,
-                    ReaderWith(readingModel, readingLimits, sight), tryTakeReading, sight, _opener),
+                CreateTools: _ => !wakes ? [] : AskToldPhotoTools.MakeSet(Notes, findMessage, _makeReader(),
+                    tryTakeReading, sight, _opener),
                 ToolTypes: wakes ? [typeof(ToldPhotoTools), typeof(AskToldPhotoTools)] : []),
             new PackToolset(Ending, "Ends a turn the AI was woken for", Skill: null, MissingSettings: _ => [],
                 CreateTools: _ => [new EndingTools(_turn)], ToolTypes: [typeof(EndingTools)]),
@@ -192,7 +190,7 @@ public sealed class WatchPack : IAgentPack
                 MissingSettings: _ => [],
                 CreateTools: _ =>
                 {
-                    var reader = ReaderWith(readingModel, readingLimits, sight)!;
+                    var reader = _makeReader()!;
                     return
                     [
                         new LookTools(_turn, photographer, reader, waking.Photo, _people, RecordTestRead),
@@ -339,7 +337,7 @@ public sealed class WatchPack : IAgentPack
 
     /// <summary>What reads a photo with this model, or nothing when there is none.</summary>
     private static PictureReader? ReaderWith(Func<IChatClient>? model, ReadingLimits limits, PictureSight sight,
-        Func<Exception, ModelRefusal>? refusalOf = null)
+        Func<Exception, ModelRefusal>? refusalOf)
     {
         if (model is null) return null;
 

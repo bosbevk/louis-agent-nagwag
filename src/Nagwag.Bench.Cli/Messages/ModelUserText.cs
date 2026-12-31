@@ -4,7 +4,10 @@ using Nagwag.Bench.Cli.Messages.Holes.Models;
 
 namespace Nagwag.Bench.Cli.Messages;
 
-/// <summary>What the person reads at the start of the model in use: where it runs and what it can't do.</summary>
+/// <summary>
+/// What the person reads at the start of the models in use: which agent is on which, where one runs and what it can't
+/// do.
+/// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0009-message-text-as-enum-templates.md">the framework's ADR 0009: message text as enum templates</seealso>
 public enum ModelUserText
 {
@@ -33,5 +36,17 @@ public enum ModelUserText
 
     [Description("{Model} can't see pictures, so none goes to it.")]
     [Holes(typeof(ModelHoles))]
-    NoneGoes
+    NoneGoes,
+
+    [Description("Looking agent")] LookingAgent,
+
+    [Description("Manager agent")] ManagerAgent,
+
+    [Description("effort {Effort}")]
+    [Holes(typeof(AgentEffortHoles))]
+    AgentEffort,
+
+    [Description("effort not set")] NoEffort,
+
+    [Description("gets no photo")] GetsNoPhoto
 }

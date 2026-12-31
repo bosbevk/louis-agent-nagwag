@@ -34,6 +34,16 @@ internal sealed record SettingRule<TOptions>(string Name, string Least, string M
         return new SettingRule<TOptions>(name, words[0], words[^1], CanBeRead<T>, _ => true);
     }
 
+    /// <summary>The same for one whose blank chooses nothing. A number is never one of the words.</summary>
+    public static SettingRule<TOptions> ForOptionalChoice<T>(string name)
+        where T : struct, Enum =>
+        ForChoice<T>(name) with
+        {
+            CanRead = setting => string.IsNullOrWhiteSpace(setting.Value) ||
+                                 SettingChoice.TryParse<T>(setting.Value, out _),
+            MayBeBlank = true
+        };
+
     /// <summary>The rule for the setting of this name, held to this range.</summary>
     public static SettingRule<TOptions> For<T>(string name, Func<TOptions, T> read, AllowedRange<T> range)
         where T : IComparable<T> =>

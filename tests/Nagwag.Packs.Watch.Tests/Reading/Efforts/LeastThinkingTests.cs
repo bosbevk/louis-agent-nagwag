@@ -1,8 +1,8 @@
 using Microsoft.Extensions.AI;
-using Nagwag.Packs.Watch.Movements.Story;
+using Nagwag.Packs.Watch.Reading.Efforts;
 using Nagwag.Packs.Watch.Reading.Failures;
 
-namespace Nagwag.Packs.Watch.Tests.Movements.Story;
+namespace Nagwag.Packs.Watch.Tests.Reading.Efforts;
 
 /// <summary>What is learned from a model that turns down a request without any thinking.</summary>
 public sealed class LeastThinkingTests

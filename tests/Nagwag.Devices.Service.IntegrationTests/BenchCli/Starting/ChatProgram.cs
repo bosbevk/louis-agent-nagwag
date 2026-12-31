@@ -34,7 +34,7 @@ internal sealed class ChatProgram : IDisposable
     [
         "Agent__", "Llm__", "McpServers__", "Pictures__", "EyePhotos__", "EyeHealth__", "EventPhotos__",
         "ChatLines__", "Awake__", "PictureReading__", "EyeWithMotors__", "EyeWithoutMotors__", "EyeParts__",
-        "EyeLine__", "ModelPictures__", "ModelWarmth__"
+        "EyeLine__", "ModelPictures__", "ModelWarmth__", "Agents__"
     ];
 
     /// <summary>How long the program may take to start, find what is missing and end.</summary>

@@ -2,8 +2,10 @@ using Microsoft.Extensions.AI;
 using Nagwag.Devices.Contract.Camera.Strip;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Waking;
+using Nagwag.Packs.Watch.Movements.Waking.Following.Actions;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Reading;
+using Nagwag.Packs.Watch.Reading.Doing;
 using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Pictures.Opening;
 using Nagwag.Testing;
@@ -183,11 +185,15 @@ public sealed class VisitActionTests
         });
     }
 
-    /// <summary>An action reader that times out cannot prevent ordinary narration.</summary>
-    [Test]
-    public async Task ASlowActionRead_IsStoppedAndOrdinaryNarrationFollows()
+    /// <summary>
+    /// An action reader that times out cannot prevent ordinary narration, however hard a person has it think.
+    /// </summary>
+    [TestCase(null)]
+    [TestCase(ReasoningEffort.High)]
+    public async Task ASlowActionRead_IsStoppedAndOrdinaryNarrationFollows(ReasoningEffort? effort)
     {
-        await using var visit = await VisitAsync(WakeLimits.Default with { ReadVisitActions = true }, wordsWithin: 1);
+        await using var visit = await VisitAsync(WakeLimits.Default with { ReadVisitActions = true }, wordsWithin: 1,
+            effort: effort);
         var reply = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         visit.ShowInTurn(() => Task.FromResult(FollowRig.TwoPeople(man: 1)), () => reply.Task);
         visit.Rig.MoveAfterSeconds(3);
@@ -207,6 +213,19 @@ public sealed class VisitActionTests
         {
             reply.TrySetResult(Answer);
         }
+    }
+
+    /// <summary>A model that thinks has longer for an action, but never longer than the words may wait.</summary>
+    [TestCase(0, null, 15)]
+    [TestCase(0, ReasoningEffort.High, 20)]
+    [TestCase(1, ReasoningEffort.High, 1)]
+    public async Task Thinking_GetsMoreTimeWithinTheWords(int wordsWithin, ReasoningEffort? effort, int seconds)
+    {
+        await using var visit = new FollowRig(effort: effort);
+        var limits = WakeLimits.Default with { WordsWithin = TimeSpan.FromSeconds(wordsWithin) };
+        var action = new VisitAction(null!, limits, DoingLimits.Watch, visit.Rig.Clock);
+
+        Assert.That(action.LongestReadBy(visit.Story), Is.EqualTo(TimeSpan.FromSeconds(seconds)));
     }
 
     /// <summary>Quiet cancels the action request and the narrator cannot announce a late reply.</summary>
@@ -242,10 +261,10 @@ public sealed class VisitActionTests
     /// <summary>Starts a visit, then keeps eight earlier frames at their actual three-second capture times.</summary>
     private static async Task<FollowRig> VisitAsync(WakeLimits limits, int timed = 8,
         PictureSight sight = PictureSight.Yes, int wordsWithin = 0, Action<WatchPhotoRead>? record = null,
-        int unreadable = 0, Action<DeadlineClock>? setClock = null)
+        int unreadable = 0, Action<DeadlineClock>? setClock = null, ReasoningEffort? effort = null)
     {
         var visit = new FollowRig(most: limits, realPhoto: true, sight: sight, wordsWithin: wordsWithin,
-            useReaderClock: true, recordTestRead: record);
+            useReaderClock: true, recordTestRead: record, effort: effort);
         try
         {
             setClock?.Invoke(visit.Rig.Clock);

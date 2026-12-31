@@ -4,21 +4,23 @@ using LouisAgent.Core.Hosting;
 using LouisAgent.Core.Usage.Records;
 using Microsoft.Extensions.AI;
 using Nagwag.Bench.Cli.Thinking;
-using Nagwag.Packs.Watch.Movements.Story;
 using Nagwag.Packs.Watch.Movements.Waking;
+using Nagwag.Packs.Watch.Reading.Efforts;
 
 namespace Nagwag.Bench.Cli.Awake;
 
 /// <summary>
-/// The AI that is woken: a second agent beside the chat's, on the same model, with a conversation of its own that lasts
-/// as long as the chat. Its turns are nobody's in the records, since no person asked for them.
+/// The AI that is woken: the Manager agent a second time, on the chat's model and with a conversation of its own that
+/// lasts as long as the chat. Its turns are nobody's in the records, since no person asked for them.
 /// </summary>
 /// <param name="engines">
 /// Gives where the framework makes agents. It is asked at the first turn, since there is none before the chat is open.
 /// </param>
 /// <param name="toolsets">The only toolsets it has.</param>
 /// <param name="limits">What one of its turns may use.</param>
-internal sealed class AwakeAgent(Func<AgentEngineFactory> engines, IReadOnlyList<string> toolsets, WakeLimits limits)
+/// <param name="effort">How hard the Manager agent thinks, where a person set it; none leaves it to the limits.</param>
+internal sealed class AwakeAgent(Func<AgentEngineFactory> engines, IReadOnlyList<string> toolsets, WakeLimits limits,
+    ReasoningEffort? effort)
 {
     /// <summary>
     /// How many turns one conversation holds. Each turn sends all of it again, so one that lasted all night would cost
@@ -30,7 +32,7 @@ internal sealed class AwakeAgent(Func<AgentEngineFactory> engines, IReadOnlyList
     private readonly string _session = $"{AwakeIdentity.IdentityName}_{Guid.NewGuid():N}";
 
     private readonly AwakeIdentity _identity = new();
-    private readonly LeastThinking _thinking = new(limits.Thinking);
+    private readonly LeastThinking _thinking = new(effort ?? limits.Thinking);
     private AgentEngine? _engine;
     private Conversation? _conversation;
     private int _turns;

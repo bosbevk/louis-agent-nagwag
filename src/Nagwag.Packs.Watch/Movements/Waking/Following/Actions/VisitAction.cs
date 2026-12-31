@@ -48,8 +48,8 @@ internal sealed class VisitAction(AwakeParts parts, WakeLimits limits, DoingLimi
     public bool CanRead(StoryLook story) =>
         limits.ReadVisitActions && !_unsupported && parts.CanLook && story.CanReadActions;
 
-    /// <summary>The longest one read may take.</summary>
-    public TimeSpan LongestRead => AnswerRoom.LongestAnswer;
+    /// <summary>The longest one read by this reader may take.</summary>
+    public TimeSpan LongestReadBy(StoryLook story) => AnswerRoomOf(story).LongestAnswer;
 
     /// <summary>What a model is asked about a packet; none when its stills can't make a question.</summary>
     public DoingQuestion? MakeQuestion(VisitPacket packet) =>
@@ -63,10 +63,16 @@ internal sealed class VisitAction(AwakeParts parts, WakeLimits limits, DoingLimi
         CancellationToken stop) =>
         ReadQuestionAsync(story, [.. packet.Earlier.OfType<VisitPhoto>()], packet.Current.Photo, question, stop);
 
-    /// <summary>The room for an answer, which is never longer than the person's words may wait.</summary>
-    private DoingLimits AnswerRoom => limits.WordsWithin > TimeSpan.Zero && limits.WordsWithin < room.LongestAnswer
-        ? room with { LongestAnswer = limits.WordsWithin }
-        : room;
+    /// <summary>
+    /// The room for an answer, thinking counted in, which is never longer than the person's words may wait.
+    /// </summary>
+    private DoingLimits AnswerRoomOf(StoryLook story)
+    {
+        var thinking = story.WithTimeToThink(room);
+        return limits.WordsWithin > TimeSpan.Zero && limits.WordsWithin < thinking.LongestAnswer
+            ? thinking with { LongestAnswer = limits.WordsWithin }
+            : thinking;
+    }
 
     /// <summary>Reads a prepared question and pairs the answer with the exact frames sent.</summary>
     private async Task<DoingReading?> ReadQuestionAsync(StoryLook story, IReadOnlyList<VisitPhoto> earlier,
@@ -75,7 +81,7 @@ internal sealed class VisitAction(AwakeParts parts, WakeLimits limits, DoingLimi
         stop.ThrowIfCancellationRequested();
         try
         {
-            var observation = OneObservation(await story.ReadActionAsync(question, AnswerRoom, stop));
+            var observation = OneObservation(await story.ReadActionAsync(question, AnswerRoomOf(story), stop));
             Record(story.RecordTestRead, current, question, earlier, observation, null, stop);
             return observation;
         }

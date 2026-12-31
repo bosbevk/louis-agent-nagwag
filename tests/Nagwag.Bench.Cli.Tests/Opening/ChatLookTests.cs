@@ -1,15 +1,19 @@
 using LouisAgent.Cli.Looks;
+using LouisAgent.Core.Config.Choices;
 using Nagwag.Bench.Cli.Opening;
+using Nagwag.Bench.Cli.Starting.Models;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.Health.Reporting.Switches;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Packs.Watch.Health;
+using Nagwag.Packs.Watch.Reading;
 
 namespace Nagwag.Bench.Cli.Tests.Opening;
 
 /// <summary>
-/// What the chat's card and its table say: whose chat it is, and how the Eye's camera is as far as the opening read it.
+/// What the chat's card and its table say: whose chat it is, how the Eye's camera is as far as the opening read it,
+/// and which model each agent is on.
 /// </summary>
 public sealed class ChatLookTests
 {
@@ -17,7 +21,7 @@ public sealed class ChatLookTests
     [Test]
     public void TheCard_SaysWhoseChatItIs()
     {
-        var look = ChatLook.Of(Read(PartHealth.Ok(DevicePart.CameraModule)));
+        var look = LookOf(Read(PartHealth.Ok(DevicePart.CameraModule)));
 
         Assert.Multiple(() =>
         {
@@ -36,14 +40,14 @@ public sealed class ChatLookTests
     [TestCase(PartCondition.Unavailable, PartReason.NoResponse, "unavailable", CliStatusLevel.Bad)]
     public void TheCamera_HasARow(PartCondition condition, PartReason? reason, string word, CliStatusLevel level)
     {
-        var look = ChatLook.Of(Read(new PartHealth(DevicePart.CameraModule, condition, reason)));
+        var rows = CameraRowsOf(Read(new PartHealth(DevicePart.CameraModule, condition, reason)));
 
         var camera = new CliStatus("Camera", word)
         {
             Level = level,
             Note = "real"
         };
-        Assert.That(look.Status, Is.EqualTo(new[] { camera }));
+        Assert.That(rows, Is.EqualTo(new[] { camera }));
     }
 
     /// <summary>
@@ -53,9 +57,9 @@ public sealed class ChatLookTests
     [TestCase(PartCondition.NotMonitored, PartReason.NoDriver, "not_monitored")]
     public void ACameraNobodySees_IsNotCalledReal(PartCondition condition, PartReason reason, string word)
     {
-        var look = ChatLook.Of(Read(new PartHealth(DevicePart.CameraModule, condition, reason)));
+        var rows = CameraRowsOf(Read(new PartHealth(DevicePart.CameraModule, condition, reason)));
 
-        Assert.That(look.Status, Is.EqualTo(new[] { new CliStatus("Camera", word) }));
+        Assert.That(rows, Is.EqualTo(new[] { new CliStatus("Camera", word) }));
     }
 
     /// <summary>A pretend camera that works is never told as a real one.</summary>
@@ -64,7 +68,7 @@ public sealed class ChatLookTests
     {
         var read = Read([DevicePart.CameraModule], PartHealth.Ok(DevicePart.CameraModule));
 
-        Assert.That(ChatLook.Of(read).Status.Select(row => row.Note), Is.EqualTo(new[] { "pretend" }));
+        Assert.That(CameraRowsOf(read).Select(row => row.Note), Is.EqualTo(new[] { "pretend" }));
     }
 
     /// <summary>
@@ -81,11 +85,51 @@ public sealed class ChatLookTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(ChatLook.Of(HealthRead.Unread(new TimeoutException())).Status, Is.Empty);
-            Assert.That(ChatLook.Of(Read(PartHealth.Ok(DevicePart.Radar))).Status, Is.Empty);
-            Assert.That(ChatLook.Of(HealthRead.Of(health)).Status, Is.Empty);
+            Assert.That(CameraRowsOf(HealthRead.Unread(new TimeoutException())), Is.Empty);
+            Assert.That(CameraRowsOf(Read(PartHealth.Ok(DevicePart.Radar))), Is.Empty);
+            Assert.That(CameraRowsOf(HealthRead.Of(health)), Is.Empty);
         });
     }
+
+    /// <summary>
+    /// Each agent has a row under the camera's, with its model and how hard it thinks, or that nobody set that.
+    /// </summary>
+    [Test]
+    public void EachAgent_HasARow()
+    {
+        var look = LookOf(Read(PartHealth.Ok(DevicePart.CameraModule)));
+
+        Assert.That(look.Status.Skip(1), Is.EqualTo(new[]
+        {
+            new CliStatus("Looking agent", "a-model") { Note = "effort low" },
+            new CliStatus("Manager agent", "another") { Note = "effort not set" }
+        }));
+    }
+
+    /// <summary>
+    /// With the photos kept at home, or a model that can't see, the Looking agent's row says that it gets none.
+    /// </summary>
+    [TestCase(false, PictureSight.Yes)]
+    [TestCase(true, PictureSight.No)]
+    public void ALookingAgentWithNoPhotos_IsSaidToGetNone(bool picturesGo, PictureSight sight)
+    {
+        var models = Models with { Looking = Models.Looking with { Sight = sight } };
+
+        var look = ChatLook.Of(Read(), models, picturesGo);
+
+        Assert.That(look.Status.Select(row => row.Note), Is.EqualTo(new[] { "gets no photo", "effort not set" }));
+    }
+
+    /// <summary>Two agents on two models, the first told to think a little.</summary>
+    private static AgentModels Models { get; } = new(
+        new ChosenModel("a-model", "at a-place", PictureSight.Yes, HasPrice: true) { Effort = ThinkingEffort.Low },
+        new ChosenModel("another", "at another-place", PictureSight.Untried, HasPrice: true));
+
+    /// <summary>The look of a chat with these two agents, whose photos may go out.</summary>
+    private static CliLook LookOf(HealthRead read) => ChatLook.Of(read, Models, picturesGoToTheAi: true);
+
+    /// <summary>What its table says above the two agents.</summary>
+    private static IEnumerable<CliStatus> CameraRowsOf(HealthRead read) => LookOf(read).Status.SkipLast(2);
 
     /// <summary>A read of an Eye with these parts, none of them pretend.</summary>
     private static HealthRead Read(params IReadOnlyList<PartHealth> parts) => Read([], parts);

@@ -8,6 +8,7 @@ using LouisAgent.Core.Llm.ToolSearch;
 using LouisAgent.Core.Llm.UsageMapping;
 using Microsoft.Extensions.AI;
 using Nagwag.Bench.Cli.ModelView;
+using Nagwag.Packs.Watch.Reading.Efforts;
 
 namespace Nagwag.Bench.Cli.Thinking;
 
@@ -28,11 +29,18 @@ public sealed class UnshownThinkingProvider(ILlmProvider inner) : ILlmProvider
     /// <inheritdoc />
     public string Name => inner.Name;
 
+    /// <summary>
+    /// How hard the person's own chat thinks, where they set it for the Manager agent; none leaves it to the profile.
+    /// </summary>
+    public ReasoningEffort? ManagerEffort { get; init; }
+
     /// <inheritdoc />
     public IChatClient Create(LlmOptions options)
     {
         var client = new ModelViewClient(inner.Create(options), TimeProvider.System);
-        return new UnshownThinkingClient(new TurnThinkingClient(new UnshownKeyClient(client, options.ApiKey)));
+        // Kept with the client, so what is learned of this model isn't taken for true of another.
+        var usual = ManagerEffort is { } effort ? new LeastThinking(effort) : null;
+        return new UnshownThinkingClient(new TurnThinkingClient(new UnshownKeyClient(client, options.ApiKey), usual));
     }
 
     /// <inheritdoc />

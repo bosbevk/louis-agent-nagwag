@@ -106,6 +106,20 @@ public enum SettingUserText
     [Holes(typeof(UnknownProviderHoles))]
     UnknownProvider,
 
+    [Description("""
+        {Key} names no model I know. It may be {Known}, or blank for the one Llm:Profile names.
+        Mend it, wherever you set it.
+        """)]
+    [Holes(typeof(UnknownProfileHoles))]
+    UnknownProfile,
+
+    [Description("""
+        {Key} names a model that can't see photos, and the Looking agent reads them. Name one that can,
+        or leave it blank for the one Llm:Profile names.
+        """)]
+    [Holes(typeof(SettingKeyHoles))]
+    LookingAgentCantSee,
+
     [Description("{Key} is missing or blank: a model that speaks OpenAI's way needs its address.")]
     [Holes(typeof(SettingKeyHoles))]
     NoModelAddress,

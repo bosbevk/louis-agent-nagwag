@@ -56,15 +56,16 @@ public static class ChatOpening
     /// <param name="picturesGoToTheAi">Whether a picture may go to a model at all.</param>
     /// <param name="eventPhotos">Whether a photo may open by itself.</param>
     /// <param name="parts">What the Eye has.</param>
-    /// <param name="model">The model in use: where it runs, whether it sees and whether its price is known.</param>
-    /// <param name="wakes">
-    /// Whether the settings have the AI woken for what the sensors notice. One whose price isn't known isn't woken.
+    /// <param name="models">
+    /// The two agents' models: where the one that looks runs, whether it sees, and whether each has a known price.
     /// </param>
+    /// <param name="wakes">Whether the settings have the AI woken for what the sensors notice.</param>
     /// <param name="isPlain">Whether the screen has no colour, on which a line of its own waits for Enter.</param>
     /// <param name="oldLimits">The settings still written that no longer limit what the AI may cost.</param>
     public static string Describe(HealthRead opening, bool picturesGoToTheAi, EventPhotoSwitch eventPhotos,
-        EyeParts parts, ChosenModel model, bool wakes, bool isPlain = false, params IReadOnlyList<string> oldLimits)
+        EyeParts parts, AgentModels models, bool wakes, bool isPlain = false, params IReadOnlyList<string> oldLimits)
     {
+        var model = models.Looking;
         var sensors = WorkingSensors.Of(opening, parts);
         var first = FindFirstLine(picturesGoToTheAi, wakes, sensors.CanNotice, model);
         List<string?> lines = opening.Health is { } health
@@ -76,10 +77,12 @@ public static class ChatOpening
             ]
             : [OpeningLine.Of(opening, parts)];
         // A switch nobody can read is said wherever it decides something.
-        if (!(wakes && model.HasPrice) && !eventPhotos.IsReadable)
+        if (!wakes && !eventPhotos.IsReadable)
             lines.Add(FindWhyNoneOpens(eventPhotos, parts));
         // The first line may have said already that the model can't see.
         if (picturesGoToTheAi && first != BenchUserText.CantSee) lines.AddRange(DescribePictures(model));
+        lines.AddRange(models.FindUnpriced(looks: picturesGoToTheAi && model.Sight != PictureSight.No)
+            .Select(name => MessageText.Format(BenchUserText.PriceUnknown, new ModelHoles(name))));
         // Whoever wrote one counts on it, so this is for the screen and not for the log.
         if (oldLimits.Count > 0)
         {
@@ -95,17 +98,15 @@ public static class ChatOpening
     }
 
     /// <summary>
-    /// The first line: that it watches, or why it doesn't. A model that can't see, or one whose price isn't known, is
-    /// said before whatever the person could switch on.
+    /// The first line: that it watches, or why it doesn't. A model that can't see is said before whatever the person
+    /// could switch on.
     /// </summary>
     private static BenchUserText FindFirstLine(bool picturesGoToTheAi, bool wakes, bool canNotice, ChosenModel model)
     {
         if (!wakes) return BenchUserText.NotWatching;
-        if (model.Sight == PictureSight.No) return BenchUserText.CantSee;
-
-        return model.HasPrice
-            ? FindWatching(picturesGoToTheAi, wakes, canNotice)
-            : BenchUserText.PriceUnknown;
+        return model.Sight == PictureSight.No
+            ? BenchUserText.CantSee
+            : FindWatching(picturesGoToTheAi, wakes, canNotice);
     }
 
     /// <summary>Where a photo goes and how far the model is known to see, or that none goes to it.</summary>

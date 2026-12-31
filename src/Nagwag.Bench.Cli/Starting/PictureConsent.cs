@@ -5,8 +5,8 @@ using Nagwag.Bench.Cli.Starting.Switches;
 namespace Nagwag.Bench.Cli.Starting;
 
 /// <summary>
-/// Whether a picture may go to the model the chat runs on: when the person asks what the camera sees, and when the AI
-/// is woken and looks. Only the person's own settings say so, and no tool can change those.
+/// Whether a picture may go to the Looking agent's model: when the person asks what the camera sees, and when the
+/// sensors notice something. Only the person's own settings say so, and no tool can change those.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0016-camera-captures-are-returned-by-reference.md">decision record 0016: camera captures are returned by reference</seealso>
 public static class PictureConsent

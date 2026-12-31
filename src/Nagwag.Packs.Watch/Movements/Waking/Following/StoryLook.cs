@@ -16,6 +16,7 @@ using Nagwag.Packs.Watch.Photos.Showing;
 using Nagwag.Packs.Watch.Reading;
 using Nagwag.Packs.Watch.Reading.Doing;
 using Nagwag.Packs.Watch.Reading.Doing.Asking;
+using Nagwag.Packs.Watch.Reading.Efforts;
 using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Packs.Watch.Reading.Story;
 using Nagwag.Packs.Watch.Reading.Story.Asking;
@@ -41,10 +42,11 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
     /// <summary>How a time is written for a model, which has to tell looks a few seconds apart.</summary>
     private const string ToTheSecond = "HH:mm:ss";
 
-    private readonly LeastThinking _thinking = new(limits.Thinking);
+    /// <summary>As the reader's own effort says, and without one as the watch's does.</summary>
+    private readonly LeastThinking _thinking = reader.Thinking ?? new LeastThinking(limits.Thinking);
 
-    /// <summary>An action is asked about with no thinking, whatever a person set for the looks.</summary>
-    private readonly LeastThinking _actionThinking = new(ReasoningEffort.None);
+    /// <summary>An action is asked about with no thinking, unless the reader has an effort of its own.</summary>
+    private readonly LeastThinking _actionThinking = reader.Thinking ?? new LeastThinking(ReasoningEffort.None);
 
     private readonly LookSizes _sizes = new(limits.FullLookEvery, clock);
 
@@ -99,8 +101,12 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
     /// <summary>Whether the model's settings say it sees pictures.</summary>
     public bool CanReadActions => reader.SeesPictures;
 
+    /// <summary>The room for an answer about an action, with the time this reader needs to think.</summary>
+    public DoingLimits WithTimeToThink(DoingLimits room) => reader.WithTimeToThink(room);
+
     /// <summary>
-    /// Asks the same reader what the earlier photos show somebody doing, with no thinking or the least the model takes.
+    /// Asks the same reader what the earlier photos show somebody doing, with the reader's own effort, and without one
+    /// with no thinking or the least the model takes.
     /// </summary>
     public Task<DoingReading> ReadActionAsync(DoingQuestion question, DoingLimits room, CancellationToken stop) =>
         _actionThinking.ReadAsync(hard => reader.ReadDoingAsync(question with { Effort = hard }, room, stop));

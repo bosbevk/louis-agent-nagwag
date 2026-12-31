@@ -1,7 +1,7 @@
 using Microsoft.Extensions.AI;
 using Nagwag.Packs.Watch.Reading.Failures;
 
-namespace Nagwag.Packs.Watch.Movements.Story;
+namespace Nagwag.Packs.Watch.Reading.Efforts;
 
 /// <summary>
 /// Asks a model with as much thinking as the settings say. One that always thinks may turn down a request without any
@@ -11,6 +11,12 @@ namespace Nagwag.Packs.Watch.Movements.Story;
 public sealed class LeastThinking(ReasoningEffort effort)
 {
     private ReasoningEffort _effort = effort;
+
+    /// <summary>
+    /// How a model is asked for every reading under these limits; none when they leave that to each reading.
+    /// </summary>
+    internal static LeastThinking? For(ReadingLimits limits) =>
+        limits.Effort is { } effort ? new LeastThinking(effort) : null;
 
     /// <summary>The answer to what is asked with this much thinking, or the least the model takes.</summary>
     /// <param name="ask">Asks it with this much.</param>

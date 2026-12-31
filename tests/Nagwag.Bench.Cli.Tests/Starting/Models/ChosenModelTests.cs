@@ -22,6 +22,10 @@ public sealed class ChosenModelTests
     private static readonly PriceTable Prices =
         PriceTable.Load(RepositoryFolder.PathOf("src/Nagwag.Bench.Cli/prices.json"));
 
+    /// <summary>The model the photos go to by these settings, which is the chat's own where nobody chose.</summary>
+    private static ChosenModel LookingOf(IConfiguration settings, PriceTable? prices) =>
+        AgentModels.From(settings, prices).Looking;
+
     /// <summary>Where a model runs is told from its address, whoever's way it speaks.</summary>
     [TestCase("anthropic", "a-model", "https://api.anthropic.com", "at Anthropic")]
     [TestCase("anthropic", "a-model", "https://models.example:8443/v1", "at models.example")]
@@ -43,7 +47,7 @@ public sealed class ChosenModelTests
         "at models.example")]
     public void Where_IsToldFromTheAddress(string provider, string name, string address, string where)
     {
-        var model = ChosenModel.From(Settings(("Llm:Profiles:anthropic:Provider", provider),
+        var model = LookingOf(Settings(("Llm:Profiles:anthropic:Provider", provider),
             ("Llm:Profiles:anthropic:Model", name), ("Llm:Profiles:anthropic:Endpoint", address)), Prices);
 
         Assert.That((model.Name, model.Where), Is.EqualTo((name, where)));
@@ -59,7 +63,7 @@ public sealed class ChosenModelTests
     [TestCase(null, PictureSight.Untried)]
     public void Sight_IsTheProfilesWord(string? word, PictureSight sight)
     {
-        var model = ChosenModel.From(Settings(("ModelPictures:anthropic:CanSee", word)), Prices);
+        var model = LookingOf(Settings(("ModelPictures:anthropic:CanSee", word)), Prices);
 
         Assert.That(model.Sight, Is.EqualTo(sight));
     }
@@ -68,7 +72,7 @@ public sealed class ChosenModelTests
     [Test]
     public void AProfileOfTheirOwn_IsUntried()
     {
-        var model = ChosenModel.From(Settings(("Llm:Profile", "mine"), ("Llm:Profiles:mine:Alias", "mine")), Prices);
+        var model = LookingOf(Settings(("Llm:Profile", "mine"), ("Llm:Profiles:mine:Alias", "mine")), Prices);
 
         Assert.That(model.Sight, Is.EqualTo(PictureSight.Untried));
     }
@@ -115,7 +119,8 @@ public sealed class ChosenModelTests
     public void TheSizeOfALook_IsTheProfilesOwn(string profile, int? side)
     {
         var settings = Settings(("Llm:Profile", profile), ("ModelPictures:mine:LookSide", " "),
-            ("ModelPictures:yours:LookSide", "900"));
+            ("ModelPictures:yours:LookSide", "900"), ("Llm:Profiles:mine:Alias", "mine"),
+            ("Llm:Profiles:yours:Alias", "yours"));
         ModelPictures.RequireReadable(settings);
 
         Assert.That(ChatLimits.ReadFrom(settings).Reading.LookSide, Is.EqualTo(side));
@@ -180,7 +185,7 @@ public sealed class ChosenModelTests
     [TestCase("mine", false)]
     public void APrice_IsKnown_ForEveryCommittedModel(string profile, bool hasPrice)
     {
-        var model = ChosenModel.From(Settings(("Llm:Profile", profile), ("Llm:Profiles:mine:Alias", "mine"),
+        var model = LookingOf(Settings(("Llm:Profile", profile), ("Llm:Profiles:mine:Alias", "mine"),
             ("Llm:Profiles:mine:Model", "a-model-nobody-priced")), Prices);
 
         Assert.That(model.HasPrice, Is.EqualTo(hasPrice));
@@ -193,9 +198,9 @@ public sealed class ChosenModelTests
     [Test]
     public void APaidModel_NamedLikeTheFreeOne_HasNoPrice()
     {
-        var paid = ChosenModel.From(Settings(("Llm:Profile", "mine"), ("Llm:Profiles:mine:Alias", "mine"),
+        var paid = LookingOf(Settings(("Llm:Profile", "mine"), ("Llm:Profiles:mine:Alias", "mine"),
             ("Llm:Profiles:mine:Model", "qwen3-max")), Prices);
-        var local = Prices.Find(ChosenModel.From(Settings(("Llm:Profile", "ollama")), Prices).Name);
+        var local = Prices.Find(LookingOf(Settings(("Llm:Profile", "ollama")), Prices).Name);
 
         Assert.Multiple(() =>
         {
@@ -214,8 +219,8 @@ public sealed class ChosenModelTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(ChosenModel.From(Settings(), fromNowhere).HasPrice, Is.False);
-            Assert.That(ChosenModel.From(Settings(), prices: null).HasPrice, Is.True);
+            Assert.That(LookingOf(Settings(), fromNowhere).HasPrice, Is.False);
+            Assert.That(LookingOf(Settings(), prices: null).HasPrice, Is.True);
         });
     }
 

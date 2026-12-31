@@ -48,10 +48,11 @@ internal sealed class FollowRig : IAsyncDisposable
     /// <param name="sight">Whether the configured model is known to read pictures.</param>
     /// <param name="useReaderClock">Whether the reader's deadline follows the clock the test advances.</param>
     /// <param name="recordTestRead">Where the test recorder receives watch evidence, if enabled.</param>
+    /// <param name="effort">How hard a person has the reader think; left out, nobody said.</param>
     public FollowRig(int wordsWithin = 0, Func<Task<ChatResponse>>? firstWord = null, WakeLimits? most = null,
         int? lookSide = null, bool realPhoto = false, bool givesPlaces = false, PictureSight sight = PictureSight.Yes,
         bool useReaderClock = false, Action<WatchPhotoRead>? recordTestRead = null,
-        DesktopPacketInput? packetInput = null, HealthRead? opening = null)
+        DesktopPacketInput? packetInput = null, HealthRead? opening = null, ReasoningEffort? effort = null)
     {
         Reader = new PretendModel(_ => _answer());
         var limits = (most ?? WakeLimits.Default) with { WordsWithin = TimeSpan.FromSeconds(wordsWithin) };
@@ -69,6 +70,7 @@ internal sealed class FollowRig : IAsyncDisposable
             var photographer = new EyePhotographer(Camera.OpenAsync, PhotoLimits.Default, rig.Clock);
             var reading = ReadingLimits.Default with
             {
+                Effort = effort,
                 LookSide = lookSide,
                 Places = givesPlaces ? new Thousandths() : null
             };

@@ -339,7 +339,40 @@ hold both, Ollama swaps them each time one is asked. Set `Warm` to `false` for o
 
 A profile of your own is only kept ready when you say so, since the chat can't tell by itself that its model is on your
 computer. Turning `Warm` on for a model that costs money makes it cost money while nobody is there: each ask is a small
-request, counted and priced like any other. A model with no price is never asked.
+request, counted like any other. When nobody gave the model's price, its cost is written down as unknown.
+
+## Which model each agent runs on
+
+Two agents work for you. The Looking agent reads every photo and says what is on it. The Manager agent is the one you
+talk to; it is also the watchman that tells you what the looks came to, and it gets the Looking agent's words, never a
+photo. Each has a model and an effort of its own, and you set them the same way as the chat's numbers.
+
+| Setting | What it says | Default | Allowed |
+|---|---|---|---|
+| `Agents:LookingAgent:Profile` | The model that reads the photos | blank, the one `Llm:Profile` names | a name under `Llm:Profiles` whose model can see: `anthropic` (Haiku), `sonnet`, or one of your own |
+| `Agents:LookingAgent:Effort` | How hard it thinks over a photo, whoever asked for it | blank | `off`, `low`, `medium` or `high` |
+| `Agents:ManagerAgent:Profile` | The model you talk to | blank, the one `Llm:Profile` names | a name under `Llm:Profiles` |
+| `Agents:ManagerAgent:Effort` | How hard it thinks, in the chat and as the watchman | blank | `off`, `low`, `medium` or `high` |
+
+With all four blank nothing changes: both agents run on the model of `Llm:Profile`. An effort you write wins over
+`Awake:Thinking` and over the model's own `Thinking`; left blank, those two go on as before. What you choose for the
+Manager never changes the Looking agent. A model that can't stop thinking takes `off` as the least it can do. More
+thinking makes a look slower and cost more, and how much isn't measured yet.
+
+To have Sonnet look, thinking a little, and Haiku manage, from the program's folder:
+
+```powershell
+dotnet user-secrets set "Agents:LookingAgent:Profile" "sonnet"
+dotnet user-secrets set "Agents:LookingAgent:Effort" "low"
+dotnet user-secrets set "Agents:ManagerAgent:Profile" "anthropic"
+dotnet user-secrets set "Agents:ManagerAgent:Effort" "off"
+```
+
+Each profile has its own key, so `sonnet` wants one too, under `Llm:Profiles:sonnet:ApiKey`, even if it's the same as
+the other's. [The chat's guide](ask-the-eye-from-a-terminal.md#pick-another-model) shows how to set it. As it opens, the
+chat shows a row for each agent with its model and its effort, and says where your photos go. It doesn't start on an
+agent, a model or an effort it doesn't know, without a key one of them needs, or with a Looking agent you put on a model
+that can't see. It names the setting then, and never repeats what you wrote there.
 
 ## Where your photos go
 
@@ -350,7 +383,7 @@ which model your photos go to and where that model runs.
 |---|---|---|---|
 | `Pictures:GoToTheAi` | Whether a photo may go to the AI, when you ask what the camera sees, ask for a photo, or it looks by itself | `true` | `true` or `false` |
 | `Pictures:LookByThemselves` | Whether the AI looks by itself when your sensors notice something, and tells you what it is. Each look costs a little | `true` | `true` or `false` |
-| `Awake:Thinking` | How hard a model thinks for a look that begins by itself, and for the AI that look wakes. More thinking makes his lines later. The chat you type in goes by its model's own `Thinking` | `off` | `off`, `low`, `medium` or `high` |
+| `Awake:Thinking` | How hard a model thinks for a look that begins by itself, and for the AI that look wakes. More thinking makes his lines later. The chat you type in goes by its model's own `Thinking`. An `Effort` you wrote for the agent wins over both | `off` | `off`, `low`, `medium` or `high` |
 | `Pictures:OpenByThemselves` | Whether a photo opens on your screen by itself. It does so only with `Pictures:LookByThemselves` at `false` and a pretend camera | `false` | `true` or `false` |
 
 To keep every photo from the AI, from the program's folder:

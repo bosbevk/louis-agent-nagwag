@@ -1019,7 +1019,8 @@ then, when the reader couldn't tell whether anybody is in it. The true answers c
 The others come from `StagedEye`, a small server that speaks the same protocol, on a port the computer picks. A test can
 put anything in the place of its answers, and it counts what it was asked. It can tell of a strip beside its picture, so
 `PhotoToolsTests` and `ViewToolsTests` hold what the AI and the reader are told of a photo with one, and that a sign in a
-photo that says what the strip says is still handed on whole.
+photo that says what the strip says is still handed on whole. `PackEffortTests`, in `WatchPack/Efforts/`, uses
+`StagedEye` too, and holds that the pack's photo and view tools still read with a model that always thinks.
 
 Beside them, in `WatchPack/Noticing/`, `EyeListeningTests` listens to the pretend Eye's sensors on the real clock, so it
 takes about a minute. It holds that a movement of 2.4 seconds is always noticed, that a refusal by the Eye's state is no

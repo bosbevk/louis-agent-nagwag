@@ -21,7 +21,7 @@ Louis, 6 December 2026, on why the brain gains from it: the brain "can decide wh
 - **Authentication and authorisation apply to `resources/read` exactly as they apply to tool calls.** The token check of [record 0007](0007-a-tool-call-carries-a-short-lived-token.md) guards a read too.
 - **N2.5 defines the longer-term policy** for keeping pictures and for reading them into records.
 - **A live view is never kept, linked or logged, and it passes the same state gate** (Louis: "take all recommendations", 20 December 2026).
-- Photos the Eye takes, by itself while the watching is on or because Louis asked, may go to the AI model Louis chose: one or several together, earlier ones from the same chat beside new ones, whole or as close-ups, with the story so far and what he kept of the last days, as often as the AI needs to tell what somebody is doing and whether it looks like the same person. Each time in a call of its own that has no tools. It goes by clothes, build and what they carry, is told never to go by the face, and never says who somebody is. Looking more only adds reasons to wake. When Louis turns photos off, none go, and only Louis can turn them on or off. The app sets no limit on money or on the number of looks. Louis sets that on his API account.
+- Photos the Eye takes, by itself while the watching is on or because Louis asked, may go to the AI model Louis chose for the Looking agent: one or several together, earlier ones from the same chat beside new ones, whole or as close-ups, with the story so far and what he kept of the last days, as often as the AI needs to tell what somebody is doing and whether it looks like the same person. Each time in a call of its own that has no tools. It goes by clothes, build and what they carry, is told never to go by the face, and never says who somebody is. Looking more only adds reasons to wake. When Louis turns photos off, none go, and only Louis can turn them on or off. The app sets no limit on money or on the number of looks. Louis sets that on his API account.
 - **It is on by default.** No tool of ours can change it, and the program says at its start which model it is and where it runs.
 - The chat's own AI gets only the answer. Never a name, and never anything about a face.
 
@@ -36,6 +36,8 @@ Reading each picture alone for "an animal" in an armed area stays as [record 000
 *Amended 2026-12-29 (Louis, 29 December 2026, "finish the fucking features", to the PC's question "May I put this rule in, so they can build the burst, the zoom and the findings on it?", with the rule shown word for word):* the rule for photos took the place of the question on the bench, the photo taken because somebody moved and the seven looks.
 
 *Amended 2026-12-31 (Louis, 31 December 2026, "yes to both", shown the sentence word for word):* the app's own limit on money and on the number of looks went out, and the limit is the one on his API account.
+
+*Amended 2026-12-31 (Louis, 31 December 2026, "yes to both"):* the photos the Eye takes may go to the AI model Louis chose for the Looking agent, where the rule said the AI model Louis chose.
 
 ## What it costs
 

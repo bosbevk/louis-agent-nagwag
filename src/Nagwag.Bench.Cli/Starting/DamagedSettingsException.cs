@@ -43,6 +43,12 @@ public sealed class DamagedSettingsException : Exception
     {
     }
 
+    /// <summary>A setting names no model there is: which setting, and the names it may hold.</summary>
+    public DamagedSettingsException(UnknownProfileHoles profile)
+        : base(MessageText.Format(SettingUserText.UnknownProfile, profile))
+    {
+    }
+
     /// <summary>What these words of the program's own say by themselves.</summary>
     public DamagedSettingsException(BenchUserText why) : base(MessageText.Format(why))
     {

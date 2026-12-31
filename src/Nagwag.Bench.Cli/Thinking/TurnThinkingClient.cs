@@ -1,20 +1,23 @@
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.AI;
-using Nagwag.Packs.Watch.Movements.Story;
+using Nagwag.Packs.Watch.Reading.Efforts;
 using Nagwag.Packs.Watch.Reading.Failures;
 
 namespace Nagwag.Bench.Cli.Thinking;
 
 /// <summary>
-/// A model's client that lets one turn think as hard as that turn's own setting says, whatever the model's profile
-/// says. Any other request goes on as it came.
+/// A model's client that lets a turn think as hard as its agent's own setting says, whatever the model's profile says.
+/// Any other request goes on as it came.
 /// </summary>
 /// <remarks>
 /// Decorator (Gang of Four). The framework gives each turn its profile's thinking and has no setting for one agent, so
 /// the turn says it here, as it says whose turn it is.
 /// </remarks>
 /// <param name="inner">The client that talks to the model.</param>
-internal sealed class TurnThinkingClient(IChatClient inner) : DelegatingChatClient(inner)
+/// <param name="usual">
+/// How a turn thinks that says nothing itself, as the chat's; none leaves it to the model's profile.
+/// </param>
+internal sealed class TurnThinkingClient(IChatClient inner, LeastThinking? usual) : DelegatingChatClient(inner)
 {
     private static readonly AsyncLocal<LeastThinking?> Now = new();
 
@@ -40,11 +43,11 @@ internal sealed class TurnThinkingClient(IChatClient inner) : DelegatingChatClie
                 cancellationToken), thinking, cancellationToken);
 
     /// <summary>
-    /// How hard this request may think by its turn's own setting; none when it is none of such a turn. A request with
-    /// no tools is a picture's reading, which says that itself, and one that forces a tool takes no thinking at all.
+    /// How hard this request may think by its agent's own setting; none when nobody set one. A request with no tools is
+    /// a picture's reading, which says that itself, and one that forces a tool takes no thinking at all.
     /// </summary>
-    private static LeastThinking? FindThinking(ChatOptions? options) =>
-        options is { Tools.Count: > 0, ToolMode: not RequiredChatToolMode } ? Now.Value : null;
+    private LeastThinking? FindThinking(ChatOptions? options) =>
+        options is { Tools.Count: > 0, ToolMode: not RequiredChatToolMode } ? Now.Value ?? usual : null;
 
     private static ChatOptions With(ChatOptions options, ReasoningEffort effort)
     {

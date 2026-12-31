@@ -1,9 +1,8 @@
 // What the bench's models cost, per million tokens, read by the framework's usage ledger: Haiku, which the agent runs
-// on, Sonnet, which judges its answers in an eval, and the other profiles of appsettings.json. The chat looks by
-// itself only on a model with a line here. The date is the day the prices were copied from
-// https://platform.claude.com/docs/en/about-claude/pricing. When they change, change both. A model that isn't here is
-// counted at an unknown cost, never as free. A request whose whole prompt is longer than above_tokens pays the
-// long_prompt prices.
+// on, Sonnet, which judges its answers in an eval, and the other profiles of appsettings.json. The date is the
+// day the prices were copied from https://platform.claude.com/docs/en/about-claude/pricing. When they change, change
+// both. A model that isn't here is counted at an unknown cost, never as free. A request whose whole prompt is longer
+// than above_tokens pays the long_prompt prices.
 {
   "as_of": "2026-12-23",
   "currency": "USD",

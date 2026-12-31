@@ -33,8 +33,8 @@ internal sealed class DesktopPacketWatch(AwakeParts parts, StoryLook story, Desk
         if (!action.CanRead(story) || sensorsQuiet()) return false;
 
         var at = first.TakenAt ?? clock.GetUtcNow();
-        using var burst = new PacketBurst(limits.TurnTime, action.LongestRead * MostTakenIn, clock, quiet, ending,
-            offer.Stills);
+        using var burst = new PacketBurst(limits.TurnTime, action.LongestReadBy(story) * MostTakenIn, clock, quiet,
+            ending, offer.Stills);
         var ranOutOfCredit = false;
         var watch = new SensorPacketWatch(clock, input.FreshFor);
         var guard = new PhotoAttempt(parts.Hold, () => quiet.IsCancellationRequested, pretendOnly: true);

@@ -32,7 +32,6 @@ using Nagwag.Bench.Cli.Starting.Models;
 using Nagwag.Bench.Cli.Starting.Parts;
 using Nagwag.Bench.Cli.Starting.Sections.Reaching;
 using Nagwag.Bench.Cli.Starting.Sections.Waking;
-using Nagwag.Bench.Cli.Starting.Sections.Warming;
 using Nagwag.Bench.Cli.Starting.Switches;
 using Nagwag.Bench.Cli.Telling;
 using Nagwag.Bench.Cli.Typing;
@@ -146,16 +145,17 @@ try
     }
 
     // Only a chat listens, and only to sensors that are there, so nothing else could ever wake the AI.
-    var looksByItself = LookSwitch.IsOn(builder.Configuration) && !SingleQuestion.IsIn(args) &&
-                        parts.Sensors is not NoticingSensors.None;
-    // Read as the framework will read it. A model whose price nobody knows is never woken, since what it costs by
-    // itself couldn't be counted. Where none could be woken, no price is looked for.
+    var wakes = LookSwitch.IsOn(builder.Configuration) && !SingleQuestion.IsIn(args) &&
+                parts.Sensors is not NoticingSensors.None;
+    // Read as the framework will read it, for a line that says whose cost can't be counted. A single question shows no
+    // such line, so for one no price is looked for.
     var core = CoreSettingsBinding.From(builder.Configuration);
-    var prices = looksByItself ? await ChosenModel.FindPricesAsync(core.Agent, core.Limits.Host) : null;
-    var model = ChosenModel.From(builder.Configuration, prices);
-    var wakes = looksByItself && model.HasPrice;
+    var prices = SingleQuestion.IsIn(args)
+        ? null
+        : await ChosenModel.FindPricesAsync(core.Agent, core.Limits.Host);
+    var models = AgentModels.From(builder.Configuration, prices);
     var stamp = BuildStampReader.ReadOwn();
-    await using var test = WatchTestRecording.Start(testFolder, stamp, model.Name);
+    await using var test = WatchTestRecording.Start(testFolder, stamp, models.Looking.Name);
     if (test is not null)
     {
         var destination = new TestRecordingOnHoles(test.Folder);
@@ -195,8 +195,7 @@ try
         };
     // A single question is over before a model loaded ahead of it would be of any use, so it asks for none.
     await using var warming = new ChosenModelWarming(host.Services,
-        SingleQuestion.IsIn(args) ? new ModelWarmthOptions()
-            : ModelWarmthOptions.ReadFrom(builder.Configuration, core.Llm.Profile));
+        SingleQuestion.IsIn(args) ? [] : AgentModels.FindProfiles(builder.Configuration));
     using var lines =
         new TypedLines(Console.In, opening, () => EyeHealthReader.ReadAsync(eye, limits.Health), listening)
         {
@@ -214,9 +213,12 @@ try
             }
         };
     Console.SetIn(lines);
-    var said = ChatOpening.Describe(opening, picturesGoToTheAi, eventPhotos, parts, model, looksByItself,
+    var said = ChatOpening.Describe(opening, picturesGoToTheAi, eventPhotos, parts, models, wakes,
         ConsoleWindow.IsPlain(), AwakeOptions.FindOldLimits(builder.Configuration));
-    var look = ChatLook.Of(opening) with { Version = VersionLine.Of(stamp, TimeProvider.System) };
+    var look = ChatLook.Of(opening, models, picturesGoToTheAi) with
+    {
+        Version = VersionLine.Of(stamp, TimeProvider.System)
+    };
     await host.RunCliAsync(args, BenchComposition.Toolsets, said, look);
     if (!lines.HasEnded) return 0;
 

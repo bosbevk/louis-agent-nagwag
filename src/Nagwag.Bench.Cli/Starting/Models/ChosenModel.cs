@@ -1,17 +1,19 @@
 using LouisAgent.Abstractions.Messages;
 using LouisAgent.Core.Config;
+using LouisAgent.Core.Config.Choices;
 using LouisAgent.Core.Config.Limits;
 using LouisAgent.Core.Config.Settings;
 using LouisAgent.Core.Pricing.Prices;
 using Microsoft.Extensions.Configuration;
 using Nagwag.Bench.Cli.Messages;
 using Nagwag.Bench.Cli.Messages.Holes.Models;
+using Nagwag.Bench.Cli.Starting.Sections.Agents;
 using Nagwag.Packs.Watch.Reading;
 
 namespace Nagwag.Bench.Cli.Starting.Models;
 
 /// <summary>
-/// The model the settings choose, as the person is told of it: the one a photo goes to and the one that looks.
+/// The model the settings choose for one of the Eye's agents, as the person is told of it.
 /// </summary>
 /// <param name="Name">Its name as its maker calls it.</param>
 /// <param name="Where">
@@ -27,20 +29,27 @@ public sealed record ChosenModel(string Name, string Where, PictureSight Sight, 
     /// <summary>Whether it can say where on a photo something is, which the marks need.</summary>
     public bool GivesPlaces { get; init; } = true;
 
+    /// <summary>How hard the agent thinks on it; none when nobody set that.</summary>
+    public ThinkingEffort? Effort { get; init; }
+
     /// <summary>
-    /// The model these settings choose, with what these prices say of it. Where nobody looked for them, it is taken to
-    /// have a price.
+    /// The model these settings give this agent, with what these prices say of it. Where nobody looked for them, it is
+    /// taken to have a price.
     /// </summary>
-    public static ChosenModel From(IConfiguration settings, PriceTable? prices)
+    internal static ChosenModel From(IConfiguration settings, AgentChoice agent, PriceTable? prices)
     {
-        var models = CoreSettingsBinding.From(settings).Llm;
-        var model = models.HostProfile();
-        return new ChosenModel(model.Model, FindPlace(model), ModelPictures.SightOf(settings, models.Profile),
+        var model = OptionsOf(CoreSettingsBinding.From(settings).Llm, agent.Profile);
+        return new ChosenModel(model.Model, FindPlace(model), ModelPictures.SightOf(settings, agent.Profile),
             prices is null || prices.Find(model.Model) is not null)
         {
-            GivesPlaces = ModelPictures.PlacesOf(settings, models.Profile) is not null
+            GivesPlaces = ModelPictures.PlacesOf(settings, agent.Profile) is not null,
+            Effort = agent.Effort
         };
     }
+
+    /// <summary>What this profile says of its model; with no profile named, the framework's defaults.</summary>
+    internal static LlmOptions OptionsOf(LlmSettings models, string profile) =>
+        profile.Length == 0 ? new LlmOptions() : models.Profiles[profile];
 
     /// <summary>
     /// The prices the framework's host will use, read before it stands and without a word on the screen: those of the

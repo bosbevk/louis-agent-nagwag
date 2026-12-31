@@ -1,9 +1,8 @@
 using System.Globalization;
-using LouisAgent.Core.Config;
 using LouisAgent.Core.Config.Choices;
-using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Nagwag.Bench.Cli.Messages.Holes.Sections;
+using Nagwag.Bench.Cli.Starting.Sections.Agents;
 using Nagwag.Packs.Watch.Movements;
 using Nagwag.Packs.Watch.Movements.Looking;
 using Nagwag.Packs.Watch.Movements.Waking;
@@ -65,7 +64,10 @@ public sealed record AwakeOptions
     /// <summary>Whether the watch may ask what somebody is doing across previously taken photos.</summary>
     public bool ReadVisitActions { get; init; } = WakeLimits.Default.ReadVisitActions;
 
-    /// <summary>How hard a model thinks for its looks and for the AI's turn, whatever its profile says.</summary>
+    /// <summary>
+    /// How hard a model thinks for its looks and for the AI's turn, whatever its profile says. An agent's own effort
+    /// goes before it.
+    /// </summary>
     public ThinkingEffort Thinking { get; init; } = ThinkingEffort.Off;
 
     /// <summary>The most tools one turn may call.</summary>
@@ -175,7 +177,7 @@ public sealed record AwakeOptions
         WaitForPerson = WaitForPerson,
         TurnTime = TurnTime,
         WordsWithin = WordsWithin,
-        Thinking = new LlmOptions { Thinking = Thinking }.ResolveThinking() ?? ReasoningEffort.None,
+        Thinking = AgentChoice.ReasoningOf(Thinking),
         ToolCalls = ToolCalls,
         LooksInATurn = Looks ?? WakeLimits.MostLooksFor(ToolCalls, TurnTime, givesPlaces, onePicture),
         AnswerLetters = AnswerLetters,

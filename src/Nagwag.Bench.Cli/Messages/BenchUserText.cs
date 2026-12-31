@@ -51,7 +51,7 @@ public enum BenchUserText
     [Holes(typeof(ModelHoles))]
     CantSee,
 
-    [Description("I don't know what {Model} costs, so I don't look by myself. Your Eye is on.")]
+    [Description("I can't count what {Model} costs, since nobody gave its price.")]
     [Holes(typeof(ModelHoles))]
     PriceUnknown,
 

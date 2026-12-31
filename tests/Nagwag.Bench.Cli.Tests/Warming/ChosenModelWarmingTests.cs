@@ -18,16 +18,17 @@ namespace Nagwag.Bench.Cli.Tests.Warming;
 public sealed class ChosenModelWarmingTests
 {
     private const string Priced = "qwen3:4b-instruct-2507-q4_K_M";
+    private const string Unpriced = "a-model-nobody-priced";
 
     private static readonly PriceTable Prices =
         PriceTable.Load(RepositoryFolder.PathOf("src/Nagwag.Bench.Cli/prices.json"));
 
     /// <summary>
-    /// A model is asked where its profile says so and its price is known, so no request goes that couldn't be counted.
+    /// A model is asked where its profile says so, whether or not anybody knows its price.
     /// </summary>
     [TestCase(true, Priced, true)]
     [TestCase(false, Priced, false)]
-    [TestCase(true, "a-model-nobody-priced", false)]
+    [TestCase(true, Unpriced, true)]
     public async Task AModel_IsAsked_WhereItsProfileSaysSo(bool warm, string name, bool asked)
     {
         using var server = new StubbedOllama();
@@ -71,6 +72,21 @@ public sealed class ChosenModelWarmingTests
         });
     }
 
+    /// <summary>What a model nobody priced was asked is counted as unknown, never as nothing.</summary>
+    [Test]
+    public async Task AnUnpricedModelsRequest_CostsAnUnknownAmount()
+    {
+        using var server = new StubbedOllama { Model = Unpriced };
+        var ledger = new Kept();
+        await using (var warmer = Make(warm: true, Unpriced, server, ledger))
+        {
+            warmer?.Start();
+            await UntilAsync(() => ledger.Records.Count > 0);
+        }
+
+        Assert.That(ledger.Records.Single().Cost, Is.Null);
+    }
+
     /// <summary>
     /// A busy server is asked once, though its provider would have it tried again: the framework's further tries write
     /// a warning on the screen.
@@ -112,7 +128,7 @@ public sealed class ChosenModelWarmingTests
     {
         var model = new LlmOptions { Provider = "ollama", Model = name };
         var clients = new LlmClientFactory([new UnshownThinkingProvider(server)]);
-        return ChosenModelWarming.For(new ModelWarmthOptions { Warm = warm }, model, Prices, clients,
+        return ChosenModelWarming.For(new ModelWarmthOptions { Warm = warm }, model, clients,
             ledger is null ? null : new PricingUsageSink(ledger, Prices), new FakeTimeProvider(), NullLogger.Instance);
     }
 
