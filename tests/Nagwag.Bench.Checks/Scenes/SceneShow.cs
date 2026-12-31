@@ -37,7 +37,7 @@ public static class SceneShow
     /// <summary>The request, word for word, with the tool's own description of itself at the end.</summary>
     private static string Tell(IReadOnlyList<ChatMessage> messages)
     {
-        var tool = SceneRequest.Options.Tools!.OfType<AIFunction>().Single();
+        var tool = SceneRequest.OptionsWith(ReasoningEffort.None).Tools!.OfType<AIFunction>().Single();
         return string.Join("\n\n",
         [
             .. messages.Select(message => $"[{message.Role}]\n{message.Text}"),

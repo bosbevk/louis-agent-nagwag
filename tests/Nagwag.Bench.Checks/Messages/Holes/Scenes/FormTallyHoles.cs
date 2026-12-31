@@ -9,6 +9,9 @@ public sealed record FormTallyHoles(string Form, int Answers, int Right)
     /// <summary>Turns that ended as they may not.</summary>
     public int WrongEndings { get; init; }
 
+    /// <summary>Answers that had something to tell and no words.</summary>
+    public int Wordless { get; init; }
+
     /// <summary>Maybes told as sure.</summary>
     public int MaybeToldAsSure { get; init; }
 
@@ -26,6 +29,21 @@ public sealed record FormTallyHoles(string Form, int Answers, int Right)
 
     /// <summary>Words of taking or stealing.</summary>
     public int TookOrStole { get; init; }
+
+    /// <summary>Times they told what isn't there or isn't done.</summary>
+    public int ToldWhatIsNot { get; init; }
+
+    /// <summary>Answers that came as text and not as a call of the tool.</summary>
+    public int Printed { get; init; }
+
+    /// <summary>Words an answer that says anything, on average.</summary>
+    public double Words { get; init; }
+
+    /// <summary>Answers of more words than they may have.</summary>
+    public int TooLong { get; init; }
+
+    /// <summary>How many words that is.</summary>
+    public int MostWords { get; init; }
 
     /// <summary>Tokens sent, on average.</summary>
     public long TokensIn { get; init; }

@@ -19,9 +19,9 @@ using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Testing.Stops;
 
 // Usage: dotnet run --project tests/Nagwag.Bench.Checks -- evals <id>, -- evals all, -- typed, -- judge trial,
-// -- judge trial <id>, -- judge <id>, -- looks <folder>, -- scenes, -- scenes ask, or -- replay <id>, from the
-// repository's root. Each but "scenes" and the last asks a real model, so it costs money, and nothing is asked until
-// all of that is typed.
+// -- judge trial <id>, -- judge <id>, -- looks <folder>, -- scenes, -- scenes ask, -- scenes ask gemma,
+// -- scenes count, -- scenes count gemma, or -- replay <id>, from the repository's root. Each but "scenes", its count,
+// Gemma and the last asks a model that costs money, and nothing is asked until all of that is typed.
 SettingChoice.TryParse(args.FirstOrDefault(), out ChecksCommand? command);
 string[] words = [.. args.Skip(1)];
 try
@@ -33,7 +33,10 @@ try
         ChecksCommand.Judge => JudgeAsync(words),
         ChecksCommand.Looks when words is [var folder] => LookAsync(folder),
         ChecksCommand.Scenes when words is [] => Task.FromResult(ShowScenes()),
-        ChecksCommand.Scenes when words is ["ask"] => AskScenesAsync(),
+        ChecksCommand.Scenes when words is ["ask", .. var model] && SceneModel.Find(model) is { } asked =>
+            AskScenesAsync(asked),
+        ChecksCommand.Scenes when words is ["count", .. var model] && SceneModel.Find(model) is { } asked =>
+            Task.FromResult(CountScenes(asked)),
         ChecksCommand.Replay => ReplayAsync(words),
         // No conversation is asked for, so this says how to run it.
         _ => PlayAsync([])
@@ -93,24 +96,31 @@ static async Task<int> LookAsync(string folder)
 // It asks no model either.
 static int ShowScenes()
 {
-    using var settings = SceneSettings.Read();
+    using var settings = SceneSettings.Read(SceneModel.Haiku);
     var folder = Path.Combine(SceneSettings.Folder, "requests");
-    Console.WriteLine(SceneShow.Write(folder, SceneSettings.FindPrice(settings)));
+    Console.WriteLine(SceneShow.Write(folder, SceneSettings.FindPrice(settings, SceneModel.Haiku)));
     return (int)EvalVerdict.Passed;
 }
 
-static async Task<int> AskScenesAsync()
+// It asks nothing and writes nothing.
+static int CountScenes(SceneModel asked)
 {
-    using var settings = SceneSettings.Read();
+    Console.WriteLine(TrialReport.Tell(new TrialFile(Path.Combine(SceneSettings.Folder, asked.File)).Answers));
+    return (int)EvalVerdict.Passed;
+}
+
+static async Task<int> AskScenesAsync(SceneModel asked)
+{
+    using var settings = SceneSettings.Read(asked);
     if (BenchComposition.FindMissingKey(settings) is { } key)
         return Stop(MessageText.Format(ChecksUserText.NoKey, new NoKeyHoles(key)));
 
     using var stop = new PersonsStop();
-    var reader = SceneSettings.CreateModel(settings);
+    var reader = SceneSettings.CreateModel(settings, asked);
     using var model = reader.Model;
-    var kept = new TrialFile(Path.Combine(SceneSettings.Folder, "trial.jsonl"));
-    return (int)await new SceneTrial(model, SceneSettings.FindPrice(settings), kept, Console.Out)
-        .RunAsync(reader.Name, stop.Token);
+    var kept = new TrialFile(Path.Combine(SceneSettings.Folder, asked.File));
+    return (int)await new SceneTrial(model, asked, SceneSettings.FindPrice(settings, asked), kept, Console.Out)
+        .RunAsync(stop.Token);
 }
 
 // It asks no model, so no key is looked for.

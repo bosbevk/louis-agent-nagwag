@@ -37,13 +37,18 @@ public enum ChecksUserText
           dotnet run --project tests/Nagwag.Bench.Checks -- scenes
             writes out the questions about twelve made-up scenes and what they would cost, and asks nothing
           dotnet run --project tests/Nagwag.Bench.Checks -- scenes ask
-            asks those questions, counts what is wrong with the answers, and goes on where it stopped before
+            asks Haiku those questions, counts what is wrong with the answers, and goes on where it stopped before
             it stops by itself once all its starts together have spent {ForScenes}
+          dotnet run --project tests/Nagwag.Bench.Checks -- scenes ask gemma
+            asks the Gemma on this computer the same, which costs nothing, and keeps her answers in a file of her own
+          dotnet run --project tests/Nagwag.Bench.Checks -- scenes count, or scenes count gemma
+            counts the kept answers again by the rules of now, asks nothing and changes no file
           dotnet run --project tests/Nagwag.Bench.Checks -- replay <id>
             plays the recording of that conversation's newest kept run back to the agent as it is now
             no model is asked, so it costs nothing and needs no key
 
-        All but scenes alone and replay ask the real model, so each run of those costs a little. The conversations are:
+        All but scenes alone, scenes ask gemma, scenes count and replay ask a real model that is paid for, so each run
+        of those costs a little. The conversations are:
           {Conversations}
         """)]
     [Holes(typeof(HowToRunHoles))]

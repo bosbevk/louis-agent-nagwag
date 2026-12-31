@@ -11,48 +11,53 @@ using Nagwag.Bench.Checks.Scenes.Stops;
 namespace Nagwag.Bench.Checks.Scenes;
 
 /// <summary>
-/// The settings of the trial: the person's own key and prices, but always this one model, whichever they chat with, and
-/// no request that is sent again by itself, since each one is counted.
+/// The settings of the trial: the person's own key and prices, but always the model that is on trial, whichever they
+/// chat with, and no request that is sent again by itself, since each one is counted.
 /// </summary>
 public static class SceneSettings
 {
-    /// <summary>The model the trial is for.</summary>
-    public const string Model = "claude-haiku-5-5";
-
-    /// <summary>The profile that asks it.</summary>
-    private const string Profile = "anthropic";
-
-    /// <summary>The folder the trial and its requests are kept in, among the logs, which git leaves out.</summary>
+    /// <summary>The folder each trial and its requests are kept in, among the logs, which git leaves out.</summary>
     public static string Folder => Path.Combine(EvalsSettings.Folder, "scenes");
 
-    /// <summary>The settings.</summary>
-    public static ConfigurationManager Read()
+    /// <summary>The settings that ask this model.</summary>
+    public static ConfigurationManager Read(SceneModel asked)
     {
         var settings = EvalsSettings.CreateBuilder().Configuration;
         settings.AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["Llm:Profile"] = Profile,
-            [$"Llm:Profiles:{Profile}:Model"] = Model,
-            [$"Llm:Profiles:{Profile}:MaxRetries"] = "0",
-            // Blank is the model of the chat, and the reader below is made from this agent's profile.
-            ["Agents:LookingAgent:Profile"] = ""
+            ["Llm:Profile"] = asked.Profile,
+            [$"Llm:Profiles:{asked.Profile}:Model"] = asked.Name,
+            [$"Llm:Profiles:{asked.Profile}:MaxRetries"] = "0",
+            // Blank is the model of the chat. The reader below is made from the Looking agent's profile, and a key is
+            // looked for with both.
+            ["Agents:LookingAgent:Profile"] = "",
+            ["Agents:ManagerAgent:Profile"] = ""
         });
         return settings;
     }
 
     /// <summary>What the model costs, refused when nobody gave its price.</summary>
-    public static TrialPrice FindPrice(IConfiguration settings)
+    public static TrialPrice FindPrice(IConfiguration settings, SceneModel asked)
     {
         var (agent, _, limits) = CoreSettingsBinding.From(settings);
-        var model = new TrialModelHoles(Model);
-        return PriceTableLoader.Load(agent, limits.Host).Find(Model) is { } prices
+        var model = new TrialModelHoles(asked.Name);
+        return PriceTableLoader.Load(agent, limits.Host).Find(asked.Name) is { } prices
             ? new TrialPrice(prices)
             : throw new InvalidOperationException(MessageText.Format(SceneTrialText.NoPrice, model));
     }
 
-    /// <summary>The model, refused when these settings would ask another one.</summary>
-    public static LiveReader CreateModel(IConfiguration settings) =>
-        LiveReader.Create(settings) is { Name: Model } reader
+    /// <summary>
+    /// The model, refused when these settings would ask another one, or ask a local one on another computer.
+    /// </summary>
+    public static LiveReader CreateModel(IConfiguration settings, SceneModel asked)
+    {
+        var address = settings[$"Llm:Profiles:{asked.Profile}:Endpoint"];
+        if (asked.IsLocal && !(Uri.TryCreate(address, UriKind.Absolute, out var endpoint) && endpoint.IsLoopback))
+            throw new InvalidOperationException(MessageText.Format(SceneTrialText.NotOnThisComputer));
+
+        var reader = LiveReader.Create(settings);
+        return reader.Name == asked.Name
             ? reader
             : throw new InvalidOperationException(MessageText.Format(SceneTrialText.OtherModel));
+    }
 }

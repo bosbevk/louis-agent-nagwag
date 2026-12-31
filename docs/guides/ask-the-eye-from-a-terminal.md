@@ -452,9 +452,9 @@ dotnet run --no-build --project tests/Nagwag.Bench.Checks -- scenes
 
 `looks` needs no Eye: it has your chosen model look at each photo of a folder twice, and draws the boxes of both looks.
 Keep that folder outside the repository. `scenes` shows what would be asked about twelve made-up scenes and what that
-would cost, and `scenes ask` asks it. `evals` alone plays and pays nothing: it lists the commands, what each may spend
-and every id. `typed` types lines into the real program and opens a window on your screen. What each one marks and what
-its answers mean is in
+would cost, `scenes ask` asks Haiku, and `scenes ask gemma` asks your own Gemma for nothing. `evals` alone plays and
+pays nothing: it lists the commands, what each may spend and every id. `typed` types lines into the real program and
+opens a window on your screen. What each one marks and what its answers mean is in
 [the eval](../projects/Nagwag.Bench.Cli.md#the-eval-that-asks-the-real-model) and the parts after it.
 
 ---

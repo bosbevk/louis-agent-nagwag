@@ -2079,29 +2079,39 @@ stopped after its first answer, since nobody knows then what it costs.
 
 ### The made-up scenes, in words
 
-The Manager agent is to get a scene in words in place of a photo. This trial measures what Haiku makes of one before any
-scene reaches a person. The first command writes out what would be sent and what it would cost, and asks nothing. The
-second asks:
+The Manager agent is to get a scene in words in place of a photo. This trial measures what Haiku, or the Gemma on
+your own computer, makes of one before any scene reaches a person. The first command writes out what would be sent and
+what Haiku would cost, and asks nothing. The next two ask, and the last two only count the kept answers again:
 
 ```
 dotnet run --project tests/Nagwag.Bench.Checks -- scenes
 dotnet run --project tests/Nagwag.Bench.Checks -- scenes ask
+dotnet run --project tests/Nagwag.Bench.Checks -- scenes ask gemma
+dotnet run --project tests/Nagwag.Bench.Checks -- scenes count
+dotnet run --project tests/Nagwag.Bench.Checks -- scenes count gemma
 ```
 
 There are twelve scenes in an invented farm yard, such as a man at the gate, a cat, a bakkie that is parked and nobody.
 Each goes out as it is and with "sure" and "maybe" swapped, as text, as JSON, as SVG and as all three, three times over:
-288 questions. It starts no Eye and always asks Haiku, whatever model you chat with. The instructions are the shipped
+288 questions. It starts no Eye, and asks the model you name here, whatever model you chat with. Both get the same
+questions. Haiku thinks a little first, and Gemma doesn't, as when she is the Manager agent. She is asked by the profile
+`gemma`, and only at an address of this computer. The instructions are the shipped
 `agents/awake/voice.md` with the parts changed that speak of pictures, looking and names, and the only tool is the real
 `Conclude`. `LookNow` isn't offered, since a question about a made-up photo has no answer.
 
 `AnswerCounter` counts by code: a maybe told as sure, a sure one told as a maybe, somebody or something that isn't there,
 clothes given to somebody whose clothes weren't seen, an id nobody has, and "took" or "stole". Words can fool it, so read
-the answers too. A scene is right when it ended as it may and had nothing wrong in two rounds of three.
+the answers too. Apart from the faults it counts how often an answer tells what isn't, such as "nobody at the gate", how
+many words an answer has and how many have over 25. An answer that came as text and not as a call of `Conclude` is read
+from that text, also when the call was printed there, and is counted apart too. News without any words is counted as
+well. A scene is right when it ended as it may, had its words and had nothing wrong in two rounds of three.
 
 It stops by itself at 300 requests or $1, over every start together. Before each request it looks whether the most that
 one can cost still fits. A request that holds anything of a picture isn't sent, and one that fails isn't sent again by
-itself. Each answer is written to `evals/scenes/trial.jsonl` in the logs folder as it comes, so a second start asks only
-what is still open. To begin anew, move that file away.
+itself. Each answer is written to `evals/scenes/trial.jsonl` in the logs folder as it comes, or for Gemma to
+`trial-gemma.jsonl` beside it, so a second start asks only what is still open. The limits hold for each file by itself,
+and Gemma costs nothing. To begin anew, move that file away. The report counts every kept answer by the rules of now,
+and `scenes count` gives it without asking anything or changing the file.
 
 ### The lines typed into the real program
 

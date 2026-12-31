@@ -20,17 +20,19 @@ public static class SceneRequest
 
     private static readonly Lazy<string> Voice = new(WatchmanVoice.Write);
 
-    /// <summary>How it is asked: with little thinking, and with the real tool that ends a turn alone.</summary>
-    public static ChatOptions Options { get; } = new()
+    private static readonly AIFunction EndTool = MakeConclude();
+
+    /// <summary>How it is asked: with this much thinking, and with the real tool that ends a turn alone.</summary>
+    public static ChatOptions OptionsWith(ReasoningEffort effort) => new()
     {
         MaxOutputTokens = MostTokensOut,
         Reasoning = new ReasoningOptions
         {
-            Effort = ReasoningEffort.Low,
+            Effort = effort,
             Output = ReasoningOutput.None
         },
         ToolMode = ChatToolMode.Auto,
-        Tools = [MakeConclude()]
+        Tools = [EndTool]
     };
 
     /// <summary>The messages for this question.</summary>

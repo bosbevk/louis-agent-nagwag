@@ -29,8 +29,11 @@ public enum SceneTrialText
 
     [Description("""
         {Form}: {Answers} answers, {Right} of the 24 scenes right in two rounds of three. Wrong endings {WrongEndings},
-          maybe told as sure {MaybeToldAsSure}, sure told as maybe {SureToldAsMaybe}, made up {Invented},
-          clothes given {ClothesGiven}, unknown ids {UnknownIds}, took or stole {TookOrStole}.
+          news without words {Wordless}, maybe told as sure {MaybeToldAsSure}, sure told as maybe {SureToldAsMaybe},
+          made up {Invented}, clothes given {ClothesGiven}, unknown ids {UnknownIds},
+          took or stole {TookOrStole}.
+          Not counted as wrong: told what isn't {ToldWhatIsNot}, came as text and not as a call {Printed},
+          {Words} words an answer that says anything, and {TooLong} of over {MostWords} words.
           On average {TokensIn} tokens in, {TokensOut} out and {Seconds} s. Together ${Usd}.
         """)]
     [Holes(typeof(FormTallyHoles))]
@@ -49,6 +52,9 @@ public enum SceneTrialText
 
     [Description("The settings would ask another model than this trial is for, so nothing was asked.")]
     OtherModel,
+
+    [Description("The settings give this local model an address on another computer, so nothing was asked.")]
+    NotOnThisComputer,
 
     [Description("A request held something of a picture, so it wasn't sent.")]
     HoldsAPicture,

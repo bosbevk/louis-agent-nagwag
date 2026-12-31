@@ -110,7 +110,7 @@ public sealed class SceneTrialTests
                 ? throw new HttpRequestException()
                 : Task.FromResult<AIContent>(Conclude(messages[^1].Text))
         };
-        return await new SceneTrial(model, price, new TrialFile(_path), screen).RunAsync("a pretend model");
+        return await new SceneTrial(model, SceneModel.Gemma, price, new TrialFile(_path), screen).RunAsync();
     }
 
     /// <summary>A good watchman's end of the turn: nothing for no news, and else a doubt that is always true.</summary>

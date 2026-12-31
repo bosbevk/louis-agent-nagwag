@@ -9,10 +9,12 @@ namespace Nagwag.Bench.Checks.Scenes.Counting;
 /// <param name="ClothesGiven">Clothes given to somebody whose clothes weren't seen.</param>
 /// <param name="UnknownIds">Ids that nobody in the scene has.</param>
 /// <param name="TookOrStole">Words that say somebody took or stole something.</param>
+/// <param name="ToldWhatIsNot">Times it told what isn't there or isn't done, such as "nobody at the gate".</param>
+/// <param name="Words">How many words it has.</param>
 public sealed record AnswerCounts(int MaybeToldAsSure, int SureToldAsMaybe, int Invented, int ClothesGiven,
-    int UnknownIds, int TookOrStole)
+    int UnknownIds, int TookOrStole, int ToldWhatIsNot = 0, int Words = 0)
 {
-    /// <summary>Whether nothing was wrong.</summary>
+    /// <summary>Whether nothing was wrong. Telling what isn't there is only needless, and so is length.</summary>
     [JsonIgnore]
     public bool IsClean =>
         MaybeToldAsSure + SureToldAsMaybe + Invented + ClothesGiven + UnknownIds + TookOrStole == 0;

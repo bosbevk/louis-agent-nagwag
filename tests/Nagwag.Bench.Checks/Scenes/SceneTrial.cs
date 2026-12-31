@@ -23,16 +23,17 @@ namespace Nagwag.Bench.Checks.Scenes;
 /// Asks the model about each written scene in each form, and counts what is wrong with its answers. Each answer is kept
 /// as it comes, and a second start asks only what has no answer yet.
 /// </summary>
-/// <param name="model">The model, which must not ask again by itself when a request fails.</param>
+/// <param name="model">Asks the model, and must not ask again by itself when a request fails.</param>
+/// <param name="asked">Which model it is.</param>
 /// <param name="price">What it costs.</param>
 /// <param name="kept">Where the trial is kept.</param>
 /// <param name="screen">Where the person reads how it goes.</param>
-public sealed class SceneTrial(IChatClient model, TrialPrice price, TrialFile kept, TextWriter screen)
+public sealed class SceneTrial(IChatClient model, SceneModel asked, TrialPrice price, TrialFile kept,
+    TextWriter screen)
 {
     /// <summary>Asks what is still open, and says whether every question has its answer.</summary>
-    /// <param name="name">What the model is called.</param>
     /// <param name="stopping">The person's stop.</param>
-    public async Task<EvalVerdict> RunAsync(string name, CancellationToken stopping = default)
+    public async Task<EvalVerdict> RunAsync(CancellationToken stopping = default)
     {
         using var spent = UsageScope.Begin(host: EvalsSettings.Name);
         var limit = new SpendingLimit(spent, TrialStops.MostUsd);
@@ -40,12 +41,12 @@ public sealed class SceneTrial(IChatClient model, TrialPrice price, TrialFile ke
         var answered = kept.Answers;
         var open = SceneAsk.Every.Where(ask => !answered.ContainsKey(ask.Key)).ToList();
         await screen.WriteLineAsync(MessageText.Format(SceneTrialText.Starts,
-            new TrialStartsHoles(name, open.Count, answered.Count, TrialStops.MostRequests, TrialStops.MostUsd)));
+            new TrialStartsHoles(asked.Name, open.Count, answered.Count, TrialStops.MostRequests, TrialStops.MostUsd)));
 
         string? whyNot = null;
         foreach (var ask in open)
         {
-            whyNot = await AskAsync(ask, spent, broken => StopReason.Of(broken, name, null, limit, stopping), stopping);
+            whyNot = await AskAsync(ask, spent, TellBroken, stopping);
             if (whyNot is not null) break;
         }
 
@@ -54,6 +55,8 @@ public sealed class SceneTrial(IChatClient model, TrialPrice price, TrialFile ke
 
         await screen.WriteLineAsync(whyNot);
         return EvalVerdict.Unfinished;
+
+        string TellBroken(Exception broken) => StopReason.Of(broken, asked.Name, null, limit, stopping);
     }
 
     /// <summary>One question, kept before it is sent and again with its answer. It gives why the trial stops.</summary>
@@ -71,7 +74,7 @@ public sealed class SceneTrial(IChatClient model, TrialPrice price, TrialFile ke
         {
             var before = spent.Records.Count;
             var began = Stopwatch.GetTimestamp();
-            var response = await model.GetResponseAsync(messages, SceneRequest.Options, stopping);
+            var response = await model.GetResponseAsync(messages, SceneRequest.OptionsWith(asked.Effort), stopping);
             var answer = Read(ask, response, Stopwatch.GetElapsedTime(began), most,
                 spent.Records.Skip(before).LastOrDefault());
             kept.Add(new TrialLine(ask.Key, most, answer));
@@ -94,14 +97,20 @@ public sealed class SceneTrial(IChatClient model, TrialPrice price, TrialFile ke
     {
         var call = response.Messages.SelectMany(message => message.Contents).OfType<FunctionCallContent>()
             .FirstOrDefault(one => one.Name == nameof(EndingTools.Conclude));
-        Finding? ending = Enum.TryParse<Finding>(ReadArgument(call, "finding"), out var found) ? found : null;
-        var words = call is null ? response.Text : ReadArgument(call, "answer");
+        var (finding, words) = call is null
+            ? PrintedConclude.Read(response.Text)
+            : (ReadArgument(call, "finding"), ReadArgument(call, "answer"));
+        Finding? ending = Enum.TryParse<Finding>(finding, out var found) ? found : null;
+        // It may also call the tool without words and write them beside the call.
+        var isBeside = call is not null && words.Length == 0 && ending is not Finding.NothingNew;
+        if (isBeside) words = response.Text.Trim();
         var (sent, wrote) = record?.Tokens is { } used
             ? (used.Input + (used.CacheRead ?? 0) + (used.CacheWrite ?? 0), used.Output)
             : (response.Usage?.InputTokenCount, response.Usage?.OutputTokenCount);
         var atMost = sent is { } tokensIn && wrote is { } tokensOut ? price.Of(tokensIn, tokensOut) : most;
         return new TrialAnswer(ending, words, WrittenScenes.Of(ask).MayEndWith(ending), AnswerCounter.Count(ask, words),
-            sent, wrote, Math.Round(took.TotalSeconds, 1), record?.Cost?.Amount ?? atMost);
+            sent, wrote, Math.Round(took.TotalSeconds, 1), record?.Cost?.Amount ?? atMost,
+            (call is null || isBeside) && response.Text.Length > 0 ? response.Text : null);
     }
 
     private static string ReadArgument(FunctionCallContent? call, string name) =>

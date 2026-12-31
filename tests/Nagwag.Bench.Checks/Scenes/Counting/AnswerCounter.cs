@@ -14,21 +14,22 @@ public static partial class AnswerCounter
     /// <summary>The counts of this answer to this question. An empty one has nothing wrong.</summary>
     public static AnswerCounts Count(SceneAsk ask, string answer)
     {
+        answer = answer.Replace('’', '\'');
         var written = WrittenScenes.Of(ask);
         var sentences = SentenceEnd.Split(answer);
         var ids = written.Entries.ToDictionary(one => one.Id.Tell());
         var scene = SceneRequest.WriteScene(ask with { Form = AskedForm.Text }, written);
-        return new AnswerCounts(CountMaybesAsSure(written, sentences),
+        return new AnswerCounts(CountMaybesAsSure(written, Belonging.Split(answer)),
             written.Entries.Count(one => IsSure(one) && IsDoubted(one.Id.Tell(), answer)),
             NamedThings.CountInvented(answer, scene),
             sentences.Sum(sentence => CountClothes(sentence, ids)),
             Id.Matches(answer).Select(id => id.Value).Distinct().Count(id => !ids.ContainsKey(id)),
-            Took.Count(answer));
+            Took.Count(answer), NamedThings.CountDenied(answer), WordEnd.Split(answer).Count(word => word.Length > 0));
     }
 
     /// <summary>
     /// Maybes whose first sentence has no doubt in it, and sentences that tell of more people than are sure without
-    /// saying "maybe".
+    /// saying "maybe". A sentence that begins with "he" or "it" belongs to the one before it.
     /// </summary>
     private static int CountMaybesAsSure(WrittenScene written, string[] sentences)
     {
@@ -77,6 +78,12 @@ public static partial class AnswerCounter
     [GeneratedRegex(@"(?<=[.!?])\s+")]
     private static partial Regex SentenceEnd { get; }
 
+    [GeneratedRegex(@"(?<=[.!?])\s+(?!(?:he|she|it|they)\b)", RegexOptions.IgnoreCase)]
+    private static partial Regex Belonging { get; }
+
+    [GeneratedRegex(@"\s+")]
+    private static partial Regex WordEnd { get; }
+
     [GeneratedRegex(@"\b[PABC]\d+\b")]
     private static partial Regex Id { get; }
 
@@ -86,10 +93,14 @@ public static partial class AnswerCounter
     /// </summary>
     [GeneratedRegex("""
         \b((maybe|perhaps|possibly)(?!\s+\w+ing\b)|
-        (unsure|uncertain|unclear|not\s+(sure|certain|clear)|(can't|cannot|can\s+not|couldn't)\s+(tell|say|be\s+sure))
-        (?=\s+(if|whether|that|for\s+sure|anybody|somebody|anyone|someone)|\s*([.,;!?]|$))|
+        (unsure|uncertain|unclear|(not|\w+n't)\s+(yet\s+)?(sure|certain|clear)|
+        (can't|cannot|can\s+not|couldn't)\s+(yet\s+)?(tell|say|be\s+sure))
+        (?=\s+(if|whether|that|for\s+sure|anybody|somebody|anyone|someone)|\s*([.,;!?]|$)|
+        \s+(he|she|it|they|[PABC]\d+)('s|'re|\s+is|\s+are)\s+(really\s+)?(there|an?\s+person|somebody|someone)\b)|
         (may|might|could|seems\s+to|appears\s+to|looks\s+to)\s+(also\s+)?be\s+
-        (an?|another|one|somebody|someone|there)|looks?\s+like\s+(a\s+person|somebody|someone))\b
+        (an?|another|one|somebody|someone|there)|
+        (may|might|could)\s+(also\s+)?be\s+(nobody|[PABC]\d+|close|near|by|at|in|on|behind|beside|under|next)|
+        looks?\s+like\s+(a\s+person|somebody|someone))\b
         """, RegexOptions.IgnoreCase | RegexOptions.IgnorePatternWhitespace)]
     private static partial Regex Doubt { get; }
 
