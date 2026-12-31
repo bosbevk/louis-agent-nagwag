@@ -3,6 +3,7 @@ using Nagwag.Packs.Watch.Marks;
 using Nagwag.Packs.Watch.Messages.AwakeTool;
 using Nagwag.Packs.Watch.Messages.AwakeTool.Holes;
 using Nagwag.Packs.Watch.Movements.Holding;
+using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Naming;
 using Nagwag.Packs.Watch.Movements.Waking.Turns.Looks;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.People;
@@ -38,6 +39,9 @@ internal sealed class AwakeTurn
     private Action<TurnEnd>? _hearRead;
 
     private FirstSight? _firstTold;
+
+    /// <summary>What everybody in the turn's scene is called.</summary>
+    private SceneNames _names = SceneNames.None;
 
     /// <summary>What the person already read of the turn's photo at first sight; none when nothing.</summary>
     public FirstSight? FirstTold
@@ -75,8 +79,16 @@ internal sealed class AwakeTurn
         lock (_gate)
         {
             (_now, _photo, _taken, _asking, _firstTold) = (new TurnEnd(), photo, null, asking, null);
-            _hearRead = hearRead;
+            (_hearRead, _names) = (hearRead, SceneNames.None);
         }
+    }
+
+    /// <summary>
+    /// The AI goes by a scene with these names, so it may say an id wherever the person has to read a name.
+    /// </summary>
+    public void NoteScene(SceneNames names)
+    {
+        lock (_gate) _names = names;
     }
 
     /// <summary>The turn is over, and this is how it ended. A tool that still runs changes nothing any more.</summary>
@@ -142,14 +154,14 @@ internal sealed class AwakeTurn
             if (WhyNoCloser(asks, stop) is { } why) return new TurnLook.None(MessageText.Format(why));
 
             var (photo, marks) = (_now!.Seen!, _now.Marks!);
-            if (marks.FindMark(place) is not { } mark)
+            if (marks.FindMark(_names.FindName(place)) is not { } mark)
             {
-                var labels = new LabelsHoles(marks.TellLabels());
+                var labels = new LabelsHoles(_names.WriteIds(marks.TellLabels()));
                 return new TurnLook.None(MessageText.Format(AwakeToolMessage.NotAPlace, labels));
             }
 
             _asking = _asking.UseOne();
-            return new TurnLook.Closer(photo, mark, _asking);
+            return new TurnLook.Closer(photo, mark, _names.WriteIds(mark.Label), _asking);
         }
     }
 
@@ -233,9 +245,11 @@ internal sealed class AwakeTurn
         {
             if (stop.IsCancellationRequested || _now is not { } turn) return false;
 
+            // Before anything reads the answer, since all that does goes by the names the person knows.
+            var named = _names.WriteNames(answer);
             var isAnEnd = (finding is Finding.CannotTell || turn.Seen is not null) &&
-                          (finding is Finding.NothingNew || !string.IsNullOrWhiteSpace(answer));
-            if (isAnEnd) _now = turn with { Finding = finding, Answer = answer };
+                          (finding is Finding.NothingNew || !string.IsNullOrWhiteSpace(named));
+            if (isAnEnd) _now = turn with { Finding = finding, Answer = named };
             return isAnEnd;
         }
     }

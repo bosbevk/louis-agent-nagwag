@@ -4,13 +4,15 @@
        all of them, with the bench's own agent, each ten times or more, and says how often each went right. "typed"
        starts the bench's real command line, types lines into it and checks each. Both are always on a pretend Eye it
        starts itself. "judge trial" has the judge mark answers whose right marks are known, with no Eye at all. "looks"
-       has the chat's model look twice at each photo of a folder outside the repository, with no Eye either. "replay"
-       plays a kept run back from its recording, and "runtime" puts the spotter's runtime files out of a wheel the
-       person fetched. Those two ask no model and cost nothing. "visits" plays a folder's kept photos through the
-       watch's own code, with the person finder and a model on this computer alone, so it costs nothing either, and is
-       why this is a friend of the watch pack's and the command line's. The rest spends money, so no test and no check
-       on GitHub ever runs it live. It ships nowhere. It reads your key from the user secrets of the bench's command
-       line, so it names no store of its own, and it is no friend of the service's. -->
+       has the chat's model look twice at each photo of a folder outside the repository, with no Eye either. "scenes
+       ask" asks Haiku, or the local Gemma, about made-up scenes in words. "scenes" alone only shows what that would
+       send, and "scenes count" counts the kept answers again. "replay" plays a kept run back from its recording, and
+       "runtime" puts the spotter's runtime files out of a wheel the person fetched. Those four ask no model and cost
+       nothing. "visits" plays a folder's kept photos through the watch's own code, with the person finder and a model
+       on this computer alone, so it costs nothing either. The rest spends money, so no test and no check on GitHub
+       ever runs it live. It ships nowhere. It reads your key from the user secrets of the bench's command line, so it
+       names no store of its own. It is a friend of the watch pack's and the command line's, for the visits and the
+       scenes, and none of the service's. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <RootNamespace>Nagwag.Bench.Checks</RootNamespace>

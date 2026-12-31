@@ -100,8 +100,7 @@ internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitB
             return;
         }
 
-        var known = look.Doubt.Length == 0 ? story.TellStory() : $"{story.TellStory()}\n{look.Doubt}";
-        var words = parts.Host.WakeAsync(call with { Looked = steps.TellTheAi(known, action) }, stop);
+        var words = parts.Host.WakeAsync(steps.TellTheAi(call, action), stop);
         if (waitsForWords)
         {
             var wait = limits.ReadVisitActions ? limits.WordsWithin - clock.GetElapsedTime(waitStarted)

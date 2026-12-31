@@ -51,40 +51,28 @@ public sealed class AwakeTurnTests
         Assert.That(taken, Is.EqualTo((bool[])[false, false, true]));
     }
 
-    /// <summary>While the person is busy no turn begins, and what moves meanwhile joins it.</summary>
+    /// <summary>Until the Eye says how it is no turn begins, and what moves meanwhile joins it.</summary>
     [Test]
-    public async Task WhileThePersonIsBusy_NothingBegins_AndMovementsJoin()
+    public async Task WhileTheEyeIsSlowToAnswer_NothingBegins_AndMovementsJoin()
     {
         await using var rig = new AwakeRig();
         var asked = new TaskCompletionSource();
-        var free = new TaskCompletionSource<bool>();
-        rig.Person = _ =>
+        var answers = new TaskCompletionSource();
+        rig.BeforeTheEyeAnswers = () =>
         {
             asked.TrySetResult();
-            return free.Task;
+            return answers.Task;
         };
         var first = rig.Move();
         await asked.Task;
         rig.Clock.Advance(TimeSpan.FromSeconds(20));
         var second = rig.Move();
         var before = rig.Calls.Count;
-        free.SetResult(true);
+        answers.SetResult();
         await rig.UntilWokenAsync(1);
 
         Assert.That((before, string.Join(",", rig.Calls[0].Moved.Select(moved => moved.At))),
             Is.EqualTo((0, $"{first},{second}")));
-    }
-
-    /// <summary>A person who stays busy hears that nobody looked, and no model is asked.</summary>
-    [Test]
-    public async Task APersonWhoStaysBusy_HearsThatNobodyLooked()
-    {
-        await using var rig = new AwakeRig();
-        rig.Person = _ => Task.FromResult(false);
-        rig.Move();
-        await rig.UntilToldAsync(1);
-
-        Assert.That((rig.Calls.Count, rig.Told[0].Why), Is.EqualTo((0, (NoLook?)NoLook.PersonBusy)));
     }
 
     /// <summary>A model that breaks costs its turn alone: that is told, and the next visit is looked at.</summary>

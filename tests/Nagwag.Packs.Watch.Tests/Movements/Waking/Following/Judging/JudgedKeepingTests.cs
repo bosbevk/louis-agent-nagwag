@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Text.Json;
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Packs.Watch.Movements.Keeping;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Photos;
@@ -14,6 +17,7 @@ namespace Nagwag.Packs.Watch.Tests.Movements.Waking.Following.Judging;
 public sealed class JudgedKeepingTests : IPhotoKeeper
 {
     private readonly List<(int Found, int Read)> _before = [];
+    private readonly List<PhotoScene> _scenes = [];
     private JudgeRig _rig = null!;
 
     /// <inheritdoc />
@@ -31,6 +35,71 @@ public sealed class JudgedKeepingTests : IPhotoKeeper
     /// <inheritdoc />
     void IPhotoKeeper.NoteRead(WatchPhotoRead read)
     {
+    }
+
+    /// <inheritdoc />
+    void IPhotoKeeper.KeepScene(PhotoScene scene) => _scenes.Add(scene);
+
+    /// <summary>
+    /// What the finder found goes with the photo's record, in the words a kept event is told in. Nobody found is there
+    /// too, and a finder that couldn't look says nothing.
+    /// </summary>
+    [TestCase(true, false, "person 0.87")]
+    [TestCase(false, false, "")]
+    [TestCase(true, true, null)]
+    public async Task WhatTheFinderFound_IsKeptWithThePhoto(bool finds, bool isBroken, string? expected)
+    {
+        await using var rig = _rig = new JudgeRig(null, finds ? [JudgeRig.Person] : []);
+        rig.Finder.Failure = isBroken ? new IOException() : null;
+        rig.Follow.Show(FollowRig.AMan());
+
+        await rig.Follow.LookAsync();
+
+        var found = rig.Records.Single(read => read.Verdict is not null).Found;
+        Assert.That(found is null ? null : string.Join(", ", found.Select(one =>
+            string.Create(CultureInfo.InvariantCulture, $"{one.Kind} {one.Sure}"))), Is.EqualTo(expected));
+    }
+
+    /// <summary>
+    /// "1 person, maybe 2" in the chat is one sure and one maybe in the scene the Manager gets and in the file that is
+    /// kept, each in the box the finder drew.
+    /// </summary>
+    [Test]
+    public async Task OneSureAndOneMaybe_AreTheSameInTheChatTheSceneAndTheFile()
+    {
+        var second = JudgeRig.Person with { Area = new ViewArea(0.7, 0.3, 0.2, 0.6), Score = 0.4 };
+        await using var rig = _rig = new JudgeRig(null, JudgeRig.Person, second);
+        rig.Follow.Rig.Passed.Keeper = this;
+        rig.Follow.Show(FollowRig.AMan());
+
+        await rig.Follow.LookAsync();
+
+        var kept = JsonDocument.Parse(_scenes.Single().Json).RootElement;
+        var people = kept.GetProperty("people").EnumerateArray().Select(one => string.Join(' ',
+            one.GetProperty("certainty").GetString(),
+            one.GetProperty("fields").GetProperty("place").GetProperty("is").GetString()));
+        Assert.That(people, Is.EqualTo(new[] { "sure left", "maybe right" }));
+        Assert.That(kept.GetProperty("head").GetString(), Does.EndWith("1 person, maybe 1 more."));
+        Assert.That(rig.Follow.Rig.Calls.Single().Looked, Does.Contain("1 person, maybe 1 more."));
+        Assert.That(string.Join(' ', rig.Follow.Rig.Told.Select(news => news.Steps)), Does.Contain("maybe"));
+    }
+
+    /// <summary>The scene counts a crowd as the chat does, though it lists only a few of them.</summary>
+    [TestCase(8, 8, "I count 8 people.", "8 people.")]
+    [TestCase(8, 1, "1 person, maybe 8", "1 person, maybe 7 more.")]
+    public async Task ACrowd_IsCountedTheSame(int found, int counted, string told, string head)
+    {
+        var boxes = Enumerable.Range(0, found)
+            .Select(place => JudgeRig.Person with { Area = new ViewArea(0.02 + (0.12 * place), 0.3, 0.1, 0.6) });
+        await using var rig = _rig = new JudgeRig(null, [.. boxes]);
+        rig.Follow.Rig.Passed.Keeper = this;
+        rig.Follow.Show(FollowRig.AMan());
+        rig.Follow.ShowCount(counted);
+
+        await rig.Follow.LookAsync("told");
+
+        Assert.That(rig.Follow.Steps[0], Does.Contain(told));
+        Assert.That(_scenes.Single().Text, Does.Contain(head));
     }
 
     /// <summary>A photo asked for by itself is on the disk before the finder or the reader is asked about it.</summary>

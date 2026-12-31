@@ -1,0 +1,91 @@
+using LouisAgent.Abstractions.Messages;
+using Nagwag.Bench.Cli.Messages.Keeping.Events;
+using Nagwag.Bench.Cli.Messages.Keeping.Events.Holes;
+using Nagwag.Bench.Cli.Photos.Keeping.Finding.Scenes;
+using Nagwag.Bench.Cli.Photos.Keeping.Telling;
+using Nagwag.Packs.Watch.Movements.Keeping.Finding;
+
+namespace Nagwag.Bench.Cli.Photos.Keeping.Finding;
+
+/// <summary>
+/// Looks things up in the events on the disk, those of an earlier start too. It only ever reads, and only files with
+/// our own names in folders with our own names.
+/// </summary>
+/// <param name="root">The folder of all events.</param>
+/// <param name="clock">The person's zone, which every time is told in.</param>
+/// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0016-camera-captures-are-returned-by-reference.md">decision record 0016: camera captures are returned by reference</seealso>
+internal sealed class KeptEvents(string root, TimeProvider clock) : IKeptEvents
+{
+    /// <summary>The most words that fit are shown of one event, since it can be read itself.</summary>
+    private const int MostShown = 3;
+
+    /// <inheritdoc />
+    public EventLines Find(EventSearch search, CancellationToken cancellationToken)
+    {
+        if (EventPlace.Try(() => EventPlace.ListIn(root)) is not { } places)
+            return EventLines.Of(EventLookUp.CantBeRead);
+
+        List<string> lines = [];
+        var (unreadable, notCounted) = (0, 0);
+        foreach (var place in places.Reverse())
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (place.ReadIndex() is not { } kept)
+            {
+                // How long it went on isn't known then, only when it began.
+                if (search.Covers(place.Name.Began, place.Name.Began)) unreadable++;
+                continue;
+            }
+
+            var words = new EventWords(kept, clock.LocalTimeZone);
+            if (!search.Covers(place.Name.Began, words.Until)) continue;
+
+            var fitting = words.ListPieces().Where(piece => search.Words.Count == 0 || search.Fits(piece.Words));
+            string[] shown = [.. fitting.Take(MostShown).Select(piece => piece.Tell())];
+            if (search.Words.Count > 0 && shown.Length == 0) continue;
+
+            var people = words.CountPeople();
+            if (search.People is not PeopleWanted.Any && people is null) notCounted++;
+            else if (search.People is PeopleWanted.Any || (people > 0) == search.People is PeopleWanted.With)
+                lines.Add(string.Join(' ', [words.TellShortly(place.Name.Tell()), .. shown]));
+        }
+
+        return new EventLines(EventLookUp.Read, lines)
+        {
+            Unreadable = unreadable,
+            NobodyCounted = notCounted
+        };
+    }
+
+    /// <inheritdoc />
+    public EventLines Read(string name, bool asDrawing, CancellationToken cancellationToken)
+    {
+        if (EventPlace.Try(() => EventPlace.ListIn(root)) is not { } places)
+            return EventLines.Of(EventLookUp.CantBeRead);
+        // The name is only held against those that are there, and never becomes a path.
+        if (places.FirstOrDefault(one => one.Name.Tell() == name.Trim()) is not { } place)
+            return EventLines.Of(EventLookUp.NoSuchEvent);
+
+        cancellationToken.ThrowIfCancellationRequested();
+        if (asDrawing)
+        {
+            return PlainScene.ReadDrawing(place.Path) is { } drawing
+                ? new EventLines(EventLookUp.Read, [drawing])
+                : EventLines.Of(EventLookUp.NoDrawing);
+        }
+
+        if (place.ReadIndex() is not { } kept) return EventLines.Of(EventLookUp.CantBeRead);
+
+        return new EventLines(EventLookUp.Read,
+            [.. new EventWords(kept, clock.LocalTimeZone).TellAll(), TellScene(place.Path)]);
+    }
+
+    /// <summary>The scene in one line, or that there is none.</summary>
+    private static string TellScene(string folder)
+    {
+        if (PlainScene.ReadJson(folder) is not { } json) return MessageText.Format(EventWordsText.NoScene);
+
+        var scene = new JustWordsHoles(json);
+        return MessageText.Format(EventWordsText.Scene, scene);
+    }
+}

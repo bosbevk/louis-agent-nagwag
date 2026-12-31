@@ -1054,13 +1054,16 @@ asks how warm the Eye is. `Evals/` has an eval's file, its conversations, its pl
 `Messages/`. `Photos/` has a viewer that opens nothing and a photo folder that isn't yours. `Pictures/` has the pictures
 an eval's conversation can put before the camera: two drawn for it, a sign and one that is too dark, and two of the
 pretend camera's own. Its `SentPictures` tells which of them a model was sent, whatever time the strip under it says.
+`LeakSearch`, in `Pictures/Leaks/`, finds anything of a photo in a request: its bytes, its address, its folder or its
+name.
 `Stops/` hears your Ctrl+C for the two programs you start by hand, and keeps the pretend Eye's host
 from hearing it too. And `BenchProgram` finds the command line as it was built with the tests, and the folder a person
 starts it in. Its `PrepareStart` readies every start of it, with a folder of the test's own for the photos it keeps, so
 none lands among yours, and `ChatStartTests`, in `Nagwag.Rules.Tests`, holds that no test starts it another way.
 The library is one of the service's four friends, and a friend of the bench's command line too.
 
-`Nagwag.Bench.Checks`, the program that asks the real model, uses that library and is a friend of neither. Its `LiveBench`
+`Nagwag.Bench.Checks`, the program that asks the real model, uses that library and is a friend of neither, but one of the
+watch pack's, whose scenes it writes in `Scenes/`. Its `LiveBench`
 makes the agent just as the command line does, but on a pretend Eye. Its `EvalRun` plays one conversation or all of them,
 and records each play. Both are in `Evals/`, with what a run holds under `Records/`, and under `Stops/` why a run ends
 early. `Replay/` plays a kept run back from its recordings, and `EvalsSettings` holds the settings

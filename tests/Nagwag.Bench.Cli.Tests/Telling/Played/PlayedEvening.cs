@@ -61,8 +61,8 @@ internal sealed class PlayedEvening : IAwakeHost, IAsyncDisposable
         _eye = new PlayedEye(photos, day, _clock);
         _marks = [.. photos.SelectMany(one => (string[])[one.Taken, one.Counted, one.Read]).Select(_eye.At).Order()];
         _chat = new ToldLinesRig(clock: _clock, awaitsPhotos: true);
-        _host = new AwakeHost(null!, new ChatPause(), _chat.Told.Say, _chat.Told.SayBeside, _chat.Told.SayPassing,
-            _clock, new WatchNotes(_clock));
+        _host = new AwakeHost(null!, _chat.Told.Say, _chat.Told.SayBeside, _chat.Told.SayPassing, _clock,
+            new WatchNotes(_clock));
         _lines = new MovementLines(_chat.Told.Tell, _clock, _chat.Told.Withdraw);
         _news = new NewsSource(Both, _clock);
         _watch = new AwakeWatch(FitParts(), WakeLimits.Default, Both, _clock);
@@ -122,10 +122,6 @@ internal sealed class PlayedEvening : IAwakeHost, IAsyncDisposable
         _turn.TryConclude(Finding.NothingNew, "", cancellationToken);
         return Task.CompletedTask;
     }
-
-    /// <inheritdoc />
-    public Task<bool> WaitForPersonAsync(TimeSpan longest, CancellationToken cancellationToken) =>
-        Task.FromResult(true);
 
     /// <inheritdoc />
     public void Tell(AwakeNews news, NewsOrigin origin) => _host.Tell(news, origin);

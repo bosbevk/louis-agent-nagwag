@@ -17,6 +17,9 @@ internal sealed record EventName(DateTime Began, int Number)
     public string Path => System.IO.Path.Combine(Write(DayFormat),
         Number == 1 ? Write(TimeFormat) : string.Create(CultureInfo.InvariantCulture, $"{Write(TimeFormat)}-{Number}"));
 
+    /// <summary>What it is called in the chat, such as 2026-12-31 19-26-44.</summary>
+    public string Tell() => Path.Replace(System.IO.Path.DirectorySeparatorChar, ' ');
+
     /// <summary>The first name for an event that began then.</summary>
     public static EventName Of(DateTimeOffset at, TimeProvider clock) =>
         new(TimeZoneInfo.ConvertTime(at, clock.LocalTimeZone).DateTime, 1);

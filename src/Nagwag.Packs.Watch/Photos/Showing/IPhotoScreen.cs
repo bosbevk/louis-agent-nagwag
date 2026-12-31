@@ -1,4 +1,5 @@
 using Nagwag.Packs.Watch.Photos.Showing.Marked;
+using Nagwag.Packs.Watch.Photos.Showing.Pages;
 
 namespace Nagwag.Packs.Watch.Photos.Showing;
 
@@ -23,6 +24,13 @@ public interface IPhotoScreen
     /// no marks always says no.
     /// </summary>
     Task<bool> TryShowMarkedAsync(EyePhoto photo, ReadOnlyMemory<byte> marked, CancellationToken cancellationToken) =>
+        Task.FromResult(false);
+
+    /// <summary>
+    /// Shows the person these photos together, in this order, each under its own title. It says no when that can't be
+    /// done, as a screen that shows one photo at a time always does.
+    /// </summary>
+    Task<bool> TryShowSeveralAsync(IReadOnlyList<PagePhoto> several, CancellationToken cancellationToken) =>
         Task.FromResult(false);
 
     /// <summary>

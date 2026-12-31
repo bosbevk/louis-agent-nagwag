@@ -3,10 +3,9 @@ using LouisAgent.Choices;
 using Nagwag.Packs.Watch.Marks;
 using Nagwag.Packs.Watch.Marks.Checking;
 using Nagwag.Packs.Watch.Messages.Finding;
-using Nagwag.Packs.Watch.Messages.Finding.Holes;
 using Nagwag.Packs.Watch.Movements.Story.Room.Maybe;
 using Nagwag.Packs.Watch.Movements.Story.Room.Members;
-using Nagwag.Packs.Watch.Movements.Story.Room.Telling;
+using Nagwag.Packs.Watch.Movements.Waking.Following.Judging.Looks.Placing;
 using Nagwag.Packs.Watch.Reading.CloseUps;
 using Nagwag.Packs.Watch.Reading.Story;
 using Nagwag.Packs.Watch.Reading.Story.Counting;
@@ -20,19 +19,15 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Following.Judging.Looks;
 /// </summary>
 /// <param name="Reading">What is left of the description.</param>
 /// <param name="Judged">The verdict it was held against.</param>
-/// <param name="Doubt">What an AI reads of people who only may be there too; empty when there are none.</param>
+/// <param name="Counted">How many people that is, for sure and for maybe; none when nobody could tell.</param>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md">the framework's ADR 0040: records for values, classes for things</seealso>
-internal sealed record JudgedReading(StoryReading Reading, Judgement Judged, string Doubt)
+internal sealed record JudgedReading(StoryReading Reading, Judgement Judged, CountedPeople? Counted)
 {
-    /// <summary>Who may be there beside the sure ones; none when nobody may.</summary>
-    public MoreSeen? More { get; init; }
-
     /// <summary>The description as far as this verdict bears it out.</summary>
     /// <param name="story">What the model said when it was asked for everything.</param>
     /// <param name="judged">The verdict.</param>
-    /// <param name="count">What it said when it was asked only who is there; none when that came to nothing.</param>
     /// <param name="hasOpen">Whether somebody who isn't muted may still be there.</param>
-    public static JudgedReading Of(StoryReading story, Judgement judged, CountReading? count, bool hasOpen)
+    public static JudgedReading Of(StoryReading story, Judgement judged, bool hasOpen)
     {
         var (verdict, look) = (judged.Verdict.Verdict, judged.Look);
         if (verdict is not PersonVerdict.Person)
@@ -40,27 +35,30 @@ internal sealed record JudgedReading(StoryReading Reading, Judgement Judged, str
             // Nobody but a muted one is as good as nobody. Else no count says that somebody has gone.
             var isNobody = verdict is PersonVerdict.Nobody ||
                            (verdict is PersonVerdict.Maybe && look.SeesNobody && !hasOpen);
-            return new JudgedReading(LeaveOutPeople(story) with { Count = isNobody ? 0 : null }, judged, "");
+            var left = LeaveOutPeople(story) with { Count = isNobody ? 0 : null };
+            return new JudgedReading(left, judged, isNobody ? CountedPeople.Nobody : CountMaybes(look, hasOpen));
         }
 
         var kept = Choose(story.Persons, look);
+        // Whoever may as well be an animal is no place for somebody who is sure.
+        var places = new FoundPlaces(look.Found.Where(one => !one.MayBeAnimal).Select(one => one.Area));
+        StoryPerson[] notSure = [.. story.Persons.Where((_, index) => !kept.Contains(index))];
+        var persons = places.PlaceAll([.. kept.Select(index => story.Persons[index])], notSure);
         var cut = story with
         {
             Count = look.Sure,
-            Persons = [.. kept.Select(index => story.Persons[index])],
-            Marks = KeepMarks(story.Marks, kept)
+            Persons = persons,
+            Marks = PlaceMarks(KeepMarks(story.Marks, kept), persons)
         };
-        var most = CountMost(story, judged);
-        if (most <= look.Sure) return new JudgedReading(cut, judged, "");
 
         // Words that writing in the photo may have given aren't passed on.
-        IReadOnlyList<StoryPerson> others = story.WritingToYou
-            ? []
-            : [.. story.Persons.Where((_, index) => !kept.Contains(index))];
-        return new JudgedReading(cut, judged, TellDoubt(story, judged, count, others))
+        IReadOnlyList<StoryPerson> others = story.WritingToYou ? [] : notSure;
+        var maybes = places.PlaceAlike(others).Select(Sighting.SightingOf).ToList();
+        return new JudgedReading(cut, judged, new CountedPeople(look.Sure, CountMost(story, judged), maybes)
         {
-            More = new MoreSeen(most, [.. others.Select(Sighting.SightingOf)])
-        };
+            Undescribed = [.. places.Left.Skip(Math.Max(0, look.Sure - persons.Count))],
+            IsOpen = hasOpen
+        });
     }
 
     /// <summary>What the short answer alone comes to, for a photo whose description came to nothing.</summary>
@@ -72,6 +70,15 @@ internal sealed record JudgedReading(StoryReading Reading, Judgement Judged, str
             _ => ""
         })
         { MayBeMore = true };
+
+    /// <summary>With nobody sure: whoever the finder has or the model counts; none when neither could tell.</summary>
+    private static CountedPeople? CountMaybes(WeighedLook look, bool hasOpen) => look.Verdict is null
+        ? null
+        : new CountedPeople(0, Math.Max(1, Math.Max(look.Found.Count, look.Counted)), [])
+        {
+            Undescribed = [.. look.Found.Select(one => one.Area)],
+            IsOpen = hasOpen
+        };
 
     /// <summary>
     /// The places in the list of as many people as are sure: whoever stands where the finder has somebody first, and
@@ -95,6 +102,19 @@ internal sealed record JudgedReading(StoryReading Reading, Judgement Judged, str
                 .. from mark in marks.Marks
                    where mark.PersonAt is { } at ? kept.Contains(at) : !mark.Kind.IsPerson()
                    select mark.PersonAt is { } before ? mark with { PersonAt = kept.IndexOf(before) } : mark
+            ]
+        };
+
+    /// <summary>The marks with each person's round the box they were given.</summary>
+    private static PhotoMarks? PlaceMarks(PhotoMarks? marks, IReadOnlyList<StoryPerson> persons) => marks is null
+        ? null
+        : marks with
+        {
+            Marks =
+            [
+                .. from mark in marks.Marks
+                   let person = mark.PersonAt is { } at ? persons[at] : null
+                   select person is { IsInABox: true, Area: { } box } ? mark with { Area = box } : mark
             ]
         };
 
@@ -129,21 +149,6 @@ internal sealed record JudgedReading(StoryReading Reading, Judgement Judged, str
         };
 
     private static string WithoutPeople(string words) => MarkKinds.MayMeanAPerson(words) ? "" : words;
-
-    /// <summary>How many more there may be, by whom, and what was said of those who aren't sure.</summary>
-    private static string TellDoubt(StoryReading story, Judgement judged, CountReading? count,
-        IReadOnlyList<StoryPerson> others)
-    {
-        var finder = judged.Look.HasLooked ? judged.Look.Found.Count : (int?)null;
-        var unsure = new HowManyIsUnsureHoles(CountWords.Tell(judged.Look.Sure), CountMost(story, judged),
-            CountWords.Tell(finder), CountWords.Tell(count?.Count), CountWords.Tell(story.Count));
-        var described = others.Select(who => new MaybeWhoHoles(FindingWords.TellOne(who)));
-        return string.Join('\n',
-        [
-            MessageText.Format(FindingMessage.HowManyIsUnsure, unsure),
-            .. described.Select(who => MessageText.Format(FindingMessage.MaybeWho, who))
-        ]);
-    }
 
     /// <summary>The most people that anybody counted in this photo.</summary>
     public static int CountMost(StoryReading story, Judgement judged) =>

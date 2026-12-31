@@ -30,8 +30,14 @@ public sealed record RoomStep(DateTimeOffset At, StepKind Kind, string Who, stri
     public bool MustBeTold { get; init; }
 
     /// <summary>
-    /// Whether the same one did just this a moment ago, as whoever walks up and down does. It stays in the story, and
-    /// by itself it is no news.
+    /// Whether it only says that a vehicle came to be seen as it stands there. That wakes nobody, and it is told beside
+    /// other news of the same photo.
+    /// </summary>
+    public bool GoesAlong { get; init; }
+
+    /// <summary>
+    /// Whether the same one did just this a moment ago, as whoever walks up and down does, or a vehicle only stands
+    /// parked. It stays in the story, and by itself it is no news.
     /// </summary>
     public bool IsRepeat { get; init; }
 

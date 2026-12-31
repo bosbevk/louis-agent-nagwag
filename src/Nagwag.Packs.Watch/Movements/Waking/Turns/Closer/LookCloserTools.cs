@@ -58,7 +58,8 @@ internal sealed class LookCloserTools(AwakeTurn turn, PictureReader reader,
     [ToolEffect(ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = true)]
     public async Task<string> LookCloser(
         [Description("""
-            The label of a place LookNow listed, just as it stands there, such as "B" or "man 1".
+            The label of a place LookNow listed, just as it stands there, such as "B" or "man 1". Somebody of the scene
+            goes by their id too, such as "P1".
             """)]
         string place,
         [Description("""
@@ -98,7 +99,7 @@ internal sealed class LookCloserTools(AwakeTurn turn, PictureReader reader,
             var answer = await reader.AskAsync(picture, question, either.Token);
             // With a finder, one close look of the model's alone makes nobody sure whom the check left in doubt.
             if (!IsChecked) turn.NoteMorePeople(answer.People, stop);
-            var told = CloserWords.Tell(look.Mark.Label, part.Brighter, answer, Words);
+            var told = CloserWords.Tell(look.Called, part.Brighter, answer, Words);
             recordTestRead?.Invoke(new WatchPhotoRead(look.Photo, WatchPhotoStage.Closer, null, told));
             return TellWithLeft(told, look.Asking);
         }

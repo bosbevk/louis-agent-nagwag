@@ -3,7 +3,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Nagwag.Bench.Cli.Awake;
 using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Cli.Telling;
-using Nagwag.Bench.Cli.Typing;
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Movements.Waking.Signs;
 using Nagwag.Packs.Watch.Movements.Waking.Told;
@@ -37,7 +36,7 @@ internal sealed class VisitHost : IAwakeHost, IAsyncDisposable
         {
             AwaitsPhotos = true
         };
-        _chat = new AwakeHost(null!, new ChatPause(), Told.Say, Told.SayBeside, Told.SayPassing, TimeProvider.System,
+        _chat = new AwakeHost(null!, Told.Say, Told.SayBeside, Told.SayPassing, TimeProvider.System,
             new WatchNotes(TimeProvider.System));
     }
 
@@ -57,10 +56,6 @@ internal sealed class VisitHost : IAwakeHost, IAsyncDisposable
         _turn.TryConclude(Finding.NothingNew, "", cancellationToken);
         return Task.CompletedTask;
     }
-
-    /// <inheritdoc />
-    public Task<bool> WaitForPersonAsync(TimeSpan longest, CancellationToken cancellationToken) =>
-        Task.FromResult(true);
 
     /// <inheritdoc />
     public void Tell(AwakeNews news, NewsOrigin origin) => _chat.Tell(news, origin);

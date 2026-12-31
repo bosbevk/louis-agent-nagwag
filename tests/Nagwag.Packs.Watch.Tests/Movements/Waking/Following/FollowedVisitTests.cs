@@ -1,4 +1,7 @@
 using System.Net;
+using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Forms;
+using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Taking;
+using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Movements.Waking.Told;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
@@ -14,8 +17,8 @@ public sealed class FollowedVisitTests
 {
     private const string ManOneCame = "Somebody is sitting on the left.";
 
-    /// <summary>The same for the AI, which needs the numbers.</summary>
-    private const string ToTheAi = "Man 1 is there: on the left, sitting, types.";
+    /// <summary>The same as the AI reads it.</summary>
+    private const string PersonOneCame = "P1 is there: on the left, sitting, types.";
 
     /// <summary>
     /// A look at somebody who goes on as before asks one model one thing, and wakes nobody. What it knows goes along.
@@ -42,17 +45,34 @@ public sealed class FollowedVisitTests
         });
     }
 
-    /// <summary>The AI that is woken reads the visit so far and what is new, and that the look was made.</summary>
-    [Test]
-    public async Task TheAi_IsWokenWithTheStoryAndTheSteps()
+    /// <summary>
+    /// The AI that is woken reads the scene of the visit last, in the form the settings name and in a frame, and there
+    /// nobody has the name the person knows.
+    /// </summary>
+    [TestCase(SceneForm.Json, "{\"place\":")]
+    [TestCase(SceneForm.Text, "PEOPLE")]
+    [TestCase(SceneForm.Svg, "<svg ")]
+    public async Task TheAi_IsWokenWithTheSceneLast(SceneForm form, string sign)
     {
-        await using var visit = new FollowRig();
+        await using var visit = new FollowRig(wordsWithin: 6, most: WakeLimits.Default with
+        {
+            Scene = new SceneSetup([form])
+        });
         visit.Show(FollowRig.AMan());
-        await visit.LookAsync();
+        visit.End(Finding.SomethingNew, "P1 types.");
+        await visit.LookAsync("it told the person");
 
-        var looked = visit.Rig.Calls.Single().Looked;
-        Assert.That(looked, Does.Contain(ToTheAi).And.Contain("man 1: here since").And.Contain("man 1, new")
-            .And.Contain("don't call LookNow without a question"));
+        var looked = visit.Rig.Calls.Single().Looked!;
+        var lines = looked.Split('\n');
+        Assert.Multiple(() =>
+        {
+            Assert.That(looked, Does.Contain("don't call LookNow without a question").And.Contain(sign));
+            Assert.That(looked.IndexOf(sign, StringComparison.Ordinal),
+                Is.GreaterThan(looked.IndexOf("the scene of the visit until now:", StringComparison.Ordinal)));
+            Assert.That(lines[^1], Does.StartWith("</outside-text"));
+            Assert.That(looked, Does.Contain("P1").And.Not.Contain("man 1").IgnoreCase);
+            Assert.That(visit.Rig.Told.Single().Said, Is.EqualTo("Man 1 types."));
+        });
     }
 
     /// <summary>
@@ -95,8 +115,8 @@ public sealed class FollowedVisitTests
     }
 
     /// <summary>
-    /// Who came is told as soon as the look is read. The AI hears that in the same words, and that only what adds to
-    /// them is wanted of it.
+    /// Who came is told as soon as the look is read. The AI hears that in the same words with an id in them, that only
+    /// what adds to them is wanted of it, and still what is new.
     /// </summary>
     [Test]
     public async Task WhoCame_IsToldAtOnce_AndTheAiHearsIt()
@@ -117,8 +137,8 @@ public sealed class FollowedVisitTests
         {
             Assert.That(toldBefore, Is.EqualTo(1), "told before the AI was woken");
             Assert.That(visit.Rig.Told.Select(news => news.Steps), Is.EqualTo((string[])[ManOneCame]));
-            Assert.That(looked, Does.Contain("told the person this just now").And.Contain(ToTheAi));
-            Assert.That(looked, Does.Not.Contain("wasn't told of it"));
+            Assert.That(looked, Does.Contain("told the person this just now").And.Contain(PersonOneCame));
+            Assert.That(looked, Does.Match("\"new\":\"[0-9:]+ P1\""));
         });
     }
 
@@ -178,7 +198,7 @@ public sealed class FollowedVisitTests
         await visit.UntilEndedAsync("it told the person", 1);
 
         Assert.That(visit.Rig.Calls.Single().Looked,
-            Does.Contain(ToTheAi).And.Contain("already told how many people there are"));
+            Does.Contain("on the left, sitting, types").And.Contain("already told how many people there are"));
         Assert.That(visit.Rig.Told.Select(news => news.Said), Is.EqualTo((string?[])[null, words]));
     }
 

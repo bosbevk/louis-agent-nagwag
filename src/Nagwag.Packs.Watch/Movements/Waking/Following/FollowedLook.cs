@@ -1,6 +1,5 @@
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Story.Room;
-using Nagwag.Packs.Watch.Movements.Story.Room.Maybe;
 using Nagwag.Packs.Watch.Movements.Waking.Lines.Maybe;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Spotting.Verdicts;
@@ -18,12 +17,6 @@ internal sealed record FollowedLook(RoomLook InRoom, TurnEnd Seen)
 
     /// <summary>What the program made of who is in it; none where no person finder looks.</summary>
     public WatchVerdict? Verdict { get; init; }
-
-    /// <summary>What an AI reads of people who only may be in it too; empty when there are none.</summary>
-    public string Doubt { get; init; } = "";
-
-    /// <summary>Those same people, for the sentences the person reads; none when there are none.</summary>
-    public MoreSeen? More { get; init; }
 
     /// <summary>Whether somebody is in it for sure, so an AI's words about people may stand.</summary>
     public bool HoldsPeople => Verdict is null or { Verdict: PersonVerdict.Person };

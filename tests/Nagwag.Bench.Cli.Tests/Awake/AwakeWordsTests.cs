@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Time.Testing;
 using Nagwag.Bench.Cli.Awake;
+using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Naming;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Reading.First;
 using Nagwag.Packs.Watch.Noticing;
@@ -243,7 +244,6 @@ public sealed class AwakeWordsTests
         {
             Assert.That(told, Is.EqualTo((string[])
             [
-                "22:02:00  We were busy here, so I didn't look. Have a look yourself.",
                 "22:02:00  I can't reach the Eye. Check that it's on.",
                 "22:02:00  The camera was busy, so I didn't see it. Have a look yourself.",
                 "22:02:00  I couldn't take a photo just now.",
@@ -312,15 +312,21 @@ public sealed class AwakeWordsTests
             """.ReplaceLineEndings("\n")));
     }
 
-    /// <summary>A look of the program's own stands before those notes, as the pack wrote it.</summary>
+    /// <summary>
+    /// A look of the program's own is last, as the pack wrote it, and the notes call whoever is in its scene by the id.
+    /// </summary>
     [Test]
-    public void ItsMessage_HoldsTheProgramsOwnLook()
+    public void ItsMessage_EndsWithTheProgramsOwnLook()
     {
-        var call = new WakeCall([], NoticingSensors.None, IsNewVisit: true, CanLook: true, Before: null,
-            LastFailed: false)
-        { Looked = "\nMan 1 is there." };
+        var call = new WakeCall([], NoticingSensors.None, IsNewVisit: true, CanLook: true,
+            new ToldBefore(At, "Man 1 waits."), LastFailed: true)
+        {
+            Looked = "\nThe scene.",
+            Names = new SceneNames([new SceneName("P1", "man 1", IsTheirsAlone: true)])
+        };
 
-        Assert.That(new AwakePrompt(Clock).Write(call), Does.Contain("visit.\n\nMan 1 is there.\n\nYour own notes"));
+        Assert.That(new AwakePrompt(Clock).Write(call), Does.Contain("you told the person \"P1 waits.\"")
+            .And.EndsWith("so it is no news.\n\nThe scene."));
     }
 
     /// <summary>What happened is told as the pack put it, with the time of its photo.</summary>

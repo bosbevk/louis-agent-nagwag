@@ -1,5 +1,6 @@
 using Microsoft.Extensions.AI;
 using Nagwag.Devices.Contract.Ranges;
+using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Taking;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Reading;
 
@@ -7,15 +8,14 @@ namespace Nagwag.Packs.Watch.Movements.Waking;
 
 /// <summary>When the AI is woken for what the sensors notice, and what one of its turns may use.</summary>
 /// <param name="VisitOverAfter">How long nothing is noticed before whoever comes next is a new visit.</param>
-/// <param name="WaitForPerson">The longest a turn waits for a person who is busy in the chat.</param>
 /// <param name="TurnTime">The longest one turn may take in all.</param>
 /// <param name="ToolCalls">The most tools one turn may call.</param>
 /// <param name="AnswerLetters">The most letters of its answer that are shown.</param>
 /// <param name="PhotosKept">How many offered photos stay in memory while the chat runs, the newest ones.</param>
 /// <param name="PhotoBytes">How large those may be together.</param>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md">the framework's ADR 0040: records for values, classes for things</seealso>
-public sealed record WakeLimits(TimeSpan VisitOverAfter, TimeSpan WaitForPerson, TimeSpan TurnTime, int ToolCalls,
-    int AnswerLetters, int PhotosKept, int PhotoBytes)
+public sealed record WakeLimits(TimeSpan VisitOverAfter, TimeSpan TurnTime, int ToolCalls, int AnswerLetters,
+    int PhotosKept, int PhotoBytes)
 {
     /// <summary>
     /// How long it waits before it looks again after a look that came to nothing, so a fault is not tried without a
@@ -34,6 +34,9 @@ public sealed record WakeLimits(TimeSpan VisitOverAfter, TimeSpan WaitForPerson,
 
     /// <summary>How many people of its earlier photos are remembered.</summary>
     public PeopleLimits People { get; init; } = PeopleLimits.Default;
+
+    /// <summary>How the AI gets the scene of a visit.</summary>
+    public SceneSetup Scene { get; init; } = SceneSetup.Default;
 
     /// <summary>
     /// The last stretch of a turn, in which no question about its photo runs any more, so one that hangs can't keep the
@@ -186,7 +189,6 @@ public sealed record WakeLimits(TimeSpan VisitOverAfter, TimeSpan WaitForPerson,
     /// </summary>
     public static WakeLimits Default { get; } = new(
         VisitOverAfter: TimeSpan.FromMinutes(10),
-        WaitForPerson: TimeSpan.FromMinutes(5),
         TurnTime: TimeSpan.FromMinutes(1),
         ToolCalls: 10,
         AnswerLetters: 600,
@@ -203,10 +205,6 @@ public sealed record WakeLimits(TimeSpan VisitOverAfter, TimeSpan WaitForPerson,
     /// </summary>
     public static TimeSpan LeastVisitFor(TimeSpan nextLookAfter) =>
         nextLookAfter > TimeSpan.Zero ? nextLookAfter + TimeSpan.FromMinutes(1) : VisitOverAfterRange.Least;
-
-    /// <summary>The bounds of the wait for a person who is busy.</summary>
-    public static AllowedRange<TimeSpan> WaitForPersonRange { get; } =
-        new(TimeSpan.FromSeconds(10), TimeSpan.FromMinutes(10));
 
     /// <summary>
     /// Shorter, and a photo that is read in the usual time comes too late. The most is for a slow model on a person's

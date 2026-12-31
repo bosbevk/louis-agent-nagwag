@@ -16,6 +16,9 @@ namespace Nagwag.Packs.Watch.Reading.Story;
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md">the framework's ADR 0040: records for values, classes for things</seealso>
 public sealed record StoryPerson(DescribedPerson Seen, StorySpot Spot, ViewArea? Area, string Does, string? Holds)
 {
+    /// <summary>Whether the place is a box the person finder drew, and no model's guess.</summary>
+    public bool IsInABox { get; init; }
+
     /// <summary>How they hold themselves.</summary>
     public PersonPosture Posture => Seen.Posture;
 

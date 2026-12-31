@@ -52,9 +52,10 @@ internal sealed class SignWords(TimeProvider clock)
         return new ChatText(MessageText.Format(AwakeUserText.Told, told)) { Voice = voice };
     }
 
-    /// <summary>Why the watch goes on with single photos.</summary>
-    public static string Write(StreamTrouble why)
+    /// <summary>The line that says why the watch goes on with single photos, at the time it is told.</summary>
+    public ChatText Write(StreamTrouble why)
     {
+        var now = clock.GetLocalNow();
         var reason = why switch
         {
             StreamTrouble.NotOffered => SignUserText.SinglesNotOffered,
@@ -64,7 +65,7 @@ internal sealed class SignWords(TimeProvider clock)
             StreamTrouble.EyeLost => SignUserText.SinglesEyeLost,
             _ => SignUserText.SinglesNotAllowed
         };
-        return MessageText.Format(reason);
+        return Tell(_times.Time(now, now), MessageText.Format(reason), ChatVoice.Wrong) with { At = now };
     }
 
     /// <summary>Whom a look that found nothing new saw.</summary>

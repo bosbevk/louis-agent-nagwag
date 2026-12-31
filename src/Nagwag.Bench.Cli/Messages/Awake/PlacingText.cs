@@ -48,7 +48,9 @@ public enum PlacingText
     [Holes(typeof(NowKnownHoles))]
     SheIsNew,
 
-    [Description("{Before} They're {Name} now.")]
-    [Holes(typeof(NowKnownHoles))]
-    TheyAreNew
+    [Description("somebody")] Somebody,
+
+    [Description("somebody else")] SomebodyElse,
+
+    [Description("somebody from before")] SomebodyOfBefore
 }

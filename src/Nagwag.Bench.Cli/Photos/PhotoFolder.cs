@@ -91,6 +91,15 @@ public sealed class PhotoFolder : IDisposable
         return copy.Name;
     }
 
+    /// <summary>Keeps a page with several photos on it, and gives the full path of its file.</summary>
+    /// <exception cref="PhotoNotKeptException">It can't be kept, and nothing of it is left on the disk.</exception>
+    public string KeepPage(ReadOnlyMemory<byte> page)
+    {
+        var kept = Write(PhotoName.OfPage(_clock.GetUtcNow()), page);
+        _held.Enqueue(kept);
+        return kept.Name;
+    }
+
     /// <summary>Lets go of this chat's own photos, and deletes them unless they are to stay.</summary>
     public void Dispose()
     {

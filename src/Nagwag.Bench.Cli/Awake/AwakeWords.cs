@@ -30,6 +30,13 @@ internal sealed class AwakeWords(TimeProvider clock)
     /// </summary>
     public (string Sentence, string? InFull, string Line) Read(AwakeNews news)
     {
+        var (sentence, inFull, line) = ReadWithNames(news);
+        return (SomebodyWords.Tell(sentence), inFull is null ? null : SomebodyWords.Tell(inFull),
+            SomebodyWords.Tell(line));
+    }
+
+    private (string Sentence, string? InFull, string Line) ReadWithNames(AwakeNews news)
+    {
         var at = _times.Minute(news.At, clock.GetLocalNow());
         if ((TellSaid(news) ?? TellOf(news)) is { } said)
         {
@@ -179,7 +186,6 @@ internal sealed class AwakeWords(TimeProvider clock)
     {
         NoLook.NoCredit => AwakeUserText.NoCredit,
         NoLook.CreditBack => AwakeUserText.CreditBack,
-        NoLook.PersonBusy => AwakeUserText.PersonBusy,
         NoLook.EyeAway => AwakeUserText.EyeAway,
         NoLook.CameraBusy => AwakeUserText.CameraBusy,
         NoLook.Refused => AwakeUserText.Refused,

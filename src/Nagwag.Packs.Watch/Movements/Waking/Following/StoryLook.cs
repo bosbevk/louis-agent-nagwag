@@ -5,6 +5,8 @@ using Nagwag.Packs.Watch.Movements.Keeping;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Story;
 using Nagwag.Packs.Watch.Movements.Story.Room;
+using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes;
+using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Forms;
 using Nagwag.Packs.Watch.Movements.Waking.Following.Judging;
 using Nagwag.Packs.Watch.Movements.Waking.Following.Judging.Looks;
 using Nagwag.Packs.Watch.Movements.Waking.Taking;
@@ -224,8 +226,7 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
         return new AskedPhoto(photo, at, listed, others, judged.Reading, skipped)
         {
             Verdict = judged.Judged.Verdict,
-            Doubt = judged.Doubt,
-            More = judged.More
+            Counted = judged.Counted
         };
 
         void Hear(HelperName who, string words, HelperSight sees, int? count)
@@ -236,7 +237,11 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
         }
 
         void RecordVerdict(WatchVerdict verdict) => RecordTestRead?.Invoke(
-            new WatchPhotoRead(photo, WatchPhotoStage.Story, null, null) { Verdict = verdict });
+            new WatchPhotoRead(photo, WatchPhotoStage.Story, null, null)
+            {
+                Verdict = verdict,
+                Found = Judge?.ListFound(photo)
+            });
     }
 
     /// <summary>Holds what a model read in a photo against all that is known of the visit.</summary>
@@ -245,18 +250,23 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
     public FollowedLook Take(AskedPhoto asked, bool isQuiet)
     {
         var (photo, at, listed, others, reading, skipped) = asked;
-        var look = Room.Take(reading, at, listed, others, isQuiet);
+        var look = Room.Take(reading, at, listed, others, isQuiet, asked.Counted);
         _sizes.NoteRead(reading, Room.MissesSomebody);
         _newest = Tuple.Create(Room, at);
+        string[] names = [.. look.People.Select(person => person.TellName())];
         var marks = reading.Marks is { } places
-            ? LabelledMarks.Of(places, [.. look.People.Select(person => person.TellName())],
-                [.. look.People.Select(person => person.TellPlate())])
+            ? LabelledMarks.Of(places, names, [.. look.People.Select(person => person.TellPlate())])
             : null;
         Photos.NoteRead(photo, marks, look.People.Count > 0);
+        Passed.KeepScene(photo, () => DrawScene(photo, look));
         if (RecordTestRead is { } record)
         {
             var evidence = reading.WritingToYou ? reading.WithoutWords() : reading;
-            record(StoryPhotoRead.Of(photo, marks, evidence) with { Verdict = asked.Verdict });
+            record(StoryPhotoRead.Of(photo, marks, evidence, names) with
+            {
+                Verdict = asked.Verdict,
+                Found = Judge?.ListFound(photo)
+            });
         }
 
         var seen = new TurnEnd(Seen: photo, Reading: reading.ToLook().Reading, Names: look.People)
@@ -269,10 +279,19 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
         return new FollowedLook(look, seen)
         {
             Skipped = skipped,
-            Verdict = asked.Verdict,
-            Doubt = asked.Doubt,
-            More = asked.More
+            Verdict = asked.Verdict
         };
+    }
+
+    /// <summary>
+    /// The scene as it stands after this look, in every form whichever the Manager agent gets, to look up later.
+    /// </summary>
+    private PhotoScene DrawScene(EyePhoto photo, RoomLook look)
+    {
+        var taken = Room.TakeScene(look.Untold, clock.GetUtcNow(), limits.Scene.Background);
+        var sheet = new SceneFit(TellTime, SceneLimits.Default).Fit(taken.Scene);
+        return new PhotoScene(photo.CaptureSequence, look.At, look.IsMaybe, SceneJson.Write(sheet),
+            SceneText.Write(sheet), SceneSvg.WriteForModel(sheet), SceneSvg.Write(sheet));
     }
 
     /// <summary>How much of a visit is remembered, with what a person set for a step made again.</summary>

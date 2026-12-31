@@ -124,14 +124,9 @@ public sealed class NothingNewTests
         rig.Move();
         await rig.UntilWokenAsync(1);
         rig.FindNothingNew(people);
-        // The next look follows at once, so it is held until all have moved, or they fall into several looks. It is
-        // held inside the ask: an answer that isn't there yet would count the person as busy, and show the lines.
-        var room = new TaskCompletionSource<bool>();
-        rig.Person = _ =>
-        {
-            room.Task.Wait(TimeSpan.FromSeconds(20));
-            return room.Task;
-        };
+        // The next look follows at once, so it is held until all have moved, or they fall into several looks.
+        var room = new TaskCompletionSource();
+        rig.BeforeTheEyeAnswers = () => room.Task;
         // All within the ten seconds a line is held.
         for (var movement = 0; movement < 25; movement++)
         {
@@ -140,7 +135,7 @@ public sealed class NothingNewTests
         }
 
         rig.Clock.Advance(TimeSpan.FromSeconds(1));
-        room.SetResult(true);
+        room.SetResult();
         await rig.UntilWokenAsync(2);
         rig.Lines.GiveUp();
 

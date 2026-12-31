@@ -234,7 +234,6 @@ It reads them once, as it starts. They never go in the Eye's `eye.env`.
 | `Awake:StillLookingEvery` | The least time from one of his lines to one that only says what he saw when nothing was new | `00:00:15`, 15 seconds | `00:00:10` to `00:10:00` |
 | `Awake:StillTryingEvery` | The least time from one of his lines to one that only says he still can't see and is trying again, while look after look fails | `00:01:00`, one minute | `00:00:10` to `00:10:00` |
 | `Awake:VisitOverAfter` | How long nothing is noticed before whoever comes next is a new visit. With an `Awake:NextLookAfter` it has to be at least a minute longer than that, or the program doesn't start | `00:10:00`, ten minutes | `00:02:00` to `00:30:00` |
-| `Awake:WaitForPerson` | The longest the AI waits while you are busy in the chat | `00:05:00`, five minutes | `00:00:10` to `00:10:00` |
 | `Awake:TurnTime` | The longest one turn may take. It has to be 30 seconds, as much more as `PictureReading:OnePicture` is past 20 seconds, and five more for each look after the first. A longer one costs you time: the next look begins only when this one has ended. The first line about somebody new never waits for it | `00:01:00`, one minute | `00:00:30` to `00:03:00` |
 | `Awake:WordsWithin` | How long the AI has to find its words before the program itself tells you who came or left. None means the program tells you at once, and the AI adds only what says more | `00:00:00` | `00:00:00` to `00:00:30` |
 | `Awake:FullLookEvery` | How long the AI's looks may be read from a smaller photo before one is at full size. It counts only for an AI with a `LookSide` that doesn't run on this computer | `00:01:00`, one minute | `00:00:10` to `00:05:00` |
@@ -303,7 +302,8 @@ that the look failed, and it tries again after ten seconds.
 
 A settings file from before may still hold `Awake:DayDollars`, `Awake:DayLooks` or `Awake:TurnDollars`. The chat starts
 as usual and takes no notice of them, whatever they say. One line at its start names the ones it found and says that they
-are no longer a limit. Take them out and the line goes.
+are no longer a limit. Take them out and the line goes. An `Awake:WaitForPerson` in such a file sets nothing
+either, since the watch never waits for you.
 
 ### Keep a number of your own
 
@@ -385,11 +385,17 @@ photo. Each has a model and an effort of its own, and you set them the same way 
 | `Agents:LookingAgent:Effort` | How hard it thinks over a photo, whoever asked for it | blank | `off`, `low`, `medium` or `high` |
 | `Agents:ManagerAgent:Profile` | The model you talk to | blank, the one `Llm:Profile` names | a name under `Llm:Profiles` |
 | `Agents:ManagerAgent:Effort` | How hard it thinks, in the chat and as the watchman | blank | `off`, `low`, `medium` or `high` |
+| `Awake:ManagerThinking` | How hard it thinks as the watchman alone, whatever the row above says | blank, `low` in the three `haiku-…` files | `off`, `low`, `medium` or `high` |
 
-With all four blank nothing changes: both agents run on the model of `Llm:Profile`. An effort you write wins over
+With all five blank nothing changes: both agents run on the model of `Llm:Profile`. An effort you write wins over
 `Awake:Thinking` and over the model's own `Thinking`; left blank, those two go on as before. What you choose for the
 Manager never changes the Looking agent. A model that can't stop thinking takes `off` as the least it can do. More
 thinking makes a look slower and cost more, and how much isn't measured yet.
+
+So Haiku can think a little while it watches and more when you type something. With the `haiku-…` files the watchman
+thinks at `low`, your chat goes by the model's own `Thinking`, which is `medium`, and a look by itself goes by
+`Awake:Thinking`, which is `off`. Over 24 invented scenes, the watchman's Haiku took 2.2 seconds an answer at `low` and
+1.6 at `off`, and told a maybe as sure once instead of seven times.
 
 To have Sonnet look, thinking a little, and Haiku manage, from the program's folder:
 
@@ -405,6 +411,42 @@ the other's. [The chat's guide](ask-the-eye-from-a-terminal.md#pick-another-mode
 chat shows a row for each agent with its model and its effort, and says where your photos go. It doesn't start on an
 agent, a model or an effort it doesn't know, without a key one of them needs, or with a Looking agent you put on a model
 that can't see. It names the setting then, and never repeats what you wrote there.
+
+### In which form the watchman gets a scene
+
+The watchman never gets a photo. The program tells it instead who and what is there, what happened and what is new. That
+is the scene, and it can go as text, as JSON or as a simple drawing in SVG. All three say the same, but each model reads
+one better than another, so you choose it for each profile.
+
+| Setting | What it says | Default | Allowed |
+|---|---|---|---|
+| `ModelScenes:anthropic:Forms` | The forms in which that AI gets the scene, in this order | `json`, and `text` for `gemma` | a list of one to three of `text`, `json` and `svg`, each once |
+| `Scenes:BackgroundFile` | Your drawing of the place, an SVG file. With it the scene can say where somebody stands and what is next to them | blank, and those are "not known" | the whole path of a plain SVG file |
+
+A profile with no list gets `json`. The start stops at a list or a drawing it can't use, and names the setting. What a
+drawing may hold is [in the pack's page](../projects/Nagwag.Packs.Watch.md#the-scene-in-place-of-a-photo).
+
+.NET lays lists over each other place by place. So a list of one that you write over a list of two would still have the
+second one of before. The program doesn't start on such a list, and names the setting: make both the same length, or
+take one of them away.
+
+The watchman never gets your drawing of the place itself, whatever forms you choose, only the words that follow from
+it, such as "Stands on: gravel". Your own copy of the scene, [beside the kept
+photos](ask-the-eye-from-a-terminal.md#look-back-at-what-the-watchman-saw), does have it.
+
+The defaults come from asking Haiku and Gemma about the same 24 invented scenes in each form, and in two forms
+together. These are the scenes each got right, out of 24. The form that stands first is down, and the second across.
+Where the two are the same, it is that form alone.
+
+| First form | Haiku: `text` | Haiku: `json` | Haiku: `svg` | Gemma: `text` | Gemma: `json` | Gemma: `svg` |
+|---|---|---|---|---|---|---|
+| `text` | 22 | 23 | 22 | 12 | 10 | 12 |
+| `json` | 23 | 24 | 22 | 8 | 10 | 11 |
+| `svg` | 21 | 23 | 24 | 10 | 10 | 9 |
+
+With all three together Haiku got 22 right, and Gemma 7. So more forms are no better, and Haiku manages better than
+Gemma. Sonnet and the Ollama model weren't asked: their `json` is what a profile gets when nobody measured it. The
+drawings asked about here had the yard behind the figures, which the watchman's own drawing leaves out.
 
 ### One program, a settings file for each pair
 
@@ -465,6 +507,11 @@ of the Manager agent. `--ctx-size 32768` is the room for both together, 16384 to
 with a short answer took 0.93 seconds alone and 1.77 seconds with two at once, and the server used 4.4 GB of the card's
 memory.
 
+With Gemma as the Manager agent too, three things can ask it something: a look at a photo, the watch when somebody came,
+and you. The chat sends each at once and holds none back. The server answers two, and the third waits there until one of
+those is done. So while you get a long answer, looks and warnings share the other place. With Haiku as the Manager agent
+only the looks go to Gemma.
+
 Thinking must stay off, with `--reasoning off`: with it on, nearly every short answer came back empty. When that happens
 the log says "the model spent its answer on thinking; start it with --reasoning off".
 
@@ -484,7 +531,7 @@ your user secrets, a variable or an argument turns that one off over a settings 
 | `Pictures:GoToTheAi` | Whether a photo may go to the AI, when you ask what the camera sees, ask for a photo, or it looks by itself | `true` | `true` or `false` |
 | `Pictures:StayHere` | Whether photos may go only to a model on this computer. With any other Looking agent the chat then doesn't start | `false`, `true` in `haiku-gemma.json` and `gemma-gemma.json` | `true` or `false` |
 | `Pictures:LookByThemselves` | Whether the AI looks by itself when your sensors notice something, and tells you what it is. Each look costs a little | `true` | `true` or `false` |
-| `Awake:Thinking` | How hard a model thinks for a look that begins by itself, and for the AI that look wakes. More thinking makes his lines later. The chat you type in goes by its model's own `Thinking`. An `Effort` you wrote for the agent wins over both | `off` | `off`, `low`, `medium` or `high` |
+| `Awake:Thinking` | How hard a model thinks for a look that begins by itself, and for the AI that look wakes. More thinking makes his lines later. The chat you type in goes by its model's own `Thinking`. An `Effort` you wrote for the agent wins over both, and `Awake:ManagerThinking` over all of them for the AI that is woken | `off` | `off`, `low`, `medium` or `high` |
 | `Pictures:OpenByThemselves` | Whether a photo opens on your screen by itself. It does so only with `Pictures:LookByThemselves` at `false` and a pretend camera | `false` | `true` or `false` |
 
 To keep every photo from the AI, from the program's folder:

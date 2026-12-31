@@ -21,9 +21,6 @@ internal sealed record AskedPhoto(EyePhoto Photo, DateTimeOffset At, IReadOnlyLi
     /// <summary>What the program made of who is in it; none where no person finder looks.</summary>
     public WatchVerdict? Verdict { get; init; }
 
-    /// <summary>What an AI reads of people who only may be in it too; empty when there are none.</summary>
-    public string Doubt { get; init; } = "";
-
-    /// <summary>Those same people, for the sentences the person reads; none when there are none.</summary>
-    public MoreSeen? More { get; init; }
+    /// <summary>How many people that is for sure and for maybe; none likewise, or when nobody could tell.</summary>
+    public CountedPeople? Counted { get; init; }
 }

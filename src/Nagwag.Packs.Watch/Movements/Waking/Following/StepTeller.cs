@@ -9,6 +9,7 @@ using Nagwag.Packs.Watch.Movements.Waking.Lines;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.People;
+using Nagwag.Packs.Watch.Photos.Showing;
 using Nagwag.Packs.Watch.Photos.Showing.Marked;
 using Nagwag.Packs.Watch.Reading.Doing;
 using Nagwag.Packs.Watch.Reading.Failures;
@@ -30,6 +31,9 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Following;
 internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook visit, WakeLimits limits,
     TimeProvider clock, VisitRoom room, FollowedLook look, FirstWord word)
 {
+    /// <summary>How the scene writes a time, since a visit can change within a minute.</summary>
+    private const string ToTheSecond = "HH:mm:ss";
+
     /// <summary>What the person was told of already, by whomever.</summary>
     private readonly HashSet<RoomStep> _told = [];
 
@@ -45,12 +49,21 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
     /// <summary>Whether there is something that has to be told and wasn't yet.</summary>
     public bool HasDue => ListDue().Count > 0;
 
-    /// <summary>What the AI reads of the look, with what the program told of it until now.</summary>
-    public string TellTheAi(string story, DoingReading? action = null)
+    /// <summary>
+    /// The call the AI is woken with, with the scene of the visit and what the program told of the look until now.
+    /// </summary>
+    public WakeCall TellTheAi(WakeCall call, DoingReading? action = null)
     {
         var knowsWhoCame = _said.Length == 0 ? parts.Turn.WasFirstTold : FirstWas.FindTold(look, parts.Turn).Count > 0;
-        return LookWords.Tell(look, story, knowsWhoCame, _said.Trim(),
-            [.. look.InRoom.Untold.Where(step => !_told.Contains(step))], action);
+        // What the program told a moment ago is still new to the AI, which may have more to say of it.
+        var (scene, names) = room.TakeScene(look.InRoom.Untold, clock.GetUtcNow(), limits.Scene.Background);
+        parts.Turn.NoteScene(names);
+        var written = limits.Scene.Write(scene, at => LocalTimes.Write(at, clock, ToTheSecond));
+        return call with
+        {
+            Looked = LookWords.Tell(look, written, names, knowsWhoCame, _said.Trim(), action),
+            Names = names
+        };
     }
 
     /// <summary>
@@ -124,14 +137,16 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
             visit.AskAgain();
     }
 
-    /// <summary>All that has to be told and wasn't yet, the oldest first.</summary>
+    /// <summary>
+    /// All that has to be told and wasn't yet, the oldest first, with what goes along with it. That alone is never due.
+    /// </summary>
     private List<RoomStep> ListDue()
     {
         var first = FirstWas.FindTold(look, parts.Turn);
-        return
-        [
-            .. look.InRoom.Untold.Where(step => step.MustBeTold && !_told.Contains(step) && !first.Contains(step))
-        ];
+        List<RoomStep> left = [.. look.InRoom.Untold.Where(step => !_told.Contains(step) && !first.Contains(step))];
+        if (!left.Exists(step => step.MustBeTold)) return [];
+
+        return left.FindAll(step => step.MustBeTold || (step.GoesAlong && step.At == look.InRoom.At));
     }
 
     /// <summary>
@@ -157,9 +172,10 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
     private void TellMaybeMore(DateTimeOffset movementAt, IReadOnlyList<Moved> moved, List<RoomStep> due)
     {
         var came = due.FindAll(step => step is { IsOfAPerson: true, Kind: StepKind.Came } && step.At == look.InRoom.At);
-        if (look.More is not { } more || came.Count == 0 || came.Count != look.InRoom.People.Count) return;
+        if (look.InRoom.Counted is not { Maybes: > 0 } counted) return;
+        if (came.Count == 0 || came.Count != look.InRoom.People.Count) return;
 
-        var words = SeveralWords.TellMaybeMore([.. came.Select(step => step.How!)], more.Others, more.Most);
+        var words = SeveralWords.TellMaybeMore([.. came.Select(step => step.How!)], counted.Others, counted.Most);
         TellInOneLine(movementAt, moved, came, words);
         parts.Story?.Judge?.Maybes.NoteTold(look.Seen.Seen!);
         due.RemoveAll(came.Contains);

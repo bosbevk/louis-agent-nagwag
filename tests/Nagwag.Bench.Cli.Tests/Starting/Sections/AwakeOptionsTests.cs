@@ -18,14 +18,13 @@ public sealed class AwakeOptionsTests
     public void EachSetting_FillsItsOwnLimit()
     {
         var limits = ChatLimits.ReadFrom(Set(("NextLookAfter", "00:00:30"), ("VisitOverAfter", "00:09:00"),
-            ("WaitForPerson", "00:04:00"), ("TurnTime", "00:00:50"), ("ToolCalls", "5"),
-            ("AnswerLetters", "300"), ("PhotosKept", "40"), ("PhotoBytes", "67108864"), ("Looks", "3"),
+            ("TurnTime", "00:00:50"), ("ToolCalls", "5"), ("AnswerLetters", "300"),
+            ("PhotosKept", "40"), ("PhotoBytes", "67108864"), ("Looks", "3"),
             ("StillTryingEvery", "00:00:30"), ("WordsWithin", "00:00:07"), ("FullLookEvery", "00:00:20"),
             ("SameStepAgainAfter", "00:02:00"), ("PhotoEvery", "00:00:03"), ("ReadVisitActions", "true"),
             ("Thinking", "Low"), ("LongestPause", "00:00:25"))).Waking;
 
-        var expected = new WakeLimits(TimeSpan.FromMinutes(9), TimeSpan.FromMinutes(4), TimeSpan.FromSeconds(50), 5,
-            300, 40, 67108864)
+        var expected = new WakeLimits(TimeSpan.FromMinutes(9), TimeSpan.FromSeconds(50), 5, 300, 40, 67108864)
         {
             LooksInATurn = 3,
             NextLookAfter = TimeSpan.FromSeconds(30),
@@ -62,6 +61,31 @@ public sealed class AwakeOptionsTests
     }
 
     /// <summary>
+    /// The woken Manager's own effort goes over the one for all it does, and changes neither the chat's nor the looks'.
+    /// </summary>
+    [TestCase("", "", null)]
+    [TestCase("low", "", ReasoningEffort.Low)]
+    [TestCase("", "high", ReasoningEffort.High)]
+    [TestCase("low", "high", ReasoningEffort.Low)]
+    public void TheWokenManager_ThinksAsHardAsIsSetForIt(string woken, string always, ReasoningEffort? thinks)
+    {
+        var written = new Dictionary<string, string?>
+        {
+            ["Awake:ManagerThinking"] = woken,
+            ["Agents:ManagerAgent:Effort"] = always
+        };
+        var limits = ChatLimits.ReadFrom(new ConfigurationBuilder().AddInMemoryCollection(written).Build());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(limits.WokenEffort, Is.EqualTo(thinks));
+            Assert.That(limits.ManagerEffort, Is.EqualTo(always.Length > 0 ? ReasoningEffort.High : null));
+            Assert.That(limits.Waking.Thinking, Is.EqualTo(WakeLimits.Default.Thinking));
+            Assert.That(limits.Reading.Effort, Is.Null);
+        });
+    }
+
+    /// <summary>
     /// A file from when the program itself held what looking cost still starts it, whatever those three say, and they
     /// change nothing. They are found, so the person can be told. Any other setting nobody has is refused as ever.
     /// </summary>
@@ -79,6 +103,16 @@ public sealed class AwakeOptionsTests
             Assert.That(Assert.Throws<DamagedSettingsException>(() => ChatLimits.ReadFrom(Set(("Dollars", "1"))))!
                 .Message, Does.StartWith("No setting takes Awake:Dollars"));
         });
+    }
+
+    /// <summary>A file that still says how long to wait for the person starts it, and is no limit on money.</summary>
+    [Test]
+    public void AnOlderFilesWaitForThePerson_StopsNoStart()
+    {
+        var older = Set(("WaitForPerson", "00:04:00"));
+
+        Assert.That(ChatLimits.ReadFrom(older).Waking, Is.EqualTo(WakeLimits.Default));
+        Assert.That(AwakeOptions.FindOldLimits(older), Is.Empty);
     }
 
     /// <summary>

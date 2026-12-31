@@ -20,11 +20,10 @@ namespace Nagwag.Bench.Testing.Awake;
 public sealed class WokenChat : IAsyncDisposable
 {
     private readonly ConcurrentQueue<string> _lines = new();
-    private readonly ChatPause _pause = new();
     private readonly HealthRead _opening;
     private readonly ChatListening _listening;
 
-    /// <summary>One that listens already, to a person who leaves room for a turn.</summary>
+    /// <summary>One that listens already.</summary>
     private WokenChat(BenchChat chat, HealthRead opening)
     {
         _opening = opening;
@@ -32,11 +31,7 @@ public sealed class WokenChat : IAsyncDisposable
         var limits = ChatLimits.ReadFrom(settings);
         _listening = new ChatListening(chat.Pack!, opening, opensPhotos: false, limits,
             EyeParts.ReadFrom(settings).Sensors, Show, [])
-        {
-            Awake = BenchComposition.MakeAwakeAgent(chat.Services!, chat.Pack!, limits),
-            Pause = _pause
-        };
-        _pause.Begin();
+        { Awake = BenchComposition.MakeAwakeAgent(chat.Services!, chat.Pack!, limits) };
         _listening.Start();
     }
 
@@ -63,17 +58,9 @@ public sealed class WokenChat : IAsyncDisposable
     /// <summary>The person types this while the Eye reads like this.</summary>
     private string? Type(string line, HealthRead now)
     {
-        using var lines = new TypedLines(new StringReader(line), _opening, () => Task.FromResult(now), _listening)
-        {
-            Pause = _pause
-        };
-        var passed = lines.ReadLine();
-        _pause.Begin();
-        return passed;
+        using var lines = new TypedLines(new StringReader(line), _opening, () => Task.FromResult(now), _listening);
+        return lines.ReadLine();
     }
-
-    /// <summary>The person is busy from now on.</summary>
-    public void KeepBusy() => _pause.End();
 
     /// <summary>Ends it, as the end of the chat does.</summary>
     public ValueTask DisposeAsync() => _listening.DisposeAsync();

@@ -15,6 +15,12 @@ internal sealed class NotedPhotos : IPhotoKeeper
     /// <summary>What it was told of lost ones.</summary>
     public ConcurrentQueue<(PhotoEvent During, PhotoLoss Loss)> Lost { get; } = new();
 
+    /// <summary>The lines it was told the person read.</summary>
+    public ConcurrentQueue<ToldLine> Told { get; } = new();
+
+    /// <inheritdoc />
+    public void NoteTold(ToldLine line) => Told.Enqueue(line);
+
     /// <summary>What comes of a write; at once and well until a test says otherwise.</summary>
     public Func<Task<LossCause?>> Write { get; set; } = () => Task.FromResult<LossCause?>(null);
 
@@ -35,5 +41,10 @@ internal sealed class NotedPhotos : IPhotoKeeper
     public void NoteLost(PhotoEvent during, IReadOnlyList<PhotoLoss> losses)
     {
         foreach (var loss in losses) Lost.Enqueue((during, loss));
+    }
+
+    /// <inheritdoc />
+    public void KeepScene(PhotoScene scene)
+    {
     }
 }

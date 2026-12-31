@@ -19,6 +19,9 @@ public enum ChecksCommand
     /// <summary>Plays a folder's kept photos through a visit of the watch, on this computer alone.</summary>
     Visits,
 
+    /// <summary>Asks the model about made-up scenes in words, or shows what that would send and cost.</summary>
+    Scenes,
+
     /// <summary>Plays a kept run back, with no model asked.</summary>
     Replay,
 

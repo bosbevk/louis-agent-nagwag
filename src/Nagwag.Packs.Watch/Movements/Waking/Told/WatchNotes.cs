@@ -1,3 +1,4 @@
+using Nagwag.Packs.Watch.Movements.Keeping;
 using Nagwag.Packs.Watch.Movements.Story.Room;
 using Nagwag.Packs.Watch.Movements.Waking.Offering;
 using Nagwag.Packs.Watch.Noticing;
@@ -31,6 +32,9 @@ public sealed class WatchNotes(TimeProvider clock)
     /// <summary>Where the photos they speak of are kept; none until the waking has begun.</summary>
     internal OfferedPhotos? Photos { get; set; }
 
+    /// <summary>What keeps each line beside its event's photos; none where nothing is kept.</summary>
+    internal IPhotoKeeper? Keeper { get; set; }
+
     /// <summary>When an on-demand still was taken, on the same local clock as the notes.</summary>
     internal string TimeOfStill(DateTimeOffset? takenAt) => takenAt is { } at
         ? LocalTimes.Write(at, clock, "HH:mm:ss")
@@ -47,6 +51,8 @@ public sealed class WatchNotes(TimeProvider clock)
     public void Add(NewsOrigin origin, DateTimeOffset at, string sentence, string? inFull = null)
     {
         lock (_gate) _kept.Add(new Kept(at, origin.WokenBy, sentence, inFull, origin.Photo));
+        var photo = origin.Photo is { } id ? Photos?.Find(id)?.Photo : null;
+        Keeper?.NoteTold(new ToldLine(at, sentence, inFull, photo));
     }
 
     /// <summary>

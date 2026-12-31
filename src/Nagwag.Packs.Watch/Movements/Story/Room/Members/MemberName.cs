@@ -29,6 +29,9 @@ internal sealed record MemberName(string What, int Which, bool IsPerson)
     /// <summary>What a model may put before a name.</summary>
     private static readonly string[] Articles = ["a ", "an ", "the "];
 
+    /// <summary>Whether nobody else of the visit has this name, as more than one may be "a man".</summary>
+    public bool IsTheirsAlone => !IsPerson || Which != NoNumber;
+
     /// <summary>The name of this person.</summary>
     public static MemberName NameOf(SeenPerson person) =>
         new(person.Word.Wire(), person.Number ?? NoNumber, IsPerson: true);

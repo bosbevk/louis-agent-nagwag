@@ -1,5 +1,7 @@
 using System.Text.Json.Serialization;
+using Nagwag.Bench.Cli.Photos.Keeping.Index.Seen;
 using Nagwag.Devices.Contract.Time;
+using Nagwag.Packs.Watch.Movements.Recording;
 
 namespace Nagwag.Bench.Cli.Photos.Keeping.Index;
 
@@ -13,4 +15,21 @@ internal sealed record KeptPhoto(
     [property: JsonConverter(typeof(UtcTimeConverter))]
     DateTimeOffset TakenAt,
     bool AskedFor,
-    IReadOnlyList<KeptReading> Readings);
+    IReadOnlyList<KeptReading> Readings)
+{
+    /// <summary>What was found in it before a model read it; none where nothing looked, or in an older event.</summary>
+    public IReadOnlyList<KeptFind>? Found { get; init; }
+
+    /// <summary>The strip under it; none when it has none, and in an older event, which doesn't say.</summary>
+    public KeptStrip? Strip { get; init; }
+
+    /// <summary>
+    /// Whether the Looking agent gave its whole answer about it. An older event kept only the words of such an answer.
+    /// </summary>
+    public bool IsReadInFull() => Readings.Any(reading =>
+        reading.Story is not null || reading is { Stage: WatchPhotoStage.Story, Failed: false, Said: not null });
+
+    /// <summary>Whether every list in it is whole. The serializer lets a null into one.</summary>
+    public bool IsWhole() => (Found ?? []).All(find => find is not null) &&
+                             Readings.All(reading => reading is not null && reading.IsWhole());
+}

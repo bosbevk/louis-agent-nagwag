@@ -112,15 +112,4 @@ internal sealed record AwakeParts(IAwakeHost Host, AwakeTurn Turn, PhotoLock Hol
         Passed.BeginTurn(isNewVisit, now);
         if (isNewVisit) People.BeginVisit();
     }
-
-    /// <summary>
-    /// Waits for room in the chat. The sensors' line doesn't wait: a person who is busy has it at once.
-    /// </summary>
-    public async Task<bool> WaitForRoomAsync(TimeSpan longest, CancellationToken stop)
-    {
-        if (await Host.WaitForPersonAsync(TimeSpan.Zero, stop)) return true;
-
-        Lines.GiveUp();
-        return await Host.WaitForPersonAsync(longest, stop);
-    }
 }

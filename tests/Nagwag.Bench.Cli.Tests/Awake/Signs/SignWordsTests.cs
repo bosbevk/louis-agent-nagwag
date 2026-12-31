@@ -1,5 +1,6 @@
 using Nagwag.Bench.Cli.Awake;
 using Nagwag.Bench.Cli.Awake.Signs;
+using Nagwag.Bench.Cli.Telling.Drawing;
 using Nagwag.Bench.Cli.Tests.Telling;
 using Nagwag.Bench.Cli.Typing;
 using Nagwag.Packs.Watch.Movements.Waking.Signs;
@@ -114,8 +115,7 @@ public sealed class SignWordsTests
     {
         var notes = new WatchNotes(Clock);
         var said = new List<string>();
-        var host = new AwakeHost(null!, new ChatPause(), (_, _, _, _) => { }, _ => { },
-            text => said.Add(text.Words), Clock, notes);
+        var host = new AwakeHost(null!, (_, _, _, _) => { }, _ => { }, text => said.Add(text.Words), Clock, notes);
 
         host.TellSign(Man);
 
@@ -126,7 +126,9 @@ public sealed class SignWordsTests
         });
     }
 
-    /// <summary>Why the watch goes on with single photos is said in words a person can use.</summary>
+    /// <summary>
+    /// Why the watch goes on with single photos is said in words a person can use, on a line like that of a loss.
+    /// </summary>
     [TestCase(StreamTrouble.TooWarm, "The Eye's camera is too warm for a photo every half second.")]
     [TestCase(StreamTrouble.NotOffered,
         "This Eye doesn't take a photo every half second, or that is switched off on it.")]
@@ -135,13 +137,16 @@ public sealed class SignWordsTests
     [TestCase(StreamTrouble.EyeLost, "I can't get the Eye's photos of every half second.")]
     public void SinglePhotos_AreTold(StreamTrouble why, string begins)
     {
-        var said = new List<string>();
-        var host = new AwakeHost(null!, new ChatPause(), (_, _, _, _) => { }, said.Add, _ => { }, Clock,
-            new WatchNotes(Clock));
+        var said = new List<(string, ChatVoice)>();
+        var host = new AwakeHost(null!, (text, _, _, _) => said.Add((text.Words, text.Voice)), _ => { }, _ => { },
+            Clock, new WatchNotes(Clock));
 
         host.TellSingles(why);
 
-        Assert.That(said, Is.EqualTo((string[])[$"{begins} I go on with single photos."]));
+        Assert.That(said, Is.EqualTo(new[]
+        {
+            ($"18:00:00  {begins} I go on with single photos.", ChatVoice.Wrong)
+        }));
     }
 
     private static PersonInSight Somebody(int number, PersonWord word) => new(

@@ -1,5 +1,7 @@
 using Nagwag.Packs.Watch.Marks;
 using Nagwag.Packs.Watch.Marks.Checking;
+using Nagwag.Packs.Watch.Movements.Story.Room.Doubts;
+using Nagwag.Packs.Watch.Movements.Story.Room.Maybe;
 using Nagwag.Packs.Watch.Movements.Story.Room.Members;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Reading.Story;
@@ -35,6 +37,18 @@ public sealed record RoomLook(DateTimeOffset At, StoryReading Reading, IReadOnly
     /// </summary>
     public bool MayHoldAPerson => MarkKinds.MayMeanAPerson(Reading.CannotSee) ||
         Reading.Others.Any(one => MarkKinds.MayMeanAPerson($"{one.Name} {one.Does}"));
+
+    /// <summary>How many people the verdict holds for sure and for maybe; none where no person finder looks.</summary>
+    internal CountedPeople? Counted { get; init; }
+
+    /// <summary>
+    /// Whether the look leaves it open if somebody is there. With a verdict that says it; without one the look couldn't
+    /// count them, counted more than it pointed out, lost a part, or speaks of what may be a person.
+    /// </summary>
+    public bool IsMaybe => Counted is { } counted
+        ? counted.Maybes > 0
+        : Reading.Count is null || Reading.MostPeople > Reading.Persons.Count || Reading.MayBeMore ||
+          MaybeSomebody.Find(Reading).Length > 0;
 
     /// <summary>
     /// Whether one of its kind was in this place in the look before. With no places nothing says it moved.

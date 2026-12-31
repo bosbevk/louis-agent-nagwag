@@ -5,17 +5,15 @@ using Nagwag.Packs.Watch.Messages.AwakeTool;
 using Nagwag.Packs.Watch.Messages.Following;
 using Nagwag.Packs.Watch.Messages.Following.Holes;
 using Nagwag.Packs.Watch.Messages.Marks;
-using Nagwag.Packs.Watch.Movements.Story.Room;
-using Nagwag.Packs.Watch.Movements.Story.Room.Telling;
+using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Naming;
 using Nagwag.Packs.Watch.Movements.Waking.Turns.Closer;
-using Nagwag.Packs.Watch.People.Telling;
 using Nagwag.Packs.Watch.Reading.Doing;
 
 namespace Nagwag.Packs.Watch.Movements.Waking.Following;
 
 /// <summary>
-/// What the AI reads of a look the program began: the visit so far, what is new, and what it can point at. All that
-/// may be another model's words stands in a frame.
+/// What the AI reads of a look the program began: what it can point at, and last the scene of the visit. All that may
+/// be another model's words stands in a frame, and everybody has the id of the scene.
 /// </summary>
 internal static class LookWords
 {
@@ -24,27 +22,20 @@ internal static class LookWords
 
     /// <summary>The words for this look.</summary>
     /// <param name="look">The look.</param>
-    /// <param name="story">The visit so far.</param>
+    /// <param name="scene">The scene of the visit so far, in the forms the AI gets.</param>
+    /// <param name="names">What everybody in it is called.</param>
     /// <param name="wasFirstTold">
     /// Whether the person already read at first sight who came, so that is untold only as far as it says more.
     /// </param>
     /// <param name="told">What the program told of this look just now, in its words; empty when nothing.</param>
-    /// <param name="untold">What the person wasn't told of.</param>
     /// <param name="action">What the optional reading of the earlier photos said was happening, if known.</param>
-    public static string Tell(FollowedLook look, string story, bool wasFirstTold, string told,
-        IReadOnlyList<RoomStep> untold, DoingReading? action = null)
+    public static string Tell(FollowedLook look, string scene, SceneNames names, bool wasFirstTold, string told,
+        DoingReading? action = null)
     {
         var marks = look.Seen.Marks;
-        var isAllUntold = told.Length == 0;
-        List<string> lines = [MessageText.Format(FollowingMessage.Story), Frame(story)];
-        if (!isAllUntold) lines.AddRange([MessageText.Format(FollowingMessage.ToldNow), Frame(told)]);
-        if (untold.Count > 0)
-            lines.AddRange(
-            [
-                MessageText.Format(isAllUntold ? FollowingMessage.Steps : FollowingMessage.AlsoNew),
-                Frame(StepWords.Tell(untold))
-            ]);
-        lines.AddRange(PeopleWords.Tell(look.InRoom.People));
+        List<string> lines = [MessageText.Format(FollowingMessage.Looked)];
+        if (told.Length > 0)
+            lines.AddRange([MessageText.Format(FollowingMessage.ToldNow), Frame(names.WriteIds(told))]);
         if (marks is { HasLetters: true })
         {
             lines.Add(MessageText.Format(FollowingMessage.Things));
@@ -52,10 +43,12 @@ internal static class LookWords
             lines.Add(MessageText.Format(MarkMessage.HowToPoint));
         }
 
-        lines.AddRange(CloserWords.TellPlaces(marks));
+        lines.AddRange(CloserWords.TellPlaces(marks).Select(names.WriteIds));
         if (wasFirstTold) lines.Add(MessageText.Format(AwakeToolMessage.AlreadyTold));
         if (action is not null)
             lines.AddRange([MessageText.Format(FollowingMessage.Action), Frame(TellAction(action))]);
+        // The newest facts come last, where a model goes by them best.
+        lines.AddRange([MessageText.Format(FollowingMessage.Scene), Frame(scene)]);
         return string.Join('\n', lines);
     }
 

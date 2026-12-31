@@ -6,7 +6,6 @@ using Nagwag.Packs.Watch.Messages.Room.Holes;
 using Nagwag.Packs.Watch.Movements.Story.Room.Members;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling;
 using Nagwag.Packs.Watch.Photos;
-using Nagwag.Packs.Watch.Reading.Story.Choices;
 using Nagwag.Packs.Watch.Spotting.Maybe;
 using Nagwag.Packs.Watch.Spotting.Verdicts;
 
@@ -114,7 +113,7 @@ internal sealed class MaybePerson(MaybeLimits limits, TimeProvider clock, int be
     /// <param name="besideOthers">What is said of one with sure people beside them.</param>
     public string Tell(RoomMessage alone, RoomMessage besideOthers)
     {
-        var spot = _area is { } area ? StateWords.TellSpot(SpotOf(area)) : "";
+        var spot = _area is { } area ? StateWords.TellSpot(Sighting.SpotOf(area)) : "";
         var where = new WordsHoles(spot.Length == 0 ? "" : $", {spot}");
         return MessageText.Format(beside > 0 ? besideOthers : alone, where);
     }
@@ -132,12 +131,4 @@ internal sealed class MaybePerson(MaybeLimits limits, TimeProvider clock, int be
         var many = new MaybeMoreHoles(CountWords.Tell(beside), Math.Max(_most, beside + 1));
         return MessageText.Format(RoomMessage.MaybeMore, many);
     }
-
-    /// <summary>Which third of the picture the middle of this is in.</summary>
-    private static StorySpot SpotOf(ViewArea area) => (area.Left + (area.Width / 2)) switch
-    {
-        < 1.0 / 3 => StorySpot.Left,
-        > 2.0 / 3 => StorySpot.Right,
-        _ => StorySpot.Middle
-    };
 }

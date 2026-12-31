@@ -46,6 +46,9 @@ public enum StepKind
     /// <summary>The look counts more people than it could point out, and than the person was told of.</summary>
     MorePeople,
 
+    /// <summary>Somebody may be there whom the look can't point out, or it couldn't count the people.</summary>
+    MayBeSomebody,
+
     /// <summary>Something stands open or changed.</summary>
     StandsOpen,
 

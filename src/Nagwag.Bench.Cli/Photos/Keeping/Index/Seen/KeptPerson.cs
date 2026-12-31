@@ -1,0 +1,42 @@
+using LouisAgent.Choices;
+using Nagwag.Packs.Watch.Reading.Story;
+
+namespace Nagwag.Bench.Cli.Photos.Keeping.Index.Seen;
+
+/// <summary>
+/// Somebody the Looking agent saw in a photo. Its fixed choices are kept as words, so a choice that goes away later
+/// never makes an old event unreadable.
+/// </summary>
+/// <param name="Name">What the chat calls them, such as "man 1"; none when it had no name for them.</param>
+/// <param name="Kind">A man, a woman, a child or a person.</param>
+/// <param name="MayBeAnimal">Whether it couldn't tell if this is a person.</param>
+/// <param name="Colour">The colour of their clothes.</param>
+/// <param name="Clothing">What they wear.</param>
+/// <param name="Hat">What is on their head.</param>
+/// <param name="Shoes">What is on their feet.</param>
+/// <param name="Carries">What they carry, by a fixed word.</param>
+/// <param name="Posture">How they hold themselves.</param>
+/// <param name="Spot">Where across the photo they are.</param>
+/// <param name="Box">The place itself; none when it gave none.</param>
+/// <param name="Does">What they do, in its own words; empty for nothing.</param>
+/// <param name="Holds">What is in their hands, in its own words; empty for nothing, none when it can't tell.</param>
+internal sealed record KeptPerson(string? Name, string Kind, bool MayBeAnimal, string Colour, string Clothing,
+    string Hat, string Shoes, string Carries, string Posture, string Spot, KeptBox? Box, string Does, string? Holds)
+{
+    /// <summary>What stands behind the words of somebody who may be no person, in the form's own way.</summary>
+    private const string Unsure = "may_be_an_animal";
+
+    /// <summary>What is kept of them.</summary>
+    public static KeptPerson Of(StoryPerson person, string? name)
+    {
+        var (seen, looks) = (person.Seen, person.Seen.Looks);
+        return new KeptPerson(name, seen.Word.Wire(), seen.IsUnclear, looks.Colour.Wire(), looks.Clothing.Wire(),
+            looks.Hat.Wire(), looks.Shoes.Wire(), looks.Carries.Wire(), person.Posture.Wire(), person.Spot.Wire(),
+            person.Area is { } area ? KeptBox.Of(area) : null, person.Does, person.Holds);
+    }
+
+    /// <summary>All the words about them in one text, to look for some in.</summary>
+    public string ToWords() =>
+        string.Join(' ', Name, Kind, Colour, Clothing, Hat, Shoes, Carries, Posture, Does, Holds,
+            MayBeAnimal ? Unsure : null);
+}

@@ -86,8 +86,8 @@ public sealed class ToldAsSeenTests
         }));
         Assert.That(rig.Follow.Rig.Told[0] is { IsUnsure: true, Asks: true }, Is.True);
         var read = rig.Follow.Rig.Calls[^1].Looked!.ToString();
-        Assert.That(read, Does.Contain("Sure: 1 person. There may be more, up to 2")
-            .And.Contain("Not sure, maybe another person: woman, black dress"));
+        Assert.That(read, Does.Contain("1 person, maybe 1 more.").And.Contain("\"certainty\":\"maybe\"")
+            .And.Contain("black dress"));
         Assert.That(rig.Follow.Rig.Findings.Select(finding => finding.Words).Take(2),
             Is.EqualTo(new[] { "1 person, 87% sure", "1 person · a person on a road" }));
     }

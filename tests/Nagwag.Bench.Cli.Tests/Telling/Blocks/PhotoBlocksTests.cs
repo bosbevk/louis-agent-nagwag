@@ -305,7 +305,7 @@ public sealed class PhotoBlocksTests
 
     private static NewsOrigin Origin { get; } = new(NoticingSensors.Radar, Guid.NewGuid());
 
-    private static AwakeHost HostOf(ToldLinesRig rig) => new(null!, new ChatPause(), rig.Told.Say,
+    private static AwakeHost HostOf(ToldLinesRig rig) => new(null!, rig.Told.Say,
         rig.Told.SayBeside, rig.Told.SayPassing, rig.Clock, new WatchNotes(rig.Clock));
 
     private static async Task PassUntilAsync(ToldLinesRig rig, Func<bool> holds)

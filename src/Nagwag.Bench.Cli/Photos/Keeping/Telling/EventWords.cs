@@ -1,0 +1,114 @@
+using System.Globalization;
+using LouisAgent.Abstractions.Messages;
+using LouisAgent.Choices;
+using Nagwag.Bench.Cli.Messages.Keeping.Events;
+using Nagwag.Bench.Cli.Messages.Keeping.Events.Holes;
+using Nagwag.Bench.Cli.Photos.Keeping.Index;
+using Nagwag.Packs.Watch.Noticing;
+
+namespace Nagwag.Bench.Cli.Photos.Keeping.Telling;
+
+/// <summary>
+/// All that was kept of an event, in words. What an older event didn't keep is said to be missing. A photo goes by its
+/// number, never by its file.
+/// </summary>
+/// <param name="kept">The event.</param>
+/// <param name="zone">The person's zone, which every time is told in.</param>
+internal sealed class EventWords(KeptEvent kept, TimeZoneInfo zone)
+{
+    /// <summary>When its last photo was taken, in the person's own time.</summary>
+    public DateTime Until => ToLocal(kept.Photos.Select(photo => photo.TakenAt).Append(kept.StartedAt).Max());
+
+    /// <summary>The most people on one photo; none when nobody was counted on any.</summary>
+    public int? CountPeople() => kept.Photos.SelectMany(photo => photo.Readings).Max(reading => reading.CountPeople());
+
+    /// <summary>The event in one line, which starts with this name.</summary>
+    public string TellShortly(string name)
+    {
+        var read = kept.Photos.Count(photo => photo.Readings.Any(reading => !reading.Failed));
+        var shortly = new ShortlyHoles(name, TellTime(Until), kept.Photos.Count, read, TellCount(CountPeople()));
+        return MessageText.Format(EventWordsText.Shortly, shortly);
+    }
+
+    /// <summary>What was told and read, a piece for each line, person and thing, to look for words in.</summary>
+    public IEnumerable<SeenPiece> ListPieces()
+    {
+        var told = (kept.Told ?? []).Select(line => new SeenPiece(TellTime(line.At), $"{line.Said}\n{line.InFull}"));
+        return told.Concat(
+            from photo in kept.Photos
+            from reading in photo.Readings
+            from words in ReadingWords.ListPieces(reading)
+            where !string.IsNullOrWhiteSpace(words)
+            select new SeenPiece(TellTime(photo.TakenAt), words));
+    }
+
+    /// <summary>
+    /// What was read on one photo, a piece for each person and thing, so words of two people are never taken for one's.
+    /// </summary>
+    /// <param name="photo">The photo.</param>
+    /// <param name="onlySure">Whether somebody who may be no person is left out.</param>
+    public static IEnumerable<string> ListPieces(KeptPhoto photo, bool onlySure)
+    {
+        // A reading that is only a sentence may name several people in it, so the whole answer goes before it.
+        var hasWhole = photo.IsReadInFull();
+        return from reading in photo.Readings
+               where !hasWhole || reading.Story is not null || reading.Steps is not null
+               from words in ReadingWords.ListPieces(reading, onlySure)
+               where !string.IsNullOrWhiteSpace(words)
+               select words.ReplaceLineEndings("; ").Trim();
+    }
+
+    /// <summary>All of it, line by line.</summary>
+    public IEnumerable<string> TellAll()
+    {
+        var began = new BeganHoles(TellTime(kept.StartedAt), NameSensors(), kept.Photos.Count, kept.LookingModel,
+            kept.ManagerModel);
+        yield return MessageText.Format(EventWordsText.Began, began);
+        if (kept.Told is null) yield return MessageText.Format(EventWordsText.Older);
+
+        foreach (var loss in kept.Lost)
+        {
+            var lost = new LostHoles(loss.Photos == 0 ? "not known" : $"{loss.Photos}", loss.Cause.Wire(),
+                TellTime(loss.At));
+            yield return MessageText.Format(EventWordsText.Lost, lost);
+        }
+
+        foreach (var line in kept.Told ?? []) yield return TellTold(line);
+        if (kept.Photos.Any(photo => photo.Found is not null) is false)
+            yield return MessageText.Format(EventWordsText.NothingLookedFirst);
+
+        var words = new ReadingWords(TellTime);
+        foreach (var line in kept.Photos.SelectMany((photo, at) => words.TellPhoto(photo, at + 1))) yield return line;
+    }
+
+    private string TellTold(KeptLine line)
+    {
+        var piece = new SeenPiece(TellTime(line.At), line.Said);
+        var told = new ToldThenHoles(piece.Tell(), line.Photo is { } photo ? $"photo {photo}" : "no photo");
+        var words = MessageText.Format(EventWordsText.Told, told);
+        if (line.InFull is not { } all) return words;
+
+        var inFull = new JustWordsHoles(all.ReplaceLineEndings("; "));
+        return $"{words} {MessageText.Format(EventWordsText.InFull, inFull)}";
+    }
+
+    private string NameSensors() => MessageText.Format(kept.NoticedBy switch
+    {
+        NoticingSensors.MotionSensor => EventWordsText.MotionSensor,
+        NoticingSensors.Radar => EventWordsText.Radar,
+        NoticingSensors.None => EventWordsText.NoSensor,
+        _ => EventWordsText.BothSensors
+    });
+
+    /// <summary>A count, or that nobody counted.</summary>
+    internal static string TellCount(int? people) =>
+        people is { } count ? $"{count}" : MessageText.Format(EventWordsText.NotCounted);
+
+    private DateTime ToLocal(DateTimeOffset at) => TimeZoneInfo.ConvertTime(at, zone).DateTime;
+
+    private string TellTime(DateTimeOffset at) => TellTime(ToLocal(at));
+
+    /// <summary>A time as the person's clock had it, with its day.</summary>
+    internal static string TellTime(DateTime local) =>
+        local.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+}

@@ -8,6 +8,7 @@ using Nagwag.Packs.Watch.Movements;
 using Nagwag.Packs.Watch.Movements.Hearing;
 using Nagwag.Packs.Watch.Movements.Holding;
 using Nagwag.Packs.Watch.Movements.Keeping;
+using Nagwag.Packs.Watch.Movements.Keeping.Finding.Tools;
 using Nagwag.Packs.Watch.Movements.Logging;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Waking;
@@ -59,6 +60,9 @@ public sealed class WatchPack : IAgentPack
     /// where nothing is ever woken.
     /// </summary>
     public const string Told = "told";
+
+    /// <summary>The toolset that looks things up in the kept events. The AI that is woken never gets it.</summary>
+    public const string Events = "events";
 
     /// <summary>The toolset the AI that is woken for a movement ends its turn with.</summary>
     public const string Ending = "ending";
@@ -145,17 +149,18 @@ public sealed class WatchPack : IAgentPack
         AwakeToolsets = !wakes ? [] : readingModel is null ? [Ending] : [Ending, Looking];
         _passed = new PassedPhotos(_opener.Newest) { OverAfter = waking.VisitOverAfter };
         _makeReader = () => PictureReader.For(readingModel, readingLimits, sight, refusalOf);
+        var keepForQuestion = wakes && readingModel is not null && sight != PictureSight.No;
         var asked = new AskedPhotoTools(photographer, screen, tryTakeReading, _people, sight, _opener)
         { MakeReader = _makeReader, MakeCheck = CheckWith };
         PackToolset[] all =
         [
-            WatchToolsets.Photos(
-                () => asked.MakeShowing(wakes && readingModel is not null && sight != PictureSight.No), hasNoMotors),
+            WatchToolsets.Photos(() => asked.MakeShowing(keepForQuestion), hasNoMotors),
             WatchToolsets.View(asked.MakeDescribing),
             WatchToolsets.Health(() => new HealthTools(eye, healthLimits, isMissing ?? (_ => false),
                 () => watches && _watch is { } watch ? watch.Condition : WatchCondition.Off)),
             WatchToolsets.Told(() => AskToldPhotoTools.MakeSet(Notes, findMessage, _makeReader(), tryTakeReading,
                 sight, _opener, isChecked: Spotter is not null), wakes, watches),
+            EventTools.MakeSet(Events, () => _passed.Keeper, _opener, findMessage, keepForQuestion),
             WatchToolsets.Ending(_turn),
             WatchToolsets.Looking(MakeLooking)
         ];
@@ -308,7 +313,7 @@ public sealed class WatchPack : IAgentPack
             CanLook: AwakeToolsets.Contains(Looking), new AwakeLog(log), lines, _people, RefusalOf: _refusalOf)
             .WithSpotter(Spotter, PacketInput, _waking)
             .WithReaders(_makeReader(), _photographer, _waking, NoteRead, _passed);
-        (Notes.Photos, Notes.Story) = (offered, () => parts.Story?.Newest);
+        (Notes.Photos, Notes.Story, Notes.Keeper) = (offered, () => parts.Story?.Newest, _passed.Keeper);
         return parts;
     }
 

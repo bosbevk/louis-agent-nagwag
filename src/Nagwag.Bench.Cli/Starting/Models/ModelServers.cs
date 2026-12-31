@@ -4,6 +4,7 @@ using LouisAgent.Core.Config.Settings;
 using Microsoft.Extensions.Configuration;
 using Nagwag.Bench.Cli.Messages;
 using Nagwag.Bench.Cli.Messages.Holes.Servers;
+using Nagwag.Bench.Cli.Messages.Servers;
 using Nagwag.Bench.Cli.Starting.Sections;
 using SettingsSection = Nagwag.Bench.Cli.Starting.Sections.SettingsSection;
 
@@ -66,13 +67,13 @@ internal static class ModelServers
     private static string Tell(string model, IReadOnlyList<string>? running, string address, string command)
     {
         var silent = new ModelServerSilentHoles(model, address, command);
-        if (running is null) return MessageText.Format(SettingUserText.ModelServerSilent, silent);
-        if (running.Count == 0) return MessageText.Format(SettingUserText.ModelServerUnread, silent);
+        if (running is null) return MessageText.Format(ServerUserText.ModelServerSilent, silent);
+        if (running.Count == 0) return MessageText.Format(ServerUserText.ModelServerUnread, silent);
 
         // The name comes from outside, so only plain letters of it reach the screen.
         var name = string.Concat(running[0].Where(letter => letter is >= ' ' and <= '~').Take(MostLetters));
         var another = new ModelServerRunsAnotherHoles(model, name, address, command);
-        return MessageText.Format(SettingUserText.ModelServerRunsAnother, another);
+        return MessageText.Format(ServerUserText.ModelServerRunsAnother, another);
     }
 
     /// <summary>

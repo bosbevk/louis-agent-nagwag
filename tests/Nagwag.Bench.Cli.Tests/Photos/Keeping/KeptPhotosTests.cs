@@ -9,11 +9,14 @@ using Nagwag.Bench.Cli.Photos.Keeping;
 using Nagwag.Bench.Cli.Photos.Keeping.Failures;
 using Nagwag.Bench.Cli.Photos.Keeping.Index;
 using Nagwag.Bench.Cli.Starting.Sections.Keeping;
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Packs.Watch.Movements.Keeping;
 using Nagwag.Packs.Watch.Movements.Recording;
+using Nagwag.Packs.Watch.Movements.Recording.Finds;
 using Nagwag.Packs.Watch.Noticing;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Losing;
+using Nagwag.Packs.Watch.Spotting.Boxes;
 
 namespace Nagwag.Bench.Cli.Tests.Photos.Keeping;
 
@@ -67,6 +70,65 @@ public sealed class KeptPhotosTests : IDisposable
             Assert.That(photos[1].GetProperty("readings").GetArrayLength(), Is.Zero);
             Assert.That(Directory.Exists(Path.Combine(Root, "2026-12-31", "21-15-03")), Is.True);
             Assert.That(_said, Is.Empty);
+        });
+    }
+
+    /// <summary>
+    /// What the person finder found stands with its photo, also where nothing was read after it, and no empty reading
+    /// is written then.
+    /// </summary>
+    [Test]
+    public async Task WhatTheFinderFound_StandsWithItsPhoto()
+    {
+        var box = new SpottedBox(SpottedKind.Person, new ViewArea(0.1, 0.3, 0.2, 0.6), 0.87);
+        await using (var kept = Open())
+        {
+            _ = kept.KeepAsync(Event(Began), Photo(1));
+            kept.NoteRead(new WatchPhotoRead(Photo(1), WatchPhotoStage.Story, null, null)
+            {
+                Found = [PhotoFind.Of(box)]
+            });
+        }
+
+        using var index = JsonDocument.Parse(
+            File.ReadAllText(Path.Combine(Root, "2026-12-31", "20-15-03", "what-it-saw.json")));
+        var photo = index.RootElement.GetProperty("photos")[0];
+        Assert.That(photo.GetProperty("readings").GetArrayLength(), Is.Zero);
+        Assert.That(photo.GetProperty("found")[0].GetRawText(), Does.Contain("\"person\"").And.Contain("0.87"));
+    }
+
+    /// <summary>
+    /// The scene of each look stands beside its photo to look up, and the newest is drawn twice: for a model and for
+    /// the person. One of a photo that isn't there is left out.
+    /// </summary>
+    [Test]
+    public async Task EachScene_IsKeptBesideItsPhoto()
+    {
+        await using (var kept = Open())
+        {
+            _ = kept.KeepAsync(Event(Began), Photo(4));
+            kept.KeepScene(Scene(4, isMaybe: true, "first"));
+            _ = kept.KeepAsync(Event(Began), Photo(5));
+            kept.KeepScene(Scene(5, isMaybe: false, "can't"));
+            kept.KeepScene(Scene(6, isMaybe: false, "of no photo"));
+        }
+
+        var folder = Path.Combine(Root, "2026-12-31", "20-15-03");
+        const string expected = """
+            {"scenes":[
+            {"at":"2026-12-31T18:15:07Z","photo":"photo-1.jpg","certainty":"maybe",
+            "json":{"new":"first"},"text":"first"},
+            {"at":"2026-12-31T18:15:08Z","photo":"photo-2.jpg","certainty":"sure",
+            "json":{"new":"can't"},"text":"can't"}
+            ]}
+            """;
+        Assert.Multiple(() =>
+        {
+            Assert.That(File.ReadAllText(Path.Combine(folder, "scene.json")),
+                Is.EqualTo(expected.ReplaceLineEndings("")));
+            Assert.That(File.ReadAllText(Path.Combine(folder, "scene-for-model.svg")), Is.EqualTo("model can't"));
+            Assert.That(File.ReadAllText(Path.Combine(folder, "scene.svg")), Is.EqualTo("person can't"));
+            Assert.That(NamesIn(folder), Has.Length.EqualTo(6), "nothing half written stays");
         });
     }
 
@@ -295,6 +357,9 @@ public sealed class KeptPhotosTests : IDisposable
         CaptureSequence = number,
         TakenAt = Began.AddSeconds(number)
     };
+
+    private static PhotoScene Scene(long number, bool isMaybe, string words) => new(number,
+        Began.AddSeconds(number), isMaybe, $$"""{"new":"{{words}}"}""", words, $"model {words}", $"person {words}");
 
     private static string[] NamesIn(string folder) =>
         [.. new DirectoryInfo(folder).GetFileSystemInfos().Select(one => one.Name).Order(StringComparer.Ordinal)];

@@ -58,12 +58,12 @@ internal sealed class LookReader(PictureReader reader, LeastThinking thinking, P
         }
 
         story = story is null ? null : CopiedPeople.LeaveOut(story, judged.Look, count);
-        var hasOpen = finds.Visit.Maybes.HasOpen;
-        var read = JudgedReading.Of(story ?? JudgedReading.StandIn(count!), judged, count, hasOpen);
-        if (story is null || judged.Verdict.Verdict is not PersonVerdict.Person) return read;
-
-        finds.Visit.NoteMore(finds, judged.Look, JudgedReading.CountMost(story, judged));
-        if (FindingWords.TellMore(story, count) is { } more) hear(more, HelperSight.Somebody, story.MostPeople);
+        var isPerson = story is not null && judged.Verdict.Verdict is PersonVerdict.Person;
+        // Before it is asked who may be there, since whoever only the description counts is one of them.
+        if (isPerson) finds.Visit.NoteMore(finds, judged.Look, JudgedReading.CountMost(story!, judged));
+        var read = JudgedReading.Of(story ?? JudgedReading.StandIn(count!), judged, finds.Visit.Maybes.HasOpen);
+        if (isPerson && FindingWords.TellMore(story!, count) is { } more)
+            hear(more, HelperSight.Somebody, story!.MostPeople);
         return read;
     }
 

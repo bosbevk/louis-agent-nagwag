@@ -1,5 +1,7 @@
 using System.Globalization;
 using Nagwag.Bench.Cli.Photos.Keeping.Index;
+using Nagwag.Bench.Cli.Photos.Keeping.Index.Seen;
+using Nagwag.Bench.Cli.Photos.Keeping.Scenes;
 using Nagwag.Packs.Watch.Movements.Keeping;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Losing;
@@ -20,10 +22,12 @@ internal sealed class EventFolder
     /// <summary>Where each photo stands in the index, by its number in the camera's order.</summary>
     private readonly Dictionary<long, int> _places = [];
 
+    private readonly SceneFiles _scenes;
+
     private KeptEvent _index;
 
     private EventFolder(string path, KeptEvent index, TimeProvider clock) =>
-        (Path, _index, _clock) = (path, index, clock);
+        (Path, _index, _clock, _scenes) = (path, index, clock, new SceneFiles(path));
 
     /// <summary>The folder's full path.</summary>
     public string Path { get; }
@@ -73,7 +77,10 @@ internal sealed class EventFolder
     public void Add(EyePhoto photo, PhotoEvent during)
     {
         var number = _index.Photos.Count + 1;
-        var kept = new KeptPhoto(NameOf(number), photo.TakenAt ?? _clock.GetUtcNow(), during.IsAskedFor, []);
+        var kept = new KeptPhoto(NameOf(number), photo.TakenAt ?? _clock.GetUtcNow(), during.IsAskedFor, [])
+        {
+            Strip = KeptStrip.Of(photo.Strip)
+        };
         var before = _index;
         // Named before it is there, so the cleaning knows each photo of ours even after a crash in between.
         Write(before with { NoticedBy = before.NoticedBy | during.By, Photos = [.. before.Photos, kept] });
@@ -122,18 +129,44 @@ internal sealed class EventFolder
     }
 
     /// <summary>Writes what was read beside its photo. A reading of a photo that isn't here is left out.</summary>
-    public void Note(long capture, KeptReading reading)
+    /// <param name="capture">The photo's number in the camera's order.</param>
+    /// <param name="reading">What was read; none when it was only searched for people.</param>
+    /// <param name="found">What was found in it before; none when this reading says nothing of that.</param>
+    public void Note(long capture, KeptReading? reading, IReadOnlyList<KeptFind>? found)
     {
         if (!_places.TryGetValue(capture, out var place)) return;
 
         var photos = _index.Photos.ToArray();
-        photos[place] = photos[place] with { Readings = [.. photos[place].Readings, reading] };
+        photos[place] = photos[place] with
+        {
+            Readings = reading is null ? photos[place].Readings : [.. photos[place].Readings, reading],
+            Found = found ?? photos[place].Found
+        };
         Write(_index with { Photos = photos });
+    }
+
+    /// <summary>
+    /// Writes a line the person read. One about a photo that isn't here is of another event, and is left out.
+    /// </summary>
+    /// <param name="line">The line, with no photo's number yet.</param>
+    /// <param name="capture">The photo it speaks of, by the camera's order; none when it speaks of none.</param>
+    public void NoteTold(KeptLine line, long? capture)
+    {
+        int? photo = capture is { } taken && _places.TryGetValue(taken, out var place) ? place + 1 : null;
+        if (capture is not null && photo is null) return;
+
+        Write(_index with { Told = [.. _index.Told ?? [], line with { Photo = photo }] });
     }
 
     /// <summary>Writes which photos of the event were lost, beside those that are here.</summary>
     public void NoteLost(IReadOnlyList<PhotoLoss> losses) =>
         Write(_index with { Lost = [.. _index.Lost, .. losses] });
+
+    /// <summary>Writes the scene of a look beside its photo. One of a photo that isn't here is left out.</summary>
+    public void KeepScene(PhotoScene scene)
+    {
+        if (_places.TryGetValue(scene.CaptureSequence, out var place)) _scenes.Add(scene, NameOf(place + 1));
+    }
 
     /// <summary>What a photo's file is called.</summary>
     public static string NameOf(int number) => string.Create(CultureInfo.InvariantCulture, $"photo-{number}.jpg");

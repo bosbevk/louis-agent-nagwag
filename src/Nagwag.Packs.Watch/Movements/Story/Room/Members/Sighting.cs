@@ -22,9 +22,27 @@ internal sealed record Sighting(StorySpot Spot, ViewArea? Area, PersonPosture Po
     /// <summary>What a person looks like, in fixed choices; none for an animal or a thing.</summary>
     public PersonLooks? Looks { get; init; }
 
+    /// <summary>Whether what they hold is as an earlier look had it, since this one can't tell.</summary>
+    public bool HoldsAsBefore { get; init; }
+
+    /// <summary>Whether the place is a box the person finder drew, and no model's guess.</summary>
+    public bool IsInABox { get; init; }
+
+    /// <summary>Which third of the picture the middle of this place is in.</summary>
+    public static StorySpot SpotOf(ViewArea area) => (area.Left + (area.Width / 2)) switch
+    {
+        < 1.0 / 3 => StorySpot.Left,
+        > 2.0 / 3 => StorySpot.Right,
+        _ => StorySpot.Middle
+    };
+
     /// <summary>How a person was.</summary>
     public static Sighting SightingOf(StoryPerson person) =>
-        new(person.Spot, person.Area, person.Posture, person.Does, person.Holds) { Looks = person.Seen.Looks };
+        new(person.Spot, person.Area, person.Posture, person.Does, person.Holds)
+        {
+            Looks = person.Seen.Looks,
+            IsInABox = person.IsInABox
+        };
 
     /// <summary>How an animal or a thing was.</summary>
     public static Sighting SightingOf(StoryOther other) =>
@@ -45,7 +63,9 @@ internal sealed record Sighting(StorySpot Spot, ViewArea? Area, PersonPosture Po
     {
         Spot = Spot is StorySpot.CannotTell ? before.Spot : Spot,
         Area = Area ?? before.Area,
+        IsInABox = Area is null ? before.IsInABox : IsInABox,
         Posture = Posture is PersonPosture.CannotTell ? before.Posture : Posture,
-        Holds = Holds ?? before.Holds
+        Holds = Holds ?? before.Holds,
+        HoldsAsBefore = Holds is null
     };
 }

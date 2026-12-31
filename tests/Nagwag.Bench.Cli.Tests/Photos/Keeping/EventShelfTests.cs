@@ -30,6 +30,8 @@ public sealed class EventShelfTests : IDisposable
     public void AnEventPastItsDays_Goes_AndItsEmptyDayToo()
     {
         Plant("2026-12-23", "08-00-00");
+        foreach (var scene in new[] { "scene.json", "scene-for-model.svg", "scene.svg", "scene.svg.saving" })
+            Write($"2026-12-23/08-00-00/{scene}", "ours");
         Plant("2026-12-24", "19-59-59");
         Plant("2026-12-24", "20-00-01");
 
@@ -113,8 +115,8 @@ public sealed class EventShelfTests : IDisposable
     }
 
     /// <summary>
-    /// An event whose index was damaged loses its photos once it is past its days, and nothing else in it. Before
-    /// that it stays, also when there is no room.
+    /// An event whose index was damaged loses its photos and scenes once it is past its days, and nothing else in it.
+    /// Before that it stays, also when there is no room.
     /// </summary>
     [TestCase("")]
     [TestCase("{\"startedAt\":")]
@@ -127,6 +129,7 @@ public sealed class EventShelfTests : IDisposable
             Write($"{day}/08-00-00/what-it-saw.json", index);
             Write($"{day}/08-00-00/photo-2.jpg.saving", "half");
             Write($"{day}/08-00-00/photo-01.jpg", "mine");
+            Write($"{day}/08-00-00/scene.json", "ours");
         }
 
         Shelf(room: 1).Clean(open: null, wanted: OnePhoto);
@@ -135,7 +138,8 @@ public sealed class EventShelfTests : IDisposable
         {
             "2026-12-20/08-00-00/photo-01.jpg", "2026-12-20/08-00-00/what-it-saw.json",
             "2026-12-31/08-00-00/photo-01.jpg", "2026-12-31/08-00-00/photo-1.jpg",
-            "2026-12-31/08-00-00/photo-2.jpg.saving", "2026-12-31/08-00-00/what-it-saw.json"
+            "2026-12-31/08-00-00/photo-2.jpg.saving", "2026-12-31/08-00-00/scene.json",
+            "2026-12-31/08-00-00/what-it-saw.json"
         }));
     }
 

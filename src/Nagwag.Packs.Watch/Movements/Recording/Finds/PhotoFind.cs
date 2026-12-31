@@ -1,0 +1,16 @@
+using LouisAgent.Choices;
+using Nagwag.Devices.Contract.Camera.Pictures;
+using Nagwag.Packs.Watch.Spotting.Boxes;
+
+namespace Nagwag.Packs.Watch.Movements.Recording.Finds;
+
+/// <summary>One thing the program that finds people and animals saw in a photo.</summary>
+/// <param name="Kind">What it is, in that program's own fixed word.</param>
+/// <param name="Sure">How sure it is, from 0 to 1.</param>
+/// <param name="Area">Where in the photo.</param>
+/// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md">the framework's ADR 0040: records for values, classes for things</seealso>
+public sealed record PhotoFind(string Kind, double Sure, ViewArea Area)
+{
+    /// <summary>What is in this box: an animal by its own name where it has one.</summary>
+    public static PhotoFind Of(SpottedBox box) => new(box.Animal?.Wire() ?? box.Kind.Wire(), box.Score, box.Area);
+}

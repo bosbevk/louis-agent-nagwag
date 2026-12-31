@@ -9,18 +9,18 @@ namespace Nagwag.Packs.Watch.Tests.Movements.Waking.Lines;
 /// </summary>
 public sealed class FirstLineTests
 {
-    /// <summary>The line is there though the person is busy and the turn that looks hasn't ended.</summary>
+    /// <summary>The line is there though the Eye hasn't said yet how it is, and no look can begin.</summary>
     [Test]
     public async Task AVisitsFirstMovement_IsShownAtOnce_ThoughNobodyCanBeWoken()
     {
         await using var rig = new AwakeRig(visitIsTold: false);
-        var room = new TaskCompletionSource<bool>();
-        rig.Person = _ => room.Task;
+        var answers = new TaskCompletionSource();
+        rig.BeforeTheEyeAnswers = () => answers.Task;
 
         var first = rig.Move();
 
         Assert.That(rig.Shown.Select(news => news.When), Is.EqualTo(new[] { first }));
-        room.SetResult(false);
+        answers.SetResult();
     }
 
     /// <summary>The AI's words tell of the movement, so nothing of it may follow them.</summary>

@@ -1,6 +1,8 @@
 using Nagwag.Packs.Watch.Marks;
+using Nagwag.Packs.Watch.Movements.Recording.Finds;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Showing.Marked;
+using Nagwag.Packs.Watch.Reading.Story;
 
 namespace Nagwag.Packs.Watch.Movements.Recording;
 
@@ -19,9 +21,20 @@ public sealed record WatchPhotoRead(EyePhoto Photo, WatchPhotoStage Stage, Label
     /// <summary>What the program made of who is there; none where no person finder looks.</summary>
     public WatchVerdict? Verdict { get; init; }
 
-    /// <summary>Whether nothing was read, so all it holds is what the program made of who is there.</summary>
-    internal bool IsVerdictAlone =>
-        this is { Verdict: not null, Marks: null, Explanation: null, Count: null, Action: null };
+    /// <summary>
+    /// Whether no model read anything, so all it holds is what was found and what the program made of who is there.
+    /// </summary>
+    public bool HasNoReading =>
+        this is { Marks: null, Explanation: null, Count: null, Action: null } && (Verdict, Found) is not (null, null);
+
+    /// <summary>The whole of the short form, where that was read. Its words are text from outside.</summary>
+    public StoryReading? Story { get; init; }
+
+    /// <summary>What the chat calls the people of that form, in its order.</summary>
+    public IReadOnlyList<string> Names { get; init; } = [];
+
+    /// <summary>What was found in the photo before any model read it; none where nothing looked for that.</summary>
+    public IReadOnlyList<PhotoFind>? Found { get; init; }
 
     /// <summary>Draws this reading's marks on a copy for the person to inspect.</summary>
     public byte[]? DrawMarkedCopy()

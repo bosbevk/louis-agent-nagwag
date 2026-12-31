@@ -8,6 +8,7 @@ using Nagwag.Bench.Cli.Awake;
 using Nagwag.Devices.Contract.Tools;
 using Nagwag.Packs.Watch;
 using Nagwag.Packs.Watch.Health;
+using Nagwag.Packs.Watch.Movements.Keeping.Finding.Tools;
 using Nagwag.Packs.Watch.Movements.Waking.Told;
 using Nagwag.Packs.Watch.Movements.Waking.Told.Asking;
 using Nagwag.Packs.Watch.Photos.Describing;
@@ -17,9 +18,9 @@ namespace Nagwag.Bench.Cli.Approvals;
 
 /// <summary>
 /// The bench's rule for what waits for a person's yes: the Eye's three reads, how it is, the photo they asked for, the
-/// photo of something the watchman told, their question what the camera sees or what such a photo shows and the
-/// framework's clock run, and anything else is asked about, whatever the Eye says of it. For those questions their yes
-/// is a setting, which they turned on before the program started.
+/// photo of something the watchman told, what was kept of earlier events, their question what the camera sees or what
+/// such a photo shows and the framework's clock run, and anything else is asked about, whatever the Eye says of it. For
+/// those questions their yes is a setting, which they turned on before the program started.
 /// </summary>
 /// <remarks>
 /// Strategy (Gang of Four), this program's own for the framework's <see cref="IApprovalPolicy"/>. The framework's
@@ -39,7 +40,8 @@ internal sealed class AskBeforeActing(string server) : IApprovalPolicy
     [
         nameof(ClockTools.GetToday), nameof(PhotoTools.ShowPhoto), nameof(ViewTools.DescribeView),
         nameof(HealthTools.ReadEyeHealth), nameof(ToldPhotoTools.ShowToldPhoto),
-        nameof(AskToldPhotoTools.AskToldPhoto),
+        nameof(AskToldPhotoTools.AskToldPhoto), nameof(EventTools.FindEvents), nameof(EventTools.ReadEvent),
+        nameof(KeptPhotoTools.ShowKeptPhotos),
         .. Reads.Select(tool => ServerToolName.Of(server, tool.Wire()))
     ];
 

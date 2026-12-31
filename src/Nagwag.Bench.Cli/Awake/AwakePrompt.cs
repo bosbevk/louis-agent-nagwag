@@ -33,10 +33,10 @@ internal sealed class AwakePrompt(TimeProvider clock)
         }
 
         if (!call.CanLook) lines.Add(MessageText.Format(AwakePromptText.CantLook));
-        if (call.Looked is { } looked) lines.Add(looked);
         lines.Add(MessageText.Format(AwakePromptText.Notes));
-        lines.Add(TellBefore(call.Before, now));
+        lines.Add(call.NameByIds(TellBefore(call.Before, now)));
         if (call.LastFailed) lines.Add(MessageText.Format(AwakePromptText.LastFailed));
+        if (call.Looked is { } looked) lines.Add(looked);
         return string.Join('\n', lines);
     }
 

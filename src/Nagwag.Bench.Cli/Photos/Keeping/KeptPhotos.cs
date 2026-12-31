@@ -6,9 +6,14 @@ using Microsoft.Extensions.Logging;
 using Nagwag.Bench.Cli.Messages.Keeping;
 using Nagwag.Bench.Cli.Messages.Keeping.Holes;
 using Nagwag.Bench.Cli.Photos.Keeping.Failures;
+using Nagwag.Bench.Cli.Photos.Keeping.Finding;
+using Nagwag.Bench.Cli.Photos.Keeping.Finding.Pictures;
 using Nagwag.Bench.Cli.Photos.Keeping.Index;
+using Nagwag.Bench.Cli.Photos.Keeping.Index.Seen;
 using Nagwag.Bench.Cli.Starting.Sections.Keeping;
 using Nagwag.Packs.Watch.Movements.Keeping;
+using Nagwag.Packs.Watch.Movements.Keeping.Finding;
+using Nagwag.Packs.Watch.Movements.Keeping.Finding.Pictures;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Losing;
@@ -27,7 +32,7 @@ namespace Nagwag.Bench.Cli.Photos.Keeping;
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0016-camera-captures-are-returned-by-reference.md">decision record 0016: camera captures are returned by reference</seealso>
 internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
 {
-    /// <summary>The most photos and readings that wait for the disk.</summary>
+    /// <summary>The most photos, readings and scenes that wait for the disk.</summary>
     private const int MostWaiting = 32;
 
     private const long Gigabyte = 1024 * 1024 * 1024;
@@ -92,9 +97,31 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
     public void NoteRead(WatchPhotoRead read)
     {
         // The photo itself isn't held on to while this waits.
-        var (capture, reading) = (read.Photo.CaptureSequence, KeptReading.Of(read, _clock.GetUtcNow()));
-        Queue(() => _open?.Folder.Note(capture, reading));
+        var capture = read.Photo.CaptureSequence;
+        var reading = read.HasNoReading ? null : KeptReading.Of(read, _clock.GetUtcNow());
+        KeptFind[]? found = read.Found is { } finds ? [.. finds.Select(KeptFind.Of)] : null;
+        Queue(() => _open?.Folder.Note(capture, reading, found));
     }
+
+    /// <inheritdoc />
+    public void NoteTold(ToldLine line)
+    {
+        var (capture, told) = (line.Photo?.CaptureSequence, new KeptLine(line.At, line.Sentence, line.InFull, null));
+        Queue(() =>
+        {
+            // Without a photo only its time says which event it is about.
+            if (_open is { } open && (capture is not null || line.At >= open.At)) open.Folder.NoteTold(told, capture);
+        });
+    }
+
+    /// <inheritdoc />
+    public void KeepScene(PhotoScene scene) => Queue(() => _open?.Folder.KeepScene(scene));
+
+    /// <inheritdoc />
+    public IKeptEvents Events => new KeptEvents(_root, _clock);
+
+    /// <inheritdoc />
+    public IKeptPictures Pictures => new KeptPictures(_root, _clock);
 
     /// <summary>Where they are kept, for how long and how much, in the one line the chat starts with.</summary>
     public string Describe()
@@ -165,7 +192,8 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
         }
 
         _open ??= (during.At, EventFolder.Create(_root,
-            new KeptEvent(during.At, during.By, _models.Looking, _models.Manager, []), _clock));
+            new KeptEvent(during.At, during.By, _models.Looking, _models.Manager, []) { Told = [] },
+            _clock));
         _open.Value.Folder.Add(photo, during);
     }
 

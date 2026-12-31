@@ -4,7 +4,9 @@ using Nagwag.Packs.Watch.Messages.Finding.Holes;
 
 namespace Nagwag.Packs.Watch.Messages.Finding;
 
-/// <summary>What the person reads of each helper's own finding in a photo, and what an AI reads of a doubt.</summary>
+/// <summary>
+/// What the person reads of each helper's own finding in a photo, and what an AI reads of who said what.
+/// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0009-message-text-as-enum-templates.md">the framework's ADR 0009: message text as enum templates</seealso>
 public enum FindingMessage
 {
@@ -33,18 +35,6 @@ public enum FindingMessage
     [Description("can't tell")] CannotTell,
 
     [Description("no answer came")] NoAnswer,
-
-    [Description("""
-        Sure: {Sure}. There may be more, up to {Most}, and that is not sure. The person finder counted {Finder}. The
-        looking model counted {Asked} when it was asked only that, and {Told} in its full description. Tell of anybody
-        beyond the sure ones only as a maybe, with no number of their own.
-        """)]
-    [Holes(typeof(HowManyIsUnsureHoles))]
-    HowManyIsUnsure,
-
-    [Description("Not sure, maybe another person: {Who}.")]
-    [Holes(typeof(MaybeWhoHoles))]
-    MaybeWho,
 
     [Description("""
         Who said what of people in this picture: RF-DETR, which only finds people and animals: {Finder}. The looking

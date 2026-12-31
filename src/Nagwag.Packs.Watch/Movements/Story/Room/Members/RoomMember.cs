@@ -1,4 +1,5 @@
 using Nagwag.Packs.Watch.Movements.Story.Room.Choices;
+using Nagwag.Packs.Watch.Movements.Story.Room.Members.Parked;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.People.Knowing;
 using Nagwag.Packs.Watch.Reading.People.Looks;
@@ -32,6 +33,9 @@ internal sealed class RoomMember(int? number, MemberName name, StoryOther? other
     /// nothing of it.
     /// </summary>
     private PersonLooks? _clearLooks = first.Looks;
+
+    /// <summary>Whether it did more than stand until the last look, such as drive in.</summary>
+    private bool _didMore;
 
     /// <summary>Whether it waits to be said that too little can be seen to tell if it is still them.</summary>
     public bool IsDoubtWaiting { get; private set; }
@@ -89,14 +93,31 @@ internal sealed class RoomMember(int? number, MemberName name, StoryOther? other
     public static RoomMember Of(SeenPerson person, Sighting now, DateTimeOffset at) =>
         new(person.Number, MemberName.NameOf(person), other: null, now, at) { Stranger = person.Stranger };
 
+    /// <summary>Whether the first look of the visit showed it, so nobody saw it come.</summary>
+    public bool WasThereFirst { get; init; }
+
+    /// <summary>
+    /// Whether such a step is only that a vehicle stands as it stood, which is never news. One that just drove, or that
+    /// is elsewhere now, is.
+    /// </summary>
+    public bool OnlyStands(StepKind kind) => kind is StepKind.Came or StepKind.Does && !_didMore && Stands;
+
+    /// <summary>With no word of what a vehicle does, one that was there first is taken to stand.</summary>
+    private bool Stands => Other is { Kind: OtherKind.Vehicle } &&
+        (LastDid.Length == 0 ? WasThereFirst : ParkedWords.Say(LastDid));
+
     /// <summary>They are in this look too: what happened since the last one, in order.</summary>
     public IReadOnlyList<(StepKind Kind, string Words)> See(Sighting now, DateTimeOffset at)
     {
+        var stood = Stands;
+        _didMore = Presence is not Presence.Here || !stood || now.IsElsewhere(Last);
+        if (now.Does.Length > 0) LastDid = now.Does;
+        // "Stands with a door open" begins as "stands parked" does, and is more than that.
+        if (stood && !Stands) _done.Clear();
         var steps = Presence is Presence.Here ? Compare(now) : [(StepKind.CameBack, StateWords.Tell(now))];
         NoteDone(now.Does);
         Last = Presence is Presence.Here ? now.FillFrom(Last) : now;
         (LastSeenAt, Presence, Missed) = (at, Presence.Here, 0);
-        if (now.Does.Length > 0) LastDid = now.Does;
         return steps;
     }
 
@@ -163,11 +184,13 @@ internal sealed class RoomMember(int? number, MemberName name, StoryOther? other
     }
 
     /// <summary>
-    /// Whether a step of theirs is news: that very one wasn't within this long. One that isn't does not put off when
-    /// it is news again.
+    /// Whether a step of theirs is news: it is more than a vehicle standing there, and that very one wasn't within this
+    /// long. One that isn't does not put off when it is news again.
     /// </summary>
     public bool TakeAsNews(StepKind kind, string words, DateTimeOffset at, TimeSpan sameAfter)
     {
+        if (OnlyStands(kind)) return false;
+
         // Without a time it is news by itself, also when the Eye's clock was set back.
         if (sameAfter <= TimeSpan.Zero) return true;
 

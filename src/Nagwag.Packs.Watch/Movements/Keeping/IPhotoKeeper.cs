@@ -1,3 +1,5 @@
+using Nagwag.Packs.Watch.Movements.Keeping.Finding;
+using Nagwag.Packs.Watch.Movements.Keeping.Finding.Pictures;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Losing;
@@ -20,6 +22,20 @@ public interface IPhotoKeeper
     /// <summary>Keeps what the Looking agent read in a photo that was kept before.</summary>
     void NoteRead(WatchPhotoRead read);
 
+    /// <summary>Keeps the scene of the visit after a look at a photo that was kept before.</summary>
+    void KeepScene(PhotoScene scene);
+
     /// <summary>Keeps which photos of this event were lost, and why.</summary>
     void NoteLost(PhotoEvent during, IReadOnlyList<PhotoLoss> losses);
+
+    /// <summary>Keeps a line the person read about the event that goes on.</summary>
+    void NoteTold(ToldLine line)
+    {
+    }
+
+    /// <summary>What was kept, for whoever looks something up in it; none where that can't be done.</summary>
+    IKeptEvents? Events => null;
+
+    /// <summary>The photos that were kept, for the person's screen and the Looking agent; none likewise.</summary>
+    IKeptPictures? Pictures => null;
 }

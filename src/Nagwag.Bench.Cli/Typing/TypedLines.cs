@@ -35,9 +35,6 @@ internal sealed class TypedLines(TextReader typed, HealthRead opening, Func<Task
     /// <summary>What happens once, as the chat waits for its first line, so when it is open.</summary>
     public Action WhenFirstAsked { get; init; } = () => { };
 
-    /// <summary>Is told when the chat waits for a new line and when one came.</summary>
-    public ChatPause Pause { get; init; } = new();
-
     /// <summary>Where the AI's answers are written; none for a single question.</summary>
     public IAnswerPlace? Answers { get; init; }
 
@@ -75,15 +72,7 @@ internal sealed class TypedLines(TextReader typed, HealthRead opening, Func<Task
 
         if (_wentOn) answers.ForgetOffer();
         _wentOn = false;
-        Pause.Begin();
-        try
-        {
-            return typed.ReadLine();
-        }
-        finally
-        {
-            Pause.End();
-        }
+        return typed.ReadLine();
     }
 
     /// <summary>Does what one of the program's own words says. The AI gets one only if it means nothing.</summary>

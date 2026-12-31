@@ -30,7 +30,13 @@ internal static class PlacingWords
         {
             var nobody = TellThem(person.IsNot, PlacingText.ItIsNotThem, PlacingText.NotSeenBefore);
             var known = new NowKnownHoles(nobody, person.TellName());
-            return MessageText.Format(NewFor(person.Word), known);
+            return person.Word switch
+            {
+                PersonWord.Man => MessageText.Format(PlacingText.HeIsNew, known),
+                PersonWord.Woman => MessageText.Format(PlacingText.SheIsNew, known),
+                // Whoever is only "somebody" to the reader got no name to tell.
+                _ => nobody
+            };
         }
 
         var doubt = TellThem(person.MayBe, PlacingText.ItIsThem, PlacingText.SeenBefore);
@@ -69,12 +75,4 @@ internal static class PlacingWords
         FirstPlace.Right => FirstSightText.Right,
         _ => FirstSightText.Middle
     });
-
-    /// <summary>Which sentence gives somebody who is called this their number.</summary>
-    private static PlacingText NewFor(PersonWord word) => word switch
-    {
-        PersonWord.Man => PlacingText.HeIsNew,
-        PersonWord.Woman => PlacingText.SheIsNew,
-        _ => PlacingText.TheyAreNew
-    };
 }

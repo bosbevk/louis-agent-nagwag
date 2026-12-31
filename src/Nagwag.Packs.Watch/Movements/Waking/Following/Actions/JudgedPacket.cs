@@ -41,8 +41,14 @@ internal sealed class JudgedPacket
         var finds = story.Judge is { } judge
             ? await judge.FindInPacketAsync(sent, visit ?? judge.Visit, stop)
             : null;
-        return new JudgedPacket(story.Judge, finds, verdict => story.RecordTestRead?.Invoke(
-            new WatchPhotoRead(current, WatchPhotoStage.Action, null, null) { Verdict = verdict }), stop);
+        return new JudgedPacket(story.Judge, finds, RecordRaised, stop);
+
+        void RecordRaised(WatchVerdict verdict) => story.RecordTestRead?.Invoke(
+            new WatchPhotoRead(current, WatchPhotoStage.Action, null, null)
+            {
+                Verdict = verdict,
+                Found = story.Judge?.ListFound(current)
+            });
     }
 
     /// <summary>The verdict on this answer, or on none; nothing where no person finder looks.</summary>

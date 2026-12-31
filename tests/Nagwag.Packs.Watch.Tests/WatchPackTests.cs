@@ -83,11 +83,11 @@ public sealed class WatchPackTests
     }
 
     /// <summary>
-    /// A photo is kept though its reading fails. The verdict on it goes to the test's record alone, since nothing was
-    /// read that could stand beside the photo.
+    /// A photo is kept though its reading fails, and so is what the finder found on it. The record says that nothing
+    /// was read, so no empty reading stands beside the photo.
     /// </summary>
     [Test]
-    public async Task AVerdictOnAFailedReading_IsNotKeptWithThePhoto()
+    public async Task AFailedReading_LeavesTheFindsWithThePhoto()
     {
         var (keeper, recorded) = (new NotedPhotos(), new List<WatchPhotoRead>());
         var model = PretendModel.Saying("not the form");
@@ -108,7 +108,7 @@ public sealed class WatchPackTests
 
         Assert.That(recorded.Single().Verdict, Is.Not.Null);
         Assert.That(keeper.Kept, Is.EqualTo(new[] { photo }));
-        Assert.That(keeper.Reads, Is.Empty);
+        Assert.That(keeper.Reads.Single() is { HasNoReading: true, Found.Count: 0 }, Is.True);
     }
 
     /// <summary>The tools of the pack's view set, with this for its model.</summary>

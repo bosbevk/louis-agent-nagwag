@@ -10,6 +10,7 @@ using Nagwag.Bench.Cli.Starting.Parts;
 using Nagwag.Bench.Cli.Starting.Sections.Finding;
 using Nagwag.Bench.Cli.Starting.Sections.Keeping;
 using Nagwag.Bench.Cli.Starting.Sections.Reaching;
+using Nagwag.Bench.Cli.Starting.Sections.Scenes;
 using Nagwag.Bench.Cli.Starting.Sections.Warming;
 using Nagwag.Bench.Cli.Starting.Switches;
 
@@ -67,6 +68,7 @@ public static class BenchHost
         PictureConsent.IsGiven(builder.Configuration);
         PictureConsent.StaysHere(builder.Configuration);
         ModelPictures.RequireReadable(builder.Configuration);
+        ModelScenes.RequireReadable(builder.Configuration);
         ModelServers.RequireReadable(builder.Configuration);
         AgentModels.RequireReadable(builder.Configuration);
         ModelWarmthOptions.RequireReadable(builder.Configuration);

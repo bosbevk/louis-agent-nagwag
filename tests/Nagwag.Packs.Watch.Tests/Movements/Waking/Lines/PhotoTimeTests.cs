@@ -17,11 +17,7 @@ public class PhotoTimeTests
     {
         await using var rig = new AwakeRig();
         var room = new TaskCompletionSource();
-        rig.Person = async stop =>
-        {
-            await room.Task.WaitAsync(stop);
-            return true;
-        };
+        rig.BeforeTheEyeAnswers = () => room.Task;
         var taken = default(DateTimeOffset);
         rig.Model = async (_, stop) =>
         {

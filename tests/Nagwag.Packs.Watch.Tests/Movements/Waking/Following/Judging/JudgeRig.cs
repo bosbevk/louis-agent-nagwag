@@ -40,6 +40,9 @@ internal sealed class JudgeRig : IAsyncDisposable
     /// <summary>What was found on each photo.</summary>
     public StillBook Book { get; private set; } = null!;
 
+    /// <summary>What was found and read of each photo, in order.</summary>
+    public IReadOnlyCollection<WatchPhotoRead> Records => _records;
+
     /// <summary>The verdicts a person who tests it is given, in order.</summary>
     public IReadOnlyList<WatchVerdict> Verdicts =>
         [.. _records.Select(record => record.Verdict).OfType<WatchVerdict>()];

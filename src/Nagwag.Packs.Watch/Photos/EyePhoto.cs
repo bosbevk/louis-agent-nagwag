@@ -27,6 +27,11 @@ public sealed record EyePhoto(ReadOnlyMemory<byte> Jpeg, string Said)
     /// <summary>When the Eye says it took it, in UTC; none when it didn't say in a way that can be read.</summary>
     public DateTimeOffset? TakenAt { get; init; }
 
+    /// <summary>
+    /// Whether it comes from the photos kept on this computer. An older one may have a strip nobody noted.
+    /// </summary>
+    public bool IsKept { get; init; }
+
     /// <summary>The photo as a model reads it.</summary>
     public PictureToRead ToPictureToRead() => new(Jpeg, Strip);
 

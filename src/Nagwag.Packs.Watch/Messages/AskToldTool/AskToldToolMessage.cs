@@ -27,5 +27,11 @@ public enum AskToldToolMessage
     NothingKept,
 
     [Description("Nothing was read. Call again with their question about what the picture shows.")]
-    NoQuestion
+    NoQuestion,
+
+    [Description("""
+        Nothing was read. Several photos are open together, so call again with the event and number of the one they
+        mean.
+        """)]
+    SeveralOpen
 }
