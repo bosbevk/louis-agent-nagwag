@@ -727,6 +727,9 @@ without being seen in the small copy, because they are far or half hidden, may b
 Places are said in the copy that was sent, and the checks bring them back to the whole photo. What
 the AI asks about the photo is read from the photo itself, as before.
 
+With `ReadingLimits.KeepsToLookSide` none of that holds: every reading, a person's question too, gets the copy, and no
+look is at full size. It is for a model on the person's own computer, where the full photo would take too long.
+
 A look that misses somebody is followed by another at once, however long `WakeLimits.NextLookAfter` is, and so is a
 small one that shows less while a sensor notices something. With no sensor noticing anything, that is one look and never
 two in a row.
@@ -1237,9 +1240,9 @@ has no number, and is somebody all the same: you are told of them and the next l
 #### What somebody is doing
 
 One photo shows how somebody stands, and a few in a row show what they do. `ReadDoingAsync` asks a model exactly that.
-You give it a `DoingQuestion`: the small photos with their numbers and times, sent either as
-[one collage](Nagwag.Pictures.md) or each as a picture of its own, and after them the newest photo whole. It is a small
-request of its own. It has no tools, no story, no list of people and no name.
+You give it a `DoingQuestion`: the photos with their numbers and times, sent either as
+[one collage](Nagwag.Pictures.md) with the newest photo whole after it, or each as a picture of its own, the newest
+last. It is a small request of its own. It has no tools, no story, no list of people and no name.
 
 The answer holds what happened, a few steps at most, and one line of what goes on now. Each step says who, by where they
 stand, what they did in one of a fixed set of words, from which photo to which, and what it was about. It is read one
@@ -1259,6 +1262,12 @@ there is, and only when it refuses that as well does the watch stop asking for t
 The answer may take 15 seconds, or as long as one photo may where `ReadingLimits.Effort` has the model think, and never
 longer than `WakeLimits.WordsWithin` where that is set, so thinking never holds up the words about a person.
 `Awake:ReadVisitActions` is off by default.
+
+A model on your own computer can't take that much. So `WakeLimits.PacketPhotos` has the photos go one by one, that many
+at most, spread evenly over what there is and always with the newest. `WakeLimits.PacketAnswerTokens` bounds the answer,
+and every picture of the request, the collage too, is made no longer than `ReadingLimits.LookSide`. The photo that is
+kept stays as it was taken. An answer that is cut off counts as far as it came. With none of the three set, nothing
+differs from the collage and the whole photo. A packet of the burst below is asked about in the same way.
 
 #### A burst of stills, on the pretend camera only
 
@@ -1900,6 +1909,8 @@ nobody, and that whoever came is told of whatever the AI says, however slow it i
 `FollowedMarksTests`, beside it, holds that such a photo shows only the form's own choices, and never a posture of before.
 
 `DoingRequestTests`, in `Reading/Doing/`, holds what is sent to ask what is done, both ways, and that it has no tools.
+`OneByOneTests`, in `Movements/Waking/Following/Actions/`, holds which photos of a packet go when only a few may, that
+they go out small, and that the kept photo stays whole.
 `DoingAnswerTests`, beside it, holds that an odd step costs only itself, that "can't tell" never reads as nothing
 happening, and that the model is stopped when its time is up.
 `GonePeopleTests`, beside `VisitRoomTests`, holds when somebody is told of as gone: never on one reading alone while a
@@ -1916,7 +1927,7 @@ photo. `LookSizeTests`, beside
 whoever comes meanwhile is told of at once, that such a look is counted with its turn, and that the Eye's no, quiet, another
 Eye and the end of the chat stop it. `VisitPhotosTests` there holds which photo is read next and which is let go first.
 `StoryPictureSizeTests`, in `Reading/Story/`, holds that a place said of a small copy lands on the same spot of the whole
-photo.
+photo, and which readings get the copy when the model keeps to it.
 
 The bursts have their own tests, all on a pretend camera or none. `VisitPacketWatchTests`, in
 `Movements/Waking/Taking/Packets/`, holds the half-second pace, the packet that waits and the one that is dropped, the

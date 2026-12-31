@@ -31,7 +31,9 @@ internal sealed class VisitAction(AwakeParts parts, WakeLimits limits, DoingLimi
 
         stop.ThrowIfCancellationRequested();
         var earlier = story.Photos.ListBefore(current, MostEarlier);
-        if (MakeQuestion(earlier, current, clock) is not { } question) return null;
+        var next = earlier.Count > 0 ? earlier[^1].Number + 1 : 1;
+        var newest = new VisitPhoto(next, current.TakenAt ?? clock.GetUtcNow(), current);
+        if (MakeQuestion(earlier, newest) is not { } question) return null;
 
         try
         {
@@ -53,7 +55,7 @@ internal sealed class VisitAction(AwakeParts parts, WakeLimits limits, DoingLimi
 
     /// <summary>What a model is asked about a packet; none when its stills can't make a question.</summary>
     public DoingQuestion? MakeQuestion(VisitPacket packet) =>
-        MakeQuestion([.. packet.Earlier.OfType<VisitPhoto>()], packet.Current.Photo, clock);
+        MakeQuestion([.. packet.Earlier.OfType<VisitPhoto>()], packet.Current);
 
     /// <summary>
     /// Reads a packet's question. None when the model can't tell; a read that fails goes on as a failure, so whoever
@@ -68,7 +70,8 @@ internal sealed class VisitAction(AwakeParts parts, WakeLimits limits, DoingLimi
     /// </summary>
     private DoingLimits AnswerRoomOf(StoryLook story)
     {
-        var thinking = story.WithTimeToThink(room);
+        var answer = room with { AnswerTokens = limits.PacketAnswerTokens ?? room.AnswerTokens };
+        var thinking = story.WithTimeToThink(answer);
         return limits.WordsWithin > TimeSpan.Zero && limits.WordsWithin < thinking.LongestAnswer
             ? thinking with { LongestAnswer = limits.WordsWithin }
             : thinking;
@@ -76,9 +79,11 @@ internal sealed class VisitAction(AwakeParts parts, WakeLimits limits, DoingLimi
 
     /// <summary>Reads a prepared question and pairs the answer with the exact frames sent.</summary>
     private async Task<DoingReading?> ReadQuestionAsync(StoryLook story, IReadOnlyList<VisitPhoto> earlier,
-        EyePhoto current, DoingQuestion question, CancellationToken stop)
+        EyePhoto current, DoingQuestion made, CancellationToken stop)
     {
         stop.ThrowIfCancellationRequested();
+        // Before it is sent, so what is recorded is what went out.
+        var question = story.MakeSmaller(made);
         try
         {
             var observation = OneObservation(await story.ReadActionAsync(question, AnswerRoomOf(story), stop));
@@ -95,7 +100,7 @@ internal sealed class VisitAction(AwakeParts parts, WakeLimits limits, DoingLimi
         }
     }
 
-    /// <summary>Pairs the exact collage and included prior captures with this request's outcome.</summary>
+    /// <summary>Pairs the exact collage, if any, and the included prior captures with this request's outcome.</summary>
     private static void Record(Action<WatchPhotoRead>? record, EyePhoto current, DoingQuestion question,
         IReadOnlyList<VisitPhoto> earlier, DoingReading? observation, ReadingFailure? failure, CancellationToken stop)
     {
@@ -104,9 +109,11 @@ internal sealed class VisitAction(AwakeParts parts, WakeLimits limits, DoingLimi
         var prior = question.Photos.Join(earlier, tile => tile.Number, photo => photo.Number,
             (tile, photo) => new WatchActionFrame(photo.Photo, tile.Number)).ToArray();
         var words = observation is null ? null : LookWords.TellAction(observation);
+        // A plain null would become an empty picture here, not none.
+        var collage = question.Way is DoingWay.Collage ? question.Small[0].Jpeg : default(ReadOnlyMemory<byte>?);
         record(new WatchPhotoRead(current, WatchPhotoStage.Action, null, words)
         {
-            Action = new WatchActionRead(question.Small[0].Jpeg, prior, failure)
+            Action = new WatchActionRead(collage, prior, failure)
         });
     }
 
@@ -126,13 +133,47 @@ internal sealed class VisitAction(AwakeParts parts, WakeLimits limits, DoingLimi
     /// <summary>Removes invented labels since none was sent with these frames.</summary>
     private static string WithoutPointers(string words) => LabelsSaid.TakeOutHalf(LabelsSaid.TakeOut(words, [])).Trim();
 
-    /// <summary>The retained frames that could be drawn, followed by the current look's original JPEG.</summary>
-    private static DoingQuestion? MakeQuestion(IReadOnlyList<VisitPhoto> earlier, EyePhoto current, TimeProvider clock)
+    /// <summary>The question in the way the limits give; none when too few photos can be sent.</summary>
+    private DoingQuestion? MakeQuestion(IReadOnlyList<VisitPhoto> earlier, VisitPhoto newest)
     {
-        if (earlier.Count < LeastEarlier || PictureSize.TryRead(current.Jpeg.Span) is null) return null;
+        if (PictureSize.TryRead(newest.Photo.Jpeg.Span) is null) return null;
 
         var zone = clock.LocalTimeZone;
         var now = TimeZoneInfo.ConvertTime(clock.GetUtcNow(), zone);
+        return limits.PacketPhotos is { } most
+            ? AskOneByOne(earlier, newest, most, now, zone)
+            : AskWithCollage(earlier, newest.Photo, now, zone);
+    }
+
+    /// <summary>At most this many of the photos that can be opened, spread evenly, the newest as the last.</summary>
+    private static DoingQuestion? AskOneByOne(IReadOnlyList<VisitPhoto> earlier, VisitPhoto newest, int most,
+        DateTimeOffset now, TimeZoneInfo zone)
+    {
+        var opened = earlier.Where(one => PictureSize.TryRead(one.Photo.Jpeg.Span) is not null).ToArray();
+        if (opened.Length < Math.Min(LeastEarlier, most - 1)) return null;
+
+        var sent = PickEvenly([.. opened, newest], most);
+        return new DoingQuestion(DoingWay.Separate,
+            [.. sent.Select(one => new DoingPhoto(one.Number, TellTime(one, now, zone), IsWhole: true))],
+            [.. sent.Select(one => one.Photo.ToPictureToRead())], Newest: null);
+    }
+
+    /// <summary>This many of the photos with the same distance between them, as near as can be, and the last one
+    /// always.</summary>
+    private static IReadOnlyList<VisitPhoto> PickEvenly(IReadOnlyList<VisitPhoto> photos, int most)
+    {
+        if (photos.Count <= most) return photos;
+        if (most == 1) return [photos[^1]];
+
+        return [.. Enumerable.Range(0, most).Select(place => photos[place * (photos.Count - 1) / (most - 1)])];
+    }
+
+    /// <summary>The retained frames that could be drawn, followed by the current look's original JPEG.</summary>
+    private static DoingQuestion? AskWithCollage(IReadOnlyList<VisitPhoto> earlier, EyePhoto current,
+        DateTimeOffset now, TimeZoneInfo zone)
+    {
+        if (earlier.Count < LeastEarlier) return null;
+
         var photos = earlier.Select(one => ToCollagePhoto(one, now, zone)).ToArray();
         var words = new CollageWords(MessageText.Format(DoingMessage.CollageWhole),
             MessageText.Format(DoingMessage.CollageEmpty));
@@ -153,9 +194,12 @@ internal sealed class VisitAction(AwakeParts parts, WakeLimits limits, DoingLimi
     /// <summary>Uses the original JPEG and any person or animal boxes already known for it.</summary>
     private static CollagePhoto ToCollagePhoto(VisitPhoto one, DateTimeOffset now, TimeZoneInfo zone)
     {
-        var time = LocalTimes.Write(one.At, now, zone, "HH:mm:ss.fff zzz");
         var photo = one.Photo.ToPictureToRead();
-        return new CollagePhoto(one.Number, time, photo.Jpeg.ToArray(), photo.StripRows,
+        return new CollagePhoto(one.Number, TellTime(one, now, zone), photo.Jpeg.ToArray(), photo.StripRows,
             one.Marks is { } marks ? [.. marks.Somebody.Select(mark => mark.Mark.Area), .. marks.Animals] : []);
     }
+
+    /// <summary>When it was taken, as the person reads times.</summary>
+    private static string TellTime(VisitPhoto one, DateTimeOffset now, TimeZoneInfo zone) =>
+        LocalTimes.Write(one.At, now, zone, "HH:mm:ss.fff zzz");
 }

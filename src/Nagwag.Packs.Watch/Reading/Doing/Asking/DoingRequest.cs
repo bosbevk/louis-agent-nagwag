@@ -8,7 +8,7 @@ namespace Nagwag.Packs.Watch.Reading.Doing.Asking;
 
 /// <summary>
 /// What we send a model to have it say what is done: our own words, the small photos with their numbers and times,
-/// and the newest photo whole. It has no tools, and holds no list of people, no story and no name.
+/// and after a collage the newest photo whole. It has no tools, and holds no list of people, no story and no name.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0004-arguments-as-data.md">the framework's ADR 0004: arguments as data</seealso>
 internal static class DoingRequest
@@ -25,8 +25,9 @@ internal static class DoingRequest
         List<AIContent> user =
         [
             .. question.Way == DoingWay.Collage ? ShowCollage(question) : ShowOneByOne(question),
-            new TextContent(MessageText.Format(DoingMessage.NewestFollows)),
-            .. Show(question.Newest),
+            .. question.Newest is { } newest
+                ? Show(newest).Prepend(new TextContent(MessageText.Format(DoingMessage.NewestFollows)))
+                : [],
             new TextContent(MessageText.Format(DoingMessage.Question))
         ];
 

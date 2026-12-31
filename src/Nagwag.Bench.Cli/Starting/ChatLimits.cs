@@ -1,3 +1,4 @@
+using LouisAgent.Core.Config.Settings;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Nagwag.Bench.Cli.Starting.Models;
@@ -40,6 +41,7 @@ public sealed record ChatLimits(ReadingLimits Reading, PhotoLimits Photos, EyeHe
         {
             Places = places,
             LookSide = ModelPictures.LookSideOf(settings, agents.Looking.Profile),
+            KeepsToLookSide = ChosenModel.IsHere(CoreSettingsBinding.From(settings).Llm, agents.Looking.Profile),
             Effort = agents.Looking.FindReasoning()
         };
         return new ChatLimits(reading,
@@ -50,7 +52,9 @@ public sealed record ChatLimits(ReadingLimits Reading, PhotoLimits Photos, EyeHe
             AwakeOptions.ReadFrom(settings, reading.OnePicture)
                 .ToLimits(eventPhotos, places is not null, reading.OnePicture) with
             {
-                People = RememberedPeopleOptions.ReadFrom(settings).ToLimits()
+                People = RememberedPeopleOptions.ReadFrom(settings).ToLimits(),
+                PacketPhotos = ModelPictures.PacketPhotosOf(settings, agents.Looking.Profile),
+                PacketAnswerTokens = ModelPictures.PacketAnswerTokensOf(settings, agents.Looking.Profile)
             })
         {
             ManagerEffort = agents.Manager.FindReasoning()

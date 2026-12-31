@@ -1,0 +1,115 @@
+using LouisAgent.Core.Pricing.Prices;
+using Microsoft.Extensions.Configuration;
+using Nagwag.Bench.Cli.Starting;
+using Nagwag.Bench.Cli.Starting.Models;
+using Nagwag.Bench.Cli.Starting.Sections.Agents;
+using Nagwag.Testing;
+
+namespace Nagwag.Bench.Cli.Tests.Settings;
+
+/// <summary>
+/// The five small settings files, one for each pair of models. Each is named for the Manager agent's model and then the
+/// Looking agent's, and holds those two choices and whether photos stay on this computer.
+/// </summary>
+public sealed class PairFilesTests
+{
+    /// <summary>Laid over the committed settings, each gives its pair, and the window says which.</summary>
+    [TestCase("haiku-sonnet", "anthropic", "sonnet", "claude-haiku-5-5 : claude-sonnet-5-6")]
+    [TestCase("haiku-haiku", "anthropic", "anthropic", "claude-haiku-5-5 : claude-haiku-5-5")]
+    [TestCase("haiku-gemma", "anthropic", "gemma", "claude-haiku-5-5 : gemma-4-e2b")]
+    [TestCase("gemma-haiku", "gemma", "anthropic", "gemma-4-e2b : claude-haiku-5-5")]
+    [TestCase("gemma-gemma", "gemma", "gemma", "gemma-4-e2b : gemma-4-e2b")]
+    public void EachFile_GivesItsPair(string file, string manager, string looking, string pair)
+    {
+        // Other models chosen in the program's own settings, so each file has to name both of its two.
+        var theirs = new Dictionary<string, string?>
+        {
+            ["Agents:ManagerAgent:Profile"] = "ollama",
+            ["Agents:LookingAgent:Profile"] = "ollama"
+        };
+        var settings = new ConfigurationBuilder().AddJsonFile(PathOf("appsettings")).AddInMemoryCollection(theirs)
+            .AddJsonFile(PathOf(file)).Build();
+
+        var agents = AgentsOptions.ReadFrom(settings);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(agents.Manager.Profile, Is.EqualTo(manager));
+            Assert.That(agents.Looking.Profile, Is.EqualTo(looking));
+            Assert.That(AgentModels.NameWindow(settings), Is.EqualTo($"{pair} - louis-agent Eye"));
+        });
+    }
+
+    /// <summary>
+    /// Each holds the two profiles, and the switch that keeps photos here where the Looking agent runs here. It holds
+    /// nothing else, so no key is ever in one.
+    /// </summary>
+    [TestCase("haiku-sonnet", false)]
+    [TestCase("haiku-haiku", false)]
+    [TestCase("haiku-gemma", true)]
+    [TestCase("gemma-haiku", false)]
+    [TestCase("gemma-gemma", true)]
+    public void EachFile_HoldsTheTwoProfiles_AndWhetherPhotosStay(string file, bool stays)
+    {
+        var held = new ConfigurationBuilder().AddJsonFile(PathOf(file)).Build();
+        string[] both = ["Agents:ManagerAgent:Profile", "Agents:LookingAgent:Profile"];
+
+        Assert.That(held.AsEnumerable().Where(setting => setting.Value is not null).Select(setting => setting.Key),
+            Is.EquivalentTo(stays ? [.. both, PictureConsent.StayHere] : both));
+        Assert.That(PictureConsent.StaysHere(held), Is.EqualTo(stays));
+    }
+
+    /// <summary>
+    /// Whatever counts over a pair whose photos stay here, a model elsewhere stops the start, which names the setting
+    /// and the profile. Turned off, nothing stops it.
+    /// </summary>
+    [TestCase("Agents:LookingAgent:Profile", "sonnet", "sonnet")]
+    [TestCase("Llm:Profiles:gemma:Endpoint", "https://192.0.2.20:8080/v1", "gemma")]
+    [TestCase("Llm:Profiles:gemma:Endpoint", "http://loopback:8080/v1", "gemma")]
+    [TestCase("Llm:Profiles:gemma:Endpoint", "", "gemma")]
+    [TestCase("Llm:Profiles:gemma:Model", "big:cloud", "gemma")]
+    [TestCase("Llm:Profiles:gemma:Endpoint", "http://localhost:8080/v1", null)]
+    [TestCase("Llm:Profiles:gemma:Endpoint", "http://localhost.:8080/v1", null)]
+    [TestCase("Llm:Profiles:gemma:Endpoint", "http://[::1]:8080/v1", null)]
+    [TestCase("Pictures:GoToTheAi", "false", null)]
+    public void PhotosThatStay_StopAModelElsewhere(string setting, string value, string? named)
+    {
+        var theirs = new Dictionary<string, string?>
+        {
+            [setting] = value,
+            ["Llm:Profiles:anthropic:ApiKey"] = "made-up"
+        };
+        var settings = new ConfigurationBuilder().AddJsonFile(PathOf("appsettings")).AddJsonFile(PathOf("haiku-gemma"))
+            .AddInMemoryCollection(theirs).Build();
+
+        var why = BenchComposition.FindWhyNoModel(settings);
+
+        var stop = $"Pictures:StayHere keeps your photos on this PC, but the Looking agent runs on {named},";
+        Assert.That(why, named is null ? Is.Null : Does.StartWith(stop));
+    }
+
+    /// <summary>
+    /// The local model's photos stay on this computer and cost nothing, and its looks and packets are small.
+    /// </summary>
+    [Test]
+    public void TheLocalModel_IsOnThisComputer_FreeAndAskedLittle()
+    {
+        var settings = new ConfigurationBuilder().AddJsonFile(PathOf("appsettings"))
+            .AddJsonFile(PathOf("gemma-gemma")).Build();
+
+        var looking = AgentModels.From(settings, PriceTable.Load(PathOf("prices"))).Looking;
+        var limits = ChatLimits.ReadFrom(settings);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(looking.Where, Is.EqualTo("on this computer"));
+            Assert.That(looking.HasPrice, Is.True);
+            Assert.That(limits.Reading.LookSide, Is.EqualTo(800));
+            Assert.That(limits.Waking.PacketPhotos, Is.EqualTo(6));
+            Assert.That(limits.Waking.PacketAnswerTokens, Is.EqualTo(120));
+        });
+    }
+
+    /// <summary>A file the program is committed with.</summary>
+    private static string PathOf(string file) => RepositoryFolder.PathOf($"src/Nagwag.Bench.Cli/{file}.json");
+}

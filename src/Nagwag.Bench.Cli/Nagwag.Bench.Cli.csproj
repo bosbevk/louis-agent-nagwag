@@ -28,6 +28,12 @@
     <None Update="appsettings.json" CopyToPublishDirectory="PreserveNewest" />
     <None Update="prices.json" CopyToPublishDirectory="PreserveNewest" />
     <None Update="accepted-eyes.json" CopyToPublishDirectory="PreserveNewest" />
+    <!-- One for each pair of models, the Manager agent's first, named at the start with the settings option. -->
+    <None Update="haiku-sonnet.json" CopyToPublishDirectory="PreserveNewest" />
+    <None Update="haiku-haiku.json" CopyToPublishDirectory="PreserveNewest" />
+    <None Update="haiku-gemma.json" CopyToPublishDirectory="PreserveNewest" />
+    <None Update="gemma-haiku.json" CopyToPublishDirectory="PreserveNewest" />
+    <None Update="gemma-gemma.json" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

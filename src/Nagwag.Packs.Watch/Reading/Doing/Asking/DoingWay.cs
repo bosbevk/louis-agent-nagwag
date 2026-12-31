@@ -9,6 +9,6 @@ public enum DoingWay
     /// <summary>All of them in one picture.</summary>
     [WireName("collage")] Collage,
 
-    /// <summary>Each as a picture of its own.</summary>
+    /// <summary>Each as a picture of its own, the newest as the last.</summary>
     [WireName("separate")] Separate
 }

@@ -57,8 +57,11 @@ public sealed class EverySettingTests
         "Llm:Profiles:anthropic:Thinking",
         "Llm:Profiles:sonnet",
         "Llm:Profiles:ollama",
+        "Llm:Profiles:gemma",
         "ModelPictures",
+        "ModelServers",
         "Pictures:GoToTheAi",
+        "Pictures:StayHere",
         "Pictures:OpenByThemselves",
         "Pictures:LookByThemselves",
         "EyeParts",
@@ -134,6 +137,7 @@ public sealed class EverySettingTests
             "Agent:SkillAuthorityApiKey",
             "Agent:TavilyApiKey",
             "Llm:Profiles:anthropic:ApiKey",
+            "Llm:Profiles:gemma:ApiKey",
             "Llm:Profiles:ollama:ApiKey",
             "Llm:Profiles:sonnet:ApiKey",
             "McpServers:Servers:eye:CarriesToken",
@@ -245,7 +249,9 @@ public sealed class EverySettingTests
         var limits = ChatLimits.ReadFrom(builder.Configuration);
         EyeLineOptions.ReadFrom(builder.Configuration);
         var picturesGoToTheAi = PictureConsent.IsGiven(builder.Configuration);
+        PictureConsent.StaysHere(builder.Configuration);
         ModelPictures.RequireReadable(builder.Configuration);
+        ModelServers.RequireReadable(builder.Configuration);
         ModelWarmthOptions.RequireReadable(builder.Configuration);
         EventPhotoSwitch.ReadFrom(builder.Configuration);
         LookSwitch.IsOn(builder.Configuration);

@@ -108,5 +108,9 @@ public enum ViewToolMessage
 
     [Description("The photo wasn't read. The model that reads photos didn't accept the request. What it shows isn't " +
                  "known.")]
-    BadRequest
+    BadRequest,
+
+    [Description("The photo wasn't read. The credit for the model that reads photos is used up. What it shows isn't " +
+                 "known.")]
+    NoCredit
 }

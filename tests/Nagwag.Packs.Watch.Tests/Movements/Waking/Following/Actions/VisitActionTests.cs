@@ -103,7 +103,7 @@ public sealed class VisitActionTests
             Assert.That(evidence.Prior.Select(frame => frame.TileNumber), Is.EqualTo(new long[] { 4, 5, 7, 8, 9 }));
             Assert.That(evidence.Prior.Any(frame => exported.Any(read => ReferenceEquals(read.Photo, frame.Photo))),
                 Is.False, "the prior frames were never read alone");
-            Assert.That(evidence.Collage.ToArray(), Is.EqualTo(images[0].Data.ToArray()));
+            Assert.That(evidence.Collage!.Value.ToArray(), Is.EqualTo(images[0].Data.ToArray()));
             Assert.That(action.Photo.Jpeg.ToArray(), Is.EqualTo(images[1].Data.ToArray()));
             Assert.That(evidence.Failure, Is.EqualTo(failure));
             Assert.That(action.Explanation, Is.EqualTo(failure is null ? Action : null));

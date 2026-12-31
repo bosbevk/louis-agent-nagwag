@@ -52,6 +52,24 @@ public sealed record ChosenModel(string Name, string Where, PictureSight Sight, 
         profile.Length == 0 ? new LlmOptions() : models.Profiles[profile];
 
     /// <summary>
+    /// Whether this profile's model runs on this computer, by its address, and not in a cloud behind it. It can't see
+    /// a server here that passes what it gets on, such as a tunnel.
+    /// </summary>
+    internal static bool IsHere(LlmSettings models, string profile)
+    {
+        var model = OptionsOf(models, profile);
+        return Uri.TryCreate(model.Endpoint, UriKind.Absolute, out var address) &&
+               BenchComposition.IsThisComputer(address) && !IsAnotherName(address) && !IsInTheCloud(model, address);
+    }
+
+    /// <summary>
+    /// Whether an address of this computer is written with a name that isn't localhost. .NET turns the name loopback
+    /// into localhost, so only the text as it was written still tells them apart.
+    /// </summary>
+    private static bool IsAnotherName(Uri address) => address.HostNameType is UriHostNameType.Dns &&
+        !address.OriginalString.Contains("//localhost", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
     /// The prices the framework's host will use, read before it stands and without a word on the screen: those of the
     /// address the settings give, when it answers within the same wait, and the file's when it doesn't.
     /// </summary>

@@ -64,6 +64,15 @@ public enum BenchUserText
     [Holes(typeof(WakingHoles))]
     PhotosGoTo,
 
+    [Description("Photos stay on this PC.")]
+    PhotosStay,
+
+    [Description("""
+        Pictures:StayHere is on in a settings file, but your user secrets, a variable, an argument or another file
+        turns it off. So nothing keeps your photos on this PC.
+        """)]
+    PhotosNoLongerStay,
+
     [Description("""
         Pictures:GoToClaude has a new name: Pictures:GoToTheAi. Only the new one counts, so take the old one away.
         """)]

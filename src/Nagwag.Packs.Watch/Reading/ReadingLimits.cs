@@ -33,6 +33,12 @@ public sealed record ReadingLimits(TimeSpan OnePicture, TimeSpan SeveralPictures
     /// </summary>
     public int? LookSide { get; init; }
 
+    /// <summary>
+    /// Whether that size holds for every reading, a person's own question too, so no photo goes out at full size. It
+    /// is for a model on the person's own computer, which is slow over a large photo.
+    /// </summary>
+    public bool KeepsToLookSide { get; init; }
+
     /// <summary>How the model says places in a picture, or none when it gives none.</summary>
     public IPlaceWay? Places { get; init; }
 

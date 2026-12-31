@@ -221,6 +221,25 @@ public sealed class ChatOpeningTests
         Assert.That(said, Is.EqualTo($"{Watching}\n{Goes}{(isPlain ? held : "")}"));
     }
 
+    /// <summary>
+    /// Photos that are kept here are said to stay, and a switch that somebody turned off over its file is never silent.
+    /// </summary>
+    [TestCase(true, false, "Photos stay on this PC.")]
+    [TestCase(false, true, $"{Goes}\nPictures:StayHere is on in a settings file, but")]
+    public void WhetherPhotosStay_IsSaid(bool stays, bool isOverruled, string said)
+    {
+        var models = Both(Model) with
+        {
+            KeepsPhotosHere = stays,
+            IsStayOverruled = isOverruled
+        };
+
+        var opening = ChatOpening.Describe(Eye([DevicePart.Speaker]), true, Off, EyeParts.Everything, models,
+            wakes: true);
+
+        Assert.That(opening, Does.StartWith($"{Watching}\n{said}"));
+    }
+
     /// <summary>The start's lines for this Eye.</summary>
     private static string Describe(HealthRead eye, bool goToTheAi = true, EventPhotoSwitch? photos = null,
         bool wakes = true, ChosenModel? model = null, ChosenModel? manager = null)

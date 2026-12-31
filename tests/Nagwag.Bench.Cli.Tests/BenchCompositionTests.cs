@@ -2,6 +2,7 @@ using LouisAgent.Core.Config.Settings;
 using LouisAgent.Core.Hosting;
 using LouisAgent.Core.Mcp;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Nagwag.Bench.Cli.Photos;
 using Nagwag.Bench.Cli.Photos.Viewing;
@@ -182,6 +183,29 @@ public sealed class BenchCompositionTests
 
         Assert.DoesNotThrow(() => BenchComposition.AddTo(builder, photos, new WindowsPhotoViewer(),
             () => TextWriter.Null, picturesGoToTheAi: true, Untouched));
+    }
+
+    /// <summary>
+    /// With photos kept here, no client is made for a Looking agent elsewhere, whoever starts the chat and whatever was
+    /// checked before.
+    /// </summary>
+    [Test]
+    public void PhotosThatStay_AreHeldWhereTheClientIsMade()
+    {
+        var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
+        builder.Configuration.AddJsonFile(RepositoryFolder.PathOf("src/Nagwag.Bench.Cli/appsettings.json"));
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            [PictureConsent.StayHere] = "true",
+            ["Llm:Profiles:anthropic:ApiKey"] = "made-up"
+        });
+        using var photos = PhotoFolder.Open(null, leavesItsPhotos: false, TimeProvider.System);
+        BenchComposition.AddTo(builder, photos, new WindowsPhotoViewer(), () => TextWriter.Null,
+            picturesGoToTheAi: true, Untouched);
+        using var host = builder.Build();
+
+        Assert.That(() => host.Services.GetRequiredService<AgentHostContext>(),
+            Throws.TypeOf<DamagedSettingsException>().With.Message.Contains("the Looking agent runs on anthropic,"));
     }
 
     /// <summary>The Eye's address as the framework binds it, under the name its toolset is asked for by.</summary>

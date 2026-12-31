@@ -46,7 +46,8 @@ From the repository's root:
 dotnet publish src/Nagwag.Bench.Cli -c Release -o bin/chat -p:IncludeNativeLibrariesForSelfExtract=true
 ```
 
-In `bin/chat` you now have `louis-agent Eye.exe` (38.7 MB) with its three settings files beside it. The switch puts the
+In `bin/chat` you now have `louis-agent Eye.exe` (38.7 MB) with its settings files beside it, three it always reads and
+five small ones for [a pair of models](the-settings.md#one-program-a-settings-file-for-each-pair). The switch puts the
 drawing library inside the program; without it `libSkiaSharp.dll` lies beside the program and has to stay there.
 Publishing also leaves `libSkiaSharp.pdb` there, 101 MB that only programmers use. Delete it by hand:
 
@@ -104,7 +105,8 @@ the camera, such as `Camera   ok   pretend`, a row for each agent with its model
 - `I'm watching. Your Eye is on.`, or why it isn't watching.
 - What is wrong, what is in fault and what is pretend, such as `This is a pretend Eye.`, only when there is something
   to say.
-- `Photos go to …`, with the model and where it runs, while a photo may go to the AI. After it comes
+- `Photos go to …`, with the model and where it runs, while a photo may go to the AI, or `Photos stay on this PC.` with
+  [`Pictures:StayHere`](the-settings.md#where-your-photos-go) on. After it comes
   `This model can't point at things on a photo.` when that model gives no places.
 
 The rest, such as the Eye's state, which parts are pretend and the parts it hasn't got, is in the log. Before you order
@@ -173,10 +175,11 @@ look at the Eye before you order again.
 
 ## Pick another model
 
-The chat can talk to any company's model, and `Llm:Profile` picks a profile. Three come with the program: `anthropic`
-(Claude Haiku, the one as it comes), `sonnet` (Claude Sonnet) and `ollama`. The last is a small model on your own
-computer that can't see pictures. Your user secrets win over the `appsettings.json` beside the program, which publishing
-again may write over.
+The chat can talk to any company's model, and `Llm:Profile` picks a profile. Four come with the program: `anthropic`
+(Claude Haiku, the one as it comes), `sonnet` (Claude Sonnet), `ollama`, a small model on your own computer that can't
+see pictures, and `gemma`, one there that can, on
+[a server you start yourself](the-settings.md#a-model-on-this-computer-with-llamacpp). Your user secrets
+win over the `appsettings.json` beside the program, which publishing again may write over.
 
 ```powershell
 dotnet user-secrets set "Llm:Profile" "sonnet"

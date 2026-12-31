@@ -131,6 +131,21 @@ public sealed record WakeLimits(TimeSpan VisitOverAfter, TimeSpan WaitForPerson,
     /// <summary>Whether an optional look at the visit's previous photos may add an action observation.</summary>
     public bool ReadVisitActions { get; init; }
 
+    /// <summary>
+    /// How many photos go to the model to say what somebody does, each on its own, spread evenly and with the newest
+    /// among them. None: the earlier ones go as one collage, and the newest whole after it.
+    /// </summary>
+    public int? PacketPhotos { get; init; }
+
+    /// <summary>What that may be set to.</summary>
+    public static AllowedRange<int> PacketPhotosRange { get; } = new(1, 6);
+
+    /// <summary>The most tokens the model may answer to that; none leaves it at the usual.</summary>
+    public int? PacketAnswerTokens { get; init; }
+
+    /// <summary>What that may be set to. With less, what somebody does wouldn't fit in the form.</summary>
+    public static AllowedRange<int> PacketAnswerTokensRange { get; } = new(80, 1000);
+
     /// <summary>What that may be set to. How often its camera may take one, the Eye itself decides.</summary>
     public static AllowedRange<TimeSpan> PhotoEveryRange { get; } = new(TimeSpan.Zero, TimeSpan.FromMinutes(1));
 

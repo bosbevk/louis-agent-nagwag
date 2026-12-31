@@ -173,7 +173,7 @@ public class ViewToolsTests
     [TestCase(ReadingFailure.NotTheForm, "The model that reads photos gave an answer that can't be used.")]
     [TestCase(ReadingFailure.ModelFailed, "The model that reads photos couldn't be reached, or it failed.")]
     [TestCase(ReadingFailure.BadRequest, "The model that reads photos didn't accept the request.")]
-    [TestCase(ReadingFailure.NoCredit, "The model that reads photos couldn't be reached, or it failed.")]
+    [TestCase(ReadingFailure.NoCredit, "The credit for the model that reads photos is used up.")]
     [TestCase(ReadingFailure.BudgetReached, "The model that reads photos couldn't be reached, or it failed.")]
     public async Task APhotoThatWasntRead_IsSaidToBeUnread(ReadingFailure why, string because)
     {

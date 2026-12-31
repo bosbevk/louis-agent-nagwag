@@ -46,6 +46,9 @@ internal sealed class ModelStandIn : IDisposable
     /// <summary>The price table it answers at <c>/prices.json</c>; blank, it has none there.</summary>
     public string Prices { get; init; } = "";
 
+    /// <summary>The model it says it runs, in the way of llama's server; blank, it doesn't say.</summary>
+    public string Running { get; init; } = "";
+
     /// <summary>A price table with this one model in it.</summary>
     public static string TableOf(string model) => $$"""
         {"models":{"{{model}}":
@@ -92,6 +95,8 @@ internal sealed class ModelStandIn : IDisposable
             "/api/chat" => ("application/x-ndjson", Ollama),
             "/v1/chat/completions" => ("text/event-stream", OpenAi),
             "/prices.json" => ("application/json", Prices),
+            "/v1/models" when Running.Length > 0 => ("application/json",
+                $$"""{"object":"list","data":[{"id":"{{Running}}","object":"model","meta":null}]}"""),
             _ => ("text/plain", "")
         };
         context.Response.StatusCode = Refusal.Length > 0 ? 401 : body.Length > 0 ? 200 : 404;

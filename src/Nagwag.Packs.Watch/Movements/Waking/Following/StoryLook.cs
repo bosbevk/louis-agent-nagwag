@@ -104,6 +104,9 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
     /// <summary>The room for an answer about an action, with the time this reader needs to think.</summary>
     public DoingLimits WithTimeToThink(DoingLimits room) => reader.WithTimeToThink(room);
 
+    /// <summary>The question with its pictures as small as this reader's settings want them.</summary>
+    public DoingQuestion MakeSmaller(DoingQuestion question) => reader.MakeSmaller(question);
+
     /// <summary>
     /// Asks the same reader what the earlier photos show somebody doing, with the reader's own effort, and without one
     /// with no thinking or the least the model takes.

@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using LouisAgent.Abstractions.Messages;
+using Nagwag.Bench.Cli.Messages.Holes.Agents;
 using Nagwag.Bench.Cli.Messages.Holes.Models;
 
 namespace Nagwag.Bench.Cli.Messages;
@@ -48,5 +49,9 @@ public enum ModelUserText
 
     [Description("effort not set")] NoEffort,
 
-    [Description("gets no photo")] GetsNoPhoto
+    [Description("gets no photo")] GetsNoPhoto,
+
+    [Description("{Manager} : {Looking} - louis-agent Eye")]
+    [Holes(typeof(AgentPairHoles))]
+    WindowOfAPair
 }

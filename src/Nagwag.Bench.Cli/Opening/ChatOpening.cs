@@ -80,7 +80,8 @@ public static class ChatOpening
         if (!wakes && !eventPhotos.IsReadable)
             lines.Add(FindWhyNoneOpens(eventPhotos, parts));
         // The first line may have said already that the model can't see.
-        if (picturesGoToTheAi && first != BenchUserText.CantSee) lines.AddRange(DescribePictures(model));
+        if (picturesGoToTheAi && first != BenchUserText.CantSee) lines.AddRange(DescribePictures(models));
+        if (models.IsStayOverruled) lines.Add(MessageText.Format(BenchUserText.PhotosNoLongerStay));
         lines.AddRange(models.FindUnpriced(looks: picturesGoToTheAi && model.Sight != PictureSight.No)
             .Select(name => MessageText.Format(BenchUserText.PriceUnknown, new ModelHoles(name))));
         // Whoever wrote one counts on it, so this is for the screen and not for the log.
@@ -110,15 +111,18 @@ public static class ChatOpening
     }
 
     /// <summary>Where a photo goes and how far the model is known to see, or that none goes to it.</summary>
-    private static IReadOnlyList<string> DescribePictures(ChosenModel model)
+    private static IReadOnlyList<string> DescribePictures(AgentModels models)
     {
+        var model = models.Looking;
         if (model.Sight == PictureSight.No)
         {
             var blind = new ModelHoles(model.Name);
             return [MessageText.Format(ModelUserText.NoneGoes, blind)];
         }
 
-        var goes = MessageText.Format(BenchUserText.PhotosGoTo, new WakingHoles(model.Name, model.Where));
+        var goes = models.KeepsPhotosHere
+            ? MessageText.Format(BenchUserText.PhotosStay)
+            : MessageText.Format(BenchUserText.PhotosGoTo, new WakingHoles(model.Name, model.Where));
         return
         [
             goes,

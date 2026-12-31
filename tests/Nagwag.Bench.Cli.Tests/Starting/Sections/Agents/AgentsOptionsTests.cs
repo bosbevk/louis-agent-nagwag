@@ -86,7 +86,7 @@ public sealed class AgentsOptionsTests
     {
         var refused = Refused((setting, MadeUp));
 
-        Assert.That(refused, Does.Contain(setting).And.Contain("anthropic, ollama, sonnet"));
+        Assert.That(refused, Does.Contain(setting).And.Contain("anthropic, gemma, ollama, sonnet"));
         Assert.That(refused, Does.Not.Contain(MadeUp));
     }
 

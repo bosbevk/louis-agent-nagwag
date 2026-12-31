@@ -88,6 +88,24 @@ public sealed class PictureConsentTests
             Is.EqualTo(("True", true, false)));
     }
 
+    /// <summary>
+    /// A file that keeps photos here is overruled by a no in whatever counts over it, and that is known. A yes over a
+    /// file that says no overrules nothing.
+    /// </summary>
+    [TestCase("true", "false", false, true)]
+    [TestCase("true", null, true, false)]
+    [TestCase("false", "true", true, false)]
+    [TestCase("false", "false", false, false)]
+    public void PhotosStay_UntilSomethingOverTheFileSaysNo(string file, string? over, bool stays, bool isOverruled)
+    {
+        var settings = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { [PictureConsent.StayHere] = file })
+            .AddInMemoryCollection(over is null ? [] : [new(PictureConsent.StayHere, over)]).Build();
+
+        Assert.That((PictureConsent.StaysHere(settings), PictureConsent.IsStayOverruled(settings)),
+            Is.EqualTo((stays, isOverruled)));
+    }
+
     /// <summary>The settings a file with these words gives.</summary>
     private static IConfigurationRoot Read(string file)
     {

@@ -15,7 +15,7 @@ internal static class SmallerPictures
 
     /// <summary>A small copy without its strip, or the picture as it is when it already fits or none can be made.
     /// </summary>
-    private static PictureToRead MakeSmaller(PictureToRead picture, int side)
+    public static PictureToRead MakeSmaller(PictureToRead picture, int side)
     {
         if (PictureSize.TryRead(picture.Jpeg.Span) is not { } size ||
             Math.Max(size.Width, size.Height - picture.StripRows) <= side)

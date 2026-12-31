@@ -94,6 +94,10 @@ public static class BenchComposition
             return MessageText.Format(SettingUserText.UnknownProvider, unknown);
         }
 
+        // The host refuses it too, where it makes the client. Here it is told before anything is asked of the Eye.
+        if (PictureConsent.IsGiven(settings) && PictureConsent.FindWhyNotTo(settings, models,
+                AgentsOptions.ReadFrom(settings).Looking.Profile) is { } leaves) return leaves;
+
         // Before the key, so nobody is asked for one that couldn't go to this address.
         if (FindWrongAddress(settings) is { } wrong) return wrong;
         if (FindKeyless(settings) is not { } keyless) return null;
@@ -204,14 +208,21 @@ public static class BenchComposition
         // The framework's builder hands a pack no model, and its host does: the Looking agent's, with each request
         // counted and priced as the chat's are. So the framework's own host is taken out, and this one is put in its
         // place.
-        builder.Services.Replace(ServiceDescriptor.Singleton(services => AgentHost.Build(models =>
+        builder.Services.Replace(ServiceDescriptor.Singleton(services =>
         {
-            counted = looks && agents.Looking.Profile != agents.Manager.Profile
-                ? models.Named(agents.Looking.Profile)
-                : models.Instance;
-            return services.GetRequiredService<AgentCatalog>();
-        }, services.GetRequiredService<HostServices>(),
-            WithTheChosenAlone(services.GetRequiredService<CoreSettings>(), agents, looks))));
+            var chosen = WithTheChosenAlone(services.GetRequiredService<CoreSettings>(), agents, looks);
+            return AgentHost.Build(models =>
+            {
+                // Every photo goes out by this client, so where photos stay here none is made that leads elsewhere.
+                var leaves = PictureConsent.FindWhyNotTo(builder.Configuration, chosen.Llm, agents.Looking.Profile);
+                if (looks && leaves is not null) throw new DamagedSettingsException(leaves);
+
+                counted = looks && agents.Looking.Profile != agents.Manager.Profile
+                    ? models.Named(agents.Looking.Profile)
+                    : models.Instance;
+                return services.GetRequiredService<AgentCatalog>();
+            }, services.GetRequiredService<HostServices>(), chosen);
+        }));
         return pack;
     }
 

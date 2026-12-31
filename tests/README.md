@@ -1664,7 +1664,8 @@ what becomes of a line you type, the card a chat opens with, and the opening lin
 in `Starting/`, holds that the error for a damaged settings file names that file and has no key in it, and that a file
 that turns wrong once it was read ends nothing, and
 `PictureConsentTests` that a picture may go to the AI until a person says no, and `EventPhotoSwitchTests`, in `Switches/`,
-that only the word `true` lets a photo open by itself. `PictureReadingOptionsTests`, in
+that only the word `true` lets a photo open by itself. `SettingsFileTests`, beside it, holds the settings file named at
+the start, and `PairFilesTests`, in `Settings/`, the five that ship. `PictureReadingOptionsTests`, in
 `Starting/Sections/`, holds each number for having a picture read to its range, and refuses anything else by name, and
 holds that the committed numbers for a photo, for the Eye's health and for a photo by itself are the code's own.
 `EventPhotosOptionsTests`, beside it, holds each number of a photo by itself to its range, and `ChatLinesOptionsTests`

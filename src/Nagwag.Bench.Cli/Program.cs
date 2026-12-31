@@ -41,9 +41,12 @@ using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Noticing;
 using Nagwag.Packs.Watch.Photos;
 
-// Usage: Nagwag.Bench.Cli ["one question"], or dotnet run from this folder. With no question it opens a chat.
+// Usage: Nagwag.Bench.Cli [--settings <file>] ["one question"], or dotnet run from this folder. With no question it
+// opens a chat.
 ConsoleWindow.Name(MessageText.Format(BenchUserText.ChatName));
 
+if (!SettingsFile.TryTake(args, out var laid, out args))
+    return Stop(MessageText.Format(SettingUserText.SettingsFileNotNamed));
 // The chat asks its first argument alone, so words without quotes would lose all but one.
 if (!WatchTestArguments.TryTake(args, out var testFolder, out args))
     return Stop(MessageText.Format(BenchUserText.TestRecordingUsage));
@@ -72,7 +75,7 @@ try
 {
     // Read here and handed on: a file changed while the Eye is asked how it is can then never end the chat in a crash.
     // The settings are the program's own, from its folder, wherever it was started from.
-    builder = BenchHost.CreateBuilder(out limits, ProgramFolder.BuilderSettings(AppContext.BaseDirectory));
+    builder = BenchHost.CreateBuilder(out limits, ProgramFolder.BuilderSettings(AppContext.BaseDirectory), laid);
     lineTo = EyeLineOptions.ReadFrom(builder.Configuration);
 }
 catch (DamagedSettingsException damaged)
@@ -85,6 +88,9 @@ ProgramFolder.PlaceLogs(builder.Configuration, builder.Environment.ContentRootPa
 ProgramFolder.PlacePaths(builder.Configuration, builder.Environment.ContentRootPath);
 logFolder = builder.Configuration["Agent:LogDirectory"] is { Length: > 0 } set ? set : logFolder;
 if (BenchComposition.FindWhyNoModel(builder.Configuration) is { } missing) return Stop(missing);
+// Before the window is named for the pair, so its title never names a model that isn't the one that runs.
+if (await ModelServers.FindWrongAsync(builder.Configuration) is { } notRunning) return Stop(notRunning);
+if (laid is not null) ConsoleWindow.Name(AgentModels.NameWindow(builder.Configuration));
 
 // Which Eye this is, shown to the person before the first question, and whether it can turn, which says what tools the
 // agent may have. It is read before the agent is made, so only at an address that is safe to ask. The agent never

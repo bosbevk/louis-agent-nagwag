@@ -192,6 +192,25 @@ public sealed class WatchTestRecordingTests
         Assert.That(Directory.GetFiles(test.Folder, "*.jpg"), Has.Length.EqualTo(4));
     }
 
+    /// <summary>Photos sent one by one had no collage, so the index names none and there is no file of one.</summary>
+    [Test]
+    [Platform("Win")]
+    public async Task AnActionWithNoCollage_KeepsItsPhotosAlone()
+    {
+        var test = WatchTestRecording.Start(_parent, Build, "test model")!;
+        test.Record(new WatchPhotoRead(Frame(8, [8]), WatchPhotoStage.Action, null, "opens the gate")
+        {
+            Action = new WatchActionRead(null, [new(Frame(6, [6]), 4)], null)
+        });
+        await test.DisposeAsync();
+
+        using var index = ReadIndex(test.Folder);
+        var action = index.RootElement.GetProperty("frames")[1].GetProperty("readings")[0].GetProperty("action");
+        Assert.That(action.GetProperty("collage").ValueKind, Is.EqualTo(JsonValueKind.Null));
+        Assert.That(action.GetProperty("prior")[0].GetProperty("captureSequence").GetInt64(), Is.EqualTo(6));
+        Assert.That(Directory.GetFiles(test.Folder, "*.jpg"), Has.Length.EqualTo(2));
+    }
+
     /// <summary>An action bundle that cannot fit leaves the previous complete index and its files alone.</summary>
     [Test]
     [Platform("Win")]

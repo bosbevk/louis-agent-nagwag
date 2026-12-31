@@ -1,0 +1,13 @@
+{
+  "Agents": {
+    "ManagerAgent": {
+      "Profile": "gemma"
+    },
+    "LookingAgent": {
+      "Profile": "gemma"
+    }
+  },
+  "Pictures": {
+    "StayHere": true
+  }
+}

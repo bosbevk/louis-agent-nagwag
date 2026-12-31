@@ -1,6 +1,9 @@
+using LouisAgent.Abstractions.Messages;
+using LouisAgent.Core.Config.Settings;
 using LouisAgent.Core.Pricing.Prices;
 using Microsoft.Extensions.Configuration;
 using Nagwag.Bench.Cli.Messages;
+using Nagwag.Bench.Cli.Messages.Holes.Agents;
 using Nagwag.Bench.Cli.Messages.Holes.Sections;
 using Nagwag.Bench.Cli.Starting.Sections.Agents;
 using Nagwag.Packs.Watch.Reading;
@@ -12,13 +15,36 @@ namespace Nagwag.Bench.Cli.Starting.Models;
 /// <param name="Manager">The one the person talks to, which gets no photo.</param>
 public sealed record AgentModels(ChosenModel Looking, ChosenModel Manager)
 {
+    /// <summary>Whether photos are kept to a model on this computer.</summary>
+    public bool KeepsPhotosHere { get; init; }
+
+    /// <summary>Whether a settings file keeps them here and something that counts over it says no.</summary>
+    public bool IsStayOverruled { get; init; }
+
     /// <summary>The models these settings choose, with what these prices say of them.</summary>
     /// <exception cref="DamagedSettingsException">Something written there isn't taken.</exception>
     public static AgentModels From(IConfiguration settings, PriceTable? prices)
     {
         var agents = AgentsOptions.ReadFrom(settings);
         return new AgentModels(ChosenModel.From(settings, agents.Looking, prices),
-            ChosenModel.From(settings, agents.Manager, prices));
+            ChosenModel.From(settings, agents.Manager, prices))
+        {
+            KeepsPhotosHere = PictureConsent.StaysHere(settings),
+            IsStayOverruled = PictureConsent.IsStayOverruled(settings)
+        };
+    }
+
+    /// <summary>
+    /// What the window is called: the Manager agent's model and then the Looking agent's, so two windows can be told
+    /// apart.
+    /// </summary>
+    public static string NameWindow(IConfiguration settings)
+    {
+        var agents = AgentsOptions.ReadFrom(settings);
+        var models = CoreSettingsBinding.From(settings).Llm;
+        var pair = new AgentPairHoles(ChosenModel.OptionsOf(models, agents.Manager.Profile).Model,
+            ChosenModel.OptionsOf(models, agents.Looking.Profile).Model);
+        return MessageText.Format(ModelUserText.WindowOfAPair, pair);
     }
 
     /// <summary>The names of those in use whose price nobody knows, each once.</summary>

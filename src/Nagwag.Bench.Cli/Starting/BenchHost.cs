@@ -36,8 +36,11 @@ public static class BenchHost
     /// One of those files can't be read as settings, the program's own isn't there, a setting of the model, the agent
     /// or the chat's limits holds something it doesn't take, or a section of ours has a setting nobody knows.
     /// </exception>
+    /// <param name="limits">The chat's limits.</param>
+    /// <param name="settings">Settings of the builder's own.</param>
+    /// <param name="laid">A settings file that counts over the program's own; none leaves them as they are.</param>
     public static HostApplicationBuilder CreateBuilder(out ChatLimits limits,
-        HostApplicationBuilderSettings? settings = null)
+        HostApplicationBuilderSettings? settings = null, string? laid = null)
     {
         var readOnce = ReadingFilesOnce(settings ?? new HostApplicationBuilderSettings());
         HostApplicationBuilder builder;
@@ -45,6 +48,7 @@ public static class BenchHost
         {
             builder = Host.CreateApplicationBuilder(readOnce);
             ReadTheirSecrets(builder);
+            if (laid is not null) SettingsFile.AddTo(builder, laid);
         }
         catch (InvalidDataException damaged)
         {
@@ -59,7 +63,9 @@ public static class BenchHost
         PictureSwitches.RequireNoOther(builder.Configuration);
         // Each read for its refusal alone: whoever needs one reads it again from these settings.
         PictureConsent.IsGiven(builder.Configuration);
+        PictureConsent.StaysHere(builder.Configuration);
         ModelPictures.RequireReadable(builder.Configuration);
+        ModelServers.RequireReadable(builder.Configuration);
         AgentModels.RequireReadable(builder.Configuration);
         ModelWarmthOptions.RequireReadable(builder.Configuration);
         LookSwitch.IsOn(builder.Configuration);
