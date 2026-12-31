@@ -1057,7 +1057,8 @@ name.
 from hearing it too. And `BenchProgram` finds the command line as it was built with the tests, and the folder a person
 starts it in. The library is one of the service's four friends, and a friend of the bench's command line too.
 
-`Nagwag.Bench.Checks`, the program that asks the real model, uses that library and is a friend of neither. Its `LiveBench`
+`Nagwag.Bench.Checks`, the program that asks the real model, uses that library and is a friend of neither, but one of the
+watch pack's, whose scenes it writes in `Scenes/`. Its `LiveBench`
 makes the agent just as the command line does, but on a pretend Eye. Its `EvalRun` plays one conversation or all of them,
 and records each play. Both are in `Evals/`, with what a run holds under `Records/`, and under `Stops/` why a run ends
 early. `Replay/` plays a kept run back from its recordings, and `EvalsSettings` holds the settings

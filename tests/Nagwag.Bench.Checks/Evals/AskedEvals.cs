@@ -5,6 +5,7 @@ using Nagwag.Bench.Checks.Judging.Trial;
 using Nagwag.Bench.Checks.Looks;
 using Nagwag.Bench.Checks.Messages;
 using Nagwag.Bench.Checks.Messages.Holes.Sets;
+using Nagwag.Bench.Checks.Scenes.Stops;
 using Nagwag.Bench.Testing.Evals;
 using Nagwag.Bench.Testing.Evals.Files;
 
@@ -46,7 +47,7 @@ public sealed record AskedEvals(IReadOnlyList<EvalConversation> Conversations, s
         var how = new HowToRunHoles(SpendingLimit.InDollars(EvalRun.MostUsdForOne),
             SpendingLimit.InDollars(EvalRun.MostUsdForSet), SpendingLimit.InDollars(JudgeTrial.MostUsdForAll),
             SpendingLimit.InDollars(JudgeTrial.MostUsdForOne), SpendingLimit.InDollars(JudgeRun.MostUsd),
-            SpendingLimit.InDollars(LooksTry.MostUsd), Listed(file));
+            SpendingLimit.InDollars(LooksTry.MostUsd), SpendingLimit.InDollars(TrialStops.MostUsd), Listed(file));
         return MessageText.Format(ChecksUserText.HowToRun, how);
     }
 

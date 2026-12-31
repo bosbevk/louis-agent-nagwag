@@ -1,0 +1,109 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Text.Json;
+using LouisAgent.Abstractions.Messages;
+using LouisAgent.Choices;
+using LouisAgent.Core.Usage.Records;
+using Microsoft.Extensions.AI;
+using Nagwag.Bench.Checks.Evals;
+using Nagwag.Bench.Checks.Evals.Records;
+using Nagwag.Bench.Checks.Evals.Stops;
+using Nagwag.Bench.Checks.Messages.Holes.Scenes;
+using Nagwag.Bench.Checks.Messages.Scenes;
+using Nagwag.Bench.Checks.Scenes.Asking;
+using Nagwag.Bench.Checks.Scenes.Counting;
+using Nagwag.Bench.Checks.Scenes.Kept;
+using Nagwag.Bench.Checks.Scenes.Stops;
+using Nagwag.Bench.Checks.Scenes.Written;
+using Nagwag.Packs.Watch.Movements.Waking.Turns;
+
+namespace Nagwag.Bench.Checks.Scenes;
+
+/// <summary>
+/// Asks the model about each written scene in each form, and counts what is wrong with its answers. Each answer is kept
+/// as it comes, and a second start asks only what has no answer yet.
+/// </summary>
+/// <param name="model">The model, which must not ask again by itself when a request fails.</param>
+/// <param name="price">What it costs.</param>
+/// <param name="kept">Where the trial is kept.</param>
+/// <param name="screen">Where the person reads how it goes.</param>
+public sealed class SceneTrial(IChatClient model, TrialPrice price, TrialFile kept, TextWriter screen)
+{
+    /// <summary>Asks what is still open, and says whether every question has its answer.</summary>
+    /// <param name="name">What the model is called.</param>
+    /// <param name="stopping">The person's stop.</param>
+    public async Task<EvalVerdict> RunAsync(string name, CancellationToken stopping = default)
+    {
+        using var spent = UsageScope.Begin(host: EvalsSettings.Name);
+        var limit = new SpendingLimit(spent, TrialStops.MostUsd);
+        using var held = UsageScope.Begin(session: nameof(SceneTrial), check: limit);
+        var answered = kept.Answers;
+        var open = SceneAsk.Every.Where(ask => !answered.ContainsKey(ask.Key)).ToList();
+        await screen.WriteLineAsync(MessageText.Format(SceneTrialText.Starts,
+            new TrialStartsHoles(name, open.Count, answered.Count, TrialStops.MostRequests, TrialStops.MostUsd)));
+
+        string? whyNot = null;
+        foreach (var ask in open)
+        {
+            whyNot = await AskAsync(ask, spent, broken => StopReason.Of(broken, name, null, limit, stopping), stopping);
+            if (whyNot is not null) break;
+        }
+
+        await screen.WriteLineAsync(TrialReport.Tell(kept.Answers));
+        if (whyNot is null) return EvalVerdict.Passed;
+
+        await screen.WriteLineAsync(whyNot);
+        return EvalVerdict.Unfinished;
+    }
+
+    /// <summary>One question, kept before it is sent and again with its answer. It gives why the trial stops.</summary>
+    private async Task<string?> AskAsync(SceneAsk ask, UsageScope spent, Func<Exception, string> tellBroken,
+        CancellationToken stopping)
+    {
+        var messages = SceneRequest.Write(ask);
+        PictureGuard.Check(messages);
+        var most = price.MostOf(messages);
+        if (TrialStops.FindWhyNot(kept, most) is { } whyNot) return whyNot;
+        if (stopping.IsCancellationRequested) return tellBroken(new OperationCanceledException(stopping));
+
+        kept.Add(new TrialLine(ask.Key, most, Answer: null));
+        try
+        {
+            var before = spent.Records.Count;
+            var began = Stopwatch.GetTimestamp();
+            var response = await model.GetResponseAsync(messages, SceneRequest.Options, stopping);
+            var answer = Read(ask, response, Stopwatch.GetElapsedTime(began), most,
+                spent.Records.Skip(before).LastOrDefault());
+            kept.Add(new TrialLine(ask.Key, most, answer));
+            await screen.WriteLineAsync(MessageText.Format(SceneTrialText.Answered,
+                new TrialAnsweredHoles(ask.Key, $"{answer.Ending?.ToString() ?? "-"}", answer.Words)));
+            return null;
+        }
+        // Whatever broke it once would break the next one too, and each try is a request.
+        catch (Exception broken)
+        {
+            return tellBroken(broken);
+        }
+    }
+
+    /// <summary>
+    /// What came of it. The ledger's record knows what was kept for the next request and so the real cost. Without one
+    /// it is the most those tokens can cost.
+    /// </summary>
+    private TrialAnswer Read(SceneAsk ask, ChatResponse response, TimeSpan took, decimal most, UsageRecord? record)
+    {
+        var call = response.Messages.SelectMany(message => message.Contents).OfType<FunctionCallContent>()
+            .FirstOrDefault(one => one.Name == nameof(EndingTools.Conclude));
+        Finding? ending = Enum.TryParse<Finding>(ReadArgument(call, "finding"), out var found) ? found : null;
+        var words = call is null ? response.Text : ReadArgument(call, "answer");
+        var (sent, wrote) = record?.Tokens is { } used
+            ? (used.Input + (used.CacheRead ?? 0) + (used.CacheWrite ?? 0), used.Output)
+            : (response.Usage?.InputTokenCount, response.Usage?.OutputTokenCount);
+        var atMost = sent is { } tokensIn && wrote is { } tokensOut ? price.Of(tokensIn, tokensOut) : most;
+        return new TrialAnswer(ending, words, WrittenScenes.Of(ask).MayEndWith(ending), AnswerCounter.Count(ask, words),
+            sent, wrote, Math.Round(took.TotalSeconds, 1), record?.Cost?.Amount ?? atMost);
+    }
+
+    private static string ReadArgument(FunctionCallContent? call, string name) =>
+        call?.Arguments?.TryGetValue(name, out var value) is true ? $"{value}" : "";
+}

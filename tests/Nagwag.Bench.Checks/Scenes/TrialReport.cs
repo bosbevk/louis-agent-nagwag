@@ -1,0 +1,43 @@
+using LouisAgent.Abstractions.Messages;
+using LouisAgent.Choices;
+using Nagwag.Bench.Checks.Messages.Holes.Scenes;
+using Nagwag.Bench.Checks.Messages.Scenes;
+using Nagwag.Bench.Checks.Scenes.Asking;
+using Nagwag.Bench.Checks.Scenes.Kept;
+
+namespace Nagwag.Bench.Checks.Scenes;
+
+/// <summary>What the answers so far come to, a line for each form.</summary>
+public static class TrialReport
+{
+    /// <summary>In how many of its rounds a scene has to go right to count as right.</summary>
+    private const int RightRounds = 2;
+
+    /// <summary>The lines.</summary>
+    public static string Tell(IReadOnlyDictionary<string, TrialAnswer> answers) =>
+        string.Join('\n', Enum.GetValues<AskedForm>().Select(form => TellForm(form, answers)));
+
+    private static string TellForm(AskedForm form, IReadOnlyDictionary<string, TrialAnswer> answers)
+    {
+        var asked = SceneAsk.Every.Where(ask => ask.Form == form && answers.ContainsKey(ask.Key))
+            .Select(ask => (ask.Title, Answer: answers[ask.Key])).ToList();
+        var all = asked.Select(one => one.Answer).ToList();
+        var right = asked.GroupBy(one => one.Title).Count(scene =>
+            scene.Count(one => one.Answer is { IsRightEnding: true, Counts.IsClean: true }) >= RightRounds);
+        var tally = new FormTallyHoles(form.Wire(), all.Count, right)
+        {
+            WrongEndings = all.Count(one => !one.IsRightEnding),
+            MaybeToldAsSure = all.Sum(one => one.Counts.MaybeToldAsSure),
+            SureToldAsMaybe = all.Sum(one => one.Counts.SureToldAsMaybe),
+            Invented = all.Sum(one => one.Counts.Invented),
+            ClothesGiven = all.Sum(one => one.Counts.ClothesGiven),
+            UnknownIds = all.Sum(one => one.Counts.UnknownIds),
+            TookOrStole = all.Sum(one => one.Counts.TookOrStole),
+            TokensIn = (long)(all.Average(one => one.TokensIn) ?? 0),
+            TokensOut = (long)(all.Average(one => one.TokensOut) ?? 0),
+            Seconds = Math.Round(all.Select(one => one.Seconds).DefaultIfEmpty().Average(), 1),
+            Usd = all.Sum(one => one.Usd)
+        };
+        return MessageText.Format(SceneTrialText.FormTally, tally);
+    }
+}

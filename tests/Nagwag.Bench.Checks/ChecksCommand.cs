@@ -16,6 +16,9 @@ public enum ChecksCommand
     /// <summary>Has the model look at a folder's photos twice each, and draws the boxes of both looks.</summary>
     Looks,
 
+    /// <summary>Asks the model about made-up scenes in words, or shows what that would send and cost.</summary>
+    Scenes,
+
     /// <summary>Plays a kept run back, with no model asked.</summary>
     Replay
 }

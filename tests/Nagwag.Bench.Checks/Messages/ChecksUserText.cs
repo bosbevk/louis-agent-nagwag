@@ -34,11 +34,16 @@ public enum ChecksUserText
           dotnet run --project tests/Nagwag.Bench.Checks -- looks <folder>
             has the model look twice at each photo (*.jpg) of a folder outside the repository, quickly and in full
             and draws the boxes of each look on a copy of its own; it stops by itself once it has spent {ForLooks}
+          dotnet run --project tests/Nagwag.Bench.Checks -- scenes
+            writes out the questions about twelve made-up scenes and what they would cost, and asks nothing
+          dotnet run --project tests/Nagwag.Bench.Checks -- scenes ask
+            asks those questions, counts what is wrong with the answers, and goes on where it stopped before
+            it stops by itself once all its starts together have spent {ForScenes}
           dotnet run --project tests/Nagwag.Bench.Checks -- replay <id>
             plays the recording of that conversation's newest kept run back to the agent as it is now
             no model is asked, so it costs nothing and needs no key
 
-        All but replay ask the real model, so each run of those costs a little. The conversations are:
+        All but scenes alone and replay ask the real model, so each run of those costs a little. The conversations are:
           {Conversations}
         """)]
     [Holes(typeof(HowToRunHoles))]

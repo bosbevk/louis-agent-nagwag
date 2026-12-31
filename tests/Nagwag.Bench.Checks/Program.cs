@@ -1,3 +1,4 @@
+using LouisAgent.Abstractions.Messages;
 using LouisAgent.Choices;
 using Nagwag.Bench.Checks;
 using Nagwag.Bench.Checks.Evals;
@@ -7,14 +8,20 @@ using Nagwag.Bench.Checks.Judging;
 using Nagwag.Bench.Checks.Judging.Runs;
 using Nagwag.Bench.Checks.Judging.Trial;
 using Nagwag.Bench.Checks.Looks;
+using Nagwag.Bench.Checks.Messages;
+using Nagwag.Bench.Checks.Messages.Holes;
+using Nagwag.Bench.Checks.Scenes;
+using Nagwag.Bench.Checks.Scenes.Kept;
 using Nagwag.Bench.Checks.Typed;
 using Nagwag.Bench.Checks.Typed.Steps;
+using Nagwag.Bench.Cli;
 using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Testing.Stops;
 
 // Usage: dotnet run --project tests/Nagwag.Bench.Checks -- evals <id>, -- evals all, -- typed, -- judge trial,
-// -- judge trial <id>, -- judge <id>, -- looks <folder>, or -- replay <id>, from the repository's root. Each but the
-// last asks a real model, so it costs money, and nothing is asked until all of that is typed.
+// -- judge trial <id>, -- judge <id>, -- looks <folder>, -- scenes, -- scenes ask, or -- replay <id>, from the
+// repository's root. Each but "scenes" and the last asks a real model, so it costs money, and nothing is asked until
+// all of that is typed.
 SettingChoice.TryParse(args.FirstOrDefault(), out ChecksCommand? command);
 string[] words = [.. args.Skip(1)];
 try
@@ -25,6 +32,8 @@ try
         ChecksCommand.Typed when words is [] => TypeAsync(),
         ChecksCommand.Judge => JudgeAsync(words),
         ChecksCommand.Looks when words is [var folder] => LookAsync(folder),
+        ChecksCommand.Scenes when words is [] => Task.FromResult(ShowScenes()),
+        ChecksCommand.Scenes when words is ["ask"] => AskScenesAsync(),
         ChecksCommand.Replay => ReplayAsync(words),
         // No conversation is asked for, so this says how to run it.
         _ => PlayAsync([])
@@ -79,6 +88,29 @@ static async Task<int> LookAsync(string folder)
     var reader = LiveReader.Create(settings);
     using var model = reader.Model;
     return (int)await new LooksTry(reader, limits.Reading, Console.Out).RunAsync(asked, stop.Token);
+}
+
+// It asks no model either.
+static int ShowScenes()
+{
+    using var settings = SceneSettings.Read();
+    var folder = Path.Combine(SceneSettings.Folder, "requests");
+    Console.WriteLine(SceneShow.Write(folder, SceneSettings.FindPrice(settings)));
+    return (int)EvalVerdict.Passed;
+}
+
+static async Task<int> AskScenesAsync()
+{
+    using var settings = SceneSettings.Read();
+    if (BenchComposition.FindMissingKey(settings) is { } key)
+        return Stop(MessageText.Format(ChecksUserText.NoKey, new NoKeyHoles(key)));
+
+    using var stop = new PersonsStop();
+    var reader = SceneSettings.CreateModel(settings);
+    using var model = reader.Model;
+    var kept = new TrialFile(Path.Combine(SceneSettings.Folder, "trial.jsonl"));
+    return (int)await new SceneTrial(model, SceneSettings.FindPrice(settings), kept, Console.Out)
+        .RunAsync(reader.Name, stop.Token);
 }
 
 // It asks no model, so no key is looked for.
